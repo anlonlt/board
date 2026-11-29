@@ -2291,8 +2291,13 @@ def _written_here(url, token, st, init=False):
             ch = r.get("changes") or []
             me = session_actor()
             for c in ch:
-                if c.get("collection") in ART_COLLS and change_is_mine(c, me):
-                    mine.add("%s/%s" % (c["collection"], c["doc_id"]))
+                if c.get("collection") not in ART_COLLS:
+                    continue
+                key = "%s/%s" % (c["collection"], c["doc_id"])
+                if change_is_mine(c, me):
+                    mine.add(key)
+                elif c.get("op") == "auto_links":
+                    mine.discard(key)       # the server rebuilt this card after: what it holds is the rebuild
                 since = max(since, int(c.get("seq") or 0))
             if len(ch) < 1000:
                 break
