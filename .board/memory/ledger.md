@@ -424,3 +424,10 @@ enforced_by: review
 theme: branch carries another step
 source: orch-2026-11-29
 created_at: 2026-11-29T20:44:48Z
+
+## F47 (fix, active): REFUSED: branch cl82 carries step CL79's unlanded work (`cl79-the-stop-check-counts-only-this-session`, branch cl79: 6 of its commit(s)). A part's branch holds only its own work and main, so a reviewe
+scope: project
+enforced_by: review
+theme: branch carries another step
+source: cl82-the-local-orchestrator-leads-cli-include
+created_at: 2026-11-29T22:47:49Z
