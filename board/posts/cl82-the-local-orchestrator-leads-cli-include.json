@@ -81,6 +81,11 @@
  "orchestrator_name": "board-orchestrator",
  "part": "CL82",
  "planned_by": "orchestrator",
+ "real_project": {
+  "command": "KIT_PLATFORM=cli python3 -I .kit/kit.py resume --role orchestrator; git show board-mirror:board/leader.json; KIT_PLATFORM=web python3 -I .kit/kit.py leader claim; KIT_PLATFORM=web python3 -I .kit/kit.py leader state",
+  "output": "$ KIT_PLATFORM=cli python3 -I .kit/kit.py resume --role orchestrator\nLeader: local, this orchestrator (`penguin`, lease renewed 2026-11-29T23:40:57Z, 60m; pushed to origin/board-mirror). The web orchestrator only takes steps you have not and writes git; the Artifact waits until no local part runs or you sign out (`end_session.py`).\n$ git show board-mirror:board/leader.json (the scratch origin)\n{\n \"artifact_sync_due\": false,\n \"device\": \"penguin\",\n \"heartbeat\": \"2026-11-29T23:40:57Z\",\n \"leader\": \"local\",\n \"platform\": \"cli\",\n \"session_id\": \"d1ffc01e-e47b-4c33-91fd-6de9da597818\",\n \"started_at\": \"2026-11-29T23:40:57Z\",\n \"ttl_minutes\": 60\n}\n$ KIT_PLATFORM=web python3 -I .kit/kit.py leader claim\nleader claim refused: this session runs on web, whose leader_role is 'subordinate', not \"local\": only a computer's orchestrator (CLI or agy) leads the board\nrc=1\n$ KIT_PLATFORM=web python3 -I .kit/kit.py leader state\n{\"due\": true, \"paused\": false, \"why\": \"no local part runs (the local orchestrator still leads)\", \"sig\": \"idle:2026-11-29T23:40:57Z:\", \"leader\": {\"artifact_sync_due\": false, \"device\": \"penguin\", \"heartbeat\": \"2026-11-29T23:40:57Z\", \"leader\": \"local\", \"platform\": \"cli\", \"session_id\": \"d1ffc01e-e47b-4c33-91fd-6de9da597818\", \"started_at\": \"2026-11-29T23:40:57Z\", \"ttl_minutes\": 60, \"age_min\": 2.5, \"active\": true, \"stale\": false}, \"local_running\": [], \"role\": \"subordinate\", \"active\": true}\n",
+  "project": "anlonlt/harmonize (its board-mirror, 227 posts, in a scratch repo whose origin is a local bare copy: nothing pushed to GitHub; the kit files from this branch)"
+ },
  "repo": "anlonlt/board",
  "runner": "claude-cli",
  "session_id": "d1ffc01e-e47b-4c33-91fd-6de9da597818",
@@ -120,12 +125,17 @@
    "n": 4,
    "status": "open",
    "title": "Tests in tests/test_local_leader.py: a CLI resume writes a fresh lease"
+  },
+  {
+   "n": 5,
+   "status": "doing",
+   "title": "Paused at the owner's request (test runs wait until CL79 finishes): code, tests and real run done and pushed on cl82; le"
   }
  ],
  "task": "Goal: the owner's two-orchestrator rule works for every local orchestrator, Claude Code CLI included: \"one of them is local (ex. CLI orchestrator), it and its board takes precedence and the web orchestrator just assigns tasks not already taken by the cli orchestrator, and posts and updates are just pushed to the git (and the artifact is updated only when no more parts are running or the CLI orchestrator signs out)\" (owner to agy, 2026-11-27). 42ea6682 built a lease (board/leader.json on board-mirror, `kit.py leader`), reviewed 2026-11-29: redirect. Only the agy template claims the lease, nothing renews its 60-minute TTL, the guards ignore PLATFORM_RULES['leader_role'], a web session can claim \"local\", and sign-out only sets a flag nothing clears.\n\n1. `kit.py resume --role orchestrator` claims or renews the lease whenever `_rule(\"leader_role\") == \"local\"` (CLI and agy alike, no template step); the orchestrator's stop or end-session releases it; `leader claim` refuses where the row is not \"local\".\n2. The web launch guard refuses a step sharing files with any running step whose runner is local, even after the lease expired (a crashed local orchestrator's parts stay protected); the guards read the leader_role row, not `mode == \"create_session\"` / `is_web()`.\n3. Sign-out and \"no local part runs\" (counted from the board's running steps) trigger the web session's Artifact reconcile once, and the flag is cleared after it; a refused lease push no longer settles posts with `git pull -X ours` (only leader.json is rewritten).\n4. Tests in tests/test_local_leader.py: a CLI resume writes a fresh lease; a web claim is refused; an expired lease with a running claude-cli step still refuses an overlapping web launch; web_takeover reads a real leader.json (not KIT_LOCAL_LEADER); the sync-due flag clears; each seen fail under its break.\n",
  "title": "The local orchestrator leads, CLI included: the lease is claimed and renewed by resume, and its parts stay protected after it lapses",
  "train": "takeover",
- "updated_at": "2026-11-29T23:11:27Z",
+ "updated_at": "2026-11-29T23:55:57Z",
  "work_branch": "orch-2026-11-29",
  "working_by": "owner"
 }

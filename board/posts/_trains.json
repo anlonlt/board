@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-11-29T23:15:19Z",
+ "created_at": "2026-11-29T23:50:47Z",
  "rows": [
   {
    "also": [],
@@ -130,7 +130,8 @@
     "R5",
     "R6",
     "antigravity-macos-local",
-    "guest-antigravity-app-local"
+    "guest-antigravity-app-local",
+    "R9"
    ],
    "parent": "",
    "part": "P-runners",
@@ -1583,8 +1584,19 @@
    "session": "",
    "state": "idle",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-runners",
+   "part": "R9",
+   "post": "r9-a-test-run-too-long-for-this-computer-ru",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-11-29T23:15:19Z"
+ "updated_at": "2026-11-29T23:50:47Z"
 }

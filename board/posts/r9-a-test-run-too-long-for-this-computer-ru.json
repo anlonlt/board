@@ -1,0 +1,46 @@
+{
+ "body": "Goal: the owner, 2026-11-29: \"when tests are taking too long, then they should be reassigned to web.\" That day CL79 spent 2 h 38 min on tests (68 test commands) and CL82 42 min, both at once on the owner's Chromebook (4 cores, 2.7 GB, ~1.1 GB free), each run slowed by the other.\n1. Before a test run on a computer, the kit estimates it from what the device learned (device.json durations per suite, the scoped selection's suites) and from the room free now; past a limit (a long run, or a wait for room), the run goes to a Claude Code web session instead: the branch is pushed, the web session runs the same selection on that commit, and its pass or fail comes back through git (run_all_tests.py's notes on the commit), so the part reads the result without running it.\n2. Find the way a session on a computer can start that web run (create_session is not available to a computer CLI session today; RemoteTrigger or a one-time cloud task may be) and say in the post which way works and what it costs.\n3. The limit is measured, not fixed: say how it was chosen from this device's numbers.\n4. Done: one real hand-off on this repo, a part's selection run on the web for a pushed commit and its result read back here, plus tests for the decision (short run stays local, long run or no room goes to web), each seen fail under its break.\n",
+ "column": "info",
+ "created_at": "2026-11-29T23:50:34Z",
+ "from": "orchestrator",
+ "kept_on_train": "where a run happens is this train's goal (R3, R8)",
+ "kind": "feature",
+ "part": "R9",
+ "planned_by": "orchestrator",
+ "repo": "anlonlt/board",
+ "status": "planned",
+ "subtasks": [
+  {
+   "files": [
+    "device.json",
+    "run_all_tests.py"
+   ],
+   "from": "task",
+   "n": 1,
+   "status": "open",
+   "title": "Before a test run on a computer, the kit estimates it from what the device learned (device.json..."
+  },
+  {
+   "from": "task",
+   "n": 2,
+   "status": "open",
+   "title": "Find the way a session on a computer can start that web run (create_session is not available to a..."
+  },
+  {
+   "from": "task",
+   "n": 3,
+   "status": "open",
+   "title": "The limit is measured, not fixed"
+  },
+  {
+   "from": "task",
+   "n": 4,
+   "status": "open",
+   "title": "Done"
+  }
+ ],
+ "task": "Goal: the owner, 2026-11-29: \"when tests are taking too long, then they should be reassigned to web.\" That day CL79 spent 2 h 38 min on tests (68 test commands) and CL82 42 min, both at once on the owner's Chromebook (4 cores, 2.7 GB, ~1.1 GB free), each run slowed by the other.\n1. Before a test run on a computer, the kit estimates it from what the device learned (device.json durations per suite, the scoped selection's suites) and from the room free now; past a limit (a long run, or a wait for room), the run goes to a Claude Code web session instead: the branch is pushed, the web session runs the same selection on that commit, and its pass or fail comes back through git (run_all_tests.py's notes on the commit), so the part reads the result without running it.\n2. Find the way a session on a computer can start that web run (create_session is not available to a computer CLI session today; RemoteTrigger or a one-time cloud task may be) and say in the post which way works and what it costs.\n3. The limit is measured, not fixed: say how it was chosen from this device's numbers.\n4. Done: one real hand-off on this repo, a part's selection run on the web for a pushed commit and its result read back here, plus tests for the decision (short run stays local, long run or no room goes to web), each seen fail under its break.\n",
+ "title": "A test run too long for this computer runs on Claude Code web, its result read back through git",
+ "train": "runners",
+ "work_branch": "orch-2026-11-29"
+}
