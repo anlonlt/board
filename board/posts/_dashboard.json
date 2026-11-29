@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-11-29T21:17:34Z",
+ "created_at": "2026-11-29T22:33:47Z",
  "rows": [
   {
    "at": 10,
@@ -168,7 +168,8 @@
     "A kit fix reaches every project on update: no project keeps a fork of a kit hook",
     "The orchestrator cannot end a turn with a start-now step not launched or held",
     "Resume sees whether a web part is alive: never 'stalled' from an empty local list",
-    "Two orchestrators each keep their address: a takeover never replaces the other one's"
+    "Two orchestrators each keep their address: a takeover never replaces the other one's",
+    "The local orchestrator leads, CLI included: the lease is claimed and renewed by resume,..."
    ],
    "train": "P-takeover"
   },
@@ -220,5 +221,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-11-29T21:17:34Z"
+ "updated_at": "2026-11-29T22:33:47Z"
 }

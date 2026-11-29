@@ -1,0 +1,53 @@
+{
+ "body": "Goal: the owner's two-orchestrator rule works for every local orchestrator, Claude Code CLI included: \"one of them is local (ex. CLI orchestrator), it and its board takes precedence and the web orchestrator just assigns tasks not already taken by the cli orchestrator, and posts and updates are just pushed to the git (and the artifact is updated only when no more parts are running or the CLI orchestrator signs out)\" (owner to agy, 2026-11-27). 42ea6682 built a lease (board/leader.json on board-mirror, `kit.py leader`), reviewed 2026-11-29: redirect. Only the agy template claims the lease, nothing renews its 60-minute TTL, the guards ignore PLATFORM_RULES['leader_role'], a web session can claim \"local\", and sign-out only sets a flag nothing clears.\n\n1. `kit.py resume --role orchestrator` claims or renews the lease whenever `_rule(\"leader_role\") == \"local\"` (CLI and agy alike, no template step); the orchestrator's stop or end-session releases it; `leader claim` refuses where the row is not \"local\".\n2. The web launch guard refuses a step sharing files with any running step whose runner is local, even after the lease expired (a crashed local orchestrator's parts stay protected); the guards read the leader_role row, not `mode == \"create_session\"` / `is_web()`.\n3. Sign-out and \"no local part runs\" (counted from the board's running steps) trigger the web session's Artifact reconcile once, and the flag is cleared after it; a refused lease push no longer settles posts with `git pull -X ours` (only leader.json is rewritten).\n4. Tests in tests/test_local_leader.py: a CLI resume writes a fresh lease; a web claim is refused; an expired lease with a running claude-cli step still refuses an overlapping web launch; web_takeover reads a real leader.json (not KIT_LOCAL_LEADER); the sync-due flag clears; each seen fail under its break.\nDo not touch kit/landing.py or the intent gate.\n",
+ "column": "info",
+ "created_at": "2026-11-29T22:33:45Z",
+ "damage": "with a CLI orchestrator the web one can launch steps on the same files as running local parts; found by the review of 42ea6682 (2026-11-29)",
+ "from": "orchestrator",
+ "kind": "bug",
+ "part": "CL82",
+ "planned_by": "orchestrator",
+ "repo": "anlonlt/board",
+ "status": "planned",
+ "subtasks": [
+  {
+   "files": [
+    "kit.py"
+   ],
+   "from": "task",
+   "n": 1,
+   "status": "open",
+   "title": "kit.py resume --role orchestrator claims or renews the lease whenever _rule(\"leader_role\") ==..."
+  },
+  {
+   "from": "task",
+   "n": 2,
+   "status": "open",
+   "title": "The web launch guard refuses a step sharing files with any running step whose runner is local, even..."
+  },
+  {
+   "files": [
+    "leader.json"
+   ],
+   "from": "task",
+   "n": 3,
+   "status": "open",
+   "title": "Sign-out and \"no local part runs\" (counted from the board's running steps) trigger the web..."
+  },
+  {
+   "files": [
+    "leader.json",
+    "tests/test_local_leader.py"
+   ],
+   "from": "task",
+   "n": 4,
+   "status": "open",
+   "title": "Tests in tests/test_local_leader.py: a CLI resume writes a fresh lease"
+  }
+ ],
+ "task": "Goal: the owner's two-orchestrator rule works for every local orchestrator, Claude Code CLI included: \"one of them is local (ex. CLI orchestrator), it and its board takes precedence and the web orchestrator just assigns tasks not already taken by the cli orchestrator, and posts and updates are just pushed to the git (and the artifact is updated only when no more parts are running or the CLI orchestrator signs out)\" (owner to agy, 2026-11-27). 42ea6682 built a lease (board/leader.json on board-mirror, `kit.py leader`), reviewed 2026-11-29: redirect. Only the agy template claims the lease, nothing renews its 60-minute TTL, the guards ignore PLATFORM_RULES['leader_role'], a web session can claim \"local\", and sign-out only sets a flag nothing clears.\n\n1. `kit.py resume --role orchestrator` claims or renews the lease whenever `_rule(\"leader_role\") == \"local\"` (CLI and agy alike, no template step); the orchestrator's stop or end-session releases it; `leader claim` refuses where the row is not \"local\".\n2. The web launch guard refuses a step sharing files with any running step whose runner is local, even after the lease expired (a crashed local orchestrator's parts stay protected); the guards read the leader_role row, not `mode == \"create_session\"` / `is_web()`.\n3. Sign-out and \"no local part runs\" (counted from the board's running steps) trigger the web session's Artifact reconcile once, and the flag is cleared after it; a refused lease push no longer settles posts with `git pull -X ours` (only leader.json is rewritten).\n4. Tests in tests/test_local_leader.py: a CLI resume writes a fresh lease; a web claim is refused; an expired lease with a running claude-cli step still refuses an overlapping web launch; web_takeover reads a real leader.json (not KIT_LOCAL_LEADER); the sync-due flag clears; each seen fail under its break.\n",
+ "title": "The local orchestrator leads, CLI included: the lease is claimed and renewed by resume, and its parts stay protected after it lapses",
+ "train": "takeover",
+ "updated_at": "2026-11-29T22:34:17Z",
+ "work_branch": "orch-2026-11-29"
+}

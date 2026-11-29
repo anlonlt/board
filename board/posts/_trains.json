@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-11-29T21:17:34Z",
+ "created_at": "2026-11-29T22:33:47Z",
  "rows": [
   {
    "also": [],
@@ -153,7 +153,8 @@
     "CL61",
     "CL62",
     "CL64",
-    "CL66"
+    "CL66",
+    "CL82"
    ],
    "parent": "",
    "part": "P-takeover",
@@ -1523,8 +1524,19 @@
    "session": "",
    "state": "idle",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-takeover",
+   "part": "CL82",
+   "post": "cl82-the-local-orchestrator-leads-cli-include",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-11-29T21:17:34Z"
+ "updated_at": "2026-11-29T22:33:47Z"
 }
