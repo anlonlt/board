@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-11-29T22:33:47Z",
+ "created_at": "2026-11-29T22:37:07Z",
  "rows": [
   {
    "at": 10,
@@ -156,7 +156,7 @@
    "name": "Takeover",
    "note": "Next: Resume sees whether a web part is alive: never 'stalled' from an empty local list",
    "post": "cl64-resume-sees-whether-a-web-part-is-alive",
-   "state": "ready",
+   "state": "running",
    "steps": [
     "A crashed part is continued from its last checkpoint",
     "A part reports to the orchestrator that started it, unless another claimed it",
@@ -221,5 +221,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-11-29T22:33:47Z"
+ "updated_at": "2026-11-29T22:37:07Z"
 }
