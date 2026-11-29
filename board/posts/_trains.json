@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-11-28T01:35:24Z",
+ "created_at": "2026-11-29T20:32:22Z",
  "rows": [
   {
    "also": [],
@@ -199,10 +199,10 @@
    ],
    "parent": "",
    "part": "P-reviews",
-   "post": "cl78-a-part-s-branch-holds-only-its-own-work",
+   "post": "cl80-intent-cases-count-only-when-a-named-tes",
    "prompt": "",
    "session": "",
-   "state": "done",
+   "state": "idle",
    "store": []
   },
   {
@@ -1408,7 +1408,9 @@
   },
   {
    "also": [],
-   "children": [],
+   "children": [
+    "CL79"
+   ],
    "parent": "P-board-data",
    "part": "CL73",
    "post": "cl73-the-stop-check-counts-only-what-this-ses",
@@ -1441,7 +1443,9 @@
   },
   {
    "also": [],
-   "children": [],
+   "children": [
+    "CL80"
+   ],
    "parent": "P-reviews",
    "part": "CL76",
    "post": "cl76-every-part-gets-the-idea-first-the-owner",
@@ -1452,7 +1456,9 @@
   },
   {
    "also": [],
-   "children": [],
+   "children": [
+    "CL81"
+   ],
    "parent": "P-reviews",
    "part": "CL78",
    "post": "cl78-a-part-s-branch-holds-only-its-own-work",
@@ -1460,8 +1466,41 @@
    "session": "",
    "state": "done",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "CL73",
+   "part": "CL79",
+   "post": "cl79-the-stop-check-counts-only-this-session",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "CL76",
+   "part": "CL80",
+   "post": "cl80-intent-cases-count-only-when-a-named-tes",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "CL78",
+   "part": "CL81",
+   "post": "cl81-a-part-is-refused-only-for-work-it-took",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-11-28T01:35:24Z"
+ "updated_at": "2026-11-29T20:32:22Z"
 }

@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-11-28T01:35:24Z",
+ "created_at": "2026-11-29T20:32:22Z",
  "rows": [
   {
    "at": 10,
@@ -23,7 +23,8 @@
     "The board travels in git, always current (mirror synced on every step)",
     "end_session says why a push failed",
     "The orchestrator's push never sends the cards: no refused batch when another session re...",
-    "A real-project run is done where Harmonize already is: the computer orchestrator, never..."
+    "A real-project run is done where Harmonize already is: the computer orchestrator, never...",
+    "The stop check counts only this session's own writes (actor), never another's or a reseed"
    ],
    "train": "P-board-data"
   },
@@ -201,19 +202,21 @@
    "train": "P-demo"
   },
   {
-   "at": 1,
+   "at": 2,
    "key": "I",
    "name": "Reviews",
-   "note": "Next: A part's branch holds only its own work and main: a push or done that carries another u...",
-   "post": "cl78-a-part-s-branch-holds-only-its-own-work",
-   "state": "done",
+   "note": "Next: Intent cases count only when a named test runs in the post's check and a stress test fails under breaks",
+   "post": "cl80-intent-cases-count-only-when-a-named-tes",
+   "state": "ready",
    "steps": [
     "Every part gets the idea first: the owner's goal and cases beyond the literal task, tes...",
-    "A part's branch holds only its own work and main: a push or done that carries another u..."
+    "A part's branch holds only its own work and main: a push or done that carries another u...",
+    "Intent cases count only when a named test runs in the post's check and a stress test fa...",
+    "A part is refused only for work it took from another step, never for its own"
    ],
    "train": "P-reviews"
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-11-28T01:35:24Z"
+ "updated_at": "2026-11-29T20:32:22Z"
 }
