@@ -731,7 +731,7 @@ def main(argv=None):
     ap.add_argument("--all", action="store_true")
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--keep-going", action="store_true")
-    ap.add_argument("--fresh", action="store_true", help="--all from the start, not resuming this commit's run")
+    ap.add_argument("--fresh", action="store_true", help="--all from the start, not resuming this commit's run; with names: run them even if they passed on these files")
     ap.add_argument("-j", type=int, default=max(1, (os.cpu_count() or 2) - 1))
     a = ap.parse_args(argv)
     a.keep_going = a.keep_going or bool(os.environ.get("KIT_TESTS_VERBOSE"))   # CL80: every suite runs under breaks
@@ -748,7 +748,15 @@ def main(argv=None):
         note = dict(note, commit=commit, passed=dict(note.get("passed") or {}), failed=list(note.get("failed") or []))
     for s in suites():
         if a.words:
-            reason = "named" if any(w in s[0] for w in a.words) else None
+            # a named suite is skipped like any other when it passed on these very files (2026-11-29: CL79 named its
+            # 30 suites six times, each run stopped on a suite red on main, and every run ran the passed ones again)
+            if not any(w in s[0] for w in a.words):
+                reason = None
+            elif a.fresh:
+                reason = "named"
+            else:
+                r = why(memo, s[0], files)
+                reason = ("named: " + r) if r else ""
         elif a.all and s[0] in note.get("passed", {}):
             resumed.append(s[0])
             reason = None

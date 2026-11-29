@@ -117,7 +117,11 @@ class Runner(unittest.TestCase):
         r = self.run_()
         self.assertIn("0 passed, 0 failed, 5 unchanged", r.stdout)
         self.assertEqual(self.names("--all"), {"one", "m", "child", "note", "copy"})
-        self.assertEqual(self.names("chil"), {"child"})
+        self.assertEqual(self.names("chil"), set(), "a named suite that passed on these files is skipped too")
+        self.assertEqual(self.names("chil", "--fresh"), {"child"})
+        self.edit("kit/mod.py", "return 2\n", "return 1 + 1\n")
+        self.assertEqual(self.names("chil"), {"child"}, "named and changed: it runs")
+        self.edit("kit/mod.py", "return 1 + 1\n", "return 2\n")
         for a in (["add", "-A"], ["-c", "user.name=a", "-c", "user.email=a@b", "commit", "-qm", "x"]):
             subprocess.run(["git", "-C", str(self.d)] + a, check=True)
         self.assertEqual(self.names(), set(), "a commit changes no file")
