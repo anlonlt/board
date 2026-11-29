@@ -59,6 +59,7 @@ class StopCountsOwn(unittest.TestCase):
 
     def test_seeded_load_one_post_edit_it_counts_one(self):
         """The task's check: seeded from git with 300 posts, `pull --post` one, edit it: status says 1 changed."""
+        self.local("comments/seed-c", {"post_id": POST, "text": "old", "created_at": "2026-11-20T00:00:00Z"})
         kit.artifact_pull(post=POST)
         post = {"title": "CL73", "status": "in progress", "updated_at": "2026-11-27T01:00:00Z"}
         self.remote("posts", POST, post)
@@ -70,6 +71,10 @@ class StopCountsOwn(unittest.TestCase):
             api_req(self.url, "doc/posts/old-%03d" % i, {"data": {"title": "newer %d" % i,
                                                                     "updated_at": "2026-11-28T00:00:00Z"}},
                     TOKEN, "PUT", actor="git-reseed")
+        # and the seeded comment under the post itself (in the part's read scope: only the rule keeps it out)
+        api_req(self.url, "doc/comments/seed-c", {"data": {"post_id": POST, "text": "newer",
+                                                         "created_at": "2026-11-28T00:00:00Z"}}, TOKEN, "PUT",
+                actor="git-reseed")
         self.assertEqual(self.status(), 0)
         self.local("posts/" + POST, dict(post, body="done", updated_at="2026-11-27T02:00:00Z"))
         self.assertEqual(self.status(), 1)
