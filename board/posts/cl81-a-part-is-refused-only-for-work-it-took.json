@@ -1,0 +1,49 @@
+{
+ "body": "Context: repo anlonlt/board, base origin/main (0c13c93b or newer; fetch first), the part's own branch from the launch. Runs on: local Claude Code CLI on the owner's Chromebook (2.7 GB, no swap). The rule changes pre-push and `kit.py done` on every platform (computer CLI, agy, Claude Code web). Done is measured by the fixture cases below, each seen fail under its break.\n\nGoal: a part is refused only for work it TOOK from another open step, never for its own. Review CR-cl78-posthoc: `carried()` (kit/landing.py:589) intersects commits both ways, so when B merged A or branched off A, A is refused naming its own commit; a cherry-picked copy passes; nothing tests it.\n\n1. `carried()` counts only commits the branch took in: a merge's second parent, or commits above its fork point from the trunk that belong to another step's branch. Same function serves pre-push and done.\n2. Tests in tests/test_landing.py: the task's three cases (A merges open B: refused; A merges only main: passes; A built on B after B landed: passes), plus B merged A then A pushes (passes), B branched off A (A passes), and B's commit cherry-picked into A (decide and say: refused or allowed, with why). Each with a break that makes it fail.\n3. Remove the duplicate `## F20` CL78 added at .board/memory/ledger.md (F20 already exists earlier).\n4. Do not change `check_trunk_merged()` (it merges the trunk and runs the whole check in every done, up to 900 s); write its cost on this machine (measured) in the post for the owner to weigh.\nDo not touch check_intent or `_written_here` (other steps run there).\n",
+ "column": "info",
+ "created_at": "2026-11-29T20:32:21Z",
+ "damage": "pre-push and done refuse the part whose work another step merged; found by review CR-cl78-posthoc",
+ "from": "orchestrator",
+ "kind": "bug",
+ "parent": "CL78",
+ "part": "CL81",
+ "planned_by": "orchestrator",
+ "repo": "anlonlt/board",
+ "status": "planned",
+ "subtasks": [
+  {
+   "from": "task",
+   "n": 1,
+   "status": "open",
+   "title": "carried() counts only commits the branch took in: a merge's second parent, or commits above its..."
+  },
+  {
+   "files": [
+    "tests/test_landing.py"
+   ],
+   "from": "task",
+   "n": 2,
+   "status": "open",
+   "title": "Tests in tests/test_landing.py: the task's three cases (A merges open B: refused"
+  },
+  {
+   "files": [
+    ".board/memory/ledger.md"
+   ],
+   "from": "task",
+   "n": 3,
+   "status": "open",
+   "title": "Remove the duplicate ## F20 CL78 added at .board/memory/ledger.md (F20 already exists earlier)"
+  },
+  {
+   "from": "task",
+   "n": 4,
+   "status": "open",
+   "title": "Do not change check_trunk_merged() (it merges the trunk and runs the whole check in every done, up..."
+  }
+ ],
+ "task": "Context: repo anlonlt/board, base origin/main (0c13c93b or newer; fetch first), the part's own branch from the launch. Runs on: local Claude Code CLI on the owner's Chromebook (2.7 GB, no swap). The rule changes pre-push and `kit.py done` on every platform (computer CLI, agy, Claude Code web). Done is measured by the fixture cases below, each seen fail under its break.\n\nGoal: a part is refused only for work it TOOK from another open step, never for its own. Review CR-cl78-posthoc: `carried()` (kit/landing.py:589) intersects commits both ways, so when B merged A or branched off A, A is refused naming its own commit; a cherry-picked copy passes; nothing tests it.\n\n1. `carried()` counts only commits the branch took in: a merge's second parent, or commits above its fork point from the trunk that belong to another step's branch. Same function serves pre-push and done.\n2. Tests in tests/test_landing.py: the task's three cases (A merges open B: refused; A merges only main: passes; A built on B after B landed: passes), plus B merged A then A pushes (passes), B branched off A (A passes), and B's commit cherry-picked into A (decide and say: refused or allowed, with why). Each with a break that makes it fail.\n3. Remove the duplicate `## F20` CL78 added at .board/memory/ledger.md (F20 already exists earlier).\n4. Do not change `check_trunk_merged()` (it merges the trunk and runs the whole check in every done, up to 900 s); write its cost on this machine (measured) in the post for the owner to weigh.\nDo not touch check_intent or `_written_here` (other steps run there).\n",
+ "title": "A part is refused only for work it took from another step, never for its own",
+ "train": "reviews",
+ "work_branch": "orch-2026-11-29"
+}
