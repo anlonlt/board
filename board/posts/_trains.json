@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-11-29T20:34:26Z",
+ "created_at": "2026-11-29T20:35:19Z",
  "rows": [
   {
    "also": [],
@@ -1486,9 +1486,8 @@
    "parent": "CL76",
    "part": "CL80",
    "post": "cl80-intent-cases-count-only-when-a-named-tes",
-   "prompt": "docs/prompts/cl80-intent-cases-count-only-when-a-named-tes.md",
-   "runner": "claude-cli",
-   "session": "board-cl80",
+   "prompt": "",
+   "session": "eb6a197a-3ffb-499d-a6aa-07668e23cee6",
    "state": "running",
    "store": []
   },
@@ -1527,5 +1526,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-11-29T20:34:27Z"
+ "updated_at": "2026-11-29T20:35:19Z"
 }
