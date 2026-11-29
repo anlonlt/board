@@ -1,0 +1,48 @@
+{
+ "body": "Goal: the owner, 2026-11-29: \"If there's an error, why wouldn't the orchestrator automatically get a part that notices to fix it on first notice?\" Today 5 suites were red on main and every part that met one said \"pre-existing\" and moved on (CL79 did it four times, re-running 30 suites each time); nothing made a step. Main went red because `land` runs only the step's own check.\n1. `land` runs, on the merged tree, every suite the step's changes affect (run_all_tests.py's scoped selection) and refuses on a red one, naming it.\n2. When run_all_tests.py sees a suite fail, it reruns that suite alone on origin/main; red there too: it says \"red on main\", does not stop the run on it, and records it on the board at once as a planned step with damage (one per suite, never a duplicate of an open one), so the orchestrator's queue has it.\n3. The orchestrator's resume lists red-on-main steps first.\n4. Tests: a landing that breaks another suite is refused; a suite red on main becomes exactly one step and does not stop the run; a second sighting adds no second step; each seen fail under its break.\n",
+ "column": "info",
+ "created_at": "2026-11-29T23:15:00Z",
+ "damage": "main red in a suite every part trips over; found 2026-11-29 by CL79 and the orchestrator",
+ "from": "orchestrator",
+ "kind": "bug",
+ "part": "CL85",
+ "planned_by": "orchestrator",
+ "repo": "anlonlt/board",
+ "status": "planned",
+ "subtasks": [
+  {
+   "files": [
+    "run_all_tests.py"
+   ],
+   "from": "task",
+   "n": 1,
+   "status": "open",
+   "title": "land runs, on the merged tree, every suite the step's changes affect (run_all_tests.py's scoped..."
+  },
+  {
+   "files": [
+    "run_all_tests.py"
+   ],
+   "from": "task",
+   "n": 2,
+   "status": "open",
+   "title": "When run_all_tests.py sees a suite fail, it reruns that suite alone on origin/main"
+  },
+  {
+   "from": "task",
+   "n": 3,
+   "status": "open",
+   "title": "The orchestrator's resume lists red-on-main steps first"
+  },
+  {
+   "from": "task",
+   "n": 4,
+   "status": "open",
+   "title": "Tests"
+  }
+ ],
+ "task": "Goal: the owner, 2026-11-29: \"If there's an error, why wouldn't the orchestrator automatically get a part that notices to fix it on first notice?\" Today 5 suites were red on main and every part that met one said \"pre-existing\" and moved on (CL79 did it four times, re-running 30 suites each time); nothing made a step. Main went red because `land` runs only the step's own check.\n1. `land` runs, on the merged tree, every suite the step's changes affect (run_all_tests.py's scoped selection) and refuses on a red one, naming it.\n2. When run_all_tests.py sees a suite fail, it reruns that suite alone on origin/main; red there too: it says \"red on main\", does not stop the run on it, and records it on the board at once as a planned step with damage (one per suite, never a duplicate of an open one), so the orchestrator's queue has it.\n3. The orchestrator's resume lists red-on-main steps first.\n4. Tests: a landing that breaks another suite is refused; a suite red on main becomes exactly one step and does not stop the run; a second sighting adds no second step; each seen fail under its break.\n",
+ "title": "A suite red on main becomes a step at once, and land never turns main red",
+ "train": "green-main",
+ "work_branch": "orch-2026-11-29"
+}

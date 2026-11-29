@@ -1,0 +1,30 @@
+{
+ "body": "Goal: tests/test_resume_attached_boards.py is green on main again (2 tests red), and tests/test_cl44_agy_runtime.py is checked on main and made green if red. Seen 2026-11-29 on f41f3777: agy resume no longer prints \"Resume in agy:\", and the agy launch line in resume changed from `invoke_subagent(..., Workspace=\"share\")` to `python3 -I .kit/kit.py launch <post> --co...` (likely the A2 template change, c4df81e5 / 90c48902).\n1. For each failure, decide from the commits which side is right, the code or the test (an intentional change updates the test and says why; an accidental one fixes the code).\n2. Every test in both suites passes on main; a fixed code path is seen fail under its break.\n",
+ "column": "info",
+ "created_at": "2026-11-29T23:14:45Z",
+ "damage": "main red in a suite every part trips over; found 2026-11-29 by CL79 and the orchestrator",
+ "from": "orchestrator",
+ "kind": "bug",
+ "part": "CL84",
+ "planned_by": "orchestrator",
+ "repo": "anlonlt/board",
+ "status": "planned",
+ "subtasks": [
+  {
+   "from": "task",
+   "n": 1,
+   "status": "open",
+   "title": "For each failure, decide from the commits which side is right, the code or the test (an intentional..."
+  },
+  {
+   "from": "task",
+   "n": 2,
+   "status": "open",
+   "title": "Every test in both suites passes on main"
+  }
+ ],
+ "task": "Goal: tests/test_resume_attached_boards.py is green on main again (2 tests red), and tests/test_cl44_agy_runtime.py is checked on main and made green if red. Seen 2026-11-29 on f41f3777: agy resume no longer prints \"Resume in agy:\", and the agy launch line in resume changed from `invoke_subagent(..., Workspace=\"share\")` to `python3 -I .kit/kit.py launch <post> --co...` (likely the A2 template change, c4df81e5 / 90c48902).\n1. For each failure, decide from the commits which side is right, the code or the test (an intentional change updates the test and says why; an accidental one fixes the code).\n2. Every test in both suites passes on main; a fixed code path is seen fail under its break.\n",
+ "title": "Resume's agy lines match the tests again: test_resume_attached_boards (and cl44) green on main",
+ "train": "green-main",
+ "work_branch": "orch-2026-11-29"
+}
