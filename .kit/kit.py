@@ -6026,11 +6026,11 @@ def test_results(text):
 
 
 def _carries(name, cid):
-    return bool(re.search(r"(?<![A-Za-z0-9])%s(?!\d)" % re.escape(cid), name))
+    return bool(re.search(r"(?<![A-Za-z0-9])%s(?![A-Za-z0-9])" % re.escape(cid), name))
 
 
 def _stress_of(name, cid):
-    return bool(re.search(r"(?i:stress)[_\s-]*%s(?!\d)" % re.escape(cid), name))
+    return bool(re.search(r"(?<![A-Za-z0-9])(?i:stress)[_\s-]*%s(?![A-Za-z0-9])" % re.escape(cid), name))
 
 
 def _test_files(root):
