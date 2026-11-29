@@ -17,3 +17,6 @@ Do not touch kit/landing.py or `_written_here` (other steps run there).
 
 ## What this step answers (the owner's words, or a review's)
 (none named: the task is the orchestrator's; ask under your post if it is unclear)
+
+## What this does differently
+CL76: builds on its check_intent and kit.py intent; CL76 matched case ids in added test text, CL80 counts a case only when its named test runs in the post's check and a stress test fails under breaks. CL78: unrelated (landing guard), not touched.
