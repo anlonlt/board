@@ -114,7 +114,7 @@ class StopCountsMine(unittest.TestCase):
         return api_req(self.url, "changes?since=0&limit=5000", None, TOKEN)["changes"]
 
     # --- I1: the owner's case ----------------------------------------------------------------------------------
-    def test_i1_seeded_pull_one_edit_it_counts_one(self):
+    def test_I1_seeded_pull_one_edit_it_counts_one(self):
         """I1: the seeded posts from git, pull one, edit it: 0 then 1, and the push sends only that post."""
         post = self.load_post()
         self.assertEqual(self.status(), 0)
@@ -123,7 +123,7 @@ class StopCountsMine(unittest.TestCase):
         got, _ = self.pushed()
         self.assertEqual(got, [("posts", POST)])
 
-    def test_stress_i1_sent_then_another_writes_it(self):
+    def test_stress_I1_sent_then_another_writes_it(self):
         """stress I1: edit, push, sent -> 0; another session then edits the same post -> still 0 (the old write of
         this session is not kept against it); this session edits it again -> 1."""
         post = self.load_post()
@@ -139,7 +139,7 @@ class StopCountsMine(unittest.TestCase):
         self.assertEqual(self.status(), 1)
 
     # --- I2: another writer --------------------------------------------------------------------------------------
-    def test_i2_another_writer_after_the_mark_counts_zero(self):
+    def test_I2_another_writer_after_the_mark_counts_zero(self):
         """I2: after the mark, another session adds a post and a comment and edits this session's post: 0, and the
         push sends none of it."""
         post = self.load_post()
@@ -154,7 +154,7 @@ class StopCountsMine(unittest.TestCase):
                              env=dict(os.environ))
         self.assertEqual(out.returncode, 0, out.stdout + out.stderr)       # the Stop is not blocked
 
-    def test_stress_i2_look_alike_ids_and_a_shared_post(self):
+    def test_stress_I2_look_alike_ids_and_a_shared_post(self):
         """stress I2: writers whose id is a prefix, a suffix or a case variant of this session's count 0; one write of
         this session among theirs counts 1."""
         post = self.load_all()
@@ -168,7 +168,7 @@ class StopCountsMine(unittest.TestCase):
         self.assertEqual(got, [("comments", "mine-c")])
 
     # --- I3: a reseed --------------------------------------------------------------------------------------------
-    def test_i3_reseed_after_the_mark_counts_zero(self):
+    def test_I3_reseed_after_the_mark_counts_zero(self):
         """I3: the seeded posts written again by the server after the mark (a reseed from git): 0."""
         post = self.load_post()
         self.seed({"title": "newer from git", "updated_at": "2026-11-29T05:00:00Z"})
@@ -176,7 +176,7 @@ class StopCountsMine(unittest.TestCase):
         self.mine("posts/" + POST, dict(post, body="done", updated_at="2026-11-29T06:00:00Z"))
         self.assertEqual(self.status(), 1)
 
-    def test_stress_i3_reseed_over_posts_read_from_the_artifact(self):
+    def test_stress_I3_reseed_over_posts_read_from_the_artifact(self):
         """stress I3: the seeded posts were read from the Artifact (each has a base), then a reseed brings other data
         over all of them: 0 (CL73's base != data counted each), and the push sends none."""
         for i in range(SEEDED):
@@ -188,7 +188,7 @@ class StopCountsMine(unittest.TestCase):
         self.assertEqual(got, [])
 
     # --- I4: the server's card rebuild ---------------------------------------------------------------------------
-    def test_i4_card_rebuild_counts_zero(self):
+    def test_I4_card_rebuild_counts_zero(self):
         """I4: another session's post on a train makes the server rebuild _dashboard/_trains (op auto_links): 0."""
         self.load_all()
         self.other("posts/train-step", {"title": "a step", "part": "CL900", "train": "board-data", "column": "doing",
@@ -199,7 +199,7 @@ class StopCountsMine(unittest.TestCase):
         got, _ = self.pushed()
         self.assertEqual(got, [])
 
-    def test_stress_i4_own_post_on_a_train_counts_only_the_post(self):
+    def test_stress_I4_own_post_on_a_train_counts_only_the_post(self):
         """stress I4: this session's own post on a train: the server's card rebuild in the same request is not this
         session's, so 1 (the post), and a card this session writes with the Artifact's rows alone is 0 (F41)."""
         self.remote("posts", "_dashboard", {"title": "Where we are", "updated_at": "2026-11-29T00:00:00Z", "rows": []})
@@ -214,13 +214,13 @@ class StopCountsMine(unittest.TestCase):
         self.assertEqual((got, r["need_pin"]), ([], ["posts/" + POST]))
 
     # --- I5: a kit command's write -------------------------------------------------------------------------------
-    def test_i5_a_kit_command_write_counts(self):
+    def test_I5_a_kit_command_write_counts(self):
         """I5: a kit command of this session (kit.py's own board request, as form/sub/checkpoint write) counts 1."""
         post = self.load_post()
         kit._board_request(self.url, "doc/posts/" + POST, {"data": dict(post, body="by kit")}, token=TOKEN, method="PUT")
         self.assertEqual(self.status(), 1)
 
-    def test_stress_i5_kit_of_another_session_counts_zero(self):
+    def test_stress_I5_kit_of_another_session_counts_zero(self):
         """stress I5: kit.py run by another session (its own KIT_ACTOR) writes this post: 0 here."""
         post = self.load_post()
         code = ("import sys, json; sys.path.insert(0, sys.argv[1]); import kit; "
@@ -232,13 +232,13 @@ class StopCountsMine(unittest.TestCase):
         self.assertEqual(self.status(), 0)
 
     # --- I6: unlabelled writes -----------------------------------------------------------------------------------
-    def test_i6_unlabelled_page_write_is_not_this_sessions(self):
+    def test_I6_unlabelled_page_write_is_not_this_sessions(self):
         """I6 [outside]: the page's write (no session id) is not a session's that has one: 0."""
         self.load_all()
         self.other("posts/from-page", {"title": "owner on the page", "updated_at": "2026-11-29T02:00:00Z"}, actor="")
         self.assertEqual(self.status(), 0)
 
-    def test_stress_i6_a_session_with_no_id_owns_unlabelled_writes(self):
+    def test_stress_I6_a_session_with_no_id_owns_unlabelled_writes(self):
         """stress I6: a session with no id at all owns only unlabelled writes (as before CL79), never a labelled one."""
         os.environ.pop("KIT_ACTOR", None)
         self.assertEqual(kit.session_actor(), "")
