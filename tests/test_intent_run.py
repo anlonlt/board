@@ -334,6 +334,40 @@ class I5(Repo):
         self.assertFalse(hasattr(kit, "step_tests_added"), "CL76's text match is gone")
 
 
+class ThroughDone(unittest.TestCase):
+    """real: the whole `kit.py done`, as a part runs it, on a demo project with the kit installed (test_breaks_cheap's)."""
+
+    def setUp(self):
+        import test_breaks_cheap as cheap
+        self.demo = type("D", (cheap.Demo,), {"runTest": lambda s: None})()
+        self.demo.setUp()
+        self.cheap = cheap
+
+    def tearDown(self):
+        self.demo.tearDown()
+
+    def done(self, tests, **kw):
+        with open(os.path.join(self.demo.repo, "test_calc.py"), "w") as fh:
+            fh.write(tests)
+        git(self.demo.repo, "add", "-A")
+        git(self.demo.repo, "commit", "-qm", "the step's tests")
+        it = kit.parse_intent(INTENT)
+        it["at"] = "2000-01-01T00:00:00Z"
+        return self.demo.done(self.cheap.post(intent=it, check=UNIT, **kw))
+
+    def test_I1_done_says_OK_for_named_tests_that_ran_and_a_stress_test_that_failed(self):
+        rc, out = self.done(REAL_TESTS)
+        self.assertEqual(rc, 0, out)
+        self.assertIn("fails after breaks", out)
+
+    def test_stress_I1_done_refuses_the_comment_only_file_naming_each_case(self):
+        rc, out = self.done("# I1 stress I1 I2 stress I2\nimport unittest\n\n\nclass T(unittest.TestCase):\n"
+                            "    def test_mul(self):\n        import calc\n        self.assertEqual(calc.mul(2, 3), 6)\n")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("I1 (mul multiplies): no test named I1 ran in the post's check", out)
+        self.assertIn("I2 (add is untouched): no stress test named stress_I2 ran", out)
+
+
 # ---------------------------------------------------------------- real: R6 replayed with real asserting tests
 R6_INTENT = """goal: "every new step is measured against every open one" (owner, 2026-11-26)
 - I1: a step that names another (after, waits on) is ranked behind it
