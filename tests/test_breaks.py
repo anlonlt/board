@@ -24,11 +24,13 @@ def git(cwd, *args):
                           cwd=cwd, capture_output=True, text=True, check=True)
 
 
-# CL76: a demo step written the new way: his intent first, a test naming each case and a stress variant
+# CL76: a demo step written the new way: his intent first. CL80: its cases are done by hand (`manual:`), so this demo of
+# the other gates needs no named tests; the tests-ran gate itself is tests/test_intent_run.py
+_M = "run the demo's check and see it pass"
 DEMO_INTENT = {"goal": "\"the demo works\"", "real": "none: a demo", "at": "2000-01-01T00:00:00Z",
-               "cases": [{"id": "I1", "text": "a", "outside": False, "not_covered": None},
-                         {"id": "I2", "text": "b", "outside": False, "not_covered": None},
-                         {"id": "I3", "text": "c", "outside": True, "not_covered": None}]}
+               "cases": [{"id": "I1", "text": "a", "outside": False, "not_covered": None, "manual": _M},
+                         {"id": "I2", "text": "b", "outside": False, "not_covered": None, "manual": _M},
+                         {"id": "I3", "text": "c", "outside": True, "not_covered": None, "manual": _M}]}
 DEMO_TEST = "# I1 stress I1 I2 stress I2 I3 stress I3\n"
 
 

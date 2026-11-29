@@ -44,6 +44,19 @@ def artifact_board(data):
     return any("claude.ai/" in str(u or "") for u in (c.get("board_url"), k.get("artifact_url"), a.get("url")))
 
 
+def artifact_steps_here():
+    """CL51 / R5: the Artifact steps are Claude Code web's alone (PLATFORM_RULES['artifact_steps'] in scripts/kit.py:
+    web True, every other platform False), decided from where this session runs, never from the config. On a computer
+    the local board is the board and `kit.py artifact sync` refuses, so a stop must never ask for it there."""
+    if os.environ.get("KIT_ARTIFACT_ON_COMPUTER"):
+        return True
+    p = str(os.environ.get("KIT_PLATFORM") or "").strip().lower()
+    if p:
+        return p == "web"
+    return (str(os.environ.get("CLAUDE_CODE_REMOTE") or "").lower() in ("1", "true", "yes")
+            or bool(os.environ.get("CLAUDE_CODE_REMOTE_SESSION_ID")))
+
+
 def art_dir(root):
     return os.environ.get("KIT_ARTIFACT_DIR") or os.path.join(root, ".kit", "run", "artifact")
 
@@ -119,7 +132,7 @@ def main():
         return 0
     if data.get("agent_id") or data.get("agent_type") or "/subagents/" in str(data.get("transcript_path") or ""):
         return 0
-    if not artifact_board(data):
+    if not artifact_board(data) or not artifact_steps_here():
         return 0
     root = project_dir(data)
     ev = str(data.get("hook_event_name") or "")

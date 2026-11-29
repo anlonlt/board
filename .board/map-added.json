@@ -199,6 +199,20 @@
     "contains": ".kit/manifest.json"
    },
    "by": "cl71-no-merge-friction-generated-files-are-no"
+  },
+  {
+   "id": "gate:intent-tests-ran",
+   "kind": "rule",
+   "for": "CL80: done counts an intent case only when a test named for it (test_I1_..., test_stress_I1_...) ran in the post's check and passed, and a stress test failed under breaks; `revert` keeps the step's tests",
+   "files": [
+    "tests/test_intent_run.py",
+    "scripts/run_all_tests.py"
+   ],
+   "check": {
+    "file": "scripts/kit.py",
+    "contains": "def intent_coverage("
+   },
+   "by": "cl80-intent-cases-count-only-when-a-named-tes"
   }
  ],
  "links": []
