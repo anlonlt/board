@@ -1,10 +1,34 @@
 {
+ "artifacts": [
+  "scripts/kit.py",
+  "tests/test_intent_first.py",
+  "tests/fixtures/r6_post.json",
+  "tests/test_breaks_cheap.py",
+  "tests/test_post_gate.py",
+  "kit/part.template.md",
+  "kit/consultant.template.md",
+  "kit/claude/part.template.md",
+  "kit/claude/consultant.template.md",
+  "kit/claude-cli/part.template.md",
+  "kit/claude-cli/consultant.template.md"
+ ],
+ "bars": [
+  "tests on origin/main 2026-11-28: test_intent_first 30 of 30, test_breaks_cheap 15 of 15, test_post_gate 43 of 43",
+  "a test file holding only the comment `# I1 stress I1 ...`: passes check_intent (should be refused)",
+  "the step's own good case TOPIC_TEST: I1/I2 are `pass`, I3 calls an undefined overlap(); treated as passing",
+  "manual-only step with every case `not covered: manual`: refused (should be allowed)",
+  "live board: 2 of 125 posts carry an intent (M9, A2), both written after their code, passing via _code_predates_intent_rule",
+  "break (check_intent returns [] and done's call removed): 3 of 4 replay tests fail"
+ ],
  "body": "Owner, 2026-11-27: \"Every part needs to extrapolate, needs to stress test the shit out of things, needs to get the idea of what I'm saying.\" R6 was asked that every new step be \"measured against every open one\"; it built links by names, `after` and shared files only, wrote 7 fixture cases that all used those links, passed its own tests and its review, and missed the plain case (two steps about the same thing that name nothing in common: M14 then CL75 on 2026-11-27). Its tests tested what it built, not what was asked.\n\nChange, for every part (part templates for claude, claude-cli and agy; `kit.py done`; the review prompt):\n1. Intent first: before any code the part writes, on its post, the owner's goal in his own words (from the task, the train goal and his comments) and at least 3 cases beyond the literal task that he would expect to work, including one that its likely mechanism would NOT cover. The plan must cover them or say why not.\n2. Stress tests: the check includes cases derived from the intent list, not from the implementation: at least one adversarial or out-of-pattern case per intent case, and the real data case where there is one (the live board, Harmonize). A fixture written only from the code's own mechanism does not count.\n3. `kit.py done` refuses a post with no intent section or whose check names none of the intent cases, and prints which intent case has no test.\n4. The review (and CL75's reduced review) asks first: does it do what he meant, with the intent cases, before any rerun of the tests.\n\nCheck: replay R6: its post and tests as they were are refused by done (no intent case for two steps on the same subject that name nothing in common); the same task with the intent section and a topic-only test passes. Fails on main.\n",
  "branch": "cl76",
+ "breaks": "check_intent returns []",
+ "check": "python3 -I scripts/run_all_tests.py test_intent_first test_breaks_cheap test_post_gate",
  "column": "info",
  "created_at": "2026-11-27T08:46:48Z",
  "damage": "R6 passed its tests and review while missing the owner's meaning; found by the owner 2026-11-27",
  "from": "orchestrator",
+ "handoff": "CL76b: an intent case counts only when a test named I<n>/stress I<n> runs in the post's own check (verbose output) and a stress test fails under breaks; refuse comment-only, `pass`-body and id-in-data variants; allow a manual: check to cover a case; quote the owner's sentence verbatim.",
  "kind": "bug",
  "landed": "3fb7362207dc6e335616f4edc2566f2df14e094d",
  "landed_at": "2026-11-28T01:08:51Z",
@@ -15,6 +39,13 @@
   "was": "CL73 goes first (place 1, CL76 is 2): repairs damage (overwrite); launch `cl73-the-stop-check-counts-only-what-this-ses`",
   "why": "owner, 2026-11-27 in chat: P1, launch it before CL73"
  },
+ "not_checked": [
+  "Backfilled 2026-11-29 by the local orchestrator from origin/main (0c13c93b): the step was force-landed 2026-11-27 with no review and no tests, so its card was never filled.",
+  "Real-project run on anlonlt/harmonize (K2: done changed).",
+  "CL75's reduced review (not on main).",
+  "`kit.py intent` through the Artifact path on the web.",
+  "Since 00137990 the review default is milestones only, so 'ask first' reaches fewer steps."
+ ],
  "orchestrator": "session_01AE1HGioER4HUVmfFkDhQDA",
  "orchestrator_device": "web",
  "orchestrator_name": "session_01AE1HGioER4HUVmfFkDhQDA",
@@ -31,7 +62,7 @@
   {
    "from": "task",
    "n": 1,
-   "status": "open",
+   "status": "done",
    "title": "Intent first"
   },
   {
@@ -52,14 +83,15 @@
   {
    "from": "task",
    "n": 4,
-   "status": "open",
+   "status": "done",
    "title": "The review (and CL75's reduced review) asks first"
   }
  ],
  "task": "Owner, 2026-11-27: \"Every part needs to extrapolate, needs to stress test the shit out of things, needs to get the idea of what I'm saying.\" R6 was asked that every new step be \"measured against every open one\"; it built links by names, `after` and shared files only, wrote 7 fixture cases that all used those links, passed its own tests and its review, and missed the plain case (two steps about the same thing that name nothing in common: M14 then CL75 on 2026-11-27). Its tests tested what it built, not what was asked.\n\nChange, for every part (part templates for claude, claude-cli and agy; `kit.py done`; the review prompt):\n1. Intent first: before any code the part writes, on its post, the owner's goal in his own words (from the task, the train goal and his comments) and at least 3 cases beyond the literal task that he would expect to work, including one that its likely mechanism would NOT cover. The plan must cover them or say why not.\n2. Stress tests: the check includes cases derived from the intent list, not from the implementation: at least one adversarial or out-of-pattern case per intent case, and the real data case where there is one (the live board, Harmonize). A fixture written only from the code's own mechanism does not count.\n3. `kit.py done` refuses a post with no intent section or whose check names none of the intent cases, and prints which intent case has no test.\n4. The review (and CL75's reduced review) asks first: does it do what he meant, with the intent cases, before any rerun of the tests.\n\nCheck: replay R6: its post and tests as they were are refused by done (no intent case for two steps on the same subject that name nothing in common); the same task with the intent section and a topic-only test passes. Fails on main.\n",
  "title": "Every part gets the idea first: the owner's goal and cases beyond the literal task, tested by stress cases from that intent, refused at done otherwise",
  "train": "reviews",
- "updated_at": "2026-11-29T20:24:29Z",
+ "updated_at": "2026-11-29T20:26:41Z",
+ "verdict": "Landed (3fb73622, stabilized 00137990): `kit.py intent`, check_intent in done, and the review asks 'does it do what he meant' first. Review CR-cl76-posthoc: redirect, the gate matches case ids in added test text, not tests that run; done never reads the post's check.",
  "work_branch": "main",
  "working_by": ""
 }
