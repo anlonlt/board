@@ -1,6 +1,33 @@
 {
- "body": "Reading CL76's check_intent and done, writing the intent cases first",
+ "artifacts": [
+  ".board/map-added.json",
+  "kit/claude-cli/consultant.template.md",
+  "kit/claude-cli/part.template.md",
+  "kit/claude/consultant.template.md",
+  "kit/claude/part.template.md",
+  "kit/consultant.template.md",
+  "kit/part.template.md",
+  "scripts/kit.py",
+  "scripts/run_all_tests.py",
+  "tests/test_breaks.py",
+  "tests/test_breaks_cheap.py",
+  "tests/test_intent_first.py",
+  "tests/test_intent_run.py",
+  "tests/test_post_gate.py"
+ ],
+ "bars": [
+  "tests/test_intent_run.py: 34 of 34 pass, each named for one of the 5 cases (I1..I5) with stress variants, on real checks in throwaway repos",
+  "[outside] cases refused, 5 of 5: a comment-only file, a `pass` body, ids in a data literal, an intent restated with `assert True`, a skipped test (my own case)",
+  "a test that calls a helper to assert: still counted (no false refusal), 1 of 1",
+  "R6 replayed: its own 7 tests (run verbose) refused for 3 of 3 cases; the same task with real asserting tests accepted, and its stress test fails under `revert`",
+  "the whole `kit.py done` on a demo project: OK with named tests, refused with the comment file, naming I1 and I2",
+  "manual: a step whose 3 of 3 cases are manual is allowed; `manual:` with no step is refused",
+  "suites after the change, 5 of 5 pass: test_intent_first 19, test_breaks 10, test_breaks_cheap 15, test_intent_run 34, test_post_gate 43 tests"
+ ],
+ "body": "A part can no longer pass the intent gate with a comment: each case it wrote must have a test named for it that its own check really runs and passes, and one of its stress tests must break when the work is broken. A step done only by hand (a browser, Microsoft 365) marks those cases manual instead of writing a dummy test.\n\n### What changed for a part\n- **Counted from the run.** `done` runs the post's `check` with `KIT_TESTS_VERBOSE=1` and reads the test names the runner printed (unittest `-v`, pytest `-v`, TAP). A case `I<n>` counts when a passing test's *name* carries `I<n>` and another passing test's name carries `stress_I<n>`. A name in a comment, a docstring or a list is never printed as a test, so it never counts.\n- **A stress test must break.** After `breaks` is applied in a throwaway copy, at least one of those stress tests must be seen failing. A manual `breaks` with tested cases is refused (done cannot see it).\n- **`revert` keeps the tests.** It now undoes only the step's code and keeps its test files, so a new test is run against the old code. A step that changed only tests is told \"nothing to revert\".\n- **Hollow tests do not count.** A Python test whose body is `pass` or only constant assertions (`assert True`, `assertEqual(1, 1)`) is named as proving nothing. A skipped test is named as not passed.\n- **Hand-only cases.** `- I3: ... | manual: <what the review does>` covers a case without a test. A manual `check` covers the cases it names.\n- **Same rule everywhere.** The part guide (agy, Claude Code web, CLI) and the review guide say it; the review brief lists manual cases to do by hand.\n\n### The runner\n`scripts/run_all_tests.py`, when `KIT_TESTS_VERBOSE` is set, runs unittest with `-v` instead of `-f`, prints each test line, and keeps going past a failed suite, so every stress test gets to run under breaks.\n\n### Why CL76 was not enough\nReview CR-cl76-posthoc: `check_intent()` matched ids in the lines added to test files, so `# I1 stress I1` passed and CL76's own good case had `pass` bodies and an undefined `overlap()`. That text match (`step_tests_added`) is gone; the R6 replay now runs real asserting tests.",
  "branch": "cl80",
+ "breaks": "revert",
+ "check": "python3 -m unittest discover -s tests -p test_intent_run.py -v",
  "checkpoint": {
   "at": "2026-11-29T20:53:31Z",
   "branch": "cl80",
@@ -12,35 +39,41 @@
  "damage": "done accepts a comment as a test, so 'intent first' gates nothing; found by review CR-cl76-posthoc",
  "differs": "CL76: builds on its check_intent and kit.py intent; CL76 matched case ids in added test text, CL80 counts a case only when its named test runs in the post's check and a stress test fails under breaks. CL78: unrelated (landing guard), not touched.",
  "from": "orchestrator",
+ "handoff": "Every step from now: name tests test_I1_... / test_stress_I1_..., make the check print them (unittest -v, pytest -v, node --test, or scripts/run_all_tests.py, which does when done runs it), or mark a hand-only case `| manual: <what the review does>`. `breaks: revert` now keeps the step's tests and undoes only its code.",
  "intent": {
   "at": "2026-11-29T20:36:50Z",
   "cases": [
    {
     "id": "I1",
+    "manual": null,
     "not_covered": null,
     "outside": false,
     "text": "a case counts only when a test whose name carries I<n> is run by the post's own check and passes, and one whose name carries stress_I<n> likewise; ids in comments, docstrings or data never count"
    },
    {
     "id": "I2",
+    "manual": null,
     "not_covered": null,
     "outside": false,
     "text": "at least one stress test is seen failing when the post's breaks is applied, `revert` included (the step's tests stay, its code goes)"
    },
    {
     "id": "I3",
+    "manual": "<what the review does>` on its line, and a step whose every case is manual is allowed, not forced into a dummy test file",
     "not_covered": null,
     "outside": false,
-    "text": "a hand-only case (a browser or Microsoft 365 step) is covered by `| manual: <what the review does>` on its line, and a step whose every case is manual is allowed, not forced into a dummy test file"
+    "text": "a hand-only case (a browser or Microsoft 365 step) is covered by `"
    },
    {
     "id": "I4",
+    "manual": null,
     "not_covered": null,
     "outside": true,
     "text": "a test that runs and passes yet proves nothing: a `pass` body, only `assert True` (an intent that restates the task), a skipped test; a gate that only reads the run would count them"
    },
    {
     "id": "I5",
+    "manual": null,
     "not_covered": null,
     "outside": false,
     "text": "each refusal names the case and why (not run by check, no stress test, none failed under breaks, empty test), and the review prompt on every platform states the same rule"
@@ -48,10 +81,17 @@
   ],
   "goal": "\"Every part needs to extrapolate, needs to stress test the shit out of things, needs to get the idea of what I'm saying.\" (owner, 2026-11-27, quoted on CL76's post)",
   "real": "CL80's own post through `kit.py done` (its check run verbose, its breaks applied in a copy), and R6's post replayed with real asserting tests",
-  "updated_at": "2026-11-29T20:36:50Z"
+  "updated_at": "2026-11-29T20:58:00Z"
  },
  "kind": "bug",
  "launched_at": "2026-11-29T20:34:26Z",
+ "not_checked": [
+  "the live board's open steps were not replayed through the new gate: their checks are not verbose yet (run_all_tests prints names only when done runs it)",
+  "pytest and TAP outputs are read from samples, not from a real pytest or node run in this repo",
+  "the run's stray-temp check flagged 2 files named after this session's own id (kit-say-/kit-stop-), written by its hooks, not by a suite",
+  "the push guard misread the launch commits cl79 shares with cl80 as CL79's work; the step is now one commit on main, branch cl80-work",
+  "the static \"proves nothing\" check reads Python only; a JS test with an empty body is caught only by the stress-fails rule"
+ ],
  "orchestrator": "97fe1ec4-9a1a-4639-90c8-82822524b568",
  "orchestrator_device": "penguin",
  "orchestrator_name": "board-orchestrator",
@@ -79,14 +119,15 @@
   {
    "from": "task",
    "n": 3,
-   "status": "open",
+   "status": "done",
    "title": "Rewrite the R6 replay with real asserting tests"
   }
  ],
  "task": "Context: repo anlonlt/board, base origin/main (0c13c93b or newer; fetch first), the part's own branch from the launch. Runs on: local Claude Code CLI on the owner's Chromebook. The rule changes `kit.py done` and the review prompt on every platform (computer CLI, agy, Claude Code web). Done is measured by the cases below run by an agent, never by the owner's approval.\n\nGoal: the owner's words (CL76's post, 2026-11-27, quoted there: \"Every part needs to extrapolate, needs to stress test the shit out of things, needs to get the idea of what I'm saying.\") are enforced by tests that run, not by text. Review CR-cl76-posthoc: `check_intent()` (scripts/kit.py) is a regex over the lines a step added to test files, so a comment `# I1 stress I1` passes; `done` never reads the post's `check`; TOPIC_TEST (tests/test_intent_first.py) has `pass` bodies and an undefined overlap(), yet is the good case.\n\n1. An intent case counts as tested only when a test whose name carries I<n> (and stress_I<n>) is RUN by the post's own `check` (read from its verbose output) and passes; at least one stress test fails under the post's `breaks`.\n2. A `manual: ...` check may cover a case (a browser or Microsoft 365 step), so a hand-only step is not forced into a dummy test file.\n3. Rewrite the R6 replay with real asserting tests. [outside] cases that must be refused: a comment-only file; a test with a `pass` body; ids inside a data literal; an intent that only restates the task with `assert True`. Plus one case of your own.\nDo not touch kit/landing.py or `_written_here` (other steps run there).\n",
  "title": "Intent cases count only when a named test runs in the post's check and a stress test fails under breaks",
  "train": "reviews",
- "updated_at": "2026-11-29T20:53:31Z",
+ "updated_at": "2026-11-29T20:58:00Z",
+ "verdict": "Done now counts an intent case only when a test named for it ran in the step's own check and passed, and refuses unless a stress test fails under breaks; comment-only, pass-body, data-id and assert-True tests are refused.",
  "work_branch": "orch-2026-11-29",
  "working_by": "owner"
 }
