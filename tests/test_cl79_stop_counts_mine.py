@@ -71,6 +71,8 @@ class StopCountsMine(unittest.TestCase):
         """The server writes the 300 seeded posts and their comment itself (a seed or a reseed from git)."""
         w = [["posts", "old-%03d" % i, dict(data, title="%s %d" % (data["title"], i))] for i in range(SEEDED)]
         w.append(["comments", "old-c", {"post_id": "old-001", "text": data["title"], "created_at": data["updated_at"]}])
+        # and one under this session's post: in a part's read scope, so only the rule keeps it out
+        w.append(["comments", "seed-c", {"post_id": POST, "text": data["title"], "created_at": data["updated_at"]}])
         self.proc.stdin.write(json.dumps(w) + "\n")
         self.proc.stdin.flush()
         self.assertEqual(self.proc.stdout.readline().strip(), "ok")
@@ -99,6 +101,13 @@ class StopCountsMine(unittest.TestCase):
         post = {"title": "CL79", "status": "in progress", "updated_at": "2026-11-29T01:00:00Z"}
         self.remote("posts", POST, post)
         kit.artifact_load(url=self.url, token=TOKEN, versions=["posts/%s=2" % POST])
+        return post
+
+    def load_all(self):
+        """A whole-copy load (an orchestrator's, no `--post`): every document is in scope, only the rule decides."""
+        post = {"title": "CL79", "status": "in progress", "updated_at": "2026-11-29T01:00:00Z"}
+        self.remote("posts", POST, post)
+        kit.artifact_load(url=self.url, token=TOKEN)
         return post
 
     def changes(self):
@@ -148,7 +157,7 @@ class StopCountsMine(unittest.TestCase):
     def test_stress_i2_look_alike_ids_and_a_shared_post(self):
         """stress I2: writers whose id is a prefix, a suffix or a case variant of this session's count 0; one write of
         this session among theirs counts 1."""
-        post = self.load_post()
+        post = self.load_all()
         for i, who in enumerate((ME[:-1], ME + "x", ME.upper(), "x" + ME, "")):
             self.other("posts/look-%d" % i, {"title": who, "updated_at": "2026-11-29T02:00:00Z"}, actor=who)
         self.assertEqual(self.status(), 0)
@@ -181,7 +190,7 @@ class StopCountsMine(unittest.TestCase):
     # --- I4: the server's card rebuild ---------------------------------------------------------------------------
     def test_i4_card_rebuild_counts_zero(self):
         """I4: another session's post on a train makes the server rebuild _dashboard/_trains (op auto_links): 0."""
-        self.load_post()
+        self.load_all()
         self.other("posts/train-step", {"title": "a step", "part": "CL900", "train": "board-data", "column": "doing",
                                         "status": "in progress", "updated_at": "2026-11-29T02:00:00Z"})
         rebuilt = [c for c in self.changes() if c["op"] == "auto_links"]
@@ -194,7 +203,7 @@ class StopCountsMine(unittest.TestCase):
         """stress I4: this session's own post on a train: the server's card rebuild in the same request is not this
         session's, so 1 (the post), and a card this session writes with the Artifact's rows alone is 0 (F41)."""
         self.remote("posts", "_dashboard", {"title": "Where we are", "updated_at": "2026-11-29T00:00:00Z", "rows": []})
-        post = self.load_post()
+        post = self.load_all()
         self.mine("posts/_dashboard", {"title": "Where we are", "updated_at": "2026-11-29T09:00:00Z", "rows": []})
         self.assertEqual(self.status(), 0)
         self.mine("posts/" + POST, dict(post, part="CL79", train="board-data", updated_at="2026-11-29T02:00:00Z"))
@@ -225,7 +234,7 @@ class StopCountsMine(unittest.TestCase):
     # --- I6: unlabelled writes -----------------------------------------------------------------------------------
     def test_i6_unlabelled_page_write_is_not_this_sessions(self):
         """I6 [outside]: the page's write (no session id) is not a session's that has one: 0."""
-        self.load_post()
+        self.load_all()
         self.other("posts/from-page", {"title": "owner on the page", "updated_at": "2026-11-29T02:00:00Z"}, actor="")
         self.assertEqual(self.status(), 0)
 
@@ -233,7 +242,7 @@ class StopCountsMine(unittest.TestCase):
         """stress I6: a session with no id at all owns only unlabelled writes (as before CL79), never a labelled one."""
         os.environ.pop("KIT_ACTOR", None)
         self.assertEqual(kit.session_actor(), "")
-        self.load_post()
+        self.load_all()
         self.other("posts/labelled", {"title": "another session", "updated_at": "2026-11-29T02:00:00Z"})
         self.assertEqual(self.status(), 0)
         self.other("posts/unlabelled", {"title": "this one", "updated_at": "2026-11-29T02:00:00Z"}, actor="")
