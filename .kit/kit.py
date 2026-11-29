@@ -585,12 +585,42 @@ def _resolve_board_token(explicit=None):
     return None
 
 
+ACTOR_ENV = ("KIT_ACTOR", "CLAUDE_CODE_REMOTE_SESSION_ID", "KIT_SESSION_ID", "CLAUDE_CODE_SESSION_ID")
+MINE_OPS = ("set", "update", "str_replace")      # CL79: a session's own writes; the server's card rebuild is "auto_links"
+
+
+def session_actor():
+    """CL79: who this session is in the board's changes log: the label board_cli sends as X-Kit-Actor (the same
+    environment, the same order, the same characters), '' when none is set."""
+    who = next((v for v in (os.environ.get(k) for k in ACTOR_ENV) if v), "")
+    return re.sub(r"[^A-Za-z0-9._:-]", "", who)[:48]
+
+
+def change_is_mine(change, me=None):
+    """CL79, the one rule for "mine": a change in the local board's log (board_server `_record_change`) that this
+    session made. Its actor is `<user> (<label>)`, the label being the X-Kit-Actor the writer sent: mine when the label
+    is this session's. Never mine: the server's own writes (actor '': a seed from git at start, a reseed), its card
+    rebuild (op auto_links), another session's (another label). A session with no id (me '') owns only unlabelled
+    writes, as before CL79."""
+    me = session_actor() if me is None else me
+    if change.get("op") not in MINE_OPS:
+        return False
+    actor = str(change.get("actor") or "")
+    if not actor:
+        return False
+    m = re.search(r"\(([^()]*)\)$", actor)
+    return (m.group(1) if m else "") == me
+
+
 def _board_request(url, path, body=None, token=None, method=None):
     if _TEST_GUARD:     # CL48: a test run writes only to a test's board, never to the real one
         _TEST_GUARD.check_board(url, method or ("POST" if body is not None else "GET"))
     hdr = {"Content-Type": "application/json"}
     if token:
         hdr["X-Kit-Token"] = token
+    me = session_actor()
+    if me:
+        hdr["X-Kit-Actor"] = me          # CL79: the changes log says this session wrote it, as board_cli says
     req = urllib.request.Request(
         url.rstrip("/") + "/_api/" + path,
         data=None if body is None else json.dumps(body, ensure_ascii=False).encode("utf-8"),
@@ -2242,8 +2272,9 @@ def stale_copy():
 
 
 def _written_here(url, token, st, init=False):
-    """CL73: the documents this copy wrote itself (board_cli, kit write, the page), from the local board's own changes
-    log, since the mark `artifact load` leaves after its own writes. A seed from git (board-mirror) or anything before
+    """CL73: the documents this session wrote itself (board_cli, kit write), from the local board's own changes
+    log, since the mark `artifact load` leaves after its own writes; CL79: only the changes `change_is_mine` owns (its
+    actor), so another session's write, a reseed and the server's card rebuild are never this session's. A seed from git (board-mirror) or anything before
     the first load is not a change made here, so a document with no sync base counts as unsent only when it is in this
     set. Kept in the state (st["written_here"]) across loads until sent; `init` (a load's start) sets the mark the first
     time without counting what came before it. Returns the set of `<collection>/<id>` keys."""
@@ -2258,8 +2289,9 @@ def _written_here(url, token, st, init=False):
         while True:
             r = _board_request(url, "changes?since=%d&limit=1000" % since, token=token)
             ch = r.get("changes") or []
+            me = session_actor()
             for c in ch:
-                if c.get("collection") in ART_COLLS and c.get("op") != "delete":
+                if c.get("collection") in ART_COLLS and change_is_mine(c, me):
                     mine.add("%s/%s" % (c["collection"], c["doc_id"]))
                 since = max(since, int(c.get("seq") or 0))
             if len(ch) < 1000:
@@ -2272,10 +2304,15 @@ def _written_here(url, token, st, init=False):
 
 
 def _counts_as_changed(coll, did, base, data, mine):
-    """CL73: a document this copy changed: its base exists and differs, or it has no base and this copy wrote it."""
-    if base is None:
-        return "%s/%s" % (coll, did) in mine
-    return base != data
+    """CL79, the one rule for what this session has to send (status, unsent, push): a document it wrote itself
+    (`mine`, from `change_is_mine`) that differs from the Artifact's copy (its base) or has none. Written by another
+    session, the server or a reseed, it is never this session's to send, base or not (CL73 counted any base != data).
+    F41: a card whose rows are the Artifact's (a timestamp-only rebuild) is not a change."""
+    if "%s/%s" % (coll, did) not in mine or base == data:
+        return False
+    if coll == "posts" and did in GENERATED_CARDS and base is not None and (base.get("rows") or []) == (data.get("rows") or []):
+        return False
+    return True
 
 
 def artifact_unsent(url=None, token=None):
@@ -2300,13 +2337,11 @@ def artifact_unsent(url=None, token=None):
             if not _counts_as_changed(coll, did, base, data, mine):
                 continue                       # CL73: no base and never written here (a git seed, an unread post)
             if coll == "posts" and did in GENERATED_CARDS:
-                if base is not None and (base.get("rows") or []) == (data.get("rows") or []):
-                    continue                   # F41: timestamp-only card rebuild at start is never unsent
                 if base is not None and _card_older(data, base):
                     continue                   # CL31: an older card here is dropped at push, not unsent
                 card += 1
                 continue
-            if base != data and not (_is_card(did) and base is not None and _card_older(data, base)):
+            if not (_is_card(did) and base is not None and _card_older(data, base)):
                 non_card += 1                  # CL31: an older card here is dropped at push, not unsent
     # F41: auto-rebuilt _dashboard/_trains alone in a session that changed no real post/comment never block Stop
     n = (non_card + card) if non_card else 0
@@ -2375,13 +2410,11 @@ def artifact_push(url=None, token=None, out_dir=None, own=None, post=None):
                 every.append(data)                       # F42: never mirror docs from untouched git-seeded posts
             if base == data:
                 continue
-            if coll == "posts" and did in GENERATED_CARDS and base is not None and (base.get("rows") or []) == (data.get("rows") or []):
-                continue                                 # F41: timestamp-only card rebuild is never pushed
             if own is not None and not own(coll, did, data):
                 continue                                 # CL72: a part sends only its own documents
             key = "%s/%s" % (coll, did)
             if not _counts_as_changed(coll, did, base, data, mine):
-                continue                                 # CL73: no base, never written here: an old copy, never sent
+                continue                                 # CL79: not written by this session (F41: a card rebuild): never sent
             if not post and not _in_read_scope(st, coll, did, data):
                 unread.append(key)                       # CL59: never read from the Artifact: never sent from here
                 continue
@@ -2622,6 +2655,7 @@ def artifact_sent(batch_path):
     st = _art_state()
     batch = _read_json(batch_path) or []
     _files_sent(batch, batch_path)
+    sent = set()
     for e in batch:
         if str(e.get("collection") or "").endswith("kit_docs"):
             continue
@@ -2635,6 +2669,9 @@ def artifact_sent(batch_path):
         if isinstance(data, dict):
             os.makedirs(os.path.dirname(_base_path(coll, e["doc_id"])), exist_ok=True)
             write_doc(_base_path(coll, e["doc_id"]), data)
+        sent.add(key)
+    # CL79: sent, it is the Artifact's again: a later write by another session never counts on this one's old write
+    st["written_here"] = sorted(set(st.get("written_here") or []) - sent)
     _art_save(st)
     try:
         os.remove(batch_path)

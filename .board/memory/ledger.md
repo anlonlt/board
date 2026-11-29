@@ -417,3 +417,10 @@ theme: orchestrator-error
 source: orchestrator 4 stray ids
 design: m16-the-orchestrator-s-repeated-errors-becom
 created_at: 2026-11-27T09:27:47Z
+
+## F46 (fix, active): REFUSED: branch cl79 carries step CL80's unlanded work (`cl80-intent-cases-count-only-when-a-named-tes`, branch cl80: 3 of its commit(s)). A part's branch holds only its own work and main, so a review
+scope: project
+enforced_by: review
+theme: branch carries another step
+source: cl79-the-stop-check-counts-only-this-session
+created_at: 2026-11-29T20:57:17Z
