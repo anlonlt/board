@@ -95,6 +95,12 @@
  "orchestrator": "97fe1ec4-9a1a-4639-90c8-82822524b568",
  "orchestrator_device": "penguin",
  "orchestrator_name": "board-orchestrator",
+ "orchestrator_unreached": {
+  "at": "2026-11-29T21:02:35Z",
+  "device": "penguin",
+  "to": "97fe1ec4-9a1a-4639-90c8-82822524b568",
+  "why": "SendMessage to board-orchestrator: only 2 rows on another machine (Remote Control, active 6d ago), none on penguin"
+ },
  "parent": "CL76",
  "part": "CL80",
  "planned_by": "orchestrator",
