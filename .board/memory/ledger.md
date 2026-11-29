@@ -431,3 +431,10 @@ enforced_by: review
 theme: conflict with the trunk
 source: cl79-the-stop-check-counts-only-this-session
 created_at: 2026-11-29T22:52:48Z
+
+## F48 (fix, active): REFUSED: branch orch-2026-11-29 carries step CL80's unlanded work (`cl80-intent-cases-count-only-when-a-named-tes`, branch cl80: 3 of its commit(s)). A part's branch holds only its own work and main,
+scope: project
+enforced_by: review
+theme: branch carries another step
+source: orch-2026-11-29
+created_at: 2026-11-29T20:44:48Z
