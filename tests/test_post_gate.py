@@ -31,11 +31,13 @@ FULL = {"kit": {"autonomy": {"level": "full_auto"}}}
 BAL = {"kit": {"autonomy": {"level": "balanced"}}}
 BOOT = ("import sys; sys.path.insert(0, sys.argv[1])\nfrom board_server import start_server\n"
         "s, store = start_server(sys.argv[2], port=0, token='%s')\nprint(s.server_port, flush=True)\ns.serve_forever()\n" % TOKEN)
-# CL76: a demo step written the new way: his intent first, a test naming each case and a stress variant
+# CL76: a demo step written the new way: his intent first. CL80: its cases are done by hand (`manual:`), so this demo of
+# the other gates needs no named tests; the tests-ran gate itself is tests/test_intent_run.py
+_M = "run the demo's check and see it pass"
 DEMO_INTENT = {"goal": "\"the demo works\"", "real": "none: a demo", "at": "2000-01-01T00:00:00Z",
-               "cases": [{"id": "I1", "text": "a", "outside": False, "not_covered": None},
-                         {"id": "I2", "text": "b", "outside": False, "not_covered": None},
-                         {"id": "I3", "text": "c", "outside": True, "not_covered": None}]}
+               "cases": [{"id": "I1", "text": "a", "outside": False, "not_covered": None, "manual": _M},
+                         {"id": "I2", "text": "b", "outside": False, "not_covered": None, "manual": _M},
+                         {"id": "I3", "text": "c", "outside": True, "not_covered": None, "manual": _M}]}
 DEMO_TEST = "# I1 stress I1 I2 stress I2 I3 stress I3\n"
 STEP = {"title": "s", "part": "S1", "train": "t", "column": "info", "status": "in progress", "body": "b", "verdict": "It adds.", "bars": ["4 of 4 sums"],
         "artifacts": ["calc.py"], "not_checked": ["floats"], "check": "python3 -c \"import calc; assert calc.add(2, 2) == 4\"",
@@ -232,7 +234,7 @@ class Live(unittest.TestCase):
                "body": "### How\n## not a field\nIt's `calc.py`, d'accord."}
         for k, v in say.items():
             text = re.sub(r"(?ms)^## %s\n.*?(?=^## \w+$|\Z)" % k, lambda m: "## %s\n%s\n\n" % (k, v), text, count=1)
-        text = re.sub(r"(?ms)^## intent\n.*?(?=^## \w+$|\Z)", lambda m: "## intent\ngoal: \"vite\"\n- I1: a\n- I2: b\n- I3 [outside]: c\nreal: none: demo\n\n", text, count=1)
+        text = re.sub(r"(?ms)^## intent\n.*?(?=^## \w+$|\Z)", lambda m: "## intent\ngoal: \"vite\"\n- I1: a | manual: 2+2 shows 4\n- I2: b | manual: 2-2 shows 0\n- I3 [outside]: c | manual: a word shows an error\nreal: none: demo\n\n", text, count=1)
         f.write_text(text)
         self.assertEqual(self.run_("kit.py", "intent", "f1").returncode, 0)                          # CL76: his intent, before the code
         (self.d / "calc.py").write_text((self.d / "calc.py").read_text() + "# touched\n")
