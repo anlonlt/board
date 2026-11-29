@@ -510,7 +510,7 @@ class DoneMatrix(unittest.TestCase):
         kit.real_project_areas = lambda root=None, base=None: ["resume"]
         kit.consumers = lambda extra=None: [{"github": "anlonlt/harmonize", "name": "harmonize"}]
         kit.check_trunk_merged = lambda *a, **kw: []
-        kit.prove_check = lambda p, root=None, timeout=900: ([], [])
+        kit.prove_check = lambda p, root=None, timeout=900, runs=None: ([], [])
         kit._post_gate = lambda: None
         kit._art_dir = lambda: os.path.join(d, "art")
         kit._mirror_path = lambda: os.path.join(d, "mirror")
