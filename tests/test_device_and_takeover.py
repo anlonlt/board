@@ -129,6 +129,39 @@ class SessionsLiveOnly(unittest.TestCase):
         self.assertEqual(dev.running_sessions([]), 1)
 
 
+class NestedRunNeverWaitsOnItself(unittest.TestCase):
+    """2026-11-29: `device.py run --kind tests -- run_all_tests.py` (the part guide's command) queued the runner again
+    inside its own job; the inner run waited forever on the outer one's reservation."""
+
+    def probe(self, d):
+        out = os.path.join(d, "seen.txt")
+        return out, [sys.executable, "-c", "import os,sys; open(sys.argv[1],'w').write(os.environ.get('KIT_DEVICE_JOB',''))", out]
+
+    def test_a_run_inside_a_device_job_starts_at_once(self):
+        import time
+        from unittest import mock
+        dev = load("device_nested_t", "scripts/device.py")
+        jobs = tempfile.mkdtemp()
+        with open(os.path.join(jobs, "%d.json" % os.getpid()), "w") as fh:     # the outer job, holding all the room
+            json.dump({"pid": os.getpid(), "kind": "tests", "need_mb": 10 ** 7}, fh)
+        out, probe = self.probe(jobs)
+        with mock.patch.dict(os.environ, {"KIT_JOBS_DIR": jobs, "KIT_DEVICE_JOB": "1"}):
+            t0 = time.time()
+            self.assertEqual(dev.run(probe, kind="tests", quiet=True, max_wait_s=20), 0)
+            self.assertLess(time.time() - t0, 10)
+
+    def test_its_child_knows_it_is_a_device_job(self):
+        from unittest import mock
+        dev = load("device_nested_t2", "scripts/device.py")
+        jobs = tempfile.mkdtemp()
+        out, probe = self.probe(jobs)
+        env = {k: v for k, v in os.environ.items() if k != "KIT_DEVICE_JOB"}
+        env["KIT_JOBS_DIR"] = jobs
+        with mock.patch.dict(os.environ, env, clear=True):
+            self.assertEqual(dev.run(probe, kind="tests", quiet=True, max_wait_s=20), 0)
+        self.assertEqual(open(out).read(), "1")
+
+
 class GuardCap(NoRealJobs):
     def test_counts_only_real_launches(self):
         self.assertEqual(guard.session_launches('KIT_ROLE=part claude --bg -n a -w b "x"'), 1)
