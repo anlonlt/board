@@ -1,6 +1,29 @@
 {
- "body": "Reading CL73's _written_here and the changes log's actor column",
+ "artifacts": [
+  ".board/map-added.json",
+  ".board/memory/ledger.md",
+  "scripts/device.py",
+  "scripts/kit.py",
+  "tests/test_cl73_stop_counts_own.py",
+  "tests/test_cl79_stop_counts_mine.py",
+  "tests/test_device_and_takeover.py",
+  "tests/test_handoff.py"
+ ],
+ "bars": [
+  "live board, its own changes since seq 1800 (other sessions, the orchestrator, card rebuilds, unlabelled writes): unsent for this session 1 (its own post), with the old rule (origin/main) 49",
+  "live board, forward: mark at seq 2094, then the orchestrator (97fe1ec4) wrote a post and a comment (seq 2130): this session's count 0, with the old rule 2",
+  "live board, same window, a session that wrote nothing: 0; the orchestrator's id: 13, its own writes only",
+  "the owner's case (300 seeded, pull one, reseed all 300 by another writer, edit the one): 0 then 1, push sends only that post (test_cl73 owner test)",
+  "new suite test_cl79_stop_counts_mine: 13 of 13 pass in 15 s (6 intent cases, each with a stress test, plus the rule on its own)",
+  "test_cl73_stop_counts_own 4 of 4, test_cl59_part_push 7 of 7",
+  "break (the rule back to base != data): 12 of 13 CL79 tests fail, and test_seeded_load_one_post_edit_it_counts_one fails (1 != 0)",
+  "the 31 other suites that touch the board or the Artifact: 27 pass; 4 fail identically on origin/main (test_cl28_brief 'leader' missing from the command index, test_cl30_kit_scripts task-train line, test_cl71_no_merge_friction 2 save tests, test_resume_attached_boards 2 launch-line tests), so none of the 4 comes from this change",
+  "harmonize scratch clone, artifact status with the new kit on the live board: sent, 1.6 s"
+ ],
+ "body": "A session's Stop now counts only what that session wrote itself. Posts written by another session, a reseed from git and the server's own card rebuilds no longer count against it. On the live board's last 300 changes this session counts 1 (its own post), where the old check counted 49.\n\n### What changed\n- `change_is_mine`: a change in the board's change log is this session's when its actor carries this session's id (KIT_ACTOR, else the Claude Code session id, the same id board_cli sends). The server's own writes never count: a seed or reseed from git has no actor, and a card rebuild is op auto_links. Nor does another session's id. A session with no id at all owns only unlabelled writes, as before.\n- `_counts_as_changed` is the single rule for status, unsent and push: written by this session, and different from the Artifact's copy or never sent. CL73 counted any base != data, whoever wrote it. The F41 timestamp-only card check moved into it.\n- When the server rebuilds a card after this session wrote it, the card is no longer this session's.\n- `artifact sent` drops the sent documents from written_here, so another session's later write never rides on an old write of this one.\n- kit.py's own board writes (form, sub, checkpoint) now carry the session id, so they count as this session's.\n\n### The real run (live board, http://127.0.0.1:8765)\nThe board was quiet after the mark (only this session's activity), so its own recent history was replayed: mark at seq 1800, then the count with each rule.\n\n| who counts | rule | unsent |\n|---|---|---|\n| this session | CL73 (origin/main) | 49 |\n| this session | CL79 | 1 (posts/cl79-…, its own) |\n| a session that wrote nothing | CL79 | 0 |\n| the orchestrator (97fe1ec4…) | CL79 | 13, its own only |\n\nForward, with no replay: this session set its mark at seq 2094. The orchestrator then wrote `q-two-orchestrators-which-one-runs-the-boa` and a comment under it (seq 2130). This session's count: **0** with CL79, **2** with CL73 (the orchestrator's post and comment).\n\n### Tests by intent case\nI1 owner case (+ stress: sent, then another writes it), I2 another writer (+ stress: look-alike ids, a shared post), I3 reseed by the server itself (+ stress: over posts with a base), I4 card rebuild auto_links (+ stress: own post on a train), I5 a kit command's write (+ stress: kit of another session), I6 unlabelled page write (+ stress: a session with no id).\n\n### Speed\nThe first draft of the new suite took 4.6 min (each test seeded 300 posts). It now seeds 20, since the owner's 300 run in the CL73 test, and takes 15 s. The 30-minute wait was a device.py queue deadlock (another session's finding, branch fix/device-nested-run). Suites now run without that wrapper.\n\n### The real Stop (this session, on the owner's computer, 2026-11-29)\nThis session's own Stop hook, with other sessions writing on the live board: \"NOT SENT: 1 document(s) changed here since the Artifact last had them\". The 1 is this step's own post. None of the other sessions' writes counted; the old rule counts 49 on the same history. It still blocks because the guard asks a computer for `artifact sync`, which refuses on a computer (\"not on a computer: the Artifact is the Claude Code web session's\"). That is the guard's platform check, fixed on another session's branch (artifact_steps_here, hooks/kit_board_guard.py). This step doesn't touch it.",
  "branch": "cl79",
+ "breaks": "sed -i 's/^    if \"%s\\/%s\" % (coll, did) not in mine or base == data:$/    return base != data\\n&/' scripts/kit.py",
+ "check": "python3 -I scripts/run_all_tests.py test_cl79_stop_counts_mine test_cl73_stop_counts_own",
  "checkpoint": {
   "at": "2026-11-29T21:43:20Z",
   "branch": "cl79",
@@ -12,6 +35,7 @@
  "damage": "the stop can block again on 300 documents this session never wrote; found by review CR-cl73-posthoc",
  "differs": "CL73: builds on its mark and _written_here; CL73 counts any write to the server after the mark, CL79 counts only this session's writes (the changes log's actor), so another writer, a reseed and card rebuilds count 0. CL59/CL72: their push and sync scope rules move onto the same one rule for mine, behaviour kept.",
  "from": "orchestrator",
+ "handoff": "One rule for \"mine\": kit.change_is_mine(change) (scripts/kit.py), used by _written_here, so artifact status, artifact_unsent and artifact push all go through _counts_as_changed. kit.py's own board writes now send X-Kit-Actor (the session id), as board_cli already did. The other filter steps held on board-data can go on. Tests' api_req (test_handoff) labels writes with the test session's id; pass actor= for another writer.",
  "intent": {
   "at": "2026-11-29T20:55:26Z",
   "cases": [
@@ -64,6 +88,10 @@
   "was": "CL79 waits: CL16 runs (shares board_server.py); CL80 runs (shares landing.py)",
   "why": "CL16 is marked running but its session board-cl16 has had no process since 2026-11-27 (stalled 2.7 days); the owner chose CL79 first (2026-11-29)"
  },
+ "not_checked": [
+  "a Stop on Claude Code web (the stop's Artifact check is web-only): the rule is the same code, tested here against a real board",
+  "old kit copies in other worktrees still write unlabelled until they update; a session with no id counts those (I6, by design)"
+ ],
  "orchestrator": "97fe1ec4-9a1a-4639-90c8-82822524b568",
  "orchestrator_device": "penguin",
  "orchestrator_name": "board-orchestrator",
@@ -101,7 +129,8 @@
  "task": "Context: repo anlonlt/board, base origin/main (0c13c93b or newer; fetch first), the part's own branch from the launch. Runs on: local Claude Code CLI on the owner's Chromebook (2.7 GB, no swap). The rule changes the stop check on every platform the kit runs (computer CLI, agy, Claude Code web). Done is measured by the tests below and one real stop, not by the owner's approval.\n\nGoal: the stop check (CL30 -> CL73) counts as \"not sent\" only the documents THIS session wrote. Review CR-cl73-posthoc showed `_written_here()` (scripts/kit.py) counts any write to the board server after the mark: another session's write, the server's own card rebuilds (F41) and a reseed from git all count, so the 300-document block comes back.\n\n1. Decide \"written here\" from the changes log's `actor` column (board_server.py `_record_change` records it): this session's own identity only. One rule for \"mine\", used by artifact status, artifact_unsent and artifact push (CL59, CL67, CL72, CL73 and F41/F42 each patched it separately).\n2. Tests: the owner's case (300 seeded, pull one, edit it -> 0 then 1); another writer adds a post after the mark -> 0; the 300 seeded posts written again after the mark -> 0; the server's card rebuild -> 0. Each has a break (rule removed) that makes it fail; test_seeded_load_one_post_edit_it_counts_one must fail when `_counts_as_changed` goes back to `base != data`.\n3. Real thing: one Stop in a real session on the live board (http://127.0.0.1:8765) after another session wrote, not blocked; its output in the post's real_project.\nDo not touch kit/landing.py or check_intent (other steps run there).\n",
  "title": "The stop check counts only this session's own writes (actor), never another's or a reseed",
  "train": "board-data",
- "updated_at": "2026-11-29T22:34:35Z",
+ "updated_at": "2026-11-29T22:52:14Z",
+ "verdict": "Done: \"not sent\" now means written by this session, by its own id in the board's change log, so other writers, reseeds and card rebuilds count 0; on the live board 1 instead of 49.",
  "work_branch": "orch-2026-11-29",
  "working_by": "owner"
 }

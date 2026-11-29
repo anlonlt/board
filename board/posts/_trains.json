@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-11-29T22:37:07Z",
+ "created_at": "2026-11-29T22:40:40Z",
  "rows": [
   {
    "also": [],
@@ -1531,13 +1531,12 @@
    "parent": "P-takeover",
    "part": "CL82",
    "post": "cl82-the-local-orchestrator-leads-cli-include",
-   "prompt": "docs/prompts/cl82-the-local-orchestrator-leads-cli-include.md",
-   "runner": "claude-cli",
-   "session": "board-cl82",
+   "prompt": "",
+   "session": "d1ffc01e-e47b-4c33-91fd-6de9da597818",
    "state": "running",
    "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-11-29T22:37:08Z"
+ "updated_at": "2026-11-29T22:40:40Z"
 }
