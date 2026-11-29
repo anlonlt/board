@@ -17,3 +17,6 @@ Do not touch kit/landing.py or check_intent (other steps run there).
 
 ## What this step answers (the owner's words, or a review's)
 (none named: the task is the orchestrator's; ask under your post if it is unclear)
+
+## What this does differently
+CL73: builds on its mark and _written_here; CL73 counts any write to the server after the mark, CL79 counts only this session's writes (the changes log's actor), so another writer, a reseed and card rebuilds count 0. CL59/CL72: their push and sync scope rules move onto the same one rule for mine, behaviour kept.
