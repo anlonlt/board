@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_handoff import ROOT, TOKEN, api_req, kit  # noqa: E402
 
 POST = "cl79-x"
-SEEDED = 300
+SEEDED = 20       # the owner's 300 run in test_cl73 (its owner case); 20 keeps this suite fast
 ME = "cl79-me"
 OTHER = "cl79-other"
 
@@ -68,7 +68,7 @@ class StopCountsMine(unittest.TestCase):
 
     # --- writers -----------------------------------------------------------------------------------------------
     def seed(self, data):
-        """The server writes the 300 seeded posts and their comment itself (a seed or a reseed from git)."""
+        """The server writes the seeded posts and their comment itself (a seed or a reseed from git)."""
         w = [["posts", "old-%03d" % i, dict(data, title="%s %d" % (data["title"], i))] for i in range(SEEDED)]
         w.append(["comments", "old-c", {"post_id": "old-001", "text": data["title"], "created_at": data["updated_at"]}])
         # and one under this session's post: in a part's read scope, so only the rule keeps it out
@@ -115,7 +115,7 @@ class StopCountsMine(unittest.TestCase):
 
     # --- I1: the owner's case ----------------------------------------------------------------------------------
     def test_i1_seeded_pull_one_edit_it_counts_one(self):
-        """I1: 300 seeded from git, pull one, edit it: 0 then 1, and the push sends only that post."""
+        """I1: the seeded posts from git, pull one, edit it: 0 then 1, and the push sends only that post."""
         post = self.load_post()
         self.assertEqual(self.status(), 0)
         self.mine("posts/" + POST, dict(post, body="done", updated_at="2026-11-29T02:00:00Z"))
@@ -169,7 +169,7 @@ class StopCountsMine(unittest.TestCase):
 
     # --- I3: a reseed --------------------------------------------------------------------------------------------
     def test_i3_reseed_after_the_mark_counts_zero(self):
-        """I3: the 300 seeded posts written again by the server after the mark (a reseed from git): 0."""
+        """I3: the seeded posts written again by the server after the mark (a reseed from git): 0."""
         post = self.load_post()
         self.seed({"title": "newer from git", "updated_at": "2026-11-29T05:00:00Z"})
         self.assertEqual(self.status(), 0)
@@ -177,8 +177,8 @@ class StopCountsMine(unittest.TestCase):
         self.assertEqual(self.status(), 1)
 
     def test_stress_i3_reseed_over_posts_read_from_the_artifact(self):
-        """stress I3: the 300 posts were read from the Artifact (each has a base), then a reseed brings other data
-        over all of them: 0 (CL73's base != data counted 301), and the push sends none."""
+        """stress I3: the seeded posts were read from the Artifact (each has a base), then a reseed brings other data
+        over all of them: 0 (CL73's base != data counted each), and the push sends none."""
         for i in range(SEEDED):
             self.remote("posts", "old-%03d" % i, {"title": "old %d" % i, "updated_at": "2026-11-20T00:00:00Z"})
         kit.artifact_load(url=self.url, token=TOKEN)
@@ -210,8 +210,8 @@ class StopCountsMine(unittest.TestCase):
         mine_cards = [c for c in self.changes() if c["doc_id"] in kit.GENERATED_CARDS and c["op"] == "auto_links"]
         self.assertTrue(mine_cards, "no card rebuild in this session's own request: the case is not exercised")
         self.assertEqual(self.status(), 1)
-        got, _ = self.pushed()
-        self.assertEqual(got, [("posts", POST)])
+        got, r = self.pushed()          # a whole-copy load names no version: the post waits for its pin, the cards never
+        self.assertEqual((got, r["need_pin"]), ([], ["posts/" + POST]))
 
     # --- I5: a kit command's write -------------------------------------------------------------------------------
     def test_i5_a_kit_command_write_counts(self):
