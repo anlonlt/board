@@ -34,7 +34,10 @@ class StopCountsOwn(unittest.TestCase):
         stack.callback(lambda: (self.proc.terminate(), self.proc.wait(timeout=60), self.proc.stdout.close()))
         self.url = "http://127.0.0.1:" + self.proc.stdout.readline().strip()
         self.art = self.tmp / "art"
-        for k, v in (("KIT_ARTIFACT_DIR", str(self.art)), ("KIT_ARTIFACT_PREFIX", ""), ("KIT_BOARD_URL", self.url)):
+        # CL79: this session is "cl73-me" (its writes carry it), whatever session runs the tests
+        for k, v in (("KIT_ARTIFACT_DIR", str(self.art)), ("KIT_ARTIFACT_PREFIX", ""), ("KIT_BOARD_URL", self.url),
+                     ("KIT_ACTOR", "cl73-me"), ("CLAUDE_CODE_REMOTE_SESSION_ID", ""), ("KIT_SESSION_ID", ""),
+                     ("CLAUDE_CODE_SESSION_ID", "")):
             old = os.environ.get(k)
             os.environ[k] = v
             self.addCleanup(lambda k=k, old=old: os.environ.pop(k, None) if old is None else os.environ.__setitem__(k, old))
@@ -60,6 +63,13 @@ class StopCountsOwn(unittest.TestCase):
         post = {"title": "CL73", "status": "in progress", "updated_at": "2026-11-27T01:00:00Z"}
         self.remote("posts", POST, post)
         kit.artifact_load(url=self.url, token=TOKEN, versions=["posts/%s=2" % POST])
+        self.assertEqual(self.status(), 0)
+        # CL79 (review CR-cl73-posthoc case B): the 300 seeded posts written again after the mark, by another writer
+        # (a reseed from git): never this session's, so still 0 (CL73's base != data counted 300)
+        for i in range(SEEDED):
+            api_req(self.url, "doc/posts/old-%03d" % i, {"data": {"title": "newer %d" % i,
+                                                                    "updated_at": "2026-11-28T00:00:00Z"}},
+                    TOKEN, "PUT", actor="git-reseed")
         self.assertEqual(self.status(), 0)
         self.local("posts/" + POST, dict(post, body="done", updated_at="2026-11-27T02:00:00Z"))
         self.assertEqual(self.status(), 1)
