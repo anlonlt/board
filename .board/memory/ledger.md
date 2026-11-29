@@ -406,3 +406,10 @@ enforced_by: review
 theme: branch carries another step
 source: cl79-the-stop-check-counts-only-this-session
 created_at: 2026-11-29T20:57:17Z
+
+## F47 (fix, active): the trunk moved since you started and merging it conflicts in .board/map-added.json tests/test_device_and_takeover.py: merge it yourself (`git fetch origin main && git merge --no-edit origin/main`), r
+scope: project
+enforced_by: review
+theme: conflict with the trunk
+source: cl79-the-stop-check-counts-only-this-session
+created_at: 2026-11-29T22:52:48Z
