@@ -116,6 +116,19 @@ class SessionsAskedOnce(unittest.TestCase):
             self.assertIsNone(kit._alive_sessions())
 
 
+class SessionsLiveOnly(unittest.TestCase):
+    def test_a_listed_session_with_no_process_takes_no_slot(self):
+        """2026-11-29: board-r5 and board-cr-r5 stayed in `claude agents` as `blocked` with no pid; the cap counted
+        them and refused a launch with 2 of 4 sessions alive."""
+        dev = load("device_live_t", "scripts/device.py")
+        dead = 2 ** 22 + 12345
+        listed = [{"name": "me", "pid": os.getpid(), "status": "busy"},
+                  {"name": "board-r5", "state": "blocked"},
+                  {"name": "gone", "pid": dead, "status": "idle"}]
+        dev.AGENTS = lambda: json.dumps(listed)
+        self.assertEqual(dev.running_sessions([]), 1)
+
+
 class GuardCap(NoRealJobs):
     def test_counts_only_real_launches(self):
         self.assertEqual(guard.session_launches('KIT_ROLE=part claude --bg -n a -w b "x"'), 1)

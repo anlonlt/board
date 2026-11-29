@@ -245,8 +245,9 @@ AGENTS = None            # kit.py gives its own answer of `claude agents --json`
 
 
 def running_sessions(procs=None):
-    """Sessions running now: `claude agents --json` when it answers (it lists each session once, including the
-    background ones), plus agy processes; else every claude/agy process."""
+    """Sessions running now: the entries of `claude agents --json` whose pid is a live process here (the list also
+    keeps sessions with no process, e.g. a `blocked` background one that died: they hold no memory, so they take no
+    slot), plus agy processes; else every claude/agy process."""
     procs = processes() if procs is None else procs
     agy = sum(1 for _, _, n in procs if n == "agy")
     out = AGENTS() if AGENTS else _run(["claude", "agents", "--json"], timeout=15)
@@ -255,7 +256,7 @@ def running_sessions(procs=None):
     except ValueError:
         listed = None
     if isinstance(listed, list):
-        return len(listed) + agy
+        return sum(1 for e in listed if isinstance(e, dict) and e.get("pid") and _alive(e["pid"])) + agy
     return len(procs)
 
 
