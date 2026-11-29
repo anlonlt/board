@@ -51,6 +51,19 @@ def gate(root):
     return "", r.returncode == 0
 
 
+def lease_turn(root):
+    """CL82: the orchestrator's stop renews its local-leader lease while a local part runs and releases it when none
+    does (`kit.py leader turn`; nothing on the web, whose leader_role row is "subordinate"). Never blocks the stop."""
+    kit = os.path.join(root, ".kit", "kit.py")
+    if not os.path.isfile(kit):
+        return
+    try:
+        subprocess.run([sys.executable, "-I", kit, "leader", "turn"], cwd=root, capture_output=True, text=True,
+                       timeout=60, env=dict(os.environ, KIT_STALE_OK="1"))
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
 def main():
     try:
         data = json.load(sys.stdin)
@@ -68,6 +81,7 @@ def main():
     except Exception:
         return _allow(claude)
     root = project_dir(data)
+    lease_turn(root)
     reason, _ok = gate(root)
     if not reason:
         return _allow(claude)
