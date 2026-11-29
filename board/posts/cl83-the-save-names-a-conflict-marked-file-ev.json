@@ -1,0 +1,30 @@
+{
+ "body": "Goal: tests/test_cl71_no_merge_friction.py Saves is green on main again (2 tests red since 00137990). CL71's rule: the save and the checkpoint refuse a file with conflict markers and name it. CL55 (00137990) made both skip entirely while a git merge is in progress, so a conflicted file is never named.\n1. Decide one rule that keeps both intents: during a merge nothing is committed, but a file with markers is still named (the owner sees which file blocks); say the decision in the post.\n2. Both Saves tests and CL55's merge-in-progress test pass; each seen fail under its break.\n",
+ "column": "info",
+ "created_at": "2026-11-29T23:14:41Z",
+ "damage": "main red in a suite every part trips over; found 2026-11-29 by CL79 and the orchestrator",
+ "from": "orchestrator",
+ "kind": "bug",
+ "part": "CL83",
+ "planned_by": "orchestrator",
+ "repo": "anlonlt/board",
+ "status": "planned",
+ "subtasks": [
+  {
+   "from": "task",
+   "n": 1,
+   "status": "open",
+   "title": "Decide one rule that keeps both intents"
+  },
+  {
+   "from": "task",
+   "n": 2,
+   "status": "open",
+   "title": "Both Saves tests and CL55's merge-in-progress test pass"
+  }
+ ],
+ "task": "Goal: tests/test_cl71_no_merge_friction.py Saves is green on main again (2 tests red since 00137990). CL71's rule: the save and the checkpoint refuse a file with conflict markers and name it. CL55 (00137990) made both skip entirely while a git merge is in progress, so a conflicted file is never named.\n1. Decide one rule that keeps both intents: during a merge nothing is committed, but a file with markers is still named (the owner sees which file blocks); say the decision in the post.\n2. Both Saves tests and CL55's merge-in-progress test pass; each seen fail under its break.\n",
+ "title": "The save names a conflict-marked file even during a merge: CL71 and CL55 agree, Saves green on main",
+ "train": "green-main",
+ "work_branch": "orch-2026-11-29"
+}

@@ -98,6 +98,18 @@
  "parent": "CL73",
  "part": "CL79",
  "planned_by": "orchestrator",
+ "real_project": [
+  {
+   "command": "git clone --depth 1 file:///home/anon/harmonize /tmp/cl79-harm-25979 && cp <cl79>/scripts/kit.py .kit/kit.py && KIT_BOARD_URL=http://127.0.0.1:8765 KIT_ARTIFACT_DIR=/tmp/cl79-harm-25979/art KIT_STALE_OK=1 python3 -I .kit/kit.py artifact status (scratch clone, read-only, never pushed)",
+   "output": "sent: the Artifact has every change made here (1.6 s)",
+   "project": "anlonlt/harmonize"
+  },
+  {
+   "command": "artifact_unsent() with a fresh mark at seq 2094; the orchestrator 97fe1ec4 then wrote q-two-orchestrators-which-one-runs-the-boa and a comment (seq 2130); counted with CL79 and with origin/main (CL73)",
+   "output": "CL79: {\"me\": \"b609824f-...\", \"unsent\": 0, \"written_here\": []}; CL73: {\"unsent\": 2, \"written_here\": [\"comments/orch-1795991598-q2orch\", \"posts/q-two-orchestrators-which-one-runs-the-boa\"]}. Replay from seq 1800: CL79 1 (this step's own post), CL73 49",
+   "project": "anlonlt/board (live board http://127.0.0.1:8765)"
+  }
+ ],
  "repo": "anlonlt/board",
  "runner": "claude-cli",
  "session_id": "b609824f-14ad-484e-8785-afc6be4e2074",
@@ -129,7 +141,7 @@
  "task": "Context: repo anlonlt/board, base origin/main (0c13c93b or newer; fetch first), the part's own branch from the launch. Runs on: local Claude Code CLI on the owner's Chromebook (2.7 GB, no swap). The rule changes the stop check on every platform the kit runs (computer CLI, agy, Claude Code web). Done is measured by the tests below and one real stop, not by the owner's approval.\n\nGoal: the stop check (CL30 -> CL73) counts as \"not sent\" only the documents THIS session wrote. Review CR-cl73-posthoc showed `_written_here()` (scripts/kit.py) counts any write to the board server after the mark: another session's write, the server's own card rebuilds (F41) and a reseed from git all count, so the 300-document block comes back.\n\n1. Decide \"written here\" from the changes log's `actor` column (board_server.py `_record_change` records it): this session's own identity only. One rule for \"mine\", used by artifact status, artifact_unsent and artifact push (CL59, CL67, CL72, CL73 and F41/F42 each patched it separately).\n2. Tests: the owner's case (300 seeded, pull one, edit it -> 0 then 1); another writer adds a post after the mark -> 0; the 300 seeded posts written again after the mark -> 0; the server's card rebuild -> 0. Each has a break (rule removed) that makes it fail; test_seeded_load_one_post_edit_it_counts_one must fail when `_counts_as_changed` goes back to `base != data`.\n3. Real thing: one Stop in a real session on the live board (http://127.0.0.1:8765) after another session wrote, not blocked; its output in the post's real_project.\nDo not touch kit/landing.py or check_intent (other steps run there).\n",
  "title": "The stop check counts only this session's own writes (actor), never another's or a reseed",
  "train": "board-data",
- "updated_at": "2026-11-29T22:52:14Z",
+ "updated_at": "2026-11-29T23:05:35Z",
  "verdict": "Done: \"not sent\" now means written by this session, by its own id in the board's change log, so other writers, reseeds and card rebuilds count 0; on the live board 1 instead of 49.",
  "work_branch": "orch-2026-11-29",
  "working_by": "owner"

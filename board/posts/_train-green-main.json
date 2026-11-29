@@ -1,0 +1,10 @@
+{
+ "column": "info",
+ "created_at": "2026-11-29T23:14:38Z",
+ "from": "orchestrator",
+ "goal": "Main stays green: every suite passes on main, and a failure any session finds there becomes a step at once, without the owner asking",
+ "kind": "train",
+ "status": "open",
+ "title": "Train green-main",
+ "train": "green-main"
+}
