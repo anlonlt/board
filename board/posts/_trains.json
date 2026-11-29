@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-11-29T20:35:19Z",
+ "created_at": "2026-11-29T20:49:06Z",
  "rows": [
   {
    "also": [],
@@ -1475,9 +1475,10 @@
    "parent": "CL73",
    "part": "CL79",
    "post": "cl79-the-stop-check-counts-only-this-session",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
+   "prompt": "docs/prompts/cl79-the-stop-check-counts-only-this-session.md",
+   "runner": "claude-cli",
+   "session": "board-cl79",
+   "state": "running",
    "store": []
   },
   {
@@ -1526,5 +1527,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-11-29T20:35:19Z"
+ "updated_at": "2026-11-29T20:49:06Z"
 }
