@@ -241,6 +241,19 @@ class Gap3FreshCopyAndSentChanges(unittest.TestCase):
         rc, out, _ = run_hook(BOARD_GUARD, self.p, {"hook_event_name": "Stop", "stop_hook_active": True}, role="part")
         self.assertEqual(out.strip(), "")
 
+    def test_on_a_computer_the_stop_never_asks_for_the_artifact(self):
+        """2026-11-29: CL80, a part on the owner's computer, was blocked at Stop with "run kit.py artifact sync",
+        which refuses on a computer (CL51): the guard read the config's Artifact, not where the session runs."""
+        (self.art / "out").mkdir(parents=True)
+        (self.art / "out" / "batch-01.json").write_text("[]")
+        for extra in ({"CLAUDE_CODE_REMOTE": "", "KIT_PLATFORM": "cli"}, {"CLAUDE_CODE_REMOTE": "", "KIT_PLATFORM": "agy"}):
+            rc, out, _ = run_hook(BOARD_GUARD, self.p, {"hook_event_name": "Stop", "stop_hook_active": False}, role="part",
+                                  env_extra=extra)
+            self.assertEqual((rc, out.strip()), (0, ""), extra)
+        rc, out, _ = run_hook(BOARD_GUARD, self.p, {"hook_event_name": "Stop", "stop_hook_active": False}, role="part",
+                              env_extra={"CLAUDE_CODE_REMOTE": "", "KIT_PLATFORM": "cli", "KIT_ARTIFACT_ON_COMPUTER": "1"})
+        self.assertEqual(json.loads(out)["decision"], "block")
+
     def test_task_train_names_the_push_when_the_artifact_is_in_kit_artifact(self):
         fake = self.p / ".kit" / "kit.py"
         fake.write_text("import json\nprint(json.dumps({'post': 'cl30-x', 'prompt': 'docs/prompts/cl30-x.md', "
