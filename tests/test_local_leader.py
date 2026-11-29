@@ -39,9 +39,8 @@ class LocalLeaderWorkflow(unittest.TestCase):
 
     def test_leader_claim_status_release_and_ttl_expiry(self):
         with mock.patch.dict(os.environ, {}, clear=False):
-            os.environ.pop("KIT_LOCAL_LEADER", None)
             self.assertFalse(self.kit.local_leader_active(self.m))
-            claimed = self.kit.leader_claim(self.m, session_id="agy-orch-1", active_parts=2, push=False)
+            claimed = self.kit.leader_claim(self.m, session_id="agy-orch-1", active_parts=2, push=False, platform="agy")
             self.assertTrue(claimed["active"])
             self.assertEqual(claimed["active_parts"], 2)
             st = self.kit.read_leader(self.m)
@@ -58,26 +57,31 @@ class LocalLeaderWorkflow(unittest.TestCase):
             self.assertTrue(rel["artifact_sync_due"])
             self.assertFalse(self.kit.local_leader_active(self.m))
 
-    def test_web_artifact_here_paused_while_local_leads_and_resumes_on_release(self):
+    def test_web_artifact_here_paused_while_local_part_runs_and_resumes_on_release(self):
         art = {"url": "https://claude.ai/artifact/TEST123", "prefix": "repos/board/"}
         self.kit.attached_board = lambda: dict(art)
-        self.kit._rule = lambda name, cli=None: True if name == "artifact_steps" else False
-        # Active local lease pauses Artifact writes on web
-        self.kit.leader_claim(self.m, session_id="agy-1", push=False)
-        with mock.patch.dict(os.environ, {"CLAUDE_CODE_REMOTE": "true"}, clear=False):
-            os.environ.pop("KIT_LOCAL_LEADER", None)
+        posts = {"c1": {"part": "C1", "status": "in progress", "runner": "claude-cli"}}
+        self.kit._all_posts = lambda db_path=None: posts
+        # Active local lease + a running local part pauses Artifact writes on web
+        self.kit.leader_claim(self.m, session_id="agy-1", push=False, platform="agy")
+        with mock.patch.dict(os.environ, {"KIT_PLATFORM": "web"}, clear=False):
             os.environ.pop("KIT_FORCE_ARTIFACT", None)
             self.assertIsNone(self.kit.artifact_here())
             # Explicit handoff override works
             os.environ["KIT_FORCE_ARTIFACT"] = "1"
             self.assertEqual(self.kit.artifact_here(), art)
             os.environ.pop("KIT_FORCE_ARTIFACT", None)
+            # the owner's rule: no more local parts running -> the Artifact is written again
+            posts["c1"]["status"] = "complete"
+            self.assertEqual(self.kit.artifact_here(), art)
+            posts["c1"]["status"] = "in progress"
+            self.assertIsNone(self.kit.artifact_here())
             # Releasing leader re-enables Artifact on web
             self.kit.leader_release(self.m, push=False)
             self.assertEqual(self.kit.artifact_here(), art)
 
     def test_web_resume_shows_subordinate_banner_when_local_leads(self):
-        self.kit.leader_claim(self.m, session_id="agy-1", push=False)
+        self.kit.leader_claim(self.m, session_id="agy-1", push=False, platform="agy")
         self.kit._load_board_docs = lambda m, db_path=None: ({}, {})
         self.kit._all_posts = lambda db_path=None: {}
         self.kit.resume = lambda *a, **kw: "# Resume\n"
@@ -101,15 +105,14 @@ class LocalLeaderWorkflow(unittest.TestCase):
         self.kit._principle_lines = lambda r: []
         self.kit._refused_lines = lambda: []
         self.kit.memory_check_text = lambda: []
-        with mock.patch.dict(os.environ, {"CLAUDE_CODE_REMOTE": "true"}, clear=False):
-            os.environ.pop("KIT_LOCAL_LEADER", None)
+        with mock.patch.dict(os.environ, {"KIT_PLATFORM": "web"}, clear=False):
             txt = self.kit.resume_role(self.m, "orchestrator")
         self.assertIn("Subordinate mode: local orchestrator leads", txt)
         self.assertIn("Do NOT overwrite `_orchestrator.session_id`", txt)
         self.assertIn("Artifact", txt)
 
     def test_web_launch_refuses_local_runner_and_overlapping_local_step(self):
-        self.kit.leader_claim(self.m, session_id="agy-1", push=False)
+        self.kit.leader_claim(self.m, session_id="agy-1", push=False, platform="agy")
         local_post = {"part": "A9", "title": "Local step", "status": "planned", "runner": "agy", "task": "Edit `scripts/kit.py`."}
         running_local = {"part": "A8", "title": "Running local", "status": "in progress", "runner": "agy", "task": "Edit `scripts/kit.py`."}
         overlap_web = {"part": "W1", "title": "Overlap web", "status": "planned", "runner": "claude-web", "task": "Also edit `scripts/kit.py`."}
@@ -122,8 +125,7 @@ class LocalLeaderWorkflow(unittest.TestCase):
             else {"exists": False}
         )
         self.kit._launch_posts = lambda p: {"a8": running_local, "w1": overlap_web, "w2": disjoint_web}
-        with mock.patch.dict(os.environ, {"CLAUDE_CODE_REMOTE": "true"}, clear=False):
-            os.environ.pop("KIT_LOCAL_LEADER", None)
+        with mock.patch.dict(os.environ, {"KIT_PLATFORM": "web"}, clear=False):
             r1 = self.kit.launch("a9", web=True, post_file=None)
             self.assertFalse(r1["ok"])
             self.assertIn("assigned to local runner 'agy'", r1["error"])
@@ -153,24 +155,6 @@ class LocalLeaderWorkflow(unittest.TestCase):
         # Leader's _trains untouched; web post w1 written
         self.assertEqual(json.loads(Path(self.m, "board", "posts", "_trains.json").read_text()), leader_trains)
         self.assertEqual(json.loads(Path(self.m, "board", "posts", "w1.json").read_text()), post_w)
-
-    def test_web_takeover_owns_board_allows_git_push_when_local_leads(self):
-        wt = load_mod("wt_leader_test", ROOT / "kit" / "web_takeover.py")
-        wt.ROOT = self.d
-        wt.KIT = os.path.join(self.d, ".kit")
-        os.makedirs(wt.KIT, exist_ok=True)
-        Path(wt.KIT, "config.json").write_text(json.dumps({
-            "kit": {"artifact": {"url": "https://claude.ai/artifact/X", "prefix": "repos/board/"}}
-        }))
-        with mock.patch.dict(os.environ, {"CLAUDE_CODE_REMOTE": "true", "KIT_LOCAL_LEADER": "0"}, clear=False):
-            os.environ.pop("CLAUDE_PROJECT_DIR", None)
-            os.environ.pop("KIT_ROLE", None)
-            os.environ.pop("KIT_NO_BOARD_PUSH", None)
-            os.environ.pop("KIT_ATTACHED_CLONE", None)
-            self.assertFalse(wt.owns_board()[0])
-        with mock.patch.dict(os.environ, {"CLAUDE_CODE_REMOTE": "true", "KIT_LOCAL_LEADER": "1"}, clear=False):
-            os.environ.pop("CLAUDE_PROJECT_DIR", None)
-            self.assertTrue(wt.owns_board()[0])
 
 
 if __name__ == "__main__":
