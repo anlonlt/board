@@ -1,4 +1,8 @@
 {
+ "answer": "The local orchestrator (the one on this computer, Claude Code CLI or agy) leads and keeps the board; a web orchestrator takes only steps the local one has not and that share no files with running local steps, and writes to git; the Artifact catches up when no local part runs or the local orchestrator signs out.",
+ "answer_source": "owner to the agy orchestrator 2026-11-27, confirmed to the CLI orchestrator 2026-11-29",
+ "answered_at": "2026-11-29T22:33:15Z",
+ "answered_by": "owner",
  "body": "The web orchestrator handed over to a new web session (me, session_01AE1HGm6otiBYEiW1xuHmHx) at 02:27, but the board already routes your comments to the agy orchestrator on penguin (c68653ea), which answered you until 02:21 and launched R5. Two orchestrators would launch the same steps twice. Your two ntfy comments (02:23, 02:25: notify on replies and on Ask-the-orchestrator messages) are still unanswered; they need penguin, so they belong to the agy one.\n\nAbout `_orchestrator`.",
  "column": "question",
  "created_at": "2026-11-27T02:29:45Z",
@@ -12,6 +16,7 @@
   "B: the web orchestrator takes the board; penguin's stops"
  ],
  "priority": 1,
- "status": "open",
- "title": "Two orchestrators: which one runs the board?"
+ "status": "answered",
+ "title": "Two orchestrators: which one runs the board?",
+ "updated_at": "2026-11-29T22:33:17Z"
 }

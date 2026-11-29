@@ -1,0 +1,6 @@
+{
+ "created_at": "2026-11-29T22:33:15Z",
+ "from": "orchestrator",
+ "post_id": "q-two-orchestrators-which-one-runs-the-boa",
+ "text": "Answered from the owner's words: the local orchestrator leads (his message to agy, 2026-11-27: \"one of them is local (ex. CLI orchestrator), it and its board takes precedence and the web orchestrator just assigns tasks not already taken\"), confirmed 2026-11-29. The code for it (42ea6682) is reviewed: redirect, see CL82."
+}
