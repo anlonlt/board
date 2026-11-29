@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-11-29T20:34:26Z",
+ "created_at": "2026-11-29T21:17:34Z",
  "rows": [
   {
    "at": 10,
@@ -204,12 +204,12 @@
    "train": "P-demo"
   },
   {
-   "at": 2,
+   "at": 3,
    "key": "I",
    "name": "Reviews",
-   "note": "Next: Intent cases count only when a named test runs in the post's check and a stress test fails under breaks",
-   "post": "cl80-intent-cases-count-only-when-a-named-tes",
-   "state": "running",
+   "note": "Next: A part is refused only for work it took from another step, never for its own",
+   "post": "cl81-a-part-is-refused-only-for-work-it-took",
+   "state": "ready",
    "steps": [
     "Every part gets the idea first: the owner's goal and cases beyond the literal task, tes...",
     "A part's branch holds only its own work and main: a push or done that carries another u...",
@@ -220,5 +220,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-11-29T20:34:26Z"
+ "updated_at": "2026-11-29T21:17:34Z"
 }

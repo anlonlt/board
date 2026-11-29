@@ -35,6 +35,7 @@
   "sha": "c8114b3a"
  },
  "column": "info",
+ "completed_at": "2026-11-29T21:17:31Z",
  "created_at": "2026-11-29T20:32:19Z",
  "damage": "done accepts a comment as a test, so 'intent first' gates nothing; found by review CR-cl76-posthoc",
  "differs": "CL76: builds on its check_intent and kit.py intent; CL76 matched case ids in added test text, CL80 counts a case only when its named test runs in the post's check and a stress test fails under breaks. CL78: unrelated (landing guard), not touched.",
@@ -113,10 +114,11 @@
   "sha": "981360f32c4596078cdb34737e386cbbf065305b"
  },
  "repo": "anlonlt/board",
+ "review_commit": "981360f32c4596078cdb34737e386cbbf065305b",
  "runner": "claude-cli",
  "session_id": "eb6a197a-3ffb-499d-a6aa-07668e23cee6",
  "started_at": "2026-11-29T20:35:19Z",
- "status": "in progress",
+ "status": "complete",
  "subtasks": [
   {
    "from": "task",
@@ -140,8 +142,8 @@
  "task": "Context: repo anlonlt/board, base origin/main (0c13c93b or newer; fetch first), the part's own branch from the launch. Runs on: local Claude Code CLI on the owner's Chromebook. The rule changes `kit.py done` and the review prompt on every platform (computer CLI, agy, Claude Code web). Done is measured by the cases below run by an agent, never by the owner's approval.\n\nGoal: the owner's words (CL76's post, 2026-11-27, quoted there: \"Every part needs to extrapolate, needs to stress test the shit out of things, needs to get the idea of what I'm saying.\") are enforced by tests that run, not by text. Review CR-cl76-posthoc: `check_intent()` (scripts/kit.py) is a regex over the lines a step added to test files, so a comment `# I1 stress I1` passes; `done` never reads the post's `check`; TOPIC_TEST (tests/test_intent_first.py) has `pass` bodies and an undefined overlap(), yet is the good case.\n\n1. An intent case counts as tested only when a test whose name carries I<n> (and stress_I<n>) is RUN by the post's own `check` (read from its verbose output) and passes; at least one stress test fails under the post's `breaks`.\n2. A `manual: ...` check may cover a case (a browser or Microsoft 365 step), so a hand-only step is not forced into a dummy test file.\n3. Rewrite the R6 replay with real asserting tests. [outside] cases that must be refused: a comment-only file; a test with a `pass` body; ids inside a data literal; an intent that only restates the task with `assert True`. Plus one case of your own.\nDo not touch kit/landing.py or `_written_here` (other steps run there).\n",
  "title": "Intent cases count only when a named test runs in the post's check and a stress test fails under breaks",
  "train": "reviews",
- "updated_at": "2026-11-29T21:01:45Z",
+ "updated_at": "2026-11-29T21:17:34Z",
  "verdict": "Done now counts an intent case only when a test named for it ran in the step's own check and passed, and refuses unless a stress test fails under breaks; comment-only, pass-body, data-id and assert-True tests are refused.",
  "work_branch": "orch-2026-11-29",
- "working_by": "owner"
+ "working_by": ""
 }
