@@ -15,3 +15,6 @@ Goal: the owner's two-orchestrator rule works for every local orchestrator, Clau
 
 ## What this step answers (the owner's words, or a review's)
 (none named: the task is the orchestrator's; ask under your post if it is unclear)
+
+## What this does differently
+CL49/CL66: they keep each orchestrator's address and who a part reports to; CL82 decides which orchestrator leads the board (the local one, CLI included) by the lease 42ea6682 added, renewed by resume and keeping running local parts protected after it lapses. CL53/CL17: unrelated (checkout freshness, crashed parts).
