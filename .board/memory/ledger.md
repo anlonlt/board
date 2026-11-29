@@ -145,6 +145,7 @@ enforced_by: review
 theme: git is the one source
 quote: No sprawl, no double copies: git is the one store; every post and comment a file
 source: docs/KIT-GOALS.md (the owner's goals, f189539 2026-11-24)
+design: cl53-a-session-always-starts-on-the-newest-co
 created_at: 2026-11-27T02:42:14Z
 
 ## R2 (rule, active): Git is the one source: a board, a mirror or an Artifact copy follows it
@@ -153,6 +154,7 @@ enforced_by: review
 theme: git is the one source
 quote: git is the one source
 source: the M10 task: said about ten times by 2026-11-26 (the orchestrator's count, chat)
+design: cl53-a-session-always-starts-on-the-newest-co
 created_at: 2026-11-27T02:42:14Z
 
 ## R3 (rule, active): Never hide an error: what failed is said, with why, never a quiet success
@@ -161,6 +163,7 @@ enforced_by: review
 theme: never hide an error
 quote: never hide an error
 source: the M10 task: said several times by 2026-11-26 (the orchestrator's count, chat)
+design: m15-an-error-a-session-starts-from-is-said-a
 created_at: 2026-11-27T02:42:15Z
 
 ## R4 (rule, active): An error is said, never a task printed as if all were well
@@ -169,6 +172,7 @@ enforced_by: review
 theme: never hide an error
 quote: an agy part's sandbox hid git and the board, resume printed the task and exited 0, and the part redid saved work
 source: the owner, 2026-11-26 (scripts/kit.py PartStop)
+design: m15-an-error-a-session-starts-from-is-said-a
 created_at: 2026-11-27T02:42:15Z
 
 ## D1 (decision, active): Every AI link reaches its post's drop box: an outside AI attaches files, never pastes them
@@ -216,6 +220,7 @@ scope: project
 enforced_by: review
 theme: stale-board-copie
 source: CL73
+design: cl79-the-stop-check-counts-only-this-session
 created_at: 2026-11-27T09:15:12Z
 
 ## F21 (fix, active): CL59's branch carried CL16's unlanded commits; CL59 held ~5 h
@@ -244,6 +249,7 @@ scope: project
 enforced_by: review
 theme: literal-task-not-intent
 source: CL76
+design: cl80-intent-cases-count-only-when-a-named-tes
 created_at: 2026-11-27T09:15:14Z
 
 ## F25 (fix, active): M5 cut the orchestrator's repeat resume; nobody extended it to parts, which still read their task twice
@@ -251,6 +257,7 @@ scope: project
 enforced_by: review
 theme: literal-task-not-intent
 source: CL77
+design: cl80-intent-cases-count-only-when-a-named-tes
 created_at: 2026-11-27T09:15:14Z
 
 ## F26 (fix, active): CL71 fixed generated files and land, not done's must-merge-main rule (same goal)
@@ -258,6 +265,7 @@ scope: project
 enforced_by: review
 theme: literal-task-not-intent
 source: CL78
+design: cl80-intent-cases-count-only-when-a-named-tes
 created_at: 2026-11-27T09:15:14Z
 
 ## F27 (fix, active): Orchestrator 4 planned CL75 (needs M14's numbers) with no link to running M14; owner caught it
@@ -265,6 +273,7 @@ scope: project
 enforced_by: review
 theme: orchestrator-error
 source: R9
+design: m16-the-orchestrator-s-repeated-errors-becom
 created_at: 2026-11-27T09:15:15Z
 
 ## F28 (fix, active): Orchestrator 4 overwrote CL60 and CL61 real_project (both BROKEN ON HARMONIZE) with a lighter no-regression run; restored after
@@ -272,6 +281,7 @@ scope: project
 enforced_by: review
 theme: orchestrator-error
 source: CL76
+design: m16-the-orchestrator-s-repeated-errors-becom
 created_at: 2026-11-27T09:15:15Z
 
 ## F29 (fix, active): Orchestrator 4 answered the owner's M-line question meant for the Antigravity orchestrator and marked it read; undone
@@ -279,6 +289,7 @@ scope: project
 enforced_by: review
 theme: orchestrator-error
 source: CL66
+design: m16-the-orchestrator-s-repeated-errors-becom
 created_at: 2026-11-27T09:15:15Z
 
 ## F30 (fix, active): Orchestrator 4 never wrote the review-scope step it proposed; owner assumed it existed
@@ -286,6 +297,7 @@ scope: project
 enforced_by: review
 theme: orchestrator-error
 source: CL75
+design: m16-the-orchestrator-s-repeated-errors-becom
 created_at: 2026-11-27T09:15:16Z
 
 ## F31 (fix, active): Orchestrator 4 started orchestrator 5 without source_url: no checkout, could not land anything
@@ -293,6 +305,7 @@ scope: project
 enforced_by: review
 theme: orchestrator-error
 source: handover.py
+design: m16-the-orchestrator-s-repeated-errors-becom
 created_at: 2026-11-27T09:15:16Z
 
 ## F32 (fix, active): Orchestrator 4 created a duplicate post id (cl78-...-a) by updating a wrong id; marked removed
@@ -300,6 +313,7 @@ scope: project
 enforced_by: review
 theme: orchestrator-error
 source: board_cli
+design: m16-the-orchestrator-s-repeated-errors-becom
 created_at: 2026-11-27T09:15:16Z
 
 ## F33 (fix, active): M12's review redirect (03:00) sat ~6 h unlaunched under 'launch nothing without go'; CL61 blocked behind it
@@ -370,6 +384,7 @@ scope: project
 enforced_by: review
 theme: stale-board-copie
 source: CL73 fresh-session check 09:20
+design: cl79-the-stop-check-counts-only-this-session
 created_at: 2026-11-27T09:23:30Z
 
 ## F42 (fix, active): CL73 on main: the sync batch sets 15 kit_docs with no if_version, blind writes over the live copies
@@ -377,6 +392,7 @@ scope: project
 enforced_by: review
 theme: stale-board-copie
 source: CL73 fresh-session check kit_docs
+design: cl79-the-stop-check-counts-only-this-session
 created_at: 2026-11-27T09:23:30Z
 
 ## F43 (fix, active): ledger fix dedupes on theme+source and answers ok with the old entry: repeats silently dropped
@@ -391,6 +407,7 @@ scope: project
 enforced_by: review
 theme: orchestrator-error
 source: orchestrator 4 mentioned-not-added CL80
+design: m16-the-orchestrator-s-repeated-errors-becom
 created_at: 2026-11-27T09:27:47Z
 
 ## F45 (fix, active): Orchestrator 4 created stray duplicate posts twice (cl78-...-a, cl80-...-second) by updating a guessed id instead of the one step new returned
@@ -398,4 +415,5 @@ scope: project
 enforced_by: review
 theme: orchestrator-error
 source: orchestrator 4 stray ids
+design: m16-the-orchestrator-s-repeated-errors-becom
 created_at: 2026-11-27T09:27:47Z
