@@ -1,0 +1,42 @@
+{
+ "body": "Context: repo anlonlt/board, base origin/main (fetch first), the part's own branch from the launch. Runs on: local Claude Code CLI on the owner's Chromebook; the checks apply to the orchestrator on every platform (computer CLI, agy, Claude Code web). Done: each fix below replayed on a fixture board and seen refused by the kit, run by an agent; never the owner's approval.\n\nGoal: design step for ledger theme \"orchestrator-error\" (F27-F32, F44, F45: fixed 8 times by review, nothing enforces it). Turn the repeated ones into kit refusals, not guide text:\n1. A board write to a post id that `step new` did not return or that does not exist is refused (F32, F45: stray duplicate ids from guessed ids).\n2. `step new` for a task whose words name a running step's numbers or output without `--after` is flagged (F27).\n3. An orchestrator overwriting a non-empty `real_project` with a different result is refused unless it names why (F28).\n4. A step an orchestrator says it will add (in a comment or post) that does not exist as a step within its turn is listed by `resume` (F30, F44).\nF29 (answered another orchestrator's question) and F31 (started without source_url): say in the post whether CL66 / an existing check covers them; if not, a piece each.\n",
+ "column": "info",
+ "created_at": "2026-11-29T20:33:43Z",
+ "from": "orchestrator",
+ "kept_on_train": "design step the CL72 gate requires for a recurring ledger theme; memory is the train that turns repeats into checks (M10)",
+ "kind": "bug",
+ "part": "M16",
+ "planned_by": "orchestrator",
+ "repo": "anlonlt/board",
+ "status": "planned",
+ "subtasks": [
+  {
+   "from": "task",
+   "n": 1,
+   "status": "open",
+   "title": "A board write to a post id that step new did not return or that does not exist is refused (F32, F45"
+  },
+  {
+   "from": "task",
+   "n": 2,
+   "status": "open",
+   "title": "step new for a task whose words name a running step's numbers or output without --after is flagged..."
+  },
+  {
+   "from": "task",
+   "n": 3,
+   "status": "open",
+   "title": "An orchestrator overwriting a non-empty real_project with a different result is refused unless it..."
+  },
+  {
+   "from": "task",
+   "n": 4,
+   "status": "open",
+   "title": "A step an orchestrator says it will add (in a comment or post) that does not exist as a step within..."
+  }
+ ],
+ "task": "Context: repo anlonlt/board, base origin/main (fetch first), the part's own branch from the launch. Runs on: local Claude Code CLI on the owner's Chromebook; the checks apply to the orchestrator on every platform (computer CLI, agy, Claude Code web). Done: each fix below replayed on a fixture board and seen refused by the kit, run by an agent; never the owner's approval.\n\nGoal: design step for ledger theme \"orchestrator-error\" (F27-F32, F44, F45: fixed 8 times by review, nothing enforces it). Turn the repeated ones into kit refusals, not guide text:\n1. A board write to a post id that `step new` did not return or that does not exist is refused (F32, F45: stray duplicate ids from guessed ids).\n2. `step new` for a task whose words name a running step's numbers or output without `--after` is flagged (F27).\n3. An orchestrator overwriting a non-empty `real_project` with a different result is refused unless it names why (F28).\n4. A step an orchestrator says it will add (in a comment or post) that does not exist as a step within its turn is listed by `resume` (F30, F44).\nF29 (answered another orchestrator's question) and F31 (started without source_url): say in the post whether CL66 / an existing check covers them; if not, a piece each.\n",
+ "title": "The orchestrator's repeated errors become kit refusals: stray ids, missing --after, overwritten real_project, steps promised and not added",
+ "train": "memory",
+ "work_branch": "orch-2026-11-29"
+}

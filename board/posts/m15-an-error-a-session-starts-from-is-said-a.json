@@ -1,0 +1,39 @@
+{
+ "body": "Context: repo anlonlt/board, base origin/main (fetch first), the part's own branch from the launch. Runs on: local Claude Code CLI on the owner's Chromebook; the check applies on every platform the kit runs (computer CLI, agy, Claude Code web). Done: each case below seen caught by the check and seen pass once fixed, run by an agent; never the owner's approval.\n\nGoal: design step for ledger theme \"never hide an error\" (R3, R4: enforced only by review today). R4: an agy part's sandbox hid git and the board, `resume` printed the task and exited 0, and the part redid saved work.\n1. Find every kit command a session starts from (resume, launch, done, land, artifact sync, end_session) and list where an unreachable git, board or worktree still exits 0 or prints a task; one table in the post.\n2. Make each of those say what failed and why, and exit non-zero; a check (test) that fails when any of them goes back to a quiet success, with R4's case replayed.\n3. Record it: `kit.py ledger ... --enforced-by <the test>` for R3 and R4.\n",
+ "column": "info",
+ "created_at": "2026-11-29T20:33:41Z",
+ "from": "orchestrator",
+ "kept_on_train": "design step the CL72 gate requires for a recurring ledger theme; memory is the train that turns repeats into checks (M10)",
+ "kind": "bug",
+ "part": "M15",
+ "planned_by": "orchestrator",
+ "repo": "anlonlt/board",
+ "status": "planned",
+ "subtasks": [
+  {
+   "from": "task",
+   "n": 1,
+   "status": "open",
+   "title": "Find every kit command a session starts from (resume, launch, done, land, artifact sync,..."
+  },
+  {
+   "from": "task",
+   "n": 2,
+   "status": "open",
+   "title": "Make each of those say what failed and why, and exit non-zero"
+  },
+  {
+   "files": [
+    "kit.py"
+   ],
+   "from": "task",
+   "n": 3,
+   "status": "open",
+   "title": "Record it: kit.py ledger ... --enforced-by <the test> for R3 and R4"
+  }
+ ],
+ "task": "Context: repo anlonlt/board, base origin/main (fetch first), the part's own branch from the launch. Runs on: local Claude Code CLI on the owner's Chromebook; the check applies on every platform the kit runs (computer CLI, agy, Claude Code web). Done: each case below seen caught by the check and seen pass once fixed, run by an agent; never the owner's approval.\n\nGoal: design step for ledger theme \"never hide an error\" (R3, R4: enforced only by review today). R4: an agy part's sandbox hid git and the board, `resume` printed the task and exited 0, and the part redid saved work.\n1. Find every kit command a session starts from (resume, launch, done, land, artifact sync, end_session) and list where an unreachable git, board or worktree still exits 0 or prints a task; one table in the post.\n2. Make each of those say what failed and why, and exit non-zero; a check (test) that fails when any of them goes back to a quiet success, with R4's case replayed.\n3. Record it: `kit.py ledger ... --enforced-by <the test>` for R3 and R4.\n",
+ "title": "An error a session starts from is said and exits non-zero, never a task printed as if all were well",
+ "train": "memory",
+ "work_branch": "orch-2026-11-29"
+}

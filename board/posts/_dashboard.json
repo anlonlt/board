@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-11-29T20:32:22Z",
+ "created_at": "2026-11-29T20:33:43Z",
  "rows": [
   {
    "at": 10,
@@ -107,7 +107,9 @@
     "The orchestrator hands over at its context limit however its session began",
     "The usage ledger says what each review found: verdict and found-new per review row, cos...",
     "Install draws the first map",
-    "Every hook reads the orchestrator role one way: 6 of 6 on the takeover fixture"
+    "Every hook reads the orchestrator role one way: 6 of 6 on the takeover fixture",
+    "An error a session starts from is said and exits non-zero, never a task printed as if a...",
+    "The orchestrator's repeated errors become kit refusals: stray ids, missing --after, ove..."
    ],
    "train": "P-memory"
   },
@@ -218,5 +220,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-11-29T20:32:22Z"
+ "updated_at": "2026-11-29T20:33:43Z"
 }
