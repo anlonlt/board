@@ -1194,7 +1194,7 @@ def _art_save(st):
 LEADER_FILE = "board/leader.json"
 LEADER_TTL_MIN = 60
 LOCAL_RUNNERS = ("agy", "claude-cli", "cli", "local", "computer")
-_OVERLAP_FILE_RE = re.compile(r"\b(?:[A-Za-z0-9_.-]+/)+[A-Za-z0-9_.-]+\.(?:py|js|ts|tsx|jsx|md|json|html|css|sh|yml|yaml|toml)\b")
+_OVERLAP_FILE_RE = re.compile(r"(?<![A-Za-z0-9_./-])\.?(?:[A-Za-z0-9_-][A-Za-z0-9_.-]*/)+[A-Za-z0-9_.-]+\.(?:py|js|ts|tsx|jsx|md|json|html|css|sh|yml|yaml|toml)\b")
 
 
 def _step_file_set(p):
@@ -1202,34 +1202,36 @@ def _step_file_set(p):
     out = set()
     if not isinstance(p, dict):
         return out
-    for f in _as_list(p.get("files")) + _as_list(p.get("artifacts")):
-        s = str(f).split(" §")[0].strip("` ").lstrip("./")
+
+    def keep(f):
+        s = str(f).split(" §")[0].strip("` ")
+        s = s[2:] if s.startswith("./") else s     # CL82: never lstrip("./"), which made `.kit/kit.py` `kit/kit.py`
         if s:
             out.add(s)
+    for f in _as_list(p.get("files")) + _as_list(p.get("artifacts")):
+        keep(f)
     for st in _as_list(p.get("subtasks")):
         if isinstance(st, dict):
             for f in _as_list(st.get("files")):
-                s = str(f).strip("` ").lstrip("./")
-                if s:
-                    out.add(s)
+                keep(f)
     for fld in ("task", "body", "differs"):
-        txt = str(p.get(fld) or "")
-        for m in _OVERLAP_FILE_RE.findall(txt):
-            out.add(m.lstrip("./"))
-    # normalize .kit/<f> <-> scripts/<f> / kit/<f> so kit-copy mirrors count as overlapping
-    norm = set()
-    for f in out:
-        norm.add(f)
-        if f.startswith(".kit/"):
-            norm.add("scripts/" + f[5:])
-            norm.add("kit/" + f[5:])
-        elif f.startswith("scripts/"):
-            norm.add(".kit/" + f[8:])
-    return norm
+        for m in _OVERLAP_FILE_RE.findall(str(p.get(fld) or "")):
+            keep(m)
+    return out
+
+
+def _kit_copy_key(f):
+    """CL82: one key for a kit file and its installed copy (scripts/kit.py = .kit/kit.py, kit/hooks/x = .kit/hooks/x,
+    kit/board/x = .kit/x), so a step naming one overlaps a step naming the other."""
+    for pre in (".kit/", "scripts/", "kit/board/", "kit/"):
+        if f.startswith(pre):
+            return "kit:" + f[len(pre):]
+    return f
 
 
 def _step_file_overlap(a, b):
-    return sorted(_step_file_set(a) & _step_file_set(b))
+    keys_b = {_kit_copy_key(f) for f in _step_file_set(b)}
+    return sorted(f for f in _step_file_set(a) if _kit_copy_key(f) in keys_b)
 
 
 def _leader_ttl():
@@ -1247,7 +1249,7 @@ def read_leader(m=None, fetch=False, now=None):
     m = m or _mirror_path()
     data = None
     if fetch and os.path.isdir(os.path.join(m, ".git")):
-        git(m, "fetch", "-q", "origin", BRANCH, timeout=60)
+        _git_run("fetch", "-q", "origin", BRANCH, cwd=m, timeout=60)
     fp = os.path.join(m, LEADER_FILE)
     if os.path.isfile(fp):
         data = _read_json(fp)
@@ -1288,7 +1290,7 @@ def _leader_commit_on_remote(m, doc, message):
     `git pull -X ours`, so a post the web session had pushed lost to this copy's older one). (pushed, why)."""
     import tempfile
     rref = "refs/remotes/origin/" + BRANCH
-    f = git(m, "fetch", "-q", "origin", "+refs/heads/%s:%s" % (BRANCH, rref), timeout=120)
+    f = _git_run("fetch", "-q", "origin", "+refs/heads/%s:%s" % (BRANCH, rref), cwd=m, timeout=120)
     if f.returncode != 0:
         return False, "fetch: " + (f.stderr or f.stdout).strip()[-200:]
     blob = subprocess.run(["git", "-C", m, "hash-object", "-w", "--stdin"], input=json.dumps(doc, ensure_ascii=False, indent=1) + "\n",
@@ -1313,7 +1315,7 @@ def _leader_commit_on_remote(m, doc, message):
         c = g("commit-tree", tree.stdout.strip(), "-p", rref, "-m", message)
         if c.returncode != 0:
             return False, "commit-tree: " + c.stderr.strip()[-200:]
-        p = git(m, "push", "-q", "origin", "%s:refs/heads/%s" % (c.stdout.strip(), BRANCH), timeout=120)
+        p = _git_run("push", "-q", "origin", "%s:refs/heads/%s" % (c.stdout.strip(), BRANCH), cwd=m, timeout=120)
         return p.returncode == 0, (p.stderr or p.stdout).strip()[-200:]
     finally:
         if os.path.exists(idx):
@@ -1331,7 +1333,7 @@ def _write_leader_doc(m, doc, message, push=True):
         git(m, "add", LEADER_FILE)
         git(m, "-c", "user.name=board kit", "-c", "user.email=kit@localhost", "commit", "-q", "-m", message)
         if push:
-            r = git(m, "push", "-q", "origin", "HEAD:%s" % BRANCH, timeout=120)
+            r = _git_run("push", "-q", "origin", "HEAD:%s" % BRANCH, cwd=m, timeout=120)
             pushed = r.returncode == 0
             why = (r.stderr or r.stdout).strip()[-200:]
             for _ in range(3):                           # CL82: refused (the remote moved): only leader.json, on top of it
@@ -1366,6 +1368,8 @@ def leader_claim(m=None, session_id=None, active_parts=None, push=True, platform
         "ttl_minutes": _leader_ttl(),
         "artifact_sync_due": False,
     }
+    if prev.get("active"):                           # a renewal: the same lease period keeps its last Artifact sync
+        doc.update({k: prev[k] for k in ("synced_for", "artifact_synced_at") if prev.get(k)})
     if active_parts is not None:
         doc["active_parts"] = int(active_parts)
     pushed = _write_leader_doc(m, doc, "leader: local %s (%s) active" % (doc["platform"], doc["device"]), push=push)
