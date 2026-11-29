@@ -52,9 +52,12 @@ SCRIPTS = [
 def suites(root=REPO_ROOT):
     """[(name, command, untraced folders or None)]: one per file of tests/, then the scripts."""
     out = []
+    # CL80: KIT_TESTS_VERBOSE=1 (kit.py done sets it): each test's name and result printed (done counts an intent case only
+    # when its named test ran), and no stop at the first failure (under breaks, every stress test must get to run)
+    flags = ["-v"] if os.environ.get("KIT_TESTS_VERBOSE") else ["-f"]
     for f in sorted(os.listdir(os.path.join(root, "tests"))):
         if re.match(r"^test_\w+\.py$", f):
-            out.append(("tests/" + f, [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", f, "-f"], None))
+            out.append(("tests/" + f, [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", f] + flags, None))
     return out + [(n, c, PAGE if n.endswith(".js") else None) for n, c in SCRIPTS if os.path.exists(os.path.join(root, n))]
 
 
@@ -583,6 +586,8 @@ def run(todo, memo, files, jobs, keep_going, env, out=print, listen=True, on_don
                                               (" " + skip[0][:90]) if skip else "",
                                               (" LEFT %d: %s%s" % (len(left), ", ".join(left[:4]),
                                                ", ..." if len(left) > 4 else "")) if left else ""))
+                if env.get("KIT_TESTS_VERBOSE"):           # CL80: the test names, for done to read
+                    out("\n".join(l for l in text.splitlines() if re.match(r"(?:test\w* \(|.* \.\.\. \w|(?:FAIL|ERROR): |(?:not )?ok \d+ - )", l)))
                 m = memo.setdefault(name, {})
                 m["seconds"] = round(dt, 1)
                 if ok and (listen or folders is not None):
@@ -729,6 +734,7 @@ def main(argv=None):
     ap.add_argument("--fresh", action="store_true", help="--all from the start, not resuming this commit's run")
     ap.add_argument("-j", type=int, default=max(1, (os.cpu_count() or 2) - 1))
     a = ap.parse_args(argv)
+    a.keep_going = a.keep_going or bool(os.environ.get("KIT_TESTS_VERBOSE"))   # CL80: every suite runs under breaks
     t0, memo, files, todo, same = time.monotonic(), load_memo(), Files(), [], []
     # A full run is a task like any other: its progress is on the commit (git notes), so a run stopped anywhere is
     # resumed by any session on any device; only what has not passed on this commit runs again.

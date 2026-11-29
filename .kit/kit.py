@@ -5287,8 +5287,9 @@ def throwaway_copy(root=ROOT):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
-def _run_in(cmd, cwd, timeout, extra_env=None):
-    """(exit code, last lines of its output) of a shell command run in cwd; a timeout counts as exit 124."""
+def _run_in(cmd, cwd, timeout, extra_env=None, keep=None):
+    """(exit code, last lines of its output) of a shell command run in cwd; a timeout counts as exit 124. `keep`: a list
+    the whole output is appended to (CL80: the test names a check ran are read from it)."""
     env = dict(os.environ, KIT_BREAKS_COPY="1", **(extra_env or {}))
     try:
         r = subprocess.run(cmd, shell=True, cwd=cwd, capture_output=True, text=True, timeout=timeout, env=env,
@@ -5296,6 +5297,8 @@ def _run_in(cmd, cwd, timeout, extra_env=None):
         rc, out = r.returncode, (r.stdout or "") + (r.stderr or "")
     except subprocess.TimeoutExpired:
         rc, out = 124, "timed out after %d s" % timeout
+    if keep is not None:
+        keep.append(out)
     tail = " / ".join([l.strip() for l in out.splitlines() if l.strip()][-3:])
     return rc, tail[-300:]
 
@@ -5324,21 +5327,29 @@ def _revert_in(work, root, arg=None):
     if _git(work, "rev-parse", "--verify", "-q", base + "^{commit}").returncode != 0:
         return False, "breaks: revert base %r is not a commit here (write `revert <base>`)" % base
     _git(work, "add", "-A")
-    diff = _git(work, "diff", "--cached", "--binary", base).stdout
-    if not diff.strip():
-        return False, ("breaks: revert has nothing to revert (no change since %s): commit the step on its branch, or "
-                       "write `revert <base>`" % base[:12])
+    # CL80: the step's own tests stay and only its other files go back, so a stress test is seen failing on the old
+    # version (reverting the tests too would leave nothing to fail)
+    names = _git(work, "diff", "--cached", "--name-only", "-z", base).stdout.decode("utf-8", "replace").split("\0")
+    code = [n for n in names if n and not is_test_file(n)]
+    if not code:
+        return False, ("breaks: revert has nothing to revert (no change but tests since %s): commit the step on its branch, "
+                       "or write `revert <base>`" % base[:12])
+    diff = _git(work, "diff", "--cached", "--binary", base, "--", *code).stdout
     r = subprocess.run(["git", "-C", work, "apply", "-R", "--index", "--whitespace=nowarn", "-"], input=diff,
                        capture_output=True)
     if r.returncode != 0:
         return False, "breaks: could not revert the step's change: " + r.stderr.decode("utf-8", "replace").strip()[-300:]
-    return True, "reverted to %s" % base[:12]
+    return True, "reverted to %s (its tests kept)" % base[:12]
 
 
-def prove_check(p, root=ROOT, timeout=900):
+def prove_check(p, root=ROOT, timeout=900, runs=None):
     """(errors, notes) of running a post's `check` and `breaks` in a throwaway copy of the work: `check` must pass,
-    then, after `breaks` is applied, it must fail. A `manual: ...` check or breaks is left to the review."""
+    then, after `breaks` is applied, it must fail. A `manual: ...` check or breaks is left to the review. CL80: `check`
+    runs with KIT_TESTS_VERBOSE=1 (test runners print each test's name); `runs` gets its whole output, before breaks
+    (`before`) and after (`after`), for intent_coverage."""
     err, notes = [], []
+    runs = {} if runs is None else runs
+    verbose = {"KIT_TESTS_VERBOSE": "1"}
     raw_check, raw_breaks = str(p.get("check") or "").strip(), str(p.get("breaks") or "").strip()
     if not raw_check or not raw_breaks:
         return err, notes  # check_done already says what is missing
@@ -5351,7 +5362,9 @@ def prove_check(p, root=ROOT, timeout=900):
         return err, notes
     try:
         with throwaway_copy(root) as work:
-            rc, tail = _run_in(check, work, timeout)
+            out = []
+            rc, tail = _run_in(check, work, timeout, verbose, keep=out)
+            runs["before"] = "".join(out)
             if rc != 0:
                 err.append("check: fails before breaks (exit %d) in a copy of the work: %s" % (rc, tail or "no output"))
                 return err, notes
@@ -5371,7 +5384,9 @@ def prove_check(p, root=ROOT, timeout=900):
                 err.append("breaks: did not apply (exit %d): %s. Write it as a command that plants the fault, "
                            "or as `manual: <what the review does>`" % (rc_b, tail_b or "no output"))
                 return err, notes
-            rc2, _ = _run_in(check, work, timeout)
+            out = []
+            rc2, _ = _run_in(check, work, timeout, verbose, keep=out)
+            runs["after"] = "".join(out)
             if rc2 == 0:
                 err.append("check: still passes after breaks: a check that cannot fail is refused (make check test what "
                            "breaks plants, or make breaks plant a fault that check sees)")
@@ -5783,14 +5798,16 @@ def check_map(root):
 # idea of what I'm saying." R6 tested what it built (links by names, `after`, shared files) and missed the plain case he
 # meant (two steps on one subject naming nothing in common). So a part writes, on its post and before any code, his goal
 # in his words and at least 3 cases beyond the literal task, one of them marked [outside] (its likely mechanism would not
-# cover it); its tests name each case (`I1`) and a stress variant of it (`stress I1`); `done` refuses what is missing.
+# cover it); tests named for each case (`test_I1_...`) and a stress variant (`test_stress_I1_...`), run by the post's
+# check (CL80); `done` refuses what is missing.
 INTENT_MIN_CASES = 3
 INTENT_FILL = ("<fill, before any code (send it with `kit.py intent <post>`): his goal in his own words, then at least 3 cases "
                "beyond the literal task that he would expect to work, one marked [outside] (your likely mechanism would NOT "
                "cover it), then the real-data case:\n"
                "goal: \"<his words>\"\n- I1: <case>\n- I2: <case>\n- I3 [outside]: <case>\n- I4: <case> | not covered: <why the plan "
                "leaves it>\nreal: <the live board, the real project... or none: why>\n"
-               "Your tests name each case (I1) and a stress or out-of-pattern variant of it (stress I1)>")
+               "Tests named test_I1_... and test_stress_I1_... (an adversarial variant), run by your check; a hand-only "
+               "case: `| manual: <what the review does>`>")
 _INTENT_CASE = re.compile(r"^[-*]\s*(I\d+)\s*(\[outside\])?\s*[:.)-]\s*(.+)$", re.I)
 
 
@@ -5803,8 +5820,11 @@ def parse_intent(text):
         if m:
             body = m.group(3).strip()
             nc = re.search(r"(?:^|\|)\s*not covered\s*:\s*(.*)$", body, re.I)
-            cases.append({"id": m.group(1).upper(), "text": body[:nc.start()].strip(" |") if nc else body,
-                          "outside": bool(m.group(2)), "not_covered": nc.group(1).strip() if nc else None})
+            mn = None if nc else re.search(r"(?:^|\|)\s*manual\s*:\s*(.*)$", body, re.I)   # CL80: a hand-only step covers it
+            cut = nc or mn
+            cases.append({"id": m.group(1).upper(), "text": body[:cut.start()].strip(" |") if cut else body,
+                          "outside": bool(m.group(2)), "not_covered": nc.group(1).strip() if nc else None,
+                          "manual": mn.group(1).strip() if mn else None})
         elif re.match(r"(?i)goal\s*:", s):
             goal = s.split(":", 1)[1].strip()
         elif re.match(r"(?i)real\s*:", s):
@@ -5865,41 +5885,14 @@ def _since_base(root, since):
     return par.stdout.strip()
 
 
-def step_tests_added(root, since=None):
-    """The lines this step ADDED to test files (its commits since the trunk, uncommitted and untracked files): a case id
-    already on the trunk, in the post or in a file that is not a test does not count. On the trunk itself, its commits since
-    `since` (when it started). None when neither tells where the step began."""
-    is_test = lambda n: "test" in os.path.basename(n).lower() and not n.startswith(_NOT_CODE)  # noqa: E731
-    out = []
-    if _git_run("rev-parse", "--is-inside-work-tree", cwd=root).returncode != 0:
-        # a project outside git: no history to tell old tests from new, so every test file there is read
-        for dp, dns, fns in os.walk(root):
-            dns[:] = [x for x in dns if not x.startswith(".") and x not in ("node_modules", "__pycache__")]
-            for fn in fns:
-                rel = os.path.relpath(os.path.join(dp, fn), root)
-                if is_test(rel) and fn.endswith((".py", ".js", ".ts", ".sh", ".mjs", ".cjs", ".kt", ".java", ".rb", ".go", ".rs")):
-                    with open(os.path.join(dp, fn), encoding="utf-8", errors="replace") as fh:
-                        out.append(fh.read())
-        return "\n".join(out)
-    base = _step_base(root) or _since_base(root, since)
-    if not base:
-        return None
-    g = lambda *a: subprocess.run(["git", "-C", root] + list(a), capture_output=True, text=True, timeout=60)  # noqa: E731
-    try:
-        diff = g("diff", "-U0", base, "--", ".").stdout            # commits and the working tree, against the trunk's base
-        cur = None
-        for line in diff.splitlines():
-            if line.startswith("+++ "):
-                cur = line[6:] if line.startswith("+++ b/") else None
-            elif cur and is_test(cur) and line.startswith("+") and not line.startswith("+++"):
-                out.append(line[1:])
-        for n in g("ls-files", "--others", "--exclude-standard").stdout.splitlines():
-            if is_test(n) and os.path.isfile(os.path.join(root, n)):
-                with open(os.path.join(root, n), encoding="utf-8", errors="replace") as fh:
-                    out.append(fh.read())
-    except (OSError, subprocess.SubprocessError):
-        return None
-    return "\n".join(out)
+_TEST_NAME = re.compile(r"(?:^|/)(?:tests?|__tests__)/|(?:^|/)test[_.-][^/]*$|[_.-](?:test|spec)\.\w+$")
+
+
+def is_test_file(rel):
+    """A file of tests by its path: under tests/ or test/, or named test_*, *_test.*, *.test.*, *.spec.* (CL80: what
+    `breaks: revert` keeps; run_all_tests.py is not one)."""
+    rel = str(rel).replace(os.sep, "/")
+    return not rel.startswith(_NOT_CODE) and bool(_TEST_NAME.search(rel))
 
 
 def first_code_commit_at(root, since=None):
@@ -5939,9 +5932,9 @@ def _iso_utc(s):
         return None
 
 
-def check_intent(p, root=ROOT, added=None, code_at=None):
-    """CL76: errors for a post whose intent is missing, thin, written after the code, or not tested. `added`: the test
-    lines the step added (read from git when None); `code_at`: its first code commit's date (read from git when None)."""
+def check_intent(p, root=ROOT, code_at=None):
+    """CL76: errors for a post whose intent is missing, thin or written after the code. Whether each case is tested is
+    judged from the check's run (intent_coverage, CL80). `code_at`: its first code commit's date (read from git when None)."""
     pid = p.get("_id") or "<post>"
     how = ("write `## intent` in the form (`.kit/run/form/%s.md`): his goal in his words, at least %d cases beyond the literal task "
            "(I1, I2, ...; one marked [outside]: what your mechanism would not cover) and `real:`; then `python3 -I .kit/kit.py "
@@ -5950,7 +5943,7 @@ def check_intent(p, root=ROOT, added=None, code_at=None):
     if not it or not (it.get("goal") or it.get("cases")):
         return ["intent: missing: the post never said what he meant beyond the literal task, so nothing tested it. " + how]
     err = []
-    cases = [c for c in _as_list(it.get("cases")) if isinstance(c, dict) and c.get("id")]
+    cases = _intent_cases(it)
     if not str(it.get("goal") or "").strip():
         err.append("intent: no `goal:` line (his goal in his own words, from the task, the train goal and his comments)")
     if len(cases) < INTENT_MIN_CASES:
@@ -5970,33 +5963,208 @@ def check_intent(p, root=ROOT, added=None, code_at=None):
     if at and fc and fc < at and not (code_at is None and _code_predates_intent_rule(root, since)):
         err.append("intent: written %s, after the step's first code commit (%s): the intent comes first, before any code" % (
             it.get("at"), first))
-    if added is None:
-        added = step_tests_added(root, since)
-    if added is None:
-        return err + ["intent: no trunk to compare with and no start date on the post: the tests this step added cannot be "
-                      "read, so no case is proved tested (work on a branch of the trunk)"]
-    tested = [c for c in cases if not c.get("not_covered")]
-    if cases and not tested:
+    if cases and all(c.get("not_covered") for c in cases):
         err.append("intent: every case is `not covered`: the plan covers none of what he meant; test at least one")
-    untested, unstressed = [], []
     for c in cases:
         if c.get("not_covered") == "":
             err.append("intent: %s says `not covered` without a reason: say why the plan leaves it, or test it" % c["id"])
-            continue
-        if c.get("not_covered"):
-            continue
-        cid = re.escape(c["id"])
-        if not re.search(r"\b%s\b" % cid, added):
-            untested.append(c)
-        elif not re.search(r"\bstress\W{0,3}%s\b" % cid, added, re.I):
-            unstressed.append(c)
-    for c in untested:
-        err.append("intent: %s has no test (%s): no test this step added names %s; a test for it, or `| not covered: <why>` "
-                   "on its line" % (c["id"], str(c.get("text") or "")[:90], c["id"]))
-    for c in unstressed:
-        err.append("intent: %s has no stress test: add an adversarial or out-of-pattern variant named `stress %s` (from his "
-                   "intent, not from your code's mechanism)" % (c["id"], c["id"]))
+        elif c.get("manual") == "":
+            err.append("intent: %s says `manual:` without what the review does by hand (a browser or Microsoft 365 step: "
+                       "what to open, what to see)" % c["id"])
     return err
+
+
+def _intent_cases(it):
+    return [c for c in _as_list((it or {}).get("cases")) if isinstance(c, dict) and c.get("id")]
+
+
+# ---------------------------------------------------------------- CL80: a case counts when its named test RUNS
+# Review CR-cl76-posthoc: check_intent matched ids in the lines a step added to test files, so a comment `# I1 stress I1`
+# passed and `done` never read the post's check. Now a case counts only when a test whose NAME carries I<n> (and another
+# carrying stress_I<n>) is run by the post's own `check`, read from its verbose output, and passes; at least one stress
+# test is seen failing once `breaks` is applied; a test that passes but proves nothing (a `pass` body, only `assert True`)
+# does not count; a hand-only case is covered by `| manual: <what the review does>` on its line.
+_UT_HEAD = re.compile(r"^(test\w*) \(([\w.]+)\)", re.M)                          # unittest -v
+_UT_BAD = re.compile(r"^(?:FAIL|ERROR|UNEXPECTED SUCCESS): (test\w*) \(([\w.]+)\)", re.M)
+_UT_STATUS = re.compile(r" \.\.\. (ok|FAIL|ERROR|skipped|expected failure|unexpected success)\b|^(ok|FAIL|ERROR)$", re.M)
+_PY_TEST = re.compile(r"^(\S+?\.py)::(?:([\w:]+)::)?(test\w*)(?:\[[^\]\n]*\])? (PASSED|FAILED|ERROR|SKIPPED|XFAIL|XPASS)\b", re.M)
+_TAP = re.compile(r"^\s*(not ok|ok) \d+ - (.+?)(?:\s+#\s*(SKIP|TODO)\b.*)?$", re.M)   # node --test, TAP
+
+
+def test_results(text):
+    """{test id: {name, where, status: pass|fail|skip}} of the tests a run printed (unittest -v, pytest -v, TAP): only
+    tests a runner reports as run count; a name in a comment, a docstring or a data literal is never printed as one."""
+    text = str(text or "")
+    out = {}
+
+    def put(key, name, where, status):
+        old = out.get(key)
+        if old and (old["status"] == "fail" or status == "skip"):
+            return                                            # run twice: a failure anywhere stays a failure
+        out[key] = {"name": name, "where": where, "status": status}
+
+    heads = list(_UT_HEAD.finditer(text))
+    for i, m in enumerate(heads):
+        name, dotted = m.group(1), m.group(2)
+        key = dotted if dotted.endswith("." + name) else dotted + "." + name
+        seg = text[m.end(): heads[i + 1].start() if i + 1 < len(heads) else len(text)]
+        st = _UT_STATUS.search(seg)
+        word = (st.group(1) or st.group(2)) if st else ""
+        put(key, name, key, "pass" if word == "ok" else "skip" if word in ("skipped", "expected failure") else "fail")
+    for m in _UT_BAD.finditer(text):
+        name, dotted = m.group(1), m.group(2)
+        key = dotted if dotted.endswith("." + name) else dotted + "." + name
+        put(key, name, key, "fail")
+    for m in _PY_TEST.finditer(text):
+        key = "::".join(x for x in m.groups()[:3] if x)
+        st = m.group(4)
+        put(key, m.group(3), key, "pass" if st == "PASSED" else "skip" if st in ("SKIPPED", "XFAIL") else "fail")
+    for m in _TAP.finditer(text):
+        name = m.group(2).strip()
+        put("tap:" + name, name, "", "skip" if m.group(3) else "pass" if m.group(1) == "ok" else "fail")
+    return out
+
+
+def _carries(name, cid):
+    return bool(re.search(r"(?<![A-Za-z0-9])%s(?![A-Za-z0-9])" % re.escape(cid), name))
+
+
+def _stress_of(name, cid):
+    return bool(re.search(r"(?<![A-Za-z0-9])(?i:stress)[_\s-]*%s(?![A-Za-z0-9])" % re.escape(cid), name))
+
+
+def _test_files(root):
+    out = []
+    for dp, dns, fns in os.walk(root):
+        dns[:] = [d for d in dns if not d.startswith(".") and d not in ("node_modules", "__pycache__")]
+        out += [os.path.relpath(os.path.join(dp, f), root).replace(os.sep, "/") for f in fns if f.endswith(".py")]
+    return out
+
+
+def _hollow_why(fn):
+    """Why a test function proves nothing (a `pass` body, only constant assertions), or ""."""
+    import ast
+    body = list(fn.body)
+    if body and isinstance(body[0], ast.Expr) and isinstance(getattr(body[0], "value", None), ast.Constant):
+        body = body[1:]                                          # its docstring
+    const = lambda n: isinstance(n, ast.Constant)                # noqa: E731
+    empty = lambda s: isinstance(s, ast.Pass) or (isinstance(s, ast.Expr) and const(s.value))  # noqa: E731
+    if all(empty(s) for s in body):
+        return "a `pass` body"
+
+    def const_assert(s):
+        if isinstance(s, ast.Assert):
+            return const(s.test)
+        if isinstance(s, ast.Expr) and isinstance(s.value, ast.Call):
+            f = s.value.func
+            n = f.attr if isinstance(f, ast.Attribute) else f.id if isinstance(f, ast.Name) else ""
+            return n.lower().startswith("assert") and all(const(a) for a in s.value.args) and all(const(k.value) for k in s.value.keywords)
+        return empty(s)
+    if all(const_assert(s) for s in body):
+        return "only constant assertions (`assert True`): it restates the task and tests nothing"
+    return ""
+
+
+def hollow_tests(results, root=ROOT):
+    """{test id: why} of the Python tests among `results` that passed but prove nothing, found by their module path."""
+    import ast
+    files, parsed, out = None, {}, {}
+    for key, r in results.items():
+        if key.startswith("tap:") or r["status"] != "pass":
+            continue
+        if "::" in key:
+            parts = key.split("::")
+            cands, cls = [parts[0]], (parts[1] if len(parts) > 2 else None)
+        else:
+            files = files if files is not None else _test_files(root)
+            parts, cands, cls = key.split("."), [], None
+            for k in range(len(parts) - 1, 0, -1):
+                rel = "/".join(parts[:k]) + ".py"
+                hit = [f for f in files if f == rel or f.endswith("/" + rel)]
+                if hit:
+                    cands, cls = hit, (parts[k] if k < len(parts) - 1 else None)
+                    break
+        for rel in cands:
+            if rel not in parsed:
+                try:
+                    with open(os.path.join(root, rel), encoding="utf-8") as fh:
+                        parsed[rel] = ast.parse(fh.read())
+                except (OSError, SyntaxError, ValueError):
+                    parsed[rel] = None
+            tree = parsed[rel]
+            if tree is None:
+                continue
+            scope = tree.body
+            if cls:
+                scope = next((n.body for n in ast.walk(tree) if isinstance(n, ast.ClassDef) and n.name == cls), [])
+            fn = next((n for n in scope if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name == r["name"]), None)
+            if fn is not None:
+                why = _hollow_why(fn)
+                if why:
+                    out[key] = why
+                break
+    return out
+
+
+def intent_coverage(p, runs, root=ROOT):
+    """CL80: errors for intent cases not proved by the post's own check. `runs`: {before, after} outputs of check (and of
+    check once breaks is applied) as prove_check kept them."""
+    it = p.get("intent") if isinstance(p.get("intent"), dict) else None
+    cases = [c for c in _intent_cases(it) if not c.get("not_covered") and c.get("manual") is None]
+    if not cases:
+        return []                                                # every case manual or not covered: the review does it
+    raw_check = str(p.get("check") or "").strip()
+    if _as_command(raw_check) is None:
+        left = [c["id"] for c in cases if not re.search(r"(?<![A-Za-z0-9])%s(?!\d)" % c["id"], raw_check)]
+        return ["intent: %s: the check is manual, so no test of it runs: name the case in the manual check, mark its line "
+                "`| manual: <what the review does>`, or make check a command that runs a test named test_%s_... and "
+                "test_stress_%s_..." % (c, c, c) for c in left]
+    if "before" not in runs:
+        return []                                                # check not run here (a breaks copy): said by prove_check
+    before = test_results(runs["before"])
+    if not before:
+        return ["intent: the check's output names no test, so no case is proved run: make check print each test (unittest -v, "
+                "pytest -v, node --test; scripts/run_all_tests.py does when done runs it) and name the tests test_I1_..., "
+                "test_stress_I1_..."]
+    hollow = hollow_tests(before, root)
+    err, stress_keys = [], set()
+    for c in cases:
+        cid, short = c["id"], str(c.get("text") or "")[:80]
+        for kind, pick in (("test", lambda n: _carries(n, cid) and not _stress_of(n, cid)), ("stress test", lambda n: _stress_of(n, cid))):
+            named = {k: r for k, r in before.items() if pick(r["name"])}
+            passed = [k for k, r in named.items() if r["status"] == "pass"]
+            real = [k for k in passed if k not in hollow]
+            if kind == "stress test":
+                stress_keys.update(real)
+            if real:
+                continue
+            if passed:
+                why = "; ".join("%s: %s" % (before[k]["name"], hollow[k]) for k in passed)
+                err.append("intent: %s (%s): its %s proves nothing (%s)" % (cid, short, kind, why))
+            elif named:
+                err.append("intent: %s (%s): its %s ran but did not pass (%s)" % (cid, short, kind, ", ".join(
+                    "%s %s" % (r["name"], {"skip": "skipped", "fail": "failed"}[r["status"]]) for r in named.values())))
+            else:
+                err.append("intent: %s (%s): no %s named %s ran in the post's check (a test counts when the check runs it: "
+                           "name it test_%s%s_..., not a comment or an id in data)" % (
+                               cid, short, kind, "stress_" + cid if kind == "stress test" else cid,
+                               "stress_" if kind == "stress test" else "", cid))
+    if err:
+        return err
+    raw_breaks = str(p.get("breaks") or "").strip()
+    if _as_command(raw_breaks) is None:
+        return ["intent: breaks is manual, so done cannot see a stress test fail: write breaks as a command that plants the "
+                "fault, or `revert` (the step's tests stay, its code goes back)"]
+    if "after" not in runs:
+        return []                                                # breaks did not apply: said by prove_check
+    after = test_results(runs["after"])
+    names = {before[k]["name"] for k in stress_keys}
+    if not any(r["status"] == "fail" and r["name"] in names for r in after.values()):
+        still = sorted(r["name"] for r in after.values() if r["name"] in names and r["status"] == "pass")
+        return ["intent: no stress test failed under breaks (%s): a stress test that passes on the broken work tests "
+                "nothing he meant%s" % (raw_breaks[:80], ("; still passing: " + ", ".join(still[:6])) if still else
+                                        "; none of them ran after breaks")]
+    return []
 
 
 def post_intent(pid, db_path=None):
@@ -6013,13 +6181,14 @@ def post_intent(pid, db_path=None):
     if not p:
         return 1, "no post %s on the board" % pid
     it = stamp_intent(parse_intent(m.group(1)), p.get("intent"))
-    bad = [e for e in check_intent(dict(p, _id=pid, intent=it), added="", code_at="") if "has no test" not in e and "stress test" not in e]
+    bad = check_intent(dict(p, _id=pid, intent=it), code_at="")
     if not _board_write("update", "posts", pid, {"intent": it}):
         return 1, "intent: the board did not take it (is the board server running?)"
     lines = ["intent: on post %s (%d cases, first written %s)%s" % (pid, len(it["cases"]), it["at"], (
         "; send it: `python3 -I .kit/kit.py artifact push`" if artifact_here() else ""))]
     lines += ["  fix: " + e for e in bad]
-    lines.append("Next: tests that name each case (I1) and a stress variant (stress I1); `done` checks them.")
+    lines.append("Next: tests named test_I1_... and test_stress_I1_..., run by your check (or `| manual: <what the review "
+                 "does>` on a hand-only case); `done` runs check and breaks and counts only the tests it sees run.")
     return (1 if bad else 0), "\n".join(lines)
 
 
@@ -6040,7 +6209,7 @@ def done(pid, db_path=None, root=None):
     e_h, n_h = check_his_words(pid, p, db_path=db_path)
     err += e_h + plain_notes(p)
     warn += n_h
-    err += check_intent(dict(p, _id=pid), root=root)  # CL76: his intent first, every case tested and stressed
+    err += check_intent(dict(p, _id=pid), root=root)  # CL76: his intent first (CL80: its tests judged from the run, below)
     err += pieces_unchecked(p)                       # CL42: a piece done that not_checked says was not done
     err += record_step_fix(p, pid)                   # M10: a step that fixes a bug is one fix of its kind
     try:
@@ -6077,9 +6246,12 @@ def done(pid, db_path=None, root=None):
                    "`python3 -I .kit/kit.py artifact sync` (CL72: make the calls it prints, exactly; again until \"in sync\"); "
                    "then done again" % (artifact_url() or "the Artifact"))
     if not err:
-        e2, notes = prove_check(p, root=root, timeout=int(k.get("check_timeout_s", 900)))
+        runs = {}
+        e2, notes = prove_check(p, root=root, timeout=int(k.get("check_timeout_s", 900)), runs=runs)
         err += e2
         warn += notes
+        if not e2:
+            err += intent_coverage(dict(p, _id=pid), runs, root=root)   # CL80: each case's named tests ran, a stress one failed
     g = _post_gate()
     if not err and g and not (g.proved(p) and (p.get("proof") or {}).get("needs_real") == bool(pending_real)):
         head = _git_run("rev-parse", "--short", "HEAD").stdout.strip()
@@ -6161,7 +6333,12 @@ def review_brief(p, seed=None):
     if it.get("goal"):
         lines.append("- his goal: %s" % str(it["goal"]).strip())
     lines += ["- %s%s: %s%s" % (c["id"], " [outside]" if c.get("outside") else "", str(c.get("text") or "").strip(),
-                                (" (not covered: %s)" % c["not_covered"]) if c.get("not_covered") else "") for c in cases]
+                                (" (not covered: %s)" % c["not_covered"]) if c.get("not_covered") else
+                                (" (manual, do it by hand: %s)" % c["manual"]) if c.get("manual") else "") for c in cases]
+    if cases:
+        lines.append("- a case counts as tested only when a test named for it (test_I1_..., test_stress_I1_...) ran in the "
+                     "post's check and passed, and a stress test failed under breaks (CL80; done checked that): read those "
+                     "tests and judge whether they test what he meant; a `manual` case you perform yourself")
     if it.get("real"):
         lines.append("- real data: %s" % str(it["real"]).strip())
     if not cases:
