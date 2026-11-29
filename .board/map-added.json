@@ -199,6 +199,23 @@
     "contains": ".kit/manifest.json"
    },
    "by": "cl71-no-merge-friction-generated-files-are-no"
+  },
+  {
+   "id": "rule:change-is-mine",
+   "kind": "function",
+   "for": "CL79: the one rule for 'mine' (status, unsent, push): a change in the board's changes log whose actor carries this session's id; seeds, card rebuilds and other sessions never count",
+   "files": [
+    "scripts/kit.py",
+    ".kit/kit.py",
+    "tests/test_cl79_stop_counts_mine.py",
+    "tests/test_cl73_stop_counts_own.py",
+    "tests/test_handoff.py"
+   ],
+   "check": {
+    "file": "scripts/kit.py",
+    "contains": "def change_is_mine("
+   },
+   "by": "cl79-the-stop-check-counts-only-this-session"
   }
  ],
  "links": []
