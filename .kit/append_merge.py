@@ -7,7 +7,8 @@
 The append files: the memory ledger (`<memory_dir>/ledger.md`, one entry per id) and the map's added things
 (`.board/map-added.json`, things and links by id). Merged three ways, entry by entry:
 - an entry one side added is kept; an entry both added under the same id is one entry when its text is the same (the
-  newest fields: its later `confirmed_at`/`created_at`), or two when it differs (the incoming one under the next free id);
+  newest fields: its later `confirmed_at`/`created_at`), or two when it differs (the incoming one under the next free id,
+  unless the very same entry is kept under another id already: a second merge never adds a renamed entry twice);
 - a field one side changed takes that change; a field both changed takes the newest side's (ledger) or the incoming
   side's (map); an entry one side deleted and the other left alone stays deleted.
 A side that does not read (broken JSON, a ledger heading the parser cannot read) is never merged by guess: the driver
@@ -73,9 +74,10 @@ def _fields(b, o, t, both):
     return out
 
 
-def _entries(base, ours, theirs, key, same, both, fresh_id):
+def _entries(base, ours, theirs, key, same, both, fresh_id, twin=None):
     """Lists of dict entries merged by `key(entry)`. `same(o, t)`: both sides added this id for the same thing;
-    `fresh_id(entry, taken)`: the incoming entry again under a free id, when they are two things under one id."""
+    `fresh_id(entry, taken)`: the incoming entry again under a free id, when they are two things under one id;
+    `twin(a, b)`: b is a, kept under another id already (renamed by an earlier merge): not added twice."""
     bm = {key(e): e for e in base}
     om = {key(e): e for e in ours}
     tm = {key(e): e for e in theirs}
@@ -98,6 +100,8 @@ def _entries(base, ours, theirs, key, same, both, fresh_id):
             if b is None or t != b:
                 out.append(t)
     for t in renamed:
+        if twin and any(twin(e, t) for e in out):
+            continue
         out.append(fresh_id(t, {key(e) for e in out}))
     return out
 
@@ -137,7 +141,9 @@ def merge_ledger(base, ours, theirs):
         n = 1 + max([int(m.group(1)) for m in (re.match(r"^%s(\d+)$" % re.escape(prefix), x) for x in taken) if m] or [0])
         return dict(e, id="%s%d" % (prefix, n))
 
-    merged = _entries(b, o, t, lambda e: e["id"], lambda x, y: x.get("summary") == y.get("summary"), newest, fresh)
+    body = lambda e: {k: v for k, v in e.items() if k != "id"}         # noqa: E731
+    merged = _entries(b, o, t, lambda e: e["id"], lambda x, y: x.get("summary") == y.get("summary"), newest, fresh,
+                      lambda x, y: body(x) == body(y))
     return ledger.render_ledger(merged)
 
 

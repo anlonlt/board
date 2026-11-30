@@ -88,6 +88,17 @@ class Merge(unittest.TestCase):
         self.assertIn("O8", ids(got))
         self.assertEqual(am.merge_ledger(base, theirs, ours) is not None, True)
 
+    def test_stress_I3_a_second_merge_against_a_newer_copy_never_adds_a_renamed_entry_twice(self):
+        base = led(F1)
+        mine, board56 = entry("F56", "mine"), entry("F56", "the board's", created="2026-11-30T02:00:00Z")
+        first = am.merge_ledger(base, led(F1, mine), led(F1, board56))                 # the board's F56 kept as F57
+        self.assertEqual(ids(first), ["F1", "F56", "F57"])
+        newer = led(F1, board56, entry("F57", "the board's next one"))                # the board moved on meanwhile
+        got = am.merge_ledger(base, first, newer)
+        self.assertEqual(sorted(summaries(got)), sorted({"the first fix", "mine", "the board's", "the board's next one"}))
+        self.assertEqual(len(ids(got)), 4, ids(got))
+        self.assertEqual(len(set(ids(got))), 4, ids(got))
+
     def test_I4_an_edit_and_an_addition_are_both_kept(self):
         f2 = entry("F2", "second")
         base = led(F1, f2)
