@@ -1799,7 +1799,7 @@ def artifact_sync(post=None, full=False, url=None, token=None):
     who = post or _scope_post() or "board"
     m = re.search(r"The batch was refused[^\n]*", text)
     if m:
-        redo_refused(who, "sync", [m.group(0) + " (a document changed there: another writer)"])
+        redo_refused(who, "sync", ["the batch was refused because a document changed there (another writer): " + m.group(0)])
     elif ok:
         rd = redo_passed(who, "sync")
         if rd and not rd.get("error"):
@@ -5811,6 +5811,7 @@ def redo_kind(text):
         return k
     t = str(text or "").strip().splitlines()[0] if str(text or "").strip() else ""
     t = re.sub(r"`[^`]*`|\([^)]*\)|\"[^\"]*\"|'[^']*'", " ", t)
+    t = re.split(r":\s", t, 1)[0]                     # the headline: what follows a colon is the detail of this one
     t = re.sub(r"\b(?:cl|m|r|d)-?\d+\w*\b|\b[\w.-]+/[\w./-]+|\b[0-9a-f]{7,}\b|\d+", " ", t, flags=re.I)
     t = re.sub(r"\b[a-z0-9]+(?:-[a-z0-9]+){3,}\b", " ", t, flags=re.I)        # a post id
     return " ".join(re.findall(r"[a-z]+", t.lower())[:7]) or "refused"
