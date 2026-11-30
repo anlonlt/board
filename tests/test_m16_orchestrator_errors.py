@@ -37,9 +37,26 @@ def load(name, rel):
     return mod
 
 
+class _Missing:
+    """A module this step adds or changes that is not there (the work reverted): each test that uses it fails on its
+    own, instead of the whole file failing to import and no test running."""
+    def __init__(self, rel, err):
+        self.rel, self.err = rel, err
+
+    def __getattr__(self, k):
+        raise AssertionError("%s has no %s (%s)" % (self.rel, k, self.err))
+
+
+def load_or_missing(name, rel):
+    try:
+        return load(name, rel)
+    except Exception as e:  # noqa: BLE001
+        return _Missing(rel, e)
+
+
 g = load("pg_m16", "kit/board/post_gate.py")
 sys.path.insert(0, str(ROOT / "kit" / "hooks"))
-sig = load("sig_m16", "kit/hooks/kit_owner_signal.py")
+sig = load_or_missing("sig_m16", "kit/hooks/kit_owner_signal.py")
 guard = load("guard_m16", "kit/hooks/kit_orchestrator_guard.py")
 hand = load("hand_m16", "kit/handover.py")
 K = load("kit_m16", "scripts/kit.py")
