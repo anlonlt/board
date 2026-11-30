@@ -563,11 +563,22 @@ def _step_tip(br):
     return ""
 
 
-def carried(tip, branch, own="", got=None, skip_branches=()):
-    """CL78: [{post, part, branch, merge, n}] the open steps whose commits `tip` holds and the trunk does not: work of
-    another step's branch (a merge of it, or commits copied from it whole), never the part's own. `got`: the board's
-    steps (`kit.py landing`), read when not given. A step marked `after` another may build on it only once it landed:
-    landed work is on the trunk, so it is never counted here."""
+def _first_parents(ref, base):
+    """The commits on `ref`'s own line: its first parents, down to `base`."""
+    return set(out("rev-list", "--first-parent", ref, "^" + base).split()) if ref else set()
+
+
+def carried(tip, branch, own="", got=None, skip_branches=(), before=""):
+    """CL81: [{post, part, branch, merge, n}] the open steps whose work `tip` TOOK in, never the part's own (CL78
+    intersected both ways and refused A when B had merged or branched off A). Counted: (1) commits a merge brought in
+    through a parent other than its first, that another open step's branch holds; (2) what this push adds to the
+    branch above what it had published (`before`, the remote's old commit, and origin/<branch>) that another open step
+    holds already: a fast-forward onto it, or a first push built on it (its own new commits no other branch can hold
+    yet; B can only take A's work once A pushed it); (3) on the branch's own line, a commit another open step's post
+    names as its own (its proved or reviewed commit) and what lies under it on that step's line. The branch's own line is its first parents down to the trunk, and those of its pushed and local
+    refs (so a merge of its own diverged remote takes nothing). A cherry-picked commit is a new commit of the part's
+    own: allowed. Landed work is on the trunk, so it is never counted. `got`: the board's steps (`kit.py landing`),
+    read when not given. Same function for pre-push and `kit.py done`."""
     if not tip or not branch or branch == trunk() or branch.startswith("wip/"):
         return []
     got = steps() if got is None else got
@@ -578,6 +589,20 @@ def carried(tip, branch, own="", got=None, skip_branches=()):
     if not mine:
         return []
     skip = {branch} | {b for b in (skip_branches or ()) if b}
+    line = _first_parents(tip, t)
+    for b in skip:                                     # its own refs: what it pushed before is its own
+        line |= _first_parents(_step_tip(b), t)
+    merges = []                                        # (merge, what its other parents brought in)
+    for m in out("rev-list", "--merges", tip, "^" + t).split():
+        ps = out("rev-list", "--parents", "-n", "1", m).split()[1:]
+        if len(ps) > 1:
+            took = set(out("rev-list", *ps[1:], "^" + ps[0], "^" + t).split()) - line
+            if took:
+                merges.append((m, took))
+    took_in = set().union(*[x for _, x in merges]) if merges else set()
+    was = [x for x in (before, out("rev-parse", "-q", "--verify", "refs/remotes/origin/" + branch + "^{commit}"))
+           if x and x.strip("0") and out("cat-file", "-t", x) == "commit"]
+    added = set(out("rev-list", tip, "^" + t, *["^" + x for x in was]).split())        # (2)
     found = []
     for s in got:
         br = str(s.get("branch") or "")
@@ -586,15 +611,16 @@ def carried(tip, branch, own="", got=None, skip_branches=()):
         other = _step_tip(br)
         if not other:
             continue
-        theirs = set(out("rev-list", other, "^" + t).split()) & mine
+        held = set(out("rev-list", other, "^" + t).split())
+        theirs = (took_in | added) & held
+        named = {x for x in (s.get("commit"), s.get("seen")) if x}
+        for c in named:                                # (2) its own commit, on this branch's own line
+            full = out("rev-parse", "-q", "--verify", c + "^{commit}")
+            if full and full in line and full in held:
+                theirs |= (_first_parents(full, t) & line)
         if not theirs:
             continue
-        merge = ""
-        for m in out("rev-list", "--merges", tip, "^" + t).split():          # the merge that brought them in
-            ps = out("rev-list", "--parents", "-n", "1", m).split()[1:]
-            if any(p in theirs for p in ps[1:]):
-                merge = m
-                break
+        merge = next((m for m, x in merges if x & theirs), "")
         found.append({"post": s.get("post"), "part": s.get("part") or s.get("post"), "branch": br, "merge": merge, "n": len(theirs)})
     return found
 
@@ -633,7 +659,7 @@ def pre_push(lines):
             local_br = p[0][len("refs/heads/"):] if p[0].startswith("refs/heads/") else ""
             got = steps()
             own = next((x.get("post") for x in (got or []) if x.get("branch") in (br, local_br)), "") or recorded_step()
-            found = carried(p[1], br, own, got, skip_branches=(local_br,) if local_br else ())
+            found = carried(p[1], br, own, got, skip_branches=(local_br,) if local_br else (), before=p[3])
             if found:
                 txt = carried_text(found, br, own)
                 _count_refusal(CARRIES, own or br, txt)
