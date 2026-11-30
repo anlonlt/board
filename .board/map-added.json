@@ -302,6 +302,37 @@
    "by": "cl77-a-part-reads-its-task-once-the-launch-pr"
   },
   {
+   "id": "rule:forks-fold-plain",
+   "kind": "rule",
+   "for": "CL87: a say-it-once, stop or session-start hook of a project is folded at install --update when it adds nothing to the kit's hook (no command or code of its own, every sentence already the kit's), else refused with what differs; every update prints how many forks were folded, kept on purpose and left unfolded and unkept",
+   "files": [
+    "kit/forks.py",
+    ".kit/forks.py",
+    "install.py",
+    "tests/test_cl87_real_thing.py"
+   ],
+   "check": {
+    "file": "kit/forks.py",
+    "contains": "def fold_plain("
+   },
+   "by": "cl87-cl77-on-the-real-thing-harmonize-s-hooks"
+  },
+  {
+   "id": "rule:step-branch-one-source",
+   "kind": "rule",
+   "for": "CL87: resume --role part reads one branch (step_branch: the step's own, else the one it was planned from) and one commit count (step_commits, against origin/<trunk>); a part's first resume records its bytes and false alarms on its post (first_resume), listed in the orchestrator's resume",
+   "files": [
+    "scripts/kit.py",
+    ".kit/kit.py",
+    "tests/test_cl87_real_thing.py"
+   ],
+   "check": {
+    "file": "scripts/kit.py",
+    "contains": "def step_commits("
+   },
+   "by": "cl87-cl77-on-the-real-thing-harmonize-s-hooks"
+  },
+  {
    "id": "tests:cl90-structured-versions",
    "kind": "test",
    "for": "CL90: the hook reads the versions of the real ArtifactData reply objects (reads, batches, committed false) and resume's landed stamp belongs to no session",

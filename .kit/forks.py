@@ -217,8 +217,58 @@ def fold(root, fork, kit_dir):
     kit_text = _read(os.path.join(kit_dir, "kit", "hooks", fork["kit"]))
     if fork["job"] == "hand-over":
         return fold_handover(src, kit_text, "py" if fork["path"].endswith(".py") else "sh")
-    return {}, ["the kit's %s (%s) takes no setting from a project's own %s hook yet: fold it by hand or keep it "
-                "with kit.forks.keep" % (fork["kit"], fork["job"], fork["job"])]
+    return fold_plain(src, kit_text, "py" if fork["path"].endswith(".py") else "sh")
+
+
+# A shell fork's lines that are plumbing or a message (never a command of its own)
+SH_PLUMBING = ("echo", "printf", "cat", "jq", "test", "[", "[[", "if", "then", "else", "elif", "fi", "exit", "set", "read",
+               "}", "{", "esac", "case", "do", "done", "local", "return", "true", "false", ":", "shift", "export")
+
+
+def _runs_kit(line):
+    """The line runs one of the kit's own scripts (an old copy of the kit's hook called the kit): the kit's hook does it."""
+    return any(m in line for m in KIT_MARKS) or bool(re.search(r"(?:^|[\s\"'/])\.kit/\w+\.py\b", line))
+
+
+def fold_plain(src, kit_text, lang="py"):
+    """CL87: a say-it-once, stop or session-start fork (the kit's hook takes no setting for these): foldable only when it
+    adds nothing the kit's hook does not do: no code or command of its own, and every sentence it can say is one the
+    kit's hook already says. Anything else is a difference, named (never folded silently, never kept by itself)."""
+    differs = []
+    if lang == "py":
+        try:
+            strs, calls = _strings_py(src)
+        except SyntaxError as e:
+            return {}, ["its Python does not parse (%s)" % e]
+        runs = sorted(c for c in calls if c and c not in HANDOVER_CALLS and not ROLE_READING.search(c))
+        if runs:
+            differs.append("runs code the kit's hook does not: %s()" % ", ".join(runs))
+    else:
+        strs = re.findall(r'"([^"\n]{12,})"', src) + re.findall(r"'([^'\n]{12,})'", src)
+        for line in src.splitlines():
+            ln = line.strip()
+            if not ln or ln.startswith("#"):
+                continue
+            for seg in re.split(r"&&|\|\||[;|&]", ln):   # each command of the line: `kit.py fresh && npm test` is two
+                seg = seg.strip()
+                head = re.split(r"\s", seg, maxsplit=1)[0] if seg else ""
+                if not seg or head in SH_PLUMBING or re.match(r"^\w+=", seg) or seg == "input=$(cat)" or _runs_kit(seg):
+                    continue
+                differs.append("runs a command the kit's hook does not: %s" % ln[:80])
+                break
+    kit_words = _words(kit_text)
+    own = []
+    for s in strs:
+        if len(s) < 25 or NOT_A_RULE.match(s.strip()) or _runs_kit(s):
+            continue
+        for sent in _sentences(s):
+            if len(sent.split()) < 4 or NUMBERS.search(sent) or _said_by_kit(sent, kit_words):
+                continue
+            if sent not in own:
+                own.append(sent)
+    if own:
+        differs.append("says what the kit's hook does not: %s" % " | ".join(x[:90] for x in own[:4]))
+    return {}, differs
 
 
 def set_dotted(cfg, key, value):

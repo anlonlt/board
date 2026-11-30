@@ -5467,10 +5467,28 @@ def _git(root, *args, **kw):
     return subprocess.run(["git", "-C", root] + list(args), capture_output=True, **kw)
 
 
+def _part_ref(p, root=ROOT):
+    """The part's branch tip (origin/<branch>, else <branch>) when `done` runs from another checkout (the orchestrator's
+    main): the check then runs on the part's work, never on the checker's tree (owner, 2026-11-30: "a part should never
+    have to redo stuff"). None when root is on that branch already, or the post names none."""
+    pr = p.get("proof") if isinstance(p.get("proof"), dict) else {}
+    br = str(pr.get("branch") or p.get("branch") or "").strip()
+    if not br or br in ("main", "master"):
+        return None
+    cur = _git(root, "rev-parse", "--abbrev-ref", "HEAD", text=True)
+    if cur.returncode == 0 and cur.stdout.strip() == br:
+        return None
+    for ref in ("origin/" + br, br):
+        if _git(root, "rev-parse", "--verify", "-q", ref + "^{commit}").returncode == 0:
+            return ref
+    return None
+
+
 @contextlib.contextmanager
-def throwaway_copy(root=ROOT):
+def throwaway_copy(root=ROOT, ref=None):
     """A copy of the work as it stands (commits, uncommitted edits and new files): a detached git worktree when root
-    is a git checkout with a commit, else a plain directory copy. Removed afterwards; root itself is never touched."""
+    is a git checkout with a commit, else a plain directory copy. Removed afterwards; root itself is never touched.
+    With `ref`, the copy is that commit alone (the part's branch), without root's own edits."""
     import tempfile
     tmp = tempfile.mkdtemp(prefix="kit-breaks-")
     dst = os.path.join(tmp, "work")
@@ -5479,16 +5497,16 @@ def throwaway_copy(root=ROOT):
                and _git(root, "rev-parse", "--verify", "-q", "HEAD").returncode == 0)
     try:
         if use_git:
-            r = _git(root, "worktree", "add", "--detach", "-q", dst, "HEAD", text=True)
+            r = _git(root, "worktree", "add", "--detach", "-q", dst, ref or "HEAD", text=True)
             if r.returncode != 0:
                 raise RuntimeError("git worktree add failed: " + (r.stderr or "").strip()[-300:])
-            diff = _git(root, "diff", "HEAD", "--binary").stdout
+            diff = b"" if ref else _git(root, "diff", "HEAD", "--binary").stdout
             if diff.strip():
                 r = subprocess.run(["git", "-C", dst, "apply", "--whitespace=nowarn", "-"], input=diff, capture_output=True)
                 if r.returncode != 0:
                     raise RuntimeError("could not carry uncommitted edits into the copy: "
                                        + r.stderr.decode("utf-8", "replace").strip()[-300:])
-            new = _git(root, "ls-files", "--others", "--exclude-standard", "-z").stdout.decode("utf-8", "replace")
+            new = "" if ref else _git(root, "ls-files", "--others", "--exclude-standard", "-z").stdout.decode("utf-8", "replace")
             for rel in filter(None, new.split("\0")):
                 src, out = os.path.join(root, rel), os.path.join(dst, rel)
                 if os.path.isfile(src) or os.path.islink(src):
@@ -5578,7 +5596,10 @@ def prove_check(p, root=ROOT, timeout=900, runs=None):
         notes.append("check not run: already inside a breaks copy")
         return err, notes
     try:
-        with throwaway_copy(root) as work:
+        ref = _part_ref(p, root)
+        if ref:
+            notes.append("check run on %s (the part's branch), not on this checkout" % ref)
+        with throwaway_copy(root, ref=ref) as work:
             out = []
             rc, tail = _run_in(check, work, timeout, verbose, keep=out)
             runs["before"] = "".join(out)
@@ -5590,7 +5611,7 @@ def prove_check(p, root=ROOT, timeout=900, runs=None):
                 return err, notes
             m_rev = REVERT.match(breaks)
             if m_rev:
-                ok, msg = _revert_in(work, root, m_rev.group(1))
+                ok, msg = _revert_in(work, work if ref else root, m_rev.group(1))
                 rc_b, tail_b = (0, msg) if ok else (1, msg)
                 if not ok:
                     err.append(msg)
@@ -7007,10 +7028,28 @@ def _render_step_prompt(pid, doc, cli=None, path=None):
     return text
 
 
+def step_branch(post):
+    """CL87: the one branch a step works on: its own (`branch`, which launch and resume's first line use), else the
+    branch it was planned from (`work_branch`). A plan made on the orchestrator's `orch-...` branch printed that branch
+    under Where to work while resume's first line said to merge origin/<the step's branch>."""
+    return str(post.get("branch") or "").strip() or str(post.get("work_branch") or "").strip()
+
+
+def step_commits(ref, n=6):
+    """CL87: (count, [the newest n "<sha> <subject>"]) of `ref`'s commits not on the trunk, read once against the same
+    trunk ref (origin/<trunk> when the clone has it). A web clone has no local `main`: `main..ref` failed, read as 0,
+    and resume said "no commits ahead of trunk" under the list of them."""
+    tref = _trunk_ref()
+    base = ["^" + tref] if _git_ok("rev-parse", "-q", "--verify", tref + "^{commit}") else []
+    count = _git_run("rev-list", "--count", ref, *base, timeout=10).stdout.strip()
+    log = _git_run("log", "--format=%h %s", "-%d" % n, ref, *base).stdout.strip().splitlines()
+    return (int(count) if count.isdigit() else len(log)), log
+
+
 def step_where(post):
     """CL54: where a step works, said first: its repo and branch, with the clone command ('' : the post names no branch).
     R1 and R2 said "clone the repo" with no branch; a session started by hand found the right one only by luck."""
-    br = str(post.get("work_branch") or "").strip()
+    br = step_branch(post)
     if not br:
         return ""
     repo = str(post.get("repo") or "").strip()
@@ -9182,7 +9221,7 @@ def _step_work_locations(pid, p):
                 continue
             seen_br.add(short_br)
             # Only report last checkpoint if the branch has at least one commit beyond trunk (or is the named branch)
-            has_own = _git_run("rev-list", "--count", "%s..%s" % (trunk, ref), timeout=10).stdout.strip() not in ("", "0")
+            has_own = step_commits(ref, 1)[0] > 0                 # CL87: the same count continues_lines lists
             if has_own or (named_br and short_br == named_br):
                 branches.append({"ref": ref, "branch": short_br, "sha": sha, "when": when[:16].replace("T", " "),
                                  "subject": subj[:80], "has_own": has_own})
@@ -11790,17 +11829,15 @@ def continues_lines(p, session=None, pid=None):
     ref = next((x for x in ("origin/" + br, br) if br and have(x)), "")
     out = []
     if ref:
-        trunk = str((_kit_config().get("kit") or {}).get("main_branch") or "main")
-        base = next((x for x in ("origin/" + trunk, trunk) if have(x)), None)
-        log = _git_run("log", "--format=%h %s", "-6", ref, *(["^" + base] if base else [])).stdout.strip().splitlines()
+        log = step_commits(ref)[1]                        # CL87: one count with _step_location_lines
         out += (["- its branch `%s` holds:" % br] + ["  - " + _short(x, 110) for x in log]) if log else [
             "- its branch `%s` holds no commit of its own yet" % br]
     elif "progress" not in str(p.get("status") or ""):
         return []
     for line in _step_location_lines(pid or str(p.get("id") or ""), p, skip_wt=ROOT):
         s = line.strip()
-        if not (ref and s.startswith("branch `%s`" % br)):
-            out.append("- " + s)
+        if not (ref and (s.startswith("branch `%s`" % br) or s.startswith("branch `origin/%s`" % br))):
+            out.append("- " + s)                          # CL87: its own branch is listed above, once
     if br:
         rc, w = _landing("wip", br)
         out += [x for x in w.splitlines() if x.startswith("- ")] if rc == 0 else []
@@ -11826,6 +11863,48 @@ def held_lines(pid, p, session=None):
         sess, "on the web" if sess.startswith("session_") else "on a computer", min(mins)),
             "- It ended (a usage limit, closed, replaced on purpose): go on. It still runs: stop here and tell the "
             "orchestrator; two sessions never work on one step."]
+
+
+# CL87: the two false alarms CL77 removed from a part's first resume, as resume prints them
+FIRST_RESUME_ALARMS = (
+    ("own session named as another's", re.compile(r"(?m)^## This step names another session \(")),
+    ("no such branch for its new branch", re.compile(r"this checkout has no such branch")),
+)
+
+
+def first_resume_record(text, now=None):
+    """CL87: what a part's first `resume --role part` cost and which false alarm it raised: {bytes, alarms, at}.
+    CL77's live trial is the first part launched after CL87: the review asked for its bytes and that neither fired."""
+    return {"bytes": len(text.encode("utf-8")), "alarms": [n for n, rx in FIRST_RESUME_ALARMS if rx.search(text)],
+            "at": now or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
+
+
+def record_first_resume(pid, text, posts=None, write=None):
+    """CL87: the measure goes on the part's own post once, as `first_resume` (a later resume never overwrites it), so
+    the orchestrator reads CL77's trial off the board. Returns the record written, or None."""
+    if posts is None:
+        try:
+            posts = _all_posts()
+        except Exception:  # noqa: BLE001 - a measure never stops a resume
+            return None
+    p = posts.get(pid)
+    if not isinstance(p, dict) or p.get("first_resume"):
+        return None
+    rec = first_resume_record(text)
+    (write or (lambda d: _board_write("update", "posts", pid, d)))({"first_resume": rec})
+    return rec
+
+
+def first_resume_lines(posts, n=3):
+    """CL87: the newest parts' first resume, for the orchestrator (CL77's live trial: record it in CL77's post)."""
+    rows = sorted(((str(p["first_resume"].get("at") or ""), pid, p) for pid, p in posts.items()
+                   if isinstance(p, dict) and isinstance(p.get("first_resume"), dict)), reverse=True)[:n]
+    if not rows:
+        return []
+    return ["", "## Parts' first resume (CL77: a part reads its task once, with no false alarm)"] + [
+        "- %s `%s`: %s bytes, %s (%s)" % (p.get("part") or pid, pid, r.get("bytes"), (
+            "false alarm: " + ", ".join(r["alarms"])) if r.get("alarms") else "no false alarm", at[:16].replace("T", " "))
+        for at, pid, p in rows for r in [p["first_resume"]]]
 
 
 def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=None, now=None):
@@ -11911,6 +11990,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
             odd = ["- memory check failed: %s" % e]
         if odd:
             out += ["", "## Memory that disagrees or waits for a review (M8)"] + ["- " + l for l in odd[:8]]
+        out += first_resume_lines(posts)
     elif role == "part":
         g = _git_run("rev-parse", "--verify", "HEAD")
         if g.returncode != 0:
@@ -13001,7 +13081,10 @@ def main(argv=None):
             return 0
         if a.role:
             try:
-                print(resume_role(m, a.role, post=a.post, db_path=a.db, cli=a.cli, session=sess), end="")
+                txt = resume_role(m, a.role, post=a.post, db_path=a.db, cli=a.cli, session=sess)
+                print(txt, end="")
+                if a.role == "part" and a.post and not a.db:
+                    record_first_resume(a.post, txt)
             except PartStop as e:
                 print("STOP: do not start the work. %s" % e)
                 print("STOP: %s" % e, file=sys.stderr)
