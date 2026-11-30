@@ -331,6 +331,24 @@
     "contains": "def step_commits("
    },
    "by": "cl87-cl77-on-the-real-thing-harmonize-s-hooks"
+  },
+  {
+   "id": "rule:red-on-main-is-a-step",
+   "kind": "rule",
+   "for": "CL85: a failed suite is rerun alone on origin/<trunk>; red there too, the run goes on and `kit.py red` makes one planned damage step for it (never a second while one is open), listed first in the orchestrator's resume; land runs every suite the step's changes touch on the merged tree and refuses a red one, a suite over 10 minutes alone, a new suite from a redirected step, and flags a new suite that only repeats tests",
+   "files": [
+    "scripts/run_all_tests.py",
+    "scripts/kit.py",
+    ".kit/kit.py",
+    "kit/landing.py",
+    ".kit/landing.py",
+    "tests/test_cl85_red_on_main.py"
+   ],
+   "check": {
+    "file": "kit/landing.py",
+    "contains": "def suites_gate("
+   },
+   "by": "cl85-a-suite-red-on-main-becomes-a-step-at-on"
   }
  ],
  "links": []
