@@ -607,6 +607,7 @@ quote: never hide an error
 source: the M10 task: said several times by 2026-11-26 (the orchestrator's count, chat); enforced by M15
 because: the commands a session starts from (resume, launch, done, land, artifact sync, end_session) stop and name what failed: no git, no board, a refused read
 replaces: R3
+design: m15-an-error-a-session-starts-from-is-said-a
 created_at: 2026-11-30T03:31:55Z
 
 ## R9 (rule, active): An error is said, never a task printed as if all were well
@@ -617,6 +618,7 @@ quote: an agy part's sandbox hid git and the board, resume printed the task and 
 source: the owner, 2026-11-26 (scripts/kit.py PartStop); enforced by M15
 because: R4 replayed for real: a worktree whose main .git is hidden, no board: resume stops non-zero, prints no task
 replaces: R4
+design: m15-an-error-a-session-starts-from-is-said-a
 created_at: 2026-11-30T03:32:01Z
 
 ## F56 (fix, active): the trunk moved since you started and merging it conflicts in .board/map-added.json .board/memory/ledger.md: merge it yourself (`git fetch origin main && git merge --no-edit origin/main`), resolve, re

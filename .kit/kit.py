@@ -1698,19 +1698,49 @@ def _drop_waiting_batches(st):
 # through. The versions the replies name are read by the PostToolUse hook (kit_config.seen_record), never copied by hand.
 
 
-def _kc():
-    """The kit's shared hook helpers (kit_config.py): the one list of the calls the kit allows (CL72)."""
-    for d in (os.path.join(ROOT, ".kit", "hooks"), os.path.join(ROOT, "kit", "hooks"),
-              os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "kit", "hooks"),
-              os.path.join(os.path.dirname(os.path.abspath(__file__)), "hooks")):
-        p = os.path.join(d, "kit_config.py")
+# CL88: where install may have put the kit's hooks: the unified .kit/hooks/, then each runtime's own directory (install.py
+# RUNTIME_HOOK_DIRS: Harmonize keeps them in .agents/hooks/kit/ only), besides any path the manifest records.
+KIT_HOOK_DIRS = (".kit/hooks", ".agents/hooks/kit", ".claude/hooks/kit")
+
+
+def _kc_candidates(root=None):
+    """Every place kit_config.py may be, in order: the hook directories install writes, the paths .kit/manifest.json
+    records for it (whatever directory install used), then the kit's own source tree (this repository)."""
+    root = root or ROOT
+    out = [os.path.join(root, d, "kit_config.py") for d in KIT_HOOK_DIRS]
+    try:
+        with open(os.path.join(root, ".kit", "manifest.json"), encoding="utf-8") as fh:
+            mf = json.load(fh)
+        out += [os.path.join(root, *k.split("/")) for k in sorted(mf if isinstance(mf, dict) else {})
+                if k.rsplit("/", 1)[-1] == "kit_config.py" and ".." not in k.split("/")]
+    except (OSError, ValueError):
+        pass
+    here = os.path.dirname(os.path.abspath(__file__))
+    out += [os.path.join(root, "kit", "hooks", "kit_config.py"),
+            os.path.join(os.path.dirname(here), "kit", "hooks", "kit_config.py"), os.path.join(here, "hooks", "kit_config.py")]
+    seen, res = set(), []
+    for p in out:
+        if os.path.normpath(p) not in seen:
+            seen.add(os.path.normpath(p))
+            res.append(p)
+    return res
+
+
+def _kc(root=None):
+    """The kit's shared hook helpers (kit_config.py): the one list of the calls the kit allows (CL72), found wherever
+    install put the hooks (CL88)."""
+    root = root or ROOT
+    looked = []
+    for p in _kc_candidates(root):
+        looked.append(os.path.relpath(p, root))
         if os.path.isfile(p):
             spec = importlib.util.spec_from_file_location("kit_config_cl72", p)
             mod = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(mod)
             if hasattr(mod, "ledger_record"):
                 return mod
-    raise Conflict("the kit's hooks/kit_config.py (CL72) is missing: `python3 install.py . --update`")
+    raise Conflict("the kit's hooks/kit_config.py (CL72) is missing (looked in %s): `python3 install.py . --update` "
+                   "from a kit at CL72 or later" % ", ".join(looked))
 
 
 def _record_printed(calls, by):
