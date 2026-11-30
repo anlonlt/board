@@ -312,6 +312,34 @@ class OneWay(unittest.TestCase):
                          ["cli-get-post"])
 
 
+class StructuredReply(unittest.TestCase):
+    """The ArtifactData tool now replies with an object, not text lines: the hook still records each version
+    (2026-11-30: a web orchestrator's sync sent 39 existing posts unpinned, every batch refused)."""
+
+    def test_read_reply_object_records_versions(self):
+        with tempfile.TemporaryDirectory() as base:
+            path = os.path.join(base, "repos/board/posts/p1.json")
+            ti = {"action": "get", "collection": "repos/board/posts", "doc_id": "p1", "out_dir": base}
+            resp = {"db_read": {"op": "get", "docs": [{"id": "p1", "version": 7}],
+                                "saved": {"dir": os.path.dirname(path),
+                                          "files": [{"id": "p1", "path": path, "bytes": 10, "version": 7}]}}}
+            d = kc.seen_record(base, ti, resp)
+            self.assertEqual(d["versions"]["repos/board/posts/p1"]["version"], 7)
+
+    def test_write_reply_object_records_version(self):
+        with tempfile.TemporaryDirectory() as base:
+            ti = {"action": "update", "collection": "repos/board/posts", "doc_id": "p1", "if_version": 7}
+            d = kc.seen_record(base, ti, {"db_write": {"op": "update", "doc_id": "p1", "version": 8}})
+            self.assertEqual(d["versions"]["repos/board/posts/p1"]["version"], 8)
+
+    def test_batch_reply_object_with_refused_in_an_id_is_ok(self):
+        with tempfile.TemporaryDirectory() as base:
+            ti = {"action": "batch", "writes": [{"op": "set", "collection": "repos/board/posts",
+                                                 "doc_id": "cl81-a-part-is-refused-only", "file_path": "/x/0000.json"}]}
+            d = kc.seen_record(base, ti, {"db_batch": {"writes": [{"doc_id": "cl81-a-part-is-refused-only", "version": 1}]}})
+            self.assertTrue(list(d["batches"].values())[0]["ok"])
+
+
 if __name__ == "__main__":
     unittest.main()
 
