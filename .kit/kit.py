@@ -1568,6 +1568,13 @@ def _merge_fields(remote, local, base):
 _MISSING = object()
 
 
+def _read_files(in_dir=None):
+    """[(collection, file)] the session's board reads saved here (this board's posts and comments only)."""
+    in_dir = in_dir or os.path.join(_art_dir(), "in")
+    return [(coll, f) for coll in ART_COLLS
+            for f in sorted(glob.glob(os.path.join(in_dir, *(_art_prefix() + coll).split("/"), "*.json")))]
+
+
 def artifact_ingest(url=None, token=None, in_dir=None):
     """The files the session's reads saved (<in>/<prefix>posts|comments/*.json) into the local copy, then removed: a
     document changed here since its base is merged field by field (_merge_fields), any other is taken unless the copy
@@ -1582,8 +1589,9 @@ def artifact_ingest(url=None, token=None, in_dir=None):
     _settle_sent(seen)
     taken = merged = 0
     newest = {}
+    files = _read_files(in_dir)
     for coll in ART_COLLS:
-        for f in sorted(glob.glob(os.path.join(in_dir, *(_art_prefix() + coll).split("/"), "*.json"))):
+        for f in [x for c, x in files if c == coll]:
             did = os.path.basename(f)[:-5]
             remote = _doc_data(_read_json(f))
             if not isinstance(remote, dict):
@@ -1608,6 +1616,8 @@ def artifact_ingest(url=None, token=None, in_dir=None):
             with contextlib.suppress(OSError):
                 os.remove(f)
     seen = kc.seen_read(_art_dir())
+    if not files:                                # nothing read: no mark moves, and the copy is no fresher
+        return {"taken": 0, "merged": 0}
     marks = seen.get("read_mark") if isinstance(seen.get("read_mark"), dict) else {}
     for coll, stamp in newest.items():           # the next read starts after what this one brought
         if stamp > str(marks.get(coll) or ""):
@@ -1654,6 +1664,7 @@ def read_calls(url=None, token=None):
         out.append({"action": "query", "url": board, "collection": _art_prefix() + coll,
                     "query": {"where": [[field, ">", since]], "limit": 1000}, "out_dir": d})
     seen["read_mark"] = marks
+    seen.setdefault("since", _now_z())                # what this copy makes from now on is this session's own
     write_doc(os.path.join(_art_dir(), kc.SEEN), seen)
     return out
 
@@ -1702,8 +1713,7 @@ def artifact_post(pid, url=None, token=None, again=False):
     base_dir = _art_dir()
     seen = kc.seen_read(base_dir)
     _settle_sent(seen)
-    if glob.glob(os.path.join(base_dir, "in", *(_art_prefix() + "posts").split("/"), "*.json")) or \
-            glob.glob(os.path.join(base_dir, "in", *(_art_prefix() + "comments").split("/"), "*.json")):
+    if _read_files():
         artifact_ingest(url, token)                   # a re-read just made: merge it before anything is sent
         seen = kc.seen_read(base_dir)
     board, pre = artifact_url(), _art_prefix()
@@ -1723,6 +1733,14 @@ def artifact_post(pid, url=None, token=None, again=False):
         return ("# Your write of post %s was refused (someone wrote it since): re-read that one document\n\n" % pid +
                 calls_text([call], "`python3 -I .kit/kit.py artifact post %s` again: it merges what it read and sends "
                            "your changes pinned to its version (once)." % pid)), [call]
+    absent = float((seen.get("absent") or {}).get(key) or 0)
+    if not vrec and not os.path.exists(_base_path("posts", pid)) and absent <= float(ref.get("at") or 0):
+        # no version known here (a fresh container): read that one document first, never a blind write it refuses
+        call = {"action": "get", "url": board, "collection": pre + "posts", "doc_id": pid,
+                "out_dir": os.path.join(base_dir, "in")}
+        return ("# Post %s: its version on the Artifact is not known here yet: read that one document first\n\n" % pid +
+                calls_text([call], "`python3 -I .kit/kit.py artifact post %s` again (\"No document\" is fine: it is "
+                           "then created)." % pid)), [call]
     d = _board_request(url, "doc/posts/%s" % urllib.parse.quote(pid, safe=""), token=token)
     if not d.get("exists"):
         raise Conflict("no post %s in the local copy" % pid)
@@ -11261,7 +11279,7 @@ def main(argv=None):
     if a.cmd in STALE_GATED and not getattr(a, "db", None):   # --db: a named database, not the Artifact's copy
         # CL91: what the session's reads saved goes into the local copy first; then, if this copy was not read lately,
         # the one board read to make (filtered, bounded, to files), and this command again
-        if artifact_here() and glob.glob(os.path.join(_art_dir(), "in", "**", "*.json"), recursive=True):
+        if artifact_here() and _read_files():
             with contextlib.suppress(Conflict, OSError, ValueError, urllib.error.URLError):
                 artifact_ingest()
         why = stale_copy()
@@ -11545,7 +11563,7 @@ def main(argv=None):
                 print(txt, end="")
                 return 1 if txt.startswith("REFUSED TWICE") else 0
             if a.action == "read":
-                if glob.glob(os.path.join(_art_dir(), "in", "**", "*.json"), recursive=True):
+                if _read_files():
                     r = artifact_ingest(url=a.board_url, token=a.token)
                     print("Read into the local copy: %d taken, %d merged field by field (changed here too)." % (
                         r["taken"], r["merged"]))

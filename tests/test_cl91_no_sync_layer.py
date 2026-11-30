@@ -190,17 +190,30 @@ class NoSyncLayer(Session):
         self.assertIn("nothing to send", self.post()[0])                            # landed: nothing left
 
     def test_stress_I1_new_post_and_own_comment_without_any_read_version(self):
-        """I1 stress: a post the Artifact never had (no version known) goes as a create, and a reply made here under it
-        goes with it; a comment from git older than this container's first read is never re-sent."""
+        """I1 stress: a post whose version is not known here is read first (one get, "No document"), then goes as a
+        create, and a reply made here under it goes with it; a comment from git older than this container's first read is never re-sent."""
         self.local("comments", "old-c", {"post_id": PID, "text": "from git", "created_at": "2026-10-01T00:00:00Z"})
         self.read()                                                                  # an empty board: nothing new
         self.local("posts", PID, dict(POST, updated_at="2026-11-30T05:00:00Z"))
         self.local("comments", "reply-1", {"post_id": PID, "text": "mine", "created_at": kit._now_z()})
         txt, ok, calls = self.post()
+        self.assertEqual([(c["action"], c["doc_id"]) for c in calls], [("get", PID)], txt)   # read first, never blind
+        txt, ok, calls = self.post()
         self.assertEqual(ok, [True, True], txt)
         self.assertEqual([(c["action"], c["doc_id"], c.get("if_version")) for c in calls],
                          [("set", PID, None), ("set", "reply-1", None)])
         self.assertNotIn(PRE + "comments/old-c", self.live.docs)
+
+    def test_stress_I1_a_leftover_file_is_no_read_and_an_empty_answer_is(self):
+        """I1 stress (found on the real run, 2026-11-30): a file the old layer left in the read folder (kit_docs/_index)
+        never counts as a read of the board; a read the session made that matched nothing does."""
+        left = self.art / "in" / "repos" / "board" / "kit_docs" / "_index.json"
+        left.parent.mkdir(parents=True)
+        left.write_text("{}")
+        self.assertEqual(kit.artifact_ingest(url=self.url, token=TOKEN), {"taken": 0, "merged": 0})
+        self.assertIn("not read in this container", kit.read_due())
+        self.read()                                                                  # an empty board: two empty answers
+        self.assertEqual(kit.read_due(), "")
 
     def test_I2_pinned_write_after_another_sessions_write_rereads_and_lands(self):
         """I2: the orchestrator wrote my post since my read: my pinned write is refused, the kit re-reads that one

@@ -228,6 +228,8 @@ def seen_record(base, ti, resp, error=False):
     text = _resp_text(resp)
     d = seen_read(base)
     act = str(ti.get("action") or "")
+    if act in ("get", "list", "query") and not error and board_call(ti):
+        d["read_at"] = _time.time()                   # CL91: a board read was made (an empty answer is fresh too)
     if act in ("get", "list", "query"):
         saved = set()
         for did, ver, path in _saved_files(resp) or _SAVED.findall(text):
@@ -240,9 +242,13 @@ def seen_record(base, ti, resp, error=False):
         # CL90: a document the reply returned but saved no file for (no out_dir, a skipped file): its version all the same
         rd = resp.get("db_read") if isinstance(resp, dict) and isinstance(resp.get("db_read"), dict) else {}
         coll = str(rd.get("collection") or ti.get("collection") or "")
-        for did, ver in _read_docs(resp):
+        docs = _read_docs(resp)
+        for did, ver in docs:
             if did not in saved and coll:
                 d["versions"]["%s/%s" % (coll, did)] = {"version": int(ver), "at": _time.time()}
+        if act == "get" and not error and not saved and not docs and ti.get("doc_id"):
+            # CL91: "No document": the next write of it is a create (`artifact post` reads before a blind write)
+            d.setdefault("absent", {})["%s/%s" % (ti.get("collection"), ti.get("doc_id"))] = _time.time()
     elif act == "batch":
         ws = call_writes(ti)
         key = _real(ws[0].get("file_path")) if ws and ws[0].get("file_path") else "inline"
