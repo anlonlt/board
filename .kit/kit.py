@@ -515,6 +515,7 @@ def session(m, pid):
 
 # ---------------------------------------------------------------- warm handoff (receive / publish)
 # CL30: the reads that need a fresh copy of an Artifact board (pull + load first)
+STARTUP_GUARDED = ("resume", "launch", "done", "land")   # M15: the commands a session starts from (and ends with)
 STALE_GATED = ("resume", "train", "post", "open", "since", "session", "search", "queue", "sections", "report")
 
 
@@ -533,6 +534,71 @@ class PartStop(Exception):
 
 
 BOARD_ERRORS = []   # why the last read of the board server failed (empty when it answered)
+
+
+def _board_known_here(role=None):
+    """M15: a board is known to exist for this checkout, so not reading it is an error, not a new project's empty board:
+    git holds a copy of it (origin/board-mirror), this is a worktree (its main checkout holds the board: R4), or a part
+    (a part always has a post)."""
+    if role == "part":
+        return True
+    try:
+        if _git_run("rev-parse", "--verify", "--quiet", "refs/remotes/origin/" + BRANCH, timeout=30).returncode == 0:
+            return True
+        d = _git_run("rev-parse", "--git-dir", timeout=30).stdout.strip()
+        c = _git_run("rev-parse", "--git-common-dir", timeout=30).stdout.strip()
+        return bool(d and c and os.path.realpath(os.path.join(ROOT, d)) != os.path.realpath(os.path.join(ROOT, c)))
+    except (OSError, subprocess.SubprocessError):
+        return True
+
+
+def startup_problems(m=None, db_path=None, git=True, board=True):
+    """M15 (R3, R4: never hide an error): what a command a session starts from cannot reach here, one line each with
+    why: git (this checkout's repository), the board (its database, else its server). [] when everything answered. A named
+    database (--db) is the caller's: not checked. An empty board that answers is a board, not an error. board="known":
+    a board that is not there at all is a new project's (no database, no server, nothing says one exists): no error."""
+    out = []
+    if git:
+        try:
+            g = _git_run("rev-parse", "--git-dir", timeout=30)     # a new repository with no commit yet still works
+            if g.returncode != 0:
+                out.append("git does not work in this checkout (%s): %s" % (ROOT, (g.stderr or g.stdout or "").strip()[:300]
+                                                                             or "exit %d" % g.returncode))
+        except (OSError, subprocess.SubprocessError) as e:
+            out.append("git does not run here (%s): %s" % (ROOT, e))
+    if board and not db_path:
+        del BOARD_ERRORS[:]
+        db = os.path.join(ROOT, ".kit", "board_data", "board.db")
+        posts = _all_posts(None)
+        db_answered = os.path.isfile(db) and not any("board's database" in e for e in BOARD_ERRORS)
+        refused = any("board's database" in e for e in BOARD_ERRORS)   # a database that is there and refuses: always
+        if not posts and BOARD_ERRORS and not db_answered and (board is True or refused or _board_known_here(board)):
+            hint = [l for l in git_copy_lines(m or ROOT) if "NO BOARD YET" in l] if not refused else []
+            out.append("cannot read the board: %s%s" % ("; ".join(dict.fromkeys(BOARD_ERRORS[-2:])),
+                                                         (" (%s)" % hint[0][len("git copy: "):]) if hint else ""))
+    return out
+
+
+def startup_stop(cmd, problems):
+    """The one way a start-up command says it cannot start: STOP, what failed and why, what to do; on stdout and
+    stderr; the caller returns non-zero (4, as PartStop). Never a task printed as if all were well."""
+    msg = ("STOP: `kit.py %s` cannot start here, nothing was done: %s. Fix that, then run it again: the board is "
+           "started by `.kit/up` on a computer, by `python3 -I .kit/web_takeover.py` in a web session. %s" % (
+               cmd, "; ".join(problems), _sandbox_hint()))
+    print(msg)
+    print(msg, file=sys.stderr)
+    return 4
+
+
+def _startup_guard(a, m):
+    """M15: the STARTUP_GUARDED command `a` stops (non-zero) when git or the board cannot be read here; None to go on.
+    A named database (--db) or a host's copy of the post (--post-file) is the caller's board, not checked."""
+    if a.cmd not in STARTUP_GUARDED or getattr(a, "db", None) or getattr(a, "post_file", None):
+        return None
+    probs = startup_problems(m, board=(getattr(a, "role", None) or "known") if a.cmd == "resume" else True)
+    if not probs:
+        return None
+    return startup_stop(a.cmd + (" --role %s" % a.role if getattr(a, "role", None) else ""), probs)
 
 
 def _sandbox_hint():
@@ -1841,6 +1907,9 @@ def artifact_sync(post=None, full=False, url=None, token=None):
 def _artifact_sync(post=None, full=False, url=None, token=None):
     if not artifact_url():
         raise Conflict("no Artifact board in .kit/config.json: the local board is the board here")
+    if not _ensure_local_board(url or local_board_url()):   # M15: said before any call is printed, not after they are made
+        raise Conflict("no local board at %s to load the Artifact into (run `python3 -I .kit/web_takeover.py` first)"
+                       % (url or local_board_url()))
     kc = _kc()
     base = _art_dir()
     sy = _read_json(_sync_path()) or {}
@@ -5134,8 +5203,9 @@ def _load_board_docs(m, db_path=None):
                         comments[did] = doc
             finally:
                 conn.close()
-        except sqlite3.Error:
+        except sqlite3.Error as e:                   # M15: a refused read is said (BOARD_ERRORS), never an empty board
             posts, comments = {}, {}
+            BOARD_ERRORS.append("the board's database %s cannot be read: %s" % (os.path.relpath(db, ROOT), e))
         if posts or comments:
             return posts, comments
     for coll, target in (("posts", posts), ("comments", comments)):
@@ -13138,8 +13208,8 @@ def main(argv=None):
         # CL53: before anything else, this checkout is on the newest code (or the first line says why not)
         try:
             lines, _ = checkout_fresh_once(session=getattr(a, "session", None))
-        except Exception:
-            lines = []
+        except Exception as e:  # noqa: BLE001 - M15: said, never swallowed (the rest of resume still runs)
+            lines = ["## FIRST: the check that this checkout is on the newest code failed: %s" % e]
         if lines:
             print("\n".join(lines) + "\n")
     m = mirror_dir(a)
@@ -13156,6 +13226,10 @@ def main(argv=None):
                 print("\n".join(part_prompt(a.post, {})) + "\n\n## The board here")
             print(why)
             return 3
+    if a.cmd == "resume":
+        rc = _startup_guard(a, m)                     # M15: no git or no board here is said, and the command stops
+        if rc:
+            return rc
     if a.cmd == "init":
         msg = init(m); print(msg)
         return 1 if msg.startswith("FAILED") else 0
@@ -13390,6 +13464,9 @@ def main(argv=None):
         ft = field_text("report")                         # before its verdict: what a report must be, while it can change
         if ft:
             print(ft + "\n")
+        rc = _startup_guard(a, m)                         # M15: no git or no board is said, never "no such post"
+        if rc:
+            return rc
         rc, msg = done(a.post, db_path=a.db)
         print(msg)
         return rc
@@ -13516,6 +13593,10 @@ def main(argv=None):
         if gate:
             print(gate)
             return 1
+    if a.cmd in ("launch", "land"):
+        rc = _startup_guard(a, m)                     # M15: after the refusals that need neither git nor the board
+        if rc:
+            return rc
     if a.cmd == "reviewed":
         r = reviewed(a.post, a.verdict, a.review_id, a.commit)
         print(json.dumps(r, ensure_ascii=False))
@@ -13535,7 +13616,12 @@ def main(argv=None):
             ok = _board_write("update", "posts", a.post, {"landed": a.mark, "landed_at": _now_z()})
             print(json.dumps({"ok": ok, "steps": []}))
             return 0 if ok else 1
-        got = landing_steps(_all_posts(a.db))
+        del BOARD_ERRORS[:]
+        posts = _all_posts(a.db)
+        if not posts and BOARD_ERRORS:                    # M15: end_session reads this: "no step held" is never a guess
+            print(json.dumps({"error": "cannot read the board: %s" % BOARD_ERRORS[-1]}, ensure_ascii=False))
+            return 1
+        got = landing_steps(posts)
         for s in got:
             if s.get("found"):
                 mark_landed(s)                              # CL71: the step is on the trunk: marked, here too
