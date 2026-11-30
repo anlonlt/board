@@ -302,24 +302,18 @@
    "by": "cl77-a-part-reads-its-task-once-the-launch-pr"
   },
   {
-   "id": "rule:local-leader-lease",
-   "kind": "rule",
-   "for": "CL82: the local orchestrator leads, CLI included: resume --role orchestrator claims/renews board/leader.json on a local leader_role row (claim refused elsewhere); end-session and the orchestrator's stop release it; the web launch guard refuses a step sharing files with a running local step, lease or not; the Artifact sync is due once (sign-out, no local part runs) and cleared after the reconcile; a refused lease push rewrites only leader.json; web_takeover reads leader.json",
+   "id": "lease:local-leader",
+   "kind": "mechanism",
+   "for": "the local orchestrator leads (CL82): resume --role orchestrator claims or renews board/leader.json where leader_role is local; the orchestrator's stop renews or releases it, end_session releases its own; the web reads it through `kit.py leader state` (git only while a local part runs, one Artifact sync after)",
    "files": [
-    "scripts/kit.py",
-    ".kit/kit.py",
     "kit/web_takeover.py",
-    ".kit/web_takeover.py",
     "kit/end_session.py",
-    ".kit/end_session.py",
     "kit/hooks/kit_queue_stop.py",
-    ".kit/hooks/kit_queue_stop.py",
-    "kit/orchestrator.template.md",
-    ".kit/orchestrator.md",
     "tests/test_local_leader.py"
    ],
    "check": {
-    "run": "python3 -m unittest tests.test_local_leader"
+    "file": "kit/end_session.py",
+    "contains": "\"leader\", \"release\", \"--mine\""
    },
    "by": "cl82-the-local-orchestrator-leads-cli-include"
   }

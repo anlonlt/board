@@ -52,8 +52,8 @@ def gate(root):
 
 
 def lease_turn(root):
-    """CL82: the orchestrator's stop renews its local lease while a local part runs and releases it when none does
-    (`kit.py leader turn`: nothing on the web, whose leader_role row is "subordinate"). Never blocks the stop."""
+    """CL82: the orchestrator's stop renews its local-leader lease while a local part runs and releases it when none
+    does (`kit.py leader turn`; nothing on the web, whose leader_role row is "subordinate"). Never blocks the stop."""
     kit = os.path.join(root, ".kit", "kit.py")
     if not os.path.isfile(kit):
         return
