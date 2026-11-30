@@ -206,6 +206,26 @@ def present_runtimes(t):
 RETIRED = {".kit/agents/kit-cards.md": "the board server builds the cards; `kit.py cards` checks them"}
 
 
+def append_merge_setup(t, mdir, dry, log):
+    """CL92: the files every part appends to (the memory ledger, the map's added things) merge by their driver, so a
+    part merging the trunk never stops on them: its lines in .gitattributes (committed with the project), its command in
+    this clone's git config (each other clone gets it at its session start, `landing.py setup`)."""
+    sys.path.insert(0, os.path.join(KIT, "kit"))
+    import append_merge
+    ga = os.path.join(t, ".gitattributes")
+    cur = open(ga, encoding="utf-8").read() if os.path.exists(ga) else ""
+    add = [x for x in append_merge.attr_lines(mdir) if x not in cur.splitlines()]
+    if add:
+        log.append(".gitattributes: + " + ", ".join(add))
+    if dry:
+        return
+    if os.path.isdir(os.path.join(t, ".git")) or os.path.isfile(os.path.join(t, ".git")):
+        append_merge.setup(t, mdir, attributes=True)
+    elif add:
+        with open(ga, "a", encoding="utf-8", newline="\n") as fh:
+            fh.write(("" if not cur or cur.endswith("\n") else "\n") + "\n".join(add) + "\n")
+
+
 class Installer:
     def __init__(self, target, dry):
         self.t, self.dry, self.log, self.kept = os.path.abspath(target), dry, [], []
@@ -1421,6 +1441,7 @@ def main(argv=None):
         ins.put(".kit/post_gate.py", rd("kit", "board", "post_gate.py"))
         ins.put(".kit/access.py", rd("kit", "board", "access.py"))     # board_server.py: who may do what, every route
         ins.put(".kit/landing.py", rd("kit", "landing.py"))
+        ins.put(".kit/append_merge.py", rd("kit", "append_merge.py"))   # CL92: the ledger and map-added merge, both sides kept
         ins.put(".kit/notify.py", rd("kit", "notify.py"))       # board_server.py and the Artifact hook: one notification rule
         ins.put(".kit/board_token.py", rd("kit", "board", "board_token.py"))
         if not claude_only:
@@ -1509,6 +1530,8 @@ def main(argv=None):
             prefix = "" if cur.endswith("\n") or not cur else "\n"
             open(gi, "a", encoding="utf-8").write(prefix + "\n".join(gi_add) + "\n")
     untrack_generated(t, a.dry_run, ins.log)
+    if parts["board"]:
+        append_merge_setup(t, mdir, a.dry_run, ins.log)
     if want_agy:
         merge_hooks(t, a.dry_run, ins.log, parts["board"], unified)
         if parts["board"] and not claude_only:
