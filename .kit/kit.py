@@ -1826,9 +1826,42 @@ def artifact_sync(post=None, full=False, url=None, token=None):
             save(phase="idle", at=time.time(), batch=None, batches=[])
             kc.ledger_record(base, [], "artifact sync", url=artifact_url(), step="idle")
             return "\n".join(log + ["In sync: the Artifact has every change of yours."]) + "\n", True
-        # refused: re-read the documents it names, pin them (merging this copy into the live one), push again
-        keys = [_art_key("%s/%s" % (e.get("collection"), e.get("doc_id"))) for e in (_read_json(b) or [])]
-        return _pin_step(keys, save, log + ["The batch was refused (a document changed there): re-reading it."]), False
+        # refused. CL67: a card never rides a batch (kit-cards writes it, live): drop any card from it; a batch refused on
+        # a card alone goes again without it, no re-read; else re-read only the documents the refusal names (all of the
+        # batch's when it names none), pin them (merging this copy into the live one), push again
+        entries = _read_json(b) or []
+        named = _refused_entries(str(out.get("text") or ""), entries)
+        cards = [e for e in entries if _generated_card(_art_key(str(e.get("collection") or "")), e.get("doc_id"))]
+        rest = [e for e in entries if e not in cards]
+        if cards:
+            log.append("Dropped from the batch, written only by kit-cards on the live board: %s."
+                       % ", ".join(sorted("posts/%s" % e.get("doc_id") for e in cards)))
+        if cards and named and all(e in cards for e in named):
+            if rest:
+                write_doc(b, rest)
+                _seen_forget_batch(kc, base, rest[0].get("file_path"))     # its old refusal is not this batch's reply
+                save(phase="batch", batch=b, at=time.time())
+                return "\n".join(log) + "\n" + _print_calls(
+                    [{"action": "batch", "url": artifact_url(), "writes": rest}], "artifact sync",
+                    "Send the batch again without the card", "batch"), False
+            os.remove(b)
+            more = [p for p in (sy.get("batches") or []) if p != b and os.path.isfile(p)]
+            if more:
+                save(phase="batch", batch=more[0], batches=more, at=time.time())
+                return "\n".join(log) + "\n" + _print_calls(
+                    [{"action": "batch", "url": artifact_url(), "writes": _read_json(more[0])}], "artifact sync",
+                    "Send the next batch", "batch"), False
+            save(phase="idle", at=time.time(), batch=None, batches=[])
+            kc.ledger_record(base, [], "artifact sync", url=artifact_url(), step="idle")
+            return "\n".join(log + ["In sync: the Artifact has every change of yours."]) + "\n", True
+        pick = [e for e in (named or rest) if e not in cards] or rest
+        keys = [_art_key("%s/%s" % (e.get("collection"), e.get("doc_id"))) for e in pick]
+        if not keys:
+            os.remove(b)
+            save(phase="idle", at=time.time(), batch=None, batches=[])
+            return "\n".join(log + ["Nothing left to send in that batch: run `kit.py artifact sync` again."]) + "\n", False
+        return _pin_step(keys, save, log + ["The batch was refused (a document changed there): re-reading %s."
+                                            % ", ".join(keys)]), False
     if phase == "idle":
         calls = _pull_calls(full=full, post=post if not _art_state().get("loaded_at") else None)
         artifact_pull(full=full, post=post)            # its side effects: the old pulled files go
@@ -1853,6 +1886,29 @@ def artifact_sync(post=None, full=False, url=None, token=None):
     return "\n".join(log) + ("\n" if log else "") + _print_calls(
         [{"action": "batch", "url": artifact_url(), "writes": _read_json(r["batches"][0])}], "artifact sync",
         "Send your changes", "batch"), False
+
+
+def _generated_card(coll, did):
+    """CL67: posts/_dashboard and posts/_trains, built from the posts by kit_cards: never sent from a local copy."""
+    return coll == "posts" and did in GENERATED_CARDS
+
+
+def _seen_forget_batch(kc, base, first_file):
+    """Drop the hook's record of a batch reply keyed by this first file, so the batch sent again waits for its own."""
+    seen = kc.seen_read(base)
+    if (seen.get("batches") or {}).pop(os.path.realpath(str(first_file or "")), None) is not None:
+        write_doc(os.path.join(base, kc.SEEN), seen)
+
+
+def _refused_entries(text, entries):
+    """CL67: the batch entries a refusal names (ArtifactData names the first document whose version moved), matched by
+    doc_id as a whole word in its text; [] when it names none of them."""
+    out = []
+    for e in entries or []:
+        did = str(e.get("doc_id") or "")
+        if did and re.search(r"(?<![\w-])" + re.escape(did) + r"(?![\w-])", text or ""):
+            out.append(e)
+    return out
 
 
 def _pin_step(keys, save, log):
@@ -2341,11 +2397,8 @@ def artifact_unsent(url=None, token=None):
                 continue                       # CL59: never read from the Artifact: never sent, so never "unsent"
             if not _counts_as_changed(coll, did, base, data, mine):
                 continue                       # CL73: no base and never written here (a git seed, an unread post)
-            if coll == "posts" and did in GENERATED_CARDS:
-                if base is not None and _card_older(data, base):
-                    continue                   # CL31: an older card here is dropped at push, not unsent
-                card += 1
-                continue
+            if _generated_card(coll, did):
+                continue                       # CL67: no push sends a card, so a card is never unsent
             if not (_is_card(did) and base is not None and _card_older(data, base)):
                 non_card += 1                  # CL31: an older card here is dropped at push, not unsent
     # F41: auto-rebuilt _dashboard/_trains alone in a session that changed no real post/comment never block Stop
@@ -2414,6 +2467,13 @@ def artifact_push(url=None, token=None, out_dir=None, own=None, post=None):
             if base is not None or _counts_as_changed(coll, did, base, data, mine):
                 every.append(data)                       # F42: never mirror docs from untouched git-seeded posts
             if base == data:
+                continue
+            if _generated_card(coll, did):
+                # CL67: only kit-cards writes a card, live, pinned in one step; CL31: an older one here gets the Artifact's back
+                if base is not None and _card_older(data, base):
+                    _board_request(url, "db/batch", {"writes": [{"op": "set", "collection": coll, "doc_id": did, "data": base,
+                                                                 "if_version": row.get("version", 0)}], "sync": True}, token=token)
+                    dropped.append("%s/%s" % (coll, did))
                 continue
             if own is not None and not own(coll, did, data):
                 continue                                 # CL72: a part sends only its own documents
