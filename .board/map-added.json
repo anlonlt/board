@@ -402,6 +402,22 @@
     "contains": "_append_driver_args"
    },
    "by": "cl92-a-conflict-only-in-the-ledger-or-the-map"
+  },
+  {
+   "id": "rule:intent-gate-real-tests",
+   "kind": "rule",
+   "for": "CL87 (owner's order, CR-train-reviews-4): done's intent gate refuses a test that touches nothing of the project (only constants, builtins, the standard library, its own file) and wants each case's own stress test failing under breaks",
+   "files": [
+    "scripts/kit.py",
+    ".kit/kit.py",
+    "tests/test_cl87_intent_gate.py",
+    "tests/test_intent_run.py"
+   ],
+   "check": {
+    "file": "scripts/kit.py",
+    "contains": "def _touches_project("
+   },
+   "by": "cl87-cl77-on-the-real-thing-harmonize-s-hooks"
   }
  ],
  "links": []

@@ -6702,7 +6702,45 @@ def _hollow_why(fn):
         return empty(s)
     if all(const_assert(s) for s in body):
         return "only constant assertions (`assert True`): it restates the task and tests nothing"
+    if not _touches_project(fn):
+        return ("it touches nothing of the project (only constants, builtins, the standard library and its own file): "
+                "it would pass whatever the code does")
     return ""
+
+
+# CL87: what a test can name without reaching the project's code (review CR-train-reviews-4's probe: a file exists,
+# `x = True; assert x`, a letter in the file's name). unittest's own methods on self are its asserts and plumbing.
+_TEST_PLUMBING = {"self", "cls", "__file__", "__name__"}
+_UNITTEST_SELF = re.compile(r"^(?:assert\w*|fail\w*|skipTest|subTest|addCleanup|maxDiff|id|shortDescription)$")
+
+
+def _touches_project(fn):
+    """CL87: True when the test function reaches something that is not a builtin, a standard-library module or its
+    own locals: a project module or helper, a fixture, a method of its own test class."""
+    import ast
+    import builtins
+    std = set(getattr(sys, "stdlib_module_names", ())) | set(sys.builtin_module_names) | {"unittest", "mock"}
+    local = {a.arg for a in fn.args.args + fn.args.kwonlyargs}
+    for n in ast.walk(fn):
+        if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store):
+            local.add(n.id)
+        elif isinstance(n, (ast.Import, ast.ImportFrom)):
+            mod = (getattr(n, "module", None) or "").split(".")[0]
+            for al in n.names:
+                if (mod or al.name.split(".")[0]) not in std:
+                    return True                                  # imports the project inside the test
+                local.add((al.asname or al.name).split(".")[0])
+        elif isinstance(n, (ast.ExceptHandler,)) and n.name:
+            local.add(n.name)
+    for n in ast.walk(fn):
+        if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name) and n.value.id in ("self", "cls"):
+            if not _UNITTEST_SELF.match(n.attr):
+                return True                                      # its class's own helper or fixture
+        elif isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load):
+            if n.id in local or n.id in _TEST_PLUMBING or n.id in std or hasattr(builtins, n.id):
+                continue
+            return True                                          # a module-level name: the project, a helper, a constant
+    return False
 
 
 def hollow_tests(results, root=ROOT):
@@ -6798,13 +6836,18 @@ def intent_coverage(p, runs, root=ROOT):
     if "after" not in runs:
         return []                                                # breaks did not apply: said by prove_check
     after = test_results(runs["after"])
-    names = {before[k]["name"] for k in stress_keys}
-    if not any(r["status"] == "fail" and r["name"] in names for r in after.values()):
-        still = sorted(r["name"] for r in after.values() if r["name"] in names and r["status"] == "pass")
-        return ["intent: no stress test failed under breaks (%s): a stress test that passes on the broken work tests "
-                "nothing he meant%s" % (raw_breaks[:80], ("; still passing: " + ", ".join(still[:6])) if still else
-                                        "; none of them ran after breaks")]
-    return []
+    failed = {r["name"] for r in after.values() if r["status"] in ("fail", "error")}
+    out = []
+    for c in cases:                                              # CL87: each case its own failing stress test
+        cid, short = c["id"], str(c.get("text") or "")[:80]
+        mine = sorted({before[k]["name"] for k in stress_keys if _stress_of(before[k]["name"], cid)})
+        if mine and not any(nm in failed for nm in mine):
+            ran = {r["name"] for r in after.values()}
+            still = [nm for nm in mine if nm in ran]
+            out.append("intent: %s (%s): no stress test of it failed under breaks (%s): a stress test that passes on the "
+                       "broken work tests nothing he meant%s" % (cid, short, raw_breaks[:80], (
+                           "; still passing: " + ", ".join(still[:6])) if still else "; none of them ran after breaks"))
+    return out
 
 
 def post_intent(pid, db_path=None):
