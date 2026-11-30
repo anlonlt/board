@@ -1,38 +1,27 @@
 #!/usr/bin/env python3
-"""Claude Code PostToolUse (Bash, create_session) and Stop, every session: what the kit's scripts wrote here reaches
-the Artifact (CL30, Harmonize docs/KIT-SCRIPTS.md § Gaps 3 and 5).
+"""Claude Code PostToolUse (ArtifactData, create_session), every session on an Artifact board.
 
-With the board in an Artifact the scripts write a LOCAL copy; the live board gets a change only through
-`kit.py artifact push`, the ArtifactData batch it prints, then `kit.py artifact sent <batch>`. Nothing said so after
-a write, and a session could end with its changes here only (CL28: "How come you said you posted when you didn't?"):
-
-  - PostToolUse Bash: a local board write (`board_cli.py set/update/str-replace/batch/reply/import`, `kit.py step`,
-    `adopt`, `welcome`, `pair`) is followed by the push line;
+CL91 (the owner's design, 2026-11-29/30): the sync layer is gone; a session writes its own post with the plain
+ArtifactData calls, pinned to the version its last read or write reply gave. This hook only records what the replies
+say, so no session copies a number by hand:
+  - PostToolUse ArtifactData: each read document's version, each write's new version, and a refused write (its
+    current version) go to .kit/run/artifact/seen.json (kit_config.seen_record); `kit.py artifact post <id>` reads it
+    to pin the next write, or to re-read the one document a refusal names;
   - PostToolUse create_session: a part started from `kit.py launch <post>` (its mark .kit/run/launch/<post>.json) gets
-    the second half named: `kit.py launch <post> --session-id <id>` (the post and Trains row then carry the session);
-  - PostToolUse ArtifactData (CL72): the versions and the batch outcome the reply names go to .kit/run/artifact/
-    seen.json, where `kit.py artifact sync` reads them (no version is ever copied by hand);
-  - Stop (once; `stop_hook_active` lets the second stop through): blocked only at a milestone (CL67): the local copy
-    holds a launch, a Done, a question or an answer the Artifact has not got (`kit.py artifact status --milestone`), or
-    a launch still waits for its --session-id half.
-Silent on a local board (no Artifact in the config) and for the orchestrator's subagents. Never refuses a tool.
+    the second half named: `kit.py launch <post> --session-id <id>`.
+The CL30 Stop check ("NOT ON THE LIVE BOARD YET") and the push reminder after a local write are removed with the layer
+they served. Silent on a local board and for the orchestrator's subagents. Never refuses a tool.
 """
-import glob
 import json
 import os
 import re
-import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit_config import config, project_dir  # noqa: E402
 import kit_config as kc  # noqa: E402
 
-LOCAL_WRITE = re.compile(r"board_cli\.py\b[^\n;&|]*\b(?:set|update|str-replace|batch|reply|import)\b|"
-                         r"kit\.py\b[^\n;&|]*\b(?:step\s+(?:new|start|complete|drop)|adopt|welcome|pair)\b")
 PART_PROMPT = re.compile(r"^Your prompt is (?:docs/prompts/([\w.-]+)\.md\b|printed by `python3 -I \.kit/kit\.py resume --role part --post ([\w.-]+)`)")  # CL77: both forms
-PUSH = ("`python3 -I .kit/kit.py artifact sync` (CL72: it prints the calls to make, exactly; run it again until it says "
-        "\"in sync\")")
 
 
 def artifact_board(data):
@@ -47,7 +36,7 @@ def artifact_board(data):
 def artifact_steps_here():
     """CL51 / R5: the Artifact steps are Claude Code web's alone (PLATFORM_RULES['artifact_steps'] in scripts/kit.py:
     web True, every other platform False), decided from where this session runs, never from the config. On a computer
-    the local board is the board and `kit.py artifact sync` refuses, so a stop must never ask for it there."""
+    the local board is the board, and nothing here records Artifact versions."""
     if os.environ.get("KIT_ARTIFACT_ON_COMPUTER"):
         return True
     p = str(os.environ.get("KIT_PLATFORM") or "").strip().lower()
@@ -93,34 +82,7 @@ def on_create_session(root, ti, resp):
     except OSError:
         pass
     say("PostToolUse", "LAUNCH, second half: run `python3 -I .kit/kit.py launch %s --session-id %s` now: the post and "
-        "its Trains row then carry this session (and its batch goes to the Artifact)." % (pid, sid or "<the session_id>"))
-
-
-def unsent(root):
-    """Why a stop must wait (CL67, the owner 2026-11-30: not at the end of every turn, only at a milestone): a launch,
-    a Done, a question or an answer the owner reads on the board only here (`kit.py artifact status --milestone`), or a
-    launch half done. Other changes (a body, a form, a piece's progress, a batch built and not sent) go with the next sync."""
-    why = []
-    kit = os.path.join(root, ".kit", "kit.py")
-    if os.path.isfile(kit):
-        try:
-            r = subprocess.run([sys.executable, "-I", kit, "artifact", "status", "--milestone"], capture_output=True,
-                               text=True, timeout=30, cwd=root)
-            if r.returncode == 1 and r.stdout.startswith("NOT SENT"):
-                why.append(r.stdout.strip())
-        except (OSError, subprocess.SubprocessError):
-            pass
-    for f in sorted(glob.glob(os.path.join(launch_dir(root), "*.json"))):
-        try:
-            with open(f, encoding="utf-8") as fh:
-                mark = json.load(fh)
-        except (OSError, ValueError):
-            continue
-        if mark.get("called"):
-            pid = os.path.basename(f)[:-5]
-            why.append("part %s was started but `python3 -I .kit/kit.py launch %s --session-id %s` never ran" % (
-                pid, pid, mark.get("session_id") or "<its session id>"))
-    return why
+        "its Trains row then carry this session (then `kit.py artifact post %s` writes it to the Artifact)." % (pid, sid or "<the session_id>", pid))
 
 
 def main():
@@ -147,17 +109,6 @@ def main():
                 kc.seen_record(art_dir(root), ti, resp, error=err)
             except (OSError, ValueError):
                 pass
-    elif ev == "PostToolUse" and name == "Bash":
-        resp = data.get("tool_response") or {}
-        failed = isinstance(resp, dict) and (resp.get("interrupted") or resp.get("exit_code") not in (None, 0))
-        if not failed and LOCAL_WRITE.search(str(ti.get("command") or "")) and "artifact push" not in str(ti.get("command")):
-            say("PostToolUse", "BOARD: that changed the local copy only; the Artifact (the live board) gets it with %s. "
-                "Batch several changes, then push once; a stop checks it (CL30)." % PUSH)
-    elif ev == "Stop" and not data.get("stop_hook_active"):
-        why = unsent(root)
-        if why:
-            print(json.dumps({"decision": "block", "reason": "NOT ON THE LIVE BOARD YET (CL30): " + "; ".join(why) +
-                              ". Then stop again."}))
     return 0
 
 

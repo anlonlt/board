@@ -1194,31 +1194,15 @@ def _is_web():
 # The board lives in the Artifact's database, which only the ArtifactData tool reaches. The kit's scripts (board_cli,
 # `kit.py step`, the task-train hook, kit_cards, resume and every lookup) keep working against a LOCAL copy of the
 # board (the local board server), and two commands carry it across in as few tool calls as possible:
-#   artifact pull  -> the ArtifactData list calls that save the board to files, then `artifact load`
-#   artifact push  -> what changed here, as batch files: one ArtifactData batch call each, then `artifact sent`
-# A write to a document that already exists needs its version: versions are tracked from what this copy sent, and a
-# refused pin names the document's real version (`artifact pin <collection>/<id>=<version>`, then push again).
+#   artifact read      -> the filtered reads (to files) a session starts from, then those files into the local copy
+#   artifact post <id> -> this session's own post as one pinned ArtifactData update (CL91: no sync layer)
+# A write to a document that already exists needs its version: the PostToolUse hook keeps the one each reply names
+# (.kit/run/artifact/seen.json); a refused write re-reads that one document.
 ART_COLLS = ("posts", "comments")
 
 
 def _art_dir():
     return os.environ.get("KIT_ARTIFACT_DIR") or os.path.join(ROOT, ".kit", "run", "artifact")
-
-
-def _art_state():
-    p = os.path.join(_art_dir(), "state.json")
-    try:
-        with open(p, encoding="utf-8") as fh:
-            st = json.load(fh)
-    except (OSError, ValueError):
-        st = {}
-    st.setdefault("versions", {})
-    return st
-
-
-def _art_save(st):
-    os.makedirs(_art_dir(), exist_ok=True)
-    write_doc(os.path.join(_art_dir(), "state.json"), st)
 
 
 LEADER_FILE = "board/leader.json"
@@ -1366,7 +1350,7 @@ def leader_release(m=None, push=True):
         "artifact_sync_due": True,
         "last_leader": {k: prev.get(k) for k in ("platform", "device", "session_id", "started_at") if prev.get(k)},
     }
-    pushed = _write_leader_doc(m, doc, "leader: local released (artifact sync due)", push=push)
+    pushed = _write_leader_doc(m, doc, "leader: local released", push=push)
     return dict(doc, active=False, pushed=pushed)
 
 
@@ -1443,554 +1427,28 @@ def _read_json(p):
         return None
 
 
-SCOPE_CARDS = ("_orchestrator", "_trains", "_dashboard", "_prefs", "_files")   # CL71: _files, the Artifact's files map
-
-
-def _scope_post(post=None):
-    """M11: the post a part's first pull is scoped to: --post, else the one `resume --role part --post X` named here."""
-    return post or str(_art_state().get("scope_post") or "")
-
-
-def _scoped_pull_lines(board, d, pre, post):
-    """M11: a part's first pull in a fresh copy: only the documents it works on (its post, its comments, the cards,
-    its train's post), each by id, instead of a list of the whole board (~10k characters a call in the reply, 48
-    calls in 20 of 20 sessions on 11-26). The rest of the copy is the git seed; later pulls bring every change."""
-    ids = [post] + list(SCOPE_CARDS)
-    try:
-        doc = _board_request(local_board_url(), "doc/posts/%s" % urllib.parse.quote(post, safe=""),
-                             token=_resolve_board_token(None))
-        tr = _norm_train((doc.get("data") or {}).get("train")) if doc.get("exists") else ""
-        if tr:
-            ids.append("_train-" + tr)
-    except Exception:
-        pass
-    lines = ["# The board from the Artifact to this copy (%s): only post %s and what it needs (a first pull; "
-             "`--full` for the whole board)" % (board, post), ""]
-    for did in ids:
-        lines.append("- `ArtifactData` `get`, `url` %s, `collection: \"%sposts\"`, `doc_id: \"%s\"`, `out_dir: \"%s\"` "
-                     "(\"No document\" is fine)." % (board, pre, did, d))
-    lines.append("- `ArtifactData` `query`, `url` %s, `collection: \"%scomments\"`, `query: {where: [[\"post_id\", \"==\", "
-                 "\"%s\"]], limit: 1000}`, `out_dir: \"%s\"`." % (board, pre, post, d))
-    lines.append("- `ArtifactData` `get`, `url` %s, `collection: \"%skit_docs\"`, `doc_id: \"_index\"`, `out_dir: \"%s\"` "
-                 "(the files' map; \"No document\" is fine)." % (board, pre, d))
-    lines += ["", "Then: `python3 -I .kit/kit.py artifact load %s=<N>` with the version N each reply names (add "
-              "`comments/<id>=<N>` for each comment the query returned; starts the local board if needed; your own unsent "
-              "changes stay): `artifact push --post %s` then pins its writes to them. Every later pull brings what "
-              "changed on the whole board since this one." % ("posts/" + post, post)]
-    return "\n".join(lines) + "\n"
-
-
-PULL_CALL = re.compile(r"`ArtifactData` `(list|query)`, `url` \S+, `collection: \"([^\"]+)\"`, `query: \{(?:where: (\[\[.*?\]\]), )?"
-                       r"limit: (\d+)\}`")
-
-
-def _pull_record(text):
-    """M11: each whole-collection call this pull printed, whole (action, collection, where, limit), for the guard:
-    kit_orchestrator_guard.py lets each through once, in the next 30 minutes (version 2 of the record)."""
-    calls = []
-    for a, c, w, lim in PULL_CALL.findall(text):
-        try:
-            where = json.loads(w) if w else None
-        except ValueError:
-            continue
-        calls.append({"action": a, "collection": c, "where": where, "limit": int(lim)})
-    try:
-        os.makedirs(_art_dir(), exist_ok=True)
-        write_doc(os.path.join(_art_dir(), "pull.json"), {"v": 2, "at": time.time(), "calls": calls})
-    except OSError:
-        pass
-    return text
-
-
-def _pending_record(r):
-    """M11 (CR-m11): the documents the batches of this push name (and those it asks to pin), so the guard lets only
-    `get` of them through until `artifact sent` records the last batch; removed when nothing is out."""
-    pre = _art_prefix()
-    ids = ["%s%s" % (pre, k) for k in r.get("need_pin") or []]
-    for b in r.get("batches") or []:
-        for e in _read_json(b) or []:
-            if isinstance(e, dict):
-                ids.append("%s/%s" % (e.get("collection"), e.get("doc_id")))
-    p = os.path.join(_art_dir(), "pending.json")
-    try:
-        if ids:
-            write_doc(p, {"at": time.time(), "ids": sorted(set(ids))})
-        elif os.path.exists(p):
-            os.remove(p)
-    except OSError:
-        pass
-    return r
-
-
-def artifact_pull(full=False, post=None):
-    """The calls that bring the board here. After a first full pull, only what changed since the last load (a full
-    list of a big board costs ~20 tokens a document in the tool's reply: 1,500 documents, ~30k). M11: a part's first
-    pull (its post known: --post or its resume) gets only its own documents by id."""
-    board = artifact_url() or "<the board's claude.ai/artifact url>"
-    d = os.path.join(_art_dir(), "in")
-    st = _art_state()
-    since = "" if full else str(st.get("loaded_at") or "")
-    pre = _art_prefix()
-    scope = "" if full or since else _scope_post(post)
-    head = _drop_waiting_batches(st)
-    if scope:
-        for f in glob.glob(os.path.join(d, "*", "*.json")) + glob.glob(os.path.join(d, "repos", "*", "*", "*.json")):
-            if not f.endswith(os.path.join("kit_docs", "_index.json")):     # CL67: kept until a pull reads it again
-                os.remove(f)
-        text = _scoped_pull_lines(board, d, pre, scope)
-        st["partial"] = True                       # CL59: what this copy read; a push sends nothing outside it
-        st["scope_posts"] = sorted(set(st.get("scope_posts") or []) | set(_scoped_ids(text)))
-        st["scope_comments"] = sorted(set(st.get("scope_comments") or []) | {scope})
-        _art_save(st)
-        return head + text
-    if not since:
-        st["partial"] = False                      # CL59: a whole list of every collection: the whole board is read
-        _art_save(st)
-    elif head:
-        _art_save(st)
-    attached = [] if pre else _attached_ids()          # before the delta pull clears in/kit_repos/_index.json
-    if since:
-        t = datetime.strptime(since, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc) - timedelta(minutes=10)
-        since = t.strftime("%Y-%m-%dT%H:%M:%SZ")
-        for f in glob.glob(os.path.join(d, "*", "*.json")):
-            if not f.endswith(os.path.join("kit_docs", "_index.json")):     # CL67: kept until a pull reads it again
-                os.remove(f)                               # only the changes are loaded this time
-    lines = ["# The board from the Artifact to this copy (%s)%s" % (board, " — changes since %s" % since if since else ""), ""]
-    for c in ART_COLLS:
-        c = pre + c
-        if since:
-            field = "updated_at" if c.endswith("posts") else "created_at"
-            lines.append("- `ArtifactData` `query`, `url` %s, `collection: \"%s\"`, `query: {where: [[\"%s\", \">\", \"%s\"]], "
-                         "limit: 1000}`, `out_dir: \"%s\"`." % (board, c, field, since, d))
-        else:
-            lines.append("- `ArtifactData` `list`, `url` %s, `collection: \"%s\"`, `query: {limit: 1000}`, `out_dir: \"%s\"`; "
-                         "while it returns a `next_cursor`, again with `query.cursor` set to it." % (board, c, d))
-    # CL30: the map of the files already in the Artifact ({path: /_blob/<id>}), so `load` puts the pictures the posts
-    # name in the local copy from this repo's own files, without downloading them
-    lines.append("- `ArtifactData` `get`, `url` %s, `collection: \"%skit_docs\"`, `doc_id: \"_index\"`, `out_dir: \"%s\"` "
-                 "(the files' map; \"No document\" is fine)." % (board, pre, d))
-    if not pre:
-        # CL24: the boards attached to this one (repos/<id>/... in the same Artifact) come with the same pull, so the
-        # kit way covers them too (the orchestrator guard refuses a raw list of repos/<id>/posts|comments)
-        lines.append("- `ArtifactData` `get`, `url` %s, `collection: \"kit_repos\"`, `doc_id: \"_index\"`, `out_dir: \"%s\"` "
-                     "(the attached boards)." % (board, d))
-        for rid in attached:
-            for c in ART_COLLS:
-                c = "repos/%s/%s" % (rid, c)
-                if since:
-                    field = "updated_at" if c.endswith("posts") else "created_at"
-                    lines.append("- `ArtifactData` `query`, `url` %s, `collection: \"%s\"`, `query: {where: [[\"%s\", \">\", "
-                                 "\"%s\"]], limit: 1000}`, `out_dir: \"%s\"`." % (board, c, field, since, d))
-                else:
-                    lines.append("- `ArtifactData` `list`, `url` %s, `collection: \"%s\"`, `query: {limit: 1000}`, "
-                                 "`out_dir: \"%s\"`; while it returns a `next_cursor`, again with `query.cursor` set to it."
-                                 % (board, c, d))
-    if since:
-        lines.append("(A post changed on the page without a new `updated_at`, or a comment edited later, comes with "
-                     "`kit.py artifact pull --full`: do it once a day or when something looks stale.)")
-    if _rule("artifact_steps"):
-        # CL45: a web session's start reconciles the Artifact with GitHub (board-mirror), not only loads it
-        lines += ["", "Then: `python3 -I .kit/kit.py artifact reconcile` (it runs `artifact load`, then the Artifact against "
-                  "origin/board-mirror both ways, and prints the batches to send; your own unsent changes stay)."]
-    else:
-        lines += ["", "Then: `python3 -I .kit/kit.py artifact load` (starts the local board if needed; your own unsent changes stay)."]
-    return head + "\n".join(lines) + "\n"
-
-
-def _scoped_ids(text):
-    return re.findall(r'`collection: "[^"]*posts"`, `doc_id: "([^"]+)"`', text)
-
-
-def _drop_waiting_batches(st):
-    """CL59 (CL17 and web orchestrator 2, 11-27: the guard refused a pull while built batches waited, and the batches
-    could not be sent without one: a deadlock). A pull is always allowed: the batches built and never recorded sent are
-    dropped (they are only this copy against its base, rebuilt from it), and `artifact load` builds them again, the
-    same way (`--post` kept), against what the pull brought. A batch that did reach the Artifact comes back with the
-    pull as the live copy, so nothing is sent twice over it. Returns the line that says so ('' when none waited)."""
-    out = os.path.join(_art_dir(), "out")
-    waiting = sorted(glob.glob(os.path.join(out, "batch-*.json")))
-    if not waiting:
-        return ""
-    keys = set()
-    for f in waiting:
-        for e in _read_json(f) or []:
-            if isinstance(e, dict) and e.get("collection") and e.get("doc_id"):
-                keys.add("%s/%s" % (_art_key(e["collection"]), e["doc_id"]))
-        with contextlib.suppress(OSError):
-            os.remove(f)
-    with contextlib.suppress(OSError):
-        os.remove(os.path.join(_art_dir(), "pending.json"))
-    st["rebuild"] = {"post": str(st.get("last_push_post") or ""), "keys": sorted(keys)}
-    return ("%d batch(es) built and not recorded sent were waiting: dropped; `artifact load` builds them again after "
-            "this pull.\n\n" % len(waiting))
-
-
-# ---------------------------------------------------------------- CL72: one command for every board read and write
-# The owner, 2026-11-27: "No session may do anything by hand." `kit.py artifact sync` is the one door: each run does what
-# it can itself (load, push, pin, record sent) and prints at most ONE set of ArtifactData calls, each as the exact tool
-# input (JSON) to pass, nothing to fill in; the kit records them (kit_config.ledger_record) and the guard lets only those
-# through. The versions the replies name are read by the PostToolUse hook (kit_config.seen_record), never copied by hand.
-
-
+# ---------------------------------------------------------------- CL91: the Artifact without the sync layer
+# The owner's design (2026-11-29/30): no pull, load, reconcile, sync, pins or printed-call ledger. A web session
+#   - reads what it needs with filtered, bounded ArtifactData reads to files (resume prints them: the posts changed
+#     since this copy's newest, and the comments made since), then the kit takes those files into the local copy;
+#   - writes its OWN post (and the comments it made) with plain ArtifactData calls: `kit.py artifact post <id>` prints
+#     an `update` of the fields it changed, pinned to the version its last read or write reply gave (seen.json, which
+#     the PostToolUse hook fills from each reply: kit_config.seen_record); a refused write re-reads that one document,
+#     merges it field by field, and is retried once. No batch of other sessions' documents, no kit_docs mirroring.
+# Git stays the record: web_takeover seeds the local copy from board-mirror and saves it back there.
 def _kc():
-    """The kit's shared hook helpers (kit_config.py): the one list of the calls the kit allows (CL72)."""
+    """The kit's shared hook helpers (kit_config.py): the one board rule (CL91) and the versions the replies named."""
     for d in (os.path.join(ROOT, ".kit", "hooks"), os.path.join(ROOT, "kit", "hooks"),
               os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "kit", "hooks"),
               os.path.join(os.path.dirname(os.path.abspath(__file__)), "hooks")):
         p = os.path.join(d, "kit_config.py")
         if os.path.isfile(p):
-            spec = importlib.util.spec_from_file_location("kit_config_cl72", p)
+            spec = importlib.util.spec_from_file_location("kit_config_cl91", p)
             mod = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(mod)
-            if hasattr(mod, "ledger_record"):
+            if hasattr(mod, "seen_record"):
                 return mod
-    raise Conflict("the kit's hooks/kit_config.py (CL72) is missing: `python3 install.py . --update`")
-
-
-def _record_printed(calls, by):
-    """CL72: a call the kit prints outside `artifact sync` (a step post on an attached board) is recorded the same way,
-    so the guard lets exactly it through; a kit without the shared list records nothing (the guard then refuses)."""
-    try:
-        _kc().ledger_record(_art_dir(), calls, by, url=artifact_url(), step="write")
-    except (Conflict, OSError):
-        pass
-
-
-def _pull_calls(full=False, post=None, url=None, token=None):
-    """The pull's calls as ArtifactData tool inputs (what `artifact pull` prints as text)."""
-    board = artifact_url()
-    d = os.path.join(_art_dir(), "in")
-    since = "" if full else str(_art_state().get("loaded_at") or "")
-    pre = _art_prefix()
-    scope = "" if full or since else _scope_post(post)
-    calls = []
-    if scope:
-        ids = [scope] + list(SCOPE_CARDS)
-        try:
-            doc = _board_request(local_board_url(), "doc/posts/%s" % urllib.parse.quote(scope, safe=""),
-                                 token=_resolve_board_token(None))
-            tr = _norm_train((doc.get("data") or {}).get("train")) if doc.get("exists") else ""
-            if tr:
-                ids.append("_train-" + tr)
-        except Exception:
-            pass
-        calls += [{"action": "get", "url": board, "collection": pre + "posts", "doc_id": i, "out_dir": d} for i in ids]
-        calls.append({"action": "query", "url": board, "collection": pre + "comments",
-                      "query": {"where": [["post_id", "==", scope]], "limit": 1000}, "out_dir": d})
-        if _index_needed(url, token):
-            calls.append({"action": "get", "url": board, "collection": pre + "kit_docs", "doc_id": "_index", "out_dir": d})
-        return calls
-    if since:
-        t = datetime.strptime(since, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc) - timedelta(minutes=10)
-        since = t.strftime("%Y-%m-%dT%H:%M:%SZ")
-    colls = [pre + c for c in ART_COLLS]
-    if not pre:
-        colls += ["repos/%s/%s" % (rid, c) for rid in _attached_ids() for c in ART_COLLS]
-    for c in colls:
-        if since:
-            field = "updated_at" if c.endswith("posts") else "created_at"
-            calls.append({"action": "query", "url": board, "collection": c,
-                          "query": {"where": [[field, ">", since]], "limit": 1000}, "out_dir": d})
-        else:
-            calls.append({"action": "list", "url": board, "collection": c, "query": {"limit": 1000}, "out_dir": d})
-    if full or _index_needed(url, token):
-        calls.append({"action": "get", "url": board, "collection": pre + "kit_docs", "doc_id": "_index", "out_dir": d})
-    if not pre:
-        calls.append({"action": "get", "url": board, "collection": "kit_repos", "doc_id": "_index", "out_dir": d})
-    return calls
-
-
-def _index_path():
-    return os.path.join(_art_dir(), "in", *(_art_prefix() + "kit_docs").split("/"), "_index.json")
-
-
-def _files_state_sha():
-    kas = _kas()
-    fp = kas.files_state_path(ROOT, _art_into()) if kas else ""
-    if not fp or not os.path.isfile(fp):
-        return ""
-    with open(fp, "rb") as fh:
-        return hashlib.sha256(fh.read()).hexdigest()
-
-
-def _index_needed(url=None, token=None):
-    """CL67 (the owner, 2026-11-30: a sync that changes one post makes 3 ArtifactData calls or fewer): a pull reads the
-    Artifact's files map (kit_docs/_index) only when this copy never read it, its own files map changed since it last did,
-    or it has a kit doc or a picture to send (what the push would mirror: the files the posts here name)."""
-    st0 = _art_state()
-    if "index_files_sha" not in st0:
-        return True                                # never read here (an Artifact with none: "No document" counts)
-    if _files_state_sha() != str(st0.get("index_files_sha") or ""):
-        return True
-    kas = _kas()
-    if kas is None:
-        return False
-    try:
-        url = url or local_board_url()
-        token = _resolve_board_token(token)
-        mine = _written_here(url, token, json.loads(json.dumps(_art_state())))   # a copy: this check saves nothing
-        docs = []
-        for coll in ART_COLLS:
-            for row in _board_request(url, "db/%s" % coll, token=token).get("docs") or []:
-                did, data = row["id"], row.get("data") or {}
-                base = _read_json(_base_path(coll, did))
-                if base is not None or _counts_as_changed(coll, did, base, data, mine):
-                    docs.append(data)              # what the push mirrors from (its `every`)
-        out = os.path.join(_art_dir(), "index-check")
-        shutil.rmtree(out, ignore_errors=True)
-        _, mirror = _artifact_files(docs, out)            # what the push would mirror, decided the push's own way
-        upload = (_read_json(os.path.join(out, "plan.json")) or {}).get("upload") if os.path.isdir(out) else None
-        shutil.rmtree(out, ignore_errors=True)
-    except Exception:  # noqa: BLE001  (no local board: read it, as before)
-        return True
-    return bool(mirror or upload)
-
-
-def _sync_path():
-    return os.path.join(_art_dir(), "sync.json")
-
-
-def _calls_text(calls, what):
-    lines = ["# %s: make these %d ArtifactData call(s), each with exactly this input (copy it whole; nothing to fill in)"
-             % (what, len(calls)), ""]
-    for c in calls:
-        lines.append("- `ArtifactData` %s" % json.dumps(c, ensure_ascii=False))
-        if c.get("action") == "list":
-            lines.append("  (while it returns a `next_cursor`: the same input with `query.cursor` set to it)")
-        if c.get("action") == "get":
-            lines.append("  (\"No document\" is fine)")
-    lines += ["", "Then: `python3 -I .kit/kit.py artifact sync` again (it reads the versions from the replies itself). "
-              "Any other board call is refused (CL72)."]
-    return "\n".join(lines) + "\n"
-
-
-def _print_calls(calls, by, what, step):
-    _kc().ledger_record(_art_dir(), calls, by, url=artifact_url(), step=step)
-    return _calls_text(calls, what)
-
-
-def _own_docs(post):
-    """CL72: a part sends only its own documents: its post, the comments under it, its activity line."""
-    if not post:
-        return None
-
-    def own(coll, did, data):
-        if coll == "posts":
-            return did == post
-        if coll == "comments":
-            return str((data or {}).get("post_id") or "") == post
-        return did == post
-    return own
-
-
-def _seen_versions(kc, since):
-    """{this copy's key: version} of the documents the replies named since `since` (the PostToolUse hook's record)."""
-    out = {}
-    for k, v in (kc.seen_read(_art_dir()).get("versions") or {}).items():
-        if isinstance(v, dict) and float(v.get("at") or 0) >= since - 1:
-            out[_art_key(k)] = v
-    return out
-
-
-def artifact_sync(post=None, full=False, url=None, token=None):
-    """`kit.py artifact sync`: the next step of pull, load, push (a part: its own documents), pin, retry, sent.
-    -> (text, done?)."""
-    if not artifact_url():
-        raise Conflict("no Artifact board in .kit/config.json: the local board is the board here")
-    kc = _kc()
-    base = _art_dir()
-    sy = _read_json(_sync_path()) or {}
-    post = post or _scope_post() or ""
-    log = []
-
-    def save(**kw):
-        if kw.get("phase") == "batch" and kw.get("batch") and os.path.isfile(kw["batch"]):
-            kw["in_flight"] = sorted({_art_key("%s/%s" % (e.get("collection"), e.get("doc_id")))
-                                      for e in (_read_json(kw["batch"]) or [])})     # CL67: what a lost reply leaves unsure
-        sy.update(kw)
-        os.makedirs(base, exist_ok=True)
-        write_doc(_sync_path(), sy)
-
-    def waiting():
-        left = [c for c, used in kc.ledger_calls(base) if not used]
-        if left:
-            return _calls_text(left, "Not made yet (the guard lets exactly these through)")
-        return None
-
-    phase = sy.get("phase") or "idle"
-    if phase in ("pull", "pin"):
-        w = waiting()
-        if w:
-            return w, False
-    if phase == "pull":
-        r = artifact_load(url=url, token=token)
-        st = _art_state()
-        if sy.get("index"):
-            st["index_files_sha"] = _files_state_sha()     # CL67: the files map as it was when _index was read
-        for k, v in _seen_versions(kc, float(sy.get("at") or 0)).items():
-            if _read_json(_base_path(*k.split("/", 1))) is not None and k.count("/") == 1:
-                st["versions"][k] = int(v["version"])        # the version the pull's reply named: no pin round trip
-        _art_save(st)
-        log.append("Loaded: %d taken, %d kept from here, %d merged." % (r["taken"], r["kept_here"], r["merged"]))
-        phase = "push"
-    elif phase == "pin":
-        pairs = []
-        for key, v in _seen_versions(kc, float(sy.get("at") or 0)).items():
-            if key not in (sy.get("pins") or []) or not v.get("path"):
-                continue
-            coll, did = key.split("/", 1)
-            dst = os.path.join(_pin_dir(), "v%d" % int(v["version"]), *(_art_prefix() + coll).split("/"), did + ".json")
-            os.makedirs(os.path.dirname(dst), exist_ok=True)
-            if os.path.abspath(v["path"]) != os.path.abspath(dst) and os.path.isfile(v["path"]):
-                shutil.copyfile(v["path"], dst)
-            pairs.append("%s=%d" % (key, int(v["version"])))
-        missing = [k for k in (sy.get("pins") or []) if not any(p.startswith(k + "=") for p in pairs)]
-        st = _art_state()
-        for k in missing:                                  # "No document": not in the Artifact, a create
-            if k not in st.get("not_there", []):
-                st.setdefault("not_there", []).append(k)
-            st["versions"].pop(k, None)
-        _art_save(st)
-        rep = []
-        artifact_pin(pairs, url=url, token=token, report=rep)
-        log += rep
-        phase = "push"
-    elif phase == "batch" and (kc._ledger_read(base) or {}).get("by") != "artifact sync":
-        # another kit command rebuilt the batches since: build them again. CL67: unless its reply came back committed,
-        # that batch may have been refused (a refusal is a tool error no hook sees): its documents are re-read first
-        b0 = sy.get("batch") or ""
-        first = (_read_json(b0) or [{}])[0] if os.path.isfile(b0) else {}
-        out0 = (kc.seen_read(base).get("batches") or {}).get(os.path.realpath(str(first.get("file_path") or ""))) or {}
-        if not (out0.get("ok") and float(out0.get("at") or 0) >= float(sy.get("at") or 0) - 1):
-            st = _art_state()
-            st["suspect"] = sorted(set(st.get("suspect") or []) | set(sy.get("in_flight") or []))
-            _art_save(st)
-        phase = "push"
-    if phase == "batch":
-        b = sy.get("batch") or ""
-        first = (_read_json(b) or [{}])[0] if os.path.isfile(b) else {}
-        out = (kc.seen_read(base).get("batches") or {}).get(os.path.realpath(str(first.get("file_path") or "")))
-        if out is None or float(out.get("at") or 0) < float(sy.get("at") or 0) - 1:
-            w = waiting()
-            if w:
-                return w, False
-            out = {"ok": False}                      # made, its reply unseen (a refusal comes back as an error, which
-            #                                          the hook may not get): re-read its documents; what went in matches
-        if out.get("ok"):
-            n = artifact_sent(b, out.get("versions"))
-            log.append("Sent: %d writes (%s)." % (n, os.path.basename(b)))
-            rest = [p for p in (sy.get("batches") or []) if p != b and os.path.isfile(p)]
-            if rest:
-                save(phase="batch", batch=rest[0], batches=rest, at=time.time())
-                return "\n".join(log) + "\n" + _print_calls(
-                    [{"action": "batch", "url": artifact_url(), "writes": _read_json(rest[0])}], "artifact sync",
-                    "Send the next batch", "batch"), False
-            for f in glob.glob(os.path.join(base, "out", "batch-*.json")):
-                os.remove(f)
-            save(phase="idle", at=time.time(), batch=None, batches=[])
-            kc.ledger_record(base, [], "artifact sync", url=artifact_url(), step="idle")
-            return "\n".join(log + ["In sync: the Artifact has every change of yours."]) + "\n", True
-        # refused. CL67: a card never rides a batch (kit-cards writes it, live): drop any card from it; a batch refused on
-        # a card alone goes again without it, no re-read; else re-read only the documents the refusal names (all of the
-        # batch's when it names none), pin them (merging this copy into the live one), push again
-        entries = _read_json(b) or []
-        named = _refused_entries(str(out.get("text") or ""), entries)
-        cards = [e for e in entries if _generated_card(_art_key(str(e.get("collection") or "")), e.get("doc_id"))]
-        rest = [e for e in entries if e not in cards]
-        if cards:
-            log.append("Dropped from the batch, written only by kit-cards on the live board: %s."
-                       % ", ".join(sorted("posts/%s" % e.get("doc_id") for e in cards)))
-        if cards and named and all(e in cards for e in named):
-            if rest:
-                write_doc(b, rest)
-                _seen_forget_batch(kc, base, rest[0].get("file_path"))     # its old refusal is not this batch's reply
-                save(phase="batch", batch=b, at=time.time())
-                return "\n".join(log) + "\n" + _print_calls(
-                    [{"action": "batch", "url": artifact_url(), "writes": rest}], "artifact sync",
-                    "Send the batch again without the card", "batch"), False
-            os.remove(b)
-            more = [p for p in (sy.get("batches") or []) if p != b and os.path.isfile(p)]
-            if more:
-                save(phase="batch", batch=more[0], batches=more, at=time.time())
-                return "\n".join(log) + "\n" + _print_calls(
-                    [{"action": "batch", "url": artifact_url(), "writes": _read_json(more[0])}], "artifact sync",
-                    "Send the next batch", "batch"), False
-            save(phase="idle", at=time.time(), batch=None, batches=[])
-            kc.ledger_record(base, [], "artifact sync", url=artifact_url(), step="idle")
-            return "\n".join(log + ["In sync: the Artifact has every change of yours."]) + "\n", True
-        pick = [e for e in (named or rest) if e not in cards] or rest
-        keys = [_art_key("%s/%s" % (e.get("collection"), e.get("doc_id"))) for e in pick]
-        if not keys:
-            os.remove(b)
-            save(phase="idle", at=time.time(), batch=None, batches=[])
-            return "\n".join(log + ["Nothing left to send in that batch: run `kit.py artifact sync` again."]) + "\n", False
-        return _pin_step(keys, save, log + ["The batch was refused (a document changed there): re-reading %s."
-                                            % ", ".join(keys)]), False
-    if phase == "idle":
-        calls = _pull_calls(full=full, post=post if not _art_state().get("loaded_at") else None, url=url, token=token)
-        artifact_pull(full=full, post=post)            # its side effects: the old pulled files go
-        save(phase="pull", at=time.time(), post=post,
-             index=any(str(c.get("doc_id")) == "_index" and str(c.get("collection")).endswith("kit_docs") for c in calls))
-        return _print_calls(calls, "artifact sync", "Pull the board's changes", "pull"), False
-    # push
-    r = artifact_push(url=url, token=token, own=_own_docs(post))
-    if sy.get("index"):
-        st = _art_state()
-        st["index_files_sha"] = _files_state_sha()         # CL67: the push merged the files card: that is the map read
-        _art_save(st)
-    if r.get("files"):
-        log.append(r["files"].rstrip("\n"))
-    if r.get("dropped"):
-        log.append("Not sent, older than the Artifact's copy (put back here): %s." % ", ".join(r["dropped"]))
-    if r.get("need_pin"):
-        for f in r.get("batches") or []:
-            os.remove(f)
-        return _pin_step(r["need_pin"], save, log), False
-    if not r.get("batches"):
-        save(phase="idle", at=time.time(), batch=None, batches=[])
-        kc.ledger_record(base, [], "artifact sync", url=artifact_url(), step="idle")
-        return "\n".join(log + ["In sync: the Artifact has every change of yours."]) + "\n", True
-    _pending_record(r)
-    save(phase="batch", batch=r["batches"][0], batches=r["batches"], at=time.time())
-    return "\n".join(log) + ("\n" if log else "") + _print_calls(
-        [{"action": "batch", "url": artifact_url(), "writes": _read_json(r["batches"][0])}], "artifact sync",
-        "Send your changes", "batch"), False
-
-
-def _generated_card(coll, did):
-    """CL67: posts/_dashboard and posts/_trains, built from the posts by kit_cards: never sent from a local copy."""
-    return coll == "posts" and did in GENERATED_CARDS
-
-
-def _seen_forget_batch(kc, base, first_file):
-    """Drop the hook's record of a batch reply keyed by this first file, so the batch sent again waits for its own."""
-    seen = kc.seen_read(base)
-    if (seen.get("batches") or {}).pop(os.path.realpath(str(first_file or "")), None) is not None:
-        write_doc(os.path.join(base, kc.SEEN), seen)
-
-
-def _refused_entries(text, entries):
-    """CL67: the batch entries a refusal names (ArtifactData names the first document whose version moved), matched by
-    doc_id as a whole word in its text; [] when it names none of them."""
-    out = []
-    for e in entries or []:
-        did = str(e.get("doc_id") or "")
-        if did and re.search(r"(?<![\w-])" + re.escape(did) + r"(?![\w-])", text or ""):
-            out.append(e)
-    return out
-
-
-def _pin_step(keys, save, log):
-    """Re-read each document to pin (its live copy and version, saved by the hook), then sync merges and pushes again."""
-    d = os.path.join(_pin_dir(), "live")
-    calls = []
-    for k in dict.fromkeys(keys):
-        coll, did = k.split("/", 1)
-        calls.append({"action": "get", "url": artifact_url(), "collection": _art_prefix() + coll, "doc_id": did,
-                      "out_dir": d})
-    save(phase="pin", pins=list(dict.fromkeys(keys)), at=time.time())
-    return "\n".join(log) + ("\n" if log else "") + _print_calls(calls, "artifact sync",
-                                                                 "Read the live copies to merge into", "pin")
+    raise Conflict("the kit's hooks/kit_config.py is missing: `python3 install.py . --update`")
 
 
 def _ensure_local_board(url):
@@ -2012,102 +1470,6 @@ def _ensure_local_board(url):
         return False
 
 
-def _merge_fields(remote, local, base):
-    """Remote, with every field this copy changed since the base laid over it (a field-level three-way merge)."""
-    out = dict(remote or {})
-    for k, v in (local or {}).items():
-        if (base or {}).get(k) != v:
-            out[k] = v
-    return out
-
-
-_MISSING = object()
-_ROW_KEYS = ("key", "id", "part", "post", "label", "name")
-_STAMPS = ("updated_at", "created_at", "at_utc")
-
-
-def _row_key(row):
-    if not isinstance(row, dict):
-        return None
-    k = tuple((f, json.dumps(row[f], sort_keys=True)) for f in _ROW_KEYS if f in row)
-    return k or None
-
-
-def _keyed(rows):
-    """{key: row} for a list of dicts each with its own key (None when a row has none or two share one)."""
-    if not isinstance(rows, list) or not rows:
-        return None
-    out = {}
-    for r in rows:
-        k = _row_key(r)
-        if k is None or k in out:
-            return None
-        out[k] = r
-    return out
-
-
-def _merge_deep(live, here, base, name="", lost=None, path=""):
-    """CL31: a card (posts/_dashboard, posts/_trains) three-way: what this copy changed since the base, laid into the
-    live card, field by field and row by row (rows matched by their key: key/part+post/...). What the live card gained
-    since the base (a row's store list, a hand-written note) is kept; a value both sides changed keeps the live one,
-    except a timestamp, which keeps the later."""
-    if here == base:
-        return live
-    if live == base or live is _MISSING:
-        return here
-    if here == live:
-        return here
-    if isinstance(live, dict) and isinstance(here, dict):
-        b = base if isinstance(base, dict) else {}
-        out = {}
-        for k in list(live) + [k for k in here if k not in live]:
-            v = _merge_deep(live.get(k, _MISSING), here.get(k, _MISSING), b.get(k, _MISSING), k, lost,
-                            "%s.%s" % (path, k) if path else str(k))
-            if v is not _MISSING:
-                out[k] = v
-        return out
-    if isinstance(live, list) and isinstance(here, list):
-        kl, kh = _keyed(live), _keyed(here)
-        kb = _keyed(base) if isinstance(base, list) and base else {}
-        if kl is not None and kh is not None and kb is not None:
-            out = []
-            for k, row in kl.items():                      # the live order, then the rows added here
-                v = _merge_deep(row, kh.get(k, _MISSING), kb.get(k, _MISSING), "", lost,
-                                "%s[%s]" % (path, ",".join(x[1] for x in k)))
-                if v is not _MISSING:
-                    out.append(v)
-            out += [row for k, row in kh.items() if k not in kl and k not in kb]
-            return out
-    if name in _STAMPS and isinstance(live, str) and isinstance(here, str):
-        return max(live, here)
-    if isinstance(live, list) and isinstance(here, list) and lost is not None:
-        # O53: rows without their own key (or two with one) cannot be merged row by row: this copy's change to
-        # them would be dropped without a word; said, so the pin refuses and load keeps this copy
-        lost.append(path or name or "(the document)")
-    return live
-
-
-def _is_card(did):
-    return str(did).startswith("_")
-
-
-def _card_older(here, other):
-    """CL31 (O53: Harmonize's local board seeded its cards at start, older than the live ones): a card here whose
-    updated_at is before the other copy's is never sent over it."""
-    a, b = (here or {}).get("updated_at"), (other or {}).get("updated_at")
-    return isinstance(a, str) and isinstance(b, str) and a < b
-
-
-def _merge_doc(did, remote, local, base, lost=None):
-    """The local document laid over the remote one: cards deep (CL31), posts and comments by field. `lost` gets the
-    paths of the lists whose changes here could not be merged (rows without a key)."""
-    if _is_card(did):
-        if _card_older(local, remote):
-            return remote                      # an older (or seeded) card here: the live one stands
-        return _merge_deep(remote, local, base, lost=lost)
-    return _merge_fields(remote, local, base)
-
-
 _CLOSED = ("complete", "completed", "done", "dropped", "shipped", "merged", "closed")
 
 
@@ -2126,8 +1488,8 @@ def _status_rank(st):
 
 def keep_newer(incoming, here):
     """CL51 (the 20:23Z overwrite: CL44's local part loaded the Artifact's older copies over 11 newer posts of the local
-    board, CL43 back to planned): the copy a load writes. The newer of the two by updated_at stands, with only the fields
-    it lacks taken from the other; a status (or a done column) is never lowered."""
+    board, CL43 back to planned): the copy a read writes here. The newer of the two by updated_at stands, with only the
+    fields it lacks taken from the other; a status (or a done column) is never lowered."""
     if not isinstance(here, dict) or not isinstance(incoming, dict):
         return incoming if incoming is not None else here
     a, b = here.get("updated_at"), incoming.get("updated_at")
@@ -2145,233 +1507,139 @@ def keep_newer(incoming, here):
     return out
 
 
-def _version_pairs(pairs):
-    """CL59: `<collection>/<id>=<N>` (the versions the pull's replies named) -> {key: N}."""
-    out = {}
-    for x in pairs or []:
-        k, _, n = str(x).partition("=")
-        k = _art_key(k.strip())
-        if "/" not in k or not n.strip().isdigit():
-            raise Conflict("not a version: %r (`<collection>/<id>=<N>`, N from the get's reply)" % x)
-        out[k] = int(n)
+def _art_full(coll, did):
+    """`posts`, `x` -> `repos/board/posts/x`: the key seen.json keeps (the Artifact's collection path and the id)."""
+    return "%s%s/%s" % (_art_prefix(), coll, did)
+
+
+def _sent_path(coll, did):
+    return os.path.join(_art_dir(), "sent", coll, did + ".json")
+
+
+def _settled_base(coll, did, strip=lambda d: d):
+    """The Artifact's copy as this session last knew it (what it read, or what it wrote and the reply confirmed)."""
+    with contextlib.suppress(Conflict, OSError, ValueError):
+        _settle_sent(_kc().seen_read(_art_dir()))
+    return strip(_read_json(_base_path(coll, did)))
+
+
+def _doc_data(doc):
+    """A file ArtifactData's out_dir saved: the document's fields (a {id, version, data} wrapper is opened)."""
+    if isinstance(doc, dict) and isinstance(doc.get("data"), dict) and "id" in doc and "version" in doc:
+        return doc["data"]
+    return doc
+
+
+def _settle_sent(seen):
+    """What `artifact post` printed last becomes the base (the Artifact's copy) once the reply recorded it landed;
+    a refused one is dropped (the base stays the copy last read)."""
+    root = os.path.join(_art_dir(), "sent")
+    for f in glob.glob(os.path.join(root, "*", "*.json")):
+        coll, did = os.path.basename(os.path.dirname(f)), os.path.basename(f)[:-5]
+        key = _art_full(coll, did)
+        at = os.path.getmtime(f)
+        ok = float((seen["versions"].get(key) or {}).get("at") or 0) >= at
+        bad = float((seen["refused"].get(key) or {}).get("at") or 0) >= at
+        if ok and not bad:
+            os.makedirs(os.path.dirname(_base_path(coll, did)), exist_ok=True)
+            os.replace(f, _base_path(coll, did))
+        elif bad:
+            with contextlib.suppress(OSError):
+                os.remove(f)
+
+
+def _merge_fields(remote, local, base):
+    """CL91: a document re-read after a refusal: each field this copy did not change (equal to the base, the copy last
+    read or sent) takes the Artifact's value; a field changed here keeps this copy's."""
+    base = base if isinstance(base, dict) else {}
+    out = dict(local)
+    for k in set(remote) | set(local):
+        if k not in local:
+            if k not in base:                  # added there
+                out[k] = remote[k]
+            continue
+        if local.get(k) == base.get(k, _MISSING) and k in remote:
+            out[k] = remote[k]
+        elif local.get(k) == base.get(k, _MISSING) and k not in remote and k in base:
+            out.pop(k, None)                   # removed there
     return out
 
 
-def artifact_load(url=None, token=None, in_dir=None, versions=None):
-    versions = _version_pairs(versions) if not isinstance(versions, dict) else versions
+_MISSING = object()
+
+
+def artifact_ingest(url=None, token=None, in_dir=None):
+    """The files the session's reads saved (<in>/<prefix>posts|comments/*.json) into the local copy, then removed: a
+    document changed here since its base is merged field by field (_merge_fields), any other is taken unless the copy
+    here is newer (keep_newer). Each becomes the base. {"taken": n, "merged": n}."""
     url = url or local_board_url()
     if not _ensure_local_board(url):
         raise Conflict("no local board at %s (run `python3 -I .kit/web_takeover.py` first)" % url)
-    token = _resolve_board_token(token)            # after the start: a first start writes the token
+    token = _resolve_board_token(token)
     in_dir = in_dir or os.path.join(_art_dir(), "in")
-    st = _art_state()
-    _written_here(url, token, st)              # CL73: what this copy wrote before this load (or the first mark)
-    taken = kept = merged = 0
-    unmerged = []
-    read = set(st.get("read") or [])
-    pre = _art_prefix()
+    kc = _kc()
+    seen = kc.seen_read(_art_dir())
+    _settle_sent(seen)
+    taken = merged = 0
     for coll in ART_COLLS:
-        # ArtifactData's out_dir writes <out_dir>/<collection path>/<doc_id>.json: under the prefix for an attached board
-        for f in sorted(glob.glob(os.path.join(in_dir, *(pre + coll).split("/"), "*.json"))):
+        for f in sorted(glob.glob(os.path.join(in_dir, *(_art_prefix() + coll).split("/"), "*.json"))):
             did = os.path.basename(f)[:-5]
-            remote = _read_json(f)
+            remote = _doc_data(_read_json(f))
             if not isinstance(remote, dict):
                 continue
             base = _read_json(_base_path(coll, did))
             d = _board_request(url, "doc/%s/%s" % (coll, urllib.parse.quote(did, safe="")), token=token)
             local = d["data"] if d.get("exists") else None
-            if local is not None and base is not None and local != base:       # changed here since the last sync
-                lost = []
-                new = _merge_doc(did, remote, local, base, lost) if remote != base else local
-                if lost:                       # O53: not mergeable: this copy and its base stay, the pin will refuse
-                    unmerged.append("%s/%s: %s" % (coll, did, ", ".join(lost)))
-                    try:
-                        os.remove(f)
-                    except OSError:
-                        pass
-                    continue
-                new = keep_newer(new, local)
-                merged += new != local
-                kept += new == local
+            if isinstance(local, dict) and isinstance(base, dict) and local != base:
+                new = _merge_fields(remote, local, base)
+                merged += 1
             else:
-                new = keep_newer(remote, local)       # CL51: an older copy there never goes back over a newer one here
+                new = keep_newer(remote, local)
                 taken += new != local
-                kept += local is not None and new == local and local != remote
             if new != local:
                 _board_request(url, "db/batch", {"writes": [{"op": "set", "collection": coll, "doc_id": did, "data": new,
                                                              "if_version": d.get("version", 0)}], "sync": True}, token=token)
             os.makedirs(os.path.dirname(_base_path(coll, did)), exist_ok=True)
             write_doc(_base_path(coll, did), remote)
-            read.add("%s/%s" % (coll, did))           # CL59: read from the Artifact (a partial pull's push sends only these)
-            if "%s/%s" % (coll, did) in versions:
-                st["versions"]["%s/%s" % (coll, did)] = versions["%s/%s" % (coll, did)]
-            # CL30: a pulled file is loaded once; left there, a later load without a pull took that OLD copy over
-            # this copy's newer post (and its base), as on 11-23 after a container restart
-            try:
+            with contextlib.suppress(OSError):
                 os.remove(f)
-            except OSError:
-                pass
-    # what this copy held that the Artifact does not (a seed from git, an old copy): never sent unless changed here
-    stale = set(st.get("not_there") or [])
-    # CL59: what this copy wrote and has not sent yet is not a seed: a dropped batch's documents, and in a partial
-    # copy a create under the post it works on (never compared with anything else, so never sent outside it)
-    mine = set((st.get("rebuild") or {}).get("keys") or []) | set(st.get("written_here") or [])
-    # CL72: only what is older than the last load is a seed; a post or comment made here since (a sync pulls before
-    # it pushes) is this session's new work and goes out with the next push
-    last = str(st.get("loaded_at") or "")
-    for coll in ART_COLLS:
-        for row in _board_request(url, "db/%s" % coll, token=token).get("docs") or []:
-            key = "%s/%s" % (coll, row["id"])
-            if key in mine or (st.get("partial") and key not in read and
-                               _in_read_scope(st, coll, row["id"], row.get("data") or {})):
-                continue
-            stamp = _doc_stamp(row.get("data"))
-            if last and (not stamp or stamp >= last):
-                continue
-            if not os.path.exists(_base_path(coll, row["id"])) and key not in st["versions"]:
-                stale.add(key)
-                os.makedirs(os.path.dirname(_base_path(coll, row["id"])), exist_ok=True)
-                write_doc(_base_path(coll, row["id"]), row.get("data") or {})
-    st["not_there"] = sorted(stale)
-    st["read"] = sorted(read)
-    st["loaded_at"] = zstamp(datetime.now(timezone.utc))
-    with contextlib.suppress(urllib.error.URLError, OSError, ValueError):
-        # CL73: this load's own writes are the Artifact's copy, not changes made here: the mark moves past them
-        st["seen_seq"] = int(_board_request(url, "changes?since=0&limit=1", token=token).get("latest_seq") or 0)
-    rebuild = st.pop("rebuild", None)
-    _art_save(st)
-    files_card_sync(url, token)                         # CL71: the files map from the board, in a clone that has none
-    restored, missing = _load_blobs(url, token, in_dir)
-    attached = _load_attached(url, token, in_dir)
-    out = {"taken": taken, "kept_here": kept, "merged": merged, "not_there": len(stale), "blobs_restored": restored,
-           "blobs_missing": missing, "unmerged": unmerged, "attached": attached}
-    if isinstance(rebuild, dict):
-        # CL59: the batches a pull dropped, built again against what it brought (the same way: --post kept)
-        out["rebuilt"] = _pending_record(artifact_push(url=url, token=token, post=rebuild.get("post") or None))
+    seen = kc.seen_read(_art_dir())
+    seen["read_at"] = time.time()
+    seen.setdefault("since", _now_z())
+    write_doc(os.path.join(_art_dir(), kc.SEEN), seen)
+    return {"taken": taken, "merged": merged}
+
+
+def _newest(url, token, coll, field):
+    best = ""
+    for row in (_board_request(url, "db/%s" % coll, token=token).get("docs") or []):
+        v = (row.get("data") or {}).get(field)
+        if isinstance(v, str) and v > best:
+            best = v
+    return best
+
+
+def read_calls(url=None, token=None):
+    """CL91: the board read a session starts from, as ArtifactData tool inputs: the posts changed since this copy's
+    newest and the comments made since its newest, filtered, bounded, to files (the guard's one rule)."""
+    board = artifact_url()
+    url = url or local_board_url()
+    token = _resolve_board_token(token)
+    d = os.path.join(_art_dir(), "in")
+    out = []
+    for coll, field in (("posts", "updated_at"), ("comments", "created_at")):
+        since = ""
+        with contextlib.suppress(Exception):
+            since = _newest(url, token, coll, field)
+        since = since[:19] + "Z" if since else "2000-01-01T00:00:00Z"
+        out.append({"action": "query", "url": board, "collection": _art_prefix() + coll,
+                    "query": {"where": [[field, ">", since]], "limit": 1000}, "out_dir": d})
     return out
 
 
-def _load_attached(url, token, in_dir):
-    """CL32: the Artifact's repos/<id>/ (another repo's board attached to this one) into that board's store on the
-    local board server (attached as .kit/attached/<id> when this container has no clone of it), so `kit.py launch`
-    and `resume` find its posts. Read-only here: never pushed from this copy. {id: documents loaded}."""
-    own = _art_prefix().strip("/")
-    out = {}
-    for d in sorted(glob.glob(os.path.join(in_dir, "repos", "*"))):
-        rid = os.path.basename(d)
-        if not os.path.isdir(d) or ("repos/%s" % rid) == own or rid == "all":
-            continue
-        files = [(coll, f) for coll in ART_COLLS for f in sorted(glob.glob(os.path.join(d, coll, "*.json")))]
-        if not files:
-            continue
-        try:
-            _board_request(url, "attach", {"id": rid}, token=token)
-        except Exception:
-            out[rid] = "not attached (the local board server predates CL32: restart it)"
-            continue
-        n = 0
-        for coll, f in files:
-            doc = _read_json(f)
-            if isinstance(doc, dict) and isinstance(doc.get("data"), dict) and "id" in doc:
-                doc = doc["data"]
-            if not isinstance(doc, dict):
-                continue
-            did = os.path.basename(f)[:-5]
-            try:
-                _board_request(url, "doc/%s/%s?repo=%s" % (coll, urllib.parse.quote(did, safe=""), urllib.parse.quote(rid)),
-                               {"data": doc}, token=token, method="PUT")
-                n += 1
-            except Exception:
-                continue
-        out[rid] = n
-    return out
-
-
-BLOB_RE = re.compile(r"/_blob/([0-9a-f]{32})\b")
-BLOB_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp",
-              ".svg": "image/svg+xml", ".pdf": "application/pdf", ".mp4": "video/mp4", ".webm": "video/webm"}
-
-
-def _local_blob(url, bid, token):
-    try:
-        req = urllib.request.Request(url.rstrip("/") + "/_blob/" + bid, headers={"X-Kit-Token": token or "", "Range": "bytes=0-0"})
-        with urllib.request.urlopen(req, timeout=10):
-            return True
-    except Exception:  # noqa: BLE001 - 404 or no server: not here
-        return False
-
-
-def _put_blob(url, bid, raw, name, token):
-    if _TEST_GUARD:     # CL48
-        _TEST_GUARD.check_board(url, "POST")
-    req = urllib.request.Request(url.rstrip("/") + "/_api/blobs", data=raw, method="POST", headers={
-        "X-Kit-Token": token or "", "X-Blob-Id": bid, "X-Filename": urllib.parse.quote(name),
-        "Content-Type": BLOB_TYPES.get(os.path.splitext(name)[1].lower(), "application/octet-stream")})
-    with urllib.request.urlopen(req, timeout=30) as res:
-        meta = json.load(res)
-    if meta.get("id") != bid:          # a board server older than CL30 saves it under a new id: not restored
-        raise Conflict("the local board server kept no blob id (restart it with the current kit)")
-    return meta
-
-
-def _load_blobs(url, token, in_dir):
-    """CL30 (Harmonize's parity check: a local board from git showed none of the Artifact's pictures, /_blob 404): every
-    /_blob/<id> the posts and comments here name is put in the local blob store, from the file `Artifact` `read`
-    saved (<in>/blobs/<id>.<ext>) or from this repo's file the Artifact's map names; the rest are returned, for the
-    read calls `artifact_blobs_text` prints."""
-    ids = []
-    for coll in ART_COLLS:
-        for row in _board_request(url, "db/%s" % coll, token=token).get("docs") or []:
-            for bid in BLOB_RE.findall(json.dumps(row.get("data") or {})):
-                if bid not in ids:
-                    ids.append(bid)
-    if not ids:
-        return 0, []
-    by_id = {}
-    idx = _read_json(os.path.join(in_dir, *(_art_prefix() + "kit_docs").split("/"), "_index.json")) or {}
-    idx = idx.get("data") if isinstance(idx.get("data"), dict) else idx
-    kas = _kas()
-    fst = kas.load_files_state(ROOT, _art_into()) if kas else {"assets": {}}
-    amap = dict((idx.get("assets") or {}) if isinstance(idx, dict) else {})
-    amap.update({k: v.get("url") for k, v in (fst.get("assets") or {}).items() if isinstance(v, dict) and v.get("url")})
-    for path, u in amap.items():
-        m = BLOB_RE.search(str(u or ""))
-        if m:
-            by_id[m.group(1)] = path
-    restored, missing = 0, []
-    for bid in ids:
-        if _local_blob(url, bid, token):
-            continue
-        got = sorted(glob.glob(os.path.join(in_dir, "blobs", bid + ".*")) + glob.glob(os.path.join(in_dir, "blobs", bid)))
-        src = got[0] if got else (os.path.join(ROOT, by_id[bid]) if bid in by_id else "")
-        if src and os.path.isfile(src):
-            try:
-                _put_blob(url, bid, open(src, "rb").read(), os.path.basename(by_id.get(bid) or src), token)
-                restored += 1
-                continue
-            except Exception:  # noqa: BLE001 - counted missing, named below
-                pass
-        missing.append(bid)
-    return restored, missing
-
-
-def artifact_blobs_text(r):
-    """The `Artifact` `read` calls that bring the pictures this copy still lacks, then load again."""
-    miss = r.get("blobs_missing") or []
-    if not miss:
-        return ""
-    d = os.path.join(_art_dir(), "in", "blobs")
-    lines = ["%d picture(s) the posts name are not in this copy yet: for each, one `Artifact` `read` (one asset a call, "
-             "its id as `path`; it saves <id>.<ext>); then `python3 -I .kit/kit.py artifact load` again:" % len(miss)]
-    for bid in miss:
-        lines.append("- `Artifact` `read` %s" % json.dumps({"url": artifact_url(), "path": bid, "out_dir": d}))
-    return "\n".join(lines) + "\n"
-
-
-def stale_copy():
-    """CL30 / R5: '' when the scripts may read the local copy, else why not (an Artifact board whose copy was never loaded,
-    or loaded longer ago than kit.artifact.fresh_min, 15). $KIT_STALE_OK=1 reads it anyway.
-    Gated by PLATFORM_RULES['stale_gate']: only platforms that use the Artifact are ever held by it."""
+def read_due():
+    """'' when this copy was read from the Artifact in the last kit.artifact.fresh_min minutes (15), else why not.
+    Gated by PLATFORM_RULES['stale_gate']; $KIT_STALE_OK=1 reads the copy anyway."""
     if not _rule("stale_gate") or not artifact_here() or os.environ.get("KIT_STALE_OK"):
         return ""
     k = _kit_config().get("kit") or {}
@@ -2379,119 +1647,107 @@ def stale_copy():
         cap = float(((k.get("artifact") if isinstance(k.get("artifact"), dict) else {}) or {}).get("fresh_min", 15))
     except (TypeError, ValueError):
         cap = 15.0
-    at = str(_art_state().get("loaded_at") or "")
-    way = ("run `python3 -I .kit/kit.py artifact pull`, make the ArtifactData calls it prints, then `python3 -I "
-           ".kit/kit.py artifact load`; then this command again (KIT_STALE_OK=1 reads the old copy anyway)")
-    if not at:
-        if _rule("artifact_steps"):      # CL45: a web session's first load is its reconcile with GitHub
-            way = way.replace("kit.py artifact load`", "kit.py artifact reconcile` (the Artifact against GitHub, both ways)")
-        return "STALE: this copy of the Artifact board (%s) was never loaded here: %s." % (artifact_url(), way)
     try:
-        age = (datetime.now(timezone.utc) - datetime.strptime(at, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
-               ).total_seconds() / 60.0
-    except ValueError:
-        age = cap + 1
-    if age <= cap:
+        at = float(_kc().seen_read(_art_dir()).get("read_at") or 0)
+    except (Conflict, OSError, ValueError):
+        at = 0
+    if at and (time.time() - at) / 60.0 <= cap:
         return ""
-    return "STALE: this copy of the Artifact board was loaded %d min ago (more than %d): %s." % (age, cap, way)
+    return "this copy of the Artifact board (%s) was %s" % (
+        artifact_url(), "not read in this container" if not at else "read %d min ago" % ((time.time() - at) / 60))
 
 
-def _written_here(url, token, st, init=False):
-    """CL73: the documents this session wrote itself (board_cli, kit write), from the local board's own changes
-    log, since the mark `artifact load` leaves after its own writes; CL79: only the changes `change_is_mine` owns (its
-    actor), so another session's write, a reseed and the server's card rebuild are never this session's. A seed from git (board-mirror) or anything before
-    the first load is not a change made here, so a document with no sync base counts as unsent only when it is in this
-    set. Kept in the state (st["written_here"]) across loads until sent; `init` (a load's start) sets the mark the first
-    time without counting what came before it. Returns the set of `<collection>/<id>` keys."""
-    mine = set(st.get("written_here") or [])
-    try:
-        since = st.get("seen_seq")
-        if since is None:
-            r = _board_request(url, "changes?since=0&limit=1", token=token)
-            st["seen_seq"] = int(r.get("latest_seq") or 0)
-            return mine
-        since = int(since)
-        while True:
-            r = _board_request(url, "changes?since=%d&limit=1000" % since, token=token)
-            ch = r.get("changes") or []
-            me = session_actor()
-            for c in ch:
-                if c.get("collection") not in ART_COLLS:
-                    continue
-                key = "%s/%s" % (c["collection"], c["doc_id"])
-                if change_is_mine(c, me):
-                    mine.add(key)
-                elif c.get("op") == "auto_links":
-                    mine.discard(key)       # the server rebuilt this card after: what it holds is the rebuild
-                since = max(since, int(c.get("seq") or 0))
-            if len(ch) < 1000:
-                break
-        st["seen_seq"] = since
-    except (urllib.error.URLError, OSError, ValueError, KeyError):
-        pass
-    st["written_here"] = sorted(mine)
-    return mine
+stale_copy = read_due
 
 
-def _counts_as_changed(coll, did, base, data, mine):
-    """CL79, the one rule for what this session has to send (status, unsent, push): a document it wrote itself
-    (`mine`, from `change_is_mine`) that differs from the Artifact's copy (its base) or has none. Written by another
-    session, the server or a reseed, it is never this session's to send, base or not (CL73 counted any base != data).
-    F41: a card whose rows are the Artifact's (a timestamp-only rebuild) is not a change."""
-    if "%s/%s" % (coll, did) not in mine or base == data:
-        return False
-    if coll == "posts" and did in GENERATED_CARDS and base is not None and (base.get("rows") or []) == (data.get("rows") or []):
-        return False
-    return True
+def calls_text(calls, then):
+    lines = ["- `ArtifactData` %s" % json.dumps(c, ensure_ascii=False) for c in calls]
+    return "\n".join(lines) + "\n\nThen: %s\n" % then
 
 
-def artifact_unsent(url=None, token=None):
-    """CL30: how many documents of the local copy differ from what the Artifact last had, and the batch files built
-    but never recorded sent: {"changed": n, "batches": [paths]}."""
+def artifact_post(pid, url=None, token=None, again=False):
+    """CL91: the calls that write this session's own post (and the comments it made under it) to the Artifact, and
+    nothing else. (text, calls). The post: an `update` of the fields changed since its base, pinned to the version
+    the last read or write reply gave; none known: a `set` (a create; on an existing post it is refused, which reads
+    as below). A refused write: a `get` of that one document; after it, the same `update` pinned to the new version,
+    merged field by field; refused a second time: stop, with why."""
     url = url or local_board_url()
+    if not artifact_url():
+        raise Conflict("no Artifact board in this repo's config: the local board is the board")
+    if not _ensure_local_board(url):
+        raise Conflict("no local board at %s (run `python3 -I .kit/web_takeover.py` first)" % url)
     token = _resolve_board_token(token)
-    st = _art_state()
-    mine = _written_here(url, token, st)
-    _art_save(st)
-    non_card, card, milestones = 0, 0, []
-    own = _own_docs(_scope_post())                 # CL72: a part answers for its own documents only (what it sends)
-    for coll in ART_COLLS:
-        for row in _board_request(url, "db/%s" % coll, token=token).get("docs") or []:
-            did = row["id"]
-            base = _read_json(_base_path(coll, did))
-            data = row.get("data") or {}
-            if own is not None and not own(coll, did, data):
-                continue
-            if not _in_read_scope(st, coll, did, data):
-                continue                       # CL59: never read from the Artifact: never sent, so never "unsent"
-            if not _counts_as_changed(coll, did, base, data, mine):
-                continue                       # CL73: no base and never written here (a git seed, an unread post)
-            if _generated_card(coll, did):
-                continue                       # CL67: no push sends a card, so a card is never unsent
-            if not (_is_card(did) and base is not None and _card_older(data, base)):
-                non_card += 1                  # CL31: an older card here is dropped at push, not unsent
-                if _milestone(coll, base, data):
-                    milestones.append("%s/%s" % (coll, did))
-    # F41: auto-rebuilt _dashboard/_trains alone in a session that changed no real post/comment never block Stop
-    n = (non_card + card) if non_card else 0
-    return {"changed": n, "batches": sorted(glob.glob(os.path.join(_art_dir(), "out", "batch-*.json"))),
-            "milestones": sorted(milestones)}
-
-
-MILESTONE_FIELDS = ("column", "status", "session_id")
-
-
-def _milestone(coll, base, data):
-    """CL67 (the owner, 2026-11-30: the Stop check forces a sync only at a milestone): a change the owner reads on the
-    board: a comment (a question or an answer), a new post (a question, a step), or a post whose column, status or
-    session moved (a launch, a Done, a review). A body, a form field, a piece's progress waits for the next sync."""
-    if coll == "comments":
-        return True
-    if coll != "posts":
-        return False
-    if base is None:
-        return True
-    return any((base or {}).get(f) != (data or {}).get(f) for f in MILESTONE_FIELDS)
+    kc = _kc()
+    base_dir = _art_dir()
+    seen = kc.seen_read(base_dir)
+    _settle_sent(seen)
+    if glob.glob(os.path.join(base_dir, "in", *(_art_prefix() + "posts").split("/"), "*.json")) or \
+            glob.glob(os.path.join(base_dir, "in", *(_art_prefix() + "comments").split("/"), "*.json")):
+        artifact_ingest(url, token)                   # a re-read just made: merge it before anything is sent
+        seen = kc.seen_read(base_dir)
+    board, pre = artifact_url(), _art_prefix()
+    key = _art_full("posts", pid)
+    ref = seen["refused"].get(key) or {}
+    vrec = seen["versions"].get(key) or {}
+    if again and ref:                                 # the owner's or the session's choice: one more re-read
+        ref["n"] = 1
+        write_doc(os.path.join(base_dir, kc.SEEN), seen)
+    if ref and float(ref.get("at") or 0) > float(vrec.get("at") or 0):
+        if int(ref.get("n") or 1) >= 2:
+            return ("REFUSED TWICE: post %s changed on the Artifact again after the re-read (%s). Nothing was sent. "
+                    "`python3 -I .kit/kit.py artifact post %s --again` re-reads it once more.\n" % (
+                        pid, ref.get("text") or "a newer version", pid)), []
+        call = {"action": "get", "url": board, "collection": pre + "posts", "doc_id": pid,
+                "out_dir": os.path.join(base_dir, "in")}
+        return ("# Your write of post %s was refused (someone wrote it since): re-read that one document\n\n" % pid +
+                calls_text([call], "`python3 -I .kit/kit.py artifact post %s` again: it merges what it read and sends "
+                           "your changes pinned to its version (once)." % pid)), [call]
+    d = _board_request(url, "doc/posts/%s" % urllib.parse.quote(pid, safe=""), token=token)
+    if not d.get("exists"):
+        raise Conflict("no post %s in the local copy" % pid)
+    local = d.get("data") or {}
+    calls, files = [], []
+    base = _read_json(_base_path("posts", pid))
+    if isinstance(base, dict):
+        delta = {k: v for k, v in local.items() if base.get(k, _MISSING) != v}
+        delta.update({k: {"__delete__": True} for k in base if k not in local})
+    else:
+        delta = None
+    if delta is None or delta:
+        sent = _sent_path("posts", pid)
+        os.makedirs(os.path.dirname(sent), exist_ok=True)
+        write_doc(sent, local)
+        f = os.path.join(base_dir, "out", "posts", pid + ".json")
+        os.makedirs(os.path.dirname(f), exist_ok=True)
+        write_doc(f, local if delta is None else delta)
+        c = {"action": "set" if delta is None and not vrec else "update", "url": board, "collection": pre + "posts",
+             "doc_id": pid, "file_path": f}
+        if vrec.get("version"):
+            c["if_version"] = int(vrec["version"])
+            if delta is None:                          # read, never based here: send the fields as an update
+                c["action"] = "update"
+        calls.append(c)
+        files.append(f)
+    since = str(seen.get("since") or "")
+    for row in (_board_request(url, "db/comments", token=token).get("docs") or []):
+        cd, cid = row.get("data") or {}, str(row.get("id") or "")
+        if cd.get("post_id") != pid or os.path.exists(_base_path("comments", cid)) or \
+                os.path.exists(_sent_path("comments", cid)) or _art_full("comments", cid) in seen["versions"]:
+            continue
+        if not since or str(cd.get("created_at") or "") < since:
+            continue                                   # older than this container's first read: not made here
+        sent = _sent_path("comments", cid)
+        os.makedirs(os.path.dirname(sent), exist_ok=True)
+        write_doc(sent, cd)
+        f = os.path.join(base_dir, "out", "comments", cid + ".json")
+        os.makedirs(os.path.dirname(f), exist_ok=True)
+        write_doc(f, cd)
+        calls.append({"action": "set", "url": board, "collection": pre + "comments", "doc_id": cid, "file_path": f})
+    if not calls:
+        return "Post %s: the Artifact has every change of yours (nothing to send).\n" % pid, []
+    return ("# Your post %s to the Artifact: %d call(s), each exactly as printed\n\n" % (pid, len(calls)) +
+            calls_text(calls, "nothing (the hook reads the versions the replies name). A refused write: `python3 -I "
+                       ".kit/kit.py artifact post %s` re-reads that one document and retries once." % pid)), calls
 
 
 def launch_mark(pid, prompt, inline=None):
@@ -2508,679 +1764,6 @@ def launch_mark(pid, prompt, inline=None):
     write_doc(p, dict({"prompt": prompt, "at": time.time()}, **({"inline": inline} if inline else {})))
 
 
-def _in_read_scope(st, coll, did, data):
-    """CL59: after a partial pull (a part's `pull --post`), a document this copy may send: one it read from the Artifact
-    (or sent, or pinned), a post the pull fetched by id, a comment under the post whose comments it queried. Anything
-    else here (a git seed, an old copy, a write the board server made since) was never compared with the live board."""
-    key = "%s/%s" % (coll, did)
-    if not st.get("partial") or key in (st.get("read") or []) or key in st["versions"]:
-        return True
-    if coll == "posts":
-        return did in (st.get("scope_posts") or [])
-    if coll == "comments":
-        return str((data or {}).get("post_id") or "") in (st.get("scope_comments") or [])
-    return False
-
-
-def artifact_push(url=None, token=None, out_dir=None, own=None, post=None):
-    """The batches that send this copy's changes. CL59: `post` (`artifact push --post <id>`) builds only that post and
-    the comments under it, each pinned to the version this copy read; after a partial pull, a push never sends a
-    document the pull did not read (CL17: 330 unpinned writes from a whole-copy diff against a one-post pull)."""
-    if attached_board() and not _art_state().get("loaded_at"):
-        # CL28's open item: a web part's copy came from git; its push built 78 writes without if_version
-        raise Conflict("this copy was never loaded from the Artifact, so a push would overwrite the board with an old "
-                       "copy: run `python3 -I .kit/kit.py artifact pull`, the calls it prints, `kit.py artifact load`, "
-                       "then push")
-    url = url or local_board_url()
-    token = _resolve_board_token(token)
-    out_dir = out_dir or os.path.join(_art_dir(), "out")
-    if own is None:
-        own = _own_docs(post or _scope_post())       # CL72: a part's push (any command's) sends only its own documents
-    os.makedirs(os.path.join(out_dir, "docs"), exist_ok=True)
-    for f in glob.glob(os.path.join(out_dir, "batch-*.json")) + glob.glob(os.path.join(out_dir, "docs", "*.json")):
-        os.remove(f)
-    files_card_sync(url, token)                         # CL71: what changed in the files map rides this push
-    st = _art_state()
-    mine = _written_here(url, token, st)                # CL73: what this copy wrote itself
-    _art_save(st)
-    entries, need_pin, every, dropped, unread = [], [], [], [], []
-    suspect = set(st.get("suspect") or [])              # CL67: in a batch whose reply never came back committed
-    seen_v = {}                                         # CL67: the newest version any reply named, whenever it came
-    for k, v in (_kc().seen_read(_art_dir()).get("versions") or {}).items():
-        if isinstance(v, dict) and str(v.get("version") or "").isdigit():
-            seen_v[_art_key(k)] = max(int(v["version"]), seen_v.get(_art_key(k), 0))
-    for coll in ART_COLLS:
-        res = _board_request(url, "db/%s" % coll, token=token)
-        for row in res.get("docs") or []:
-            did, data = row["id"], row.get("data") or {}
-            if post and not ((coll == "posts" and did == post) or
-                             (coll == "comments" and str(data.get("post_id") or "") == post)):
-                continue                                 # CL59: --post: only that post and its comments
-            base = _read_json(_base_path(coll, did))
-            if (base is not None or _counts_as_changed(coll, did, base, data, mine)) and (own is None or own(coll, did, data)):
-                every.append(data)                       # F42: never mirror docs from untouched git-seeded posts
-                #                                          CL83: a part mirrors only the files its own documents name
-                #                                          (it overwrote the orchestrator's live ledger with an old copy)
-            if base == data:
-                continue
-            if own is not None and not own(coll, did, data):
-                continue                                 # CL72: a part sends only its own documents
-            key = "%s/%s" % (coll, did)
-            if not _counts_as_changed(coll, did, base, data, mine):
-                continue                                 # CL79: not written by this session (F41: a card rebuild): never sent
-            if not post and not _in_read_scope(st, coll, did, data):
-                unread.append(key)                       # CL59: never read from the Artifact: never sent from here
-                continue
-            if _is_card(did) and base is not None and _card_older(data, base):
-                # CL31: an older card here (a seed, a stale rebuild): put the copy the Artifact had back, never send it
-                _board_request(url, "db/batch", {"writes": [{"op": "set", "collection": coll, "doc_id": did,
-                                                             "data": base, "if_version": row.get("version", 0)}], "sync": True}, token=token)
-                dropped.append(key)
-                if every:
-                    every[-1] = base
-                continue
-            if _generated_card(coll, did):
-                continue                                 # CL67: only kit-cards writes a card, live, pinned in one step
-            e = {"op": "set", "collection": _art_prefix() + coll, "doc_id": did}
-            if key in (st.get("not_there") or []) and key not in st["versions"]:
-                base = None                              # never in the Artifact: a create
-            if base is not None or key in st["versions"]:
-                if key not in st["versions"]:
-                    need_pin.append(key)
-                    continue
-                e["if_version"] = int(st["versions"][key])
-                if int(seen_v.get(key, 0)) > e["if_version"] or key in suspect:
-                    need_pin.append(key)                 # CL67: a read already named a newer live copy: merge it first
-                    continue
-            fp = os.path.join(os.path.abspath(out_dir), "docs", "%04d.json" % len(entries))
-            write_doc(fp, data)
-            e["file_path"] = fp
-            entries.append(e)
-    # CL41: what a running step's session does now (activity/<post>, kit_activity.py, no model call) rides along: a web part's
-    # hook writes it to this copy only, and the page reads it from the Artifact. Never pulled, never "unsent": a create the
-    # first time, then pinned to the version this copy last sent.
-    for row in _board_request(url, "db/activity", token=token).get("docs") or []:
-        did, data = row["id"], row.get("data") or {}
-        key = "activity/%s" % did
-        if not isinstance(data, dict) or _read_json(_base_path("activity", did)) == data:
-            continue
-        if own is not None and not own("activity", did, data):
-            continue
-        e = {"op": "set", "collection": _art_prefix() + "activity", "doc_id": did}
-        if key in st["versions"]:
-            e["if_version"] = int(st["versions"][key])
-        fp = os.path.join(os.path.abspath(out_dir), "docs", "%04d.json" % len(entries))
-        write_doc(fp, data)
-        e["file_path"] = fp
-        entries.append(e)
-    # CL30 (the owner, 10:3x: "push must also send every file a post references"): the files of EVERY post and comment
-    # here, not only of those sent now; the documents are mirrored by this push itself (no second command)
-    files_text, mirror = _artifact_files(every, os.path.join(out_dir, "files"),
-                                         changed=[(e["doc_id"], _read_json(e["file_path"])) for e in entries])
-    pending = {}
-    for did, ref, sha, data, ver in mirror:
-        if ver == -1 or "kit_docs/" + did in suspect:   # F42: exists live; CL67: or its last batch's reply was lost
-            need_pin.append("kit_docs/" + did)
-            continue
-        fp = os.path.join(os.path.abspath(out_dir), "docs", "%04d.json" % len(entries))
-        write_doc(fp, data)
-        e = {"op": "set", "collection": _art_prefix() + "kit_docs", "doc_id": did, "file_path": fp}
-        if ver:
-            e["if_version"] = int(ver)
-        entries.append(e)
-        pending[did] = {"ref": ref, "sha": sha}
-    write_doc(os.path.join(out_dir, "kit_docs.json"), pending)
-    batches, cur, size = [], [], 0
-    for e in entries:
-        n = os.path.getsize(e["file_path"]) + 200
-        if cur and (len(cur) == 50 or size + n > 900 * 1024):
-            batches.append(cur); cur, size = [], 0
-        cur.append(e); size += n
-    if cur:
-        batches.append(cur)
-    paths = []
-    for i, b in enumerate(batches):
-        p = os.path.join(out_dir, "batch-%02d.json" % (i + 1))
-        write_doc(p, b)
-        paths.append(p)
-    st = _art_state()
-    st["last_push_post"] = post or ""                    # CL59: a pull that drops these batches rebuilds them this way
-    _art_save(st)
-    return {"batches": paths, "need_pin": need_pin, "writes": len(entries), "board": artifact_url(), "files": files_text,
-            "dropped": dropped, "unread": unread, "post": post or ""}
-
-
-def _kas():
-    """kit_artifact_sync.py: the kit's own (kit/claude), an install's (.kit), or the one beside this kit.py."""
-    here = os.path.dirname(os.path.abspath(__file__))
-    for d in (os.path.join(ROOT, "kit", "claude"), os.path.join(ROOT, ".kit"), os.path.join(os.path.dirname(here), "kit", "claude"), here):
-        if os.path.isfile(os.path.join(d, "kit_artifact_sync.py")):
-            spec = importlib.util.spec_from_file_location("kit_artifact_sync_files", os.path.join(d, "kit_artifact_sync.py"))
-            kas = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(kas)
-            return kas
-    return None
-
-
-FILES_CARD = "_files"
-
-
-def _merge_files_state(a, b):
-    """Two copies of the files map: every asset and document of both; a document's newer version wins, an asset's
-    copy in `b` (this clone's) wins."""
-    out = {"assets": dict((a or {}).get("assets") or {}), "docs": dict((a or {}).get("docs") or {})}
-    out["assets"].update((b or {}).get("assets") or {})
-    for did, v in ((b or {}).get("docs") or {}).items():
-        cur = out["docs"].get(did) or {}
-        if int((v or {}).get("version") or 0) >= int(cur.get("version") or 0):
-            out["docs"][did] = v
-    for k in ("index_version",):
-        if (b or {}).get(k) or (a or {}).get(k):
-            out[k] = max(int((a or {}).get(k) or 0), int((b or {}).get(k) or 0))
-    return out
-
-
-def files_card_sync(url=None, token=None):
-    """CL71: the Artifact's files map (.kit/artifact-files/: what it holds of this repo's files, each mirrored document's
-    version) is not in git any more (every branch rewrote it, every merge conflicted). It rides the board instead, as
-    the card posts/_files, which pull, load and push already carry with their versions: a clone without the file
-    rebuilds it from the card; a clone whose file gained entries puts them on the card, for this push to send."""
-    kas = _kas()
-    if kas is None:
-        return None
-    url = url or local_board_url()
-    token = _resolve_board_token(token)
-    path = kas.files_state_path(ROOT, _art_into())
-    try:
-        d = _board_request(url, "doc/posts/%s" % FILES_CARD, token=token)
-    except Exception:  # noqa: BLE001
-        return None
-    card = (d.get("data") or {}) if isinstance(d, dict) and d.get("exists") else {}
-    here = _read_json(path) if os.path.isfile(path) else None
-    merged = _merge_files_state(card.get("files"), here)
-    if not merged["assets"] and not merged["docs"]:
-        return None
-    if merged != here:
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        write_doc(path, merged)
-    if merged != card.get("files"):
-        doc = {"title": "Files map (the kit's)", "files": merged, "updated_at": _now_z(),
-               "body": "What the Artifact holds of this repo's files (CL71: out of git, rebuilt from here)."}
-        _board_request(url, "db/batch", {"writes": [{"op": "set", "collection": "posts", "doc_id": FILES_CARD, "data": doc,
-                                                     "if_version": d.get("version", 0) if isinstance(d, dict) else 0}],
-                                         "sync": True}, token=token)
-    return merged
-
-
-def _art_into():
-    """The attached board's id (repos/<id>/ prefix) for kit_artifact_sync's --into, '' for a board of its own."""
-    m = re.match(r"^repos/([^/]+)/$", _art_prefix())
-    return m.group(1) if m else ""
-
-
-def _artifact_files(docs, out, changed=None):
-    """CL10 (the owner, 2026-11-23: "All the pictures don't show up here"): the files these posts and comments name that
-    the board's viewers open. (text, mirror): the steps for the pictures to upload (`Artifact` `publish` `asset: true`,
-    then `kit_artifact_sync.py files-sent`), and CL30, the documents to mirror in this push's own batches:
-    [(doc_id, path, sha, document, if_version)]."""
-    kas = _kas()
-    if kas is None:
-        return "", []
-    into = _art_into()
-    st = kas.load_files_state(ROOT, into)
-    # the Artifact's own map (pulled with the board): a file mapped there is not uploaded again from a new container
-    idx = _read_json(os.path.join(_art_dir(), "in", *(_art_prefix() + "kit_docs").split("/"), "_index.json")) or {}
-    idx = idx.get("data") if isinstance(idx.get("data"), dict) else idx
-    for path, u in ((idx.get("assets") or {}) if isinstance(idx, dict) else {}).items():
-        full = os.path.join(ROOT, path)
-        if path not in st["assets"] and u and os.path.isfile(full):
-            st["assets"][path] = {"url": u, "sha": kas.sha256_of(full)}
-    plan = kas.plan_files(ROOT, [x for x in docs if isinstance(x, dict)], st)
-    art_vers = (_art_state().get("versions") or {})
-    live_docs = {d.get("path") for d in ((idx.get("docs") or []) if isinstance(idx, dict) else []) if isinstance(d, dict) and d.get("path")}
-    mirror = []
-    for ref in plan["mirror"]:
-        data = kas.mirror_doc(ROOT, ref)
-        if data:
-            did = kas.doc_id(ref)
-            ver = (st["docs"].get(did) or {}).get("version") or art_vers.get("kit_docs/" + did)
-            if not ver and ref in live_docs:
-                ver = -1                                 # F42: exists in live kit_docs/_index; never blind-set without if_version
-            mirror.append((did, ref, kas.sha256_of(os.path.join(ROOT, ref)), data, ver))
-    plan["mirror"] = []                                 # in the push's batches, not a second step
-    if changed is not None:                             # "stays a repo link": said for the posts sent now only
-        by = {}                                         # CL33 (O54): each link names the post that cites it
-        for did, d in changed:
-            if isinstance(d, dict):
-                for ref, why in kas.plan_files(ROOT, [d], st)["links"]:
-                    by.setdefault((ref, why), []).append(str(d.get("post_id") or did))
-        plan["links"] = [[ref, why, ids] for (ref, why), ids in by.items()]
-    if not (plan["upload"] or plan["links"]):
-        return "", mirror
-    os.makedirs(out, exist_ok=True)
-    write_doc(os.path.join(out, "plan.json"), plan)
-    return kas.plan_text(plan, artifact_url() or "<the board's url>", out, into), mirror
-
-
-def artifact_push_text(r):
-    board = r.get("board") or artifact_url() or "<the board's url>"     # CL32: a launch whose push failed has none
-    out = []
-    if r.get("files"):
-        out.append(r["files"].rstrip("\n") + "\n(The posts' own batches below can go before or after; the page shows a file once it is mapped.)")
-    if r.get("dropped"):
-        out.append("Not sent, older than the Artifact's copy (put back here): %s." % ", ".join(r["dropped"]))
-    if r.get("unread"):
-        u = r["unread"]
-        out.append("Not sent, never read from the Artifact (this copy's pull was partial): %d document(s) (%s%s). They "
-                   "were never compared with the live board; `kit.py artifact pull --full` first if one is really yours."
-                   % (len(u), ", ".join(u[:5]), ", …" if len(u) > 5 else ""))
-    if r.get("need_pin"):
-        # CL72: never a version copied by hand: sync re-reads them, the hook reads the versions, sync pins and pushes
-        out.append("Changed here, never sent from this copy (their versions are not known here): %s. Run `python3 -I "
-                   ".kit/kit.py artifact sync`: it prints the reads, then pins and sends them itself." % ", ".join(r["need_pin"]))
-    calls = [{"action": "batch", "url": board, "writes": _read_json(p) or []} for p in r.get("batches") or []]
-    for p, c in zip(r.get("batches") or [], calls):
-        out.append("`ArtifactData` `batch`, `url` %s, `writes` = the array in %s, exactly (the guard refuses an edited "
-                   "one); when it is committed: `python3 -I .kit/kit.py artifact sent %s`." % (board, p, p))
-    if calls and artifact_url():
-        with contextlib.suppress(Conflict, OSError):
-            _kc().ledger_record(_art_dir(), calls, "artifact push", url=artifact_url(), step="batch")
-    if not out:
-        out.append("Nothing to send: the Artifact has every change made here.")
-    out.append("A refused batch: `python3 -I .kit/kit.py artifact sync` (it re-reads what changed there, merges, pins "
-               "and sends again; CL72).")
-    return "\n".join(out) + "\n"
-
-
-def _files_sent(batch, batch_path):
-    """CL30: the documents a push mirrored (kit_docs), recorded with their version once their batch is sent."""
-    docs = [e for e in batch if str(e.get("collection") or "").endswith("kit_docs") and e.get("doc_id") != "_index"]
-    kas = _kas() if docs else None
-    if not kas:
-        return
-    pending = _read_json(os.path.join(os.path.dirname(os.path.abspath(batch_path)), "kit_docs.json")) or {}
-    into = _art_into()
-    fst = kas.load_files_state(ROOT, into)
-    for e in docs:
-        fst["docs"][e["doc_id"]] = {"version": int(e.get("if_version") or 0) + 1,
-                                    "sha": (pending.get(e["doc_id"]) or {}).get("sha", "")}
-    p = kas.files_state_path(ROOT, into)
-    os.makedirs(os.path.dirname(p), exist_ok=True)
-    write_doc(p, fst)
-
-
-def artifact_sent(batch_path, versions=None):
-    """A batch went in: each document's new version (CL90: the one the reply named, `versions` {"<collection>/<id>": N}
-    from the hook's record; else its pin + 1) and its base. -> the number of writes."""
-    st = _art_state()
-    named = {_art_key(str(k)): v for k, v in (versions or {}).items() if isinstance(v, int)}
-    batch = _read_json(batch_path) or []
-    _files_sent(batch, batch_path)
-    sent = set()
-    for e in batch:
-        if str(e.get("collection") or "").endswith("kit_docs"):
-            continue
-        coll = _art_key(e["collection"])
-        key = "%s/%s" % (coll, e["doc_id"])
-        if e.get("op") == "delete":
-            st["versions"].pop(key, None)
-            continue
-        st["versions"][key] = named.get(key) or int(e.get("if_version") or 0) + 1
-        data = _read_json(e.get("file_path") or "")
-        if isinstance(data, dict):
-            os.makedirs(os.path.dirname(_base_path(coll, e["doc_id"])), exist_ok=True)
-            write_doc(_base_path(coll, e["doc_id"]), data)
-        sent.add(key)
-    # CL79: sent, it is the Artifact's again: a later write by another session never counts on this one's old write
-    st["written_here"] = sorted(set(st.get("written_here") or []) - sent)
-    _art_save(st)
-    try:
-        os.remove(batch_path)
-    except OSError:
-        pass
-    return len(batch)
-
-
-# ---------------------------------------------------------------- CL45: a web session reconciles its Artifact with git
-# The Artifact (the web's record) and origin/board-mirror (the computer's record) each gain posts the other lacks. At a
-# web session's start, after the pull: load the Artifact here, then each post and comment against git: in one side only,
-# it goes to the other; changed on one side since the last reconcile, that side wins; changed on BOTH (the base, kept in
-# git as board/artifact-reconciled.json, says what both had), the newer copy shows and the other is kept in a comment.
-ART_RECONCILED = "board/artifact-reconciled.json"
-
-
-def _doc_hash(d):
-    return hashlib.sha256(json.dumps(d, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()[:16]
-
-
-def _doc_stamp(d, fallback=""):
-    d = d if isinstance(d, dict) else {}
-    return _utc(d.get("updated_at") or d.get("created_at") or "") or fallback or ""
-
-
-def _conflict_comment(kind, did, kept, kept_side, other, other_side):
-    """The copy that lost a both-sides change, kept as a comment under its post (the board shows it there)."""
-    cid = "conflict-%s" % _doc_hash([kind, did, other])
-    post = did if kind == "posts" else str((other or {}).get("post_id") or (kept or {}).get("post_id") or did)
-    excerpt = str((other or {}).get("body") or (other or {}).get("text") or (other or {}).get("title") or "")
-    if len(excerpt) > 1500:
-        excerpt = excerpt[:1500] + "…"
-    text = ("Conflict: %s %s changed both on the %s and on the %s since the last reconcile. The board shows the %s copy "
-            "(newer, %s); the %s copy (%s) is kept here, whole, in this comment's `conflict.other`; nothing was lost. "
-            "Pick one and write it back to the %s." % (
-                "post" if kind == "posts" else "comment", did, "Artifact", "GitHub copy (board-mirror)", kept_side,
-                _doc_stamp(kept) or "no date", other_side, _doc_stamp(other) or "no date", kind[:-1]))
-    if excerpt:
-        text += "\n\nThe %s copy:\n\n> %s" % (other_side, excerpt.replace("\n", "\n> "))
-    return cid, {"post_id": post, "from": "kit", "kind": "conflict", "text": text, "created_at": _now_z(),
-                 "conflict": {"doc": "%s/%s" % (kind, did), "shown": kept_side, "other_side": other_side, "other": other}}
-
-
-GENERATED_CARDS = ("_dashboard", "_trains")      # CL59: built from the posts by kit_cards, never written by hand
-
-
-def artifact_reconcile(m, url=None, token=None, branch=None, push=True):
-    """`kit.py artifact reconcile` (after `artifact pull` and its ArtifactData calls): the Artifact against
-    origin/<branch>, both ways, nothing lost. Returns the counts and the artifact push (the batches to send)."""
-    if not attached_board():
-        raise Conflict("this board has no Artifact (kit.artifact / a claude.ai board_url in .kit/config.json)")
-    url = url or local_board_url()
-    if not _ensure_local_board(url):
-        raise Conflict("no local board at %s (run `python3 -I .kit/web_takeover.py` first)" % url)
-    tok0 = _resolve_board_token(token)
-    # CL45+CL51 (the review's redirect): the Artifact's side is its raw pulled copy, taken BEFORE the load: CL51's load
-    # keeps the newer of the Artifact's copy and this board's (a git seed at a web start) and never lowers a status, so
-    # after it a both-sides change or a reopen made on the Artifact could no longer be seen here
-    pre = _art_prefix()
-    raw, base_before, here_before = {}, {}, {}
-    for coll in ART_COLLS:
-        for f in glob.glob(os.path.join(_art_dir(), "in", *(pre + coll).split("/"), "*.json")):
-            d = _read_json(f)
-            if isinstance(d, dict):
-                raw[(coll, os.path.basename(f)[:-5])] = d
-        for f in glob.glob(os.path.join(_art_dir(), "base", coll, "*.json")):
-            d = _read_json(f)
-            if isinstance(d, dict):
-                base_before[(coll, os.path.basename(f)[:-5])] = d
-        for row in _board_request(url, "db/%s" % coll, token=tok0).get("docs") or []:
-            here_before[(coll, row["id"])] = row.get("data") or {}
-    not_there_before = set(_art_state().get("not_there") or [])
-    # a review never writes the git copy (CR-cl45: a web review, launched by create_session, has no KIT_ROLE; the post
-    # it reviews names it in review_session)
-    me = whoami()
-    reviewing = sorted(k[1] for k, d in list(raw.items()) + list(here_before.items())
-                       if me and k[0] == "posts" and isinstance(d, dict) and d.get("review_session") == me)
-    loaded = artifact_load(url=url, token=token)
-    token = _resolve_board_token(token)
-    branch = branch or BRANCH
-    repo = m if os.path.exists(os.path.join(m, ".git")) else ROOT
-    remote_ref = "refs/remotes/origin/" + branch
-    git(repo, "fetch", "-q", "--no-tags", "origin", "+refs/heads/%s:%s" % (branch, remote_ref))
-    has_remote = git(repo, "rev-parse", "--verify", "--quiet", remote_ref).returncode == 0
-    gdocs = {k: v for k, v in (_git_board_docs(repo, remote_ref) if has_remote else {}).items() if k[0] in ART_COLLS}
-    base = {}
-    if has_remote:
-        r = git(repo, "show", "%s:%s" % (remote_ref, ART_RECONCILED))
-        try:
-            base = (json.loads(r.stdout) or {}).get("docs") or {} if r.returncode == 0 else {}
-        except ValueError:
-            base = {}
-    st = _art_state()
-    not_there = set(st.get("not_there") or [])
-    sent_from_git = set()
-    here, art, side = {}, {}, {}
-    for coll in ART_COLLS:
-        for row in _board_request(url, "db/%s" % coll, token=token).get("docs") or []:
-            k = (coll, row["id"])
-            here[k] = (row.get("data") or {}, row.get("version", 0))
-    for k in set(here) | set(raw) | set(base_before):
-        key = "%s/%s" % k
-        if k in raw:
-            art[k] = raw[k]                    # pulled now: the Artifact's copy as it is
-        elif k in base_before and key not in not_there_before:
-            art[k] = base_before[k]            # not in a delta pull: what it last had
-    for k in set(here) | set(art):
-        a = art.get(k)
-        hb, bb, g = here_before.get(k), base_before.get(k), gdocs.get(k, (None,))[0]
-        if hb is not None and bb is not None and hb != bb and hb != g and "%s/%s" % k not in not_there_before:
-            # this session's own edit, not yet sent (a git seed equals git's copy, and is no edit)
-            side[k] = _merge_doc(k[1], a, hb, bb) if a is not None and a != bb else hb
-        elif a is not None:
-            side[k] = a
-        elif k in here:
-            side[k] = here[k][0]               # only on this board
-    writes, to_git, conflicts, decided_by_date = {}, {}, [], 0
-    final, got = {}, set()
-    for k in sorted(set(side) | set(gdocs)):
-        kind, did = k
-        l = side.get(k)
-        g, gt = gdocs.get(k, (None, ""))
-        key = "%s/%s" % k
-        if g is None:
-            final[k] = l
-            if key not in not_there or k in art:
-                to_git[k] = l                  # the Artifact's (or this session's) document: git gets it
-            continue
-        if l is None:
-            writes[k] = g                      # in git only: here, then the Artifact
-            final[k] = g
-            got.add(k)
-            continue
-        if l == g:
-            final[k] = l
-            continue
-        b = base.get(key)
-        hl, hg = _doc_hash(l), _doc_hash(g)
-        if b and hg == b:
-            win = "here"
-        elif b and hl == b:
-            win = "git"
-        else:
-            sl, sg = _doc_stamp(l), _doc_stamp(g, gt)
-            win = "git" if sg > sl else "here"
-            if b and kind == "posts" and did in GENERATED_CARDS:
-                decided_by_date += 1           # CL59: a card kit_cards builds: the newer build wins, no conflict comment
-            elif b:                            # both changed since the last reconcile: never silent
-                kept, other = (g, l) if win == "git" else (l, g)
-                cid, cdoc = _conflict_comment(kind, did, kept, "GitHub" if win == "git" else "Artifact", other,
-                                              "Artifact" if win == "git" else "GitHub")
-                if ("comments", cid) not in here and ("comments", cid) not in gdocs:
-                    writes[("comments", cid)] = cdoc
-                    to_git[("comments", cid)] = cdoc
-                    final[("comments", cid)] = cdoc
-                conflicts.append(key)
-            else:
-                decided_by_date += 1
-        if win == "git":
-            writes[k] = g
-            final[k] = g
-            got.add(k)
-        else:
-            to_git[k] = l
-            final[k] = l
-    # the board here shows each final copy, whatever the load kept (CL51's keep_newer is for a plain load)
-    for k, f in final.items():
-        if f is not None and k not in writes and here.get(k, (None,))[0] != f:
-            writes[k] = f
-    # here: one document at a time, pinned to the version read before it (a post's write can touch a card)
-    for (coll, did), data in sorted(writes.items()):
-        api = "doc/%s/%s" % (coll, urllib.parse.quote(did, safe=""))
-        for attempt in (1, 2):
-            cur = _board_request(url, api, token=token)
-            try:
-                _board_request(url, "db/batch", {"writes": [{"op": "set", "collection": coll, "doc_id": did, "data": data,
-                                                             "if_version": cur.get("version", 0)}], "sync": True}, token=token)
-                break
-            except urllib.error.HTTPError as e:
-                if e.code != 409 or attempt == 2:
-                    raise Conflict("the board kept changing under %s/%s; run it again" % (coll, did)) from e
-        key = "%s/%s" % (coll, did)
-        if key in not_there and (coll, did) not in art:
-            # O53 kept a document the Artifact never had from being sent; one git holds goes now, as a create
-            not_there.discard(key)
-            sent_from_git.add(key)               # CL73: git holds it, the Artifact does not: it is to be sent
-            try:
-                os.remove(_base_path(coll, did))
-            except OSError:
-                pass
-    # what this copy held that only git also holds (a git seed made before this): the Artifact gets it too
-    for k, (g, _gt) in gdocs.items():
-        key = "%s/%s" % k
-        if key in not_there and k not in art and k not in writes and here.get(k, (None,))[0] == g:
-            not_there.discard(key)
-            sent_from_git.add(key)               # CL73: git holds it, the Artifact does not: it is to be sent
-            try:
-                os.remove(_base_path(*k))
-            except OSError:
-                pass
-    st = _art_state()
-    st["written_here"] = sorted(set(st.get("written_here") or []) | sent_from_git)
-    st["not_there"] = sorted(not_there)
-    _art_save(st)
-    # git: the documents it lacks or holds older, and the base (each document both sides will hold), in one commit
-    pushed = "git copy not updated (--no-push)"
-    if push and reviewing:
-        pushed = "git copy not updated (this session reviews %s: a review never writes it)" % reviewing[0]
-    elif push:
-        if not os.path.exists(os.path.join(m, ".git")):
-            pushed = "git copy not updated (no board-mirror worktree at %s)" % m
-        else:
-            git(m, "fetch", "-q", "--no-tags", "origin", branch)
-            if has_remote and git(m, "merge", "--ff-only", "origin/" + branch).returncode != 0:
-                if git(m, "merge", "--no-edit", "-X", "ours", "origin/" + branch).returncode != 0:
-                    git(m, "merge", "--abort")
-            new_base = dict(base)
-            for k, f in final.items():
-                if f is not None and art.get(k) == f and (to_git.get(k, gdocs.get(k, (None,))[0]) == f):
-                    new_base["%s/%s" % k] = _doc_hash(f)   # both sides hold it: the next reconcile's base
-            for (coll, did), data in to_git.items():
-                write_doc(os.path.join(m, "board", coll, did + ".json"), data)
-            write_doc(os.path.join(m, ART_RECONCILED), {"docs": dict(sorted(new_base.items())), "at": _now_z()})
-            if git(m, "status", "--porcelain", "board").stdout.strip():
-                git(m, "add", "board")
-                git(m, "commit", "-q", "-m", "kit artifact reconcile: %d to git, %d conflict(s)" % (len(to_git), len(conflicts)))
-                r = git(m, "push", "-q", "origin", "HEAD:" + branch)
-                pushed = "pushed to origin/%s" % branch if r.returncode == 0 else \
-                    "push to origin/%s refused: %s" % (branch, (r.stdout + r.stderr).strip()[-200:])
-            else:
-                pushed = "git copy already current"
-    out = artifact_push(url=url, token=token)
-    from_git = sorted("%s/%s" % k for k in got)
-    return {"loaded": loaded, "from_git": from_git, "to_git": sorted("%s/%s" % k for k in to_git), "conflicts": conflicts,
-            "by_date": decided_by_date, "git": pushed, "push": out}
-
-
-def artifact_reconcile_line(r):
-    """The one line: what came from GitHub, what went to it, the conflicts kept."""
-    def few(xs):
-        return ("" if not xs else " (%s%s)" % (", ".join(x.split("/", 1)[1] for x in xs[:6]), ", …" if len(xs) > 6 else ""))
-    p = r.get("push") or {}
-    return ("Artifact vs GitHub: %d from GitHub%s; %d to GitHub%s, %s; %d conflict(s)%s%s; to the Artifact: %d write(s) in "
-            "%d batch(es)." % (len(r["from_git"]), few(r["from_git"]), len(r["to_git"]), few(r["to_git"]), r["git"],
-                               len(r["conflicts"]), few(r["conflicts"]),
-                               " (both kept, see each post's conflict comment)" if r["conflicts"] else "",
-                               p.get("writes", 0), len(p.get("batches") or [])))
-
-
-def _pin_dir():
-    return os.path.join(_art_dir(), "pin")
-
-
-def _pinned_live(coll, did, ver):
-    """CL31: the live document the `get` before a pin saved in this project's pin directory (never a shared one), in
-    the folder of the version the pin names (O53: `ArtifactData` `out_dir` saves the bare data, so the version is
-    tied to the file by its folder, v<version>/), its file and the version the file itself names (None when bare);
-    (None, None, None). A get made after a probe that named N can only be newer than N: its pin at N is refused by
-    the Artifact, never written over newer content."""
-    pre = _art_prefix()
-    for c in dict.fromkeys((pre + coll, coll)):
-        f = os.path.join(_pin_dir(), "v%s" % ver, *c.split("/"), did + ".json")
-        doc = _read_json(f)
-        if isinstance(doc, dict):
-            ver = None
-            if isinstance(doc.get("data"), dict) and ("version" in doc or "doc_id" in doc or len(doc) <= 3):
-                ver = doc.get("version")
-                doc = doc["data"]
-            return doc, f, ver
-    return None, None, None
-
-
-PIN_FRESH_S = 30 * 60
-
-
-def artifact_pin(pairs, url=None, token=None, report=None):
-    """A document's version, for the next push. CL31: the version a fresh `get` names belongs to the live copy that get
-    saved (in _pin_dir()): when that copy is not this copy's base (the live document changed since), this copy's
-    changes are merged into it first, so the push never writes over what the live copy gained (a card's store lists,
-    hand-written notes). A pin of a document this copy changed, without that live copy, is refused."""
-    st = _art_state()
-    n = 0
-    report = report if report is not None else []
-    for p in pairs:
-        k, _, v = p.partition("=")
-        k = _art_key(k)
-        if k.count("/") == 1 and not k.startswith("kit_docs/") and v.strip().isdigit():
-            coll, did = k.split("/")
-            base = _read_json(_base_path(coll, did))
-            live, f, fver = _pinned_live(coll, did, v.strip())
-            if live is not None and fver is not None and str(fver) != v.strip():
-                report.append("%s: not pinned: the saved live copy is version %s, the pin names %s: `get` it again"
-                              % (k, fver, v.strip()))
-                continue
-            if live is not None and time.time() - os.path.getmtime(f) > PIN_FRESH_S:
-                report.append("%s: not pinned: the saved live copy is older than %d min (%s): `get` it again"
-                              % (k, PIN_FRESH_S // 60, f))
-                continue
-            if live is None:
-                if base is not None:
-                    report.append("%s: not pinned: no live copy at version %s in %s (`ArtifactData` `get` it with that "
-                                  "`out_dir` first, then pin again): a pin without it would write this copy over the live "
-                                  "one" % (k, v.strip(), os.path.join(_pin_dir(), "v" + v.strip())))
-                    continue
-            elif live != base:
-                u = url or local_board_url()
-                tok = _resolve_board_token(token)
-                d = _board_request(u, "doc/%s/%s" % (coll, urllib.parse.quote(did, safe="")), token=tok)
-                here = d["data"] if d.get("exists") else None
-                lost = []
-                new = live if here is None else _merge_doc(did, live, here, base, lost)
-                if lost:
-                    report.append("%s: not pinned: this copy changed rows the live copy changed too, and they have no "
-                                  "key to merge them by (%s): rebuild it from the live copy (kit-cards) or merge by hand"
-                                  % (k, ", ".join(lost)))
-                    continue
-                if new != here:
-                    _board_request(u, "db/batch", {"writes": [{"op": "set", "collection": coll, "doc_id": did, "data": new,
-                                                               "if_version": d.get("version", 0)}], "sync": True}, token=tok)
-                os.makedirs(os.path.dirname(_base_path(coll, did)), exist_ok=True)
-                write_doc(_base_path(coll, did), live)
-                report.append("%s: the live copy was newer: this copy's changes merged into it" % k)
-            if f:
-                try:
-                    os.remove(f)                   # used once: a later pin needs a fresh get
-                except OSError:
-                    pass
-        if k.startswith("kit_docs/") and v.strip().isdigit():
-            # CL30: a mirrored document's version lives with the files state (a refused push names it)
-            kas = _kas()
-            if kas:
-                fst = kas.load_files_state(ROOT, _art_into())
-                fst["docs"].setdefault(k[len("kit_docs/"):], {})["version"] = int(v)
-                fst["docs"][k[len("kit_docs/"):]]["sha"] = ""          # its content is unknown: sent again
-                fp = kas.files_state_path(ROOT, _art_into())
-                os.makedirs(os.path.dirname(fp), exist_ok=True)
-                write_doc(fp, fst)
-                n += 1
-                st["suspect"] = [x for x in (st.get("suspect") or []) if x != k]
-            continue
-        if k.count("/") == 1 and v.strip().isdigit():
-            st["versions"][k] = int(v)
-            st["suspect"] = [x for x in (st.get("suspect") or []) if x != k]     # CL67: read again, sure again
-            n += 1
-    _art_save(st)
-    return n
-
-# ---------------------------------------------------------------- runtime welcomes
 WELCOME_RUNTIMES = ("agy", "claude-cli", "claude", "arena", "generic")
 
 _RUNTIME_LABELS = {
@@ -3549,8 +2132,8 @@ def web_env_cmd(action=None, env_id=None):
                "kind": "question", "column": "question", "status": "open", "from": "kit web-env",
                "default": "Like: create it", "body": "\n".join(body), "posted_at": _now_z(), "created_at": _now_z()}
         ok = _board_write("set", "posts", WEB_ENV_POST, doc)
-        return ("web-env: question posted as %s (with an Artifact board: `kit.py artifact push`); the owner's Like is the "
-                "go." % WEB_ENV_POST if ok else "web-env: could not write post %s (no board here?)" % WEB_ENV_POST), (0 if ok else 1)
+        return ("web-env: question posted as %s (with an Artifact board: `kit.py artifact post %s`); the owner's Like is "
+                "the go." % (WEB_ENV_POST, WEB_ENV_POST) if ok else "web-env: could not write post %s (no board here?)" % WEB_ENV_POST), (0 if ok else 1)
     state, text = web_env_state(cfg=cfg)
     out = ["# Web environment (several repos, CL39): %s" % state]
     if text:
@@ -3776,8 +2359,7 @@ def _owner_write(pid, fields, url=None, token=None, drop=()):
     out = {"ok": True, "post": pid, "data": data}
     if artifact_here():
         try:
-            r = artifact_push(url=url, token=token)
-            out.update({"batches": r["batches"], "need_pin": r["need_pin"]})
+            out["post_calls"] = artifact_post(pid, url=url, token=token)[0]    # CL91: that post's own pinned write
         except Exception as e:
             out["push_error"] = str(e)
     return out
@@ -3824,10 +2406,10 @@ def owner_text(cmd, r):
         u = d.get("orchestrator_unreached") or {}
         out = ["written: %s could not reach %s (%s); every orchestrator's resume lists it to claim" % (
             r["post"], u.get("to") or "its orchestrator", u.get("why"))]
-    for b in r.get("batches") or []:
-        out.append("`ArtifactData` `batch` %s, then `python3 -I .kit/kit.py artifact sent %s`" % (b, b))
+    if r.get("post_calls"):
+        out.append(r["post_calls"].rstrip())
     if r.get("push_error"):
-        out.append("artifact push failed (%s): run `kit.py artifact push`" % r["push_error"])
+        out.append("the post's write was not built (%s): run `python3 -I .kit/kit.py artifact post %s`" % (r["push_error"], r["post"]))
     return "\n".join(x for x in out if x) + "\n"
 
 
@@ -4125,11 +2707,6 @@ def _doctor_portfolio_and_sync(root, issues, lines, fix=False):
         elif bad_paths:
             lines.append("portfolio: stale local path(s): %s" % ", ".join(bad_paths))
             issues.append("hardcoded/stale portfolio path(s): %s (run `kit.py doctor --fix` or `kit.py attach`)" % ", ".join(bad_paths))
-    art_out = os.path.join(os.environ.get("KIT_ARTIFACT_DIR") or os.path.join(root, ".kit", "run", "artifact"), "out")
-    batches = sorted(glob.glob(os.path.join(art_out, "batch-*.json")))
-    if batches:
-        lines.append("artifact sync: %d unsent batch file(s) in %s" % (len(batches), os.path.relpath(art_out, root)))
-        issues.append("%d unsent Artifact batch(es): send them and run `kit.py artifact sent <batch>`" % len(batches))
 
 
 def doctor(m, db_path=None, fix=False, root=None):
@@ -4433,8 +3010,8 @@ def _norm_text(s):
 
 
 class _LocalBoard:
-    """The board compact posts to: this repo's board through board_cli (the local copy on an Artifact board, sent
-    by `kit.py artifact push`)."""
+    """The board compact posts to: this repo's board through board_cli (the local copy on an Artifact board, written
+    to the Artifact by `kit.py artifact post <id>`, CL91)."""
 
     def __init__(self, db_path=None):
         self.db_path = db_path
@@ -4461,8 +3038,7 @@ class _LocalBoard:
         return _read_json(_base_path("posts", pid)) == posts.get(pid)
 
     def push_hint(self):
-        return ("`python3 -I .kit/kit.py artifact sync` (it prints the ArtifactData calls to make, exactly; again until "
-                "\"in sync\")") if self.artifact else ""
+        return ("`python3 -I .kit/kit.py artifact post <id>` for each (its pinned write, CL91)") if self.artifact else ""
 
 
 def _await_point(lines, mem_rel, fname, today, since=None):
@@ -4915,7 +3491,7 @@ def compact_memory(days=30, dry_run=False, root_dir=None, board=None):
         unsent = [pid for pid in [p for p, _ in planned] + matched + [c for c, _ in notes] if not board.sent(pid)]
         if unsent:
             return ("compact: %d post(s) or comment(s) are in the board's local copy, not yet on the Artifact; nothing archived. Send "
-                    "them: %s; then `kit.py compact` again." % (len(unsent), board.push_hint() or "kit.py artifact push")
+                    "them: %s; then `kit.py compact` again." % (len(unsent), board.push_hint() or "kit.py artifact post <id>")
                     ) + tail
     _apply_compaction(mdir, ops)
     return "compact: archived %d file(s) into %s (updated archive/digest.md)\n%s" % (
@@ -6423,7 +4999,7 @@ def post_intent(pid, db_path=None):
     if not _board_write("update", "posts", pid, {"intent": it}):
         return 1, "intent: the board did not take it (is the board server running?)"
     lines = ["intent: on post %s (%d cases, first written %s)%s" % (pid, len(it["cases"]), it["at"], (
-        "; send it: `python3 -I .kit/kit.py artifact push`" if artifact_here() else ""))]
+        "; send it: `python3 -I .kit/kit.py artifact post %s`" % pid if artifact_here() else ""))]
     lines += ["  fix: " + e for e in bad]
     lines.append("Next: tests named test_I1_... and test_stress_I1_..., run by your check (or `| manual: <what the review "
                  "does>` on a hand-only case); `done` runs check and breaks and counts only the tests it sees run.")
@@ -6477,12 +5053,12 @@ def done(pid, db_path=None, root=None):
     if not artifact_here():
         # CL51 / R5: on a platform without artifact_steps, the board is the local one and git carries it
         err += git_copy_has(pid, p, strip)
-    elif strip(_read_json(_base_path("posts", pid))) != strip(p):
+    elif _settled_base("posts", pid, strip) != strip(p):
         # CL28: a part updated its post on the local copy only and said "Done": the live board (the Artifact) still
         # showed it planned, with none of its results (the owner: "How come you said you posted when you didn't?")
         err.append("the post is not on the board yet (%s): its local copy differs from what the Artifact last had. Run "
-                   "`python3 -I .kit/kit.py artifact sync` (CL72: make the calls it prints, exactly; again until \"in sync\"); "
-                   "then done again" % (artifact_url() or "the Artifact"))
+                   "`python3 -I .kit/kit.py artifact post %s` (CL91: its pinned write) and make the calls it prints; "
+                   "then done again" % (artifact_url() or "the Artifact", pid))
     if not err:
         runs = {}
         e2, notes = prove_check(p, root=root, timeout=int(k.get("check_timeout_s", 900)), runs=runs)
@@ -6498,7 +5074,7 @@ def done(pid, db_path=None, root=None):
                                                            "needs_real": bool(pending_real)}}, env={"KIT_GATE": "done"}):
             warn.append("proof: the board did not take it (is the board server running?): the step cannot be completed without it")
         elif artifact_here():
-            warn.append("proof: written here; send it: `python3 -I .kit/kit.py artifact push`")
+            warn.append("proof: written here; send it: `python3 -I .kit/kit.py artifact post %s`" % pid)
     for e in err:                                    # CL78 (M10): each kind of refusal is counted, by itself
         if refusal_kind(e) in ("branch carries another step", "branch behind the trunk", "conflict with the trunk", "stale board copy"):
             record_refusal(pid, e, root=root)
@@ -6641,8 +5217,8 @@ def review(pid=None, train=None, dry_run=False, force=False, db_path=None, cli=N
                  "this step." % (pid, part, project))
         scope = scope + review_brief(dict(p, _id=pid))
         if artifact_here():   # M11 (CR-m11) / R5: web review's first pull reads only the step's documents
-            scope += (" The board, on the web: `python3 -I .kit/kit.py artifact pull --post %s` (only this step's documents, "
-                      "by id), the calls it prints, `python3 -I .kit/kit.py artifact load`." % pid)
+            scope += (" The board, on the web: `python3 -I .kit/kit.py resume --role review --post %s` prints the one "
+                      "filtered read to make first (CL91)." % pid)
         br = str((p.get("proof") or {}).get("branch") or p.get("branch") or "")
         if br and lands_after_review() and force and not dry_run:
             # CL71: a review started again reads the branch as it is now: that commit is what it lands (CL57's third review)
@@ -7838,9 +6414,8 @@ def step_new(train, part, title, task="", parent=None, sources=(), model=None, r
         }[rfmt]
         res["next_pause"] = "for each `pause` entry: %s with its message; it pauses at its next save point" % pause_how
     if att:
-        _record_printed([write], "kit.py step new")
         res.update({"board": att, "artifact_write": write,
-                    "next": "send the post: ArtifactData %s (no other way: a hand-written step post is refused)"
+                    "next": "send the post: ArtifactData %s"
                             % json.dumps(write, ensure_ascii=False)})
     return res
 
@@ -8316,7 +6891,6 @@ def _launch_in_clone(pid, b, post, clone, rel, mine, branch, g, out, restore, se
     if isinstance(pulled.get("version"), int):
         w["if_version"] = pulled["version"]
     res["artifact_write"] = w
-    _record_printed([w], "kit.py step")
     try:
         url, token = local_board_url(), _resolve_board_token(None)
         cur = _board_request(url, "doc/posts/%s?repo=%s" % (urllib.parse.quote(pid, safe=""), urllib.parse.quote(b["id"])), token=token)
@@ -8593,8 +7167,8 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
         if b:
             return _launch_attached(pid, b, ap, session_id=session_id, model=model, web=web, reset=reset, cli=cli, take=take)
         return {"ok": False, "post": pid, "error": "no post %s on this board%s, nor on an attached board (%s), nor in the "
-                "Artifact pull (.kit/run/artifact/in/repos/<id>/posts): run `python3 -I .kit/kit.py artifact pull`, make its "
-                "calls, then launch again" % (pid, (" (no local board at %s)" % url) if d.get("_error") else "",
+                "Artifact's files (.kit/run/artifact/in/repos/<id>/posts): read it with ArtifactData `get` (that post, "
+                "`out_dir` .kit/run/artifact/in), then launch again" % (pid, (" (no local board at %s)" % url) if d.get("_error") else "",
                                               ", ".join(_attached_ids()) or "none attached")}
     if not runner and session_id:
         runner = "claude-web" if str(session_id).startswith("session_") else str(post.get("runner") or "")
@@ -8796,11 +7370,9 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
     out["session_id"] = sess
     out["trains"] = tr is not None
     if artifact_here():                        # CL51: on a computer, launch sends nothing to the Artifact
-        out.update({"batches": [], "need_pin": []})
-        try:
-            r = artifact_push(url=url, token=token)
-            out.update({"batches": r["batches"], "need_pin": r["need_pin"], "board": r["board"]})
-        except Exception as e:  # the local copy has it; the next `artifact push` carries it
+        try:                                   # CL91: the post and its Trains row, each its own pinned write
+            out["post_calls"] = "".join(artifact_post(x, url=url, token=token)[0] for x in [pid] + (["_trains"] if tr else []))
+        except Exception as e:  # the local copy has it; `kit.py artifact post <id>` carries it later
             out["push_error"] = str(e)
     return out
 
@@ -8838,10 +7410,11 @@ def launch_text(r):
                      % (json.dumps(r["create_session"], ensure_ascii=False), r["post"]))
     if r.get("artifact_write"):
         lines.append("Then the post on the Artifact: `ArtifactData` %s." % json.dumps(r["artifact_write"], ensure_ascii=False))
-    if "batches" in r:
-        lines.append(artifact_push_text(r).rstrip())
+    if r.get("post_calls"):
+        lines.append(r["post_calls"].rstrip())
     if r.get("push_error"):
-        lines.append("The Artifact batch was not built (%s): `python3 -I .kit/kit.py artifact push` later." % r["push_error"])
+        lines.append("The Artifact write was not built (%s): `python3 -I .kit/kit.py artifact post %s` later." % (
+            r["push_error"], r.get("post")))
     return "\n".join(lines) + "\n"
 
 
@@ -9647,7 +8220,7 @@ def adopt_trains(url=None, token=None, dry_run=False, db_path=None, m=None):
     """CL28, once per board: a post made before the kit's trains has a `part` but no `train`, so neither `resume` nor
     the orchestrator's task list sees it (Harmonize: HL6, VR5, HL5, the A3 posts). Each gets its train from its part's
     letters (HL6 -> HL, A3-data -> A), written as `launch` writes a post: on the local board (started if needed, as
-    `artifact load` does), then `artifact push` makes the pinned batches when the board is an Artifact."""
+    a web session does), then each post's own pinned write (`artifact post`, CL91) when the board is an Artifact."""
     posts, _ = _load_board_docs(m or ROOT, db_path=db_path)
     plan = {}
     for pid, p in sorted(posts.items()):
@@ -9669,7 +8242,7 @@ def adopt_trains(url=None, token=None, dry_run=False, db_path=None, m=None):
                 n += 1
     out = {"trains": plan, "written": n}
     if artifact_here():
-        out["push"] = artifact_push(url=url, token=token)
+        out["push"] = "".join(artifact_post(pid, url=url, token=token)[0] for ids in plan.values() for pid in ids)
     return out
 
 
@@ -9680,7 +8253,7 @@ def adopt_text(r):
     if r.get("written"):
         lines.append("%d written on the local board." % r["written"])
     if r.get("push"):
-        lines.append(artifact_push_text(r["push"]).rstrip())
+        lines.append(r["push"].rstrip())
     return "\n".join(lines) + "\n"
 
 
@@ -9730,7 +8303,7 @@ COMMANDS = [
     ("read the board", "board_cli.py inbox", "unread owner comments, Likes and option taps, compact"),
     ("write the board", "TaskCreate {train, part} (Claude Code) / kit.py step new", "plan a step: its post (the task, written once); launch generates docs/prompts/<id>.md from it, never by hand"),
     ("write the board", "kit.py step start|complete|drop", "move a step on its train"),
-    ("write the board", "kit.py adopt", "once: give posts made before the trains their train (from their part), then artifact push"),
+    ("write the board", "kit.py adopt", "once: give posts made before the trains their train (from their part), then each post's pinned write"),
     ("write the board", "board_cli.py set|update|batch <coll> <id> --data JSON", "write a post or a comment on the local board"),
     ("write the board", "board_cli.py reply <post> <comment> --text T", "answer the owner's comment in the owner's thread (marks it read)"),
     ("write the board", "kit_cards.py (agent kit-cards)", "rebuild the Where we are card and the Trains card, never by hand"),
@@ -9746,14 +8319,14 @@ COMMANDS = [
     ("launch and finish", "end_session.py", "commit check, push, merge onto the trunk when allowed"),
     ("launch and finish", "handover.py --role R", "a context reset: a fresh session under the same name"),
     ("Artifact and web", "web_takeover.py [save]", "a web session: the board from git and the steps to continue / the board back to git"),
-    ("Artifact and web", "kit.py artifact pull|load|push|sent|pin", "the Artifact board to the local copy (starts the local board) and back, as pinned batches"),
-    ("Artifact and web", "kit.py artifact reconcile", "a web session's start, after the pull: the Artifact vs origin/board-mirror, both ways, newer wins, a both-sides change kept twice"),
+    ("Artifact and web", "kit.py artifact post <id> [--again]", "CL91: your own post (and your comments under it) to the Artifact: an update pinned to the version the last reply named; a refusal re-reads that one document and retries once"),
+    ("Artifact and web", "kit.py artifact read", "CL91: the board read a session starts from (posts changed since this copy, comments since; filtered, to files), then what it saved into the local copy"),
     ("Artifact and web", "kit.py reconcile", "the board here vs its git copy: the newer copy of each document wins"),
     ("Artifact and web", "kit.py leader [status|claim|heartbeat|release]", "the local-leader lease (board/leader.json on board-mirror, 60 min): while a computer's orchestrator leads, the web one only takes steps it has not and writes git, not the Artifact"),
     ("Artifact and web", "kit_artifact_sync.py", "the repo's documents and files into the Artifact for its viewers"),
     ("Artifact and web", "update_board.py", "the Artifact's page to the kit's current page"),
     ("git copy", "kit.py init|sync|sync-db|reads|receive|publish|diff|push", "the board's git copy (board-mirror): make it, fill it, compare it, send it"),
-    ("memory", "kit.py compact", "post every open awaits point (a question post) and open issue (an issue post, never doubled) on the board, then archive the awaits file, the states and issues the board now holds, and old lessons; on an Artifact board nothing leaves memory until `artifact push` sent the posts; refused if the project's memory checker goes red (--dry-run lists the posts)"),
+    ("memory", "kit.py compact", "post every open awaits point (a question post) and open issue (an issue post, never doubled) on the board, then archive the awaits file, the states and issues the board now holds, and old lessons; on an Artifact board nothing leaves memory until each post's pinned write landed (`artifact post`); refused if the project's memory checker goes red (--dry-run lists the posts)"),
     ("memory", "kit.py ledger show|observe|decide|distil|propose|field|broke|moves|open|confirm|check|init", "3-layer memory ledger: silent scoped observations -> mechanical invariants (hooks) -> owner-confirmed distilled principles"),
     ("setup", "kit.py welcome [--post]", "the welcome post: what the board does and what can run now"),
     ("setup", "install.py <project> [--update]", "install or update the kit in a project (every present runtime)"),
@@ -10025,8 +8598,8 @@ def resume(m, db_path=None, alive=None, cli=None, session=None, now=None):
                    % ", ".join(skipped))
     if boards and artifact_here() and not glob.glob(os.path.join(_art_dir(), "in", "repos", "*")):
         out.append("")
-        out.append("(Comments written on the Artifact page on an attached board live only there: `python3 -I .kit/kit.py "
-                   "artifact pull` brings them (changes only), then `kit.py artifact load`, then resume again.)")
+        out.append("(Comments written on the Artifact page on an attached board live only there: an ArtifactData `query` "
+                   "of repos/<id>/comments with a `where` and `out_dir` brings them, then resume again.)")
     out.append("")
     tlist = _rule("task_list", pl)
     if tlist == "agy_step":
@@ -11936,7 +10509,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
             out += ["Leader: local (`%s`, heartbeat %sm ago; web runs subordinate git-only, Artifact sync paused until `kit.py leader release`)." % (
                 ldr.get("device") or "computer", ldr.get("age_min")), ""]
         elif ldr.get("artifact_sync_due") and _rule("artifact_steps", cli):
-            out += ["Artifact sync due: local orchestrator released at %s — run `kit.py artifact reconcile` so the Artifact matches `origin/%s`." % (
+            out += ["Artifact sync due: local orchestrator released at %s — the Artifact gets each post from the session that owns it (`kit.py artifact post <id>`, CL91); git is `origin/%s`." % (
                 ldr.get("released_at") or "?", BRANCH), ""]
         stale = stale_handover_lines(posts, comments)
         if stale:                                     # CL62: before anything else, a hand-over never overrides the queue
@@ -12563,14 +11136,10 @@ def main(argv=None):
     s.add_argument("word", nargs="?", default=None)
     s = sp.add_parser("adopt", help="once: give every post made before the kit's trains its train (from its part)")
     s.add_argument("--dry-run", action="store_true"); s.add_argument("--db", default=None)
-    s = sp.add_parser("artifact", help="an Artifact board: sync (the one door, CL72) | pull | load | push | sent <batch> | pin <coll/id=version>... | reconcile")
-    s.add_argument("action", choices=["sync", "pull", "load", "push", "sent", "pin", "status", "reconcile"]); s.add_argument("args", nargs="*")
-    s.add_argument("--no-push", action="store_true", help="reconcile: the git copy is not committed nor pushed")
-    s.add_argument("--branch", default=None, help="reconcile: the git copy's branch (default: the mirror's)")
-    s.add_argument("--full", action="store_true", help="pull: every document, not only what changed")
-    s.add_argument("--milestone", action="store_true", help="status: NOT SENT only for a milestone the owner reads "
-                   "(a launch, a Done, a question or an answer, a new post), CL67: what the Stop check asks")
-    s.add_argument("--post", default=None, help="pull: a first pull reads only this post's documents (M11); push: sends only this post and its comments (CL59)")
+    s = sp.add_parser("artifact", help="an Artifact board (CL91, no sync layer): post <id> (your post's pinned write) | "
+                      "read (the board read a session starts from, then what it saved into the local copy)")
+    s.add_argument("action", choices=["post", "read"]); s.add_argument("args", nargs="*")
+    s.add_argument("--again", action="store_true", help="post: after REFUSED TWICE, re-read once more")
     s.add_argument("--board-url", default=None); s.add_argument("--token", default=None)
     s = sp.add_parser("reconcile", help="the board here vs its git copy: the newer copy of each post and comment wins")
     s.add_argument("--board-url", default=None); s.add_argument("--token", default=None); s.add_argument("--branch", default=None)
@@ -12669,17 +11238,24 @@ def main(argv=None):
             print("\n".join(lines) + "\n")
     m = mirror_dir(a)
     if a.cmd in STALE_GATED and not getattr(a, "db", None):   # --db: a named database, not the Artifact's copy
+        # CL91: what the session's reads saved goes into the local copy first; then, if this copy was not read lately,
+        # the one board read to make (filtered, bounded, to files), and this command again
+        if artifact_here() and glob.glob(os.path.join(_art_dir(), "in", "**", "*.json"), recursive=True):
+            with contextlib.suppress(Conflict, OSError, ValueError, urllib.error.URLError):
+                artifact_ingest()
         why = stale_copy()
-        if why and a.cmd == "resume" and getattr(a, "role", "") == "part" and getattr(a, "post", None) and attached_board():
-            st = _art_state()                          # M11: the first pull here reads only this post's documents
-            if st.get("scope_post") != a.post:
-                st["scope_post"] = a.post
-                _art_save(st)
         if why:
             if a.cmd == "resume" and getattr(a, "role", "") == "part" and getattr(a, "post", None):
-                # a part starts before its board is loaded here: its task is in git, and how to load the board is in how it works
+                # a part starts before its board is read here: its task is in git, and how to read the board is in how it works
                 print("\n".join(part_prompt(a.post, {})) + "\n\n## The board here")
-            print(why)
+            try:
+                calls = read_calls()
+            except Exception:
+                calls = []
+            print("READ FIRST: %s. Make these %d ArtifactData call(s), exactly as printed (filtered, to files):\n" % (
+                why, len(calls)))
+            print(calls_text(calls, "this command again (it takes what they saved into the local copy; "
+                                    "KIT_STALE_OK=1 reads the old copy anyway)."), end="")
             return 3
     if a.cmd == "init":
         msg = init(m); print(msg)
@@ -12829,8 +11405,8 @@ def main(argv=None):
             return 1
         print("released: %s goes back in the queue" % a.post if a.release else
               "held: %s (%s); resume, the queue and the board show it" % (a.post, (r["data"].get("held") or {}).get("why")))
-        for b in r.get("batches") or []:
-            print("`ArtifactData` `batch` %s, then `python3 -I .kit/kit.py artifact sent %s`" % (b, b))
+        if r.get("post_calls"):
+            print(r["post_calls"], end="")
         return 0
     if a.cmd == "link":
         r = outside_link(a.post, a.url, a.token, hours=a.hours)
@@ -12934,86 +11510,28 @@ def main(argv=None):
         print(msg)
         return rc
     if a.cmd == "artifact":
-        if a.action in ("sync", "pull", "load", "push", "sent", "pin") and not _rule("artifact_steps") and not os.environ.get("KIT_ARTIFACT_ON_COMPUTER"):
+        if not _rule("artifact_steps") and not os.environ.get("KIT_ARTIFACT_ON_COMPUTER"):
             # CL51 / R5: the Artifact is Claude Code web's alone (PLATFORM_RULES['artifact_steps'])
             print("not on a computer: the Artifact is the Claude Code web session's. Here the local board is the board "
-                  "(the git copy, board-mirror, carries it); the web session reconciles its Artifact with GitHub.")
+                  "(the git copy, board-mirror, carries it).")
             return 2
         try:
-            if a.action == "sync":
-                txt, ok = artifact_sync(post=a.post, full=a.full, url=a.board_url, token=a.token)
+            if a.action == "post":
+                if not a.args:
+                    print("kit.py artifact post <post id> [--again]")
+                    return 2
+                txt, _ = artifact_post(a.args[0], url=a.board_url, token=a.token, again=a.again)
                 print(txt, end="")
-                if ok and not glob.glob(os.path.join(_art_dir(), "out", "batch-*.json")):
-                    with contextlib.suppress(OSError):
-                        os.remove(os.path.join(_art_dir(), "pending.json"))
-                    print(keep(m)[0])
+                return 1 if txt.startswith("REFUSED TWICE") else 0
+            if a.action == "read":
+                if glob.glob(os.path.join(_art_dir(), "in", "**", "*.json"), recursive=True):
+                    r = artifact_ingest(url=a.board_url, token=a.token)
+                    print("Read into the local copy: %d taken, %d merged field by field (changed here too)." % (
+                        r["taken"], r["merged"]))
+                    return 0
+                print(calls_text(read_calls(token=a.token), "`python3 -I .kit/kit.py artifact read` again (it takes "
+                                                            "what they saved into the local copy)."), end="")
                 return 0
-            if a.action == "pull":
-                calls = _pull_calls(full=a.full, post=a.post) if artifact_url() else []
-                print(_pull_record(artifact_pull(full=a.full, post=a.post)), end="")
-                if calls:
-                    _kc().ledger_record(_art_dir(), calls, "artifact pull", url=artifact_url(), step="pull")
-            elif a.action == "load":
-                r = artifact_load(url=a.board_url, token=a.token, versions=a.args)
-                print("Loaded from the Artifact: %d taken, %d kept from here (unsent), %d merged field by field. "
-                      "The scripts now read and write the local copy; send its changes with `kit.py artifact push`." % (
-                          r["taken"], r["kept_here"], r["merged"]))
-                if r.get("blobs_restored"):
-                    print("Pictures put in the local copy: %d." % r["blobs_restored"])
-                for rid, n in sorted((r.get("attached") or {}).items()):
-                    print("Attached board %s: %s" % (rid, ("%d documents from the Artifact's repos/%s (read-only here; "
-                          "`kit.py launch` and `resume` find its steps)" % (n, rid)) if isinstance(n, int) else n))
-                for u in r.get("unmerged") or []:
-                    print("NOT MERGED (rows without a key changed on both sides; this copy kept, its pin will refuse): " + u)
-                print(artifact_blobs_text(r), end="")
-                if r.get("rebuilt"):
-                    print("The batches the pull dropped, built again against it:")
-                    print(artifact_push_text(r["rebuilt"]), end="")
-            elif a.action == "reconcile":
-                if not _rule("artifact_steps") and not os.environ.get("KIT_ARTIFACT_RECONCILE_LOCAL"):
-                    print("artifact reconcile: not in a local session (a computer reconciles its own board with git: "
-                          "`kit.py reconcile`); it runs at a web session's start.")
-                    return 0
-                with _sync_lock(m) if os.path.isdir(m) else contextlib.nullcontext():
-                    # a review, a check or KIT_NO_BOARD_PUSH never writes the git copy (web_takeover.owns_board's rule)
-                    quiet = str(os.environ.get("KIT_ROLE") or "").strip().lower() in ("review", "check", "consultant") or \
-                        str(os.environ.get("KIT_NO_BOARD_PUSH") or "").lower() in ("1", "true", "yes")
-                    r = artifact_reconcile(m, url=a.board_url, token=a.token, branch=a.branch, push=not (a.no_push or quiet))
-                print(artifact_reconcile_line(r))
-                for u in r["loaded"].get("unmerged") or []:
-                    print("NOT MERGED (rows without a key changed on both sides; this copy kept, its pin will refuse): " + u)
-                print(artifact_push_text(r["push"]), end="")
-            elif a.action == "push":
-                print(artifact_push_text(_pending_record(artifact_push(url=a.board_url, token=a.token, post=a.post))), end="")
-            elif a.action == "sent":
-                print("recorded: %d writes" % sum(artifact_sent(p) for p in a.args))
-                if not glob.glob(os.path.join(_art_dir(), "out", "batch-*.json")):      # the last batch: git, the record
-                    with contextlib.suppress(OSError):
-                        os.remove(os.path.join(_art_dir(), "pending.json"))       # M11: nothing out, reads open again
-                    print(keep(m)[0])
-            elif a.action == "pin":
-                rep = []
-                print("pinned: %d" % artifact_pin(a.args, report=rep))
-                for line in rep:
-                    print(line)
-            elif a.action == "status":
-                r = artifact_unsent(url=a.board_url, token=a.token)
-                if a.milestone:
-                    if not r["milestones"]:
-                        print("no milestone waiting: %d change(s) here go with the next sync" % r["changed"])
-                        return 0
-                    print("NOT SENT: a milestone the owner reads is only here (%s). Run `python3 -I .kit/kit.py artifact "
-                          "sync` and make the calls it prints, exactly, until it says \"in sync\" (CL72)."
-                          % ", ".join(r["milestones"]))
-                    return 1
-                if not (r["changed"] or r["batches"]):
-                    print("sent: the Artifact has every change made here")
-                    return 0
-                print("NOT SENT: %d document(s) changed here since the Artifact last had them; %d batch file(s) built, "
-                      "never recorded sent (%s). Run `python3 -I .kit/kit.py artifact sync` and make the calls it prints, "
-                      "exactly, until it says \"in sync\" (CL72)." % (r["changed"], len(r["batches"]),
-                                                                       ", ".join(r["batches"]) or "none"))
-                return 1
         except (Conflict, urllib.error.URLError, OSError) as e:
             print("artifact %s: NOT DONE (%s)" % (a.action, e))
             return 1

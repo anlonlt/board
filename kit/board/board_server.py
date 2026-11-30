@@ -1182,7 +1182,7 @@ class BoardStore:
     def save_blob(self, raw_bytes, content_type="application/octet-stream", filename="file", blob_id=None):
         if len(raw_bytes) > 20 * 1024 * 1024:
             raise ValueError("blob exceeds 20 MB")
-        # CL30: `kit.py artifact load` keeps an Artifact picture's own id, so the posts' /_blob/<id> links open here
+        # CL30: a load from the Artifact keeps an Artifact picture's own id, so the posts' /_blob/<id> links open here
         if not (blob_id and re.fullmatch(r"[0-9a-f]{32}", blob_id)):
             blob_id = hashlib.md5(raw_bytes + os.urandom(8)).hexdigest()
         with open(os.path.join(self.blob_dir, blob_id), "wb") as fh:
@@ -2367,7 +2367,7 @@ def make_handler(root_dir, store, token=None, notify_url=None, embed_mode=False,
                 if rq and parsed.path.startswith("/_api/") and rq not in self._boards() and rq.lower() != "all":
                     self._send_json(404, {"error": "unknown_repo", "repo": rq, "boards": sorted(self._boards()),
                                           "hint": "this board server holds no board %r: put its clone next to this repo "
-                                                  "(or run `kit.py artifact load` after a pull of repos/%s), then restart it" % (rq, rq)})
+                                                  "(its posts read from repos/%s on the Artifact), then restart it" % (rq, rq)})
                     return None
                 return set_cookie
             accept = (self.headers.get("Accept") or "").lower()
@@ -3482,7 +3482,7 @@ def make_handler(root_dir, store, token=None, notify_url=None, embed_mode=False,
                 return
 
             if path == "/_api/attach":
-                # CL32: `kit.py artifact load` attaches a board this container has no clone of (its posts come from the
+                # CL32: an earlier load from the Artifact attached a board this container has no clone of (its posts come from the
                 # Artifact's repos/<id>/): a store under .kit/attached/<id>, never pushed anywhere
                 u = getattr(self, "_auth_user", None) or {"role": "owner"}
                 if u.get("role") != "owner":
@@ -3994,7 +3994,7 @@ def export_markdown(store, post_id=None):
 
 
 def attached_store_dir(root_dir, aid):
-    """Where an attached board with no clone in this container keeps its posts (CL32): what `kit.py artifact load`
+    """Where an attached board with no clone in this container keeps its posts (CL32): what a load from the Artifact
     puts there from the Artifact's repos/<id>/, so `kit.py launch` finds the board's steps."""
     return os.path.join(os.path.abspath(root_dir), ".kit", "attached", aid)
 
@@ -4003,7 +4003,7 @@ def resolve_attached(root_dir, item):
     """(id, path or None, why) of one portfolio entry, in any container (CL32). The entry's path names a folder on
     the computer it was written on (Harmonize's names /home/anon/board); a cloud clone has none, and the board then
     attached nothing, silently. In order: the path when it exists; a clone next to this repo named after its github
-    repo, its name or its id; the store `kit.py artifact load` made for it (.kit/attached/<id>). Else None and why."""
+    repo, its name or its id; the store a load from the Artifact made for it (.kit/attached/<id>). Else None and why."""
     if not isinstance(item, dict):
         return "", None, "not an entry"
     gh = str(item.get("github") or "")
@@ -4024,7 +4024,7 @@ def resolve_attached(root_dir, item):
     if os.path.isdir(os.path.join(made, ".kit", "board_data")):
         return aid, made, ""
     return aid, None, ("no folder %s here and no clone next to this repo (%s); clone %s next to it, or pull the Artifact's "
-                       "repos/%s and run `kit.py artifact load`" % (raw or "(none named)", up, gh or aid, aid))
+                       "repos/%s (read its posts from the Artifact to files)" % (raw or "(none named)", up, gh or aid, aid))
 
 
 def _cleanup_empty_db(db_path):

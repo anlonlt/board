@@ -759,19 +759,17 @@ def render_compare_commands(rows, t_before, t_after, label_b, label_a, role=None
 
 # each manual action where a kit command exists: (rule, what it did, the command to use)
 AUDIT_RULES = {
-    "list-by-hand": ("a full-board `ArtifactData list` made by hand", "`kit.py artifact sync` (changes only)"),
-    "get-by-hand": ("a post or comment read raw with `ArtifactData get|query`",
-                    "`kit.py train <train> --sections|--full <part>`, `kit.py resume` (they read the loaded copy)"),
     "cli-get-post": ("a post read raw with `board_cli.py get|list|query posts`", "`kit.py post <id>`, "
                      "`kit.py train <train> --sections|--full <part>`"),
     "cli-get-unknown": ("`board_cli.py get` (a row before M11: what it read was not recorded)",
                         "`kit.py train <train> --full <part>` for a post; a comment's own line is fine"),
     "file-read": ("a board file read with sed/cat/Read", "`kit.py train --full <part>`, `board_cli.py get`"),
-    "write-by-hand": ("a board write not built by the kit (a hand-built pin or batch)",
-                      "`kit.py artifact sync`: it prints the batch, reads the versions, pins and records sent itself"),
 }
 _PASS = ("Read", "Artifact", "ToolSearch", "ReadNotifications", "TaskCreate", "TaskUpdate")
 _READERS = ("sh:sed", "sh:cat", "sh:head", "sh:tail", "sh:jq", "sh:less", "sh:awk", "Read", "py:-c")
+
+
+CLI_RAW_READ = re.compile(r"board_cli\.py\s+(?:--?[\w-]+(?:[ =]\S+)?\s+)*(get|list|query)\s+(?:repos/[^/\s]+/)?posts\b")
 
 
 def _kc():
@@ -784,17 +782,15 @@ def _kc():
             spec = importlib.util.spec_from_file_location("kit_config_audit", p)
             mod = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(mod)
-            if hasattr(mod, "kit_printed"):
+            if hasattr(mod, "read_refusal"):
                 return mod
     return None
 
 
 def audit_row(r, conf=None):
-    """One row's manual actions where a kit command exists, from its `cmd_seq` (in order). CL72: by the guard's own
-    list (kit_config.py): an ArtifactData call is the kit's when the last command before it (tool searches and
-    notifications aside) was one of the kit's printers (`kit_printed`: `artifact sync|pull|push`, `web_takeover.py`...,
-    or a command line that ended in one); a call with no kit form (`free_note`) is never manual; what the kit printed is
-    never counted, a list included. -> [{"rule", "at", "command", "note", "tokens", "carry_usd", "carry_tokens"}]."""
+    """One row's manual actions where a kit command exists, from its `cmd_seq` (in order). CL91: plain ArtifactData
+    calls are the way now (the sync layer is gone), so none is counted manual here; the guard refuses the one bad read
+    (kit_config.read_refusal). -> [{"rule", "at", "command", "note", "tokens", "carry_usd", "carry_tokens"}]."""
     kc = _kc()
     out, last, last_note = [], "", ""
     p = price(r.get("model"), conf)
@@ -803,22 +799,10 @@ def audit_row(r, conf=None):
         tok = ent[2] if len(ent) > 2 else None
         note = ent[3] if len(ent) > 3 else ""
         rule = None
-        kit_printed = kc.kit_printed(last, last_note) if kc else last.startswith(("kit.py", "web_takeover.py"))
-        parts = note.split() if note and not note.startswith("batch") else []
-        coll = parts[0] if parts else ""
-        did = parts[1] if len(parts) > 1 else ""
-        board_coll = not coll or coll.endswith(("posts", "comments"))
-        op = key[len("ArtifactData "):] if key.startswith("ArtifactData ") else ""
-        free = bool(kc and op and coll and kc.free_note(op, coll, did))
-        if key == "ArtifactData list" and board_coll and not kit_printed:
-            rule = "list-by-hand"
-        elif key in ("ArtifactData get", "ArtifactData query") and board_coll and not kit_printed:
-            rule = "get-by-hand"
-        elif op in ("batch", "set", "update", "str_replace", "delete") and not kit_printed and not free \
-                and (board_coll or note.startswith("batch")):
-            rule = "write-by-hand"
+        if key.startswith("ArtifactData"):
+            pass
         elif key.startswith("board_cli.py") and key.split()[-1] in ("get", "list", "query"):
-            if kc and kc.cli_raw_read("board_cli.py %s %s" % (key.split()[-1], note)):
+            if CLI_RAW_READ.search("board_cli.py %s %s" % (key.split()[-1], note)):
                 rule = "cli-get-post"
             elif not note and key == "board_cli.py get":
                 rule = "cli-get-unknown"
