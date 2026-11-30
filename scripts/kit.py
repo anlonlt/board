@@ -10676,6 +10676,7 @@ COMMANDS = [
     ("read the board", "kit.py resume", "every train's open steps (the task list), live sessions, open questions (age, default, what each blocks), the owner's decisions of the last 3 days, the owner's unanswered comments, attached boards; run it before answering the owner; again in the same session it prints only what changed since the last one (`--full`: all of it)"),
     ("read the board", "kit.py guide [case]", "one case of the orchestrator's guide, when it comes up (resume lists them)"),
     ("ask him", "kit.py ask --title T --option A --option B --default A --deadline D [--needs N]", "one question post in his lane, whole; never a question in a thread"),
+    ("launch and finish", "kit.py acted <review id> --how H", "M16: what you did with a review's finding (a message to its part, or dropped: why); the orchestrator's Stop counts it"),
     ("launch and finish", "kit.py land <post>", "a reviewed step's branch onto the trunk, its check and every suite its changes touch run on the two together; never forced (CL85)"),
     ("write the board", "kit.py red <suite> [--main SHA] | --list", "a suite red on main as one planned damage step (never a second while one is open); run_all_tests.py calls it on a red-on-main sighting (CL85)"),
     ("launch and finish", "kit.py reviewed <post> <continue|redirect|stop> --review-id <CR-...>",

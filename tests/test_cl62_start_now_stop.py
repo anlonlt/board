@@ -226,7 +226,7 @@ class StopHook(unittest.TestCase):
         tp = self.tmp / "t.jsonl"
         tp.write_text(json.dumps({"type": "user", "uuid": turn, "message": {"content": "go"}}) + "\n")
         env = dict(os.environ, KIT_ROLE=role, KIT_SESSION_ID="session_me", CLAUDE_PROJECT_DIR=str(self.tmp),
-                   TMPDIR=str(self.tmp))
+                   TMPDIR=str(self.tmp), KIT_BOARD_URL="http://127.0.0.1:9")   # never the live board server
         env.pop("CLAUDE_CODE_REMOTE_SESSION_ID", None)
         data = {"session_id": "cl62-test", "transcript_path": str(tp), "cwd": str(self.tmp), "hook_event_name": "Stop"}
         return subprocess.run([sys.executable, "-I", str(self.tmp / ".kit" / "hooks" / "kit_queue_stop.py")],
@@ -248,8 +248,8 @@ class StopHook(unittest.TestCase):
         r = self.stop(turn="u4")
         self.assertEqual(r.returncode, 0, r.stderr)
         g = subprocess.run([sys.executable, "-I", str(self.tmp / ".kit" / "kit.py"), "queue", "--gate"], cwd=str(self.tmp),
-                           capture_output=True, text=True, env=dict(os.environ, KIT_STALE_OK="1", KIT_SESSION_ID="session_me"),
-                           timeout=60)
+                           capture_output=True, text=True, env=dict(os.environ, KIT_STALE_OK="1", KIT_SESSION_ID="session_me",
+                                                     KIT_BOARD_URL="http://127.0.0.1:9"), timeout=60)
         self.assertEqual(g.returncode, 0, g.stdout + g.stderr)
 
 

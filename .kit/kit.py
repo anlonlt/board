@@ -4093,6 +4093,88 @@ def owner_text(cmd, r):
     return "\n".join(x for x in out if x) + "\n"
 
 
+# M16 (F30: orchestrator 4 never wrote the review-scope step it proposed, the owner assumed it existed; F44: it found a
+# gap and only mentioned it): what an orchestrator says it will add, read from its own comments and posts.
+PROMISE_RE = re.compile(
+    r"\b(?:(?:I|we)(?:'ll| will| shall| am going to|'m going to| are going to|'re going to)|next,? I|(?:I|we)(?:'d| would))"
+    r"\s+(?:also\s+|then\s+|now\s+|first\s+|soon\s+)?(?:add|plan|write|create|open|make|file|put|queue|propose)\b"
+    r"[^.!?\n]{0,90}?\b(?:steps?|parts?|cards?)\b"
+    r"|\b(?:(?:I|we)(?:'ll| will| shall| am going to|'m going to)|next,? I)\s+(?:also\s+|then\s+|now\s+)?"
+    r"(?:add|plan|write|create|open|file|queue)\s+(?:step\s+|part\s+)?(?-i:[A-Z]{1,4}\d{1,3}[a-z]?)\b"
+    r"|\b(?:propos(?:e|ing)|suggest(?:ing)?|planning)\s+(?:a|one|the|two|three)\s+(?:new\s+|separate\s+|follow-up\s+)?(?:steps?|parts?)\b"
+    r"|\b(?:a|one|the)\s+(?:new\s+|follow-up\s+)?(?:step|part)\s+(?:for|to)\b[^.!?\n]{3,90}?\b(?:will follow|is next|comes next|follows)\b",
+    re.I)
+PART_ID_RE = re.compile(r"(?<![\w-])([A-Z]{1,4}\d{1,3}[a-z]?)(?![\w])")
+PROMISE_STOP = set("about after again their there these those which while would should could with from into that this "
+                   "will step steps part parts card plan add write create make also then next first owner board kit".split())
+
+
+def _promise_words(text):
+    return {w for w in re.findall(r"[a-z][a-z-]{3,}", str(text or "").lower()) if w not in PROMISE_STOP}
+
+
+def promised_steps(posts, comments, now=None, days=3, author="orchestrator"):
+    """The steps an orchestrator said it would add (in a comment or a post of its own, the last `days` days) that are not
+    on the board: [{at, where, said, parts}]. A promise naming a part (CL80) is kept when no step has that part; one
+    naming none, when no step made from a few minutes before it on shares two of its words with it."""
+    now = now or datetime.now(timezone.utc)
+    since = now - timedelta(days=days)
+    steps = {k: v for k, v in (posts or {}).items() if isinstance(v, dict) and not str(k).startswith("_")
+             and not v.get("removed") and v.get("train") and v.get("part")}
+    parts = {str(v.get("part")).strip().lower() for v in steps.values()}
+    said = []
+    for cid, c in (comments or {}).items():
+        if isinstance(c, dict) and str(c.get("from") or "") == author and not c.get("like"):
+            said.append((str(c.get("created_at") or ""), "comment %s on %s" % (cid, c.get("post_id")), str(c.get("text") or "")))
+    for pid, p in (posts or {}).items():
+        if isinstance(p, dict) and not p.get("removed") and str(p.get("from") or "") == author and not (p.get("train") and p.get("part")):
+            said.append((str(p.get("created_at") or ""), "post %s" % pid, " ".join(str(p.get(f) or "") for f in ("title", "body"))))
+    out = []
+    for at, where, text in said:
+        try:
+            t = iso(at)
+        except (ValueError, TypeError, AttributeError):
+            continue
+        if t < since:
+            continue
+        plain = re.sub(r"```.*?```|`[^`\n]*`|^\s*>.*$", " ", text, flags=re.S | re.M)
+        for m in PROMISE_RE.finditer(plain):
+            a = max(plain.rfind(x, 0, m.start()) for x in (". ", "! ", "? ", "\n")) + 1
+            ends = [i for i in (plain.find(x, m.end()) for x in (". ", "! ", "? ", "\n")) if i >= 0]
+            sent = re.sub(r"\s+", " ", plain[a:min(ends) if ends else len(plain)]).strip()
+            ids = [x for x in PART_ID_RE.findall(sent)]
+            if ids:
+                if any(x.lower() in parts for x in ids):
+                    continue
+            else:
+                words = _promise_words(sent)
+                hit = False
+                for v in steps.values():
+                    try:
+                        made = iso(str(v.get("created_at") or ""))
+                    except (ValueError, TypeError, AttributeError):
+                        continue
+                    if made >= t - timedelta(minutes=10) and len(words & _promise_words(
+                            " ".join(str(v.get(f) or "") for f in ("title", "task", "body")))) >= 2:
+                        hit = True
+                        break
+                if hit:
+                    continue
+            out.append({"at": at, "where": where, "said": sent, "parts": ids})
+    return sorted(out, key=lambda r: r["at"])
+
+
+def promised_lines(posts, comments, now=None):
+    rows = promised_steps(posts, comments, now=now)
+    if not rows:
+        return []
+    out = ["", "## Steps you said you would add, not on the board (%d)" % len(rows),
+           "(add each with `kit.py step new`, or say under it that it was dropped and why)"]
+    for r in rows[-10:]:
+        out.append("- %s, %s: \"%s\"" % (r["at"][5:16].replace("T", " "), r["where"], _short(r["said"], 160)))
+    return out
+
+
 def unreached_lines(posts):
     """Every orchestrator's resume: the open steps whose part could not reach its owner, to claim (CL49)."""
     out = []
@@ -7454,6 +7536,20 @@ def _all_posts(db_path=None):
     return posts
 
 
+def _all_comments(db_path=None):
+    """The board's comments: the local copy, else (a part's worktree, an empty local DB) the board server, as
+    `_all_posts` reads posts."""
+    _, comments = _load_board_docs(os.path.join(ROOT, "board-mirror-missing"), db_path=db_path)
+    if not comments and not db_path and os.path.isfile(os.path.join(ROOT, ".kit", "config.json")):
+        try:
+            r = _board_request(_resolve_board_url(os.environ.get("KIT_BOARD_URL") or _kit_config().get("board_url")),
+                               "db/comments?limit=5000", token=_resolve_board_token(None))
+            comments = {d["id"]: d.get("data") or {} for d in r.get("docs") or []}
+        except Exception as e:  # noqa: BLE001
+            BOARD_ERRORS.append("the board server refused or failed: %s" % e)
+    return comments
+
+
 def _kit_cards_mod():
     """kit_cards (.kit/kit_cards.py, kit/board/kit_cards.py in the kit's own repo); None if missing."""
     here = os.path.dirname(os.path.abspath(__file__))
@@ -8303,6 +8399,104 @@ def start_now_unlaunched(posts, me=None, areas=None, root=None):
     return out
 
 
+# M16 (the owner's order, ledger kind redirect-not-acted, 3rd time: F33 M12's redirect sat ~6 h unlaunched, F34 CL59's
+# redirect never split out): a review's suggestion or finding is acted on, or the orchestrator does not stop.
+REVIEW_ACT_DAYS = 3
+
+
+def review_findings(comments, now=None, days=REVIEW_ACT_DAYS):
+    """The reviews of the last `days` days that ask for something: a redirect or stop, or a `suggestion`. [{id, post,
+    verdict, suggestion, at}], oldest first."""
+    now = now or datetime.now(timezone.utc)
+    out = []
+    for cid, c in (comments or {}).items():
+        if not isinstance(c, dict) or not (str(cid).startswith("CR-") or c.get("kind") == "review"):
+            continue
+        v = str(c.get("verdict") or "").strip().lower()
+        sug = str(c.get("suggestion") or "").strip()
+        if not sug and v not in ("redirect", "stop"):
+            continue
+        try:
+            if iso(str(c.get("created_at") or "")) < now - timedelta(days=days):
+                continue
+        except (ValueError, TypeError, AttributeError):
+            continue
+        out.append({"id": str(cid), "post": str(c.get("post_id") or ""), "verdict": v or "?",
+                    "suggestion": sug or _short(c.get("text"), 160), "at": str(c.get("created_at") or "")})
+    return sorted(out, key=lambda r: r["at"])
+
+
+def _cites(rid, text):
+    return bool(re.search(r"(?<![\w-])%s(?![\w-])" % re.escape(rid), str(text or "")))
+
+
+def unacted_reviews(posts, comments, landed="", now=None, days=REVIEW_ACT_DAYS):
+    """The review findings nothing answers yet: no step citing the review's id (its task, body, title, sources, damage),
+    no orchestrator comment citing it (a message to a part recorded with `kit.py acted`), and no commit on the trunk
+    citing it (`landed`: the trunk's commit messages). [{id, post, verdict, suggestion, at}]."""
+    rows = review_findings(comments, now=now, days=days)
+    if not rows:
+        return []
+    texts = []
+    for pid, p in (posts or {}).items():
+        if isinstance(p, dict) and not str(pid).startswith("_") and not p.get("removed"):
+            texts.append(" ".join(str(p.get(f) or "") for f in ("title", "task", "body", "damage", "parent")) +
+                         " " + " ".join(str(x) for x in _as_list(p.get("sources")) + _as_list(p.get("after"))))
+    for cid, c in (comments or {}).items():
+        if isinstance(c, dict) and str(c.get("from") or "") == "orchestrator":
+            texts.append(str(c.get("text") or "") + " " + str(c.get("acted_on") or ""))
+    texts.append(str(landed or ""))
+
+    def landed_only(r):
+        """A continue whose one ask is to land the step, and the step landed (its post says so, or a trunk commit
+        names its post): the land is the act. One that asks more (then, next, once, after) still waits."""
+        if r["verdict"] != "continue" or not LAND_ONLY.match(r["suggestion"]):
+            return False
+        p = (posts or {}).get(r["post"]) or {}
+        return bool(p.get("landed")) or _cites(r["post"], landed)
+    return [r for r in rows if not landed_only(r) and not any(_cites(r["id"], t) for t in texts)]
+
+
+LAND_ONLY = re.compile(r"^\s*land(?: it| now| the step| onto main| on main)?\b(?![^.]*\b(?:then|next|once|after|before|and run|and ask|proceed)\b)"
+                       r"(?:[^.;]*)(?:[.:]|$)(?!\s*\S*\s*(?:then|next|once|after)\b)", re.I)
+
+
+def trunk_messages(n=600):
+    """The trunk's last `n` commit messages, one text (a landed fix cites its review id there)."""
+    return _git_run("log", _trunk_ref(), "-n", str(n), "--format=%B").stdout
+
+
+def unacted_refusal(rows):
+    if not rows:
+        return ""
+    out = ["Before you stop (M16, redirect-not-acted): %d review finding(s) have no step, no message to a part and no "
+           "landed commit citing them:" % len(rows)]
+    for r in rows:
+        out.append("- %s on %s (%s, %s): %s" % (r["id"], r["post"], r["verdict"], r["at"][5:16].replace("T", " "),
+                                                _short(r["suggestion"], 140)))
+    out.append("Act on each: a step that cites it (`kit.py step new ... --source <review id>`), a message to its part "
+               "recorded with `python3 -I .kit/kit.py acted <review id> --how \"<what you told whom>\"`, or a landed "
+               "commit whose message names it. Dropping one is a decision you say: `kit.py acted <review id> --how "
+               "\"dropped: <why>\"`.")
+    return "\n".join(out)
+
+
+def acted(review_id, how, db_path=None):
+    """`kit.py acted <review id> --how "..."`: what the orchestrator did with a review's finding (a message to the part,
+    a decision to drop it), as its comment under the reviewed post, citing the review: the Stop gate counts it."""
+    how = str(how or "").strip()
+    if not how:
+        return {"ok": False, "error": "acted needs --how \"<what you told whom, or dropped: why>\""}
+    c = (_all_comments(db_path) or {}).get(review_id) or _get_comment(review_id) or {}
+    if not c:
+        return {"ok": False, "error": "no review comment %s on this board" % review_id}
+    cid = "acted-%s-%s" % (_slug(review_id, 40), datetime.now(timezone.utc).strftime("%H%M%S"))
+    doc = {"post_id": c.get("post_id"), "from": "orchestrator", "text": "Acted on %s: %s" % (review_id, how),
+           "acted_on": review_id, "reply_to": review_id, "created_at": _now_z()}
+    ok = _board_write("set", "comments", cid, doc)
+    return {"ok": bool(ok), "comment": cid, "post": c.get("post_id"), "review": review_id}
+
+
 def start_now_refusal(rows):
     """The Stop hook's text for these unlaunched start-now steps: the list and the exact commands ("" when none)."""
     if not rows:
@@ -8418,8 +8612,33 @@ def pause_messages(posts, new_pid, areas=None):
     return out
 
 
+def after_missing(posts, task, part, after=(), title=""):
+    """M16 (F27: orchestrator 4 planned CL75, which needs M14's numbers, with no link to running M14): the open steps
+    (running, planned or held, not done) whose part or post id the new step's words name, and that `--after` does not
+    list: [{post, part, state}]. The step's own part, a finished step and a removed one are never named."""
+    words = " ".join(str(x or "") for x in (title, task))
+    if not words.strip():
+        return []
+    have = {str(x).strip().lower() for x in (after or ()) if str(x).strip()}
+    me = str(part or "").strip().lower()
+    out = []
+    for pid, q in (posts or {}).items():
+        if not isinstance(q, dict) or str(pid).startswith("_") or q.get("removed") or not q.get("train"):
+            continue
+        pt = str(q.get("part") or "").strip()
+        if not pt or pt.lower() == me or pt.lower() in have or str(pid).lower() in have:
+            continue
+        st = step_state(q)
+        if st in ("done", "closed", "you"):
+            continue
+        rx = re.compile(r"(?<![\w-])(?:%s|%s)(?![\w-]*\d)(?!\w)" % (re.escape(pt), re.escape(str(pid))))
+        if rx.search(words):
+            out.append({"post": pid, "part": pt, "state": st})
+    return sorted(out, key=lambda r: r["part"])
+
+
 def step_new(train, part, title, task="", parent=None, sources=(), model=None, review=True, db_path=None, cli=None,
-             board=None, keep_whole=None, keep_train=None, damage=None, after=(), kind=None):
+             board=None, keep_whole=None, keep_train=None, damage=None, after=(), kind=None, no_after=None):
     """A train step: its post (adopted when the train already has one for that part, never duplicated) and its
     generated prompt. Returns {post, adopted, prompt, prompt_written, launch} or {error}. On an attached board (CL25)
     also {board, artifact_write}: the post is a file under .kit/run/artifact/out/repos/<id>/posts/, sent by the one
@@ -8452,6 +8671,13 @@ def step_new(train, part, title, task="", parent=None, sources=(), model=None, r
     if why_split and not keep_whole:
         return {"error": "step %s is several steps: %s\nPlan one `step new` per group, or keep it whole with --keep-whole "
                          "\"<why these must be one part>\" (recorded on the post)." % (part, why_split), "split": True}
+    named = after_missing(posts, task, part, after, title=title)
+    if named and not str(no_after or "").strip():
+        return {"error": "step %s names open step%s %s in its words and does not wait on %s (F27): add %s, or say why it "
+                         "does not build on %s with --no-after \"<why>\"." % (
+                             part, "" if len(named) == 1 else "s", ", ".join("%s (%s, `%s`)" % (r["part"], r["state"], r["post"]) for r in named),
+                             "it" if len(named) == 1 else "them", " ".join("--after %s" % r["part"] for r in named),
+                             "it" if len(named) == 1 else "them"), "after_missing": named}
     title = re.sub(r"^\s*%s\b[\s:.-]*" % re.escape(part), "", title or part, flags=re.I) or title or part
     base = "%s-%s" % (_slug(part, 12), _slug(title))
     pid, n = base, 2
@@ -8476,6 +8702,8 @@ def step_new(train, part, title, task="", parent=None, sources=(), model=None, r
         doc["damage"] = str(damage)
     if after:
         doc["after"] = [str(x) for x in after]
+    if named and str(no_after or "").strip():          # M16: named open steps it does not wait on, and why
+        doc["not_after"] = {"steps": [r["part"] for r in named], "why": str(no_after)}
     if kind in ("bug", "feature"):
         doc["kind"] = kind
     if not att:                                    # CL54: where to work, in the post and so in its prompt
@@ -10448,6 +10676,7 @@ COMMANDS = [
     ("read the board", "kit.py resume", "every train's open steps (the task list), live sessions, open questions (age, default, what each blocks), the owner's decisions of the last 3 days, the owner's unanswered comments, attached boards; run it before answering the owner; again in the same session it prints only what changed since the last one (`--full`: all of it)"),
     ("read the board", "kit.py guide [case]", "one case of the orchestrator's guide, when it comes up (resume lists them)"),
     ("ask him", "kit.py ask --title T --option A --option B --default A --deadline D [--needs N]", "one question post in his lane, whole; never a question in a thread"),
+    ("launch and finish", "kit.py acted <review id> --how H", "M16: what you did with a review's finding (a message to its part, or dropped: why); the orchestrator's Stop counts it"),
     ("launch and finish", "kit.py land <post>", "a reviewed step's branch onto the trunk, its check and every suite its changes touch run on the two together; never forced (CL85)"),
     ("write the board", "kit.py red <suite> [--main SHA] | --list", "a suite red on main as one planned damage step (never a second while one is open); run_all_tests.py calls it on a red-on-main sighting (CL85)"),
     ("launch and finish", "kit.py reviewed <post> <continue|redirect|stop> --review-id <CR-...>",
@@ -10866,6 +11095,7 @@ RESUME_SECTIONS = (("red_main", "Red on main (fix these first: every part meets 
                    ("web_env", "Web environment (several repos)"),
                    ("land", "Work not on the trunk yet (it lands after its review)"),
                    ("unreached", "Parts that could not reach their orchestrator (to claim)"),
+                   ("promised", "Steps you said you would add, not on the board"),
                    ("git_copy", "The record is git, and it is behind"))
 
 
@@ -10877,6 +11107,7 @@ def _resume_sections(m, posts, comments, db_path=None):
               "web_env": lambda: [x for x in [web_env_state(posts, comments)[1]] if x],
               "land": lambda: land_lines(posts),
               "unreached": lambda: unreached_lines(posts),
+              "promised": lambda: promised_lines(posts, comments)[3:],
               "git_copy": lambda: ["- " + x for x in git_copy_lines(m, db_path)]}
     for key, _ in RESUME_SECTIONS:
         try:
@@ -11885,7 +12116,8 @@ def plan_design(theme, post="", train="", db_path=None):
                     "when it is broken, never another memory line." % (r["count"], "; ".join('"%s"' % q for q in r["quotes"])))
         else:
             return {"error": "no open fix or rule of kind %r (`kit.py ledger kinds`)" % th}
-        made = step_new(train, "D-" + _slug(th, 20), title, task=task, db_path=db_path)
+        made = step_new(train, "D-" + _slug(th, 20), title, task=task, db_path=db_path,
+                        no_after="ledger design: the fixes it quotes name past steps, it builds on none of them")
         if made.get("error"):
             return made
         post = made.get("post")
@@ -12689,6 +12921,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         return "Unknown role %r: one of %s.\n" % (role, ", ".join(ROLES))
     posts, comments = _load_board_docs(m, db_path=db_path)
     posts = posts or _all_posts(db_path)
+    comments = comments or _all_comments(db_path)
     try:
         for b in _attached_boards()[0]:
             for pid, p in (b.get("posts") or {}).items():
@@ -12736,6 +12969,13 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         if stale:                                     # CL62: before anything else, a hand-over never overrides the queue
             out += stale + [""]
         out += redo_week_lines(now=now.timestamp() if hasattr(now, "timestamp") else now)   # CL89: the week's redo, first
+        try:
+            ur = unacted_reviews(posts, comments, trunk_messages(), now=now)
+        except Exception:  # noqa: BLE001 - a git or board hiccup never loses the resume
+            ur = []
+        if ur:                                        # M16: a review's finding nothing acted on comes first
+            out += ["## First: review findings nothing acted on (your Stop is refused until each is)"] + \
+                unacted_refusal(ur).splitlines()[1:] + [""]
         first, then = alarm_lines()
         if first:                                     # M10: his rule said twice, a kind fixed three times: first
             out += ["## First: what keeps coming back (a check to plan, never another patch or memory line)"] + first + [""]
@@ -12751,7 +12991,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
             out += ["", "## The record is git, and it is behind"] + ["- " + x for x in gl]
         out += split_lines(posts) + train_lines(posts)
         out += start_lines(posts, comments, session or whoami())
-        out += inherit_lines(posts) + unreached_lines(posts)
+        out += inherit_lines(posts) + unreached_lines(posts) + promised_lines(posts, comments, now=now)
         out += owner_lines() + autonomy_lines()
         out += [""] + _launch_workflow()
         out += ["", "## Parts: their context and the save points",
@@ -13401,6 +13641,8 @@ def main(argv=None):
     s = sp.add_parser("claim", help="this orchestrator takes a step: its address on the post, the part and its review report to it (CL49)")
     s.add_argument("post"); s.add_argument("--board-url", default=None); s.add_argument("--token", default=None)
     s.add_argument("--json", action="store_true")
+    s = sp.add_parser("acted", help="M16: what you did with a review's finding (a message to its part, or dropped: why); the Stop gate counts it")
+    s.add_argument("review_id"); s.add_argument("--how", default=""); s.add_argument("--db", default=None)
     s = sp.add_parser("hold", help="CL62: do not launch this start-now step yet, and say why (on the post, in resume, to the owner)")
     s.add_argument("post"); s.add_argument("--why", default=""); s.add_argument("--release", action="store_true")
     s.add_argument("--board-url", default=None); s.add_argument("--token", default=None)
@@ -13433,6 +13675,8 @@ def main(argv=None):
     s.add_argument("--damage", default=None, help="R6: what was lost or put at risk, and who found it (a review, a done, "
                    "the owner): the step goes to the top of the queue")
     s.add_argument("--after", action="append", default=[], help="R6: a part this step waits on (it builds on its work)")
+    s.add_argument("--no-after", default=None, help="M16: why this step does not wait on the open steps its words name "
+                   "(recorded on the post); without it such a step new is refused")
     s.add_argument("--kind", choices=["bug", "feature"], default=None, help="R6: when the task's words do not say it")
     s.add_argument("--cli", choices=["agy", "claude"], default=None)
     s.add_argument("--board", default=None, help="an attached board's id (repos/<id>/ in the Artifact): the step goes "
@@ -13653,9 +13897,16 @@ def main(argv=None):
         print(portfolio_summary(config_path=a.portfolio_config, roots=a.roots), end="")
         return 0
     if a.cmd == "queue" and a.gate:                     # CL62: what the orchestrator's Stop hook asks
-        txt = start_now_refusal(start_now_unlaunched(_all_posts(a.db)))
-        print(txt or "OK: every start-now step is launched or held.")
+        allp = _all_posts(a.db)
+        allc = _all_comments(a.db)
+        txt = "\n\n".join(x for x in (unacted_refusal(unacted_reviews(allp, allc, trunk_messages())),
+                                        start_now_refusal(start_now_unlaunched(allp))) if x)
+        print(txt or "OK: every start-now step is launched or held, every review finding acted on.")
         return 1 if txt else 0
+    if a.cmd == "acted":
+        r = acted(a.review_id, a.how, db_path=a.db)
+        print(json.dumps(r, ensure_ascii=False))
+        return 0 if r.get("ok") else 1
     if a.cmd == "hold":
         r = hold(a.post, why=a.why, release=a.release, url=a.board_url, token=a.token)
         if not r.get("ok"):
@@ -13697,7 +13948,7 @@ def main(argv=None):
                     task = fh.read()
             res = step_new(a.train, a.part, a.title or a.part, task=task, parent=a.parent, sources=a.source,
                            model=a.model, review=not a.no_review, db_path=a.db, cli=a.cli, board=a.board, keep_whole=a.keep_whole, keep_train=a.keep_train,
-                           damage=a.damage, after=a.after, kind=a.kind)
+                           damage=a.damage, after=a.after, kind=a.kind, no_after=a.no_after)
         elif a.action == "open":
             res = {"steps": step_open(a.db)}
         elif a.action == "find":
