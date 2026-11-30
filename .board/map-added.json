@@ -244,7 +244,9 @@
     "tests/test_cl30_kit_scripts.py",
     "tests/test_cl51_computer_artifact.py",
     "kit/hooks/kit_board_guard.py",
-    ".kit/hooks/kit_board_guard.py"
+    ".kit/hooks/kit_board_guard.py",
+    "kit/claude/kit_artifact_sync.py",
+    ".kit/kit_artifact_sync.py"
    ],
    "check": {
     "file": "scripts/kit.py",
