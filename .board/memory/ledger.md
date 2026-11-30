@@ -514,3 +514,11 @@ enforced_by: review
 theme: artifact reply parsing
 source: orch-web-2026-11-30
 created_at: 2026-11-30T00:53:43Z
+
+## O10 (observation, active): Let several parts start while main had known red suites, so each paid for reruns; should have launched one main-green step first
+scope: project
+enforced_by: review
+theme: orchestrator-errors
+quote: Then one part should be doing all the fixes at once ? Otherwise, every new part will be wasting tokens on known issues until they're fixed ??????
+source: orch-web-2026-11-30
+created_at: 2026-11-30T00:58:49Z
