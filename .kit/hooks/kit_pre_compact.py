@@ -164,6 +164,70 @@ def session_role(data, root, fallback=None):
     return os.environ.get("KIT_ROLE") or fallback
 
 
+# M13: what makes a cached "not the orchestrator" stale, for every hook that keeps one (kit_orchestrator_guard and
+# through it kit_brief_guard and kit_cards_reminder; kit_task_train): a takeover's mark in the transcript's new lines,
+# 200 KB of growth since the last full read, or the board's `_orchestrator` post now naming another session.
+TAKEOVER_TEXT = re.compile(r"_orchestrator|--role[ =]orchestrator|kit\.py\s+(?:launch|land)\b|"
+                           r"(?:orchestrator|takeover)\.md|start as the orchestrator|you are the [\w-]*\s*orchestrator", re.I)
+ROLE_REREAD_BYTES = 200000
+
+
+def _named_orchestrator(root, board_mtime):
+    """The session id the local board's `_orchestrator` post names ('' when none or unreadable)."""
+    if board_mtime is None:
+        return ""
+    try:
+        con = sqlite3.connect("file:%s?mode=ro" % os.path.join(root, ".kit", "board_data", "board.db"), uri=True, timeout=2)
+        try:
+            got = con.execute("select data from docs where collection='posts' and doc_id='_orchestrator'").fetchone()
+        finally:
+            con.close()
+        return str((json.loads(got[0]) or {}).get("session_id") or "") if got else ""
+    except Exception:
+        return ""
+
+
+def role_marks(tp, root, prev=None):
+    """M13: what a role read saw: {size, board (the store's mtime), named (the session `_orchestrator` names)}. With
+    `prev`, the post is read again only when the store changed since."""
+    try:
+        size = os.path.getsize(tp) if tp else -1
+    except OSError:
+        size = -1
+    try:
+        board = os.path.getmtime(os.path.join(root, ".kit", "board_data", "board.db"))
+    except OSError:
+        board = None
+    prev = prev or {}
+    named = prev.get("named", "") if prev and prev.get("board") == board else _named_orchestrator(root, board)
+    return {"size": size, "board": board, "named": named}
+
+
+def role_stale(tp, root, seen):
+    """M13: True when a cached non-orchestrator answer, read with marks `seen`, must be read again (and the new marks).
+    Cheap: a stat of the transcript and the board store, the new bytes only, the post only when the store changed."""
+    seen = seen if isinstance(seen, dict) else {}
+    now = role_marks(tp, root, seen)
+    if now["named"] != seen.get("named", ""):
+        return True, now                               # the board names another session: maybe this one
+    upto = seen.get("size")
+    if not isinstance(upto, int) or upto < 0 or now["size"] < upto:
+        return True, now                               # never read, or a new transcript under the same id
+    if now["size"] - upto >= ROLE_REREAD_BYTES:
+        return True, now
+    if now["size"] > upto:
+        try:
+            with open(tp, "rb") as fh:
+                fh.seek(upto)
+                new = fh.read().decode("utf-8", "replace")
+        except OSError:
+            new = ""
+        if TAKEOVER_TEXT.search(new):
+            return True, now
+        now = dict(now, size=upto)                     # keep counting growth from the last full read
+    return False, now
+
+
 def project_rules(k, role):
     """CL61: a project's own hand-over rules (kit.<role>.handover_rules, what install.py --update folded out of a fork
     of this hook), said after the kit's steps; the kit's hook stays the one that decides."""
