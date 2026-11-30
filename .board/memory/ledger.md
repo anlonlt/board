@@ -609,3 +609,17 @@ enforced_by: review
 theme: stale board copy
 source: cl90-web-sync-reads-the-versions-artifactdata
 created_at: 2026-11-30T02:59:24Z
+
+## F55 (fix, active): the trunk moved since you started and merging it conflicts in .board/map-added.json .kit/kit.py scripts/kit.py: merge it yourself (`git fetch origin main && git merge --no-edit origin/main`), resolve,
+scope: project
+enforced_by: review
+theme: conflict with the trunk
+source: cl91-the-artifact-without-the-sync-layer-plai
+created_at: 2026-11-30T03:50:19Z
+
+## F56 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post cl91-the-artifac
+scope: project
+enforced_by: review
+theme: stale board copy
+source: cl91-the-artifact-without-the-sync-layer-plai
+created_at: 2026-11-30T03:50:19Z
