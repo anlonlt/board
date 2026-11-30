@@ -15,3 +15,6 @@ The owner's design (raised 2026-11-29/30, never planned until now): replace the 
 
 ## What this step answers (the owner's words, or a review's)
 (none named: the task is the orchestrator's; ask under your post if it is unclear)
+
+## What this does differently
+CL90: it made the sync layer read real versions; this removes that layer for plain ArtifactData calls plus a light guard (owner's design), keeping CL90's version read.
