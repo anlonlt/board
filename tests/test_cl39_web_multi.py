@@ -93,14 +93,14 @@ class InstallMultiRepo(unittest.TestCase):
         self.assertIn("36 hooks", r.stdout)   # M16: kit_owner_signal.py on UserPromptSubmit and PostToolUse
         first = self.user.read_bytes()
         s = json.loads(first)
-        self.assertEqual(n_hooks(s), 34 + 1)
+        self.assertEqual(n_hooks(s), 36 + 1)
         self.assertEqual(s["model"], "opus")
         self.assertIn("echo mine", json.dumps(s))
         r = self.uh("install")
         self.assertIn("0 changed", r.stdout)
         self.assertEqual(self.user.read_bytes(), first)
         r = self.uh("remove")
-        self.assertIn("34 lines", r.stdout)
+        self.assertIn("36 lines", r.stdout)
         s = json.loads(self.user.read_text())
         self.assertEqual(n_hooks(s), 1)
 
