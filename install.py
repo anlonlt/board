@@ -1136,6 +1136,9 @@ def main(argv=None):
     ap.add_argument("--update", action="store_true", help="Update an existing install to this kit: every kit file "
                     "unchanged since it was installed is refreshed, a file changed in the project is kept (and listed), "
                     "the project's own settings in .kit/config.json are reused; nothing else is asked")
+    ap.add_argument("--keep-fork", action="append", default=[], metavar="PATH=WHY", help="CL87: keep a project hook "
+                    "that does a kit hook's job on purpose (kit.forks.keep in .kit/config.json): it stays wired and every "
+                    "update names it with WHY; PATH as the update's REFUSED line names it")
     ap.add_argument("--verify", action="store_true", help="Verify installed kit files against SHA-256 hashes in .kit/manifest.json")
     ap.add_argument("--uninstall", action="store_true", help="Remove unmodified kit files recorded in .kit/manifest.json")
     ap.add_argument("--web-multi", choices=["yes", "no"], help="CL39: the project manages several repos from Claude Code "
@@ -1313,6 +1316,12 @@ def main(argv=None):
     ins.log.extend(perm_log)
     parts = c["kit"]["parts"]
     notes = []
+    for kf in a.keep_fork:                         # CL87: a fork kept on purpose, said once on the command line
+        path, _, why = kf.partition("=")
+        if not path.strip() or not why.strip():
+            raise SystemExit("install: --keep-fork %r refused: write PATH=WHY (why it stays the project's own)" % kf)
+        c["kit"].setdefault("forks", {}).setdefault("keep", {})[path.strip()] = why.strip()
+        ins.log.append("kit.forks.keep: %s kept on purpose: %s" % (path.strip(), why.strip()))
     folded, fork_refused, fork_kept = fold_forks(t, c, a.dry_run, ins.log) if not first else ([], [], [])
     cfg = json.dumps(c, indent=1, ensure_ascii=False) + "\n"
     p = os.path.join(t, ".kit", "config.json")

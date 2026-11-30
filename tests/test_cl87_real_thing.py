@@ -144,6 +144,78 @@ class HarmonizeHooks(unittest.TestCase):
         self.assertIn("forks: 3 folded, 0 kept on purpose (kit.forks.keep), 1 unfolded and unkept", r.stdout)
 
 
+REAL = ROOT / "tests" / "fixtures" / "harmonize-0d020ef"     # Harmonize at 0d020ef: its own four hooks and wiring
+REAL_HOOKS = ("say_it_once.py", "stop.sh", "session-start.sh", "pre-compact.sh")
+# Why each stays Harmonize's own (read from its text): what the kit's hook does not do
+REAL_KEEP = {
+    ".claude/hooks/session-start.sh": "Harmonize's session start: Gradle and Android SDK lines, its .story states, "
+                                      "awaits and issues, PLAN.md, resume_runs.py; the kit's fresh line runs beside it",
+    ".claude/hooks/stop.sh": "Harmonize's save point: commit, push, main holds the branch, its clerk marker and "
+                             "session base; folded when kit_stop covers its shallow-clone count",
+    ".claude/hooks/pre-compact.sh": "writes .story/before-compaction.md with its Gradle and song-pipeline jobs",
+    ".claude/hooks/say_it_once.py": "the original the kit's say-it-once was copied from; writes the clerk marker "
+                                    "stop.sh reads and reads HARMONIZE_ROLE and orchestrator-* branches",
+}
+
+
+class RealHarmonize(HarmonizeHooks):
+    """The real files (the orchestrator's run on Harmonize 0d020ef: 4 unfolded and unkept)."""
+
+    def plant_real(self):
+        d = self.t / ".claude" / "hooks"
+        d.mkdir(parents=True, exist_ok=True)
+        for n in REAL_HOOKS:
+            shutil.copy(REAL / ".claude" / "hooks" / n, d / n)
+        theirs = json.loads((REAL / ".claude" / "settings.json").read_text())
+        p = self.t / ".claude" / "settings.json"
+        s = json.loads(p.read_text())
+        for ev, groups in theirs["hooks"].items():
+            for g in groups:
+                hs = [h for h in g["hooks"] if any("/.claude/hooks/%s" % n in h["command"] for n in REAL_HOOKS)]
+                if hs:
+                    s["hooks"].setdefault(ev, []).append(dict(g, hooks=hs))
+        p.write_text(json.dumps(s, indent=2))
+        return s
+
+    def test_I2_real_harmonize_hooks_kept_none_unfolded_and_unkept(self):
+        """(asked CR-train-reviews-4) the orchestrator's run said 4 unfolded and unkept; each is Harmonize's own work,
+        so each is kept on purpose with its reason, and the update says 0 unfolded and unkept."""
+        before = self.plant_real()
+        r = install(self.t, "--update")
+        self.assertIn("4 unfolded and unkept", r.stdout)
+        for n in REAL_HOOKS:
+            self.assertIn(".claude/hooks/%s" % n, r.stdout.split("REFUSED (CL61)", 1)[1])
+        args = ["--update"] + ["--keep-fork=%s=%s" % (k, v) for k, v in REAL_KEEP.items()]
+        r = install(self.t, *args)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("forks: 0 folded, 4 kept on purpose (kit.forks.keep), 0 unfolded and unkept", r.stdout)
+        self.assertNotIn("REFUSED (CL61)", r.stdout)
+        cfg = json.loads((self.t / ".kit" / "config.json").read_text())
+        self.assertEqual(cfg["kit"]["forks"]["keep"], REAL_KEEP)
+        cmds = self.cmds()
+        for ev, groups in before["hooks"].items():
+            for g in groups:
+                for h in g["hooks"]:
+                    if any(n in h["command"] for n in REAL_HOOKS) and "/hooks/kit/" not in h["command"]:
+                        self.assertIn(h["command"], cmds.get(ev, []), ev)
+        r = install(self.t, "--update")               # the keep holds at the next update, said again
+        self.assertIn("forks: 0 folded, 4 kept on purpose (kit.forks.keep), 0 unfolded and unkept", r.stdout)
+
+    def test_stress_I2_keep_fork_needs_a_reason_and_changes_nothing_without(self):
+        self.plant_real()
+        cfg0 = (self.t / ".kit" / "config.json").read_text()
+        for bad in (".claude/hooks/stop.sh=", "=because", ".claude/hooks/stop.sh"):
+            r = install(self.t, "--update", "--keep-fork=" + bad)
+            self.assertNotEqual(r.returncode, 0, bad)
+            self.assertIn("--keep-fork", r.stdout + r.stderr)
+            self.assertIn("write PATH=WHY", r.stdout + r.stderr)
+            self.assertEqual((self.t / ".kit" / "config.json").read_text(), cfg0, bad)
+        # three kept, one not: the summary counts the one left
+        keep3 = {k: v for k, v in REAL_KEEP.items() if not k.endswith("say_it_once.py")}
+        r = install(self.t, "--update", *["--keep-fork=%s=%s" % kv for kv in keep3.items()])
+        self.assertIn("forks: 0 folded, 3 kept on purpose (kit.forks.keep), 1 unfolded and unkept", r.stdout)
+
+
 class FoldPlain(unittest.TestCase):
     """The fold's rule for the jobs whose kit hook takes no setting (say it once, stop, session start)."""
 
