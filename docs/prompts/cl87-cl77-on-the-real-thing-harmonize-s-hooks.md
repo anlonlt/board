@@ -10,3 +10,6 @@ Review CR-train-reviews-4 (redirect): no part has yet started under CL77 on a re
 
 ## What this step answers (the owner's words, or a review's)
 - comment `CR-train-reviews-4`: read it with `python3 -I .kit/board_cli.py get comments CR-train-reviews-4 --out-dir /tmp/src`
+
+## What this does differently
+CL77: builds on it; CL77 changed the launch line and resume, this proves it on a real project (Harmonize hooks folded or kept, a real part's first resume measured) and fixes resume's contradicting branch lines the review found.
