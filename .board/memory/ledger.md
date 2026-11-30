@@ -589,14 +589,21 @@ quote: Isn't that literally a fucking failure if a sessions needs to redo stuff 
 source: chat 2026-11-30
 created_at: 2026-11-30T02:44:12Z
 
-## F51 (fix, active): the trunk moved since you started and merging it conflicts in .board/map-added.json: merge it yourself (`git fetch origin main && git merge --no-edit origin/main`), resolve, rerun the tests, then done
+## F51 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact sync` (CL72: make the
+scope: project
+enforced_by: review
+theme: stale board copy
+source: cl87-cl77-on-the-real-thing-harmonize-s-hooks
+created_at: 2026-11-30T03:01:09Z
+
+## F52 (fix, active): the trunk moved since you started and merging it conflicts in .board/map-added.json: merge it yourself (`git fetch origin main && git merge --no-edit origin/main`), resolve, rerun the tests, then done
 scope: project
 enforced_by: review
 theme: conflict with the trunk
 source: cl89-every-redo-is-logged-with-its-cause-and
 created_at: 2026-11-30T03:05:52Z
 
-## F52 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact sync` (CL72: make the
+## F53 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact sync` (CL72: make the
 scope: project
 enforced_by: review
 theme: stale board copy
