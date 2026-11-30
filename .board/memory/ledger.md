@@ -439,7 +439,7 @@ theme: branch carries another step
 source: orch-2026-11-29
 created_at: 2026-11-29T20:44:48Z
 
-## D5 (decision, active): A test from a step that did not fully fix its problem (review redirect) is deleted at once; a suite over 10 min alone on this computer is deleted; a run over 20 min goes to the web; the full fix brings a short test that keeps the scoped suite reasonable
+## D5 (decision, active): A test from a step that did not fully fix its problem (review redirect) is deleted at once; no test run takes 20 minutes: a scoped run that would, alone on this computer, is a bug, and its slowest suites are deleted or replaced until it fits (any single suite over 10 min goes at once); the web is for when this computer is busy, never for a run that is too long; the full fix brings a short test that keeps the scoped suite reasonable
 scope: project
 enforced_by: review
 theme: tests stay short
