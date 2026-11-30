@@ -311,6 +311,38 @@ def _saved_files(resp):
     return out
 
 
+def _read_docs(resp):
+    """CL90: [(doc_id, version)] of the documents a structured read reply returns ({"db_read": {"docs": [{id,
+    version}]}}): the versions of a read with no out_dir, or of a document the reply did not save as a file."""
+    out = []
+    rd = resp.get("db_read") if isinstance(resp, dict) and isinstance(resp.get("db_read"), dict) else None
+    for x in (rd or {}).get("docs") or []:
+        if isinstance(x, dict) and x.get("id") and isinstance(x.get("version"), int) and not isinstance(x["version"], bool):
+            out.append((str(x["id"]), x["version"]))
+    return out
+
+
+_BATCH_LINE = _re.compile(r'(?:set|update|delete)\s+"([^"]+)"\s*/\s*"([^"]+)"\s*\(version\s+(\d+)\)')
+
+
+def _batch_outcome(resp, text):
+    """CL90: (committed?, {"<collection>/<doc_id>": version}) from a batch reply. Structured: {"db_write": {"op":
+    "batch", "committed": bool, "results": [{op, collection, doc_id, version}]}}; text: `- set "<coll>"/"<id>"
+    (version N)` lines. committed is None when the reply says neither."""
+    wr = resp.get("db_write") if isinstance(resp, dict) and isinstance(resp.get("db_write"), dict) else None
+    vers = {}
+    if wr is not None:
+        for x in wr.get("results") or []:
+            if (isinstance(x, dict) and x.get("collection") and x.get("doc_id") and x.get("op") != "delete"
+                    and isinstance(x.get("version"), int) and not isinstance(x["version"], bool)):
+                vers["%s/%s" % (x["collection"], x["doc_id"])] = x["version"]
+        c = wr.get("committed")
+        return (c if isinstance(c, bool) else None), vers
+    for coll, did, ver in _BATCH_LINE.findall(text or ""):
+        vers["%s/%s" % (coll, did)] = int(ver)
+    return None, vers
+
+
 def _write_version(resp):
     """The new version a structured write reply names ({"db_write": {..., "version": N}} or a top-level "version")."""
     if isinstance(resp, dict):
@@ -339,20 +371,36 @@ def seen_record(base, ti, resp, error=False):
     d = seen_read(base)
     act = str(ti.get("action") or "")
     if act in ("get", "list", "query"):
+        saved = set()
         for did, ver, path in _saved_files(resp) or _SAVED.findall(text):
             out = _real(ti.get("out_dir"))
             rel = os.path.relpath(_real(path), out) if out else ""
             coll = os.path.dirname(rel).replace(os.sep, "/") if rel and not rel.startswith("..") else str(
                 ti.get("collection") or "")
             d["versions"]["%s/%s" % (coll, did)] = {"version": int(ver), "path": _real(path), "at": _time.time()}
+            saved.add(str(did))
+        # CL90: a document the reply returned but saved no file for (no out_dir, a skipped file): its version all the same
+        rd = resp.get("db_read") if isinstance(resp, dict) and isinstance(resp.get("db_read"), dict) else {}
+        coll = str(rd.get("collection") or ti.get("collection") or "")
+        for did, ver in _read_docs(resp):
+            if did not in saved and coll:
+                d["versions"]["%s/%s" % (coll, did)] = {"version": int(ver), "at": _time.time()}
     elif act == "batch":
         ws = call_writes(ti)
         key = _real(ws[0].get("file_path")) if ws and ws[0].get("file_path") else "inline"
         # a structured reply only comes back when the batch went in (a refusal is a tool error); its text holds post
         # ids such as "cl81-a-part-is-refused-only-...", so the refusal pattern reads only a plain-text reply
-        ok = not error and (isinstance(resp, dict) or not _REFUSED.search(text))
+        committed, vers = _batch_outcome(resp, text)
+        if committed is None:
+            ok = not error and (isinstance(resp, dict) or not _REFUSED.search(text))
+        else:
+            ok = committed and not error              # CL90: the reply's own word ("committed": false is a refusal)
         d["batches"][key] = {"ok": ok, "text": text[:2000], "at": _time.time(),
                              "docs": ["%s/%s" % (w.get("collection"), w.get("doc_id")) for w in ws]}
+        if ok:                                        # CL90: each write's new version, as the reply names it
+            for k, v in vers.items():
+                d["versions"][k] = {"version": int(v), "at": _time.time()}
+            d["batches"][key]["versions"] = vers
     elif act in ("set", "update", "str_replace", "delete"):
         ver = _write_version(resp)
         m = _VERSION_OF.search(text)

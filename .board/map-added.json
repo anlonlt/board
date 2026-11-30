@@ -304,12 +304,18 @@
   {
    "id": "rule:forks-fold-plain",
    "kind": "rule",
-   "for": "CL87: a say-it-once, stop or session-start hook of a project is folded at install --update when it adds nothing to the kit's hook (no command or code of its own, every sentence already the kit's), else refused with what differs; every update prints how many forks were folded, kept on purpose and left unfolded and unkept",
+   "for": "CL87: a say-it-once, stop or session-start hook of a project is folded at install --update when it adds nothing to the kit's hook (no command or code of its own, every sentence already the kit's), else refused with what differs; every update prints how many forks were folded, kept on purpose and left unfolded and unkept; install --keep-fork PATH=WHY keeps one on purpose (Harmonize's four, at 0d020ef, in tests/fixtures)",
    "files": [
     "kit/forks.py",
     ".kit/forks.py",
     "install.py",
-    "tests/test_cl87_real_thing.py"
+    "tests/test_cl87_real_thing.py",
+    "tests/fixtures/harmonize-0d020ef/.claude/hooks/say_it_once.py",
+    "tests/fixtures/harmonize-0d020ef/.claude/hooks/stop.sh",
+    "tests/fixtures/harmonize-0d020ef/.claude/hooks/session-start.sh",
+    "tests/fixtures/harmonize-0d020ef/.claude/hooks/pre-compact.sh",
+    "tests/fixtures/harmonize-0d020ef/.claude/settings.json",
+    "tests/fixtures/harmonize-0d020ef/install-update-output.txt"
    ],
    "check": {
     "file": "kit/forks.py",
@@ -331,6 +337,19 @@
     "contains": "def step_commits("
    },
    "by": "cl87-cl77-on-the-real-thing-harmonize-s-hooks"
+  },
+  {
+   "id": "tests:cl90-structured-versions",
+   "kind": "test",
+   "for": "CL90: the hook reads the versions of the real ArtifactData reply objects (reads, batches, committed false) and resume's landed stamp belongs to no session",
+   "files": [
+    "tests/test_cl90_structured_versions.py"
+   ],
+   "check": {
+    "file": "kit/hooks/kit_config.py",
+    "contains": "def _batch_outcome("
+   },
+   "by": "cl90-web-sync-reads-the-versions-artifactdata"
   }
  ],
  "links": []
