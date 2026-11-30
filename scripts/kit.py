@@ -2557,8 +2557,10 @@ def artifact_push(url=None, token=None, out_dir=None, own=None, post=None):
                              (coll == "comments" and str(data.get("post_id") or "") == post)):
                 continue                                 # CL59: --post: only that post and its comments
             base = _read_json(_base_path(coll, did))
-            if base is not None or _counts_as_changed(coll, did, base, data, mine):
+            if (base is not None or _counts_as_changed(coll, did, base, data, mine)) and (own is None or own(coll, did, data)):
                 every.append(data)                       # F42: never mirror docs from untouched git-seeded posts
+                #                                          CL83: a part mirrors only the files its own documents name
+                #                                          (it overwrote the orchestrator's live ledger with an old copy)
             if base == data:
                 continue
             if own is not None and not own(coll, did, data):
@@ -11451,16 +11453,19 @@ def _checkpoint_commit(post=None, message=None, push=False, on_step_branch=False
     k = cfg.get("kit") or {}
     trunk = str(k.get("main_branch") or "main")
     br = _git_run("branch", "--show-current").stdout.strip()
-    if not br:
+    op = _git_in_progress(ROOT)                # CL83: a stopped rebase has a detached HEAD, refused below with its files
+    if not br and not op:
         return {"ok": False, "committed": False, "why": "detached HEAD: switch to your step branch first"}
     if br in (trunk, "main", "master", "board-mirror", "kit-usage") or br.startswith("wip/"):
         if on_step_branch:
             return {"ok": True, "committed": False, "why": "skipped on trunk/system branch %s" % br}
         return {"ok": False, "committed": False, "why": "refusing to checkpoint on branch %s (use a step branch)" % br}
-    op = _git_in_progress(ROOT)
     if op:
-        return {"ok": False, "committed": False, "refused": True, "branch": br,
-                "why": "git %s is in progress: resolve and finish it before checkpointing" % op}
+        la = _landing_mod()                    # CL83: nothing committed, but a file with markers is named
+        marked = la.marked_files(ROOT) if la and hasattr(la, "marked_files") else []
+        why = la.in_progress_text(op, marked) if la and hasattr(la, "in_progress_text") else \
+            "git %s is in progress: resolve and finish it before checkpointing" % op
+        return {"ok": False, "committed": False, "refused": True, "branch": br, "why": why, "marked": marked}
     st = _git_run("status", "--porcelain", "--untracked-files=all")
     if st.returncode != 0 or not st.stdout.strip():
         res = {"ok": True, "committed": False, "branch": br, "why": "working tree clean"}

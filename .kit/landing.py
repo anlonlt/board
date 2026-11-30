@@ -307,6 +307,36 @@ def conflict_hits(base, target=None, cached=False, cwd=None):
     return bad
 
 
+def marked_files(cwd=None):
+    """CL83: the files in the working tree that still hold a conflict: unmerged in the index, or changed (tracked or new)
+    with both a `<<<<<<<` and a `>>>>>>>` line. Read while a merge, rebase or cherry-pick is stopped, so the refusal
+    names which file blocks; it commits nothing and touches nothing."""
+    root = cwd or ROOT
+    bad = sorted(set(x for x in git("diff", "--name-only", "--diff-filter=U", cwd=cwd).stdout.splitlines() if x))
+    cand = git("diff", "--name-only", "HEAD", cwd=cwd).stdout.splitlines()
+    cand += git("ls-files", "--others", "--exclude-standard", cwd=cwd).stdout.splitlines()
+    for f in sorted(set(x for x in cand if x and x not in bad)):
+        fp = os.path.join(root, f)
+        try:
+            if not os.path.isfile(fp) or os.path.getsize(fp) > 4 * 1024 * 1024:
+                continue
+            with open(fp, encoding="utf-8", errors="replace") as fh:
+                lines = fh.read().splitlines()
+        except OSError:
+            continue
+        if any(MARK_OPEN.match(x) for x in lines) and any(MARK_CLOSE.match(x) for x in lines):
+            bad.append(f)
+    return bad
+
+
+def in_progress_text(op, files):
+    """CL83 (CL55 + CL71): during a stopped merge nothing is committed, and a file that still holds markers is named."""
+    txt = "git %s is in progress (resolve and finish it first)" % op
+    if files:
+        txt += "; nothing committed: " + conflict_text(files)[len("REFUSED: nothing committed: "):]
+    return txt
+
+
 def conflict_text(files):
     return ("REFUSED: nothing committed: %s still hold%s a merge's conflict markers (<<<<<<< ... >>>>>>>): resolve %s, "
             "then the next save commits" % (", ".join(files[:6]) + (" and %d more" % (len(files) - 6) if len(files) > 6 else ""),
@@ -479,11 +509,11 @@ def save():
     mode = str(kit_cfg().get("wip") or "auto")
     name = wip_name()
     head = out("rev-parse", "-q", "--verify", "HEAD")
+    op = _git_in_progress() if mode != "off" and head else ""
+    if op:                                     # CL83: before the branch test, a stopped rebase has a detached HEAD
+        return said(1, "save: skipped: " + in_progress_text(op, marked_files()))
     if mode == "off" or not name or not head:
         return 0, "save: nothing (%s)" % ("kit.wip is off" if mode == "off" else "no branch here")
-    op = _git_in_progress()
-    if op:
-        return said(1, "save: skipped: git %s is in progress (resolve and finish it first)" % op)
     left = []
     with tempfile.TemporaryDirectory(prefix="kit-wip-") as d:
         env = {"GIT_INDEX_FILE": os.path.join(d, "index")}

@@ -255,6 +255,20 @@
    "by": "cl67-the-orchestrator-s-push-never-sends-the"
   },
   {
+   "id": "save:conflict-named",
+   "kind": "rule",
+   "for": "CL83: while a merge, rebase or cherry-pick is stopped, the save hook and the checkpoint commit nothing and name each file that still holds conflict markers",
+   "files": [
+    "kit/landing.py",
+    "scripts/kit.py",
+    "tests/test_cl83_conflict_named.py"
+   ],
+   "check": {
+    "run": "python3 -m unittest tests.test_cl83_conflict_named"
+   },
+   "by": "cl83-the-save-names-a-conflict-marked-file-ev"
+  },
+  {
    "id": "rule:part-reads-task-once",
    "kind": "rule",
    "for": "CL77: a part's launch line names only `kit.py resume --role part --post <post>` (PART_LAUNCH, read by every hook in both forms); resume prints each task line once (task pieces as numbers); train skips the reader's own step; a fresh launch's own session id and new branch raise no warning",

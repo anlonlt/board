@@ -44,6 +44,11 @@ def load(name, path):
     return mod
 
 
+# CL83: the board guard's launch halves are web's alone (PLATFORM_RULES['artifact_steps']); the test runner strips the
+# session's own markers (CLAUDE_CODE_REMOTE), so a test of them says its platform instead of borrowing the session's
+WEB = {"KIT_PLATFORM": "web"}
+
+
 def run_hook(hook, proj, data, role=None, env_extra=None):
     env = {k: v for k, v in os.environ.items() if k not in ("KIT_ROLE", "HARMONIZE_ROLE", "KIT_PROJECT_DIR")}
     env["CLAUDE_PROJECT_DIR"] = str(proj)

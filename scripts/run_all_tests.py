@@ -634,7 +634,8 @@ TEST_MARKS = (".kit", ".git", ".board", ".claude", "board_data", "board.db", "AG
               "project", "home", "kit")
 BARE_TMP = re.compile(r"^tmp[a-z0-9_]{8}$")
 # what the kit's hooks keep in the temp folder for a live session (any session working now writes them): not a test's
-SESSION_STATE = ("kit-orch-role-", "kit-handover-", "kit-memory-jit-", "kit-ledger-")
+SESSION_STATE = ("kit-orch-role-", "kit-handover-", "kit-memory-jit-", "kit-ledger-",
+                 "kit-say-", "kit-stop-", "kit-post-", "kit-prompt-", "kit-queue-stop-", "kit-typing-")  # CL83: the hooks' marks of the session running the tests
 
 
 def newest(path):
