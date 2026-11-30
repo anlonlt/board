@@ -149,8 +149,8 @@ def background():
 
 # The kit's launch line: "Your prompt is <file>: read it and do it." or (CL60) "Your prompt is <file>: run `python3 -I
 # .kit/kit.py resume --role part ...`, which prints it, and do it. ..." (a web part's create_session prompt).
-LAUNCH_RE = re.compile(r"^\s*Your prompt is \S+: (read it and (do|follow) it\.?\s*$|run `[^`]*kit\.py\"? resume --role "
-                       r"(part|review)\b)")
+LAUNCH_RE = re.compile(r"^\s*Your prompt is (\S+: (read it and (do|follow) it\.?\s*$|run `[^`]*kit\.py\"? resume --role "
+                       r"(part|review)\b)|printed by `[^`]*kit\.py\"? resume --role (part|review)\b)")  # CL77: the file-less form
 
 
 def not_typed(prompt):

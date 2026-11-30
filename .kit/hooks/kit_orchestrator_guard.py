@@ -11,7 +11,7 @@ the orchestrator only, the three gestures that bypass the kit, and says the kit'
     `kit.py artifact pull` / `load`, then `kit.py resume`, `post <id>`, `open`, `since <time>`;
   - a `set` of a step post (not a `_` card, not `_orchestrator`): plan it with TaskCreate {train, part}: the
     task-train hook writes the post and its prompt; a batch from `kit.py artifact push` (.kit/run/artifact/out) passes;
-  - `create_session` with an inline prompt: a part's prompt starts with `Your prompt is docs/prompts/<id>.md` and
+  - `create_session` with an inline prompt: a part's prompt starts with `Your prompt is printed by `python3 -I .kit/kit.py resume --role part --post <id>`` (CL77; the old `Your prompt is docs/prompts/<id>.md` still passes) and
     stays short (<= 400 characters; a long prompt that merely names a path is still an inline prompt); only a tag
     lets another launch through (`orchestrator` a successor, `board-clerk` the clerk, `review` a review): the title
     is never read for this (CL24); and its `source_url` is the step's repo (CL26: its post on an attached board in
@@ -50,7 +50,13 @@ from kit_config import config, project_dir  # noqa: E402
 import kit_config as kc  # noqa: E402
 
 BOARD_COLL = re.compile(r"^(repos/[^/]+/)?(posts|comments)$")
-PART_PROMPT = re.compile(r"^Your prompt is docs/prompts/[\w.-]+\.md\b")
+PART_PROMPT = re.compile(r"^Your prompt is (?:docs/prompts/(?P<file>[\w.-]+)\.md\b|printed by `python3 -I \.kit/kit\.py resume "
+                         r"--role part --post (?P<post>[\w.-]+)`)")   # CL77: the launch names resume only (old form still read)
+
+
+def part_of(prompt):
+    m = PART_PROMPT.match(prompt)
+    return (m.group("file") or m.group("post")) if m else None
 PROMPT_MAX = 400
 PASS_TAGS = ("orchestrator", "board-clerk", "review")
 # CL30: what each tag's prompt must be (a tag alone used to let any prompt through)
@@ -185,8 +191,8 @@ STEP_WAY = ("plan the step with TaskCreate, metadata {\"train\": ..., \"part\": 
             "(the task, written once) and answers with the launch line; `kit.py launch` generates docs/prompts/<id>.md from it; local changes go to the Artifact "
             "with `python3 -I .kit/kit.py artifact push`")
 LAUNCH_WAY = ("launch a part from its prompt file: TaskCreate {train, part} first (the hook writes "
-              "its post), `python3 -I .kit/kit.py launch <id>` (it generates and commits docs/prompts/<id>.md from the post, and prints the call), then create_session with the prompt \"Your prompt is docs/prompts/<id>.md: read "
-              "it and do it.\" (at most %d characters, starting so; a successor orchestrator: tag `orchestrator`; a clerk: "
+              "its post), `python3 -I .kit/kit.py launch <id>` (it generates and commits docs/prompts/<id>.md from the post, and prints the call), then create_session with the prompt it prints (\"Your prompt is printed by "
+              "`python3 -I .kit/kit.py resume --role part --post <id>`: run it and do it.\") (at most %d characters, starting so; a successor orchestrator: tag `orchestrator`; a clerk: "
               "tag `board-clerk`; a review: tag `review`; the title is not read)" % PROMPT_MAX)
 
 
@@ -257,8 +263,8 @@ def launch_repo(prompt, src, root):
     m = PART_PROMPT.match(prompt)
     if not m:
         return None
-    rel = prompt[len("Your prompt is "):m.end()]
-    pid = os.path.basename(rel)[:-3]
+    pid = m.group("file") or m.group("post")
+    rel = "docs/prompts/%s.md" % pid
     own, repos, ids = known_repos(root)
     target = gh_repo(src) or own
     if not target:
@@ -374,7 +380,7 @@ def launch_verdict(ti, root):
         why = launch_repo(prompt, ti.get("source_url"), root)
         if why:
             return "a part launched from the wrong repo: %s." % why
-        pid = os.path.basename(prompt[len("Your prompt is "):PART_PROMPT.match(prompt).end()])[:-3]
+        pid = part_of(prompt)
         if not launch_marked(pid, prompt, root):
             return ("a part started without the kit's launch: run `python3 -I .kit/kit.py launch %s` first (it puts the "
                     "post in progress and its Trains row running, and prints this create_session call), then `kit.py "
