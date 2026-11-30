@@ -108,7 +108,10 @@ class I1(Repo):
         """the review's own example: `# I1 stress I1` in a test file, no test at all."""
         e, cov, _ = self.judge(post(), "# I1 stress I1\n# I2 stress I2\n")
         self.assertTrue(cov and "names no test" in cov[0], cov)                # nothing ran, so nothing is proved
-        self.assertTrue(any("still passes after breaks" in x for x in e), e)   # and done refuses the check itself too
+        # and done refuses the check itself too: on Python 3.12+ unittest exits 5 when no test ran, so the refusal
+        # comes before breaks ("NO TESTS RAN"); on older ones the empty run passes and still passes after breaks (CL83)
+        self.assertTrue(any("still passes after breaks" in x or ("fails before breaks" in x and "NO TESTS RAN" in x)
+                            for x in e), e)
 
     def test_stress_I1_ids_inside_a_data_literal_are_refused(self):
         """ids in a list a real test reads, in a docstring and in a comment: the test that ran is named for none of them."""

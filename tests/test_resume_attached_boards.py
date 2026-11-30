@@ -173,6 +173,9 @@ class ResumeReadsAttachedBoards(unittest.TestCase):
                 b = b.replace("relaunch it with its relaunch line (`kit.py launch <post> --continue`), within the device cap, "
                               "without asking; only a step that waits on the owner waits for his answer (CL17).",
                               "relaunch it or ask the owner.")
+                # A2: agy continues a step with the one launch command, not a bare invoke_subagent
+                b = b.replace("`python3 -I .kit/kit.py launch <post> --continue` (or `--take` from another runner)",
+                              "`invoke_subagent(..., Workspace=\"share\")`")
                 self.assertEqual(a, b, cli)
 
 
