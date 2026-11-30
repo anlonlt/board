@@ -925,18 +925,19 @@ def fold_forks(t, c, dry, log):
     """CL61: every project hook in .claude/settings.json that does a kit hook's job. Each one is folded (what it adds
     becomes kit settings in `c`, its lines leave settings.json, the kit's hook is wired in its place), kept on purpose
     (kit.forks.keep {path: reason}: named here every time), or refused with what differs (nothing of it changes).
-    Returns (folded forks, refusal lines)."""
+    Returns (folded forks, refusal lines, kept paths)."""
     p = os.path.join(t, ".claude", "settings.json")
     try:
         s = json.load(open(p, encoding="utf-8"))
     except (OSError, ValueError):
-        return [], []
+        return [], [], []
     keep = ((c["kit"].get("forks") or {}).get("keep") or {})
-    done, refused = [], []
+    done, refused, kept = [], [], []
     for f in forks.find(t, s):
         if f["path"] in keep:
             log.append("fork kept: %s does the job of the kit's %s (%s), kept by kit.forks.keep: %s" % (
                 f["path"], f["kit"], f["job"], keep[f["path"]]))
+            kept.append(f["path"])
             continue
         settings, differs = forks.fold(t, f, KIT)
         if differs:
@@ -958,7 +959,15 @@ def fold_forks(t, c, dry, log):
         with open(p, "w", encoding="utf-8") as fh:
             json.dump(s, fh, indent=2, ensure_ascii=False)
             fh.write("\n")
-    return done, refused
+    return done, refused, kept
+
+
+def forks_summary(folded, refused, kept):
+    """CL87: one line an update always prints when the project has a hook doing a kit hook's job: how many were folded,
+    kept on purpose, and left unfolded and unkept (those keep a kit fix from reaching the project)."""
+    if not (folded or refused or kept):
+        return ""
+    return "forks: %d folded, %d kept on purpose (kit.forks.keep), %d unfolded and unkept" % (len(folded), len(kept), len(refused))
 
 
 def wire_folded(ins, folded, unified, runtime):
@@ -1127,6 +1136,9 @@ def main(argv=None):
     ap.add_argument("--update", action="store_true", help="Update an existing install to this kit: every kit file "
                     "unchanged since it was installed is refreshed, a file changed in the project is kept (and listed), "
                     "the project's own settings in .kit/config.json are reused; nothing else is asked")
+    ap.add_argument("--keep-fork", action="append", default=[], metavar="PATH=WHY", help="CL87: keep a project hook "
+                    "that does a kit hook's job on purpose (kit.forks.keep in .kit/config.json): it stays wired and every "
+                    "update names it with WHY; PATH as the update's REFUSED line names it")
     ap.add_argument("--verify", action="store_true", help="Verify installed kit files against SHA-256 hashes in .kit/manifest.json")
     ap.add_argument("--uninstall", action="store_true", help="Remove unmodified kit files recorded in .kit/manifest.json")
     ap.add_argument("--web-multi", choices=["yes", "no"], help="CL39: the project manages several repos from Claude Code "
@@ -1304,7 +1316,13 @@ def main(argv=None):
     ins.log.extend(perm_log)
     parts = c["kit"]["parts"]
     notes = []
-    folded, fork_refused = fold_forks(t, c, a.dry_run, ins.log) if not first else ([], [])
+    for kf in a.keep_fork:                         # CL87: a fork kept on purpose, said once on the command line
+        path, _, why = kf.partition("=")
+        if not path.strip() or not why.strip():
+            raise SystemExit("install: --keep-fork %r refused: write PATH=WHY (why it stays the project's own)" % kf)
+        c["kit"].setdefault("forks", {}).setdefault("keep", {})[path.strip()] = why.strip()
+        ins.log.append("kit.forks.keep: %s kept on purpose: %s" % (path.strip(), why.strip()))
+    folded, fork_refused, fork_kept = fold_forks(t, c, a.dry_run, ins.log) if not first else ([], [], [])
     cfg = json.dumps(c, indent=1, ensure_ascii=False) + "\n"
     p = os.path.join(t, ".kit", "config.json")
     if not os.path.exists(p) or open(p, encoding="utf-8").read() != cfg:
@@ -1849,6 +1867,8 @@ def main(argv=None):
         print("cli: `%s` opens %s (the other one: `%s --%s`, or rerun with --cli %s)" % (
             cmd_word, cli, cmd_word, "claude" if cli == "agy" else "agy", "claude" if cli == "agy" else "agy"))
         print("next: run `%s` from any terminal (starts board on %s, Funnel, and orchestrator + clerk)" % (cmd_word, c.get("board_url", "http://127.0.0.1:8765")))
+    if forks_summary(folded, fork_refused, fork_kept):
+        print(forks_summary(folded, fork_refused, fork_kept))
     if fork_refused:
         print("REFUSED (CL61): %d project hook(s) do a kit hook's job and cannot be folded into it, so a kit fix would "
               "not reach this project through them. They stay wired as they are until you fold them by hand or keep them "

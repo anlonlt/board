@@ -1,0 +1,227 @@
+{
+  "$comment": [
+    "Hooks adapted on 2026-11-08 from the owner's Aplomb project; each file says why it exists.",
+    "SessionStart — serves the memory (.story/, skill story) instead of hoping it is read.",
+    "               It also relaunches the long runs listed in .claude/resume-runs.json that a container restart",
+    "               stopped (part VR2-D). Its test: python3 -I .claude/hooks/test_resume_runs.py",
+    "PreToolUse   — refuses rm -r outside /tmp, git clean, git reset --hard, force pushes and adding",
+    "               signing keys: the previous source of this app was lost to an agent deleting it.",
+    "               Its test: python3 -I .claude/hooks/test_pre_tool_use.py",
+    "               PreToolUse also: before a git push, runs CI's story checker and refuses while it fails",
+    "               (a red run emails the owner). Its test: python3 -I .claude/hooks/test_pre_push_checks.py",
+    "PreCompact   — writes .story/before-compaction.md (gitignored): the instant before a compaction.",
+    "Stop         — blocks a stop once while work is uncommitted or unpushed.",
+    "UserPromptSubmit — quotes the progress line of a long run (build/harmonize-run.json, written by",
+    "               scripts/verify.sh) only while its pid is alive and not a zombie.",
+    "PostToolUse  — after a Write or Edit of docs/GOAL-*.md or docs/prompts/*.md, says its character count",
+    "               (the /goal limit is 4,000). Both speak through JSON additionalContext.",
+    "               Their test: python3 -I .claude/hooks/test_prompt_hooks.py",
+    "Say it once  — PreToolUse on send_message and Stop: a result lives in the board post; a long message to",
+    "               another session is refused, a long closing chat message blocks once (the owner, 2026-11-12).",
+    "               Its test: python3 -I .claude/hooks/test_say_it_once.py",
+    "Context hand-over — Stop: the orchestrator at 380k is told once to hand over (skill orchestrator-handoff; in the terminal, .kit/up's context reset with .kit/handover.py, and the clerk at 80k). Its test: python3 -I .claude/hooks/test_context_handover.py",
+    "Phone push — PostToolUse on ArtifactData: kit/kit_notify.py (from the board kit) pushes a post needing the owner, or a session's answer, to .kit/config.json kit.notify_url; off while it is empty.",
+    "Task list = the train — PostToolUse on TaskCreate|TaskUpdate: kit/kit_task_train.py (from the board kit) makes an orchestrator task with metadata {train, part} its train's step post and prompt, through the kit's scripts in .kit/ (Artifact mode: kit.py artifact pull / push). Only for the orchestrator (branch orchestrator-*).",
+    "The kit's way — PreToolUse on ArtifactData|create_session: kit/kit_orchestrator_guard.py (from the board kit) refuses, for the orchestrator only, raw board dumps, hand-written step posts and inline-prompt launches, naming the kit command instead. Its test: the kit's tests/test_orchestrator_guard.py.",
+    "The harness itself: python3 -I .claude/tools/harness_check.py (its self-test: test_harness_check.py)."
+  ],
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/session-start.sh"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/pre_tool_use.py\""
+          },
+          {
+            "type": "command",
+            "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/pre_push_checks.py\""
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__claude-code-remote__send_message",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/say_it_once.py\""
+          }
+        ]
+      },
+      {
+        "matcher": "ArtifactData|mcp__claude-code-remote__create_session",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/kit/kit_orchestrator_guard.py\""
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|ArtifactData",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/kit/kit_brief_guard.py\""
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__claude-code-remote__send_message|SendMessage",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/kit/kit_say_it_once.py\""
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/pre-compact.sh"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/stop.sh"
+          },
+          {
+            "type": "command",
+            "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/say_it_once.py\""
+          },
+          {
+            "type": "command",
+            "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/context_handover.py\""
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/kit/kit_board_guard.py\""
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/kit/kit_usage.py\""
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/user-prompt-submit.sh"
+          },
+          {
+            "type": "command",
+            "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/say_it_once.py\""
+          },
+          {
+            "type": "command",
+            "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/board_typing.py\""
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/post-tool-use.sh"
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__claude-code-remote__send_message|mcp__claude-code-remote__create_session|ArtifactData",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/say_it_once.py\""
+          }
+        ]
+      },
+      {
+        "matcher": "ArtifactData",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/kit/kit_notify.py\""
+          }
+        ]
+      },
+      {
+        "matcher": "TaskCreate|TaskUpdate",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/kit/kit_task_train.py\""
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/kit/kit_brief_guard.py\""
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|mcp__claude-code-remote__create_session",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/kit/kit_board_guard.py\""
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/kit/kit_usage.py\""
+          }
+        ]
+      }
+    ]
+  },
+  "env": {
+    "CLAUDE_CODE_ENABLE_TODO_TOOLS": "1"
+  },
+  "permissions": {
+    "allow": [
+      "mcp__claude-code-remote__add_repo"
+    ]
+  }
+}
