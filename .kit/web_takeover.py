@@ -104,11 +104,39 @@ def git_identity():
         sh(["git", "config", "user.email", e])
 
 
-def _local_leader_active():
-    """True when a local orchestrator holds a fresh board/leader.json lease on board-mirror."""
-    env = os.environ.get("KIT_LOCAL_LEADER")
-    if env is not None and str(env).strip() != "":
-        return str(env).strip().lower() in ("1", "true", "yes")
+_KIT_MOD = []
+
+
+def _kit_mod():
+    """The kit's own kit.py as a module (PLATFORM_RULES, the lease, the sync rule: one copy of each rule), None if absent."""
+    if _KIT_MOD:
+        return _KIT_MOD[0]
+    mod = None
+    fp = os.path.join(KIT, "kit.py")
+    if os.path.isfile(fp):
+        try:
+            import importlib.util
+            spec = importlib.util.spec_from_file_location("kit_for_web_takeover", fp)
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+        except Exception:
+            mod = None
+    _KIT_MOD.append(mod)
+    return mod
+
+
+def leader_state():
+    """CL82: the lease as board/leader.json in git says it (never an environment switch), with this session's
+    PLATFORM_RULES['leader_role'] row: {active, role, due}. `due`: the Artifact reconcile is due once (local sign-out, or
+    no local part runs)."""
+    k = _kit_mod()
+    if k is not None:
+        try:
+            d = k.read_leader(m=mirror_path())
+            return {"active": bool(d.get("active")), "role": k._rule("leader_role"),
+                    "due": bool(k.leader_sync_state(m=mirror_path())["due"])}
+        except Exception:
+            pass
     data = None
     fp = os.path.join(mirror_path(), "board", "leader.json")
     if os.path.isfile(fp):
@@ -126,16 +154,28 @@ def _local_leader_active():
                     break
                 except ValueError:
                     pass
-    if not isinstance(data, dict) or str(data.get("leader") or "").lower() != "local":
-        return False
-    hb = str(data.get("heartbeat") or data.get("started_at") or "")
-    ttl = int(data.get("ttl_minutes") or 60)
-    try:
-        from datetime import datetime, timezone
-        dt = datetime.fromisoformat(hb.replace("Z", "+00:00")).astimezone(timezone.utc)
-        return (datetime.now(timezone.utc) - dt).total_seconds() <= ttl * 60
-    except (ValueError, TypeError):
-        return False
+    data = data if isinstance(data, dict) else {}
+    active = False
+    if str(data.get("leader") or "").lower() == "local":
+        try:
+            from datetime import datetime, timezone
+            hb = str(data.get("heartbeat") or data.get("started_at") or "")
+            dt = datetime.fromisoformat(hb.replace("Z", "+00:00")).astimezone(timezone.utc)
+            active = (datetime.now(timezone.utc) - dt).total_seconds() <= int(data.get("ttl_minutes") or 60) * 60
+        except (ValueError, TypeError):
+            active = False
+    return {"active": active, "role": "subordinate" if is_web() else "local", "due": bool(data.get("artifact_sync_due"))}
+
+
+def _local_leader_active():
+    """True when a local orchestrator holds a fresh board/leader.json lease on board-mirror (git, not the environment)."""
+    return leader_state()["active"]
+
+
+def _subordinate_git_only():
+    """This session follows a local leader: its leader_role row is "subordinate" and a fresh lease is held."""
+    st = leader_state()
+    return st["role"] == "subordinate" and st["active"]
 
 
 def owns_board():
@@ -154,7 +194,7 @@ def owns_board():
     if isinstance(art, dict) and str(art.get("prefix") or "").strip("/"):
         # Local-leader precedence: while a local orchestrator leads, git board-mirror IS the single live store
         # (Artifact pushes paused), so web sessions push their posts/comments to origin/board-mirror (without cards).
-        if not (is_web() and _local_leader_active()):
+        if not _subordinate_git_only():
             return False, "this board is attached to the Artifact board %s (%s)" % (art.get("url") or "?", art["prefix"])
     proj = os.environ.get("CLAUDE_PROJECT_DIR")
     if proj and os.path.realpath(proj) != os.path.realpath(ROOT):
@@ -263,7 +303,9 @@ def cmd_start():
     ensure_mirror_worktree()
     # the board here against git: what the computer saved before it stopped (or crashed) comes in, newer copy wins
     own, why = owns_board()
-    if artifact_board() and not _local_leader_active():
+    lst = leader_state()
+    git_only = lst["role"] == "subordinate" and lst["active"] and not lst["due"]
+    if artifact_board() and not git_only:
         # CL45: an Artifact board is reconciled with git by `kit.py artifact reconcile` once its pull is made (the
         # ArtifactData calls are this session's): a git reconcile here first would put git's copies in before the
         # Artifact's, and the documents only git had would never reach the Artifact
@@ -272,7 +314,7 @@ def cmd_start():
         rc, pull = sh([sys.executable, "-I", os.path.join(KIT, "kit.py"), "artifact", "pull"], timeout=60)
         print(pull)
     else:
-        if artifact_board() and _local_leader_active():
+        if artifact_board() and git_only:
             print("Local orchestrator leads: using git (origin/%s) only; Artifact sync paused until local signs out or 0 parts run." % mirror_branch())
         rc, rec = sh([sys.executable, "-I", os.path.join(KIT, "kit.py"), "reconcile"] + ([] if own else ["--no-push"]),
                      timeout=240)
@@ -298,7 +340,7 @@ def cmd_save(quiet=False):
         return 0
     ensure_mirror_worktree()
     sync_args = [sys.executable, "-I", os.path.join(KIT, "kit.py"), "sync-db", "--commit"]
-    if is_web() and _local_leader_active():
+    if _subordinate_git_only():
         sync_args.append("--no-cards")
     rc, out = sh(sync_args, timeout=180)
     if rc != 0:

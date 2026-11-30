@@ -79,6 +79,28 @@ def waits_for_review(branch):
     return next((s["post"] for s in got if s["held"]), None)
 
 
+def release_leader():
+    """CL82: the orchestrator that claimed the local lease in this checkout (its resume wrote .kit/run/leader-claim.json)
+    signs out here: `kit.py leader release`, so the web session reconciles the Artifact once. A part never releases it
+    (KIT_ROLE=part), nor a session whose id differs from the one that claimed. Returns the line said, or None."""
+    mark = os.environ.get("KIT_LEADER_MARK") or os.path.join(ROOT, ".kit", "run", "leader-claim.json")
+    kit = os.path.join(ROOT, ".kit", "kit.py")
+    if not os.path.isfile(mark) or not os.path.isfile(kit) or os.environ.get("KIT_ROLE") in ("part", "review", "check"):
+        return None
+    try:
+        held = str(json.load(open(mark, encoding="utf-8")).get("session_id") or "")
+    except (OSError, ValueError):
+        held = ""
+    me = os.environ.get("CLAUDE_CODE_SESSION_ID") or os.environ.get("ANTIGRAVITY_CONVERSATION_ID") or ""
+    if held and me and held != me:
+        return None
+    try:
+        r = subprocess.run([sys.executable, "-I", kit, "leader", "release"], capture_output=True, text=True, timeout=180, cwd=ROOT)
+    except (OSError, subprocess.SubprocessError) as e:
+        return "end-session: the local lease was NOT released (%s): `python3 -I .kit/kit.py leader release`" % e
+    return "end-session: local lease released (%s)" % ((r.stdout or r.stderr).strip().splitlines() or ["?"])[-1]
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     try:
@@ -95,6 +117,9 @@ def main(argv=None):
         print("end-session: changes are not committed; commit them by name, then run again:\n" + "\n".join(
             "    " + l for l in dirty.splitlines()[:20]))
         return 1
+    said = release_leader()
+    if said:
+        print(said)
     usage = os.path.join(ROOT, ".kit", "usage.py")
     if os.path.isfile(usage):  # CL37: this session's usage rows onto the ledger branch (the working tree is untouched)
         try:  # this session's own row first (a two-repo session runs no project hook), then the ledger push
