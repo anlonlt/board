@@ -389,13 +389,24 @@ class DoneBehindTheTrunk(unittest.TestCase):
         spec.loader.exec_module(mod)
         return mod
 
-    def test_done_accepts_a_branch_behind_the_trunk_when_only_the_append_files_clash(self):
+    def test_I1_done_accepts_a_branch_behind_the_trunk_when_only_the_append_files_clash(self):
         self.git("push", "-q", "origin", "main")
         self.git("checkout", "-q", "cl99")
         warn = []
         self.assertEqual(self.kit().check_trunk_merged(self.t, warn=warn), [])
         self.assertTrue(any("cleanly" in w for w in warn), warn)
         self.assertEqual(self.git("rev-list", "--count", "HEAD..origin/main").stdout.strip(), "2")    # nothing merged here
+
+    def test_stress_I1_done_accepts_append_clashes_with_clean_code_changes_on_both_sides(self):
+        self.put("trunk.py", "t = 1\n")
+        self.put(LEDGER, led(F1, entry("F2", "landed meanwhile"), entry("F3", "and another")))
+        self.git("push", "-q", "origin", "main")
+        self.git("checkout", "-q", "cl99")
+        self.put("part.py", "p = 1\n")
+        self.put(MAP, mapdoc(thing("base"), thing("part"), thing("part2")))
+        warn = []
+        self.assertEqual(self.kit().check_trunk_merged(self.t, warn=warn), [])
+        self.assertTrue(any("cleanly" in w for w in warn), warn)
 
     def test_stress_done_still_sends_the_part_back_on_a_code_conflict(self):
         self.put("calc.py", "x = 2  # trunk\n")
