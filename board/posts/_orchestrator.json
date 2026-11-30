@@ -2,11 +2,14 @@
  "body": "Orchestrator of the board kit's own repository (anlonlt/board): it reads the board, launches each step as a part on its own branch, merges what is reviewed and answers the owner here. Start it with `python3 -I .kit/kit.py resume --role orchestrator`.",
  "column": "info",
  "created_at": "2026-11-20T02:50:36Z",
+ "handed_over_at": "2026-11-30T00:23:38Z",
+ "handed_over_by": "local CLI orchestrator (anon-27), at the owner's word",
+ "leads": "claude-code-web",
  "orchestrator_device": "penguin",
  "part": "orchestrator",
  "runtime": "claude-cli",
- "session_id": "97fe1ec4-9a1a-4639-90c8-82822524b568",
- "session_name": "anon-27",
+ "session_id": "",
+ "session_name": "",
  "title": "Ask the orchestrator",
- "updated_at": "2026-11-29T21:37:18Z"
+ "updated_at": "2026-11-30T00:23:39Z"
 }
