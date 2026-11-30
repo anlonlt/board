@@ -390,7 +390,7 @@
   {
    "id": "rule:orchestrator-errors-refused",
    "kind": "rule",
-   "for": "M16: the orchestrator's repeated errors are kit refusals: an update to a missing post or a second post for one step (F32/F45), step new naming an open step without --after (F27), a real_project overwritten without real_project_why (F28), a reply under another orchestrator's post (F29), a successor orchestrator without source_url (F31); resume lists steps promised and not added (F30/F44); the owner's corrections and waste go to the ledger (kit_owner_signal.py)",
+   "for": "M16: the orchestrator's repeated errors are kit refusals: an update to a missing post or a second post for one step (F32/F45), step new naming an open step without --after (F27), a real_project overwritten without real_project_why (F28), a reply under another orchestrator's post (F29), a successor orchestrator without source_url (F31); resume lists steps promised and not added (F30/F44); the owner's corrections and waste go to the ledger (kit_owner_signal.py); the orchestrator's Stop (kit.py queue --gate) is refused while a review's finding has no step, no `kit.py acted` record and no trunk commit citing it, listed first in resume",
    "files": [
     "kit/board/post_gate.py",
     "kit/board/board_cli.py",
