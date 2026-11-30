@@ -257,7 +257,8 @@ class Launch(Base):
         self.assertEqual(call["source_url"], "https://github.com/anlonlt/board")
         self.assertEqual(call["source_revision"], "work")
         self.assertEqual(call["outcome_branch"], "cl99")
-        self.assertIn("docs/prompts/cl99-launch-me.md", call["prompt"])
+        self.assertIn("resume --role part --post cl99-launch-me", call["prompt"])
+        self.assertNotIn("docs/prompts", call["prompt"])                 # CL77: the launch names resume, never the file
         self.running_on_board(k)
         # the faked create_session answered: its id goes on the post and the Trains row
         r2 = k.launch("cl99-launch-me", url=self.url, token=TOKEN, session_id="session_01FAKE")

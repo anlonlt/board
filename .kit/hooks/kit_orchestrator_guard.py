@@ -264,6 +264,7 @@ def launch_repo(prompt, src, root):
     if not m:
         return None
     pid = m.group("file") or m.group("post")
+    rel = "docs/prompts/%s.md" % pid
     own, repos, ids = known_repos(root)
     target = gh_repo(src) or own
     if not target:
