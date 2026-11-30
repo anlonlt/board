@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-11-30T00:22:02Z",
+ "created_at": "2026-11-30T00:52:47Z",
  "rows": [
   {
    "also": [],
@@ -25,7 +25,7 @@
    "post": "cl16-the-board-travels-in-git-always-current",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "running",
    "store": []
   },
   {
@@ -167,6 +167,17 @@
   },
   {
    "also": [],
+   "children": [],
+   "parent": "",
+   "part": "P-orchestrator",
+   "post": "",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
    "children": [
     "A1",
     "A2"
@@ -214,15 +225,18 @@
   {
    "also": [],
    "children": [
+    "CL74",
+    "CL75",
     "CL76",
+    "CL77",
     "CL78"
    ],
    "parent": "",
    "part": "P-reviews",
-   "post": "cl81-a-part-is-refused-only-for-work-it-took",
+   "post": "cl74-a-part-starts-its-own-review-at-done-a-r",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "running",
    "store": []
   },
   {
@@ -911,7 +925,7 @@
    "post": "m2-install-draws-the-first-map",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   },
   {
@@ -1023,7 +1037,7 @@
    "post": "r3-the-kit-suggests-where-a-step-runs-from",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   },
   {
@@ -1045,7 +1059,7 @@
    "post": "cl46-end-session-says-why-a-push-failed",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   },
   {
@@ -1192,7 +1206,7 @@
    "post": "r1-antigravity-on-the-web-how-far-it-macos-antigravit-96e7a3",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   },
   {
@@ -1366,9 +1380,10 @@
    "parent": "P-board-data",
    "part": "CL67",
    "post": "cl67-the-orchestrator-s-push-never-sends-the",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
+   "prompt": "docs/prompts/cl67-the-orchestrator-s-push-never-sends-the.md",
+   "runner": "claude-web",
+   "session": "session_01AE1HGkb5xkT6KvbCbaF2kz",
+   "state": "running",
    "store": []
   },
   {
@@ -1423,7 +1438,7 @@
    "post": "r8-queue-and-launch-enforce-cross-step-prer",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   },
   {
@@ -1453,6 +1468,39 @@
   {
    "also": [],
    "children": [],
+   "parent": "P-reviews",
+   "part": "CL74",
+   "post": "cl74-a-part-starts-its-own-review-at-done-a-r",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-reviews",
+   "part": "CL75",
+   "post": "cl75-review-only-what-a-test-cannot-judge-no",
+   "prompt": "",
+   "session": "",
+   "state": "held",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-runners",
+   "part": "R9",
+   "post": "r9-a-new-step-is-compared-with-every-open-a",
+   "prompt": "",
+   "session": "",
+   "state": "held",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
    "parent": "P-agy",
    "part": "A2",
    "post": "a2-point-launch-line-and-kit-orchestrator-t",
@@ -1472,6 +1520,17 @@
    "prompt": "",
    "session": "session_01AE1HGibELwzhQ31mndRps5",
    "state": "done",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-reviews",
+   "part": "CL77",
+   "post": "cl77-a-part-reads-its-task-once-the-launch-pr",
+   "prompt": "",
+   "session": "session_01AE1HGiHaxNHBwnQpTx2K1c",
+   "state": "running",
    "store": []
   },
   {
@@ -1516,8 +1575,8 @@
    "part": "CL81",
    "post": "cl81-a-part-is-refused-only-for-work-it-took",
    "prompt": "",
-   "session": "",
-   "state": "idle",
+   "session": "session_01AE1HGk3SD53PnTbUpxVRnE",
+   "state": "running",
    "store": []
   },
   {
@@ -1610,5 +1669,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-11-30T00:22:02Z"
+ "updated_at": "2026-11-30T00:52:47Z"
 }
