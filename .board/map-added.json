@@ -386,6 +386,22 @@
     "run": "python3 -m unittest tests.test_cl89_redo"
    },
    "by": "cl89-every-redo-is-logged-with-its-cause-and"
+  },
+  {
+   "id": "append-merge",
+   "kind": "script",
+   "for": "CL92: the files every part appends to (memory ledger, map-added things) merge keeping both sides' entries: land's own merge and git's merge driver (merge=kit-append) in a part's merge of the trunk",
+   "files": [
+    "kit/append_merge.py",
+    ".kit/append_merge.py",
+    ".gitattributes",
+    "tests/test_cl92_append_merge.py"
+   ],
+   "check": {
+    "file": "kit/landing.py",
+    "contains": "_append_driver_args"
+   },
+   "by": "cl92-a-conflict-only-in-the-ledger-or-the-map"
   }
  ],
  "links": []

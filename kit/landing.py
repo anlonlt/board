@@ -5,7 +5,8 @@
     landing.py save [--quiet]     a snapshot of the working tree on wip/<branch>; the tree, index and branch untouched
     landing.py pre-push           git's own hook, any agent: the trunk takes no step that still waits for its review, and a
                                   step's branch no other open step's work (CL78)
-    landing.py setup              that hook in this clone (a hook of the project's own keeps running, before it)
+    landing.py setup              that hook in this clone (a hook of the project's own keeps running, before it), and
+                                  the merge driver of the files every part appends to (CL92, append_merge.py)
 
 Config (`kit` in .kit/config.json): `land`: "after_review" (the default where the kit may push the trunk and reviews run)
 or "at_done"; `wip`: "auto" (the default) or "push": pushed, public repos included, after the secret check (CL55), "local"
@@ -123,6 +124,8 @@ class _Tree:
     def __exit__(self, *a):
         git("worktree", "remove", "--force", self.d)
         try:
+            for f in os.listdir(os.path.dirname(self.d)):          # CL92: the merge's attributes file
+                os.remove(os.path.join(os.path.dirname(self.d), f))
             os.rmdir(os.path.dirname(self.d))
         except OSError:
             pass
@@ -140,13 +143,62 @@ def only_generated(sha, cwd=None):
     return all(is_generated(f) for f in out("diff-tree", "--no-commit-id", "--name-only", "-r", "--root", sha, cwd=cwd).split() if f)
 
 
+def _memory_rel():
+    md = str(kit_cfg().get("memory_dir") or "")
+    if md:
+        return os.path.relpath(md, ROOT).replace(os.sep, "/") if os.path.isabs(md) else md.strip("/")
+    return next((c for c in (".board/memory", ".story") if os.path.isdir(os.path.join(ROOT, c))), ".board/memory")
+
+
+def _append_merger():
+    """CL92: append_merge.py next to this file (None in a clone that has none: those conflicts refuse as before)."""
+    try:
+        if KIT not in sys.path:
+            sys.path.insert(0, KIT)
+        import append_merge
+        return append_merge
+    except ImportError:
+        return None
+
+
+def _append_driver_args(w):
+    """CL92: land's own merge uses the append files' driver whatever this clone's config and the trunk's .gitattributes
+    say: with git's text merge two appended ledgers can merge with no conflict and two entries under one id."""
+    am = _append_merger()
+    if not am:
+        return []
+    attrs = os.path.join(os.path.dirname(w), "append.gitattributes")       # next to the throwaway worktree, gone with it
+    with open(attrs, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(am.attr_lines(_memory_rel())) + "\n")
+    drv = '"%s" -I "%s" %%O %%A %%B %%P' % (sys.executable, os.path.join(KIT, "append_merge.py"))
+    return ["-c", "core.attributesFile=" + attrs, "-c", "merge.%s.driver=%s" % (am.DRIVER, drv)]
+
+
 def _resolve_generated(w, t):
     """CL71: a merge whose only conflicts are generated files: concluded with them out of git (`git rm --cached`; the
-    trunk's copy of one is never kept tracked: it is generated, rebuilt where it is missing). True when concluded."""
+    trunk's copy of one is never kept tracked: it is generated, rebuilt where it is missing). CL92: the append files
+    every part writes (the memory ledger, the map's added things) in conflict too are merged keeping both sides'
+    entries. Any other file in conflict, or an append file that does not read: False, nothing concluded."""
     files = out("diff", "--name-only", "--diff-filter=U", cwd=w).split()
-    if not files or not all(is_generated(f) for f in files):
+    am = _append_merger()
+    mem = _memory_rel()
+    kinds = {f: (am.kind_of(f, mem) if am else None) for f in files}
+    if not files or not all(is_generated(f) or kinds[f] for f in files):
         return False
+    merged = {}
     for f in files:
+        if kinds[f]:
+            side = [git("show", ":%d:%s" % (n, f), cwd=w) for n in (1, 2, 3)]
+            got = am.merge_text(kinds[f], *[s.stdout if s.returncode == 0 else "" for s in side])
+            if got is None:
+                return False
+            merged[f] = got
+    for f in files:
+        if f in merged:
+            with open(os.path.join(w, f), "w", encoding="utf-8", newline="\n") as fh:
+                fh.write(merged[f])
+            git("add", "--", f, cwd=w)
+            continue
         git("rm", "-q", "--cached", "--force", "--", f, cwd=w)
         try:
             os.remove(os.path.join(w, f))
@@ -221,10 +273,10 @@ def land(pid):
             return 1, ("land %s: NOT LANDED: %d commit(s) on %s after its review (%s ...): `kit.py done %s`, then `kit.py review %s --force`"
                        % (pid, len(new), br, new[0][:9], pid, pid))
         with _Tree("origin/" + t) as w:
-            m = git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", "merge", "-q", "--no-edit", "-m",
-                    land_message(s, pid), tip, cwd=w)
+            m = git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", *_append_driver_args(w), "merge", "-q", "--no-edit",
+                    "-m", land_message(s, pid), tip, cwd=w)
             if m.returncode and _resolve_generated(w, t):
-                m = m.__class__(m.args, 0, m.stdout, m.stderr)     # CL71: only generated files conflicted: the trunk's kept
+                m = m.__class__(m.args, 0, m.stdout, m.stderr)     # CL71/CL92: only generated or append files conflicted
             if m.returncode:
                 files = out("diff", "--name-only", "--diff-filter=U", cwd=w).split()
                 git("merge", "--abort", cwd=w)
@@ -745,7 +797,11 @@ def redo_push(rc, txt, root=None):
 
 
 def setup():
-    """(exit code, text): git's pre-push hook in this clone."""
+    """(exit code, text): git's pre-push hook in this clone, and (CL92) the append files' merge driver: a git config
+    lives in each clone, so the session start sets it in every one (install writes the .gitattributes lines)."""
+    am = _append_merger()
+    if am:
+        am.setup(ROOT, _memory_rel(), attributes=False)
     if kit_cfg().get("pre_push") is False:
         return 0, "pre-push: off (kit.pre_push)"
     hooks = out("rev-parse", "--git-path", "hooks")
