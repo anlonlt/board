@@ -209,6 +209,28 @@ class CardsNeverPushed(t72.OneWay):
         live1 = self.live.docs[PRE + "posts/seed-1"][1]
         self.assertEqual((live1.get("note"), live1.get("owner_note")), ("here", "written live meanwhile"))
 
+    def test_stress_I3_a_lost_refusal_then_another_kit_command_still_rereads(self):
+        """The orchestrator, 2026-11-30: kit_docs ledger.md pinned 14 while live was 19, the batch refused, the reply
+        lost (a tool error), another kit command rebuilt the batches: sync reprinted 14 with no re-read. Now the
+        documents of a batch whose reply never came back committed are re-read before the next one."""
+        self.seed()
+        self.sync()
+        self.local("posts/seed-1", {"title": "seed 1", "updated_at": self.stamp(), "note": "here"})
+        batch = self.until_batch()
+        self.someone_else_changes("seed-1")()
+        self.assertIsNone(guard.board_verdict(batch, str(self.proj), True))
+        self.live.call(batch)                                              # refused; no hook saw it
+        kc.ledger_record(str(self.art), [], "artifact push", url=t72.URL, step="batch")   # another kit command
+        txt, done = kit.artifact_sync(url=self.url, token=TOKEN)
+        self.assertFalse(done, txt)
+        self.assertEqual([(c["action"], c.get("doc_id")) for c in self.calls(txt)], [("get", "seed-1")])
+        for c in self.calls(txt):
+            self.make(c)
+        self.sync()
+        self.assertEqual(self.batch_refusals, 0)
+        live1 = self.live.docs[PRE + "posts/seed-1"][1]
+        self.assertEqual((live1.get("note"), live1.get("owner_note")), ("here", "written live meanwhile"))
+
     # ---- I4: a card rebuild is never unsent (Stop and status never ask to send it)
     def test_I4_a_card_rebuild_alone_is_never_unsent(self):
         self.seed()

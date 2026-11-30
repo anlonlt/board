@@ -1804,6 +1804,9 @@ def artifact_sync(post=None, full=False, url=None, token=None):
     log = []
 
     def save(**kw):
+        if kw.get("phase") == "batch" and kw.get("batch") and os.path.isfile(kw["batch"]):
+            kw["in_flight"] = sorted({_art_key("%s/%s" % (e.get("collection"), e.get("doc_id")))
+                                      for e in (_read_json(kw["batch"]) or [])})     # CL67: what a lost reply leaves unsure
         sy.update(kw)
         os.makedirs(base, exist_ok=True)
         write_doc(_sync_path(), sy)
@@ -1853,7 +1856,16 @@ def artifact_sync(post=None, full=False, url=None, token=None):
         log += rep
         phase = "push"
     elif phase == "batch" and (kc._ledger_read(base) or {}).get("by") != "artifact sync":
-        phase = "push"                     # another kit command rebuilt the batches since: build them again
+        # another kit command rebuilt the batches since: build them again. CL67: unless its reply came back committed,
+        # that batch may have been refused (a refusal is a tool error no hook sees): its documents are re-read first
+        b0 = sy.get("batch") or ""
+        first = (_read_json(b0) or [{}])[0] if os.path.isfile(b0) else {}
+        out0 = (kc.seen_read(base).get("batches") or {}).get(os.path.realpath(str(first.get("file_path") or ""))) or {}
+        if not (out0.get("ok") and float(out0.get("at") or 0) >= float(sy.get("at") or 0) - 1):
+            st = _art_state()
+            st["suspect"] = sorted(set(st.get("suspect") or []) | set(sy.get("in_flight") or []))
+            _art_save(st)
+        phase = "push"
     if phase == "batch":
         b = sy.get("batch") or ""
         first = (_read_json(b) or [{}])[0] if os.path.isfile(b) else {}
@@ -2532,6 +2544,7 @@ def artifact_push(url=None, token=None, out_dir=None, own=None, post=None):
     mine = _written_here(url, token, st)                # CL73: what this copy wrote itself
     _art_save(st)
     entries, need_pin, every, dropped, unread = [], [], [], [], []
+    suspect = set(st.get("suspect") or [])              # CL67: in a batch whose reply never came back committed
     seen_v = {}                                         # CL67: the newest version any reply named, whenever it came
     for k, v in (_kc().seen_read(_art_dir()).get("versions") or {}).items():
         if isinstance(v, dict) and str(v.get("version") or "").isdigit():
@@ -2574,7 +2587,7 @@ def artifact_push(url=None, token=None, out_dir=None, own=None, post=None):
                     need_pin.append(key)
                     continue
                 e["if_version"] = int(st["versions"][key])
-                if int(seen_v.get(key, 0)) > e["if_version"]:
+                if int(seen_v.get(key, 0)) > e["if_version"] or key in suspect:
                     need_pin.append(key)                 # CL67: a read already named a newer live copy: merge it first
                     continue
             fp = os.path.join(os.path.abspath(out_dir), "docs", "%04d.json" % len(entries))
@@ -2604,7 +2617,7 @@ def artifact_push(url=None, token=None, out_dir=None, own=None, post=None):
                                          changed=[(e["doc_id"], _read_json(e["file_path"])) for e in entries])
     pending = {}
     for did, ref, sha, data, ver in mirror:
-        if ver == -1:                                    # F42: already exists live on Artifact; pin version before writing
+        if ver == -1 or "kit_docs/" + did in suspect:   # F42: exists live; CL67: or its last batch's reply was lost
             need_pin.append("kit_docs/" + did)
             continue
         fp = os.path.join(os.path.abspath(out_dir), "docs", "%04d.json" % len(entries))
@@ -3153,9 +3166,11 @@ def artifact_pin(pairs, url=None, token=None, report=None):
                 os.makedirs(os.path.dirname(fp), exist_ok=True)
                 write_doc(fp, fst)
                 n += 1
+                st["suspect"] = [x for x in (st.get("suspect") or []) if x != k]
             continue
         if k.count("/") == 1 and v.strip().isdigit():
             st["versions"][k] = int(v)
+            st["suspect"] = [x for x in (st.get("suspect") or []) if x != k]     # CL67: read again, sure again
             n += 1
     _art_save(st)
     return n
