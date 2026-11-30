@@ -231,22 +231,31 @@ class Gap3FreshCopyAndSentChanges(unittest.TestCase):
                                                     "tool_input": {"command": "git status"}}, role="part")
         self.assertEqual(out.strip(), "")
 
+    def half_launch(self):
+        d = self.p / ".kit" / "run" / "launch"
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "cl30-x.json").write_text(json.dumps({"prompt": "p", "at": time.time(), "called": True, "session_id": "session_01X"}))
+
     def test_stop_with_a_batch_never_sent_is_blocked_once(self):
+        """CL67 (the owner, 2026-11-30): a batch built and not sent no longer blocks a stop by itself (it goes with the
+        next sync); a milestone does (here a launch half done), once."""
         (self.art / "out").mkdir(parents=True)
         (self.art / "out" / "batch-01.json").write_text("[]")
+        rc, out, _ = run_hook(BOARD_GUARD, self.p, {"hook_event_name": "Stop", "stop_hook_active": False}, role="part")
+        self.assertEqual((rc, out.strip()), (0, ""))
+        self.half_launch()
         rc, out, _ = run_hook(BOARD_GUARD, self.p, {"hook_event_name": "Stop", "stop_hook_active": False}, role="part")
         self.assertEqual(rc, 0)
         d = json.loads(out)
         self.assertEqual(d["decision"], "block")
-        self.assertIn("artifact sent", d["reason"])
+        self.assertIn("--session-id", d["reason"])
         rc, out, _ = run_hook(BOARD_GUARD, self.p, {"hook_event_name": "Stop", "stop_hook_active": True}, role="part")
         self.assertEqual(out.strip(), "")
 
     def test_on_a_computer_the_stop_never_asks_for_the_artifact(self):
         """2026-11-29: CL80, a part on the owner's computer, was blocked at Stop with "run kit.py artifact sync",
         which refuses on a computer (CL51): the guard read the config's Artifact, not where the session runs."""
-        (self.art / "out").mkdir(parents=True)
-        (self.art / "out" / "batch-01.json").write_text("[]")
+        self.half_launch()                              # CL67: a milestone (a batch alone no longer blocks anywhere)
         for extra in ({"CLAUDE_CODE_REMOTE": "", "KIT_PLATFORM": "cli"}, {"CLAUDE_CODE_REMOTE": "", "KIT_PLATFORM": "agy"}):
             rc, out, _ = run_hook(BOARD_GUARD, self.p, {"hook_event_name": "Stop", "stop_hook_active": False}, role="part",
                                   env_extra=extra)

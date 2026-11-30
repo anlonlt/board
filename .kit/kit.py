@@ -1535,7 +1535,8 @@ def artifact_pull(full=False, post=None):
     head = _drop_waiting_batches(st)
     if scope:
         for f in glob.glob(os.path.join(d, "*", "*.json")) + glob.glob(os.path.join(d, "repos", "*", "*", "*.json")):
-            os.remove(f)
+            if not f.endswith(os.path.join("kit_docs", "_index.json")):     # CL67: kept until a pull reads it again
+                os.remove(f)
         text = _scoped_pull_lines(board, d, pre, scope)
         st["partial"] = True                       # CL59: what this copy read; a push sends nothing outside it
         st["scope_posts"] = sorted(set(st.get("scope_posts") or []) | set(_scoped_ids(text)))
@@ -1552,7 +1553,8 @@ def artifact_pull(full=False, post=None):
         t = datetime.strptime(since, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc) - timedelta(minutes=10)
         since = t.strftime("%Y-%m-%dT%H:%M:%SZ")
         for f in glob.glob(os.path.join(d, "*", "*.json")):
-            os.remove(f)                                   # only the changes are loaded this time
+            if not f.endswith(os.path.join("kit_docs", "_index.json")):     # CL67: kept until a pull reads it again
+                os.remove(f)                               # only the changes are loaded this time
     lines = ["# The board from the Artifact to this copy (%s)%s" % (board, " — changes since %s" % since if since else ""), ""]
     for c in ART_COLLS:
         c = pre + c
@@ -1654,7 +1656,7 @@ def _record_printed(calls, by):
         pass
 
 
-def _pull_calls(full=False, post=None):
+def _pull_calls(full=False, post=None, url=None, token=None):
     """The pull's calls as ArtifactData tool inputs (what `artifact pull` prints as text)."""
     board = artifact_url()
     d = os.path.join(_art_dir(), "in")
@@ -1675,7 +1677,8 @@ def _pull_calls(full=False, post=None):
         calls += [{"action": "get", "url": board, "collection": pre + "posts", "doc_id": i, "out_dir": d} for i in ids]
         calls.append({"action": "query", "url": board, "collection": pre + "comments",
                       "query": {"where": [["post_id", "==", scope]], "limit": 1000}, "out_dir": d})
-        calls.append({"action": "get", "url": board, "collection": pre + "kit_docs", "doc_id": "_index", "out_dir": d})
+        if _index_needed(url, token):
+            calls.append({"action": "get", "url": board, "collection": pre + "kit_docs", "doc_id": "_index", "out_dir": d})
         return calls
     if since:
         t = datetime.strptime(since, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc) - timedelta(minutes=10)
@@ -1690,10 +1693,57 @@ def _pull_calls(full=False, post=None):
                           "query": {"where": [[field, ">", since]], "limit": 1000}, "out_dir": d})
         else:
             calls.append({"action": "list", "url": board, "collection": c, "query": {"limit": 1000}, "out_dir": d})
-    calls.append({"action": "get", "url": board, "collection": pre + "kit_docs", "doc_id": "_index", "out_dir": d})
+    if full or _index_needed(url, token):
+        calls.append({"action": "get", "url": board, "collection": pre + "kit_docs", "doc_id": "_index", "out_dir": d})
     if not pre:
         calls.append({"action": "get", "url": board, "collection": "kit_repos", "doc_id": "_index", "out_dir": d})
     return calls
+
+
+def _index_path():
+    return os.path.join(_art_dir(), "in", *(_art_prefix() + "kit_docs").split("/"), "_index.json")
+
+
+def _files_state_sha():
+    kas = _kas()
+    fp = kas.files_state_path(ROOT, _art_into()) if kas else ""
+    if not fp or not os.path.isfile(fp):
+        return ""
+    with open(fp, "rb") as fh:
+        return hashlib.sha256(fh.read()).hexdigest()
+
+
+def _index_needed(url=None, token=None):
+    """CL67 (the owner, 2026-11-30: a sync that changes one post makes 3 ArtifactData calls or fewer): a pull reads the
+    Artifact's files map (kit_docs/_index) only when this copy never read it, its own files map changed since it last did,
+    or it has a kit doc or a picture to send (what the push would mirror: the files the posts here name)."""
+    st0 = _art_state()
+    if "index_files_sha" not in st0:
+        return True                                # never read here (an Artifact with none: "No document" counts)
+    if _files_state_sha() != str(st0.get("index_files_sha") or ""):
+        return True
+    kas = _kas()
+    if kas is None:
+        return False
+    try:
+        url = url or local_board_url()
+        token = _resolve_board_token(token)
+        mine = _written_here(url, token, json.loads(json.dumps(_art_state())))   # a copy: this check saves nothing
+        docs = []
+        for coll in ART_COLLS:
+            for row in _board_request(url, "db/%s" % coll, token=token).get("docs") or []:
+                did, data = row["id"], row.get("data") or {}
+                base = _read_json(_base_path(coll, did))
+                if base is not None or _counts_as_changed(coll, did, base, data, mine):
+                    docs.append(data)              # what the push mirrors from (its `every`)
+        out = os.path.join(_art_dir(), "index-check")
+        shutil.rmtree(out, ignore_errors=True)
+        _, mirror = _artifact_files(docs, out)            # what the push would mirror, decided the push's own way
+        upload = (_read_json(os.path.join(out, "plan.json")) or {}).get("upload") if os.path.isdir(out) else None
+        shutil.rmtree(out, ignore_errors=True)
+    except Exception:  # noqa: BLE001  (no local board: read it, as before)
+        return True
+    return bool(mirror or upload)
 
 
 def _sync_path():
@@ -1772,6 +1822,8 @@ def artifact_sync(post=None, full=False, url=None, token=None):
     if phase == "pull":
         r = artifact_load(url=url, token=token)
         st = _art_state()
+        if sy.get("index"):
+            st["index_files_sha"] = _files_state_sha()     # CL67: the files map as it was when _index was read
         for k, v in _seen_versions(kc, float(sy.get("at") or 0)).items():
             if _read_json(_base_path(*k.split("/", 1))) is not None and k.count("/") == 1:
                 st["versions"][k] = int(v["version"])        # the version the pull's reply named: no pin round trip
@@ -1863,12 +1915,17 @@ def artifact_sync(post=None, full=False, url=None, token=None):
         return _pin_step(keys, save, log + ["The batch was refused (a document changed there): re-reading %s."
                                             % ", ".join(keys)]), False
     if phase == "idle":
-        calls = _pull_calls(full=full, post=post if not _art_state().get("loaded_at") else None)
+        calls = _pull_calls(full=full, post=post if not _art_state().get("loaded_at") else None, url=url, token=token)
         artifact_pull(full=full, post=post)            # its side effects: the old pulled files go
-        save(phase="pull", at=time.time(), post=post)
+        save(phase="pull", at=time.time(), post=post,
+             index=any(str(c.get("doc_id")) == "_index" and str(c.get("collection")).endswith("kit_docs") for c in calls))
         return _print_calls(calls, "artifact sync", "Pull the board's changes", "pull"), False
     # push
     r = artifact_push(url=url, token=token, own=_own_docs(post))
+    if sy.get("index"):
+        st = _art_state()
+        st["index_files_sha"] = _files_state_sha()         # CL67: the push merged the files card: that is the map read
+        _art_save(st)
     if r.get("files"):
         log.append(r["files"].rstrip("\n"))
     if r.get("dropped"):
@@ -2384,7 +2441,7 @@ def artifact_unsent(url=None, token=None):
     st = _art_state()
     mine = _written_here(url, token, st)
     _art_save(st)
-    non_card, card = 0, 0
+    non_card, card, milestones = 0, 0, []
     own = _own_docs(_scope_post())                 # CL72: a part answers for its own documents only (what it sends)
     for coll in ART_COLLS:
         for row in _board_request(url, "db/%s" % coll, token=token).get("docs") or []:
@@ -2401,9 +2458,28 @@ def artifact_unsent(url=None, token=None):
                 continue                       # CL67: no push sends a card, so a card is never unsent
             if not (_is_card(did) and base is not None and _card_older(data, base)):
                 non_card += 1                  # CL31: an older card here is dropped at push, not unsent
+                if _milestone(coll, base, data):
+                    milestones.append("%s/%s" % (coll, did))
     # F41: auto-rebuilt _dashboard/_trains alone in a session that changed no real post/comment never block Stop
     n = (non_card + card) if non_card else 0
-    return {"changed": n, "batches": sorted(glob.glob(os.path.join(_art_dir(), "out", "batch-*.json")))}
+    return {"changed": n, "batches": sorted(glob.glob(os.path.join(_art_dir(), "out", "batch-*.json"))),
+            "milestones": sorted(milestones)}
+
+
+MILESTONE_FIELDS = ("column", "status", "session_id")
+
+
+def _milestone(coll, base, data):
+    """CL67 (the owner, 2026-11-30: the Stop check forces a sync only at a milestone): a change the owner reads on the
+    board: a comment (a question or an answer), a new post (a question, a step), or a post whose column, status or
+    session moved (a launch, a Done, a review). A body, a form field, a piece's progress waits for the next sync."""
+    if coll == "comments":
+        return True
+    if coll != "posts":
+        return False
+    if base is None:
+        return True
+    return any((base or {}).get(f) != (data or {}).get(f) for f in MILESTONE_FIELDS)
 
 
 def launch_mark(pid, prompt, inline=None):
@@ -12289,6 +12365,8 @@ def main(argv=None):
     s.add_argument("--no-push", action="store_true", help="reconcile: the git copy is not committed nor pushed")
     s.add_argument("--branch", default=None, help="reconcile: the git copy's branch (default: the mirror's)")
     s.add_argument("--full", action="store_true", help="pull: every document, not only what changed")
+    s.add_argument("--milestone", action="store_true", help="status: NOT SENT only for a milestone the owner reads "
+                   "(a launch, a Done, a question or an answer, a new post), CL67: what the Stop check asks")
     s.add_argument("--post", default=None, help="pull: a first pull reads only this post's documents (M11); push: sends only this post and its comments (CL59)")
     s.add_argument("--board-url", default=None); s.add_argument("--token", default=None)
     s = sp.add_parser("reconcile", help="the board here vs its git copy: the newer copy of each post and comment wins")
@@ -12717,6 +12795,14 @@ def main(argv=None):
                     print(line)
             elif a.action == "status":
                 r = artifact_unsent(url=a.board_url, token=a.token)
+                if a.milestone:
+                    if not r["milestones"]:
+                        print("no milestone waiting: %d change(s) here go with the next sync" % r["changed"])
+                        return 0
+                    print("NOT SENT: a milestone the owner reads is only here (%s). Run `python3 -I .kit/kit.py artifact "
+                          "sync` and make the calls it prints, exactly, until it says \"in sync\" (CL72)."
+                          % ", ".join(r["milestones"]))
+                    return 1
                 if not (r["changed"] or r["batches"]):
                     print("sent: the Artifact has every change made here")
                     return 0
