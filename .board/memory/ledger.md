@@ -576,6 +576,7 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: cl87-cl77-on-the-real-thing-harmonize-s-hooks
+design: cl91-the-artifact-without-the-sync-layer-plai
 created_at: 2026-11-30T03:01:09Z
 
 ## F53 (fix, active): the trunk moved since you started and merging it conflicts in .board/map-added.json: merge it yourself (`git fetch origin main && git merge --no-edit origin/main`), resolve, rerun the tests, then done
@@ -590,6 +591,7 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: cl90-web-sync-reads-the-versions-artifactdata
+design: cl91-the-artifact-without-the-sync-layer-plai
 created_at: 2026-11-30T02:59:24Z
 
 ## F55 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact sync` (CL72: make the
@@ -597,7 +599,43 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: cl88-on-a-project-whose-kit-hooks-live-outsid
+design: cl91-the-artifact-without-the-sync-layer-plai
 created_at: 2026-11-30T03:23:46Z
+
+## F56 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact sync` (CL72: make the
+scope: project
+enforced_by: review
+theme: stale board copy
+source: cl92-a-conflict-only-in-the-ledger-or-the-map
+created_at: 2026-11-30T03:44:22Z
+
+## F57 (fix, active): the trunk moved since you started and merging it conflicts in .board/map-added.json: merge it yourself (`git fetch origin main && git merge --no-edit origin/main`), resolve, rerun the tests, then done
+scope: project
+enforced_by: review
+theme: conflict with the trunk
+source: m13-every-hook-reads-the-orchestrator-role-o
+created_at: 2026-11-30T03:19:38Z
+
+## F58 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact sync` (CL72: make the
+scope: project
+enforced_by: review
+theme: stale board copy
+source: m13-every-hook-reads-the-orchestrator-role-o
+created_at: 2026-11-30T03:19:38Z
+
+## F59 (fix, active): the trunk moved since you started and merging it conflicts in .board/memory/ledger.md: merge it yourself (`git fetch origin main && git merge --no-edit origin/main`), resolve, rerun the tests, then do
+scope: project
+enforced_by: review
+theme: conflict with the trunk
+source: map1-run-water-through-the-map-kit-py-map-flo
+created_at: 2026-11-30T03:10:40Z
+
+## F60 (fix, active): A part ignored the say-it-once hook (its next and last message a single ·) and sent a 2,293-character closing summary on a turn the owner did not type; the Stop hook only caught it after it was sent
+scope: project
+enforced_by: review
+theme: say it once
+source: m13-every-hook-reads-the-orchestrator-role-o
+created_at: 2026-11-30T03:43:49Z
 
 ## R8 (rule, active): Never hide an error: what failed is said, with why, never a quiet success
 scope: project
@@ -621,14 +659,14 @@ replaces: R4
 design: m15-an-error-a-session-starts-from-is-said-a
 created_at: 2026-11-30T03:32:01Z
 
-## F56 (fix, active): the trunk moved since you started and merging it conflicts in .board/map-added.json .board/memory/ledger.md: merge it yourself (`git fetch origin main && git merge --no-edit origin/main`), resolve, re
+## F61 (fix, active): the trunk moved since you started and merging it conflicts in .board/map-added.json .board/memory/ledger.md: merge it yourself (`git fetch origin main && git merge --no-edit origin/main`), resolve, re
 scope: project
 enforced_by: review
 theme: conflict with the trunk
 source: m15-an-error-a-session-starts-from-is-said-a
 created_at: 2026-11-30T03:34:39Z
 
-## F57 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact sync` (CL72: make the
+## F62 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact sync` (CL72: make the
 scope: project
 enforced_by: review
 theme: stale board copy
