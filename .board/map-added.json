@@ -355,6 +355,19 @@
     "run": "python3 -m unittest tests.test_m13_one_role"
    },
    "by": "m13-every-hook-reads-the-orchestrator-role-o"
+   },
+   {
+   "id": "tests:cl90-structured-versions",
+   "kind": "test",
+   "for": "CL90: the hook reads the versions of the real ArtifactData reply objects (reads, batches, committed false) and resume's landed stamp belongs to no session",
+   "files": [
+    "tests/test_cl90_structured_versions.py"
+   ],
+   "check": {
+    "file": "kit/hooks/kit_config.py",
+    "contains": "def _batch_outcome("
+   },
+   "by": "cl90-web-sync-reads-the-versions-artifactdata"
   }
  ],
  "links": []
