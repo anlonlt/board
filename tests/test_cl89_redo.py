@@ -261,6 +261,7 @@ class I5(unittest.TestCase):
         shutil.rmtree(self.d, ignore_errors=True)
 
     def stop(self, cid):
+        cid = "%s-%s" % (cid, os.path.basename(self.d))     # the hook blocks once a turn: a fresh turn each run
         env = dict(os.environ, CLAUDE_PROJECT_DIR=self.proj, KIT_ROLE="part")
         env.pop("KIT_STOP_PUSH", None)
         r = subprocess.run([sys.executable, "-I", os.path.join(HOOKS, "kit_stop.py")], input=json.dumps(
