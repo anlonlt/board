@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""agy Stop: blocks a stop ONCE per turn while work is uncommitted or unpushed.
+"""agy Stop: blocks a stop ONCE per turn while work is uncommitted; committed work it pushes itself (CL89), and blocks,
+naming git's reason, only when that push fails.
 
 Returns agy's Stop JSON contract: {"decision": "continue", "reason": "..."} or {"decision": "allow"}.
 Tracks the last blocked turn per conversationId in a temp marker file so the second stop passes.
@@ -39,6 +40,33 @@ def turn_key(data):
     return last_user or str(data.get("lastUserInput") or data.get("prompt") or "")[:80] or "0"
 
 
+def push(root):
+    """CL89 (the owner, 2026-11-30: "everything should always be pushed"): the stop hook pushes the branch's commits
+    itself, never forced, never asking. -> (what was pushed, '') or (False, why it could not: git's own words)."""
+    if os.environ.get("KIT_STOP_PUSH") == "0":
+        return False, ""
+    rc, br = git(root, "symbolic-ref", "--short", "-q", "HEAD")
+    if rc or not br:
+        return False, "HEAD is detached (no branch to push): check out a branch, then push"
+    rc, remotes = git(root, "remote")
+    if rc or "origin" not in remotes.split():
+        return False, "this clone has no remote origin"
+    last = ""
+    for _ in range(2):                                   # one retry: a network blip is not a reason to stop unpushed
+        try:
+            r = subprocess.run(["git", "-C", root, "push", "-q", "-u", "origin", "HEAD:refs/heads/" + br],
+                               capture_output=True, text=True, timeout=90)
+        except (OSError, subprocess.SubprocessError) as e:
+            last = str(e)
+            continue
+        if r.returncode == 0:
+            return "branch %s to origin" % br, ""
+        last = " ".join((r.stderr or r.stdout or "").strip().split())[-300:] or "git push failed"
+        if "rejected" in last or "pre-push" in last:
+            break                                        # a refusal, not the network: retrying changes nothing
+    return False, last
+
+
 def _allow(claude):
     if not claude:
         print(json.dumps({"decision": "allow"}))
@@ -73,16 +101,25 @@ def main():
     except (OSError, subprocess.SubprocessError):
         return _allow(claude)
     why = []
+    unpushed = (rc == 0 and ahead not in ("", "0")) or bool(no_upstream_unpushed)
+    pushed, failed = (push(root) if unpushed else (False, ""))
     if dirty:
         why.append("%d tracked files changed and not committed" % len(dirty.splitlines()))
-    if rc == 0 and ahead not in ("", "0"):
-        why.append("%s commits not pushed" % ahead)
-    elif no_upstream_unpushed:
-        why.append("%s commits on branch with no upstream (not pushed)" % no_upstream_unpushed)
+    if failed:
+        why.append("the stop hook could not push your commits: %s" % failed)
+    elif unpushed and not pushed:
+        if rc == 0 and ahead not in ("", "0"):
+            why.append("%s commits not pushed" % ahead)
+        else:
+            why.append("%s commits on branch with no upstream (not pushed)" % no_upstream_unpushed)
     if not why:
+        if pushed and claude:
+            print(json.dumps({"systemMessage": "Pushed by the stop hook: %s" % pushed}))
+            return 0
         return _allow(claude)
     reason = ("Before stopping: %s. Commit by name, then `python3 -I .kit/end_session.py` (it pushes, and merges onto the "
-              "trunk when the owner allowed it), or say why not." % "; ".join(why))
+              "trunk when the owner allowed it); never ask the owner whether to push (CL89: everything is always pushed)."
+              % "; ".join(why))
     if claude and "conversationId" not in data and "session_id" not in data:
         print(reason, file=sys.stderr)
         return 2
