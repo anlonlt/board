@@ -2532,6 +2532,10 @@ def artifact_push(url=None, token=None, out_dir=None, own=None, post=None):
     mine = _written_here(url, token, st)                # CL73: what this copy wrote itself
     _art_save(st)
     entries, need_pin, every, dropped, unread = [], [], [], [], []
+    seen_v = {}                                         # CL67: the newest version any reply named, whenever it came
+    for k, v in (_kc().seen_read(_art_dir()).get("versions") or {}).items():
+        if isinstance(v, dict) and str(v.get("version") or "").isdigit():
+            seen_v[_art_key(k)] = max(int(v["version"]), seen_v.get(_art_key(k), 0))
     for coll in ART_COLLS:
         res = _board_request(url, "db/%s" % coll, token=token)
         for row in res.get("docs") or []:
@@ -2570,6 +2574,9 @@ def artifact_push(url=None, token=None, out_dir=None, own=None, post=None):
                     need_pin.append(key)
                     continue
                 e["if_version"] = int(st["versions"][key])
+                if int(seen_v.get(key, 0)) > e["if_version"]:
+                    need_pin.append(key)                 # CL67: a read already named a newer live copy: merge it first
+                    continue
             fp = os.path.join(os.path.abspath(out_dir), "docs", "%04d.json" % len(entries))
             write_doc(fp, data)
             e["file_path"] = fp

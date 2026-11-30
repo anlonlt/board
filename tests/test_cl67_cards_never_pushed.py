@@ -192,6 +192,23 @@ class CardsNeverPushed(t72.OneWay):
         for c in CARDS:
             self.assertEqual(self.live.docs[PRE + "posts/" + c][1]["rows"][0]["note"], "live")
 
+    def test_stress_I3_a_newer_version_an_older_read_named_is_merged_before_sending(self):
+        """The orchestrator, 2026-11-30: posts/_files pinned at 13 forever: a read in an earlier sync named 14 (seen.json),
+        the state kept 13, and each batch went out stale. Now the push re-reads it first: no refused batch."""
+        self.seed()
+        self.sync()
+        self.someone_else_changes("seed-1")()                               # live moves to v2
+        get = {"action": "get", "url": t72.URL, "collection": PRE + "posts", "doc_id": "seed-1",
+               "out_dir": str(self.art / "in")}
+        kc.seen_record(str(self.art), get, self.live.call(get))             # an older read named v2 (state keeps v1)
+        import time
+        time.sleep(1.2)
+        self.local("posts/seed-1", {"title": "seed 1", "updated_at": self.stamp(), "note": "here"})
+        self.sync()
+        self.assertEqual(self.batch_refusals, 0)
+        live1 = self.live.docs[PRE + "posts/seed-1"][1]
+        self.assertEqual((live1.get("note"), live1.get("owner_note")), ("here", "written live meanwhile"))
+
     # ---- I4: a card rebuild is never unsent (Stop and status never ask to send it)
     def test_I4_a_card_rebuild_alone_is_never_unsent(self):
         self.seed()
