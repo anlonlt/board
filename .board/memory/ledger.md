@@ -610,14 +610,21 @@ theme: stale board copy
 source: cl90-web-sync-reads-the-versions-artifactdata
 created_at: 2026-11-30T02:59:24Z
 
-## F55 (fix, active): the trunk moved since you started and merging it conflicts in .board/map-added.json: merge it yourself (`git fetch origin main && git merge --no-edit origin/main`), resolve, rerun the tests, then done
+## F55 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact sync` (CL72: make the
+scope: project
+enforced_by: review
+theme: stale board copy
+source: cl88-on-a-project-whose-kit-hooks-live-outsid
+created_at: 2026-11-30T03:23:46Z
+
+## F56 (fix, active): the trunk moved since you started and merging it conflicts in .board/map-added.json: merge it yourself (`git fetch origin main && git merge --no-edit origin/main`), resolve, rerun the tests, then done
 scope: project
 enforced_by: review
 theme: conflict with the trunk
 source: m13-every-hook-reads-the-orchestrator-role-o
 created_at: 2026-11-30T03:19:38Z
 
-## F56 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact sync` (CL72: make the
+## F57 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact sync` (CL72: make the
 scope: project
 enforced_by: review
 theme: stale board copy
