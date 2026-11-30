@@ -15,3 +15,6 @@ Goal: design step for ledger theme "never hide an error" (R3, R4: enforced only 
 
 ## What this step answers (the owner's words, or a review's)
 (none named: the task is the orchestrator's; ask under your post if it is unclear)
+
+## What this does differently
+M12 and M13: they read the role one way; this makes a start-up error (no board, no git, a refused read) say itself and exit non-zero instead of printing a task as if all were fine.
