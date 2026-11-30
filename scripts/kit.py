@@ -2411,8 +2411,10 @@ def artifact_push(url=None, token=None, out_dir=None, own=None, post=None):
                              (coll == "comments" and str(data.get("post_id") or "") == post)):
                 continue                                 # CL59: --post: only that post and its comments
             base = _read_json(_base_path(coll, did))
-            if base is not None or _counts_as_changed(coll, did, base, data, mine):
+            if (base is not None or _counts_as_changed(coll, did, base, data, mine)) and (own is None or own(coll, did, data)):
                 every.append(data)                       # F42: never mirror docs from untouched git-seeded posts
+                #                                          CL83: a part mirrors only the files its own documents name
+                #                                          (it overwrote the orchestrator's live ledger with an old copy)
             if base == data:
                 continue
             if own is not None and not own(coll, did, data):
