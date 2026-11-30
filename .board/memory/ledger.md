@@ -157,24 +157,6 @@ source: the M10 task: said about ten times by 2026-11-26 (the orchestrator's cou
 design: cl53-a-session-always-starts-on-the-newest-co
 created_at: 2026-11-27T02:42:14Z
 
-## R3 (rule, active): Never hide an error: what failed is said, with why, never a quiet success
-scope: project
-enforced_by: review
-theme: never hide an error
-quote: never hide an error
-source: the M10 task: said several times by 2026-11-26 (the orchestrator's count, chat)
-design: m15-an-error-a-session-starts-from-is-said-a
-created_at: 2026-11-27T02:42:15Z
-
-## R4 (rule, active): An error is said, never a task printed as if all were well
-scope: project
-enforced_by: review
-theme: never hide an error
-quote: an agy part's sandbox hid git and the board, resume printed the task and exited 0, and the part redid saved work
-source: the owner, 2026-11-26 (scripts/kit.py PartStop)
-design: m15-an-error-a-session-starts-from-is-said-a
-created_at: 2026-11-27T02:42:15Z
-
 ## D1 (decision, active): Every AI link reaches its post's drop box: an outside AI attaches files, never pastes them
 scope: files:kit/board/board_server.py
 enforced_by: code:kit/board/board_server.py#The post's drop box (b52f5b6, the owner's design)
@@ -594,6 +576,7 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: cl87-cl77-on-the-real-thing-harmonize-s-hooks
+design: cl91-the-artifact-without-the-sync-layer-plai
 created_at: 2026-11-30T03:01:09Z
 
 ## F53 (fix, active): the trunk moved since you started and merging it conflicts in .board/map-added.json: merge it yourself (`git fetch origin main && git merge --no-edit origin/main`), resolve, rerun the tests, then done
@@ -608,6 +591,7 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: cl90-web-sync-reads-the-versions-artifactdata
+design: cl91-the-artifact-without-the-sync-layer-plai
 created_at: 2026-11-30T02:59:24Z
 
 ## F55 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact sync` (CL72: make the
@@ -615,6 +599,7 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: cl88-on-a-project-whose-kit-hooks-live-outsid
+design: cl91-the-artifact-without-the-sync-layer-plai
 created_at: 2026-11-30T03:23:46Z
 
 ## F56 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact sync` (CL72: make the
@@ -658,3 +643,39 @@ enforced_by: review
 theme: conflict with the trunk
 source: cl92-a-conflict-only-in-the-ledger-or-the-map
 created_at: 2026-11-30T04:08:59Z
+
+## R8 (rule, active): Never hide an error: what failed is said, with why, never a quiet success
+scope: project
+enforced_by: test:tests/test_m15_startup_errors.py::StartupErrors
+theme: never hide an error
+quote: never hide an error
+source: the M10 task: said several times by 2026-11-26 (the orchestrator's count, chat); enforced by M15
+because: the commands a session starts from (resume, launch, done, land, artifact sync, end_session) stop and name what failed: no git, no board, a refused read
+design: m15-an-error-a-session-starts-from-is-said-a
+replaces: R3
+created_at: 2026-11-30T03:31:55Z
+
+## R9 (rule, active): An error is said, never a task printed as if all were well
+scope: project
+enforced_by: test:tests/test_m15_startup_errors.py::StartupErrors::test_I1_r4_part_in_a_worktree_whose_git_is_hidden_with_no_board
+theme: never hide an error
+quote: an agy part's sandbox hid git and the board, resume printed the task and exited 0, and the part redid saved work
+source: the owner, 2026-11-26 (scripts/kit.py PartStop); enforced by M15
+because: R4 replayed for real: a worktree whose main .git is hidden, no board: resume stops non-zero, prints no task
+design: m15-an-error-a-session-starts-from-is-said-a
+replaces: R4
+created_at: 2026-11-30T03:32:01Z
+
+## F62 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact sync` (CL72: make the
+scope: project
+enforced_by: review
+theme: stale board copy
+source: m15-an-error-a-session-starts-from-is-said-a
+created_at: 2026-11-30T03:34:39Z
+
+## F63 (fix, active): the trunk moved since you started and merging it conflicts in .board/map-added.json .board/memory/ledger.md: merge it yourself (`git fetch origin main && git merge --no-edit origin/main`), resolve, re
+scope: project
+enforced_by: review
+theme: conflict with the trunk
+source: m15-an-error-a-session-starts-from-is-said-a
+created_at: 2026-11-30T03:34:39Z
