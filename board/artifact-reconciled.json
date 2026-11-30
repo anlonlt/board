@@ -1,5 +1,5 @@
 {
- "at": "2026-11-30T03:09:15Z",
+ "at": "2026-11-30T03:27:52Z",
  "docs": {
   "comments/004abd3c5e334e6aac34": "9a926f42c90c194d",
   "comments/0d7buihhnapamdz5rqkz": "e06545c9744f3f81",
@@ -502,6 +502,7 @@
   "posts/cl86-tests-from-partial-fixes-and-suites-over": "36da25e33c26ff6c",
   "posts/cl87-cl77-on-the-real-thing-harmonize-s-hooks": "0f908411caf7141b",
   "posts/cl9-checks-that-must-be-able-to-fail-breaks": "519d0fa01ff5e220",
+  "posts/cl92-a-conflict-only-in-the-ledger-or-the-map": "8cc76f00b705653a",
   "posts/cl9b-cheap-breaks-revert-asked-pair-sample": "9d2d959c48fef61f",
   "posts/demo-done": "e29441d95d2fd0a8",
   "posts/demo-done-2": "855793f8c7b4691d",

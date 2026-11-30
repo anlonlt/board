@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-11-30T03:06:02Z",
+ "created_at": "2026-11-30T03:27:45Z",
  "rows": [
   {
    "also": [],
@@ -81,7 +81,6 @@
   {
    "also": [],
    "children": [
-    "M15",
     "M1",
     "M2",
     "M4",
@@ -96,11 +95,12 @@
     "M12",
     "M13",
     "M14",
+    "M15",
     "M16"
    ],
    "parent": "",
    "part": "P-memory",
-   "post": "m15-an-error-a-session-starts-from-is-said-a",
+   "post": "m2-install-draws-the-first-map",
    "prompt": "",
    "session": "",
    "state": "idle",
@@ -209,6 +209,7 @@
   {
    "also": [],
    "children": [
+    "CL92",
     "CL83",
     "CL84",
     "CL85",
@@ -216,7 +217,7 @@
    ],
    "parent": "",
    "part": "P-green-main",
-   "post": "cl83-the-save-names-a-conflict-marked-file-ev",
+   "post": "cl92-a-conflict-only-in-the-ledger-or-the-map",
    "prompt": "",
    "session": "",
    "state": "idle",
@@ -1666,8 +1667,19 @@
    "session": "",
    "state": "idle",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "CL92",
+   "post": "cl92-a-conflict-only-in-the-ledger-or-the-map",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-11-30T03:06:02Z"
+ "updated_at": "2026-11-30T03:27:45Z"
 }
