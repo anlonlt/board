@@ -1,0 +1,106 @@
+{
+ "conflict": {
+  "doc": "posts/cl78-a-part-s-branch-holds-only-its-own-work",
+  "other": {
+   "artifacts": [
+    "kit/claude-cli/part.template.md",
+    "kit/claude/part.template.md",
+    "kit/landing.py",
+    "kit/part.template.md",
+    "scripts/kit.py"
+   ],
+   "bars": [
+    "0 of the 6 checks the task names were run (no test runs, owner's order relayed 2026-11-27)",
+    "6 of 6 pieces written: push refusal, done refusal, part guide line, refusal kinds counted, done merges the trunk itself, ledger entry per refusal"
+   ],
+   "body": "A part can no longer push or finish a branch that carries another unfinished step's work: the refusal names that step and the merge, and says the three ways out. A part whose trunk moved no longer has to merge it by hand: finishing merges it in a throwaway copy and only asks when that conflicts or the check fails. Each refusal and each redirect is now counted by its kind on its own, so a third of one kind is flagged. Written and pushed, not tested (your order relayed by the orchestrator); cl61 and cl59 were not rebuilt.\n\n### What changed\n- **Push guard** (git's pre-push hook, `kit/landing.py`): a push of any branch other than the trunk is refused when it holds commits that are on another open, unlanded step's branch and not on the trunk. It names the step, its branch and the merge commit, and prints the ways out: rebuild on main with your own commits, say you need it and wait until it lands, or copy the one function in your own commit. A landed step's work is on main, so building on it then passes (the `after` case). The save hook's checkpoint push goes through the same hook.\n- **Done** (`scripts/kit.py`): the same refusal (`check_carried`), so such a branch never reaches review.\n- **Done and a moved trunk**: instead of \"the trunk moved: merge it first\", done merges origin/main in a throwaway worktree, runs the step's check there, and refuses only on a conflict or a check failing merged; otherwise it passes with a note.\n- **Refusals counted** (M10): every `land` refusal, the done refusals of these kinds, and every review `redirect` write one ledger `fix` entry by themselves (no model call), its theme from the text: `branch carries another step`, `conflict in generated files`, `conflict with the trunk`, `commits after review`, `branch behind the trunk`, `stale board copy`; one per kind and step, so the third step of a kind raises it in resume.\n- **Part guide**: line 2d in the three part templates and their installed copies.\n\n### Not done\nNothing was run (owner's order). cl61 and cl59 were not rewritten.",
+   "branch": "cl78",
+   "breaks": "manual: drop the `carried(...)` call from `pre_push` and `check_carried` from `done`; the fixture push then passes",
+   "check": "manual: not run on the owner's order; to run: a fixture repo with main, branch a (step A, open) and branch b merging a: `landing.py pre-push` for b is refused naming A, `kit.py done` on b refused; b merging only main passes; then `python3 scripts/run_all_tests.py --all`",
+   "column": "info",
+   "created_at": "2026-11-27T08:58:55Z",
+   "damage": "CL59 held ~5 h by CL16, CL61 held by M12; found by the owner 2026-11-27",
+   "from": "orchestrator",
+   "handoff": "The orchestrator: run the checks above (or a review) before landing; rebuild cl61 on main without 4208a7d8 and cl59 without CL16's commits (cherry-pick their own commits onto origin/main), or have their parts do it; the new pre-push guard will refuse their next push until then.",
+   "kind": "bug",
+   "launched_at": "2026-11-27T09:06:26Z",
+   "launched_out_of_order": {
+    "at": "2026-11-27T09:06:26Z",
+    "was": "CL78 waits: M12 first (CL78 builds on it (names M12))",
+    "why": "owner, 2026-11-27 in chat: start CL78 and CL73 now, no review, orchestrator lands them"
+   },
+   "not_checked": [
+    "the fixture repo (a branch merging another open step refused at push and at done; one merging only main passes)",
+    "the replay of cl61 at 4208a7d8",
+    "two replayed cases writing two ledger entries of one theme, a third raising it in resume",
+    "done passing with no merge when main's new commits touch other files",
+    "the project's test suites (`run_all_tests.py`), not run",
+    "fix now: cl61 still carries M12's merge and cl59 CL16's; rebuilding another part's branch is a history rewrite on their branch, left to the orchestrator"
+   ],
+   "orchestrator": "session_01AE1HGioER4HUVmfFkDhQDA",
+   "orchestrator_device": "web",
+   "orchestrator_name": "session_01AE1HGioER4HUVmfFkDhQDA",
+   "orchestrator_unreached": {
+    "at": "2026-11-27T09:12:12Z",
+    "device": "web",
+    "to": "session_01AE1HGioER4HUVmfFkDhQDA",
+    "why": "Done was sent to the old orchestrator before its hand-over; the send to orchestrator 5 was refused by this session's permissions"
+   },
+   "part": "CL78",
+   "planned_by": "orchestrator",
+   "priority": "P1",
+   "repo": "anlonlt/board",
+   "review_auto": false,
+   "runner": "claude-web",
+   "session_id": "session_01AE1HGgdoKbNJj2LEZhtB9x",
+   "started_at": "2026-11-27T09:07:23Z",
+   "status": "in progress",
+   "subtasks": [
+    {
+     "files": [
+      "kit.py"
+     ],
+     "from": "task",
+     "n": 1,
+     "status": "done",
+     "title": "The pre-push / save hook refuses a push of a step's branch that contains commits reachable only..."
+    },
+    {
+     "files": [
+      "kit.py"
+     ],
+     "from": "task",
+     "n": 2,
+     "status": "done",
+     "title": "kit.py done refuses the same, so it never reaches review"
+    },
+    {
+     "from": "task",
+     "n": 3,
+     "status": "done",
+     "title": "The part guide says it in one line"
+    },
+    {
+     "from": "task",
+     "n": 4,
+     "status": "done",
+     "title": "M10's repeat counter gets the kind (\"a branch carries another step's work\") so a third case is..."
+    }
+   ],
+   "task": "Owner, 2026-11-27: \"Shouldn't every part work cleanly on their own part so that things can be merged instantly? This isn't the first time a part has been held back by some other part's shit.\" Twice today: CL59's branch carried CL16's unlanded commits (held ~5 h), and CL61's part ran `git merge origin/m12` into cl61 (4208a7d8) to use M12's role function, so CL61, reviewed `continue`, cannot land until M12's redirect is fixed. The pre-push guard already refuses main holding an unreviewed step; nothing refuses a part's own branch taking one.\n\nChange:\n1. The pre-push / save hook refuses a push of a step's branch that contains commits reachable only from another open step's branch (not from main), naming the step and the merge commit; the part's way out is printed: build on main only, or say it needs the other step and wait (`kit.py step differs` / `after`), or copy the one function it needs in its own commit.\n2. `kit.py done` refuses the same, so it never reaches review.\n3. The part guide says it in one line.\n4. M10's repeat counter gets the kind (\"a branch carries another step's work\") so a third case is flagged.\nFix now: CL61 drops M12's merge (rebuild cl61 on main with its own commits, copying what it uses from M12 or waiting), CL59 drops CL16's.\n\nCheck: fixture repo: a part branch merging another open step's branch is refused at push and at done, naming it; a branch merging only main passes; a step marked `after` the other may build on it only once that one lands. Replay cl61 at 4208a7d8: refused. Fails on main.\n\n\n5. Why the repeat check missed it (owner asked 2026-11-27): `ledger.fix_kinds()` (kit/ledger.py) counts only `fix` entries someone writes into the memory ledger by hand; a land refusal, a review redirect or a blocked step only ever lands in a post or comment, so the counter had nothing to count. Fix: every refusal of `kit.py land` / `done` and every review `redirect` writes a ledger `fix` entry by itself (no model call), its theme from the refusal's kind (`branch carries another step`, `conflict in generated files`, `commits after review`, `stale board copy`...) and its step, so the third of a kind raises \"what keeps coming back\" on its own. Check adds: replaying today's two cases writes two entries of one theme; a third raises it in resume.\n\n6. `kit.py done` still refuses whenever main moved (scripts/kit.py ~4842, \"the trunk moved since you started: merge it first\"), so every landing sends every running part into a merge-and-rerun loop (CL72 at 04:02 today, CL60 three times). CL71 fixed the generated files and land after review, not this. Change: done does the merge itself in a scratch worktree and runs the check there; it asks the part to merge only when that merge conflicts or the check fails merged. Check adds: a part whose files don't overlap main's new commits passes done with no merge of its own.",
+   "title": "A part's branch holds only its own work and main: a push or done that carries another unlanded step is refused, so every reviewed step lands at once",
+   "train": "reviews",
+   "updated_at": "2026-11-27T09:10:21Z",
+   "verdict": "The rule is written into the push guard and into finishing, but nothing has been run yet, and the two held branches still carry the other steps' work.",
+   "work_branch": "main",
+   "working_by": "owner"
+  },
+  "other_side": "Artifact",
+  "shown": "GitHub"
+ },
+ "created_at": "2026-11-30T00:28:07Z",
+ "from": "kit",
+ "kind": "conflict",
+ "post_id": "cl78-a-part-s-branch-holds-only-its-own-work",
+ "text": "Conflict: post cl78-a-part-s-branch-holds-only-its-own-work changed both on the Artifact and on the GitHub copy (board-mirror) since the last reconcile. The board shows the GitHub copy (newer, 2026-11-29T20:26:42Z); the Artifact copy (2026-11-27T09:10:21Z) is kept here, whole, in this comment's `conflict.other`; nothing was lost. Pick one and write it back to the post.\n\nThe Artifact copy:\n\n> A part can no longer push or finish a branch that carries another unfinished step's work: the refusal names that step and the merge, and says the three ways out. A part whose trunk moved no longer has to merge it by hand: finishing merges it in a throwaway copy and only asks when that conflicts or the check fails. Each refusal and each redirect is now counted by its kind on its own, so a third of one kind is flagged. Written and pushed, not tested (your order relayed by the orchestrator); cl61 and cl59 were not rebuilt.\n> \n> ### What changed\n> - **Push guard** (git's pre-push hook, `kit/landing.py`): a push of any branch other than the trunk is refused when it holds commits that are on another open, unlanded step's branch and not on the trunk. It names the step, its branch and the merge commit, and prints the ways out: rebuild on main with your own commits, say you need it and wait until it lands, or copy the one function in your own commit. A landed step's work is on main, so building on it then passes (the `after` case). The save hook's checkpoint push goes through the same hook.\n> - **Done** (`scripts/kit.py`): the same refusal (`check_carried`), so such a branch never reaches review.\n> - **Done and a moved trunk**: instead of \"the trunk moved: merge it first\", done merges origin/main in a throwaway worktree, runs the step's check there, and refuses only on a conflict or a check failing merged; otherwise it passes with a note.\n> - **Refusals counted** (M10): every `land` refusal, the …"
+}

@@ -1,0 +1,60 @@
+{
+ "conflict": {
+  "doc": "posts/a1-install-cmd-skips-linked-git-worktrees-s",
+  "other": {
+   "body": "Inspecting install.py, comment a1b2d992af8d48c8af39, and project rules",
+   "branch": "a1",
+   "column": "info",
+   "created_at": "2026-11-27T07:26:53Z",
+   "from": "orchestrator",
+   "orchestrator": "702b0528-ed8c-482b-a8d8-9ffbbcdd8029",
+   "orchestrator_device": "penguin",
+   "orchestrator_name": "Antigravity orchestrator",
+   "part": "A1",
+   "planned_by": "orchestrator",
+   "real_project": {
+    "command": "python3 -I /home/anon/board-a1/install.py /home/anon/harmonize --update --dry-run",
+    "output": "exit 0; dry-run refreshed kit files, kept kit.claude_permission_mode: best, merged hooks/settings/mcp, rendered docs/board/harmonize-board.html, and left /home/anon/harmonize and ~/.local/bin untouched",
+    "project": "anlonlt/harmonize"
+   },
+   "runner": "agy",
+   "session_id": "85f4c56f-89d5-492e-8b83-7fc575720a36",
+   "sources": [
+    "a1b2d992af8d48c8af39"
+   ],
+   "started_at": "2026-11-27T08:02:01Z",
+   "status": "in progress",
+   "subtasks": [
+    {
+     "files": [
+      "install.py"
+     ],
+     "from": "task",
+     "n": 1,
+     "status": "done",
+     "title": "In install.py (install_cmd), detect linked git worktrees (.git is a file, or git rev-parse..."
+    },
+    {
+     "files": [
+      "tests/test_install_worktree_cmd.py"
+     ],
+     "from": "task",
+     "n": 2,
+     "status": "done",
+     "title": "Add unit tests in tests/test_install_worktree_cmd.py covering"
+    }
+   ],
+   "task": "When a part subagent runs `install.py . --update` inside a linked git worktree (e.g. `~/.gemini/antigravity-cli/worktrees/...` or `.claude/worktrees/...`), `install_cmd()` in `install.py` only checks `under_tempdir(t)` and overwrites `~/.local/bin/<cmd>` to point at the ephemeral worktree, breaking the one-word launcher once the worktree is removed.\n\n1. In `install.py` (`install_cmd`), detect linked git worktrees (`.git` is a file, or `git rev-parse --git-dir` differs from `--git-common-dir`, or path under `/.gemini/antigravity-cli/worktrees/` or `/.claude/worktrees/`) and skip writing `~/.local/bin/<cmd>` when `KIT_BIN_DIR` is not explicitly set, logging a clear `SKIPPED command ... is a git worktree` line (matching `under_tempdir`).\n2. Add unit tests in `tests/test_install_worktree_cmd.py` covering: a linked git worktree skips `~/.local/bin/<cmd>` and leaves an existing launcher untouched; a main checkout still installs/updates it; explicit `KIT_BIN_DIR` still overrides the skip.",
+   "title": "install_cmd skips linked git worktrees so ~/.local/bin/<cmd> is never overwritten by a part",
+   "train": "agy",
+   "updated_at": "2026-11-27T08:19:11Z"
+  },
+  "other_side": "Artifact",
+  "shown": "GitHub"
+ },
+ "created_at": "2026-11-30T00:28:07Z",
+ "from": "kit",
+ "kind": "conflict",
+ "post_id": "a1-install-cmd-skips-linked-git-worktrees-s",
+ "text": "Conflict: post a1-install-cmd-skips-linked-git-worktrees-s changed both on the Artifact and on the GitHub copy (board-mirror) since the last reconcile. The board shows the GitHub copy (newer, 2026-11-27T09:00:12Z); the Artifact copy (2026-11-27T08:19:11Z) is kept here, whole, in this comment's `conflict.other`; nothing was lost. Pick one and write it back to the post.\n\nThe Artifact copy:\n\n> Inspecting install.py, comment a1b2d992af8d48c8af39, and project rules"
+}

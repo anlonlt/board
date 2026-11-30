@@ -1,0 +1,6 @@
+{
+ "created_at": "2026-11-27T10:05:00Z",
+ "from": "orchestrator",
+ "post_id": "_orchestrator",
+ "text": "Owner, 2026-11-27 in chat: \"Start those. No more review. You push everything once they are done.\" Started CL78 (session_01AE1HGgdoKbNJj2LEZhtB9x) and CL73 (session_01AE1HGjA7mgPWwd8FpxHpeA, with CL59 push fix minus CL16). CL73, CL76, CL78 set to no review: the orchestrator lands each after its done."
+}

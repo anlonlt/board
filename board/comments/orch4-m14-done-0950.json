@@ -1,0 +1,6 @@
+{
+ "created_at": "2026-11-27T09:50:00Z",
+ "from": "orchestrator",
+ "post_id": "m14-the-usage-ledger-says-what-each-review-f",
+ "text": "M14: kit.py done OK on its branch; first numbers from it: 25 reviews, $82.96, 12 of 25 found something new (1 with no review comment), $6.91 per review that found something. Step complete; its review is not started: create_session was refused here without your go."
+}

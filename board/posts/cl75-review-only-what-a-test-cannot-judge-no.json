@@ -1,0 +1,25 @@
+{
+ "after": [
+  "M14"
+ ],
+ "body": "Of 43 reviews on this board, about 35 said continue after rerunning what `kit.py done` already proves (the check passes, it fails after the breaks, the real-project run). The 8 redirects that mattered needed judgment: a diagram drawn wrong (CL36), a branch carrying another step's unlanded code (CL59), a fix never tried on the real project (CL60), land putting generated files back in git (CL71), a read that could reach the real board-mirror (CL16).\n\nChange: a step whose `kit.py done` says OK gets no review by default. `done` asks for one (prints it, `step complete` starts it) only when the step touches something a test cannot judge alone: the board's data path (artifact sync, reconcile, mirror, land), what the owner sees (board page, cards, diagrams), or another step's code (its branch carries commits of an unlanded step). The review prompt is cut to those questions: no rerun of the check and breaks that done recorded. The reason a step was or was not reviewed goes on its post. Config `kit.review.auto` keeps `all` as an opt-in.\n\nCheck: fixture steps (a tests-only change, a board-page change, an artifact-sync change, a branch carrying another step's commit) give no review / review / review / review; fails on main (all four reviewed). M14's ledger fields (verdict, found_new) measure it after.\n",
+ "column": "info",
+ "created_at": "2026-11-27T08:31:21Z",
+ "from": "orchestrator",
+ "held": {
+  "at": "2026-11-27T09:10:09Z",
+  "by": "session_01AE1HGioER4HUVmfFkDhQDA",
+  "why": "owner, 2026-11-27: nothing new starts until CL76, CL78 and CL73 (how parts work) have landed"
+ },
+ "held_prev_status": "planned",
+ "kind": "feature",
+ "part": "CL75",
+ "planned_by": "orchestrator",
+ "repo": "anlonlt/board",
+ "status": "held: owner, 2026-11-27: nothing new starts until CL76, CL78 and CL73 (how parts work) have landed",
+ "task": "Of 43 reviews on this board, about 35 said continue after rerunning what `kit.py done` already proves (the check passes, it fails after the breaks, the real-project run). The 8 redirects that mattered needed judgment: a diagram drawn wrong (CL36), a branch carrying another step's unlanded code (CL59), a fix never tried on the real project (CL60), land putting generated files back in git (CL71), a read that could reach the real board-mirror (CL16).\n\nChange: a step whose `kit.py done` says OK gets no review by default. `done` asks for one (prints it, `step complete` starts it) only when the step touches something a test cannot judge alone: the board's data path (artifact sync, reconcile, mirror, land), what the owner sees (board page, cards, diagrams), or another step's code (its branch carries commits of an unlanded step). The review prompt is cut to those questions: no rerun of the check and breaks that done recorded. The reason a step was or was not reviewed goes on its post. Config `kit.review.auto` keeps `all` as an opt-in.\n\nCheck: fixture steps (a tests-only change, a board-page change, an artifact-sync change, a branch carrying another step's commit) give no review / review / review / review; fails on main (all four reviewed). M14's ledger fields (verdict, found_new) measure it after.\n",
+ "title": "Review only what a test cannot judge: no review when done passes, unless the step touches board data, the page, or another step's code",
+ "train": "reviews",
+ "updated_at": "2026-11-27T08:33:17Z",
+ "work_branch": "main"
+}

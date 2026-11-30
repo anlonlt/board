@@ -1,0 +1,19 @@
+{
+ "after": [
+  "CL75"
+ ],
+ "body": "Today a part says Done to the orchestrator, the orchestrator runs `kit.py step complete` (which writes the review prompt) and starts the review session, the review reports its verdict to the orchestrator, and the orchestrator relays a redirect back to the part: three relays per review, and a wait whenever the orchestrator is busy or not allowed to start sessions (2026-11-27: CL60, CL61, CL62, CL71, M3 all went through it).\n\nChange: when `kit.py done` says OK on a part, the part itself runs the start of its review: the kit (never the part) writes the review prompt from the post, as now, and prints the create_session call; the part makes it and records it (`kit.py review <post> --session-id`). The review is told to report to the part's session: a redirect goes straight to the part, which fixes, runs done again and asks the same review to recheck; only a `continue` goes to the orchestrator, who lands it. Independence stays: the part never writes or edits the review prompt (a check refuses a part's commit that touches docs/prompts/CR-*). The real-project run stays the orchestrator's.\n\nFirst piece: measure whether a launched part session may call create_session at all (this session saw that call refused once by the permission classifier). If it is refused, the fallback is the review started by the orchestrator but reporting to the part directly (no relay on redirect).\n\nCheck: a fixture part done -> review started from the part (or the fallback), a redirect delivered to the part's session id, a continue delivered to the orchestrator's; fails on main.\n",
+ "column": "info",
+ "created_at": "2026-11-27T08:30:00Z",
+ "from": "orchestrator",
+ "kind": "feature",
+ "part": "CL74",
+ "planned_by": "orchestrator",
+ "repo": "anlonlt/board",
+ "status": "planned",
+ "task": "Today a part says Done to the orchestrator, the orchestrator runs `kit.py step complete` (which writes the review prompt) and starts the review session, the review reports its verdict to the orchestrator, and the orchestrator relays a redirect back to the part: three relays per review, and a wait whenever the orchestrator is busy or not allowed to start sessions (2026-11-27: CL60, CL61, CL62, CL71, M3 all went through it).\n\nChange: when `kit.py done` says OK on a part, the part itself runs the start of its review: the kit (never the part) writes the review prompt from the post, as now, and prints the create_session call; the part makes it and records it (`kit.py review <post> --session-id`). The review is told to report to the part's session: a redirect goes straight to the part, which fixes, runs done again and asks the same review to recheck; only a `continue` goes to the orchestrator, who lands it. Independence stays: the part never writes or edits the review prompt (a check refuses a part's commit that touches docs/prompts/CR-*). The real-project run stays the orchestrator's.\n\nFirst piece: measure whether a launched part session may call create_session at all (this session saw that call refused once by the permission classifier). If it is refused, the fallback is the review started by the orchestrator but reporting to the part directly (no relay on redirect).\n\nCheck: a fixture part done -> review started from the part (or the fallback), a redirect delivered to the part's session id, a continue delivered to the orchestrator's; fails on main.\n",
+ "title": "A part starts its own review at Done; a redirect goes straight back to it, only a continue reaches the orchestrator",
+ "train": "reviews",
+ "updated_at": "2026-11-27T08:31:21Z",
+ "work_branch": "main"
+}

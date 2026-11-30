@@ -1,0 +1,59 @@
+{
+ "conflict": {
+  "doc": "posts/cl73-the-stop-check-counts-only-what-this-ses",
+  "other": {
+   "artifacts": [
+    "scripts/kit.py",
+    "tests/test_cl59_part_push.py",
+    "tests/test_cl73_stop_counts_own.py"
+   ],
+   "bars": [
+    "1 of 301 documents counted as changed after a 300-post git seed, a one-post pull and one edit (before: 301)",
+    "0 of 301 counted for a seeded copy that changed nothing; the status command exits 0 (before: blocked)",
+    "146 of 148 artifact tests pass; the 2 failures also fail on main in this web container (they expect a non-web session)"
+   ],
+   "body": "A session that changed nothing is no longer blocked at Stop by hundreds of old posts it never touched. The stop check and the push now count only what this session wrote itself, and CL59's one-post push is folded in.\n\n### Tests\n`tests/test_cl73_stop_counts_own.py`: the seeded 300-post case (1 counted, the push builds only that post) and the stop of a session that changed nothing (exit 0, then 1 after it writes a comment). With the rule reverted, the second test fails.",
+   "branch": "cl73",
+   "breaks": "revert",
+   "check": "python3 -m pytest -q tests/test_cl73_stop_counts_own.py tests/test_cl59_part_push.py -k \"not local_session\"",
+   "column": "info",
+   "created_at": "2026-11-27T08:15:34Z",
+   "differs": "CL59: CL59 makes a part push only its own post; CL73 makes the stop check and artifact push count only documents this session changed, for every role, and folds in CL59's push fix split from CL16.",
+   "from": "orchestrator",
+   "handoff": "The rule lives in two helpers in the kit script: what this copy wrote comes from the local board's changes log after the mark each load leaves; a document with no base counts only if it is in that set. The reconcile adds what it sends from git to the set. The orchestrator runs the real-project check and lands.\n\n### What changed\n- **Stop check** (`artifact status`, CL30's guard): a document with no sync base counts as unsent only when this copy wrote it.\n- **Push**: never sends a document with no base that this copy did not write.\n- **Load**: marks the end of its own writes, so what it brought from the Artifact is never \"changed here\"; what this copy wrote before a load stays counted.\n- **Reconcile**: what it sends from git (O53's case) is counted as to-send.\n- **CL59 folded in**: only CL59's own commit (the one-post push, the pull that never deadlocks); none of CL16's. The owner's drop-box commit on that branch was already on main.",
+   "kept_on_train": "same goal as CL30/CL31/CL59: the board reaches the Artifact without sending what a session did not change; the train split is the orchestrator's next cleanup",
+   "kind": "bug",
+   "launched_at": "2026-11-27T09:06:41Z",
+   "not_checked": [
+    "The full suite with --all was not run (the orchestrator's instruction: no test runs; only the 12 artifact test files ran once).",
+    "The real-project run on anlonlt/harmonize: pending, the orchestrator's.",
+    "A changes log pruned past the mark (more than its limit of writes between two checks) would miss a write made here; not tested."
+   ],
+   "orchestrator": "session_01AE1HGioER4HUVmfFkDhQDA",
+   "orchestrator_device": "web",
+   "orchestrator_name": "session_01AE1HGioER4HUVmfFkDhQDA",
+   "part": "CL73",
+   "planned_by": "orchestrator",
+   "repo": "anlonlt/board",
+   "review_auto": false,
+   "runner": "claude-web",
+   "session_id": "session_01AE1HGjA7mgPWwd8FpxHpeA",
+   "started_at": "2026-11-27T09:07:20Z",
+   "status": "in progress",
+   "task": "The CL30 stop check (`kit/hooks/kit_board_guard.py` -> `kit.py artifact status` -> `artifact_unsent()` in scripts/kit.py) counts every local document with no sync base as \"changed here\": `base != data` is true when `base is None`. A session whose local board was seeded from git (board-mirror) or that pulled only its own post (`artifact pull --post`) has no base for the other ~360 posts and comments, so its Stop is blocked with \"NOT SENT: 361 document(s)\" and it is told to push old copies of posts it never touched (which, sent, would overwrite newer live ones or create conflict comments).\n\nFix: a document counts as unsent only when this session changed it: a base exists and differs, or the document was written locally (board_cli/kit write) after this copy's last load/pull. A document with no base that nobody wrote here is not unsent. `artifact push` follows the same rule (never sends a document this copy did not change).\n\nCheck: a test that seeds a board from a git mirror with 300 posts, loads one post with `--post`, edits that one, and asserts status says 1 changed (fails on main with 300+); and a stop in a session that changed nothing is not blocked.\n",
+   "title": "The stop check counts only what this session changed: never 361 old copies of other posts",
+   "train": "board-data",
+   "updated_at": "2026-11-27T09:12:17Z",
+   "verdict": "The stop check and the push now count only documents this session changed: a copy seeded from git with 300 posts that edits one reports 1, and one that edits none reports 0 and stops freely.",
+   "work_branch": "main",
+   "working_by": "owner"
+  },
+  "other_side": "Artifact",
+  "shown": "GitHub"
+ },
+ "created_at": "2026-11-30T00:28:07Z",
+ "from": "kit",
+ "kind": "conflict",
+ "post_id": "cl73-the-stop-check-counts-only-what-this-ses",
+ "text": "Conflict: post cl73-the-stop-check-counts-only-what-this-ses changed both on the Artifact and on the GitHub copy (board-mirror) since the last reconcile. The board shows the GitHub copy (newer, 2026-11-29T20:26:40Z); the Artifact copy (2026-11-27T09:12:17Z) is kept here, whole, in this comment's `conflict.other`; nothing was lost. Pick one and write it back to the post.\n\nThe Artifact copy:\n\n> A session that changed nothing is no longer blocked at Stop by hundreds of old posts it never touched. The stop check and the push now count only what this session wrote itself, and CL59's one-post push is folded in.\n> \n> ### Tests\n> `tests/test_cl73_stop_counts_own.py`: the seeded 300-post case (1 counted, the push builds only that post) and the stop of a session that changed nothing (exit 0, then 1 after it writes a comment). With the rule reverted, the second test fails."
+}

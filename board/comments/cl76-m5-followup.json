@@ -1,0 +1,6 @@
+{
+ "created_at": "2026-11-27T09:11:00Z",
+ "from": "part",
+ "post_id": "cl76-every-part-gets-the-idea-first-the-owner",
+ "text": "The orchestrator asked for a second replay case, M5 (intent must cover the roles next to the one changed: M5 cut the orchestrator resume, nobody checked parts, CL77). The message reached me after Done, and the owner had ordered no more test runs, so it is not in this step. Follow-up: replay M5 post (intent on the orchestrator only) and check it is refused; then the same post with an [outside] case for parts and reviews plus a test naming it, which should pass; and the templates ask for one case on the roles next to the change."
+}

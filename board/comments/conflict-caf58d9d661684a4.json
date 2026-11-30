@@ -1,0 +1,133 @@
+{
+ "conflict": {
+  "doc": "posts/m12-the-orchestrator-hands-over-at-its-conte",
+  "other": {
+   "artifacts": [
+    "kit/hooks/kit_brief_guard.py",
+    "kit/hooks/kit_cards_reminder.py",
+    "kit/hooks/kit_orchestrator_guard.py",
+    "kit/hooks/kit_pre_compact.py",
+    "kit/hooks/kit_session_start.py",
+    "kit/hooks/kit_task_train.py",
+    "scripts/usage.py",
+    "tests/test_install_present_runtimes.py",
+    "tests/test_m12_handover_role.py"
+   ],
+   "asked": [
+    {
+     "id": "CR-m12-the-orchestrator-hands-over-at-its-conte",
+     "quote": "launch one M12 follow-up that makes `kit_orchestrator_guard`, `kit_brief_guard` and `kit_cards_reminder` use `session_role` (M12's own takeover fixture must read `orchestrator` in all three)"
+    }
+   ],
+   "bars": [
+    "9919b5f1 replayed from its ledger row (first words a question, cwd /home/user, branch HEAD, peak 528,590 tokens): hook before M12 lets the stop through; M12 hook blocks it once with \"HANDOVER REQUIRED (context at 528k >= 380k)\" (asked owner chat 2026-11-27: why hasn't the hook made you hand over? / did you add the step?)",
+    "Hooks that decide a role and read `orchestrator` on the takeover fixture: 6 of 6 (kit_pre_compact, kit_session_start, kit_task_train, and since the review kit_orchestrator_guard, kit_brief_guard, kit_cards_reminder), was 3 of 6 (asked CR-m12-the-orchestrator-hands-over-at-its-conte)",
+    "The same three guard hooks launched as a part (KIT_ROLE=part) then taking over: 3 of 3 say orchestrator; a question alone and a part: 0 of 6 readings say orchestrator",
+    "A guard's cached \"no\" read again after a later takeover: 1 of 1",
+    "Ways a session can become the orchestrator that block the stop past 380k: 5 of 5 tested (resume in mid-session, launch and land only, named by the `_orchestrator` post, a hand-over line first, launched as a part then took over)",
+    "Sessions wrongly blocked: 0 of 3 tested (a question with no takeover at 528k, a part at 528k, an orchestrator at 370k)",
+    "Project tests after the third merge of main (`--all`): 91 of 92 suites pass; `test_checklist_features` fails, not looked into (the owner said stop testing)"
+   ],
+   "body": "An orchestrator now hands over at 380k however its session began, and since the review it is also treated as the orchestrator by the other three hooks that ask \"is this the orchestrator?\" (launch through the kit, answer you from a fresh resume, rebuild the cards). Before, those three still read only the first message, so a session that began with your question and took over later escaped them.\n\n### What the review found, and what changed\nThe review counted 3 of 6: `kit_orchestrator_guard`, `kit_brief_guard` and `kit_cards_reminder` still decided \"orchestrator\" from KIT_ROLE or the first prompt, and the guard cached \"other\" for the whole session at its first call. Now:\n- `kit/hooks/kit_orchestrator_guard.py`: `is_orchestrator` calls `kit_pre_compact.session_role` (after HARMONIZE_ROLE and the branch prefix). A \"no\" is cached with the transcript's size and read again when the new lines hold a takeover's mark (`_orchestrator`, `--role orchestrator`, `kit.py launch|land`, the orchestrator or takeover guide). Both answers are dropped when KIT_ROLE changes.\n- `kit/hooks/kit_brief_guard.py`, `kit/hooks/kit_cards_reminder.py`: no own KIT_ROLE shortcut any more; they go through the guard's test (the cards reminder still trusts its own mark first).\n- `tests/test_m12_handover_role.py`: the takeover fixture reads `orchestrator` in all three (also launched as a part), a question and a part read `other`, and a later takeover turns a cached no into a yes.\n- Merged origin/main (195 commits); the `scripts/usage.py` conflict resolved by keeping `role_of` and carrying main's new rule into it (an agy clerk or review that inherits KIT_ROLE=orchestrator is not the orchestrator).\n\n### Tests\n`python3 scripts/run_all_tests.py --all --keep-going` after the second merge of main: 91 of 91 suites passed. After a third merge (A1's install change), 91 of 92: `tests/test_checklist_features.py` fails; not looked into, because the owner said to stop testing. Two fixes on the way:\n- `tests/test_cl62_start_now_stop.py` failed because the guard's cached yes ignored a changed KIT_ROLE; the cache now carries KIT_ROLE.\n- `tests/test_install_present_runtimes.py`: one test is skipped on main (\"no git history of kit_pre_compact.py\") and runs on m12, since M12 gave that file a past version. Its expected hook list predated CL62's `kit_queue_stop.py` and the `kit.py fresh` line; both added (the sibling test already listed them).\n\n### What was wrong\n`kit_pre_compact.py` took the role only from the session's first user message. 9919b5f1 began with \"Are there any posts for a Claude code web runners?\", took over as orchestrator later (it wrote the `_orchestrator` post and ran the orchestrator's resume), so the hook read \"other\" and never blocked the stop: it reached 528,590 tokens against the 380k limit. M11 had fixed exactly this for the usage row's label, but the hook kept its own reading.\n\n### What changed\n- `scripts/usage.py`: the role logic in `record()` is now `role_of(row, root, title)`, and `session_role(transcript, root, session_id)` runs it on a transcript file. A session that ran orchestrator commands is the orchestrator even if KIT_ROLE says part, or if its first question happens to contain \"review\" or \"clerk\".\n- `kit/hooks/kit_pre_compact.py`: one cheap pass reads the tokens. Only past the lowest limit (80k) does it read the role through `session_role`. A takeover, the `_orchestrator` post or a hand-over line now all count. On agy, the same function is used when the old reading finds no role.\n- `kit/hooks/kit_session_start.py` (the notice after a compaction) and `kit/hooks/kit_task_train.py` (the orchestrator's task list) use the same function. The task-list hook reads the role again after 200 KB of growth.\n- The copies in `.kit/` are updated.\n\n### The replay\n`python3 tests/test_m12_handover_role.py --replay`:\n```\n9919b5f1 (ledger row 2026-11-26): first words 'Are there any posts for a Claude code web runners?', cwd /home/user, branch HEAD, peak 528590 tokens\n- before M12: stop allowed (no hand-over)\n- M12: BLOCKED: HANDOVER REQUIRED (context at 528k >= 380k): a context RESET, not a compaction; your succe...\n- usage row role: orchestrator\n```\n\n### Did I add the step? (his chat question)\nYes, this is the step (M12). Its test is `tests/test_m12_handover_role.py`: a transcript that starts with his question, then takes over, then passes 380k, is blocked once; the next stop passes.",
+   "branch": "m12",
+   "breaks": "sed -i 's/            found = session_role(data, root, first) == \"orchestrator\"/            found = (env or first) == \"orchestrator\"/' kit/hooks/kit_orchestrator_guard.py",
+   "check": "python3 -m unittest tests.test_m12_handover_role",
+   "column": "info",
+   "completed_at": "2026-11-27T09:09:04Z",
+   "created_at": "2026-11-27T02:28:52Z",
+   "differs": "M12: builds on M11, which fixed the role label in the usage row only; M12 makes the hand-over hook use that same role function, so an orchestrator that took over mid-session hands over at 380k.",
+   "from": "orchestrator",
+   "handoff": "- `usage.role_of` is THE role of a session; hooks call `kit_pre_compact.session_role(data, root, fallback)`.\n- `kit_orchestrator_guard.is_orchestrator(data)` is the orchestrator test of the guard, the brief guard, the cards reminder and the queue Stop: HARMONIZE_ROLE, the branch prefix, then `session_role` (KIT_ROLE only when nothing in the transcript says). Its /tmp cache is `<role>|<KIT_ROLE>|<bytes read>`: a yes is kept while KIT_ROLE is the same; a no is re-read when new lines hold a takeover mark.\n- Orchestrator: the Harmonize run (its fork `context_handover.py` on Stop still reads the branch / HARMONIZE_ROLE) and `real_project`.",
+   "landed": "ec078b430396fb32b5baed7cb7fbbdf3f11d03d6",
+   "landed_at": "2026-11-27T09:09:10Z",
+   "launched_at": "2026-11-27T08:46:28Z",
+   "launched_out_of_order": {
+    "at": "2026-11-27T02:35:18Z",
+    "was": "M2 goes first (place 6, M12 is 21): feature, by date (no fact sets it apart); launch `m2-install-draws-the-first-map`",
+    "why": "the owner asked for it in chat with orchestrator 1 (2026-11-27): the hand-over hook missed a 521k context; no file shared with M2"
+   },
+   "not_checked": [
+    "The real 9919b5f1 transcript: it lives in that session's own container. The replay rebuilds it from its ledger row and the commands M11 recorded for it.",
+    "The real-project run on anlonlt/harmonize, including its fork `.claude/hooks/context_handover.py` on Stop: that is the orchestrator's (a part never attaches a repo). Pending until then.",
+    "The guard hooks' cost on a big transcript: a \"no\" re-reads the transcript only when its new lines hold a takeover mark; not timed on a 29 MB transcript.",
+    "`tests/test_checklist_features.py` failing after the third merge of main: whether main fails it too was not checked (the owner said stop testing).",
+    "agy: tested only through the existing agy hook self-test."
+   ],
+   "orchestrator": "session_01AE1HGioER4HUVmfFkDhQDA",
+   "orchestrator_device": "web",
+   "orchestrator_name": "session_01AE1HGioER4HUVmfFkDhQDA",
+   "orchestrator_unreached": null,
+   "part": "M12",
+   "planned_by": "orchestrator",
+   "proof": {
+    "at": "2026-11-27T02:48:01Z",
+    "branch": "m12",
+    "commit": "1c13005",
+    "key": "df9eaaee290aa00e",
+    "needs_real": true,
+    "sha": "1c13005ce5b3987c371dc0737a753610b7610596"
+   },
+   "real_project": {
+    "command": "cp harmonize; install.py --update (m12 1c13005); check .claude/settings.json hooks; Stop hook on test_m12 fixture transcripts (question, then resume --role orchestrator, peak 528,590) with CLAUDE_PROJECT_DIR=Harmonize copy",
+    "output": "Install clean: '8 kit hook/permission lines merged in'; .claude/hooks/kit/kit_pre_compact.py present. kit_pre_compact.py: takeover past limit -> block 'HANDOVER REQUIRED (context at 528k >= 300k)'; non-orchestrator -> pass. BUT Harmonize's Stop does not wire kit_pre_compact.py: it runs its own fork .claude/hooks/context_handover.py (role from branch orchestrator-*/HARMONIZE_ROLE), which passed the takeover case (no block). The M12 fix does not reach Harmonize until that fork is replaced or updated.",
+    "project": "anlonlt/harmonize"
+   },
+   "relaunched": {
+    "at": "2026-11-27T08:46:28Z",
+    "from": "session_01AE1HGigXaY4ApaiTBfLGWF",
+    "n": 1
+   },
+   "review": "redirect",
+   "review_auto": false,
+   "review_commit": "ec078b430396fb32b5baed7cb7fbbdf3f11d03d6",
+   "review_id": "CR-m12-the-orchestrator-hands-over-at-its-conte",
+   "review_orchestrator": "session_01AE1HGm6otiBYEiW1xuHmHx",
+   "review_orchestrator_device": "web",
+   "review_orchestrator_name": "session_01AE1HGm6otiBYEiW1xuHmHx",
+   "review_session": "session_01AE1HGmC2R6J7KEi3pfqnc1",
+   "review_started": "2026-11-27T02:56:21Z",
+   "session_id": "session_01AE1HGk2CJT771BtGPPKPXd",
+   "sources": [
+    "owner chat 2026-11-27: why hasn't the hook made you hand over? / did you add the step?"
+   ],
+   "started_at": "2026-11-27T08:57:33Z",
+   "status": "complete",
+   "subtasks": [
+    {
+     "files": [
+      "kit_pre_compact.py"
+     ],
+     "from": "task",
+     "n": 1,
+     "status": "done",
+     "title": "kit_pre_compact.py (and every hook that decides a role) uses one role function, the one M11 gave..."
+    },
+    {
+     "from": "task",
+     "n": 2,
+     "status": "done",
+     "title": "A test with a transcript that starts with an owner question, then takes over, then passes 380k"
+    },
+    {
+     "from": "task",
+     "n": 3,
+     "status": "done",
+     "title": "Run it on 9919b5f1's transcript and put the result in the post"
+    }
+   ],
+   "task": "The orchestrator hands over at its context limit however its session began.\n\nMeasured on 2026-11-27: orchestrator session 9919b5f1 reached 521k tokens (limit 380k) with no hand-over. kit/hooks/kit_pre_compact.py takes the role from the session's first user message only; this session began with the owner's question, took over as orchestrator later (on _orchestrator), so the hook said \"other\" and never blocked the stop. M11 fixed the same mistake for the usage row's label (role from what the session ran).\n\n1. kit_pre_compact.py (and every hook that decides a role) uses one role function, the one M11 gave the usage row: the `_orchestrator` post's session_id, a hand-over, or a takeover mid-session all count.\n2. A test with a transcript that starts with an owner question, then takes over, then passes 380k: the Stop is blocked once with the hand-over steps.\n3. Run it on 9919b5f1's transcript and put the result in the post.\n",
+   "title": "The orchestrator hands over at its context limit however its session began",
+   "train": "memory",
+   "updated_at": "2026-11-27T09:09:10Z",
+   "verdict": "Yes: every hook that decides a role (6 of 6) now reads it the way the usage row does, so an orchestrator that took over mid-session is blocked at 380k and held to the orchestrator's rules.",
+   "working_by": ""
+  },
+  "other_side": "Artifact",
+  "shown": "GitHub"
+ },
+ "created_at": "2026-11-30T00:28:07Z",
+ "from": "kit",
+ "kind": "conflict",
+ "post_id": "m12-the-orchestrator-hands-over-at-its-conte",
+ "text": "Conflict: post m12-the-orchestrator-hands-over-at-its-conte changed both on the Artifact and on the GitHub copy (board-mirror) since the last reconcile. The board shows the GitHub copy (newer, 2026-11-27T09:27:41Z); the Artifact copy (2026-11-27T09:09:10Z) is kept here, whole, in this comment's `conflict.other`; nothing was lost. Pick one and write it back to the post.\n\nThe Artifact copy:\n\n> An orchestrator now hands over at 380k however its session began, and since the review it is also treated as the orchestrator by the other three hooks that ask \"is this the orchestrator?\" (launch through the kit, answer you from a fresh resume, rebuild the cards). Before, those three still read only the first message, so a session that began with your question and took over later escaped them.\n> \n> ### What the review found, and what changed\n> The review counted 3 of 6: `kit_orchestrator_guard`, `kit_brief_guard` and `kit_cards_reminder` still decided \"orchestrator\" from KIT_ROLE or the first prompt, and the guard cached \"other\" for the whole session at its first call. Now:\n> - `kit/hooks/kit_orchestrator_guard.py`: `is_orchestrator` calls `kit_pre_compact.session_role` (after HARMONIZE_ROLE and the branch prefix). A \"no\" is cached with the transcript's size and read again when the new lines hold a takeover's mark (`_orchestrator`, `--role orchestrator`, `kit.py launch|land`, the orchestrator or takeover guide). Both answers are dropped when KIT_ROLE changes.\n> - `kit/hooks/kit_brief_guard.py`, `kit/hooks/kit_cards_reminder.py`: no own KIT_ROLE shortcut any more; they go through the guard's test (the cards reminder still trusts its own mark first).\n> - `tests/test_m12_handover_role.py`: the takeover fixture reads `orchestrator` in all three (also launched as a part), a question and a part read `other`, and a later takeover turns a cached no into a yes.\n> - Merged origin/main (195 commits);…"
+}

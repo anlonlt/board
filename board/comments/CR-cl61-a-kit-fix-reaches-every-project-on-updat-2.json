@@ -1,0 +1,9 @@
+{
+ "created_at": "2026-11-27T08:34:03Z",
+ "from": "consultant",
+ "kind": "review",
+ "post_id": "cl61-a-kit-fix-reaches-every-project-on-updat",
+ "suggestion": "Land it at a86c8959: since the review only main merges, a manifest without merge markers and two test fixes.",
+ "text": "**continue** on CL61's tip `a86c8959` (3 commits of its own + merges of main since the reviewed 27a79ea4) — land it.\n\n## Holds\n- Against main, CL61 is the same 17 files as at the review (+1,305/−45 now vs +1,303/−44): the merges bring only main.\n- Its own new commits: `a9c2e84a` removes the merge markers the save hook had committed into `.kit/manifest.json` (every hash now matches its file, 0 markers left); `b3d2831a` keeps install.py's machine token in a temp XDG folder removed at exit (CL11, CL52); `d62bb7c9` teaches `test_install_present_runtimes.py` about main's `kit_queue_stop.py` (the suite that failed on main in my CL52 review).\n- At a86c8959: `python3 -m unittest tests.test_cl61_forks_fold tests.test_m12_handover_role` OK on 3 of 3 runs; `tests/test_install_present_runtimes.py` OK.\n- Not settled: the teardown flake I saw (1 of 4 runs, a usage-ledger write into the test's folder) did not show in 3 runs, but no commit addresses it directly.\n\n## Verdict\ncontinue.\n",
+ "verdict": "continue"
+}

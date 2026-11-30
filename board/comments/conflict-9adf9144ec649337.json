@@ -1,0 +1,107 @@
+{
+ "conflict": {
+  "doc": "posts/m14-the-usage-ledger-says-what-each-review-f",
+  "other": {
+   "artifacts": [
+    "scripts/usage.py",
+    "tests/test_m14_review_outcomes.py"
+   ],
+   "bars": [
+    "found something new: 12 of 25 review rows (7 redirects + 5 continues that named a gap); 12 only confirmed; 1 row is a CL41 part the ledger had labelled as a review",
+    "cost per review that found something: $6.91 ($82.96 of review spend / 12)",
+    "spent on reviews that only confirmed the step: $29.72 of $82.96 (12 sessions, $1.61 to $3.65 each)",
+    "backfill: 24 of 25 rows written into the committed ledger (branch kit-usage), from the board's 45 review comments",
+    "test: 5 of 5 pass here, 5 of 5 fail with main's ledger script (2 failures, 3 errors)"
+   ],
+   "body": "The usage ledger now says, for each review, its verdict and whether it found something the part had not: of the 24 review sessions that wrote a review, 12 found something new and 12 only confirmed the step. All reviews together cost $82.96, so each review that found something cost $6.91 of review spend; the 12 that only confirmed cost $29.72.\n\n### What changed\n- `scripts/usage.py` (and its installed copy `.kit/usage.py`): a review row gets `verdict` (continue / redirect / stop), `found_new` (yes / no), `found` (one line) and `review_of` (the comment ids). They come from the review's board comment `CR-<post>[-N]`: its `verdict` field or first line, and its findings (the text before `## Goal` / `## Verdict`, minus what it says it did not check).\n- Which comment belongs to which row: the row's part (`CR-<POST>`, or the comment's own id like `CR-train-takeover-4`), else the post ids its review prompt or `review-<post>` branch names. Several reviews of one step (CL57 had three) go to their rows in time order. One session that reviewed five steps gets the worst verdict of the five and \"1 of 5 found something\".\n- `kit.py usage show --role review`: one line per review row and the summary line.\n- `kit.py usage outcomes [--push]`: the backfill, writes the outcome into each row (local, and the ledger branch with `--push`). A row recorded again later keeps its outcome.\n- Comments are read from the local board, else the git copy of the board (`origin/board-mirror`), or `--comments` (a folder or a board.db).\n\n### The 25 review rows\n| started | session | cost | verdict | found_new | found |\n|---|---|---|---|---|---|\n| 11-26 01:03 | 08c0a726 | $6.59 | - | - | no review comment matches this row |\n| 11-26 21:50 | 2493d0b0 | $1.91 | continue | no | confirmed the step: the claim holds on this board and the check catches its break. Before M9, the orchestrator |\n| 11-26 21:50 | 8c8246b7 | $2.02 | continue | yes | Small defects seen (not blocking): a compound Bash call is labelled by an odd word: sh:&& for mkdir ... |\n| 11-26 21:58 | 01ddc57e | $2.46 | continue | no | confirmed the step: the sampled bar reproduces, the check fails when the finder is broken, and the Harmonize r |\n| 11-26 22:00 | 7002772b | $2.06 | continue | yes | Small defect (not blocking): K3 still leaks into a project. |\n| 11-26 23:14 | 3d9f71af | $12.10 | continue | yes | The last row is CL45's own gap, older than CL51: in a container that kept .kit/run/artifact/base, the git seed |\n| 11-26 23:19 | b46cfe9d | $3.40 | continue | yes | The bug, seen live today: both review prompts I was given came from the trunk's launcher, before CL49. |\n| 11-26 23:23 | baa4f5ee | $2.87 | continue | no | confirmed the step: CL47 holds on the cl47+cl48 merge against main, so feat/streamline-doctor-memory (78df8a0, |\n| 11-26 23:46 | 747021ab | $2.43 | continue | no | confirmed the step: main (01b49ab) holds what the first review found broken. Suggestion: launch one cli step t |\n| 11-27 00:01 | 320d6f26 | $2.66 | continue | no | confirmed the step: (rechecked at 80952f6 after the redirect): a raw whole-collection read is now refused befo |\n| 11-27 02:36 | 9df5a521 | $3.65 | continue | no | confirmed the step: CL38 holds on main; the orchestrator owes the two Harmonize runs CL39 and CL40 left it (se |\n| 11-27 02:56 | 223bf06e | $5.03 | redirect | yes | launch one M12 follow-up that makes kit_orchestrator_guard, kit_brief_guard and kit_cards_reminder use session |\n| 11-27 03:01 | 291e5c01 | $2.76 | redirect | yes | before landing, fix the no-local-board read so a caller's folder or an explicit --db never reads the project's |\n| 11-27 03:03 | e8f285bd | $2.83 | continue | no | confirmed the step: Land CL57; the train's next step is the owner's own look: a question post asking him to op |\n| 11-27 03:16 | e32004af | $1.61 | continue | no | confirmed the step: land cl57 now. The main→cl57 merge (85884a8) changed nothing in CL57's renderer, and the c |\n| 11-27 03:36 | 0bd850c4 | $2.45 | continue | no | confirmed the step: land M4, and the next map step's prompt (M3) must say: the documents reader ignores links  |\n| 11-27 03:43 | c14ec019 | $2.04 | continue | no | confirmed the step: land CL57 at 85884a8. Then post the owner question both earlier reviews asked for: \"open C |\n| 11-27 03:48 | 85342cac | $2.48 | continue | yes | One claim is false: launch --continue does not refuse when an open question names the part. |\n| 11-27 03:48 | df36a12b | $2.00 | continue | no | confirmed the step: land it. Then the orchestrator runs the K2 real-project check (a part-branch save on a clo |\n| 11-27 03:48 | c2b4d184 | $2.81 | continue | no | confirmed the step: it holds (the check passes, and fails when the code is reverted). The one thing missing: b |\n| 11-27 03:48 | 553a77fc | $2.03 | continue | yes | A gap found by running it: a binary file (a .png screenshot) cannot be attached. |\n| 11-27 03:48 | 94cfcab1 | $1.93 | redirect | yes | hold the land. cl59 carries CL16's branch, which is not landed and still in progress. Re-review CL16 first, th |\n| 11-27 03:48 | 7f370015 | $1.81 | redirect | yes | launch CL66 with a prompt that names the router to change, kit/board/board_cli.py:_route_thread (it sends ever |\n| 11-27 07:49 | 66f01f2d | $9.19 | continue | yes | 1 of 5 found something; CR-cl62-the-orchestrator-cannot-end-a-turn-with: This is a regex over verbs, so it wil |\n| 11-27 08:19 | 45d17253 | $1.85 | redirect | yes | before landing, CL71's part fixes land so that a merge onto a trunk that still tracks the two generated files  |\n\n### What the numbers say\n- Every redirect (7) found something by definition. 5 continues also named a real gap (CL17's false claim, CL45's own gap, CL49's live bug, CL56's binary attach, CL62's leaky regex, plus M6/M7's small defects).\n- The 12 that only confirmed were all continues: rechecks after a merge (CL57 twice, CL60), or reruns of a check and break that `kit.py done` had already run.\n- The most expensive review (CL45, $12.10) did find a gap; the cheapest confirmations ($1.61 to $2.04) were CL57's merge rechecks.\n\n### Test\n`tests/test_m14_review_outcomes.py`: seeded rows and three CR comments (a redirect, a continue that only reran the tests, a continue with a real gap) give redirect/yes, continue/no, continue/yes and the line `reviews 3, cost $6.00, found_new 2 of 3, cost per review that found something $3.00`; plus several reviews of one step in time order, one session over several steps, the backfill and a re-record keeping it. It fails on main.",
+   "branch": "m14",
+   "breaks": "revert",
+   "check": "python3 -m unittest tests.test_m14_review_outcomes && python3 -I scripts/usage.py show --role review | tail -1 | grep -qE '^reviews [0-9]+, cost \\$[0-9.]+, found_new [0-9]+ of [0-9]+.*cost per review that found something \\$[0-9.]+$'",
+   "checkpoint": {
+    "at": "2026-11-27T08:31:04Z",
+    "branch": "m14",
+    "pushed": true,
+    "sha": "a266b92c"
+   },
+   "column": "info",
+   "completed_at": "2026-11-27T08:38:58Z",
+   "created_at": "2026-11-27T08:24:43Z",
+   "differs": "M6: M6 counts each session's cost per command; M14 adds what a review session found (verdict, found-new) to its row, so cost per useful review shows.",
+   "from": "orchestrator",
+   "handoff": "The orchestrator can now read `kit.py usage show --role review` before deciding whether a step needs a review: the last line gives cost per useful review. New reviews get their outcome when `kit.py usage outcomes --push` runs (or live in `show --role review`, which reads the board each time); wiring `outcomes` into the review's own Done would make it automatic. One open question for whoever decides the review policy: 12 of 12 \"confirmed only\" reviews were continues on steps whose check and break already passed in `kit.py done`.",
+   "kept_on_train": "the ledger's train (M6 counts cost per command); the train split is pending",
+   "kind": "feature",
+   "landed": "097abb8a917283a54781c875bd6052ecaa98188c",
+   "landed_at": "2026-11-27T09:09:29Z",
+   "launched_at": "2026-11-27T08:25:06Z",
+   "launched_out_of_order": {
+    "at": "2026-11-27T08:25:06Z",
+    "was": "CL73 goes first (place 1, M14 is 21): repairs damage (overwrite); launch `cl73-the-stop-check-counts-only-what-this-ses`",
+    "why": "the owner said yes to this one in chat (2026-11-27); CL73 waits for his go"
+   },
+   "not_checked": [
+    "Whether each find was truly new to the part: the rule reads the CR comment's wording (a false claim, defect, gap, bug or missing piece outside the step's own break); its one-sentence `found` lets a wrong call be spotted. Tuned once, by eye, on all 45 comments.",
+    "Two suites fail in this web container, on main too (m10 fix kinds, launch runtime): not from this step.",
+    "Harmonize: nothing to backfill there yet."
+   ],
+   "orchestrator": "session_01AE1HGioER4HUVmfFkDhQDA",
+   "orchestrator_device": "web",
+   "orchestrator_name": "session_01AE1HGioER4HUVmfFkDhQDA",
+   "part": "M14",
+   "planned_by": "orchestrator",
+   "proof": {
+    "at": "2026-11-27T08:38:08Z",
+    "branch": "m14",
+    "commit": "bcaff4e9",
+    "key": "22ec47ee15b82620",
+    "needs_real": false,
+    "sha": "bcaff4e919401fc400c87d6af15bfda5cb2c2fb0"
+   },
+   "repo": "anlonlt/board",
+   "review_auto": false,
+   "review_commit": "bcaff4e919401fc400c87d6af15bfda5cb2c2fb0",
+   "review_orchestrator": "session_01AE1HGioER4HUVmfFkDhQDA",
+   "review_orchestrator_device": "web",
+   "review_orchestrator_name": "session_01AE1HGioER4HUVmfFkDhQDA",
+   "session_id": "session_01AE1HGgqiRtQ1f39ZXndGMM",
+   "started_at": "2026-11-27T08:27:19Z",
+   "status": "complete",
+   "subtasks": [
+    {
+     "n": 1,
+     "status": "done",
+     "title": "verdict + found_new parsed from CR- comments"
+    },
+    {
+     "n": 2,
+     "status": "done",
+     "title": "usage show --role review: per row + summary line"
+    },
+    {
+     "n": 3,
+     "status": "done",
+     "title": "backfill the existing review rows"
+    },
+    {
+     "n": 4,
+     "status": "done",
+     "title": "test: redirect / continue-only-tests / continue-with-gap"
+    }
+   ],
+   "task": "The usage ledger (scripts/usage.py, `kit.py usage record|show|compare`) records each review session's cost but not what it found: 25 review rows, $81.42, none say whether the review was worth it. The owner asked for the ledger to show it.\n\nEach review row gets two fields, filled from the review's own board comment (CR-<post>[-N]) and the step's post, never by a model call:\n- `verdict`: continue | redirect | stop (parsed from the review comment's first line).\n- `found_new`: yes | no, and `found` (one line): yes when the review named a problem that the part's post and `kit.py done` did not (a redirect, or a continue whose comment lists a gap/bug under its findings); no when it only re-ran the step's check and break and sampled a bar that the post already reported.\n\n`kit.py usage show --role review` prints them per row, and a summary line: reviews n, cost $, found_new k of n, cost per review that found something. Backfill the 25 existing rows from the board's CR- comments (`usage import`-style, no transcripts needed). Test: seeded rows + CR comments (one redirect, one continue that only repeats the tests, one continue with a real gap) give verdicts and found_new yes/no/yes, and the summary line; it fails on main.\n",
+   "title": "The usage ledger says what each review found: verdict and found-new per review row, cost per useful review",
+   "train": "memory",
+   "updated_at": "2026-11-27T09:09:29Z",
+   "verdict": "Each review row now carries its verdict and found-new, read from its own board comment with no model call, and the ledger prints them with the cost per useful review: 12 of 25, $6.91 each.",
+   "work_branch": "main",
+   "working_by": ""
+  },
+  "other_side": "Artifact",
+  "shown": "GitHub"
+ },
+ "created_at": "2026-11-30T00:28:07Z",
+ "from": "kit",
+ "kind": "conflict",
+ "post_id": "m14-the-usage-ledger-says-what-each-review-f",
+ "text": "Conflict: post m14-the-usage-ledger-says-what-each-review-f changed both on the Artifact and on the GitHub copy (board-mirror) since the last reconcile. The board shows the GitHub copy (newer, 2026-11-29T20:26:43Z); the Artifact copy (2026-11-27T09:09:29Z) is kept here, whole, in this comment's `conflict.other`; nothing was lost. Pick one and write it back to the post.\n\nThe Artifact copy:\n\n> The usage ledger now says, for each review, its verdict and whether it found something the part had not: of the 24 review sessions that wrote a review, 12 found something new and 12 only confirmed the step. All reviews together cost $82.96, so each review that found something cost $6.91 of review spend; the 12 that only confirmed cost $29.72.\n> \n> ### What changed\n> - `scripts/usage.py` (and its installed copy `.kit/usage.py`): a review row gets `verdict` (continue / redirect / stop), `found_new` (yes / no), `found` (one line) and `review_of` (the comment ids). They come from the review's board comment `CR-<post>[-N]`: its `verdict` field or first line, and its findings (the text before `## Goal` / `## Verdict`, minus what it says it did not check).\n> - Which comment belongs to which row: the row's part (`CR-<POST>`, or the comment's own id like `CR-train-takeover-4`), else the post ids its review prompt or `review-<post>` branch names. Several reviews of one step (CL57 had three) go to their rows in time order. One session that reviewed five steps gets the worst verdict of the five and \"1 of 5 found something\".\n> - `kit.py usage show --role review`: one line per review row and the summary line.\n> - `kit.py usage outcomes [--push]`: the backfill, writes the outcome into each row (local, and the ledger branch with `--push`). A row recorded again later keeps its outcome.\n> - Comments are read from the local board, else the git copy of the board (`origin/board-mirror`), or `--comments` (a fol…"
+}

@@ -1,0 +1,10 @@
+{
+ "column": "info",
+ "created_at": "2026-11-27T08:31:21Z",
+ "from": "orchestrator",
+ "goal": "A review costs a session only where it can find what a test cannot, and its verdict goes straight to whoever acts on it",
+ "kind": "train",
+ "status": "open",
+ "title": "Train reviews",
+ "train": "reviews"
+}

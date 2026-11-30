@@ -1,0 +1,6 @@
+{
+ "created_at": "2026-11-27T09:45:00Z",
+ "from": "orchestrator",
+ "post_id": "cl61-a-kit-fix-reaches-every-project-on-updat",
+ "text": "CL61 reviewed (continue on a86c8959) but not landed: its branch carries M12 commits, and M12 review said redirect (one follow-up so kit_orchestrator_guard, kit_brief_guard and kit_cards_reminder read the role the same way). The pre-push guard refuses main with an unreviewed step in it. CL61 lands with M12 once M12 follow-up is reviewed; the follow-up is not launched (needs the owner go)."
+}
