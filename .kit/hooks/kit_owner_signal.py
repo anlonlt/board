@@ -1,0 +1,201 @@
+#!/usr/bin/env python3
+"""M16: what the owner should never have to point out, said by the kit (Claude Code, web and computer).
+
+UserPromptSubmit, on an orchestrator session (kit_orchestrator_guard.is_orchestrator, the one role test): an owner
+    message that corrects the orchestrator (a "why did / didn't you", an order it should already have followed, an
+    insult) is written to the ledger as an `orchestrator-error` observation, his words as the quote, the session as the
+    source, with no model call (the owner, 2026-11-30: "Why did I have to fucking tell you ? Isn't everything suppose
+    to be marked automatically????"). A turn he did not type (a notice, a session's message, the clerk's forward) is
+    never his correction. Every prompt starts a new turn for the count below.
+PostToolUse (ArtifactData, Bash, Read): counts, per session and turn, the board calls, the runs of one test suite and
+    the reads of one document; past WASTE_LIMITS the session is told ONCE per kind and turn, in one line, to say the
+    cost to the owner and propose the cheaper rule, and the line goes to the ledger (theme `token-waste`) (the owner,
+    2026-11-30: "Shouldn't you be aware of when your wasting away tokens and surface it ???????").
+"""
+import hashlib
+import json
+import os
+import re
+import sys
+import tempfile
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from kit_config import memory_dir, project_dir  # noqa: E402
+
+WASTE_LIMITS = {"board": 6, "suite": 3, "reread": 3}     # more than 6 board calls; a suite or a document the 3rd time
+# a correction of the orchestrator, in English (his chat language on this board); matched on his words alone
+CORRECTION = re.compile("|".join((
+    r"\bwhy (?:the \w+ )?(?:did|didn't|did not|do|don't|are|aren't|were|weren't|was|wasn't|have|haven't|has|hasn't|is|isn't|would|wouldn't)"
+    r" (?:you|i|we|it|there|this|that|nobody|no one)\b",
+    r"\bwhy (?:not|no|on earth|the hell|the fuck)\b",
+    r"\b(?:isn't|aren't|wasn't|shouldn't|weren't|didn't|doesn't|don't|won't|can't)\s+(?:you|it|that|this|everything|anything|the \w+)\s+"
+    r"(?:be |have |already |just |even |literally )?(?:suppose|supposed|meant|aware|marked|done|doing|know|knew|see|saw|check|a fucking|a failure)",
+    r"\b(?:where|what) (?:the (?:hell|fuck) )?(?:is|was|are) (?:the |my |your )?[\w -]{0,40}?(?:part|step|check|rule|test)\b[^?]{0,40}\?",
+    r"\b(?:i|we) (?:already |just )?(?:told|said|asked|showed) (?:you|this|that|it)\b|\bhow many times\b",
+    r"\bshould (?:never|always|already)\b|\bnever (?:again|do that)\b|\bstop (?:doing|asking|making)\b",
+    r"\b(?:fuck\w*|wtf|dumb|stupid|idiot\w*|moron\w*|useless|bullshit|shit\w*|lazy|incompetent)\b",
+)), re.I)
+THANKS = re.compile(r"^\s*(?:thanks?|thank you|ok(?:ay)?|great|perfect|nice|good|go|yes|no|launch\b|do it)\b[\s.!]*$", re.I)
+NOT_HIS = ("Board comment from the owner", "[SYSTEM NOTIFICATION", "<task-notification>", "<cross-session", "<webhook-payload",
+           "<child-session-event", "Your prompt is ")
+# a test run: a segment of the command that starts a runner (python, pytest, node, after env and timeout) on tests;
+# a file that only names a test (sed, git add, cat) is no run
+RUNNER = re.compile(r"^\s*(?:\w+=\S*\s+)*(?:timeout\s+\S+\s+)?((?:python3?|pytest|node)\b.*test.*)$", re.I)
+REDIRECT = re.compile(r"\s+\d?>.*$")
+
+
+def correction_of(prompt):
+    """The owner's correction in this prompt (its first matching words), or "": a plain order, a thanks, a question
+    that blames nobody, a turn he did not type all give ""."""
+    p = str(prompt or "")
+    if not p.strip() or any(m in p[:400] for m in NOT_HIS) or THANKS.match(p):
+        return ""
+    body = re.sub(r"```.*?```|^\s*>.*$", " ", p, flags=re.S | re.M)
+    m = CORRECTION.search(body)
+    return m.group(0).strip() if m else ""
+
+
+def _state_path(data):
+    sid = re.sub(r"[^A-Za-z0-9._-]", "_", str(data.get("session_id") or data.get("conversationId") or "x"))
+    return os.path.join(os.environ.get("KIT_SIGNAL_DIR") or tempfile.gettempdir(), "kit-signal-%s.json" % sid)
+
+
+def _load(data):
+    try:
+        with open(_state_path(data), encoding="utf-8") as fh:
+            s = json.load(fh)
+            return s if isinstance(s, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _save(data, s):
+    try:
+        with open(_state_path(data), "w", encoding="utf-8") as fh:
+            json.dump(s, fh)
+    except OSError:
+        pass
+
+
+def _ledger(data):
+    root = project_dir(data)
+    for d in (os.path.join(root, ".kit"), os.path.join(root, "kit"), os.path.dirname(os.path.dirname(os.path.abspath(__file__)))):
+        if os.path.isfile(os.path.join(d, "ledger.py")):
+            sys.path.insert(0, d)
+            try:
+                import ledger  # noqa: E402
+                return ledger
+            except Exception:  # noqa: BLE001 - a broken ledger never blocks a prompt
+                return None
+            finally:
+                sys.path.remove(d)
+    return None
+
+
+def _observe(data, summary, quote, theme):
+    led = _ledger(data)
+    if led is None:
+        return None
+    try:
+        return led.observe(memory_dir(data), summary, quote=quote, source="session %s" % (data.get("session_id") or "?"),
+                           theme=theme, kind="observation")
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _is_orchestrator(data):
+    try:
+        import kit_orchestrator_guard
+        return kit_orchestrator_guard.is_orchestrator(data)
+    except Exception:  # noqa: BLE001 - the guard missing never blocks a prompt
+        return (os.environ.get("KIT_ROLE") or "") == "orchestrator"
+
+
+def on_prompt(data):
+    """A new turn; on an orchestrator, his correction to the ledger. Returns the entry written, or None."""
+    p = str(data.get("prompt") or "")
+    s = _load(data)
+    s = {"turn": int(s.get("turn") or 0) + 1, "counts": {}, "told": [], "seen": s.get("seen", [])[-50:]}
+    hit = correction_of(p) if _is_orchestrator(data) else ""
+    entry = None
+    h = hashlib.sha256(p.encode("utf-8")).hexdigest()[:16]
+    if hit and h not in s["seen"]:
+        r = _observe(data, "The owner corrected the orchestrator: \"%s\"" % hit[:80], re.sub(r"\s+", " ", p).strip()[:600],
+                     "orchestrator-error")
+        s["seen"].append(h)
+        entry = (r or {}).get("entry") if isinstance(r, dict) else None
+    _save(data, s)
+    return entry
+
+
+def _keys(data):
+    """What this tool call counts as: [(kind, key)]."""
+    tool = str(data.get("tool_name") or "")
+    ti = data.get("tool_input") or {}
+    out = []
+    if tool == "ArtifactData":
+        out.append(("board", "calls"))
+        if ti.get("action") == "get":
+            out.append(("reread", "%s/%s" % (ti.get("collection"), ti.get("doc_id"))))
+    elif tool == "Read":
+        out.append(("reread", "%s:%s:%s" % (ti.get("file_path"), ti.get("offset") or "", ti.get("limit") or "")))
+    elif tool == "Bash":
+        for seg in re.split(r"&&|\|\||[;|&\n]", str(ti.get("command") or "")):
+            m = RUNNER.match(seg)
+            if m:
+                out.append(("suite", re.sub(r"\s+", " ", REDIRECT.sub("", m.group(1))).strip()))
+    return out
+
+
+def waste_line(kind, key, n):
+    what = {"board": "%d board calls (ArtifactData) this turn" % n,
+            "suite": "the same tests run %d times this turn (`%s`)" % (n, key[:60]),
+            "reread": "the same document read %d times this turn (%s)" % (n, key[:60])}[kind]
+    cheaper = {"board": "batch them, or let `kit.py artifact sync` print one set of calls",
+               "suite": "run only the failing test until it passes, then the suite once (`run_all_tests.py` resumes at the first failure)",
+               "reread": "read it once and keep what you need, or read only the part you need"}[kind]
+    return ("WASTE: %s. Say the cost to the owner in one line and propose the cheaper rule (%s)." % (what, cheaper))
+
+
+def on_tool(data):
+    """The one-line waste notice to give the session now, or ""."""
+    keys = _keys(data)
+    if not keys:
+        return ""
+    s = _load(data)
+    s.setdefault("counts", {})
+    s.setdefault("told", [])
+    said = []
+    for kind, key in keys:
+        k = "%s|%s" % (kind, key)
+        n = s["counts"][k] = int(s["counts"].get(k) or 0) + 1
+        over = n > WASTE_LIMITS[kind] if kind == "board" else n >= WASTE_LIMITS[kind]
+        if over and kind not in s["told"]:
+            s["told"].append(kind)
+            line = waste_line(kind, key, n)
+            said.append(line)
+            _observe(data, line[:200], "", "token-waste")
+    _save(data, s)
+    return " ".join(said)
+
+
+def main():
+    try:
+        data = json.load(sys.stdin)
+    except (ValueError, OSError):
+        return 0
+    ev = data.get("hook_event_name") or data.get("hookEventName") or ""
+    try:
+        if ev == "UserPromptSubmit":
+            on_prompt(data)
+        elif ev == "PostToolUse":
+            text = on_tool(data)
+            if text:
+                print(json.dumps({"hookSpecificOutput": {"hookEventName": ev, "additionalContext": text}}, ensure_ascii=False))
+    except Exception:  # noqa: BLE001 - this hook only notes; it never stops a session
+        return 0
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

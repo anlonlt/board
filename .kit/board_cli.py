@@ -87,6 +87,15 @@ def gated(call, coll, doc_id, data, replace=False):
         except (OSError, ValueError):
             cfg = {}
         old = get(coll, doc_id)
+        if hasattr(g, "check_target"):                   # M16: a guessed id, or a second post for one step
+            def _posts():
+                r = call("GET", "/_api/db/posts?limit=5000")
+                return {d.get("id"): d.get("data") or {} for d in (r.get("docs") or []) if isinstance(d, dict)}
+            why = g.check_target(doc_id, "set" if replace else "update", data, old, _posts)
+            if why:
+                print("board: REFUSED: %s. (On an Artifact board a post not loaded here: `python3 -I .kit/kit.py artifact "
+                      "pull --full` first.)" % why, file=sys.stderr)
+                raise SystemExit(2)
         data, notes, err = g.check_post(doc_id, data, old, cfg, may_prove=os.environ.get("KIT_GATE") == "done")
         if replace and not err and old.get("proof") and "proof" not in data and g.proof_key(data) == (old.get("proof") or {}).get("key"):
             data["proof"] = old["proof"]
@@ -876,6 +885,19 @@ def main(argv=None):
     if a.cmd == "reply":
         now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         gated(call, "comments", "", {"post_id": a.post_id, "from": a.sender, "text": a.text})     # before anything is marked read
+        g = _gate()
+        if a.sender == "orchestrator" and g is not None and hasattr(g, "other_owner"):   # M16 (F29)
+            rid = os.environ.get("CLAUDE_CODE_REMOTE_SESSION_ID") or ""
+            me = ("session_" + rid.split("_", 1)[1] if rid.startswith("cse_") else rid) or os.environ.get("KIT_SESSION_ID") \
+                or os.environ.get("CLAUDE_CODE_SESSION_ID") or ""
+            doc = lambda i: call("GET", "/_api/db/posts/%s" % urllib.parse.quote(str(i))).get("data") or {}  # noqa: E731
+            who = g.other_owner(a.post_id, doc(a.post_id), doc("_orchestrator"), me)
+            if who:
+                print("board: REFUSED: post %s is orchestrator %s's (its launch or claim, or the split on _orchestrator), "
+                      "not yours (%s): the owner's words there are its to answer and mark read (F29). Leave them; if it "
+                      "is gone, take the post first: `python3 -I .kit/kit.py claim %s`" % (a.post_id, who, me, a.post_id),
+                      file=sys.stderr)
+                raise SystemExit(2)
         marked_read = False
         acked_thread = None
         reply_to = a.reply_to

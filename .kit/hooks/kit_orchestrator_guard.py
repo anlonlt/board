@@ -361,6 +361,11 @@ def launch_verdict(ti, root):
         if t in TAG_PROMPTS:
             rx, cap, way = TAG_PROMPTS[t]
             if rx.search(prompt) and len(prompt) <= cap:
+                if t == "orchestrator" and not gh_repo(ti.get("source_url")) and known_repos(root)[0]:
+                    # M16 (F31): orchestrator 4 started orchestrator 5 with no source_url: no checkout, nothing landed
+                    return ("a successor orchestrator with no `source_url`: its session would have no checkout and could "
+                            "land nothing (F31). Use the call `python3 -I .kit/handover.py --role orchestrator` prints "
+                            "(it carries source_url \"https://github.com/%s\")" % known_repos(root)[0])
                 return None
             return "a launch tagged `%s` whose prompt is not the kit's (the tag no longer lets any prompt through): it " \
                    "%s, at most %d characters." % (t, way, cap)

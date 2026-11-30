@@ -642,7 +642,7 @@ scope: project
 enforced_by: review
 theme: redo: a session redid work because of another
 source: chat 2026-11-30
-created_at: 2026-11-30T03:55:26Z
+created_at: 2026-11-30T03:41:33Z
 
 ## R8 (rule, active): Never hide an error: what failed is said, with why, never a quiet success
 scope: project
@@ -679,3 +679,24 @@ enforced_by: review
 theme: stale board copy
 source: m15-an-error-a-session-starts-from-is-said-a
 created_at: 2026-11-30T03:34:39Z
+
+## F63 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact sync` (CL72: make the
+scope: project
+enforced_by: review
+theme: stale board copy
+source: m16-the-orchestrator-s-repeated-errors-becom
+created_at: 2026-11-30T03:23:17Z
+
+## O18 (observation, active): WASTE: the same tests run 3 times this turn (`python3 -m unittest tests.test_m16_orchestrator_errors`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing test un
+scope: project
+enforced_by: review
+theme: token-waste
+source: session 555ffb9f-cf85-5c5a-befc-744d647f644d
+created_at: 2026-11-30T03:54:01Z
+
+## F64 (fix, active): the trunk moved since you started and merging it conflicts in .board/map-added.json: merge it yourself (`git fetch origin main && git merge --no-edit origin/main`), resolve, rerun the tests, then done
+scope: project
+enforced_by: review
+theme: conflict with the trunk
+source: m16-the-orchestrator-s-repeated-errors-becom
+created_at: 2026-11-30T03:23:17Z
