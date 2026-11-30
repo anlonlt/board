@@ -156,7 +156,9 @@ class InstallThenSync(unittest.TestCase):
         shutil.rmtree(cls.t, True)
 
     def sync(self):
-        env = dict(os.environ, KIT_ARTIFACT_URL="https://claude.ai/artifact/TESTBOARD", KIT_ARTIFACT_PREFIX="repos/p/")
+        # a web session (PLATFORM_RULES['artifact_steps']): the Artifact is Claude Code web's alone
+        env = dict(os.environ, KIT_ARTIFACT_URL="https://claude.ai/artifact/TESTBOARD", KIT_ARTIFACT_PREFIX="repos/p/",
+                   CLAUDE_CODE_REMOTE_SESSION_ID="session_cl88web")
         env.pop("KIT_BOARD_URL", None)
         return subprocess.run([sys.executable, "-I", os.path.join(self.t, ".kit", "kit.py"), "artifact", "sync"],
                               cwd=self.t, capture_output=True, text=True, timeout=300, env=env)
