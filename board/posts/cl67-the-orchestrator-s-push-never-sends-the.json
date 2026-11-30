@@ -28,6 +28,7 @@
   "pushed": false,
   "sha": "53319294"
  },
+ "claimed_at": "2026-11-30T01:14:52Z",
  "column": "info",
  "created_at": "2026-11-27T03:37:39Z",
  "damage": "every orchestrator batch refused on cards and kit docs; the board page falls behind",
@@ -71,12 +72,26 @@
     "manual": null,
     "not_covered": "the kit-cards agent's own set already rereads and retries once (kit-cards.md step 4); no push is involved",
     "outside": true,
-    "text": "two kit-cards rebuilds racing each other on the live board Tests: tests/test_cl67_cards_never_pushed.py, test_I1_..., test_stress_I1_... per case"
+    "text": "two kit-cards rebuilds racing each other on the live board"
+   },
+   {
+    "id": "I6",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "(asked orch-web-cl67-scope-0101, piece 5) a stop asks for a sync only at a milestone the owner reads (a launch, a Done, a question or an answer, a new post); a body, a form field, a piece, an activity line or a card waits for the next sync"
+   },
+   {
+    "id": "I7",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "(asked orch-web-cl67-scope-0101, piece 6) a sync that changes one post makes 3 ArtifactData calls or fewer: the files map (kit_docs/_index) is read only when a kit doc or picture is to be sent or this copy's files map changed Tests: tests/test_cl67_cards_never_pushed.py, test_I1_..., test_stress_I1_... per case"
    }
   ],
   "goal": "\"why do you keep getting failed commands? Do you not learn?\" (5 of 9 board batches refused, every time on the \"Where we are\" card or the trains card)",
   "real": "this session's own sync to the live Artifact board after the change (its batches hold no card); the orchestrator's run on the real project is the orchestrator's (pending)",
-  "updated_at": "2026-11-30T00:54:52Z"
+  "updated_at": "2026-11-30T01:26:12Z"
  },
  "kind": "bug",
  "launched_at": "2026-11-30T00:52:38Z",
@@ -86,11 +101,15 @@
   "Kit docs still ride a push (CL30, the owner's \"push must also send every file a post references\"); the task's done list names only the cards",
   "6 suites already failing on the trunk at 521316bd, untouched: test_device_and_takeover (timing, passes alone), test_workflow_map, test_resume_attached_boards, test_intent_run, test_m10_fix_kinds, test_cl71_no_merge_friction"
  ],
- "orchestrator": "session_01AE1HGir9HD7aUSvNdasVip",
+ "orchestrator": "session_01AE1HGheYVSgzk7DuEd3w2h",
  "orchestrator_device": "web",
- "orchestrator_name": "session_01AE1HGir9HD7aUSvNdasVip",
+ "orchestrator_name": "session_01AE1HGheYVSgzk7DuEd3w2h",
+ "orchestrator_unreached": null,
  "part": "CL67",
  "planned_by": "orchestrator",
+ "review_orchestrator": "session_01AE1HGheYVSgzk7DuEd3w2h",
+ "review_orchestrator_device": "web",
+ "review_orchestrator_name": "session_01AE1HGheYVSgzk7DuEd3w2h",
  "runner": "claude-web",
  "session_id": "session_01AE1HGkb5xkT6KvbCbaF2kz",
  "started_at": "2026-11-30T00:53:43Z",
@@ -124,12 +143,22 @@
    "n": 4,
    "status": "done",
    "title": "Push never sends _dashboard/_trains"
+  },
+  {
+   "n": 5,
+   "status": "done",
+   "title": "Stop syncs only at a milestone (owner, piece 5)"
+  },
+  {
+   "n": 6,
+   "status": "done",
+   "title": "A one-post sync makes 3 board calls or fewer (owner, piece 6)"
   }
  ],
  "task": "Owner, 2026-11-27 in chat: \"why do you keep getting failed commands? Do you not learn?\"\n\nFound (orchestrator 3, 03:25-03:40): 5 of 9 ArtifactData batches were refused with version_mismatch, every time on `_dashboard` or `_trains`. `kit.py artifact push` puts the orchestrator's local copy of the two cards in every batch, pinned to the version it last read, while the kit-cards agent, the Antigravity orchestrator and the parts rewrite them on the live board every few minutes. Each refusal cost a get, a pin and a resend; one pin could not merge (CL17 row) at all. CL59 makes a part push only its own post; the orchestrator's push has no such rule.\n\nDone when:\n1. `kit.py artifact push` never sends `_dashboard` or `_trains` from a local copy: the cards are written only by the kit-cards rebuild, which reads the live copy and writes with its version in one step.\n2. A batch whose only refusal is a card goes through without it (the card is dropped from the batch and named).\n3. Test: two pushes racing a card rewrite both commit their posts and comments; no card conflict comment is made. `python3 scripts/run_all_tests.py` green.\n",
  "title": "The orchestrator's push never sends the cards: no refused batch when another session rebuilt them",
  "train": "board-data",
- "updated_at": "2026-11-30T01:09:40Z",
+ "updated_at": "2026-11-30T01:26:13Z",
  "verdict": "Fixed: the cards never ride a push now, a batch refused only on a card is resent without it, and replaying orchestrator 3's 28 pushes gives 0 refusals instead of 10.",
  "working_by": "owner"
 }

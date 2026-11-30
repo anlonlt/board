@@ -35,6 +35,7 @@
   "pushed": true,
   "sha": "80512642"
  },
+ "claimed_at": "2026-11-30T01:14:53Z",
  "column": "info",
  "created_at": "2026-11-27T08:51:50Z",
  "differs": "CL76: CL76 gave each part the owner's goal and intent cases; CL77 changes the launch line itself so a part's first message names only resume --role part, never the prompt file, and the task is read once.",
@@ -92,9 +93,10 @@
   "the real-project run on anlonlt/harmonize (resume touched): the orchestrator's, real_project pending",
   "the full suite is not at 0 failed: 7 suites fail identically on main under the runner's environment (cl51_computer_artifact, cl71_no_merge_friction, intent_run, m10_fix_kinds, resume_attached_boards, workflow_map; the orchestrator assigned these to CL83). The 2 this change broke (launch, orchestrator_guard) are fixed and pass"
  ],
- "orchestrator": "session_01AE1HGir9HD7aUSvNdasVip",
+ "orchestrator": "session_01AE1HGheYVSgzk7DuEd3w2h",
  "orchestrator_device": "web",
- "orchestrator_name": "session_01AE1HGir9HD7aUSvNdasVip",
+ "orchestrator_name": "session_01AE1HGheYVSgzk7DuEd3w2h",
+ "orchestrator_unreached": null,
  "part": "CL77",
  "planned_by": "orchestrator",
  "proof": {
@@ -106,6 +108,9 @@
   "sha": "b543f9fe58d6f6ae50a8fec4b02119d82cc5a748"
  },
  "repo": "anlonlt/board",
+ "review_orchestrator": "session_01AE1HGheYVSgzk7DuEd3w2h",
+ "review_orchestrator_device": "web",
+ "review_orchestrator_name": "session_01AE1HGheYVSgzk7DuEd3w2h",
  "runner": "claude-web",
  "session_id": "session_01AE1HGiHaxNHBwnQpTx2K1c",
  "started_at": "2026-11-30T00:46:21Z",
@@ -140,7 +145,7 @@
  "task": "Measured on CL76 (2026-11-27): the launch prompt says \"Your prompt is docs/prompts/<post>.md: run `kit.py resume --role part --post <post>`, which prints it\". The .md file (2,585 bytes) is a subset of what resume prints (11 of its 12 long lines are in the 13,765-byte resume), so a part that opens the file it is pointed to and then runs resume reads the task twice; the pieces list then repeats the task's headings a third time, and `train --sections` (step 1 of \"How you work\") a fourth. Resume also tells a freshly launched part \"This step names another session (<its own id>): if that is not you, continue its work\", and \"FIRST: your post names branch cl76 and this checkout has no such branch\" before the part has created it: two false alarms it must read and dismiss.\n\nChange: the launch prompt names only the resume command (no file to open); resume prints the task once, the pieces as numbers pointing into it (no repeated text), `train --sections` skips the part's own step; the two false alarms are silenced when the session id on the post is the reader's own and when the branch is the one launch is about to create. Measure with `kit.py usage` on two parts before and after (tokens read before the first edit).\n\nCheck: a fixture launch: the prompt has no .md path; the resume text holds each task line once; a launched part's own session id and new branch print neither warning; another session's id still warns. Fails on main.\n",
  "title": "A part reads its task once: the launch prompt names only resume, no repeated task text, no false alarms about its own session and branch",
  "train": "reviews",
- "updated_at": "2026-11-30T01:09:28Z",
+ "updated_at": "2026-11-30T01:16:30Z",
  "verdict": "Done: the launch line names only resume, resume holds each task line once, train skips the reader's own step, and both false alarms are gone for a fresh launch while another session still warns.",
  "work_branch": "main",
  "working_by": "owner"

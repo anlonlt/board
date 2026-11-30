@@ -1,17 +1,42 @@
 {
  "after": [],
- "body": "Deciding the rule: during a merge nothing is committed, but the refusal names each file with markers",
+ "artifacts": [
+  ".board/map-added.json",
+  "kit/landing.py",
+  "scripts/kit.py",
+  "scripts/run_all_tests.py",
+  "tests/test_cl30_files.py",
+  "tests/test_cl30_kit_scripts.py",
+  "tests/test_cl51_computer_artifact.py",
+  "tests/test_cl83_conflict_named.py",
+  "tests/test_device_and_takeover.py",
+  "tests/test_intent_run.py",
+  "tests/test_m10_fix_kinds.py",
+  "tests/test_resume_attached_boards.py",
+  "tests/test_run_all_tests.py",
+  "tests/test_workflow_map.py"
+ ],
+ "bars": [
+  "8 of 8 tests of the new rule pass in tests/test_cl83_conflict_named.py, in about 4 s (budget: 30 s)",
+  "3 of 3 CL71 Saves tests and CL55's merge-in-progress test pass",
+  "red suites on main at my start (full run, every suite): 7 of 102, plus 1 left behind by my own manual runs; now: see the last full run under Body"
+ ],
+ "body": "When a merge (or a rebase or cherry-pick) stops on a conflict, the save and the checkpoint still commit nothing, and now they also say which files still have conflict markers, so you see what blocks. Every suite that was red on main is green again, each fixed at its cause: the tests had drifted from changes made on purpose, or picked up this computer's setup.\n\n### The rule (decision)\nCL71 said: a save never commits a file with conflict markers, and names it. CL55 said: never save or checkpoint while a git merge is in progress. They clashed: CL55's early exit came before the marker check, so the file was never named.\nThe one rule now: while a merge, a rebase or a cherry-pick is stopped, the save hook and the checkpoint commit nothing (CL55), and the refusal names each file that still holds conflict markers (CL71): a file still unmerged in the index, or a changed or new file with both a `<<<<<<<` line and a `>>>>>>>` line. A file that quotes only one marker is never named. With no marked file left, the refusal says only that the merge is in progress.\nFound on the way: a stopped rebase leaves HEAD detached, so the save said \"nothing (no branch here)\" and the checkpoint said \"detached HEAD\" without naming the stopped rebase. Both now test for the stopped operation first. The trunk's own skip (a checkpoint on main) still comes first, unchanged.\nCode: `marked_files` and `in_progress_text` in kit/landing.py; the save and `_checkpoint_commit` in scripts/kit.py use them (the checkpoint result also carries `marked`).\n\n### Each red suite and its cause\n- tests/test_cl71 Saves: the rule above.\n- tests/test_cl30 Gap4 (passes alone, empty output in the runner): the board guard's launch halves run only on the web (PLATFORM_RULES artifact_steps); the runner strips the session's web markers, so the hook said nothing. The test now says its platform (`KIT_PLATFORM=web`) instead of borrowing the session's.\n- tests/test_resume_attached_boards control: A2 (11-27) changed agy's relaunch line to the one launch command on purpose; the byte-for-byte control now maps that line back, as it already does for CL17's.\n- tests/test_cl51: its stand-in for `prove_check` predates the `runs` argument CL80 added.\n- tests/test_intent_run: on Python 3.12+ a run with no test exits 5, so `done` refuses the comment-only file before breaks (\"NO TESTS RAN\") instead of after; the test accepts exactly these two refusals.\n- tests/test_m10_fix_kinds: it read the kit's real ledger and expected the two owner rules said twice to still raise an alarm; the orchestrator gave them their design steps (CL53, M15), so they rightly don't. The seed test now checks they carry a design; \"resume says them first\" is tested on a copy of the ledger with those designs removed.\n- tests/test_device_and_takeover (passes alone, two big jobs overlap in the full run): the runner runs as a device job and sets KIT_DEVICE_JOB=1, which its suites inherit, so the gate under test took each job as already inside one and skipped waiting. The gate test now clears it and has its own jobs folder; seen fail with KIT_DEVICE_JOB=1 before the fix, pass after.\n- tests/test_workflow_map: this container's `gh` is installed but not logged in, and the map's live check used it; the test hides the computer's `gh` so the check is the demo project's own bare remote, as it meant.\n- two files left in /tmp: from my own manual runs of test_cl30 during the full run (my shell's temp folder), not from the runner; removed.\n- the runner then failed its own run on the marks the running session's hooks keep in the temp folder (kit-say-, kit-stop-, kit-post-, kit-prompt-, kit-queue-stop-, kit-typing-): it now knows them as session state, and a test reads every such mark the hooks write so a new one cannot be missed (it found four I had not listed).\n\n### Board sync, and a kit fix it needed\nA part's push mirrored the files named by every post on the board, so my batch carried the kit's ledger and would have overwritten the orchestrator's newer live copy with an older one (dropping O2 to O10, an owner quote among them). Twice. The first time I sent it only once it carried the live text unchanged. Then I fixed the cause: a part's push now mirrors only the files its own post and comments name; the orchestrator's push still mirrors every post's (tests/test_cl30_files.py, a part case and a stress case, seen fail before the fix). The batch also had to be rebuilt after the orchestrator widened this post; that text is kept below.\n\n### Branch\ncl83 first carried two of the orchestrator's prompt commits for CL77, so the push was refused (CL78). I rebuilt cl83 on main with only my own commits.\n\n### The task as the orchestrator widened it, 2026-11-30 00:58 (kept here word for word)\nMain green in one step (owner, 2026-11-30 web chat)\n\"Then one part should be doing all the fixes at once ? Otherwise, every new part will be wasting tokens on known issues until they're fixed ??????\"\nThis step now fixes every suite red on main, so no other part reruns tests over them:\n1. tests/test_cl71 Saves (this step's own task above).\n2. tests/test_resume_attached_boards and the cl44 resume lines (was CL84, dropped into this step).\n3. tests/test_cl30_kit_scripts Gap4OrchestratorHoles.test_after_create_session_the_second_half_is_named: fails inside `scripts/run_all_tests.py` (output empty) but passes alone; find the environment difference and fix it.\n4. Any other suite `python3 scripts/run_all_tests.py --all` shows red on origin/main at your start: fix it here, never skip or delete a test to get green.\nDone when `python3 scripts/run_all_tests.py --all` on the merged result says 0 failed.",
  "branch": "cl83",
+ "breaks": "revert",
+ "check": "python3 scripts/run_all_tests.py --fresh tests/test_cl83_conflict_named.py tests/test_landing.py tests/test_cl30_kit_scripts.py tests/test_resume_attached_boards.py tests/test_cl51_computer_artifact.py tests/test_device_and_takeover.py tests/test_intent_run.py tests/test_m10_fix_kinds.py tests/test_workflow_map.py tests/test_cl30_files.py tests/test_run_all_tests.py",
  "checkpoint": {
-  "at": "2026-11-30T01:02:18Z",
+  "at": "2026-11-30T01:12:29Z",
   "branch": "cl83",
-  "pushed": false,
-  "sha": "7aef3c82"
+  "pushed": true,
+  "sha": "296ef857"
  },
+ "claimed_at": "2026-11-30T01:14:53Z",
  "column": "info",
  "created_at": "2026-11-29T23:14:41Z",
  "damage": "main red in a suite every part trips over; found 2026-11-29 by CL79 and the orchestrator",
  "from": "orchestrator",
+ "handoff": "CL86 can delete tests/test_cl71_no_merge_friction.py: its Saves case is now covered by tests/test_cl83_conflict_named.py (8 tests, about 4 s). The orchestrator's ledger entries O2 to O10 are on its branch, not in mine; I kept the live ledger on the board as it was.",
  "intent": {
   "at": "2026-11-30T01:00:30Z",
   "cases": [
@@ -57,12 +82,21 @@
  },
  "kind": "bug",
  "launched_at": "2026-11-30T00:58:35Z",
- "orchestrator": "session_01AE1HGir9HD7aUSvNdasVip",
+ "not_checked": [
+  "the real project (anlonlt/harmonize): the orchestrator's run, as the launch says",
+  "Windows git (paths with backslashes in the conflict list): not run here",
+  "a leak I did not find: during one full run, some suite wrote a stray \"artifact push\" record (url X, no writes) into this repo's own .kit/run/artifact/printed.json, which then blocked my sync; not test_m11, test_artifact_mode, test_cl31, test_cl59 or test_artifact_files run alone"
+ ],
+ "orchestrator": "session_01AE1HGheYVSgzk7DuEd3w2h",
  "orchestrator_device": "web",
- "orchestrator_name": "session_01AE1HGir9HD7aUSvNdasVip",
+ "orchestrator_name": "session_01AE1HGheYVSgzk7DuEd3w2h",
+ "orchestrator_unreached": null,
  "part": "CL83",
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
+ "review_orchestrator": "session_01AE1HGheYVSgzk7DuEd3w2h",
+ "review_orchestrator_device": "web",
+ "review_orchestrator_name": "session_01AE1HGheYVSgzk7DuEd3w2h",
  "runner": "claude-web",
  "session_id": "session_01AE1HGjgYMtYNWcyot6socE",
  "started_at": "2026-11-30T01:00:23Z",
@@ -71,20 +105,41 @@
   {
    "from": "task",
    "n": 1,
-   "status": "open",
+   "status": "done",
    "title": "Decide one rule that keeps both intents"
   },
   {
    "from": "task",
    "n": 2,
-   "status": "open",
+   "status": "done",
    "title": "Both Saves tests and CL55's merge-in-progress test pass"
+  },
+  {
+   "n": 3,
+   "status": "done",
+   "title": "1. CL71 Saves: the rule + tests/test_cl83_conflict_named.py"
+  },
+  {
+   "n": 4,
+   "status": "done",
+   "title": "2. resume_attached_boards control (A2's agy line)"
+  },
+  {
+   "n": 5,
+   "status": "done",
+   "title": "3. cl30 Gap4 under the runner (test says KIT_PLATFORM=web)"
+  },
+  {
+   "n": 6,
+   "status": "done",
+   "title": "4. every other red suite on main"
   }
  ],
  "task": "Goal: tests/test_cl71_no_merge_friction.py Saves is green on main again (2 tests red since 00137990). CL71's rule: the save and the checkpoint refuse a file with conflict markers and name it. CL55 (00137990) made both skip entirely while a git merge is in progress, so a conflicted file is never named.\n1. Decide one rule that keeps both intents: during a merge nothing is committed, but a file with markers is still named (the owner sees which file blocks); say the decision in the post.\n2. CL86 deletes test_cl71_no_merge_friction (a partial fix's 8-minute suite, owner's rule 2026-11-29): write one short new test (under 30 s) for the agreed rule instead, seen fail under its break; CL55's merge-in-progress test still passes.\n",
  "title": "Main green in one step: every suite red on main (cl71 Saves, resume_attached_boards, cl30 under the runner) fixed together",
  "train": "green-main",
- "updated_at": "2026-11-30T01:02:18Z",
+ "updated_at": "2026-11-30T01:23:22Z",
+ "verdict": "During a stopped merge nothing is committed and each file with conflict markers is named; CL71 and CL55 now agree, and every red suite on main is fixed without skipping or deleting a test.",
  "work_branch": "orch-2026-11-29",
  "working_by": "owner"
 }

@@ -1,0 +1,60 @@
+{
+ "body": "The owner's metaphor (m1-owner-map-design, 2026-11-26): install codes the existing plumbing into a map script; each part verifies its stretch and adds what it built; then \"even the dumbest model could just run water through the plumbing [...] the plumbing and pipes [...] will always spit out any of the things, links, or checks as a result.\" Today map.json holds 933 things, 692 links, 13 flags, and `kit.py map --check` reruns every link's check, but nothing lets an agent pour water in at one point: agents read Markdown cards instead.\n\n1. `kit.py map flow <thing|file|route> [--to <thing>] [--depth N]` in scripts/kit_map.py and scripts/kit.py: from the starting point, follows the links in map.json (both directions), prints each thing and link on the path with its check, runs those checks live, and names the first link whose check fails (the leak). JSON with --json.\n2. `kit.py map flow --ask \"<question>\"`: picks the starting things by name match on the question, then the same walk; prints at most one screen.\n3. The resume and the part prompt point to `map flow` as the way in (not the cards); the cards stay for a person.\n4. Tests in tests/test_map_flow.py on a fixture project: a walk from a UI file reaches the route, the schema and the table; a broken link (a renamed field) is named as the leak. Break: drop the live check run and the leak test fails.\n5. Real case, read-only: on ~/french (or Harmonize), `map flow` from the round screen reaches the action route and flags the dropped `feuilles` field.\n",
+ "column": "info",
+ "created_at": "2026-11-30T01:23:14Z",
+ "from": "orchestrator",
+ "kind": "feature",
+ "part": "MAP1",
+ "planned_by": "orchestrator",
+ "sources": [
+  "m1-owner-map-design"
+ ],
+ "status": "planned",
+ "subtasks": [
+  {
+   "files": [
+    "kit.py",
+    "map.json",
+    "scripts/kit.py",
+    "scripts/kit_map.py"
+   ],
+   "from": "task",
+   "n": 1,
+   "status": "open",
+   "title": "kit.py map flow <thing|file|route> [--to <thing>] [--depth N] in scripts/kit_map.py and..."
+  },
+  {
+   "files": [
+    "kit.py"
+   ],
+   "from": "task",
+   "n": 2,
+   "status": "open",
+   "title": "kit.py map flow --ask \"<question>\""
+  },
+  {
+   "from": "task",
+   "n": 3,
+   "status": "open",
+   "title": "The resume and the part prompt point to map flow as the way in (not the cards)"
+  },
+  {
+   "files": [
+    "tests/test_map_flow.py"
+   ],
+   "from": "task",
+   "n": 4,
+   "status": "open",
+   "title": "Tests in tests/test_map_flow.py on a fixture project"
+  },
+  {
+   "from": "task",
+   "n": 5,
+   "status": "open",
+   "title": "Real case, read-only"
+  }
+ ],
+ "task": "The owner's metaphor (m1-owner-map-design, 2026-11-26): install codes the existing plumbing into a map script; each part verifies its stretch and adds what it built; then \"even the dumbest model could just run water through the plumbing [...] the plumbing and pipes [...] will always spit out any of the things, links, or checks as a result.\" Today map.json holds 933 things, 692 links, 13 flags, and `kit.py map --check` reruns every link's check, but nothing lets an agent pour water in at one point: agents read Markdown cards instead.\n\n1. `kit.py map flow <thing|file|route> [--to <thing>] [--depth N]` in scripts/kit_map.py and scripts/kit.py: from the starting point, follows the links in map.json (both directions), prints each thing and link on the path with its check, runs those checks live, and names the first link whose check fails (the leak). JSON with --json.\n2. `kit.py map flow --ask \"<question>\"`: picks the starting things by name match on the question, then the same walk; prints at most one screen.\n3. The resume and the part prompt point to `map flow` as the way in (not the cards); the cards stay for a person.\n4. Tests in tests/test_map_flow.py on a fixture project: a walk from a UI file reaches the route, the schema and the table; a broken link (a renamed field) is named as the leak. Break: drop the live check run and the leak test fails.\n5. Real case, read-only: on ~/french (or Harmonize), `map flow` from the round screen reaches the action route and flags the dropped `feuilles` field.\n",
+ "title": "Run water through the map: kit.py map flow walks the links from any point and runs their checks live",
+ "train": "map"
+}
