@@ -82,7 +82,9 @@ class Runner(unittest.TestCase):
         p.write_text(s.replace(a, b), encoding="utf-8")
 
     def run_(self, *a):
-        env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+        # CL83: KIT_TESTS_VERBOSE (`kit.py done` sets it for its check) makes the runner keep going past a failure; the
+        # runner under test here is the plain one
+        env = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "KIT_TESTS_VERBOSE")}
         r = subprocess.run([sys.executable, str(self.d / "scripts" / "run_all_tests.py"), *a], capture_output=True, text=True, env=env, timeout=120)
         self.assertEqual(r.stderr, "")
         return r
