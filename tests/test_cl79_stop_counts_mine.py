@@ -67,9 +67,9 @@ class StopCountsMine(unittest.TestCase):
         self.seed({"title": "old", "updated_at": "2026-11-20T00:00:00Z"})
 
     # --- writers -----------------------------------------------------------------------------------------------
-    def seed(self, data):
+    def seed(self, data, n=SEEDED):
         """The server writes the seeded posts and their comment itself (a seed or a reseed from git)."""
-        w = [["posts", "old-%03d" % i, dict(data, title="%s %d" % (data["title"], i))] for i in range(SEEDED)]
+        w = [["posts", "old-%03d" % i, dict(data, title="%s %d" % (data["title"], i))] for i in range(n)]
         w.append(["comments", "old-c", {"post_id": "old-001", "text": data["title"], "created_at": data["updated_at"]}])
         # and one under this session's post: in a part's read scope, so only the rule keeps it out
         w.append(["comments", "seed-c", {"post_id": POST, "text": data["title"], "created_at": data["updated_at"]}])
@@ -247,6 +247,35 @@ class StopCountsMine(unittest.TestCase):
         self.assertEqual(self.status(), 0)
         self.other("posts/unlabelled", {"title": "this one", "updated_at": "2026-11-29T02:00:00Z"}, actor="")
         self.assertEqual(self.status(), 1)
+
+    def test_seeded_load_one_post_edit_it_counts_one(self):
+        """The owner's case at full size (moved from CL73's suite): 300 posts seeded from git by the server, `pull
+        --post` one, the 300 and the comment under the post reseeded after the mark: 0; edit the one: 1, and the push
+        sends only it. Fails when `_counts_as_changed` goes back to `base != data`."""
+        self.seed({"title": "old", "updated_at": "2026-11-20T00:00:00Z"}, n=300)
+        post = self.load_post()
+        self.assertEqual(self.status(), 0)
+        self.seed({"title": "newer from git", "updated_at": "2026-11-29T05:00:00Z"}, n=300)
+        self.assertEqual(self.status(), 0)
+        self.mine("posts/" + POST, dict(post, body="done", updated_at="2026-11-29T06:00:00Z"))
+        self.assertEqual(self.status(), 1)
+        got, _ = self.pushed()
+        self.assertEqual(got, [("posts", POST)])
+
+    def test_f42_live_kit_docs_never_blind_set_without_version(self):
+        """F42 (moved from CL73's suite): a doc already listed in live kit_docs/_index.docs with unknown local version
+        goes to need_pin, never a blind set without if_version; untouched git-seeded posts never trigger doc mirroring."""
+        kit.artifact_pull(post=POST)
+        post = {"title": "CL73", "body": "Read `README.md`.", "updated_at": "2026-11-27T01:00:00Z"}
+        self.remote("posts", POST, post)
+        self.remote("kit_docs", "_index", {"docs": [{"path": "README.md"}], "assets": {}})
+        kit.artifact_load(url=self.url, token=TOKEN, versions=["posts/%s=2" % POST])
+        self.remote("kit_docs", "_index", {"docs": [{"path": "README.md"}], "assets": {}})
+        r = kit.artifact_push(url=self.url, token=TOKEN)
+        writes = [e for p in r["batches"] for e in json.loads(Path(p).read_text())]
+        blind_kit_docs = [e for e in writes if e["collection"].endswith("kit_docs") and "if_version" not in e]
+        self.assertEqual(blind_kit_docs, [], writes)
+        self.assertIn("kit_docs/README.md", r["need_pin"])
 
     def test_change_is_mine_rule(self):
         """The one rule, on its own: ops and actors."""

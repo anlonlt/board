@@ -222,7 +222,6 @@
     "scripts/kit.py",
     ".kit/kit.py",
     "tests/test_cl79_stop_counts_mine.py",
-    "tests/test_cl73_stop_counts_own.py",
     "tests/test_handoff.py"
    ],
    "check": {
