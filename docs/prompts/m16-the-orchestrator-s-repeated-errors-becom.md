@@ -17,3 +17,6 @@ F29 (answered another orchestrator's question) and F31 (started without source_u
 
 ## What this step answers (the owner's words, or a review's)
 (none named: the task is the orchestrator's; ask under your post if it is unclear)
+
+## What this does differently
+M10 and M11: they count fix kinds and refuse raw board reads; this turns the orchestrator's own repeated errors (stray ids, missing --after, overwritten real_project, promised steps not added) into kit refusals.
