@@ -551,3 +551,47 @@ enforced_by: review
 theme: review redirect
 source: q-cl77-done-attach-anlonlt-harmonize-so-i
 created_at: 2026-11-30T01:30:57Z
+
+## O13 (observation, active): CL67 reran done 3 times (01:47-02:34): main's suites red (cl51, fixed by CL83), then my done checked my main checkout, not cl67; owner: a part should never redo stuff
+scope: project
+enforced_by: review
+theme: redo: a session redid work because of another
+source: orch 2026-11-30
+created_at: 2026-11-30T02:44:11Z
+
+## O14 (observation, active): CL81 waited ~1h20 with its work pushed: its post could not reach the board (sync pinned stale versions, CL67's bug), and push --post bundled the ledger
+scope: project
+enforced_by: review
+theme: redo: a session redid work because of another
+source: orch 2026-11-30
+created_at: 2026-11-30T02:44:11Z
+
+## O15 (observation, active): CL83 was asked to fix failures it could not reproduce: test_cl51 leaked CLAUDE_CODE_REMOTE_SESSION_ID from the orchestrator's env
+scope: project
+enforced_by: review
+theme: redo: a session redid work because of another
+source: orch 2026-11-30
+created_at: 2026-11-30T02:44:11Z
+
+## O16 (observation, active): CL87 started blocked: its post never reached the board (same sync bug), relaunched by hand
+scope: project
+enforced_by: review
+theme: redo: a session redid work because of another
+source: orch 2026-11-30
+created_at: 2026-11-30T02:44:11Z
+
+## R6 (rule, active): Everything is pushed, always, without asking; a session never asks the owner whether to push
+scope: project
+enforced_by: review
+theme: always push, never ask
+quote: Why the fuck does everyone keep asking me if they should push, when it's fucking obvious everything should always be pushed
+source: chat 2026-11-30
+created_at: 2026-11-30T02:44:12Z
+
+## R7 (rule, active): A session redoing work because of another's fault is a failure and is logged
+scope: project
+enforced_by: review
+theme: redo is logged as a failure
+quote: Isn't that literally a fucking failure if a sessions needs to redo stuff and waste tokens because of some stupid shit
+source: chat 2026-11-30
+created_at: 2026-11-30T02:44:12Z
