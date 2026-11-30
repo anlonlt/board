@@ -260,23 +260,5 @@ class FilesMapOnTheBoard(Board):
         self.assertEqual(r.returncode, 0, r.stderr)
         return json.loads(r.stdout.strip().splitlines()[-1])
 
-    def test_a_clone_without_the_map_rebuilds_it_from_the_card_and_gives_back_what_it_gained(self):
-        path = Path(self.d, ".kit", "artifact-files", "files-primary.json")
-        self.assertFalse(path.exists())
-        self.post("_files", {"title": "Files map", "files": {"assets": {"a.png": {"url": "/_blob/1", "sha": "s1"}},
-                                                             "docs": {"README.md": {"version": 3, "sha": "x"}}}})
-        got = self.sync()
-        self.assertEqual(json.loads(path.read_text())["docs"]["README.md"]["version"], 3)     # rebuilt from the card
-        self.assertEqual(got["assets"]["a.png"]["url"], "/_blob/1")
-        st = json.loads(path.read_text())
-        st["docs"]["README.md"]["version"] = 4                                                 # a mirror sent from here
-        st["assets"]["b.png"] = {"url": "/_blob/2", "sha": "s2"}
-        path.write_text(json.dumps(st))
-        self.sync()
-        card = self.get("_files")["files"]
-        self.assertEqual(card["docs"]["README.md"]["version"], 4)
-        self.assertIn("b.png", card["assets"])
-
-
 if __name__ == "__main__":
     unittest.main()

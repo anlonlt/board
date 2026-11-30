@@ -7391,8 +7391,8 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
     out["session_id"] = sess
     out["trains"] = tr is not None
     if artifact_here():                        # CL51: on a computer, launch sends nothing to the Artifact
-        try:                                   # CL91: the post and its Trains row, each its own pinned write
-            out["post_calls"] = "".join(artifact_post(x, url=url, token=token)[0] for x in [pid] + (["_trains"] if tr else []))
+        try:                                   # CL91: the post's own pinned write (CL67: the Trains card is the kit-cards rebuild's)
+            out["post_calls"] = artifact_post(pid, url=url, token=token)[0]
         except Exception as e:  # the local copy has it; `kit.py artifact post <id>` carries it later
             out["push_error"] = str(e)
     return out
@@ -9568,7 +9568,7 @@ def _launch_workflow():
                  "cloned read-only, nothing to attach: when its push is refused, the create_session call launch prints carries the "
                  "prompt's text (CL40)." + real_note)
     if art and (_attaches_repos() or attached_board()):
-        lines.append("4. With an Artifact board (yours or an attached one), make the ArtifactData batch launch prints (the post and the Trains row).")
+        lines.append("4. With an Artifact board (yours or an attached one), make the ArtifactData update launch prints (the post's own pinned write, CL91).")
     if cards_mode == "agent":
         lines.append("5. Cards (`_dashboard`, `_trains`): rebuild with the `kit-cards` agent at each launch and Done.")
     else:

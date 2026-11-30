@@ -463,7 +463,7 @@ class ResumeMatrix(unittest.TestCase):
                 self.assertEqual(self.kit._platform(), pl)
                 # 1. STALE gate matches PLATFORM_RULES['stale_gate']
                 stale = self.kit.stale_copy()
-                self.assertEqual("STALE" in stale, self.kit.PLATFORM_RULES["stale_gate"][pl], (pl, stale))
+                self.assertEqual("not read in this container" in stale, self.kit.PLATFORM_RULES["stale_gate"][pl], (pl, stale))
                 # 2. resume() footer & alive check match PLATFORM_RULES['task_list'] and ['alive_check']
                 res = self.kit.resume(str(self.root / "m"), db_path=self.db)
                 self.assertEqual(m_alive.called, self.kit.PLATFORM_RULES["alive_check"][pl] == "claude_agents", pl)
@@ -478,11 +478,11 @@ class ResumeMatrix(unittest.TestCase):
                 self.assertEqual("starts `claude --bg`" in orch, lmode == "claude_bg", pl)
                 self.assertEqual("prints the `invoke_subagent` call" in orch, lmode == "invoke_subagent", pl)
                 self.assertEqual("no session can be started here" in orch, lmode == "self", pl)
-                self.assertEqual("ArtifactData batch launch prints" in orch, self.kit.PLATFORM_RULES["artifact_steps"][pl], pl)
+                self.assertEqual("ArtifactData update launch prints" in orch, self.kit.PLATFORM_RULES["artifact_steps"][pl], pl)
                 self.assertEqual("rebuild with the `kit-cards` agent" in orch, self.kit.PLATFORM_RULES["cards"][pl] == "agent", pl)
                 # 4. resume_role('part') matches part_template, real_project_run, reply_format
                 part = self.kit.resume_role(str(self.root / "m"), "part", post="r5-step", db_path=self.db)
-                self.assertEqual("kit.py artifact sync" in part, self.kit.PLATFORM_RULES["artifact_steps"][pl], pl)
+                self.assertEqual("kit.py artifact post" in part, self.kit.PLATFORM_RULES["artifact_steps"][pl], pl)
                 rp_mode = self.kit.PLATFORM_RULES["real_project_run"][pl]
                 self.assertEqual("ArtifactData get" in part, rp_mode == "orchestrator", pl)
                 self.assertEqual("done refuses without it" in part, rp_mode == "part", pl)
@@ -533,7 +533,7 @@ class DoneMatrix(unittest.TestCase):
                     rp_mode = kit.PLATFORM_RULES["real_project_run"][pl]
                     # Artifact push gate applies iff artifact_steps; missing real_project refuses iff real_project_run == "part"
                     self.assertEqual(rc, 1 if (art or rp_mode == "part") else 0, (pl, out))
-                    self.assertEqual("artifact sync" in out, art, (pl, out))
+                    self.assertEqual("artifact post" in out, art, (pl, out))
                     # real_project wording matches PLATFORM_RULES['real_project_run']
                     self.assertEqual("a part never attaches a repo (CL38)" in out, rp_mode == "orchestrator", (pl, out))
                     self.assertEqual("pending: the orchestrator runs it" in out, rp_mode == "orchestrator", (pl, out))
@@ -692,12 +692,12 @@ class LaunchAndStepNewMatrix(Base):
 
             def fake_push(*a, **kw):
                 pushed.append(pl)
-                return {"batches": [], "need_pin": [], "board": ART["url"]}
+                return "", []
 
             # Give CLI fake `claude`, agy fake `agy` (+ trap `claude`), arena/generic empty PATH
             path_dir = str(self.bindir_claude) if pl == "cli" else (str(self.bindir_agy) if pl == "agy" else str(self.bindir_empty))
             with self.subTest(pl), fake_platform(k, dict(env, PATH=path_dir), ancestor=anc), \
-                    mock.patch.object(k, "artifact_push", side_effect=fake_push), \
+                    mock.patch.object(k, "artifact_post", side_effect=fake_push), \
                     mock.patch.object(k, "_device", return_value=None):
                 r = k.launch(pid, url=self.url, token=TOKEN, gate=True, reset=True, anyway="matrix test")
                 lmode = k.PLATFORM_RULES["launcher"][pl]
