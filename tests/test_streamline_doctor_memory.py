@@ -334,7 +334,7 @@ class ExtendedDoctor(unittest.TestCase):
         self.assertIn("legacy scripts/kit.py", out)
         self.assertIn("overlapping legacy hooks", out)
         self.assertIn("hardcoded/stale portfolio path", out)
-        self.assertIn("unsent Artifact batch", out)
+        self.assertNotIn("unsent Artifact batch", out)          # CL91: no batch files any more, a stray one is no issue
         self.assertIn("missing from .claude/settings.json permissions.allow", out)
 
         # Now run doctor --fix: add_repo, hook drift, and sibling portfolio path are repaired

@@ -97,17 +97,5 @@ class Files(unittest.TestCase):
 class PostTool(unittest.TestCase):
     """kit.py artifact push: the files its posts name come with it."""
 
-    def test_push_lists_the_files(self):
-        sys.path.insert(0, str(ROOT / "tests"))
-        from test_handoff import kit  # noqa: E402
-        tmp = Path(tempfile.mkdtemp())
-        os.environ["KIT_ARTIFACT_DIR"] = str(tmp / "art")
-        self.addCleanup(os.environ.pop, "KIT_ARTIFACT_DIR", None)
-        txt, _ = kit._artifact_files([{"images": ["docs/cl10/a1-sections-default-phone.png"], "body": "x"}], str(tmp / "files"))  # CL30: (text, mirror)
-        self.assertIn("docs/cl10/a1-sections-default-phone.png", txt)
-        self.assertIn("`asset: true`", txt)
-        self.assertIn("Save what each call returns", kit.artifact_push_text({"board": "u", "need_pin": [], "batches": [], "files": txt}))
-
-
 if __name__ == "__main__":
     unittest.main()

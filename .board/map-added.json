@@ -221,7 +221,6 @@
    "files": [
     "scripts/kit.py",
     ".kit/kit.py",
-    "tests/test_cl79_stop_counts_mine.py",
     "tests/test_handoff.py"
    ],
    "check": {
@@ -233,24 +232,19 @@
   {
    "id": "rule:cards-never-pushed",
    "kind": "rule",
-   "for": "CL67: no push sends posts/_dashboard or posts/_trains (kit-cards writes them, live, pinned in one step); a batch refused on a card alone goes again without it; a refusal on a post re-reads only that post; the Stop check syncs only at a milestone; a pull reads kit_docs/_index only when a file is to be sent",
+   "for": "CL67, kept by CL91: no session sends posts/_dashboard or posts/_trains (kit-cards writes them, live); `kit.py artifact post <id>` writes that one post (and its own comments), launch included",
    "files": [
     "scripts/kit.py",
     ".kit/kit.py",
-    "tests/test_cl67_cards_never_pushed.py",
-    "tests/test_cl31_card_push.py",
-    "tests/test_cl72_one_way.py",
     "tests/test_launch.py",
     "tests/test_cl30_kit_scripts.py",
     "tests/test_cl51_computer_artifact.py",
     "kit/hooks/kit_board_guard.py",
-    ".kit/hooks/kit_board_guard.py",
-    "kit/claude/kit_artifact_sync.py",
-    ".kit/kit_artifact_sync.py"
+    ".kit/hooks/kit_board_guard.py"
    ],
    "check": {
     "file": "scripts/kit.py",
-    "contains": "def _refused_entries("
+    "contains": "CL67: the Trains card is the kit-cards rebuild's"
    },
    "by": "cl67-the-orchestrator-s-push-never-sends-the"
   },
@@ -350,6 +344,29 @@
     "contains": "def _batch_outcome("
    },
    "by": "cl90-web-sync-reads-the-versions-artifactdata"
+  },
+  {
+   "id": "rule:artifact-without-sync-layer",
+   "kind": "rule",
+   "for": "CL91 (the owner's design): no pull/load/reconcile/sync/pins/printed-call ledger; a board read goes to files and is bounded (the one guard rule), a session writes its own post with one update pinned to the version its last reply named, a refusal re-reads that one document and retries once",
+   "files": [
+    "scripts/kit.py",
+    ".kit/kit.py",
+    "kit/hooks/kit_config.py",
+    ".kit/hooks/kit_config.py",
+    "kit/hooks/kit_orchestrator_guard.py",
+    ".kit/hooks/kit_orchestrator_guard.py",
+    "kit/hooks/kit_board_guard.py",
+    ".kit/hooks/kit_board_guard.py",
+    "kit/web_takeover.py",
+    ".kit/web_takeover.py",
+    "tests/test_cl91_no_sync_layer.py"
+   ],
+   "check": {
+    "file": "kit/hooks/kit_config.py",
+    "contains": "def read_refusal("
+   },
+   "by": "cl91-the-artifact-without-the-sync-layer-plai"
   }
  ],
  "links": []
