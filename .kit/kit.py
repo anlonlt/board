@@ -1352,6 +1352,21 @@ def _leader_commit_on_remote(m, doc, message):
             os.unlink(idx)
 
 
+def _may_write_mirror(m=None):
+    """False when there is no board git copy at m (nothing to hold a lease), or in a test run whose guard refuses it (a
+    resume in a test never writes the real lease)."""
+    m = m or _mirror_path()
+    if not os.path.isdir(m):
+        return False
+    if not _TEST_GUARD:
+        return True
+    try:
+        _TEST_GUARD.check_path(m, "to a board's git copy")
+        return True
+    except BaseException:
+        return False
+
+
 def _write_leader_doc(m, doc, message, push=True):
     m = m or _mirror_path()
     if _TEST_GUARD:
@@ -12059,7 +12074,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
     out = []
     if role == "orchestrator":
         lrole = _rule("leader_role", cli)
-        if lrole == "local":
+        if lrole == "local" and _may_write_mirror(m):
             # CL82: every local orchestrator (CLI and agy alike, no template step) claims or renews the lease here
             try:
                 got = leader_claim(m, session_id=session, platform=cli)
