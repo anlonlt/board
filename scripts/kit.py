@@ -1877,7 +1877,7 @@ def artifact_sync(post=None, full=False, url=None, token=None):
             out = {"ok": False}                      # made, its reply unseen (a refusal comes back as an error, which
             #                                          the hook may not get): re-read its documents; what went in matches
         if out.get("ok"):
-            n = artifact_sent(b)
+            n = artifact_sent(b, out.get("versions"))
             log.append("Sent: %d writes (%s)." % (n, os.path.basename(b)))
             rest = [p for p in (sy.get("batches") or []) if p != b and os.path.isfile(p)]
             if rest:
@@ -2809,8 +2809,11 @@ def _files_sent(batch, batch_path):
     write_doc(p, fst)
 
 
-def artifact_sent(batch_path):
+def artifact_sent(batch_path, versions=None):
+    """A batch went in: each document's new version (CL90: the one the reply named, `versions` {"<collection>/<id>": N}
+    from the hook's record; else its pin + 1) and its base. -> the number of writes."""
     st = _art_state()
+    named = {_art_key(str(k)): v for k, v in (versions or {}).items() if isinstance(v, int)}
     batch = _read_json(batch_path) or []
     _files_sent(batch, batch_path)
     sent = set()
@@ -2822,7 +2825,7 @@ def artifact_sent(batch_path):
         if e.get("op") == "delete":
             st["versions"].pop(key, None)
             continue
-        st["versions"][key] = int(e.get("if_version") or 0) + 1
+        st["versions"][key] = named.get(key) or int(e.get("if_version") or 0) + 1
         data = _read_json(e.get("file_path") or "")
         if isinstance(data, dict):
             os.makedirs(os.path.dirname(_base_path(coll, e["doc_id"])), exist_ok=True)
@@ -9026,11 +9029,17 @@ def reviewed(pid, verdict, review_id, commit=None):
             "why": "" if sha else "its post names no branch: no commit recorded"}
 
 
+LANDED_ACTOR = "kit-landed"     # CL90: the label of the stamp a read command leaves: no session's id
+
+
 def mark_landed(s):
+    """CL71: a step found on the trunk is stamped landed. CL90: a read command (resume, landing) does it, so it is
+    written under no session's id (LANDED_ACTOR): the changes log never makes the session that read the board own the
+    post, and its Stop never waits on a stamp it did not mean to write (CR-train-board-data-12)."""
     fields = {"landed": s["landed"], "landed_at": _now_z()}
     if s.get("newer"):
         fields["landed_newer"] = [c[:9] for c in s["newer"]]
-    return _board_write("update", "posts", s["post"], fields)
+    return _board_write("update", "posts", s["post"], fields, env={"KIT_ACTOR": LANDED_ACTOR})
 
 
 def _landing(*args):
