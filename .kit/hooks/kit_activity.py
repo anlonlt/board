@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """PreToolUse, PostToolUse, PostInvocation (agy) and Stop, a part's session: what it is doing now, on its step, for the owner to see.
 Works on Claude Code (CLI and web) and agy. On a computer the page reads it from the local board within seconds; on the web (CL41)
-the hook writes the same document to the container's local copy, and `kit.py artifact push`, which the part runs at each change of
-its post and its Stop check asks for, carries it to the Artifact (a hook cannot call ArtifactData).
+the hook writes the same document to the container's local copy only (CL91: a session writes its own post to the Artifact,
+`kit.py artifact post`; the activity line is not mirrored there any more; a hook cannot call ArtifactData).
 And, in every session, a loop breaker: the same call with the same input 8 times in a row is said once to the session (and shown on
 the step). On Claude Code it is returned as PostToolUse additionalContext; on agy, PostToolUse records it and PostInvocation injects
 it via injectSteps (agy ignores injectSteps on PostToolUse). That line is the only thing it ever says; nothing is refused.

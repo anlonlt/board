@@ -112,7 +112,7 @@ def default_url():
     try:
         c = json.load(open(cfg_path, encoding="utf-8"))
         u = c.get("board_url") or ""
-        if "claude.ai/" in u:   # an Artifact board: the scripts use its local copy (`kit.py artifact pull|push`)
+        if "claude.ai/" in u:   # an Artifact board: the scripts use its local copy (`kit.py artifact read|post`, CL91)
             return "http://127.0.0.1:%d" % int(os.environ.get("KIT_BOARD_PORT") or (c.get("kit") or {}).get("board_port") or 8765)
         if u.startswith("http://") or u.startswith("https://"):
             return u.rstrip("/")
@@ -148,8 +148,8 @@ def _no_server_hint():
     if not a:
         return ""
     return (" This repo's board lives in the Artifact %s under %sposts and %scomments: in a cloud session, "
-            "`python3 -I .kit/web_takeover.py` starts the local copy, `python3 -I .kit/kit.py artifact pull` "
-            "names the ArtifactData calls that fill it, `kit.py artifact push` the batch that sends it back."
+            "`python3 -I .kit/web_takeover.py` starts the local copy, `python3 -I .kit/kit.py artifact read` "
+            "names the ArtifactData reads that fill it, `kit.py artifact post <id>` the write that sends a post back."
             % (a["url"], a["prefix"], a["prefix"]))
 
 

@@ -44,7 +44,7 @@ TABLE = [
     ("PostToolUse", "kit_notify.py", {"web": "ArtifactData"}, PLAIN, 50),
     ("PostToolUse", "kit_task_train.py", {"web": "TaskCreate|TaskUpdate", "cli": "TaskCreate|TaskUpdate",
                                           "agy": "update_steps"}, PLAIN, 130),
-    # CL72: ArtifactData too: the versions and batch outcomes the replies name, for `kit.py artifact sync`
+    # CL72/CL91: ArtifactData too: the versions and refusals the replies name, for `kit.py artifact post`
     ("PostToolUse", "kit_board_guard.py", {"web": "Bash|ArtifactData|" + SESSION, "cli": "Bash|ArtifactData"}, PLAIN, 50),
     ("PreToolUse", "kit_activity.py", {"web": "Bash|Edit|Write|MultiEdit", "cli": "Bash|Edit|Write|MultiEdit",
                                        "agy": "run_command|edit_file|write_file"}, PLAIN, 25),
