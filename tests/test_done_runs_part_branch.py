@@ -1,0 +1,58 @@
+"""done runs a part's check on the part's branch, not on the checkout it is run from (owner, 2026-11-30:
+"a part should never have to redo stuff, just because some cunt forgot to update main").
+The orchestrator runs done from main; a part's fix lives on its branch. Break: make _part_ref return None and
+test_check_runs_on_the_branch fails (the check runs on main, where the file is missing)."""
+import importlib.util
+import os
+import subprocess
+import tempfile
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+spec = importlib.util.spec_from_file_location("kit_part_ref", os.path.join(ROOT, "scripts", "kit.py"))
+kit = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(kit)
+
+
+def git(cwd, *a):
+    subprocess.run(["git", "-C", cwd, *a], check=True, capture_output=True)
+
+
+class DoneRunsPartBranch(unittest.TestCase):
+    def setUp(self):
+        self.t = tempfile.TemporaryDirectory()
+        r = self.r = self.t.name
+        git(r, "init", "-q", "-b", "main")
+        git(r, "config", "user.email", "t@t")
+        git(r, "config", "user.name", "t")
+        open(os.path.join(r, "a.txt"), "w").write("a")
+        git(r, "add", "a.txt")
+        git(r, "commit", "-q", "-m", "base")
+        git(r, "checkout", "-q", "-b", "cl99")
+        open(os.path.join(r, "fix.txt"), "w").write("fixed")
+        git(r, "add", "fix.txt")
+        git(r, "commit", "-q", "-m", "part fix")
+        git(r, "checkout", "-q", "main")
+
+    def tearDown(self):
+        self.t.cleanup()
+
+    def post(self, branch):
+        return {"check": "test -f fix.txt", "breaks": "rm fix.txt", "branch": branch}
+
+    def test_check_runs_on_the_branch(self):
+        err, notes = kit.prove_check(self.post("cl99"), root=self.r)
+        self.assertEqual(err, [], err)
+        self.assertTrue(any("cl99" in n for n in notes), notes)
+
+    def test_without_a_branch_it_still_checks_this_checkout(self):
+        err, _ = kit.prove_check(self.post(""), root=self.r)
+        self.assertTrue(err and "fails before breaks" in err[0], err)
+
+    def test_on_the_branch_itself_no_switch(self):
+        git(self.r, "checkout", "-q", "cl99")
+        self.assertIsNone(kit._part_ref(self.post("cl99"), root=self.r))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -5464,10 +5464,28 @@ def _git(root, *args, **kw):
     return subprocess.run(["git", "-C", root] + list(args), capture_output=True, **kw)
 
 
+def _part_ref(p, root=ROOT):
+    """The part's branch tip (origin/<branch>, else <branch>) when `done` runs from another checkout (the orchestrator's
+    main): the check then runs on the part's work, never on the checker's tree (owner, 2026-11-30: "a part should never
+    have to redo stuff"). None when root is on that branch already, or the post names none."""
+    pr = p.get("proof") if isinstance(p.get("proof"), dict) else {}
+    br = str(pr.get("branch") or p.get("branch") or "").strip()
+    if not br or br in ("main", "master"):
+        return None
+    cur = _git(root, "rev-parse", "--abbrev-ref", "HEAD", text=True)
+    if cur.returncode == 0 and cur.stdout.strip() == br:
+        return None
+    for ref in ("origin/" + br, br):
+        if _git(root, "rev-parse", "--verify", "-q", ref + "^{commit}").returncode == 0:
+            return ref
+    return None
+
+
 @contextlib.contextmanager
-def throwaway_copy(root=ROOT):
+def throwaway_copy(root=ROOT, ref=None):
     """A copy of the work as it stands (commits, uncommitted edits and new files): a detached git worktree when root
-    is a git checkout with a commit, else a plain directory copy. Removed afterwards; root itself is never touched."""
+    is a git checkout with a commit, else a plain directory copy. Removed afterwards; root itself is never touched.
+    With `ref`, the copy is that commit alone (the part's branch), without root's own edits."""
     import tempfile
     tmp = tempfile.mkdtemp(prefix="kit-breaks-")
     dst = os.path.join(tmp, "work")
@@ -5476,16 +5494,16 @@ def throwaway_copy(root=ROOT):
                and _git(root, "rev-parse", "--verify", "-q", "HEAD").returncode == 0)
     try:
         if use_git:
-            r = _git(root, "worktree", "add", "--detach", "-q", dst, "HEAD", text=True)
+            r = _git(root, "worktree", "add", "--detach", "-q", dst, ref or "HEAD", text=True)
             if r.returncode != 0:
                 raise RuntimeError("git worktree add failed: " + (r.stderr or "").strip()[-300:])
-            diff = _git(root, "diff", "HEAD", "--binary").stdout
+            diff = b"" if ref else _git(root, "diff", "HEAD", "--binary").stdout
             if diff.strip():
                 r = subprocess.run(["git", "-C", dst, "apply", "--whitespace=nowarn", "-"], input=diff, capture_output=True)
                 if r.returncode != 0:
                     raise RuntimeError("could not carry uncommitted edits into the copy: "
                                        + r.stderr.decode("utf-8", "replace").strip()[-300:])
-            new = _git(root, "ls-files", "--others", "--exclude-standard", "-z").stdout.decode("utf-8", "replace")
+            new = "" if ref else _git(root, "ls-files", "--others", "--exclude-standard", "-z").stdout.decode("utf-8", "replace")
             for rel in filter(None, new.split("\0")):
                 src, out = os.path.join(root, rel), os.path.join(dst, rel)
                 if os.path.isfile(src) or os.path.islink(src):
@@ -5575,7 +5593,10 @@ def prove_check(p, root=ROOT, timeout=900, runs=None):
         notes.append("check not run: already inside a breaks copy")
         return err, notes
     try:
-        with throwaway_copy(root) as work:
+        ref = _part_ref(p, root)
+        if ref:
+            notes.append("check run on %s (the part's branch), not on this checkout" % ref)
+        with throwaway_copy(root, ref=ref) as work:
             out = []
             rc, tail = _run_in(check, work, timeout, verbose, keep=out)
             runs["before"] = "".join(out)
@@ -5587,7 +5608,7 @@ def prove_check(p, root=ROOT, timeout=900, runs=None):
                 return err, notes
             m_rev = REVERT.match(breaks)
             if m_rev:
-                ok, msg = _revert_in(work, root, m_rev.group(1))
+                ok, msg = _revert_in(work, work if ref else root, m_rev.group(1))
                 rc_b, tail_b = (0, msg) if ok else (1, msg)
                 if not ok:
                     err.append(msg)
