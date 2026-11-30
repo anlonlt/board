@@ -14,3 +14,6 @@ Check: a fixture launch: the prompt has no .md path; the resume text holds each 
 
 ## What this step answers (the owner's words, or a review's)
 (none named: the task is the orchestrator's; ask under your post if it is unclear)
+
+## What this does differently
+CL76: CL76 gave each part the owner's goal and intent cases; CL77 changes the launch line itself so a part's first message names only resume --role part, never the prompt file, and the task is read once.
