@@ -595,3 +595,10 @@ enforced_by: review
 theme: stale board copy
 source: cl87-cl77-on-the-real-thing-harmonize-s-hooks
 created_at: 2026-11-30T03:01:09Z
+
+## O17 (observation, active): WASTE: the same tests run 3 times this turn (`test_unified_hooks.py`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing test until it passes, then the suite onc
+scope: project
+enforced_by: review
+theme: token-waste
+source: session 555ffb9f-cf85-5c5a-befc-744d647f644d
+created_at: 2026-11-30T03:12:32Z
