@@ -14,3 +14,6 @@ Done when:
 
 ## What this step answers (the owner's words, or a review's)
 (none named: the task is the orchestrator's; ask under your post if it is unclear)
+
+## What this does differently
+CL49 and CL62: a part reports to the orchestrator that launched it and handovers are refused text; this keeps each of two orchestrators' addresses on a takeover (router kit/board/board_cli.py:_route_thread, per CR-train-takeover-4).
