@@ -595,3 +595,10 @@ enforced_by: review
 theme: stale board copy
 source: map1-run-water-through-the-map-kit-py-map-flo
 created_at: 2026-11-30T03:09:24Z
+
+## F52 (fix, active): the trunk moved since you started and merging it conflicts in .board/memory/ledger.md: merge it yourself (`git fetch origin main && git merge --no-edit origin/main`), resolve, rerun the tests, then do
+scope: project
+enforced_by: review
+theme: conflict with the trunk
+source: map1-run-water-through-the-map-kit-py-map-flo
+created_at: 2026-11-30T03:10:40Z
