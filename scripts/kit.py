@@ -6708,9 +6708,24 @@ def part_list(pid):
     return "%s-%s" % (_slug(_kit_config().get("project") or "project"), _slug(pid, 60))
 
 
+# CL77: a part's start message names one command and no file: resume prints the task (the file in git is a subset of
+# it), so a part that opened the file it was pointed to read its task twice. The old form ("Your prompt is
+# docs/prompts/<post>.md: ...") is still read by the hooks (PART_LAUNCH), for sessions launched before.
+PART_LAUNCH = re.compile(r"^\s*Your prompt is (?:[`\"']?(?:\S*/)?docs/prompts/(?P<file>[\w.-]+)\.md\b|printed by "
+                         r"`python3 -I \.kit/kit\.py resume --role part --post (?P<post>[\w.-]+)`)")
+
+
 def _launch_text(rel):
-    """A part's start message: the task is in git at `rel`, and one command prints it with how a part works here."""
-    return "Your prompt is %s: run `python3 -I .kit/kit.py resume --role part --post %s`, which prints it, and do it." % (rel, os.path.basename(rel)[:-3])
+    """A part's start message: one command, which prints its task and how a part works here (`rel`: its post id, or
+    docs/prompts/<post>.md, whose name is the post id). Never the file's path (CL77)."""
+    pid = os.path.basename(rel)[:-3] if str(rel).endswith(".md") else str(rel)
+    return "Your prompt is printed by `python3 -I .kit/kit.py resume --role part --post %s`: run it and do it." % pid
+
+
+def launch_post(text):
+    """The post a part's start message names (either form, PART_LAUNCH), or None."""
+    m = PART_LAUNCH.match(str(text or ""))
+    return (m.group("file") or m.group("post")) if m else None
 
 
 def _part_template(cli=None):
@@ -7976,7 +7991,7 @@ def _read_text(path):
 def _inline_prompt(text, rel, body):
     """CL40: the create_session prompt that carries the prompt's full text (the board could not be pushed): the new
     session commits it to `rel` on its branch first, so the step still starts from git."""
-    m = re.match(r"Your prompt is %s: .*?do it\.\s*" % re.escape(rel), text)
+    m = re.match(r"Your prompt is (?:%s: .*?do it|printed by `[^`]*`: run it and do it)\.\s*" % re.escape(rel), text)
     rest = text[m.end():].strip() if m else ""
     return ("Your prompt follows; first commit it to %s on your branch (it could not be pushed to the board), then read "
             "it and do it.%s\n\n<prompt path=\"%s\">\n%s\n</prompt>" % (rel, (" " + rest) if rest else "", rel, body.rstrip()))
