@@ -585,12 +585,42 @@ def _resolve_board_token(explicit=None):
     return None
 
 
+ACTOR_ENV = ("KIT_ACTOR", "CLAUDE_CODE_REMOTE_SESSION_ID", "KIT_SESSION_ID", "CLAUDE_CODE_SESSION_ID")
+MINE_OPS = ("set", "update", "str_replace")      # CL79: a session's own writes; the server's card rebuild is "auto_links"
+
+
+def session_actor():
+    """CL79: who this session is in the board's changes log: the label board_cli sends as X-Kit-Actor (the same
+    environment, the same order, the same characters), '' when none is set."""
+    who = next((v for v in (os.environ.get(k) for k in ACTOR_ENV) if v), "")
+    return re.sub(r"[^A-Za-z0-9._:-]", "", who)[:48]
+
+
+def change_is_mine(change, me=None):
+    """CL79, the one rule for "mine": a change in the local board's log (board_server `_record_change`) that this
+    session made. Its actor is `<user> (<label>)`, the label being the X-Kit-Actor the writer sent: mine when the label
+    is this session's. Never mine: the server's own writes (actor '': a seed from git at start, a reseed), its card
+    rebuild (op auto_links), another session's (another label). A session with no id (me '') owns only unlabelled
+    writes, as before CL79."""
+    me = session_actor() if me is None else me
+    if change.get("op") not in MINE_OPS:
+        return False
+    actor = str(change.get("actor") or "")
+    if not actor:
+        return False
+    m = re.search(r"\(([^()]*)\)$", actor)
+    return (m.group(1) if m else "") == me
+
+
 def _board_request(url, path, body=None, token=None, method=None):
     if _TEST_GUARD:     # CL48: a test run writes only to a test's board, never to the real one
         _TEST_GUARD.check_board(url, method or ("POST" if body is not None else "GET"))
     hdr = {"Content-Type": "application/json"}
     if token:
         hdr["X-Kit-Token"] = token
+    me = session_actor()
+    if me:
+        hdr["X-Kit-Actor"] = me          # CL79: the changes log says this session wrote it, as board_cli says
     req = urllib.request.Request(
         url.rstrip("/") + "/_api/" + path,
         data=None if body is None else json.dumps(body, ensure_ascii=False).encode("utf-8"),
@@ -1639,7 +1669,8 @@ def artifact_pull(full=False, post=None):
     head = _drop_waiting_batches(st)
     if scope:
         for f in glob.glob(os.path.join(d, "*", "*.json")) + glob.glob(os.path.join(d, "repos", "*", "*", "*.json")):
-            os.remove(f)
+            if not f.endswith(os.path.join("kit_docs", "_index.json")):     # CL67: kept until a pull reads it again
+                os.remove(f)
         text = _scoped_pull_lines(board, d, pre, scope)
         st["partial"] = True                       # CL59: what this copy read; a push sends nothing outside it
         st["scope_posts"] = sorted(set(st.get("scope_posts") or []) | set(_scoped_ids(text)))
@@ -1656,7 +1687,8 @@ def artifact_pull(full=False, post=None):
         t = datetime.strptime(since, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc) - timedelta(minutes=10)
         since = t.strftime("%Y-%m-%dT%H:%M:%SZ")
         for f in glob.glob(os.path.join(d, "*", "*.json")):
-            os.remove(f)                                   # only the changes are loaded this time
+            if not f.endswith(os.path.join("kit_docs", "_index.json")):     # CL67: kept until a pull reads it again
+                os.remove(f)                               # only the changes are loaded this time
     lines = ["# The board from the Artifact to this copy (%s)%s" % (board, " — changes since %s" % since if since else ""), ""]
     for c in ART_COLLS:
         c = pre + c
@@ -1758,7 +1790,7 @@ def _record_printed(calls, by):
         pass
 
 
-def _pull_calls(full=False, post=None):
+def _pull_calls(full=False, post=None, url=None, token=None):
     """The pull's calls as ArtifactData tool inputs (what `artifact pull` prints as text)."""
     board = artifact_url()
     d = os.path.join(_art_dir(), "in")
@@ -1779,7 +1811,8 @@ def _pull_calls(full=False, post=None):
         calls += [{"action": "get", "url": board, "collection": pre + "posts", "doc_id": i, "out_dir": d} for i in ids]
         calls.append({"action": "query", "url": board, "collection": pre + "comments",
                       "query": {"where": [["post_id", "==", scope]], "limit": 1000}, "out_dir": d})
-        calls.append({"action": "get", "url": board, "collection": pre + "kit_docs", "doc_id": "_index", "out_dir": d})
+        if _index_needed(url, token):
+            calls.append({"action": "get", "url": board, "collection": pre + "kit_docs", "doc_id": "_index", "out_dir": d})
         return calls
     if since:
         t = datetime.strptime(since, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc) - timedelta(minutes=10)
@@ -1794,10 +1827,57 @@ def _pull_calls(full=False, post=None):
                           "query": {"where": [[field, ">", since]], "limit": 1000}, "out_dir": d})
         else:
             calls.append({"action": "list", "url": board, "collection": c, "query": {"limit": 1000}, "out_dir": d})
-    calls.append({"action": "get", "url": board, "collection": pre + "kit_docs", "doc_id": "_index", "out_dir": d})
+    if full or _index_needed(url, token):
+        calls.append({"action": "get", "url": board, "collection": pre + "kit_docs", "doc_id": "_index", "out_dir": d})
     if not pre:
         calls.append({"action": "get", "url": board, "collection": "kit_repos", "doc_id": "_index", "out_dir": d})
     return calls
+
+
+def _index_path():
+    return os.path.join(_art_dir(), "in", *(_art_prefix() + "kit_docs").split("/"), "_index.json")
+
+
+def _files_state_sha():
+    kas = _kas()
+    fp = kas.files_state_path(ROOT, _art_into()) if kas else ""
+    if not fp or not os.path.isfile(fp):
+        return ""
+    with open(fp, "rb") as fh:
+        return hashlib.sha256(fh.read()).hexdigest()
+
+
+def _index_needed(url=None, token=None):
+    """CL67 (the owner, 2026-11-30: a sync that changes one post makes 3 ArtifactData calls or fewer): a pull reads the
+    Artifact's files map (kit_docs/_index) only when this copy never read it, its own files map changed since it last did,
+    or it has a kit doc or a picture to send (what the push would mirror: the files the posts here name)."""
+    st0 = _art_state()
+    if "index_files_sha" not in st0:
+        return True                                # never read here (an Artifact with none: "No document" counts)
+    if _files_state_sha() != str(st0.get("index_files_sha") or ""):
+        return True
+    kas = _kas()
+    if kas is None:
+        return False
+    try:
+        url = url or local_board_url()
+        token = _resolve_board_token(token)
+        mine = _written_here(url, token, json.loads(json.dumps(_art_state())))   # a copy: this check saves nothing
+        docs = []
+        for coll in ART_COLLS:
+            for row in _board_request(url, "db/%s" % coll, token=token).get("docs") or []:
+                did, data = row["id"], row.get("data") or {}
+                base = _read_json(_base_path(coll, did))
+                if base is not None or _counts_as_changed(coll, did, base, data, mine):
+                    docs.append(data)              # what the push mirrors from (its `every`)
+        out = os.path.join(_art_dir(), "index-check")
+        shutil.rmtree(out, ignore_errors=True)
+        _, mirror = _artifact_files(docs, out)            # what the push would mirror, decided the push's own way
+        upload = (_read_json(os.path.join(out, "plan.json")) or {}).get("upload") if os.path.isdir(out) else None
+        shutil.rmtree(out, ignore_errors=True)
+    except Exception:  # noqa: BLE001  (no local board: read it, as before)
+        return True
+    return bool(mirror or upload)
 
 
 def _sync_path():
@@ -1858,6 +1938,9 @@ def artifact_sync(post=None, full=False, url=None, token=None):
     log = []
 
     def save(**kw):
+        if kw.get("phase") == "batch" and kw.get("batch") and os.path.isfile(kw["batch"]):
+            kw["in_flight"] = sorted({_art_key("%s/%s" % (e.get("collection"), e.get("doc_id")))
+                                      for e in (_read_json(kw["batch"]) or [])})     # CL67: what a lost reply leaves unsure
         sy.update(kw)
         os.makedirs(base, exist_ok=True)
         write_doc(_sync_path(), sy)
@@ -1876,6 +1959,8 @@ def artifact_sync(post=None, full=False, url=None, token=None):
     if phase == "pull":
         r = artifact_load(url=url, token=token)
         st = _art_state()
+        if sy.get("index"):
+            st["index_files_sha"] = _files_state_sha()     # CL67: the files map as it was when _index was read
         for k, v in _seen_versions(kc, float(sy.get("at") or 0)).items():
             if _read_json(_base_path(*k.split("/", 1))) is not None and k.count("/") == 1:
                 st["versions"][k] = int(v["version"])        # the version the pull's reply named: no pin round trip
@@ -1905,7 +1990,16 @@ def artifact_sync(post=None, full=False, url=None, token=None):
         log += rep
         phase = "push"
     elif phase == "batch" and (kc._ledger_read(base) or {}).get("by") != "artifact sync":
-        phase = "push"                     # another kit command rebuilt the batches since: build them again
+        # another kit command rebuilt the batches since: build them again. CL67: unless its reply came back committed,
+        # that batch may have been refused (a refusal is a tool error no hook sees): its documents are re-read first
+        b0 = sy.get("batch") or ""
+        first = (_read_json(b0) or [{}])[0] if os.path.isfile(b0) else {}
+        out0 = (kc.seen_read(base).get("batches") or {}).get(os.path.realpath(str(first.get("file_path") or ""))) or {}
+        if not (out0.get("ok") and float(out0.get("at") or 0) >= float(sy.get("at") or 0) - 1):
+            st = _art_state()
+            st["suspect"] = sorted(set(st.get("suspect") or []) | set(sy.get("in_flight") or []))
+            _art_save(st)
+        phase = "push"
     if phase == "batch":
         b = sy.get("batch") or ""
         first = (_read_json(b) or [{}])[0] if os.path.isfile(b) else {}
@@ -1930,16 +2024,54 @@ def artifact_sync(post=None, full=False, url=None, token=None):
             save(phase="idle", at=time.time(), batch=None, batches=[])
             kc.ledger_record(base, [], "artifact sync", url=artifact_url(), step="idle")
             return "\n".join(log + ["In sync: the Artifact has every change of yours."]) + "\n", True
-        # refused: re-read the documents it names, pin them (merging this copy into the live one), push again
-        keys = [_art_key("%s/%s" % (e.get("collection"), e.get("doc_id"))) for e in (_read_json(b) or [])]
-        return _pin_step(keys, save, log + ["The batch was refused (a document changed there): re-reading it."]), False
+        # refused. CL67: a card never rides a batch (kit-cards writes it, live): drop any card from it; a batch refused on
+        # a card alone goes again without it, no re-read; else re-read only the documents the refusal names (all of the
+        # batch's when it names none), pin them (merging this copy into the live one), push again
+        entries = _read_json(b) or []
+        named = _refused_entries(str(out.get("text") or ""), entries)
+        cards = [e for e in entries if _generated_card(_art_key(str(e.get("collection") or "")), e.get("doc_id"))]
+        rest = [e for e in entries if e not in cards]
+        if cards:
+            log.append("Dropped from the batch, written only by kit-cards on the live board: %s."
+                       % ", ".join(sorted("posts/%s" % e.get("doc_id") for e in cards)))
+        if cards and named and all(e in cards for e in named):
+            if rest:
+                write_doc(b, rest)
+                _seen_forget_batch(kc, base, rest[0].get("file_path"))     # its old refusal is not this batch's reply
+                save(phase="batch", batch=b, at=time.time())
+                return "\n".join(log) + "\n" + _print_calls(
+                    [{"action": "batch", "url": artifact_url(), "writes": rest}], "artifact sync",
+                    "Send the batch again without the card", "batch"), False
+            os.remove(b)
+            more = [p for p in (sy.get("batches") or []) if p != b and os.path.isfile(p)]
+            if more:
+                save(phase="batch", batch=more[0], batches=more, at=time.time())
+                return "\n".join(log) + "\n" + _print_calls(
+                    [{"action": "batch", "url": artifact_url(), "writes": _read_json(more[0])}], "artifact sync",
+                    "Send the next batch", "batch"), False
+            save(phase="idle", at=time.time(), batch=None, batches=[])
+            kc.ledger_record(base, [], "artifact sync", url=artifact_url(), step="idle")
+            return "\n".join(log + ["In sync: the Artifact has every change of yours."]) + "\n", True
+        pick = [e for e in (named or rest) if e not in cards] or rest
+        keys = [_art_key("%s/%s" % (e.get("collection"), e.get("doc_id"))) for e in pick]
+        if not keys:
+            os.remove(b)
+            save(phase="idle", at=time.time(), batch=None, batches=[])
+            return "\n".join(log + ["Nothing left to send in that batch: run `kit.py artifact sync` again."]) + "\n", False
+        return _pin_step(keys, save, log + ["The batch was refused (a document changed there): re-reading %s."
+                                            % ", ".join(keys)]), False
     if phase == "idle":
-        calls = _pull_calls(full=full, post=post if not _art_state().get("loaded_at") else None)
+        calls = _pull_calls(full=full, post=post if not _art_state().get("loaded_at") else None, url=url, token=token)
         artifact_pull(full=full, post=post)            # its side effects: the old pulled files go
-        save(phase="pull", at=time.time(), post=post)
+        save(phase="pull", at=time.time(), post=post,
+             index=any(str(c.get("doc_id")) == "_index" and str(c.get("collection")).endswith("kit_docs") for c in calls))
         return _print_calls(calls, "artifact sync", "Pull the board's changes", "pull"), False
     # push
     r = artifact_push(url=url, token=token, own=_own_docs(post))
+    if sy.get("index"):
+        st = _art_state()
+        st["index_files_sha"] = _files_state_sha()         # CL67: the push merged the files card: that is the map read
+        _art_save(st)
     if r.get("files"):
         log.append(r["files"].rstrip("\n"))
     if r.get("dropped"):
@@ -1957,6 +2089,29 @@ def artifact_sync(post=None, full=False, url=None, token=None):
     return "\n".join(log) + ("\n" if log else "") + _print_calls(
         [{"action": "batch", "url": artifact_url(), "writes": _read_json(r["batches"][0])}], "artifact sync",
         "Send your changes", "batch"), False
+
+
+def _generated_card(coll, did):
+    """CL67: posts/_dashboard and posts/_trains, built from the posts by kit_cards: never sent from a local copy."""
+    return coll == "posts" and did in GENERATED_CARDS
+
+
+def _seen_forget_batch(kc, base, first_file):
+    """Drop the hook's record of a batch reply keyed by this first file, so the batch sent again waits for its own."""
+    seen = kc.seen_read(base)
+    if (seen.get("batches") or {}).pop(os.path.realpath(str(first_file or "")), None) is not None:
+        write_doc(os.path.join(base, kc.SEEN), seen)
+
+
+def _refused_entries(text, entries):
+    """CL67: the batch entries a refusal names (ArtifactData names the first document whose version moved), matched by
+    doc_id as a whole word in its text; [] when it names none of them."""
+    out = []
+    for e in entries or []:
+        did = str(e.get("doc_id") or "")
+        if did and re.search(r"(?<![\w-])" + re.escape(did) + r"(?![\w-])", text or ""):
+            out.append(e)
+    return out
 
 
 def _pin_step(keys, save, log):
@@ -2376,8 +2531,9 @@ def stale_copy():
 
 
 def _written_here(url, token, st, init=False):
-    """CL73: the documents this copy wrote itself (board_cli, kit write, the page), from the local board's own changes
-    log, since the mark `artifact load` leaves after its own writes. A seed from git (board-mirror) or anything before
+    """CL73: the documents this session wrote itself (board_cli, kit write), from the local board's own changes
+    log, since the mark `artifact load` leaves after its own writes; CL79: only the changes `change_is_mine` owns (its
+    actor), so another session's write, a reseed and the server's card rebuild are never this session's. A seed from git (board-mirror) or anything before
     the first load is not a change made here, so a document with no sync base counts as unsent only when it is in this
     set. Kept in the state (st["written_here"]) across loads until sent; `init` (a load's start) sets the mark the first
     time without counting what came before it. Returns the set of `<collection>/<id>` keys."""
@@ -2392,9 +2548,15 @@ def _written_here(url, token, st, init=False):
         while True:
             r = _board_request(url, "changes?since=%d&limit=1000" % since, token=token)
             ch = r.get("changes") or []
+            me = session_actor()
             for c in ch:
-                if c.get("collection") in ART_COLLS and c.get("op") != "delete":
-                    mine.add("%s/%s" % (c["collection"], c["doc_id"]))
+                if c.get("collection") not in ART_COLLS:
+                    continue
+                key = "%s/%s" % (c["collection"], c["doc_id"])
+                if change_is_mine(c, me):
+                    mine.add(key)
+                elif c.get("op") == "auto_links":
+                    mine.discard(key)       # the server rebuilt this card after: what it holds is the rebuild
                 since = max(since, int(c.get("seq") or 0))
             if len(ch) < 1000:
                 break
@@ -2406,10 +2568,15 @@ def _written_here(url, token, st, init=False):
 
 
 def _counts_as_changed(coll, did, base, data, mine):
-    """CL73: a document this copy changed: its base exists and differs, or it has no base and this copy wrote it."""
-    if base is None:
-        return "%s/%s" % (coll, did) in mine
-    return base != data
+    """CL79, the one rule for what this session has to send (status, unsent, push): a document it wrote itself
+    (`mine`, from `change_is_mine`) that differs from the Artifact's copy (its base) or has none. Written by another
+    session, the server or a reseed, it is never this session's to send, base or not (CL73 counted any base != data).
+    F41: a card whose rows are the Artifact's (a timestamp-only rebuild) is not a change."""
+    if "%s/%s" % (coll, did) not in mine or base == data:
+        return False
+    if coll == "posts" and did in GENERATED_CARDS and base is not None and (base.get("rows") or []) == (data.get("rows") or []):
+        return False
+    return True
 
 
 def artifact_unsent(url=None, token=None):
@@ -2420,7 +2587,7 @@ def artifact_unsent(url=None, token=None):
     st = _art_state()
     mine = _written_here(url, token, st)
     _art_save(st)
-    non_card, card = 0, 0
+    non_card, card, milestones = 0, 0, []
     own = _own_docs(_scope_post())                 # CL72: a part answers for its own documents only (what it sends)
     for coll in ART_COLLS:
         for row in _board_request(url, "db/%s" % coll, token=token).get("docs") or []:
@@ -2433,18 +2600,32 @@ def artifact_unsent(url=None, token=None):
                 continue                       # CL59: never read from the Artifact: never sent, so never "unsent"
             if not _counts_as_changed(coll, did, base, data, mine):
                 continue                       # CL73: no base and never written here (a git seed, an unread post)
-            if coll == "posts" and did in GENERATED_CARDS:
-                if base is not None and (base.get("rows") or []) == (data.get("rows") or []):
-                    continue                   # F41: timestamp-only card rebuild at start is never unsent
-                if base is not None and _card_older(data, base):
-                    continue                   # CL31: an older card here is dropped at push, not unsent
-                card += 1
-                continue
-            if base != data and not (_is_card(did) and base is not None and _card_older(data, base)):
+            if _generated_card(coll, did):
+                continue                       # CL67: no push sends a card, so a card is never unsent
+            if not (_is_card(did) and base is not None and _card_older(data, base)):
                 non_card += 1                  # CL31: an older card here is dropped at push, not unsent
+                if _milestone(coll, base, data):
+                    milestones.append("%s/%s" % (coll, did))
     # F41: auto-rebuilt _dashboard/_trains alone in a session that changed no real post/comment never block Stop
     n = (non_card + card) if non_card else 0
-    return {"changed": n, "batches": sorted(glob.glob(os.path.join(_art_dir(), "out", "batch-*.json")))}
+    return {"changed": n, "batches": sorted(glob.glob(os.path.join(_art_dir(), "out", "batch-*.json"))),
+            "milestones": sorted(milestones)}
+
+
+MILESTONE_FIELDS = ("column", "status", "session_id")
+
+
+def _milestone(coll, base, data):
+    """CL67 (the owner, 2026-11-30: the Stop check forces a sync only at a milestone): a change the owner reads on the
+    board: a comment (a question or an answer), a new post (a question, a step), or a post whose column, status or
+    session moved (a launch, a Done, a review). A body, a form field, a piece's progress waits for the next sync."""
+    if coll == "comments":
+        return True
+    if coll != "posts":
+        return False
+    if base is None:
+        return True
+    return any((base or {}).get(f) != (data or {}).get(f) for f in MILESTONE_FIELDS)
 
 
 def launch_mark(pid, prompt, inline=None):
@@ -2497,6 +2678,11 @@ def artifact_push(url=None, token=None, out_dir=None, own=None, post=None):
     mine = _written_here(url, token, st)                # CL73: what this copy wrote itself
     _art_save(st)
     entries, need_pin, every, dropped, unread = [], [], [], [], []
+    suspect = set(st.get("suspect") or [])              # CL67: in a batch whose reply never came back committed
+    seen_v = {}                                         # CL67: the newest version any reply named, whenever it came
+    for k, v in (_kc().seen_read(_art_dir()).get("versions") or {}).items():
+        if isinstance(v, dict) and str(v.get("version") or "").isdigit():
+            seen_v[_art_key(k)] = max(int(v["version"]), seen_v.get(_art_key(k), 0))
     for coll in ART_COLLS:
         res = _board_request(url, "db/%s" % coll, token=token)
         for row in res.get("docs") or []:
@@ -2505,17 +2691,17 @@ def artifact_push(url=None, token=None, out_dir=None, own=None, post=None):
                              (coll == "comments" and str(data.get("post_id") or "") == post)):
                 continue                                 # CL59: --post: only that post and its comments
             base = _read_json(_base_path(coll, did))
-            if base is not None or _counts_as_changed(coll, did, base, data, mine):
+            if (base is not None or _counts_as_changed(coll, did, base, data, mine)) and (own is None or own(coll, did, data)):
                 every.append(data)                       # F42: never mirror docs from untouched git-seeded posts
+                #                                          CL83: a part mirrors only the files its own documents name
+                #                                          (it overwrote the orchestrator's live ledger with an old copy)
             if base == data:
                 continue
-            if coll == "posts" and did in GENERATED_CARDS and base is not None and (base.get("rows") or []) == (data.get("rows") or []):
-                continue                                 # F41: timestamp-only card rebuild is never pushed
             if own is not None and not own(coll, did, data):
                 continue                                 # CL72: a part sends only its own documents
             key = "%s/%s" % (coll, did)
             if not _counts_as_changed(coll, did, base, data, mine):
-                continue                                 # CL73: no base, never written here: an old copy, never sent
+                continue                                 # CL79: not written by this session (F41: a card rebuild): never sent
             if not post and not _in_read_scope(st, coll, did, data):
                 unread.append(key)                       # CL59: never read from the Artifact: never sent from here
                 continue
@@ -2527,6 +2713,8 @@ def artifact_push(url=None, token=None, out_dir=None, own=None, post=None):
                 if every:
                     every[-1] = base
                 continue
+            if _generated_card(coll, did):
+                continue                                 # CL67: only kit-cards writes a card, live, pinned in one step
             e = {"op": "set", "collection": _art_prefix() + coll, "doc_id": did}
             if key in (st.get("not_there") or []) and key not in st["versions"]:
                 base = None                              # never in the Artifact: a create
@@ -2535,6 +2723,9 @@ def artifact_push(url=None, token=None, out_dir=None, own=None, post=None):
                     need_pin.append(key)
                     continue
                 e["if_version"] = int(st["versions"][key])
+                if int(seen_v.get(key, 0)) > e["if_version"] or key in suspect:
+                    need_pin.append(key)                 # CL67: a read already named a newer live copy: merge it first
+                    continue
             fp = os.path.join(os.path.abspath(out_dir), "docs", "%04d.json" % len(entries))
             write_doc(fp, data)
             e["file_path"] = fp
@@ -2562,7 +2753,7 @@ def artifact_push(url=None, token=None, out_dir=None, own=None, post=None):
                                          changed=[(e["doc_id"], _read_json(e["file_path"])) for e in entries])
     pending = {}
     for did, ref, sha, data, ver in mirror:
-        if ver == -1:                                    # F42: already exists live on Artifact; pin version before writing
+        if ver == -1 or "kit_docs/" + did in suspect:   # F42: exists live; CL67: or its last batch's reply was lost
             need_pin.append("kit_docs/" + did)
             continue
         fp = os.path.join(os.path.abspath(out_dir), "docs", "%04d.json" % len(entries))
@@ -2756,6 +2947,7 @@ def artifact_sent(batch_path):
     st = _art_state()
     batch = _read_json(batch_path) or []
     _files_sent(batch, batch_path)
+    sent = set()
     for e in batch:
         if str(e.get("collection") or "").endswith("kit_docs"):
             continue
@@ -2769,6 +2961,9 @@ def artifact_sent(batch_path):
         if isinstance(data, dict):
             os.makedirs(os.path.dirname(_base_path(coll, e["doc_id"])), exist_ok=True)
             write_doc(_base_path(coll, e["doc_id"]), data)
+        sent.add(key)
+    # CL79: sent, it is the Artifact's again: a later write by another session never counts on this one's old write
+    st["written_here"] = sorted(set(st.get("written_here") or []) - sent)
     _art_save(st)
     try:
         os.remove(batch_path)
@@ -3107,9 +3302,11 @@ def artifact_pin(pairs, url=None, token=None, report=None):
                 os.makedirs(os.path.dirname(fp), exist_ok=True)
                 write_doc(fp, fst)
                 n += 1
+                st["suspect"] = [x for x in (st.get("suspect") or []) if x != k]
             continue
         if k.count("/") == 1 and v.strip().isdigit():
             st["versions"][k] = int(v)
+            st["suspect"] = [x for x in (st.get("suspect") or []) if x != k]     # CL67: read again, sure again
             n += 1
     _art_save(st)
     return n
@@ -5287,6 +5484,23 @@ def check_body_in_post(p, root=ROOT):
     return []
 
 
+def _on_branch(root, branch, path):
+    """True when `path` is committed on the part's branch (origin/<branch>, else <branch>): the orchestrator
+    runs done from its own checkout of main, where a part's new file is not yet (CL77, 2026-11-30)."""
+    branch = str(branch or "").strip()
+    if not branch or branch in ("main", "master"):
+        return False
+    for ref in ("origin/" + branch, branch):
+        try:
+            r = subprocess.run(["git", "-C", root, "cat-file", "-e", "%s:%s" % (ref, path)],
+                               capture_output=True, timeout=10)
+        except Exception:
+            return False
+        if r.returncode == 0:
+            return True
+    return False
+
+
 def check_done(p, root=ROOT, body_max=1500):
     """(errors, warnings) of a post against the kit's post format (.kit/BOARD.md § The post format)."""
     err, warn = [], []
@@ -5310,7 +5524,7 @@ def check_done(p, root=ROOT, body_max=1500):
         if not a or a.startswith(("http://", "https://", "/_blob/")):
             continue
         path = a.split(" \u00a7 ")[0].split(" \u00a7")[0].strip().strip("`")
-        if not os.path.exists(os.path.join(root, path)):
+        if not os.path.exists(os.path.join(root, path)) and not _on_branch(root, p.get("branch"), path):
             err.append("artifacts: %s does not exist in the repo (commit it, or link it as /_blob/<id>)" % path)
     if not _as_list(p.get("not_checked")):
         err.append("not_checked: missing (what you did NOT check; [\"nothing left unchecked\"] if so)")
@@ -6800,9 +7014,24 @@ def part_list(pid):
     return "%s-%s" % (_slug(_kit_config().get("project") or "project"), _slug(pid, 60))
 
 
+# CL77: a part's start message names one command and no file: resume prints the task (the file in git is a subset of
+# it), so a part that opened the file it was pointed to read its task twice. The old form ("Your prompt is
+# docs/prompts/<post>.md: ...") is still read by the hooks (PART_LAUNCH), for sessions launched before.
+PART_LAUNCH = re.compile(r"^\s*Your prompt is (?:[`\"']?(?:\S*/)?docs/prompts/(?P<file>[\w.-]+)\.md\b|printed by "
+                         r"`python3 -I \.kit/kit\.py resume --role part --post (?P<post>[\w.-]+)`)")
+
+
 def _launch_text(rel):
-    """A part's start message: the task is in git at `rel`, and one command prints it with how a part works here."""
-    return "Your prompt is %s: run `python3 -I .kit/kit.py resume --role part --post %s`, which prints it, and do it." % (rel, os.path.basename(rel)[:-3])
+    """A part's start message: one command, which prints its task and how a part works here (`rel`: its post id, or
+    docs/prompts/<post>.md, whose name is the post id). Never the file's path (CL77)."""
+    pid = os.path.basename(rel)[:-3] if str(rel).endswith(".md") else str(rel)
+    return "Your prompt is printed by `python3 -I .kit/kit.py resume --role part --post %s`: run it and do it." % pid
+
+
+def launch_post(text):
+    """The post a part's start message names (either form, PART_LAUNCH), or None."""
+    m = PART_LAUNCH.match(str(text or ""))
+    return (m.group("file") or m.group("post")) if m else None
 
 
 def _part_template(cli=None):
@@ -8068,7 +8297,7 @@ def _read_text(path):
 def _inline_prompt(text, rel, body):
     """CL40: the create_session prompt that carries the prompt's full text (the board could not be pushed): the new
     session commits it to `rel` on its branch first, so the step still starts from git."""
-    m = re.match(r"Your prompt is %s: .*?do it\.\s*" % re.escape(rel), text)
+    m = re.match(r"Your prompt is (?:%s: .*?do it|printed by `[^`]*`: run it and do it)\.\s*" % re.escape(rel), text)
     rest = text[m.end():].strip() if m else ""
     return ("Your prompt follows; first commit it to %s on your branch (it could not be pushed to the board), then read "
             "it and do it.%s\n\n<prompt path=\"%s\">\n%s\n</prompt>" % (rel, (" " + rest) if rest else "", rel, body.rstrip()))
@@ -11361,16 +11590,19 @@ def _checkpoint_commit(post=None, message=None, push=False, on_step_branch=False
     k = cfg.get("kit") or {}
     trunk = str(k.get("main_branch") or "main")
     br = _git_run("branch", "--show-current").stdout.strip()
-    if not br:
+    op = _git_in_progress(ROOT)                # CL83: a stopped rebase has a detached HEAD, refused below with its files
+    if not br and not op:
         return {"ok": False, "committed": False, "why": "detached HEAD: switch to your step branch first"}
     if br in (trunk, "main", "master", "board-mirror", "kit-usage") or br.startswith("wip/"):
         if on_step_branch:
             return {"ok": True, "committed": False, "why": "skipped on trunk/system branch %s" % br}
         return {"ok": False, "committed": False, "why": "refusing to checkpoint on branch %s (use a step branch)" % br}
-    op = _git_in_progress(ROOT)
     if op:
-        return {"ok": False, "committed": False, "refused": True, "branch": br,
-                "why": "git %s is in progress: resolve and finish it before checkpointing" % op}
+        la = _landing_mod()                    # CL83: nothing committed, but a file with markers is named
+        marked = la.marked_files(ROOT) if la and hasattr(la, "marked_files") else []
+        why = la.in_progress_text(op, marked) if la and hasattr(la, "in_progress_text") else \
+            "git %s is in progress: resolve and finish it before checkpointing" % op
+        return {"ok": False, "committed": False, "refused": True, "branch": br, "why": why, "marked": marked}
     st = _git_run("status", "--porcelain", "--untracked-files=all")
     if st.returncode != 0 or not st.stdout.strip():
         res = {"ok": True, "committed": False, "branch": br, "why": "working tree clean"}
@@ -11514,7 +11746,10 @@ def pieces_file(pid, p):
             pass
 
 
-def subtask_lines(p, taking_over=False):
+def subtask_lines(p, taking_over=False, task_shown=True):
+    """A step's pieces under its resume. CL77: a piece cut from the task's own numbered line is printed as its number
+    only (the task above holds its text: a part read each heading twice); a piece added by `sub` keeps its title.
+    task_shown=False: no task printed above, so every piece keeps its title."""
     rows = pieces_of(p)
     if not rows:
         return []
@@ -11523,7 +11758,11 @@ def subtask_lines(p, taking_over=False):
     n = [x["status"] for x in rows]
     mark = {"done": "x", "doing": "~", "dropped": "-"}
     out = ["", "## Its pieces (%d of %d done)" % (n.count("done"), len(n) - n.count("dropped"))]
-    out += ["- [%s] %d. %s" % (mark.get(x.get("status"), " "), x["n"], x["title"]) for x in rows]
+    task_lines = {int(k) for k, _ in re.findall(r"(?m)^(\d{1,2})[.)][ \t]+(\S.*)$", str(p.get("task") or ""))}
+    from_task = [x for x in rows if task_shown and x.get("from") == "task" and x["n"] in task_lines]
+    if from_task:
+        out.append("- the task's numbered lines above: " + " · ".join("[%s] %d" % (mark.get(x.get("status"), " "), x["n"]) for x in from_task))
+    out += ["- [%s] %d. %s" % (mark.get(x.get("status"), " "), x["n"], x["title"]) for x in rows if x not in from_task]
     if pieces_open(p):
         out.append("He sees these under your step. As each is finished: `python3 -I .kit/kit.py sub %s <number> --status done` (several numbers: "
                    "`1 2`). `done` refuses the step while one is open; one that is not needed: `--status drop --why \"...\"`. Go on from the "
@@ -11531,9 +11770,35 @@ def subtask_lines(p, taking_over=False):
     return out
 
 
-def take_step_branch(p):
+def my_session_ids(p=None, session=None):
+    """CL77: every id this session goes by on a post: whoami (a web `session_<id>`), the CLI's own id, KIT_SESSION_ID,
+    the remote `cse_<id>`, and the name `kit.py launch` wrote for a CLI part (`<project>-<part>`), which a session
+    holds only when launch started it for this very post (KIT_POST). A fresh part found its own id called "another
+    session" and was told to continue its work."""
+    ids = {str(session or ""), whoami(), os.environ.get("CLAUDE_CODE_SESSION_ID") or "", os.environ.get("KIT_SESSION_ID") or "",
+           os.environ.get("CLAUDE_CODE_REMOTE_SESSION_ID") or ""}
+    p = p if isinstance(p, dict) else {}
+    pid = str(p.get("id") or "")
+    if p.get("part") and pid and os.environ.get("KIT_POST") == pid:
+        ids.add("%s-%s" % (_slug(_kit_config().get("project") or "project"), _slug(str(p["part"]), 24)))
+    return {x for x in ids if x}
+
+
+def _fresh_branch(p, session=None):
+    """CL77: the post's branch is the one its launch is about to create: nothing was saved under it (no checkpoint, no
+    wip save here) and the session the post names is this one (or none yet)."""
+    br = str(p.get("branch") or "")
+    if not br or p.get("checkpoint"):
+        return False
+    if _git_run("rev-parse", "--verify", "--quiet", "refs/remotes/origin/wip/" + br).returncode == 0:
+        return False
+    sess = str(p.get("session_id") or "")
+    return not sess or sess.startswith("pending") or sess in my_session_ids(p, session)
+
+
+def take_step_branch(p, session=None):
     """The step's branch brought in (`_take_branch`), then its last save looked at (CL55)."""
-    lines = _take_branch(p)
+    lines = _take_branch(p, session=session)
     br = str(p.get("branch") or "")
     cur = _git_run("branch", "--show-current").stdout.strip()
     if br and not any(x.startswith("## FIRST") for x in lines) and (cur == br or (_slug(str(p.get("part") or ""), 24) or "\0") in cur.lower()):
@@ -11544,7 +11809,7 @@ def take_step_branch(p):
     return lines
 
 
-def _take_branch(p):
+def _take_branch(p, session=None):
     """A part starts on the newest work of its step (CL44 item 13), whatever started it (agy, claude --bg -w, the web):
     when the post names a branch whose commits this checkout lacks, bring them in now (fast-forward, else a merge);
     when that cannot be done safely (uncommitted changes, a conflict), the first lines say so and what to run."""
@@ -11555,6 +11820,9 @@ def _take_branch(p):
     if have("origin/" + br):
         _git_run("fetch", "-q", "origin", br, timeout=60)
     refs = [x for x in ("origin/" + br, br) if have(x)]
+    if not refs and _fresh_branch(p, session):
+        # CL77: a new step's branch, not yet made: no alarm, just the line that makes it
+        return ["Your branch `%s` is new: `git checkout -b %s` before your first commit." % (br, br), ""]
     if not refs:
         return ["## FIRST: your post names branch `%s`, and this checkout has no such branch (nor origin/%s)" % (br, br),
                 "- if the step was started before, its work is there: find it (`git fetch origin %s`, another clone, the "
@@ -11643,7 +11911,7 @@ def continues_lines(p, session=None, pid=None):
     """A part that continues a step another session started (a context limit, a crash): what is already there,
     including its branch, last checkpoint commit, and any worktree with uncommitted changes (CL44 item 11)."""
     prev = str(p.get("session_id") or "")
-    if not prev or (session and prev == session) or prev.startswith("pending"):
+    if not prev or prev in my_session_ids(dict(p, id=pid or p.get("id")), session) or prev.startswith("pending"):
         return []
     br = str(p.get("branch") or "")
     have = lambda x: _git_run("rev-parse", "--verify", "--quiet", x).returncode == 0  # noqa: E731
@@ -11805,14 +12073,18 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
                     "it), or KIT_POST=<id>.\n")
         p = posts[pid]
         rel = "docs/prompts/%s.md" % pid
-        took = take_step_branch(p)
+        took = take_step_branch(dict(p, id=pid), session=session)
         if db_path is None:                               # a test's board never marks this clone
             mark_part_branch(pid, p)
         files = sorted(set(_changed_files()) | {str(a).split(" §")[0].strip("` ") for a in _as_list(p.get("artifacts"))})
+        prompt = part_prompt(pid, p)
+        # CL77: the prompt's own first line names the title and train already: the header says only what it lacks
+        named = bool(prompt) and str(p.get("title") or pid) in prompt[0].split("\n", 1)[0]
         out += took + ["# Resume: part %s (post `%s`)" % (p.get("part") or pid, pid),
-                "%s · train `%s` · status %s%s" % (p.get("title") or pid, p.get("train") or "?", p.get("status") or "?",
-                                                    (" · board %s" % p["_board"]) if p.get("_board") else ""),
-                ""] + part_prompt(pid, p) + ["", "## Your post now"]
+                ("status %s" % (p.get("status") or "?") if named else "%s · train `%s` · status %s" % (
+                    p.get("title") or pid, p.get("train") or "?", p.get("status") or "?")) + (
+                    (" · board %s" % p["_board"]) if p.get("_board") else ""),
+                ""] + prompt + ["", "## Your post now"]
         for k in ("verdict", "bars", "check", "handoff"):
             if p.get(k):
                 out.append("- %s: %s" % (k, "; ".join(map(str, _as_list(p[k])))[:400]))
@@ -11841,8 +12113,8 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         nl = land_lines(posts, train=p.get("train"), skip=pid) if p.get("train") else []
         if nl:
             out += ["", "## Not on the trunk yet (if you build on one: `git fetch origin <branch> && git merge --no-edit origin/<branch>`)"] + nl
-        if p.get("differs"):
-            out += ["", "## What this step does differently", str(p["differs"])]
+        if p.get("differs") and CIRCLE_HEAD not in "\n".join(prompt):     # CL77: once (the prompt may hold it)
+            out += ["", CIRCLE_HEAD, str(p["differs"])]
         out += ["", "## Your tests", "- `%s` (0 failed before you commit)" % _test_command()]
         areas = real_project_areas()
         cons = consumers(p.get("consumers"))
@@ -11916,10 +12188,14 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
     return "\n".join(out) + "\n"
 
 
-def train_context(m, target, zoom=None, db_path=None, as_json=False, level="brief", only=()):
+def train_context(m, target, zoom=None, db_path=None, as_json=False, level="brief", only=(), me=None):
     """A train as a task list, at the depth asked for. `brief` (two lines a step) and the current step; `sections` (the
-    seven fields of each step, or of the steps in `only`); `full` (the steps in `only`, whole, with their comments)."""
+    seven fields of each step, or of the steps in `only`); `full` (the steps in `only`, whole, with their comments).
+    `me`: the reader's own step (a part): its task and body are in its resume, so here it is one pointer line (CL77)."""
     posts, comments = _load_board_docs(m, db_path=db_path)
+    me = str(me or "").strip()
+    own_line = ("- `%s` is your own step: its task is in `python3 -I .kit/kit.py resume --role part --post %s`, not repeated "
+                "here" % (me, me)) if me else ""
     tq = (target or "").strip()
     tql = tq.lower()
     tql = tql[2:] if tql.startswith("p-") else tql  # a prefix, not a character set: "planner" stays "planner"
@@ -12044,10 +12320,14 @@ def train_context(m, target, zoom=None, db_path=None, as_json=False, level="brie
     picked = [s for s in steps_out if not want or s["id"].lower() in want or s["part"].lower() in want]
     if want and not picked:
         return "train %r: no step %s (its steps: %s)\n" % (tq, ", ".join(sorted(want)), ", ".join(s["part"] for s in steps_out))
+    mine = [x for x in picked if me and x["id"] == me]
+    if want and mine and len(mine) == len(picked) and level in ("full", "sections"):
+        return own_line + "\n"
+    picked = [x for x in picked if not (level in ("full", "sections") and x in mine)]
     if level == "full":
         if not want:
             return "train --full needs the step: kit.py train %s --full <PART>\n" % tq
-        out = []
+        out = [own_line, ""] if mine else []
         for s in picked:
             q = posts[s["id"]]
             out += ["# %s `%s` %s %s" % (s["part"], s["id"], s["box"], s["title"])]
@@ -12066,6 +12346,9 @@ def train_context(m, target, zoom=None, db_path=None, as_json=False, level="brie
         lines = ["# Train: %s (%d steps · zoom: %s)" % (tq, len(steps_out), zoom_pid), "",
                  "## Tasklist (brief; `--sections <PART>` the seven fields, `--full <PART>` all of it)"]
         for s in steps_out:
+            if me and s["id"] == me:                    # CL77: the own step's second line is its task's first: once
+                lines.append(step_brief(s["id"], posts[s["id"]]).split("\n", 1)[0] + (" **← CURRENT**" if s["is_zoom"] else ""))
+                continue
             lines.append(step_brief(s["id"], posts[s["id"]]) .replace("\n", " **← CURRENT**\n", 1) if s["is_zoom"]
                          and "\n" in step_brief(s["id"], posts[s["id"]]) else step_brief(s["id"], posts[s["id"]]) + (" **← CURRENT**" if s["is_zoom"] else ""))
         picked = []
@@ -12094,8 +12377,12 @@ def train_context(m, target, zoom=None, db_path=None, as_json=False, level="brie
 
         lines.append(line)
 
+    if mine and level == "sections":
+        lines.append(own_line)
     if level == "sections" and want:
         return "\n".join(lines) + "\n"
+    if me and zoom_pid == me:
+        return "\n".join(lines + ["", own_line]) + "\n"
     lines.extend(["", "## Current Focus (Zoom-in: `%s`)" % zoom_pid])
     if prompt_file:
         lines.append("- **Prompt:** `%s`" % prompt_file)
@@ -12349,6 +12636,8 @@ def main(argv=None):
     s.add_argument("--no-push", action="store_true", help="reconcile: the git copy is not committed nor pushed")
     s.add_argument("--branch", default=None, help="reconcile: the git copy's branch (default: the mirror's)")
     s.add_argument("--full", action="store_true", help="pull: every document, not only what changed")
+    s.add_argument("--milestone", action="store_true", help="status: NOT SENT only for a milestone the owner reads "
+                   "(a launch, a Done, a question or an answer, a new post), CL67: what the Stop check asks")
     s.add_argument("--post", default=None, help="pull: a first pull reads only this post's documents (M11); push: sends only this post and its comments (CL59)")
     s.add_argument("--board-url", default=None); s.add_argument("--token", default=None)
     s = sp.add_parser("reconcile", help="the board here vs its git copy: the newer copy of each post and comment wins")
@@ -12804,6 +13093,14 @@ def main(argv=None):
                     print(line)
             elif a.action == "status":
                 r = artifact_unsent(url=a.board_url, token=a.token)
+                if a.milestone:
+                    if not r["milestones"]:
+                        print("no milestone waiting: %d change(s) here go with the next sync" % r["changed"])
+                        return 0
+                    print("NOT SENT: a milestone the owner reads is only here (%s). Run `python3 -I .kit/kit.py artifact "
+                          "sync` and make the calls it prints, exactly, until it says \"in sync\" (CL72)."
+                          % ", ".join(r["milestones"]))
+                    return 1
                 if not (r["changed"] or r["batches"]):
                     print("sent: the Artifact has every change made here")
                     return 0
@@ -12993,7 +13290,8 @@ def main(argv=None):
         return d.main((["--gate"] if a.gate else []) + (["--json"] if a.json else []))
     if a.cmd == "train":
         lv, only = ("full", a.full) if a.full else ("sections", a.sections) if a.sections is not None else ("brief", ())
-        print(train_context(m, a.target, zoom=a.zoom, db_path=a.db, as_json=a.as_json, level=lv, only=only), end="")
+        print(train_context(m, a.target, zoom=a.zoom, db_path=a.db, as_json=a.as_json, level=lv, only=only,
+                            me=_own_step()[0] or None), end="")
         return 0
     if a.cmd == "receive":
         try:

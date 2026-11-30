@@ -21,6 +21,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
@@ -116,6 +117,12 @@ class WorkflowMapAndStep0(unittest.TestCase):
         self.assertIn("External Workflow & Services", rep)
 
     def test_2_things_links_to_code_and_live_checks_including_probes(self):
+        # CL83: hermetic: this computer's own `gh` (installed, logged in or not) is not the demo project's; without it
+        # the GitHub Actions check is the demo's real local bare remote, which is what this test checks live
+        real_which = shutil.which
+        hide = mock.patch("shutil.which", side_effect=lambda n, *a, **k: None if n == "gh" else real_which(n, *a, **k))
+        hide.start()
+        self.addCleanup(hide.stop)
         d, out = kit_map.build(self.proj, run_gens=False, home_dir=self.home)
         by_id = {t["id"]: t for t in d["things"]}
         for expected in ("remote:origin", "cli:git", "service:vercel", "runner:scheduled",

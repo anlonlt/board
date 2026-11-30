@@ -298,6 +298,28 @@ def _resp_text(resp):
     return str(resp or "")
 
 
+def _saved_files(resp):
+    """[(doc_id, version, path)] from a structured ArtifactData read reply: {"db_read": {"saved": {"files": [{id, path,
+    version}]}}}. The tool now answers with this object, not the text lines _SAVED reads (its JSON dump escapes the quotes)."""
+    out = []
+    if isinstance(resp, dict):
+        rd = resp.get("db_read") if isinstance(resp.get("db_read"), dict) else resp
+        saved = rd.get("saved") if isinstance(rd, dict) else None
+        for f in (saved or {}).get("files") or [] if isinstance(saved, dict) else []:
+            if isinstance(f, dict) and f.get("id") and f.get("path") and isinstance(f.get("version"), int):
+                out.append((str(f["id"]), str(f["version"]), str(f["path"])))
+    return out
+
+
+def _write_version(resp):
+    """The new version a structured write reply names ({"db_write": {..., "version": N}} or a top-level "version")."""
+    if isinstance(resp, dict):
+        for v in [resp] + [x for x in resp.values() if isinstance(x, dict)]:
+            if isinstance(v.get("version"), int):
+                return v["version"]
+    return None
+
+
 def seen_read(base):
     try:
         with open(os.path.join(base, SEEN), encoding="utf-8") as fh:
@@ -317,7 +339,7 @@ def seen_record(base, ti, resp, error=False):
     d = seen_read(base)
     act = str(ti.get("action") or "")
     if act in ("get", "list", "query"):
-        for did, ver, path in _SAVED.findall(text):
+        for did, ver, path in _saved_files(resp) or _SAVED.findall(text):
             out = _real(ti.get("out_dir"))
             rel = os.path.relpath(_real(path), out) if out else ""
             coll = os.path.dirname(rel).replace(os.sep, "/") if rel and not rel.startswith("..") else str(
@@ -326,13 +348,18 @@ def seen_record(base, ti, resp, error=False):
     elif act == "batch":
         ws = call_writes(ti)
         key = _real(ws[0].get("file_path")) if ws and ws[0].get("file_path") else "inline"
-        ok = not error and not _REFUSED.search(text)
+        # a structured reply only comes back when the batch went in (a refusal is a tool error); its text holds post
+        # ids such as "cl81-a-part-is-refused-only-...", so the refusal pattern reads only a plain-text reply
+        ok = not error and (isinstance(resp, dict) or not _REFUSED.search(text))
         d["batches"][key] = {"ok": ok, "text": text[:2000], "at": _time.time(),
                              "docs": ["%s/%s" % (w.get("collection"), w.get("doc_id")) for w in ws]}
     elif act in ("set", "update", "str_replace", "delete"):
+        ver = _write_version(resp)
         m = _VERSION_OF.search(text)
-        if m and not error and not _REFUSED.search(text):
-            d["versions"]["%s/%s" % (ti.get("collection"), ti.get("doc_id"))] = {"version": int(m.group(1)),
+        if ver is None and m:
+            ver = int(m.group(1))
+        if ver is not None and not error and (isinstance(resp, dict) or not _REFUSED.search(text)):
+            d["versions"]["%s/%s" % (ti.get("collection"), ti.get("doc_id"))] = {"version": int(ver),
                                                                               "at": _time.time()}
     os.makedirs(base, exist_ok=True)
     with open(os.path.join(base, SEEN), "w", encoding="utf-8") as fh:

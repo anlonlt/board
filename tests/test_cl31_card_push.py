@@ -112,14 +112,13 @@ class CardPush(unittest.TestCase):
     def test_pin_from_a_fresh_get_keeps_the_live_cards(self):
         live_t, live_d = self.loaded_then_changed_both_sides()
         r = self.push()
-        self.assertEqual(sorted(r["need_pin"]), ["posts/_dashboard", "posts/_trains"])
-        # the session does the gets the push text names: each saves the live card in the pin directory
-        text = kit.artifact_push_text(r)
-        self.assertIn("kit.py artifact sync", text)         # CL72: sync makes these reads and pins itself
+        self.assertEqual(r["need_pin"], [])                 # CL67: a card is never sent from here, so never pinned
+        self.assertEqual(self.sent(r), {})
+        # a pin (a load's merge) still lays this copy's rebuild into the live card it read
         self.remote("posts", "_trains", live_t, where="pin/v7")
         self.remote("posts", "_dashboard", live_d, where="pin/v4")
         self.assertEqual(self.pin("posts/_trains=7", "posts/_dashboard=4"), 2)
-        got = self.sent(self.push())
+        got = {"_trains": self.local("posts/_trains"), "_dashboard": self.local("posts/_dashboard")}
         t = {x["part"]: x for x in got["_trains"]["rows"]}
         self.assertEqual(t["CL30"]["store"], ["docs/CL30.md", "tests/test_cl30_files.py"])   # live kept
         self.assertEqual(t["CL30"]["prompt"], "docs/prompts/cl30.md")
@@ -137,7 +136,7 @@ class CardPush(unittest.TestCase):
         self.assertEqual(kit.artifact_pin(["posts/_trains=7"], url=self.url, token=TOKEN, report=report), 0)
         self.assertTrue(report and "_trains" in report[0], report)
         r = self.push()
-        self.assertIn("posts/_trains", r["need_pin"])                     # still waits: nothing written over the live card
+        self.assertNotIn("posts/_trains", r["need_pin"])                  # CL67: never sent, so nothing over the live card
         self.assertNotIn("_trains", self.sent(r))
 
     def test_load_merges_the_cards_by_row(self):
@@ -155,8 +154,8 @@ class CardPush(unittest.TestCase):
         self.loaded_then_changed_both_sides()
         self.remote("posts", "_trains", TRAINS, where="pin/v7")
         self.assertEqual(self.pin("posts/_trains=7"), 1)
-        got = self.sent(self.push())
-        self.assertEqual(got["_trains"]["rows"][1]["session"], "s31")
+        self.assertEqual(self.local("posts/_trains")["rows"][1]["session"], "s31")
+        self.assertNotIn("_trains", self.sent(self.push()))             # CL67: kit-cards sends it, not a push
 
     def test_an_older_seeded_card_is_dropped_not_sent(self):
         """O53, Harmonize 22:00: the local board seeded its cards at start, older than the live ones."""
@@ -190,7 +189,7 @@ class CardPush(unittest.TestCase):
         rep = []
         self.assertEqual(kit.artifact_pin(["posts/_trains=7"], url=self.url, token=TOKEN, report=rep), 0)
         self.assertIn("version 7", rep[0])
-        self.assertIn("posts/_trains", self.push()["need_pin"])
+        self.assertNotIn("posts/_trains", self.push()["need_pin"])        # CL67: a card is never pushed
         # a saved copy older than 30 min
         self.remote("posts", "_trains", live_t, where="pin/v7")
         f = self.art / "pin" / "v7" / "posts" / "_trains.json"
@@ -225,7 +224,8 @@ class CardPush(unittest.TestCase):
         r = kit.artifact_load(url=self.url, token=TOKEN)
         self.assertEqual(len(r["unmerged"]), 1)
         self.assertEqual(self.local("posts/_dashboard"), here)
-        self.assertIn("posts/_dashboard", self.push()["need_pin"])                 # never sent over the live card
+        r = self.push()
+        self.assertNotIn("posts/_dashboard", r["need_pin"] + list(self.sent(r)))   # never sent over the live card
 
 
 if __name__ == "__main__":
