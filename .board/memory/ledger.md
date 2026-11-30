@@ -654,3 +654,10 @@ enforced_by: review
 theme: say it once
 source: m13-every-hook-reads-the-orchestrator-role-o
 created_at: 2026-11-30T03:43:49Z
+
+## O17 (observation, active): M15 looped done -> board refused -> re-pin -> trunk moved -> merge -> done again (owner's screenshot, 2026-11-30): done required merging a trunk that moved with every landing
+scope: project
+enforced_by: review
+theme: redo: a session redid work because of another
+source: chat 2026-11-30
+created_at: 2026-11-30T03:55:26Z
