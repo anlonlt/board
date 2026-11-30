@@ -446,3 +446,10 @@ theme: tests stay short
 quote: anything test that is based on a part that didn't fully fix anything (as per the implicit goal part) or takes too long should always be deleted immediately and wait until a full part that fixes everything creates a new test that doesn't extend the full test suite and keeps a scoped suite reasonable
 because: 2026-11-29: parts waited 20 min to an hour on suites (CL79 2 h 38 min on tests), CL73's superseded 300-write suite among them; and a full fix is tested by tests of the whole fix, so a partial fix's tests become useless and may test behaviour the full fix changes anyway (owner, 2026-11-29)
 created_at: 2026-11-30T00:09:35Z
+
+## F49 (fix, active): REFUSED: branch cl67 carries step CL77's unlanded work (`cl77-a-part-reads-its-task-once-the-launch-pr`, branch cl77: 2 of its commit(s)). A part's branch holds only its own work and main, so a review
+scope: project
+enforced_by: review
+theme: branch carries another step
+source: cl67-the-orchestrator-s-push-never-sends-the
+created_at: 2026-11-30T00:59:40Z
