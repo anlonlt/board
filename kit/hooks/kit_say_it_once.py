@@ -180,16 +180,27 @@ def chat_verbose(data):
 
 # CL89 (the owner, 2026-11-30: "everything should always be pushed"): no session asks him whether to push, merge or
 # commit; the stop hook pushes by itself. A question of that shape is refused, in his chat too.
+_VERB = r"(?:push|merge|commit|land)\b(?!\s+(?:message|strategy|page|request))"
+_VERB_FR = r"(?:pousse|push|merge|fusionne|commit)\w*"
+# CR-train-green-main-4: the push verb must be the thing asked for, right after the asking frame (not "explain how land
+# works", not "the commit message"), in English and in French; a question that only starts with the verb counts too.
 ASK_PUSH_RE = re.compile(
-    r"(?:\b(?:should|shall|can|may)\s+i\b|\b(?:do|would)\s+you\s+(?:want|like)\b|\bwant\s+me\s+to\b|\bok(?:ay)?\s+to\b|"
-    r"\bdo\s+i\b|\bshall\s+we\b|\bshould\s+we\b|\bready\s+to\b)[^?.\n]{0,60}?\b(?:push|merge|commit|land)\w*\b[^?\n]{0,80}\?"
-    r"|\b(?:dois-je|je\s+(?:peux|dois)|veux-tu\s+que\s+je|voulez-vous\s+que\s+je|on)\b[^?\n]{0,60}?"
-    r"\b(?:push|pousse|merge|fusionne|commit)\w*\b[^?\n]{0,80}\?", re.I)
+    r"(?:\b(?:should|shall|can|may|do)\s+(?:i|we)|\bwant\s+me\s+to|\bfor\s+me\s+to|\bok(?:ay)?\s+(?:if\s+i|to)|\bready\s+to)"
+    r"\s+(?:go\s+ahead\s+and\s+)?" + _VERB + r"[^?]{0,80}\?"
+    r"|^\s*" + _VERB + r"[^?]{0,40}\?"
+    r"|\bje\s+" + _VERB_FR + r"[^?]{0,80}\?"
+    r"|\b(?:dois-je|veux-tu\s+que\s+je|voulez-vous\s+que\s+je|tu\s+veux\s+que\s+je)\s+(?:\S+\s+){0,3}?" + _VERB_FR + r"[^?]{0,80}\?",
+    re.I)
 
 
 def asks_push(text):
-    """True when a message asks the owner whether to push (merge, commit, land): a question the kit answers itself."""
-    return bool(ASK_PUSH_RE.search(str(text or "")))
+    """True when a message asks the owner whether to push (merge, commit, land): a question the kit answers itself.
+    Read sentence by sentence, so a statement before a question ("I pushed it. Next: should we add a test?") is not read
+    as one."""
+    for sent in re.split(r"(?<=[.!?])\s+|\n", str(text or "")):
+        if sent.strip().endswith("?") and ASK_PUSH_RE.search(sent):
+            return True
+    return False
 
 
 ASK_PUSH_REASON = ("REFUSED (CL89): your message asks the owner whether to push. Never ask: everything is always pushed "
