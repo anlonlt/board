@@ -490,6 +490,22 @@
     "contains": "def suites_gate("
    },
    "by": "cl85-a-suite-red-on-main-becomes-a-step-at-on"
+  },
+  {
+   "id": "lease:local-leader",
+   "kind": "mechanism",
+   "for": "the local orchestrator leads (CL82): resume --role orchestrator claims or renews board/leader.json where leader_role is local; the orchestrator's stop renews or releases it, end_session releases its own; the web reads it through `kit.py leader state` (git only while a local part runs, one Artifact sync after)",
+   "files": [
+    "kit/web_takeover.py",
+    "kit/end_session.py",
+    "kit/hooks/kit_queue_stop.py",
+    "tests/test_local_leader.py"
+   ],
+   "check": {
+    "file": "kit/end_session.py",
+    "contains": "\"leader\", \"release\", \"--mine\""
+   },
+   "by": "cl82-the-local-orchestrator-leads-cli-include"
   }
  ],
  "links": []

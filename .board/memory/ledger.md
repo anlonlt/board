@@ -700,3 +700,10 @@ enforced_by: review
 theme: conflict with the trunk
 source: m16-the-orchestrator-s-repeated-errors-becom
 created_at: 2026-11-30T03:23:17Z
+
+## F65 (fix, active): the trunk moved since you started and merging it conflicts in .board/map-added.json: merge it yourself (`git fetch origin main && git merge --no-edit origin/main`), resolve, rerun the tests, then done
+scope: project
+enforced_by: review
+theme: conflict with the trunk
+source: cl82-the-local-orchestrator-leads-cli-include
+created_at: 2026-11-30T03:09:31Z
