@@ -203,19 +203,6 @@ class Project(unittest.TestCase):
         self.git("commit", "-q", "--allow-empty", "-m", "2", cwd=m)
         self.assertIn("1 commit(s)", kit.git_copy_lines(str(m))[0])
 
-    def test_the_last_batch_sent_is_kept_in_git(self):
-        out = self.root / "art" / "out"
-        out.mkdir(parents=True)
-        (out / "batch-01.json").write_text("[]")
-        (out / "batch-02.json").write_text("[]")
-        os.environ["KIT_ARTIFACT_DIR"] = str(self.root / "art")
-        with mock.patch.object(kit, "keep", return_value=("KEPT", True)) as k, mock.patch("builtins.print"), \
-                mock.patch.dict(os.environ, {"CLAUDE_CODE_REMOTE": "true"}):           # CL51: `artifact` is the web's
-            kit.main(["artifact", "sent", str(out / "batch-01.json")])
-            self.assertEqual(k.call_count, 0)                                              # one more to send
-            kit.main(["artifact", "sent", str(out / "batch-02.json")])
-            self.assertEqual(k.call_count, 1)
-
     def test_keep_without_a_board_does_nothing(self):
         self.assertTrue(kit.keep("m")[1])
         self.db([])

@@ -284,13 +284,14 @@ class AdoptOnAnArtifactBoard(unittest.TestCase):
         kit._ensure_local_board = lambda url: started.append(url) or True
         kit._resolve_board_token = lambda t=None: "t"
         kit._local_update = lambda url, token, coll, did, fields: posts[did].update(fields) or posts[did]
-        kit.artifact_push = lambda url=None, token=None: pushed.append(url) or {
-            "batches": ["b1.json"], "need_pin": [], "board": "https://claude.ai/artifact/X", "writes": 9, "files": ""}
+        kit.artifact_here = lambda: kit.attached_board()
+        # CL91: each adopted post gets its own pinned write (`artifact post`), no batch of the whole board
+        kit.artifact_post = lambda pid, url=None, token=None, again=False: (pushed.append(pid) or "post %s\n" % pid, [])
         r = kit.adopt_trains(url="http://127.0.0.1:8766")
         self.assertEqual(started, ["http://127.0.0.1:8766"])
-        self.assertEqual(pushed, ["http://127.0.0.1:8766"])
+        self.assertIn("HL6-retrain-all", pushed)
         self.assertEqual(posts["HL6-retrain-all"]["train"], "HL")
-        self.assertIn("b1.json", kit.adopt_text(r))
+        self.assertIn("post HL6-retrain-all", kit.adopt_text(r))
 
     def test_no_board_says_how_instead_of_crashing(self):
         kit = load_kit()
@@ -357,8 +358,8 @@ class CommandIndex(unittest.TestCase):
 
     def test_a_word_finds_the_existing_command(self):
         out = subprocess.run([sys.executable, "-I", KIT, "commands", "artifact"], capture_output=True, text=True).stdout
-        self.assertIn("kit.py artifact pull|load|push", out)
-        self.assertIn("starts the local board", out)
+        self.assertIn("kit.py artifact post", out)
+        self.assertIn("filtered, to files", out)
 
     def test_the_index_is_not_dumped_on_who_does_not_need_it(self):
         out = subprocess.run([sys.executable, "-I", KIT, "commands"], capture_output=True, text=True).stdout

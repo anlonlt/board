@@ -128,72 +128,6 @@ class OrchestratorLabel(unittest.TestCase):
         self.assertEqual(got["role"], "other")
 
 
-class Audit(unittest.TestCase):
-    def test_rules_from_a_recorded_transcript(self):
-        """(asked: check sessions used the kit's commands) each manual action where a kit command exists is flagged
-        with the command to use; what the kit itself printed is not."""
-        calls = [
-            bash("python3 -I .kit/web_takeover.py"),
-            ("ArtifactData", {"action": "list", "collection": "repos/board/posts"}, "L" * 8000),     # printed: first pull
-            bash("python3 -I .kit/kit.py artifact push"),
-            ("ArtifactData", {"action": "batch", "writes": [{"doc_id": "m11"}]}, "ok"),               # printed by push
-            bash("python3 - <<'EOF'\nprint(1)\nEOF"),
-            ("ArtifactData", {"action": "batch", "writes": [{"doc_id": "_dashboard"}]}, "ok"),        # hand-built
-            ("ArtifactData", {"action": "list", "collection": "repos/board/posts"}, "L" * 8000),     # by hand
-            ("ArtifactData", {"action": "get", "collection": "repos/board/posts", "doc_id": "x"}, "G" * 900),
-            bash("python3 -I .kit/board_cli.py get posts cl45-x", "P" * 2000),
-            bash("python3 -I .kit/board_cli.py get comments abc", "C" * 200),                       # the prompt's line
-            bash("sed -n 1,80p .kit/run/artifact/in/repos/board/posts/cl45-x.json", "S" * 3000),
-            bash("sed -n 1,80p scripts/kit.py", "code" * 100),                                        # code: not the board
-        ]
-        with tempfile.TemporaryDirectory() as d:
-            row = usage.parse_transcript(transcript(d, "a1", "Your prompt is docs/prompts/m11-x.md", calls))
-        row["role"] = "part"
-        got = [(f["rule"], f["command"]) for f in usage.audit_row(row)]
-        # CL72: what the kit printed is never manual, a first pull's list included (it was "list-first-pull")
-        self.assertEqual(got, [("write-by-hand", "ArtifactData batch"),
-                               ("list-by-hand", "ArtifactData list"), ("get-by-hand", "ArtifactData get"),
-                               ("cli-get-post", "board_cli.py get"), ("file-read", "sh:sed")])
-        found = usage.audit_row(row)
-        self.assertEqual(found[1]["tokens"], 2000)                 # 8000 characters, about 2000 tokens
-        self.assertGreater(found[1]["carry_tokens"], 0)
-        txt = usage.render_audit(usage.audit([row]))
-        for want in ("| list-by-hand |", "`kit.py artifact sync` (changes only)", "| a1 | part |", "5 of 12"):
-            self.assertIn(want, txt)
-
-    def test_old_rows_without_notes(self):
-        """A row recorded before M11 (key and carry only): a list after a kit script is the first pull's; a
-        `board_cli.py get` whose target was not recorded says so."""
-        row = {"session_id": "o", "role": "orchestrator", "model": "claude-opus-5-5", "cmd_seq": [
-            ["kit.py artifact", 0.01], ["ArtifactData list", 0.2], ["git status", 0.0], ["ArtifactData list", 0.4],
-            ["board_cli.py get", 0.05], ["kit.py done", 0.0], ["ToolSearch", 0.0], ["ArtifactData batch", 0.0]]}
-        got = [f["rule"] for f in usage.audit_row(row)]
-        self.assertEqual(got, ["list-by-hand", "cli-get-unknown"])          # CL72: the kit's own list is not manual
-        self.assertEqual(usage.audit_row(row)[0]["carry_tokens"], 2000000)   # $0.40 at $0.20/M cache read
-
-    def test_since_role_and_top3(self):
-        rows = [{"session_id": "a", "role": "part", "started": "2026-11-26T10:00", "model": "claude-opus-5-5",
-                 "cmd_seq": [["sh:grep", 0], ["ArtifactData list", 1.0]]},
-                {"session_id": "b", "role": "orchestrator", "started": "2026-11-25T10:00", "model": "claude-opus-5-5",
-                 "cmd_seq": [["sh:grep", 0], ["ArtifactData get", 1.0]]}]
-        self.assertEqual([x["row"]["session_id"] for x in usage.audit(rows, since="2026-11-26")], ["a"])
-        self.assertEqual([x["row"]["session_id"] for x in usage.audit(rows, role="orchestrator")], ["b"])
-        top = usage.audit_top(rows)
-        self.assertEqual(len(top), 2)
-        self.assertTrue(top[0].startswith("- a full-board `ArtifactData list` made by hand: 1 times in 1 sessions"))
-
-    def test_cli(self):
-        with tempfile.TemporaryDirectory() as d:
-            f = os.path.join(d, "rows.jsonl")
-            with open(f, "w") as fh:
-                fh.write(json.dumps({"session_id": "a", "role": "part", "model": "claude-opus-5-5",
-                                     "cmd_seq": [["sh:grep", 0], ["ArtifactData list", 0.5]]}) + "\n")
-            r = subprocess.run([sys.executable, "-I", str(SCRIPT), "--root", d, "audit", "--only", "--rows", f],
-                               capture_output=True, text=True)
-            self.assertEqual(r.returncode, 0, r.stderr)
-            self.assertIn("| list-by-hand |", r.stdout)
-
-
 def load_kit(root):
     s = importlib.util.spec_from_file_location("kit_m11_%d" % id(root), str(ROOT / "scripts" / "kit.py"))
     k = importlib.util.module_from_spec(s)
@@ -221,36 +155,6 @@ class Pull(unittest.TestCase):
     def calls(txt):
         return [ln for ln in txt.splitlines() if ln.startswith("- `ArtifactData`")]
 
-    def test_a_part_s_first_pull_reads_its_documents_by_id(self):
-        before = self.calls(self.k.artifact_pull())
-        self.assertEqual(sum("`list`" in c for c in before), 2)              # the whole board: posts and comments
-        after = self.k.artifact_pull(post="m11-x")
-        self.assertNotIn("`list`", after)
-        self.assertIn('`doc_id: "m11-x"`', after)
-        self.assertIn('[["post_id", "==", "m11-x"]]', after)
-        self.assertIn('`collection: "repos/board/posts"`, `doc_id: "_orchestrator"`', after)
-
-    def test_resume_remembers_the_post_and_full_overrides(self):
-        st = self.k._art_state()
-        st["scope_post"] = "m11-x"
-        self.k._art_save(st)
-        self.assertNotIn("`list`", self.k.artifact_pull())
-        self.assertIn("`list`", self.k.artifact_pull(full=True))
-
-    def test_a_later_pull_is_changes_only(self):
-        st = self.k._art_state()
-        st["loaded_at"] = "2026-11-26T23:00:00Z"
-        self.k._art_save(st)
-        txt = self.k.artifact_pull(post="m11-x")
-        self.assertNotIn("`list`", txt)
-        self.assertIn('"updated_at", ">", "2026-11-26T22:50:00Z"', txt)
-
-    def test_a_refused_batch_re_reads_only_what_it_names(self):
-        txt = self.k.artifact_push_text({"board": ART, "need_pin": ["posts/m11-x", "posts/_trains"], "batches": ["b.json"]})
-        self.assertNotIn("`list`", txt)
-        self.assertIn("posts/m11-x, posts/_trains. Run `python3 -I .kit/kit.py artifact sync`", txt)   # CL72: sync reads them
-
-
 class GuardBeforeTheCall(unittest.TestCase):
     """(asked: piece 5, the owner via the orchestrator 2026-11-26) a raw read of a whole collection is refused before
     it runs, naming `kit.py artifact pull`; the calls a pull printed pass."""
@@ -263,41 +167,6 @@ class GuardBeforeTheCall(unittest.TestCase):
                            input=json.dumps({"hook_event_name": "PreToolUse", "tool_name": "ArtifactData",
                                              "tool_input": ti, "session_id": "m11"}))
         return r.returncode, r.stderr
-
-    def test_hand_list_refused_pull_passes(self):
-        with tempfile.TemporaryDirectory() as d:
-            proj = os.path.join(d, "repo")
-            os.makedirs(os.path.join(proj, ".kit"))
-            inn = os.path.join(proj, ".kit", "run", "artifact", "in")
-            ti = {"action": "list", "url": ART, "collection": "repos/board/posts", "query": {"limit": 1000}, "out_dir": inn}
-            for role in ("part", "orchestrator", "review", "clerk"):
-                rc, err = self.hook(proj, ti, role)
-                self.assertEqual(rc, 2, role)
-                self.assertIn("kit.py artifact sync", err)
-            env = dict(os.environ, KIT_ARTIFACT_URL=ART, KIT_ARTIFACT_PREFIX="repos/board/", KIT_BOARD_URL="http://127.0.0.1:9",
-                       CLAUDE_CODE_REMOTE="true")         # CL51: the Artifact is a web session's (refused on a computer)
-            env.pop("KIT_ARTIFACT_DIR", None)
-            kit = os.path.join(proj, ".kit", "kit.py")
-            with open(kit, "w") as fh:
-                fh.write((ROOT / "scripts" / "kit.py").read_text())
-            with open(os.path.join(proj, ".kit", "test_guard.py"), "w") as fh:     # CL48: a test's copy needs it
-                fh.write((ROOT / "kit" / "test_guard.py").read_text())
-            os.makedirs(os.path.join(proj, ".kit", "hooks"))                      # CL72: the one list, the kit's record
-            with open(os.path.join(proj, ".kit", "hooks", "kit_config.py"), "w") as fh:
-                fh.write((ROOT / "kit" / "hooks" / "kit_config.py").read_text())
-            r = subprocess.run([sys.executable, "-I", kit, "artifact", "pull", "--full"], capture_output=True, text=True,
-                               env=env, cwd=proj, timeout=60)
-            self.assertEqual(r.returncode, 0, r.stderr)
-            self.assertEqual(self.hook(proj, ti)[0], 0)                       # printed by the pull: passes
-            r = subprocess.run([sys.executable, "-I", kit, "artifact", "pull", "--post", "m11-x"], capture_output=True,
-                               text=True, env=env, cwd=proj, timeout=60)
-            self.assertEqual(self.hook(proj, ti)[0], 2)                       # this pull printed no list
-            q = {"action": "query", "url": ART, "collection": "repos/board/comments", "out_dir": inn,
-                 "query": {"where": [["post_id", "==", "m11-x"]], "limit": 1000}}
-            self.assertEqual(self.hook(proj, q)[0], 0)
-            self.assertEqual(self.hook(proj, {"action": "get", "url": ART, "collection": "repos/board/posts",
-                                              "doc_id": "m11-x"})[0], 2)          # CL72: a get the kit did not print
-
 
 class GuardReviewCases(unittest.TestCase):
     """CR-m11 (redirect): each printed call passes once, whole; a broad query is not a printed `where` query; while a
@@ -330,104 +199,9 @@ class GuardReviewCases(unittest.TestCase):
                               input=json.dumps({"hook_event_name": "PreToolUse", "tool_name": "ArtifactData",
                                                 "tool_input": ti, "session_id": "m11"})).returncode
 
-    def test_each_printed_call_passes_once_whole(self):
-        lst = {"action": "list", "collection": self.C, "query": {"limit": 1000}, "out_dir": self.inn}
-        self.printed(lst)
-        self.assertEqual(self.hook(lst), 0)                                    # the pull's own call
-        self.assertEqual(self.hook(dict(lst, query={"limit": 1000, "cursor": "c2"})), 0)   # its next page
-        self.assertEqual(self.hook(lst), 2)                                    # the same list again: refused
-        for role in ("orchestrator", "review", "clerk"):
-            self.assertEqual(self.hook(lst, role), 2, role)
-
-    def test_a_post_pull_opens_no_broad_query(self):
-        """The review's row 2: after `pull --post` (one query by post_id), a query of comments with no where."""
-        self.printed({"action": "query", "collection": self.C, "out_dir": self.inn,
-                      "query": {"where": [["post_id", "==", "m11-x"]], "limit": 1000}})
-        self.assertEqual(self.hook({"action": "query", "collection": self.C, "query": {"limit": 1000}, "out_dir": self.inn}), 2)
-        self.assertEqual(self.hook({"action": "query", "collection": self.C, "out_dir": self.inn,
-                                    "query": {"where": [["post_id", "==", "other"]], "limit": 1000}}), 2)
-        self.assertEqual(self.hook({"action": "query", "collection": self.C, "out_dir": self.inn,
-                                    "query": {"where": [["post_id", "==", "m11-x"]], "limit": 1000}}), 0)
-
-    def test_a_record_without_the_whole_call_is_not_trusted(self):
-        """The review's script writes {action, collection} only (an older kit's record): rows 2 and 3 refused."""
-        self.rec("pull.json", {"at": time.time(), "calls": [{"action": "list", "collection": self.C},
-                                                           {"action": "query", "collection": self.C}]})
-        self.assertEqual(self.hook({"action": "query", "collection": self.C, "query": {"limit": 1000}, "out_dir": self.inn}), 2)
-        self.assertEqual(self.hook({"action": "list", "collection": self.C, "query": {"limit": 1000}, "out_dir": self.inn}), 2)
-
-    def test_after_a_refused_batch_only_get_of_its_ids(self):
-        """CL72: after a refused batch `artifact sync` prints the gets of the documents it names, and only those pass."""
-        pin = os.path.join(self.art, "pin", "live")
-        get = {"action": "get", "collection": "repos/board/posts", "doc_id": "m11-x", "out_dir": pin}
-        self.printed(get, dict(get, doc_id="_trains"))
-        self.assertEqual(self.hook({"action": "list", "collection": self.C, "query": {"limit": 1000}, "out_dir": self.inn}), 2)
-        self.assertEqual(self.hook(dict(get, doc_id="cl45")), 2)
-        self.assertEqual(self.hook(dict(get, out_dir=self.inn)), 2)          # another folder: not the printed call
-        self.assertEqual(self.hook(get), 0)
-        self.assertEqual(self.hook(get), 2)                                   # once
-
-
 class GuardWiredOnEveryRuntime(unittest.TestCase):
     """M11: this kit's own repo is installed for a computer (`hook.py cli`) and works its Artifact board on the web:
     its ArtifactData calls never reached the guard (a raw list passed live on 11-27). Now the dispatcher runs it."""
-
-    def test_cli_dispatch_refuses_a_raw_list(self):
-        s = importlib.util.spec_from_file_location("kit_hook_m11", str(ROOT / "kit" / "hook.py"))
-        h = importlib.util.module_from_spec(s)
-        s.loader.exec_module(h)
-        self.assertIn("ArtifactData", h.tools("cli", "PreToolUse").split("|"))
-        with tempfile.TemporaryDirectory() as d:
-            kit = os.path.join(d, ".kit")
-            os.makedirs(os.path.join(kit, "hooks"))
-            for f in ("hook.py",):
-                with open(os.path.join(kit, f), "w") as fh:
-                    fh.write((ROOT / "kit" / f).read_text())
-            for f in os.listdir(ROOT / "kit" / "hooks"):
-                if f.endswith(".py"):
-                    with open(os.path.join(kit, "hooks", f), "w") as fh:
-                        fh.write((ROOT / "kit" / "hooks" / f).read_text())
-            env = {k: v for k, v in os.environ.items() if k not in ("KIT_ROLE", "KIT_ARTIFACT_DIR")}
-            env.update(CLAUDE_PROJECT_DIR=d, KIT_ROLE="part")
-            ti = {"action": "list", "url": ART, "collection": "repos/board/posts", "query": {"limit": 1000},
-                  "out_dir": os.path.join(kit, "run", "artifact", "in")}
-            r = subprocess.run([sys.executable, "-I", os.path.join(kit, "hook.py"), "cli", "PreToolUse"], env=env,
-                               capture_output=True, text=True, timeout=60,
-                               input=json.dumps({"hook_event_name": "PreToolUse", "tool_name": "ArtifactData",
-                                                 "tool_input": ti, "session_id": "m11", "cwd": d}))
-            self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
-            self.assertIn("kit.py artifact sync", r.stdout + r.stderr)
-
-
-class PushAndSentRecords(unittest.TestCase):
-    def test_pending_written_by_push_and_cleared_when_nothing_is_out(self):
-        with tempfile.TemporaryDirectory() as d:
-            os.environ["KIT_ARTIFACT_DIR"] = d
-            self.addCleanup(os.environ.pop, "KIT_ARTIFACT_DIR", None)
-            k = load_kit(d)
-            b = os.path.join(d, "batch-01.json")
-            with open(b, "w") as fh:
-                json.dump([{"op": "set", "collection": "repos/board/posts", "doc_id": "m11-x"}], fh)
-            k._pending_record({"batches": [b], "need_pin": ["posts/_trains"]})
-            got = json.load(open(os.path.join(d, "pending.json")))["ids"]
-            self.assertEqual(got, ["posts/_trains", "repos/board/posts/m11-x"])          # no prefix configured here
-            k._pending_record({"batches": [], "need_pin": []})
-            self.assertFalse(os.path.exists(os.path.join(d, "pending.json")))
-
-    def test_pull_records_each_call_whole(self):
-        with tempfile.TemporaryDirectory() as d:
-            os.environ["KIT_ARTIFACT_DIR"] = d
-            self.addCleanup(os.environ.pop, "KIT_ARTIFACT_DIR", None)
-            k = load_kit(d)
-            k._pull_record('- `ArtifactData` `query`, `url` U, `collection: "repos/board/comments"`, `query: {where: '
-                           '[["post_id", "==", "m11-x"]], limit: 1000}`, `out_dir: "x"`.\n- `ArtifactData` `list`, `url` U, '
-                           '`collection: "repos/board/posts"`, `query: {limit: 1000}`, `out_dir: "x"`; while ...')
-            rec = json.load(open(os.path.join(d, "pull.json")))
-            self.assertEqual(rec["v"], 2)
-            self.assertEqual(rec["calls"], [
-                {"action": "query", "collection": "repos/board/comments", "where": [["post_id", "==", "m11-x"]], "limit": 1000},
-                {"action": "list", "collection": "repos/board/posts", "where": None, "limit": 1000}])
-
 
 if __name__ == "__main__":
     unittest.main()

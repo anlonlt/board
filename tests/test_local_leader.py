@@ -167,7 +167,7 @@ class LocalLeaderWorkflow(unittest.TestCase):
             os.environ.pop("KIT_ROLE", None)
             os.environ.pop("KIT_NO_BOARD_PUSH", None)
             os.environ.pop("KIT_ATTACHED_CLONE", None)
-            self.assertFalse(wt.owns_board()[0])
+            self.assertTrue(wt.owns_board()[0])          # CL91: git is the record: an Artifact board saves to git too
         with mock.patch.dict(os.environ, {"CLAUDE_CODE_REMOTE": "true", "KIT_LOCAL_LEADER": "1"}, clear=False):
             os.environ.pop("CLAUDE_PROJECT_DIR", None)
             self.assertTrue(wt.owns_board()[0])

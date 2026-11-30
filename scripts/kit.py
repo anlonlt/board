@@ -7391,8 +7391,8 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
     out["session_id"] = sess
     out["trains"] = tr is not None
     if artifact_here():                        # CL51: on a computer, launch sends nothing to the Artifact
-        try:                                   # CL91: the post and its Trains row, each its own pinned write
-            out["post_calls"] = "".join(artifact_post(x, url=url, token=token)[0] for x in [pid] + (["_trains"] if tr else []))
+        try:                                   # CL91: the post's own pinned write (CL67: the Trains card is the kit-cards rebuild's)
+            out["post_calls"] = artifact_post(pid, url=url, token=token)[0]
         except Exception as e:  # the local copy has it; `kit.py artifact post <id>` carries it later
             out["push_error"] = str(e)
     return out

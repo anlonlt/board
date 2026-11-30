@@ -81,22 +81,6 @@ class Gap1PartsAndClerk(unittest.TestCase):
         return run_hook(GUARD, self.p, {"hook_event_name": "PreToolUse", "tool_name": "ArtifactData", "tool_input": ti},
                         role=role, **kw)
 
-    def test_a_part_writing_its_post_by_hand_is_refused(self):
-        for ti in ({"action": "set", "collection": "posts", "doc_id": "cl30-x", "data": {"title": "t"}},
-                   {"action": "update", "collection": "repos/board/posts", "doc_id": "cl30-x", "data": {"body": "b"}},
-                   {"action": "str_replace", "collection": "posts", "doc_id": "cl30-x", "old_str": "a", "new_str": "b"},
-                   {"action": "set", "collection": "comments", "doc_id": "c9", "data": {"post_id": "x", "text": "hi"}},
-                   {"action": "batch", "writes": [{"op": "set", "collection": "posts", "doc_id": "y", "data": {}}]}):
-            rc, _, err = self.pre(ti)
-            self.assertEqual(rc, 2, ti)
-            self.assertIn("board_cli.py", err)
-            self.assertIn("artifact sync", err)                # CL72: the one door
-
-    def test_the_clerk_and_a_review_too(self):
-        for role in ("clerk", "consultant", "runner"):
-            rc, _, _ = self.pre({"action": "set", "collection": "comments", "doc_id": "c", "data": {"text": "x"}}, role=role)
-            self.assertEqual(rc, 2, role)
-
     def test_what_has_no_kit_command_passes(self):
         out = str(self.p / ".kit" / "run" / "artifact" / "out" / "docs" / "0000.json")
         # CL72: a batch passes only when it is the one the kit printed (tests/test_cl72_one_way.py), a raw `get` never
@@ -111,7 +95,7 @@ class Gap1PartsAndClerk(unittest.TestCase):
     def test_a_raw_dump_by_a_part_is_refused(self):
         rc, _, err = self.pre({"action": "list", "collection": "posts", "query": {"limit": 1000}})
         self.assertEqual(rc, 2)
-        self.assertIn("artifact sync", err)
+        self.assertIn("out_dir", err)                    # CL91: the one board rule
 
     def test_subagents_and_the_owner_pass(self):
         ti = {"action": "set", "collection": "posts", "doc_id": "x", "data": {}}
@@ -204,10 +188,10 @@ class Gap3FreshCopyAndSentChanges(unittest.TestCase):
             r = subprocess.run([sys.executable, "-I", str(ROOT / "scripts" / "kit.py"), "--config", str(cfg)] + cmd,
                                capture_output=True, text=True, env=self.kit_env(), timeout=60)
             self.assertEqual(r.returncode, 3, cmd)
-            self.assertIn("artifact pull", r.stdout + r.stderr)
+            self.assertIn("READ FIRST", r.stdout + r.stderr)        # CL91: the one filtered read, to files
+            self.assertIn('"out_dir"', r.stdout)
         self.art.mkdir(parents=True, exist_ok=True)
-        old = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - 3600))
-        (self.art / "state.json").write_text(json.dumps({"loaded_at": old, "versions": {}}))
+        (self.art / "seen.json").write_text(json.dumps({"read_at": time.time() - 3600, "versions": {}}))
         r = subprocess.run([sys.executable, "-I", str(ROOT / "scripts" / "kit.py"), "--config", str(cfg), "resume"],
                            capture_output=True, text=True, env=self.kit_env(), timeout=60)
         self.assertEqual(r.returncode, 3)
@@ -221,65 +205,15 @@ class Gap3FreshCopyAndSentChanges(unittest.TestCase):
         os.environ.update(KIT_ARTIFACT_DIR=str(self.art), KIT_ARTIFACT_URL=ART)
         self.addCleanup(os.environ.pop, "KIT_ARTIFACT_DIR", None)
         self.addCleanup(os.environ.pop, "KIT_ARTIFACT_URL", None)
-        self.assertIn("never loaded", k.stale_copy())
+        self.assertIn("not read in this container", k.stale_copy())
         self.art.mkdir(parents=True, exist_ok=True)
-        (self.art / "state.json").write_text(json.dumps({"loaded_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-                                                         "versions": {}}))
+        (self.art / "seen.json").write_text(json.dumps({"read_at": time.time(), "versions": {}}))
         self.assertEqual(k.stale_copy(), "")
-
-    def test_a_local_write_is_followed_by_the_push_reminder(self):
-        rc, out, _ = run_hook(BOARD_GUARD, self.p, {"hook_event_name": "PostToolUse", "tool_name": "Bash", "tool_input": {
-            "command": "python3 -I .kit/board_cli.py update posts cl30-x --data '{\"status\":\"done\"}'"},
-            "tool_response": {"exit_code": 0}}, role="part")
-        self.assertEqual(rc, 0)
-        self.assertIn("kit.py artifact sync", out)
-        rc, out, _ = run_hook(BOARD_GUARD, self.p, {"hook_event_name": "PostToolUse", "tool_name": "Bash",
-                                                    "tool_input": {"command": "git status"}}, role="part")
-        self.assertEqual(out.strip(), "")
 
     def half_launch(self):
         d = self.p / ".kit" / "run" / "launch"
         d.mkdir(parents=True, exist_ok=True)
         (d / "cl30-x.json").write_text(json.dumps({"prompt": "p", "at": time.time(), "called": True, "session_id": "session_01X"}))
-
-    def test_stop_with_a_batch_never_sent_is_blocked_once(self):
-        """CL67 (the owner, 2026-11-30): a batch built and not sent no longer blocks a stop by itself (it goes with the
-        next sync); a milestone does (here a launch half done), once."""
-        (self.art / "out").mkdir(parents=True)
-        (self.art / "out" / "batch-01.json").write_text("[]")
-        rc, out, _ = run_hook(BOARD_GUARD, self.p, {"hook_event_name": "Stop", "stop_hook_active": False}, role="part")
-        self.assertEqual((rc, out.strip()), (0, ""))
-        self.half_launch()
-        rc, out, _ = run_hook(BOARD_GUARD, self.p, {"hook_event_name": "Stop", "stop_hook_active": False}, role="part")
-        self.assertEqual(rc, 0)
-        d = json.loads(out)
-        self.assertEqual(d["decision"], "block")
-        self.assertIn("--session-id", d["reason"])
-        rc, out, _ = run_hook(BOARD_GUARD, self.p, {"hook_event_name": "Stop", "stop_hook_active": True}, role="part")
-        self.assertEqual(out.strip(), "")
-
-    def test_on_a_computer_the_stop_never_asks_for_the_artifact(self):
-        """2026-11-29: CL80, a part on the owner's computer, was blocked at Stop with "run kit.py artifact sync",
-        which refuses on a computer (CL51): the guard read the config's Artifact, not where the session runs."""
-        self.half_launch()                              # CL67: a milestone (a batch alone no longer blocks anywhere)
-        for extra in ({"CLAUDE_CODE_REMOTE": "", "KIT_PLATFORM": "cli"}, {"CLAUDE_CODE_REMOTE": "", "KIT_PLATFORM": "agy"}):
-            rc, out, _ = run_hook(BOARD_GUARD, self.p, {"hook_event_name": "Stop", "stop_hook_active": False}, role="part",
-                                  env_extra=extra)
-            self.assertEqual((rc, out.strip()), (0, ""), extra)
-        rc, out, _ = run_hook(BOARD_GUARD, self.p, {"hook_event_name": "Stop", "stop_hook_active": False}, role="part",
-                              env_extra={"CLAUDE_CODE_REMOTE": "", "KIT_PLATFORM": "cli", "KIT_ARTIFACT_ON_COMPUTER": "1"})
-        self.assertEqual(json.loads(out)["decision"], "block")
-
-    def test_task_train_names_the_push_when_the_artifact_is_in_kit_artifact(self):
-        fake = self.p / ".kit" / "kit.py"
-        fake.write_text("import json\nprint(json.dumps({'post': 'cl30-x', 'prompt': 'docs/prompts/cl30-x.md', "
-                        "'launch': 'kit.py launch cl30-x', 'prompt_written': True}))\n")
-        rc, out, _ = run_hook(TASK_TRAIN, self.p, {"hook_event_name": "PostToolUse", "tool_name": "TaskCreate",
-                                                   "tool_input": {"subject": "CL30 x", "metadata": {"train": "cli", "part": "CL30"}},
-                                                   "tool_response": {"task": {"id": "1"}}}, role="orchestrator")
-        self.assertEqual(rc, 0)
-        self.assertIn("artifact push", out)
-
 
 class Gap4OrchestratorHoles(unittest.TestCase):
     def setUp(self):
@@ -317,9 +251,10 @@ class Gap4OrchestratorHoles(unittest.TestCase):
             "prompt": "Your prompt is docs/prompts/cl30-x.md: read it and do it."},
             "tool_response": {"session_id": "session_01NEW"}}, role="orchestrator", env_extra=WEB)
         self.assertIn("kit.py launch cl30-x --session-id session_01NEW", out)
+        # CL91: the CL30 Stop check is gone with the sync layer: a stop is never blocked by this hook
         rc, out, _ = run_hook(BOARD_GUARD, self.p, {"hook_event_name": "Stop", "stop_hook_active": False}, role="orchestrator",
                               env_extra=WEB)
-        self.assertIn("--session-id", json.loads(out)["reason"])
+        self.assertEqual(out.strip(), "")
 
     def test_kit_launch_on_the_web_leaves_the_mark_the_guard_reads(self):
         k = load("kit_cl30_g4", ROOT / "scripts" / "kit.py")
@@ -371,19 +306,6 @@ class Gap6And7Registration(unittest.TestCase):
                                                                    "prompt": "Done. Check post cl30-x.",
                                                                    "transcript_path": str(tp)}, env_extra=env)
         self.assertIn("kit-cards", out)
-
-
-class Gap8PushNeedsALoad(unittest.TestCase):
-    def test_push_refuses_a_never_loaded_copy(self):
-        k = load("kit_cl30_g8", ROOT / "scripts" / "kit.py")
-        tmp = Path(tempfile.mkdtemp())
-        os.environ.update(KIT_ARTIFACT_DIR=str(tmp / "art"), KIT_ARTIFACT_URL=ART, KIT_ARTIFACT_PREFIX="")
-        for v in ("KIT_ARTIFACT_DIR", "KIT_ARTIFACT_URL", "KIT_ARTIFACT_PREFIX"):
-            self.addCleanup(os.environ.pop, v, None)
-        with self.assertRaises(k.Conflict) as cm:
-            k.artifact_push(url="http://127.0.0.1:9", token="t")
-        self.assertIn("never loaded", str(cm.exception))
-        self.assertFalse((tmp / "art" / "out").exists())
 
 
 if __name__ == "__main__":

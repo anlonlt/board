@@ -81,23 +81,6 @@ class Server(unittest.TestCase):
             self.assertEqual(cm.exception.code, 404)
             self.assertEqual(json.load(cm.exception)["error"], "unknown_repo")
 
-    def test_load_attaches_the_artifact_copy_and_launch_reads_it(self):
-        with tempfile.TemporaryDirectory() as t:
-            proj = harmonize(Path(t), [{"name": "board", "path": "/nowhere/anon/board", "github": "github:anlonlt/board"}])
-            url, _ = self.start(proj)
-            art = Path(t) / "art"
-            d = art / "in" / "repos" / "board" / "posts"
-            d.mkdir(parents=True)
-            (d / "cl32-x.json").write_text(json.dumps({"title": "the kit's step", "part": "CL32", "train": "cli"}))
-            with mock.patch.dict(os.environ, {"KIT_ARTIFACT_DIR": str(art), "KIT_ARTIFACT_PREFIX": ""}):
-                got = kit._load_attached(url, TOKEN, str(art / "in"))
-            self.assertEqual(got, {"board": 1})
-            self.assertEqual(api_req(url, "doc/posts/cl32-x?repo=board", token=TOKEN)["data"]["part"], "CL32")
-            self.assertFalse(api_req(url, "doc/posts/cl32-x", token=TOKEN).get("exists"))   # not on Harmonize's own
-            # a restart finds it again: .kit/attached/board is a resolved attached board now
-            aid, path, why = board_server.resolve_attached(str(proj), {"name": "board", "path": "/nowhere/anon/board"})
-            self.assertEqual((aid, path), ("board", os.path.join(str(proj), ".kit", "attached", "board")), why)
-
     def test_attached_store_never_pushes(self):
         with tempfile.TemporaryDirectory() as t:
             clone = Path(t) / "board"
@@ -115,7 +98,7 @@ class Resolve(unittest.TestCase):
             aid, path, why = board_server.resolve_attached(str(proj), item)
             self.assertIsNone(path)
             self.assertIn("/nowhere/anon/board", why)
-            self.assertIn("artifact load", why)
+            self.assertIn("read its posts from the Artifact", why)
             (Path(t) / "board" / ".git").mkdir(parents=True)
             self.assertEqual(board_server.resolve_attached(str(proj), item)[1], str(Path(t) / "board"))
 
@@ -378,13 +361,6 @@ class Ownership(unittest.TestCase):
         clean.pop("_cfg", None)
         with mock.patch.dict(os.environ, clean, clear=True), mock.patch.object(web_takeover, "cfg", return_value=conf):
             return web_takeover.owns_board()[0]
-
-    def test_a_board_attached_to_another_artifact_is_never_pushed(self):
-        """O53: a part's web session on anlonlt/board ran web_takeover and pushed board-mirror (KIT_ATTACHED_CLONE does
-        not reach a new session); the kit's board lives in Harmonize's Artifact under repos/board/."""
-        att = {"kit": {"artifact": {"url": "https://claude.ai/artifact/X", "prefix": "repos/board/"}}}
-        self.assertFalse(self.owns(_cfg=att))
-        self.assertTrue(self.owns(_cfg={"kit": {"artifact": {"url": "https://claude.ai/artifact/X", "prefix": ""}}}))
 
     def test_who_may_push_the_board_mirror(self):
         self.assertTrue(self.owns())
