@@ -30,7 +30,10 @@ def load_kit():
 
 
 def computer():
-    env = {k: v for k, v in os.environ.items() if k not in ("CLAUDE_CODE_REMOTE", "KIT_STALE_OK", "KIT_ARTIFACT_ON_COMPUTER")}
+    # CL83: every marker kit._platform reads as "web" goes, not only CLAUDE_CODE_REMOTE (a web orchestrator's done ran
+    # this with CLAUDE_CODE_REMOTE_SESSION_ID set: 6 failures)
+    env = {k: v for k, v in os.environ.items() if k not in ("CLAUDE_CODE_REMOTE", "CLAUDE_CODE_REMOTE_SESSION_ID", "KIT_PLATFORM",
+                                                            "KIT_STALE_OK", "KIT_ARTIFACT_ON_COMPUTER")}
     return mock.patch.dict(os.environ, env, clear=True)
 
 
