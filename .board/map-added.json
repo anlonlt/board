@@ -337,6 +337,22 @@
     "contains": "def step_commits("
    },
    "by": "cl87-cl77-on-the-real-thing-harmonize-s-hooks"
+  },
+  {
+   "id": "startup-guard",
+   "kind": "check",
+   "for": "M15: the commands a session starts from (resume, launch, done, land, artifact sync, end_session) stop non-zero and say what failed (no git, no board, a refused read), never a task printed as if all were well",
+   "files": [
+    "scripts/kit.py",
+    ".kit/kit.py",
+    "kit/end_session.py",
+    ".kit/end_session.py",
+    "tests/test_m15_startup_errors.py"
+   ],
+   "check": {
+    "run": "python3 -m unittest tests.test_m15_startup_errors"
+   },
+   "by": "m15-an-error-a-session-starts-from-is-said-a"
   }
  ],
  "links": []
