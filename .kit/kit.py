@@ -1317,6 +1317,21 @@ def local_leader_active(m=None, fetch=False, now=None):
     return bool(read_leader(m=m, fetch=fetch, now=now).get("active"))
 
 
+def _may_write_mirror(m=None):
+    """False when there is no board git copy at m (nothing to hold a lease), or in a test run whose guard refuses it (a
+    resume in a test never writes the real lease)."""
+    m = m or _mirror_path()
+    if not os.path.isdir(m):
+        return False
+    if not _TEST_GUARD:
+        return True
+    try:
+        _TEST_GUARD.check_path(m, "to a board's git copy")
+        return True
+    except BaseException:
+        return False
+
+
 def _write_leader_doc(m, doc, message, push=True):
     m = m or _mirror_path()
     if _TEST_GUARD:
@@ -1481,6 +1496,22 @@ def leader_sync_done(m=None, push=True, now=None):
     doc["synced_at"] = _now_z()
     _write_leader_doc(m, doc, "leader: Artifact reconciled (sync due cleared)", push=push)
     return True
+
+
+def leader_turn(m=None, push=True, platform=None):
+    """CL82: the orchestrator's stop (kit_queue_stop.py): on a local row, it renews the lease while a local part runs and
+    releases it when none does (the web session then reconciles the Artifact once); elsewhere, or when this checkout
+    holds no claim, nothing. Returns "renewed" | "released" | "" (nothing done)."""
+    if _rule("leader_role", platform) != "local" or not os.path.isfile(_leader_mark()):
+        return ""
+    if not _may_write_mirror(m):
+        return ""
+    running = local_running_steps(m=m)
+    if running:
+        leader_claim(m, active_parts=len(running), push=push, platform=platform)
+        return "renewed"
+    leader_release(m, push=push)
+    return "released"
 
 
 def artifact_here():
@@ -11972,7 +12003,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
     if role == "orchestrator":
         lrole = _rule("leader_role", cli)
         claimed = None
-        if lrole == "local":
+        if lrole == "local" and _may_write_mirror(m):
             # CL82: every local orchestrator (CLI and agy alike) claims or renews the lease at each resume: no template
             # step, and a session longer than the TTL keeps leading while it keeps resuming
             try:
@@ -12523,7 +12554,7 @@ def main(argv=None):
     s.add_argument("--full", action="store_true"); s.add_argument("--commit", action="store_true"); s.add_argument("--with-blobs", action="store_true")
     s.add_argument("--no-cards", action="store_true", help="skip _dashboard and _trains (subordinate web mode while local leads)")
     s = sp.add_parser("leader", help="local-leader precedence lease (board/leader.json on board-mirror): status | claim | heartbeat | release")
-    s.add_argument("action", nargs="?", choices=["status", "claim", "heartbeat", "release"], default="status")
+    s.add_argument("action", nargs="?", choices=["status", "claim", "heartbeat", "release", "turn"], default="status")
     s.add_argument("--session", default=None); s.add_argument("--active-parts", type=int, default=None)
     s.add_argument("--no-push", action="store_true"); s.add_argument("--fetch", action="store_true"); s.add_argument("--json", action="store_true")
     s = sp.add_parser("receive"); s.add_argument("--board-url", default=None); s.add_argument("--token", default=None)
@@ -12774,6 +12805,9 @@ def main(argv=None):
                 return 1
         elif a.action == "release":
             res = leader_release(m, push=not a.no_push)
+        elif a.action == "turn":
+            print("leader turn: %s" % (leader_turn(m, push=not a.no_push) or "nothing (not a local claim here)"))
+            return 0
         else:
             res = read_leader(m, fetch=a.fetch)
             res["role"] = _rule("leader_role")

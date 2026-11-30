@@ -88,7 +88,8 @@ def release_leader():
     if not os.path.isfile(mark) or not os.path.isfile(kit) or os.environ.get("KIT_ROLE") in ("part", "review", "check"):
         return None
     try:
-        held = str(json.load(open(mark, encoding="utf-8")).get("session_id") or "")
+        with open(mark, encoding="utf-8") as fh:
+            held = str(json.load(fh).get("session_id") or "")
     except (OSError, ValueError):
         held = ""
     me = os.environ.get("CLAUDE_CODE_SESSION_ID") or os.environ.get("ANTIGRAVITY_CONVERSATION_ID") or ""

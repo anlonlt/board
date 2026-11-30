@@ -368,6 +368,47 @@ class CL82LocalLeads(unittest.TestCase):
             self.put_post("c2", {"part": "C2", "status": "done", "runner": "agy", "updated_at": "2099-01-01T00:00:00Z"})
             self.assertTrue(self.kit.leader_sync_state(self.m)["due"], "new local work: due once more")
 
+    def test_I4_orchestrator_stop_renews_while_a_local_part_runs_and_releases_when_none(self):
+        self.kit.leader_claim(self.m, session_id="cli-1", push=False, platform="cli")
+        self.put_post("c1", {"part": "C1", "status": "in progress", "runner": "claude-cli"})
+        self.assertEqual(self.kit.leader_turn(self.m, push=False, platform="cli"), "renewed")
+        self.assertEqual(self.lease()["active_parts"], 1)
+        self.put_post("c1", {"part": "C1", "status": "done", "runner": "claude-cli"})
+        self.assertEqual(self.kit.leader_turn(self.m, push=False, platform="cli"), "released")
+        self.assertTrue(self.lease()["artifact_sync_due"])
+        self.assertFalse(os.path.isfile(self.mark))
+
+    def test_stress_I4_stop_on_web_or_without_this_checkout_s_claim_does_nothing(self):
+        self.lf.write_text(json.dumps({"leader": "local", "platform": "cli", "session_id": "other-machine",
+                                       "started_at": _iso(datetime.now(timezone.utc)), "heartbeat": _iso(datetime.now(timezone.utc)),
+                                       "ttl_minutes": 60}))
+        before = self.lf.read_text()
+        self.assertEqual(self.kit.leader_turn(self.m, push=False, platform="cli"), "", "no claim made here")
+        Path(self.mark).write_text("{}")
+        self.assertEqual(self.kit.leader_turn(self.m, push=False, platform="web"), "", "the web never releases")
+        self.assertEqual(self.lf.read_text(), before)
+
+    def test_I4_end_session_releases_the_orchestrator_s_claim_but_a_part_s_end_does_not(self):
+        root = os.path.join(self.d, "proj")
+        os.makedirs(os.path.join(root, ".kit"))
+        Path(root, ".kit", "kit.py").write_text((ROOT / "scripts" / "kit.py").read_text())
+        Path(root, ".kit", "config.json").write_text(json.dumps({"mirror": {"path": self.m}}))
+        es = load_mod("es_cl82_test", ROOT / "kit" / "end_session.py")
+        es.ROOT = root
+        self.kit.leader_claim(self.m, session_id="cli-1", push=False, platform="cli")
+        with mock.patch.dict(os.environ, {"KIT_ROLE": "part", "KIT_PLATFORM": "cli"}, clear=False):
+            self.assertIsNone(es.release_leader())
+        self.assertTrue(self.kit.read_leader(self.m)["active"])
+        with mock.patch.dict(os.environ, {"KIT_PLATFORM": "cli", "CLAUDE_CODE_SESSION_ID": "someone-else"}, clear=False):
+            os.environ.pop("KIT_ROLE", None)
+            self.assertIsNone(es.release_leader(), "another session's end leaves this claim")
+        with mock.patch.dict(os.environ, {"KIT_PLATFORM": "cli", "CLAUDE_CODE_SESSION_ID": "cli-1", "KIT_TEST": ""}, clear=False):
+            os.environ.pop("KIT_ROLE", None)
+            said = es.release_leader()
+        self.assertIn("released", said or "")
+        self.assertFalse(self.kit.read_leader(self.m)["active"])
+        self.assertTrue(self.lease()["artifact_sync_due"])
+
     # I5: web_takeover follows the real leader.json, never KIT_LOCAL_LEADER
     def _wt(self):
         wt = load_mod("wt_cl82_test", ROOT / "kit" / "web_takeover.py")
