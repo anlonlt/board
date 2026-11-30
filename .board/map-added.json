@@ -339,6 +339,19 @@
    "by": "cl87-cl77-on-the-real-thing-harmonize-s-hooks"
   },
   {
+   "id": "tests:cl90-structured-versions",
+   "kind": "test",
+   "for": "CL90: the hook reads the versions of the real ArtifactData reply objects (reads, batches, committed false) and resume's landed stamp belongs to no session",
+   "files": [
+    "tests/test_cl90_structured_versions.py"
+   ],
+   "check": {
+    "file": "kit/hooks/kit_config.py",
+    "contains": "def _batch_outcome("
+   },
+   "by": "cl90-web-sync-reads-the-versions-artifactdata"
+  },
+  {
    "id": "rule:redo-logged",
    "kind": "rule",
    "for": "CL89: each redo (done, artifact sync or a push run again after a refusal, a step relaunched) is one row in .board/memory/redo/<step>.jsonl with whose fault, minutes and tokens; resume shows the week's redo by cause first; a cause seen twice becomes a step; the stop hook pushes committed work itself and a message asking the owner whether to push is refused",
