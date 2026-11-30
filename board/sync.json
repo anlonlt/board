@@ -1,6 +1,6 @@
 {
- "cursor": "2026-11-30T00:21:49Z",
- "db_seq": 2334,
+ "cursor": "2026-11-30T00:22:02Z",
+ "db_seq": 2343,
  "log": [
   {
    "at": "2026-11-20T02:51:15Z",
@@ -7685,6 +7685,18 @@
    "posts": 144,
    "posts_removed": 0,
    "posts_written": 4,
+   "removed": 0
+  },
+  {
+   "at": "2026-11-30T00:22:02Z",
+   "changed": 0,
+   "comments_read": 8,
+   "db_seq": 2343,
+   "full": false,
+   "new": 0,
+   "posts": 144,
+   "posts_removed": 0,
+   "posts_written": 8,
    "removed": 0
   }
  ]

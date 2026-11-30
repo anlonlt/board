@@ -4,12 +4,18 @@
  "column": "info",
  "created_at": "2026-11-26T20:29:04Z",
  "from": "orchestrator",
+ "held": {
+  "at": "2026-11-30T00:21:49Z",
+  "by": "97fe1ec4-9a1a-4639-90c8-82822524b568",
+  "why": "the owner said it is done (2026-11-27 08:04, to the agy orchestrator); close it, do not relaunch"
+ },
+ "held_prev_status": "planned",
  "part": "R2",
  "planned_by": "orchestrator",
  "priority": 3,
  "repo": "anlonlt/board",
  "runner": "gemini-tasks",
- "status": "planned",
+ "status": "held: the owner said it is done (2026-11-27 08:04, to the agy orchestrator); close it, do not relaunch",
  "subtasks": [
   {
    "from": "task",

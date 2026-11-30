@@ -1,4 +1,7 @@
 {
+ "after": [
+  "CL81"
+ ],
  "body": "Goal: the owner's rule (ledger decision, 2026-11-29): \"anything test that is based on a part that didn't fully fix anything (as per the implicit goal part) or takes too long should always be deleted immediately and wait until a full part that fixes everything creates a new test that doesn't extend the full test suite and keeps a scoped suite reasonable.\" Too long means the 20-minute-to-an-hour waits parts had that day.\n1. Delete the suites of landed steps whose review said redirect: CL36 (test_cl36_post_body, its page JS test), CL39 (test_cl39_web_multi), CL59 (test_cl59_part_push), CL71 (test_cl71_no_merge_friction), CL76 (test_intent_first), M12 (test_m12_handover_role), M9 (its map tests); CL73's is already gone with CL79. A test no other suite has and whose behaviour a later full fix kept moves into that fix's suite (as CL79 did with F42); everything else goes. Update the stubs and imports that name a deleted suite.\n2. Measure every remaining suite alone on this computer (nothing else running); delete any over 10 minutes and list it on the post for a short replacement step.\n3. Report: suites and seconds before and after, and the scoped run's time for a typical kit.py change before and after.\n",
  "column": "info",
  "created_at": "2026-11-30T00:09:55Z",
@@ -8,6 +11,7 @@
  "part": "CL86",
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
+ "runner": "claude-web",
  "status": "planned",
  "subtasks": [
   {
@@ -35,6 +39,6 @@
  "task": "Goal: the owner's rule (ledger decision, 2026-11-29): \"anything test that is based on a part that didn't fully fix anything (as per the implicit goal part) or takes too long should always be deleted immediately and wait until a full part that fixes everything creates a new test that doesn't extend the full test suite and keeps a scoped suite reasonable.\" Too long means the 20-minute-to-an-hour waits parts had that day.\n1. Delete the suites of landed steps whose review said redirect: CL36 (test_cl36_post_body, its page JS test), CL39 (test_cl39_web_multi), CL59 (test_cl59_part_push), CL71 (test_cl71_no_merge_friction), CL76 (test_intent_first), M12 (test_m12_handover_role), M9 (its map tests); CL73's is already gone with CL79. A test no other suite has and whose behaviour a later full fix kept moves into that fix's suite (as CL79 did with F42); everything else goes. Update the stubs and imports that name a deleted suite.\n2. Measure every remaining suite alone on this computer (nothing else running); delete any over 10 minutes. Then no scoped run may take 20 minutes (the owner, 2026-11-29: \"nothing should be taking 20 minutes\"): for the scoped selection of a change to each big file (scripts/kit.py, kit/landing.py, kit/board/board_server.py, run_all_tests.py), measure it alone; over 20 minutes, delete or shorten its slowest suites until it fits, each listed on the post for a short replacement step.\n3. Report: suites and seconds before and after, and the scoped run's time for a typical kit.py change before and after.\n",
  "title": "Tests from partial fixes and suites over 10 minutes are deleted; the scoped run stays short",
  "train": "green-main",
- "updated_at": "2026-11-30T00:10:30Z",
+ "updated_at": "2026-11-30T00:21:59Z",
  "work_branch": "orch-2026-11-29"
 }

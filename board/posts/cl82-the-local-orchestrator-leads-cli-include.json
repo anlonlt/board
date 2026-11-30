@@ -1,4 +1,7 @@
 {
+ "after": [
+  "CL81"
+ ],
  "body": "Reading the lease code (42ea6682) and the leader_role row before writing the intent",
  "branch": "cl82",
  "checkpoint": {
@@ -87,10 +90,11 @@
   "project": "anlonlt/harmonize (its board-mirror, 227 posts, in a scratch repo whose origin is a local bare copy: nothing pushed to GitHub; the kit files from this branch)"
  },
  "repo": "anlonlt/board",
- "runner": "claude-cli",
+ "runner": "claude-web",
  "session_id": "d1ffc01e-e47b-4c33-91fd-6de9da597818",
+ "stalled_why": "paused on the owner's computer 2026-11-29 (its work is committed and pushed on branch cl82); continue it on Claude Code web from that branch",
  "started_at": "2026-11-29T22:40:39Z",
- "status": "in progress",
+ "status": "stalled",
  "subtasks": [
   {
    "files": [
@@ -135,7 +139,7 @@
  "task": "Goal: the owner's two-orchestrator rule works for every local orchestrator, Claude Code CLI included: \"one of them is local (ex. CLI orchestrator), it and its board takes precedence and the web orchestrator just assigns tasks not already taken by the cli orchestrator, and posts and updates are just pushed to the git (and the artifact is updated only when no more parts are running or the CLI orchestrator signs out)\" (owner to agy, 2026-11-27). 42ea6682 built a lease (board/leader.json on board-mirror, `kit.py leader`), reviewed 2026-11-29: redirect. Only the agy template claims the lease, nothing renews its 60-minute TTL, the guards ignore PLATFORM_RULES['leader_role'], a web session can claim \"local\", and sign-out only sets a flag nothing clears.\n\n1. `kit.py resume --role orchestrator` claims or renews the lease whenever `_rule(\"leader_role\") == \"local\"` (CLI and agy alike, no template step); the orchestrator's stop or end-session releases it; `leader claim` refuses where the row is not \"local\".\n2. The web launch guard refuses a step sharing files with any running step whose runner is local, even after the lease expired (a crashed local orchestrator's parts stay protected); the guards read the leader_role row, not `mode == \"create_session\"` / `is_web()`.\n3. Sign-out and \"no local part runs\" (counted from the board's running steps) trigger the web session's Artifact reconcile once, and the flag is cleared after it; a refused lease push no longer settles posts with `git pull -X ours` (only leader.json is rewritten).\n4. Tests in tests/test_local_leader.py: a CLI resume writes a fresh lease; a web claim is refused; an expired lease with a running claude-cli step still refuses an overlapping web launch; web_takeover reads a real leader.json (not KIT_LOCAL_LEADER); the sync-due flag clears; each seen fail under its break.\n",
  "title": "The local orchestrator leads, CLI included: the lease is claimed and renewed by resume, and its parts stay protected after it lapses",
  "train": "takeover",
- "updated_at": "2026-11-29T23:55:57Z",
+ "updated_at": "2026-11-30T00:22:02Z",
  "work_branch": "orch-2026-11-29",
  "working_by": "owner"
 }
