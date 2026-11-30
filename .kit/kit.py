@@ -538,12 +538,12 @@ BOARD_ERRORS = []   # why the last read of the board server failed (empty when i
 
 def startup_problems(m=None, db_path=None, git=True, board=True):
     """M15 (R3, R4: never hide an error): what a command a session starts from cannot reach here, one line each with
-    why: git (this checkout's HEAD), the board (its database, else its server). [] when everything answered. A named
+    why: git (this checkout's repository), the board (its database, else its server). [] when everything answered. A named
     database (--db) is the caller's: not checked. An empty board that answers is a board, not an error."""
     out = []
     if git:
         try:
-            g = _git_run("rev-parse", "--verify", "HEAD", timeout=30)
+            g = _git_run("rev-parse", "--git-dir", timeout=30)     # a new repository with no commit yet still works
             if g.returncode != 0:
                 out.append("git does not work in this checkout (%s): %s" % (ROOT, (g.stderr or g.stdout or "").strip()[:300]
                                                                              or "exit %d" % g.returncode))
@@ -568,6 +568,17 @@ def startup_stop(cmd, problems):
     print(msg)
     print(msg, file=sys.stderr)
     return 4
+
+
+def _startup_guard(a, m):
+    """M15: the STARTUP_GUARDED command `a` stops (non-zero) when git or the board cannot be read here; None to go on.
+    A named database (--db) or a host's copy of the post (--post-file) is the caller's board, not checked."""
+    if a.cmd not in STARTUP_GUARDED or getattr(a, "db", None) or getattr(a, "post_file", None):
+        return None
+    probs = startup_problems(m)
+    if not probs:
+        return None
+    return startup_stop(a.cmd + (" --role %s" % a.role if getattr(a, "role", None) else ""), probs)
 
 
 def _sandbox_hint():
@@ -12711,10 +12722,10 @@ def main(argv=None):
                 print("\n".join(part_prompt(a.post, {})) + "\n\n## The board here")
             print(why)
             return 3
-    if a.cmd in STARTUP_GUARDED and not getattr(a, "db", None) and not getattr(a, "post_file", None):
-        probs = startup_problems(m)                   # M15: no git or no board here is said, and the command stops
-        if probs:
-            return startup_stop(a.cmd + (" --role %s" % a.role if getattr(a, "role", None) else ""), probs)
+    if a.cmd == "resume":
+        rc = _startup_guard(a, m)                     # M15: no git or no board here is said, and the command stops
+        if rc:
+            return rc
     if a.cmd == "init":
         msg = init(m); print(msg)
         return 1 if msg.startswith("FAILED") else 0
@@ -12949,6 +12960,9 @@ def main(argv=None):
         ft = field_text("report")                         # before its verdict: what a report must be, while it can change
         if ft:
             print(ft + "\n")
+        rc = _startup_guard(a, m)                         # M15: no git or no board is said, never "no such post"
+        if rc:
+            return rc
         rc, msg = done(a.post, db_path=a.db)
         print(msg)
         return rc
@@ -13072,6 +13086,10 @@ def main(argv=None):
         if gate:
             print(gate)
             return 1
+    if a.cmd in ("launch", "land"):
+        rc = _startup_guard(a, m)                     # M15: after the refusals that need neither git nor the board
+        if rc:
+            return rc
     if a.cmd == "reviewed":
         r = reviewed(a.post, a.verdict, a.review_id, a.commit)
         print(json.dumps(r, ensure_ascii=False))
