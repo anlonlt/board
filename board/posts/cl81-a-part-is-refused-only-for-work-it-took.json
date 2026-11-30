@@ -1,14 +1,104 @@
 {
- "body": "Context: repo anlonlt/board, base origin/main (0c13c93b or newer; fetch first), the part's own branch from the launch. Runs on: local Claude Code CLI on the owner's Chromebook (2.7 GB, no swap). The rule changes pre-push and `kit.py done` on every platform (computer CLI, agy, Claude Code web). Done is measured by the fixture cases below, each seen fail under its break.\n\nGoal: a part is refused only for work it TOOK from another open step, never for its own. Review CR-cl78-posthoc: `carried()` (kit/landing.py:589) intersects commits both ways, so when B merged A or branched off A, A is refused naming its own commit; a cherry-picked copy passes; nothing tests it.\n\n1. `carried()` counts only commits the branch took in: a merge's second parent, or commits above its fork point from the trunk that belong to another step's branch. Same function serves pre-push and done.\n2. Tests in tests/test_landing.py: the task's three cases (A merges open B: refused; A merges only main: passes; A built on B after B landed: passes), plus B merged A then A pushes (passes), B branched off A (A passes), and B's commit cherry-picked into A (decide and say: refused or allowed, with why). Each with a break that makes it fail.\n3. Remove the duplicate `## F20` CL78 added at .board/memory/ledger.md (F20 already exists earlier).\n4. Do not change `check_trunk_merged()` (it merges the trunk and runs the whole check in every done, up to 900 s); write its cost on this machine (measured) in the post for the owner to weigh.\nDo not touch check_intent or `_written_here` (other steps run there).\n",
+ "artifacts": [
+  ".board/memory/ledger.md",
+  "kit/landing.py",
+  "tests/test_landing.py"
+ ],
+ "bars": [
+  "21 of 21 guard tests pass (8 cases, each with a stress variant, plus 2 through git's real pre-push hook and the board)",
+  "8 of 21 fail with the old CL78 code back (the review's cases: B merged A, B branched off A, a diverged own remote, B's named commit)",
+  "8 of 8 cases fail under at least one planted break (old code back; merges not counted; the trunk not excluded; a cherry-pick matched by patch)",
+  "1 duplicate F20 removed from the ledger (1 F20 left, of 2)",
+  "the trunk-merge check in done costs about 0.6 s of git work here (fetch 0.4 s, worktree 0.2 s, merge under 0.1 s), plus one more full run of the step's own check: 7 s for this step's, 44 s for the whole landing suite; measured in this web container (4 cores, 16 GB), not on the Chromebook"
+ ],
+ "body": "A part is no longer refused for its own work. When another step merged it or started from it, it now pushes and finishes as normal; it is refused only when it takes in another open step's work (a merge, or moving onto that step's commits).\n\n### What counts as taken now\nA commit on the part's branch counts against it only when it came in from another open step:\n1. through a merge's other side (not its first parent), and that step's branch holds it;\n2. through a push: what the push adds above what the branch had published, when another open step holds it already (a fast-forward onto that step, or a first push of a branch built on it). The part's own new commits cannot be held elsewhere yet: another step can only take them after they were pushed;\n3. on the part's own line, a commit that another open step's post names as its own (its proved or reviewed commit), and what lies under it.\nThe part's own line (its first parents, and those of what it already pushed) is never counted, so a merge of its own diverged remote takes nothing. Landed work is on the trunk and never counts.\n\n### The six cases of the task, and two more\n| case | result | test |\n|---|---|---|\n| A merges open B | refused, naming B and the merge | I1 (+ fast-forward, + first push built on B, + through the real hook) |\n| A merges only the trunk | passes | I2 |\n| A built on B after B landed | passes | I3 |\n| B merged A, then A pushes | passes | I4 (+ through the real hook) |\n| B branched off A | A passes | I5 |\n| B's commit cherry-picked into A | allowed | I6 |\n| A merges its own diverged remote while B branched off A | passes | I7 |\n| B's work reached A past the hook | found at done only if B's post names a commit | I8 |\n\n### I8, narrower than the intent said\nThe intent (sent before the code) put \"A started on open B before B recorded a commit\" outside. Rule 2 now refuses it at the push: B's commits are what the push adds and B holds them. What stays outside is the same work reaching A's remote by a push that skipped the hook (another clone without it, `--no-verify`, which the kit guard refuses for agents): at done, git alone sees it as A's own line, so it is found only when B's post names a commit A holds. The tests show both halves.\n\n### Why a cherry-pick is allowed\nA cherry-pick makes a new commit on the part's own line: it is the refusal's own third way out (\"copy the one function you need in a commit of your own\"). Matching by patch would also refuse a trunk fix copied by hand, and the review sees the copied lines in the part's diff anyway. A planted patch-matching break makes I6 fail, so the choice is pinned.\n\n### What the trunk-merge check in done costs\nNot changed. On every done whose trunk moved, it fetches the trunk (0.4 s here), makes a throwaway worktree (0.2 s, 507 files), merges (under 0.1 s), then runs the step's whole check once more in it: 7 s for this step's check, 44 s for the whole landing suite, up to the 900 s limit for a step whose check is the full test run. So its cost is one extra run of the step's own check; the git part is under a second. Measured in this web container (4 cores, 16 GB); the Chromebook will be slower on the check run.\n\n### Ledger\nThe second `## F20` CL78 wrote (a stale board-copy message) is removed; the first F20 (the stop check counting unsent posts) stays.",
  "branch": "cl81",
+ "breaks": "revert",
+ "check": "python3 -m unittest -v tests.test_landing.Carried tests.test_landing.PrePushCarried",
+ "checkpoint": {
+  "at": "2026-11-30T00:49:06Z",
+  "branch": "cl81",
+  "pushed": true,
+  "sha": "38d7bc86"
+ },
  "claimed_at": "2026-11-30T01:14:53Z",
  "column": "info",
  "created_at": "2026-11-29T20:32:21Z",
  "damage": "pre-push and done refuse the part whose work another step merged; found by review CR-cl78-posthoc",
  "differs": "CL78: builds on its carried() guard; CL78 intersected commits both ways and refused the part whose work was taken, CL81 counts only commits the branch took in, with tests. CL76: unrelated (intent gate), not touched.",
  "from": "orchestrator",
+ "handoff": "carried(tip, branch, own, got, skip_branches, before) keeps its result shape; pre-push now passes the remote's old commit as `before`; check_carried in done needs no change (it reads origin/<branch> itself). check_trunk_merged() untouched, its cost is in the bars for the owner to weigh.",
+ "intent": {
+  "at": "2026-11-30T00:38:18Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "A merges open B's branch, then pushes or runs done: refused, naming B"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "A merges only main (the trunk) and pushes: passes"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "A built on B's branch after B landed on main: passes"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "B merged A, then A pushes more work: passes (A's commits are A's own even though B holds them)"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "B branched off A, then A pushes more work: passes"
+   },
+   {
+    "id": "I6",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "one of B's commits cherry-picked into A: allowed (a new commit on A's own line, the way out the refusal itself names; matching patches would also flag trunk fixes copied by hand)"
+   },
+   {
+    "id": "I7",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "A merges its own remote branch after two sessions diverged, while B branched off A: passes (both sides are A's)"
+   },
+   {
+    "id": "I8",
+    "manual": null,
+    "not_covered": "needs who wrote a commit, which git does not keep; refused only once B's post names a commit A holds",
+    "outside": true,
+    "text": "A started on open B's branch (rebased onto it) before B recorded any commit on the board: git alone cannot tell this from B branched off A, so it passes Tests named test_I1_... to test_I8_... and test_stress_I1_... etc. in tests/test_landing.py (class Carried), run by the check"
+   }
+  ],
+  "goal": "\"a part is refused only for work it TOOK from another open step, never for its own\" (the task; review CR-cl78-posthoc: when B merged A or branched off A, A is refused naming its own commit)",
+  "real": "none: the real project run (anlonlt/harmonize) is the orchestrator's; here the fixtures are real git repositories with real merges",
+  "updated_at": "2026-11-30T00:38:18Z"
+ },
  "kind": "bug",
  "launched_at": "2026-11-30T00:33:26Z",
+ "not_checked": [
+  "the Chromebook: timings are from this web container (4 cores, 16 GB); the 2.7 GB machine will be slower on the check part",
+  "the real project (anlonlt/harmonize): the orchestrator's run",
+  "a branch that took another step's work by a push that skipped the hook (another clone without it, --no-verify) is found at done only when that step's post names a commit (I8)"
+ ],
  "orchestrator": "session_01AE1HGheYVSgzk7DuEd3w2h",
  "orchestrator_device": "web",
  "orchestrator_name": "session_01AE1HGheYVSgzk7DuEd3w2h",
@@ -16,18 +106,27 @@
  "parent": "CL78",
  "part": "CL81",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-11-30T02:40:09Z",
+  "branch": "cl81",
+  "commit": "ce0f988b",
+  "key": "aba9951bbbb53fca",
+  "needs_real": false,
+  "sha": "ce0f988bb81087421e115cb537f939978fc40f4a"
+ },
  "repo": "anlonlt/board",
  "review_orchestrator": "session_01AE1HGheYVSgzk7DuEd3w2h",
  "review_orchestrator_device": "web",
  "review_orchestrator_name": "session_01AE1HGheYVSgzk7DuEd3w2h",
  "runner": "claude-web",
  "session_id": "session_01AE1HGk3SD53PnTbUpxVRnE",
+ "started_at": "2026-11-30T00:38:10Z",
  "status": "in progress",
  "subtasks": [
   {
    "from": "task",
    "n": 1,
-   "status": "open",
+   "status": "done",
    "title": "carried() counts only commits the branch took in: a merge's second parent, or commits above its..."
   },
   {
@@ -36,7 +135,7 @@
    ],
    "from": "task",
    "n": 2,
-   "status": "open",
+   "status": "done",
    "title": "Tests in tests/test_landing.py: the task's three cases (A merges open B: refused"
   },
   {
@@ -45,20 +144,21 @@
    ],
    "from": "task",
    "n": 3,
-   "status": "open",
+   "status": "done",
    "title": "Remove the duplicate ## F20 CL78 added at .board/memory/ledger.md (F20 already exists earlier)"
   },
   {
    "from": "task",
    "n": 4,
-   "status": "open",
+   "status": "done",
    "title": "Do not change check_trunk_merged() (it merges the trunk and runs the whole check in every done, up..."
   }
  ],
  "task": "Context: repo anlonlt/board, base origin/main (0c13c93b or newer; fetch first), the part's own branch from the launch. Runs on: local Claude Code CLI on the owner's Chromebook (2.7 GB, no swap). The rule changes pre-push and `kit.py done` on every platform (computer CLI, agy, Claude Code web). Done is measured by the fixture cases below, each seen fail under its break.\n\nGoal: a part is refused only for work it TOOK from another open step, never for its own. Review CR-cl78-posthoc: `carried()` (kit/landing.py:589) intersects commits both ways, so when B merged A or branched off A, A is refused naming its own commit; a cherry-picked copy passes; nothing tests it.\n\n1. `carried()` counts only commits the branch took in: a merge's second parent, or commits above its fork point from the trunk that belong to another step's branch. Same function serves pre-push and done.\n2. Tests in tests/test_landing.py: the task's three cases (A merges open B: refused; A merges only main: passes; A built on B after B landed: passes), plus B merged A then A pushes (passes), B branched off A (A passes), and B's commit cherry-picked into A (decide and say: refused or allowed, with why). Each with a break that makes it fail.\n3. Remove the duplicate `## F20` CL78 added at .board/memory/ledger.md (F20 already exists earlier).\n4. Do not change `check_trunk_merged()` (it merges the trunk and runs the whole check in every done, up to 900 s); write its cost on this machine (measured) in the post for the owner to weigh.\nDo not touch check_intent or `_written_here` (other steps run there).\n",
  "title": "A part is refused only for work it took from another step, never for its own",
  "train": "reviews",
- "updated_at": "2026-11-30T01:16:29Z",
+ "updated_at": "2026-11-30T02:40:09Z",
+ "verdict": "Done: the guard now counts only work a branch took in (a merge's other side, or what a push adds that another open step already holds), and 21 tests over 8 cases show it, each failing under its own planted break.",
  "work_branch": "orch-2026-11-29",
  "working_by": "owner"
 }

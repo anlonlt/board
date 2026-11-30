@@ -103,6 +103,8 @@
   "updated_at": "2026-11-30T01:26:12Z"
  },
  "kind": "bug",
+ "landed": "72f530df18f415192189845589eee058a0f8f9d6",
+ "landed_at": "2026-11-30T02:39:52Z",
  "launched_at": "2026-11-30T00:52:38Z",
  "not_checked": [
   "The orchestrator's run on the real project (Harmonize): the orchestrator's, `real_project` pending",
@@ -174,7 +176,7 @@
  "task": "Owner, 2026-11-27 in chat: \"why do you keep getting failed commands? Do you not learn?\"\n\nFound (orchestrator 3, 03:25-03:40): 5 of 9 ArtifactData batches were refused with version_mismatch, every time on `_dashboard` or `_trains`. `kit.py artifact push` puts the orchestrator's local copy of the two cards in every batch, pinned to the version it last read, while the kit-cards agent, the Antigravity orchestrator and the parts rewrite them on the live board every few minutes. Each refusal cost a get, a pin and a resend; one pin could not merge (CL17 row) at all. CL59 makes a part push only its own post; the orchestrator's push has no such rule.\n\nDone when:\n1. `kit.py artifact push` never sends `_dashboard` or `_trains` from a local copy: the cards are written only by the kit-cards rebuild, which reads the live copy and writes with its version in one step.\n2. A batch whose only refusal is a card goes through without it (the card is dropped from the batch and named).\n3. Test: two pushes racing a card rewrite both commit their posts and comments; no card conflict comment is made. `python3 scripts/run_all_tests.py` green.\n",
  "title": "The orchestrator's push never sends the cards: no refused batch when another session rebuilt them",
  "train": "board-data",
- "updated_at": "2026-11-30T02:34:05Z",
+ "updated_at": "2026-11-30T02:39:52Z",
  "verdict": "Fixed: the cards never ride a push (0 refusals replaying orchestrator 3's 28 pushes, was 10), a stop syncs only at a milestone, and a one-post sync makes 3 board calls.",
  "working_by": "owner"
 }

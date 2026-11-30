@@ -81,6 +81,8 @@
   "updated_at": "2026-11-30T01:00:30Z"
  },
  "kind": "bug",
+ "landed": "04bb2da88501c6f591199894820f3f507d677a65",
+ "landed_at": "2026-11-30T02:39:52Z",
  "launched_at": "2026-11-30T00:58:35Z",
  "not_checked": [
   "the real project (anlonlt/harmonize): the orchestrator's run, as the launch says",
@@ -146,7 +148,7 @@
  "task": "Goal: tests/test_cl71_no_merge_friction.py Saves is green on main again (2 tests red since 00137990). CL71's rule: the save and the checkpoint refuse a file with conflict markers and name it. CL55 (00137990) made both skip entirely while a git merge is in progress, so a conflicted file is never named.\n1. Decide one rule that keeps both intents: during a merge nothing is committed, but a file with markers is still named (the owner sees which file blocks); say the decision in the post.\n2. CL86 deletes test_cl71_no_merge_friction (a partial fix's 8-minute suite, owner's rule 2026-11-29): write one short new test (under 30 s) for the agreed rule instead, seen fail under its break; CL55's merge-in-progress test still passes.\n",
  "title": "Main green in one step: every suite red on main (cl71 Saves, resume_attached_boards, cl30 under the runner) fixed together",
  "train": "green-main",
- "updated_at": "2026-11-30T01:58:01Z",
+ "updated_at": "2026-11-30T02:39:52Z",
  "verdict": "During a stopped merge nothing is committed and each file with conflict markers is named; CL71 and CL55 now agree, and every red suite on main is fixed without skipping or deleting a test.",
  "work_branch": "orch-2026-11-29",
  "working_by": "owner"

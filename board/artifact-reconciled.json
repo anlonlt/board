@@ -1,5 +1,5 @@
 {
- "at": "2026-11-30T02:39:14Z",
+ "at": "2026-11-30T02:45:33Z",
  "docs": {
   "comments/004abd3c5e334e6aac34": "9a926f42c90c194d",
   "comments/0d7buihhnapamdz5rqkz": "e06545c9744f3f81",
@@ -494,7 +494,7 @@
   "posts/cl79-the-stop-check-counts-only-this-session": "b98a34c6136c4d69",
   "posts/cl8-design-principles-complete-and-no-emoji": "4e82d0187152e03a",
   "posts/cl80-intent-cases-count-only-when-a-named-tes": "cfa58d6a182e6890",
-  "posts/cl81-a-part-is-refused-only-for-work-it-took": "a8bb6511a7915d10",
+  "posts/cl81-a-part-is-refused-only-for-work-it-took": "4947117c13ea0fad",
   "posts/cl82-the-local-orchestrator-leads-cli-include": "f280851214efe31c",
   "posts/cl83-the-save-names-a-conflict-marked-file-ev": "14236e52f4c02417",
   "posts/cl84-resume-s-agy-lines-match-the-tests-again": "5408bef88167a7ef",
