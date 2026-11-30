@@ -33,12 +33,12 @@
   },
   "docs": {
    ".board+2F~map+2F~areas+2F~workflow.md": {
-    "sha": "07654437ed048d7879de5524e35fc09e9ccfc17634e92a1dcb40449c5e25aa2d",
-    "version": 2
+    "sha": "7ff50ec25cdf3c56c117ec2e389f6788be00b71512d609dd943de61894c78ed6",
+    "version": 3
    },
    ".board+2F~memory+2F~ledger.md": {
-    "sha": "eb1955e0295f6d71fd0e82cf8b990ca8aeca79c86f09f6321ff35887b359377c",
-    "version": 12
+    "sha": "0fd9d0c465104fc342310d9a0dbdddf25f6c022bf25de869f6b8776ab2bd73bd",
+    "version": 14
    },
    ".kit+2F~BOARD.md": {
     "sha": "f0b746a07a268e6be02157445370cff94d233137a87e47c2acf7b99318b37e09",
@@ -267,5 +267,5 @@
   }
  },
  "title": "Files map (the kit's)",
- "updated_at": "2026-11-30T01:23:41Z"
+ "updated_at": "2026-11-30T01:32:58Z"
 }

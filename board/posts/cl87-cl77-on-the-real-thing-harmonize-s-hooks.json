@@ -1,0 +1,55 @@
+{
+ "body": "Review CR-train-reviews-4 (redirect): no part has yet started under CL77 on a real project, and Harmonize's own hooks shadow CL77's say_it_once change.\n1. Harmonize's four shadowing hooks (.claude/hooks say_it_once.py, stop.sh, session-start.sh, pre-compact.sh): fold each into the kit's hook (install's fold settings) or keep it on purpose with kit.forks.keep, so a kit fix reaches Harmonize; run `install.py --update` on a scratch clone and show it reports none unfolded and unkept.\n2. The first part launched after this one (any step) is CL77's live trial: record in CL77's post its first `resume --role part` bytes and that neither false alarm (own session named as another's, \"no such branch\" for its new branch) fired.\n3. resume --role part's own contradictions the review found (Where to work names `orch-...` while line 1 says merge origin/<branch>; \"no commits ahead of trunk\" after listing commits): one source for the branch and the commits; tested on a fixture post.\n",
+ "branch": "cl87",
+ "column": "info",
+ "created_at": "2026-11-30T01:32:56Z",
+ "differs": "CL77: builds on it; CL77 changed the launch line and resume, this proves it on a real project (Harmonize hooks folded or kept, a real part's first resume measured) and fixes resume's contradicting branch lines the review found.",
+ "from": "orchestrator",
+ "kind": "bug",
+ "launched_at": "2026-11-30T01:39:15Z",
+ "orchestrator": "session_01AE1HGheYVSgzk7DuEd3w2h",
+ "orchestrator_device": "web",
+ "orchestrator_name": "session_01AE1HGheYVSgzk7DuEd3w2h",
+ "parent": "cl77-a-part-reads-its-task-once-the-launch-pr",
+ "part": "CL87",
+ "planned_by": "orchestrator",
+ "runner": "claude-web",
+ "session_id": "session_01AE1HGm4oqXwDYk3zSrb43e",
+ "sources": [
+  "CR-train-reviews-4"
+ ],
+ "status": "in progress",
+ "subtasks": [
+  {
+   "files": [
+    "install.py",
+    "kit.forks.keep",
+    "pre-compact.sh",
+    "say_it_once.py",
+    "session-start.sh",
+    "stop.sh"
+   ],
+   "from": "task",
+   "n": 1,
+   "status": "open",
+   "title": "Harmonize's four shadowing hooks (.claude/hooks say_it_once.py, stop.sh, session-start.sh,..."
+  },
+  {
+   "from": "task",
+   "n": 2,
+   "status": "open",
+   "title": "The first part launched after this one (any step) is CL77's live trial"
+  },
+  {
+   "from": "task",
+   "n": 3,
+   "status": "open",
+   "title": "resume --role part's own contradictions the review found (Where to work names orch-... while line 1..."
+  }
+ ],
+ "task": "Review CR-train-reviews-4 (redirect): no part has yet started under CL77 on a real project, and Harmonize's own hooks shadow CL77's say_it_once change.\n1. Harmonize's four shadowing hooks (.claude/hooks say_it_once.py, stop.sh, session-start.sh, pre-compact.sh): fold each into the kit's hook (install's fold settings) or keep it on purpose with kit.forks.keep, so a kit fix reaches Harmonize; run `install.py --update` on a scratch clone and show it reports none unfolded and unkept.\n2. The first part launched after this one (any step) is CL77's live trial: record in CL77's post its first `resume --role part` bytes and that neither false alarm (own session named as another's, \"no such branch\" for its new branch) fired.\n3. resume --role part's own contradictions the review found (Where to work names `orch-...` while line 1 says merge origin/<branch>; \"no commits ahead of trunk\" after listing commits): one source for the branch and the commits; tested on a fixture post.\n",
+ "title": "CL77 on the real thing: Harmonize's hooks folded or kept, the next part's first resume measured, resume's branch lines agree",
+ "train": "reviews",
+ "updated_at": "2026-11-30T01:39:32Z",
+ "working_by": "owner"
+}

@@ -1,5 +1,5 @@
 {
- "at": "2026-11-30T01:27:18Z",
+ "at": "2026-11-30T02:24:27Z",
  "docs": {
   "comments/004abd3c5e334e6aac34": "9a926f42c90c194d",
   "comments/0d7buihhnapamdz5rqkz": "e06545c9744f3f81",
@@ -394,7 +394,7 @@
   "posts/CCW-claude-code-web-adaptation": "4592106dde9e3a0b",
   "posts/KIT-installed": "d4661f384b54db9a",
   "posts/_dashboard": "9bbd0a0150dcaf9b",
-  "posts/_files": "ac2f0d1d7ed34c88",
+  "posts/_files": "45d7a325813f1208",
   "posts/_orchestrator": "96d476692f28d613",
   "posts/_prefs": "66ac9aae0ab8d69b",
   "posts/_train-agy": "03ec2293a8114220",
@@ -496,6 +496,7 @@
   "posts/cl84-resume-s-agy-lines-match-the-tests-again": "5408bef88167a7ef",
   "posts/cl85-a-suite-red-on-main-becomes-a-step-at-on": "e40061f0439864bd",
   "posts/cl86-tests-from-partial-fixes-and-suites-over": "36da25e33c26ff6c",
+  "posts/cl87-cl77-on-the-real-thing-harmonize-s-hooks": "bd3a72cbaf8c6471",
   "posts/cl9-checks-that-must-be-able-to-fail-breaks": "519d0fa01ff5e220",
   "posts/cl9b-cheap-breaks-revert-asked-pair-sample": "9d2d959c48fef61f",
   "posts/demo-done": "e29441d95d2fd0a8",
