@@ -14,3 +14,6 @@ Done when:
 
 ## What this step answers (the owner's words, or a review's)
 (none named: the task is the orchestrator's; ask under your post if it is unclear)
+
+## What this does differently
+CL59: CL59 limited a part's push to its own post but left the kit-doc mirror and cards in every batch; CL67 removes cards and kit docs from part and orchestrator pushes and resends only the refused documents.
