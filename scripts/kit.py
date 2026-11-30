@@ -11458,9 +11458,35 @@ def subtask_lines(p, taking_over=False, task_shown=True):
     return out
 
 
-def take_step_branch(p):
+def my_session_ids(p=None, session=None):
+    """CL77: every id this session goes by on a post: whoami (a web `session_<id>`), the CLI's own id, KIT_SESSION_ID,
+    the remote `cse_<id>`, and the name `kit.py launch` wrote for a CLI part (`<project>-<part>`), which a session
+    holds only when launch started it for this very post (KIT_POST). A fresh part found its own id called "another
+    session" and was told to continue its work."""
+    ids = {str(session or ""), whoami(), os.environ.get("CLAUDE_CODE_SESSION_ID") or "", os.environ.get("KIT_SESSION_ID") or "",
+           os.environ.get("CLAUDE_CODE_REMOTE_SESSION_ID") or ""}
+    p = p if isinstance(p, dict) else {}
+    pid = str(p.get("id") or "")
+    if p.get("part") and pid and os.environ.get("KIT_POST") == pid:
+        ids.add("%s-%s" % (_slug(_kit_config().get("project") or "project"), _slug(str(p["part"]), 24)))
+    return {x for x in ids if x}
+
+
+def _fresh_branch(p, session=None):
+    """CL77: the post's branch is the one its launch is about to create: nothing was saved under it (no checkpoint, no
+    wip save here) and the session the post names is this one (or none yet)."""
+    br = str(p.get("branch") or "")
+    if not br or p.get("checkpoint"):
+        return False
+    if _git_run("rev-parse", "--verify", "--quiet", "refs/remotes/origin/wip/" + br).returncode == 0:
+        return False
+    sess = str(p.get("session_id") or "")
+    return not sess or sess.startswith("pending") or sess in my_session_ids(p, session)
+
+
+def take_step_branch(p, session=None):
     """The step's branch brought in (`_take_branch`), then its last save looked at (CL55)."""
-    lines = _take_branch(p)
+    lines = _take_branch(p, session=session)
     br = str(p.get("branch") or "")
     cur = _git_run("branch", "--show-current").stdout.strip()
     if br and not any(x.startswith("## FIRST") for x in lines) and (cur == br or (_slug(str(p.get("part") or ""), 24) or "\0") in cur.lower()):
@@ -11471,7 +11497,7 @@ def take_step_branch(p):
     return lines
 
 
-def _take_branch(p):
+def _take_branch(p, session=None):
     """A part starts on the newest work of its step (CL44 item 13), whatever started it (agy, claude --bg -w, the web):
     when the post names a branch whose commits this checkout lacks, bring them in now (fast-forward, else a merge);
     when that cannot be done safely (uncommitted changes, a conflict), the first lines say so and what to run."""
@@ -11482,6 +11508,9 @@ def _take_branch(p):
     if have("origin/" + br):
         _git_run("fetch", "-q", "origin", br, timeout=60)
     refs = [x for x in ("origin/" + br, br) if have(x)]
+    if not refs and _fresh_branch(p, session):
+        # CL77: a new step's branch, not yet made: no alarm, just the line that makes it
+        return ["Your branch `%s` is new: `git checkout -b %s` before your first commit." % (br, br), ""]
     if not refs:
         return ["## FIRST: your post names branch `%s`, and this checkout has no such branch (nor origin/%s)" % (br, br),
                 "- if the step was started before, its work is there: find it (`git fetch origin %s`, another clone, the "
@@ -11570,7 +11599,7 @@ def continues_lines(p, session=None, pid=None):
     """A part that continues a step another session started (a context limit, a crash): what is already there,
     including its branch, last checkpoint commit, and any worktree with uncommitted changes (CL44 item 11)."""
     prev = str(p.get("session_id") or "")
-    if not prev or (session and prev == session) or prev.startswith("pending"):
+    if not prev or prev in my_session_ids(dict(p, id=pid or p.get("id")), session) or prev.startswith("pending"):
         return []
     br = str(p.get("branch") or "")
     have = lambda x: _git_run("rev-parse", "--verify", "--quiet", x).returncode == 0  # noqa: E731
@@ -11714,7 +11743,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
                     "it), or KIT_POST=<id>.\n")
         p = posts[pid]
         rel = "docs/prompts/%s.md" % pid
-        took = take_step_branch(p)
+        took = take_step_branch(dict(p, id=pid), session=session)
         if db_path is None:                               # a test's board never marks this clone
             mark_part_branch(pid, p)
         files = sorted(set(_changed_files()) | {str(a).split(" §")[0].strip("` ") for a in _as_list(p.get("artifacts"))})
@@ -11987,6 +12016,9 @@ def train_context(m, target, zoom=None, db_path=None, as_json=False, level="brie
         lines = ["# Train: %s (%d steps · zoom: %s)" % (tq, len(steps_out), zoom_pid), "",
                  "## Tasklist (brief; `--sections <PART>` the seven fields, `--full <PART>` all of it)"]
         for s in steps_out:
+            if me and s["id"] == me:                    # CL77: the own step's second line is its task's first: once
+                lines.append(step_brief(s["id"], posts[s["id"]]).split("\n", 1)[0] + (" **← CURRENT**" if s["is_zoom"] else ""))
+                continue
             lines.append(step_brief(s["id"], posts[s["id"]]) .replace("\n", " **← CURRENT**\n", 1) if s["is_zoom"]
                          and "\n" in step_brief(s["id"], posts[s["id"]]) else step_brief(s["id"], posts[s["id"]]) + (" **← CURRENT**" if s["is_zoom"] else ""))
         picked = []
