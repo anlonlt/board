@@ -522,3 +522,11 @@ theme: orchestrator-errors
 quote: Then one part should be doing all the fixes at once ? Otherwise, every new part will be wasting tokens on known issues until they're fixed ??????
 source: orch-web-2026-11-30
 created_at: 2026-11-30T00:58:49Z
+
+## O11 (observation, active): Synced the board after nearly every turn (4+ ArtifactData calls each, plus 40-48 pin re-reads twice) without telling the owner the cost or proposing a cheaper rule; he had to ask
+scope: project
+enforced_by: review
+theme: orchestrator-errors
+quote: Shouldn't you be aware of when your wasting away tokens and surface it ???????
+source: orch-web-2026-11-30
+created_at: 2026-11-30T01:02:07Z
