@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-11-30T02:39:52Z",
+ "created_at": "2026-11-30T02:49:08Z",
  "rows": [
   {
    "also": [],
@@ -123,25 +123,6 @@
   {
    "also": [],
    "children": [
-    "CL74",
-    "CL75",
-    "CL76",
-    "CL77",
-    "CL78",
-    "q-cl77-done-attach-anlonlt-harmonize-so-i",
-    "CL87"
-   ],
-   "parent": "",
-   "part": "P-reviews",
-   "post": "q-cl77-done-attach-anlonlt-harmonize-so-i",
-   "prompt": "",
-   "session": "",
-   "state": "you",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [
     "R1",
     "R2",
     "R3",
@@ -228,30 +209,34 @@
   {
    "also": [],
    "children": [
-    "CL83",
     "CL85",
+    "CL83",
+    "CL84",
     "CL86"
    ],
    "parent": "",
    "part": "P-green-main",
-   "post": "cl83-the-save-names-a-conflict-marked-file-ev",
+   "post": "cl85-a-suite-red-on-main-becomes-a-step-at-on",
    "prompt": "",
    "session": "",
-   "state": "running",
+   "state": "idle",
    "store": []
   },
   {
    "also": [],
    "children": [
-    "MAP1",
-    "MAP2"
+    "CL74",
+    "CL75",
+    "CL76",
+    "CL77",
+    "CL78"
    ],
    "parent": "",
-   "part": "P-map",
-   "post": "map1-run-water-through-the-map-kit-py-map-flo",
+   "part": "P-reviews",
+   "post": "cl74-a-part-starts-its-own-review-at-done-a-r",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "running",
    "store": []
   },
   {
@@ -1395,7 +1380,8 @@
    "parent": "P-board-data",
    "part": "CL67",
    "post": "cl67-the-orchestrator-s-push-never-sends-the",
-   "prompt": "",
+   "prompt": "docs/prompts/cl67-the-orchestrator-s-push-never-sends-the.md",
+   "runner": "claude-web",
    "session": "session_01AE1HGkb5xkT6KvbCbaF2kz",
    "state": "running",
    "store": []
@@ -1544,7 +1530,7 @@
    "post": "cl77-a-part-reads-its-task-once-the-launch-pr",
    "prompt": "",
    "session": "session_01AE1HGiHaxNHBwnQpTx2K1c",
-   "state": "done",
+   "state": "running",
    "store": []
   },
   {
@@ -1633,8 +1619,19 @@
    "part": "CL83",
    "post": "cl83-the-save-names-a-conflict-marked-file-ev",
    "prompt": "",
-   "session": "session_01AE1HGjgYMtYNWcyot6socE",
-   "state": "running",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "CL84",
+   "post": "cl84-resume-s-agy-lines-match-the-tests-again",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
    "store": []
   },
   {
@@ -1669,52 +1666,8 @@
    "session": "",
    "state": "idle",
    "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-reviews",
-   "part": "q-cl77-done-attach-anlonlt-harmonize-so-i",
-   "post": "q-cl77-done-attach-anlonlt-harmonize-so-i",
-   "prompt": "",
-   "session": "",
-   "state": "you",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-map",
-   "part": "MAP1",
-   "post": "map1-run-water-through-the-map-kit-py-map-flo",
-   "prompt": "",
-   "session": "",
-   "state": "held",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-map",
-   "part": "MAP2",
-   "post": "map2-agents-judge-the-map-a-blind-a-b-test-ma",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-reviews",
-   "part": "CL87",
-   "post": "cl87-cl77-on-the-real-thing-harmonize-s-hooks",
-   "prompt": "",
-   "session": "session_01AE1HGm4oqXwDYk3zSrb43e",
-   "state": "running",
-   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-11-30T02:39:52Z"
+ "updated_at": "2026-11-30T02:49:08Z"
 }
