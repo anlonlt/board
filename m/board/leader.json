@@ -1,0 +1,11 @@
+{
+ "active_parts": 0,
+ "artifact_sync_due": false,
+ "device": "vm",
+ "heartbeat": "2026-11-30T03:01:17Z",
+ "leader": "local",
+ "platform": "cli",
+ "session_id": "",
+ "started_at": "2026-11-30T03:01:17Z",
+ "ttl_minutes": 60
+}
