@@ -1223,6 +1223,12 @@ def _art_save(st):
 
 LEADER_FILE = "board/leader.json"
 LEADER_TTL_MIN = 60
+
+
+def _leader_mark():
+    """CL82: the file saying this checkout's orchestrator claimed the lease (its end-session releases it)."""
+    return os.environ.get("KIT_LEADER_MARK") or os.path.join(ROOT, ".kit", "run", "leader-claim.json")
+
 LOCAL_RUNNERS = ("agy", "claude-cli", "local", "computer")
 _OVERLAP_FILE_RE = re.compile(r"\b(?:[A-Za-z0-9_.-]+/)+[A-Za-z0-9_.-]+\.(?:py|js|ts|tsx|jsx|md|json|html|css|sh|yml|yaml|toml)\b")
 
@@ -1272,12 +1278,7 @@ def _leader_ttl():
 def read_leader(m=None, fetch=False, now=None):
     """Read board/leader.json from the local mirror worktree or origin/board-mirror.
     Returns {leader, active, stale, age_min, ttl_minutes, ...}."""
-    env = os.environ.get("KIT_LOCAL_LEADER")
     ttl = _leader_ttl()
-    if env is not None and str(env).strip() != "":
-        on = str(env).strip().lower() in ("1", "true", "yes")
-        return {"leader": "local" if on else "none", "active": on, "stale": False, "age_min": 0.0 if on else None,
-                "ttl_minutes": ttl, "platform": "local", "device": "env"}
     m = m or _mirror_path()
     data = None
     if fetch and os.path.isdir(os.path.join(m, ".git")):
@@ -1329,20 +1330,61 @@ def _write_leader_doc(m, doc, message, push=True):
         if push:
             r = git(m, "push", "-q", "origin", "HEAD:%s" % BRANCH, timeout=120)
             if r.returncode != 0:
-                git(m, "pull", "--no-rebase", "--no-edit", "-X", "ours", "origin", BRANCH, timeout=120)
-                r = git(m, "push", "-q", "origin", "HEAD:%s" % BRANCH, timeout=120)
-            pushed = r.returncode == 0
+                pushed = _push_leader_only(m, doc, message)
+            else:
+                pushed = True
     return pushed
 
 
-def leader_claim(m=None, session_id=None, active_parts=None, push=True):
-    """Local orchestrator claims precedence (board/leader.json on board-mirror): pauses web Artifact pushes while active."""
+def _push_leader_only(m, doc, message, tries=3):
+    """CL82: a refused lease push (the other side pushed the board meanwhile) puts ONE commit on top of the remote that
+    changes board/leader.json alone (a temporary index; the mirror's own tree and the remote's posts are left as they
+    are), never a `pull -X ours` that would settle both sides' posts by this side's copy."""
+    blob_in = json.dumps(doc, ensure_ascii=False, indent=1, sort_keys=True) + "\n"
+    for _ in range(tries):
+        if git(m, "fetch", "-q", "origin", "+refs/heads/%s:refs/remotes/origin/%s" % (BRANCH, BRANCH), timeout=120).returncode:
+            return False
+        base = git(m, "rev-parse", "origin/" + BRANCH).stdout.strip()
+        if not base:
+            return False
+        tmp_dir = tempfile.mkdtemp(prefix="kit-leader-idx-")
+        tmp_idx = os.path.join(tmp_dir, "index")
+        env = dict(os.environ, GIT_INDEX_FILE=tmp_idx)
+        try:
+            run = lambda *a, **k: subprocess.run(["git", "-C", m] + list(a), capture_output=True, text=True, env=env, **k)
+            if run("read-tree", base).returncode:
+                return False
+            blob = run("hash-object", "-w", "--stdin", input=blob_in).stdout.strip()
+            if not blob or run("update-index", "--add", "--cacheinfo", "100644,%s,%s" % (blob, LEADER_FILE)).returncode:
+                return False
+            tree = run("write-tree").stdout.strip()
+            com = run("-c", "user.name=board kit", "-c", "user.email=kit@localhost", "commit-tree", tree, "-p", base,
+                      "-m", message).stdout.strip()
+        finally:
+            shutil.rmtree(tmp_dir, ignore_errors=True)
+        if com and git(m, "push", "-q", "origin", "%s:refs/heads/%s" % (com, BRANCH), timeout=120).returncode == 0:
+            return True
+    return False
+
+
+class LeaderRefused(Exception):
+    pass
+
+
+def leader_claim(m=None, session_id=None, active_parts=None, push=True, platform=None):
+    """Local orchestrator claims precedence (board/leader.json on board-mirror): pauses web Artifact pushes while active.
+    CL82: only where PLATFORM_RULES['leader_role'] is "local" (CLI, agy): a web, arena or generic session is refused
+    (LeaderRefused) and writes nothing."""
     import socket
+    role = _rule("leader_role", platform)
+    if role != "local":
+        raise LeaderRefused("leader claim refused: this session's platform is %s (leader_role %r): only a local "
+                            "orchestrator (CLI, agy) leads the board" % (_platform(platform), role))
     prev = read_leader(m=m)
     now_s = _now_z()
     doc = {
         "leader": "local",
-        "platform": _platform(),
+        "platform": _platform(platform),
         "device": socket.gethostname(),
         "session_id": str(session_id or whoami() or prev.get("session_id") or ""),
         "started_at": prev.get("started_at") if prev.get("active") else now_s,
@@ -1353,6 +1395,10 @@ def leader_claim(m=None, session_id=None, active_parts=None, push=True):
     if active_parts is not None:
         doc["active_parts"] = int(active_parts)
     pushed = _write_leader_doc(m, doc, "leader: local %s (%s) active" % (doc["platform"], doc["device"]), push=push)
+    try:      # CL82: this checkout's orchestrator holds the lease: its end-session releases it
+        write_doc(_leader_mark(), {"session_id": doc["session_id"], "claimed_at": now_s, "mirror": m or _mirror_path()})
+    except OSError:
+        pass
     return dict(doc, active=True, pushed=pushed)
 
 
@@ -1367,7 +1413,74 @@ def leader_release(m=None, push=True):
         "last_leader": {k: prev.get(k) for k in ("platform", "device", "session_id", "started_at") if prev.get(k)},
     }
     pushed = _write_leader_doc(m, doc, "leader: local released (artifact sync due)", push=push)
+    try:
+        os.remove(_leader_mark())
+    except OSError:
+        pass
     return dict(doc, active=False, pushed=pushed)
+
+
+def _mirror_posts(m=None):
+    """The board's posts as git holds them (board-mirror worktree), {id: post}: what the leader rules count from."""
+    m = m or _mirror_path()
+    out = {}
+    for f in glob.glob(os.path.join(m, "board", "posts", "*.json")):
+        d = _read_json(f)
+        if isinstance(d, dict):
+            out[os.path.basename(f)[:-5]] = d
+    return out
+
+
+def local_running_steps(posts=None, m=None):
+    """CL82: the steps running under a local runner (claude-cli, agy...), counted from the board's posts, lease or not:
+    a crashed local orchestrator's parts are still these."""
+    posts = _mirror_posts(m) if posts is None else posts
+    return sorted(pid for pid, p in posts.items()
+                  if isinstance(p, dict) and not p.get("removed") and not str(pid).startswith("_")
+                  and str(p.get("runner") or "").strip().lower() in LOCAL_RUNNERS and step_state(p) == "running")
+
+
+def leader_sync_state(m=None, posts=None, now=None):
+    """CL82: is the web session's Artifact reconcile due? {due, why, local_running}. Due once when the local orchestrator
+    signed out (artifact_sync_due) or, while a local lease is held or lapsed, when no local part runs and nothing local
+    changed since the last reconcile (synced_at). `leader_sync_done` clears it after the reconcile."""
+    ldr = read_leader(m=m, now=now)
+    if ldr.get("artifact_sync_due"):
+        return {"due": True, "why": "the local orchestrator signed out at %s" % (ldr.get("released_at") or "?"), "local_running": []}
+    if str(ldr.get("leader") or "").lower() != "local":
+        return {"due": False, "why": "no local orchestrator leads", "local_running": []}
+    posts = _mirror_posts(m) if posts is None else posts
+    running = local_running_steps(posts)
+    if running:
+        return {"due": False, "why": "%d local part(s) run" % len(running), "local_running": running}
+    last = max([str(p.get("updated_at") or "") for p in posts.values() if isinstance(p, dict)
+                and str(p.get("runner") or "").strip().lower() in LOCAL_RUNNERS] or [""])
+    synced = str(ldr.get("synced_at") or "")
+    if synced and synced >= last:
+        return {"due": False, "why": "the Artifact was reconciled at %s, nothing local since" % synced, "local_running": []}
+    return {"due": True, "why": "no local part runs", "local_running": []}
+
+
+def _leader_raw(m=None):
+    keep = ("leader", "platform", "device", "session_id", "started_at", "heartbeat", "ttl_minutes", "artifact_sync_due",
+            "active_parts", "released_at", "last_leader", "synced_at")
+    d = read_leader(m=m)
+    return {k: d[k] for k in keep if k in d and d[k] is not None}
+
+
+def leader_sync_done(m=None, push=True, now=None):
+    """CL82: after the web session's Artifact reconcile ran on a due sync, the flag is cleared (synced_at stamped) so it
+    is asked once, not at every resume. Returns True when it cleared one."""
+    st = leader_sync_state(m=m, now=now)
+    if not st["due"]:
+        return False
+    doc = _leader_raw(m)
+    if not doc:
+        return False
+    doc["artifact_sync_due"] = False
+    doc["synced_at"] = _now_z()
+    _write_leader_doc(m, doc, "leader: Artifact reconciled (sync due cleared)", push=push)
+    return True
 
 
 def artifact_here():
@@ -1376,7 +1489,7 @@ def artifact_here():
     until the local orchestrator signs out or goes idle). $KIT_FORCE_ARTIFACT=1 overrides for explicit handoff sync."""
     if not _rule("artifact_steps"):
         return None
-    if os.environ.get("KIT_FORCE_ARTIFACT") != "1" and local_leader_active():
+    if os.environ.get("KIT_FORCE_ARTIFACT") != "1" and local_leader_active() and not leader_sync_state()["due"]:
         return None
     return attached_board()
 
@@ -8600,20 +8713,23 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
         text += continue_text(post, branch)
         out["continued"] = True
     if not session_id and not take and not cont:
-        if mode == "create_session" and local_leader_active():
-            # Local-leader precedence: web orchestrator only launches unclaimed non-local, non-overlapping steps
+        if _rule("leader_role", pl) == "subordinate":
+            # Local-leader precedence (CL82): the web orchestrator only launches steps the local one has not taken, and
+            # never one sharing files with a running local part, lease or not (a crashed local orchestrator's parts
+            # stay protected after its lease lapsed)
             prun = str(post.get("runner") or "").strip().lower()
-            if prun in LOCAL_RUNNERS:
+            if prun in LOCAL_RUNNERS and local_leader_active():
                 ldr = read_leader()
                 return dict(out, ok=False, error="%s is assigned to local runner '%s' while the local orchestrator leads "
                             "(%s on %s): pick an unclaimed non-local step or pass --take" % (
                                 pid, prun, ldr.get("platform") or "local", ldr.get("device") or "computer"))
-            lp_chk = _launch_posts(post)
+            lp_chk = dict(_mirror_posts())
+            lp_chk.update(_launch_posts(post))
             for opid, op in lp_chk.items():
                 if opid == pid or not isinstance(op, dict) or op.get("removed"):
                     continue
                 if step_state(op) == "running" and str(op.get("runner") or "").strip().lower() in LOCAL_RUNNERS:
-                    sh_files = shares_files(post, op) if "shares_files" in globals() else _step_file_overlap(post, op)
+                    sh_files = _step_file_overlap(post, op)
                     if sh_files:
                         return dict(out, ok=False, error="%s shares files (%s) with running local step %s (`%s`): "
                                     "wait for the local orchestrator's part to finish (local takes precedence)" % (
@@ -11854,23 +11970,38 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         pass
     out = []
     if role == "orchestrator":
-        ldr = read_leader(m)
         lrole = _rule("leader_role", cli)
+        claimed = None
+        if lrole == "local":
+            # CL82: every local orchestrator (CLI and agy alike) claims or renews the lease at each resume: no template
+            # step, and a session longer than the TTL keeps leading while it keeps resuming
+            try:
+                claimed = leader_claim(m, session_id=session, active_parts=len(local_running_steps(posts)), platform=cli)
+            except Exception as e:
+                out += ["Leader: the lease could not be written (%s): a web orchestrator may not see that this one leads." % e, ""]
+        ldr = read_leader(m)
+        sync = leader_sync_state(m, now=now) if lrole == "subordinate" else {"due": False}
+        if claimed:
+            out += ["Leader: this local orchestrator holds the lease (renewed now, %d min, %s%s); the web one only takes "
+                    "steps you have not and writes git. Sign out with `python3 -I .kit/end_session.py` (or `kit.py leader "
+                    "release`): it releases the lease and the Artifact is reconciled once." % (
+                        claimed.get("ttl_minutes") or LEADER_TTL_MIN, "pushed" if claimed.get("pushed") else "not pushed",
+                        ", %d local part(s) running" % claimed["active_parts"] if claimed.get("active_parts") else ""), ""]
+        if lrole == "subordinate" and sync.get("due"):
+            out += ["Artifact sync due (%s): run `kit.py artifact pull`, its calls, then `kit.py artifact reconcile` "
+                    "once, so the Artifact matches `origin/%s` (the reconcile clears this)." % (sync["why"], BRANCH), ""]
         if lrole == "subordinate" and ldr.get("active"):
             out += [
                 "## Subordinate mode: local orchestrator leads (%s on `%s`, heartbeat %sm ago)" % (
                     ldr.get("platform") or "local", ldr.get("device") or "computer", ldr.get("age_min")),
                 "- The local orchestrator takes precedence: it owns `_orchestrator`, `_dashboard`, `_trains`, and owner Q&A.",
-                "- Do NOT overwrite `_orchestrator.session_id`, do NOT rebuild/push `_dashboard`/`_trains`, and do NOT write to the Artifact (paused until local signs out or 0 parts run).",
+                "- Do NOT overwrite `_orchestrator.session_id`, do NOT rebuild/push `_dashboard`/`_trains`, and do NOT write to the Artifact (paused until local signs out or 0 local parts run: then the one reconcile above).",
                 "- Launch ONLY unclaimed non-local steps that share no files with running local parts, and push updates to git (`origin/%s`) via `web_takeover.py save`." % BRANCH,
                 "",
             ]
-        elif lrole == "local" and ldr.get("active"):
-            out += ["Leader: local (`%s`, heartbeat %sm ago; web runs subordinate git-only, Artifact sync paused until `kit.py leader release`)." % (
-                ldr.get("device") or "computer", ldr.get("age_min")), ""]
-        elif ldr.get("artifact_sync_due") and _rule("artifact_steps", cli):
-            out += ["Artifact sync due: local orchestrator released at %s — run `kit.py artifact reconcile` so the Artifact matches `origin/%s`." % (
-                ldr.get("released_at") or "?", BRANCH), ""]
+        elif lrole == "subordinate" and sync.get("local_running"):
+            out += ["Local parts still run (%s) after the local lease lapsed: a step sharing their files is refused at "
+                    "launch." % ", ".join(sync["local_running"][:6]), ""]
         stale = stale_handover_lines(posts, comments)
         if stale:                                     # CL62: before anything else, a hand-over never overrides the queue
             out += stale + [""]
@@ -12636,11 +12767,17 @@ def main(argv=None):
         return 0
     if a.cmd == "leader":
         if a.action in ("claim", "heartbeat"):
-            res = leader_claim(m, session_id=a.session, active_parts=a.active_parts, push=not a.no_push)
+            try:
+                res = leader_claim(m, session_id=a.session, active_parts=a.active_parts, push=not a.no_push)
+            except LeaderRefused as e:
+                print(str(e))
+                return 1
         elif a.action == "release":
             res = leader_release(m, push=not a.no_push)
         else:
             res = read_leader(m, fetch=a.fetch)
+            res["role"] = _rule("leader_role")
+            res["sync"] = leader_sync_state(m)
         if a.json:
             print(json.dumps(res, ensure_ascii=False, indent=1))
         elif res.get("active"):
@@ -12912,6 +13049,12 @@ def main(argv=None):
                         str(os.environ.get("KIT_NO_BOARD_PUSH") or "").lower() in ("1", "true", "yes")
                     r = artifact_reconcile(m, url=a.board_url, token=a.token, branch=a.branch, push=not (a.no_push or quiet))
                 print(artifact_reconcile_line(r))
+                if not (a.no_push or quiet):
+                    try:      # CL82: the due sync (local sign-out, or no local part runs) is asked once: cleared now
+                        if leader_sync_done(m):
+                            print("Leader: the Artifact sync that was due is done; the flag is cleared in board/leader.json.")
+                    except Exception as e:
+                        print("Leader: the sync-due flag could not be cleared (%s)." % e)
                 for u in r["loaded"].get("unmerged") or []:
                     print("NOT MERGED (rows without a key changed on both sides; this copy kept, its pin will refuse): " + u)
                 print(artifact_push_text(r["push"]), end="")
