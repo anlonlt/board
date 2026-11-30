@@ -1,0 +1,6 @@
+{
+ "created_at": "2026-11-30T01:01:32Z",
+ "from": "orchestrator",
+ "post_id": "cl67-the-orchestrator-s-push-never-sends-the",
+ "text": "Owner, 2026-11-30 (web chat), two more pieces for this step (\"add both to CL67\"):\n5. The Stop check (CL30, kit_board_guard) no longer forces a sync at the end of every turn: only at a milestone (a launch, a Done, a question or answer the owner reads on the board, the session's end).\n6. A pull reads kit_docs/_index only when this copy has a kit doc to send or its files map changed; a sync that changes one post makes 3 ArtifactData calls or fewer (test counts them)."
+}

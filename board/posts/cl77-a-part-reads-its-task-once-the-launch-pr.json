@@ -2,18 +2,146 @@
  "after": [
   "CL76"
  ],
- "body": "Measured on CL76 (2026-11-27): the launch prompt says \"Your prompt is docs/prompts/<post>.md: run `kit.py resume --role part --post <post>`, which prints it\". The .md file (2,585 bytes) is a subset of what resume prints (11 of its 12 long lines are in the 13,765-byte resume), so a part that opens the file it is pointed to and then runs resume reads the task twice; the pieces list then repeats the task's headings a third time, and `train --sections` (step 1 of \"How you work\") a fourth. Resume also tells a freshly launched part \"This step names another session (<its own id>): if that is not you, continue its work\", and \"FIRST: your post names branch cl76 and this checkout has no such branch\" before the part has created it: two false alarms it must read and dismiss.\n\nChange: the launch prompt names only the resume command (no file to open); resume prints the task once, the pieces as numbers pointing into it (no repeated text), `train --sections` skips the part's own step; the two false alarms are silenced when the session id on the post is the reader's own and when the branch is the one launch is about to create. Measure with `kit.py usage` on two parts before and after (tokens read before the first edit).\n\nCheck: a fixture launch: the prompt has no .md path; the resume text holds each task line once; a launched part's own session id and new branch print neither warning; another session's id still warns. Fails on main.\n",
+ "artifacts": [
+  ".board/map-added.json",
+  ".board/memory/ledger.md",
+  "kit/claude-cli/part.template.md",
+  "kit/claude/ORCHESTRATOR.template.md",
+  "kit/claude/part.template.md",
+  "kit/hooks/kit_board_guard.py",
+  "kit/hooks/kit_orchestrator_guard.py",
+  "kit/hooks/kit_say_it_once.py",
+  "kit/hooks/kit_task_train.py",
+  "kit/part.template.md",
+  "scripts/kit.py",
+  "scripts/usage.py",
+  "tests/test_cl30_kit_scripts.py",
+  "tests/test_cl77_task_once.py",
+  "tests/test_launch.py"
+ ],
+ "bars": [
+  "3 of 3 task lines of this step's real post printed once by resume (before: the same lines also in the 2,479-byte prompt file a part was pointed to)",
+  "20,595 to 17,453 bytes a fresh part read before its first edit on this post (file + resume + own sections + own zoom, main vs this branch): 15% less",
+  "0 of 2 false alarms for a fresh launch (web own id, CLI launch name), 2 of 2 still raised for another session's id",
+  "10 of 11 new tests fail on main, 11 of 11 pass here"
+ ],
+ "body": "A newly started part now gets one instruction, to run its resume, instead of a file to open first, so it reads its task once. Resume no longer repeats the task's numbered lines, its title or what the step does differently, the train view skips the part's own step, and a fresh part is no longer told its own session is someone else's or warned about the branch it is about to create.\n\n### What changed\n- **Launch line** (`_launch_text`): names only the resume command, never `docs/prompts/<post>.md`. Every reader of a launch understands both the new and the old form: board guard, orchestrator guard, task-train, say-it-once, the usage report, and the inline fallback.\n- **Resume, task once**: the header no longer repeats the title when the prompt's own first line has it; \"What this step does differently\" prints once; pieces cut from the task's numbered lines show as numbers with their marks (`[ ] 1 · [x] 2`), pieces added with `sub` keep their titles.\n- **Train**: `train --sections/--full/--zoom` read by a part skip its own step (one pointer line to resume); the orchestrator, with no own step, still sees it whole. The part template's step 1 now says `--sections <an earlier step>`.\n- **False alarms**: \"This step names another session\" is silent when the id is one this session goes by (web `session_<id>`, the CLI id, or the `<project>-<part>` name `launch` writes for a CLI part, only with KIT_POST set by that launch). \"No such branch\" becomes one plain line (your branch is new: `git checkout -b ...`) when nothing was saved under it (no checkpoint, no wip save) and the post's session is this one.\n\n### Intent cases and their tests\n- I1 `test_I1_launch_names_only_resume_and_every_hook_reads_it`, `test_stress_I1_extra_words_kept_lookalikes_refused`\n- I2 `test_I2_resume_holds_each_task_line_once`, `test_stress_I2_added_piece_keeps_title_done_marks_shown`\n- I3 `test_I3_train_sections_skips_own_step`, `test_stress_I3_zoom_and_full_on_own_step`\n- I4 `test_I4_fresh_web_launch_prints_neither_warning`, `test_I4_fresh_cli_launch_name_is_its_own`, `test_stress_I4_another_session_or_saved_work_still_warns`\n- I5 `test_I5_old_launch_form_still_read`, `test_stress_I5_old_form_quoted_or_short`\n\n### Why the CLI case mattered\nA CLI launch writes the session name `<project>-<part>` on the post, while the part's own `whoami` is its Claude Code id: the two never matched, so every CLI part was told to \"continue another session's work\" on turn 1.\n\n### Also fixed\n`tests/test_cl30_kit_scripts.py` (the board guard's create_session second half) failed on main under the test runner: the hook acts only on the web (CL51) and the runner strips the web markers. The test now names its platform (`KIT_PLATFORM=web`).",
+ "branch": "cl77",
+ "breaks": "revert",
+ "check": "python3 tests/test_cl77_task_once.py -v",
+ "checkpoint": {
+  "at": "2026-11-30T01:04:19Z",
+  "branch": "cl77",
+  "pushed": true,
+  "sha": "80512642"
+ },
  "column": "info",
  "created_at": "2026-11-27T08:51:50Z",
+ "differs": "CL76: CL76 gave each part the owner's goal and intent cases; CL77 changes the launch line itself so a part's first message names only resume --role part, never the prompt file, and the task is read once.",
  "from": "orchestrator",
+ "handoff": "The launch line is: Your prompt is printed by `python3 -I .kit/kit.py resume --role part --post <post>`: run it and do it. `kit.launch_post(text)` and `PART_LAUNCH` read it (and the old file form). `my_session_ids(post)` is the one test for \"this session is the post's\". docs/prompts/<post>.md is still written and committed (reviews and the inline fallback read it), only no longer named to the part.",
+ "held": null,
+ "held_prev_status": null,
+ "intent": {
+  "at": "2026-11-30T00:49:53Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a web launch's create_session prompt and a CLI launch's start message name only the resume command, never docs/prompts/<post>.md, and every hook that tells a part's launch (board guard, orchestrator guard, task-train, say-it-once, usage) still recognizes it, the old form too"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "resume prints each line of the task once: a task with numbered pieces lists them as numbers pointing into the task (no title repeated), the step's title and \"what this does differently\" are not printed twice"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "`train --zoom` / `--sections` run by the part on its own step skip that step's task and body (a pointer to resume instead), while another step's sections still print in full"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a freshly launched part whose post names its own session id (web `session_<id>`, or the CLI launch name `<project>-<part>`) and a branch nobody has created yet sees neither the \"names another session\" nor the \"no such branch\" warning; another session's id, or a missing branch with a checkpoint saved, still warns"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": true,
+    "text": "a part launched before this change (old \"Your prompt is docs/prompts/<post>.md\" opener) still gets its post found by the hooks and the usage report"
+   }
+  ],
+  "goal": "\"A part reads its task once: the launch prompt names only resume, no repeated task text, no false alarms about its own session and branch\"",
+  "real": "none: the live launch is the orchestrator's (a launched part never creates sessions); the orchestrator's real-project run on anlonlt/harmonize is recorded in real_project",
+  "updated_at": "2026-11-30T00:49:53Z"
+ },
  "kind": "bug",
+ "launched_at": "2026-11-30T00:45:19Z",
+ "not_checked": [
+  "tokens before the first edit measured with `kit.py usage` on two real parts launched after this lands: no such part exists yet; the byte count above stands in, the orchestrator can rerun `kit.py usage compare` once two parts ran",
+  "the real-project run on anlonlt/harmonize (resume touched): the orchestrator's, real_project pending",
+  "the full suite is not at 0 failed: 7 suites fail identically on main under the runner's environment (cl51_computer_artifact, cl71_no_merge_friction, intent_run, m10_fix_kinds, resume_attached_boards, workflow_map; the orchestrator assigned these to CL83). The 2 this change broke (launch, orchestrator_guard) are fixed and pass"
+ ],
+ "orchestrator": "session_01AE1HGir9HD7aUSvNdasVip",
+ "orchestrator_device": "web",
+ "orchestrator_name": "session_01AE1HGir9HD7aUSvNdasVip",
  "part": "CL77",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-11-30T01:09:28Z",
+  "branch": "cl77",
+  "commit": "b543f9fe",
+  "key": "b8525e6d7845a967",
+  "needs_real": true,
+  "sha": "b543f9fe58d6f6ae50a8fec4b02119d82cc5a748"
+ },
  "repo": "anlonlt/board",
- "status": "planned",
+ "runner": "claude-web",
+ "session_id": "session_01AE1HGiHaxNHBwnQpTx2K1c",
+ "started_at": "2026-11-30T00:46:21Z",
+ "status": "in progress",
+ "subtasks": [
+  {
+   "n": 1,
+   "status": "done",
+   "title": "Launch line names only resume (all hooks read both forms)"
+  },
+  {
+   "n": 2,
+   "status": "done",
+   "title": "Resume prints the task once (pieces as numbers, no repeats)"
+  },
+  {
+   "n": 3,
+   "status": "done",
+   "title": "train --zoom/--sections skip the part's own step"
+  },
+  {
+   "n": 4,
+   "status": "done",
+   "title": "Silence the two false alarms for a fresh launch"
+  },
+  {
+   "n": 5,
+   "status": "done",
+   "title": "Tests, usage measure, done"
+  }
+ ],
  "task": "Measured on CL76 (2026-11-27): the launch prompt says \"Your prompt is docs/prompts/<post>.md: run `kit.py resume --role part --post <post>`, which prints it\". The .md file (2,585 bytes) is a subset of what resume prints (11 of its 12 long lines are in the 13,765-byte resume), so a part that opens the file it is pointed to and then runs resume reads the task twice; the pieces list then repeats the task's headings a third time, and `train --sections` (step 1 of \"How you work\") a fourth. Resume also tells a freshly launched part \"This step names another session (<its own id>): if that is not you, continue its work\", and \"FIRST: your post names branch cl76 and this checkout has no such branch\" before the part has created it: two false alarms it must read and dismiss.\n\nChange: the launch prompt names only the resume command (no file to open); resume prints the task once, the pieces as numbers pointing into it (no repeated text), `train --sections` skips the part's own step; the two false alarms are silenced when the session id on the post is the reader's own and when the branch is the one launch is about to create. Measure with `kit.py usage` on two parts before and after (tokens read before the first edit).\n\nCheck: a fixture launch: the prompt has no .md path; the resume text holds each task line once; a launched part's own session id and new branch print neither warning; another session's id still warns. Fails on main.\n",
  "title": "A part reads its task once: the launch prompt names only resume, no repeated task text, no false alarms about its own session and branch",
  "train": "reviews",
- "updated_at": "2026-11-27T08:51:54Z",
- "work_branch": "main"
+ "updated_at": "2026-11-30T01:09:28Z",
+ "verdict": "Done: the launch line names only resume, resume holds each task line once, train skips the reader's own step, and both false alarms are gone for a fresh launch while another session still warns.",
+ "work_branch": "main",
+ "working_by": "owner"
 }

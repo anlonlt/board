@@ -1,16 +1,100 @@
 {
- "after": [
-  "CL81"
+ "after": [],
+ "artifacts": [
+  ".board/map-added.json",
+  ".board/memory/ledger.md",
+  "scripts/kit.py",
+  "tests/test_cl30_kit_scripts.py",
+  "tests/test_cl31_card_push.py",
+  "tests/test_cl51_computer_artifact.py",
+  "tests/test_cl67_cards_never_pushed.py",
+  "tests/test_cl72_one_way.py",
+  "tests/test_launch.py"
  ],
- "body": "Owner, 2026-11-27 in chat: \"why do you keep getting failed commands? Do you not learn?\"\n\nFound (orchestrator 3, 03:25-03:40): 5 of 9 ArtifactData batches were refused with version_mismatch, every time on `_dashboard` or `_trains`. `kit.py artifact push` puts the orchestrator's local copy of the two cards in every batch, pinned to the version it last read, while the kit-cards agent, the Antigravity orchestrator and the parts rewrite them on the live board every few minutes. Each refusal cost a get, a pin and a resend; one pin could not merge (CL17 row) at all. CL59 makes a part push only its own post; the orchestrator's push has no such rule.\n\nDone when:\n1. `kit.py artifact push` never sends `_dashboard` or `_trains` from a local copy: the cards are written only by the kit-cards rebuild, which reads the live copy and writes with its version in one step.\n2. A batch whose only refusal is a card goes through without it (the card is dropped from the batch and named).\n3. Test: two pushes racing a card rewrite both commit their posts and comments; no card conflict comment is made. `python3 scripts/run_all_tests.py` green.\n",
+ "bars": [
+  "0 batch refusals of 28 pushes replaying orchestrator 3's real board work (its fixture had 10 refused on a card) (tests/test_cl72_one_way.py)",
+  "2 of 2 pushes racing a card rewrite on the live board commit their posts and comments, 0 refused, 0 conflict comments (test_stress_I1)",
+  "1 re-read (the refused post) instead of every document of the batch after a refusal on a post (test_I3)",
+  "8 of 8 CL67 tests pass; 8 of 8 fail with the change reverted",
+  "94 of 102 suites pass with --all; the 6 others fail the same way on the trunk before this step (listed below)"
+ ],
+ "body": "The orchestrator's board sends no longer carry the \"Where we are\" card or the trains card, so another session rebuilding them can no longer get a send refused. Only the card rebuild writes the cards, reading the live copy first; a send that is refused on a post now re-reads that one post only.\n\n### What changed\n- `artifact push` skips posts/_dashboard and posts/_trains for every role (an older card here still gets the Artifact's copy back, CL31).\n- `artifact sync`, on a refused batch: any card in it is dropped and named; refused on a card alone, the rest goes again at once (no get, no pin); refused on a post, only the documents the refusal names are re-read (all of the batch's posts when it names none).\n- `artifact unsent` (Stop, status) never counts a card.\n\n### Tests changed with it\n- test_cl31_card_push, test_cl72_one_way, test_launch: they expected the cards in a push; they now check the cards stay out and the merge on pin still works.\n- test_cl30_kit_scripts (a web launch now says it is web, after 77b37ba0) and test_cl51_computer_artifact (a stub missing `runs`): trunk failures fixed on the way.",
+ "branch": "cl67",
+ "breaks": "revert",
+ "check": "python3 -I .kit/device.py run --kind tests -- python3 scripts/run_all_tests.py --all --keep-going cl67 cl31 cl72 cl59 cl79 test_launch claims_notify cl30_kit cl51_computer",
+ "checkpoint": {
+  "at": "2026-11-30T00:59:40Z",
+  "branch": "cl67",
+  "pushed": false,
+  "sha": "53319294"
+ },
  "column": "info",
  "created_at": "2026-11-27T03:37:39Z",
+ "damage": "every orchestrator batch refused on cards and kit docs; the board page falls behind",
+ "damage_why": "every orchestrator batch refused on cards and kit docs; the board page falls behind",
+ "differs": "CL59: CL59 limited a part's push to its own post but left the kit-doc mirror and cards in every batch; CL67 removes cards and kit docs from part and orchestrator pushes and resends only the refused documents.",
  "from": "orchestrator",
+ "handoff": "Cards reach the Artifact only through the kit-cards agent now (it already reads the live copy and sets with its version). A launch still marks the train row on this board; the orchestrator's kit-cards run at each launch puts it live. The trunk has 6 failing suites unrelated to this step (not_checked).",
+ "intent": {
+  "at": "2026-11-30T00:54:52Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the orchestrator's push (no --post) after this copy rebuilt both cards (the local server, `kit.py cards`, a launch marking a train row) sends its posts and comments and no card, pinned or not"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a batch already on disk that still carries a card (built by an older kit, or by hand) and is refused only on that card goes through on the next sync without it: the card is dropped and named, no re-read, no pin"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a batch refused on a real post re-reads only the refused document, not every document of the batch (fewer gets after a refusal)"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a card rebuild alone is never \"unsent\": Stop and `artifact status` do not ask to send a card that no push will send"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": "the kit-cards agent's own set already rereads and retries once (kit-cards.md step 4); no push is involved",
+    "outside": true,
+    "text": "two kit-cards rebuilds racing each other on the live board Tests: tests/test_cl67_cards_never_pushed.py, test_I1_..., test_stress_I1_... per case"
+   }
+  ],
+  "goal": "\"why do you keep getting failed commands? Do you not learn?\" (5 of 9 board batches refused, every time on the \"Where we are\" card or the trains card)",
+  "real": "this session's own sync to the live Artifact board after the change (its batches hold no card); the orchestrator's run on the real project is the orchestrator's (pending)",
+  "updated_at": "2026-11-30T00:54:52Z"
+ },
  "kind": "bug",
+ "launched_at": "2026-11-30T00:52:38Z",
+ "not_checked": [
+  "The orchestrator's run on the real project (Harmonize): the orchestrator's, `real_project` pending",
+  "The exact text of a live ArtifactData refusal: the refused document is matched by its id in the reply; a reply naming none falls back to re-reading every post of the batch (test_stress_I3)",
+  "Kit docs still ride a push (CL30, the owner's \"push must also send every file a post references\"); the task's done list names only the cards",
+  "6 suites already failing on the trunk at 521316bd, untouched: test_device_and_takeover (timing, passes alone), test_workflow_map, test_resume_attached_boards, test_intent_run, test_m10_fix_kinds, test_cl71_no_merge_friction"
+ ],
+ "orchestrator": "session_01AE1HGir9HD7aUSvNdasVip",
+ "orchestrator_device": "web",
+ "orchestrator_name": "session_01AE1HGir9HD7aUSvNdasVip",
  "part": "CL67",
  "planned_by": "orchestrator",
  "runner": "claude-web",
- "status": "planned",
+ "session_id": "session_01AE1HGkb5xkT6KvbCbaF2kz",
+ "started_at": "2026-11-30T00:53:43Z",
+ "status": "in progress",
  "subtasks": [
   {
    "files": [
@@ -18,13 +102,13 @@
    ],
    "from": "task",
    "n": 1,
-   "status": "open",
+   "status": "done",
    "title": "kit.py artifact push never sends _dashboard or _trains from a local copy"
   },
   {
    "from": "task",
    "n": 2,
-   "status": "open",
+   "status": "done",
    "title": "A batch whose only refusal is a card goes through without it (the card is dropped from the batch..."
   },
   {
@@ -33,12 +117,19 @@
    ],
    "from": "task",
    "n": 3,
-   "status": "open",
+   "status": "done",
    "title": "Test"
+  },
+  {
+   "n": 4,
+   "status": "done",
+   "title": "Push never sends _dashboard/_trains"
   }
  ],
  "task": "Owner, 2026-11-27 in chat: \"why do you keep getting failed commands? Do you not learn?\"\n\nFound (orchestrator 3, 03:25-03:40): 5 of 9 ArtifactData batches were refused with version_mismatch, every time on `_dashboard` or `_trains`. `kit.py artifact push` puts the orchestrator's local copy of the two cards in every batch, pinned to the version it last read, while the kit-cards agent, the Antigravity orchestrator and the parts rewrite them on the live board every few minutes. Each refusal cost a get, a pin and a resend; one pin could not merge (CL17 row) at all. CL59 makes a part push only its own post; the orchestrator's push has no such rule.\n\nDone when:\n1. `kit.py artifact push` never sends `_dashboard` or `_trains` from a local copy: the cards are written only by the kit-cards rebuild, which reads the live copy and writes with its version in one step.\n2. A batch whose only refusal is a card goes through without it (the card is dropped from the batch and named).\n3. Test: two pushes racing a card rewrite both commit their posts and comments; no card conflict comment is made. `python3 scripts/run_all_tests.py` green.\n",
  "title": "The orchestrator's push never sends the cards: no refused batch when another session rebuilt them",
  "train": "board-data",
- "updated_at": "2026-11-30T00:22:07Z"
+ "updated_at": "2026-11-30T01:09:40Z",
+ "verdict": "Fixed: the cards never ride a push now, a batch refused only on a card is resent without it, and replaying orchestrator 3's 28 pushes gives 0 refusals instead of 10.",
+ "working_by": "owner"
 }

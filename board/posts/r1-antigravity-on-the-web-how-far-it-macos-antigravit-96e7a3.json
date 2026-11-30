@@ -3,10 +3,17 @@
  "by": "guest",
  "column": "info",
  "created_at": "2026-11-26T23:25:14Z",
+ "held": {
+  "at": "2026-11-30T00:36:49Z",
+  "by": "session_01AE1HGir9HD7aUSvNdasVip",
+  "why": "runs on the owner's Mac, not from the web; and the owner's 2026-11-29 order: fixes first"
+ },
+ "held_prev_status": "planned",
  "parent": "r1-antigravity-on-the-web-how-far-it-runs-t",
  "part": "antigravity-macos-local",
  "priority": 2,
  "runner": "antigravity-macos-local",
+ "status": "held: runs on the owner's Mac, not from the web; and the owner's 2026-11-29 order: fixes first",
  "title": "macOS Install Guide & Script: Connecting GitHub to Antigravity Desktop App",
  "train": "runners",
  "updated_at": "2026-11-30T00:22:29Z"

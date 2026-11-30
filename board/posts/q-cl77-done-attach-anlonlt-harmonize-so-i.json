@@ -1,0 +1,18 @@
+{
+ "body": "CL77 (the launch prompt names only resume) says Done; its changes touch resume and the hooks, so K2 needs a run on Harmonize before it lands. Attaching the repo was refused by the permission check: it needs you. Type in my chat: attach anlonlt/harmonize. Otherwise CL77 waits.\n\nAbout `cl77-a-part-reads-its-task-once-the-launch-pr`.",
+ "column": "question",
+ "created_at": "2026-11-30T01:11:14Z",
+ "deadline": "2026-11-30T12:00:00Z",
+ "default_option": "Attach it",
+ "from": "orchestrator",
+ "kind": "question",
+ "needs": "access",
+ "options": [
+  "Attach it",
+  "Land CL77 without the Harmonize run"
+ ],
+ "priority": 1,
+ "status": "open",
+ "title": "CL77 done: attach anlonlt/harmonize so I can run its real-project check?",
+ "train": "reviews"
+}

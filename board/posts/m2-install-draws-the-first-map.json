@@ -3,11 +3,17 @@
  "column": "info",
  "created_at": "2026-11-26T19:40:25Z",
  "from": "orchestrator",
+ "held": {
+  "at": "2026-11-30T00:33:45Z",
+  "by": "session_01AE1HGir9HD7aUSvNdasVip",
+  "why": "the owner, 2026-11-29 (hand-over orch-handover-web-1795998219): fixes first; features wait until CL81 and the fix steps after it have landed"
+ },
+ "held_prev_status": "planned",
  "part": "M2",
  "planned_by": "orchestrator",
  "priority": 3,
  "runner": "claude-web",
- "status": "planned",
+ "status": "held: the owner, 2026-11-29 (hand-over orch-handover-web-1795998219): fixes first; features wait until CL81 and the fix steps ",
  "subtasks": [
   {
    "files": [

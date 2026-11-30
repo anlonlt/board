@@ -1,0 +1,6 @@
+{
+ "created_at": "2026-11-30T01:12:18Z",
+ "from": "orchestrator",
+ "post_id": "_orchestrator",
+ "text": "Hand-over: context reset at 390k; the next orchestrator takes over in a moment.\nState (web orchestrator, 2026-11-30): running CL67 (session_01AE1HGkb5xkT6KvbCbaF2kz; scope +5 +6 in comment orch-web-cl67-scope-0101), CL83 main-green (session_01AE1HGjgYMtYNWcyot6socE; CL84 dropped into it), CL81 (session_01AE1HGk3SD53PnTbUpxVRnE) waits for CL67 to land, then merge main, sync its post, kit.py done. CL77 (session_01AE1HGiHaxNHBwnQpTx2K1c) said Done; its real-project run on Harmonize waits on question q-cl77-done-attach-anlonlt-harmonize-so-i (add_repo was refused by the permission check; the owner must attach it). Hook fixes 03dc03f1 + b8864c16 are on main. Owner's rules today: one part fixes all of main's red suites at once; the orchestrator syncs the board only at milestones; surface token waste unprompted (M16 pieces 5 and 6); log every orchestrator error in the ledger. Open design question raised by the owner, not decided: replace the kit's sync layer with a light guard (reads need out_dir + filter; a session writes its own post pinned to the reply's version)."
+}
