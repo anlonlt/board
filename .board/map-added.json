@@ -350,6 +350,19 @@
     "contains": "def _batch_outcome("
    },
    "by": "cl90-web-sync-reads-the-versions-artifactdata"
+  },
+  {
+   "id": "tests:cl88-hooks-outside-kit",
+   "kind": "test",
+   "for": "CL88: kit.py finds kit_config.py where install put the hooks (.agents/hooks/kit, .claude/hooks/kit, the manifest's path), so artifact sync runs on Harmonize's layout",
+   "files": [
+    "tests/test_cl88_hooks_outside_kit.py"
+   ],
+   "check": {
+    "file": "scripts/kit.py",
+    "contains": "def _kc_candidates("
+   },
+   "by": "cl88-on-a-project-whose-kit-hooks-live-outsid"
   }
  ],
  "links": []
