@@ -270,7 +270,7 @@ def suites_gate(w, base, s, pid="", timeout=None):
     if failed or slow:
         why = []
         if slow:
-            why.append("over %d minutes alone: %s" % (int(kit_cfg().get("suite_max_s") or SUITE_MAX_S) // 60, ", ".join(slow)))
+            why.append("over %d s alone, the limit: %s" % (int(kit_cfg().get("suite_max_s") or SUITE_MAX_S), ", ".join(slow)))
         rest = [f for f in failed if f not in slow]
         if rest:
             why.append("red merged and green on the trunk: %s" % ", ".join(rest))
