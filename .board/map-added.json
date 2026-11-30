@@ -213,8 +213,8 @@
     "contains": "def intent_coverage("
    },
    "by": "cl80-intent-cases-count-only-when-a-named-tes"
-   },
-   {
+  },
+  {
    "id": "rule:change-is-mine",
    "kind": "function",
    "for": "CL79: the one rule for 'mine' (status, unsent, push): a change in the board's changes log whose actor carries this session's id; seeds, card rebuilds and other sessions never count",
@@ -229,6 +229,20 @@
     "contains": "def change_is_mine("
    },
    "by": "cl79-the-stop-check-counts-only-this-session"
+  },
+  {
+   "id": "save:conflict-named",
+   "kind": "rule",
+   "for": "CL83: while a merge, rebase or cherry-pick is stopped, the save hook and the checkpoint commit nothing and name each file that still holds conflict markers",
+   "files": [
+    "kit/landing.py",
+    "scripts/kit.py",
+    "tests/test_cl83_conflict_named.py"
+   ],
+   "check": {
+    "run": "python3 -m unittest tests.test_cl83_conflict_named"
+   },
+   "by": "cl83-the-save-names-a-conflict-marked-file-ev"
   }
  ],
  "links": []

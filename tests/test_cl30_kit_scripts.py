@@ -42,6 +42,11 @@ def load(name, path):
     return mod
 
 
+# CL83: the board guard's launch halves are web's alone (PLATFORM_RULES['artifact_steps']); the test runner strips the
+# session's own markers (CLAUDE_CODE_REMOTE), so a test of them says its platform instead of borrowing the session's
+WEB = {"KIT_PLATFORM": "web"}
+
+
 def run_hook(hook, proj, data, role=None, env_extra=None):
     env = {k: v for k, v in os.environ.items() if k not in ("KIT_ROLE", "HARMONIZE_ROLE", "KIT_PROJECT_DIR")}
     env["CLAUDE_PROJECT_DIR"] = str(proj)
@@ -299,9 +304,10 @@ class Gap4OrchestratorHoles(unittest.TestCase):
                                                    "at": time.time()}))
         rc, out, _ = run_hook(BOARD_GUARD, self.p, {"hook_event_name": "PostToolUse", "tool_name": CS, "tool_input": {
             "prompt": "Your prompt is docs/prompts/cl30-x.md: read it and do it."},
-            "tool_response": {"session_id": "session_01NEW"}}, role="orchestrator")
+            "tool_response": {"session_id": "session_01NEW"}}, role="orchestrator", env_extra=WEB)
         self.assertIn("kit.py launch cl30-x --session-id session_01NEW", out)
-        rc, out, _ = run_hook(BOARD_GUARD, self.p, {"hook_event_name": "Stop", "stop_hook_active": False}, role="orchestrator")
+        rc, out, _ = run_hook(BOARD_GUARD, self.p, {"hook_event_name": "Stop", "stop_hook_active": False}, role="orchestrator",
+                              env_extra=WEB)
         self.assertIn("--session-id", json.loads(out)["reason"])
 
     def test_kit_launch_on_the_web_leaves_the_mark_the_guard_reads(self):
