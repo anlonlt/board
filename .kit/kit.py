@@ -6710,9 +6710,24 @@ def part_list(pid):
     return "%s-%s" % (_slug(_kit_config().get("project") or "project"), _slug(pid, 60))
 
 
+# CL77: a part's start message names one command and no file: resume prints the task (the file in git is a subset of
+# it), so a part that opened the file it was pointed to read its task twice. The old form ("Your prompt is
+# docs/prompts/<post>.md: ...") is still read by the hooks (PART_LAUNCH), for sessions launched before.
+PART_LAUNCH = re.compile(r"^\s*Your prompt is (?:[`\"']?(?:\S*/)?docs/prompts/(?P<file>[\w.-]+)\.md\b|printed by "
+                         r"`python3 -I \.kit/kit\.py resume --role part --post (?P<post>[\w.-]+)`)")
+
+
 def _launch_text(rel):
-    """A part's start message: the task is in git at `rel`, and one command prints it with how a part works here."""
-    return "Your prompt is %s: run `python3 -I .kit/kit.py resume --role part --post %s`, which prints it, and do it." % (rel, os.path.basename(rel)[:-3])
+    """A part's start message: one command, which prints its task and how a part works here (`rel`: its post id, or
+    docs/prompts/<post>.md, whose name is the post id). Never the file's path (CL77)."""
+    pid = os.path.basename(rel)[:-3] if str(rel).endswith(".md") else str(rel)
+    return "Your prompt is printed by `python3 -I .kit/kit.py resume --role part --post %s`: run it and do it." % pid
+
+
+def launch_post(text):
+    """The post a part's start message names (either form, PART_LAUNCH), or None."""
+    m = PART_LAUNCH.match(str(text or ""))
+    return (m.group("file") or m.group("post")) if m else None
 
 
 def _part_template(cli=None):
@@ -7978,7 +7993,7 @@ def _read_text(path):
 def _inline_prompt(text, rel, body):
     """CL40: the create_session prompt that carries the prompt's full text (the board could not be pushed): the new
     session commits it to `rel` on its branch first, so the step still starts from git."""
-    m = re.match(r"Your prompt is %s: .*?do it\.\s*" % re.escape(rel), text)
+    m = re.match(r"Your prompt is (?:%s: .*?do it|printed by `[^`]*`: run it and do it)\.\s*" % re.escape(rel), text)
     rest = text[m.end():].strip() if m else ""
     return ("Your prompt follows; first commit it to %s on your branch (it could not be pushed to the board), then read "
             "it and do it.%s\n\n<prompt path=\"%s\">\n%s\n</prompt>" % (rel, (" " + rest) if rest else "", rel, body.rstrip()))
@@ -11424,7 +11439,10 @@ def pieces_file(pid, p):
             pass
 
 
-def subtask_lines(p, taking_over=False):
+def subtask_lines(p, taking_over=False, task_shown=True):
+    """A step's pieces under its resume. CL77: a piece cut from the task's own numbered line is printed as its number
+    only (the task above holds its text: a part read each heading twice); a piece added by `sub` keeps its title.
+    task_shown=False: no task printed above, so every piece keeps its title."""
     rows = pieces_of(p)
     if not rows:
         return []
@@ -11433,7 +11451,11 @@ def subtask_lines(p, taking_over=False):
     n = [x["status"] for x in rows]
     mark = {"done": "x", "doing": "~", "dropped": "-"}
     out = ["", "## Its pieces (%d of %d done)" % (n.count("done"), len(n) - n.count("dropped"))]
-    out += ["- [%s] %d. %s" % (mark.get(x.get("status"), " "), x["n"], x["title"]) for x in rows]
+    task_lines = {int(k) for k, _ in re.findall(r"(?m)^(\d{1,2})[.)][ \t]+(\S.*)$", str(p.get("task") or ""))}
+    from_task = [x for x in rows if task_shown and x.get("from") == "task" and x["n"] in task_lines]
+    if from_task:
+        out.append("- the task's numbered lines above: " + " · ".join("[%s] %d" % (mark.get(x.get("status"), " "), x["n"]) for x in from_task))
+    out += ["- [%s] %d. %s" % (mark.get(x.get("status"), " "), x["n"], x["title"]) for x in rows if x not in from_task]
     if pieces_open(p):
         out.append("He sees these under your step. As each is finished: `python3 -I .kit/kit.py sub %s <number> --status done` (several numbers: "
                    "`1 2`). `done` refuses the step while one is open; one that is not needed: `--status drop --why \"...\"`. Go on from the "
@@ -11441,9 +11463,35 @@ def subtask_lines(p, taking_over=False):
     return out
 
 
-def take_step_branch(p):
+def my_session_ids(p=None, session=None):
+    """CL77: every id this session goes by on a post: whoami (a web `session_<id>`), the CLI's own id, KIT_SESSION_ID,
+    the remote `cse_<id>`, and the name `kit.py launch` wrote for a CLI part (`<project>-<part>`), which a session
+    holds only when launch started it for this very post (KIT_POST). A fresh part found its own id called "another
+    session" and was told to continue its work."""
+    ids = {str(session or ""), whoami(), os.environ.get("CLAUDE_CODE_SESSION_ID") or "", os.environ.get("KIT_SESSION_ID") or "",
+           os.environ.get("CLAUDE_CODE_REMOTE_SESSION_ID") or ""}
+    p = p if isinstance(p, dict) else {}
+    pid = str(p.get("id") or "")
+    if p.get("part") and pid and os.environ.get("KIT_POST") == pid:
+        ids.add("%s-%s" % (_slug(_kit_config().get("project") or "project"), _slug(str(p["part"]), 24)))
+    return {x for x in ids if x}
+
+
+def _fresh_branch(p, session=None):
+    """CL77: the post's branch is the one its launch is about to create: nothing was saved under it (no checkpoint, no
+    wip save here) and the session the post names is this one (or none yet)."""
+    br = str(p.get("branch") or "")
+    if not br or p.get("checkpoint"):
+        return False
+    if _git_run("rev-parse", "--verify", "--quiet", "refs/remotes/origin/wip/" + br).returncode == 0:
+        return False
+    sess = str(p.get("session_id") or "")
+    return not sess or sess.startswith("pending") or sess in my_session_ids(p, session)
+
+
+def take_step_branch(p, session=None):
     """The step's branch brought in (`_take_branch`), then its last save looked at (CL55)."""
-    lines = _take_branch(p)
+    lines = _take_branch(p, session=session)
     br = str(p.get("branch") or "")
     cur = _git_run("branch", "--show-current").stdout.strip()
     if br and not any(x.startswith("## FIRST") for x in lines) and (cur == br or (_slug(str(p.get("part") or ""), 24) or "\0") in cur.lower()):
@@ -11454,7 +11502,7 @@ def take_step_branch(p):
     return lines
 
 
-def _take_branch(p):
+def _take_branch(p, session=None):
     """A part starts on the newest work of its step (CL44 item 13), whatever started it (agy, claude --bg -w, the web):
     when the post names a branch whose commits this checkout lacks, bring them in now (fast-forward, else a merge);
     when that cannot be done safely (uncommitted changes, a conflict), the first lines say so and what to run."""
@@ -11465,6 +11513,9 @@ def _take_branch(p):
     if have("origin/" + br):
         _git_run("fetch", "-q", "origin", br, timeout=60)
     refs = [x for x in ("origin/" + br, br) if have(x)]
+    if not refs and _fresh_branch(p, session):
+        # CL77: a new step's branch, not yet made: no alarm, just the line that makes it
+        return ["Your branch `%s` is new: `git checkout -b %s` before your first commit." % (br, br), ""]
     if not refs:
         return ["## FIRST: your post names branch `%s`, and this checkout has no such branch (nor origin/%s)" % (br, br),
                 "- if the step was started before, its work is there: find it (`git fetch origin %s`, another clone, the "
@@ -11553,7 +11604,7 @@ def continues_lines(p, session=None, pid=None):
     """A part that continues a step another session started (a context limit, a crash): what is already there,
     including its branch, last checkpoint commit, and any worktree with uncommitted changes (CL44 item 11)."""
     prev = str(p.get("session_id") or "")
-    if not prev or (session and prev == session) or prev.startswith("pending"):
+    if not prev or prev in my_session_ids(dict(p, id=pid or p.get("id")), session) or prev.startswith("pending"):
         return []
     br = str(p.get("branch") or "")
     have = lambda x: _git_run("rev-parse", "--verify", "--quiet", x).returncode == 0  # noqa: E731
@@ -11697,14 +11748,18 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
                     "it), or KIT_POST=<id>.\n")
         p = posts[pid]
         rel = "docs/prompts/%s.md" % pid
-        took = take_step_branch(p)
+        took = take_step_branch(dict(p, id=pid), session=session)
         if db_path is None:                               # a test's board never marks this clone
             mark_part_branch(pid, p)
         files = sorted(set(_changed_files()) | {str(a).split(" §")[0].strip("` ") for a in _as_list(p.get("artifacts"))})
+        prompt = part_prompt(pid, p)
+        # CL77: the prompt's own first line names the title and train already: the header says only what it lacks
+        named = bool(prompt) and str(p.get("title") or pid) in prompt[0].split("\n", 1)[0]
         out += took + ["# Resume: part %s (post `%s`)" % (p.get("part") or pid, pid),
-                "%s · train `%s` · status %s%s" % (p.get("title") or pid, p.get("train") or "?", p.get("status") or "?",
-                                                    (" · board %s" % p["_board"]) if p.get("_board") else ""),
-                ""] + part_prompt(pid, p) + ["", "## Your post now"]
+                ("status %s" % (p.get("status") or "?") if named else "%s · train `%s` · status %s" % (
+                    p.get("title") or pid, p.get("train") or "?", p.get("status") or "?")) + (
+                    (" · board %s" % p["_board"]) if p.get("_board") else ""),
+                ""] + prompt + ["", "## Your post now"]
         for k in ("verdict", "bars", "check", "handoff"):
             if p.get(k):
                 out.append("- %s: %s" % (k, "; ".join(map(str, _as_list(p[k])))[:400]))
@@ -11733,8 +11788,8 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         nl = land_lines(posts, train=p.get("train"), skip=pid) if p.get("train") else []
         if nl:
             out += ["", "## Not on the trunk yet (if you build on one: `git fetch origin <branch> && git merge --no-edit origin/<branch>`)"] + nl
-        if p.get("differs"):
-            out += ["", "## What this step does differently", str(p["differs"])]
+        if p.get("differs") and CIRCLE_HEAD not in "\n".join(prompt):     # CL77: once (the prompt may hold it)
+            out += ["", CIRCLE_HEAD, str(p["differs"])]
         out += ["", "## Your tests", "- `%s` (0 failed before you commit)" % _test_command()]
         areas = real_project_areas()
         cons = consumers(p.get("consumers"))
@@ -11808,10 +11863,14 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
     return "\n".join(out) + "\n"
 
 
-def train_context(m, target, zoom=None, db_path=None, as_json=False, level="brief", only=()):
+def train_context(m, target, zoom=None, db_path=None, as_json=False, level="brief", only=(), me=None):
     """A train as a task list, at the depth asked for. `brief` (two lines a step) and the current step; `sections` (the
-    seven fields of each step, or of the steps in `only`); `full` (the steps in `only`, whole, with their comments)."""
+    seven fields of each step, or of the steps in `only`); `full` (the steps in `only`, whole, with their comments).
+    `me`: the reader's own step (a part): its task and body are in its resume, so here it is one pointer line (CL77)."""
     posts, comments = _load_board_docs(m, db_path=db_path)
+    me = str(me or "").strip()
+    own_line = ("- `%s` is your own step: its task is in `python3 -I .kit/kit.py resume --role part --post %s`, not repeated "
+                "here" % (me, me)) if me else ""
     tq = (target or "").strip()
     tql = tq.lower()
     tql = tql[2:] if tql.startswith("p-") else tql  # a prefix, not a character set: "planner" stays "planner"
@@ -11936,10 +11995,14 @@ def train_context(m, target, zoom=None, db_path=None, as_json=False, level="brie
     picked = [s for s in steps_out if not want or s["id"].lower() in want or s["part"].lower() in want]
     if want and not picked:
         return "train %r: no step %s (its steps: %s)\n" % (tq, ", ".join(sorted(want)), ", ".join(s["part"] for s in steps_out))
+    mine = [x for x in picked if me and x["id"] == me]
+    if want and mine and len(mine) == len(picked) and level in ("full", "sections"):
+        return own_line + "\n"
+    picked = [x for x in picked if not (level in ("full", "sections") and x in mine)]
     if level == "full":
         if not want:
             return "train --full needs the step: kit.py train %s --full <PART>\n" % tq
-        out = []
+        out = [own_line, ""] if mine else []
         for s in picked:
             q = posts[s["id"]]
             out += ["# %s `%s` %s %s" % (s["part"], s["id"], s["box"], s["title"])]
@@ -11958,6 +12021,9 @@ def train_context(m, target, zoom=None, db_path=None, as_json=False, level="brie
         lines = ["# Train: %s (%d steps · zoom: %s)" % (tq, len(steps_out), zoom_pid), "",
                  "## Tasklist (brief; `--sections <PART>` the seven fields, `--full <PART>` all of it)"]
         for s in steps_out:
+            if me and s["id"] == me:                    # CL77: the own step's second line is its task's first: once
+                lines.append(step_brief(s["id"], posts[s["id"]]).split("\n", 1)[0] + (" **← CURRENT**" if s["is_zoom"] else ""))
+                continue
             lines.append(step_brief(s["id"], posts[s["id"]]) .replace("\n", " **← CURRENT**\n", 1) if s["is_zoom"]
                          and "\n" in step_brief(s["id"], posts[s["id"]]) else step_brief(s["id"], posts[s["id"]]) + (" **← CURRENT**" if s["is_zoom"] else ""))
         picked = []
@@ -11986,8 +12052,12 @@ def train_context(m, target, zoom=None, db_path=None, as_json=False, level="brie
 
         lines.append(line)
 
+    if mine and level == "sections":
+        lines.append(own_line)
     if level == "sections" and want:
         return "\n".join(lines) + "\n"
+    if me and zoom_pid == me:
+        return "\n".join(lines + ["", own_line]) + "\n"
     lines.extend(["", "## Current Focus (Zoom-in: `%s`)" % zoom_pid])
     if prompt_file:
         lines.append("- **Prompt:** `%s`" % prompt_file)
@@ -12856,7 +12926,8 @@ def main(argv=None):
         return d.main((["--gate"] if a.gate else []) + (["--json"] if a.json else []))
     if a.cmd == "train":
         lv, only = ("full", a.full) if a.full else ("sections", a.sections) if a.sections is not None else ("brief", ())
-        print(train_context(m, a.target, zoom=a.zoom, db_path=a.db, as_json=a.as_json, level=lv, only=only), end="")
+        print(train_context(m, a.target, zoom=a.zoom, db_path=a.db, as_json=a.as_json, level=lv, only=only,
+                            me=_own_step()[0] or None), end="")
         return 0
     if a.cmd == "receive":
         try:
