@@ -300,6 +300,26 @@
     "contains": "def my_session_ids("
    },
    "by": "cl77-a-part-reads-its-task-once-the-launch-pr"
+  },
+  {
+   "id": "rule:orchestrator-errors-refused",
+   "kind": "rule",
+   "for": "M16: the orchestrator's repeated errors are kit refusals: an update to a missing post or a second post for one step (F32/F45), step new naming an open step without --after (F27), a real_project overwritten without real_project_why (F28), a reply under another orchestrator's post (F29), a successor orchestrator without source_url (F31); resume lists steps promised and not added (F30/F44); the owner's corrections and waste go to the ledger (kit_owner_signal.py)",
+   "files": [
+    "kit/board/post_gate.py",
+    "kit/board/board_cli.py",
+    "scripts/kit.py",
+    "kit/handover.py",
+    "kit/hooks/kit_orchestrator_guard.py",
+    "kit/hooks/kit_owner_signal.py",
+    "kit/hook.py",
+    "install.py",
+    "tests/test_m16_orchestrator_errors.py"
+   ],
+   "check": {
+    "run": "python3 -m unittest tests.test_m16_orchestrator_errors"
+   },
+   "by": "m16-the-orchestrator-s-repeated-errors-becom"
   }
  ],
  "links": []
