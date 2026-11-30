@@ -38,7 +38,10 @@ CORRECTION = re.compile("|".join((
 THANKS = re.compile(r"^\s*(?:thanks?|thank you|ok(?:ay)?|great|perfect|nice|good|go|yes|no|launch\b|do it)\b[\s.!]*$", re.I)
 NOT_HIS = ("Board comment from the owner", "[SYSTEM NOTIFICATION", "<task-notification>", "<cross-session", "<webhook-payload",
            "<child-session-event", "Your prompt is ")
-SUITE = re.compile(r"(?:^|[\s;&|(/])((?:run_all_tests\.py|pytest|unittest|test_[\w-]+\.(?:py|js))(?:[ \t]+(?!\||;|&|>|2>)[^\s|;&>]+)*)")
+# a test run: a segment of the command that starts a runner (python, pytest, node, after env and timeout) on tests;
+# a file that only names a test (sed, git add, cat) is no run
+RUNNER = re.compile(r"^\s*(?:\w+=\S*\s+)*(?:timeout\s+\S+\s+)?((?:python3?|pytest|node)\b.*test.*)$", re.I)
+REDIRECT = re.compile(r"\s+\d?>.*$")
 
 
 def correction_of(prompt):
@@ -137,8 +140,10 @@ def _keys(data):
     elif tool == "Read":
         out.append(("reread", "%s:%s:%s" % (ti.get("file_path"), ti.get("offset") or "", ti.get("limit") or "")))
     elif tool == "Bash":
-        for m in SUITE.finditer(str(ti.get("command") or "")):
-            out.append(("suite", re.sub(r"\s+", " ", m.group(1)).strip()))
+        for seg in re.split(r"&&|\|\||[;|&\n]", str(ti.get("command") or "")):
+            m = RUNNER.match(seg)
+            if m:
+                out.append(("suite", re.sub(r"\s+", " ", REDIRECT.sub("", m.group(1))).strip()))
     return out
 
 

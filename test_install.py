@@ -150,7 +150,8 @@ with tempfile.TemporaryDirectory() as d:
           and ("PostToolUse", "Bash|" + say_pre) in loc_matchers and ("PreCompact", None) in loc_matchers   # CL60: the send's "·" line
           and not any(m and ((("Artifact" in m) and (ev, m) not in (("PreToolUse", "ArtifactData"),   # M11: the board guard
                                                                      ("PreToolUse", "ArtifactData|Bash"),   # CL72: + raw post reads
-                                                                     ("PostToolUse", "Bash|ArtifactData")))  # CL72: versions read
+                                                                     ("PostToolUse", "Bash|ArtifactData"),   # CL72: versions read
+                                                                     ("PostToolUse", "ArtifactData|Bash|Read")))  # M16: waste counted
                               or ("claude-code-remote" in m and m not in (say_pre, "Bash|" + say_pre))) for ev, m in loc_matchers))
     st_loc_all = json.load(open(os.path.join(t_loc, ".claude", "settings.json")))
     check("the Claude Code CLI install: context reset (.kit/handover.py, Stop hook) and the task list as the train (hook + task tools on)",

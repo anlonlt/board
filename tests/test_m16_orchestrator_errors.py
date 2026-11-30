@@ -402,6 +402,8 @@ class I10Waste(unittest.TestCase):
         said = [self.tool("Bash", {"command": cmd}) for _ in range(3)]
         self.assertEqual([bool(x) for x in said], [False, False, True])
         self.assertIn("run_all_tests.py --all", said[2])
+        self.assertEqual(sig._keys({"tool_name": "Bash", "tool_input": {"command": "timeout 60 python3 -m unittest tests.test_a 2>&1 | tail"}}),
+                         [("suite", "python3 -m unittest tests.test_a")])
         said = [self.tool("Read", {"file_path": "/x/kit.py"}) for _ in range(3)]
         self.assertTrue(said[2] and "read 3 times" in said[2])
         self.assertEqual(len(self.waste()), 2)
@@ -414,6 +416,8 @@ class I10Waste(unittest.TestCase):
         for s in ("tests/test_a.py", "tests/test_b.py", "kit/board/test_page.js"):
             self.assertEqual(self.tool("Bash", {"command": "python3 -m unittest %s" % s}), "")
         self.assertEqual(self.tool("Bash", {"command": "git status"}), "")
+        for _ in range(3):                                            # naming a test file is not running it
+            self.assertEqual(self.tool("Bash", {"command": "sed -i s/a/b/ tests/test_x.py && git add tests/test_x.py"}), "")
         self.assertEqual(self.waste(), [])
 
 
