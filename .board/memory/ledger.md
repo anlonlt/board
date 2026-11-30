@@ -651,3 +651,10 @@ enforced_by: review
 theme: say it once
 source: m13-every-hook-reads-the-orchestrator-role-o
 created_at: 2026-11-30T03:43:49Z
+
+## F61 (fix, active): intent: no stress test failed under breaks (revert): a stress test that passes on the broken work tests nothing he meant; still passing: test_stress_I1_many_entries_both_sides_and_a_code_change_that_m
+scope: project
+enforced_by: review
+theme: conflict with the trunk
+source: cl92-a-conflict-only-in-the-ledger-or-the-map
+created_at: 2026-11-30T04:08:59Z
