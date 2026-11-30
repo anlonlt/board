@@ -544,3 +544,10 @@ theme: found bugs are fixed, not logged
 quote: why are you logging a kit bug without automatically fixing it ? Wasn't this already a logged orchestrator mistake, only passively logging stuff ?
 source: chat 2026-11-30
 created_at: 2026-11-30T01:22:03Z
+
+## F50 (fix, active): **redirect**: make the next part the orchestrator launches CL77's live trial and the owner's own try: record its first resume --role part (bytes, no false alarm) in CL77's post, put Harmonize's hook shadowing in its task, and show the owner its Done before more launches on this train
+scope: project
+enforced_by: review
+theme: review redirect
+source: q-cl77-done-attach-anlonlt-harmonize-so-i
+created_at: 2026-11-30T01:30:57Z
