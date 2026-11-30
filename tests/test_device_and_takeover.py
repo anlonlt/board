@@ -283,6 +283,11 @@ class TaskLoad(unittest.TestCase):
     def test_two_jobs_that_do_not_fit_run_one_after_the_other(self):  # bar (a), for real
         import threading
         import time
+        # under run_all_tests the suite runs as a device job (KIT_DEVICE_JOB=1), which device.run reads as "already
+        # holds the computer" and lets through: this test's own jobs must queue as a fresh caller's would
+        old_job = os.environ.pop("KIT_DEVICE_JOB", None)
+        if old_job is not None:
+            self.addCleanup(os.environ.__setitem__, "KIT_DEVICE_JOB", old_job)
         st = {"kinds": {"big": {"runs": 3, "ooms": 0, "peaks": [500, 500, 500]}}}
         device.save_store(st)
         orig = device.memory
