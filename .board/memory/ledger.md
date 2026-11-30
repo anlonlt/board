@@ -544,3 +544,10 @@ theme: found bugs are fixed, not logged
 quote: why are you logging a kit bug without automatically fixing it ? Wasn't this already a logged orchestrator mistake, only passively logging stuff ?
 source: chat 2026-11-30
 created_at: 2026-11-30T01:22:03Z
+
+## F50 (fix, active): **redirect**: launch one step so `kit.py land` refuses whatever `kit.py step complete` would refuse (a pending `real_project`, no `done` proof, an open question about the step) and writes "reviewed" i
+scope: project
+enforced_by: review
+theme: review redirect
+source: q-cl77-done-attach-anlonlt-harmonize-so-i
+created_at: 2026-11-30T01:30:57Z
