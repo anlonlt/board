@@ -346,5 +346,67 @@ class Install(unittest.TestCase):
         self.assertIn("append_merge.py", r.stdout)
 
 
+class DoneBehindTheTrunk(unittest.TestCase):
+    """The owner, 2026-11-30 (M15): parts looped on "trunk moved, merge, done again". done accepts a branch behind the
+    trunk when it merges cleanly, the ledger and the map's added things merged as land merges them; only a real conflict
+    sends the part back."""
+
+    def setUp(self):
+        import tempfile
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.remote, self.t = os.path.join(self.tmp, "r.git"), os.path.join(self.tmp, "w")
+        subprocess.run(["git", "init", "-q", "--bare", "-b", "main", self.remote], check=True)
+        subprocess.run(["git", "clone", "-q", self.remote, self.t], check=True, capture_output=True)
+        self.git("checkout", "-q", "-B", "main")
+        Path(self.t, ".kit").mkdir()
+        Path(self.t, ".kit", "config.json").write_text(json.dumps({"kit": {"main_branch": "main", "trunk_push": True}}))
+        self.put(LEDGER, led(F1))
+        self.put(MAP, mapdoc(thing("base")))
+        self.put("calc.py", "x = 1\n")
+        self.git("push", "-q", "origin", "main")
+        self.git("checkout", "-q", "-b", "cl99")
+        self.put(LEDGER, led(F1, entry("F2", "the part's")))
+        self.put(MAP, mapdoc(thing("base"), thing("part")))
+        self.git("checkout", "-q", "main")
+        self.put(LEDGER, led(F1, entry("F2", "landed meanwhile")))
+        self.put(MAP, mapdoc(thing("base"), thing("landed")))
+
+    def git(self, *a):
+        return subprocess.run(["git", "-C", self.t, "-c", "user.email=t@t", "-c", "user.name=t"] + list(a), capture_output=True, text=True)
+
+    def put(self, f, text):
+        p = Path(self.t, f)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text)
+        self.git("add", f)
+        self.git("commit", "-q", "-m", f)
+
+    def kit(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("kit_cl92", str(ROOT / "scripts" / "kit.py"))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+
+    def test_done_accepts_a_branch_behind_the_trunk_when_only_the_append_files_clash(self):
+        self.git("push", "-q", "origin", "main")
+        self.git("checkout", "-q", "cl99")
+        warn = []
+        self.assertEqual(self.kit().check_trunk_merged(self.t, warn=warn), [])
+        self.assertTrue(any("cleanly" in w for w in warn), warn)
+        self.assertEqual(self.git("rev-list", "--count", "HEAD..origin/main").stdout.strip(), "2")    # nothing merged here
+
+    def test_stress_done_still_sends_the_part_back_on_a_code_conflict(self):
+        self.put("calc.py", "x = 2  # trunk\n")
+        self.git("push", "-q", "origin", "main")
+        self.git("checkout", "-q", "cl99")
+        self.put("calc.py", "x = 3  # part\n")
+        err = self.kit().check_trunk_merged(self.t)
+        self.assertEqual(len(err), 1, err)
+        self.assertIn("calc.py", err[0])
+        self.assertNotIn("ledger.md", err[0])
+
+
 if __name__ == "__main__":
     unittest.main()
