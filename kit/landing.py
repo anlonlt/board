@@ -124,6 +124,8 @@ class _Tree:
     def __exit__(self, *a):
         git("worktree", "remove", "--force", self.d)
         try:
+            for f in os.listdir(os.path.dirname(self.d)):          # CL92: the merge's attributes file
+                os.remove(os.path.join(os.path.dirname(self.d), f))
             os.rmdir(os.path.dirname(self.d))
         except OSError:
             pass
@@ -157,6 +159,19 @@ def _append_merger():
         return append_merge
     except ImportError:
         return None
+
+
+def _append_driver_args(w):
+    """CL92: land's own merge uses the append files' driver whatever this clone's config and the trunk's .gitattributes
+    say: with git's text merge two appended ledgers can merge with no conflict and two entries under one id."""
+    am = _append_merger()
+    if not am:
+        return []
+    attrs = os.path.join(os.path.dirname(w), "append.gitattributes")       # next to the throwaway worktree, gone with it
+    with open(attrs, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(am.attr_lines(_memory_rel())) + "\n")
+    drv = '"%s" -I "%s" %%O %%A %%B %%P' % (sys.executable, os.path.join(KIT, "append_merge.py"))
+    return ["-c", "core.attributesFile=" + attrs, "-c", "merge.%s.driver=%s" % (am.DRIVER, drv)]
 
 
 def _resolve_generated(w, t):
@@ -258,8 +273,8 @@ def land(pid):
             return 1, ("land %s: NOT LANDED: %d commit(s) on %s after its review (%s ...): `kit.py done %s`, then `kit.py review %s --force`"
                        % (pid, len(new), br, new[0][:9], pid, pid))
         with _Tree("origin/" + t) as w:
-            m = git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", "merge", "-q", "--no-edit", "-m",
-                    land_message(s, pid), tip, cwd=w)
+            m = git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", *_append_driver_args(w), "merge", "-q", "--no-edit",
+                    "-m", land_message(s, pid), tip, cwd=w)
             if m.returncode and _resolve_generated(w, t):
                 m = m.__class__(m.args, 0, m.stdout, m.stderr)     # CL71/CL92: only generated or append files conflicted
             if m.returncode:

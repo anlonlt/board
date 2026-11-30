@@ -25,8 +25,8 @@ MAP = ".board/map-added.json"
 EXTRA = ("kit/append_merge.py", "kit/ledger.py")      # what land and the driver read next to landing.py
 
 
-def entry(eid, summary, status="active", created="2026-11-30T01:00:00Z", **f):
-    e = ledger.parse_ledger("## %s (fix, %s): %s\nscope: project\n" % (eid, status, summary))[0]
+def entry(eid, summary, status="active", created="2026-11-30T01:00:00Z", kind="observation", **f):
+    e = ledger.parse_ledger("## %s (%s, %s): %s\nscope: project\n" % (eid, kind, status, summary))[0]
     e.pop("_file", None)
     e.update(created_at=created, **f)
     return e
@@ -91,10 +91,10 @@ class Merge(unittest.TestCase):
     def test_I4_an_edit_and_an_addition_are_both_kept(self):
         f2 = entry("F2", "second")
         base = led(F1, f2)
-        ours = led(F1, dict(f2, status="retired"))
+        ours = led(F1, dict(f2, status="archived"))
         theirs = led(F1, f2, entry("F3", "third"))
         got = ledger.parse_ledger(am.merge_ledger(base, ours, theirs))
-        self.assertEqual([(e["id"], e["status"]) for e in got], [("F1", "active"), ("F2", "retired"), ("F3", "active")])
+        self.assertEqual([(e["id"], e["status"]) for e in got], [("F1", "active"), ("F2", "archived"), ("F3", "active")])
 
     def test_I4_a_deletion_on_one_side_stays_deleted(self):
         f2 = entry("F2", "second")
@@ -117,12 +117,12 @@ class Merge(unittest.TestCase):
 
     def test_I6_both_change_one_field_the_newest_wins(self):
         f2 = entry("F2", "second")
-        ours = led(F1, dict(f2, status="retired", confirmed_at="2026-11-30T05:00:00Z"))
-        theirs = led(F1, dict(f2, status="principle", confirmed_at="2026-11-30T04:00:00Z"))
+        ours = led(F1, dict(f2, status="archived", confirmed_at="2026-11-30T05:00:00Z"))
+        theirs = led(F1, dict(f2, status="dropped", confirmed_at="2026-11-30T04:00:00Z"))
         got = ledger.parse_ledger(am.merge_ledger(led(F1, f2), ours, theirs))
-        self.assertEqual(got[1]["status"], "retired")                 # the trunk's change is the newer one here
+        self.assertEqual(got[1]["status"], "archived")                 # the trunk's change is the newer one here
         got = ledger.parse_ledger(am.merge_ledger(led(F1, f2), theirs, ours))
-        self.assertEqual(got[1]["status"], "retired")                 # either way round
+        self.assertEqual(got[1]["status"], "archived")                 # either way round
 
     def test_stress_I6_a_tie_and_the_map_take_the_incoming_side_one_value_only(self):
         f2 = entry("F2", "second")
@@ -211,7 +211,7 @@ class Land(Board):
 
     def test_stress_I1_many_entries_both_sides_and_a_code_change_that_merges_cleanly(self):
         mine = [entry("F%d" % n, "step lesson %d" % n, quote="line one\nline two") for n in range(2, 7)]
-        theirs = [entry("F%d" % n, "trunk lesson %d" % n) for n in range(2, 5)] + [dict(F1, status="retired")]
+        theirs = [entry("F%d" % n, "trunk lesson %d" % n) for n in range(2, 5)] + [dict(F1, status="archived")]
         self.branch_adds(led(F1, *mine), mapdoc(thing("base"), *[thing("s%d" % n) for n in range(4)]))
         self.complete("continue")
         self.trunk_adds(led(theirs[-1], *theirs[:-1]), mapdoc(*[thing("t%d" % n) for n in range(3)]),     # the trunk dropped "base"
@@ -221,7 +221,7 @@ class Land(Board):
         got = ledger.parse_ledger(self.trunk_file(LEDGER))
         self.assertEqual(len(got), 9)
         self.assertEqual(len({e["id"] for e in got}), 9)
-        self.assertEqual(got[0]["status"], "retired")
+        self.assertEqual(got[0]["status"], "archived")
         self.assertIn("line two", [e for e in got if e["summary"] == "step lesson 6"][0]["quote"])
         self.assertEqual(sorted(thing_ids(self.trunk_file(MAP))), ["s0", "s1", "s2", "s3", "t0", "t1", "t2"])
         self.assertIn("def sub", self.trunk_file("calc.py"))
