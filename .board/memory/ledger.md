@@ -637,3 +637,10 @@ enforced_by: review
 theme: stale board copy
 source: m13-every-hook-reads-the-orchestrator-role-o
 created_at: 2026-11-30T03:19:38Z
+
+## F59 (fix, active): A part ignored the say-it-once hook (its next and last message a single ·) and sent a 2,293-character closing summary on a turn the owner did not type; the Stop hook only caught it after it was sent
+scope: project
+enforced_by: review
+theme: say it once
+source: m13-every-hook-reads-the-orchestrator-role-o
+created_at: 2026-11-30T03:43:49Z
