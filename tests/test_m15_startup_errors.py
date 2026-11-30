@@ -93,6 +93,9 @@ class StartupErrors(unittest.TestCase):
         git(main, "add", "-A"); git(main, "commit", "-qm", "base")
         git(cls.base, "clone", "-q", "--bare", main, os.path.join(cls.base, "origin.git"))
         git(main, "remote", "add", "origin", os.path.join(cls.base, "origin.git"))
+        empty = git(main, "commit-tree", git(main, "hash-object", "-w", "-t", "tree", "/dev/null").stdout.strip(),
+                    "-m", "board").stdout.strip()
+        git(main, "push", "-q", "origin", empty + ":refs/heads/board-mirror")   # git holds a copy: a board exists
         git(main, "fetch", "-q", "origin")
         shim = os.path.join(cls.base, "bin")
         os.makedirs(shim)
@@ -224,6 +227,17 @@ class StartupErrors(unittest.TestCase):
             rc, out = self.run_kit(*args)
             self.assertEqual(rc, 0, out)
             self.assertNotIn("STOP", out)
+
+    def test_stress_I6_a_new_project_with_no_board_anywhere_yet_starts(self):
+        git(self.d, "update-ref", "-d", "refs/remotes/origin/board-mirror")    # nothing says a board exists
+        for args in (["resume"], ["resume", "--role", "orchestrator"]):
+            rc, out = self.run_kit(*args)
+            self.assertEqual(rc, 0, out)
+            self.assertNotIn("STOP", out)
+
+    def test_stress_I2_a_clone_whose_board_is_only_in_git_says_so(self):
+        rc, out = self.run_kit("resume", "--role", "orchestrator")
+        self.assertStops(rc, out, "cannot read the board", "THIS CLONE HAS NO BOARD YET")
 
     def test_stress_I6_an_empty_new_board_is_a_board_not_an_error(self):
         make_db(self.db, {})                                # readable, no post yet, no server running

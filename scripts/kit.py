@@ -536,10 +536,27 @@ class PartStop(Exception):
 BOARD_ERRORS = []   # why the last read of the board server failed (empty when it answered)
 
 
+def _board_known_here(role=None):
+    """M15: a board is known to exist for this checkout, so not reading it is an error, not a new project's empty board:
+    git holds a copy of it (origin/board-mirror), this is a worktree (its main checkout holds the board: R4), or a part
+    (a part always has a post)."""
+    if role == "part":
+        return True
+    try:
+        if _git_run("rev-parse", "--verify", "--quiet", "refs/remotes/origin/" + BRANCH, timeout=30).returncode == 0:
+            return True
+        d = _git_run("rev-parse", "--git-dir", timeout=30).stdout.strip()
+        c = _git_run("rev-parse", "--git-common-dir", timeout=30).stdout.strip()
+        return bool(d and c and os.path.realpath(os.path.join(ROOT, d)) != os.path.realpath(os.path.join(ROOT, c)))
+    except (OSError, subprocess.SubprocessError):
+        return True
+
+
 def startup_problems(m=None, db_path=None, git=True, board=True):
     """M15 (R3, R4: never hide an error): what a command a session starts from cannot reach here, one line each with
     why: git (this checkout's repository), the board (its database, else its server). [] when everything answered. A named
-    database (--db) is the caller's: not checked. An empty board that answers is a board, not an error."""
+    database (--db) is the caller's: not checked. An empty board that answers is a board, not an error. board="known":
+    a board that is not there at all is a new project's (no database, no server, nothing says one exists): no error."""
     out = []
     if git:
         try:
@@ -554,8 +571,11 @@ def startup_problems(m=None, db_path=None, git=True, board=True):
         db = os.path.join(ROOT, ".kit", "board_data", "board.db")
         posts = _all_posts(None)
         db_answered = os.path.isfile(db) and not any("board's database" in e for e in BOARD_ERRORS)
-        if not posts and BOARD_ERRORS and not db_answered:
-            out.append("cannot read the board: %s" % "; ".join(dict.fromkeys(BOARD_ERRORS[-2:])))
+        refused = any("board's database" in e for e in BOARD_ERRORS)   # a database that is there and refuses: always
+        if not posts and BOARD_ERRORS and not db_answered and (board is True or refused or _board_known_here(board)):
+            hint = [l for l in git_copy_lines(m or ROOT) if "NO BOARD YET" in l] if not refused else []
+            out.append("cannot read the board: %s%s" % ("; ".join(dict.fromkeys(BOARD_ERRORS[-2:])),
+                                                         (" (%s)" % hint[0][len("git copy: "):]) if hint else ""))
     return out
 
 
@@ -575,7 +595,7 @@ def _startup_guard(a, m):
     A named database (--db) or a host's copy of the post (--post-file) is the caller's board, not checked."""
     if a.cmd not in STARTUP_GUARDED or getattr(a, "db", None) or getattr(a, "post_file", None):
         return None
-    probs = startup_problems(m)
+    probs = startup_problems(m, board=(getattr(a, "role", None) or "known") if a.cmd == "resume" else True)
     if not probs:
         return None
     return startup_stop(a.cmd + (" --role %s" % a.role if getattr(a, "role", None) else ""), probs)
