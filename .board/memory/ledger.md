@@ -610,16 +610,25 @@ theme: stale board copy
 source: cl90-web-sync-reads-the-versions-artifactdata
 created_at: 2026-11-30T02:59:24Z
 
-## F55 (fix, active): the trunk moved since you started and merging it conflicts in .board/map-added.json .kit/kit.py scripts/kit.py: merge it yourself (`git fetch origin main && git merge --no-edit origin/main`), resolve,
-scope: project
-enforced_by: review
-theme: conflict with the trunk
-source: cl91-the-artifact-without-the-sync-layer-plai
-created_at: 2026-11-30T03:50:19Z
-
-## F56 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post cl91-the-artifac
+## F55 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact sync` (CL72: make the
 scope: project
 enforced_by: review
 theme: stale board copy
-source: cl91-the-artifact-without-the-sync-layer-plai
-created_at: 2026-11-30T03:50:19Z
+source: cl88-on-a-project-whose-kit-hooks-live-outsid
+created_at: 2026-11-30T03:23:46Z
+
+## R8 (rule, active): A bug the orchestrator finds is fixed by the orchestrator at once, never planned as a new part
+scope: project
+enforced_by: review
+theme: fixes are done immediately, never parts
+quote: So fixes should never be parts added, but be done immediately
+source: chat 2026-11-30
+created_at: 2026-11-30T03:36:21Z
+
+## R9 (rule, active): A fix goes at once to the running or finished part session that holds the most relevant context (send_message), never a new part, and the orchestrator does not code it
+scope: project
+enforced_by: review
+theme: fixes go to the most relevant existing part
+quote: The orchestrator doesn't do parts, but why can't you just tell the part that has the most relevant information to do the fix ?
+source: chat 2026-11-30
+created_at: 2026-11-30T03:41:33Z

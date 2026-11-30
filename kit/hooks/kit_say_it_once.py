@@ -178,10 +178,42 @@ def chat_verbose(data):
     return bool(config(data).get("kit", {}).get("limits", {}).get("chat_verbose"))
 
 
+# CL89 (the owner, 2026-11-30: "everything should always be pushed"): no session asks him whether to push, merge or
+# commit; the stop hook pushes by itself. A question of that shape is refused, in his chat too.
+_VERB = r"(?:push|merge|commit|land)\b(?!\s+(?:message|strategy|page|request))"
+_VERB_FR = r"(?:pousse|push|merge|fusionne|commit)\w*"
+# CR-train-green-main-4: the push verb must be the thing asked for, right after the asking frame (not "explain how land
+# works", not "the commit message"), in English and in French; a question that only starts with the verb counts too.
+ASK_PUSH_RE = re.compile(
+    r"(?:\b(?:should|shall|can|may|do)\s+(?:i|we)|\bwant\s+me\s+to|\bfor\s+me\s+to|\bok(?:ay)?\s+(?:if\s+i|to)|\bready\s+to)"
+    r"\s+(?:go\s+ahead\s+and\s+)?" + _VERB + r"[^?]{0,80}\?"
+    r"|^\s*" + _VERB + r"[^?]{0,40}\?"
+    r"|\bje\s+" + _VERB_FR + r"[^?]{0,80}\?"
+    r"|\b(?:dois-je|veux-tu\s+que\s+je|voulez-vous\s+que\s+je|tu\s+veux\s+que\s+je)\s+(?:\S+\s+){0,3}?" + _VERB_FR + r"[^?]{0,80}\?",
+    re.I)
+
+
+def asks_push(text):
+    """True when a message asks the owner whether to push (merge, commit, land): a question the kit answers itself.
+    Read sentence by sentence, so a statement before a question ("I pushed it. Next: should we add a test?") is not read
+    as one."""
+    for sent in re.split(r"(?<=[.!?])\s+|\n", str(text or "")):
+        if sent.strip().endswith("?") and ASK_PUSH_RE.search(sent):
+            return True
+    return False
+
+
+ASK_PUSH_REASON = ("REFUSED (CL89): your message asks the owner whether to push. Never ask: everything is always pushed "
+                   "(the stop hook pushes your commits itself, or names why it cannot). Push now (`python3 -I "
+                   ".kit/end_session.py`), and say that it is pushed, or why it could not be.")
+
+
 def stop_verdict(text, human, data):
     t = text.strip()
     if t in ("", "\u00b7"):
         return None                              # nothing, or the single "·" alone: the only closing that passes
+    if asks_push(t):
+        return ASK_PUSH_REASON                   # CL89: refused on every turn, his own chat too
     if human:
         # The owner has already read it: a Stop hook runs after the answer is on his screen, so a retry only sends
         # it a second time (his 2026-11-23 report). The limit is said BEFORE the turn (UserPromptSubmit) instead.
@@ -245,6 +277,12 @@ def main():
         # detail is said once, in a post or a comment, and the message names where.
         cap = min(limit("done_message_chars", 240, data) if msg.lstrip().startswith("Done.") else limit("message_chars", 600, data),
                   MESSAGE_CEILING)
+        if asks_push(msg):
+            if claude:
+                print(ASK_PUSH_REASON, file=sys.stderr)
+                return 2
+            print(json.dumps({"decision": "deny", "reason": ASK_PUSH_REASON}, ensure_ascii=False))
+            return 0
         shape = message_shape(msg)
         if len(msg) > cap or shape:
             reason = ("REFUSED: this message %s. Say it once: put the detail in a board post or comment and send a "
@@ -374,7 +412,10 @@ def main():
             open(mark, "w", encoding="utf-8").write(opener)
         except OSError:
             pass
-        if human:
+        if reason == ASK_PUSH_REASON:
+            full = reason + ("\nYOUR RETRY: push, then tell the owner in words that it is pushed (or why not), no question."
+                             if human else "\nYOUR RETRY: push, then a single \"\u00b7\".")
+        elif human:
             full = reason + ("\nYOUR RETRY: the same answer to the owner, shorter (at most %d characters), in words; never "
                              "a lone \"·\" to him." % limit("chat_answer_chars", 600, data))
         else:

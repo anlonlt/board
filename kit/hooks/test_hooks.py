@@ -321,9 +321,10 @@ with tempfile.TemporaryDirectory() as d:
     git(proj, "add", "f.txt")
     git(proj, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "c")
     rc_nu, out_nu, _ = run("kit_stop.py", {"hookEventName": "Stop", "conversationId": "noup-" + RUN, "terminationReason": "NO_TOOL_CALL", "lastUserInput": "t5"}, proj)
-    check("stop: blocks on unpushed commits when branch has no upstream",
-          out_nu.get("decision") == "continue" and "no upstream" in out_nu.get("reason", ""))
-    git(proj, "push", "-q", "-u", "origin", "HEAD")
+    # CL89: "everything should always be pushed": the stop hook pushes the commits itself instead of asking
+    check("stop: pushes unpushed commits itself when the branch has no upstream",
+          out_nu.get("decision") == "allow" and subprocess.run(["git", "--git-dir", bare, "rev-parse", "-q", "--verify", "HEAD"],
+                                                              capture_output=True).returncode == 0)
     rc_pu, out_pu, _ = run("kit_stop.py", {"hookEventName": "Stop", "conversationId": "noup2-" + RUN, "terminationReason": "NO_TOOL_CALL", "lastUserInput": "t6"}, proj)
     check("stop: allows after pushing branch with upstream", out_pu.get("decision") == "allow")
 
