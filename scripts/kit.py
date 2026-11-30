@@ -1632,19 +1632,49 @@ def _drop_waiting_batches(st):
 # through. The versions the replies name are read by the PostToolUse hook (kit_config.seen_record), never copied by hand.
 
 
-def _kc():
-    """The kit's shared hook helpers (kit_config.py): the one list of the calls the kit allows (CL72)."""
-    for d in (os.path.join(ROOT, ".kit", "hooks"), os.path.join(ROOT, "kit", "hooks"),
-              os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "kit", "hooks"),
-              os.path.join(os.path.dirname(os.path.abspath(__file__)), "hooks")):
-        p = os.path.join(d, "kit_config.py")
+# CL88: where install may have put the kit's hooks: the unified .kit/hooks/, then each runtime's own directory (install.py
+# RUNTIME_HOOK_DIRS: Harmonize keeps them in .agents/hooks/kit/ only), besides any path the manifest records.
+KIT_HOOK_DIRS = (".kit/hooks", ".agents/hooks/kit", ".claude/hooks/kit")
+
+
+def _kc_candidates(root=None):
+    """Every place kit_config.py may be, in order: the hook directories install writes, the paths .kit/manifest.json
+    records for it (whatever directory install used), then the kit's own source tree (this repository)."""
+    root = root or ROOT
+    out = [os.path.join(root, d, "kit_config.py") for d in KIT_HOOK_DIRS]
+    try:
+        with open(os.path.join(root, ".kit", "manifest.json"), encoding="utf-8") as fh:
+            mf = json.load(fh)
+        out += [os.path.join(root, *k.split("/")) for k in sorted(mf if isinstance(mf, dict) else {})
+                if k.rsplit("/", 1)[-1] == "kit_config.py" and ".." not in k.split("/")]
+    except (OSError, ValueError):
+        pass
+    here = os.path.dirname(os.path.abspath(__file__))
+    out += [os.path.join(root, "kit", "hooks", "kit_config.py"),
+            os.path.join(os.path.dirname(here), "kit", "hooks", "kit_config.py"), os.path.join(here, "hooks", "kit_config.py")]
+    seen, res = set(), []
+    for p in out:
+        if os.path.normpath(p) not in seen:
+            seen.add(os.path.normpath(p))
+            res.append(p)
+    return res
+
+
+def _kc(root=None):
+    """The kit's shared hook helpers (kit_config.py): the one list of the calls the kit allows (CL72), found wherever
+    install put the hooks (CL88)."""
+    root = root or ROOT
+    looked = []
+    for p in _kc_candidates(root):
+        looked.append(os.path.relpath(p, root))
         if os.path.isfile(p):
             spec = importlib.util.spec_from_file_location("kit_config_cl72", p)
             mod = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(mod)
             if hasattr(mod, "ledger_record"):
                 return mod
-    raise Conflict("the kit's hooks/kit_config.py (CL72) is missing: `python3 install.py . --update`")
+    raise Conflict("the kit's hooks/kit_config.py (CL72) is missing (looked in %s): `python3 install.py . --update` "
+                   "from a kit at CL72 or later" % ", ".join(looked))
 
 
 def _record_printed(calls, by):
@@ -1794,7 +1824,21 @@ def _seen_versions(kc, since):
 
 def artifact_sync(post=None, full=False, url=None, token=None):
     """`kit.py artifact sync`: the next step of pull, load, push (a part: its own documents), pin, retry, sent.
-    -> (text, done?)."""
+    -> (text, done?). CL89: a refused batch is remembered, and the sync that ends in sync after it logs the redo."""
+    text, ok = _artifact_sync(post=post, full=full, url=url, token=token)
+    who = post or _scope_post() or "board"
+    m = re.search(r"The batch was refused[^\n]*", text)
+    if m:
+        redo_refused(who, "sync", ["the batch was refused because a document changed there (another writer): " + m.group(0)])
+    elif ok:
+        rd = redo_passed(who, "sync")
+        if rd and not rd.get("error"):
+            text += "Redo logged: sync again after %d refused batch(es), %s (%.0f min, %d tokens).\n" % (
+                rd["refusals"], rd["fault"], rd["minutes"], rd["tokens"])
+    return text, ok
+
+
+def _artifact_sync(post=None, full=False, url=None, token=None):
     if not artifact_url():
         raise Conflict("no Artifact board in .kit/config.json: the local board is the board here")
     kc = _kc()
@@ -5843,6 +5887,355 @@ def record_refusal(pid, text, kind=None, root=None):
         return None
 
 
+# ---------------------------------------------------------------- CL89: the redo log
+# The owner, 2026-11-30: "Isn't that literally a fucking failure if a session needs to redo stuff and waste tokens
+# because of some stupid shit?" Each time a part runs `done`, `artifact sync` or a push again after a refusal, or a step
+# is relaunched, the kit writes one row by itself: {step, what was redone, whose fault, minutes, tokens}. The rows live
+# in the memory (.board/memory/redo/<step>.jsonl, one file a step so two branches never write the same file; union
+# merge); resume shows the week's redo by cause first; a cause seen twice becomes a step by itself (M10's count).
+REDO_FAULTS = ("its own", "main red", "another step", "the orchestrator", "the kit")
+REDO_RAISE = 2                                       # the second redo of one cause plans its step: never a third
+REDO_FAULT_RX = (                                    # first match wins; nothing matched: the part's own
+    ("the kit", r"traceback|internal error|did not take it|could not be read|cannot fetch|timed out|timeout|"
+                r"no runtime|kit bug|not found: .*\.py"),
+    ("main red", r"fails merged|main is red|trunk is red|red on (?:the )?(?:main|trunk)|fails on (?:the )?(?:main|trunk)|"
+                 r"suite .*red"),
+    ("another step", r"carries (?:another )?step|carries step|conflict|trunk moved|merge it first|not reviewed yet|"
+                     r"a document changed there|holds step"),
+    ("the orchestrator", r"no post \S+ on (?:the|this) board|post .* not on the board|held:|is taken|not launched|"
+                         r"no prompt|prompt .*not committed|waits on the owner|from the orchestrator"),
+)
+
+
+def redo_fault(text):
+    """CL89: whose fault a refusal is, from its text alone (no model call): one of REDO_FAULTS."""
+    t = str(text or "")
+    for fault, rx in REDO_FAULT_RX:
+        if re.search(rx, t, re.I):
+            return fault
+    return "its own"
+
+
+def redo_kind(text):
+    """The refusal's kind, stable across steps: refusal_kind's name, else its first words without ids, paths and numbers."""
+    k = refusal_kind(text)
+    if k:
+        return k
+    t = str(text or "").strip().splitlines()[0] if str(text or "").strip() else ""
+    t = re.sub(r"`[^`]*`|\([^)]*\)|\"[^\"]*\"|'[^']*'", " ", t)
+    t = re.split(r":\s", t, 1)[0]                     # the headline: what follows a colon is the detail of this one
+    t = re.sub(r"\b(?:cl|m|r|d)-?\d+\w*\b|\b[\w.-]+/[\w./-]+|\b[0-9a-f]{7,}\b|\d+", " ", t, flags=re.I)
+    t = re.sub(r"\b[a-z0-9]+(?:-[a-z0-9]+){3,}\b", " ", t, flags=re.I)        # a post id
+    return " ".join(re.findall(r"[a-z]+", t.lower())[:7]) or "refused"
+
+
+def redo_cause(fault, kind):
+    return "%s: %s" % (fault, kind)
+
+
+def _redo_off(root):
+    """True where no row may be written: a unit test's temp board pointing at this repo (never pollute its memory)."""
+    if os.environ.get("KIT_NO_LEDGER") or os.environ.get("KIT_NO_REDO"):
+        return True
+    if root is not None and os.path.realpath(root) != os.path.realpath(ROOT):
+        return False
+    tmp = os.path.realpath(tempfile.gettempdir())
+    try:
+        return (os.path.realpath(_art_dir()).startswith(tmp + os.sep)
+                or os.path.realpath(_mirror_path()).startswith(tmp + os.sep))
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _redo_dir(root=None):
+    if root is not None and os.path.realpath(root) != os.path.realpath(ROOT):
+        return os.path.join(root, ".board", "memory", "redo")
+    return os.path.join(_resolve_memory_dir(), "redo")
+
+
+def _redo_pending_path(root, pid, cmd):
+    safe = re.sub(r"[^A-Za-z0-9._-]", "_", "%s.%s" % (pid, cmd))
+    return os.path.join(root or ROOT, ".kit", "run", "redo", safe + ".json")
+
+
+def _usage_total(row):
+    tok = (row or {}).get("tokens_all") or (row or {}).get("tokens") or {}
+    return sum(int(v or 0) for v in tok.values()) if isinstance(tok, dict) else 0
+
+
+def redo_tokens(root=None, session=None):
+    """This session's tokens so far, from the usage ledger's local row (.kit/run/usage/<session>.json, the Stop hook's
+    and usage.py's); the newest row when the session is not known. 0 when there is none."""
+    d = os.path.join(root or ROOT, ".kit", "run", "usage")
+    sid = str(session or os.environ.get("CLAUDE_SESSION_ID") or os.environ.get("KIT_SESSION_ID") or "")
+    path = os.path.join(d, sid + ".json") if sid else ""
+    if not (path and os.path.isfile(path)):
+        rows = sorted(glob.glob(os.path.join(d, "*.json")), key=lambda p: os.path.getmtime(p))
+        path = rows[-1] if rows else ""
+    return _usage_total(_read_json(path)) if path else 0
+
+
+def _session_tokens(root, sid):
+    """A finished session's tokens in the usage ledger (its local row), 0 when it has none here."""
+    if not sid:
+        return 0
+    for p in glob.glob(os.path.join(root or ROOT, ".kit", "run", "usage", "*.json")):
+        r = _read_json(p) or {}
+        if sid in (r.get("session_id"), r.get("ccr_session_id"), os.path.basename(p)[:-5]):
+            return _usage_total(r)
+    return 0
+
+
+def redo_refused(pid, cmd, errors, root=None, now=None, tokens=None):
+    """CL89: `cmd` (done, sync, push) was refused for `pid`: remembered (.kit/run/redo), so the run that passes next
+    writes the row. The first refusal's cause is the row's cause; later ones are counted. Never fails its caller."""
+    errs = [str(e) for e in _as_list(errors) if str(e).strip()]
+    if not pid or not errs or _redo_off(root):
+        return None
+    try:
+        path = _redo_pending_path(root, pid, cmd)
+        st = _read_json(path) or {}
+        t = float(now if now is not None else time.time())
+        if not st:
+            # the one that cost the most is the one not the part's own: a part refused for its own fault and main red
+            # together redoes because of main red
+            first = next((e for e in errs if redo_fault(e) != "its own"), errs[0])
+            st = {"step": pid, "cmd": cmd, "first_at": t, "fault": redo_fault(first), "kind": redo_kind(first),
+                  "text": re.sub(r"\s+", " ", first)[:240], "refusals": 0,
+                  "tokens_at": int(tokens if tokens is not None else redo_tokens(root))}
+        st["refusals"] = int(st.get("refusals") or 0) + 1
+        st["last_at"] = t
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        write_doc(path, st)
+        return st
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _redo_write(row, root=None):
+    d = _redo_dir(root)
+    os.makedirs(d, exist_ok=True)
+    safe = re.sub(r"[^A-Za-z0-9._-]", "_", str(row.get("step") or "board"))
+    with open(os.path.join(d, safe + ".jsonl"), "a", encoding="utf-8") as fh:
+        fh.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
+    _redo_gitattributes(root)
+    return row
+
+
+def _redo_gitattributes(root=None):
+    """Two branches appending to the same step's file merge by union (git's built-in driver), never a conflict."""
+    base = root or ROOT
+    rel = os.path.relpath(_redo_dir(root), base).replace(os.sep, "/")
+    line = "%s/*.jsonl merge=union" % rel
+    path = os.path.join(base, ".gitattributes")
+    try:
+        have = ""
+        if os.path.isfile(path):
+            with open(path, encoding="utf-8") as fh:
+                have = fh.read()
+        if line not in have.splitlines():
+            with open(path, "a", encoding="utf-8") as fh:
+                fh.write(("" if not have or have.endswith("\n") else "\n") + line + "\n")
+    except OSError:
+        pass
+
+
+def redo_passed(pid, cmd, root=None, now=None, tokens=None, db_path=None):
+    """CL89: `cmd` passed for `pid`: when a refusal came before it, the redo is one row (minutes from the first refusal,
+    tokens the session spent since), and a cause seen REDO_RAISE times plans its step. The row, or None."""
+    if not pid or _redo_off(root):
+        return None
+    path = _redo_pending_path(root, pid, cmd)
+    st = _read_json(path)
+    if not st:
+        return None
+    try:
+        t = float(now if now is not None else time.time())
+        tok = int(tokens if tokens is not None else redo_tokens(root))
+        row = {"step": pid, "redone": cmd, "fault": st.get("fault") or "its own", "kind": st.get("kind") or "refused",
+               "why": st.get("text") or "", "refusals": int(st.get("refusals") or 1),
+               "minutes": round(max(0.0, t - float(st.get("first_at") or t)) / 60.0, 1),
+               "tokens": max(0, tok - int(st.get("tokens_at") or 0)), "at": _iso_at(t)}
+        _redo_write(row, root)
+        os.remove(path)
+        row["raised"] = redo_raise(root=root, db_path=db_path, train=_redo_train(pid, db_path))
+        return row
+    except Exception as e:  # noqa: BLE001
+        return {"error": str(e)}
+
+
+def _iso_at(t):
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(float(t)))
+
+
+def redo_relaunch(pid, post=None, why="", root=None, now=None, db_path=None):
+    """CL89: a step launched again (`launch --continue`, `--take`): one row, its fault from `why` (said by the
+    orchestrator; none said: the kit, a session that died without done), minutes since its last launch, the dead
+    session's tokens from the usage ledger."""
+    if not pid or _redo_off(root):
+        return None
+    try:
+        p = post if isinstance(post, dict) else (_get_post(pid, db_path=db_path) or {})
+        t = float(now if now is not None else time.time())
+        since = _ts_of(p.get("launched_at"))
+        why = str(why or "").strip() or "the part's session ended before done"
+        fault = redo_fault(why) if str(why).strip() else "the kit"
+        if fault == "its own" and not re.search(r"\bown\b|\bits\b", why, re.I):
+            fault = "the kit"                        # a session that died is never the step's own work
+        row = {"step": pid, "redone": "launch", "fault": fault, "kind": "relaunch: " + redo_kind(why), "why": why[:240],
+               "refusals": 1, "minutes": round(max(0.0, t - since) / 60.0, 1) if since else 0.0,
+               "tokens": _session_tokens(root, str(p.get("session_id") or "")), "at": _iso_at(t)}
+        _redo_write(row, root)
+        row["raised"] = redo_raise(root=root, db_path=db_path, train=str(p.get("train") or ""))
+        return row
+    except Exception as e:  # noqa: BLE001
+        return {"error": str(e)}
+
+
+def _ts_of(s):
+    try:
+        return datetime.strptime(str(s)[:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc).timestamp()
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def redo_rows(root=None, since=None):
+    """Every redo row (the designed marks aside), oldest first; `since`: an epoch time, rows from then on."""
+    out = []
+    for p in sorted(glob.glob(os.path.join(_redo_dir(root), "*.jsonl"))):
+        if os.path.basename(p).startswith("_"):
+            continue
+        try:
+            with open(p, encoding="utf-8") as fh:
+                for line in fh:
+                    try:
+                        r = json.loads(line)
+                    except ValueError:
+                        continue
+                    if isinstance(r, dict) and (since is None or _ts_of(r.get("at")) >= since):
+                        out.append(r)
+        except OSError:
+            pass
+    return sorted(out, key=lambda r: str(r.get("at") or ""))
+
+
+def _redo_designed(root=None):
+    out = {}
+    try:
+        with open(os.path.join(_redo_dir(root), "_designed.jsonl"), encoding="utf-8") as fh:
+            for line in fh:
+                try:
+                    r = json.loads(line)
+                    out[r["cause"]] = r.get("post") or ""
+                except (ValueError, KeyError, TypeError):
+                    pass
+    except OSError:
+        pass
+    return out
+
+
+def redo_causes(root=None, since=None):
+    """[{cause, fault, kind, count, minutes, tokens, steps, design}] most costly first."""
+    by = {}
+    designed = _redo_designed(root)
+    for r in redo_rows(root, since=since):
+        c = redo_cause(r.get("fault") or "its own", r.get("kind") or "refused")
+        d = by.setdefault(c, {"cause": c, "fault": r.get("fault") or "its own", "kind": r.get("kind") or "refused",
+                              "count": 0, "minutes": 0.0, "tokens": 0, "steps": [], "design": designed.get(c, "")})
+        d["count"] += 1
+        d["minutes"] += float(r.get("minutes") or 0)
+        d["tokens"] += int(r.get("tokens") or 0)
+        if r.get("step") and r["step"] not in d["steps"]:
+            d["steps"].append(r["step"])
+    return sorted(by.values(), key=lambda d: (-d["minutes"], -d["tokens"], d["cause"]))
+
+
+def _redo_train(pid, db_path=None):
+    try:
+        return str((_get_post(pid, db_path=db_path) or {}).get("train") or "")
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def redo_raise(root=None, db_path=None, train=""):
+    """CL89 (M10's count on the redo rows): each cause seen REDO_RAISE times with no step for it yet becomes one (`step
+    new` on kit.redo_train, else the train of the step that hit it), once: its post is marked in _designed.jsonl.
+    -> [{cause, post} | {cause, error}]."""
+    out = []
+    train = str((_kit_config().get("kit") or {}).get("redo_train") or train or "green-main")
+    for c in redo_causes(root):
+        if c["count"] < REDO_RAISE or c["design"]:
+            continue
+        task = ("Redone %d times for one cause, %s: %s (steps %s; %.0f min, %d tokens). The owner, 2026-11-30: \"Isn't that "
+                "literally a fucking failure if a session needs to redo stuff and waste tokens because of some stupid "
+                "shit?\" Make this cause impossible (a check before the work starts, a kit fix), never a third redo."
+                % (c["count"], c["fault"], c["kind"], ", ".join(c["steps"][:6]), c["minutes"], c["tokens"]))
+        try:
+            made = step_new(train, "RD-" + _slug(c["kind"], 18), "Redo twice: " + c["cause"][:80], task=task,
+                            db_path=db_path)
+        except Exception as e:  # noqa: BLE001
+            made = {"error": str(e)}
+        if made.get("error"):
+            out.append({"cause": c["cause"], "error": made["error"]})
+            continue
+        d = _redo_dir(root)
+        os.makedirs(d, exist_ok=True)
+        with open(os.path.join(d, "_designed.jsonl"), "a", encoding="utf-8") as fh:
+            fh.write(json.dumps({"cause": c["cause"], "post": made.get("post"), "at": _now_z()}, sort_keys=True) + "\n")
+        out.append({"cause": c["cause"], "post": made.get("post")})
+    return out
+
+
+def _redo_post_for(post, db_path=None):
+    """The step a branch name or post id means: a post id as given; a branch, the post whose branch it is."""
+    post = str(post or "").strip()
+    try:
+        posts = _all_posts(db_path) or {}
+    except Exception:  # noqa: BLE001
+        posts = {}
+    if post in posts:
+        return post
+    hit = next((k for k, q in posts.items() if isinstance(q, dict) and post and str(q.get("branch") or "") == post), "")
+    return hit or post or "board"
+
+
+def redo_cli(a):
+    if a.action == "show":
+        cs = redo_causes(since=time.time() - a.days * 86400)
+        if a.json:
+            print(json.dumps(cs, ensure_ascii=False, indent=1))
+        else:
+            print("\n".join(redo_week_lines(days=a.days)) or "No redo in the last %d day(s)." % a.days)
+        return 0
+    pid = _redo_post_for(a.post, db_path=a.db)
+    if a.action == "refused":
+        r = redo_refused(pid, a.redo_cmd, [a.why or "%s refused" % a.redo_cmd])
+    elif a.action == "passed":
+        r = redo_passed(pid, a.redo_cmd, db_path=a.db)
+    else:
+        r = redo_relaunch(pid, why=a.why, db_path=a.db)
+    print(json.dumps(r or {"redo": None}, ensure_ascii=False))
+    return 1 if (r or {}).get("error") else 0
+
+
+def redo_week_lines(root=None, now=None, days=7):
+    """CL89: the first lines of resume: this week's redo minutes and tokens by cause ([] when there was none)."""
+    t = float(now if now is not None else time.time())
+    try:
+        cs = redo_causes(root, since=t - days * 86400)
+    except Exception as e:  # noqa: BLE001
+        return ["## First: redo this week", "- the redo log could not be read: %s" % e, ""]
+    if not cs:
+        return []
+    mins, toks, n = sum(c["minutes"] for c in cs), sum(c["tokens"] for c in cs), sum(c["count"] for c in cs)
+    out = ["## First: redo this week (%d redo(s), %.0f min, %s tokens wasted)" % (n, mins, "{:,}".format(toks))]
+    for c in cs[:8]:
+        out.append("- %s: %d time(s), %.0f min, %s tokens (%s)%s" % (
+            c["cause"], c["count"], c["minutes"], "{:,}".format(c["tokens"]), ", ".join(c["steps"][:4]),
+            (" -> step %s" % c["design"]) if c["design"] else (" -> a step at the next one" if c["count"] < REDO_RAISE else "")))
+    return out + [""]
+
+
 def check_carried(root=ROOT, pid=""):
     """CL78: a part's branch holds only its own work and the trunk: done refuses one that carries another open step's
     unlanded commits (a merge of its branch), naming it, before it reaches review."""
@@ -6513,11 +6906,14 @@ def post_intent(pid, db_path=None):
 
 
 def done(pid, db_path=None, root=None):
+    rroot = None if (root is None or root == ROOT) else root
     p = _get_post(pid, db_path=db_path)
     if not p:
+        redo_refused(pid, "done", ["no post %s on the board" % pid], root=rroot)     # CL89
         return 1, "NOT READY: no post %s on the board" % pid
     bad = send_form(pid)
     if bad:
+        redo_refused(pid, "done", bad, root=rroot)
         return 1, "\n".join(["NOT READY: %s" % pid] + ["  fix: " + e for e in bad])
     p = _get_post(pid, db_path=db_path) or p
     k = _kit_config().get("kit") or {}
@@ -6584,6 +6980,15 @@ def done(pid, db_path=None, root=None):
     for e in err:                                    # CL78 (M10): each kind of refusal is counted, by itself
         if refusal_kind(e) in ("branch carries another step", "branch behind the trunk", "conflict with the trunk", "stale board copy"):
             record_refusal(pid, e, root=root)
+    if err:                                          # CL89: a refused done is remembered; the one that passes logs the redo
+        redo_refused(pid, "done", err, root=rroot)
+    else:
+        rd = redo_passed(pid, "done", root=rroot, db_path=db_path)
+        if rd and not rd.get("error"):
+            warn.append("redo logged: done again after %d refusal(s), %s: %s (%.0f min, %d tokens)%s" % (
+                rd["refusals"], rd["fault"], rd["kind"], rd["minutes"], rd["tokens"], "".join(
+                    "; a step for it: %s" % x["post"] if x.get("post") else "; its step could not be made: %s" % x.get("error")
+                    for x in rd.get("raised") or [])))
     lines = (["NOT READY: %s" % pid] if err else ["OK: %s follows the post format" % pid])
     lines += ["  fix: " + e for e in err] + ["  note: " + w for w in warn]
     if not err:
@@ -8669,7 +9074,7 @@ def relaunch_lines(pid, p, posts=None, unknown=False):
 
 
 def launch(pid, url=None, token=None, web=None, session_id=None, model=None, reset=False, gate=True, cli=None, post_file=None,
-           take=False, anyway=None, cont=False):
+           take=False, anyway=None, cont=False, why=""):
     """`kit.py launch <post>`: the one way a part starts (CL13, CL17, R7). Writes status in progress, session_id, runner,
     launched_at and branch on its post and marks its Trains row running (the local copy; with an attached Artifact
     board, the batch that carries both there), then starts it: CLI, `claude --bg` inside a worktree made from the
@@ -8736,6 +9141,12 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
             return dict(out, ok=False, error="%s waits on the owner (%s): answer that, then continue it" % (pid, wait))
         text += continue_text(post, branch)
         out["continued"] = True
+    if (cont or take) and not session_id and post.get("launched_at") and not isinstance(given, dict):
+        rd = redo_relaunch(pid, post=post, why=why)       # CL89: a step launched again is a redo row, by itself
+        if rd and not rd.get("error"):
+            out["redo"] = {k: rd[k] for k in ("fault", "kind", "minutes", "tokens")}
+            if rd.get("raised"):
+                out["redo"]["raised"] = rd["raised"]
     if not session_id and not take and not cont:
         if mode == "create_session" and local_leader_active():
             # Local-leader precedence: web orchestrator only launches unclaimed non-local, non-overlapping steps
@@ -9876,6 +10287,7 @@ COMMANDS = [
     ("setup", "kit_import.py / step0_scan.py", "a person's state from their chats / a project's step 0 profile"),
     ("measure", "kit.py usage compare --before <kit commit|date> --after <...> [--role part|orchestrator|clerk|review]", "tokens, cost, turns, tool calls, board bytes per role, median and total with n, before vs after a kit change (CL37)"),
     ("measure", "kit.py usage show --commands [--role R] [--transcripts GLOB] / compare ... --commands", "cost per command: each result's size and its carry (tokens x calls after it, cache read price), top commands per role, runs of commands repeated in 3+ sessions as script candidates (M6)"),
+    ("measure", "kit.py redo show [--days N] | refused|passed --cmd done|sync|push --post P [--why W] | relaunch --post P --why W", "CL89: the redo log, written by the kit itself (done, artifact sync, pre-push, launch --continue): whose fault, minutes, tokens; a cause twice becomes a step"),
     ("measure", "kit.py usage record|show|push|import-ccr", "one session's usage row from its transcript (the Stop/SessionEnd hook does it, no model call) / the rows / onto the ledger branch kit-usage / rows from saved get_session records"),
     ("read the code", "kit.py map [--root DIR] [--out DIR] [--config F] [--check]", "a map of any project generated from its code (M1): overview.md in one screen, a card per area and feature, joins.md (UI fields sent vs schema accepted, handler, tables, tests; dropped fields, write routes with no CSRF/auth, uncalled handlers, files over 1,500 lines), map.json things/links/flags; --check fails when the code changed or a link check fails"),
     ("tests", "run_all_tests.py [--all] | --clean [--yes] [--older H]", "the kit's tests, each suite in its own temp folder that fails it if anything is left there (CL52) / the folders past test runs left in the temp folder: a dry run, --yes removes them"),
@@ -12060,6 +12472,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         stale = stale_handover_lines(posts, comments)
         if stale:                                     # CL62: before anything else, a hand-over never overrides the queue
             out += stale + [""]
+        out += redo_week_lines(now=now.timestamp() if hasattr(now, "timestamp") else now)   # CL89: the week's redo, first
         first, then = alarm_lines()
         if first:                                     # M10: his rule said twice, a kind fixed three times: first
             out += ["## First: what keeps coming back (a check to plan, never another patch or memory line)"] + first + [""]
@@ -12712,6 +13125,7 @@ def main(argv=None):
     s.add_argument("--anyway", default=None, help="R6: launch out of the queue's order; the reason is recorded on the post")
     s.add_argument("--continue", dest="cont", action="store_true", help="CL17: a crashed part, again on its own branch "
                    "(its work and checkpoints), told to continue from the checklist in its post")
+    s.add_argument("--why", default="", help="CL89: why a step is launched again (its redo row's cause; none: the kit)")
     s.add_argument("--board-url", default=None); s.add_argument("--token", default=None); s.add_argument("--json", action="store_true")
     s.add_argument("--post-file", default=None, help=argparse.SUPPRESS)
     s = sp.add_parser("claim", help="this orchestrator takes a step: its address on the post, the part and its review report to it (CL49)")
@@ -12720,6 +13134,11 @@ def main(argv=None):
     s = sp.add_parser("hold", help="CL62: do not launch this start-now step yet, and say why (on the post, in resume, to the owner)")
     s.add_argument("post"); s.add_argument("--why", default=""); s.add_argument("--release", action="store_true")
     s.add_argument("--board-url", default=None); s.add_argument("--token", default=None)
+    s = sp.add_parser("redo", help="CL89: the redo log: show the rows by cause / refused|passed a command for a step (the "
+                      "kit calls these itself: done, artifact sync, the pre-push hook) / relaunch")
+    s.add_argument("action", choices=["show", "refused", "passed", "relaunch"]); s.add_argument("--post", default="")
+    s.add_argument("--cmd", dest="redo_cmd", default="done", choices=["done", "sync", "push"]); s.add_argument("--why", default="")
+    s.add_argument("--days", type=int, default=7); s.add_argument("--db", default=None); s.add_argument("--json", action="store_true")
     s = sp.add_parser("unreached", help="a part's report did not reach its orchestrator: its post says so, every resume lists it (CL49)")
     s.add_argument("post"); s.add_argument("--why", default=""); s.add_argument("--board-url", default=None)
     s.add_argument("--token", default=None); s.add_argument("--json", action="store_true")
@@ -13284,9 +13703,11 @@ def main(argv=None):
         if a.json:
             print()
         return 0 if r.get("ok") else 1
+    if a.cmd == "redo":
+        return redo_cli(a)
     if a.cmd == "launch":
         r = launch(a.post, url=a.board_url, token=a.token, web=a.web, session_id=a.session_id, model=a.model, reset=a.reset,
-                   cli=a.cli, post_file=a.post_file, take=a.take, anyway=a.anyway, cont=a.cont)
+                   cli=a.cli, post_file=a.post_file, take=a.take, anyway=a.anyway, cont=a.cont, why=a.why)
         print(field_text("launch", "orchestrator"), file=sys.stderr)
         print(json.dumps(r, ensure_ascii=False, indent=1) if a.json else launch_text(r), end="" if not a.json else "\n")
         return 0 if r.get("ok") else 1

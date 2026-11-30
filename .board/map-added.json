@@ -352,6 +352,42 @@
    "by": "cl90-web-sync-reads-the-versions-artifactdata"
   },
   {
+   "id": "tests:cl88-hooks-outside-kit",
+   "kind": "test",
+   "for": "CL88: kit.py finds kit_config.py where install put the hooks (.agents/hooks/kit, .claude/hooks/kit, the manifest's path), so artifact sync runs on Harmonize's layout",
+   "files": [
+    "tests/test_cl88_hooks_outside_kit.py"
+   ],
+   "check": {
+    "file": "scripts/kit.py",
+    "contains": "def _kc_candidates("
+   },
+   "by": "cl88-on-a-project-whose-kit-hooks-live-outsid"
+  },
+  {
+   "id": "rule:redo-logged",
+   "kind": "rule",
+   "for": "CL89: each redo (done, artifact sync or a push run again after a refusal, a step relaunched) is one row in .board/memory/redo/<step>.jsonl with whose fault, minutes and tokens; resume shows the week's redo by cause first; a cause seen twice becomes a step; the stop hook pushes committed work itself and a message asking the owner whether to push is refused",
+   "files": [
+    "scripts/kit.py",
+    ".kit/kit.py",
+    "kit/landing.py",
+    ".kit/landing.py",
+    "kit/hooks/kit_stop.py",
+    ".kit/hooks/kit_stop.py",
+    "kit/hooks/kit_say_it_once.py",
+    ".kit/hooks/kit_say_it_once.py",
+    "kit/hooks/test_hooks.py",
+    ".kit/hooks/test_hooks.py",
+    "tests/test_cl89_redo.py",
+    ".gitattributes"
+   ],
+   "check": {
+    "run": "python3 -m unittest tests.test_cl89_redo"
+   },
+   "by": "cl89-every-redo-is-logged-with-its-cause-and"
+  },
+  {
    "id": "rule:orchestrator-errors-refused",
    "kind": "rule",
    "for": "M16: the orchestrator's repeated errors are kit refusals: an update to a missing post or a second post for one step (F32/F45), step new naming an open step without --after (F27), a real_project overwritten without real_project_why (F28), a reply under another orchestrator's post (F29), a successor orchestrator without source_url (F31); resume lists steps promised and not added (F30/F44); the owner's corrections and waste go to the ledger (kit_owner_signal.py)",
