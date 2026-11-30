@@ -231,6 +231,30 @@
    "by": "cl79-the-stop-check-counts-only-this-session"
   },
   {
+   "id": "rule:cards-never-pushed",
+   "kind": "rule",
+   "for": "CL67: no push sends posts/_dashboard or posts/_trains (kit-cards writes them, live, pinned in one step); a batch refused on a card alone goes again without it; a refusal on a post re-reads only that post; the Stop check syncs only at a milestone; a pull reads kit_docs/_index only when a file is to be sent",
+   "files": [
+    "scripts/kit.py",
+    ".kit/kit.py",
+    "tests/test_cl67_cards_never_pushed.py",
+    "tests/test_cl31_card_push.py",
+    "tests/test_cl72_one_way.py",
+    "tests/test_launch.py",
+    "tests/test_cl30_kit_scripts.py",
+    "tests/test_cl51_computer_artifact.py",
+    "kit/hooks/kit_board_guard.py",
+    ".kit/hooks/kit_board_guard.py",
+    "kit/claude/kit_artifact_sync.py",
+    ".kit/kit_artifact_sync.py"
+   ],
+   "check": {
+    "file": "scripts/kit.py",
+    "contains": "def _refused_entries("
+   },
+   "by": "cl67-the-orchestrator-s-push-never-sends-the"
+  },
+  {
    "id": "save:conflict-named",
    "kind": "rule",
    "for": "CL83: while a merge, rebase or cherry-pick is stopped, the save hook and the checkpoint commit nothing and name each file that still holds conflict markers",
