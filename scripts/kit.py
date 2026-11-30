@@ -10996,6 +10996,21 @@ def principles_for(role, train=None):
     return out
 
 
+def _map_flow(rest):
+    """kit.py map flow <thing|file|route> [--to T] [--depth N] [--ask Q] [--json]: kit_map.flow_main, at this project."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    try:
+        import kit_map  # noqa: E402
+    except ImportError:
+        print("STOP: kit_map.py is not next to kit.py (%s): `python3 -I install.py . --update`" % here)
+        return 2
+    if "--root" not in rest:
+        rest = list(rest) + ["--root", ROOT]
+    return kit_map.flow_main(rest)
+
+
 def _map_cmd(a):
     """kit.py map: scripts/kit_map.py (the kit's repo) or .kit/kit_map.py (an installed kit), next to this file."""
     here = os.path.dirname(os.path.abspath(__file__))
@@ -12430,6 +12445,8 @@ def audit_lines(n=3, hours=24):
 def main(argv=None):
     _usage_self()
     _argv = sys.argv[1:] if argv is None else list(argv)
+    if _argv[:2] == ["map", "flow"]:  # MAP1: run water through the map from one point (scripts/kit_map.py flow)
+        return _map_flow(_argv[2:])
     if _argv and _argv[0] == "usage":  # CL37: the usage ledger lives in its own script (installed as .kit/usage.py)
         import subprocess as _sp
         here = os.path.dirname(os.path.abspath(__file__))
