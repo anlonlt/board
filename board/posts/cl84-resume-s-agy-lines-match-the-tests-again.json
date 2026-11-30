@@ -1,4 +1,7 @@
 {
+ "after": [
+  "CL81"
+ ],
  "body": "Goal: tests/test_resume_attached_boards.py is green on main again (2 tests red), and tests/test_cl44_agy_runtime.py is checked on main and made green if red. Seen 2026-11-29 on f41f3777: agy resume no longer prints \"Resume in agy:\", and the agy launch line in resume changed from `invoke_subagent(..., Workspace=\"share\")` to `python3 -I .kit/kit.py launch <post> --co...` (likely the A2 template change, c4df81e5 / 90c48902).\n1. For each failure, decide from the commits which side is right, the code or the test (an intentional change updates the test and says why; an accidental one fixes the code).\n2. Every test in both suites passes on main; a fixed code path is seen fail under its break.\n",
  "column": "info",
  "created_at": "2026-11-29T23:14:45Z",
@@ -8,6 +11,7 @@
  "part": "CL84",
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
+ "runner": "claude-web",
  "status": "planned",
  "subtasks": [
   {
@@ -26,5 +30,6 @@
  "task": "Goal: tests/test_resume_attached_boards.py is green on main again (2 tests red), and tests/test_cl44_agy_runtime.py is checked on main and made green if red. Seen 2026-11-29 on f41f3777: agy resume no longer prints \"Resume in agy:\", and the agy launch line in resume changed from `invoke_subagent(..., Workspace=\"share\")` to `python3 -I .kit/kit.py launch <post> --co...` (likely the A2 template change, c4df81e5 / 90c48902).\n1. For each failure, decide from the commits which side is right, the code or the test (an intentional change updates the test and says why; an accidental one fixes the code).\n2. Every test in both suites passes on main; a fixed code path is seen fail under its break.\n",
  "title": "Resume's agy lines match the tests again: test_resume_attached_boards (and cl44) green on main",
  "train": "green-main",
+ "updated_at": "2026-11-30T00:22:04Z",
  "work_branch": "orch-2026-11-29"
 }
