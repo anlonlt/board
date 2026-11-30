@@ -21,6 +21,7 @@ import fnmatch
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -165,6 +166,118 @@ def _untrack_generated(w, tip):
     return git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", "commit", "-q", "--amend", "--no-edit", cwd=w).returncode == 0
 
 
+def land_message(s, pid):
+    """The merge commit's message: "reviewed" only when a review said `continue`; otherwise it says so
+    (CR-train-reviews-4, 2026-11-30: "reviewed" was written on every merge, a review or not)."""
+    rv = str(s.get("review") or "").lower()
+    tail = "reviewed" if rv == "continue" else ("review said %s" % rv if rv else "no review")
+    return "Land %s (%s), %s" % (s.get("part") or pid, pid, tail)
+
+
+# ---------------------------------------------------------------- CL85: land never turns the trunk red
+SUITE_FILE = re.compile(r"(?:^|/)test_[^/]*\.(?:py|js)$")
+SUITE_MAX_S = 600                       # the owner's rule (ledger, 2026-11-29): a suite over 10 minutes alone is refused
+
+
+def suites_cmd(w, base):
+    """The command that runs, in the merged tree `w`, every suite the changes since `base` touch; None: no such runner.
+    kit.land_suites in .kit/config.json: a command ({base} is the trunk's commit) or "off"; default: the repo's own
+    scripts/run_all_tests.py (scoped by --since, a failure rerun alone on the trunk, a suite over 10 minutes refused)."""
+    c = kit_cfg().get("land_suites")
+    if str(c or "").lower() == "off":
+        return None
+    if c:
+        return str(c).replace("{base}", base)
+    if os.path.isfile(os.path.join(w, "scripts", "run_all_tests.py")):
+        return "%s scripts/run_all_tests.py --since %s --main %s --keep-going --max-seconds %d" % (
+            sys.executable, base, base, int(kit_cfg().get("suite_max_s") or SUITE_MAX_S))
+    return None
+
+
+def new_suites(w, base):
+    """The suite files the merged tree adds over the trunk."""
+    return [f for f in out("diff", "--name-only", "--diff-filter=A", base, "HEAD", cwd=w).split() if SUITE_FILE.search(f)]
+
+
+def _test_bodies(path):
+    """{test name: its body, normalised} of a Python suite (ast: comments and spacing do not count)."""
+    import ast
+    try:
+        with open(path, encoding="utf-8") as fh:
+            tree = ast.parse(fh.read())
+    except (OSError, SyntaxError, ValueError):
+        return {}
+    return {n.name: ast.dump(ast.Module(body=n.body, type_ignores=[])) for n in ast.walk(tree)
+            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name.startswith("test")}
+
+
+def copied_suites(w, added):
+    """CL85: the added Python suites whose every test another suite of the tree already has (the same body)."""
+    others = {}
+    for d, _, fs in os.walk(w):
+        if "/.git" in d or "/node_modules" in d:
+            continue
+        for f in fs:
+            rel = os.path.relpath(os.path.join(d, f), w)
+            if rel.endswith(".py") and SUITE_FILE.search(rel) and rel not in added:
+                for b in _test_bodies(os.path.join(w, rel)).values():
+                    others[b] = rel
+    flagged = []
+    for rel in added:
+        mine = _test_bodies(os.path.join(w, rel)) if rel.endswith(".py") else {}
+        if mine and all(b in others for b in mine.values()):
+            flagged.append((rel, sorted({others[b] for b in mine.values()})))
+    return flagged
+
+
+def suites_gate(w, base, s, pid="", timeout=None):
+    """CL85: (refusal or "", notes). On the merged tree `w` (HEAD) against the trunk at `base`: a step whose review said
+    redirect adds no suite; every suite its changes touch passes (one red on the trunk too is not the step's: it gets
+    its own step, `kit.py red`); none takes over 10 minutes alone; an added suite all of whose tests another suite has
+    is flagged (notes). Main went red on 2026-11-29 because land ran only the step's own check."""
+    notes, added = [], new_suites(w, base)
+    if added and str(s.get("review") or "").lower() == "redirect":
+        return ("its review said redirect, and it adds the suite(s) %s: a step that did not fully fix lands no new test "
+                "(the owner's rule, 2026-11-29); drop them or have it reviewed again" % ", ".join(added)), notes
+    for rel, where in copied_suites(w, added):
+        notes.append("the new suite %s only repeats tests %s already has%s" % (rel, ", ".join(where[:3]),
+                                                                               " (more)" if len(where) > 3 else ""))
+    cmd = suites_cmd(w, base)
+    if not cmd:
+        return "", notes
+    memo = os.path.join(ROOT, ".kit", "run", "tests.json")    # what each suite rests on, as its last pass here noted
+    if os.path.isfile(memo):
+        try:
+            os.makedirs(os.path.join(w, ".kit", "run"), exist_ok=True)
+            shutil.copyfile(memo, os.path.join(w, ".kit", "run", "tests.json"))
+        except OSError:
+            pass
+    lim = int(timeout or kit_cfg().get("land_suites_timeout_s") or 3600)
+    env = {k: v for k, v in os.environ.items() if k not in ("KIT_BREAKS_COPY", "KIT_TESTS_VERBOSE")}
+    env.update(PYTHONDONTWRITEBYTECODE="1", KIT_RED_KIT=os.path.join(ROOT, ".kit", "kit.py"))
+    try:
+        r = subprocess.run(cmd, shell=True, cwd=w, capture_output=True, text=True, timeout=lim, env=env)
+    except subprocess.TimeoutExpired:
+        return "the suites its changes touch gave no answer in %d s on the merged tree" % lim, notes
+    text = r.stdout + r.stderr
+    red = re.findall(r"(?m)^  RED ON MAIN (\S+)$", text)
+    if red:
+        notes.append("red on the trunk already, not this step's (a step each on the board): " + ", ".join(red))
+    failed = re.findall(r"(?m)^  FAIL (\S+)$", text)
+    slow = re.findall(r"(?m)^\[FAIL\] (\S+): over \d+ s alone", text)
+    if r.returncode and not failed and not slow:
+        return "the suites its changes touch did not run on the merged tree (exit %d): %s" % (r.returncode, text.strip()[-300:]), notes
+    if failed or slow:
+        why = []
+        if slow:
+            why.append("over %d s alone, the limit: %s" % (int(kit_cfg().get("suite_max_s") or SUITE_MAX_S), ", ".join(slow)))
+        rest = [f for f in failed if f not in slow]
+        if rest:
+            why.append("red merged and green on the trunk: %s" % ", ".join(rest))
+        return "suite(s) its changes touch fail on the merged tree (%s)" % "; ".join(why), notes
+    return "", notes
+
+
 def land(pid):
     """(exit code, text). Merged on the trunk as it is now, never forced, nothing pushed on a conflict."""
     pre = steps("--post", pid)                          # its branch, to fetch before the board is read again
@@ -213,7 +326,7 @@ def land(pid):
                        % (pid, len(new), br, new[0][:9], pid, pid))
         with _Tree("origin/" + t) as w:
             m = git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", "merge", "-q", "--no-edit", "-m",
-                    "Land %s (%s), reviewed" % (s.get("part") or pid, pid), tip, cwd=w)
+                    land_message(s, pid), tip, cwd=w)
             if m.returncode and _resolve_generated(w, t):
                 m = m.__class__(m.args, 0, m.stdout, m.stderr)     # CL71: only generated files conflicted: the trunk's kept
             if m.returncode:
@@ -224,6 +337,12 @@ def land(pid):
             if out("rev-parse", "HEAD^2", cwd=w):          # a merge commit of its own (not a fast-forward): amend it
                 _untrack_generated(w, tip)
             head = out("rev-parse", "HEAD", cwd=w)
+            base = out("rev-parse", "origin/" + t)
+            refused, notes = suites_gate(w, base, s, pid)       # CL85: every suite its changes touch, on the two together
+            if refused:
+                return 1, "land %s: NOT LANDED: %s" % (pid, refused)
+            for n in notes:
+                print("land %s: %s" % (pid, n))
             cmd = str(s.get("check") or "").strip()
             if cmd and not cmd.lower().startswith("manual:") and head != tip:            # the trunk moved: the two together
                 lim = int(kit_cfg().get("check_timeout_s") or 900)
@@ -593,11 +712,22 @@ def _step_tip(br):
     return ""
 
 
-def carried(tip, branch, own="", got=None, skip_branches=()):
-    """CL78: [{post, part, branch, merge, n}] the open steps whose commits `tip` holds and the trunk does not: work of
-    another step's branch (a merge of it, or commits copied from it whole), never the part's own. `got`: the board's
-    steps (`kit.py landing`), read when not given. A step marked `after` another may build on it only once it landed:
-    landed work is on the trunk, so it is never counted here."""
+def _first_parents(ref, base):
+    """The commits on `ref`'s own line: its first parents, down to `base`."""
+    return set(out("rev-list", "--first-parent", ref, "^" + base).split()) if ref else set()
+
+
+def carried(tip, branch, own="", got=None, skip_branches=(), before=""):
+    """CL81: [{post, part, branch, merge, n}] the open steps whose work `tip` TOOK in, never the part's own (CL78
+    intersected both ways and refused A when B had merged or branched off A). Counted: (1) commits a merge brought in
+    through a parent other than its first, that another open step's branch holds; (2) what this push adds to the
+    branch above what it had published (`before`, the remote's old commit, and origin/<branch>) that another open step
+    holds already: a fast-forward onto it, or a first push built on it (its own new commits no other branch can hold
+    yet; B can only take A's work once A pushed it); (3) on the branch's own line, a commit another open step's post
+    names as its own (its proved or reviewed commit) and what lies under it on that step's line. The branch's own line is its first parents down to the trunk, and those of its pushed and local
+    refs (so a merge of its own diverged remote takes nothing). A cherry-picked commit is a new commit of the part's
+    own: allowed. Landed work is on the trunk, so it is never counted. `got`: the board's steps (`kit.py landing`),
+    read when not given. Same function for pre-push and `kit.py done`."""
     if not tip or not branch or branch == trunk() or branch.startswith("wip/"):
         return []
     got = steps() if got is None else got
@@ -608,6 +738,20 @@ def carried(tip, branch, own="", got=None, skip_branches=()):
     if not mine:
         return []
     skip = {branch} | {b for b in (skip_branches or ()) if b}
+    line = _first_parents(tip, t)
+    for b in skip:                                     # its own refs: what it pushed before is its own
+        line |= _first_parents(_step_tip(b), t)
+    merges = []                                        # (merge, what its other parents brought in)
+    for m in out("rev-list", "--merges", tip, "^" + t).split():
+        ps = out("rev-list", "--parents", "-n", "1", m).split()[1:]
+        if len(ps) > 1:
+            took = set(out("rev-list", *ps[1:], "^" + ps[0], "^" + t).split()) - line
+            if took:
+                merges.append((m, took))
+    took_in = set().union(*[x for _, x in merges]) if merges else set()
+    was = [x for x in (before, out("rev-parse", "-q", "--verify", "refs/remotes/origin/" + branch + "^{commit}"))
+           if x and x.strip("0") and out("cat-file", "-t", x) == "commit"]
+    added = set(out("rev-list", tip, "^" + t, *["^" + x for x in was]).split())        # (2)
     found = []
     for s in got:
         br = str(s.get("branch") or "")
@@ -616,15 +760,16 @@ def carried(tip, branch, own="", got=None, skip_branches=()):
         other = _step_tip(br)
         if not other:
             continue
-        theirs = set(out("rev-list", other, "^" + t).split()) & mine
+        held = set(out("rev-list", other, "^" + t).split())
+        theirs = (took_in | added) & held
+        named = {x for x in (s.get("commit"), s.get("seen")) if x}
+        for c in named:                                # (2) its own commit, on this branch's own line
+            full = out("rev-parse", "-q", "--verify", c + "^{commit}")
+            if full and full in line and full in held:
+                theirs |= (_first_parents(full, t) & line)
         if not theirs:
             continue
-        merge = ""
-        for m in out("rev-list", "--merges", tip, "^" + t).split():          # the merge that brought them in
-            ps = out("rev-list", "--parents", "-n", "1", m).split()[1:]
-            if any(p in theirs for p in ps[1:]):
-                merge = m
-                break
+        merge = next((m for m, x in merges if x & theirs), "")
         found.append({"post": s.get("post"), "part": s.get("part") or s.get("post"), "branch": br, "merge": merge, "n": len(theirs)})
     return found
 
@@ -663,7 +808,7 @@ def pre_push(lines):
             local_br = p[0][len("refs/heads/"):] if p[0].startswith("refs/heads/") else ""
             got = steps()
             own = next((x.get("post") for x in (got or []) if x.get("branch") in (br, local_br)), "") or recorded_step()
-            found = carried(p[1], br, own, got, skip_branches=(local_br,) if local_br else ())
+            found = carried(p[1], br, own, got, skip_branches=(local_br,) if local_br else (), before=p[3])
             if found:
                 txt = carried_text(found, br, own)
                 _count_refusal(CARRIES, own or br, txt)

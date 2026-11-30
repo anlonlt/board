@@ -7842,6 +7842,72 @@ def step_new(train, part, title, task="", parent=None, sources=(), model=None, r
     return res
 
 
+# ---------------------------------------------------------------- CL85: a suite red on main is a step at once
+RED_TITLE = "Red on main: %s"
+RED_TRAIN = "green-main"
+
+
+def _red_suite(p):
+    """The suite a red-on-main step is for, or ''."""
+    m = re.match(r"^Red on main: (\S+)$", str((p or {}).get("title") or "").strip())
+    return str((p or {}).get("red_on_main") or (m.group(1) if m else ""))
+
+
+def _open_step(p):
+    return not p.get("removed") and str(p.get("status") or "").lower() not in ("complete", "dropped", "done") and p.get("column") != "done"
+
+
+def red_steps(posts):
+    """[(post id, suite, post)] of the open red-on-main steps, oldest first (CL85)."""
+    rows = [(pid, _red_suite(p), p) for pid, p in (posts or {}).items()
+            if isinstance(p, dict) and not str(pid).startswith("_") and _red_suite(p) and _open_step(p)]
+    return sorted(rows, key=lambda r: (str(r[2].get("created_at") or ""), r[0]))
+
+
+def red_step(suite, main="", train=None, db_path=None, posts=None):
+    """CL85: one planned damage step for a suite red on main: {post, adopted} (one already open for it: that one, no
+    second), or {error}. The owner, 2026-11-29: "If there's an error, why wouldn't the orchestrator automatically get a
+    part that notices to fix it on first notice?" (five suites were red on main and every part called it pre-existing)."""
+    suite = str(suite or "").strip()
+    if not suite:
+        return {"error": "red: which suite?"}
+    posts = _all_posts(db_path) if posts is None else posts
+    for pid, name, _ in red_steps(posts):
+        if name == suite:
+            return {"post": pid, "adopted": True, "suite": suite}
+    train = train or str((_kit_config().get("tests") or {}).get("red_train") or RED_TRAIN)
+    taken = {str(p.get("part") or "").strip().lower() for p in posts.values() if isinstance(p, dict)}
+    base = "RED-" + _slug(os.path.splitext(os.path.basename(suite))[0].replace("test_", ""), 20).upper()
+    part, n = base, 2
+    while part.lower() in taken:
+        part, n = "%s-%d" % (base, n), n + 1
+    task = ("Goal: `%s` fails on main%s, seen by a test run that reran it alone on the trunk. Make it pass on main again: "
+            "find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it "
+            "green alone and with the suites the fix touches. Never skip, disable or delete it to get green." % (
+                suite, (" at %s" % main[:9]) if main else ""))
+    r = step_new(train, part, RED_TITLE % suite, task=task, db_path=db_path,
+                 keep_train="a suite red on main is repaired on the green-main train whatever its size (CL85)",
+                 keep_whole="one red suite is one repair", damage="%s is red on main (found by a test run, CL85)" % suite, kind="bug")
+    if r.get("error"):
+        return r
+    if not r.get("adopted") and not r.get("board"):
+        _board_write("update", "posts", r["post"], {"red_on_main": suite, "red_main_commit": main or ""})
+    return dict(r, suite=suite)
+
+
+def red_main_lines(posts):
+    """CL85: the open red-on-main steps, for the top of the orchestrator's resume (before any train)."""
+    rows = red_steps(posts)
+    if not rows:
+        return []
+    out = ["", "## Red on main (fix these first: every part meets them)"]
+    for pid, suite, p in rows:
+        st = str(p.get("status") or "planned")
+        out.append("- `%s` %s: %s (%s)" % (pid, p.get("part") or pid, suite, st))
+    out.append("Launch each not running now (`kit.py launch <post>`): a red suite on main stops every part's run.")
+    return out
+
+
 def step_find(part, train=None, db_path=None):
     """The post of a step by its part (and train): how a task finds its step again without the session that made it."""
     part = str(part or "").strip().lower()
@@ -9687,7 +9753,8 @@ COMMANDS = [
     ("read the board", "kit.py resume", "every train's open steps (the task list), live sessions, open questions (age, default, what each blocks), the owner's decisions of the last 3 days, the owner's unanswered comments, attached boards; run it before answering the owner; again in the same session it prints only what changed since the last one (`--full`: all of it)"),
     ("read the board", "kit.py guide [case]", "one case of the orchestrator's guide, when it comes up (resume lists them)"),
     ("ask him", "kit.py ask --title T --option A --option B --default A --deadline D [--needs N]", "one question post in his lane, whole; never a question in a thread"),
-    ("launch and finish", "kit.py land <post>", "a reviewed step's branch onto the trunk, its check run on the two together; never forced"),
+    ("launch and finish", "kit.py land <post>", "a reviewed step's branch onto the trunk, its check and every suite its changes touch run on the two together; never forced (CL85)"),
+    ("write the board", "kit.py red <suite> [--main SHA] | --list", "a suite red on main as one planned damage step (never a second while one is open); run_all_tests.py calls it on a red-on-main sighting (CL85)"),
     ("launch and finish", "kit.py reviewed <post> <continue|redirect|stop> --review-id <CR-...>",
      "a review's verdict on the post, with the commit it read (review_commit, and on its comment): land merges that one (CL71)"),
     ("git copy", "kit.py landing | save | checkpoint", "which steps may reach the trunk; save work in progress to wip/<branch> or checkpoint on the step's branch (CL17)"),
@@ -9965,6 +10032,7 @@ def resume(m, db_path=None, alive=None, cli=None, session=None, now=None):
     if alive is None:
         alive = _alive_sessions() if _rule("alive_check", pl) == "claude_agents" else None
     out = ["# Resume (from the board; nothing else carries over)"]
+    out += red_main_lines(posts)                      # CL85: before any train
     lines, n_active = _train_lines(posts, alive)
     out.extend(lines)
     if not n_active:
@@ -10097,7 +10165,8 @@ def _resume_snapshot(posts, comments, alive=None):
 # a delta (CL39's web environment record printed "nothing new"). Checked and left out: train_lines (it ages with the
 # clock: every delta would show it), owner_lines and autonomy_lines (config text, no action), audit_lines and
 # memory_line (reports, not something to act on), split/start/inherit lines (from posts and comments: covered).
-RESUME_SECTIONS = (("web_env", "Web environment (several repos)"),
+RESUME_SECTIONS = (("red_main", "Red on main (fix these first: every part meets them)"),
+                   ("web_env", "Web environment (several repos)"),
                    ("land", "Work not on the trunk yet (it lands after its review)"),
                    ("unreached", "Parts that could not reach their orchestrator (to claim)"),
                    ("git_copy", "The record is git, and it is behind"))
@@ -10107,7 +10176,8 @@ def _resume_sections(m, posts, comments, db_path=None):
     """{key: [lines]} of RESUME_SECTIONS as the whole orchestrator resume would print them; a section that fails is
     left out (never lose the delta over one)."""
     out = {}
-    makers = {"web_env": lambda: [x for x in [web_env_state(posts, comments)[1]] if x],
+    makers = {"red_main": lambda: red_main_lines(posts)[2:],
+              "web_env": lambda: [x for x in [web_env_state(posts, comments)[1]] if x],
               "land": lambda: land_lines(posts),
               "unreached": lambda: unreached_lines(posts),
               "git_copy": lambda: ["- " + x for x in git_copy_lines(m, db_path)]}
@@ -12503,6 +12573,9 @@ def main(argv=None):
     s.add_argument("--default", default=""); s.add_argument("--deadline", default=""); s.add_argument("--needs", default="")
     s.add_argument("--about", default=""); s.add_argument("--train", default=""); s.add_argument("--priority", type=int, default=1)
     s = sp.add_parser("land", help="a reviewed step's branch onto the trunk"); s.add_argument("post")
+    s = sp.add_parser("red", help="CL85: a suite red on main as one planned damage step"); s.add_argument("suite", nargs="?", default="")
+    s.add_argument("--main", default=""); s.add_argument("--train", default=None); s.add_argument("--list", action="store_true")
+    s.add_argument("--db", default=None)
     s = sp.add_parser("reviewed", help="a review's verdict, with the commit it read (CL71)"); s.add_argument("post")
     s.add_argument("verdict", choices=("continue", "redirect", "stop")); s.add_argument("--review-id", required=True)
     s.add_argument("--commit", default=None, help="the commit the review read (default: its branch's tip on origin)")
@@ -13033,6 +13106,17 @@ def main(argv=None):
         r = reviewed(a.post, a.verdict, a.review_id, a.commit)
         print(json.dumps(r, ensure_ascii=False))
         return 0 if r.get("ok") else 1
+    if a.cmd == "red":
+        if a.list:
+            rows = red_steps(_all_posts(a.db))
+            print("\n".join("%s %s" % (pid, suite) for pid, suite, _ in rows) or "no suite red on main on the board")
+            return 0
+        r = red_step(a.suite, a.main, a.train, db_path=a.db)
+        if r.get("error"):
+            print("red on main: step NOT recorded: %s" % r["error"])
+            return 1
+        print("red on main: %s step %s for %s" % ("already an open" if r.get("adopted") else "planned damage", r["post"], r["suite"]))
+        return 0
     if a.cmd == "land":
         rc, txt = _landing("land", a.post)
         if rc and "NOT LANDED" in txt:
