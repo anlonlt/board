@@ -530,3 +530,9 @@ theme: orchestrator-errors
 quote: Shouldn't you be aware of when your wasting away tokens and surface it ???????
 source: orch-web-2026-11-30
 created_at: 2026-11-30T01:02:07Z
+
+## O12 (observation, active): kit.py done run from the orchestrator's checkout (detached main) says a part's committed test file does not exist: it reads the working tree, not the part's branch (CL77, 2026-11-30)
+scope: project
+enforced_by: review
+theme: done checks the wrong tree
+created_at: 2026-11-30T01:17:30Z
