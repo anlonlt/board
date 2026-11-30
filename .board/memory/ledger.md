@@ -678,7 +678,7 @@ theme: stale board copy
 source: m16-the-orchestrator-s-repeated-errors-becom
 created_at: 2026-11-30T03:23:17Z
 
-## O17 (observation, active): WASTE: the same tests run 3 times this turn (`python3 -m unittest tests.test_m16_orchestrator_errors`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing test un
+## O18 (observation, active): WASTE: the same tests run 3 times this turn (`python3 -m unittest tests.test_m16_orchestrator_errors`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing test un
 scope: project
 enforced_by: review
 theme: token-waste
