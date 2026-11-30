@@ -1317,6 +1317,17 @@ def local_leader_active(m=None, fetch=False, now=None):
     return bool(read_leader(m=m, fetch=fetch, now=now).get("active"))
 
 
+def _may_write_mirror(m=None):
+    """False in a test run whose guard refuses this board's git copy (a resume in a test never writes the real lease)."""
+    if not _TEST_GUARD:
+        return True
+    try:
+        _TEST_GUARD.check_path(m or _mirror_path(), "to a board's git copy")
+        return True
+    except BaseException:
+        return False
+
+
 def _write_leader_doc(m, doc, message, push=True):
     m = m or _mirror_path()
     if _TEST_GUARD:
@@ -11972,7 +11983,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
     if role == "orchestrator":
         lrole = _rule("leader_role", cli)
         claimed = None
-        if lrole == "local":
+        if lrole == "local" and _may_write_mirror(m):
             # CL82: every local orchestrator (CLI and agy alike) claims or renews the lease at each resume: no template
             # step, and a session longer than the TTL keeps leading while it keeps resuming
             try:
