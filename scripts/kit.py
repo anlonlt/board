@@ -10743,6 +10743,7 @@ COMMANDS = [
     ("measure", "kit.py usage show --commands [--role R] [--transcripts GLOB] / compare ... --commands", "cost per command: each result's size and its carry (tokens x calls after it, cache read price), top commands per role, runs of commands repeated in 3+ sessions as script candidates (M6)"),
     ("measure", "kit.py redo show [--days N] | refused|passed --cmd done|sync|push --post P [--why W] | relaunch --post P --why W", "CL89: the redo log, written by the kit itself (done, artifact sync, pre-push, launch --continue): whose fault, minutes, tokens; a cause twice becomes a step"),
     ("measure", "kit.py usage record|show|push|import-ccr", "one session's usage row from its transcript (the Stop/SessionEnd hook does it, no model call) / the rows / onto the ledger branch kit-usage / rows from saved get_session records"),
+    ("read the code", "kit.py map flow <file|thing|route> [--to T] [--depth N] [--ask \"<question>\"] [--json]", "MAP1, the way into the code: run water through the map from one point: the things and links it reaches (both ways), each link's check run live, the first failing link named as the leak (exit 1), the flags on what it passes; --ask starts at the things a question names, in one screen; --to gives one path"),
     ("read the code", "kit.py map [--root DIR] [--out DIR] [--config F] [--check]", "a map of any project generated from its code (M1): overview.md in one screen, a card per area and feature, joins.md (UI fields sent vs schema accepted, handler, tables, tests; dropped fields, write routes with no CSRF/auth, uncalled handlers, files over 1,500 lines), map.json things/links/flags; --check fails when the code changed or a link check fails"),
     ("tests", "run_all_tests.py [--all] | --clean [--yes] [--older H]", "the kit's tests, each suite in its own temp folder that fails it if anything is left there (CL52) / the folders past test runs left in the temp folder: a dry run, --yes removes them"),
     ("index", "kit.py commands [word|all]", "the topics / the commands a word finds / every one"),
@@ -11990,6 +11991,21 @@ def principles_for(role, train=None):
         if scopes & {"all", role, str(train or "").lower()} - {""}:
             out.append(l)
     return out
+
+
+def _map_flow(rest):
+    """kit.py map flow <thing|file|route> [--to T] [--depth N] [--ask Q] [--json]: kit_map.flow_main, at this project."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    try:
+        import kit_map  # noqa: E402
+    except ImportError:
+        print("STOP: kit_map.py is not next to kit.py (%s): `python3 -I install.py . --update`" % here)
+        return 2
+    if "--root" not in rest:
+        rest = list(rest) + ["--root", ROOT]
+    return kit_map.flow_main(rest)
 
 
 def _map_cmd(a):
@@ -13457,6 +13473,8 @@ def audit_lines(n=3, hours=24):
 def main(argv=None):
     _usage_self()
     _argv = sys.argv[1:] if argv is None else list(argv)
+    if _argv[:2] == ["map", "flow"]:  # MAP1: run water through the map from one point (scripts/kit_map.py flow)
+        return _map_flow(_argv[2:])
     if _argv and _argv[0] == "usage":  # CL37: the usage ledger lives in its own script (installed as .kit/usage.py)
         import subprocess as _sp
         here = os.path.dirname(os.path.abspath(__file__))

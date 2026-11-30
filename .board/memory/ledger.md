@@ -590,9 +590,9 @@ created_at: 2026-11-30T02:59:24Z
 scope: project
 enforced_by: review
 theme: stale board copy
-source: cl90-web-sync-reads-the-versions-artifactdata
+source: map1-run-water-through-the-map-kit-py-map-flo
 design: cl91-the-artifact-without-the-sync-layer-plai
-created_at: 2026-11-30T02:59:24Z
+created_at: 2026-11-30T03:09:24Z
 
 ## F55 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact sync` (CL72: make the
 scope: project

@@ -3066,6 +3066,15 @@ def build(root, out=None, config_path=None, run_gens=True, home_dir=None):
                                     if k not in keep and members[o["value"]].get("mode") != "passthrough":
                                         dropped.append({"field": "%s.%s" % (fld, k), "file": cf, "line": o["line"],
                                                         "where": '%s "%s"' % (key, o["value"])})
+        if schema and schema.get("fields"):   # MAP1: each field the screen sends and the schema keeps is a pipe of its own
+            sid = "schema:%s#%s" % (schema_file, schema_name)
+            for c in ui_callers:
+                for k in c["body"] or []:
+                    if k in schema["fields"]:
+                        links.append({"from": "file:" + c["file"], "to": sid, "kind": "sends", "field": k,
+                                      "check": {"reader": "code", "file": c["file"], "contains": k}, "line": c["line"]})
+                        links.append({"from": sid, "to": r["id"], "kind": "accepts", "field": k,
+                                      "check": {"reader": "code", "file": schema_file, "contains": k + ":"}})
         for d in dropped:
             mode = schema.get("mode", "strip")
             flags.append({"kind": "dropped-field", "thing": r["id"],
@@ -3469,6 +3478,320 @@ def check(root, out=None, config_path=None, run_gens=True, home_dir=None):
     return 0, msg
 
 
+# ---------------------------------------------------------------------------------------------------------------------
+# MAP1: run water through the map. From one point (a thing, a file, a route, or the words of a question), follow the
+# links in map.json both ways, run each link's check live against the files as they are now, and name the first link
+# whose check fails: the leak. The flags on the things the water passes come with it, so a known leak is never hidden.
+# ---------------------------------------------------------------------------------------------------------------------
+FLOW_STOP = set("""a an and are as at be by can do does for from how i in is it its me my of on or our that the their them
+this to was what when where which who why will with you your le la les un une des du de et est que qui quoi ou où dans
+sur pour par avec comment pourquoi quand""".split())
+FLOW_SCREEN = 40   # --ask prints at most one screen
+
+
+def _fold(text):
+    import unicodedata
+    return "".join(c for c in unicodedata.normalize("NFKD", text or "") if not unicodedata.combining(c)).lower()
+
+
+def _thing_words(t):
+    return _fold(" ".join(str(t.get(k) or "") for k in ("id", "name", "path", "file", "title", "doc")))
+
+
+def load_map(root, out=None, config_path=None, home_dir=None):
+    """map.json as built; built first when there is none (an agent pours water without knowing it must build)."""
+    root = os.path.abspath(root)
+    out = os.path.abspath(out or os.path.join(root, ".board", "map"))
+    try:
+        with open(os.path.join(out, "map.json"), encoding="utf-8") as fh:
+            return json.load(fh), False
+    except (OSError, ValueError):
+        d, _ = build(root, out, config_path, run_gens=False, home_dir=home_dir)
+        return d, True
+
+
+def _flow_links(root, d):
+    """The links as check() sees them: the built ones, and the hand-added ones as the added file holds them now."""
+    added = load_added(root)
+    live = [ln for ln in d.get("links") or [] if not ln.get("added")]
+    live += [{"from": t.get("id"), "to": t.get("id"), "kind": "is-there", "check": t.get("check"), "added": True}
+             for t in added["things"]]
+    live += [dict(ln, added=True) for ln in added["links"]]
+    return live
+
+
+def resolve_start(d, point):
+    """The thing ids a starting point names: an id, a file path, a route ("POST /api/x" or "/api/x"), else the
+    things whose id or path holds it (accents and case ignored). [] when nothing matches."""
+    things = d.get("things") or []
+    ids = {t.get("id") for t in things}
+    for ln in d.get("links") or []:
+        ids.add(ln.get("from")); ids.add(ln.get("to"))
+    ids.discard(None)
+    p = (point or "").strip()
+    if not p:
+        return []
+    if p in ids:
+        return [p]
+    rel = p.replace("\\", "/").lstrip("./") if not p.startswith("/") else p
+    for pre in ("file:", "doc:", "route:", "table:", "schema:"):
+        if pre + rel in ids:
+            return [pre + rel]
+    hits = [t["id"] for t in things if t.get("id") and rel in (t.get("path"), t.get("file")) and t.get("kind") in ("file", "document")]
+    if hits:
+        return hits
+    if rel.startswith("/") or re.match(r"^(GET|POST|PUT|PATCH|DELETE)\s", rel, re.I):
+        want = rel.split(None, 1)
+        hits = [t["id"] for t in things if t.get("kind") == "route" and (
+            t.get("path") == want[-1] and (len(want) == 1 or t.get("method", "").upper() == want[0].upper()))]
+        if hits:
+            return hits
+    f = _fold(rel)
+    return sorted(i for i in ids if f in _fold(i))[:8]
+
+
+def nearest(d, point, n=5):
+    """The names closest to a point the map does not know, for a typo."""
+    import difflib
+    ids = [t.get("id") for t in d.get("things") or [] if t.get("id")]
+    f = _fold(point)
+    keyed = {}
+    for i in ids:
+        keyed.setdefault(_fold(i.split(":", 1)[-1]), i)
+        keyed.setdefault(_fold(os.path.basename(i.split(":", 1)[-1])), i)
+    close = difflib.get_close_matches(f, list(keyed), n=n, cutoff=0.5)
+    return list(dict.fromkeys(keyed[c] for c in close))
+
+
+def ask_starts(d, question, n=3):
+    """The starting things for a question in plain words: those whose names hold the most of its words."""
+    words = [w for w in re.findall(r"[a-z0-9]+", _fold(question)) if len(w) >= 3 and w not in FLOW_STOP]
+    if not words:
+        return [], words
+    scored = []
+    for t in d.get("things") or []:
+        if not t.get("id") or t.get("kind") in ("section", "area", "feature"):
+            continue
+        toks = set(re.findall(r"[a-z0-9]+", _thing_words(t)))   # whole words of its names ("son" is not in "json")
+        hit = [w for w in words if w in toks or (len(w) >= 4 and any(k.startswith(w) for k in toks))]
+        if hit:
+            # more of the question's words, then a word that names the thing itself (its id), then the shorter id
+            idt = set(re.findall(r"[a-z0-9]+", _fold(t["id"])))
+            own = sum(1 for w in hit if w in idt)
+            scored.append((-len(set(hit)), -own, len(t["id"]), t["id"]))
+    scored.sort()
+    return [s[3] for s in scored[:n]], words
+
+
+def _bfs(starts, links, depth):
+    """Walk order: (link, distance) for each link reached from the starts within `depth` hops, both directions."""
+    adj = {}
+    for i, ln in enumerate(links):
+        adj.setdefault(ln.get("from"), []).append(i)
+        if ln.get("to") != ln.get("from"):
+            adj.setdefault(ln.get("to"), []).append(i)
+    seen, order, frontier, dist = set(starts), [], list(starts), {s: 0 for s in starts}
+    taken = set()
+    for hop in range(1, depth + 1):
+        nxt = []
+        for node in frontier:
+            for i in adj.get(node, []):
+                if i in taken:
+                    continue
+                taken.add(i)
+                order.append((i, hop))
+                ln = links[i]
+                other = ln.get("to") if ln.get("from") == node else ln.get("from")
+                if other not in seen:
+                    seen.add(other); dist[other] = hop; nxt.append(other)
+        frontier = nxt
+    return order, dist
+
+
+def _path_to(starts, target, links, depth):
+    """The links of one shortest path from a start to the target (both directions), or None."""
+    adj = {}
+    for i, ln in enumerate(links):
+        adj.setdefault(ln.get("from"), []).append(i)
+        adj.setdefault(ln.get("to"), []).append(i)
+    prev = {s: None for s in starts}
+    frontier = list(starts)
+    for _ in range(depth):
+        nxt = []
+        for node in frontier:
+            for i in adj.get(node, []):
+                ln = links[i]
+                other = ln.get("to") if ln.get("from") == node else ln.get("from")
+                if other in prev:
+                    continue
+                prev[other] = (node, i)
+                if other in target:
+                    path, cur = [], other
+                    while prev[cur]:
+                        cur, li = prev[cur]
+                        path.append(li)
+                    return path[::-1]
+                nxt.append(other)
+        frontier = nxt
+        if not frontier:
+            break
+    return None
+
+
+def flow(root, point=None, to=None, depth=2, ask=None, out=None, config_path=None, home_dir=None, run=True, limit=None):
+    """Pour water at `point` (or at the things a question names): the things and links it reaches, each link's check
+    run live, the first failing one named as the leak, and the flags on the things passed. Returns a dict."""
+    root = os.path.abspath(root)
+    d, built = load_map(root, out, config_path, home_dir)
+    words = []
+    if ask:
+        starts, words = ask_starts(d, ask)
+    else:
+        starts = resolve_start(d, point)
+    res = {"root": root, "map_commit": d.get("commit"), "map_built_at": d.get("built_at"), "built_now": built,
+           "point": point, "ask": ask, "words": words, "starts": starts, "to": to, "depth": depth,
+           "things": [], "links": [], "flags": [], "leak": None, "unknown": None, "nearest": []}
+    if not starts:
+        res["unknown"] = ask or point
+        res["nearest"] = nearest(d, (ask or point or ""))
+        return res
+    links = _flow_links(root, d)
+    if to:
+        targets = resolve_start(d, to)
+        if not targets:
+            res["unknown"] = to
+            res["nearest"] = nearest(d, to)
+            return res
+        res["to_ids"] = targets
+        path = _path_to(starts, set(targets), links, max(depth, 8))
+        if path is None:
+            res["no_path"] = True
+            order = []
+        else:
+            order = [(i, n + 1) for n, i in enumerate(path)]
+    else:
+        order, _ = _bfs(starts, links, depth)
+    cache = {}
+    by_id = {t.get("id"): t for t in d.get("things") or []}
+    reached = list(starts)
+    for i, hop in order:
+        ln = links[i]
+        c = ln.get("check") if isinstance(ln.get("check"), dict) else {}
+        if c.get("probe"):
+            status, why = "probe", "only a browser sees it: %s" % c.get("probe")
+        elif not any(k in c for k in ("run", "contains", "imports", "exists")):
+            status, why = "unchecked", "no check"
+        elif "run" in c and not run:
+            status, why = "skipped", "a run check (--no-run)"
+        else:
+            why = run_check(root, c, cache, home_dir=home_dir)
+            status = "leak" if why else "ok"
+        row = {"hop": hop, "from": ln.get("from"), "kind": ln.get("kind"), "to": ln.get("to"), "check": c,
+               "status": status, "why": why if status != "ok" else None}
+        for k in ("field", "line", "added"):
+            if ln.get(k) is not None:
+                row[k] = ln[k]
+        res["links"].append(row)
+        if status == "leak" and res["leak"] is None:
+            res["leak"] = row
+        for x in (ln.get("from"), ln.get("to")):
+            if x not in reached:
+                reached.append(x)
+    for x in reached:
+        t = by_id.get(x) or {"id": x}
+        res["things"].append({k: t[k] for k in ("id", "kind", "path", "file", "method", "fields") if k in t})
+    rs = set(reached)
+    for f in d.get("flags") or []:
+        if f.get("thing") in rs:
+            row = dict(f)
+            c = f.get("check") if isinstance(f.get("check"), dict) else None
+            if c and any(k in c for k in ("contains", "exists", "imports")):
+                row["still"] = run_check(root, c, cache, home_dir=home_dir) is None
+            res["flags"].append(row)
+    return res
+
+
+def _short_check(c):
+    if not c:
+        return "no check"
+    if c.get("probe"):
+        return "probe"
+    if c.get("run"):
+        return "run `%s`" % c["run"]
+    if "contains" in c:
+        return "%s holds `%s`" % (c.get("file"), c["contains"])
+    if "imports" in c:
+        return "%s and %s are there" % (c.get("file"), c["imports"])
+    if c.get("exists"):
+        return "there: %s" % ", ".join(c["exists"][:3])
+    return "no check"
+
+
+def render_flow(res, limit=None):
+    """The walk as text, the leak first when there is one; `limit` lines at most (one screen for --ask)."""
+    L = []
+    if res["unknown"] is not None:
+        L.append("NOT ON THE MAP: `%s`%s" % (res["unknown"], " (the words: %s)" % ", ".join(res["words"]) if res.get("ask") else ""))
+        if res["nearest"]:
+            L.append("nearest: " + ", ".join(res["nearest"]))
+        L.append("`kit.py map` rebuilds the map if it is new; `kit.py map flow --ask \"<words>\"` searches by name.")
+        return "\n".join(L)
+    n_ok = sum(1 for r in res["links"] if r["status"] == "ok")
+    n_leak = sum(1 for r in res["links"] if r["status"] == "leak")
+    head = "water from %s%s: %d things, %d links (%d hold, %d leak%s), %d flags; map %s%s" % (
+        ", ".join(res["starts"]), " to %s" % ", ".join(res.get("to_ids") or []) if res.get("to") else "",
+        len(res["things"]), len(res["links"]), n_ok, n_leak,
+        ", %d probe" % sum(1 for r in res["links"] if r["status"] == "probe") if any(r["status"] == "probe" for r in res["links"]) else "",
+        len(res["flags"]), res.get("map_commit") or "a folder", " (built now)" if res.get("built_now") else "")
+    L.append(head)
+    if res.get("ask"):
+        L.append("asked: %s -> started at the things named by: %s" % (res["ask"], ", ".join(res["words"])))
+    if res.get("no_path"):
+        L.append("NO PATH: nothing links %s to %s" % (", ".join(res["starts"]), ", ".join(res.get("to_ids") or [])))
+    if res["leak"]:
+        lk = res["leak"]
+        L.append("LEAK: %s -%s%s-> %s: %s" % (lk["from"], lk["kind"], " " + lk["field"] if lk.get("field") else "",
+                                               lk["to"], lk["why"]))
+    for f in res["flags"]:
+        L.append("FLAG %s: %s%s" % (f.get("kind"), f.get("text"), "" if f.get("still", True) else " (no longer in the code)"))
+    mark = {"ok": "ok  ", "leak": "LEAK", "probe": "prb ", "unchecked": "--  ", "skipped": "skip"}
+    rows = sorted(res["links"], key=lambda r: (r["status"] == "ok", r["hop"]))   # what is wrong first, then by distance
+    body = ["%s %d %s -%s%s-> %s   [%s]" % (mark[r["status"]], r["hop"], r["from"], r["kind"],
+                                         " " + r["field"] if r.get("field") else "", r["to"], _short_check(r["check"]))
+            for r in rows]
+    room = (limit - len(L) - 1) if limit else len(body)
+    L.extend(body[:max(room, 0)])
+    if len(body) > max(room, 0):
+        L.append("... %d more links (--json for all; --depth 1 or --to <thing> for fewer)" % (len(body) - max(room, 0)))
+    return "\n".join(L)
+
+
+def flow_main(argv):
+    import argparse
+    ap = argparse.ArgumentParser(prog="kit.py map flow", description="run water through the map from one point")
+    ap.add_argument("point", nargs="?", default=None, help="a thing id, a file, or a route (POST /api/x)")
+    ap.add_argument("--ask", default=None, help="a question: start at the things whose names hold its words")
+    ap.add_argument("--to", default=None, help="only the path from the point to this thing")
+    ap.add_argument("--depth", type=int, default=None, help="hops from the point (default 2; 8 for --to)")
+    ap.add_argument("--json", action="store_true")
+    ap.add_argument("--no-run", action="store_true", help="do not run `run` checks (commands)")
+    ap.add_argument("--root", default="."); ap.add_argument("--out", default=None); ap.add_argument("--config", default=None)
+    ap.add_argument("--home", default=None)
+    a = ap.parse_args(argv)
+    if not a.point and not a.ask:
+        print("STOP: a starting point (a thing, a file, a route) or --ask \"<question>\"")
+        return 2
+    res = flow(a.root, a.point, to=a.to, depth=a.depth or 2, ask=a.ask, out=a.out, config_path=a.config,
+               home_dir=a.home, run=not a.no_run)
+    if a.json:
+        print(json.dumps(res, indent=1, ensure_ascii=False, default=list))
+    else:
+        print(render_flow(res, limit=FLOW_SCREEN if a.ask else None))
+    if res["unknown"] is not None:
+        return 2
+    return 1 if res["leak"] else 0
+
+
 def main(argv=None):
     import argparse
     ap = argparse.ArgumentParser(prog="kit.py map", description="a map of the project, generated from its code")
@@ -3486,6 +3809,9 @@ def main(argv=None):
     ap.add_argument("--date", default=None, help="YYYY-MM-DD date for --confirm")
     ap.add_argument("--no-generators", action="store_true")
     ap.add_argument("--steps", type=int, default=0, help="how many of the last N steps' changed files the map covers")
+    argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] == "flow":   # MAP1: `kit.py map flow ...`
+        return flow_main(list(argv[1:]))
     a = ap.parse_args(argv)
     if a.add_external:
         try:
