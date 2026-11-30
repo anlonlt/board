@@ -165,6 +165,14 @@ def _untrack_generated(w, tip):
     return git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", "commit", "-q", "--amend", "--no-edit", cwd=w).returncode == 0
 
 
+def land_message(s, pid):
+    """The merge commit's message: "reviewed" only when a review said `continue`; otherwise it says so
+    (CR-train-reviews-4, 2026-11-30: "reviewed" was written on every merge, a review or not)."""
+    rv = str(s.get("review") or "").lower()
+    tail = "reviewed" if rv == "continue" else ("review said %s" % rv if rv else "no review")
+    return "Land %s (%s), %s" % (s.get("part") or pid, pid, tail)
+
+
 def land(pid):
     """(exit code, text). Merged on the trunk as it is now, never forced, nothing pushed on a conflict."""
     pre = steps("--post", pid)                          # its branch, to fetch before the board is read again
@@ -213,7 +221,7 @@ def land(pid):
                        % (pid, len(new), br, new[0][:9], pid, pid))
         with _Tree("origin/" + t) as w:
             m = git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", "merge", "-q", "--no-edit", "-m",
-                    "Land %s (%s), reviewed" % (s.get("part") or pid, pid), tip, cwd=w)
+                    land_message(s, pid), tip, cwd=w)
             if m.returncode and _resolve_generated(w, t):
                 m = m.__class__(m.args, 0, m.stdout, m.stderr)     # CL71: only generated files conflicted: the trunk's kept
             if m.returncode:
