@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-11-30T02:49:08Z",
+ "created_at": "2026-11-30T02:49:25Z",
  "rows": [
   {
    "also": [],
@@ -144,6 +144,7 @@
   {
    "also": [],
    "children": [
+    "CL82",
     "CL17",
     "CL49",
     "CL50",
@@ -154,12 +155,11 @@
     "CL61",
     "CL62",
     "CL64",
-    "CL66",
-    "CL82"
+    "CL66"
    ],
    "parent": "",
    "part": "P-takeover",
-   "post": "cl64-resume-sees-whether-a-web-part-is-alive",
+   "post": "cl82-the-local-orchestrator-leads-cli-include",
    "prompt": "",
    "session": "",
    "state": "idle",
@@ -209,14 +209,14 @@
   {
    "also": [],
    "children": [
-    "CL85",
     "CL83",
     "CL84",
+    "CL85",
     "CL86"
    ],
    "parent": "",
    "part": "P-green-main",
-   "post": "cl85-a-suite-red-on-main-becomes-a-step-at-on",
+   "post": "cl83-the-save-names-a-conflict-marked-file-ev",
    "prompt": "",
    "session": "",
    "state": "idle",
@@ -1669,5 +1669,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-11-30T02:49:08Z"
+ "updated_at": "2026-11-30T02:49:25Z"
 }
