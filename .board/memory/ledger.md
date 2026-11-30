@@ -588,3 +588,10 @@ theme: redo is logged as a failure
 quote: Isn't that literally a fucking failure if a sessions needs to redo stuff and waste tokens because of some stupid shit
 source: chat 2026-11-30
 created_at: 2026-11-30T02:44:12Z
+
+## F51 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact sync` (CL72: make the
+scope: project
+enforced_by: review
+theme: stale board copy
+source: cl87-cl77-on-the-real-thing-harmonize-s-hooks
+created_at: 2026-11-30T03:01:09Z
