@@ -11434,7 +11434,10 @@ def pieces_file(pid, p):
             pass
 
 
-def subtask_lines(p, taking_over=False):
+def subtask_lines(p, taking_over=False, task_shown=True):
+    """A step's pieces under its resume. CL77: a piece cut from the task's own numbered line is printed as its number
+    only (the task above holds its text: a part read each heading twice); a piece added by `sub` keeps its title.
+    task_shown=False: no task printed above, so every piece keeps its title."""
     rows = pieces_of(p)
     if not rows:
         return []
@@ -11443,7 +11446,11 @@ def subtask_lines(p, taking_over=False):
     n = [x["status"] for x in rows]
     mark = {"done": "x", "doing": "~", "dropped": "-"}
     out = ["", "## Its pieces (%d of %d done)" % (n.count("done"), len(n) - n.count("dropped"))]
-    out += ["- [%s] %d. %s" % (mark.get(x.get("status"), " "), x["n"], x["title"]) for x in rows]
+    task_lines = {int(k) for k, _ in re.findall(r"(?m)^(\d{1,2})[.)][ \t]+(\S.*)$", str(p.get("task") or ""))}
+    from_task = [x for x in rows if task_shown and x.get("from") == "task" and x["n"] in task_lines]
+    if from_task:
+        out.append("- the task's numbered lines above: " + " · ".join("[%s] %d" % (mark.get(x.get("status"), " "), x["n"]) for x in from_task))
+    out += ["- [%s] %d. %s" % (mark.get(x.get("status"), " "), x["n"], x["title"]) for x in rows if x not in from_task]
     if pieces_open(p):
         out.append("He sees these under your step. As each is finished: `python3 -I .kit/kit.py sub %s <number> --status done` (several numbers: "
                    "`1 2`). `done` refuses the step while one is open; one that is not needed: `--status drop --why \"...\"`. Go on from the "
@@ -11711,10 +11718,14 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         if db_path is None:                               # a test's board never marks this clone
             mark_part_branch(pid, p)
         files = sorted(set(_changed_files()) | {str(a).split(" §")[0].strip("` ") for a in _as_list(p.get("artifacts"))})
+        prompt = part_prompt(pid, p)
+        # CL77: the prompt's own first line names the title and train already: the header says only what it lacks
+        named = bool(prompt) and str(p.get("title") or pid) in prompt[0].split("\n", 1)[0]
         out += took + ["# Resume: part %s (post `%s`)" % (p.get("part") or pid, pid),
-                "%s · train `%s` · status %s%s" % (p.get("title") or pid, p.get("train") or "?", p.get("status") or "?",
-                                                    (" · board %s" % p["_board"]) if p.get("_board") else ""),
-                ""] + part_prompt(pid, p) + ["", "## Your post now"]
+                ("status %s" % (p.get("status") or "?") if named else "%s · train `%s` · status %s" % (
+                    p.get("title") or pid, p.get("train") or "?", p.get("status") or "?")) + (
+                    (" · board %s" % p["_board"]) if p.get("_board") else ""),
+                ""] + prompt + ["", "## Your post now"]
         for k in ("verdict", "bars", "check", "handoff"):
             if p.get(k):
                 out.append("- %s: %s" % (k, "; ".join(map(str, _as_list(p[k])))[:400]))
@@ -11743,8 +11754,8 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         nl = land_lines(posts, train=p.get("train"), skip=pid) if p.get("train") else []
         if nl:
             out += ["", "## Not on the trunk yet (if you build on one: `git fetch origin <branch> && git merge --no-edit origin/<branch>`)"] + nl
-        if p.get("differs"):
-            out += ["", "## What this step does differently", str(p["differs"])]
+        if p.get("differs") and CIRCLE_HEAD not in "\n".join(prompt):     # CL77: once (the prompt may hold it)
+            out += ["", CIRCLE_HEAD, str(p["differs"])]
         out += ["", "## Your tests", "- `%s` (0 failed before you commit)" % _test_command()]
         areas = real_project_areas()
         cons = consumers(p.get("consumers"))
@@ -11818,10 +11829,14 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
     return "\n".join(out) + "\n"
 
 
-def train_context(m, target, zoom=None, db_path=None, as_json=False, level="brief", only=()):
+def train_context(m, target, zoom=None, db_path=None, as_json=False, level="brief", only=(), me=None):
     """A train as a task list, at the depth asked for. `brief` (two lines a step) and the current step; `sections` (the
-    seven fields of each step, or of the steps in `only`); `full` (the steps in `only`, whole, with their comments)."""
+    seven fields of each step, or of the steps in `only`); `full` (the steps in `only`, whole, with their comments).
+    `me`: the reader's own step (a part): its task and body are in its resume, so here it is one pointer line (CL77)."""
     posts, comments = _load_board_docs(m, db_path=db_path)
+    me = str(me or "").strip()
+    own_line = ("- `%s` is your own step: its task is in `python3 -I .kit/kit.py resume --role part --post %s`, not repeated "
+                "here" % (me, me)) if me else ""
     tq = (target or "").strip()
     tql = tq.lower()
     tql = tql[2:] if tql.startswith("p-") else tql  # a prefix, not a character set: "planner" stays "planner"
@@ -11946,10 +11961,14 @@ def train_context(m, target, zoom=None, db_path=None, as_json=False, level="brie
     picked = [s for s in steps_out if not want or s["id"].lower() in want or s["part"].lower() in want]
     if want and not picked:
         return "train %r: no step %s (its steps: %s)\n" % (tq, ", ".join(sorted(want)), ", ".join(s["part"] for s in steps_out))
+    mine = [x for x in picked if me and x["id"] == me]
+    if want and mine and len(mine) == len(picked) and level in ("full", "sections"):
+        return own_line + "\n"
+    picked = [x for x in picked if not (level in ("full", "sections") and x in mine)]
     if level == "full":
         if not want:
             return "train --full needs the step: kit.py train %s --full <PART>\n" % tq
-        out = []
+        out = [own_line, ""] if mine else []
         for s in picked:
             q = posts[s["id"]]
             out += ["# %s `%s` %s %s" % (s["part"], s["id"], s["box"], s["title"])]
@@ -11996,8 +12015,12 @@ def train_context(m, target, zoom=None, db_path=None, as_json=False, level="brie
 
         lines.append(line)
 
+    if mine and level == "sections":
+        lines.append(own_line)
     if level == "sections" and want:
         return "\n".join(lines) + "\n"
+    if me and zoom_pid == me:
+        return "\n".join(lines + ["", own_line]) + "\n"
     lines.extend(["", "## Current Focus (Zoom-in: `%s`)" % zoom_pid])
     if prompt_file:
         lines.append("- **Prompt:** `%s`" % prompt_file)
@@ -12866,7 +12889,8 @@ def main(argv=None):
         return d.main((["--gate"] if a.gate else []) + (["--json"] if a.json else []))
     if a.cmd == "train":
         lv, only = ("full", a.full) if a.full else ("sections", a.sections) if a.sections is not None else ("brief", ())
-        print(train_context(m, a.target, zoom=a.zoom, db_path=a.db, as_json=a.as_json, level=lv, only=only), end="")
+        print(train_context(m, a.target, zoom=a.zoom, db_path=a.db, as_json=a.as_json, level=lv, only=only,
+                            me=_own_step()[0] or None), end="")
         return 0
     if a.cmd == "receive":
         try:
