@@ -332,6 +332,13 @@ class StructuredReply(unittest.TestCase):
             d = kc.seen_record(base, ti, {"db_write": {"op": "update", "doc_id": "p1", "version": 8}})
             self.assertEqual(d["versions"]["repos/board/posts/p1"]["version"], 8)
 
+    def test_batch_reply_object_with_refused_in_an_id_is_ok(self):
+        with tempfile.TemporaryDirectory() as base:
+            ti = {"action": "batch", "writes": [{"op": "set", "collection": "repos/board/posts",
+                                                 "doc_id": "cl81-a-part-is-refused-only", "file_path": "/x/0000.json"}]}
+            d = kc.seen_record(base, ti, {"db_batch": {"writes": [{"doc_id": "cl81-a-part-is-refused-only", "version": 1}]}})
+            self.assertTrue(list(d["batches"].values())[0]["ok"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -348,7 +348,9 @@ def seen_record(base, ti, resp, error=False):
     elif act == "batch":
         ws = call_writes(ti)
         key = _real(ws[0].get("file_path")) if ws and ws[0].get("file_path") else "inline"
-        ok = not error and not _REFUSED.search(text)
+        # a structured reply only comes back when the batch went in (a refusal is a tool error); its text holds post
+        # ids such as "cl81-a-part-is-refused-only-...", so the refusal pattern reads only a plain-text reply
+        ok = not error and (isinstance(resp, dict) or not _REFUSED.search(text))
         d["batches"][key] = {"ok": ok, "text": text[:2000], "at": _time.time(),
                              "docs": ["%s/%s" % (w.get("collection"), w.get("doc_id")) for w in ws]}
     elif act in ("set", "update", "str_replace", "delete"):
@@ -356,7 +358,7 @@ def seen_record(base, ti, resp, error=False):
         m = _VERSION_OF.search(text)
         if ver is None and m:
             ver = int(m.group(1))
-        if ver is not None and not error and not _REFUSED.search(text):
+        if ver is not None and not error and (isinstance(resp, dict) or not _REFUSED.search(text)):
             d["versions"]["%s/%s" % (ti.get("collection"), ti.get("doc_id"))] = {"version": int(ver),
                                                                               "at": _time.time()}
     os.makedirs(base, exist_ok=True)
