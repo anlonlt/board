@@ -7720,8 +7720,33 @@ def pause_messages(posts, new_pid, areas=None):
     return out
 
 
+def after_missing(posts, task, part, after=(), title=""):
+    """M16 (F27: orchestrator 4 planned CL75, which needs M14's numbers, with no link to running M14): the open steps
+    (running, planned or held, not done) whose part or post id the new step's words name, and that `--after` does not
+    list: [{post, part, state}]. The step's own part, a finished step and a removed one are never named."""
+    words = " ".join(str(x or "") for x in (title, task))
+    if not words.strip():
+        return []
+    have = {str(x).strip().lower() for x in (after or ()) if str(x).strip()}
+    me = str(part or "").strip().lower()
+    out = []
+    for pid, q in (posts or {}).items():
+        if not isinstance(q, dict) or str(pid).startswith("_") or q.get("removed") or not q.get("train"):
+            continue
+        pt = str(q.get("part") or "").strip()
+        if not pt or pt.lower() == me or pt.lower() in have or str(pid).lower() in have:
+            continue
+        st = step_state(q)
+        if st in ("done", "closed", "you"):
+            continue
+        rx = re.compile(r"(?<![\w-])(?:%s|%s)(?![\w-]*\d)(?!\w)" % (re.escape(pt), re.escape(str(pid))))
+        if rx.search(words):
+            out.append({"post": pid, "part": pt, "state": st})
+    return sorted(out, key=lambda r: r["part"])
+
+
 def step_new(train, part, title, task="", parent=None, sources=(), model=None, review=True, db_path=None, cli=None,
-             board=None, keep_whole=None, keep_train=None, damage=None, after=(), kind=None):
+             board=None, keep_whole=None, keep_train=None, damage=None, after=(), kind=None, no_after=None):
     """A train step: its post (adopted when the train already has one for that part, never duplicated) and its
     generated prompt. Returns {post, adopted, prompt, prompt_written, launch} or {error}. On an attached board (CL25)
     also {board, artifact_write}: the post is a file under .kit/run/artifact/out/repos/<id>/posts/, sent by the one
@@ -7754,6 +7779,13 @@ def step_new(train, part, title, task="", parent=None, sources=(), model=None, r
     if why_split and not keep_whole:
         return {"error": "step %s is several steps: %s\nPlan one `step new` per group, or keep it whole with --keep-whole "
                          "\"<why these must be one part>\" (recorded on the post)." % (part, why_split), "split": True}
+    named = after_missing(posts, task, part, after, title=title)
+    if named and not str(no_after or "").strip():
+        return {"error": "step %s names open step%s %s in its words and does not wait on %s (F27): add %s, or say why it "
+                         "does not build on %s with --no-after \"<why>\"." % (
+                             part, "" if len(named) == 1 else "s", ", ".join("%s (%s, `%s`)" % (r["part"], r["state"], r["post"]) for r in named),
+                             "it" if len(named) == 1 else "them", " ".join("--after %s" % r["part"] for r in named),
+                             "it" if len(named) == 1 else "them"), "after_missing": named}
     title = re.sub(r"^\s*%s\b[\s:.-]*" % re.escape(part), "", title or part, flags=re.I) or title or part
     base = "%s-%s" % (_slug(part, 12), _slug(title))
     pid, n = base, 2
@@ -7778,6 +7810,8 @@ def step_new(train, part, title, task="", parent=None, sources=(), model=None, r
         doc["damage"] = str(damage)
     if after:
         doc["after"] = [str(x) for x in after]
+    if named and str(no_after or "").strip():          # M16: named open steps it does not wait on, and why
+        doc["not_after"] = {"steps": [r["part"] for r in named], "why": str(no_after)}
     if kind in ("bug", "feature"):
         doc["kind"] = kind
     if not att:                                    # CL54: where to work, in the post and so in its prompt
@@ -12557,6 +12591,8 @@ def main(argv=None):
     s.add_argument("--damage", default=None, help="R6: what was lost or put at risk, and who found it (a review, a done, "
                    "the owner): the step goes to the top of the queue")
     s.add_argument("--after", action="append", default=[], help="R6: a part this step waits on (it builds on its work)")
+    s.add_argument("--no-after", default=None, help="M16: why this step does not wait on the open steps its words name "
+                   "(recorded on the post); without it such a step new is refused")
     s.add_argument("--kind", choices=["bug", "feature"], default=None, help="R6: when the task's words do not say it")
     s.add_argument("--cli", choices=["agy", "claude"], default=None)
     s.add_argument("--board", default=None, help="an attached board's id (repos/<id>/ in the Artifact): the step goes "
@@ -12795,7 +12831,7 @@ def main(argv=None):
                     task = fh.read()
             res = step_new(a.train, a.part, a.title or a.part, task=task, parent=a.parent, sources=a.source,
                            model=a.model, review=not a.no_review, db_path=a.db, cli=a.cli, board=a.board, keep_whole=a.keep_whole, keep_train=a.keep_train,
-                           damage=a.damage, after=a.after, kind=a.kind)
+                           damage=a.damage, after=a.after, kind=a.kind, no_after=a.no_after)
         elif a.action == "open":
             res = {"steps": step_open(a.db)}
         elif a.action == "find":

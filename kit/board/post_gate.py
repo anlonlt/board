@@ -124,12 +124,80 @@ def check_post(doc_id, new, old=None, cfg=None, may_prove=False):
         if autonomy(cfg) == "full_auto" and p.get("needs") not in NEEDS:
             return new, notes, ("full_auto: apply the default and go on. A question is only for %s: name which (`needs`: %s)"
                                 % ("; ".join(NEEDS.values()), ", ".join(NEEDS)))
-    err = check_proof(doc_id, p, old, may_prove=True)
+    err = check_proof(doc_id, p, old, may_prove=True) or check_real_project(doc_id, new, old)
     if err:
         return new, notes, err
     if (is_complete(p) or p.get("column") == "done") and p.get("working_by"):
         new["working_by"] = ""                                   # finished: nobody is on it any more
     return new, notes, None
+
+
+def _runs_key(runs):
+    return sorted(json.dumps({k: str(r.get(k) or "").strip() for k in ("project", "command", "output")}, sort_keys=True)
+                  for r in runs)
+
+
+def check_real_project(doc_id, new, old):
+    """M16 (F28: an orchestrator replaced CL60's and CL61's BROKEN ON HARMONIZE runs with a lighter no-regression one):
+    a write that drops or changes a run already in `real_project` is refused unless the same write says why in
+    `real_project_why`. A first run, the same runs again, or a run added next to the old ones go through."""
+    if "real_project" not in (new or {}):
+        return None
+    was = real_runs(old or {})
+    if not was:
+        return None
+    now = real_runs({"real_project": new.get("real_project")})
+    kept = set(_runs_key(now))
+    if all(k in kept for k in _runs_key(was)):
+        return None
+    if str(new.get("real_project_why") or "").strip():
+        return None
+    return ("post %s already holds a real-project run (%s: %s); this write drops or changes it. Add your run next to it "
+            "(a list keeps both), or say in the same write why it replaces the old one: `real_project_why`" % (
+                doc_id, str(was[0].get("project") or "?"), str(was[0].get("output") or "")[:80]))
+
+
+STRAY_SUFFIX = re.compile(r"^(?P<base>.+?)-(?:[a-z]|\d{1,2}|second|third|new|copy|bis|dup)$")
+
+
+def closest_posts(doc_id, ids, n=3):
+    """The real post ids nearest a missing one: one it extends (`cl78-x-a` for `cl78-x`), then the same leading part."""
+    did = str(doc_id)
+    m = STRAY_SUFFIX.match(did)
+    out = [i for i in ids if m and i == m.group("base")]
+    head = did.split("-", 1)[0]
+    out += sorted(i for i in ids if i not in out and (i.startswith(did[:24]) or did.startswith(i[:24]) or i.split("-", 1)[0] == head))
+    return out[:n]
+
+
+def check_target(doc_id, op, new, old, posts=None):
+    """M16 (F32, F45: an orchestrator updated a guessed id, `cl78-...-a`, `cl80-...-second`, and the board made a stray
+    post of it): why this write to posts/<doc_id> is refused, or None.
+    - `update` / `str-replace` change a post that exists; on a missing id they would make a stray post: refused, with
+      the real ids nearest it (a new post is `kit.py step new`, `kit.py ask`, or a whole `set`).
+    - a whole new post for a step (train and part) whose step already has a live post: refused, that post named
+      (`step new` adopts it; it never makes a second one).
+    `posts`: {id: post} of the board, read only when needed (a callable is called once)."""
+    did = str(doc_id or "")
+    if not did or did.startswith("_") or old:
+        return None
+    if op in ("update", "str_replace", "str-replace"):
+        ids = list((posts() if callable(posts) else posts) or {})
+        near = closest_posts(did, ids)
+        return ("no post %s: an %s changes a post that exists, and this one would make a stray copy (F32/F45). Use the "
+                "id `kit.py step new` returned%s; a new post is `kit.py step new`, `kit.py ask` or a whole `set`" % (
+                    did, op.replace("_", "-"), (" (nearest: %s)" % ", ".join(near)) if near else ""))
+    p = new if isinstance(new, dict) else {}
+    if op == "set" and is_step(p):
+        allp = (posts() if callable(posts) else posts) or {}
+        tr, pt = str(p.get("train") or "").strip().lower(), str(p.get("part") or "").strip().lower()
+        for i, q in allp.items():
+            if i == did or str(i).startswith("_") or not isinstance(q, dict) or q.get("removed"):
+                continue
+            if str(q.get("train") or "").strip().lower() == tr and str(q.get("part") or "").strip().lower() == pt and is_step(q):
+                return ("step %s on train %s already has its post %s: write to that id (`kit.py step new` adopts it and "
+                        "never makes a second one); a second post for one step is a stray (F32/F45)" % (p.get("part"), p.get("train"), i))
+    return None
 
 
 # CL62 (the owner, 2026-11-27 03:15 and 03:18: "Why was there a handover instead of it just asking you to run the resume
