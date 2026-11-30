@@ -221,8 +221,7 @@ class Launch(Base):
         self.assertEqual(Path(args[0]).resolve(), wt.resolve())          # claude runs inside that worktree
         self.assertIn("--bg", args)
         self.assertNotIn("-w", args)                                    # never `claude -w` (a worktree from main)
-        self.assertIn("Your prompt is docs/prompts/cl99-launch-me.md: run `python3 -I .kit/kit.py resume --role part --post cl99-launch-me`, "
-                      "which prints it, and do it.", args)
+        self.assertIn("Your prompt is printed by `python3 -I .kit/kit.py resume --role part --post cl99-launch-me`: run it and do it.", args)  # CL77: no file
 
     def test_cli_launch_refuses_an_uncommitted_prompt(self):
         repo = self.seed({"project": "Board", "kit": {"runtime": "local"}})
@@ -258,7 +257,8 @@ class Launch(Base):
         self.assertEqual(call["source_url"], "https://github.com/anlonlt/board")
         self.assertEqual(call["source_revision"], "work")
         self.assertEqual(call["outcome_branch"], "cl99")
-        self.assertIn("docs/prompts/cl99-launch-me.md", call["prompt"])
+        self.assertIn("resume --role part --post cl99-launch-me", call["prompt"])
+        self.assertNotIn("docs/prompts", call["prompt"])                 # CL77: the launch names resume, never the file
         self.running_on_board(k)
         # the faked create_session answered: its id goes on the post and the Trains row
         r2 = k.launch("cl99-launch-me", url=self.url, token=TOKEN, session_id="session_01FAKE")
@@ -267,16 +267,16 @@ class Launch(Base):
         self.assertEqual(p["session_id"], "session_01FAKE")
         es = {(e["collection"], e["doc_id"]): e for b in r2["batches"] for e in json.load(open(b))}
         post_e = es[("repos/board/posts", "cl99-launch-me")]
-        trains_e = es[("repos/board/posts", "_trains")]
-        self.assertEqual((post_e["if_version"], trains_e["if_version"]), (2, 7))
+        self.assertEqual(post_e["if_version"], 2)
+        # CL67: the Trains card is never sent from this copy: the kit-cards rebuild at each launch writes it, live
+        self.assertNotIn(("repos/board/posts", "_trains"), es)
+        rows = {x["part"]: x for x in self.local("posts/_trains")["data"]["rows"]}          # this board's row is marked
+        self.assertEqual((rows["CL99"]["state"], rows["CL99"]["session"]), ("running", "session_01FAKE"))
         # apply the batch to a fake Artifact: the board shows the part running, nobody edited anything by hand
-        art = {"posts/cl99-launch-me": POST, "posts/_trains": TRAINS}
-        for e in (post_e, trains_e):
-            art["posts/" + e["doc_id"]] = json.load(open(e["file_path"]))
+        art = {"posts/cl99-launch-me": POST}
+        art["posts/" + post_e["doc_id"]] = json.load(open(post_e["file_path"]))
         self.assertEqual(art["posts/cl99-launch-me"]["status"], "in progress")
         self.assertEqual(art["posts/cl99-launch-me"]["session_id"], "session_01FAKE")
-        rows = {x["part"]: x for x in art["posts/_trains"]["rows"]}
-        self.assertEqual((rows["CL99"]["state"], rows["CL99"]["session"]), ("running", "session_01FAKE"))
         self.assertIn("create_session", k.launch_text(r))
         self.assertIn("ArtifactData", k.launch_text(r2))
 

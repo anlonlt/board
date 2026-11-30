@@ -82,7 +82,9 @@ class Runner(unittest.TestCase):
         p.write_text(s.replace(a, b), encoding="utf-8")
 
     def run_(self, *a):
-        env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+        # CL83: KIT_TESTS_VERBOSE (`kit.py done` sets it for its check) makes the runner keep going past a failure; the
+        # runner under test here is the plain one
+        env = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "KIT_TESTS_VERBOSE")}
         r = subprocess.run([sys.executable, str(self.d / "scripts" / "run_all_tests.py"), *a], capture_output=True, text=True, env=env, timeout=120)
         self.assertEqual(r.stderr, "")
         return r
@@ -117,7 +119,11 @@ class Runner(unittest.TestCase):
         r = self.run_()
         self.assertIn("0 passed, 0 failed, 5 unchanged", r.stdout)
         self.assertEqual(self.names("--all"), {"one", "m", "child", "note", "copy"})
-        self.assertEqual(self.names("chil"), {"child"})
+        self.assertEqual(self.names("chil"), set(), "a named suite that passed on these files is skipped too")
+        self.assertEqual(self.names("chil", "--fresh"), {"child"})
+        self.edit("kit/mod.py", "return 2\n", "return 1 + 1\n")
+        self.assertEqual(self.names("chil"), {"child"}, "named and changed: it runs")
+        self.edit("kit/mod.py", "return 1 + 1\n", "return 2\n")
         for a in (["add", "-A"], ["-c", "user.name=a", "-c", "user.email=a@b", "commit", "-qm", "x"]):
             subprocess.run(["git", "-C", str(self.d)] + a, check=True)
         self.assertEqual(self.names(), set(), "a commit changes no file")
@@ -202,10 +208,6 @@ class Runner(unittest.TestCase):
         self.assertIn("full run not saved on a commit: uncommitted changes", r.stdout)
         self.assertIsNone(self.note())
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class CleansUp(Runner):
     """CL52: tests clean up after themselves. /tmp held about 5,600 folders left by test runs (cl30-inst-*, tmp*,
     kit-tests-*, scratch boards), each with a project copy and its own board token."""
@@ -266,3 +268,24 @@ class CleansUp(Runner):
         r = subprocess.run(cmd + ["--yes"], capture_output=True, text=True, timeout=60)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual(sorted(os.listdir(root)), sorted(set(made) - gone), "only old folders a test run makes, by name")
+
+
+class SessionMarksAreNotLeftovers(unittest.TestCase):
+    """CL83: the hooks of the session running the tests write their per-session marks in the temp folder while the run
+    goes on (kit-say-<id>, kit-stop-<id>); the runner failed the run naming them. Each such mark a hook writes is one
+    the runner knows as session state."""
+
+    def test_every_hook_session_mark_is_session_state(self):
+        import re
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import run_all_tests
+        marks = set()
+        for f in (ROOT / "kit" / "hooks").glob("kit_*.py"):
+            marks |= set(re.findall(r'gettempdir\(\),\s*"(kit-[a-z-]+-)%s"', f.read_text(encoding="utf-8")))
+        self.assertTrue({"kit-say-", "kit-stop-"} <= marks, marks)
+        for m in sorted(marks):
+            self.assertTrue((m + "abc").startswith(run_all_tests.SESSION_STATE), m)
+
+
+if __name__ == "__main__":
+    unittest.main()

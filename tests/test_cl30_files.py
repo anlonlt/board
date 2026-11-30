@@ -116,6 +116,30 @@ class PushSendsEveryFile(Base):
         self.assertTrue(p.startswith(str(self.repo / ".kit")))
 
 
+class APartMirrorsOnlyItsOwnFiles(Base):
+    """CL83: a part's push sent the kit's ledger, named by another post, over the orchestrator's newer live copy: a part
+    mirrors only the files its own documents name; the orchestrator's push still mirrors every post's."""
+
+    def two_posts(self):
+        (self.repo / "docs" / "b.md").write_text("# B\n\nmine\n")
+        self.remote("posts", "OTHER", {"title": "orchestrator's", "column": "info", "body": "See `docs/a.md` (the ledger)."})
+        self.remote("posts", "MINE", {"title": "my step", "column": "info", "body": "See `docs/b.md`."})
+        self.k.artifact_load(url=self.url, token=TOKEN)
+
+    def mirrored(self, r):
+        return sorted(e["doc_id"] for e in self.entries(r) if e["collection"] == self.prefix + "kit_docs")
+
+    def test_I83_a_part_mirrors_only_its_own_posts_files(self):
+        self.two_posts()
+        self.assertEqual(self.mirrored(self.k.artifact_push(url=self.url, token=TOKEN, post="MINE")), ["docs+2F~b.md"])
+        self.assertEqual(self.mirrored(self.k.artifact_push(url=self.url, token=TOKEN)), ["docs+2F~a.md", "docs+2F~b.md"])
+
+    def test_stress_I83_a_part_whose_post_names_no_file_mirrors_none(self):
+        self.two_posts()
+        own = self.k._own_docs("NOBODY")
+        self.assertEqual(self.mirrored(self.k.artifact_push(url=self.url, token=TOKEN, own=own)), [])
+
+
 class AttachedBoard(Base):
     prefix = "repos/board/"
 

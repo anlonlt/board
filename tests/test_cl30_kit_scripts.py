@@ -29,10 +29,12 @@ ROOT = Path(__file__).resolve().parent.parent
 HOOKS = ROOT / "kit" / "hooks"
 GUARD = HOOKS / "kit_orchestrator_guard.py"
 BOARD_GUARD = HOOKS / "kit_board_guard.py"
+WEB = {"KIT_PLATFORM": "web"}       # a web launch (77b37ba0: the guard acts only where Artifact steps run)
 BRIEF = HOOKS / "kit_brief_guard.py"
 TASK_TRAIN = HOOKS / "kit_task_train.py"
 ART = "https://claude.ai/artifact/X"
 CS = "mcp__claude-code-remote__create_session"
+WEB = {"KIT_PLATFORM": "web"}   # the Artifact steps are the web's alone (CL51); the test run strips the web markers
 
 
 def load(name, path):
@@ -40,6 +42,11 @@ def load(name, path):
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
+
+
+# CL83: the board guard's launch halves are web's alone (PLATFORM_RULES['artifact_steps']); the test runner strips the
+# session's own markers (CLAUDE_CODE_REMOTE), so a test of them says its platform instead of borrowing the session's
+WEB = {"KIT_PLATFORM": "web"}
 
 
 def run_hook(hook, proj, data, role=None, env_extra=None):
@@ -230,22 +237,31 @@ class Gap3FreshCopyAndSentChanges(unittest.TestCase):
                                                     "tool_input": {"command": "git status"}}, role="part")
         self.assertEqual(out.strip(), "")
 
+    def half_launch(self):
+        d = self.p / ".kit" / "run" / "launch"
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "cl30-x.json").write_text(json.dumps({"prompt": "p", "at": time.time(), "called": True, "session_id": "session_01X"}))
+
     def test_stop_with_a_batch_never_sent_is_blocked_once(self):
+        """CL67 (the owner, 2026-11-30): a batch built and not sent no longer blocks a stop by itself (it goes with the
+        next sync); a milestone does (here a launch half done), once."""
         (self.art / "out").mkdir(parents=True)
         (self.art / "out" / "batch-01.json").write_text("[]")
+        rc, out, _ = run_hook(BOARD_GUARD, self.p, {"hook_event_name": "Stop", "stop_hook_active": False}, role="part")
+        self.assertEqual((rc, out.strip()), (0, ""))
+        self.half_launch()
         rc, out, _ = run_hook(BOARD_GUARD, self.p, {"hook_event_name": "Stop", "stop_hook_active": False}, role="part")
         self.assertEqual(rc, 0)
         d = json.loads(out)
         self.assertEqual(d["decision"], "block")
-        self.assertIn("artifact sent", d["reason"])
+        self.assertIn("--session-id", d["reason"])
         rc, out, _ = run_hook(BOARD_GUARD, self.p, {"hook_event_name": "Stop", "stop_hook_active": True}, role="part")
         self.assertEqual(out.strip(), "")
 
     def test_on_a_computer_the_stop_never_asks_for_the_artifact(self):
         """2026-11-29: CL80, a part on the owner's computer, was blocked at Stop with "run kit.py artifact sync",
         which refuses on a computer (CL51): the guard read the config's Artifact, not where the session runs."""
-        (self.art / "out").mkdir(parents=True)
-        (self.art / "out" / "batch-01.json").write_text("[]")
+        self.half_launch()                              # CL67: a milestone (a batch alone no longer blocks anywhere)
         for extra in ({"CLAUDE_CODE_REMOTE": "", "KIT_PLATFORM": "cli"}, {"CLAUDE_CODE_REMOTE": "", "KIT_PLATFORM": "agy"}):
             rc, out, _ = run_hook(BOARD_GUARD, self.p, {"hook_event_name": "Stop", "stop_hook_active": False}, role="part",
                                   env_extra=extra)
@@ -299,9 +315,10 @@ class Gap4OrchestratorHoles(unittest.TestCase):
                                                    "at": time.time()}))
         rc, out, _ = run_hook(BOARD_GUARD, self.p, {"hook_event_name": "PostToolUse", "tool_name": CS, "tool_input": {
             "prompt": "Your prompt is docs/prompts/cl30-x.md: read it and do it."},
-            "tool_response": {"session_id": "session_01NEW"}}, role="orchestrator")
+            "tool_response": {"session_id": "session_01NEW"}}, role="orchestrator", env_extra=WEB)
         self.assertIn("kit.py launch cl30-x --session-id session_01NEW", out)
-        rc, out, _ = run_hook(BOARD_GUARD, self.p, {"hook_event_name": "Stop", "stop_hook_active": False}, role="orchestrator")
+        rc, out, _ = run_hook(BOARD_GUARD, self.p, {"hook_event_name": "Stop", "stop_hook_active": False}, role="orchestrator",
+                              env_extra=WEB)
         self.assertIn("--session-id", json.loads(out)["reason"])
 
     def test_kit_launch_on_the_web_leaves_the_mark_the_guard_reads(self):

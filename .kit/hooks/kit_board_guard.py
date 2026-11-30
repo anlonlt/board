@@ -12,9 +12,9 @@ a write, and a session could end with its changes here only (CL28: "How come you
     the second half named: `kit.py launch <post> --session-id <id>` (the post and Trains row then carry the session);
   - PostToolUse ArtifactData (CL72): the versions and the batch outcome the reply names go to .kit/run/artifact/
     seen.json, where `kit.py artifact sync` reads them (no version is ever copied by hand);
-  - Stop (once; `stop_hook_active` lets the second stop through): blocked while a batch file was built and never
-    recorded sent, the local copy holds changes the Artifact has not got (`kit.py artifact status`), or a launch
-    still waits for its --session-id half.
+  - Stop (once; `stop_hook_active` lets the second stop through): blocked only at a milestone (CL67): the local copy
+    holds a launch, a Done, a question or an answer the Artifact has not got (`kit.py artifact status --milestone`), or
+    a launch still waits for its --session-id half.
 Silent on a local board (no Artifact in the config) and for the orchestrator's subagents. Never refuses a tool.
 """
 import glob
@@ -30,7 +30,7 @@ import kit_config as kc  # noqa: E402
 
 LOCAL_WRITE = re.compile(r"board_cli\.py\b[^\n;&|]*\b(?:set|update|str-replace|batch|reply|import)\b|"
                          r"kit\.py\b[^\n;&|]*\b(?:step\s+(?:new|start|complete|drop)|adopt|welcome|pair)\b")
-PART_PROMPT = re.compile(r"^Your prompt is docs/prompts/([\w.-]+)\.md\b")
+PART_PROMPT = re.compile(r"^Your prompt is (?:docs/prompts/([\w.-]+)\.md\b|printed by `python3 -I \.kit/kit\.py resume --role part --post ([\w.-]+)`)")  # CL77: both forms
 PUSH = ("`python3 -I .kit/kit.py artifact sync` (CL72: it prints the calls to make, exactly; run it again until it says "
         "\"in sync\")")
 
@@ -78,7 +78,7 @@ def on_create_session(root, ti, resp):
     m = PART_PROMPT.match(str(ti.get("prompt") or "").strip())
     if not m:
         return
-    pid = m.group(1)
+    pid = m.group(1) or m.group(2)
     p = os.path.join(launch_dir(root), pid + ".json")
     try:
         with open(p, encoding="utf-8") as fh:
@@ -97,17 +97,15 @@ def on_create_session(root, ti, resp):
 
 
 def unsent(root):
-    """Why a stop must wait: batch files never recorded sent, changes the Artifact has not got, launches half done."""
+    """Why a stop must wait (CL67, the owner 2026-11-30: not at the end of every turn, only at a milestone): a launch,
+    a Done, a question or an answer the owner reads on the board only here (`kit.py artifact status --milestone`), or a
+    launch half done. Other changes (a body, a form, a piece's progress, a batch built and not sent) go with the next sync."""
     why = []
-    batches = sorted(glob.glob(os.path.join(art_dir(root), "out", "batch-*.json")))
-    if batches:
-        why.append("%d batch file(s) built and never recorded sent (%s): make each ArtifactData batch, then `python3 -I "
-                   ".kit/kit.py artifact sent <batch>`" % (len(batches), ", ".join(os.path.relpath(b, root) for b in batches)))
     kit = os.path.join(root, ".kit", "kit.py")
-    if not batches and os.path.isfile(kit):
+    if os.path.isfile(kit):
         try:
-            r = subprocess.run([sys.executable, "-I", kit, "artifact", "status"], capture_output=True, text=True,
-                               timeout=30, cwd=root)
+            r = subprocess.run([sys.executable, "-I", kit, "artifact", "status", "--milestone"], capture_output=True,
+                               text=True, timeout=30, cwd=root)
             if r.returncode == 1 and r.stdout.startswith("NOT SENT"):
                 why.append(r.stdout.strip())
         except (OSError, subprocess.SubprocessError):

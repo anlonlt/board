@@ -145,6 +145,7 @@ enforced_by: review
 theme: git is the one source
 quote: No sprawl, no double copies: git is the one store; every post and comment a file
 source: docs/KIT-GOALS.md (the owner's goals, f189539 2026-11-24)
+design: cl53-a-session-always-starts-on-the-newest-co
 created_at: 2026-11-27T02:42:14Z
 
 ## R2 (rule, active): Git is the one source: a board, a mirror or an Artifact copy follows it
@@ -153,6 +154,7 @@ enforced_by: review
 theme: git is the one source
 quote: git is the one source
 source: the M10 task: said about ten times by 2026-11-26 (the orchestrator's count, chat)
+design: cl53-a-session-always-starts-on-the-newest-co
 created_at: 2026-11-27T02:42:14Z
 
 ## R3 (rule, active): Never hide an error: what failed is said, with why, never a quiet success
@@ -161,6 +163,7 @@ enforced_by: review
 theme: never hide an error
 quote: never hide an error
 source: the M10 task: said several times by 2026-11-26 (the orchestrator's count, chat)
+design: m15-an-error-a-session-starts-from-is-said-a
 created_at: 2026-11-27T02:42:15Z
 
 ## R4 (rule, active): An error is said, never a task printed as if all were well
@@ -169,6 +172,7 @@ enforced_by: review
 theme: never hide an error
 quote: an agy part's sandbox hid git and the board, resume printed the task and exited 0, and the part redid saved work
 source: the owner, 2026-11-26 (scripts/kit.py PartStop)
+design: m15-an-error-a-session-starts-from-is-said-a
 created_at: 2026-11-27T02:42:15Z
 
 ## D1 (decision, active): Every AI link reaches its post's drop box: an outside AI attaches files, never pastes them
@@ -216,6 +220,7 @@ scope: project
 enforced_by: review
 theme: stale-board-copie
 source: CL73
+design: cl79-the-stop-check-counts-only-this-session
 created_at: 2026-11-27T09:15:12Z
 
 ## F21 (fix, active): CL59's branch carried CL16's unlanded commits; CL59 held ~5 h
@@ -244,6 +249,7 @@ scope: project
 enforced_by: review
 theme: literal-task-not-intent
 source: CL76
+design: cl80-intent-cases-count-only-when-a-named-tes
 created_at: 2026-11-27T09:15:14Z
 
 ## F25 (fix, active): M5 cut the orchestrator's repeat resume; nobody extended it to parts, which still read their task twice
@@ -251,6 +257,7 @@ scope: project
 enforced_by: review
 theme: literal-task-not-intent
 source: CL77
+design: cl80-intent-cases-count-only-when-a-named-tes
 created_at: 2026-11-27T09:15:14Z
 
 ## F26 (fix, active): CL71 fixed generated files and land, not done's must-merge-main rule (same goal)
@@ -258,6 +265,7 @@ scope: project
 enforced_by: review
 theme: literal-task-not-intent
 source: CL78
+design: cl80-intent-cases-count-only-when-a-named-tes
 created_at: 2026-11-27T09:15:14Z
 
 ## F27 (fix, active): Orchestrator 4 planned CL75 (needs M14's numbers) with no link to running M14; owner caught it
@@ -265,6 +273,7 @@ scope: project
 enforced_by: review
 theme: orchestrator-error
 source: R9
+design: m16-the-orchestrator-s-repeated-errors-becom
 created_at: 2026-11-27T09:15:15Z
 
 ## F28 (fix, active): Orchestrator 4 overwrote CL60 and CL61 real_project (both BROKEN ON HARMONIZE) with a lighter no-regression run; restored after
@@ -272,6 +281,7 @@ scope: project
 enforced_by: review
 theme: orchestrator-error
 source: CL76
+design: m16-the-orchestrator-s-repeated-errors-becom
 created_at: 2026-11-27T09:15:15Z
 
 ## F29 (fix, active): Orchestrator 4 answered the owner's M-line question meant for the Antigravity orchestrator and marked it read; undone
@@ -279,6 +289,7 @@ scope: project
 enforced_by: review
 theme: orchestrator-error
 source: CL66
+design: m16-the-orchestrator-s-repeated-errors-becom
 created_at: 2026-11-27T09:15:15Z
 
 ## F30 (fix, active): Orchestrator 4 never wrote the review-scope step it proposed; owner assumed it existed
@@ -286,6 +297,7 @@ scope: project
 enforced_by: review
 theme: orchestrator-error
 source: CL75
+design: m16-the-orchestrator-s-repeated-errors-becom
 created_at: 2026-11-27T09:15:16Z
 
 ## F31 (fix, active): Orchestrator 4 started orchestrator 5 without source_url: no checkout, could not land anything
@@ -293,6 +305,7 @@ scope: project
 enforced_by: review
 theme: orchestrator-error
 source: handover.py
+design: m16-the-orchestrator-s-repeated-errors-becom
 created_at: 2026-11-27T09:15:16Z
 
 ## F32 (fix, active): Orchestrator 4 created a duplicate post id (cl78-...-a) by updating a wrong id; marked removed
@@ -300,6 +313,7 @@ scope: project
 enforced_by: review
 theme: orchestrator-error
 source: board_cli
+design: m16-the-orchestrator-s-repeated-errors-becom
 created_at: 2026-11-27T09:15:16Z
 
 ## F33 (fix, active): M12's review redirect (03:00) sat ~6 h unlaunched under 'launch nothing without go'; CL61 blocked behind it
@@ -370,6 +384,7 @@ scope: project
 enforced_by: review
 theme: stale-board-copie
 source: CL73 fresh-session check 09:20
+design: cl79-the-stop-check-counts-only-this-session
 created_at: 2026-11-27T09:23:30Z
 
 ## F42 (fix, active): CL73 on main: the sync batch sets 15 kit_docs with no if_version, blind writes over the live copies
@@ -377,6 +392,7 @@ scope: project
 enforced_by: review
 theme: stale-board-copie
 source: CL73 fresh-session check kit_docs
+design: cl79-the-stop-check-counts-only-this-session
 created_at: 2026-11-27T09:23:30Z
 
 ## F43 (fix, active): ledger fix dedupes on theme+source and answers ok with the old entry: repeats silently dropped
@@ -391,6 +407,7 @@ scope: project
 enforced_by: review
 theme: orchestrator-error
 source: orchestrator 4 mentioned-not-added CL80
+design: m16-the-orchestrator-s-repeated-errors-becom
 created_at: 2026-11-27T09:27:47Z
 
 ## F45 (fix, active): Orchestrator 4 created stray duplicate posts twice (cl78-...-a, cl80-...-second) by updating a guessed id instead of the one step new returned
@@ -398,6 +415,7 @@ scope: project
 enforced_by: review
 theme: orchestrator-error
 source: orchestrator 4 stray ids
+design: m16-the-orchestrator-s-repeated-errors-becom
 created_at: 2026-11-27T09:27:47Z
 
 ## F46 (fix, active): REFUSED: branch cl79 carries step CL80's unlanded work (`cl80-intent-cases-count-only-when-a-named-tes`, branch cl80: 3 of its commit(s)). A part's branch holds only its own work and main, so a review
@@ -413,3 +431,167 @@ enforced_by: review
 theme: conflict with the trunk
 source: cl79-the-stop-check-counts-only-this-session
 created_at: 2026-11-29T22:52:48Z
+
+## F48 (fix, active): REFUSED: branch orch-2026-11-29 carries step CL80's unlanded work (`cl80-intent-cases-count-only-when-a-named-tes`, branch cl80: 3 of its commit(s)). A part's branch holds only its own work and main,
+scope: project
+enforced_by: review
+theme: branch carries another step
+source: orch-2026-11-29
+created_at: 2026-11-29T20:44:48Z
+
+## D5 (decision, active): A test from a step that did not fully fix its problem (review redirect) is deleted at once; no test run takes 20 minutes: a scoped run that would, alone on this computer, is a bug, and its slowest suites are deleted or replaced until it fits (any single suite over 10 min goes at once); the web is for when this computer is busy, never for a run that is too long; the full fix brings a short test that keeps the scoped suite reasonable
+scope: project
+enforced_by: review
+theme: tests stay short
+quote: anything test that is based on a part that didn't fully fix anything (as per the implicit goal part) or takes too long should always be deleted immediately and wait until a full part that fixes everything creates a new test that doesn't extend the full test suite and keeps a scoped suite reasonable
+because: 2026-11-29: parts waited 20 min to an hour on suites (CL79 2 h 38 min on tests), CL73's superseded 300-write suite among them; and a full fix is tested by tests of the whole fix, so a partial fix's tests become useless and may test behaviour the full fix changes anyway (owner, 2026-11-29)
+created_at: 2026-11-30T00:09:35Z
+
+## O2 (observation, active): Did not run resume --role orchestrator before acting; ran web_takeover and synced first
+scope: project
+enforced_by: review
+theme: orchestrator-errors
+quote: Did you run resume as orchestrator?
+source: orch-web-2026-11-30
+created_at: 2026-11-30T00:53:41Z
+
+## O3 (observation, active): Did not read the CLI orchestrator's hand-over comment until asked
+scope: project
+enforced_by: review
+theme: orchestrator-errors
+quote: Also, the CLI orchestrator left you a comment.
+source: orch-web-2026-11-30
+created_at: 2026-11-30T00:53:41Z
+
+## O4 (observation, active): Sent a hand-guessed ArtifactData batch (placeholder file_path) instead of the kit's exact batch
+scope: project
+enforced_by: review
+theme: orchestrator-errors
+source: orch-web-2026-11-30
+created_at: 2026-11-30T00:53:41Z
+
+## O5 (observation, active): Held CL77 (launch prompt names only resume) as a feature, though it fixes the prompt the owner had complained about
+scope: project
+enforced_by: review
+theme: orchestrator-errors
+quote: Why are you still using prompts ??? There was a part that fixed that.
+source: orch-web-2026-11-30
+created_at: 2026-11-30T00:53:42Z
+
+## O6 (observation, active): Kept syncing instead of answering the owner's message
+scope: project
+enforced_by: review
+theme: orchestrator-errors
+quote: Did you not get my fucking message
+source: orch-web-2026-11-30
+created_at: 2026-11-30T00:53:42Z
+
+## O7 (observation, active): Told CL81 to stop syncing, which blocked its Done; then misread its report as waiting instead of launching CL67 at once
+scope: project
+enforced_by: review
+theme: orchestrator-errors
+quote: Cl67 runs now bitch, then once the fix is up, it can mark cl81 as done
+source: orch-web-2026-11-30
+created_at: 2026-11-30T00:53:42Z
+
+## O8 (observation, active): Set CL67 to wait after CL81 when CL81 needed CL67's fix first: inverted dependency
+scope: project
+enforced_by: review
+theme: orchestrator-errors
+source: orch-web-2026-11-30
+created_at: 2026-11-30T00:53:42Z
+
+## O9 (observation, active): Asked the owner yes/no questions where the queue and his standing order already decided (full_auto)
+scope: project
+enforced_by: review
+theme: orchestrator-errors
+source: orch-web-2026-11-30
+created_at: 2026-11-30T00:53:43Z
+
+## F49 (fix, active): seen_record read ArtifactData replies as text; the tool now returns objects, so no version was recorded and every sync batch went unpinned; a post id containing 'refused' marked a committed batch refused
+scope: project
+enforced_by: review
+theme: artifact reply parsing
+source: orch-web-2026-11-30
+created_at: 2026-11-30T00:53:43Z
+
+## O10 (observation, active): Let several parts start while main had known red suites, so each paid for reruns; should have launched one main-green step first
+scope: project
+enforced_by: review
+theme: orchestrator-errors
+quote: Then one part should be doing all the fixes at once ? Otherwise, every new part will be wasting tokens on known issues until they're fixed ??????
+source: orch-web-2026-11-30
+created_at: 2026-11-30T00:58:49Z
+
+## O11 (observation, active): Synced the board after nearly every turn (4+ ArtifactData calls each, plus 40-48 pin re-reads twice) without telling the owner the cost or proposing a cheaper rule; he had to ask
+scope: project
+enforced_by: review
+theme: orchestrator-errors
+quote: Shouldn't you be aware of when your wasting away tokens and surface it ???????
+source: orch-web-2026-11-30
+created_at: 2026-11-30T01:02:07Z
+
+## O12 (observation, active): kit.py done run from the orchestrator's checkout (detached main) says a part's committed test file does not exist: it reads the working tree, not the part's branch (CL77, 2026-11-30)
+scope: project
+enforced_by: review
+theme: done checks the wrong tree
+created_at: 2026-11-30T01:17:30Z
+
+## R5 (rule, active): A kit bug the orchestrator finds is fixed at once (or planned as a step), never only logged
+scope: project
+enforced_by: review
+theme: found bugs are fixed, not logged
+quote: why are you logging a kit bug without automatically fixing it ? Wasn't this already a logged orchestrator mistake, only passively logging stuff ?
+source: chat 2026-11-30
+created_at: 2026-11-30T01:22:03Z
+
+## F50 (fix, active): **redirect**: make the next part the orchestrator launches CL77's live trial and the owner's own try: record its first resume --role part (bytes, no false alarm) in CL77's post, put Harmonize's hook shadowing in its task, and show the owner its Done before more launches on this train
+scope: project
+enforced_by: review
+theme: review redirect
+source: q-cl77-done-attach-anlonlt-harmonize-so-i
+created_at: 2026-11-30T01:30:57Z
+
+## O13 (observation, active): CL67 reran done 3 times (01:47-02:34): main's suites red (cl51, fixed by CL83), then my done checked my main checkout, not cl67; owner: a part should never redo stuff
+scope: project
+enforced_by: review
+theme: redo: a session redid work because of another
+source: orch 2026-11-30
+created_at: 2026-11-30T02:44:11Z
+
+## O14 (observation, active): CL81 waited ~1h20 with its work pushed: its post could not reach the board (sync pinned stale versions, CL67's bug), and push --post bundled the ledger
+scope: project
+enforced_by: review
+theme: redo: a session redid work because of another
+source: orch 2026-11-30
+created_at: 2026-11-30T02:44:11Z
+
+## O15 (observation, active): CL83 was asked to fix failures it could not reproduce: test_cl51 leaked CLAUDE_CODE_REMOTE_SESSION_ID from the orchestrator's env
+scope: project
+enforced_by: review
+theme: redo: a session redid work because of another
+source: orch 2026-11-30
+created_at: 2026-11-30T02:44:11Z
+
+## O16 (observation, active): CL87 started blocked: its post never reached the board (same sync bug), relaunched by hand
+scope: project
+enforced_by: review
+theme: redo: a session redid work because of another
+source: orch 2026-11-30
+created_at: 2026-11-30T02:44:11Z
+
+## R6 (rule, active): Everything is pushed, always, without asking; a session never asks the owner whether to push
+scope: project
+enforced_by: review
+theme: always push, never ask
+quote: Why the fuck does everyone keep asking me if they should push, when it's fucking obvious everything should always be pushed
+source: chat 2026-11-30
+created_at: 2026-11-30T02:44:12Z
+
+## R7 (rule, active): A session redoing work because of another's fault is a failure and is logged
+scope: project
+enforced_by: review
+theme: redo is logged as a failure
+quote: Isn't that literally a fucking failure if a sessions needs to redo stuff and waste tokens because of some stupid shit
+source: chat 2026-11-30
+created_at: 2026-11-30T02:44:12Z

@@ -96,7 +96,8 @@ def attached_prefix(repo):
     """The prefix of the Artifact board a repo is attached to (`kit.artifact.prefix` or `.repo` in its
     .kit/config.json, e.g. "repos/board/" for the kit's own repo, CL13), or "" for a board of its own."""
     try:
-        c = json.load(open(os.path.join(repo, ".kit", "config.json"), encoding="utf-8"))
+        with open(os.path.join(repo, ".kit", "config.json"), encoding="utf-8") as fh:   # no unclosed-file warning
+            c = json.load(fh)                                                           # mid test line (CL67)
     except (OSError, ValueError):
         return ""
     a = (c.get("kit") or {}).get("artifact")
