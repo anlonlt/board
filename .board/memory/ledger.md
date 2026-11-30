@@ -597,3 +597,17 @@ source: the owner, 2026-11-26 (scripts/kit.py PartStop); enforced by M15
 because: R4 replayed for real: a worktree whose main .git is hidden, no board: resume stops non-zero, prints no task
 replaces: R4
 created_at: 2026-11-30T03:32:01Z
+
+## F52 (fix, active): the trunk moved since you started and merging it conflicts in .board/map-added.json .board/memory/ledger.md: merge it yourself (`git fetch origin main && git merge --no-edit origin/main`), resolve, re
+scope: project
+enforced_by: review
+theme: conflict with the trunk
+source: m15-an-error-a-session-starts-from-is-said-a
+created_at: 2026-11-30T03:34:39Z
+
+## F53 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact sync` (CL72: make the
+scope: project
+enforced_by: review
+theme: stale board copy
+source: m15-an-error-a-session-starts-from-is-said-a
+created_at: 2026-11-30T03:34:39Z
