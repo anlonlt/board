@@ -209,6 +209,58 @@ class CardsNeverPushed(t72.OneWay):
         self.local("posts/seed-3", {"title": "seed 3", "column": "doing", "updated_at": self.stamp()})
         self.assertEqual(kit.artifact_unsent(url=self.url, token=TOKEN)["changed"], 1)
 
+    # ---- I6 (asked by the owner, 2026-11-30, orch-web-cl67-scope-0101, piece 5): the Stop asks for a sync only at a milestone
+    def milestones(self):
+        return kit.artifact_unsent(url=self.url, token=TOKEN)["milestones"]
+
+    def test_I6_stop_waits_only_at_a_milestone(self):
+        self.seed()
+        self.sync()
+        self.local("posts/seed-1", {"title": "seed 1", "updated_at": self.stamp(), "body": "a form line"})
+        r = kit.artifact_unsent(url=self.url, token=TOKEN)
+        self.assertEqual((r["changed"], r["milestones"]), (1, []))           # a body edit: the next sync takes it
+        self.local("posts/seed-1", {"title": "seed 1", "column": "done", "status": "review", "updated_at": self.stamp()})
+        self.assertEqual(self.milestones(), ["posts/seed-1"])                # a Done: the stop asks for it
+        self.local("comments/reply-cl67-q", {"post_id": "seed-1", "text": "answer", "created_at": self.stamp()})
+        self.assertEqual(self.milestones(), ["comments/reply-cl67-q", "posts/seed-1"])
+        self.sync()
+        self.assertEqual(self.milestones(), [])
+
+    def test_stress_I6_a_card_an_activity_line_or_a_piece_is_never_a_milestone_a_new_post_is(self):
+        self.seed()
+        self.sync()
+        self.rebuild_cards_here()
+        self.local("activity/seed-2", {"what": "running the tests", "at": self.stamp()})
+        self.local("posts/seed-2", {"title": "seed 2", "updated_at": self.stamp(), "pieces": [{"n": 1, "status": "done"}]})
+        self.assertEqual(self.milestones(), [])
+        self.local("posts/q-new", {"title": "a question", "column": "question", "updated_at": self.stamp()})
+        self.assertEqual(self.milestones(), ["posts/q-new"])
+        self.local("posts/seed-3", {"title": "seed 3", "updated_at": self.stamp(), "session_id": "session_01NEW"})
+        self.assertEqual(self.milestones(), ["posts/q-new", "posts/seed-3"])  # a launch
+
+    # ---- I7 (asked, piece 6): a sync that changes one post makes 3 ArtifactData calls or fewer
+    def calls_in_one_sync(self):
+        n = len(self.seq)
+        self.sync()
+        return [x[3] for x in self.seq[n:] if x[0].startswith("ArtifactData")]
+
+    def test_I7_a_one_post_sync_makes_three_calls_or_fewer(self):
+        self.seed()
+        self.sync()
+        self.local("posts/seed-4", {"title": "seed 4", "column": "doing", "updated_at": self.stamp()})
+        made = self.calls_in_one_sync()
+        self.assertLessEqual(len(made), 3, made)
+        self.assertFalse(any("kit_docs" in c for c in made), made)
+        self.assertEqual(self.live.docs[PRE + "posts/seed-4"][1]["column"], "doing")
+
+    def test_stress_I7_a_kit_doc_to_send_reads_the_files_map_again(self):
+        self.seed()
+        self.sync()
+        self.local("posts/seed-5", {"title": "seed 5", "column": "doing", "updated_at": self.stamp(),
+                                    "body": "see `docs/DESIGN-PRINCIPLES.md`"})
+        made = self.calls_in_one_sync()
+        self.assertTrue(any("kit_docs _index" in c for c in made), made)     # the doc's live version is read first
+
 
 if __name__ == "__main__":
     unittest.main()

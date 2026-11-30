@@ -233,7 +233,7 @@
   {
    "id": "rule:cards-never-pushed",
    "kind": "rule",
-   "for": "CL67: no push sends posts/_dashboard or posts/_trains (kit-cards writes them, live, pinned in one step); a batch refused on a card alone goes again without it; a refusal on a post re-reads only that post",
+   "for": "CL67: no push sends posts/_dashboard or posts/_trains (kit-cards writes them, live, pinned in one step); a batch refused on a card alone goes again without it; a refusal on a post re-reads only that post; the Stop check syncs only at a milestone; a pull reads kit_docs/_index only when a file is to be sent",
    "files": [
     "scripts/kit.py",
     ".kit/kit.py",
@@ -242,7 +242,9 @@
     "tests/test_cl72_one_way.py",
     "tests/test_launch.py",
     "tests/test_cl30_kit_scripts.py",
-    "tests/test_cl51_computer_artifact.py"
+    "tests/test_cl51_computer_artifact.py",
+    "kit/hooks/kit_board_guard.py",
+    ".kit/hooks/kit_board_guard.py"
    ],
    "check": {
     "file": "scripts/kit.py",
