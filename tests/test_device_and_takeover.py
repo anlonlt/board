@@ -243,12 +243,17 @@ class TaskLoad(unittest.TestCase):
         self.env = {"XDG_CONFIG_HOME": self.tmp}
         self._old = os.environ.get("XDG_CONFIG_HOME")
         os.environ["XDG_CONFIG_HOME"] = self.tmp
+        # CL83: the runner's KIT_JOBS_DIR (one for every suite of a run) beats XDG_CONFIG_HOME in jobs_dir(): two big
+        # jobs then overlapped under the full run; the gate here reads this test's own jobs folder
+        self._jobs = os.environ.get("KIT_JOBS_DIR")
+        os.environ["KIT_JOBS_DIR"] = os.path.join(self.tmp, "jobs")
 
     def tearDown(self):
-        if self._old is None:
-            os.environ.pop("XDG_CONFIG_HOME", None)
-        else:
-            os.environ["XDG_CONFIG_HOME"] = self._old
+        for k, v in (("XDG_CONFIG_HOME", self._old), ("KIT_JOBS_DIR", self._jobs)):
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
 
     def test_kinds_inferred(self):
         self.assertEqual(device.infer_kind(["yt-dlp", "u"]), "fetch")
