@@ -537,9 +537,17 @@ enforced_by: review
 theme: done checks the wrong tree
 created_at: 2026-11-30T01:17:30Z
 
-## F50 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact sync` (CL72: make the
+## R5 (rule, active): A kit bug the orchestrator finds is fixed at once (or planned as a step), never only logged
 scope: project
 enforced_by: review
-theme: stale board copy
-source: cl67-the-orchestrator-s-push-never-sends-the
-created_at: 2026-11-30T01:34:21Z
+theme: found bugs are fixed, not logged
+quote: why are you logging a kit bug without automatically fixing it ? Wasn't this already a logged orchestrator mistake, only passively logging stuff ?
+source: chat 2026-11-30
+created_at: 2026-11-30T01:22:03Z
+
+## F50 (fix, active): **redirect**: make the next part the orchestrator launches CL77's live trial and the owner's own try: record its first resume --role part (bytes, no false alarm) in CL77's post, put Harmonize's hook shadowing in its task, and show the owner its Done before more launches on this train
+scope: project
+enforced_by: review
+theme: review redirect
+source: q-cl77-done-attach-anlonlt-harmonize-so-i
+created_at: 2026-11-30T01:30:57Z
