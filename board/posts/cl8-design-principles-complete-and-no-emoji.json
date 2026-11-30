@@ -3,11 +3,17 @@
  "column": "info",
  "created_at": "2026-11-22T21:50:06Z",
  "from": "orchestrator",
+ "held": {
+  "at": "2026-11-30T00:21:47Z",
+  "by": "97fe1ec4-9a1a-4639-90c8-82822524b568",
+  "why": "its work landed on main on 2026-11-23 (c5fefc19, consolidate-main); the post was never updated; close it, do not relaunch"
+ },
+ "held_prev_status": "in progress",
  "parent": "CL7",
  "part": "CL8",
  "planned_by": "orchestrator",
  "session_id": "board-cl8",
- "status": "in progress",
+ "status": "held: its work landed on main on 2026-11-23 (c5fefc19, consolidate-main); the post was never updated; close it, do not relaunc",
  "title": "Design principles, complete, and no emoji Like",
  "train": "cli",
  "updated_at": "2026-11-22T22:41:53Z"

@@ -164,6 +164,12 @@
  ],
  "from": "orchestrator",
  "handoff": "R3 can record `antigravity-web` as an \"in between\" cloud VM runner: full Linux (2 vCPU, 8 GB RAM, 85 GB disk, Docker, Chromium/Playwright, Node 22, Python 3.12), unrestricted GitHub push/delete on attached repos only (`anlonlt/harmonize` refused until attached), zero hooks/MCP/transcripts/ArtifactData/external messaging. Best fit: standalone code, heavy tests, headless browser/UI checks, research, and code review on attached repos (never orchestrator, clerk, local-secret, or unattached-repo steps). Three small kit improvements would make `antigravity-web` plug-and-play: (1) detect `ANTIGRAVITY_APP_DATA_DIR` or `JULES_SESSION_ID` in `_is_web()` / `web_takeover.is_web()`, (2) fetch `+refs/heads/board-mirror:refs/remotes/origin/board-mirror` automatically when single-branch clones lack it, and (3) allow non-Claude web runners without `ArtifactData` to sync via `board-mirror` with `sync-db --full` when local `max(seq) <= mirror db_seq`.",
+ "held": {
+  "at": "2026-11-30T00:21:48Z",
+  "by": "97fe1ec4-9a1a-4639-90c8-82822524b568",
+  "why": "the owner said it is done (2026-11-27 08:04, to the agy orchestrator); close it, do not relaunch"
+ },
+ "held_prev_status": "in progress",
  "not_checked": [
   "Exact wall-clock idle timeout, session duration cap, and Google/Antigravity web subscription quota/pricing (plan-dependent, not exposed inside the VM)",
   "End-to-end pull of our pushed `board-mirror` commits (`27f13c9` and final commit) by the owner's computer via `kit.py reconcile` (push to GitHub succeeded; receiving side runs on the owner's machine)",
@@ -176,7 +182,7 @@
  "runner": "antigravity-web",
  "session_id": "6319c198-c54b-4220-bce1-3cde2b58cf98",
  "started_at": "2026-11-26T21:20:37Z",
- "status": "in progress",
+ "status": "held: the owner said it is done (2026-11-27 08:04, to the agy orchestrator); close it, do not relaunch",
  "subtasks": [
   {
    "from": "task",
