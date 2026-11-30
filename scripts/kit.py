@@ -7265,6 +7265,20 @@ def _all_posts(db_path=None):
     return posts
 
 
+def _all_comments(db_path=None):
+    """The board's comments: the local copy, else (a part's worktree, an empty local DB) the board server, as
+    `_all_posts` reads posts."""
+    _, comments = _load_board_docs(os.path.join(ROOT, "board-mirror-missing"), db_path=db_path)
+    if not comments and not db_path and os.path.isfile(os.path.join(ROOT, ".kit", "config.json")):
+        try:
+            r = _board_request(_resolve_board_url(os.environ.get("KIT_BOARD_URL") or _kit_config().get("board_url")),
+                               "db/comments?limit=5000", token=_resolve_board_token(None))
+            comments = {d["id"]: d.get("data") or {} for d in r.get("docs") or []}
+        except Exception as e:  # noqa: BLE001
+            BOARD_ERRORS.append("the board server refused or failed: %s" % e)
+    return comments
+
+
 def _kit_cards_mod():
     """kit_cards (.kit/kit_cards.py, kit/board/kit_cards.py in the kit's own repo); None if missing."""
     here = os.path.dirname(os.path.abspath(__file__))
@@ -8112,6 +8126,92 @@ def start_now_unlaunched(posts, me=None, areas=None, root=None):
             continue
         out.append({"id": r["id"], "part": r["part"], "place": r["place"], "why": r["why"]})
     return out
+
+
+# M16 (the owner's order, ledger kind redirect-not-acted, 3rd time: F33 M12's redirect sat ~6 h unlaunched, F34 CL59's
+# redirect never split out): a review's suggestion or finding is acted on, or the orchestrator does not stop.
+REVIEW_ACT_DAYS = 3
+
+
+def review_findings(comments, now=None, days=REVIEW_ACT_DAYS):
+    """The reviews of the last `days` days that ask for something: a redirect or stop, or a `suggestion`. [{id, post,
+    verdict, suggestion, at}], oldest first."""
+    now = now or datetime.now(timezone.utc)
+    out = []
+    for cid, c in (comments or {}).items():
+        if not isinstance(c, dict) or not (str(cid).startswith("CR-") or c.get("kind") == "review"):
+            continue
+        v = str(c.get("verdict") or "").strip().lower()
+        sug = str(c.get("suggestion") or "").strip()
+        if not sug and v not in ("redirect", "stop"):
+            continue
+        try:
+            if iso(str(c.get("created_at") or "")) < now - timedelta(days=days):
+                continue
+        except (ValueError, TypeError, AttributeError):
+            continue
+        out.append({"id": str(cid), "post": str(c.get("post_id") or ""), "verdict": v or "?",
+                    "suggestion": sug or _short(c.get("text"), 160), "at": str(c.get("created_at") or "")})
+    return sorted(out, key=lambda r: r["at"])
+
+
+def _cites(rid, text):
+    return bool(re.search(r"(?<![\w-])%s(?![\w-])" % re.escape(rid), str(text or "")))
+
+
+def unacted_reviews(posts, comments, landed="", now=None, days=REVIEW_ACT_DAYS):
+    """The review findings nothing answers yet: no step citing the review's id (its task, body, title, sources, damage),
+    no orchestrator comment citing it (a message to a part recorded with `kit.py acted`), and no commit on the trunk
+    citing it (`landed`: the trunk's commit messages). [{id, post, verdict, suggestion, at}]."""
+    rows = review_findings(comments, now=now, days=days)
+    if not rows:
+        return []
+    texts = []
+    for pid, p in (posts or {}).items():
+        if isinstance(p, dict) and not str(pid).startswith("_") and not p.get("removed"):
+            texts.append(" ".join(str(p.get(f) or "") for f in ("title", "task", "body", "damage", "parent")) +
+                         " " + " ".join(str(x) for x in _as_list(p.get("sources")) + _as_list(p.get("after"))))
+    for cid, c in (comments or {}).items():
+        if isinstance(c, dict) and str(c.get("from") or "") == "orchestrator":
+            texts.append(str(c.get("text") or "") + " " + str(c.get("acted_on") or ""))
+    texts.append(str(landed or ""))
+    return [r for r in rows if not any(_cites(r["id"], t) for t in texts)]
+
+
+def trunk_messages(n=600):
+    """The trunk's last `n` commit messages, one text (a landed fix cites its review id there)."""
+    return _git_run("log", _trunk_ref(), "-n", str(n), "--format=%B").stdout
+
+
+def unacted_refusal(rows):
+    if not rows:
+        return ""
+    out = ["Before you stop (M16, redirect-not-acted): %d review finding(s) have no step, no message to a part and no "
+           "landed commit citing them:" % len(rows)]
+    for r in rows:
+        out.append("- %s on %s (%s, %s): %s" % (r["id"], r["post"], r["verdict"], r["at"][5:16].replace("T", " "),
+                                                _short(r["suggestion"], 140)))
+    out.append("Act on each: a step that cites it (`kit.py step new ... --source <review id>`), a message to its part "
+               "recorded with `python3 -I .kit/kit.py acted <review id> --how \"<what you told whom>\"`, or a landed "
+               "commit whose message names it. Dropping one is a decision you say: `kit.py acted <review id> --how "
+               "\"dropped: <why>\"`.")
+    return "\n".join(out)
+
+
+def acted(review_id, how, db_path=None):
+    """`kit.py acted <review id> --how "..."`: what the orchestrator did with a review's finding (a message to the part,
+    a decision to drop it), as its comment under the reviewed post, citing the review: the Stop gate counts it."""
+    how = str(how or "").strip()
+    if not how:
+        return {"ok": False, "error": "acted needs --how \"<what you told whom, or dropped: why>\""}
+    c = (_all_comments(db_path) or {}).get(review_id) or _get_comment(review_id) or {}
+    if not c:
+        return {"ok": False, "error": "no review comment %s on this board" % review_id}
+    cid = "acted-%s-%s" % (_slug(review_id, 40), datetime.now(timezone.utc).strftime("%H%M%S"))
+    doc = {"post_id": c.get("post_id"), "from": "orchestrator", "text": "Acted on %s: %s" % (review_id, how),
+           "acted_on": review_id, "reply_to": review_id, "created_at": _now_z()}
+    ok = _board_write("set", "comments", cid, doc)
+    return {"ok": bool(ok), "comment": cid, "post": c.get("post_id"), "review": review_id}
 
 
 def start_now_refusal(rows):
@@ -12445,6 +12545,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         return "Unknown role %r: one of %s.\n" % (role, ", ".join(ROLES))
     posts, comments = _load_board_docs(m, db_path=db_path)
     posts = posts or _all_posts(db_path)
+    comments = comments or _all_comments(db_path)
     try:
         for b in _attached_boards()[0]:
             for pid, p in (b.get("posts") or {}).items():
@@ -12474,6 +12575,13 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         if stale:                                     # CL62: before anything else, a hand-over never overrides the queue
             out += stale + [""]
         out += redo_week_lines(now=now.timestamp() if hasattr(now, "timestamp") else now)   # CL89: the week's redo, first
+        try:
+            ur = unacted_reviews(posts, comments, trunk_messages(), now=now)
+        except Exception:  # noqa: BLE001 - a git or board hiccup never loses the resume
+            ur = []
+        if ur:                                        # M16: a review's finding nothing acted on comes first
+            out += ["## First: review findings nothing acted on (your Stop is refused until each is)"] + \
+                unacted_refusal(ur).splitlines()[1:] + [""]
         first, then = alarm_lines()
         if first:                                     # M10: his rule said twice, a kind fixed three times: first
             out += ["## First: what keeps coming back (a check to plan, never another patch or memory line)"] + first + [""]
@@ -13132,6 +13240,8 @@ def main(argv=None):
     s = sp.add_parser("claim", help="this orchestrator takes a step: its address on the post, the part and its review report to it (CL49)")
     s.add_argument("post"); s.add_argument("--board-url", default=None); s.add_argument("--token", default=None)
     s.add_argument("--json", action="store_true")
+    s = sp.add_parser("acted", help="M16: what you did with a review's finding (a message to its part, or dropped: why); the Stop gate counts it")
+    s.add_argument("review_id"); s.add_argument("--how", default=""); s.add_argument("--db", default=None)
     s = sp.add_parser("hold", help="CL62: do not launch this start-now step yet, and say why (on the post, in resume, to the owner)")
     s.add_argument("post"); s.add_argument("--why", default=""); s.add_argument("--release", action="store_true")
     s.add_argument("--board-url", default=None); s.add_argument("--token", default=None)
@@ -13360,9 +13470,16 @@ def main(argv=None):
         print(portfolio_summary(config_path=a.portfolio_config, roots=a.roots), end="")
         return 0
     if a.cmd == "queue" and a.gate:                     # CL62: what the orchestrator's Stop hook asks
-        txt = start_now_refusal(start_now_unlaunched(_all_posts(a.db)))
-        print(txt or "OK: every start-now step is launched or held.")
+        allp = _all_posts(a.db)
+        allc = _all_comments(a.db)
+        txt = "\n\n".join(x for x in (unacted_refusal(unacted_reviews(allp, allc, trunk_messages())),
+                                        start_now_refusal(start_now_unlaunched(allp))) if x)
+        print(txt or "OK: every start-now step is launched or held, every review finding acted on.")
         return 1 if txt else 0
+    if a.cmd == "acted":
+        r = acted(a.review_id, a.how, db_path=a.db)
+        print(json.dumps(r, ensure_ascii=False))
+        return 0 if r.get("ok") else 1
     if a.cmd == "hold":
         r = hold(a.post, why=a.why, release=a.release, url=a.board_url, token=a.token)
         if not r.get("ok"):

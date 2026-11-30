@@ -438,5 +438,76 @@ class I10Waste(unittest.TestCase):
         self.assertEqual(self.waste(), [])
 
 
+class I11ReviewsActed(Board):
+    """The owner's order (ledger kind redirect-not-acted, 3rd time): a review's finding is acted on before the
+    orchestrator stops; resume lists them first."""
+    SUG = "Launch one fix step for seen_record before any other board-data step."
+
+    def setUp(self):
+        super().setUp()
+        now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        self.now = now
+        self.put("posts", "cl79-x", {"title": "x", "train": "t", "part": "CL79", "column": "info", "status": "in progress"})
+        self.put("comments", "CR-train-t-12", {"post_id": "cl79-x", "from": "consultant", "kind": "review", "verdict": "redirect",
+                                               "suggestion": self.SUG, "text": "**redirect**: " + self.SUG, "created_at": now})
+
+    def gate(self):
+        return self.run_("kit.py", "queue", "--gate")
+
+    def stop_hook(self):
+        payload = {"hook_event_name": "Stop", "session_id": "o1", "cwd": str(self.d), "stop_hook_active": False}
+        env = dict(self.env, KIT_ROLE="orchestrator")
+        env.pop("HARMONIZE_ROLE", None)
+        return subprocess.run([sys.executable, "-I", str(ROOT / "kit" / "hooks" / "kit_queue_stop.py")], input=json.dumps(payload),
+                              capture_output=True, text=True, env=env, cwd=str(self.d), timeout=120)
+
+    def test_I11_a_redirect_with_no_step_refuses_the_stop(self):
+        r = self.gate()
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn("CR-train-t-12", r.stdout)
+        self.assertIn("seen_record", r.stdout)
+        h = self.stop_hook()                                          # the orchestrator's Stop hook runs that gate
+        self.assertEqual(h.returncode, 2, h.stdout + h.stderr)
+        self.assertIn("CR-train-t-12", h.stderr)
+        r = self.run_("kit.py", "resume", "--role", "orchestrator", env={"KIT_STALE_OK": "1"})
+        self.assertIn("## First: review findings nothing acted on", r.stdout)
+        self.assertLess(r.stdout.index("CR-train-t-12"), r.stdout.index("# Resume"))
+
+    def test_I11_a_step_a_recorded_message_or_a_landed_commit_clears_it(self):
+        r = self.run_("kit.py", "step", "new", "--train", "t", "--part", "CL90", "--title", "seen_record versions",
+                      "--task", "Read the structured reply's versions.", "--source", "CR-train-t-12")
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertNotIn("review finding", self.gate().stdout)       # the new step's own launch is CL62's gate
+        self.put("comments", "CR-cl79-x-2", {"post_id": "cl79-x", "from": "consultant", "kind": "review", "verdict": "continue",
+                                             "suggestion": "Tell the part to add the reseed case.", "created_at": self.now})
+        self.assertIn("review finding", self.gate().stdout)
+        r = self.run_("kit.py", "acted", "CR-cl79-x-2", "--how", "told the CL79 part (send_message) to add the reseed case")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertNotIn("review finding", self.gate().stdout)       # the new step's own launch is CL62's gate
+        self.put("comments", "CR-cl79-x-3", {"post_id": "cl79-x", "from": "consultant", "kind": "review", "verdict": "stop",
+                                             "text": "**stop**: revert it.", "created_at": self.now})
+        self.assertIn("review finding", self.gate().stdout)
+        subprocess.run(["git", "-C", str(self.d), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty",
+                        "-m", "Revert CL79's rule (CR-cl79-x-3)"], check=True, capture_output=True)
+        self.assertNotIn("review finding", self.gate().stdout)       # the new step's own launch is CL62's gate
+
+    def test_stress_I11_what_does_not_count(self):
+        old = "2026-11-01T00:00:00Z"
+        self.put("comments", "CR-old", {"post_id": "cl79-x", "from": "consultant", "kind": "review", "verdict": "redirect",
+                                        "suggestion": "old", "created_at": old})
+        self.put("comments", "CR-ok", {"post_id": "cl79-x", "from": "consultant", "kind": "review", "verdict": "continue",
+                                       "text": "**continue**", "created_at": self.now})
+        # a look-alike id, a part's own comment and the reviewed post's own text do not answer it
+        self.put("comments", "p1", {"post_id": "cl79-x", "from": "cl79", "text": "Saw CR-train-t-12, on it.", "created_at": self.now})
+        self.put("comments", "o1", {"post_id": "cl79-x", "from": "orchestrator", "text": "See CR-train-t-123.", "created_at": self.now})
+        r = self.gate()
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn("CR-train-t-12 ", r.stdout)
+        self.assertNotIn("CR-old", r.stdout)
+        self.assertNotIn("CR-ok", r.stdout)
+        self.assertEqual(self.run_("kit.py", "acted", "CR-train-t-12").returncode, 1)          # --how is required
+        self.assertEqual(self.run_("kit.py", "acted", "CR-nope", "--how", "x").returncode, 1)  # an unknown review
+
+
 if __name__ == "__main__":
     unittest.main()
