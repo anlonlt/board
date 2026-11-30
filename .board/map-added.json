@@ -213,8 +213,8 @@
     "contains": "def intent_coverage("
    },
    "by": "cl80-intent-cases-count-only-when-a-named-tes"
-   },
-   {
+  },
+  {
    "id": "rule:change-is-mine",
    "kind": "function",
    "for": "CL79: the one rule for 'mine' (status, unsent, push): a change in the board's changes log whose actor carries this session's id; seeds, card rebuilds and other sessions never count",
@@ -229,6 +229,26 @@
     "contains": "def change_is_mine("
    },
    "by": "cl79-the-stop-check-counts-only-this-session"
+  },
+  {
+   "id": "rule:cards-never-pushed",
+   "kind": "rule",
+   "for": "CL67: no push sends posts/_dashboard or posts/_trains (kit-cards writes them, live, pinned in one step); a batch refused on a card alone goes again without it; a refusal on a post re-reads only that post",
+   "files": [
+    "scripts/kit.py",
+    ".kit/kit.py",
+    "tests/test_cl67_cards_never_pushed.py",
+    "tests/test_cl31_card_push.py",
+    "tests/test_cl72_one_way.py",
+    "tests/test_launch.py",
+    "tests/test_cl30_kit_scripts.py",
+    "tests/test_cl51_computer_artifact.py"
+   ],
+   "check": {
+    "file": "scripts/kit.py",
+    "contains": "def _refused_entries("
+   },
+   "by": "cl67-the-orchestrator-s-push-never-sends-the"
   }
  ],
  "links": []
