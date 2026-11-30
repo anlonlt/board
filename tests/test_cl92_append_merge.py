@@ -1,0 +1,333 @@
+"""CL92: a conflict only in the files every part appends to (the memory ledger, the map's added things) is merged by
+the kit, keeping both sides' entries: no part redoes work for entries that are not code. Found on CL89's land
+(2026-11-30), which refused on .board/memory/ledger.md and .board/map-added.json alone; the orchestrator merged them
+by hand (e54574c4).
+
+Run via: python3 -m unittest tests.test_cl92_append_merge -v
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from test_landing import Board, Repo, ROOT  # noqa: E402
+
+sys.path.insert(0, str(ROOT / "kit"))
+import append_merge as am  # noqa: E402
+import ledger  # noqa: E402
+
+LEDGER = ".board/memory/ledger.md"
+MAP = ".board/map-added.json"
+EXTRA = ("kit/append_merge.py", "kit/ledger.py")      # what land and the driver read next to landing.py
+
+
+def entry(eid, summary, status="active", created="2026-11-30T01:00:00Z", **f):
+    e = ledger.parse_ledger("## %s (fix, %s): %s\nscope: project\n" % (eid, status, summary))[0]
+    e.pop("_file", None)
+    e.update(created_at=created, **f)
+    return e
+
+
+def led(*entries):
+    return ledger.render_ledger(list(entries))
+
+
+def thing(tid, **f):
+    return dict({"id": tid, "kind": "script", "files": ["x/%s.py" % tid], "check": {"exists": ["x/%s.py" % tid]}, "by": "s"}, **f)
+
+
+def mapdoc(*things, links=()):
+    return json.dumps({"about": "added things", "things": list(things), "links": list(links)}, indent=1, ensure_ascii=False) + "\n"
+
+
+def ids(text):
+    return [e["id"] for e in ledger.parse_ledger(text)]
+
+
+def summaries(text):
+    return {e["summary"] for e in ledger.parse_ledger(text)}
+
+
+def thing_ids(text):
+    return [t["id"] for t in json.loads(text)["things"]]
+
+
+F1 = entry("F1", "the first fix")
+
+
+# ---------------------------------------------------------------- the merge itself
+class Merge(unittest.TestCase):
+    def test_I3_same_new_id_with_different_text_keeps_both(self):
+        base = led(F1)
+        ours = led(F1, entry("F2", "trunk's observation"))
+        theirs = led(F1, entry("F2", "branch's observation"))
+        got = am.merge_ledger(base, ours, theirs)
+        self.assertEqual(ids(got), ["F1", "F2", "F3"])
+        self.assertEqual(summaries(got), {"the first fix", "trunk's observation", "branch's observation"})
+
+    def test_I3_same_new_id_with_the_same_text_is_one_entry_with_the_newest_fields(self):
+        base = led(F1)
+        ours = led(F1, entry("F55", "the post is not on the board yet", source="cl88", created="2026-11-30T03:23:46Z"))
+        theirs = led(F1, entry("F55", "the post is not on the board yet", source="cl89", created="2026-11-30T03:16:43Z"))
+        got = ledger.parse_ledger(am.merge_ledger(base, ours, theirs))
+        self.assertEqual([e["id"] for e in got], ["F1", "F55"])
+        self.assertEqual((got[1]["source"], got[1]["created_at"]), ("cl88", "2026-11-30T03:23:46Z"))
+
+    def test_stress_I3_colliding_ids_take_numbers_free_on_both_sides(self):
+        base = led(F1)
+        ours = led(F1, entry("F2", "a"), entry("O7", "obs a"), entry("F9", "trunk's late one"))
+        theirs = led(F1, entry("F2", "b"), entry("O7", "obs b"), entry("F4", "c"))
+        got = am.merge_ledger(base, ours, theirs)
+        self.assertEqual(len(set(ids(got))), len(ids(got)), ids(got))
+        self.assertEqual(summaries(got), {"the first fix", "a", "obs a", "trunk's late one", "b", "obs b", "c"})
+        self.assertIn("F10", ids(got))                 # past F9, the highest either side holds
+        self.assertIn("O8", ids(got))
+        self.assertEqual(am.merge_ledger(base, theirs, ours) is not None, True)
+
+    def test_I4_an_edit_and_an_addition_are_both_kept(self):
+        f2 = entry("F2", "second")
+        base = led(F1, f2)
+        ours = led(F1, dict(f2, status="retired"))
+        theirs = led(F1, f2, entry("F3", "third"))
+        got = ledger.parse_ledger(am.merge_ledger(base, ours, theirs))
+        self.assertEqual([(e["id"], e["status"]) for e in got], [("F1", "active"), ("F2", "retired"), ("F3", "active")])
+
+    def test_I4_a_deletion_on_one_side_stays_deleted(self):
+        f2 = entry("F2", "second")
+        got = am.merge_ledger(led(F1, f2), led(F1), led(F1, f2, entry("F3", "third")))
+        self.assertEqual(ids(got), ["F1", "F3"])
+
+    def test_stress_I4_map_edit_addition_and_deletion_together(self):
+        a, b, c = thing("a"), thing("b"), thing("c")
+        base = mapdoc(a, b, c)
+        ours = mapdoc(dict(a, check={"run": "true"}), b, thing("d"))            # edits a, deletes c, adds d
+        theirs = mapdoc(a, dict(b, files=["y.py"]), c, thing("e"),              # edits b, adds e and a link
+                        links=[{"from": "a", "to": "b", "kind": "calls", "check": {"run": "true"}}])
+        got = json.loads(am.merge_map(base, ours, theirs))
+        by = {t["id"]: t for t in got["things"]}
+        self.assertEqual(sorted(by), ["a", "b", "d", "e"])
+        self.assertEqual(by["a"]["check"], {"run": "true"})
+        self.assertEqual(by["b"]["files"], ["y.py"])
+        self.assertEqual(len(got["links"]), 1)
+        self.assertEqual(got["about"], "added things")
+
+    def test_I6_both_change_one_field_the_newest_wins(self):
+        f2 = entry("F2", "second")
+        ours = led(F1, dict(f2, status="retired", confirmed_at="2026-11-30T05:00:00Z"))
+        theirs = led(F1, dict(f2, status="principle", confirmed_at="2026-11-30T04:00:00Z"))
+        got = ledger.parse_ledger(am.merge_ledger(led(F1, f2), ours, theirs))
+        self.assertEqual(got[1]["status"], "retired")                 # the trunk's change is the newer one here
+        got = ledger.parse_ledger(am.merge_ledger(led(F1, f2), theirs, ours))
+        self.assertEqual(got[1]["status"], "retired")                 # either way round
+
+    def test_stress_I6_a_tie_and_the_map_take_the_incoming_side_one_value_only(self):
+        f2 = entry("F2", "second")
+        got = am.merge_ledger(led(F1, f2), led(F1, dict(f2, theme="x")), led(F1, dict(f2, theme="y")))
+        self.assertEqual([e["theme"] for e in ledger.parse_ledger(got)], ["", "y"])
+        self.assertEqual(ids(got), ["F1", "F2"])                     # one value survives, not kept twice
+        a = thing("a")
+        got = json.loads(am.merge_map(mapdoc(a), mapdoc(dict(a, by="ours")), mapdoc(dict(a, by="theirs"))))
+        self.assertEqual([t["by"] for t in got["things"]], ["theirs"])
+
+    def test_I7_a_side_that_does_not_read_is_not_merged(self):
+        self.assertIsNone(am.merge_map(mapdoc(thing("a")), mapdoc(thing("a"), thing("b")), '{"things": [ broken'))
+
+    def test_stress_I7_a_ledger_heading_the_parser_cannot_read_is_not_merged(self):
+        bad = led(F1, entry("F2", "x")) + "\n## a heading with no id or kind\nscope: project\n"
+        self.assertIsNone(am.merge_ledger(led(F1), led(F1, entry("F3", "y")), bad))
+        self.assertIsNone(am.merge_map(mapdoc(), mapdoc(thing("a")), "[1, 2]"))        # JSON, but not the map's shape
+
+    def test_kind_of_the_append_files_only(self):
+        self.assertEqual(am.kind_of(LEDGER), "ledger")
+        self.assertEqual(am.kind_of(".story/ledger.md"), "ledger")
+        self.assertEqual(am.kind_of(MAP), "map")
+        self.assertIsNone(am.kind_of("kit/ledger.md"))
+        self.assertIsNone(am.kind_of("calc.py"))
+        self.assertEqual(am.kind_of("mem/ledger.md", "mem"), "ledger")
+
+    def test_real_CL89_hand_merge_is_what_the_kit_merges(self):
+        """real: CL89's land (e54574c4), merged by hand by the orchestrator: the kit merges its two parents the same."""
+        def show(rev, f):
+            r = subprocess.run(["git", "-C", str(ROOT), "show", "%s:%s" % (rev, f)], capture_output=True, text=True)
+            return r.stdout if r.returncode == 0 else None
+        if show("e54574c4", LEDGER) is None:
+            self.skipTest("e54574c4 is not in this clone's history")
+        mb = subprocess.run(["git", "-C", str(ROOT), "merge-base", "e54574c4^1", "e54574c4^2"], capture_output=True, text=True).stdout.strip()
+        for f, kind in ((LEDGER, "ledger"), (MAP, "map")):
+            self.assertEqual(am.merge_text(kind, show(mb, f), show("e54574c4^1", f), show("e54574c4^2", f)), show("e54574c4", f), f)
+
+
+# ---------------------------------------------------------------- land
+class Land(Board):
+    """I1, I5, I7 on a real board and real repositories: the step's branch and the trunk each add to both files."""
+
+    def setUp(self):
+        super().setUp()
+        for rel in EXTRA:
+            shutil.copy(str(ROOT / rel), os.path.join(self.d, ".kit", Path(rel).name))
+        self.g("checkout", "-q", "main")                         # the files as they were when the step branched off
+        self.put(LEDGER, led(F1))
+        self.put(MAP, mapdoc(thing("base")))
+        self.g("push", "-q", "origin", "main")
+        self.g("checkout", "-q", "s1")
+        self.g("merge", "-q", "--no-edit", "main")
+
+    def branch_adds(self, ledger_text, map_text, code=None):
+        self.put(LEDGER, ledger_text)
+        self.put(MAP, map_text)
+        if code:
+            self.put("calc.py", code)
+        self.g("push", "-q", "origin", "s1")
+
+    def trunk_adds(self, ledger_text, map_text, code=None):
+        o = self.clone("other")
+        self.put(LEDGER, ledger_text, d=o)
+        self.put(MAP, map_text, d=o)
+        if code:
+            self.put("calc.py", code, d=o)
+        self.g("push", "-q", "origin", "main", d=o)
+
+    def trunk_file(self, f):
+        self.g("fetch", "-q", "origin", "+refs/heads/*:refs/remotes/origin/*")
+        return self.g("show", "origin/main:" + f).stdout
+
+    def test_I1_two_steps_each_adding_an_entry_and_a_thing_land_without_a_refusal(self):
+        self.branch_adds(led(F1, entry("F2", "the step's lesson")), mapdoc(thing("base"), thing("step")))
+        self.complete("continue")
+        self.trunk_adds(led(F1, entry("F2", "another step's lesson")), mapdoc(thing("base"), thing("other")))
+        r = self.land()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertNotIn("NOT LANDED", r.stdout)
+        self.assertTrue(self.has("new.txt"))
+        got = self.trunk_file(LEDGER)
+        self.assertEqual(summaries(got), {"the first fix", "the step's lesson", "another step's lesson"})
+        self.assertEqual(len(set(ids(got))), 3)
+        self.assertEqual(sorted(thing_ids(self.trunk_file(MAP))), ["base", "other", "step"])
+        self.assertNotIn("<<<<<<<", got + self.trunk_file(MAP))
+
+    def test_stress_I1_many_entries_both_sides_and_a_code_change_that_merges_cleanly(self):
+        mine = [entry("F%d" % n, "step lesson %d" % n, quote="line one\nline two") for n in range(2, 7)]
+        theirs = [entry("F%d" % n, "trunk lesson %d" % n) for n in range(2, 5)] + [dict(F1, status="retired")]
+        self.branch_adds(led(F1, *mine), mapdoc(thing("base"), *[thing("s%d" % n) for n in range(4)]))
+        self.complete("continue")
+        self.trunk_adds(led(theirs[-1], *theirs[:-1]), mapdoc(*[thing("t%d" % n) for n in range(3)]),     # the trunk dropped "base"
+                        code="def add(a, b):\n    return a + b\n\n\ndef sub(a, b):\n    return a - b\n")
+        r = self.land()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        got = ledger.parse_ledger(self.trunk_file(LEDGER))
+        self.assertEqual(len(got), 9)
+        self.assertEqual(len({e["id"] for e in got}), 9)
+        self.assertEqual(got[0]["status"], "retired")
+        self.assertIn("line two", [e for e in got if e["summary"] == "step lesson 6"][0]["quote"])
+        self.assertEqual(sorted(thing_ids(self.trunk_file(MAP))), ["s0", "s1", "s2", "s3", "t0", "t1", "t2"])
+        self.assertIn("def sub", self.trunk_file("calc.py"))
+
+    def test_I5_a_code_conflict_next_to_them_still_refuses_and_names_the_code(self):
+        self.branch_adds(led(F1, entry("F2", "mine")), mapdoc(thing("base"), thing("step")), code="def add(a, b):\n    return b + a\n")
+        self.complete("continue")
+        before = self.remote()
+        self.trunk_adds(led(F1, entry("F2", "theirs")), mapdoc(thing("base"), thing("other")), code="def add(a, b):\n    return a+b  # trunk\n")
+        r = self.land()
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn("NOT LANDED: conflict", r.stdout)
+        self.assertIn("calc.py", r.stdout)
+        self.assertNotEqual(self.remote(), before)               # the other clone's push is the trunk, untouched by land
+        self.assertFalse(self.has("new.txt"))
+
+    def test_stress_I5_only_a_code_conflict_refuses_as_before(self):
+        self.branch_adds(led(F1), mapdoc(thing("base")), code="def add(a, b):\n    return b + a\n")
+        self.complete("continue")
+        self.trunk_adds(led(F1), mapdoc(thing("base")), code="def add(a, b):\n    return a+b  # trunk\n")
+        r = self.land()
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn("calc.py", r.stdout)
+        self.assertNotIn("ledger.md", r.stdout)
+        self.assertFalse(self.has("new.txt"))
+
+    def test_I7_a_broken_map_on_one_side_refuses_land_as_before(self):
+        self.branch_adds(led(F1, entry("F2", "mine")), '{"things": [ {"id": "step" \n')
+        self.complete("continue")
+        self.trunk_adds(led(F1, entry("F2", "theirs")), mapdoc(thing("base"), thing("other")))
+        r = self.land()
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn("map-added.json", r.stdout)
+        self.assertFalse(self.has("new.txt"))
+
+
+# ---------------------------------------------------------------- a part merging the trunk (git's merge driver)
+class PartMergesTrunk(Repo):
+    """I2: a part's own `git merge origin/main` stops on neither file, once install (attributes) and the session start
+    (`landing.py setup`, the clone's git config) have run."""
+
+    def setUp(self):
+        super().setUp()
+        for rel in EXTRA:
+            shutil.copy(str(ROOT / rel), os.path.join(self.d, ".kit", Path(rel).name))
+        Path(self.d, ".gitattributes").write_text("\n".join(am.attr_lines(".board/memory")) + "\n")
+        self.g("add", ".gitattributes")
+        self.put(LEDGER, led(F1))
+        self.put(MAP, mapdoc(thing("base")))
+        self.g("push", "-q", "origin", "main")
+        self.o2 = self.clone("other")                            # another part lands on the trunk meanwhile
+        self.put(LEDGER, led(F1, entry("F2", "landed meanwhile")), d=self.o2)
+        self.put(MAP, mapdoc(thing("base"), thing("landed")), d=self.o2)
+        self.g("push", "-q", "origin", "main", d=self.o2)
+        self.g("checkout", "-q", "-b", "part")                   # this part's own entries
+        self.put(LEDGER, led(F1, entry("F2", "this part's lesson")))
+        self.put(MAP, mapdoc(thing("base"), thing("mine")))
+        self.g("fetch", "-q", "origin")
+
+    def test_I2_a_parts_merge_of_the_trunk_keeps_both_sides(self):
+        r = self.run_("landing.py", "setup")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("append_merge.py", self.g("config", "--get", "merge.kit-append.driver").stdout)
+        m = self.g("merge", "--no-edit", "origin/main")
+        self.assertEqual(m.returncode, 0, m.stdout + m.stderr)
+        got = Path(self.d, LEDGER).read_text()
+        self.assertEqual(summaries(got), {"the first fix", "landed meanwhile", "this part's lesson"})
+        self.assertEqual(sorted(thing_ids(Path(self.d, MAP).read_text())), ["base", "landed", "mine"])
+        self.assertEqual(self.g("status", "--porcelain").stdout.strip(), "")
+
+    def test_stress_I2_without_the_script_or_on_a_broken_side_git_keeps_its_markers(self):
+        self.run_("landing.py", "setup")
+        os.remove(os.path.join(self.d, ".kit", "append_merge.py"))      # a checkout from before CL92: git's own merge
+        m = self.g("merge", "--no-edit", "origin/main")
+        self.assertNotEqual(m.returncode, 0, m.stdout)
+        self.assertIn("<<<<<<<", Path(self.d, LEDGER).read_text())     # never silently one side
+        self.g("merge", "--abort")
+        shutil.copy(str(ROOT / "kit" / "append_merge.py"), os.path.join(self.d, ".kit", "append_merge.py"))
+        self.put(MAP, "{ not json\n")
+        m = self.g("merge", "--no-edit", "origin/main")
+        self.assertNotEqual(m.returncode, 0, m.stdout)
+        self.assertIn(MAP, self.g("diff", "--name-only", "--diff-filter=U").stdout)
+        self.assertIn("<<<<<<<", Path(self.d, MAP).read_text())
+        self.assertEqual(summaries(Path(self.d, LEDGER).read_text()),
+                         {"the first fix", "landed meanwhile", "this part's lesson"})      # the ledger still merged
+
+
+class Install(unittest.TestCase):
+    def test_install_writes_the_attributes_and_the_driver(self):
+        import tempfile
+        t = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, t, True)
+        subprocess.run(["git", "init", "-q", t], check=True)
+        sys.path.insert(0, str(ROOT))
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("install_mod", str(ROOT / "install.py"))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        log = []
+        mod.append_merge_setup(t, ".story", False, log)
+        mod.append_merge_setup(t, ".story", False, log)                # twice: the lines once
+        self.assertEqual(Path(t, ".gitattributes").read_text().count("merge=kit-append"), 2)
+        self.assertIn(".story/ledger.md merge=kit-append", Path(t, ".gitattributes").read_text())
+        r = subprocess.run(["git", "-C", t, "config", "--get", "merge.kit-append.driver"], capture_output=True, text=True)
+        self.assertIn("append_merge.py", r.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()
