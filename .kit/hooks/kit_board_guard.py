@@ -30,7 +30,7 @@ import kit_config as kc  # noqa: E402
 
 LOCAL_WRITE = re.compile(r"board_cli\.py\b[^\n;&|]*\b(?:set|update|str-replace|batch|reply|import)\b|"
                          r"kit\.py\b[^\n;&|]*\b(?:step\s+(?:new|start|complete|drop)|adopt|welcome|pair)\b")
-PART_PROMPT = re.compile(r"^Your prompt is docs/prompts/([\w.-]+)\.md\b")
+PART_PROMPT = re.compile(r"^Your prompt is (?:docs/prompts/([\w.-]+)\.md\b|printed by `python3 -I \.kit/kit\.py resume --role part --post ([\w.-]+)`)")  # CL77: both forms
 PUSH = ("`python3 -I .kit/kit.py artifact sync` (CL72: it prints the calls to make, exactly; run it again until it says "
         "\"in sync\")")
 
@@ -78,7 +78,7 @@ def on_create_session(root, ti, resp):
     m = PART_PROMPT.match(str(ti.get("prompt") or "").strip())
     if not m:
         return
-    pid = m.group(1)
+    pid = m.group(1) or m.group(2)
     p = os.path.join(launch_dir(root), pid + ".json")
     try:
         with open(p, encoding="utf-8") as fh:

@@ -531,23 +531,8 @@ quote: Shouldn't you be aware of when your wasting away tokens and surface it ??
 source: orch-web-2026-11-30
 created_at: 2026-11-30T01:02:07Z
 
-## F52 (fix, active): REFUSED: branch cl67 carries step CL77's unlanded work (`cl77-a-part-reads-its-task-once-the-launch-pr`, branch cl77: 2 of its commit(s)). A part's branch holds only its own work and main, so a review
+## O12 (observation, active): kit.py done run from the orchestrator's checkout (detached main) says a part's committed test file does not exist: it reads the working tree, not the part's branch (CL77, 2026-11-30)
 scope: project
 enforced_by: review
-theme: branch carries another step
-source: cl67-the-orchestrator-s-push-never-sends-the
-created_at: 2026-11-30T00:59:40Z
-
-## F53 (fix, active): the trunk moved since you started and merging it conflicts in .board/memory/ledger.md: merge it yourself (`git fetch origin main && git merge --no-edit origin/main`), resolve, rerun the tests, then do
-scope: project
-enforced_by: review
-theme: conflict with the trunk
-source: cl67-the-orchestrator-s-push-never-sends-the
-created_at: 2026-11-30T01:09:43Z
-
-## F54 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact sync` (CL72: make the
-scope: project
-enforced_by: review
-theme: stale board copy
-source: cl67-the-orchestrator-s-push-never-sends-the
-created_at: 2026-11-30T01:09:43Z
+theme: done checks the wrong tree
+created_at: 2026-11-30T01:17:30Z

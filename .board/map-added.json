@@ -251,6 +251,39 @@
     "contains": "def _refused_entries("
    },
    "by": "cl67-the-orchestrator-s-push-never-sends-the"
+  },
+  {
+   "id": "rule:part-reads-task-once",
+   "kind": "rule",
+   "for": "CL77: a part's launch line names only `kit.py resume --role part --post <post>` (PART_LAUNCH, read by every hook in both forms); resume prints each task line once (task pieces as numbers); train skips the reader's own step; a fresh launch's own session id and new branch raise no warning",
+   "files": [
+    "scripts/kit.py",
+    ".kit/kit.py",
+    "scripts/usage.py",
+    ".kit/usage.py",
+    "kit/hooks/kit_board_guard.py",
+    "kit/hooks/kit_orchestrator_guard.py",
+    "kit/hooks/kit_say_it_once.py",
+    "kit/hooks/kit_task_train.py",
+    ".kit/hooks/kit_board_guard.py",
+    ".kit/hooks/kit_orchestrator_guard.py",
+    ".kit/hooks/kit_say_it_once.py",
+    ".kit/hooks/kit_task_train.py",
+    "kit/part.template.md",
+    "kit/claude/part.template.md",
+    "kit/claude-cli/part.template.md",
+    "kit/claude/ORCHESTRATOR.template.md",
+    ".kit/part.md",
+    ".kit/claude-cli/part.md",
+    ".kit/claude-web/part.md",
+    "tests/test_cl77_task_once.py",
+    "tests/test_launch.py"
+   ],
+   "check": {
+    "file": "scripts/kit.py",
+    "contains": "def my_session_ids("
+   },
+   "by": "cl77-a-part-reads-its-task-once-the-launch-pr"
   }
  ],
  "links": []

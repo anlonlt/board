@@ -34,6 +34,7 @@ BRIEF = HOOKS / "kit_brief_guard.py"
 TASK_TRAIN = HOOKS / "kit_task_train.py"
 ART = "https://claude.ai/artifact/X"
 CS = "mcp__claude-code-remote__create_session"
+WEB = {"KIT_PLATFORM": "web"}   # the Artifact steps are the web's alone (CL51); the test run strips the web markers
 
 
 def load(name, path):
