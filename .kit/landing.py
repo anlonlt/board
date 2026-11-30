@@ -5,7 +5,8 @@
     landing.py save [--quiet]     a snapshot of the working tree on wip/<branch>; the tree, index and branch untouched
     landing.py pre-push           git's own hook, any agent: the trunk takes no step that still waits for its review, and a
                                   step's branch no other open step's work (CL78)
-    landing.py setup              that hook in this clone (a hook of the project's own keeps running, before it)
+    landing.py setup              that hook in this clone (a hook of the project's own keeps running, before it), and
+                                  the merge driver of the files every part appends to (CL92, append_merge.py)
 
 Config (`kit` in .kit/config.json): `land`: "after_review" (the default where the kit may push the trunk and reviews run)
 or "at_done"; `wip`: "auto" (the default) or "push": pushed, public repos included, after the secret check (CL55), "local"
@@ -123,6 +124,8 @@ class _Tree:
     def __exit__(self, *a):
         git("worktree", "remove", "--force", self.d)
         try:
+            for f in os.listdir(os.path.dirname(self.d)):          # CL92: the merge's attributes file
+                os.remove(os.path.join(os.path.dirname(self.d), f))
             os.rmdir(os.path.dirname(self.d))
         except OSError:
             pass
@@ -140,13 +143,62 @@ def only_generated(sha, cwd=None):
     return all(is_generated(f) for f in out("diff-tree", "--no-commit-id", "--name-only", "-r", "--root", sha, cwd=cwd).split() if f)
 
 
+def _memory_rel():
+    md = str(kit_cfg().get("memory_dir") or "")
+    if md:
+        return os.path.relpath(md, ROOT).replace(os.sep, "/") if os.path.isabs(md) else md.strip("/")
+    return next((c for c in (".board/memory", ".story") if os.path.isdir(os.path.join(ROOT, c))), ".board/memory")
+
+
+def _append_merger():
+    """CL92: append_merge.py next to this file (None in a clone that has none: those conflicts refuse as before)."""
+    try:
+        if KIT not in sys.path:
+            sys.path.insert(0, KIT)
+        import append_merge
+        return append_merge
+    except ImportError:
+        return None
+
+
+def _append_driver_args(w):
+    """CL92: land's own merge uses the append files' driver whatever this clone's config and the trunk's .gitattributes
+    say: with git's text merge two appended ledgers can merge with no conflict and two entries under one id."""
+    am = _append_merger()
+    if not am:
+        return []
+    attrs = os.path.join(os.path.dirname(w), "append.gitattributes")       # next to the throwaway worktree, gone with it
+    with open(attrs, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(am.attr_lines(_memory_rel())) + "\n")
+    drv = '"%s" -I "%s" %%O %%A %%B %%P' % (sys.executable, os.path.join(KIT, "append_merge.py"))
+    return ["-c", "core.attributesFile=" + attrs, "-c", "merge.%s.driver=%s" % (am.DRIVER, drv)]
+
+
 def _resolve_generated(w, t):
     """CL71: a merge whose only conflicts are generated files: concluded with them out of git (`git rm --cached`; the
-    trunk's copy of one is never kept tracked: it is generated, rebuilt where it is missing). True when concluded."""
+    trunk's copy of one is never kept tracked: it is generated, rebuilt where it is missing). CL92: the append files
+    every part writes (the memory ledger, the map's added things) in conflict too are merged keeping both sides'
+    entries. Any other file in conflict, or an append file that does not read: False, nothing concluded."""
     files = out("diff", "--name-only", "--diff-filter=U", cwd=w).split()
-    if not files or not all(is_generated(f) for f in files):
+    am = _append_merger()
+    mem = _memory_rel()
+    kinds = {f: (am.kind_of(f, mem) if am else None) for f in files}
+    if not files or not all(is_generated(f) or kinds[f] for f in files):
         return False
+    merged = {}
     for f in files:
+        if kinds[f]:
+            side = [git("show", ":%d:%s" % (n, f), cwd=w) for n in (1, 2, 3)]
+            got = am.merge_text(kinds[f], *[s.stdout if s.returncode == 0 else "" for s in side])
+            if got is None:
+                return False
+            merged[f] = got
+    for f in files:
+        if f in merged:
+            with open(os.path.join(w, f), "w", encoding="utf-8", newline="\n") as fh:
+                fh.write(merged[f])
+            git("add", "--", f, cwd=w)
+            continue
         git("rm", "-q", "--cached", "--force", "--", f, cwd=w)
         try:
             os.remove(os.path.join(w, f))
@@ -164,6 +216,14 @@ def _untrack_generated(w, tip):
         return False
     git("rm", "-q", "--cached", "--", *left, cwd=w)
     return git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", "commit", "-q", "--amend", "--no-edit", cwd=w).returncode == 0
+
+
+def land_message(s, pid):
+    """The merge commit's message: "reviewed" only when a review said `continue`; otherwise it says so
+    (CR-train-reviews-4, 2026-11-30: "reviewed" was written on every merge, a review or not)."""
+    rv = str(s.get("review") or "").lower()
+    tail = "reviewed" if rv == "continue" else ("review said %s" % rv if rv else "no review")
+    return "Land %s (%s), %s" % (s.get("part") or pid, pid, tail)
 
 
 def land(pid):
@@ -213,10 +273,10 @@ def land(pid):
             return 1, ("land %s: NOT LANDED: %d commit(s) on %s after its review (%s ...): `kit.py done %s`, then `kit.py review %s --force`"
                        % (pid, len(new), br, new[0][:9], pid, pid))
         with _Tree("origin/" + t) as w:
-            m = git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", "merge", "-q", "--no-edit", "-m",
-                    "Land %s (%s), reviewed" % (s.get("part") or pid, pid), tip, cwd=w)
+            m = git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", *_append_driver_args(w), "merge", "-q", "--no-edit",
+                    "-m", land_message(s, pid), tip, cwd=w)
             if m.returncode and _resolve_generated(w, t):
-                m = m.__class__(m.args, 0, m.stdout, m.stderr)     # CL71: only generated files conflicted: the trunk's kept
+                m = m.__class__(m.args, 0, m.stdout, m.stderr)     # CL71/CL92: only generated or append files conflicted
             if m.returncode:
                 files = out("diff", "--name-only", "--diff-filter=U", cwd=w).split()
                 git("merge", "--abort", cwd=w)
@@ -594,11 +654,22 @@ def _step_tip(br):
     return ""
 
 
-def carried(tip, branch, own="", got=None, skip_branches=()):
-    """CL78: [{post, part, branch, merge, n}] the open steps whose commits `tip` holds and the trunk does not: work of
-    another step's branch (a merge of it, or commits copied from it whole), never the part's own. `got`: the board's
-    steps (`kit.py landing`), read when not given. A step marked `after` another may build on it only once it landed:
-    landed work is on the trunk, so it is never counted here."""
+def _first_parents(ref, base):
+    """The commits on `ref`'s own line: its first parents, down to `base`."""
+    return set(out("rev-list", "--first-parent", ref, "^" + base).split()) if ref else set()
+
+
+def carried(tip, branch, own="", got=None, skip_branches=(), before=""):
+    """CL81: [{post, part, branch, merge, n}] the open steps whose work `tip` TOOK in, never the part's own (CL78
+    intersected both ways and refused A when B had merged or branched off A). Counted: (1) commits a merge brought in
+    through a parent other than its first, that another open step's branch holds; (2) what this push adds to the
+    branch above what it had published (`before`, the remote's old commit, and origin/<branch>) that another open step
+    holds already: a fast-forward onto it, or a first push built on it (its own new commits no other branch can hold
+    yet; B can only take A's work once A pushed it); (3) on the branch's own line, a commit another open step's post
+    names as its own (its proved or reviewed commit) and what lies under it on that step's line. The branch's own line is its first parents down to the trunk, and those of its pushed and local
+    refs (so a merge of its own diverged remote takes nothing). A cherry-picked commit is a new commit of the part's
+    own: allowed. Landed work is on the trunk, so it is never counted. `got`: the board's steps (`kit.py landing`),
+    read when not given. Same function for pre-push and `kit.py done`."""
     if not tip or not branch or branch == trunk() or branch.startswith("wip/"):
         return []
     got = steps() if got is None else got
@@ -609,6 +680,20 @@ def carried(tip, branch, own="", got=None, skip_branches=()):
     if not mine:
         return []
     skip = {branch} | {b for b in (skip_branches or ()) if b}
+    line = _first_parents(tip, t)
+    for b in skip:                                     # its own refs: what it pushed before is its own
+        line |= _first_parents(_step_tip(b), t)
+    merges = []                                        # (merge, what its other parents brought in)
+    for m in out("rev-list", "--merges", tip, "^" + t).split():
+        ps = out("rev-list", "--parents", "-n", "1", m).split()[1:]
+        if len(ps) > 1:
+            took = set(out("rev-list", *ps[1:], "^" + ps[0], "^" + t).split()) - line
+            if took:
+                merges.append((m, took))
+    took_in = set().union(*[x for _, x in merges]) if merges else set()
+    was = [x for x in (before, out("rev-parse", "-q", "--verify", "refs/remotes/origin/" + branch + "^{commit}"))
+           if x and x.strip("0") and out("cat-file", "-t", x) == "commit"]
+    added = set(out("rev-list", tip, "^" + t, *["^" + x for x in was]).split())        # (2)
     found = []
     for s in got:
         br = str(s.get("branch") or "")
@@ -617,15 +702,16 @@ def carried(tip, branch, own="", got=None, skip_branches=()):
         other = _step_tip(br)
         if not other:
             continue
-        theirs = set(out("rev-list", other, "^" + t).split()) & mine
+        held = set(out("rev-list", other, "^" + t).split())
+        theirs = (took_in | added) & held
+        named = {x for x in (s.get("commit"), s.get("seen")) if x}
+        for c in named:                                # (2) its own commit, on this branch's own line
+            full = out("rev-parse", "-q", "--verify", c + "^{commit}")
+            if full and full in line and full in held:
+                theirs |= (_first_parents(full, t) & line)
         if not theirs:
             continue
-        merge = ""
-        for m in out("rev-list", "--merges", tip, "^" + t).split():          # the merge that brought them in
-            ps = out("rev-list", "--parents", "-n", "1", m).split()[1:]
-            if any(p in theirs for p in ps[1:]):
-                merge = m
-                break
+        merge = next((m for m, x in merges if x & theirs), "")
         found.append({"post": s.get("post"), "part": s.get("part") or s.get("post"), "branch": br, "merge": merge, "n": len(theirs)})
     return found
 
@@ -664,7 +750,7 @@ def pre_push(lines):
             local_br = p[0][len("refs/heads/"):] if p[0].startswith("refs/heads/") else ""
             got = steps()
             own = next((x.get("post") for x in (got or []) if x.get("branch") in (br, local_br)), "") or recorded_step()
-            found = carried(p[1], br, own, got, skip_branches=(local_br,) if local_br else ())
+            found = carried(p[1], br, own, got, skip_branches=(local_br,) if local_br else (), before=p[3])
             if found:
                 txt = carried_text(found, br, own)
                 _count_refusal(CARRIES, own or br, txt)
@@ -711,7 +797,11 @@ def redo_push(rc, txt, root=None):
 
 
 def setup():
-    """(exit code, text): git's pre-push hook in this clone."""
+    """(exit code, text): git's pre-push hook in this clone, and (CL92) the append files' merge driver: a git config
+    lives in each clone, so the session start sets it in every one (install writes the .gitattributes lines)."""
+    am = _append_merger()
+    if am:
+        am.setup(ROOT, _memory_rel(), attributes=False)
     if kit_cfg().get("pre_push") is False:
         return 0, "pre-push: off (kit.pre_push)"
     hooks = out("rev-parse", "--git-path", "hooks")

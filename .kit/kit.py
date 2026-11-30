@@ -1632,19 +1632,49 @@ def _drop_waiting_batches(st):
 # through. The versions the replies name are read by the PostToolUse hook (kit_config.seen_record), never copied by hand.
 
 
-def _kc():
-    """The kit's shared hook helpers (kit_config.py): the one list of the calls the kit allows (CL72)."""
-    for d in (os.path.join(ROOT, ".kit", "hooks"), os.path.join(ROOT, "kit", "hooks"),
-              os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "kit", "hooks"),
-              os.path.join(os.path.dirname(os.path.abspath(__file__)), "hooks")):
-        p = os.path.join(d, "kit_config.py")
+# CL88: where install may have put the kit's hooks: the unified .kit/hooks/, then each runtime's own directory (install.py
+# RUNTIME_HOOK_DIRS: Harmonize keeps them in .agents/hooks/kit/ only), besides any path the manifest records.
+KIT_HOOK_DIRS = (".kit/hooks", ".agents/hooks/kit", ".claude/hooks/kit")
+
+
+def _kc_candidates(root=None):
+    """Every place kit_config.py may be, in order: the hook directories install writes, the paths .kit/manifest.json
+    records for it (whatever directory install used), then the kit's own source tree (this repository)."""
+    root = root or ROOT
+    out = [os.path.join(root, d, "kit_config.py") for d in KIT_HOOK_DIRS]
+    try:
+        with open(os.path.join(root, ".kit", "manifest.json"), encoding="utf-8") as fh:
+            mf = json.load(fh)
+        out += [os.path.join(root, *k.split("/")) for k in sorted(mf if isinstance(mf, dict) else {})
+                if k.rsplit("/", 1)[-1] == "kit_config.py" and ".." not in k.split("/")]
+    except (OSError, ValueError):
+        pass
+    here = os.path.dirname(os.path.abspath(__file__))
+    out += [os.path.join(root, "kit", "hooks", "kit_config.py"),
+            os.path.join(os.path.dirname(here), "kit", "hooks", "kit_config.py"), os.path.join(here, "hooks", "kit_config.py")]
+    seen, res = set(), []
+    for p in out:
+        if os.path.normpath(p) not in seen:
+            seen.add(os.path.normpath(p))
+            res.append(p)
+    return res
+
+
+def _kc(root=None):
+    """The kit's shared hook helpers (kit_config.py): the one list of the calls the kit allows (CL72), found wherever
+    install put the hooks (CL88)."""
+    root = root or ROOT
+    looked = []
+    for p in _kc_candidates(root):
+        looked.append(os.path.relpath(p, root))
         if os.path.isfile(p):
             spec = importlib.util.spec_from_file_location("kit_config_cl72", p)
             mod = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(mod)
             if hasattr(mod, "ledger_record"):
                 return mod
-    raise Conflict("the kit's hooks/kit_config.py (CL72) is missing: `python3 install.py . --update`")
+    raise Conflict("the kit's hooks/kit_config.py (CL72) is missing (looked in %s): `python3 install.py . --update` "
+                   "from a kit at CL72 or later" % ", ".join(looked))
 
 
 def _record_printed(calls, by):
@@ -6168,8 +6198,17 @@ def check_trunk_merged(root=ROOT, check="", warn=None):
         if g("worktree", "add", "-q", "--detach", d, "HEAD").returncode:
             return ["the trunk moved since you started and no throwaway worktree could be made to merge it: merge it yourself "
                     "(`git fetch origin %s && git merge --no-edit origin/%s`), then done again" % (trunk, trunk)]
-        m = subprocess.run(["git", "-C", d, "-c", "user.name=board kit", "-c", "user.email=kit@localhost", "merge", "-q", "--no-edit",
+        # CL92 (owner, 2026-11-30, M15): the files every part appends to (ledger, map-added) merge as land merges them,
+        # both sides' entries kept: a branch behind the trunk passes when that merge is clean; only a real conflict sends
+        # the part back (each refusal used to add a ledger entry, so the next merge conflicted again)
+        la = _landing_mod("_append_driver_args")
+        if la:
+            la.ROOT = root
+        extra = la._append_driver_args(d) if la else []
+        m = subprocess.run(["git", "-C", d, "-c", "user.name=board kit", "-c", "user.email=kit@localhost"] + extra + ["merge", "-q", "--no-edit",
                             "origin/" + trunk], capture_output=True, text=True, timeout=180)
+        if m.returncode and la and la._resolve_generated(d, trunk):
+            m = subprocess.CompletedProcess(m.args, 0, m.stdout, m.stderr)
         if m.returncode:
             files = subprocess.run(["git", "-C", d, "diff", "--name-only", "--diff-filter=U"], capture_output=True, text=True).stdout.split()
             return ["the trunk moved since you started and merging it conflicts in %s: merge it yourself (`git fetch origin %s && "
@@ -7081,7 +7120,8 @@ def review(pid=None, train=None, dry_run=False, force=False, db_path=None, cli=N
                 "prompt": text, "tags": ["review"]}      # CL30: the guard checks a tagged launch's prompt
         start = ("review %s NOT STARTED by the kit (a web session cannot start one): prompt %s written; start it "
                  "now with the claude-code-remote `create_session` tool: %s then `python3 -I .kit/kit.py review %s --session-id <its id>`"
-                 % (rid, os.path.relpath(out, ROOT), json.dumps(call, ensure_ascii=False), pid or "--train %s" % train))
+                 % (rid, os.path.relpath(out, ROOT), json.dumps(call, ensure_ascii=False),
+                    ("--train %s" % train) if train else pid))   # a train review is recorded on its train, never a step's post
     elif run == "agy":
         cmd = ["agy"] + _agy_mode_args(k) + ["-p", text]
     elif run is None:
@@ -11999,8 +12039,9 @@ def _own_step(branch_post=""):
     return str(os.environ.get("KIT_POST") or branch_post or ""), ""
 
 
-def _landing_mod():
-    """.kit/landing.py as a module (its secret check), or None."""
+def _landing_mod(need=None):
+    """.kit/landing.py as a module (its secret check), or None. `need`: the first copy that has this function (CL92: an
+    older installed copy is passed over for the kit's own)."""
     for d in (os.path.join(ROOT, ".kit"), os.path.dirname(os.path.abspath(__file__)), os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "kit")):
         f = os.path.join(d, "landing.py")
         if os.path.isfile(f):
@@ -12010,6 +12051,8 @@ def _landing_mod():
                 mod = importlib.util.module_from_spec(spec)
                 spec.loader.exec_module(mod)
                 mod.ROOT = ROOT
+                if need and not hasattr(mod, need):
+                    continue
                 return mod
             except Exception:
                 return None
@@ -13315,9 +13358,12 @@ def main(argv=None):
         if not a.post and not a.train:
             print("kit.py review <post> | --train <train>")
             return 2
-        if a.session_id and a.post:
-            ok = _board_write("update", "posts", a.post, {"review_started": _now_z(), "review_session": a.session_id})
-            print("review of %s: %s" % (a.post, "started (session %s)" % a.session_id if ok else "NOT RECORDED: the board did not take it"))
+        if a.session_id and (a.post or a.train):
+            # a train review's session goes on its train's post (_train-<train>), never on a step's post (2026-11-30: three
+            # train reviews were recorded on the train's newest post)
+            target = a.post if a.post and not a.train else "_train-" + a.train
+            ok = _board_write("update", "posts", target, {"review_started": _now_z(), "review_session": a.session_id})
+            print("review of %s: %s" % (target, "started (session %s)" % a.session_id if ok else "NOT RECORDED: the board did not take it"))
             return 0 if ok else 1
         rc, msg = review(a.post, train=a.train, dry_run=a.dry_run, force=a.force, db_path=a.db, cli=a.cli)
         print(msg)
