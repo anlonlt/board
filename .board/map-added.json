@@ -300,6 +300,28 @@
     "contains": "def my_session_ids("
    },
    "by": "cl77-a-part-reads-its-task-once-the-launch-pr"
+  },
+  {
+   "id": "rule:local-leader-lease",
+   "kind": "rule",
+   "for": "CL82: the local orchestrator leads, CLI included: resume --role orchestrator claims/renews board/leader.json on a local leader_role row (claim refused elsewhere); end-session and the orchestrator's stop release it; the web launch guard refuses a step sharing files with a running local step, lease or not; the Artifact sync is due once (sign-out, no local part runs) and cleared after the reconcile; a refused lease push rewrites only leader.json; web_takeover reads leader.json",
+   "files": [
+    "scripts/kit.py",
+    ".kit/kit.py",
+    "kit/web_takeover.py",
+    ".kit/web_takeover.py",
+    "kit/end_session.py",
+    ".kit/end_session.py",
+    "kit/hooks/kit_queue_stop.py",
+    ".kit/hooks/kit_queue_stop.py",
+    "kit/orchestrator.template.md",
+    ".kit/orchestrator.md",
+    "tests/test_local_leader.py"
+   ],
+   "check": {
+    "run": "python3 -m unittest tests.test_local_leader"
+   },
+   "by": "cl82-the-local-orchestrator-leads-cli-include"
   }
  ],
  "links": []
