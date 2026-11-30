@@ -1,0 +1,6 @@
+{
+ "created_at": "2026-11-30T02:07:35Z",
+ "from": "part",
+ "post_id": "cl67-the-orchestrator-s-push-never-sends-the",
+ "text": "_files pinned at 13: not reproduced. In the CL72 fake-Artifact harness with the cl67 kit.py (this copy changes _files, another session moves it live v1->v3, refusal reply seen by the hook or not) sync re-reads _files, pins it at the live version and the next batch commits: 1 refusal, then in sync. Printing pin 13 once is expected (the version your copy last read). A loop needs a pin that never takes. Please add: the line sync prints right after the gets for posts/_files ('not pinned: ...'?), .kit/run/artifact/sync.json (phase, pins, at), and the 'at' of seen.json's repos/board/posts/_files. If that 'at' is older than sync.json's 'at', the 14 is ignored: that would be the bug."
+}
