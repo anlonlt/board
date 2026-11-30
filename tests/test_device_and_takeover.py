@@ -40,12 +40,17 @@ class NoRealJobs(unittest.TestCase):
         self._cfg = tempfile.TemporaryDirectory()
         self._xdg = os.environ.get("XDG_CONFIG_HOME")
         os.environ["XDG_CONFIG_HOME"] = self._cfg.name
+        # CL83: the test runner's KIT_JOBS_DIR beats XDG_CONFIG_HOME in jobs_dir(), and every suite of a run shares it:
+        # a gate test then read (and raced) the other suites' jobs; its own empty folder, under the same temp dir
+        self._jobs = os.environ.get("KIT_JOBS_DIR")
+        os.environ["KIT_JOBS_DIR"] = os.path.join(self._cfg.name, "jobs")
 
     def tearDown(self):
-        if self._xdg is None:
-            os.environ.pop("XDG_CONFIG_HOME", None)
-        else:
-            os.environ["XDG_CONFIG_HOME"] = self._xdg
+        for k, v in (("XDG_CONFIG_HOME", self._xdg), ("KIT_JOBS_DIR", self._jobs)):
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
         self._cfg.cleanup()
 
 

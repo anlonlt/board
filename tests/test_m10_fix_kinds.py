@@ -173,12 +173,26 @@ class Seed(unittest.TestCase):
         self.assertTrue(k["two copies out of sync"]["design"])
         first = led.alarm_lines(m)[0]
         self.assertFalse(any("silent error" in l or "two copies out of sync" in l for l in first), first)
-        self.assertTrue(any("git is the one source" in l for l in first) and any("never hide an error" in l for l in first), first)
+        # 11-30 (9d34c053): the orchestrator gave the owner's two rules said twice their design steps (CL53, M15): the
+        # ledger keeps them, with the step, and the alarm no longer says them (CL83: the ledger moved on, not the rule)
+        rules = {r["theme"]: r for r in led.owner_rules(m)}
+        for th in ("git is the one source", "never hide an error"):
+            self.assertGreaterEqual(rules[th]["count"], 2, th)
+            self.assertTrue(rules[th]["design"], th)
+            self.assertFalse(rules[th]["raised"], th)
+            self.assertFalse(any(th in l for l in first), first)
 
     def test_the_orchestrator_s_resume_says_them_first(self):
-        with mock.patch.dict(os.environ, {"KIT_STALE_OK": "1"}):
-            first, _ = kit.alarm_lines()
-        self.assertTrue(first)
+        """the kit's own ledger with the two rules' design steps taken out: resume says both, before anything else."""
+        src = ROOT / ".board" / "memory" / "ledger.md"
+        with tempfile.TemporaryDirectory() as d:
+            text = src.read_text(encoding="utf-8").replace("design: cl53-a-session-always-starts-on-the-newest-co\n", "")
+            Path(d, "ledger.md").write_text(text.replace("design: m15-an-error-a-session-starts-from-is-said-a\n", ""),
+                                            encoding="utf-8")
+            with mock.patch.dict(os.environ, {"KIT_STALE_OK": "1"}), \
+                    mock.patch.object(kit, "_resolve_memory_dir", return_value=d):
+                first, _ = kit.alarm_lines()
+        self.assertTrue(any("git is the one source" in l for l in first) and any("never hide an error" in l for l in first), first)
 
 
 if __name__ == "__main__":
