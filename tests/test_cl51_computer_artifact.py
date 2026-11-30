@@ -29,8 +29,13 @@ def load_kit():
     return mod
 
 
+WEB_MARKERS = ("CLAUDE_CODE_REMOTE", "CLAUDE_CODE_REMOTE_SESSION_ID", "KIT_PLATFORM", "KIT_ARTIFACT_ON_COMPUTER")
+
+
 def computer():
-    env = {k: v for k, v in os.environ.items() if k not in ("CLAUDE_CODE_REMOTE", "KIT_STALE_OK", "KIT_ARTIFACT_ON_COMPUTER")}
+    # CL83: every marker kit._platform reads as "web" goes, not only CLAUDE_CODE_REMOTE (a web orchestrator's done ran
+    # this with CLAUDE_CODE_REMOTE_SESSION_ID set: 6 failures)
+    env = {k: v for k, v in os.environ.items() if k not in WEB_MARKERS + ("KIT_STALE_OK",)}
     return mock.patch.dict(os.environ, env, clear=True)
 
 
@@ -51,7 +56,7 @@ def kit_for_done(post, d):
     kit.plain_notes = lambda p: []
     kit.check_real_project = lambda p, root=None: []
     kit.check_trunk_merged = lambda *a, **kw: []
-    kit.prove_check = lambda p, root=None, timeout=900, **kw: ([], [])
+    kit.prove_check = lambda p, root=None, timeout=900, runs=None: ([], [])
     kit._post_gate = lambda: None
     kit._art_dir = lambda: os.path.join(d, "art")
     kit.artifact_push = kit.artifact_pull = kit.artifact_load = no_artifact
@@ -132,7 +137,7 @@ class NoArtifactStepOnAComputer(unittest.TestCase):
             self.assertEqual(kit.artifact_here(), ART)
 
     def test_the_artifact_command_refuses_on_a_computer(self):
-        env = {k: v for k, v in os.environ.items() if k not in ("CLAUDE_CODE_REMOTE", "KIT_ARTIFACT_ON_COMPUTER")}
+        env = {k: v for k, v in os.environ.items() if k not in WEB_MARKERS}
         for action in ("pull", "load", "push"):
             r = subprocess.run([sys.executable, "-I", KIT, "artifact", action], capture_output=True, text=True, env=env,
                                cwd=ROOT, timeout=60)

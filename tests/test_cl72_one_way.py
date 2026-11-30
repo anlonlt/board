@@ -225,10 +225,16 @@ class OneWay(unittest.TestCase):
             for row in api_req(self.url, "db/" + coll, token=TOKEN).get("docs") or []:
                 live = self.live.docs.get(PRE + coll + "/" + row["id"])
                 self.assertIsNotNone(live, row["id"])
+                if coll == "posts" and row["id"] in kit.GENERATED_CARDS:
+                    # CL67: a card is never sent from this copy (kit-cards writes it on the live board)
+                    self.assertEqual(live[1]["rows"][0]["note"], "live", row["id"])
+                    continue
                 for k, v in (row.get("data") or {}).items():
                     if k != "updated_at":
                         self.assertEqual(live[1].get(k), v, "%s/%s.%s" % (coll, row["id"], k))
-        self.assertGreaterEqual(self.batch_refusals, 4)          # the live card changed under the batch: refused, merged, sent
+        # CL67: the live card changed under the batch 10 times; no batch carries a card any more, so none is refused
+        print("CL67 replay: %d batch refusals of %d pushes" % (self.batch_refusals, n_push))
+        self.assertEqual(self.batch_refusals, 0)
         self.assertGreaterEqual(len(self.changed_live), 2)
         for key in self.changed_live:
             self.assertEqual(self.live.docs[key][1].get("owner_note"), "written live meanwhile", key)
@@ -389,19 +395,19 @@ class UnseenReply(OneWay):
     def test_a_batch_whose_reply_was_not_seen_is_re_read_not_taken_as_sent(self):
         self.seed()
         self.sync()
-        self.change("_dashboard")
+        self.change("_orchestrator")                       # CL67: a card no longer rides a batch; a hand-kept post does
         batch = self.until_batch()
         self.assertIsNone(guard.board_verdict(batch, str(self.proj), True))      # made; the reply never reaches the hook
-        self.someone_else_changes("_dashboard")()
+        self.someone_else_changes("_orchestrator")()
         self.live.call(batch)                                                   # refused there (a newer live card)
         txt, done = kit.artifact_sync(url=self.url, token=TOKEN)
         self.assertFalse(done)
         calls = [json.loads(m) for m in CALL.findall(txt)]
-        self.assertEqual([(c["action"], c["doc_id"]) for c in calls], [("get", "_dashboard")])
+        self.assertEqual([(c["action"], c["doc_id"]) for c in calls], [("get", "_orchestrator")])
         self.assertIn("version_mismatch", "db batch write failed (version_mismatch): nothing was written")
         self.assertTrue(kc._REFUSED.search("db batch write failed (version_mismatch): the batch is atomic, so nothing was written"))
         for c in calls:
             self.make(c)
         self.sync()
-        self.assertEqual(self.live.docs[PRE + "posts/_dashboard"][1].get("owner_note"), "written live meanwhile")
-        self.assertEqual(self.live.docs[PRE + "posts/_dashboard"][1]["rows"][0]["note"], "here %d" % 1)
+        self.assertEqual(self.live.docs[PRE + "posts/_orchestrator"][1].get("owner_note"), "written live meanwhile")
+        self.assertEqual(self.live.docs[PRE + "posts/_orchestrator"][1]["rows"][0]["note"], "here %d" % 1)

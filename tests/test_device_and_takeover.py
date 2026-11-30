@@ -238,12 +238,19 @@ class TaskLoad(unittest.TestCase):
         self.env = {"XDG_CONFIG_HOME": self.tmp}
         self._old = os.environ.get("XDG_CONFIG_HOME")
         os.environ["XDG_CONFIG_HOME"] = self.tmp
+        # CL83: the test runner runs as a device job (KIT_DEVICE_JOB=1) and its suites inherit that, so device.run took
+        # each job as already inside one and skipped the gate: two big jobs overlapped under the full run only. Here the
+        # gate is what is tested: no outer job, and this test's own jobs folder (the runner's is shared by every suite)
+        self._job = os.environ.pop("KIT_DEVICE_JOB", None)
+        self._jobs = os.environ.get("KIT_JOBS_DIR")
+        os.environ["KIT_JOBS_DIR"] = os.path.join(self.tmp, "jobs")
 
     def tearDown(self):
-        if self._old is None:
-            os.environ.pop("XDG_CONFIG_HOME", None)
-        else:
-            os.environ["XDG_CONFIG_HOME"] = self._old
+        for k, v in (("XDG_CONFIG_HOME", self._old), ("KIT_JOBS_DIR", self._jobs), ("KIT_DEVICE_JOB", self._job)):
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
 
     def test_kinds_inferred(self):
         self.assertEqual(device.infer_kind(["yt-dlp", "u"]), "fetch")
