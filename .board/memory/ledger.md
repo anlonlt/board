@@ -536,3 +536,11 @@ scope: project
 enforced_by: review
 theme: done checks the wrong tree
 created_at: 2026-11-30T01:17:30Z
+
+## R5 (rule, active): A kit bug the orchestrator finds is fixed at once (or planned as a step), never only logged
+scope: project
+enforced_by: review
+theme: found bugs are fixed, not logged
+quote: why are you logging a kit bug without automatically fixing it ? Wasn't this already a logged orchestrator mistake, only passively logging stuff ?
+source: chat 2026-11-30
+created_at: 2026-11-30T01:22:03Z

@@ -5195,6 +5195,23 @@ def check_body_in_post(p, root=ROOT):
     return []
 
 
+def _on_branch(root, branch, path):
+    """True when `path` is committed on the part's branch (origin/<branch>, else <branch>): the orchestrator
+    runs done from its own checkout of main, where a part's new file is not yet (CL77, 2026-11-30)."""
+    branch = str(branch or "").strip()
+    if not branch or branch in ("main", "master"):
+        return False
+    for ref in ("origin/" + branch, branch):
+        try:
+            r = subprocess.run(["git", "-C", root, "cat-file", "-e", "%s:%s" % (ref, path)],
+                               capture_output=True, timeout=10)
+        except Exception:
+            return False
+        if r.returncode == 0:
+            return True
+    return False
+
+
 def check_done(p, root=ROOT, body_max=1500):
     """(errors, warnings) of a post against the kit's post format (.kit/BOARD.md § The post format)."""
     err, warn = [], []
@@ -5218,7 +5235,7 @@ def check_done(p, root=ROOT, body_max=1500):
         if not a or a.startswith(("http://", "https://", "/_blob/")):
             continue
         path = a.split(" \u00a7 ")[0].split(" \u00a7")[0].strip().strip("`")
-        if not os.path.exists(os.path.join(root, path)):
+        if not os.path.exists(os.path.join(root, path)) and not _on_branch(root, p.get("branch"), path):
             err.append("artifacts: %s does not exist in the repo (commit it, or link it as /_blob/<id>)" % path)
     if not _as_list(p.get("not_checked")):
         err.append("not_checked: missing (what you did NOT check; [\"nothing left unchecked\"] if so)")
