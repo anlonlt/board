@@ -18,6 +18,7 @@ text and in .kit/run/wip-status.json, which the save hook tells the session once
 `kit: not a secret`. Secret-named files (.env, *.pem, ...) are left out and named in the save's message.
 """
 import fnmatch
+import glob
 import json
 import os
 import re
@@ -724,6 +725,25 @@ def pre_push(lines):
     return 0, ""
 
 
+def redo_push(rc, txt, root=None):
+    """CL89: a refused push is remembered by the kit's redo log, and the push that passes after it logs the redo (one row:
+    whose fault, minutes, tokens). Best effort: never changes the push's verdict."""
+    root = root or ROOT
+    kit = os.path.join(root, ".kit", "kit.py")
+    if not os.path.isfile(kit) or os.environ.get("KIT_NO_REDO"):
+        return None
+    step = recorded_step(root) or out("rev-parse", "--abbrev-ref", "HEAD") or "board"
+    if rc == 0 and not glob.glob(os.path.join(root, ".kit", "run", "redo", "*.push.json")):
+        return None                                    # nothing refused before: no kit call on an ordinary push
+    a = [sys.executable, "-I", kit, "redo", "refused" if rc else "passed", "--cmd", "push", "--post", step]
+    if rc:
+        a += ["--why", str(txt or "push refused")[:400]]
+    try:
+        return subprocess.run(a, cwd=root, capture_output=True, text=True, timeout=30).returncode
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
 def setup():
     """(exit code, text): git's pre-push hook in this clone."""
     if kit_cfg().get("pre_push") is False:
@@ -775,6 +795,7 @@ def main(argv=None):
         rc, txt = pre_push(sys.stdin.read().splitlines())
         if txt:
             print(txt, file=sys.stderr)
+        redo_push(rc, txt)
         return rc
     elif cmd == "setup":
         rc, txt = setup()

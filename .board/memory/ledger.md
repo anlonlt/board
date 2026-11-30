@@ -578,6 +578,27 @@ theme: stale board copy
 source: cl87-cl77-on-the-real-thing-harmonize-s-hooks
 created_at: 2026-11-30T03:01:09Z
 
+## F53 (fix, active): the trunk moved since you started and merging it conflicts in .board/map-added.json: merge it yourself (`git fetch origin main && git merge --no-edit origin/main`), resolve, rerun the tests, then done
+scope: project
+enforced_by: review
+theme: conflict with the trunk
+source: cl90-web-sync-reads-the-versions-artifactdata
+created_at: 2026-11-30T02:59:24Z
+
+## F54 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact sync` (CL72: make the
+scope: project
+enforced_by: review
+theme: stale board copy
+source: cl90-web-sync-reads-the-versions-artifactdata
+created_at: 2026-11-30T02:59:24Z
+
+## F55 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact sync` (CL72: make the
+scope: project
+enforced_by: review
+theme: stale board copy
+source: cl88-on-a-project-whose-kit-hooks-live-outsid
+created_at: 2026-11-30T03:23:46Z
+
 ## R8 (rule, active): Never hide an error: what failed is said, with why, never a quiet success
 scope: project
 enforced_by: test:tests/test_m15_startup_errors.py::StartupErrors
@@ -598,14 +619,14 @@ because: R4 replayed for real: a worktree whose main .git is hidden, no board: r
 replaces: R4
 created_at: 2026-11-30T03:32:01Z
 
-## F52 (fix, active): the trunk moved since you started and merging it conflicts in .board/map-added.json .board/memory/ledger.md: merge it yourself (`git fetch origin main && git merge --no-edit origin/main`), resolve, re
+## F56 (fix, active): the trunk moved since you started and merging it conflicts in .board/map-added.json .board/memory/ledger.md: merge it yourself (`git fetch origin main && git merge --no-edit origin/main`), resolve, re
 scope: project
 enforced_by: review
 theme: conflict with the trunk
 source: m15-an-error-a-session-starts-from-is-said-a
 created_at: 2026-11-30T03:34:39Z
 
-## F53 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact sync` (CL72: make the
+## F57 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact sync` (CL72: make the
 scope: project
 enforced_by: review
 theme: stale board copy

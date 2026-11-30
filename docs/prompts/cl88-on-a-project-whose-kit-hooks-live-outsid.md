@@ -15,4 +15,4 @@ Found by the orchestrator on 2026-11-30 (CL67's real-project run): on a scratch 
 (none named: the task is the orchestrator's; ask under your post if it is unclear)
 
 ## What this does differently
-CL72 and CL61: they put kit_config.py in .kit/hooks and refresh kit copies; this makes the kit find it on a project whose hooks live elsewhere (Harmonize's .agents/hooks/kit).
+CL83, CL90: they fixed the save and the version read; this makes the kit find kit_config.py on a project whose hooks live outside .kit/hooks (Harmonize), so sync runs there at all.

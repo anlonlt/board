@@ -339,6 +339,55 @@
    "by": "cl87-cl77-on-the-real-thing-harmonize-s-hooks"
   },
   {
+   "id": "tests:cl90-structured-versions",
+   "kind": "test",
+   "for": "CL90: the hook reads the versions of the real ArtifactData reply objects (reads, batches, committed false) and resume's landed stamp belongs to no session",
+   "files": [
+    "tests/test_cl90_structured_versions.py"
+   ],
+   "check": {
+    "file": "kit/hooks/kit_config.py",
+    "contains": "def _batch_outcome("
+   },
+   "by": "cl90-web-sync-reads-the-versions-artifactdata"
+  },
+  {
+   "id": "tests:cl88-hooks-outside-kit",
+   "kind": "test",
+   "for": "CL88: kit.py finds kit_config.py where install put the hooks (.agents/hooks/kit, .claude/hooks/kit, the manifest's path), so artifact sync runs on Harmonize's layout",
+   "files": [
+    "tests/test_cl88_hooks_outside_kit.py"
+   ],
+   "check": {
+    "file": "scripts/kit.py",
+    "contains": "def _kc_candidates("
+   },
+   "by": "cl88-on-a-project-whose-kit-hooks-live-outsid"
+  },
+  {
+   "id": "rule:redo-logged",
+   "kind": "rule",
+   "for": "CL89: each redo (done, artifact sync or a push run again after a refusal, a step relaunched) is one row in .board/memory/redo/<step>.jsonl with whose fault, minutes and tokens; resume shows the week's redo by cause first; a cause seen twice becomes a step; the stop hook pushes committed work itself and a message asking the owner whether to push is refused",
+   "files": [
+    "scripts/kit.py",
+    ".kit/kit.py",
+    "kit/landing.py",
+    ".kit/landing.py",
+    "kit/hooks/kit_stop.py",
+    ".kit/hooks/kit_stop.py",
+    "kit/hooks/kit_say_it_once.py",
+    ".kit/hooks/kit_say_it_once.py",
+    "kit/hooks/test_hooks.py",
+    ".kit/hooks/test_hooks.py",
+    "tests/test_cl89_redo.py",
+    ".gitattributes"
+   ],
+   "check": {
+    "run": "python3 -m unittest tests.test_cl89_redo"
+   },
+   "by": "cl89-every-redo-is-logged-with-its-cause-and"
+  },
+  {
    "id": "startup-guard",
    "kind": "check",
    "for": "M15: the commands a session starts from (resume, launch, done, land, artifact sync, end_session) stop non-zero and say what failed (no git, no board, a refused read), never a task printed as if all were well",
