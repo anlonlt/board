@@ -249,10 +249,13 @@ def fold_plain(src, kit_text, lang="py"):
             ln = line.strip()
             if not ln or ln.startswith("#"):
                 continue
-            head = re.split(r"[\s;|&]", ln, 1)[0]
-            if head in SH_PLUMBING or re.match(r"^\w+=", ln) or ln in ("input=$(cat)",) or _runs_kit(ln):
-                continue
-            differs.append("runs a command the kit's hook does not: %s" % ln[:80])
+            for seg in re.split(r"&&|\|\||[;|&]", ln):   # each command of the line: `kit.py fresh && npm test` is two
+                seg = seg.strip()
+                head = re.split(r"\s", seg, maxsplit=1)[0] if seg else ""
+                if not seg or head in SH_PLUMBING or re.match(r"^\w+=", seg) or seg == "input=$(cat)" or _runs_kit(seg):
+                    continue
+                differs.append("runs a command the kit's hook does not: %s" % ln[:80])
+                break
     kit_words = _words(kit_text)
     own = []
     for s in strs:

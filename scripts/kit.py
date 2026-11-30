@@ -6849,10 +6849,28 @@ def _render_step_prompt(pid, doc, cli=None, path=None):
     return text
 
 
+def step_branch(post):
+    """CL87: the one branch a step works on: its own (`branch`, which launch and resume's first line use), else the
+    branch it was planned from (`work_branch`). A plan made on the orchestrator's `orch-...` branch printed that branch
+    under Where to work while resume's first line said to merge origin/<the step's branch>."""
+    return str(post.get("branch") or "").strip() or str(post.get("work_branch") or "").strip()
+
+
+def step_commits(ref, n=6):
+    """CL87: (count, [the newest n "<sha> <subject>"]) of `ref`'s commits not on the trunk, read once against the same
+    trunk ref (origin/<trunk> when the clone has it). A web clone has no local `main`: `main..ref` failed, read as 0,
+    and resume said "no commits ahead of trunk" under the list of them."""
+    tref = _trunk_ref()
+    base = ["^" + tref] if _git_ok("rev-parse", "-q", "--verify", tref + "^{commit}") else []
+    count = _git_run("rev-list", "--count", ref, *base, timeout=10).stdout.strip()
+    log = _git_run("log", "--format=%h %s", "-%d" % n, ref, *base).stdout.strip().splitlines()
+    return (int(count) if count.isdigit() else len(log)), log
+
+
 def step_where(post):
     """CL54: where a step works, said first: its repo and branch, with the clone command ('' : the post names no branch).
     R1 and R2 said "clone the repo" with no branch; a session started by hand found the right one only by luck."""
-    br = str(post.get("work_branch") or "").strip()
+    br = step_branch(post)
     if not br:
         return ""
     repo = str(post.get("repo") or "").strip()
@@ -9018,7 +9036,7 @@ def _step_work_locations(pid, p):
                 continue
             seen_br.add(short_br)
             # Only report last checkpoint if the branch has at least one commit beyond trunk (or is the named branch)
-            has_own = _git_run("rev-list", "--count", "%s..%s" % (trunk, ref), timeout=10).stdout.strip() not in ("", "0")
+            has_own = step_commits(ref, 1)[0] > 0                 # CL87: the same count continues_lines lists
             if has_own or (named_br and short_br == named_br):
                 branches.append({"ref": ref, "branch": short_br, "sha": sha, "when": when[:16].replace("T", " "),
                                  "subject": subj[:80], "has_own": has_own})
@@ -11623,17 +11641,15 @@ def continues_lines(p, session=None, pid=None):
     ref = next((x for x in ("origin/" + br, br) if br and have(x)), "")
     out = []
     if ref:
-        trunk = str((_kit_config().get("kit") or {}).get("main_branch") or "main")
-        base = next((x for x in ("origin/" + trunk, trunk) if have(x)), None)
-        log = _git_run("log", "--format=%h %s", "-6", ref, *(["^" + base] if base else [])).stdout.strip().splitlines()
+        log = step_commits(ref)[1]                        # CL87: one count with _step_location_lines
         out += (["- its branch `%s` holds:" % br] + ["  - " + _short(x, 110) for x in log]) if log else [
             "- its branch `%s` holds no commit of its own yet" % br]
     elif "progress" not in str(p.get("status") or ""):
         return []
     for line in _step_location_lines(pid or str(p.get("id") or ""), p, skip_wt=ROOT):
         s = line.strip()
-        if not (ref and s.startswith("branch `%s`" % br)):
-            out.append("- " + s)
+        if not (ref and (s.startswith("branch `%s`" % br) or s.startswith("branch `origin/%s`" % br))):
+            out.append("- " + s)                          # CL87: its own branch is listed above, once
     if br:
         rc, w = _landing("wip", br)
         out += [x for x in w.splitlines() if x.startswith("- ")] if rc == 0 else []
@@ -11659,6 +11675,48 @@ def held_lines(pid, p, session=None):
         sess, "on the web" if sess.startswith("session_") else "on a computer", min(mins)),
             "- It ended (a usage limit, closed, replaced on purpose): go on. It still runs: stop here and tell the "
             "orchestrator; two sessions never work on one step."]
+
+
+# CL87: the two false alarms CL77 removed from a part's first resume, as resume prints them
+FIRST_RESUME_ALARMS = (
+    ("own session named as another's", re.compile(r"(?m)^## This step names another session \(")),
+    ("no such branch for its new branch", re.compile(r"this checkout has no such branch")),
+)
+
+
+def first_resume_record(text, now=None):
+    """CL87: what a part's first `resume --role part` cost and which false alarm it raised: {bytes, alarms, at}.
+    CL77's live trial is the first part launched after CL87: the review asked for its bytes and that neither fired."""
+    return {"bytes": len(text.encode("utf-8")), "alarms": [n for n, rx in FIRST_RESUME_ALARMS if rx.search(text)],
+            "at": now or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
+
+
+def record_first_resume(pid, text, posts=None, write=None):
+    """CL87: the measure goes on the part's own post once, as `first_resume` (a later resume never overwrites it), so
+    the orchestrator reads CL77's trial off the board. Returns the record written, or None."""
+    if posts is None:
+        try:
+            posts = _all_posts()
+        except Exception:  # noqa: BLE001 - a measure never stops a resume
+            return None
+    p = posts.get(pid)
+    if not isinstance(p, dict) or p.get("first_resume"):
+        return None
+    rec = first_resume_record(text)
+    (write or (lambda d: _board_write("update", "posts", pid, d)))({"first_resume": rec})
+    return rec
+
+
+def first_resume_lines(posts, n=3):
+    """CL87: the newest parts' first resume, for the orchestrator (CL77's live trial: record it in CL77's post)."""
+    rows = sorted(((str(p["first_resume"].get("at") or ""), pid, p) for pid, p in posts.items()
+                   if isinstance(p, dict) and isinstance(p.get("first_resume"), dict)), reverse=True)[:n]
+    if not rows:
+        return []
+    return ["", "## Parts' first resume (CL77: a part reads its task once, with no false alarm)"] + [
+        "- %s `%s`: %s bytes, %s (%s)" % (p.get("part") or pid, pid, r.get("bytes"), (
+            "false alarm: " + ", ".join(r["alarms"])) if r.get("alarms") else "no false alarm", at[:16].replace("T", " "))
+        for at, pid, p in rows for r in [p["first_resume"]]]
 
 
 def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=None, now=None):
@@ -11744,6 +11802,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
             odd = ["- memory check failed: %s" % e]
         if odd:
             out += ["", "## Memory that disagrees or waits for a review (M8)"] + ["- " + l for l in odd[:8]]
+        out += first_resume_lines(posts)
     elif role == "part":
         g = _git_run("rev-parse", "--verify", "HEAD")
         if g.returncode != 0:
@@ -12824,7 +12883,10 @@ def main(argv=None):
             return 0
         if a.role:
             try:
-                print(resume_role(m, a.role, post=a.post, db_path=a.db, cli=a.cli, session=sess), end="")
+                txt = resume_role(m, a.role, post=a.post, db_path=a.db, cli=a.cli, session=sess)
+                print(txt, end="")
+                if a.role == "part" and a.post and not a.db:
+                    record_first_resume(a.post, txt)
             except PartStop as e:
                 print("STOP: do not start the work. %s" % e)
                 print("STOP: %s" % e, file=sys.stderr)
