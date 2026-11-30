@@ -1632,19 +1632,49 @@ def _drop_waiting_batches(st):
 # through. The versions the replies name are read by the PostToolUse hook (kit_config.seen_record), never copied by hand.
 
 
-def _kc():
-    """The kit's shared hook helpers (kit_config.py): the one list of the calls the kit allows (CL72)."""
-    for d in (os.path.join(ROOT, ".kit", "hooks"), os.path.join(ROOT, "kit", "hooks"),
-              os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "kit", "hooks"),
-              os.path.join(os.path.dirname(os.path.abspath(__file__)), "hooks")):
-        p = os.path.join(d, "kit_config.py")
+# CL88: where install may have put the kit's hooks: the unified .kit/hooks/, then each runtime's own directory (install.py
+# RUNTIME_HOOK_DIRS: Harmonize keeps them in .agents/hooks/kit/ only), besides any path the manifest records.
+KIT_HOOK_DIRS = (".kit/hooks", ".agents/hooks/kit", ".claude/hooks/kit")
+
+
+def _kc_candidates(root=None):
+    """Every place kit_config.py may be, in order: the hook directories install writes, the paths .kit/manifest.json
+    records for it (whatever directory install used), then the kit's own source tree (this repository)."""
+    root = root or ROOT
+    out = [os.path.join(root, d, "kit_config.py") for d in KIT_HOOK_DIRS]
+    try:
+        with open(os.path.join(root, ".kit", "manifest.json"), encoding="utf-8") as fh:
+            mf = json.load(fh)
+        out += [os.path.join(root, *k.split("/")) for k in sorted(mf if isinstance(mf, dict) else {})
+                if k.rsplit("/", 1)[-1] == "kit_config.py" and ".." not in k.split("/")]
+    except (OSError, ValueError):
+        pass
+    here = os.path.dirname(os.path.abspath(__file__))
+    out += [os.path.join(root, "kit", "hooks", "kit_config.py"),
+            os.path.join(os.path.dirname(here), "kit", "hooks", "kit_config.py"), os.path.join(here, "hooks", "kit_config.py")]
+    seen, res = set(), []
+    for p in out:
+        if os.path.normpath(p) not in seen:
+            seen.add(os.path.normpath(p))
+            res.append(p)
+    return res
+
+
+def _kc(root=None):
+    """The kit's shared hook helpers (kit_config.py): the one list of the calls the kit allows (CL72), found wherever
+    install put the hooks (CL88)."""
+    root = root or ROOT
+    looked = []
+    for p in _kc_candidates(root):
+        looked.append(os.path.relpath(p, root))
         if os.path.isfile(p):
             spec = importlib.util.spec_from_file_location("kit_config_cl72", p)
             mod = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(mod)
             if hasattr(mod, "ledger_record"):
                 return mod
-    raise Conflict("the kit's hooks/kit_config.py (CL72) is missing: `python3 install.py . --update`")
+    raise Conflict("the kit's hooks/kit_config.py (CL72) is missing (looked in %s): `python3 install.py . --update` "
+                   "from a kit at CL72 or later" % ", ".join(looked))
 
 
 def _record_printed(calls, by):
@@ -6663,7 +6693,45 @@ def _hollow_why(fn):
         return empty(s)
     if all(const_assert(s) for s in body):
         return "only constant assertions (`assert True`): it restates the task and tests nothing"
+    if not _touches_project(fn):
+        return ("it touches nothing of the project (only constants, builtins, the standard library and its own file): "
+                "it would pass whatever the code does")
     return ""
+
+
+# CL87: what a test can name without reaching the project's code (review CR-train-reviews-4's probe: a file exists,
+# `x = True; assert x`, a letter in the file's name). unittest's own methods on self are its asserts and plumbing.
+_TEST_PLUMBING = {"self", "cls", "__file__", "__name__"}
+_UNITTEST_SELF = re.compile(r"^(?:assert\w*|fail\w*|skipTest|subTest|addCleanup|maxDiff|id|shortDescription)$")
+
+
+def _touches_project(fn):
+    """CL87: True when the test function reaches something that is not a builtin, a standard-library module or its
+    own locals: a project module or helper, a fixture, a method of its own test class."""
+    import ast
+    import builtins
+    std = set(getattr(sys, "stdlib_module_names", ())) | set(sys.builtin_module_names) | {"unittest", "mock"}
+    local = {a.arg for a in fn.args.args + fn.args.kwonlyargs}
+    for n in ast.walk(fn):
+        if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store):
+            local.add(n.id)
+        elif isinstance(n, (ast.Import, ast.ImportFrom)):
+            mod = (getattr(n, "module", None) or "").split(".")[0]
+            for al in n.names:
+                if (mod or al.name.split(".")[0]) not in std:
+                    return True                                  # imports the project inside the test
+                local.add((al.asname or al.name).split(".")[0])
+        elif isinstance(n, (ast.ExceptHandler,)) and n.name:
+            local.add(n.name)
+    for n in ast.walk(fn):
+        if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name) and n.value.id in ("self", "cls"):
+            if not _UNITTEST_SELF.match(n.attr):
+                return True                                      # its class's own helper or fixture
+        elif isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load):
+            if n.id in local or n.id in _TEST_PLUMBING or n.id in std or hasattr(builtins, n.id):
+                continue
+            return True                                          # a module-level name: the project, a helper, a constant
+    return False
 
 
 def hollow_tests(results, root=ROOT):
@@ -6759,13 +6827,18 @@ def intent_coverage(p, runs, root=ROOT):
     if "after" not in runs:
         return []                                                # breaks did not apply: said by prove_check
     after = test_results(runs["after"])
-    names = {before[k]["name"] for k in stress_keys}
-    if not any(r["status"] == "fail" and r["name"] in names for r in after.values()):
-        still = sorted(r["name"] for r in after.values() if r["name"] in names and r["status"] == "pass")
-        return ["intent: no stress test failed under breaks (%s): a stress test that passes on the broken work tests "
-                "nothing he meant%s" % (raw_breaks[:80], ("; still passing: " + ", ".join(still[:6])) if still else
-                                        "; none of them ran after breaks")]
-    return []
+    failed = {r["name"] for r in after.values() if r["status"] in ("fail", "error")}
+    out = []
+    for c in cases:                                              # CL87: each case its own failing stress test
+        cid, short = c["id"], str(c.get("text") or "")[:80]
+        mine = sorted({before[k]["name"] for k in stress_keys if _stress_of(before[k]["name"], cid)})
+        if mine and not any(nm in failed for nm in mine):
+            ran = {r["name"] for r in after.values()}
+            still = [nm for nm in mine if nm in ran]
+            out.append("intent: %s (%s): no stress test of it failed under breaks (%s): a stress test that passes on the "
+                       "broken work tests nothing he meant%s" % (cid, short, raw_breaks[:80], (
+                           "; still passing: " + ", ".join(still[:6])) if still else "; none of them ran after breaks"))
+    return out
 
 
 def post_intent(pid, db_path=None):
@@ -7081,7 +7154,8 @@ def review(pid=None, train=None, dry_run=False, force=False, db_path=None, cli=N
                 "prompt": text, "tags": ["review"]}      # CL30: the guard checks a tagged launch's prompt
         start = ("review %s NOT STARTED by the kit (a web session cannot start one): prompt %s written; start it "
                  "now with the claude-code-remote `create_session` tool: %s then `python3 -I .kit/kit.py review %s --session-id <its id>`"
-                 % (rid, os.path.relpath(out, ROOT), json.dumps(call, ensure_ascii=False), pid or "--train %s" % train))
+                 % (rid, os.path.relpath(out, ROOT), json.dumps(call, ensure_ascii=False),
+                    ("--train %s" % train) if train else pid))   # a train review is recorded on its train, never a step's post
     elif run == "agy":
         cmd = ["agy"] + _agy_mode_args(k) + ["-p", text]
     elif run is None:
@@ -13315,9 +13389,12 @@ def main(argv=None):
         if not a.post and not a.train:
             print("kit.py review <post> | --train <train>")
             return 2
-        if a.session_id and a.post:
-            ok = _board_write("update", "posts", a.post, {"review_started": _now_z(), "review_session": a.session_id})
-            print("review of %s: %s" % (a.post, "started (session %s)" % a.session_id if ok else "NOT RECORDED: the board did not take it"))
+        if a.session_id and (a.post or a.train):
+            # a train review's session goes on its train's post (_train-<train>), never on a step's post (2026-11-30: three
+            # train reviews were recorded on the train's newest post)
+            target = a.post if a.post and not a.train else "_train-" + a.train
+            ok = _board_write("update", "posts", target, {"review_started": _now_z(), "review_session": a.session_id})
+            print("review of %s: %s" % (target, "started (session %s)" % a.session_id if ok else "NOT RECORDED: the board did not take it"))
             return 0 if ok else 1
         rc, msg = review(a.post, train=a.train, dry_run=a.dry_run, force=a.force, db_path=a.db, cli=a.cli)
         print(msg)
