@@ -366,7 +366,8 @@
     ".kit/hooks/kit_say_it_once.py",
     "kit/hooks/test_hooks.py",
     ".kit/hooks/test_hooks.py",
-    "tests/test_cl89_redo.py"
+    "tests/test_cl89_redo.py",
+    ".gitattributes"
    ],
    "check": {
     "run": "python3 -m unittest tests.test_cl89_redo"
