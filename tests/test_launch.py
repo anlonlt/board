@@ -267,16 +267,16 @@ class Launch(Base):
         self.assertEqual(p["session_id"], "session_01FAKE")
         es = {(e["collection"], e["doc_id"]): e for b in r2["batches"] for e in json.load(open(b))}
         post_e = es[("repos/board/posts", "cl99-launch-me")]
-        trains_e = es[("repos/board/posts", "_trains")]
-        self.assertEqual((post_e["if_version"], trains_e["if_version"]), (2, 7))
+        self.assertEqual(post_e["if_version"], 2)
+        # CL67: the Trains card is never sent from this copy: the kit-cards rebuild at each launch writes it, live
+        self.assertNotIn(("repos/board/posts", "_trains"), es)
+        rows = {x["part"]: x for x in self.local("posts/_trains")["data"]["rows"]}          # this board's row is marked
+        self.assertEqual((rows["CL99"]["state"], rows["CL99"]["session"]), ("running", "session_01FAKE"))
         # apply the batch to a fake Artifact: the board shows the part running, nobody edited anything by hand
-        art = {"posts/cl99-launch-me": POST, "posts/_trains": TRAINS}
-        for e in (post_e, trains_e):
-            art["posts/" + e["doc_id"]] = json.load(open(e["file_path"]))
+        art = {"posts/cl99-launch-me": POST}
+        art["posts/" + post_e["doc_id"]] = json.load(open(post_e["file_path"]))
         self.assertEqual(art["posts/cl99-launch-me"]["status"], "in progress")
         self.assertEqual(art["posts/cl99-launch-me"]["session_id"], "session_01FAKE")
-        rows = {x["part"]: x for x in art["posts/_trains"]["rows"]}
-        self.assertEqual((rows["CL99"]["state"], rows["CL99"]["session"]), ("running", "session_01FAKE"))
         self.assertIn("create_session", k.launch_text(r))
         self.assertIn("ArtifactData", k.launch_text(r2))
 

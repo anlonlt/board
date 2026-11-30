@@ -2468,13 +2468,6 @@ def artifact_push(url=None, token=None, out_dir=None, own=None, post=None):
                 every.append(data)                       # F42: never mirror docs from untouched git-seeded posts
             if base == data:
                 continue
-            if _generated_card(coll, did):
-                # CL67: only kit-cards writes a card, live, pinned in one step; CL31: an older one here gets the Artifact's back
-                if base is not None and _card_older(data, base):
-                    _board_request(url, "db/batch", {"writes": [{"op": "set", "collection": coll, "doc_id": did, "data": base,
-                                                                 "if_version": row.get("version", 0)}], "sync": True}, token=token)
-                    dropped.append("%s/%s" % (coll, did))
-                continue
             if own is not None and not own(coll, did, data):
                 continue                                 # CL72: a part sends only its own documents
             key = "%s/%s" % (coll, did)
@@ -2491,6 +2484,8 @@ def artifact_push(url=None, token=None, out_dir=None, own=None, post=None):
                 if every:
                     every[-1] = base
                 continue
+            if _generated_card(coll, did):
+                continue                                 # CL67: only kit-cards writes a card, live, pinned in one step
             e = {"op": "set", "collection": _art_prefix() + coll, "doc_id": did}
             if key in (st.get("not_there") or []) and key not in st["versions"]:
                 base = None                              # never in the Artifact: a create
