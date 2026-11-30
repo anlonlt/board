@@ -51,7 +51,7 @@ def kit_for_done(post, d):
     kit.plain_notes = lambda p: []
     kit.check_real_project = lambda p, root=None: []
     kit.check_trunk_merged = lambda *a, **kw: []
-    kit.prove_check = lambda p, root=None, timeout=900: ([], [])
+    kit.prove_check = lambda p, root=None, timeout=900, runs=None: ([], [])
     kit._post_gate = lambda: None
     kit._art_dir = lambda: os.path.join(d, "art")
     kit.artifact_push = kit.artifact_pull = kit.artifact_load = no_artifact

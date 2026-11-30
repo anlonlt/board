@@ -29,6 +29,7 @@ ROOT = Path(__file__).resolve().parent.parent
 HOOKS = ROOT / "kit" / "hooks"
 GUARD = HOOKS / "kit_orchestrator_guard.py"
 BOARD_GUARD = HOOKS / "kit_board_guard.py"
+WEB = {"KIT_PLATFORM": "web"}       # a web launch (77b37ba0: the guard acts only where Artifact steps run)
 BRIEF = HOOKS / "kit_brief_guard.py"
 TASK_TRAIN = HOOKS / "kit_task_train.py"
 ART = "https://claude.ai/artifact/X"
@@ -299,9 +300,10 @@ class Gap4OrchestratorHoles(unittest.TestCase):
                                                    "at": time.time()}))
         rc, out, _ = run_hook(BOARD_GUARD, self.p, {"hook_event_name": "PostToolUse", "tool_name": CS, "tool_input": {
             "prompt": "Your prompt is docs/prompts/cl30-x.md: read it and do it."},
-            "tool_response": {"session_id": "session_01NEW"}}, role="orchestrator")
+            "tool_response": {"session_id": "session_01NEW"}}, role="orchestrator", env_extra=WEB)
         self.assertIn("kit.py launch cl30-x --session-id session_01NEW", out)
-        rc, out, _ = run_hook(BOARD_GUARD, self.p, {"hook_event_name": "Stop", "stop_hook_active": False}, role="orchestrator")
+        rc, out, _ = run_hook(BOARD_GUARD, self.p, {"hook_event_name": "Stop", "stop_hook_active": False}, role="orchestrator",
+                              env_extra=WEB)
         self.assertIn("--session-id", json.loads(out)["reason"])
 
     def test_kit_launch_on_the_web_leaves_the_mark_the_guard_reads(self):
