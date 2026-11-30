@@ -446,3 +446,87 @@ theme: tests stay short
 quote: anything test that is based on a part that didn't fully fix anything (as per the implicit goal part) or takes too long should always be deleted immediately and wait until a full part that fixes everything creates a new test that doesn't extend the full test suite and keeps a scoped suite reasonable
 because: 2026-11-29: parts waited 20 min to an hour on suites (CL79 2 h 38 min on tests), CL73's superseded 300-write suite among them; and a full fix is tested by tests of the whole fix, so a partial fix's tests become useless and may test behaviour the full fix changes anyway (owner, 2026-11-29)
 created_at: 2026-11-30T00:09:35Z
+
+## O2 (observation, active): Did not run resume --role orchestrator before acting; ran web_takeover and synced first
+scope: project
+enforced_by: review
+theme: orchestrator-errors
+quote: Did you run resume as orchestrator?
+source: orch-web-2026-11-30
+created_at: 2026-11-30T00:53:41Z
+
+## O3 (observation, active): Did not read the CLI orchestrator's hand-over comment until asked
+scope: project
+enforced_by: review
+theme: orchestrator-errors
+quote: Also, the CLI orchestrator left you a comment.
+source: orch-web-2026-11-30
+created_at: 2026-11-30T00:53:41Z
+
+## O4 (observation, active): Sent a hand-guessed ArtifactData batch (placeholder file_path) instead of the kit's exact batch
+scope: project
+enforced_by: review
+theme: orchestrator-errors
+source: orch-web-2026-11-30
+created_at: 2026-11-30T00:53:41Z
+
+## O5 (observation, active): Held CL77 (launch prompt names only resume) as a feature, though it fixes the prompt the owner had complained about
+scope: project
+enforced_by: review
+theme: orchestrator-errors
+quote: Why are you still using prompts ??? There was a part that fixed that.
+source: orch-web-2026-11-30
+created_at: 2026-11-30T00:53:42Z
+
+## O6 (observation, active): Kept syncing instead of answering the owner's message
+scope: project
+enforced_by: review
+theme: orchestrator-errors
+quote: Did you not get my fucking message
+source: orch-web-2026-11-30
+created_at: 2026-11-30T00:53:42Z
+
+## O7 (observation, active): Told CL81 to stop syncing, which blocked its Done; then misread its report as waiting instead of launching CL67 at once
+scope: project
+enforced_by: review
+theme: orchestrator-errors
+quote: Cl67 runs now bitch, then once the fix is up, it can mark cl81 as done
+source: orch-web-2026-11-30
+created_at: 2026-11-30T00:53:42Z
+
+## O8 (observation, active): Set CL67 to wait after CL81 when CL81 needed CL67's fix first: inverted dependency
+scope: project
+enforced_by: review
+theme: orchestrator-errors
+source: orch-web-2026-11-30
+created_at: 2026-11-30T00:53:42Z
+
+## O9 (observation, active): Asked the owner yes/no questions where the queue and his standing order already decided (full_auto)
+scope: project
+enforced_by: review
+theme: orchestrator-errors
+source: orch-web-2026-11-30
+created_at: 2026-11-30T00:53:43Z
+
+## F49 (fix, active): seen_record read ArtifactData replies as text; the tool now returns objects, so no version was recorded and every sync batch went unpinned; a post id containing 'refused' marked a committed batch refused
+scope: project
+enforced_by: review
+theme: artifact reply parsing
+source: orch-web-2026-11-30
+created_at: 2026-11-30T00:53:43Z
+
+## O10 (observation, active): Let several parts start while main had known red suites, so each paid for reruns; should have launched one main-green step first
+scope: project
+enforced_by: review
+theme: orchestrator-errors
+quote: Then one part should be doing all the fixes at once ? Otherwise, every new part will be wasting tokens on known issues until they're fixed ??????
+source: orch-web-2026-11-30
+created_at: 2026-11-30T00:58:49Z
+
+## O11 (observation, active): Synced the board after nearly every turn (4+ ArtifactData calls each, plus 40-48 pin re-reads twice) without telling the owner the cost or proposing a cheaper rule; he had to ask
+scope: project
+enforced_by: review
+theme: orchestrator-errors
+quote: Shouldn't you be aware of when your wasting away tokens and surface it ???????
+source: orch-web-2026-11-30
+created_at: 2026-11-30T01:02:07Z
