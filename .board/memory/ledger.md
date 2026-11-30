@@ -623,3 +623,19 @@ enforced_by: review
 theme: stale board copy
 source: cl92-a-conflict-only-in-the-ledger-or-the-map
 created_at: 2026-11-30T03:44:22Z
+
+## R8 (rule, active): A bug the orchestrator finds is fixed by the orchestrator at once, never planned as a new part
+scope: project
+enforced_by: review
+theme: fixes are done immediately, never parts
+quote: So fixes should never be parts added, but be done immediately
+source: chat 2026-11-30
+created_at: 2026-11-30T03:36:21Z
+
+## R9 (rule, active): A fix goes at once to the running or finished part session that holds the most relevant context (send_message), never a new part, and the orchestrator does not code it
+scope: project
+enforced_by: review
+theme: fixes go to the most relevant existing part
+quote: The orchestrator doesn't do parts, but why can't you just tell the part that has the most relevant information to do the fix ?
+source: chat 2026-11-30
+created_at: 2026-11-30T03:41:33Z

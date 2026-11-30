@@ -7111,7 +7111,8 @@ def review(pid=None, train=None, dry_run=False, force=False, db_path=None, cli=N
                 "prompt": text, "tags": ["review"]}      # CL30: the guard checks a tagged launch's prompt
         start = ("review %s NOT STARTED by the kit (a web session cannot start one): prompt %s written; start it "
                  "now with the claude-code-remote `create_session` tool: %s then `python3 -I .kit/kit.py review %s --session-id <its id>`"
-                 % (rid, os.path.relpath(out, ROOT), json.dumps(call, ensure_ascii=False), pid or "--train %s" % train))
+                 % (rid, os.path.relpath(out, ROOT), json.dumps(call, ensure_ascii=False),
+                    ("--train %s" % train) if train else pid))   # a train review is recorded on its train, never a step's post
     elif run == "agy":
         cmd = ["agy"] + _agy_mode_args(k) + ["-p", text]
     elif run is None:
@@ -13345,9 +13346,12 @@ def main(argv=None):
         if not a.post and not a.train:
             print("kit.py review <post> | --train <train>")
             return 2
-        if a.session_id and a.post:
-            ok = _board_write("update", "posts", a.post, {"review_started": _now_z(), "review_session": a.session_id})
-            print("review of %s: %s" % (a.post, "started (session %s)" % a.session_id if ok else "NOT RECORDED: the board did not take it"))
+        if a.session_id and (a.post or a.train):
+            # a train review's session goes on its train's post (_train-<train>), never on a step's post (2026-11-30: three
+            # train reviews were recorded on the train's newest post)
+            target = a.post if a.post and not a.train else "_train-" + a.train
+            ok = _board_write("update", "posts", target, {"review_started": _now_z(), "review_session": a.session_id})
+            print("review of %s: %s" % (target, "started (session %s)" % a.session_id if ok else "NOT RECORDED: the board did not take it"))
             return 0 if ok else 1
         rc, msg = review(a.post, train=a.train, dry_run=a.dry_run, force=a.force, db_path=a.db, cli=a.cli)
         print(msg)
