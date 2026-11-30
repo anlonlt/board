@@ -399,3 +399,17 @@ enforced_by: review
 theme: orchestrator-error
 source: orchestrator 4 stray ids
 created_at: 2026-11-27T09:27:47Z
+
+## F46 (fix, active): REFUSED: branch cl79 carries step CL80's unlanded work (`cl80-intent-cases-count-only-when-a-named-tes`, branch cl80: 3 of its commit(s)). A part's branch holds only its own work and main, so a review
+scope: project
+enforced_by: review
+theme: branch carries another step
+source: cl79-the-stop-check-counts-only-this-session
+created_at: 2026-11-29T20:57:17Z
+
+## F47 (fix, active): the trunk moved since you started and merging it conflicts in .board/map-added.json tests/test_device_and_takeover.py: merge it yourself (`git fetch origin main && git merge --no-edit origin/main`), r
+scope: project
+enforced_by: review
+theme: conflict with the trunk
+source: cl79-the-stop-check-counts-only-this-session
+created_at: 2026-11-29T22:52:48Z
