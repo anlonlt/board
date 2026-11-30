@@ -616,3 +616,11 @@ enforced_by: review
 theme: stale board copy
 source: cl88-on-a-project-whose-kit-hooks-live-outsid
 created_at: 2026-11-30T03:23:46Z
+
+## R8 (rule, active): A bug the orchestrator finds is fixed by the orchestrator at once, never planned as a new part
+scope: project
+enforced_by: review
+theme: fixes are done immediately, never parts
+quote: So fixes should never be parts added, but be done immediately
+source: chat 2026-11-30
+created_at: 2026-11-30T03:36:21Z
