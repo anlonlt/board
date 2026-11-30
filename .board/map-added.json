@@ -337,6 +337,24 @@
     "contains": "def step_commits("
    },
    "by": "cl87-cl77-on-the-real-thing-harmonize-s-hooks"
+  },
+  {
+   "id": "hooks:one-role-reread",
+   "kind": "rule",
+   "for": "M13: the one rule that makes a cached 'not the orchestrator' stale (takeover mark in new lines, 200 KB growth, the _orchestrator post naming another session), used by kit_orchestrator_guard (and through it kit_brief_guard, kit_cards_reminder) and kit_task_train",
+   "files": [
+    "kit/hooks/kit_pre_compact.py",
+    "kit/hooks/kit_orchestrator_guard.py",
+    "kit/hooks/kit_task_train.py",
+    ".kit/hooks/kit_pre_compact.py",
+    ".kit/hooks/kit_orchestrator_guard.py",
+    ".kit/hooks/kit_task_train.py",
+    "tests/test_m13_one_role.py"
+   ],
+   "check": {
+    "run": "python3 -m unittest tests.test_m13_one_role"
+   },
+   "by": "m13-every-hook-reads-the-orchestrator-role-o"
   }
  ],
  "links": []

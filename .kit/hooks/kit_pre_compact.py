@@ -212,7 +212,7 @@ def role_stale(tp, root, seen):
         return True, now                               # the board names another session: maybe this one
     upto = seen.get("size")
     if not isinstance(upto, int) or upto < 0 or now["size"] < upto:
-        return True, now                               # never read, or a new transcript under the same id
+        return True, now                               # not read yet, or a new transcript under the same id
     if now["size"] - upto >= ROLE_REREAD_BYTES:
         return True, now
     if now["size"] > upto:
