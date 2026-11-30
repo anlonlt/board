@@ -17,8 +17,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_landing import Board, Repo, ROOT  # noqa: E402
 
 sys.path.insert(0, str(ROOT / "kit"))
-import append_merge as am  # noqa: E402
 import ledger  # noqa: E402
+try:
+    import append_merge as am  # noqa: E402
+except ImportError:                                   # the work undone (breaks: revert): each test fails on its own
+    am = None
 
 LEDGER = ".board/memory/ledger.md"
 MAP = ".board/map-added.json"
@@ -179,7 +182,8 @@ class Land(Board):
     def setUp(self):
         super().setUp()
         for rel in EXTRA:
-            shutil.copy(str(ROOT / rel), os.path.join(self.d, ".kit", Path(rel).name))
+            if (ROOT / rel).exists():
+                shutil.copy(str(ROOT / rel), os.path.join(self.d, ".kit", Path(rel).name))
         self.g("checkout", "-q", "main")                         # the files as they were when the step branched off
         self.put(LEDGER, led(F1))
         self.put(MAP, mapdoc(thing("base")))
@@ -277,8 +281,9 @@ class PartMergesTrunk(Repo):
     def setUp(self):
         super().setUp()
         for rel in EXTRA:
-            shutil.copy(str(ROOT / rel), os.path.join(self.d, ".kit", Path(rel).name))
-        Path(self.d, ".gitattributes").write_text("\n".join(am.attr_lines(".board/memory")) + "\n")
+            if (ROOT / rel).exists():
+                shutil.copy(str(ROOT / rel), os.path.join(self.d, ".kit", Path(rel).name))
+        Path(self.d, ".gitattributes").write_text(".board/memory/ledger.md merge=kit-append\n.board/map-added.json merge=kit-append\n")
         self.g("add", ".gitattributes")
         self.put(LEDGER, led(F1))
         self.put(MAP, mapdoc(thing("base")))
@@ -310,6 +315,7 @@ class PartMergesTrunk(Repo):
         self.assertNotEqual(m.returncode, 0, m.stdout)
         self.assertIn("<<<<<<<", Path(self.d, LEDGER).read_text())     # never silently one side
         self.g("merge", "--abort")
+        self.assertTrue((ROOT / "kit" / "append_merge.py").exists(), "no merge driver")
         shutil.copy(str(ROOT / "kit" / "append_merge.py"), os.path.join(self.d, ".kit", "append_merge.py"))
         self.put(MAP, "{ not json\n")
         m = self.g("merge", "--no-edit", "origin/main")
