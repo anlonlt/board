@@ -455,7 +455,8 @@ class I11ReviewsActed(Board):
         return self.run_("kit.py", "queue", "--gate")
 
     def stop_hook(self):
-        payload = {"hook_event_name": "Stop", "session_id": "o1", "cwd": str(self.d), "stop_hook_active": False}
+        payload = {"hook_event_name": "Stop", "session_id": "o-%s" % os.path.basename(str(self.d)), "cwd": str(self.d),
+                   "stop_hook_active": False}                         # its own session: the refusal is once per turn
         env = dict(self.env, KIT_ROLE="orchestrator")
         env.pop("HARMONIZE_ROLE", None)
         return subprocess.run([sys.executable, "-I", str(ROOT / "kit" / "hooks" / "kit_queue_stop.py")], input=json.dumps(payload),
@@ -505,6 +506,16 @@ class I11ReviewsActed(Board):
         self.assertIn("CR-train-t-12 ", r.stdout)
         self.assertNotIn("CR-old", r.stdout)
         self.assertNotIn("CR-ok", r.stdout)
+        # "land it" and nothing more is answered by the land; "land it; then ..." still waits for the rest
+        land = {"post_id": "cl79-x", "from": "consultant", "kind": "review", "verdict": "continue", "created_at": self.now}
+        self.put("comments", "CR-land", dict(land, suggestion="Land it: the merge of main only fixes the markers."))
+        self.put("comments", "CR-more", dict(land, suggestion="Land it; then confirm it on the Harmonize copy."))
+        self.assertIn("CR-land ", self.gate().stdout)                 # not landed yet
+        self.put("posts", "cl79-x", {"title": "x", "train": "t", "part": "CL79", "column": "info", "status": "in progress",
+                                     "landed": "abc123"})
+        out = self.gate().stdout
+        self.assertNotIn("CR-land ", out)
+        self.assertIn("CR-more ", out)
         self.assertEqual(self.run_("kit.py", "acted", "CR-train-t-12").returncode, 1)          # --how is required
         self.assertEqual(self.run_("kit.py", "acted", "CR-nope", "--how", "x").returncode, 1)  # an unknown review
 

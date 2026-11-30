@@ -8175,7 +8175,19 @@ def unacted_reviews(posts, comments, landed="", now=None, days=REVIEW_ACT_DAYS):
         if isinstance(c, dict) and str(c.get("from") or "") == "orchestrator":
             texts.append(str(c.get("text") or "") + " " + str(c.get("acted_on") or ""))
     texts.append(str(landed or ""))
-    return [r for r in rows if not any(_cites(r["id"], t) for t in texts)]
+
+    def landed_only(r):
+        """A continue whose one ask is to land the step, and the step landed (its post says so, or a trunk commit
+        names its post): the land is the act. One that asks more (then, next, once, after) still waits."""
+        if r["verdict"] != "continue" or not LAND_ONLY.match(r["suggestion"]):
+            return False
+        p = (posts or {}).get(r["post"]) or {}
+        return bool(p.get("landed")) or _cites(r["post"], landed)
+    return [r for r in rows if not landed_only(r) and not any(_cites(r["id"], t) for t in texts)]
+
+
+LAND_ONLY = re.compile(r"^\s*land(?: it| now| the step| onto main| on main)?\b(?![^.]*\b(?:then|next|once|after|before|and run|and ask|proceed)\b)"
+                       r"(?:[^.;]*)(?:[.:]|$)(?!\s*\S*\s*(?:then|next|once|after)\b)", re.I)
 
 
 def trunk_messages(n=600):
