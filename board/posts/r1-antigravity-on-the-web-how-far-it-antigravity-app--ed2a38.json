@@ -6,8 +6,8 @@
  "parent": "r1-antigravity-on-the-web-how-far-it-runs-t",
  "part": "guest-antigravity-app-local",
  "priority": 2,
- "runner": "guest-antigravity-app-local",
+ "runner": "claude-web",
  "title": "Antigravity desktop app (local computer, NOT web) — Direct kit support patch & review bundle",
  "train": "runners",
- "updated_at": "2026-11-27T00:14:48Z"
+ "updated_at": "2026-11-30T00:22:14Z"
 }

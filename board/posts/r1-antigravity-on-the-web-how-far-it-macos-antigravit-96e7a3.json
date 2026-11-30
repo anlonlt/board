@@ -6,8 +6,8 @@
  "parent": "r1-antigravity-on-the-web-how-far-it-runs-t",
  "part": "antigravity-macos-local",
  "priority": 2,
- "runner": "antigravity-macos-local",
+ "runner": "claude-web",
  "title": "macOS Install Guide & Script: Connecting GitHub to Antigravity Desktop App",
  "train": "runners",
- "updated_at": "2026-11-26T23:25:14Z"
+ "updated_at": "2026-11-30T00:22:13Z"
 }
