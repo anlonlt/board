@@ -901,7 +901,7 @@ def audit_top(rows, n=3, since=None, conf=None):
 
 # ---------------------------------------------------------------- role and part
 
-PART_PROMPT = re.compile(r"docs/prompts/([A-Za-z0-9._-]+)\.md")
+PART_PROMPT = re.compile(r"docs/prompts/([A-Za-z0-9._-]+)\.md|resume --role part --post ([A-Za-z0-9._-]+)")  # CL77: either launch form
 ROLE_FILE = re.compile(r"^[a-z]{1,3}\d+[a-z]?-(?:board-)?(orchestrator|clerk)$")
 ROLE_POINTER = re.compile(r"--role (orchestrator|clerk|review)\b|\.kit/(?:claude-cli/)?(orchestrator|clerk|consultant)\.md|"
                           r"\.kit/claude-cli/takeover\.md|\byou are (?:the )?orchestrator\b|\bpost _(handover|orchestrator)\b", re.I)
@@ -923,8 +923,9 @@ def classify(row, title=None):
     m = PART_PROMPT.search(first)
     part = None
     if m:
-        p = PART_ID.match(m.group(1))
-        part = (p.group(1) if p else m.group(1)).upper()
+        mid = m.group(1) or m.group(2)
+        p = PART_ID.match(mid)
+        part = (p.group(1) if p else mid).upper()
     for prefix, role in (("orchestrator", "orchestrator"), ("clerk", "clerk"), ("review", "review"),
                          ("consultant", "review"), ("cr-", "review")):
         if br.startswith(prefix):
@@ -932,7 +933,7 @@ def classify(row, title=None):
     if re.match(r"(CR[- ]|review\b)", tl, re.I):
         return "review", part
     if m:  # a role's own prompt file: O54-orchestrator.md, BC32-board-clerk.md, CR-x.md (not cl24-orchestrator-guard)
-        name = m.group(1).lower()
+        name = (m.group(1) or m.group(2)).lower()
         rm = ROLE_FILE.match(name)
         if rm:
             return rm.group(1), None if rm.group(1) == "orchestrator" else part

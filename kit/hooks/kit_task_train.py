@@ -173,7 +173,7 @@ def on_update(root, st, ti):
 
 PART_POST = re.compile(r"docs/prompts/([\w.-]+)\.md")
 PART_POST_ARG = re.compile(r"--role part --post ([\w.-]+)")
-PART_OPEN = re.compile(r"""^\s*Your prompt (?:is [`"']?(?:\S*/)?docs/prompts/|follows)""")
+PART_OPEN = re.compile(r"""^\s*Your prompt (?:is [`"']?(?:\S*/)?docs/prompts/|is printed by `|follows)""")  # CL77: the launch names resume only
 AGY_USER_REQ = re.compile(r"<USER_REQUEST>\s*(.*?)\s*</USER_REQUEST>", re.S)
 AGY_SUBAGENT_MSG = re.compile(r"\[Message\][^\n]*?\bcontent=(.*?)(?:\n</SYSTEM_MESSAGE>|\Z)", re.S)
 
@@ -281,7 +281,7 @@ def own_step(root, branch_post=None):
 def part_post(data, st):
     """The post of the step this session is a part of, or "".
     Note (CL44): an agy part subagent inherits KIT_ROLE=orchestrator from `kit/up` in its parent process, so an explicit
-    KIT_POST or a part opening prompt (`Your prompt is docs/prompts/<post>.md`) overrides an inherited role."""
+    KIT_POST or a part opening prompt (`Your prompt is printed by `... resume --role part --post <post>``, or the older `Your prompt is docs/prompts/<post>.md`) overrides an inherited role."""
     role = str(os.environ.get("KIT_ROLE") or "").strip().lower()
     if os.environ.get("KIT_POST"):
         # CL50: the worktree's recorded step first (a `claude --bg` part can run in a process another launch made, its
@@ -296,7 +296,7 @@ def part_post(data, st):
         first = _first_prompt(data)
         m = None
         if first:
-            m = PART_POST.search(first) if PART_OPEN.match(first) else None
+            m = (PART_POST.search(first) or PART_POST_ARG.search(first)) if PART_OPEN.match(first) else None
             if m is None and first.lstrip().startswith("You are part "):
                 # CL41: a web part the orchestrator launched in its own words ("You are part CL41 ... resume --role part --post <id>")
                 m = PART_POST_ARG.search(first)
