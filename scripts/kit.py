@@ -6198,8 +6198,17 @@ def check_trunk_merged(root=ROOT, check="", warn=None):
         if g("worktree", "add", "-q", "--detach", d, "HEAD").returncode:
             return ["the trunk moved since you started and no throwaway worktree could be made to merge it: merge it yourself "
                     "(`git fetch origin %s && git merge --no-edit origin/%s`), then done again" % (trunk, trunk)]
-        m = subprocess.run(["git", "-C", d, "-c", "user.name=board kit", "-c", "user.email=kit@localhost", "merge", "-q", "--no-edit",
+        # CL92 (owner, 2026-11-30, M15): the files every part appends to (ledger, map-added) merge as land merges them,
+        # both sides' entries kept: a branch behind the trunk passes when that merge is clean; only a real conflict sends
+        # the part back (each refusal used to add a ledger entry, so the next merge conflicted again)
+        la = _landing_mod("_append_driver_args")
+        if la:
+            la.ROOT = root
+        extra = la._append_driver_args(d) if la else []
+        m = subprocess.run(["git", "-C", d, "-c", "user.name=board kit", "-c", "user.email=kit@localhost"] + extra + ["merge", "-q", "--no-edit",
                             "origin/" + trunk], capture_output=True, text=True, timeout=180)
+        if m.returncode and la and la._resolve_generated(d, trunk):
+            m = subprocess.CompletedProcess(m.args, 0, m.stdout, m.stderr)
         if m.returncode:
             files = subprocess.run(["git", "-C", d, "diff", "--name-only", "--diff-filter=U"], capture_output=True, text=True).stdout.split()
             return ["the trunk moved since you started and merging it conflicts in %s: merge it yourself (`git fetch origin %s && "
@@ -12030,8 +12039,9 @@ def _own_step(branch_post=""):
     return str(os.environ.get("KIT_POST") or branch_post or ""), ""
 
 
-def _landing_mod():
-    """.kit/landing.py as a module (its secret check), or None."""
+def _landing_mod(need=None):
+    """.kit/landing.py as a module (its secret check), or None. `need`: the first copy that has this function (CL92: an
+    older installed copy is passed over for the kit's own)."""
     for d in (os.path.join(ROOT, ".kit"), os.path.dirname(os.path.abspath(__file__)), os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "kit")):
         f = os.path.join(d, "landing.py")
         if os.path.isfile(f):
@@ -12041,6 +12051,8 @@ def _landing_mod():
                 mod = importlib.util.module_from_spec(spec)
                 spec.loader.exec_module(mod)
                 mod.ROOT = ROOT
+                if need and not hasattr(mod, need):
+                    continue
                 return mod
             except Exception:
                 return None
