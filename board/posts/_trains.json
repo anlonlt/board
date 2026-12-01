@@ -1806,8 +1806,7 @@
    "parent": "P-reviews",
    "part": "G1",
    "post": "g1-the-owner-s-goal-is-tested-on-real-data",
-   "prompt": "docs/prompts/g1-the-owner-s-goal-is-tested-on-real-data.md",
-   "runner": "claude-web",
+   "prompt": "",
    "session": "session_01AE1HGhyKrMYzszQGzcPLie",
    "state": "running",
    "store": []
@@ -1818,8 +1817,9 @@
    "parent": "P-reviews",
    "part": "G2",
    "post": "g2-re-test-by-goal-board-data-and-green-mai",
-   "prompt": "",
-   "session": "pending: create_session (board-g2)",
+   "prompt": "docs/prompts/g2-re-test-by-goal-board-data-and-green-mai.md",
+   "runner": "claude-web",
+   "session": "session_01AE1HGinNZNBMXiZjhxb6UL",
    "state": "running",
    "store": []
   }
