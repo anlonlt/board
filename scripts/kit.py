@@ -5772,11 +5772,13 @@ def intent_coverage(p, runs, root=ROOT):
 # a file the step added, a temporary fixture, or one the test wrote itself.
 GOAL_RULE = "def goal_test("
 REAL_PLACES = (".kit/board_data/", ".kit/run/artifact/", ".board/")   # the board's own copies: real, though not in git
+NOT_DATA = (".kit/config.json", ".kit/board_data/token", ".git/")   # what every kit call reads: plumbing, never his data
+NOT_DATA_EXT = (".py", ".pyc", ".js", ".sh")                         # code: running it is not reading data
 
 _GOAL_PROBE = r'''
 import importlib.util, json, os, sys, unittest
 root, out, targets = sys.argv[1], sys.argv[2], sys.argv[3:]
-seen = {"read": set(), "wrote": set(), "net": set(), "procs": []}
+seen = {"read": set(), "wrote": set(), "net": set(), "procs": [], "code": set()}
 def hook(ev, args):
     try:
         if ev == "open" and isinstance(args[0], (str, bytes)):
@@ -5784,8 +5786,12 @@ def hook(ev, args):
             mode, flags = str(args[1] or "r"), int(args[2] or 0)
             w = any(ch in mode for ch in "wax+") or flags & (os.O_WRONLY | os.O_RDWR | os.O_CREAT)
             seen["wrote" if w else "read"].add(path)
+        elif ev == "exec" and hasattr(args[0], "co_filename"):
+            seen["code"].add(os.path.abspath(args[0].co_filename))
         elif ev == "sqlite3.connect" and isinstance(args[0], (str, bytes)):
-            seen["read"].add(os.path.abspath(os.fsdecode(args[0])))
+            db = os.fsdecode(args[0])
+            db = db[5:].split("?", 1)[0] if db.startswith("file:") else db      # a URI: file:<path>?mode=ro
+            seen["read"].add(os.path.abspath(db))
         elif ev == "socket.connect" and isinstance(args[1], tuple):
             seen["net"].add("%s:%s" % args[1][:2])
         elif ev == "subprocess.Popen":
@@ -5804,7 +5810,7 @@ for t in targets:
     suite.addTests(loader.loadTestsFromName(name, mod))
 sys.addaudithook(hook)
 res = unittest.TextTestRunner(verbosity=2).run(suite)
-code = {os.path.abspath(m.__file__) for m in list(sys.modules.values()) if getattr(m, "__file__", None)}
+code = {os.path.abspath(m.__file__) for m in list(sys.modules.values()) if getattr(m, "__file__", None)} | seen["code"]
 with open(out, "w") as fh:
     json.dump({"ok": res.wasSuccessful(), "run": res.testsRun, "read": sorted(seen["read"] - code - seen["wrote"]),
                "wrote": sorted(seen["wrote"]), "net": sorted(seen["net"]), "procs": seen["procs"][:20]}, fh)
@@ -5819,8 +5825,14 @@ def goal_tests(it, root=ROOT):
     out = {cid: [] for cid in goals}
     if not goals:
         return out
+    base = _step_base(root)
+    mine = None
+    if base:                                                     # the step's own test files: another step's I7 is not its
+        mine = {f for f in _git_run("diff", "--name-only", "%s..HEAD" % base, cwd=root).stdout.split() if f}
+        mine |= {f for f in _git_run("ls-files", "--others", "--exclude-standard", cwd=root).stdout.split() if f}
+        mine |= {f for f in _git_run("diff", "--name-only", "HEAD", cwd=root).stdout.split() if f}
     for rel in _test_files(root):
-        if not os.path.basename(rel).startswith("test"):
+        if not os.path.basename(rel).startswith("test") or (mine is not None and rel not in mine):
             continue
         try:
             with open(os.path.join(root, rel), encoding="utf-8") as fh:
@@ -5855,21 +5867,28 @@ def classify_data(root, seen, base=None, board=None):
     tracked_at_base = lambda rel: bool(base) and _git_run("cat-file", "-e", "%s:%s" % (base, rel), cwd=root).returncode == 0  # noqa: E731
     sys_dirs = {os.path.realpath(d) for d in (sys.prefix, sys.base_prefix, sys.exec_prefix, "/usr", "/etc", "/proc", "/dev", "/sys", "/lib", "/opt")}
     real, fixtures = [], []
+    wrote = {os.path.realpath(w) for w in seen.get("wrote") or []}
     for path in seen.get("read") or []:
         rp = os.path.realpath(path)
         if not os.path.isfile(rp) or any(rp == d or rp.startswith(d + os.sep) for d in sys_dirs):
             continue
-        if rp.startswith(tmp + os.sep) or rp in {os.path.realpath(w) for w in seen.get("wrote") or []}:
-            fixtures.append(path)
+        if rp in wrote:
+            fixtures.append(path)                                # the test wrote it, then read it
             continue
         if rp.startswith(root + os.sep):
             rel = os.path.relpath(rp, root).replace(os.sep, "/")
-            if rel in added:
-                fixtures.append(rel)
+            if any(rel == n or (n.endswith("/") and rel.startswith(n)) for n in NOT_DATA) or rel.endswith(NOT_DATA_EXT) \
+                    or "__pycache__/" in rel:
+                continue
+            if rel in added or rel.startswith("tests/") or "/fixtures/" in "/" + rel:
+                fixtures.append(rel)                             # the step's own, or a test fixture of an earlier step
             elif tracked_at_base(rel) or any(rel.startswith(pl) for pl in REAL_PLACES):
                 real.append(rel)
             else:
                 fixtures.append(rel)
+            continue
+        if rp.startswith(tmp + os.sep):
+            fixtures.append(path)                                # a temporary fixture, whatever its name
             continue
         d = os.path.dirname(rp)
         while d and d != os.path.dirname(d):
@@ -5936,9 +5955,11 @@ def goal_test(pid, root=None, p=None, db_path=None, record=True, timeout=900):
         ok = ok and row["pass"]
         res["cases"][cid] = row
     res["pass"] = ok
-    if record and pid and p.get("_id", pid) and not p.get("_no_record"):
-        if not _board_write("update", "posts", pid, {"goal_test": res}):
+    if record and pid:
+        if not _board_write("update", "posts", pid, {"goal_test": dict(res)}):
             res["record"] = "the board did not take it (is the board server running?)"
+        else:
+            res["recorded"] = True
     return (0 if ok else 1), res
 
 
@@ -5957,7 +5978,7 @@ def goal_test_text(pid, res):
             lines.append("    why: %s" % row["why"])
     if res.get("record"):
         lines.append("  not recorded: %s" % res["record"])
-    elif artifact_here():
+    elif res.get("recorded") and artifact_here():
         lines.append("  recorded on the post; send it: `python3 -I .kit/kit.py artifact post %s`" % pid)
     return "\n".join(lines)
 
@@ -5995,6 +6016,21 @@ def owner_anyway(pid, p, comments=None):
         if isinstance(c, dict) and c.get("from") == "owner" and not c.get("removed") and ANYWAY.search(str(c.get("text") or "")):
             return {"by": "owner", "comment": i, "said": str(c.get("text") or "")[:300], "at": c.get("created_at") or ""}
     return None
+
+
+def landed_without_real_fields(pid, p, comments=None):
+    """G1: what the post keeps when it lands with its real run owed: whose leave it landed on (his --anyway comment, the
+    merge-all record), or `unknown` (landed by hand, past the kit)."""
+    if not real_run_pending(p):
+        return {}
+    return {"landed_without_real": owner_anyway(pid, p, comments) or {"by": "unknown", "at": _now_z()}}
+
+
+def landed_without_real(posts):
+    """G1: the steps on the trunk whose real-project run is still owed (the audit orch-audit-real-20261201, live)."""
+    g = _post_gate()
+    return sorted(pid for pid, p in posts.items() if isinstance(p, dict) and not pid.startswith("_") and p.get("landed")
+                  and (g is None or g.is_step(p)) and real_run_pending(p))
 
 
 def merge_all_note(said, pids, db_path=None):
@@ -13004,9 +13040,7 @@ def main(argv=None):
             return 0
         if a.mark and a.post:
             fields = {"landed": a.mark, "landed_at": _now_z()}
-            mp = _get_post(a.post, db_path=a.db) or {}
-            if real_run_pending(mp):                         # G1: landed with its real run owed: on the post, with whose leave
-                fields["landed_without_real"] = owner_anyway(a.post, mp) or {"by": "unknown", "at": _now_z()}
+            fields.update(landed_without_real_fields(a.post, _get_post(a.post, db_path=a.db) or {}))
             ok = _board_write("update", "posts", a.post, fields)
             print(json.dumps({"ok": ok, "steps": []}))
             return 0 if ok else 1
