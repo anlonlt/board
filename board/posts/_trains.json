@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-01T22:01:31Z",
+ "created_at": "2026-12-01T22:01:40Z",
  "rows": [
   {
    "also": [],
@@ -1831,8 +1831,7 @@
    "parent": "P-board-data",
    "part": "G2F-CL72",
    "post": "g2f-cl72-cl72-on-its-goal-a-hand-written-write-th",
-   "prompt": "docs/prompts/g2f-cl72-cl72-on-its-goal-a-hand-written-write-th.md",
-   "runner": "claude-web",
+   "prompt": "",
    "session": "session_01AE1HGkqwgbYEu3EL4SgZ7R",
    "state": "running",
    "store": []
@@ -1861,5 +1860,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-01T22:01:31Z"
+ "updated_at": "2026-12-01T22:01:40Z"
 }
