@@ -1,0 +1,112 @@
+{
+ "project": "anlonlt/board (the board kit), main at 43b63b98",
+ "written": "2026-12-01, before any run; facts checked against main 43b63b98",
+ "source": "the owner's most repeated or angriest questions on the board (86 owner comments, 2026-11-22..27)",
+ "rule": "one binary check per pattern in `must` (case-insensitive); right = every check passes",
+ "questions": [
+  {
+   "id": "t1",
+   "kind": "owner-frustration",
+   "text": "The owner opens a post on the board and its 'new' badge never goes away; after a new session every post shows as new again. Follow the path end to end: where the page decides a post is new, what it writes when the owner has read a post, where the server stores that seen state and how it merges it, and how it survives in git between sessions. Name the files, functions and the stored document on that path.",
+   "must": [
+    "isNew|unseenOf",
+    "board-seen",
+    "markViewed|pushSeen|markSeen",
+    "sigOf|\\bsig\\b",
+    "_merge_board_seen_posts|_seen_doc_all_boards",
+    "seen/owner\\.json|board/seen|_export_seen_from_db"
+   ]
+  },
+  {
+   "id": "t2",
+   "kind": "owner-frustration",
+   "text": "Owner comments on the board show two check marks (seen) although no agent ever read them. What decides which marks a comment shows, which field and code set 'seen', who writes it, and what must an agent run to mark a comment read and answer it? Name the files, functions, fields and routes.",
+   "must": [
+    "answeredBy",
+    "read_at",
+    "\\bread\\b.{0,25}true",
+    "board_cli\\.py",
+    "--comment-id|comments next|no-auto-seen",
+    "/_api/db/comments"
+   ]
+  },
+  {
+   "id": "t3",
+   "kind": "owner-frustration",
+   "text": "On the phone, long section headers, titles and buttons in posts and comments run off the left of the screen. Where is the rule that keeps text inside (file and CSS properties), which test guards it at a phone and a desktop width (file, widths), and which command runs that test?",
+   "must": [
+    "board\\.template\\.html",
+    "overflow-wrap:\\s*anywhere",
+    "min-width:\\s*0",
+    "test_page_layout\\.js",
+    "390|phone.{0,40}(1300|desktop)|(1300|desktop).{0,40}(390|phone)",
+    "node\\s+kit/board/test_page_layout\\.js|run_all_tests\\.py"
+   ]
+  },
+  {
+   "id": "t4",
+   "kind": "owner-frustration",
+   "text": "Pictures referenced in a post body (like ![x](docs/foo.png)) do not show on the board, and parts wrote separate .md documents instead of putting diagrams in the post. Trace how a post body is rendered and its image paths resolved, the server route that serves the picture, how a picture's bytes reach the Artifact board (which functions and which stored document), and what refuses a post body made only of section embeds. Name files and functions.",
+   "must": [
+    "renderBody",
+    "resolveAssetUrl|_kitAssetUrl|picUrl",
+    "/_api/repo-asset|/_blob/",
+    "post_refs|plan_files|cmd_files_sent",
+    "kit_docs.{0,20}(_index|assets)|assets.{0,30}kit_docs",
+    "check_body_in_post|EMBED_RE"
+   ]
+  },
+  {
+   "id": "t5",
+   "kind": "owner-frustration",
+   "text": "The owner's train view shows a running step at 0 of 4 pieces while the part says it finished pieces; done tasks vanish or show in the wrong place. Trace: the command a part runs to tick a piece (function, field it writes), what builds the train and dashboard cards and what calls it, how the page draws a train's task list and hides done tasks, and the guard against overwriting a non-empty dashboard.",
+   "must": [
+    "\\bsubtask\\(|def subtask",
+    "\\bsubtasks\\b",
+    "build_trains",
+    "_materialize_cards|board_server\\.py",
+    "buildTl|tl-collapsed|is-done",
+    "check_safety"
+   ]
+  },
+  {
+   "id": "t6",
+   "kind": "owner-frustration",
+   "text": "After running install.py to update the kit, trunk push (merge to main) and full auto mode were off although the owner had turned them on. Where do those settings live (file and key names), which install.py function keeps values that were on, which test proves it, and where does scripts/kit.py read them?",
+   "must": [
+    "\\.kit/config\\.json",
+    "trunk_push",
+    "full_auto|autonomy\\.level|kit\\.autonomy",
+    "keep_on",
+    "test_install_permissions",
+    "_kit_config|lands_after_review"
+   ]
+  },
+  {
+   "id": "t7",
+   "kind": "owner-frustration",
+   "text": "Owner replies and comments should push an ntfy notification to his phone; tapping it should open the discussion, and he felt every notification carried a different board token. Where is a notification sent and what triggers it, where does the ntfy topic URL come from, how is the tap link built, and where does the board token come from (the function and the file it lives in)?",
+   "must": [
+    "notify\\.py",
+    "announce",
+    "notify_url|KIT_NOTIFY_URL",
+    "Click|#/post/",
+    "machine_token",
+    "board_token\\.py|board-kit/board_token"
+   ]
+  },
+  {
+   "id": "t8",
+   "kind": "owner-frustration",
+   "text": "A step stayed assigned to 'Claude Code web' after the orchestrator should have taken it over, and the owner asked why a platform can touch what isn't its own. Which command and function set a step's runner and which field do they write, what is the table of rules that differ by platform and which test checks it, and what refuses a launch of a step another session holds (function, error, the flag that overrides it)?",
+   "must": [
+    "def launch|kit\\.py launch|launch\\(",
+    "runner",
+    "--take",
+    "PLATFORM_RULES",
+    "test_platform_matrix|EXPECTED_PLATFORM_RULES",
+    "step_holder|is taken"
+   ]
+  }
+ ]
+}
