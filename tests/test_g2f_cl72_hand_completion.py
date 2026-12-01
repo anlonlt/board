@@ -144,6 +144,10 @@ class HandCompletion(unittest.TestCase):
         fp = self.out_file(MINE, {"status": "complete"})
         r = self.hook({"action": "update", "collection": PRE + "posts", "doc_id": MINE, "file_path": fp, "if_version": 3})
         self.assertEqual(r.returncode, 0, r.stderr)
+        # the kit's folder is what lets it through: the very same document, written inline by hand, is refused
+        r = self.hook({"action": "update", "collection": PRE + "posts", "doc_id": MINE, "data": {"status": "complete"},
+                       "if_version": 3})
+        self.assertEqual(r.returncode, 2, r.stderr)
         r = self.hook({"action": "set", "collection": PRE + "posts", "doc_id": "q-new",
                        "data": {"kind": "question", "column": "done"}})
         self.assertEqual(r.returncode, 0, r.stderr)
