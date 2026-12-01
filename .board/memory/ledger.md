@@ -881,7 +881,7 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: g2f-cl72-cl72-on-its-goal-a-hand-written-write-th
-created_at: 2026-12-01T22:32:11Z
+created_at: 2026-12-01T23:30:07Z
 
 ## O35 (observation, active): WASTE: the same tests run 3 times this turn (`python3 scripts/run_all_tests.py --list`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing test until it passes,
 scope: project
