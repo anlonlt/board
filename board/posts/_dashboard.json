@@ -1,9 +1,9 @@
 {
  "column": "info",
- "created_at": "2026-12-01T23:02:27Z",
+ "created_at": "2026-12-01T23:31:06Z",
  "rows": [
   {
-   "at": 12,
+   "at": 13,
    "key": "A",
    "name": "Board data",
    "note": "Next: end_session says why a push failed",
@@ -22,10 +22,10 @@
     "One way to touch the board: the kit prints every call, the guard refuses anything else,...",
     "The stop check counts only what this session changed: never 361 old copies of other posts",
     "The stop check counts only this session's own writes (actor), never another's or a reseed",
+    "CL72 on its goal: a hand-written write that completes another session's step passes the...",
     "end_session says why a push failed",
     "The orchestrator's push never sends the cards: no refused batch when another session re...",
-    "A real-project run is done where Harmonize already is: the computer orchestrator, never...",
-    "CL72 on its goal: a hand-written write that completes another session's step passes the..."
+    "A real-project run is done where Harmonize already is: the computer orchestrator, never..."
    ],
    "train": "P-board-data"
   },
@@ -279,5 +279,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-01T23:02:27Z"
+ "updated_at": "2026-12-01T23:31:06Z"
 }
