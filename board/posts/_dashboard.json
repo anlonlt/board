@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-01T20:47:25Z",
+ "created_at": "2026-12-01T21:30:51Z",
  "rows": [
   {
    "at": 11,
@@ -146,7 +146,9 @@
     "Review only what a test cannot judge: no review when done passes, unless the step touch...",
     "A part is refused only for work it took from another step, never for its own",
     "CL77 done: attach anlonlt/harmonize so I can run its real-project check?",
-    "CL77 on the real thing: Harmonize's hooks folded or kept, the next part's first resume..."
+    "CL77 on the real thing: Harmonize's hooks folded or kept, the next part's first resume...",
+    "The owner's goal is tested on real data before done, and land refuses a pending real run",
+    "Re-test by goal: board-data and green-main steps (9) on the live board and git"
    ],
    "train": "P-reviews"
   },
@@ -274,5 +276,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-01T20:47:25Z"
+ "updated_at": "2026-12-01T21:30:51Z"
 }
