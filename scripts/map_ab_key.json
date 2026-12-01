@@ -1,0 +1,27 @@
+{
+  "project": "anlonlt/board (the kit's own repo)",
+  "written": "2026-12-01, before any run",
+  "rule": "an answer is right when every pattern in `must` matches it (case-insensitive) and, when `at_least` is set, that many of `any` match",
+  "questions": [
+    {"id": "q1", "kind": "where",
+     "text": "Which file and which function walk the project's map from one starting point, both ways, and name the first failing link (the 'leak')? Give the file path and the function name.",
+     "must": ["kit_map\\.py", "\\bflow\\b"]},
+    {"id": "q2", "kind": "where",
+     "text": "Which file implements the board's local HTTP server (the one that listens on port 8765 by default)? Give its path.",
+     "must": ["kit/board/board_server\\.py"]},
+    {"id": "q3", "kind": "breaks",
+     "text": "If the function `flow_main` in scripts/kit_map.py were deleted, which command of scripts/kit.py would stop working? Name the subcommand as a user types it.",
+     "must": ["map\\s+flow"]},
+    {"id": "q4", "kind": "breaks",
+     "text": "If kit/board/board_server.py were deleted, which Python files in this project import it and would break? List every one.",
+     "any": ["install\\.py", "test_board_local\\.py", "kit_artifact_sync\\.py", "test_install\\.py", "test_arena_out_of_box\\.py", "test_embed_mode\\.py", "test_seen_marks\\.py", "test_welcome\\.py"],
+     "at_least": 7},
+    {"id": "q5", "kind": "join-bug",
+     "text": "Find the broken joins between documents: which files in this project link (Markdown link or image) to a local file that does not exist? List each file that holds such a link.",
+     "must": ["cl57-the-board-s-flowchart", "BOARD\\.template\\.md", "cl36_post_body"]},
+    {"id": "q6", "kind": "join-bug",
+     "text": "Which source files in this project (code, html, js; not tests, not docs, not generated data) are over 1,500 lines, too big to read whole? List each path.",
+     "any": ["board\\.template\\.html", "install\\.py", "board_server\\.py", "shim\\.js", "ledger\\.py", "scripts/kit\\.py|\\bkit\\.py", "kit_map\\.py", "usage\\.py"],
+     "at_least": 7}
+  ]
+}
