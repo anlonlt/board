@@ -553,6 +553,25 @@
     "contains": "def hand_completion("
    },
    "by": "g2f-cl72-cl72-on-its-goal-a-hand-written-write-th"
+  },
+  {
+   "id": "rule:kit-copy-merge",
+   "kind": "rule",
+   "for": "G2F-CL83: the kit's own Python files (.kit/**/*.py and the kit hook folders) merge through the kit-copy driver: a clean merge as git does; on a conflict the incoming copy is kept (no markers, so the kit still runs) and the file stays unmerged, so the save names it. The session start writes the driver and the clone's own attributes (.git/info/attributes) so branches made before the rule get it too",
+   "files": [
+    "kit/append_merge.py",
+    ".kit/append_merge.py",
+    "kit/landing.py",
+    ".kit/landing.py",
+    ".gitattributes",
+    "scripts/review/g2_goal_tests.py",
+    "tests/test_g2f_cl83_kit_copy_merge.py"
+   ],
+   "check": {
+    "file": "kit/append_merge.py",
+    "contains": "COPY_DRIVER = \"kit-copy\""
+   },
+   "by": "g2f-cl83-cl83-on-its-goal-a-merge-that-conflicts"
   }
  ],
  "links": []
