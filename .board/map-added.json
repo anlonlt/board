@@ -530,7 +530,8 @@
    "for": "G2: nine landed steps (CL67, CL72, CL83, CL85, CL88, CL89, CL90, CL91, CL92) re-tested by the owner's goal on real data (live board copy, origin/main's redo log and suites, real merges in a scratch clone, the real installer, this session's transcript); one fix step per failing goal (G2F-<step>)",
    "files": [
     "scripts/review/g2_goal_tests.py",
-    "tests/test_g2_goal_review.py"
+    "tests/test_g2_goal_review.py",
+    "scripts/review/g2/full_main.e586499ba9ed.log"
    ],
    "check": {
     "file": "scripts/review/g2_goal_tests.py",

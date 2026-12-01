@@ -28,6 +28,20 @@ import sys
 import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+
+def _data_root():
+    """Where this checkout's live data is (the board copy, seen.json, the transcripts): here, or, in a worktree of it
+    (done's throwaway copy), the main checkout git's common dir belongs to."""
+    if os.path.isfile(os.path.join(ROOT, ".kit", "board_data", "board.db")):
+        return ROOT
+    r = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=ROOT,
+                       capture_output=True, text=True)
+    main = os.path.dirname(r.stdout.strip()) if r.returncode == 0 else ROOT
+    return main if os.path.isdir(main) else ROOT
+
+
+DATA = _data_root()
 CARDS = re.compile(r"(?<![\w-])(_dashboard|_trains)\b")
 BATCH = re.compile(r"batch was refused|a document changed", re.I)
 APPEND = (".board/memory/ledger.md", ".board/map-added.json")
@@ -64,7 +78,7 @@ class World:
     def real(cls, suite_log=None, scratch=None):
         w = cls()
         w.posts, w.live = board_posts()
-        w.seen = _read_json(os.path.join(ROOT, ".kit", "run", "artifact", "seen.json")) or {}
+        w.seen = _read_json(os.path.join(DATA, ".kit", "run", "artifact", "seen.json")) or {}
         w.live |= {k.rsplit("/", 1)[-1] for k in (w.seen.get("versions") or {}) if "/posts/" in k}
         w.redo, w.designed = redo_log("origin/main")
         w.calls = session_calls()
@@ -87,7 +101,7 @@ def _read_json(p):
 
 
 def board_posts(db=None):
-    db = db or os.path.join(ROOT, ".kit", "board_data", "board.db")
+    db = db or os.path.join(DATA, ".kit", "board_data", "board.db")
     posts = {}
     if os.path.isfile(db):
         c = sqlite3.connect(db)
@@ -119,7 +133,7 @@ def session_calls(paths=None):
     """This repo's Claude Code transcripts on this machine (~/.claude/projects/<repo>/*.jsonl): each ArtifactData call
     and whether its reply was a refusal."""
     if paths is None:
-        key = re.sub(r"[^A-Za-z0-9]", "-", ROOT)
+        key = re.sub(r"[^A-Za-z0-9]", "-", DATA)
         paths = glob.glob(os.path.join(os.path.expanduser("~"), ".claude", "projects", key, "*.jsonl"))
     calls = []
     for p in paths:
@@ -221,7 +235,7 @@ def scratch_clone(scratch):
 def _driver(clone, on):
     if on:   # exactly what this session's start set in this repo (landing.py setup)
         for k in ("driver", "name"):
-            v = git("config", "--get", "merge.kit-append." + k).stdout.strip()
+            v = git("config", "--get", "merge.kit-append." + k, cwd=DATA).stdout.strip()
             if v:
                 git("config", "merge.kit-append." + k, v, cwd=clone)
     else:
@@ -511,10 +525,10 @@ FIX_TRAIN = {"CL67": "board-data", "CL72": "board-data", "CL83": "green-main", "
 
 
 def _kit_step_new(train, part, title, task):
-    cmd = [sys.executable, "-I", os.path.join(ROOT, ".kit", "kit.py"), "step", "new", "--train", train, "--part", part,
+    cmd = [sys.executable, "-I", os.path.join(DATA, ".kit", "kit.py"), "step", "new", "--train", train, "--part", part,
            "--title", title, "--task", task, "--no-after", "G2's fix steps each repair one landed step",
            "--keep-train", "a G2 fix step goes on the train of the step it repairs"]
-    p = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=300)
+    p = subprocess.run(cmd, cwd=DATA, capture_output=True, text=True, timeout=300)
     m = re.search(r"\"post\":\s*\"([^\"]+)\"", p.stdout) or re.search(r"\b(g2f-[\w-]+)", p.stdout + p.stderr)
     return m.group(1) if m else "FAILED: " + (p.stdout + p.stderr).strip()[-200:]
 
