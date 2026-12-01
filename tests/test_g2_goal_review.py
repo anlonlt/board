@@ -30,7 +30,8 @@ def suite_log():
     env = os.environ.get("G2_SUITE_LOG")
     if env:
         return env
-    logs = sorted(glob.glob(os.path.join(ROOT, ".kit", "run", "g2", "full_main.*.log")), key=os.path.getmtime)
+    logs = sorted(glob.glob(os.path.join(ROOT, ".kit", "run", "g2", "full_main.*.log")) +
+                  glob.glob(os.path.join(ROOT, "scripts", "review", "g2", "full_main.*.log")), key=os.path.getmtime)
     return logs[-1] if logs else None
 
 

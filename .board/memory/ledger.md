@@ -808,3 +808,10 @@ enforced_by: review
 theme: token-waste
 source: session a24dd623-94a3-53d9-ad39-781c315207ff
 created_at: 2026-12-01T21:54:56Z
+
+## O28 (observation, active): WASTE: the same tests run 3 times this turn (`python3 -I .kit/kit.py done g2-re-test-by-goal-board-data-an`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing t
+scope: project
+enforced_by: review
+theme: token-waste
+source: session a24dd623-94a3-53d9-ad39-781c315207ff
+created_at: 2026-12-01T21:56:25Z

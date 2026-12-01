@@ -172,6 +172,9 @@ def suites_on_main(log=None, scratch=None):
     if not log:
         d = os.path.join(ROOT, ".kit", "run", "g2")
         log = os.path.join(d, "full_main.%s.log" % sha[:12])
+        kept = os.path.join(ROOT, "scripts", "review", "g2", "full_main.%s.log" % sha[:12])   # a run kept in git
+        if os.path.isfile(kept):
+            log = kept
         if not os.path.isfile(log):
             os.makedirs(d, exist_ok=True)
             wt = os.path.join(scratch or tempfile.mkdtemp(prefix="g2-main-"), "main-wt")
