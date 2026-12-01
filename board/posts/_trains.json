@@ -1704,8 +1704,7 @@
    "parent": "P-map",
    "part": "MAP2",
    "post": "map2-agents-judge-the-map-a-blind-a-b-test-ma",
-   "prompt": "docs/prompts/map2-agents-judge-the-map-a-blind-a-b-test-ma.md",
-   "runner": "claude-web",
+   "prompt": "",
    "session": "session_01AE1HGjQedvdT47U4xYxWVz",
    "state": "running",
    "store": []
