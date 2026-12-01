@@ -9,6 +9,7 @@ import importlib.util
 import os
 import subprocess
 import sys
+import shutil
 import tempfile
 import unittest
 
@@ -49,6 +50,7 @@ class RealData(unittest.TestCase):
         if not log:
             raise unittest.SkipTest("no full run on main kept here: python3 scripts/review/g2_goal_tests.py makes one")
         cls.scratch = tempfile.mkdtemp(prefix="g2-test-")
+        cls.addClassCleanup(shutil.rmtree, cls.scratch, True)    # CL52: a suite leaves nothing behind
         cls.world = g.World.real(log, cls.scratch)
         cls.rows = g.run_all(cls.world)
 
@@ -195,8 +197,10 @@ class Rerun(unittest.TestCase):
         log = suite_log()
         if not log:
             self.skipTest("no full run on main kept here")
-        r = subprocess.run([sys.executable, "-I", SCRIPT, "--suite-log", log, "--scratch",
-                            tempfile.mkdtemp(prefix="g2-rerun-")], capture_output=True, text=True, timeout=1800)
+        scratch = tempfile.mkdtemp(prefix="g2-rerun-")
+        self.addCleanup(shutil.rmtree, scratch, True)              # CL52: a suite leaves nothing behind
+        r = subprocess.run([sys.executable, "-I", SCRIPT, "--suite-log", log, "--scratch", scratch],
+                           capture_output=True, text=True, timeout=1800)
         self.assertEqual(r.returncode, 0, r.stderr[-800:])
         lines = [l for l in r.stdout.splitlines() if l.startswith("| CL")]
         self.assertEqual([l.split("|")[1].strip() for l in lines], STEPS)
