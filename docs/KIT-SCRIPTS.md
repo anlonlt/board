@@ -2,7 +2,7 @@
 
 From Harmonize `docs/KIT-SCRIPTS.md` (orchestrator 52, research of 2026-11-23 at anlonlt/harmonize 3138c3f8), kept in
 the kit since CL30. "Same, after pull + load": run it as on a local board once the copy is fresh; "+ push": its
-writes reach the Artifact only after `kit.py artifact push`, the `ArtifactData batch` calls, `kit.py artifact sent`.
+writes reach the Artifact only after `kit.py artifact post <id>` and its pinned `update` (CL91; before it, `artifact push`, its batches and `artifact sent`).
 Roles: O orchestrator, P part, C clerk, R review. Runtimes: CC Claude Code (CLI or web), agy.
 
 ## The gaps CL30 closed

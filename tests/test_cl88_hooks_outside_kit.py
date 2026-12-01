@@ -139,7 +139,8 @@ class FindsKitConfig(unittest.TestCase):
 
 
 class InstallThenSync(unittest.TestCase):
-    """I6: the real install on an agy-only project, then the installed kit's own `artifact sync`."""
+    """I6: the real install on an agy-only project, then the installed kit's own board read (CL91: `artifact read`;
+    `artifact sync` is gone)."""
 
     @classmethod
     def setUpClass(cls):
@@ -160,7 +161,7 @@ class InstallThenSync(unittest.TestCase):
         env = dict(os.environ, KIT_ARTIFACT_URL="https://claude.ai/artifact/TESTBOARD", KIT_ARTIFACT_PREFIX="repos/p/",
                    CLAUDE_CODE_REMOTE_SESSION_ID="session_cl88web")
         env.pop("KIT_BOARD_URL", None)
-        return subprocess.run([sys.executable, "-I", os.path.join(self.t, ".kit", "kit.py"), "artifact", "sync"],
+        return subprocess.run([sys.executable, "-I", os.path.join(self.t, ".kit", "kit.py"), "artifact", "read"],
                               cwd=self.t, capture_output=True, text=True, timeout=300, env=env)
 
     def test_I6_install_agy_layout_then_sync_prints_calls(self):
@@ -170,7 +171,7 @@ class InstallThenSync(unittest.TestCase):
         self.assertFalse(os.path.isfile(os.path.join(self.t, ".kit", "hooks", "kit_config.py")))
         r = self.sync()
         out = r.stdout + r.stderr
-        self.assertNotIn("kit_config.py (CL72) is missing", out)
+        self.assertNotIn("kit_config.py is missing", out)
         self.assertIn("`ArtifactData` {", out)
 
     def test_stress_I6_update_then_sync_again(self):
@@ -180,7 +181,7 @@ class InstallThenSync(unittest.TestCase):
         self.assertEqual(r.returncode, 0, (r.stdout + r.stderr)[-2000:])
         self.assertFalse(os.path.isfile(os.path.join(self.t, ".kit", "hooks", "kit_config.py")))
         out = self.sync()
-        self.assertNotIn("kit_config.py (CL72) is missing", out.stdout + out.stderr)
+        self.assertNotIn("kit_config.py is missing", out.stdout + out.stderr)
         self.assertIn("`ArtifactData` {", out.stdout + out.stderr)
 
 

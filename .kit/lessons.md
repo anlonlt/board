@@ -31,14 +31,14 @@ from: CL28
 roles: part, orchestrator
 from: CL28
 check: test:tests/test_cl28_brief.py::DoneOnlyWhenOnTheBoard.test_done_refuses_a_post_the_artifact_has_not_got
-With an Artifact board, `kit.py artifact push`, make its batch, `artifact sent`, before saying Done; the owner saw the step still planned.
+With an Artifact board, `kit.py artifact post <id>` and the update it prints (CL91), before saying Done; the owner saw the step still planned.
 
 ## K5: Never write over a newer live card
 roles: orchestrator
 files: kit/board/kit_cards.py
 from: CL31
-check: test:tests/test_cl31_card_push.py::CardPush.test_pin_without_the_live_copy_is_refused
-`_dashboard` and `_trains` go through `artifact pin` (get the live copy first); a seeded or older local card is put back, never sent. The kit-cards agent rebuilds them.
+check: test:tests/test_launch.py::AttachedBoardFromConfig.test_web_launch_writes_the_post_trains_and_the_artifact_batch
+`_dashboard` and `_trains` are never sent by a session (CL91: `artifact post` writes the one post it names; a launch sends the post, not the Trains card). The kit-cards agent rebuilds them, live.
 
 ## K6: An attached board's comment is answered on that board
 roles: clerk, orchestrator

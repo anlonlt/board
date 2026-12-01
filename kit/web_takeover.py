@@ -139,12 +139,8 @@ def owns_board():
         return False, "a %s never pushes a board" % role
     if os.environ.get("KIT_ATTACHED_CLONE"):
         return False, "this clone serves a launch from another project (%s)" % (os.environ.get("KIT_HOST_ROOT") or "?")
-    art = (cfg().get("kit") or {}).get("artifact")
-    if isinstance(art, dict) and str(art.get("prefix") or "").strip("/"):
-        # Local-leader precedence: while a local orchestrator leads, git board-mirror IS the single live store
-        # (Artifact pushes paused), so web sessions push their posts/comments to origin/board-mirror (without cards).
-        if not _subordinate():
-            return False, "this board is attached to the Artifact board %s (%s)" % (art.get("url") or "?", art["prefix"])
+    # CL91: an Artifact board is no reason to keep git out of date any more: git is the record, and a web session's
+    # local copy (the git seed, what its reads took in, its own writes) goes back to board-mirror like any board's
     proj = os.environ.get("CLAUDE_PROJECT_DIR")
     if proj and os.path.realpath(proj) != os.path.realpath(ROOT):
         return False, "this clone (%s) is not this session's project (%s)" % (ROOT, proj)
@@ -180,8 +176,7 @@ def start_board():
     log = open(os.path.join(RUN, "web-board.log"), "a")
     seed = [] if os.path.exists(os.path.join(KIT, "board_data", "board.db")) else ["--seed-from-mirror"]
     own, why = owns_board()
-    art = (cfg().get("kit") or {}).get("artifact")
-    if os.environ.get("KIT_ATTACHED_CLONE") or (isinstance(art, dict) and str(art.get("prefix") or "").strip("/")):
+    if os.environ.get("KIT_ATTACHED_CLONE"):
         seed = []          # the posts it needs come from the Artifact (the launch hands it the post), never a git seed
     sync = ["--auto-sync-interval", "15", "--auto-sync-push"] if own else ["--auto-sync-interval", "0"]
     env = dict(os.environ)
@@ -252,26 +247,16 @@ def cmd_start():
     ensure_mirror_worktree()
     # the board here against git: what the computer saved before it stopped (or crashed) comes in, newer copy wins
     own, why = owns_board()
+    # CL91: git first (the record, newer copy wins); an Artifact board is then read by resume's one filtered query,
+    # never pulled whole nor reconciled
     lst = _leader_state() if artifact_board() else {}
     if lst.get("error"):
-        print("Leader lease: NOT read (%s): the Artifact path is taken as if no local orchestrator led." % lst["error"])
-    if artifact_board() and not (lst.get("role") == "subordinate" and lst.get("paused")):
-        if lst.get("due"):
-            print("Local-leader sync due: %s. The reconcile below is made once; it clears the flag." % lst.get("why"))
-        # CL45: an Artifact board is reconciled with git by `kit.py artifact reconcile` once its pull is made (the
-        # ArtifactData calls are this session's): a git reconcile here first would put git's copies in before the
-        # Artifact's, and the documents only git had would never reach the Artifact
-        print("Board vs git: after the pull below, `python3 -I .kit/kit.py artifact reconcile` (the Artifact against "
-              "origin/%s, both ways, newer wins, a both-sides change kept twice)." % mirror_branch())
-        rc, pull = sh([sys.executable, "-I", os.path.join(KIT, "kit.py"), "artifact", "pull"], timeout=60)
-        print(pull)
-    else:
-        if artifact_board():
-            print("Local orchestrator leads and %s: using git (origin/%s) only; the Artifact waits until no local part "
-                  "runs or it signs out." % (lst.get("why") or "a local part runs", mirror_branch()))
-        rc, rec = sh([sys.executable, "-I", os.path.join(KIT, "kit.py"), "reconcile"] + ([] if own else ["--no-push"]),
-                     timeout=240)
-        print(rec.splitlines()[-1] if rec else "reconcile: no output")
+        print("Leader lease: NOT read (%s): taken as if no local orchestrator led." % lst["error"])
+    if artifact_board() and lst.get("role") == "subordinate" and lst.get("paused"):
+        print("Local orchestrator leads and %s: using git (origin/%s) only." % (lst.get("why") or "a local part runs", mirror_branch()))
+    rc, rec = sh([sys.executable, "-I", os.path.join(KIT, "kit.py"), "reconcile"] + ([] if own else ["--no-push"]),
+                 timeout=240)
+    print(rec.splitlines()[-1] if rec else "reconcile: no output")
     rc, res = sh([sys.executable, "-I", os.path.join(KIT, "kit.py"), "resume"], timeout=180)
     print()
     print(res)

@@ -347,7 +347,7 @@ class CL82LocalLeaderLeads(unittest.TestCase):
             for v in ("CLAUDE_PROJECT_DIR", "KIT_ROLE", "KIT_NO_BOARD_PUSH", "KIT_ATTACHED_CLONE", "KIT_HOST_ROOT"):
                 os.environ.pop(v, None)
             self.assertFalse(wt._subordinate())
-            self.assertFalse(wt.owns_board()[0])
+            self.assertTrue(wt.owns_board()[0])          # CL91: git is the record: an Artifact board saves to git too
             wt._LEADER.clear()
             self.write_lease(120)                          # lapsed
             self.assertFalse(wt._subordinate())
@@ -365,21 +365,6 @@ class CL82LocalLeaderLeads(unittest.TestCase):
         self.kit.leader_synced(self.m, sig=st["sig"], push=False)
         self.assertFalse(self.lease()["artifact_sync_due"])
         self.assertFalse(self.kit.artifact_sync_state(self.m, posts={})["due"])
-
-    def test_I5_artifact_reconcile_clears_the_flag_once(self):
-        self.kit.leader_claim(self.m, session_id="cli-orch", push=False, platform="cli")
-        self.kit.leader_release(self.m, push=False)
-        calls = []
-        self.kit.artifact_reconcile = lambda m, **kw: calls.append(kw) or {"loaded": {}, "push": {}}
-        self.kit.artifact_reconcile_line = lambda r: "reconciled"
-        self.kit.artifact_push_text = lambda r: ""
-        with self._wt_env():
-            os.environ.pop("KIT_ROLE", None)
-            os.environ.pop("KIT_NO_BOARD_PUSH", None)
-            self.assertEqual(self.kit.main(["--mirror", self.m, "artifact", "reconcile", "--no-push"]), 0)
-            self.assertEqual(len(calls), 1)
-            self.assertFalse(self.lease()["artifact_sync_due"])
-            self.assertFalse(self.kit.artifact_sync_state(self.m, posts={})["due"])
 
     def test_stress_I5_no_local_part_runs_once_per_occasion(self):
         posts = {"c1": {"part": "C1", "status": "in progress", "runner": "claude-cli", "updated_at": "2026-11-29T10:00:00Z"}}

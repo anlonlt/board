@@ -194,12 +194,12 @@ class StartupErrors(unittest.TestCase):
             rc, out = self.run_kit(*args, no_git=True)
             self.assertStops(rc, out, "git does not work")
 
-    def test_stress_I4_artifact_sync_says_no_board_before_printing_calls(self):
+    def test_stress_I4_artifact_post_says_no_board_before_printing_calls(self):
         cfg_p = os.path.join(self.d, ".kit", "config.json")
         cfg = read_json(cfg_p)
         cfg["kit"]["artifact"] = {"url": "https://claude.ai/artifact/FIXTURE", "prefix": "repos/fixture/"}
         write_json(cfg_p, cfg)
-        rc, out = self.run_kit("artifact", "sync", "--post", POST, extra={"KIT_ARTIFACT_ON_COMPUTER": "1"})
+        rc, out = self.run_kit("artifact", "post", POST, extra={"KIT_ARTIFACT_ON_COMPUTER": "1"})
         self.assertNotEqual(rc, 0, out)
         self.assertIn("no local board", out)
         self.assertNotIn("ArtifactData", out)                # no call made for a load that cannot happen

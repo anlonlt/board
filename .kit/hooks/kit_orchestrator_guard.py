@@ -16,10 +16,10 @@ the orchestrator only, the three gestures that bypass the kit, and says the kit'
     lets another launch through (`orchestrator` a successor, `board-clerk` the clerk, `review` a review): the title
     is never read for this (CL24); and its `source_url` is the step's repo (CL26: its post on an attached board in
     the local copy names it; else a known clone holding the prompt file), so the part can push its work.
-CL72 replaces the read and write rules below (kept for their history): a board call goes out only when it is exactly one
-the kit just printed (`kit.py artifact sync`, recorded in .kit/run/artifact/printed.json) or one with no kit form
-(kit_config.free_call), for every role; on an Artifact board a raw `board_cli.py get|list|query posts` is refused too.
-The audit (usage.py) counts by the same list (kit_config.py).
+CL91 replaces the read and write rules below (kept for their history; CL72's printed-call ledger is gone): one board
+rule holds every role, a read goes to files (`out_dir`) and a list or query is bounded (a `where` or a `limit`),
+kit_config.read_refusal; writes are not policed (each is pinned to the version its last reply gave). The audit
+(usage.py) counts by the same rule.
 CL30 (Harmonize docs/KIT-SCRIPTS.md § Gaps, the owner's yes on o52-q-close-gaps-1022): the board rules hold EVERY
 session, parts, the clerk and reviews too, not only the orchestrator:
   - a raw `list` / broad `query` of posts or comments: as above, for everyone;
@@ -176,8 +176,8 @@ def under(path, root, *parts):
 
 
 STEP_WAY = ("plan the step with TaskCreate, metadata {\"train\": ..., \"part\": ...}: the task-train hook writes its post "
-            "(the task, written once) and answers with the launch line; `kit.py launch` generates docs/prompts/<id>.md from it; local changes go to the Artifact "
-            "with `python3 -I .kit/kit.py artifact push`")
+            "(the task, written once) and answers with the launch line; `kit.py launch` generates docs/prompts/<id>.md from it; the post goes to the Artifact "
+            "with `python3 -I .kit/kit.py artifact post <id>`")
 LAUNCH_WAY = ("launch a part from its prompt file: TaskCreate {train, part} first (the hook writes "
               "its post), `python3 -I .kit/kit.py launch <id>` (it generates and commits docs/prompts/<id>.md from the post, and prints the call), then create_session with the prompt it prints (\"Your prompt is printed by "
               "`python3 -I .kit/kit.py resume --role part --post <id>`: run it and do it.\") (at most %d characters, starting so; a successor orchestrator: tag `orchestrator`; a clerk: "
@@ -272,67 +272,13 @@ def launch_repo(prompt, src, root):
     return None
 
 
-def _hand_write(w, root):
-    """None, or what this one write is when it is a hand write of the board that the kit's scripts make."""
-    op = str(w.get("op") or w.get("action") or "")
-    m = BOARD_COLL.match(str(w.get("collection") or ""))
-    if op not in WRITE_OPS or not m:
+def board_verdict(ti, root=None, orch=False):
+    """CL91 (the owner's design, 2026-11-29/30): the one board rule, every role: a read goes to files and is bounded
+    (kit_config.read_refusal). Writes, targeted reads and everything else pass: the printed-call ledger (CL72) is gone."""
+    why = kc.read_refusal(ti)
+    if not why:
         return None
-    if any(under(str(w.get("file_path") or ""), r, ".kit", "run", "artifact", "out") for r in kit_roots(root)):
-        return None                                   # a batch from `kit.py artifact push` (here or an attached clone)
-    keys = set((w.get("data") or {}).keys()) if isinstance(w.get("data"), dict) else None
-    did = str(w.get("doc_id") or "")
-    if op == "update" and keys:
-        if m.group(2) == "comments" and keys <= MARK_FIELDS:
-            return None                               # the clerk's mark on the owner's comment
-        if m.group(2) == "posts" and did == "_orchestrator" and keys <= ORCH_FIELDS:
-            return None                               # the orchestrator's new session
-    return (m.group(2), "%s/%s" % (w.get("collection"), did))
-
-
-def _art_bases(root):
-    bases = [os.path.join(r, ".kit", "run", "artifact") for r in kit_roots(root)]
-    if os.environ.get("KIT_ARTIFACT_DIR"):
-        bases.insert(0, os.environ["KIT_ARTIFACT_DIR"])
-    return bases
-
-
-def board_verdict(ti, root, orch):
-    """CL72 (the owner, 2026-11-27: "No session may do anything by hand"): a board call goes out only when it is,
-    exactly, one the kit just printed (kit_config.ledger_match: same action, collection, document, query, out_dir,
-    version and files) or one with no kit form (kit_config.free_call: the typing dots, the clerk's marks, a new
-    orchestrator's session). Every role, the orchestrator included; the audit counts by the same list."""
-    if not kc.board_call(ti) or kc.free_call(ti):
-        return None
-    whys = []
-    for base in _art_bases(root):
-        why = kc.ledger_match(base, ti)
-        if why is None:
-            return None
-        whys.append(why)
-    act = str(ti.get("action") or "")
-    what = "a raw %s of %s" % (act, ti.get("collection")) if act in ("get", "list", "query") else None
-    if what is None:
-        hw = next((h for h in (_hand_write(w, root) for w in kc.call_writes(ti)) if h), None)
-        kind, where = hw if hw else ("posts", "%s/%s" % (ti.get("collection"), ti.get("doc_id")))
-        if orch and kind == "posts" and not where.rsplit("/", 1)[-1].startswith("_") and act != "batch":
-            return "a step post written by hand (%s): %s; any other change: %s." % (where, STEP_WAY, kc.SYNC_WAY)
-        what = "a batch not printed by the kit" if act == "batch" else "a %s written by hand (%s, `%s`)" % (
-            "post" if kind == "posts" else "comment" if kind == "comments" else "board document", where, act)
-    if act in ("get", "list", "query"):
-        return "%s: %s. Every board read goes through %s; one post is read with %s." % (
-            what, whys[0] if whys else "not printed", kc.SYNC_WAY, kc.CLI_READ_WAY)
-    return "%s: %s. A change is made on the local copy (%s), and it reaches the board through %s." % (
-        what, whys[0] if whys else "not printed", kc.LOCAL_WRITE_WAY, kc.SYNC_WAY)
-
-
-def cli_verdict(command, data):
-    """CL72: on an Artifact board, a raw read of a post on the local copy (`board_cli.py get|list|query posts`): the
-    audit's cli-get-post, refused by the same rule (kit_config.cli_raw_read)."""
-    hit = kc.cli_raw_read(command)
-    if not hit:
-        return None
-    return "a raw read of the board's posts (`%s`): %s." % (hit, kc.CLI_READ_WAY)
+    return "%s: %s." % (why, kc.READ_WAY)
 
 
 INLINE = re.compile(r"^Your prompt follows; first commit it to docs/prompts/([\w.-]+)\.md on your branch")
@@ -432,8 +378,6 @@ def verdict(data, root, orch=True):
     ti = data.get("tool_input") or {}
     if name == "ArtifactData":
         return board_verdict(ti, root, orch)
-    if name == "Bash" and _artifact_board(data):
-        return cli_verdict(str(ti.get("command") or ""), data)
     if name.endswith("create_session") and orch:
         return launch_verdict(ti, root)
     return None
@@ -456,7 +400,7 @@ def main():
     why = verdict(data, project_dir(data), orch)
     if not why:
         return 0
-    print("REFUSED%s: " % (" for the orchestrator" if orch else " (the kit's way holds every session, CL30/CL72)") + why +
+    print("REFUSED%s: " % (" for the orchestrator" if orch else " (the one board rule, every session, CL91)") + why +
           " The kit does this for a fraction of the tokens (README § Artifact mode).", file=sys.stderr)
     return 2
 

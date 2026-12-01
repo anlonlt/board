@@ -151,7 +151,7 @@ def waste_line(kind, key, n):
     what = {"board": "%d board calls (ArtifactData) this turn" % n,
             "suite": "the same tests run %d times this turn (`%s`)" % (n, key[:60]),
             "reread": "the same document read %d times this turn (%s)" % (n, key[:60])}[kind]
-    cheaper = {"board": "batch them, or let `kit.py artifact sync` print one set of calls",
+    cheaper = {"board": "batch them: `kit.py resume` makes the one filtered read, `kit.py artifact post <id>` the one pinned write (CL91)",
                "suite": "run only the failing test until it passes, then the suite once (`run_all_tests.py` resumes at the first failure)",
                "reread": "read it once and keep what you need, or read only the part you need"}[kind]
     return ("WASTE: %s. Say the cost to the owner in one line and propose the cheaper rule (%s)." % (what, cheaper))

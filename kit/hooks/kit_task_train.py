@@ -63,7 +63,7 @@ def artifact_board(cfg):
 
 
 def on_web():
-    """CL51: the Artifact is the Claude Code web session's; on a computer no hook asks for an `artifact push`."""
+    """CL51: the Artifact is the Claude Code web session's; on a computer no hook asks for an `artifact post`."""
     return str(os.environ.get("CLAUDE_CODE_REMOTE") or "").lower() in ("1", "true", "yes")
 
 
@@ -95,8 +95,8 @@ def on_create(root, st, ti, tr):
         except (OSError, ValueError):
             pass
         if artifact_board(cfg) and on_web():
-            hint = (" The board is an Artifact: start its local copy first (`python3 -I .kit/kit.py artifact pull`, the "
-                    "calls it prints, `python3 -I .kit/kit.py artifact load`), then TaskUpdate this task or create it again.")
+            hint = (" The board is an Artifact: start its local copy first (`python3 -I .kit/web_takeover.py`, then the "
+                    "read `kit.py resume` prints), then TaskUpdate this task or create it again.")
         return "Task %s (train %s step %s): %s; it is only in your task list.%s" % (tid, train, part, res["error"], hint)
     st["tasks"][tid] = res["post"]
     if res.get("adopted"):
@@ -503,9 +503,9 @@ def main():
         return 2
     if msg:
         if artifact_board(config(data)) and event != "UserPromptSubmit" and on_web():
-            # an Artifact board: the step is on the local copy; one batch carries it (and every other change) across
-            msg += (" The board is an Artifact: send this to it with `python3 -I .kit/kit.py artifact push` (it prints one "
-                    "ArtifactData batch per 50 changes); batch several steps before you push.")
+            # an Artifact board: the step is on the local copy; its own pinned write carries it across (CL91)
+            msg += (" The board is an Artifact: send the step's post with `python3 -I .kit/kit.py artifact post <its id>` "
+                    "(one pinned ArtifactData update).")
         print(json.dumps({"hookSpecificOutput": {"hookEventName": event or "PostToolUse", "additionalContext": msg}}))
     return 0
 

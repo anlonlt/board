@@ -1522,7 +1522,7 @@ def main(argv=None):
     gi_add = [x for x in ("%s/before-compaction.md" % mdir, ".kit/board_data/", ".kit/handover.flag", ".kit/handover.log",
                                 ".kit/handover-*.gen", ".kit/run/", ".kit/**/__pycache__/", ".claude/hooks/kit/__pycache__/",
                                 ".agents/hooks/kit/__pycache__/", ".claude/worktrees/",
-                                # CL71: generated, so never merged: built here and at `artifact push`
+                                # CL71: generated, so never merged: built here and by kit_cards
                                 ".kit/manifest.json", ".kit/artifact-files/") if x not in cur]
     if gi_add:
         ins.log.append(".gitignore: + " + ", ".join(gi_add))
