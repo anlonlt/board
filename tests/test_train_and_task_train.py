@@ -106,7 +106,7 @@ class TrainAndResume(unittest.TestCase):
         if self.kit.attached_board():
             # CL44 item 1: a local session (kit.mode local) reads the local board, the gate is the web's
             local = srv.handle(call)
-            self.assertNotIn("never loaded", local["result"]["content"][0]["text"])
+            self.assertNotIn("READ FIRST", local["result"]["content"][0]["text"])
             old_remote = os.environ.get("CLAUDE_CODE_REMOTE")
             os.environ["CLAUDE_CODE_REMOTE"] = "true"
             try:
@@ -117,7 +117,7 @@ class TrainAndResume(unittest.TestCase):
                 else:
                     os.environ["CLAUDE_CODE_REMOTE"] = old_remote
             self.assertTrue(stale["result"]["isError"])
-            self.assertIn("never loaded", stale["result"]["content"][0]["text"])
+            self.assertIn("not read in this container", stale["result"]["content"][0]["text"])
         from datetime import datetime, timezone
         with open(os.path.join(art, "state.json"), "w") as fh:
             json.dump({"loaded_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "versions": {}}, fh)
