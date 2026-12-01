@@ -37,6 +37,11 @@ def git(cwd, *a, check=True):
     return r
 
 
+def rd(path):
+    with open(path, encoding="utf-8") as fh:
+        return fh.read()
+
+
 def edit(path, old, new):
     with open(path, encoding="utf-8") as fh:
         s = fh.read()
@@ -118,8 +123,7 @@ class TestKitCopyMerge(KitRepo):
         self.kit_conflict()
         files = self.merge_trunk()
         self.assertEqual(files, [".kit/kit.py", "scripts/other.py"])
-        with open(self.p(".kit/kit.py"), encoding="utf-8") as fh:
-            kit = fh.read()
+        kit = rd(self.p(".kit/kit.py"))
         self.assertNotIn("<<<<<<<", kit, "markers in the file the save runs from")
         self.assertIn("(trunk side)", kit, "the incoming copy (the trunk's) is the one kept")
         text = self.checkpoint()
@@ -130,7 +134,7 @@ class TestKitCopyMerge(KitRepo):
 
     def test_stress_I1_many_hunks_and_a_plain_file_keeps_its_markers(self):
         # conflicts at the top of the file, in the middle and at the very end; the driver must not touch scripts/
-        lines = open(self.p(".kit/kit.py"), encoding="utf-8").read().splitlines()
+        lines = rd(self.p(".kit/kit.py")).splitlines()
         mid, last = lines[len(lines) // 2], lines[-1]
         self.on("step", "step", (".kit/kit.py", "#!/usr/bin/env python3", "#!/usr/bin/env python3\n# step"),
                 (".kit/kit.py", mid, mid + "  # step"), (".kit/kit.py", last, last + "  # step"),
@@ -141,21 +145,20 @@ class TestKitCopyMerge(KitRepo):
         files = self.merge_trunk()
         self.assertIn(".kit/kit.py", files)
         self.assertIn("scripts/other.py", files)
-        with open(self.p("scripts/other.py")) as fh:
-            self.assertIn("<<<<<<<", fh.read(), "a file that is not the kit's keeps git's markers")
-        compile(open(self.p(".kit/kit.py"), encoding="utf-8").read(), ".kit/kit.py", "exec")
+        self.assertIn("<<<<<<<", rd(self.p("scripts/other.py")), "a file that is not the kit's keeps git's markers")
+        compile(rd(self.p(".kit/kit.py")), ".kit/kit.py", "exec")
         text = self.checkpoint()
         self.assertIn(".kit/kit.py", text)
         self.assertIn("scripts/other.py", text)
 
     def test_I3_both_sides_change_kit_py_apart_merges_clean(self):
-        lines = open(self.p(".kit/kit.py"), encoding="utf-8").read().splitlines()
+        lines = rd(self.p(".kit/kit.py")).splitlines()
         far = lines[len(lines) // 2]
         self.on("step", "step", (".kit/kit.py", "#!/usr/bin/env python3", "#!/usr/bin/env python3\n# step note"))
         self.on("main", "main", (".kit/kit.py", far, far + "  # trunk note"))
         files = self.merge_trunk()
         self.assertEqual(files, [])
-        s = open(self.p(".kit/kit.py"), encoding="utf-8").read()
+        s = rd(self.p(".kit/kit.py"))
         self.assertIn("# step note", s)
         self.assertIn("# trunk note", s)
 
@@ -167,8 +170,8 @@ class TestKitCopyMerge(KitRepo):
     def test_I4_conflict_in_landing_and_a_hook_is_named(self):
         hook = next(f for f in sorted(os.listdir(self.p(".kit/hooks"))) if f.endswith(".py"))
         hrel = ".kit/hooks/" + hook
-        first = open(self.p(hrel), encoding="utf-8").read().splitlines()[0]
-        lfirst = open(self.p(".kit/landing.py"), encoding="utf-8").read().splitlines()[0]
+        first = rd(self.p(hrel)).splitlines()[0]
+        lfirst = rd(self.p(".kit/landing.py")).splitlines()[0]
         self.on("step", "step", (hrel, first, first + "\n# step"), (".kit/landing.py", lfirst, lfirst + "\n# step"))
         self.on("main", "main", (hrel, first, first + "\n# main"), (".kit/landing.py", lfirst, lfirst + "\n# main"))
         files = self.merge_trunk()
@@ -183,7 +186,7 @@ class TestKitCopyMerge(KitRepo):
         git(self.repo, "rebase", "-q", "main", check=False)        # ours and theirs are swapped in a rebase
         files = sorted(git(self.repo, "diff", "--name-only", "--diff-filter=U").stdout.split())
         self.assertIn(".kit/kit.py", files)
-        compile(open(self.p(".kit/kit.py"), encoding="utf-8").read(), ".kit/kit.py", "exec")
+        compile(rd(self.p(".kit/kit.py")), ".kit/kit.py", "exec")
         r = subprocess.run([sys.executable, "-I", ".kit/kit.py", "checkpoint", "--no-push"], cwd=self.repo,
                            capture_output=True, text=True, env=ENV, timeout=300)
         text = r.stdout + r.stderr
@@ -203,7 +206,7 @@ class TestBranchBeforeTheFix(KitRepo):
         self.kit_conflict()
         files = self.merge_trunk()
         self.assertEqual(files, [".kit/kit.py", "scripts/other.py"])
-        self.assertNotIn("<<<<<<<", open(self.p(".kit/kit.py"), encoding="utf-8").read())
+        self.assertNotIn("<<<<<<<", rd(self.p(".kit/kit.py")))
         text = self.checkpoint()
         self.assertIn(".kit/kit.py", text)
         self.assertIn("scripts/other.py", text)
@@ -215,7 +218,7 @@ class TestBranchBeforeTheFix(KitRepo):
             fh.write("*.bin binary\n%s\nold/*.py merge=kit-copy\n%s\n" % (am.INFO_OPEN, am.INFO_CLOSE))
         am.info_attributes(self.repo)
         am.info_attributes(self.repo)   # twice: still one block
-        s = open(info).read()
+        s = rd(info)
         self.assertIn("*.bin binary", s)
         self.assertNotIn("old/*.py", s)
         self.assertEqual(s.count(am.INFO_OPEN), 1)
@@ -233,7 +236,7 @@ class TestNoDriverConfigured(KitRepo):
         self.kit_conflict()
         files = self.merge_trunk()
         self.assertIn(".kit/kit.py", files)
-        self.assertIn("<<<<<<<", open(self.p(".kit/kit.py"), encoding="utf-8").read())
+        self.assertIn("<<<<<<<", rd(self.p(".kit/kit.py")))
 
 
 class TestIsCopy(unittest.TestCase):
