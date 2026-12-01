@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-01T23:31:09Z",
+ "created_at": "2026-12-01T23:49:20Z",
  "rows": [
   {
    "at": 13,
@@ -274,11 +274,12 @@
    "steps": [
     "Run water through the map: kit.py map flow walks the links from any point and runs thei...",
     "Agents judge the map: a blind A/B test, map vs no map, picks the format",
-    "An agy runner double-checks MAP2: keys, tables, a rerun, what was not proved"
+    "An agy runner double-checks MAP2: keys, tables, a rerun, what was not proved",
+    "Redo twice: the kit: relaunch: the part s session ended before done"
    ],
    "train": "P-map"
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-01T23:31:09Z"
+ "updated_at": "2026-12-01T23:49:20Z"
 }
