@@ -779,3 +779,11 @@ theme: orchestrator-error
 quote: Isn't every part already supposed to extrapolate and extend the goals already ? Didn't the whole map train also literally have my whole analogy? How is it possible it kept working to a shit direction with a shit map that doesn't reflect anything at all ?
 source: session e1656690-55ff-55a4-a142-f9f35e9ee1ec
 created_at: 2026-12-01T21:23:57Z
+
+## O25 (observation, active): The owner corrected the orchestrator: "useless"
+scope: project
+enforced_by: review
+theme: orchestrator-error
+quote: Which parts would that have fixed ? If you apply the same principle to the past parts that were deemed incomplete, or completely useless ?
+source: session e1656690-55ff-55a4-a142-f9f35e9ee1ec
+created_at: 2026-12-01T21:26:04Z
