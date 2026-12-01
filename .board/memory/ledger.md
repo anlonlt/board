@@ -756,3 +756,10 @@ enforced_by: review
 theme: token-waste
 source: session e1656690-55ff-55a4-a142-f9f35e9ee1ec
 created_at: 2026-12-01T19:12:23Z
+
+## F67 (fix, active): intent: I3 (a stale pin never blocks: a second refusal stops with the one command to run, an): no stress test of it failed under breaks (python3 -c "p='scripts/kit.py';s=open(p).read();a=' if ref and
+scope: project
+enforced_by: review
+theme: stale board copy
+source: cl91-the-artifact-without-the-sync-layer-plai
+created_at: 2026-12-01T20:17:06Z
