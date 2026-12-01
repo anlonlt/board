@@ -1,6 +1,24 @@
 {
- "body": "Reading check_intent in done and the land path, to add the goal: case and the pending real-run refusal",
+ "artifacts": [
+  ".board/map-added.json",
+  ".board/memory/ledger.md",
+  "kit/landing.py",
+  "scripts/kit.py",
+  "tests/test_g1_goal_real.py",
+  "tests/test_intent_first.py",
+  "tests/test_landing.py",
+  "tests/test_post_gate.py"
+ ],
+ "bars": [
+  "8 of the 69 landed steps on the live board landed with their real-project run still owed; land now holds all 8 (goal test, on the real board)",
+  "16 of 16 tests pass: 7 cases, each with a stress test; the stress tests fail when the code is reverted",
+  "3 renamed fixtures (.board/memory, .kit/board_data, a harmonize folder) plus a temp clone named harmonize: 0 counted as real data",
+  "1 agent comment with --anyway, 1 owner comment without the flag, 1 removed owner comment: 0 of 3 let a step land"
+ ],
+ "body": "A step can no longer pass on a fixture it built: one of its cases must test your goal on real data (the live board, this repo, Harmonize, the French repo), and done checks what that test actually read. Land now holds a step whose real-project run is still owed, unless you write --anyway under its post; your \"merge everything\" names each such step on the board before it lands.\n\n### What changed\n- **Intent**: a case can be marked `[goal]`. In a project with the kit installed, done refuses an intent without one, and a `[goal]` case that is `manual:` or `not covered:`.\n- **`kit.py goal-test <post>`**: runs the `[goal]` case's own tests (only those in the files this step changed, never another step's I7) under a Python audit hook that sees each file opened, each database opened and each connection. It sorts what they read: *real* is a file the trunk already had, the board's own copies, the live board's server, or a file of another git clone. *Fixtures* are files the step added, untracked files, files under the temp folder (whatever their name), files the test wrote, anything under tests/ or a fixtures folder. Code, the kit config and the board token count as neither. It passes only when the tests pass and something real was read, and records `goal_test` on the post. done runs it after the check.\n- **Land**: `landing_steps` holds a step whose real run is pending (`real_project` says pending, or its done said it needs one and no whole run is written). The owner's comment with `--anyway` under the post lifts the hold; an agent's does not. When a step lands with its run owed, the post keeps `landed_without_real` with whose leave.\n- **Merge everything**: `kit.py land --all --said \"<his words>\"`: first a comment under each step that would land without its real run, and `land_anyway` with his words; if the board refuses any note, nothing lands; then each step goes through the usual land.\n\n### The goal test, on the real board\n`goal-test` on this post read `.kit/board_data/board.db` (the live board's local copy) and passed: the 8 landed steps whose real run is still owed (cl67, cl72, cl83, cl85, cl87, cl89, cl90, m13) would each have been held by land.\n\n### Older tests\nTwo demo suites write a kit config of their own (landing, the proof gate): it now says `goal_case: \"off\"`, with the reason; the CL76 sample intent gained a `[goal]` case.",
  "branch": "g1",
+ "breaks": "revert",
+ "check": "python3 -m unittest -v tests/test_g1_goal_real.py tests/test_intent_first.py",
  "checkpoint": {
   "at": "2026-12-01T21:38:59Z",
   "branch": "g1",
@@ -40,6 +58,7 @@
   "commit": "bf8087dc",
   "pass": true
  },
+ "handoff": "Every step from now: an intent case `- I<n> [goal]: ...` whose test test_I<n>_... reads real data in the test itself (the board via kit._all_posts, this repo's files, another clone); run `python3 -I .kit/kit.py goal-test <post>` before done. The orchestrator: `kit.py land --all --said \"<his words>\"` for his merge everything; landing_steps gives real_pending / anyway / held_real_only per step.",
  "intent": {
   "at": "2026-12-01T21:33:33Z",
   "cases": [
@@ -107,6 +126,12 @@
   ],
   "why": "names MAP1/MAP2 only as the evidence; changes done and land, not the map"
  },
+ "not_checked": [
+  "A goal test that reads its data in a child process (a subprocess, a shell) is not seen: goal-test says so and asks to read it in the test itself",
+  "A file the step leaves uncommitted under an ignored board folder (.kit/board_data, .kit/run/artifact) still counts as real: the review sees such a file",
+  "`land --all` was tested with the board and the landing stubbed, not on a real trunk; the real-project run on Harmonize is the orchestrator's (pending)",
+  "`land_anyway` written on a post by hand with by \"owner\" is believed: the board does not know who wrote a field"
+ ],
  "orchestrator": "session_01AE1HGkkDtko8kXS2SzhH9c",
  "orchestrator_device": "web",
  "orchestrator_name": "session_01AE1HGkkDtko8kXS2SzhH9c",
@@ -149,7 +174,8 @@
  "task": "The owner (2026-12-01): \"Isn't every part already supposed to extrapolate and extend the goals already? ... How is it possible it kept working to a shit direction with a shit map that doesn't reflect anything at all?\" MAP2's blind test: with the map 23/51 checks (45%), without 29/43 (67%); MAP1, M1, M3 had passed done, real runs and reviews. Audit (comment orch-audit-real-20261201): 30 of 101 landed steps skipped their real-project run and never did it, 25 of them unreviewed.\n\n1. A goal test, required: a step's intent names the owner's goal in his words (already) AND one case `goal:` that tests that goal itself on real data (the live board, this repo, Harmonize or the French repo; an agent doing one of the owner's real tasks when the step is for agents), never only a fixture the step built. `done` refuses without it, and refuses when that case's test runs only on files the step created.\n2. Land refuses a step whose real-project run is still pending (`real_project` missing or 'pending'), unless the owner wrote `--anyway` on the post; the merge-all path (the owner's \"merge everything\") lists each step it lands without one, on the board, first.\n3. `kit.py goal-test` (or reuse what exists: `kit.py commands`): runs a step's goal case and records pass/fail with the data it ran on, on the post.\n4. Tests: a step whose only proof is a fixture it created is refused (stress: the fixture renamed to look real); land on a pending real run is refused; the owner's --anyway passes and is recorded.\n",
  "title": "The owner's goal is tested on real data before done, and land refuses a pending real run",
  "train": "reviews",
- "updated_at": "2026-12-01T22:14:32Z",
+ "updated_at": "2026-12-01T22:14:33Z",
+ "verdict": "Done now refuses a step whose goal case reads only its own fixtures, and land holds a pending real run unless the owner says --anyway.",
  "work_branch": "ccr-25b6e37b-i8aeo8",
  "working_by": "owner"
 }
