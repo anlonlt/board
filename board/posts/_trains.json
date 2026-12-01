@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-01T21:31:37Z",
+ "created_at": "2026-12-01T21:31:45Z",
  "rows": [
   {
    "also": [],
@@ -1806,8 +1806,7 @@
    "parent": "P-reviews",
    "part": "G1",
    "post": "g1-the-owner-s-goal-is-tested-on-real-data",
-   "prompt": "docs/prompts/g1-the-owner-s-goal-is-tested-on-real-data.md",
-   "runner": "claude-web",
+   "prompt": "",
    "session": "session_01AE1HGhyKrMYzszQGzcPLie",
    "state": "running",
    "store": []
@@ -1825,5 +1824,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-01T21:31:37Z"
+ "updated_at": "2026-12-01T21:31:45Z"
 }
