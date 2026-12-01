@@ -17,3 +17,6 @@ Fix: a hand-written write that completes another session's step passes the guard
 
 ## What this step answers (the owner's words, or a review's)
 (none named: the task is the orchestrator's; ask under your post if it is unclear)
+
+## What this does differently
+Repairs CL72/CL91: G2 found on the live board that a hand-written 'complete' on another session's post passes the guard. CL72 built the guard and CL91 narrowed it to reads; this step closes writes to another session's post.
