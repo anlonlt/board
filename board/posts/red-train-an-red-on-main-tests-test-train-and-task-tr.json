@@ -1,0 +1,26 @@
+{
+ "body": "Goal: `tests/test_train_and_task_train.py` fails on main at 55eb33d3a, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
+ "column": "info",
+ "created_at": "2026-12-01T20:40:20Z",
+ "damage": "tests/test_train_and_task_train.py is red on main (found by a test run, CL85)",
+ "from": "orchestrator",
+ "held": {
+  "at": "2026-12-01T20:47:35Z",
+  "by": "session_01AE1HGkkDtko8kXS2SzhH9c",
+  "why": "Fixed on main by the orchestrator (2026-12-01): the test still read the pre-CL91 wording; green now."
+ },
+ "held_prev_status": "planned",
+ "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
+ "kind": "bug",
+ "part": "RED-TRAIN-AND-TASK-TRAIN",
+ "planned_by": "orchestrator",
+ "red_main_commit": "55eb33d3a50ce98e014f1ee8d983a94631ffcb5f",
+ "red_on_main": "tests/test_train_and_task_train.py",
+ "repo": "anlonlt/board",
+ "status": "held: Fixed on main by the orchestrator (2026-12-01): the test still read the pre-CL91 wording; green now.",
+ "task": "Goal: `tests/test_train_and_task_train.py` fails on main at 55eb33d3a, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
+ "title": "Red on main: tests/test_train_and_task_train.py",
+ "train": "green-main",
+ "updated_at": "2026-12-01T20:40:21Z",
+ "work_branch": "ccr-25b6e37b-i8aeo8"
+}

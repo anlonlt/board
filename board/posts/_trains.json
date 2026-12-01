@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-01T20:39:59Z",
+ "created_at": "2026-12-01T20:47:35Z",
  "rows": [
   {
    "also": [],
@@ -236,7 +236,8 @@
     "CL90",
     "CL91",
     "CL89",
-    "CL92"
+    "CL92",
+    "RED-TRAIN-AND-TASK-TRAIN"
    ],
    "parent": "",
    "part": "P-green-main",
@@ -1750,7 +1751,7 @@
    "post": "cl91-the-artifact-without-the-sync-layer-plai",
    "prompt": "",
    "session": "session_01AE1HGgikDngek7fLu6Qvfb",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -1785,8 +1786,19 @@
    "session": "",
    "state": "held",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-TRAIN-AND-TASK-TRAIN",
+   "post": "red-train-an-red-on-main-tests-test-train-and-task-tr",
+   "prompt": "",
+   "session": "",
+   "state": "held",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-01T20:39:59Z"
+ "updated_at": "2026-12-01T20:47:35Z"
 }
