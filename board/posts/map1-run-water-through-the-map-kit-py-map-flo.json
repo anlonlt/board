@@ -98,6 +98,8 @@
   "updated_at": "2026-11-30T02:54:54Z"
  },
  "kind": "feature",
+ "landed": "2aa83ca912bfc71828f1f80b2cb825fc0cc5c1d4",
+ "landed_at": "2026-12-01T19:05:35Z",
  "not_checked": [
   "the real French repo and Harmonize: not in this container; the orchestrator runs it on Harmonize (the fixture is the French round screen, action route and dropped `feuilles` in miniature)",
   "tests/test_install_present_runtimes.py fails on origin/main as well (a hook file the installer no longer writes there); not touched by this step"
@@ -172,6 +174,6 @@
  "task": "The owner's metaphor (m1-owner-map-design, 2026-11-26): install codes the existing plumbing into a map script; each part verifies its stretch and adds what it built; then \"even the dumbest model could just run water through the plumbing [...] the plumbing and pipes [...] will always spit out any of the things, links, or checks as a result.\" Today map.json holds 933 things, 692 links, 13 flags, and `kit.py map --check` reruns every link's check, but nothing lets an agent pour water in at one point: agents read Markdown cards instead.\n\n1. `kit.py map flow <thing|file|route> [--to <thing>] [--depth N]` in scripts/kit_map.py and scripts/kit.py: from the starting point, follows the links in map.json (both directions), prints each thing and link on the path with its check, runs those checks live, and names the first link whose check fails (the leak). JSON with --json.\n2. `kit.py map flow --ask \"<question>\"`: picks the starting things by name match on the question, then the same walk; prints at most one screen.\n3. The resume and the part prompt point to `map flow` as the way in (not the cards); the cards stay for a person.\n4. Tests in tests/test_map_flow.py on a fixture project: a walk from a UI file reaches the route, the schema and the table; a broken link (a renamed field) is named as the leak. Break: drop the live check run and the leak test fails.\n5. Real case, read-only: on ~/french (or Harmonize), `map flow` from the round screen reaches the action route and flags the dropped `feuilles` field.\n",
  "title": "Run water through the map: kit.py map flow walks the links from any point and runs their checks live",
  "train": "map",
- "updated_at": "2026-11-30T03:20:24Z",
+ "updated_at": "2026-12-01T19:05:35Z",
  "verdict": "Done: the map can now be walked from any point both ways, each link's check run live, the first failing one named as the leak, with the flags it passes and a one-screen answer to a plain question; parts are told to start there."
 }

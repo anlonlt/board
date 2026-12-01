@@ -74,6 +74,8 @@
   "updated_at": "2026-11-30T02:50:33Z"
  },
  "kind": "bug",
+ "landed": "2ce65eb4fcff46535ad59fb43d45c2b9b0b01239",
+ "landed_at": "2026-12-01T19:05:35Z",
  "not_checked": [
   "the real-project run on anlonlt/harmonize: the orchestrator's (this part never attaches a repo)",
   "the full suite with --all; and tests/test_install_present_runtimes.py, which already fails on the trunk without this change (kit_brief_guard.py missing in the installed project): the main-green steps own it",
@@ -119,7 +121,7 @@
  "task": "Review CR-train-board-data-12 (redirect, on board-mirror): web sync fails on the first real session that updates an existing document; this is why today's batches kept pinning stale versions (CL67, CL81, CL87).\n1. seen_record (kit/hooks/kit_config.py) reads the structured ArtifactData tool_response (db_read.saved.files[].version, db_read.docs[].version, a write's new version, the batch outcome) as well as the text. Its test feeds the real structured reply (scripts/review/CR-train-board-data-12-seen-record.py) and fails on today's code.\n2. resume's mark_landed writes under no session's id (the server's or the orchestrator's), so a read command never makes a session own a post.\nDone = one real Claude Code web session whose `artifact sync` sends a pinned update to an existing post and whose Stop then passes, its output in real_project.\n\n",
  "title": "Web sync reads the versions ArtifactData really returns: a pinned update to an existing post goes through first time",
  "train": "green-main",
- "updated_at": "2026-11-30T03:06:08Z",
+ "updated_at": "2026-12-01T19:05:35Z",
  "verdict": "Done on the real thing: this web session updated its own existing post on the live board with a pinned write, accepted first time, and its Stop then passed.",
  "work_branch": "cl90"
 }

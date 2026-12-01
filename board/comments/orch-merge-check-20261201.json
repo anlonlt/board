@@ -1,0 +1,7 @@
+{
+ "author": "orchestrator",
+ "body": "**Merge loop check (2026-12-01).** The loop CL71 and CL92 targeted is fixed: generated files are out of git, the ledger and map-added.json merge with the kit-append driver (installed by install.py and landing), and all 8 'conflict with the trunk' redos in the ledger predate CL92 (last 2026-11-30 04:08). 95/95 merge tests pass (cl92, cl71, landing). No session has run since, so it is untested live.\n\nLeft:\n- **cl91 and cl16** never landed: real code conflicts (6 files each), and each file conflicts twice because `kit/` and its installed copy `.kit/` are both in git.\n- **artifact sync loops** when a doc in kit_docs is missing on the Artifact (WHAT-NOT-TO-BREAK.md, claude/runner.template.md): it asks for the same 2 reads forever, so this session's 12 writes were not sent.\n- The ledger still flags 'conflict with the trunk' as a repeated kind: close it by a design step or mark it fixed by CL92.",
+ "created_at": "2026-12-01T19:20:00Z",
+ "post_id": "_orchestrator",
+ "session_id": "e1656690-55ff-55a4-a142-f9f35e9ee1ec"
+}

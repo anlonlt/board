@@ -89,6 +89,8 @@
   "updated_at": "2026-11-30T03:30:39Z"
  },
  "kind": "bug",
+ "landed": "cb4f2e3a238d0e0001f24d45d96cc86f7aa00960",
+ "landed_at": "2026-12-01T19:05:35Z",
  "not_checked": [
   "a real part's merge in a fresh web container: the driver is set by the session start (landing.py setup), which the tests run by hand, not through the hook",
   "the real-project run (install touches it): the orchestrator's, on anlonlt/harmonize",
@@ -138,7 +140,7 @@
  "task": "Found by the orchestrator on 2026-11-30: CL89's land refused on a conflict only in .board/memory/ledger.md and .board/map-added.json, which every part appends to; the part would have had to merge and rerun its check for entries that are not code (a redo, owner's rule). The orchestrator merged them by hand (e54574c4).\n1. kit/landing.py land(): a conflict only in the append files (.board/memory/ledger.md entries, .board/map-added.json things) is merged by keeping both sides' entries (ledger: one entry per id, newest fields; map-added: union by id), then the merge goes on; any other file still refuses.\n2. The same merge when a part merges origin/main (a git merge driver set by install in .gitattributes), so a part never stops on them.\n3. Tests: two branches each adding a ledger entry and a map thing land without a refusal; a code conflict still refuses. Break: drop the union and the test fails.\n",
  "title": "A conflict only in the ledger or the map's added things is merged by the kit: no part redoes work for entries that are not code",
  "train": "green-main",
- "updated_at": "2026-11-30T04:10:41Z",
+ "updated_at": "2026-12-01T19:05:35Z",
  "verdict": "Done: land and a part's own merge of the trunk now merge the ledger and the map's added things by keeping both sides' entries; code conflicts still refuse; CL89's hand merge is reproduced exactly.",
  "work_branch": "main"
 }
