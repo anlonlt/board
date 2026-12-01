@@ -523,6 +523,21 @@
     "contains": "\"leader\", \"release\", \"--mine\""
    },
    "by": "cl82-the-local-orchestrator-leads-cli-include"
+  },
+  {
+   "id": "review:g2-goal-tests",
+   "kind": "mechanism",
+   "for": "G2: nine landed steps (CL67, CL72, CL83, CL85, CL88, CL89, CL90, CL91, CL92) re-tested by the owner's goal on real data (live board copy, origin/main's redo log and suites, real merges in a scratch clone, the real installer, this session's transcript); one fix step per failing goal (G2F-<step>)",
+   "files": [
+    "scripts/review/g2_goal_tests.py",
+    "tests/test_g2_goal_review.py",
+    "scripts/review/g2/full_main.e586499ba9ed.log"
+   ],
+   "check": {
+    "file": "scripts/review/g2_goal_tests.py",
+    "contains": "GOALS = [goal_cl67, goal_cl72, goal_cl83, goal_cl85, goal_cl88, goal_cl89, goal_cl90, goal_cl91, goal_cl92]"
+   },
+   "by": "g2-re-test-by-goal-board-data-and-green-mai"
   }
  ],
  "links": []
