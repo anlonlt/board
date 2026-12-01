@@ -1,6 +1,12 @@
 {
  "body": "reading the CL72 guard and the G2 goal test to see why a hand-written complete on another post passes",
  "branch": "g2f-cl72",
+ "checkpoint": {
+  "at": "2026-12-01T22:05:00Z",
+  "branch": "g2f-cl72",
+  "pushed": true,
+  "sha": "fc75d51d"
+ },
  "column": "info",
  "created_at": "2026-12-01T21:51:06Z",
  "differs": "Repairs CL72/CL91: G2 found on the live board that a hand-written 'complete' on another session's post passes the guard. CL72 built the guard and CL91 narrowed it to reads; this step closes writes to another session's post.",
@@ -74,7 +80,7 @@
  "task": "G2 goal test (scripts/review/g2_goal_tests.py): CL72 does not meet its goal on real data.\n\nGoal: \"No session may do anything by hand\" (narrowed by CL91, the owner's design, to one read rule and each session writing its own post)\nTest: the guard, fed this session's real calls, a raw board list, and a hand-made 'complete' on another session's post\nData: 3 of 3 kit-printed calls of this session pass; a raw whole-board list refused; a hand-written 'complete' on another session's post (cl11) PASSES\nVerdict: partly\n\nFix: a hand-written write that completes another session's step passes the guard (a subagent is refused the same write). Done when `python3 scripts/review/g2_goal_tests.py` says works for CL72.",
  "title": "CL72 on its goal: a hand-written write that completes another session's step passes the guard (a subagent is",
  "train": "board-data",
- "updated_at": "2026-12-01T22:03:19Z",
+ "updated_at": "2026-12-01T22:05:00Z",
  "work_branch": "g2",
  "working_by": "owner"
 }
