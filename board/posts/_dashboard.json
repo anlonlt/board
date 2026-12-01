@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-01T20:40:20Z",
+ "created_at": "2026-12-01T20:47:25Z",
  "rows": [
   {
    "at": 11,
@@ -240,19 +240,19 @@
    "train": "P-demo"
   },
   {
-   "at": 0,
+   "at": 1,
    "key": "K",
    "name": "Green main",
    "note": "Next: Main green in one step: every suite red on main (cl71 Saves, resume_attached_boards, cl30 under the runner) fixed together",
    "post": "cl83-the-save-names-a-conflict-marked-file-ev",
    "state": "running",
    "steps": [
+    "The Artifact without the sync layer: plain ArtifactData calls, a light guard, each sess...",
     "Main green in one step: every suite red on main (cl71 Saves, resume_attached_boards, cl...",
     "A suite red on main becomes a step at once, and land never turns main red",
     "Tests from partial fixes and suites over 10 minutes are deleted",
     "On a project whose kit hooks live outside .kit/hooks (Harmonize), artifact sync finds k...",
     "Web sync reads the versions ArtifactData really returns: a pinned update to an existing...",
-    "The Artifact without the sync layer: plain ArtifactData calls, a light guard, each sess...",
     "Every redo is logged with its cause and cost, a repeated cause becomes a step, and nobo...",
     "A conflict only in the ledger or the map's added things is merged by the kit: no part r...",
     "Red on main: tests/test_train_and_task_train.py"
@@ -274,5 +274,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-01T20:40:20Z"
+ "updated_at": "2026-12-01T20:47:25Z"
 }
