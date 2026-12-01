@@ -778,3 +778,10 @@ enforced_by: review
 theme: token-waste
 source: session e7d4a740-3fd6-5a14-b1f3-fb96066303be
 created_at: 2026-12-01T21:04:19Z
+
+## F68 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post cl16-the-board-t
+scope: project
+enforced_by: review
+theme: stale board copy
+source: cl16-the-board-travels-in-git-always-current
+created_at: 2026-12-01T21:54:18Z
