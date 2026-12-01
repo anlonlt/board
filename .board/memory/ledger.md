@@ -801,3 +801,10 @@ enforced_by: review
 theme: stale board copy
 source: g1-the-owner-s-goal-is-tested-on-real-data
 created_at: 2026-12-01T22:15:18Z
+
+## O27 (observation, active): WASTE: the same tests run 3 times this turn (`python3 -I .kit/kit.py done g1-the-owner-s-goal-is-tested-on`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing t
+scope: project
+enforced_by: review
+theme: token-waste
+source: session e5fdee18-6ce8-5873-b124-21ac2aefce15
+created_at: 2026-12-01T22:17:17Z
