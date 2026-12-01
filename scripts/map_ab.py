@@ -178,6 +178,12 @@ ARM_HINT = {
                "the problems that keep coming back. Start from it: `python3 -I scripts/kit.py map flow --ask \"<words of "
                "the task>\" --memory` walks it from the things the task names, `python3 -I scripts/kit.py map flow "
                "<file> --memory` from one file; .board/map/ holds its cards. Read code only to confirm.\n\n"),
+    "flows": ("This project has a map of its flows: each entry point (a command, a script, a route, a page action) "
+              "followed through its calls to where it lands (files written, commands run, board documents, routes), "
+              "with the joints that broke before, the patch and the test that hold them. Start from it: "
+              "`python3 -I scripts/kit.py map flow --flows --ask \"<words of the task>\" --memory` gives the flows the task "
+              "names; `python3 -I scripts/kit.py map flow --flows <command|script:file|route:/path|function> --memory` "
+              "one flow. Read code only to confirm.\n\n"),
     "nomap": ("Use only reading and searching (ls, grep, find, wc, Read). Do not look for or build a map "
               "of the project.\n\n"),
     "format": ("This project has a map of its code in .board/map/: start from it, read code only to "
@@ -190,7 +196,7 @@ def prompt_for(arm, question_text, mode="answer"):
     anything went wrong; graded on whether the plan names the trap and its fix (the owner, 2026-12-01: the map
     is there so he never has to ask)."""
     hint = ARM_HINT["nomap"] if arm["name"] == "nomap" else (
-        ARM_HINT[arm["name"]] if arm["name"] in ("map", "mapmem") and not arm["map_dir"] else ARM_HINT["format"])
+        ARM_HINT[arm["name"]] if arm["name"] in ("map", "mapmem", "flows") and not arm["map_dir"] else ARM_HINT["format"])
     if mode == "plan":
         return PLAN_HEAD + hint + "Task: " + question_text + "\n"
     return PROMPT_HEAD + hint + "Question: " + question_text + "\n"
