@@ -20,7 +20,8 @@ SCRIPTS = ("kit/board/board_cli.py", "kit/board/post_gate.py", "kit/board/board_
 
 
 class Repo(unittest.TestCase):
-    conf = {"trunk_push": True, "main_branch": "main", "wip": "push", "review": {"auto": "all", "train_every": 0}}
+    # G1: a demo of landing, not of his goal: its steps' goal case is tested by tests/test_g1_goal_real.py
+    conf = {"trunk_push": True, "main_branch": "main", "wip": "push", "review": {"auto": "all", "train_every": 0}, "goal_case": "off"}
 
     def setUp(self):
         self.t = tempfile.mkdtemp()
