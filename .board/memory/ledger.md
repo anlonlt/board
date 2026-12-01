@@ -816,3 +816,11 @@ enforced_by: review
 theme: token-waste
 source: session 52740a62-0cd2-5515-96a9-87396d0f58d9
 created_at: 2026-12-01T22:31:26Z
+
+## F73 (fix, active): MAP2 left its board post stale for hours: seven runs' results went only into the local form (sent at done), the post on the Artifact showed none of them until the owner asked; resume had printed lesson K4 (a post changed only locally is not on the board) at turn 1
+scope: project
+enforced_by: review
+theme: stale board copy
+quote: Umm, why haven't you updated the artifact at all ?????????
+source: MAP2 (2026-12-01)
+created_at: 2026-12-01T22:32:02Z
