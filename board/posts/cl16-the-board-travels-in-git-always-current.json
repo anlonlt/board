@@ -124,7 +124,7 @@
  ],
  "title": "The board travels in git, always current (mirror synced on every step)",
  "train": "board-data",
- "updated_at": "2026-12-01T21:59:14Z",
+ "updated_at": "2026-12-01T22:42:10Z",
  "verdict": "Fixed on today's main: step changes reach the board's git copy again (the cause was a per-machine sync counter kept in git), and a clone with no local board resumes the same board.",
  "working_by": "owner"
 }
