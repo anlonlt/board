@@ -107,6 +107,14 @@
  "orchestrator_name": "session_01AE1HGkkDtko8kXS2SzhH9c",
  "part": "G2",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-12-01T22:00:15Z",
+  "branch": "g2",
+  "commit": "94739847",
+  "key": "674bd3f2c54f2c03",
+  "needs_real": false,
+  "sha": "9473984723fb7e46f10499b010030b3a1be039cf"
+ },
  "repo": "anlonlt/board",
  "runner": "claude-web",
  "session_id": "session_01AE1HGinNZNBMXiZjhxb6UL",
@@ -137,7 +145,7 @@
  "task": "The owner (2026-12-01) asked to re-test past steps by their goal, not their own checks (MAP1's map passed every check and made agents worse: 45% vs 67%). This step covers the board-data and green-main steps of the audit (comment orch-audit-real-20261201): CL67, CL72, CL83, CL85, CL88, CL89, CL90, CL91, CL92.\n\nFor each: (a) the owner's goal for it, quoted from its post or his comments; (b) one goal test on real data: this repo's live Artifact board and git (board-mirror), a real web session's sync, a real merge onto main; never a fixture alone; (c) the verdict: works / partly / does not / made it worse, with the numbers. A step that does not work, or works only on its fixture, becomes a fix step on the board (one each, `kit.py step new`), never patched here. Harmonize-only checks are listed for the orchestrator (a part never attaches a repo).\n\nResult: one table in the post (step, goal, test run, data, verdict, fix step), and the script that ran them in scripts/review/ so it can run again.\n",
  "title": "Re-test by goal: board-data and green-main steps (9) on the live board and git",
  "train": "reviews",
- "updated_at": "2026-12-01T21:56:36Z",
+ "updated_at": "2026-12-01T22:00:15Z",
  "verdict": "6 of 9 meet your goal on real data; CL89 does not (4 repeated causes, 0 steps on the board), CL83 and CL72 partly; 3 fix steps are on the board.",
  "work_branch": "ccr-25b6e37b-i8aeo8",
  "working_by": "owner"
