@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-01T20:47:25Z",
+ "created_at": "2026-12-01T20:47:35Z",
  "rows": [
   {
    "also": [],
@@ -1795,10 +1795,10 @@
    "post": "red-train-an-red-on-main-tests-test-train-and-task-tr",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-01T20:47:25Z"
+ "updated_at": "2026-12-01T20:47:35Z"
 }
