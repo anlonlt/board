@@ -4016,6 +4016,19 @@ FLOW_SKIP = re.compile(r"(^|/)(tests?/|test_[^/]*$|\.kit/|\.agents/|vendor/|node
 SINK_CALLS = {"_board_write": "board", "board_write": "board"}
 
 
+VALVE_RE = re.compile(r"\b(is taken|refus\w*|STOP\b|not allowed|cannot|must first|first:|blocked|held\b|is behind|"
+                      r"stale|conflict|already|not on the board|pass --|--take|--force|--anyway)", re.I)
+
+
+def _valve_text(x):
+    """A string the code says when it stops the water (a refusal and how to pass it), or None."""
+    if not isinstance(x, str) or len(x) < 18 or len(x) > 600 or "\n" in x[:60]:
+        return None
+    if not VALVE_RE.search(x) or not re.search(r"[a-z]{3,} [a-z]{2,}", x):
+        return None
+    return re.sub(r"\s+", " ", x).strip()[:170]
+
+
 class _PyFlow(ast.NodeVisitor):
     def __init__(self, rel, src):
         self.rel, self.src = rel, src
@@ -4023,6 +4036,8 @@ class _PyFlow(ast.NodeVisitor):
         self.imports = {}      # alias -> module name
         self.parsers = {}      # cli name -> help
         self.flags = []        # (flag, help) of add_argument
+        self.pvar = {}         # variable -> subcommand it holds (s = sp.add_parser("launch"))
+        self.pwords = {}       # subcommand -> its flags and their help
         self.main_guard = False
         self.branches = []     # (const, [calls], line, func)
         self.cur = None
@@ -4039,17 +4054,39 @@ class _PyFlow(ast.NodeVisitor):
         prev = self.cur
         self.cur = n.name
         doc = (ast.get_docstring(n) or "").strip().split("\n")[0][:160]
-        self.funcs.setdefault(n.name, {"line": n.lineno, "doc": doc, "calls": [], "sinks": [], "routes": []})
+        self.funcs.setdefault(n.name, {"line": n.lineno, "doc": doc, "calls": [], "sinks": [], "routes": [], "valves": []})
         self.generic_visit(n)
         self.cur = prev
     visit_AsyncFunctionDef = visit_FunctionDef
 
     def _f(self):
-        return self.funcs.setdefault(self.cur or "<module>", {"line": 0, "doc": "", "calls": [], "sinks": [], "routes": []})
+        return self.funcs.setdefault(self.cur or "<module>", {"line": 0, "doc": "", "calls": [], "sinks": [], "routes": [], "valves": []})
+
+    def visit_Expr(self, n):
+        if isinstance(n.value, ast.Constant) and isinstance(n.value.value, str):
+            return   # a docstring or a bare string: what the code says about itself, not what it says when it stops
+        self.generic_visit(n)
+
+    def visit_Constant(self, n):
+        if self.cur:
+            v = _valve_text(n.value)
+            if v:
+                fv = self._f().setdefault("valves", [])
+                if v not in fv and len(fv) < 12:
+                    fv.append(v)
 
     @staticmethod
     def _consts(node):
         return [c.value for c in ast.walk(node) if isinstance(c, ast.Constant) and isinstance(c.value, str)]
+
+    def visit_Assign(self, n):
+        v = n.value
+        if isinstance(v, ast.Call) and isinstance(v.func, ast.Attribute) and v.func.attr == "add_parser" and v.args \
+                and isinstance(v.args[0], ast.Constant) and isinstance(v.args[0].value, str):
+            for t in n.targets:
+                if isinstance(t, ast.Name):
+                    self.pvar[t.id] = v.args[0].value
+        self.generic_visit(n)
 
     def visit_If(self, n):
         if self.cur is None and isinstance(n.test, ast.Compare) and any(
@@ -4091,6 +4128,8 @@ class _PyFlow(ast.NodeVisitor):
             if name == "add_argument" and args and args[0].startswith("--"):
                 hl = [k.value.value for k in c.keywords if k.arg == "help" and isinstance(k.value, ast.Constant)]
                 self.flags.append((args[0], (str(hl[0]) if hl else "")[:120]))
+                if base in self.pvar:
+                    self.pwords.setdefault(self.pvar[base], []).append("%s %s" % (args[0], (str(hl[0]) if hl else "")[:200]))
             if name == "add_parser" and args:
                 hl = [k.value.value for k in c.keywords if k.arg in ("help", "description") and isinstance(k.value, ast.Constant)]
                 self.parsers[args[0]] = (hl[0] if hl else "")[:160]
@@ -4137,7 +4176,7 @@ def _js_funcs(rel, text):
         body = text[i:j]
         if len(body) > 20000:
             body = body[:20000]
-        f = out.setdefault(name, {"line": text.count("\n", 0, m.start()) + 1, "doc": "", "calls": [], "sinks": [], "routes": []})
+        f = out.setdefault(name, {"line": text.count("\n", 0, m.start()) + 1, "doc": "", "calls": [], "sinks": [], "routes": [], "valves": []})
         f["calls"] = [(None, c) for c in set(re.findall(r"\b([A-Za-z_$][\w$]*)\s*\(", body)) if c != name]
         f["routes"] = sorted(set(re.findall(r"""["'`](/_?api/[\w/.-]*)""", body)))
         for k in set(re.findall(r"""localStorage\.setItem\(\s*["'`]([^"'`]+)""", body)):
@@ -4175,7 +4214,8 @@ def build_flows(root):
                 except (SyntaxError, ValueError):
                     mdoc = ""
                 files[rel] = {"lang": "py", "funcs": v.funcs, "imports": v.imports, "parsers": v.parsers,
-                              "branches": v.branches, "main": v.main_guard, "doc": mdoc, "flags": v.flags}
+                              "branches": v.branches, "main": v.main_guard, "doc": mdoc, "flags": v.flags,
+                              "pwords": v.pwords}
             else:
                 files[rel] = {"lang": "js", "funcs": _js_funcs(rel, text), "imports": {}, "parsers": {}, "branches": []}
     mod_file = {}
@@ -4225,16 +4265,31 @@ def build_flows(root):
                     calls.append(r)
             nodes["%s::%s" % (rel, name)] = {"file": rel, "name": name, "line": fn["line"], "doc": fn["doc"],
                                              "calls": calls, "sinks": sorted(set(fn["sinks"])),
-                                             "routes": sorted(set(fn["routes"]))}
+                                             "routes": sorted(set(fn["routes"])), "valves": fn.get("valves", [])}
     entries = []
     for rel, f in files.items():
         if f["parsers"]:
+            agg = {}
             for const, calls, line, func in f["branches"]:
                 if const in f["parsers"]:
                     tgt = [r for r in (resolve(rel, c) for c in calls) if r]
-                    if tgt:
-                        entries.append({"id": "cli:%s %s" % (os.path.basename(rel), const), "kind": "cli",
-                                        "help": f["parsers"][const], "file": rel, "line": line, "to": tgt[:6]})
+                    a = agg.setdefault(const, {"line": line, "to": []})
+                    # the branch that does the command (its own function) goes first; gates shared by several after
+                    own = [t for t in tgt if t.split("::")[-1].lstrip("_").replace("_cmd", "") in (const.replace("-", "_"),)]
+                    for t in reversed(own):
+                        if t in a["to"]:
+                            a["to"].remove(t)
+                        a["to"].insert(0, t)
+                    for t in tgt:
+                        if t not in a["to"]:
+                            a["to"].append(t)
+                    if own:
+                        a["line"] = line
+            for const, a in agg.items():
+                if a["to"]:
+                    entries.append({"id": "cli:%s %s" % (os.path.basename(rel), const), "kind": "cli",
+                                    "help": f["parsers"][const], "words": " ".join(f.get("pwords", {}).get(const, []))[:3000],
+                                    "file": rel, "line": a["line"], "to": a["to"][:8]})
         for const, calls, line, func in f["branches"]:
             if re.match(r"^/_?api/[\w/.-]*$", const) or (const.startswith("/_") and len(const) > 2 and " " not in const):
                 tgt = [r for r in (resolve(rel, c) for c in calls) if r]
@@ -4431,6 +4486,26 @@ def ask_flows(fl, question, n=3):
     return out[:n], words
 
 
+def flow_valves(fl, start_ids, depth=6, n=8):
+    """Every valve on a flow, nearest first: where the code stops the water and says how to pass. A part that
+    continues a step meets `launch`'s 'is taken ... --take' here, however deep the call."""
+    nodes, out, seen = fl["nodes"], [], set()
+    frontier = [(s, 0) for s in start_ids]
+    while frontier:
+        nid, d = frontier.pop(0)
+        if nid in seen or d > depth:
+            continue
+        seen.add(nid)
+        nd = nodes.get(nid)
+        if not nd:
+            continue
+        for v in nd.get("valves") or []:
+            out.append((d, nd["name"], nd["file"], nd["line"], v))
+        frontier.extend((c, d + 1) for c in nd["calls"])
+    out.sort(key=lambda x: (x[0] > 1, 0 if "--" in x[4] else 1, x[0]))
+    return out[:n]
+
+
 def render_flows(fl, entries, words, mem=None, limit=34):
     L = []
     files = []
@@ -4439,6 +4514,8 @@ def render_flows(fl, entries, words, mem=None, limit=34):
     entries = entries[:2]
     for e in entries:
         L.append("FLOW %s%s  (%s:%d)" % (e["id"], (": " + e["help"]) if e.get("help") else "", e["file"], e["line"]))
+        for d, nm, f, ln, v in flow_valves(fl, e["to"] or ([e["handler"]] if e.get("handler") else []), n=6):
+            L.append("  VALVE %s() %s:%d: \"%s\"" % (nm, f, ln, v))
         tl = trace(fl, e["to"] or ([e["handler"]] if e.get("handler") else []), limit=max(6, (limit - 5) // max(len(entries), 1)),
                    patches=patches)
         L.extend("  " + x for x in tl)
@@ -4450,7 +4527,10 @@ def render_flows(fl, entries, words, mem=None, limit=34):
         shown = set(re.findall(r"PATCHED (\w+):", "\n".join(L)))
         rest = [j for j in memory_for(mem, words, files, n=6, near=set(files[:3])) if j["id"] not in shown][:3]
         L.extend(x for x in render_memory(rest, mem) if not x.startswith("    because"))
-    L = L[:limit] if limit else L
+    if limit and len(L) > limit:   # the trace is cut, never a flow's head or its valves
+        keep = [x for x in L if x.startswith(("FLOW ", "  VALVE "))]
+        rest = [x for x in L if not x.startswith(("FLOW ", "  VALVE "))]
+        L = [x for x in L if x in keep or x in rest[:max(limit - len(keep), 0)]]
     if others:
         # the stations near the task: the model picks the right one and asks for its flow
         L.append("OTHER ENTRIES the words name (`map flow --flows <entry> --memory` for one):")
