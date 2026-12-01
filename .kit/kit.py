@@ -1023,7 +1023,7 @@ def mirror_sync_now(m, db_path=None, branch=None, no_cards=None):
     branch = branch or BRANCH
     if no_cards is None:
         try:
-            no_cards = _is_web() and local_leader_active(m)
+            no_cards = _rule("leader_role") == "subordinate" and local_leader_active(m)
         except Exception:  # noqa: BLE001 - a lease that cannot be read never stops a sync
             no_cards = False
     ok, why = mirror_push_allowed()
