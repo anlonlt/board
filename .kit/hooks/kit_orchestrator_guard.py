@@ -274,11 +274,102 @@ def launch_repo(prompt, src, root):
 
 def board_verdict(ti, root=None, orch=False):
     """CL91 (the owner's design, 2026-11-29/30): the one board rule, every role: a read goes to files and is bounded
-    (kit_config.read_refusal). Writes, targeted reads and everything else pass: the printed-call ledger (CL72) is gone."""
+    (kit_config.read_refusal). Writes, targeted reads and everything else pass: the printed-call ledger (CL72) is gone,
+    except one write (G2F-CL72): a step completed by hand (hand_completion)."""
     why = kc.read_refusal(ti)
-    if not why:
+    if why:
+        return "%s: %s." % (why, kc.READ_WAY)
+    return hand_completion(ti, root)
+
+
+DONE_STATUS = ("complete", "completed", "done")
+COMPLETE_WAY = ("a step completes only through the kit: `python3 -I .kit/kit.py done <id>` (its check and break), then "
+                "`kit.py step complete <id>`; a post goes to the Artifact by the call `python3 -I .kit/kit.py artifact post <id>` "
+                "prints (a file under .kit/run/artifact/out)")
+
+
+def _local_post(root, did):
+    """The post as the local copy holds it (.kit/board_data/board.db), {} when unknown."""
+    import sqlite3
+    db = os.path.join(root or "", ".kit", "board_data", "board.db")
+    if not root or not did or not os.path.isfile(db):
+        return {}
+    try:
+        c = sqlite3.connect("file:%s?mode=ro" % db, uri=True, timeout=2)
+        try:
+            row = c.execute("select data from docs where collection='posts' and doc_id=?", (did,)).fetchone()
+        finally:
+            c.close()
+        d = json.loads(row[0]) if row else {}
+    except Exception:
+        return {}
+    return d if isinstance(d, dict) else {}
+
+
+def _completes(d):
+    """The completion fields this write itself carries (never what the post already holds)."""
+    got = []
+    if str(d.get("status") or "").strip().lower() in DONE_STATUS:
+        got.append("status %r" % d["status"])
+    if str(d.get("column") or "").strip().lower() == "done":
+        got.append("the Done lane")
+    if "proof" in d:
+        got.append("`proof`")
+    return got
+
+
+def hand_completion(ti, root, attached_files_pass=False):
+    """G2F-CL72 (G2 found on the live board: a hand-written 'complete' on another session's post passed the guard): why
+    this ArtifactData write completes a step by hand, or None. A write to posts (or repos/<id>/posts) that itself carries
+    a completion (status complete/done, the Done lane, or `proof`) on a step post (train and part, by the write or the
+    local copy; a post the local copy does not know counts as one unless the write calls it a question or an issue) is
+    refused, whoever owns the post, unless its document is a file the kit wrote (.kit/run/artifact/out of this repo or
+    an attached board's clone). `_` cards pass. `attached_files_pass`: a subagent's sync of an attached board's files."""
+    act = str(ti.get("action") or "")
+    if act not in ("set", "update", "str_replace", "batch"):
         return None
-    return "%s: %s." % (why, kc.READ_WAY)
+    roots = None
+    for w in (ti.get("writes") if act == "batch" else [dict(ti, op=act)]) or []:
+        if not isinstance(w, dict):
+            continue
+        m = BOARD_COLL.match(str(w.get("collection") or ""))
+        did = str(w.get("doc_id") or "")
+        if not m or m.group(2) != "posts" or not did or did.startswith("_"):
+            continue
+        op = str(w.get("op") or w.get("action") or "")
+        if op == "str_replace":
+            field, val = str(w.get("field") or ""), str(w.get("new_str") or "")
+            d = {field: val.strip()} if field in ("status", "column", "proof") else {}
+            if field in ("status", "column") and re.search(r"\b(complete|completed|done)\b", val, re.I):
+                d = {"status": "complete"} if field == "status" else {"column": "done"}
+        elif op in ("set", "update"):
+            fp = str(w.get("file_path") or "")
+            if fp:
+                if roots is None:
+                    roots = kit_roots(root) if root else []
+                if any(under(fp, r, ".kit", "run", "artifact", "out") for r in roots):
+                    continue
+                if attached_files_pass and m.group(1):
+                    continue
+                d = _read(fp)
+            else:
+                d = w.get("data")
+        else:
+            continue
+        if not isinstance(d, dict):
+            continue
+        got = _completes(d)
+        if not got:
+            continue
+        old = _local_post(root, did)
+        p = dict(old, **d)
+        step = bool(p.get("train") and p.get("part")) if old or p.get("train") else True
+        if p.get("kind") in ("question", "issue") or not step:
+            continue
+        who = str(old.get("session_id") or old.get("working_by") or "")
+        return ("%s/%s: a hand-written write that completes a step (%s)%s: %s" % (
+            w.get("collection"), did, ", ".join(got), " on a post of session %s" % who[:12] if who else "", COMPLETE_WAY))
+    return None
 
 
 INLINE = re.compile(r"^Your prompt follows; first commit it to docs/prompts/([\w.-]+)\.md on your branch")
@@ -390,7 +481,10 @@ def main():
         return 0
     # a subagent of the orchestrator (board-cards, board-publish, a check) exists to keep a dump out of its context
     if data.get("agent_id") or data.get("agent_type") or "/subagents/" in str(data.get("transcript_path") or ""):
-        why = subagent_verdict(data.get("tool_input") or {}, project_dir(data)) if data.get("tool_name") == "ArtifactData" else None
+        ti, root = data.get("tool_input") or {}, project_dir(data)
+        owner = (os.environ.get("KIT_ROLE") or "") == "owner"
+        why = ((None if owner else hand_completion(ti, root, attached_files_pass=True)) or subagent_verdict(ti, root)) \
+            if data.get("tool_name") == "ArtifactData" else None
         if why:
             print("REFUSED: " + why, file=sys.stderr)
         return 2 if why else 0

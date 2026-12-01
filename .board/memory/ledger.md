@@ -875,3 +875,17 @@ enforced_by: review
 theme: token-waste
 source: session 4fb1fc6c-83f5-5dbd-b544-2d54e7220a15
 created_at: 2026-12-01T22:41:31Z
+
+## F70 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post g2f-cl72-cl72-on
+scope: project
+enforced_by: review
+theme: stale board copy
+source: g2f-cl72-cl72-on-its-goal-a-hand-written-write-th
+created_at: 2026-12-01T22:32:11Z
+
+## O35 (observation, active): WASTE: the same tests run 3 times this turn (`python3 scripts/run_all_tests.py --list`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing test until it passes,
+scope: project
+enforced_by: review
+theme: token-waste
+source: session 7595bda8-3eae-5924-ba06-6b37a60c126a
+created_at: 2026-12-01T22:15:06Z
