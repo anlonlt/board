@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-01T23:32:21Z",
+ "created_at": "2026-12-01T23:32:35Z",
  "rows": [
   {
    "also": [],
@@ -1844,8 +1844,7 @@
    "parent": "P-green-main",
    "part": "G2F-CL83",
    "post": "g2f-cl83-cl83-on-its-goal-a-merge-that-conflicts",
-   "prompt": "docs/prompts/g2f-cl83-cl83-on-its-goal-a-merge-that-conflicts.md",
-   "runner": "claude-web",
+   "prompt": "",
    "session": "session_01AE1HGi1PNmZqNPDzeFxMUw",
    "state": "running",
    "store": []
@@ -1874,5 +1873,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-01T23:32:21Z"
+ "updated_at": "2026-12-01T23:32:35Z"
 }
