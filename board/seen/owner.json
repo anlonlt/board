@@ -1563,6 +1563,16 @@
    "at": "2026-11-22T12:00:40.661Z",
    "sig": "1nr3vj3.3v"
   },
+  "g1-the-owner-s-goal-is-tested-on-real-data": {
+   "at": "2026-12-01T21:31:37Z",
+   "bt": "2026-12-01T21:31:37Z",
+   "sig": "ylb09.18i"
+  },
+  "g2-re-test-by-goal-board-data-and-green-mai": {
+   "at": "2026-12-01T21:31:37Z",
+   "bt": "2026-12-01T21:31:37Z",
+   "sig": "oowqa7.u9"
+  },
   "m1-a-map-of-any-project-generated-from-its": {
    "at": "2026-12-01T20:39:18Z",
    "bt": "2026-12-01T20:39:18Z",
@@ -1739,6 +1749,11 @@
    "at": "2026-12-01T20:39:18Z",
    "bt": "2026-12-01T20:39:18Z",
    "sig": "5341c7.13v"
+  },
+  "red-train-an-red-on-main-tests-test-train-and-task-tr": {
+   "at": "2026-12-01T21:31:37Z",
+   "bt": "2026-12-01T21:31:37Z",
+   "sig": "211tlm.bd"
   },
   "test-image": {
    "at": "2026-11-20T03:08:38Z",
