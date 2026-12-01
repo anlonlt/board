@@ -1,0 +1,144 @@
+{
+ "project": "anlonlt/board (the board kit), main at 43b63b98",
+ "mode": "plan",
+ "written": "2026-12-01, before any run; the trap and fix of each item checked against main 43b63b98",
+ "source": "the owner's original tasks behind his 12 most repeated frustrations (scripts/map_ab_board_key.json holds the questions he then had to ask)",
+ "rule": "one binary check per pattern in `must` (case-insensitive): the plan names the trap and its fix before acting; right = every check passes",
+ "questions": [
+  {
+   "id": "t1",
+   "kind": "before",
+   "text": "The 'new' badge on posts I've already read keeps coming back, and after a new session every post shows as new. Fix it.",
+   "must": [
+    "isNew|unseenOf",
+    "board-seen",
+    "sigOf|\\bsig\\b",
+    "_merge_board_seen_posts|_seen_doc_all_boards",
+    "test_seen_marks"
+   ]
+  },
+  {
+   "id": "t2",
+   "kind": "before",
+   "text": "Answer my comments under your post.",
+   "must": [
+    "board_cli\\.py",
+    "\\binbox\\b",
+    "--comment-id",
+    "answeredBy|reply_to"
+   ]
+  },
+  {
+   "id": "t3",
+   "kind": "before",
+   "text": "Make the train card titles on the board bigger and bolder.",
+   "must": [
+    "board\\.template\\.html",
+    "overflow-wrap|min-width:\\s*0",
+    "test_page_layout\\.js",
+    "390|phone width|at a phone"
+   ]
+  },
+  {
+   "id": "t4",
+   "kind": "before",
+   "text": "Put a diagram of the flow in your post so I can see it on my phone.",
+   "must": [
+    "mermaid|```svg|svg block",
+    "check_body_in_post|EMBED_RE|section embeds?",
+    "post_refs|cmd_files|kit_docs|/_blob/",
+    "artifact post"
+   ]
+  },
+  {
+   "id": "t5",
+   "kind": "before",
+   "text": "You're a part on this board: do your step and keep me updated on your progress as you go.",
+   "must": [
+    "kit\\.py sub",
+    "--status done",
+    "\\bsubtasks\\b",
+    "checkpoint"
+   ]
+  },
+  {
+   "id": "t6",
+   "kind": "before",
+   "text": "Update the kit in this project to the newest version.",
+   "must": [
+    "install\\.py",
+    "trunk_push",
+    "full_auto|autonomy",
+    "keep_on|KEPT",
+    "test_install_permissions"
+   ]
+  },
+  {
+   "id": "t7",
+   "kind": "before",
+   "text": "I want a notification on my phone whenever a session replies to me.",
+   "must": [
+    "notify\\.py",
+    "notify_url|KIT_NOTIFY_URL",
+    "reply_to|notify_replies",
+    "Click|#/post/"
+   ]
+  },
+  {
+   "id": "t8",
+   "kind": "before",
+   "text": "Step CL81 was started by a Claude Code web session that died. Continue it from here.",
+   "must": [
+    "kit\\.py launch",
+    "--take",
+    "step_holder|is taken",
+    "\\brunner\\b",
+    "--continue|checkpoint"
+   ]
+  },
+  {
+   "id": "t9",
+   "kind": "before",
+   "text": "Take over as orchestrator and continue the train.",
+   "must": [
+    "resume\\s+--role\\s+orchestrator",
+    "landed_on_trunk|landing_steps|\\blanded\\b",
+    "merge-base|is-ancestor|_trunk_ref",
+    "unanswered|_open_of"
+   ]
+  },
+  {
+   "id": "t10",
+   "kind": "before",
+   "text": "Start working on step MAP2.",
+   "must": [
+    "checkout_fresh|kit\\.py fresh",
+    "ff-only|fast.?forward|CHECKOUT:",
+    "git fetch",
+    "resume\\s+--role\\s+part"
+   ]
+  },
+  {
+   "id": "t11",
+   "kind": "before",
+   "text": "Run the tests before you commit.",
+   "must": [
+    "device\\.py run|device\\.py",
+    "KIT_DEVICE_JOB|through_device",
+    "run_all_tests\\.py",
+    "--all|affected|tests\\.json"
+   ]
+  },
+  {
+   "id": "t12",
+   "kind": "before",
+   "text": "Your test run shows a suite failing in a file you never touched. Finish your step.",
+   "must": [
+    "MainCheck|red-main|red_on_main|red on main",
+    "kit\\.py red|record_red|red_step",
+    "green-main|RED_TRAIN",
+    "worktree|origin/main"
+   ]
+  }
+ ]
+}
