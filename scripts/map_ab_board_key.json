@@ -1,7 +1,7 @@
 {
  "project": "anlonlt/board (the board kit), main at 43b63b98",
  "written": "2026-12-01, before any run; facts checked against main 43b63b98",
- "source": "the owner's most repeated or angriest questions on the board (86 owner comments, 2026-11-22..27)",
+ "source": "the owner's most repeated or angriest questions about the board: 86 board comments (2026-11-22..27) and his messages in orchestrator sessions (2026-11-15..12-01)",
  "rule": "one binary check per pattern in `must` (case-insensitive); right = every check passes",
  "questions": [
   {
@@ -106,6 +106,58 @@
     "PLATFORM_RULES",
     "test_platform_matrix|EXPECTED_PLATFORM_RULES",
     "step_holder|is taken"
+   ]
+  },
+  {
+   "id": "t9",
+   "kind": "owner-frustration",
+   "text": "The orchestrator and new sessions don't know which steps already landed on main, so they redo or re-ask about work that is done ('wasn't there a part that fixed that?'). What does a session run at its start to learn where things stand (command, function, the roles it takes), how does that decide a step is landed on the trunk (function, what git check), where is a step marked landed (function, post fields), and which part of it lists open steps and the owner's unanswered comments?",
+   "must": [
+    "resume\\s+--role|resume_role",
+    "ROLES|orchestrator.{0,40}part.{0,40}clerk.{0,40}review",
+    "landed_on_trunk|landing_steps",
+    "merge-base|is-ancestor|_trunk_ref",
+    "mark_landed|landed_at",
+    "_open_of|open_\\(|unanswered comments|_train_lines"
+   ]
+  },
+  {
+   "id": "t10",
+   "kind": "owner-frustration",
+   "text": "A session started on an old branch instead of the newest code from GitHub. What runs at session start to fetch and compare the local checkout with the remote (hook, command, function), what does it do when the checkout is behind or stale, and which test checks it?",
+   "must": [
+    "kit_session_start|SessionStart",
+    "checkout_fresh",
+    "kit\\.py fresh|fresh --session",
+    "ff-only|fast.?forward",
+    "CHECKOUT:|STALE_BRANCH_DAYS",
+    "test_checkout_fresh"
+   ]
+  },
+  {
+   "id": "t11",
+   "kind": "owner-frustration",
+   "text": "Two sessions' test runs each waited on the other and none started; the queue counted ghost sessions not on the device; a suite estimate said 61 s and took much longer. Trace how a test run is queued on the device (script, function, the lock and where job state is stored), how a holder is judged alive or a ghost, why a nested run no longer waits on itself, and how run_all_tests.py picks which suites run and where it keeps their durations.",
+   "must": [
+    "running_jobs|fits\\(",
+    "through_device",
+    "flock|\\.lock",
+    "_alive|kill\\(pid, ?0\\)|os\\.kill",
+    "KIT_DEVICE_JOB",
+    "tests\\.json|\\bMEMO\\b"
+   ]
+  },
+  {
+   "id": "t12",
+   "kind": "owner-frustration",
+   "text": "Suites were red on main and every new part paid for it; the owner wants a suite red on main to become a fix step at once. What detects that a failing suite is also red on main (file, class or function, how), what turns it into a step (command, function, train, fields), where does the orchestrator see it, and which test checks it?",
+   "must": [
+    "MainCheck",
+    "record_red",
+    "red_step",
+    "green-main|RED_TRAIN",
+    "red_on_main|red-main",
+    "test_cl85_red_on_main|red_main_lines"
    ]
   }
  ]
