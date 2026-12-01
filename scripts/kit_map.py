@@ -3638,14 +3638,22 @@ def _path_to(starts, target, links, depth):
     return None
 
 
-def flow(root, point=None, to=None, depth=2, ask=None, out=None, config_path=None, home_dir=None, run=True, limit=None):
+def flow(root, point=None, to=None, depth=2, ask=None, out=None, config_path=None, home_dir=None, run=True, limit=None,
+         memory=False):
     """Pour water at `point` (or at the things a question names): the things and links it reaches, each link's check
     run live, the first failing one named as the leak, and the flags on the things passed. Returns a dict."""
     root = os.path.abspath(root)
     d, built = load_map(root, out, config_path, home_dir)
     words = []
+    mem = load_memory(root) if memory else None
     if ask:
         starts, words = ask_starts(d, ask)
+        if mem:   # the joints a question's words name start the walk at their files too
+            ids = {t.get("id") for t in d.get("things") or []}
+            for j in memory_for(mem, words, [], n=3):
+                for f in j["files"][:2]:
+                    if "file:" + f in ids and "file:" + f not in starts:
+                        starts.append("file:" + f)
     else:
         starts = resolve_start(d, point)
     res = {"root": root, "map_commit": d.get("commit"), "map_built_at": d.get("built_at"), "built_now": built,
@@ -3708,7 +3716,253 @@ def flow(root, point=None, to=None, depth=2, ask=None, out=None, config_path=Non
             if c and any(k in c for k in ("contains", "exists", "imports")):
                 row["still"] = run_check(root, c, cache, home_dir=home_dir) is None
             res["flags"].append(row)
+    if mem:
+        files = [x[5:] for x in reached if str(x).startswith("file:")]
+        near = set(x[5:] for x in starts if str(x).startswith("file:"))
+        for r in res["links"]:
+            if r["hop"] == 1:
+                near.update(str(y)[5:] for y in (r["from"], r["to"]) if str(y).startswith("file:"))
+        res["memory"] = memory_for(mem, words or re.findall(r"[a-z0-9]+", _fold(point or "")), files, near=near)
+        res["redo"] = mem.get("redo") or {}
     return res
+
+
+
+# ---------------------------------------------------------------- MAP2: what memory knows, on the map
+# The owner (2026-12-01): a trap is water stuck in a pipe or a leak where no water should come out. The map shows a
+# link that fails now; memory knows the joints that leaked before and are held by a patch, which way water must
+# flow (decisions, rules), which joints keep leaking (themes) and where work was done twice (redo log). This layer
+# puts them on the same walk: `kit.py map flow ... --memory`.
+MEMORY_DIRS = (".board/memory", ".story")
+MEM_SKIP = re.compile(r"^(\.board/|\.story/|docs/|\.kit/|\.claude/|\.agents/)|\.(md|json|jsonl|png|svg)$")
+PART_RE = re.compile(r"\b([A-Za-z]{1,4}\d{1,3}[a-z]?)\b")
+
+
+def _memory_dir(root):
+    for m in MEMORY_DIRS:
+        if os.path.isfile(os.path.join(root, m, "ledger.md")):
+            return os.path.join(root, m)
+    return None
+
+
+def read_ledger(path):
+    """The ledger's entries: id, kind, status, text and their fields (source, design, theme, quote, because...)."""
+    out, cur = [], None
+    for line in open(path, encoding="utf-8"):
+        m = re.match(r"^## ([A-Z]+\d+) \(([a-z]+)(?:, ([a-z]+))?\): (.*)$", line.rstrip("\n"))
+        if m:
+            cur = {"id": m.group(1), "kind": m.group(2), "status": m.group(3) or "", "text": m.group(4).strip()}
+            out.append(cur)
+            continue
+        f = re.match(r"^([a-z_]+): (.*)$", line.rstrip("\n"))
+        if cur is not None and f:
+            cur[f.group(1)] = f.group(2).strip()
+    return out
+
+
+def _part_ids(*vals):
+    ids = []
+    for v in vals:
+        for m in PART_RE.findall(v or ""):
+            u = m.upper()
+            if re.match(r"^(CL|M|R|MAP|O|A|BD|CR)\d", u) and u not in ids:
+                ids.append(u)
+    return ids
+
+
+def _commits_by_part(root):
+    """part id -> {file: commits} from the history: each commit's subject names its step (CL26, M16, map2...)."""
+    try:
+        out = subprocess.run(["git", "-C", root, "log", "--no-merges", "--format=%x00%s", "--name-only", "-5000"],
+                             capture_output=True, text=True, timeout=60).stdout
+    except Exception:
+        return {}
+    by = {}
+    for block in out.split("\x00")[1:]:
+        lines = [x for x in block.split("\n") if x.strip()]
+        if not lines:
+            continue
+        ids = _part_ids(lines[0])
+        if len(lines) - 1 > 25:
+            continue   # a bulk commit (an import, a mass rename) says nothing about one joint
+        for pid in ids:
+            d = by.setdefault(pid, {})
+            for f in lines[1:]:
+                d[f] = d.get(f, 0) + 1
+    return by
+
+
+def _board_posts(root):
+    """The board's step posts (title, part, verdict): what each step fixed or built. Read through the kit's own
+    board client; with no board, the step prompts in docs/prompts."""
+    posts = []
+    cli = os.path.join(root, ".kit", "board_cli.py")
+    if os.path.isfile(cli):
+        import tempfile
+        tmp = tempfile.mkdtemp(prefix="kit_map_posts_")
+        try:
+            subprocess.run([sys.executable, "-I", cli, "list", "posts", "--all", "--out-dir", tmp], cwd=root,
+                           capture_output=True, text=True, timeout=60)
+            pd = os.path.join(tmp, "posts")
+            for fn in sorted(os.listdir(pd)) if os.path.isdir(pd) else []:
+                try:
+                    d = json.load(open(os.path.join(pd, fn), encoding="utf-8"))
+                except (OSError, ValueError):
+                    continue
+                if d.get("part") and d.get("title"):
+                    posts.append({"part": str(d["part"]).upper(), "title": d["title"], "status": d.get("status", ""),
+                                  "verdict": (d.get("verdict") or "")[:240], "id": fn[:-5]})
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+    if not posts:
+        pdir = os.path.join(root, "docs", "prompts")
+        for fn in sorted(os.listdir(pdir)) if os.path.isdir(pdir) else []:
+            m = re.match(r"^([a-z]+\d+[a-z]?)-(.+)\.md$", fn)
+            if m:
+                posts.append({"part": m.group(1).upper(), "title": m.group(2).replace("-", " "), "status": "",
+                              "verdict": "", "id": fn[:-3]})
+    return posts
+
+
+def build_memory(root):
+    """The joints memory knows, each placed on files: fixes (patched joints), decisions and rules (the direction
+    water must flow), observations; with the guard tests, the theme's count and the redo log's count."""
+    md = _memory_dir(root)
+    if not md:
+        return {"joints": [], "themes": {}, "redo": {}}
+    entries = read_ledger(os.path.join(md, "ledger.md"))
+    by = _commits_by_part(root)
+    themes = {}
+    for e in entries:
+        t = (e.get("theme") or "").strip().lower().rstrip("s")
+        if t:
+            themes[t] = themes.get(t, 0) + 1
+    redo = {}
+    rdir = os.path.join(md, "redo")
+    if os.path.isdir(rdir):
+        for fn in os.listdir(rdir):
+            if fn.endswith(".jsonl") and not fn.startswith("_"):
+                for line in open(os.path.join(rdir, fn), encoding="utf-8"):
+                    try:
+                        r = json.loads(line)
+                    except ValueError:
+                        continue
+                    k = (r.get("kind") or "redo").lower()
+                    x = redo.setdefault(k, {"n": 0, "tokens": 0, "why": r.get("why", "")[:160]})
+                    x["n"] += 1
+                    x["tokens"] += int(r.get("tokens") or 0)
+    joints = []
+    for e in entries:
+        if e.get("status") not in ("", "active"):
+            continue
+        files = {}
+        for pid in _part_ids(e.get("source"), e.get("design")):
+            for f, n in by.get(pid, {}).items():
+                files[f] = files.get(f, 0) + n
+        if not files and e.get("design"):
+            # a design step named by its post id ("r5-every-rule..."): its part is the first word
+            for pid in _part_ids(e["design"].split("-")[0]):
+                for f, n in by.get(pid, {}).items():
+                    files[f] = files.get(f, 0) + n
+        ranked = sorted(files, key=lambda f: (-files[f], f))
+        code = [f for f in ranked if not MEM_SKIP.search(f) and os.path.exists(os.path.join(root, f))]
+        guard = [f for f in code if re.search(r"(^|/)test_[^/]*\.(py|js)$", f)][:4]
+        eb = e.get("enforced_by") or ""
+        if eb.startswith("test:"):
+            g = eb[5:].split("::")[0]
+            if g not in guard:
+                guard.insert(0, g)
+        theme = (e.get("theme") or "").strip().lower().rstrip("s")
+        joints.append({"id": e["id"], "kind": e["kind"], "text": e["text"], "theme": e.get("theme", ""),
+                       "theme_count": themes.get(theme, 0), "source": e.get("source", ""), "design": e.get("design", ""),
+                       "because": e.get("because", ""), "quote": e.get("quote", "")[:200],
+                       "files": [f for f in code if f not in guard][:6], "guard": guard,
+                       "enforced_by": eb or "review"})
+    for p in _board_posts(root):
+        if p["status"] in ("planned", "held") or p["part"].startswith("CR"):
+            continue   # a step that changed nothing yet, or a review
+        files = by.get(p["part"], {})
+        ranked = sorted(files, key=lambda f: (-files[f], f))
+        code = [f for f in ranked if not MEM_SKIP.search(f) and os.path.exists(os.path.join(root, f))]
+        if not code:
+            continue
+        guard = [f for f in code if re.search(r"(^|/)test_[^/]*\.(py|js)$", f)][:4]
+        joints.append({"id": p["part"], "kind": "step", "text": p["title"], "theme": "", "theme_count": 0,
+                       "source": p["id"], "design": "", "because": p["verdict"], "quote": "",
+                       "files": [f for f in code if f not in guard][:6], "guard": guard, "enforced_by": "step"})
+    # a file in most joints (the kit's hub) says nothing about one joint: it does not place a joint on a walk
+    count = {}
+    for j in joints:
+        for f in set(j["files"]):
+            count[f] = count.get(f, 0) + 1
+    hubs = sorted(f for f, n in count.items() if n > max(8, len(joints) // 5))
+    return {"joints": joints, "themes": themes, "redo": redo, "hubs": hubs}
+
+
+def load_memory(root):
+    """The memory layer, cached in .board/map/memory.json until the ledger or HEAD changes."""
+    md = _memory_dir(root)
+    if not md:
+        return {"joints": [], "themes": {}, "redo": {}}
+    try:
+        head = subprocess.run(["git", "-C", root, "rev-parse", "HEAD"], capture_output=True, text=True, timeout=10).stdout.strip()
+    except Exception:
+        head = ""
+    stamp = "%s:%s" % (head, int(os.path.getmtime(os.path.join(md, "ledger.md"))))
+    cp = os.path.join(root, ".board", "map", "memory.json")
+    try:
+        c = json.load(open(cp, encoding="utf-8"))
+        if c.get("stamp") == stamp or not head:   # a copy with no git keeps the layer it was given
+            return c
+    except (OSError, ValueError):
+        pass
+    c = build_memory(root)
+    c["stamp"] = stamp
+    try:
+        os.makedirs(os.path.dirname(cp), exist_ok=True)
+        with open(cp, "w", encoding="utf-8") as f:
+            json.dump(c, f, indent=1)
+    except OSError:
+        pass
+    return c
+
+
+def memory_for(mem, words, files, n=8, near=()):
+    """The joints for this walk: those whose words the question holds (their files start the walk), then those
+    on the files the water passes. Decisions and rules come with what they decided."""
+    W = set(words or [])
+    hubs = set(mem.get("hubs") or []) - set(near or ())   # a hub right at the start is the start's own pipe
+    files = [f for f in (files or []) if f not in hubs]
+    scored = []
+    for j in mem.get("joints") or []:
+        toks = set(re.findall(r"[a-z0-9]+", _fold(" ".join([j["text"], j.get("theme", ""), j.get("quote", ""),
+                                                            " ".join(j["files"] + j["guard"])]))))
+        hit = len([w for w in W if w in toks or (len(w) >= 4 and any(k.startswith(w) for k in toks))])
+        on = len(set(j["files"] + j["guard"]) & set(files))
+        if hit >= 2 or on:
+            scored.append((-(hit * 2 + on), -j.get("theme_count", 0), j["id"], j))
+    scored.sort(key=lambda x: x[:3])
+    return [s[3] for s in scored[:n]]
+
+
+def render_memory(joints, mem):
+    L = []
+    tag = {"fix": "PATCHED", "decision": "DECIDED", "rule": "RULE", "observation": "SEEN", "step": "BUILT"}
+    for j in joints:
+        extra = []
+        if j.get("theme"):
+            extra.append("%s, %dx" % (j["theme"], j.get("theme_count", 0)))
+        if j.get("source"):
+            extra.append(j["source"])
+        L.append("%s %s (%s): %s" % (tag.get(j["kind"], j["kind"].upper()), j["id"], "; ".join(extra), j["text"]))
+        if j.get("because"):
+            L.append("    because: %s" % j["because"][:200])
+        if j["files"] or j["guard"]:
+            L.append("    at: %s%s" % (", ".join(j["files"][:4]) or "-", " | guard: " + ", ".join(j["guard"][:3]) if j["guard"] else " | guard: review only"))
+    for k, r in sorted((mem.get("redo") or {}).items(), key=lambda kv: -kv[1]["n"])[:2]:
+        if any(k in (j.get("theme") or "").lower() for j in joints):
+            L.append("REDONE %dx (%s, %s tokens): %s" % (r["n"], k, "{:,}".format(r["tokens"]), r["why"]))
+    return L
 
 
 def _short_check(c):
@@ -3748,6 +4002,8 @@ def render_flow(res, limit=None):
         L.append("asked: %s -> started at the things named by: %s" % (res["ask"], ", ".join(res["words"])))
     if res.get("no_path"):
         L.append("NO PATH: nothing links %s to %s" % (", ".join(res["starts"]), ", ".join(res.get("to_ids") or [])))
+    if res.get("memory"):
+        L.extend(render_memory(res["memory"], {"redo": res.get("redo")}))
     if res["leak"]:
         lk = res["leak"]
         L.append("LEAK: %s -%s%s-> %s: %s" % (lk["from"], lk["kind"], " " + lk["field"] if lk.get("field") else "",
@@ -3777,12 +4033,14 @@ def flow_main(argv):
     ap.add_argument("--no-run", action="store_true", help="do not run `run` checks (commands)")
     ap.add_argument("--root", default="."); ap.add_argument("--out", default=None); ap.add_argument("--config", default=None)
     ap.add_argument("--home", default=None)
+    ap.add_argument("--memory", action="store_true", help="MAP2: also what memory knows on this walk: patched joints, "
+                    "decisions and rules, recurring themes, redone work (from the ledger and the redo log)")
     a = ap.parse_args(argv)
     if not a.point and not a.ask:
         print("STOP: a starting point (a thing, a file, a route) or --ask \"<question>\"")
         return 2
     res = flow(a.root, a.point, to=a.to, depth=a.depth or 2, ask=a.ask, out=a.out, config_path=a.config,
-               home_dir=a.home, run=not a.no_run)
+               home_dir=a.home, run=not a.no_run, memory=a.memory)
     if a.json:
         print(json.dumps(res, indent=1, ensure_ascii=False, default=list))
     else:
