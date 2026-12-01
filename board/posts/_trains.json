@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-01T21:56:33Z",
+ "created_at": "2026-12-01T22:01:40Z",
  "rows": [
   {
    "also": [],
@@ -542,7 +542,7 @@
    "part": "CL16",
    "post": "cl16-the-board-travels-in-git-always-current",
    "prompt": "",
-   "session": "session_01AE1HGiKof4QKRAWq7F4QCk",
+   "session": "e7d4a740-3fd6-5a14-b1f3-fb96066303be",
    "state": "running",
    "store": []
   },
@@ -1832,8 +1832,8 @@
    "part": "G2F-CL72",
    "post": "g2f-cl72-cl72-on-its-goal-a-hand-written-write-th",
    "prompt": "",
-   "session": "",
-   "state": "idle",
+   "session": "session_01AE1HGkqwgbYEu3EL4SgZ7R",
+   "state": "running",
    "store": []
   },
   {
@@ -1860,5 +1860,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-01T21:56:33Z"
+ "updated_at": "2026-12-01T22:01:40Z"
 }
