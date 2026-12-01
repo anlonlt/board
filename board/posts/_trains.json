@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-01T21:00:36Z",
+ "created_at": "2026-12-01T21:32:02Z",
  "rows": [
   {
    "also": [],
@@ -130,7 +130,9 @@
     "CL77",
     "CL78",
     "q-cl77-done-attach-anlonlt-harmonize-so-i",
-    "CL87"
+    "CL87",
+    "G1",
+    "G2"
    ],
    "parent": "",
    "part": "P-reviews",
@@ -536,8 +538,7 @@
    "parent": "P-board-data",
    "part": "CL16",
    "post": "cl16-the-board-travels-in-git-always-current",
-   "prompt": "docs/prompts/cl16-the-board-travels-in-git-always-current.md",
-   "runner": "claude-web",
+   "prompt": "",
    "session": "session_01AE1HGiKof4QKRAWq7F4QCk",
    "state": "running",
    "store": []
@@ -1798,8 +1799,30 @@
    "session": "",
    "state": "held",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-reviews",
+   "part": "G1",
+   "post": "g1-the-owner-s-goal-is-tested-on-real-data",
+   "prompt": "",
+   "session": "session_01AE1HGhyKrMYzszQGzcPLie",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-reviews",
+   "part": "G2",
+   "post": "g2-re-test-by-goal-board-data-and-green-mai",
+   "prompt": "",
+   "session": "session_01AE1HGinNZNBMXiZjhxb6UL",
+   "state": "running",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-01T21:00:36Z"
+ "updated_at": "2026-12-01T21:32:02Z"
 }
