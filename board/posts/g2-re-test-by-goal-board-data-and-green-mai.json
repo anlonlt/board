@@ -1,6 +1,24 @@
 {
- "body": "Reading the 9 steps' goals (CL67..CL92) and the audit comment",
+ "artifacts": [
+  ".board/map-added.json",
+  ".board/memory/ledger.md",
+  "scripts/review/g2_goal_tests.py",
+  "tests/test_g2_goal_review.py"
+ ],
+ "bars": [
+  "9 of 9 steps tested on real data: the live board (136 posts, 400 comments read this session), main's 12 redo rows, 14 real branches merged, the real installer",
+  "main: 114 of 114 suites pass (932 s), so CL85's \"red on main\" had no red suite to catch today",
+  "CL89: 4 causes hit twice or more, 0 of them have a step on the board (2 were recorded as made, both missing); 3 of 12 redo rows are filed under the wrong cause",
+  "CL83: 11 real merges stopped on a conflict, 0 commits during them, every file named in 8 of 8 runs; 3 crashed because the conflict was in the kit's own file",
+  "CL92: 3 branches made after the fix, 0 ledger or map conflicts with the kit's merge (2 without it)",
+  "CL91 and CL90: this session landed its post in 3 board calls, 0 refused, the pinned write accepted the first time (CL91's bar: 7, was 29)",
+  "CL72: 3 of 3 of the kit's calls pass, an unbounded board read is refused, a hand-written \"complete\" on another session's step passes",
+  "CL67: 6 refusals on record, 0 on a card"
+ ],
+ "body": "Six of the nine steps do what you asked for on the real data: main is green (all 114 suites), saves no longer break on a stopped merge, the kit merges the ledger by itself, and a web session lands its post in 3 board calls with no refusal. Three do not fully: CL89's \"a redo seen twice becomes a step\" made its steps only on a part's private copy, so none of the 4 reached your board; CL83 crashes when the conflict is in the kit's own file; CL72 still lets any session mark another session's step complete by hand. Each now has a fix step on the board.\n\n### The table\n| step | goal | test run | data | verdict | fix step |\n|---|---|---|---|---|---|\n| CL67 | \"why do you keep getting failed commands? Do you not learn?\": no write refused because of the two cards | every refusal on record and every write this session: does any name _dashboard or _trains? | 6 refusals on record (redo log on main + this container), 0 of them on a card; 0 card writes among 3 calls this session | works | - |\n| CL72 | \"No session may do anything by hand\" (narrowed by CL91, the owner's design, to one read rule and each session writing its own post) | the guard, fed this session's real calls, a raw board list, and a hand-made 'complete' on another session's post | 3 of 3 kit-printed calls of this session pass; a raw whole-board list refused; a hand-written 'complete' on another session's post (cl11) PASSES | partly | g2f-cl72-cl72-on-its-goal-a-hand-written-write-th |\n| CL83 | during a stopped merge nothing is committed and each file with markers is named (the owner sees which file blocks) | every real branch merged with origin/main in a scratch clone, stopped on its conflict, then `kit.py checkpoint` there | 11 real merges of origin/main stopped on a conflict; checkpoint committed in 0; named every conflicted file in 8 of 8 where it ran; crashed in 3 (the kit's own file holds the markers: cl79, cl80, wip/cl80) | partly | g2f-cl83-cl83-on-its-goal-a-merge-that-conflicts |\n| CL85 | \"If there's an error, why wouldn't the orchestrator automatically get a part that notices to fix it on first notice?\" | every suite on main's tip, then: does each red one have an open step on the live board? | 114 suites ran on main (e586499b); 0 red: none; 0 red with no open step on the live board | works | - |\n| CL88 | on Harmonize's layout (hooks under .agents/hooks/kit) the board commands find kit_config.py instead of looping on 'run install again' | the real installer on an empty project for agy only, then the installed kit.py's lookup (Harmonize itself: the orchestrator's run) | install --runtime agy exit 0; .kit/hooks absent; .agents/hooks/kit present; kit_config.py found at .agents/hooks/kit/kit_config.py | works | - |\n| CL89 | \"Isn't that literally a fucking failure if a session needs to redo stuff and waste tokens\": every redo logged with its cause, a cause seen twice becomes a step | origin/main's redo log, its causes counted, each one hit twice looked up on the live board | 12 redo rows on main, 4 causes hit twice or more; 0 have their step on the board, 4 do not (another step: conflict with the trunk x4 -> rd-conflict-redo-twice-another-step-conflict-with-th missing; another step: the batch was refused because a document x3; the kit: relaunch: the part s session ended before done x2; the orchestrator: stale board copy x2 -> rd-stale-boa-redo-twice-the-orchestrator-stale-board missing); 3 of 12 rows file a refused board write under another cause | does not | g2f-cl89-cl89-on-its-goal-a-cause-hit-twice-has-n |\n| CL90 | a pinned update to an existing post goes through the first time | this web session's own pinned writes to its post on the live board, from its transcript | 1 pinned write(s) to an existing post this session, 1 accepted first time, 0 refused; 1 recorded with the version the reply named | works | - |\n| CL91 | plain ArtifactData calls, a light guard, each session writes its own post pinned: a few calls instead of 29 | this web session's board calls from its transcript, start to its post on the board | 1 session(s): ArtifactData calls until the post landed 3, refused 0, reads inline 0 (CL91's bar: 7, was 29) | works | - |\n| CL92 | \"no part redoes work for entries that are not code\": a conflict only in the ledger or the map's added things is merged by the kit | origin/main merged into every real branch that changed those files (plain git merge, as a part does), with this session's driver and without | 3 real branches forked after the driver landed and touching the ledger or map-added, merged with origin/main: append-file conflicts 0 with the driver, 2 without it; 0 other files conflict (code, refused as meant); 11 older branches not counted (12 of their append files still conflict) | works | - |\n\n### How to run it again\n`python3 scripts/review/g2_goal_tests.py` prints the table from what the board and git hold at that moment (`--json`, `--fix-steps`: one fix step per failing goal, reused when it exists). It reruns the suites on main's tip in a throwaway worktree unless a run for that commit is kept in .kit/run/g2/ (`--suite-log` gives one). The merges run in a scratch clone whose own origin is a local bare copy, so nothing reaches GitHub.\n\n### What each test found\n- **CL89, does not.** Main's redo log (12 rows) has 4 causes hit twice or more. The kit wrote that it made a step for 2 of them (rd-conflict-redo-twice..., rd-stale-boa-redo-twice...), but neither is on the live board or on board-mirror: `step new` wrote them into the part's own board copy, and since CL91 a part sends only its own post. 3 rows that are refused board writes (\"the batch was refused because a document changed\") were filed as \"conflict with the trunk\", so that cause's step would have been about the wrong thing.\n- **CL83, partly.** Merging main into 11 real branches stopped on conflicts. The checkpoint committed nothing in any, and named every conflicted file in all 8 where it ran. In 3 (cl79, cl80, wip/cl80) the conflict is in .kit/kit.py itself, and the checkpoint dies with a SyntaxError instead of naming the files. Any project where two branches update the kit would hit that.\n- **CL72, partly.** CL91 (your design) replaced CL72's \"refuse everything else\" with one read rule. That rule holds: this session's 3 kit calls pass, a raw whole-board list is refused. But an `update` setting another session's step to complete passes for a main session, while the same write from a subagent is refused.\n- **CL85, works.** The full suite on main's tip passed 114 of 114 (932 s), so the goal, a green main, holds today. Turning a red suite into a step had nothing to catch.\n- **CL92, works.** On the 3 real branches made after the merge rule landed, merging main gave 0 ledger or map conflicts (2 without the rule). The rule is set in this web container.\n- **CL88, works here.** The real installer with agy only (Harmonize's layout, no .kit/hooks) and the installed kit.py finds .agents/hooks/kit/kit_config.py.\n- **CL90 and CL91, work.** This session read the board in 2 calls and updated its existing post once, pinned, accepted the first time (v1 to v2). The hook recorded version 2. 3 calls in all, 0 refused, no inline read.\n- **CL67, works.** 0 of 6 recorded refusals name a card, and no write of this session touched one.",
  "branch": "g2",
+ "breaks": "revert",
+ "check": "python3 -m unittest -v tests.test_g2_goal_review",
  "checkpoint": {
   "at": "2026-12-01T21:42:49Z",
   "branch": "g2",
@@ -16,6 +34,7 @@
   "bytes": 22050
  },
  "from": "orchestrator",
+ "handoff": "The fix steps: g2f-cl89-cl89-on-its-goal-a-cause-hit-twice-has-n (green-main), g2f-cl83-cl83-on-its-goal-a-merge-that-conflicts (green-main), g2f-cl72-cl72-on-its-goal-a-hand-written-write-th (board-data). Each is done when `python3 scripts/review/g2_goal_tests.py` says works for its step. The orchestrator runs the Harmonize checks listed under not_checked.",
  "intent": {
   "at": "2026-12-01T21:33:15Z",
   "cases": [
@@ -76,6 +95,13 @@
   ],
   "why": "these steps' code is already on main (merge-all 2026-11-30); only their posts were never closed; G2 tests what landed"
  },
+ "not_checked": [
+  "Harmonize itself (for the orchestrator's real-project run): CL88 on Harmonize's own clone after `install.py --update`; CL92's merge driver in a Harmonize clone (its .gitattributes and its session start); CL83's checkpoint on a Harmonize merge; CL89's redo log there. Here CL88 ran on the real installer with Harmonize's layout (agy only, hooks under .agents/hooks/kit) and found kit_config.py.",
+  "CL85's red-suite path did not run on real data: main had no red suite today. The same gap as CL89 likely applies (a step a web part makes stays in its copy), covered by the CL89 fix step.",
+  "CL90 and CL91 counted one web session (this one): other sessions' transcripts are not on this machine.",
+  "CL67: the redo log logs no `artifact post` refusals since CL91, so 0 card refusals stands on 6 recorded refusals and this session's calls only.",
+  "CL92: 11 branches forked before the driver landed still conflict on the ledger; not counted (their side has no merge rule), all of them old."
+ ],
  "orchestrator": "session_01AE1HGkkDtko8kXS2SzhH9c",
  "orchestrator_device": "web",
  "orchestrator_name": "session_01AE1HGkkDtko8kXS2SzhH9c",
@@ -99,19 +125,20 @@
   },
   {
    "n": 3,
-   "status": "open",
+   "status": "done",
    "title": "One fix step per failing goal"
   },
   {
    "n": 4,
-   "status": "open",
+   "status": "doing",
    "title": "Tests, done, push, report"
   }
  ],
  "task": "The owner (2026-12-01) asked to re-test past steps by their goal, not their own checks (MAP1's map passed every check and made agents worse: 45% vs 67%). This step covers the board-data and green-main steps of the audit (comment orch-audit-real-20261201): CL67, CL72, CL83, CL85, CL88, CL89, CL90, CL91, CL92.\n\nFor each: (a) the owner's goal for it, quoted from its post or his comments; (b) one goal test on real data: this repo's live Artifact board and git (board-mirror), a real web session's sync, a real merge onto main; never a fixture alone; (c) the verdict: works / partly / does not / made it worse, with the numbers. A step that does not work, or works only on its fixture, becomes a fix step on the board (one each, `kit.py step new`), never patched here. Harmonize-only checks are listed for the orchestrator (a part never attaches a repo).\n\nResult: one table in the post (step, goal, test run, data, verdict, fix step), and the script that ran them in scripts/review/ so it can run again.\n",
  "title": "Re-test by goal: board-data and green-main steps (9) on the live board and git",
  "train": "reviews",
- "updated_at": "2026-12-01T21:54:02Z",
+ "updated_at": "2026-12-01T21:54:06Z",
+ "verdict": "6 of 9 meet your goal on real data; CL89 does not (4 repeated causes, 0 steps on the board), CL83 and CL72 partly; 3 fix steps are on the board.",
  "work_branch": "ccr-25b6e37b-i8aeo8",
  "working_by": "owner"
 }
