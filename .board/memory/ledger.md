@@ -829,3 +829,10 @@ enforced_by: review
 theme: stale board copy
 source: g2-re-test-by-goal-board-data-and-green-mai
 created_at: 2026-12-01T21:54:46Z
+
+## O30 (observation, active): WASTE: the same tests run 3 times this turn (`python3 scripts/run_all_tests.py tests/test_g2_goal_review.p`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing t
+scope: project
+enforced_by: review
+theme: token-waste
+source: session e1656690-55ff-55a4-a142-f9f35e9ee1ec
+created_at: 2026-12-01T22:19:20Z
