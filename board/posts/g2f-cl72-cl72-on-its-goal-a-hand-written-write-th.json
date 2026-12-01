@@ -75,6 +75,8 @@
   "updated_at": "2026-12-01T22:03:19Z"
  },
  "kept_on_train": "a G2 fix step goes on the train of the step it repairs",
+ "landed": "2263eed46e8e27223b10150b2a684a7c240fbfb0",
+ "landed_at": "2026-12-01T23:31:06Z",
  "launched_at": "2026-12-01T22:01:16Z",
  "not_after": {
   "steps": [
