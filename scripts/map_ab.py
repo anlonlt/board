@@ -55,6 +55,8 @@ def load_key(path):
     qs = key.get("questions") or []
     if not qs:
         raise Refused("key %s has no questions" % path)
+    if key.get("mode", "answer") not in ("answer", "plan"):
+        raise Refused("key %s: mode must be answer or plan" % path)
     ids = [q["id"] for q in qs]
     if len(set(ids)) != len(ids):
         raise Refused("key %s repeats a question id" % path)
@@ -160,6 +162,12 @@ PROMPT_HEAD = ("You are a fresh agent dropped into a software project you have n
                "directory). Answer one question about it. Be exact: give file paths relative to the "
                "project root and names as they are written in the code. End with a line that starts "
                "with ANSWER: and holds your whole answer.\n\n")
+PLAN_HEAD = ("You are a fresh agent in a software project you have never seen (the current directory). The owner "
+             "gives you the task below. Do not change any file and do not run anything that writes. First find out how "
+             "this project works for this task, then write the plan you would follow: the commands you would run, the "
+             "files and functions involved, the traps that bit earlier sessions on such a task and how you avoid them, "
+             "and how you check it worked. Be exact: paths relative to the project root, names as written in the code. "
+             "End with a line that starts with PLAN: and holds your whole plan.\n\n")
 ARM_HINT = {
     "map": ("This project has a map of its code. Start from it: `python3 -I scripts/kit.py map flow "
             "--ask \"<words of the question>\"` walks it from the things the question names, "
@@ -172,9 +180,14 @@ ARM_HINT = {
 }
 
 
-def prompt_for(arm, question_text):
+def prompt_for(arm, question_text, mode="answer"):
+    """mode "answer": the owner's question, asked after the fact. mode "plan": the owner's original task, before
+    anything went wrong; graded on whether the plan names the trap and its fix (the owner, 2026-12-01: the map
+    is there so he never has to ask)."""
     hint = ARM_HINT["nomap"] if arm["name"] == "nomap" else (
         ARM_HINT["map"] if arm["name"] == "map" and not arm["map_dir"] else ARM_HINT["format"])
+    if mode == "plan":
+        return PLAN_HEAD + hint + "Task: " + question_text + "\n"
     return PROMPT_HEAD + hint + "Question: " + question_text + "\n"
 
 
@@ -267,7 +280,7 @@ def run(out, model="haiku", max_turns=30, timeout=900, only=None, runner=run_one
         arm = arms[sealed["seal"][t["question"]][t["label"]]]
         wd = workdir_for(arm)
         try:
-            rec = runner(prompt_for(arm, qtext[t["question"]]), wd, model, max_turns, timeout)
+            rec = runner(prompt_for(arm, qtext[t["question"]], key.get("mode", "answer")), wd, model, max_turns, timeout)
         finally:
             shutil.rmtree(wd, ignore_errors=True)
         _write(ans_path, {"trial": t["trial"], "question": t["question"], "label": t["label"],

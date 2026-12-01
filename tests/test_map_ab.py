@@ -18,7 +18,7 @@ def fake_runner(answers_by_arm_hint):
     """A stand-in for a fresh session: answers from the prompt's arm hint, with metrics."""
     def runner(prompt, cwd, model, max_turns, timeout):
         arm = "nomap" if "Do not look for or build a map" in prompt else "map"
-        q = prompt.split("Question: ", 1)[1]
+        q = prompt.split("Question: ", 1)[1] if "Question: " in prompt else prompt.split("Task: ", 1)[1]
         ans, tok, touched = answers_by_arm_hint(arm, q)
         return {"answer": ans, "tokens": tok, "tool_calls": 3 if arm == "map" else 9, "seconds": 10.0,
                 "cost_usd": 0.01, "error": None, "touched": touched}
@@ -102,6 +102,41 @@ class TestI1Blind(Base):
                                              "answer": "kit_map.py flow", "arm": "map"}])
         with self.assertRaisesRegex(map_ab.Refused, "not X or Y"):
             map_ab.grade_answers(self.key, [{"trial": "q1-A", "question": "q1", "label": "A", "answer": ""}])
+
+
+class TestPlanMode(Base):
+    """(asked 2026-12-01 in chat) the map is there so the owner never has to ask: the 'before' key gives his
+    original task and grades the plan for the trap and its fix."""
+
+    def test_I3_the_before_key_sends_the_task_not_the_question(self):
+        kp = os.path.join(ROOT, "scripts", "map_ab_board_before_key.json")
+        key, _ = map_ab.load_key(kp)
+        self.assertEqual(key["mode"], "plan")
+        seen = []
+
+        def runner(prompt, cwd, model, max_turns, timeout):
+            seen.append(prompt)
+            return {"answer": "PLAN: python3 -I install.py . --update; keep_on keeps trunk_push and full_auto; "
+                              "tests/test_install_permissions.py", "tokens": 1, "tool_calls": 1, "seconds": 1.0,
+                    "cost_usd": 0, "error": None, "touched": []}
+        out = os.path.join(self.d, "before")
+        map_ab.plan(out, key_path=kp, seed=2, questions={"t6"})
+        map_ab.run(out, runner=runner)
+        self.assertTrue(all(p.count("Task: ") == 1 and "Question: " not in p for p in seen))
+        self.assertTrue(all("traps that bit earlier sessions" in p for p in seen))
+        g = map_ab.grade(out)
+        self.assertTrue(all(x["right"] for x in g.values()))
+
+    def test_stress_I3_a_plan_that_only_does_the_task_misses_the_trap(self):
+        key, _ = map_ab.load_key(os.path.join(ROOT, "scripts", "map_ab_board_before_key.json"))
+        q6 = next(q for q in key["questions"] if q["id"] == "t6")
+        cs = map_ab.checks(q6, "PLAN: run python3 install.py . --update and commit")
+        self.assertEqual(sum(c["ok"] for c in cs), 1)
+        self.assertFalse(map_ab.is_right(q6, "PLAN: run install.py"))
+        kp = os.path.join(self.d, "bad.json")
+        json.dump({"mode": "guess", "questions": [{"id": "a", "text": "t", "must": ["x"]}]}, open(kp, "w"))
+        with self.assertRaisesRegex(map_ab.Refused, "mode"):
+            map_ab.load_key(kp)
 
 
 class TestI2KeyFixed(Base):
