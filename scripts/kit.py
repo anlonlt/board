@@ -5840,6 +5840,11 @@ def goal_tests(it, root=ROOT):
         mine = {f for f in _git_run("diff", "--name-only", "%s..HEAD" % base, cwd=root).stdout.split() if f}
         mine |= {f for f in _git_run("ls-files", "--others", "--exclude-standard", cwd=root).stdout.split() if f}
         mine |= {f for f in _git_run("diff", "--name-only", "HEAD", cwd=root).stdout.split() if f}
+    if base:                                                     # its own new test files first: an older suite it edited
+        new = {f for f in _git_run("diff", "--name-only", "--diff-filter=A", "%s..HEAD" % base, cwd=root).stdout.split() if f}
+        new |= {f for f in _git_run("ls-files", "--others", "--exclude-standard", cwd=root).stdout.split() if f}
+        if any(os.path.basename(f).startswith("test") and f.endswith(".py") for f in new):
+            mine = new                                           # holds other steps' I<n> tests, never its goal case's
     for rel in _test_files(root):
         if not os.path.basename(rel).startswith("test") or (mine is not None and rel not in mine):
             continue
