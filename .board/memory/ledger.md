@@ -771,3 +771,41 @@ theme: orchestrator-error
 quote: Fix the three. Why is there anything failing on main ???? Also, start the next map part
 source: session e1656690-55ff-55a4-a142-f9f35e9ee1ec
 created_at: 2026-12-01T20:38:00Z
+
+## F68 (fix, active): M1 and MAP1 built a neighbourhood map (every file that imports or tests a file, two hops both ways), not the flows the owner asked for (water poured at one point, followed through its pipes to where it lands, stuck or leaking): map flow printed 50-90 'holds kit' lines and added 13-37% tokens to Haiku's sessions for no gain (MAP2 runs 2 and 3)
+scope: project
+enforced_by: review
+theme: literal-task-not-intent
+quote: Why is the map output so long ? Are we thinking about the right type of map ? If you reread my analogy
+source: M1, MAP1 (found by MAP2, 2026-12-01)
+created_at: 2026-12-01T21:20:01Z
+
+## F69 (fix, active): M1's route reader found 0 routes on board, though kit/board/board_server.py serves dozens of /_api/ routes: the one real flow the map had (screen field -> route -> handler -> table) was empty on the kit's own repo, and no check said so
+scope: project
+enforced_by: review
+theme: silent error
+source: M1 (found by MAP2, 2026-12-01)
+created_at: 2026-12-01T21:20:02Z
+
+## F70 (fix, active): The agents' test of the map (asked 2026-11-26 and 11-27: agents judge it, never the owner) was planned only on 11-30 and ran after MAP1: four days of map steps were checked by link checks, never by an agent using the map, the test that would have caught the neighbourhood map
+scope: project
+enforced_by: review
+theme: literal-task-not-intent
+quote: So why wasn't the map built that way, when that was explicitly my goal ?
+source: M1, M3, MAP1 (found by MAP2, 2026-12-01)
+created_at: 2026-12-01T21:20:02Z
+
+## F71 (fix, active): MAP2 ran the wrong test three times before the owner steered it: 6 easy questions any model answers without a map (Sonnet 21/23 with no map; 1.3M tokens), list questions passed at 7 of 8 (not one check per item), then his 12 questions asked after the fact, which point at the pipe themselves (Haiku 71/72 with no map; 12.5M tokens) instead of his original tasks before anything went wrong
+scope: project
+enforced_by: review
+theme: literal-task-not-intent
+quote: The whole point is to avoid having to ask such questions, right ?
+source: MAP2 (2026-12-01)
+created_at: 2026-12-01T21:20:02Z
+
+## F72 (fix, active): 94 of 99 ledger entries say enforced_by: review: almost no fix names the code it patched or the test that guards it, so neither the map nor a session can see where a past leak was (MAP2 placed them from the steps' commits)
+scope: project
+enforced_by: review
+theme: silent error
+source: the ledger (found by MAP2, 2026-12-01)
+created_at: 2026-12-01T21:20:03Z
