@@ -2998,7 +2998,9 @@ def _artifact_files(docs, out, changed=None):
         if path not in st["assets"] and u and os.path.isfile(full):
             st["assets"][path] = {"url": u, "sha": kas.sha256_of(full)}
     plan = kas.plan_files(ROOT, [x for x in docs if isinstance(x, dict)], st)
-    art_vers = (_art_state().get("versions") or {})
+    art_st = _art_state()
+    art_vers = (art_st.get("versions") or {})
+    not_there = set(art_st.get("not_there") or [])     # a pin's get said "No document": a create, never a re-read
     live_docs = {d.get("path") for d in ((idx.get("docs") or []) if isinstance(idx, dict) else []) if isinstance(d, dict) and d.get("path")}
     mirror = []
     for ref in plan["mirror"]:
@@ -3006,7 +3008,7 @@ def _artifact_files(docs, out, changed=None):
         if data:
             did = kas.doc_id(ref)
             ver = (st["docs"].get(did) or {}).get("version") or art_vers.get("kit_docs/" + did)
-            if not ver and ref in live_docs:
+            if not ver and ref in live_docs and "kit_docs/" + did not in not_there:
                 ver = -1                                 # F42: exists in live kit_docs/_index; never blind-set without if_version
             mirror.append((did, ref, kas.sha256_of(os.path.join(ROOT, ref)), data, ver))
     plan["mirror"] = []                                 # in the push's batches, not a second step
