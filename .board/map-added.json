@@ -533,7 +533,8 @@
     "scripts/map_ab_key.json",
     "scripts/map_ab_board_key.json",
     "scripts/map_ab_board_before_key.json",
-    "tests/test_map_ab.py"
+    "tests/test_map_ab.py",
+    "docs/map2/map2-evidence.tar.gz"
    ],
    "check": {
     "run": "python3 -I scripts/map_ab.py --help"
