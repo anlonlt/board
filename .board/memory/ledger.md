@@ -831,3 +831,10 @@ enforced_by: review
 theme: stale board copy
 source: map2-agents-judge-the-map-a-blind-a-b-test-ma
 created_at: 2026-12-01T22:59:36Z
+
+## O25 (observation, active): WASTE: the same tests run 3 times this turn (`python3 -I .kit/kit.py done map2-agents-judge-the-map-a-blin`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing t
+scope: project
+enforced_by: review
+theme: token-waste
+source: session 52740a62-0cd2-5515-96a9-87396d0f58d9
+created_at: 2026-12-01T23:01:27Z
