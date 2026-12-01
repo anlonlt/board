@@ -1,0 +1,436 @@
+#!/usr/bin/env python3
+"""MAP2: agents judge the map. A blind A/B test, map vs no map (or format vs format).
+
+The owner's rule (m1-owner-no-question): the map is for agents, so agents judge it,
+never the owner. The same questions about a real project go to fresh agent sessions
+in two arms; the answers reach the grader labelled X or Y only; the key is fixed
+before the run; the table and the winner come out of the harness, no one is asked.
+
+    python3 -I scripts/map_ab.py plan   DIR [--key K] [--arms map,nomap] [--seed N]
+    python3 -I scripts/map_ab.py run    DIR [--model sonnet] [--max-turns 30] [--only q1,q2]
+    python3 -I scripts/map_ab.py grade  DIR          # blind: reads answers/ and the key, never the seal
+    python3 -I scripts/map_ab.py unblind DIR [--md]  # the table, n per arm, the difference, the winner
+
+An arm is `name` or `name=MAPDIR`: `nomap` has no map at all; `map` keeps the project's
+own .board/map and is told to use `kit.py map flow`; `NAME=DIR` puts DIR in .board/map
+and is told to read it (two formats: `--arms cards=DIR1,flat=DIR2`).
+
+Files in DIR: plan.json (the trials, labels only, and the key's hash), seal.json (label ->
+arm per question: the grader never opens it), answers/<trial>.json (label, question,
+answer, tokens, tool calls, seconds), runlog.json (per trial: arm, contamination),
+grades.json, result.json.
+"""
+import argparse
+import hashlib
+import json
+import os
+import random
+import re
+import secrets
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+DEFAULT_KEY = os.path.join(HERE, "map_ab_key.json")
+LABELS = ("X", "Y")
+# the words that would tell the grader which arm wrote an answer record
+ARM_LEAK_FIELDS = ("arm", "workdir", "map", "has_map", "contaminated", "map_dir")
+# a no-map session that touches the map anyway
+MAP_TOUCH = re.compile(r"\.board/map|kit(?:_map)?\.py\b[^\n]*\bmap\b|\bmap\s+flow\b|map\.json|joins\.md|overview\.md")
+
+
+class Refused(Exception):
+    """A plan, a seal or a grading the harness will not accept."""
+
+
+# ---------------------------------------------------------------- the key
+def load_key(path):
+    with open(path, "rb") as f:
+        raw = f.read()
+    key = json.loads(raw.decode("utf-8"))
+    qs = key.get("questions") or []
+    if not qs:
+        raise Refused("key %s has no questions" % path)
+    ids = [q["id"] for q in qs]
+    if len(set(ids)) != len(ids):
+        raise Refused("key %s repeats a question id" % path)
+    for q in qs:
+        if not q.get("must") and not q.get("any"):
+            raise Refused("key question %s has no pattern: it could never be graded" % q["id"])
+        for p in list(q.get("must") or []) + list(q.get("any") or []):
+            re.compile(p)
+        if q.get("any") and not (1 <= int(q.get("at_least", 1)) <= len(q["any"])):
+            raise Refused("key question %s: at_least outside 1..%d" % (q["id"], len(q["any"])))
+    return key, hashlib.sha256(raw).hexdigest()
+
+
+def is_right(q, answer):
+    """Right against the key: every `must` pattern, and `at_least` of `any`."""
+    text = answer or ""
+    for p in q.get("must") or []:
+        if not re.search(p, text, re.I):
+            return False
+    if q.get("any"):
+        hits = sum(1 for p in q["any"] if re.search(p, text, re.I))
+        if hits < int(q.get("at_least", 1)):
+            return False
+    return True
+
+
+# ---------------------------------------------------------------- arms and the seal
+def parse_arms(spec):
+    arms = []
+    for part in [p.strip() for p in (spec or "map,nomap").split(",") if p.strip()]:
+        name, _, mapdir = part.partition("=")
+        name = name.strip()
+        if not re.fullmatch(r"[a-z][a-z0-9_-]*", name):
+            raise Refused("arm name %r: lowercase letters, digits, - and _ only" % name)
+        if name.upper() in LABELS:
+            raise Refused("arm name %r is a blind label: the grader would read it" % name)
+        arms.append({"name": name, "map_dir": mapdir.strip() or None})
+    if len(arms) != 2 or arms[0]["name"] == arms[1]["name"]:
+        raise Refused("two different arms, e.g. map,nomap or cards=DIR1,flat=DIR2")
+    return arms
+
+
+def make_seal(question_ids, arm_names, rng):
+    """Label -> arm per question, balanced: half the questions have X on the first arm."""
+    n = len(question_ids)
+    first = set(rng.sample(list(question_ids), (n + rng.randint(0, 1)) // 2 if n % 2 else n // 2))
+    seal = {}
+    for qid in question_ids:
+        a, b = arm_names if qid in first else (arm_names[1], arm_names[0])
+        seal[qid] = {"X": a, "Y": b}
+    return seal
+
+
+def check_seal(seal, arm_names):
+    """Refuse a seal a grader could see through: unshuffled (one arm always X), unbalanced,
+    labels other than X/Y, or a question without both arms."""
+    if not seal:
+        raise Refused("empty seal")
+    arms = set(arm_names)
+    first_on_x = 0
+    for qid, m in seal.items():
+        if set(m) != set(LABELS):
+            raise Refused("question %s: labels must be exactly X and Y, not %s" % (qid, sorted(m)))
+        if set(m.values()) != arms:
+            raise Refused("question %s: both arms (%s) must appear once" % (qid, ", ".join(sorted(arms))))
+        first_on_x += m["X"] == arm_names[0]
+    n = len(seal)
+    if n >= 2 and first_on_x in (0, n):
+        raise Refused("unshuffled labels: %s is X on %d of %d questions; the grader would learn it"
+                      % (arm_names[0] if first_on_x else arm_names[1], n, n))
+    if abs(first_on_x - (n - first_on_x)) > 1:
+        raise Refused("unbalanced labels: %s is X on %d of %d questions (half, give or take one)"
+                      % (arm_names[0], first_on_x, n))
+    return True
+
+
+def plan(out, key_path=DEFAULT_KEY, arms_spec="map,nomap", seed=None, questions=None):
+    key, key_sha = load_key(key_path)
+    arms = parse_arms(arms_spec)
+    qs = [q for q in key["questions"] if not questions or q["id"] in questions]
+    if not qs:
+        raise Refused("no question left after --only")
+    rng = random.Random(seed if seed is not None else secrets.randbits(64))
+    names = [a["name"] for a in arms]
+    seal = make_seal([q["id"] for q in qs], names, rng)
+    check_seal(seal, names)
+    trials = []
+    for q in qs:
+        for label in LABELS:
+            trials.append({"trial": "%s-%s" % (q["id"], label), "question": q["id"], "label": label})
+    rng.shuffle(trials)  # run order mixed too: no arm runs all first
+    os.makedirs(out, exist_ok=True)
+    _write(os.path.join(out, "plan.json"), {
+        "key": os.path.relpath(os.path.abspath(key_path), ROOT) if os.path.abspath(key_path).startswith(ROOT) else key_path,
+        "key_sha256": key_sha, "project": key.get("project"), "trials": trials,
+        "made": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())})
+    _write(os.path.join(out, "seal.json"), {"arms": arms, "seal": seal})
+    return trials
+
+
+# ---------------------------------------------------------------- running fresh sessions
+PROMPT_HEAD = ("You are a fresh agent dropped into a software project you have never seen (the current "
+               "directory). Answer one question about it. Be exact: give file paths relative to the "
+               "project root and names as they are written in the code. End with a line that starts "
+               "with ANSWER: and holds your whole answer.\n\n")
+ARM_HINT = {
+    "map": ("This project has a map of its code. Start from it: `python3 -I scripts/kit.py map flow "
+            "--ask \"<words of the question>\"` walks it from the things the question names, "
+            "`python3 -I scripts/kit.py map flow <file>` from one file; .board/map/ holds its cards "
+            "(overview.md, joins.md, map.json with flags). Read code only to confirm.\n\n"),
+    "nomap": ("Use only reading and searching (ls, grep, find, wc, Read). Do not look for or build a map "
+              "of the project.\n\n"),
+    "format": ("This project has a map of its code in .board/map/: start from it, read code only to "
+               "confirm.\n\n"),
+}
+
+
+def prompt_for(arm, question_text):
+    hint = ARM_HINT["nomap"] if arm["name"] == "nomap" else (
+        ARM_HINT["map"] if arm["name"] == "map" and not arm["map_dir"] else ARM_HINT["format"])
+    return PROMPT_HEAD + hint + "Question: " + question_text + "\n"
+
+
+def workdir_for(arm, src=ROOT):
+    """A clean copy of the committed project, no hooks, no session state; the map per arm."""
+    d = tempfile.mkdtemp(prefix="map_ab_")
+    tar = subprocess.run(["git", "-C", src, "archive", "HEAD"], capture_output=True, check=True).stdout
+    subprocess.run(["tar", "-x", "-C", d], input=tar, check=True)
+    for gone in (".claude", ".kit/run", "CLAUDE.md"):
+        p = os.path.join(d, gone)
+        if os.path.isdir(p):
+            shutil.rmtree(p)
+        elif os.path.exists(p):
+            os.remove(p)
+    mp = os.path.join(d, ".board", "map")
+    if arm["name"] == "nomap" or arm["map_dir"]:
+        shutil.rmtree(mp, ignore_errors=True)
+    if arm["map_dir"]:
+        shutil.copytree(arm["map_dir"], mp)
+    elif arm["name"] != "nomap" and os.path.isdir(os.path.join(src, ".board", "map")):
+        shutil.copytree(os.path.join(src, ".board", "map"), mp, dirs_exist_ok=True)  # generated, not in git
+    return d
+
+
+def parse_stream(lines):
+    """The session's own record: final text, tokens, tool calls, seconds, what its tools touched."""
+    out = {"answer": "", "tokens": 0, "tool_calls": 0, "seconds": 0.0, "cost_usd": 0.0,
+           "error": None, "touched": []}
+    for line in lines:
+        try:
+            d = json.loads(line)
+        except (ValueError, TypeError):
+            continue
+        if d.get("type") == "assistant":
+            for c in (d.get("message") or {}).get("content") or []:
+                if c.get("type") == "tool_use":
+                    out["tool_calls"] += 1
+                    out["touched"].append(json.dumps(c.get("input"), sort_keys=True)[:400])
+        elif d.get("type") == "result":
+            u = d.get("usage") or {}
+            out["tokens"] = sum(int(u.get(k) or 0) for k in (
+                "input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens"))
+            out["seconds"] = round((d.get("duration_ms") or 0) / 1000.0, 1)
+            out["cost_usd"] = round(float(d.get("total_cost_usd") or 0), 4)
+            out["answer"] = d.get("result") or ""
+            if d.get("is_error"):
+                out["error"] = d.get("subtype") or "error"
+    return out
+
+
+def touched_map(touched):
+    return any(MAP_TOUCH.search(t) for t in touched)
+
+
+def run_one(prompt, cwd, model, max_turns, timeout):
+    cmd = ["claude", "-p", prompt, "--output-format", "stream-json", "--verbose",
+           "--max-turns", str(max_turns), "--setting-sources", "project", "--strict-mcp-config",
+           "--allowedTools", "Bash(*)", "Read", "Grep", "Glob", "--permission-mode", "dontAsk",
+           "--model", model]
+    t0 = time.time()
+    try:
+        p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout)
+        lines = p.stdout.splitlines()
+    except subprocess.TimeoutExpired as e:
+        lines = (e.stdout or b"").decode("utf-8", "replace").splitlines() if isinstance(e.stdout, bytes) else (e.stdout or "").splitlines()
+    rec = parse_stream(lines)
+    if not rec["seconds"]:
+        rec["seconds"] = round(time.time() - t0, 1)
+        rec["error"] = rec["error"] or "no result (timeout or crash)"
+    return rec
+
+
+def run(out, model="sonnet", max_turns=30, timeout=900, only=None, runner=run_one):
+    pl = _read(os.path.join(out, "plan.json"))
+    sealed = _read(os.path.join(out, "seal.json"))
+    key, sha = load_key(os.path.join(ROOT, pl["key"]) if not os.path.isabs(pl["key"]) else pl["key"])
+    if sha != pl["key_sha256"]:
+        raise Refused("the key changed after the plan was drawn (%s, plan says %s)" % (sha[:12], pl["key_sha256"][:12]))
+    qtext = {q["id"]: q["text"] for q in key["questions"]}
+    arms = {a["name"]: a for a in sealed["arms"]}
+    os.makedirs(os.path.join(out, "answers"), exist_ok=True)
+    log_path = os.path.join(out, "runlog.json")
+    log = _read(log_path) if os.path.exists(log_path) else {}
+    for t in pl["trials"]:
+        if only and t["question"] not in only:
+            continue
+        ans_path = os.path.join(out, "answers", t["trial"] + ".json")
+        if os.path.exists(ans_path):
+            continue
+        arm = arms[sealed["seal"][t["question"]][t["label"]]]
+        wd = workdir_for(arm)
+        try:
+            rec = runner(prompt_for(arm, qtext[t["question"]]), wd, model, max_turns, timeout)
+        finally:
+            shutil.rmtree(wd, ignore_errors=True)
+        _write(ans_path, {"trial": t["trial"], "question": t["question"], "label": t["label"],
+                          "answer": rec["answer"], "tokens": rec["tokens"], "tool_calls": rec["tool_calls"],
+                          "seconds": rec["seconds"], "cost_usd": rec["cost_usd"], "error": rec["error"]})
+        log[t["trial"]] = {"arm": arm["name"], "model": model,
+                           "contaminated": arm["name"] == "nomap" and touched_map(rec["touched"])}
+        _write(log_path, log)
+        print("%s  %s  %d tok  %d tools  %.0fs%s" % (t["trial"], "ok" if not rec["error"] else rec["error"],
+              rec["tokens"], rec["tool_calls"], rec["seconds"], ""), flush=True)
+
+
+# ---------------------------------------------------------------- grading, blind
+def grade_answers(key, answers):
+    """Grade answer records that carry a label, never an arm. A record that names its arm is refused."""
+    qs = {q["id"]: q for q in key["questions"]}
+    grades = {}
+    for rec in answers:
+        leak = [f for f in ARM_LEAK_FIELDS if f in rec]
+        if leak:
+            raise Refused("answer %s names its arm (%s): the grader must not see it" % (rec.get("trial"), ", ".join(leak)))
+        if rec.get("label") not in LABELS:
+            raise Refused("answer %s: label %r is not X or Y" % (rec.get("trial"), rec.get("label")))
+        grades[rec["trial"]] = {"question": rec["question"], "label": rec["label"],
+                                "right": (not rec.get("error")) and is_right(qs[rec["question"]], rec.get("answer"))}
+    return grades
+
+
+def grade(out):
+    pl = _read(os.path.join(out, "plan.json"))
+    kp = os.path.join(ROOT, pl["key"]) if not os.path.isabs(pl["key"]) else pl["key"]
+    key, sha = load_key(kp)
+    if sha != pl["key_sha256"]:
+        raise Refused("the key changed after the plan was drawn (%s, plan says %s): grading refused" % (sha[:12], pl["key_sha256"][:12]))
+    adir = os.path.join(out, "answers")
+    answers = [_read(os.path.join(adir, f)) for f in sorted(os.listdir(adir)) if f.endswith(".json")]
+    g = grade_answers(key, answers)
+    _write(os.path.join(out, "grades.json"), g)
+    return g
+
+
+# ---------------------------------------------------------------- unblinding, the table, the winner
+def tabulate(seal, grades, answers, runlog=None):
+    """Per arm: n, right, mean tokens, tool calls, seconds; contaminated trials counted apart."""
+    arms = {}
+    for tid, g in grades.items():
+        arm = seal[g["question"]][g["label"]]
+        a = answers[tid]
+        s = arms.setdefault(arm, {"n": 0, "right": 0, "tokens": 0, "tool_calls": 0, "seconds": 0.0,
+                                  "cost_usd": 0.0, "contaminated": 0, "rows": []})
+        if runlog and runlog.get(tid, {}).get("contaminated"):
+            s["contaminated"] += 1
+            continue
+        s["n"] += 1
+        s["right"] += bool(g["right"])
+        for k in ("tokens", "tool_calls", "seconds", "cost_usd"):
+            s[k] += a.get(k) or 0
+        s["rows"].append({"question": g["question"], "right": g["right"], "tokens": a.get("tokens"),
+                          "tool_calls": a.get("tool_calls"), "seconds": a.get("seconds")})
+    for s in arms.values():
+        n = max(s["n"], 1)
+        s["mean_tokens"] = round(s["tokens"] / n)
+        s["mean_tool_calls"] = round(s["tool_calls"] / n, 1)
+        s["mean_seconds"] = round(s["seconds"] / n, 1)
+    return arms
+
+
+def pick_winner(stats, arm_names):
+    """More right answers wins; equal right, at least 10% fewer mean tokens wins; else a tie."""
+    a, b = (stats.get(n, {"n": 0}) for n in arm_names)
+    if not a.get("n") or not b.get("n"):
+        return {"winner": None, "why": "an arm has no clean trial"}
+    ra, rb = a["right"] / a["n"], b["right"] / b["n"]
+    if ra != rb:
+        w = arm_names[0] if ra > rb else arm_names[1]
+        return {"winner": w, "why": "more right answers (%d/%d vs %d/%d)" % (
+            stats[w]["right"], stats[w]["n"], *(lambda o: (o["right"], o["n"]))(b if w == arm_names[0] else a))}
+    ta, tb = a["mean_tokens"], b["mean_tokens"]
+    if max(ta, tb) and abs(ta - tb) / max(ta, tb) >= 0.10:
+        w = arm_names[0] if ta < tb else arm_names[1]
+        return {"winner": w, "why": "same right answers, %d%% fewer tokens" % round(100 * abs(ta - tb) / max(ta, tb))}
+    return {"winner": None, "why": "tie: same right answers, tokens within 10%"}
+
+
+def unblind(out):
+    sealed = _read(os.path.join(out, "seal.json"))
+    check_seal(sealed["seal"], [a["name"] for a in sealed["arms"]])
+    grades = _read(os.path.join(out, "grades.json"))
+    adir = os.path.join(out, "answers")
+    answers = {f[:-5]: _read(os.path.join(adir, f)) for f in os.listdir(adir) if f.endswith(".json")}
+    lp = os.path.join(out, "runlog.json")
+    runlog = _read(lp) if os.path.exists(lp) else {}
+    names = [a["name"] for a in sealed["arms"]]
+    stats = tabulate(sealed["seal"], grades, answers, runlog)
+    res = {"arms": names, "stats": stats, "winner": pick_winner(stats, names)}
+    _write(os.path.join(out, "result.json"), res)
+    return res
+
+
+def table_md(res):
+    names = res["arms"]
+    st = res["stats"]
+    L = ["| arm | n | right | mean tokens | mean tool calls | mean seconds | contaminated |",
+         "|---|---|---|---|---|---|---|"]
+    for n in names:
+        s = st.get(n, {})
+        L.append("| %s | %d | %d | %s | %s | %s | %d |" % (n, s.get("n", 0), s.get("right", 0),
+                 "{:,}".format(s.get("mean_tokens", 0)), s.get("mean_tool_calls", 0), s.get("mean_seconds", 0),
+                 s.get("contaminated", 0)))
+    a, b = (st.get(n, {}) for n in names)
+    L.append("| %s - %s | | %+d | %+s | %+.1f | %+.1f | |" % (
+        names[0], names[1], a.get("right", 0) - b.get("right", 0),
+        "{:,}".format(a.get("mean_tokens", 0) - b.get("mean_tokens", 0)),
+        a.get("mean_tool_calls", 0) - b.get("mean_tool_calls", 0), a.get("mean_seconds", 0) - b.get("mean_seconds", 0)))
+    w = res["winner"]
+    L.append("")
+    L.append("Winner: **%s** (%s)" % (w["winner"] or "none", w["why"]))
+    return "\n".join(L)
+
+
+# ---------------------------------------------------------------- io
+def _write(path, obj):
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(obj, f, indent=1, sort_keys=True)
+        f.write("\n")
+    os.replace(tmp, path)
+
+
+def _read(path):
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("plan"); p.add_argument("dir"); p.add_argument("--key", default=DEFAULT_KEY)
+    p.add_argument("--arms", default="map,nomap"); p.add_argument("--seed", type=int); p.add_argument("--only")
+    r = sub.add_parser("run"); r.add_argument("dir"); r.add_argument("--model", default="sonnet")
+    r.add_argument("--max-turns", type=int, default=30); r.add_argument("--timeout", type=int, default=900)
+    r.add_argument("--only")
+    g = sub.add_parser("grade"); g.add_argument("dir")
+    u = sub.add_parser("unblind"); u.add_argument("dir"); u.add_argument("--md", action="store_true")
+    a = ap.parse_args(argv)
+    only = set(a.only.split(",")) if getattr(a, "only", None) else None
+    try:
+        if a.cmd == "plan":
+            t = plan(a.dir, a.key, a.arms, a.seed, only)
+            print("plan: %d trials in %s (labels X/Y, seal in seal.json: the grader never opens it)" % (len(t), a.dir))
+        elif a.cmd == "run":
+            run(a.dir, a.model, a.max_turns, a.timeout, only)
+        elif a.cmd == "grade":
+            g = grade(a.dir)
+            print("graded %d answers blind: %d right" % (len(g), sum(x["right"] for x in g.values())))
+        elif a.cmd == "unblind":
+            res = unblind(a.dir)
+            print(table_md(res) if a.md else json.dumps(res, indent=1))
+    except Refused as e:
+        print("REFUSED: %s" % e)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
