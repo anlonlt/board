@@ -1,6 +1,19 @@
 {
- "body": "reading the CL72 guard and the G2 goal test to see why a hand-written complete on another post passes",
+ "artifacts": [
+  ".board/map-added.json",
+  ".board/memory/ledger.md",
+  "kit/hooks/kit_orchestrator_guard.py",
+  "tests/test_g2f_cl72_hand_completion.py"
+ ],
+ "bars": [
+  "3 of 3 of this session's own board calls pass the guard (G2 goal test, real transcript)",
+  "1 of 1 hand-written 'complete' on another session's post refused (cl11, real board copy; it passed before)",
+  "8 of 8 new tests pass (4 cases, each with a stress variant), through the guard function and the real hook process"
+ ],
+ "body": "A session can no longer mark a step complete by writing to the board by hand: the guard now refuses any hand-made write that sets a step's status to complete, moves it to Done or writes its proof, whoever's post it is, subagents included. The kit's own writes still go through, and so does your own session.\n\n### What was wrong\nCL91 dropped every write rule to keep the guard light: only reads were policed. So `ArtifactData update {status: complete, column: done}` on another session's post went straight to the board. A subagent had its own gate, but it let a write that also moved the post to Done through.\n\n### What changed\n- The guard reads what a write to a post itself carries. A completion (status complete/completed/done, the Done lane, or `proof`) on a step post is refused, with the kit's way named and the post's owner session, unless the document is a file under `.kit/run/artifact/out` (what the kit prints).\n- A step is told by its train and part, from the write or the local copy (`.kit/board_data/board.db`); a post the local copy does not know counts as a step unless the write calls it a question or an issue. Questions, issues, posts with no step and `_` cards pass.\n- It covers `set`, `update`, `str_replace` and each `batch` entry, inline `data` or a `file_path` outside the kit's folder.\n- The owner's own session (KIT_ROLE=owner) passes; subagents get the same rule.\n\n### Cases\n- I1 G2's write refused, every role but the owner: test_I1, test_stress_I1 (real hook process)\n- I2 batch, outside file, subagent: test_I2; str_replace, unknown post, bare `posts`: test_stress_I2\n- I3 the kit's file, a plain note, a question closed, a `_` card pass: test_I3, test_stress_I3\n- I4 hand `proof` refused: test_I4, test_stress_I4\n- I5 [outside] a hand file in the kit's folder: not covered (no signature on the kit's files)\n\n### Real data\nG2's `goal_cl72`, run from a copy of `scripts/review/g2_goal_tests.py` (branch g2) against this container's board copy and this session's transcript: \"3 of 3 kit-printed calls of this session pass; a raw whole-board list refused; a hand-written 'complete' on another session's post (cl11) refused\": works.",
  "branch": "g2f-cl72",
+ "breaks": "revert",
+ "check": "python3 -m unittest -v tests.test_g2f_cl72_hand_completion tests.test_cl91_no_sync_layer",
  "checkpoint": {
   "at": "2026-12-01T22:05:00Z",
   "branch": "g2f-cl72",
@@ -16,6 +29,7 @@
   "bytes": 24577
  },
  "from": "orchestrator",
+ "handoff": "One function decides it: hand_completion(ti, root) in kit/hooks/kit_orchestrator_guard.py, called by board_verdict (every session) and by the subagent path. The kit's way to complete a step is unchanged: `kit.py done`, `kit.py step complete`, then the call `kit.py artifact post` prints (a file under .kit/run/artifact/out, which the guard trusts). When G2 lands, `python3 scripts/review/g2_goal_tests.py` should say works for CL72.",
  "intent": {
   "at": "2026-12-01T22:03:19Z",
   "cases": [
@@ -67,11 +81,23 @@
   ],
   "why": "G2's fix steps each repair one landed step"
  },
+ "not_checked": [
+  "the G2 script itself lives on branch g2 (not landed): I ran its CL72 goal from a scratch copy against this container's board and transcript, not the whole script (that one also runs every suite on main)",
+  "a completed post written by hand into .kit/run/artifact/out still passes (I5, the outside case)"
+ ],
  "orchestrator": "session_01AE1HGkkDtko8kXS2SzhH9c",
  "orchestrator_device": "web",
  "orchestrator_name": "session_01AE1HGkkDtko8kXS2SzhH9c",
  "part": "G2F-CL72",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-12-01T22:34:04Z",
+  "branch": "g2f-cl72",
+  "commit": "cd865a4c",
+  "key": "446d8122ef066df0",
+  "needs_real": true,
+  "sha": "cd865a4c1ee6e3490ee54244313736e5d7dc8fa0"
+ },
  "repo": "anlonlt/board",
  "runner": "claude-web",
  "session_id": "session_01AE1HGkqwgbYEu3EL4SgZ7R",
@@ -80,7 +106,8 @@
  "task": "G2 goal test (scripts/review/g2_goal_tests.py): CL72 does not meet its goal on real data.\n\nGoal: \"No session may do anything by hand\" (narrowed by CL91, the owner's design, to one read rule and each session writing its own post)\nTest: the guard, fed this session's real calls, a raw board list, and a hand-made 'complete' on another session's post\nData: 3 of 3 kit-printed calls of this session pass; a raw whole-board list refused; a hand-written 'complete' on another session's post (cl11) PASSES\nVerdict: partly\n\nFix: a hand-written write that completes another session's step passes the guard (a subagent is refused the same write). Done when `python3 scripts/review/g2_goal_tests.py` says works for CL72.",
  "title": "CL72 on its goal: a hand-written write that completes another session's step passes the guard (a subagent is",
  "train": "board-data",
- "updated_at": "2026-12-01T22:05:00Z",
+ "updated_at": "2026-12-01T22:34:04Z",
+ "verdict": "Fixed: G2's own test on this container's real board now says works for CL72: this session's 3 kit-printed calls pass, a raw board list is refused, and a hand-written 'complete' on another session's post (cl11) is refused.",
  "work_branch": "g2",
  "working_by": "owner"
 }
