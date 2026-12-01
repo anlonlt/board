@@ -729,3 +729,18 @@ theme: orchestrator-error
 quote: Fucking cunt. You already retried the fucking sync 3 times. Why did you need to confirm it bitch ?
 source: session e1656690-55ff-55a4-a142-f9f35e9ee1ec
 created_at: 2026-12-01T19:09:17Z
+
+## O21 (observation, active): The owner corrected the orchestrator: "why the fuck didn't you"
+scope: project
+enforced_by: review
+theme: orchestrator-error
+quote: And why the fuck didn't you upload the two documents to fix the sync loop cunt ?
+source: session e1656690-55ff-55a4-a142-f9f35e9ee1ec
+created_at: 2026-12-01T19:10:29Z
+
+## O22 (observation, active): WASTE: 7 board calls (ArtifactData) this turn. Say the cost to the owner in one line and propose the cheaper rule (batch them, or let `kit.py artifact sync` print one set of calls).
+scope: project
+enforced_by: review
+theme: token-waste
+source: session e1656690-55ff-55a4-a142-f9f35e9ee1ec
+created_at: 2026-12-01T19:12:23Z
