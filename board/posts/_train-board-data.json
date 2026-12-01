@@ -4,10 +4,7 @@
  "from": "orchestrator",
  "goal": "The board's data is never lost and always readable: the git copy, seeding, reconcile and every checkout's access",
  "kind": "train",
- "review_session": "session_01AE1HGiE5N9DpuAknVRdekZ",
- "review_started": "2026-12-01T23:02:54Z",
  "status": "open",
  "title": "Train board-data",
- "train": "board-data",
- "updated_at": "2026-12-01T23:02:54Z"
+ "train": "board-data"
 }
