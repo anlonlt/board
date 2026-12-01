@@ -12574,6 +12574,12 @@ def main(argv=None):
     if a.cmd == "sub":
         res = subtask(a.post, a.title, a.status, was=a.was, db_path=a.db, why=a.why, known=a.known)
         print(json.dumps(res, ensure_ascii=False))
+        if not res.get("error") and a.status == "done" and artifact_here() and not a.db:
+            # the owner, 2026-12-01: a finished piece is on the board at once, never only in this copy until `done`
+            try:
+                print(artifact_post(a.post)[0], end="")
+            except Exception as e:  # noqa: BLE001 - said, never silent
+                print("NOT SENT: %s: run `python3 -I .kit/kit.py artifact post %s`" % (e, a.post))
         return 1 if res.get("error") else 0
     if a.cmd == "checkpoint":
         res = checkpoint(post=a.post_id or a.post, message=a.message, push=(a.push or bool(a.post_id)) and not a.no_push,
