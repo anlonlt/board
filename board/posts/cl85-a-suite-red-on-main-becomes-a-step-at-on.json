@@ -2,17 +2,123 @@
  "after": [
   "CL81"
  ],
- "body": "Goal: the owner, 2026-11-29: \"If there's an error, why wouldn't the orchestrator automatically get a part that notices to fix it on first notice?\" Today 5 suites were red on main and every part that met one said \"pre-existing\" and moved on (CL79 did it four times, re-running 30 suites each time); nothing made a step. Main went red because `land` runs only the step's own check.\n1. `land` runs, on the merged tree, every suite the step's changes affect (run_all_tests.py's scoped selection) and refuses on a red one, naming it.\n2. When run_all_tests.py sees a suite fail, it reruns that suite alone on origin/main; red there too: it says \"red on main\", does not stop the run on it, and records it on the board at once as a planned step with damage (one per suite, never a duplicate of an open one), so the orchestrator's queue has it.\n3. The orchestrator's resume lists red-on-main steps first.\n4. Tests: a landing that breaks another suite is refused; a suite red on main becomes exactly one step and does not stop the run; a second sighting adds no second step; each seen fail under its break.\n",
+ "artifacts": [
+  ".board/map-added.json",
+  "kit/landing.py",
+  "scripts/kit.py",
+  "scripts/run_all_tests.py",
+  "tests/test_cl85_red_on_main.py"
+ ],
+ "bars": [
+  "16 of 16 tests in the new suite pass (8 intent cases, 8 stress variants)",
+  "1 of 1 suite red on main in this session's full run became exactly 1 planned step (tests/test_install_present_runtimes.py), and the run went on through all 109 suites instead of stopping",
+  "107 of 109 suites pass in the full run (276 s); the other is test_checklist_features, red only from this checkout's unsent board batch, 9 of 9 green alone once it was sent"
+ ],
+ "body": "A suite that fails on main no longer gets waved off as \"pre-existing\": the test run reruns it alone on main, and when it fails there too it goes on with the other suites and puts one repair step on the board at once, at the top of the orchestrator's list. Landing now runs every suite a step's changes touch on the merged result, so a step that breaks someone else's suite is refused before main turns red.\n\n### What changed\n- **The test runner** (scripts/run_all_tests.py): a failed suite is rerun alone in a throwaway checkout of origin/main. Red there too: it prints `[RED ON MAIN]`, does not stop the run, does not fail the exit code, and calls `kit.py red <suite>`. Green there: it is the change's own failure and stops the run as before. Not in a done's breaks copy (a planted fault is never a step). New: `--since <commit>` (the suites the files changed since that commit touch, from what each suite's last pass noted; a suite never noted runs), `--main <commit>`, `--max-seconds N` (a suite past N is rerun alone; past N alone too it fails \"too long\").\n- **`kit.py red <suite>`**: one planned damage step on the green-main train, titled \"Red on main: <suite>\", kind bug; while one is open for that suite a second sighting returns it; once it is closed a new sighting makes a new one. `--list` shows them.\n- **The orchestrator's resume**: a \"Red on main\" section above every train (and in the delta, so a new one shows).\n- **land** (kit/landing.py): on the merged tree it runs `run_all_tests.py --since <trunk> --main <trunk> --keep-going --max-seconds 600` (or `kit.land_suites` in the config, \"off\" to skip) and refuses on a suite red merged and green on the trunk, naming it; a suite red on the trunk too is noted, not held against the step. It also refuses a new suite from a step whose review said redirect, refuses a suite over 10 minutes alone, and flags an added suite whose every test body another suite already has.\n\n### Tests (tests/test_cl85_red_on_main.py)\nI1 a landing that breaks another suite is refused; stress: a suite red on the trunk already does not hold it, and a break behind a non-test file is still caught. I2 red on main is one step and the run goes on; stress: every other suite still runs and an own break still fails; no rerun in a breaks copy. I3 a second sighting adds no second step; stress: a closed one or a look-alike suite name does not count. I4 a suite red only on the branch stops the run and makes no step; stress: a new failing suite main lacks is the branch's. I5 resume lists them first; stress: a closed one is not listed. I6 redirect lands no new suite, over the limit is refused, a copy-only suite is flagged; stress: the cases next to each.",
+ "branch": "cl85",
+ "breaks": "revert",
+ "check": "python3 -I .kit/device.py run --kind tests -- python3 scripts/run_all_tests.py test_cl85_red_on_main test_run_all_tests --fresh",
+ "checkpoint": {
+  "at": "2026-11-30T03:01:02Z",
+  "branch": "cl85",
+  "pushed": true,
+  "sha": "a71deaef"
+ },
  "column": "info",
  "created_at": "2026-11-29T23:15:00Z",
  "damage": "main red in a suite every part trips over; found 2026-11-29 by CL79 and the orchestrator",
+ "first_resume": {
+  "alarms": [],
+  "at": "2026-11-30T03:02:42Z",
+  "bytes": 20388
+ },
  "from": "orchestrator",
+ "handoff": "CL86 (delete partial-fix and over-10-minute suites) can lean on land: a suite over 10 minutes alone, or a new suite from a redirected step, is now refused at land, and a new suite that only repeats tests is flagged in land's output. `kit.py red --list` shows the open red-on-main steps; `run_all_tests.py --since <commit>` runs the suites a change touches.",
+ "intent": {
+  "at": "2026-11-30T02:51:36Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a step whose change breaks another suite (not its own check) is refused at land, the broken suite named, nothing pushed"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a suite red on main seen during any test run becomes exactly one planned damage step at once, and the run goes on past it (other suites still run, the exit is not failed by it)"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the same red suite seen again (a second run, another part) adds no second step while the first is open; once that step is closed, a new red sighting makes a new one"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a suite red only on the branch (green on main) is the part's own failure: it stops the run as before and makes no step"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the orchestrator's resume lists the red-on-main steps first, above the trains"
+   },
+   {
+    "id": "I6",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "land refuses a new suite from a step whose review said redirect, refuses a suite over 10 minutes alone, and flags a new suite whose every test another suite already has"
+   },
+   {
+    "id": "I7",
+    "manual": null,
+    "not_covered": "one rerun cannot tell flaky from broken; it stops the run as before, which is the safe side",
+    "outside": true,
+    "text": "a suite that is flaky (red on the branch, green when rerun on main by chance) is treated as the part's own failure Tests named test_I1_... and test_stress_I1_... in tests/test_cl85_red_on_main.py, run by the check."
+   }
+  ],
+  "goal": "\"If there's an error, why wouldn't the orchestrator automatically get a part that notices to fix it on first notice?\"",
+  "real": "the live board of this repo: a red suite seen here becomes a planned step in the local board copy (sent to the Artifact by the orchestrator's sync) | manual: the review runs `kit.py red --list` on the board",
+  "updated_at": "2026-11-30T02:51:36Z"
+ },
  "kind": "bug",
+ "not_checked": [
+  "A red-on-main step made by a part's run is written to that session's local board copy; a part's Artifact sync sends only its own post, so on the web the step reaches the Artifact with the orchestrator's next sync, not the part's.",
+  "A suite that fails only because of the session's local state (here a suite read this checkout's unsent Artifact batch) passes on the clean main tree, so it counts as the branch's own failure: the safe side, but not a code fault.",
+  "A flaky suite (red here, green on main's rerun by chance) is treated as the branch's own failure (I7, not covered).",
+  "The real-project run on anlonlt/harmonize is the orchestrator's (land and the test runner are touched)."
+ ],
+ "orchestrator_unreached": {
+  "at": "2026-11-30T03:02:52Z",
+  "device": "",
+  "to": "",
+  "why": "no owner named: resume names no orchestrator for this step"
+ },
  "part": "CL85",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-11-30T03:02:17Z",
+  "branch": "cl85",
+  "commit": "da72b45b",
+  "key": "5b8676b25b5c766f",
+  "needs_real": true,
+  "sha": "da72b45b2201ad1ac3c37028f91ceaa60fb29be3"
+ },
  "repo": "anlonlt/board",
  "runner": "claude-web",
- "status": "planned",
+ "session_id": "session_01AE1HGiWwNeGPGuMv9TnxEV",
+ "started_at": "2026-11-30T02:49:45Z",
+ "status": "in progress",
  "subtasks": [
   {
    "files": [
@@ -20,7 +126,7 @@
    ],
    "from": "task",
    "n": 1,
-   "status": "open",
+   "status": "done",
    "title": "land runs, on the merged tree, every suite the step's changes affect (run_all_tests.py's scoped..."
   },
   {
@@ -29,25 +135,26 @@
    ],
    "from": "task",
    "n": 2,
-   "status": "open",
+   "status": "done",
    "title": "When run_all_tests.py sees a suite fail, it reruns that suite alone on origin/main"
   },
   {
    "from": "task",
    "n": 3,
-   "status": "open",
+   "status": "done",
    "title": "The orchestrator's resume lists red-on-main steps first"
   },
   {
    "from": "task",
    "n": 4,
-   "status": "open",
+   "status": "done",
    "title": "Tests"
   }
  ],
  "task": "Goal: the owner, 2026-11-29: \"If there's an error, why wouldn't the orchestrator automatically get a part that notices to fix it on first notice?\" Today 5 suites were red on main and every part that met one said \"pre-existing\" and moved on (CL79 did it four times, re-running 30 suites each time); nothing made a step. Main went red because `land` runs only the step's own check.\n1. `land` runs, on the merged tree, every suite the step's changes affect (run_all_tests.py's scoped selection) and refuses on a red one, naming it.\n2. When run_all_tests.py sees a suite fail, it reruns that suite alone on origin/main; red there too: it says \"red on main\", does not stop the run on it, and records it on the board at once as a planned step with damage (one per suite, never a duplicate of an open one), so the orchestrator's queue has it.\n3. The orchestrator's resume lists red-on-main steps first.\n4. The owner's test rule (ledger decision 2026-11-29) holds at land: a step whose review said redirect lands no new suite; a suite over 10 minutes alone here is refused; a suite whose every test another suite already has is flagged.\n5. Tests: a landing that breaks another suite is refused; a suite red on main becomes exactly one step and does not stop the run; a second sighting adds no second step; each seen fail under its break.\n",
  "title": "A suite red on main becomes a step at once, and land never turns main red",
  "train": "green-main",
- "updated_at": "2026-11-30T00:21:59Z",
+ "updated_at": "2026-11-30T03:02:42Z",
+ "verdict": "Yes: a red suite on main now becomes one repair step the first time any run sees it, the run keeps going past it, and a landing that would break another suite is refused.",
  "work_branch": "orch-2026-11-29"
 }

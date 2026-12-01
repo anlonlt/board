@@ -2,47 +2,206 @@
  "after": [
   "CL81"
  ],
- "body": "Context: repo anlonlt/board, base origin/main (fetch first), the part's own branch from the launch. Runs on: local Claude Code CLI on the owner's Chromebook; the checks apply to the orchestrator on every platform (computer CLI, agy, Claude Code web). Done: each fix below replayed on a fixture board and seen refused by the kit, run by an agent; never the owner's approval.\n\nGoal: design step for ledger theme \"orchestrator-error\" (F27-F32, F44, F45: fixed 8 times by review, nothing enforces it). Turn the repeated ones into kit refusals, not guide text:\n1. A board write to a post id that `step new` did not return or that does not exist is refused (F32, F45: stray duplicate ids from guessed ids).\n2. `step new` for a task whose words name a running step's numbers or output without `--after` is flagged (F27).\n3. An orchestrator overwriting a non-empty `real_project` with a different result is refused unless it names why (F28).\n4. A step an orchestrator says it will add (in a comment or post) that does not exist as a step within its turn is listed by `resume` (F30, F44).\nF29 (answered another orchestrator's question) and F31 (started without source_url): say in the post whether CL66 / an existing check covers them; if not, a piece each.\n\n\n5. (owner, 2026-11-30 web chat: \"Why did I have to fucking tell you ? Isn't everything suppose to be marked automatically???? Where is the dumb fuck agents punishment part ?\") The owner's corrections are recorded without him asking: the UserPromptSubmit hook, on an orchestrator session, classifies each owner message that corrects it (a question why it did or did not do something, an order it should already have followed, an insult) with no model call where a pattern suffices, and writes a ledger `orchestrator-error` observation with his words as the quote and the session as source. Test: the 2026-11-30 web chat replayed (8 corrections) gives 8 entries; a plain order or a thanks gives none.\n\n6. (owner, 2026-11-30: \"Shouldn't you be aware of when your wasting away tokens and surface it ???????\") Waste is surfaced, not discovered by the owner: a PostToolUse hook counts each session's board calls and repeated reruns per turn (ArtifactData calls, test reruns of the same suite, re-reads of the same document) and, past a threshold (e.g. more than 6 ArtifactData calls or a suite run 3 times in one turn), tells the session in one line to say the cost to the owner and propose the cheaper rule; the line is also written to the ledger. Test: this 2026-11-30 chat replayed flags the 48-get pin rounds and the per-turn syncs.",
+ "artifacts": [
+  ".board/map-added.json",
+  ".board/memory/ledger.md",
+  "install.py",
+  "kit/board/board_cli.py",
+  "kit/board/post_gate.py",
+  "kit/handover.py",
+  "kit/hook.py",
+  "kit/hooks/kit_orchestrator_guard.py",
+  "kit/hooks/kit_owner_signal.py",
+  "scripts/kit.py",
+  "test_install.py",
+  "tests/test_cl39_web_multi.py",
+  "tests/test_install_present_runtimes.py",
+  "tests/test_m16_orchestrator_errors.py",
+  "tests/test_unified_hooks.py"
+ ],
+ "bars": [
+  "8 of 8 ledger fixes of theme orchestrator-error (F27-F32, F44, F45) now have a kit check: 6 refusals, 1 resume list, F29/F31 one piece each",
+  "29 of 29 tests in tests/test_m16_orchestrator_errors.py pass, each refusal run against a real board server",
+  "8 of 8 of your corrections quoted on this post and its train give 8 ledger entries; 0 of 8 plain orders or thanks do",
+  "on the live board today the new gate finds 8 review findings nothing acted on (14 before \"land it\" counts as done once the step landed); the orchestrator's stop is refused until each is acted on",
+  "waste said at the 7th board call, the 3rd run of one suite and the 3rd read of one file, once per turn",
+  "109 of 109 test suites pass (73 run, 36 unchanged since they passed), 0 failed"
+ ],
+ "body": "The orchestrator's eight repeated mistakes are now stopped by the kit instead of caught by a review: a guessed post id, a second post for one step, a new step that needs a running one without saying so, a real-project result written over, a reply under the other orchestrator's post, and a successor started with no checkout are refused with the fix named. Resume lists the steps it said it would add and did not, and the orchestrator can no longer stop while a review's suggestion has no step, no message to its part and no landed commit; resume lists those first. Your corrections of the orchestrator, and its waste (too many board calls, the same tests or file again and again), now go to the ledger by themselves, and the session is told to say the cost.\n\n### What each fix does\n| Error | Before | Now |\n|---|---|---|\n| F32, F45 stray ids | an update to a guessed id made a new stray post | refused, the nearest real ids named; a second whole post for the same train and part is refused too |\n| F27 missing --after | a step needing M14's numbers had no link to M14 | step new refuses when its words name an open step's part or post id not in --after; --no-after \"<why>\" records the reason |\n| F28 real_project | a lighter run replaced BROKEN ON HARMONIZE | a write that drops or changes a run is refused unless it carries real_project_why; adding a run next to it is fine |\n| F30, F44 promised steps | \"I'll add a step\" and nothing was added | orchestrator resume shows \"Steps you said you would add, not on the board\" until a step with that part, or those words, exists |\n| F29 other orchestrator's question | answered and marked read | a reply from an orchestrator under a post another orchestrator launched, claimed or got in the split is refused; claim it first |\n| F31 no source_url | the successor had no checkout | the launch guard refuses an orchestrator launch without source_url; the hand-over call now carries it |\n\n### F29 and F31: was something already covering them?\n- F29: CL66 (still open) routes your words to the right orchestrator, but nothing stopped one from answering under the other's post. That is the new refusal on replies.\n- F31: the launch guard checked an orchestrator launch's prompt, never its source_url, and the hand-over call had none. Both fixed here.\n\n### Piece 7: review findings acted on before the orchestrator stops\nYour order (redirect-not-acted, the third time): while a review of the last 3 days asks for something (a redirect, a stop, or any suggestion) and no step cites it, no message to its part is recorded and no commit on main names it, the orchestrator's stop is refused with the list, and resume opens with it. The orchestrator answers each with a step, `kit.py acted` (what it told the part, or why it drops it), or a landed commit. On the live board today: 8 such findings.\n\n### Pieces 5 and 6 (your 2026-11-30 comments)\n- 5: on an orchestrator session, each message of yours that corrects it (a \"why did/didn't you\", an \"isn't it supposed to\", an order it should have known, an insult) becomes a ledger observation, your words as the quote. A forwarded board comment, a notice, a part's session, a plain order or a thanks do not.\n- 6: per session and turn, more than 6 board calls, a suite run 3 times or the same file read 3 times makes the session say the cost to you in one line and propose the cheaper way; written to the ledger once per kind and turn.",
+ "branch": "m16",
+ "breaks": "revert",
+ "check": "python3 -m unittest tests.test_m16_orchestrator_errors -v && python3 -I .kit/device.py run --kind tests -- python3 scripts/run_all_tests.py",
+ "checkpoint": {
+  "at": "2026-11-30T03:00:09Z",
+  "branch": "m16",
+  "pushed": true,
+  "sha": "31c9ff89"
+ },
  "column": "info",
  "created_at": "2026-11-29T20:33:43Z",
  "damage": "the owner has to ask for the orchestrator's errors to be recorded",
+ "first_resume": {
+  "alarms": [],
+  "at": "2026-11-30T03:50:06Z",
+  "bytes": 26523
+ },
  "from": "orchestrator",
+ "handoff": "- Board writes: `post_gate.check_target` (missing id on update, second post for a step), `check_real_project` (needs `real_project_why`), `other_owner` (F29) are called from `board_cli.py` (`gated`, `reply`). A write past board_cli (the page, a git copy) is not gated by them.\n- `kit.py step new --no-after \"<why>\"` is the way past the F27 refusal; `after_missing()` is the test; `ledger design` passes its own reason.\n- Review findings (asked the orchestrator's message of 03:49, the owner's order): `unacted_reviews()` feeds `kit.py queue --gate` (the orchestrator's Stop hook, kit_queue_stop.py) and the top of the orchestrator resume. Acting = a step citing the review id (`--source CR-...`), `kit.py acted CR-... --how \"<what you told whom | dropped: why>\"`, or a trunk commit naming it; a continue that only says \"land it\" is answered by the land. Window: the last 3 days (REVIEW_ACT_DAYS). This repo's `.kit/kit.py` lags `scripts/kit.py` (install keeps it), so the gate reaches this repo's orchestrator once `.kit/kit.py` is refreshed.\n- `promised_steps()` / `promised_lines()` feed the orchestrator resume and its delta (RESUME_SECTIONS `promised`).\n- New hook `kit_owner_signal.py` (UserPromptSubmit + PostToolUse ArtifactData|Bash|Read, web and cli) needs `install.py --update` to reach a project; it writes ledger observations with themes `orchestrator-error` and `token-waste`.\n- `.kit/` copies were not reinstalled here: the refusals reach this repo's own sessions at the next install/update.\n- real_project: this touches hooks and install; on the web the orchestrator runs the real-project check (Harmonize: `install.py . --update`, then a guessed-id update refused).",
+ "intent": {
+  "at": "2026-11-30T02:52:23Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "an update to a post id that does not exist (a guessed id such as `cl78-...-a`) is refused and names the closest real post, and a hand-made second post for a step that already has one (same train and part) is refused; an update to a real post still goes through"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "`step new` whose task names a running step by its part (M14, \"M14's numbers\") or post id, without `--after M14`, is refused with the step named; `--after M14` or `--no-after \"<why>\"` lets it through; a finished step's name, or the step's own part, is not flagged"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a write that replaces a non-empty `real_project` with a different result is refused unless the same write gives `real_project_why`; adding a run next to the old ones, or writing the first one, goes through"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "orchestrator resume lists \"I'll add a step for X\" (in its comment or post) when no step for it exists, and drops it once a step with that part (or those words) is on the board"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "F31: a successor orchestrator's create_session without source_url is refused by the guard, and `handover.py` puts source_url in the call it prints"
+   },
+   {
+    "id": "I6",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "F29: an orchestrator replying (and so marking read) under a post another orchestrator owns is refused until it claims the post"
+   },
+   {
+    "id": "I9",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "piece 5: on an orchestrator session, each owner message that corrects it (why did/didn't you, an order it should already have followed, an insult) writes one ledger `orchestrator-error` observation with his words and the session; his 8 corrections quoted on this post and in the 2026-11-30 chat give 8 entries, a plain order or a thanks none, and a part's session none"
+   },
+   {
+    "id": "I10",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "piece 6: past 6 ArtifactData calls, or the same test suite run 3 times, or the same document read 3 times in one turn, the session is told once in one line to say the cost to the owner and propose the cheaper rule, and the line goes to the ledger; a new turn starts the count again"
+   },
+   {
+    "id": "I11",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the orchestrator's order (redirect-not-acted, 3rd time): its Stop is refused while a review's suggestion or finding (a redirect, a stop, or any suggestion, last 3 days) has no step citing the review id, no message to a part recorded with `kit.py acted`, and no trunk commit citing it; resume lists them first; a continue with no suggestion, an older review, a look-alike id or a part's own comment clears nothing"
+   },
+   {
+    "id": "I7",
+    "manual": null,
+    "not_covered": "no part or id to match; the review still catches it",
+    "outside": true,
+    "text": "a task that needs a running step's output described only in words (\"the review verdict counts\") with no part number or post id is not flagged"
+   },
+   {
+    "id": "I8",
+    "manual": null,
+    "not_covered": "only promise phrasings are read",
+    "outside": true,
+    "text": "a step mentioned in passing without a promise verb (\"good gap: the ledger drops repeats\", F44's first half) is not listed"
+   }
+  ],
+  "goal": "\"Turn the repeated ones into kit refusals, not guide text\" (stray ids, missing --after, overwritten real_project, steps promised and not added; F29, F31 a piece each if no check covers them)",
+  "real": "none: the real board is an Artifact this part only copies; each refusal is replayed on a fixture board (a temp board server and board.db) by the tests",
+  "updated_at": "2026-11-30T03:51:41Z"
+ },
  "kept_on_train": "design step the CL72 gate requires for a recurring ledger theme; memory is the train that turns repeats into checks (M10)",
  "kind": "bug",
+ "not_checked": [
+  "the real 2026-11-30 web chat: I do not have it; piece 5's 8 corrections are your words quoted on this post, its train and the ledger, and piece 6's replay is a synthetic turn (7 board calls, 3 runs, 3 reads), not the 48-get pin rounds themselves",
+  "agy: pieces 5 and 6 are Claude Code hooks (web and computer CLI); agy has no PostToolUse context to say the waste in",
+  "the live Artifact board: the refusals run in board_cli.py on the local copy; a write made past it (the page itself) is not checked",
+  "a running step named only by what it produces, in words, with no part or post id (I7); a gap mentioned without a promise (I8)"
+ ],
  "part": "M16",
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
  "runner": "claude-web",
- "status": "planned",
+ "session_id": "session_01AE1HGhYtve6uwcbKGkeFSv",
+ "started_at": "2026-11-30T02:49:40Z",
+ "status": "in progress",
  "subtasks": [
   {
    "from": "task",
    "n": 1,
-   "status": "open",
+   "status": "done",
    "title": "A board write to a post id that step new did not return or that does not exist is refused (F32, F45"
   },
   {
    "from": "task",
    "n": 2,
-   "status": "open",
+   "status": "done",
    "title": "step new for a task whose words name a running step's numbers or output without --after is flagged..."
   },
   {
    "from": "task",
    "n": 3,
-   "status": "open",
+   "status": "done",
    "title": "An orchestrator overwriting a non-empty real_project with a different result is refused unless it..."
   },
   {
    "from": "task",
    "n": 4,
-   "status": "open",
+   "status": "done",
    "title": "A step an orchestrator says it will add (in a comment or post) that does not exist as a step within..."
+  },
+  {
+   "n": 5,
+   "status": "done",
+   "title": "F31: a successor orchestrator's create_session without source_url is refused"
+  },
+  {
+   "n": 6,
+   "status": "done",
+   "title": "F29: a reply under a post another orchestrator owns is refused until claimed"
+  },
+  {
+   "n": 7,
+   "status": "done",
+   "title": "5. The owner's corrections are recorded in the ledger without him asking"
+  },
+  {
+   "n": 8,
+   "status": "done",
+   "title": "6. Waste is surfaced: board calls and reruns per turn past a threshold"
+  },
+  {
+   "n": 9,
+   "status": "done",
+   "title": "7. Review findings acted on before the orchestrator stops (redirect-not-acted)"
   }
  ],
  "task": "Context: repo anlonlt/board, base origin/main (fetch first), the part's own branch from the launch. Runs on: local Claude Code CLI on the owner's Chromebook; the checks apply to the orchestrator on every platform (computer CLI, agy, Claude Code web). Done: each fix below replayed on a fixture board and seen refused by the kit, run by an agent; never the owner's approval.\n\nGoal: design step for ledger theme \"orchestrator-error\" (F27-F32, F44, F45: fixed 8 times by review, nothing enforces it). Turn the repeated ones into kit refusals, not guide text:\n1. A board write to a post id that `step new` did not return or that does not exist is refused (F32, F45: stray duplicate ids from guessed ids).\n2. `step new` for a task whose words name a running step's numbers or output without `--after` is flagged (F27).\n3. An orchestrator overwriting a non-empty `real_project` with a different result is refused unless it names why (F28).\n4. A step an orchestrator says it will add (in a comment or post) that does not exist as a step within its turn is listed by `resume` (F30, F44).\nF29 (answered another orchestrator's question) and F31 (started without source_url): say in the post whether CL66 / an existing check covers them; if not, a piece each.\n",
  "title": "The orchestrator's repeated errors become kit refusals: stray ids, missing --after, overwritten real_project, steps promised and not added",
  "train": "memory",
- "updated_at": "2026-11-30T01:02:17Z",
+ "updated_at": "2026-11-30T03:56:01Z",
+ "verdict": "Yes: each of the eight repeated orchestrator errors is refused or listed by the kit, replayed on a fixture board; a review's suggestion nothing acted on blocks the orchestrator's stop; your corrections and token waste are logged without you asking.",
  "work_branch": "orch-2026-11-29"
 }

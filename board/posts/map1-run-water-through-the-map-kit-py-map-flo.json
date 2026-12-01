@@ -1,21 +1,129 @@
 {
- "body": "The owner's metaphor (m1-owner-map-design, 2026-11-26): install codes the existing plumbing into a map script; each part verifies its stretch and adds what it built; then \"even the dumbest model could just run water through the plumbing [...] the plumbing and pipes [...] will always spit out any of the things, links, or checks as a result.\" Today map.json holds 933 things, 692 links, 13 flags, and `kit.py map --check` reruns every link's check, but nothing lets an agent pour water in at one point: agents read Markdown cards instead.\n\n1. `kit.py map flow <thing|file|route> [--to <thing>] [--depth N]` in scripts/kit_map.py and scripts/kit.py: from the starting point, follows the links in map.json (both directions), prints each thing and link on the path with its check, runs those checks live, and names the first link whose check fails (the leak). JSON with --json.\n2. `kit.py map flow --ask \"<question>\"`: picks the starting things by name match on the question, then the same walk; prints at most one screen.\n3. The resume and the part prompt point to `map flow` as the way in (not the cards); the cards stay for a person.\n4. Tests in tests/test_map_flow.py on a fixture project: a walk from a UI file reaches the route, the schema and the table; a broken link (a renamed field) is named as the leak. Break: drop the live check run and the leak test fails.\n5. Real case, read-only: on ~/french (or Harmonize), `map flow` from the round screen reaches the action route and flags the dropped `feuilles` field.\n",
+ "artifacts": [
+  ".board/memory/ledger.md",
+  "kit/claude-cli/part.template.md",
+  "kit/claude/part.template.md",
+  "kit/part.template.md",
+  "scripts/kit.py",
+  "scripts/kit_map.py",
+  "tests/test_map_flow.py"
+ ],
+ "bars": [
+  "15 of 15 tests pass in tests/test_map_flow.py, one test and one stress test per intent case I1 to I7 plus the JSON output (asked m1-owner-map-design)",
+  "3 of 15 fail when the live check run is replaced by \"no leak\" (the breaks): the leak tests on a renamed field and on an added link",
+  "2 field-level pipes per sent field on the fixture: a screen `sends` link and a schema `accepts` link, so a renamed field is a failing link, not only a flag",
+  "14 of 14 links hold and 10 things reached from the round screen at depth 2, 0 leaks, the `feuilles` flag shown; 2 links on the path screen to table with --to",
+  "45 links checked live on this kit's own map from `--ask \"where is map flow tested\"`, 0 leaks; 729 of 729 link checks pass in map --check"
+ ],
+ "body": "An agent can now pour water into the map at one point (a screen, a file, a route, or a plain question) and get back the path it runs through, every check on that path run live, and the first broken pipe named as the leak. The round screen of the French game reaches its action route, its schema and its table, and the dropped \"feuilles\" field comes out with it. The part prompt now sends parts there instead of the cards.\n\n### What a part types\n- `kit.py map flow app/jeu/ronde.tsx`: from the round screen, the calls, the route, its schema, its table, each check live; the flags on those things (the dropped `feuilles`).\n- `kit.py map flow app/jeu/ronde.tsx --to table:partie`: only the path, two links.\n- `kit.py map flow --ask \"où la ronde envoie son action\"`: the starting things by whole-word name match (accents and case ignored, small words dropped), then the same walk, one screen at most.\n- `--json` for everything; `--depth N` (default 2); `--no-run` skips command checks.\n- A point the map does not know prints NOT ON THE MAP and the nearest names; with no map yet, flow builds it first.\n\n### How the walk works\n1. map.json as built (the plumbing), the hand-added things and links as `.board/map-added.json` holds them now.\n2. Breadth first from the start, links followed both ways, each link once.\n3. Each link's check runs against the files as they are now; a browser probe is shown as a probe, never run, never a leak.\n4. The first failing link in walk order is the leak (printed first, exit 1); the flags whose thing the water passed come with their own check rerun (`still`).\n\n### The new pipes\nA renamed field left no failing link before: the map only flagged dropped fields. Each field a screen sends that the route's Zod schema keeps is now two links, `file -sends field-> schema` (the screen still sends it) and `schema -accepts field-> route` (the schema still declares it).\n\n### The part prompt\nStep 1a in the three part templates (agy, Claude Code web, CLI): the way into the code is `map flow`, the cards stay for a person.",
+ "branch": "map1",
+ "breaks": "sed -i 's/^            why = run_check(root, c, cache, home_dir=home_dir)$/            why = None/' scripts/kit_map.py",
+ "check": "python3 -m pytest -v tests/test_map_flow.py tests/test_map.py",
+ "checkpoint": {
+  "at": "2026-11-30T02:59:08Z",
+  "branch": "map1",
+  "pushed": true,
+  "sha": "ec1fee20"
+ },
  "column": "info",
  "created_at": "2026-11-30T01:23:14Z",
+ "first_resume": {
+  "alarms": [],
+  "at": "2026-11-30T02:59:57Z",
+  "bytes": 19966
+ },
  "from": "orchestrator",
+ "handoff": "`kit_map.flow(root, point, to=, depth=, ask=)` returns {starts, things, links (each with status ok|leak|probe|unchecked|skipped and its check), leak, flags (with `still`), unknown, nearest}; `render_flow(res, limit)` prints it. A walk exits 1 on a leak and 2 on a point not on the map. The map now also holds a `sends` and an `accepts` link per field a screen sends and its Zod schema keeps (kind, field). Next: run it on Harmonize from the round screen (orchestrator), and let review and done start from `map flow` on the changed files.",
  "held": {
   "at": "2026-11-30T01:24:07Z",
   "by": "session_01AE1HGheYVSgzk7DuEd3w2h",
   "why": "the owner, 2026-11-29: fixes first; asked him 2026-11-30 whether to launch it ahead"
  },
  "held_prev_status": "planned",
+ "intent": {
+  "at": "2026-11-30T02:54:48Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "poured at a screen file, the water reaches the route it calls, the schema that route validates with and the table it touches, each link with its check run live"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a field renamed on one side (the schema no longer accepts what the screen sends) is named as the leak: the first link whose live check fails, and the command exits non-zero"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a question in plain words (`--ask \"where does the round screen send its action\"`) finds the starting things by name, accents ignored, and the answer fits one screen"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "`--to <thing>` gives only the path between two points (screen to table), not the whole neighbourhood"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the flags on things the water passes (the dropped `feuilles` field) are printed with the walk, so a known leak is never hidden"
+   },
+   {
+    "id": "I6",
+    "manual": null,
+    "not_covered": null,
+    "outside": true,
+    "text": "a starting point the map does not know (a typo, a file outside the map) says so and lists the nearest names instead of printing nothing"
+   },
+   {
+    "id": "I7",
+    "manual": null,
+    "not_covered": null,
+    "outside": true,
+    "text": "a link drawn in by hand (.board/map-added.json, a browser probe) is shown as unconfirmed, never run nor called a leak"
+   }
+  ],
+  "goal": "\"even the dumbest model could just run water through the plumbing [...] the plumbing and pipes [...] will always spit out any of the things, links, or checks as a result.\" (m1-owner-map-design)",
+  "real": "none here: ~/french and Harmonize are not in this container (a launched web part never attaches a repo); the real-project run on Harmonize is the orchestrator's, and the fixture carries the French repo's round screen, action route and dropped `feuilles` field in miniature; plus a walk on this kit's own map (`kit.py map flow scripts/kit_map.py`)",
+  "updated_at": "2026-11-30T02:54:54Z"
+ },
  "kind": "feature",
+ "not_checked": [
+  "the real French repo and Harmonize: not in this container; the orchestrator runs it on Harmonize (the fixture is the French round screen, action route and dropped `feuilles` in miniature)",
+  "tests/test_install_present_runtimes.py fails on origin/main as well (a hook file the installer no longer writes there); not touched by this step"
+ ],
+ "orchestrator_unreached": {
+  "at": "2026-11-30T03:21:15Z",
+  "device": "",
+  "to": "",
+  "why": "no orchestrator owns this step and the board names none (resume: Where you report)"
+ },
  "part": "MAP1",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-11-30T03:20:24Z",
+  "branch": "map1",
+  "commit": "2aa83ca9",
+  "key": "35057e0b2240006d",
+  "needs_real": false,
+  "sha": "2aa83ca912bfc71828f1f80b2cb825fc0cc5c1d4"
+ },
+ "session_id": "session_01AE1HGispjWHFe79Hvb9H6D",
  "sources": [
   "m1-owner-map-design"
  ],
- "status": "held: the owner, 2026-11-29: fixes first; asked him 2026-11-30 whether to launch it ahead",
+ "started_at": "2026-11-30T02:53:44Z",
+ "status": "in progress",
  "subtasks": [
   {
    "files": [
@@ -26,7 +134,7 @@
    ],
    "from": "task",
    "n": 1,
-   "status": "open",
+   "status": "done",
    "title": "kit.py map flow <thing|file|route> [--to <thing>] [--depth N] in scripts/kit_map.py and..."
   },
   {
@@ -35,13 +143,13 @@
    ],
    "from": "task",
    "n": 2,
-   "status": "open",
+   "status": "done",
    "title": "kit.py map flow --ask \"<question>\""
   },
   {
    "from": "task",
    "n": 3,
-   "status": "open",
+   "status": "done",
    "title": "The resume and the part prompt point to map flow as the way in (not the cards)"
   },
   {
@@ -50,17 +158,20 @@
    ],
    "from": "task",
    "n": 4,
-   "status": "open",
+   "status": "done",
    "title": "Tests in tests/test_map_flow.py on a fixture project"
   },
   {
    "from": "task",
    "n": 5,
-   "status": "open",
-   "title": "Real case, read-only"
+   "status": "dropped",
+   "title": "Real case, read-only",
+   "why": "the French repo and Harmonize are not in this web container; the fixture carries the round screen, action route and dropped feuilles in miniature (tests I1, I5); the Harmonize run is the orchestrator'"
   }
  ],
  "task": "The owner's metaphor (m1-owner-map-design, 2026-11-26): install codes the existing plumbing into a map script; each part verifies its stretch and adds what it built; then \"even the dumbest model could just run water through the plumbing [...] the plumbing and pipes [...] will always spit out any of the things, links, or checks as a result.\" Today map.json holds 933 things, 692 links, 13 flags, and `kit.py map --check` reruns every link's check, but nothing lets an agent pour water in at one point: agents read Markdown cards instead.\n\n1. `kit.py map flow <thing|file|route> [--to <thing>] [--depth N]` in scripts/kit_map.py and scripts/kit.py: from the starting point, follows the links in map.json (both directions), prints each thing and link on the path with its check, runs those checks live, and names the first link whose check fails (the leak). JSON with --json.\n2. `kit.py map flow --ask \"<question>\"`: picks the starting things by name match on the question, then the same walk; prints at most one screen.\n3. The resume and the part prompt point to `map flow` as the way in (not the cards); the cards stay for a person.\n4. Tests in tests/test_map_flow.py on a fixture project: a walk from a UI file reaches the route, the schema and the table; a broken link (a renamed field) is named as the leak. Break: drop the live check run and the leak test fails.\n5. Real case, read-only: on ~/french (or Harmonize), `map flow` from the round screen reaches the action route and flags the dropped `feuilles` field.\n",
  "title": "Run water through the map: kit.py map flow walks the links from any point and runs their checks live",
- "train": "map"
+ "train": "map",
+ "updated_at": "2026-11-30T03:20:24Z",
+ "verdict": "Done: the map can now be walked from any point both ways, each link's check run live, the first failing one named as the leak, with the flags it passes and a one-screen answer to a plain question; parts are told to start there."
 }

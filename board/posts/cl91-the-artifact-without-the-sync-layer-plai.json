@@ -1,0 +1,189 @@
+{
+ "after": [
+  "CL90"
+ ],
+ "artifacts": [
+  ".board/map-added.json",
+  "README.md",
+  "docs/KIT-SCRIPTS.md",
+  "docs/WHAT-NOT-TO-BREAK.md",
+  "install.py",
+  "kit/board/BOARD.template.md",
+  "kit/board/board_cli.py",
+  "kit/board/board_server.py",
+  "kit/board/shim.js",
+  "kit/claude/BOARD.template.md",
+  "kit/claude/SKILL.board.md",
+  "kit/claude/clerk.template.md",
+  "kit/claude/consultant.template.md",
+  "kit/claude/orchestrator.template.md",
+  "kit/claude/part.template.md",
+  "kit/claude/runner.template.md",
+  "kit/claude/update_board.py",
+  "kit/hook.py",
+  "kit/hooks/kit_activity.py",
+  "kit/hooks/kit_board_guard.py",
+  "kit/hooks/kit_config.py",
+  "kit/hooks/kit_orchestrator_guard.py",
+  "kit/hooks/kit_session_start.py",
+  "kit/hooks/kit_task_train.py",
+  "kit/lessons.md",
+  "kit/web_takeover.py",
+  "scripts/kit.py",
+  "scripts/usage.py",
+  "tests/test_artifact_files.py",
+  "tests/test_cl28_brief.py",
+  "tests/test_cl30_files.py",
+  "tests/test_cl30_kit_scripts.py",
+  "tests/test_cl32_roles.py",
+  "tests/test_cl51_computer_artifact.py",
+  "tests/test_cl71_no_merge_friction.py",
+  "tests/test_cl90_structured_versions.py",
+  "tests/test_cl91_no_sync_layer.py",
+  "tests/test_claims_notify.py",
+  "tests/test_launch.py",
+  "tests/test_local_leader.py",
+  "tests/test_m11_kit_commands.py",
+  "tests/test_new_install.py",
+  "tests/test_orchestrator_guard.py",
+  "tests/test_platform_matrix.py",
+  "tests/test_resume_one_prompt.py",
+  "tests/test_step_attached_board.py",
+  "tests/test_streamline_doctor_memory.py"
+ ],
+ "bars": [
+  "board tool calls to start, form and get the post onto the Artifact: 29 before (old layer, this session's turn 1, counted from the transcript), 7 after (same session from a fresh-container state: 2 filtered queries, resume, post, get, post, update)",
+  "board traffic in the context for that stretch: about 26,000 characters (~6,500 tokens) before, about 4,900 (~1,200 tokens) after (characters of the board calls' inputs and replies and the kit's printed calls, counted from the transcript; the part's own prompt text is the same both ways and left out)",
+  "the post on the Artifact: before, version 1, 4,634 bytes (the orchestrator's empty shell) after 3 sync rounds that each ended \"in sync\"; after, version 2 in one pinned update (the form, intent and pieces landed)",
+  "a Done: 3 board calls after (`done`, `artifact post`, its update); before, each sync round took 6 to 7 calls (3 reads, a batch, 2 to 3 sync runs, as observed 3 times on this session)",
+  "tests: 9 of 9 in tests/test_cl91_no_sync_layer.py; with the re-read dropped (breaks), 4 of 9 fail",
+  "the kit's code: 4,330 lines removed, 1,137 added (commit 0ac01d8a); 7 test suites that only tested the removed layer deleted, 21 others updated",
+  "every suite passes except 7 that fail the same way on the base commit cefab1da (test_checkout_fresh, test_cl44_agy_runtime, test_claims_notify, test_install_present_runtimes, test_resume_attached_boards, test_run_all_tests, test_train_and_task_train)"
+ ],
+ "body": "The sync layer is gone. A web session now reads only what changed on the board (two filtered reads that go to files) and writes its own post with a single update pinned to the version it last saw. If someone else wrote the post in between, it re-reads that one post and tries again once. Measured on this session: 7 board calls instead of 29 to get the post onto the board, and this time it actually arrived there. The old layer had reported \"in sync\" while the post was still the empty shell the orchestrator made.\n\n### What changed\n- **One guard rule** (kit/hooks/kit_config.py `read_refusal`, applied by kit_orchestrator_guard.py for every role): a board read without `out_dir`, or a list or query with neither a `where` nor a `limit`, is refused. Nothing else about reads or writes is policed. The CL72 printed-call ledger (printed.json) and the CL30 hand-write and raw-read refusals are gone.\n- **Own post, pinned** (`kit.py artifact post <id>`): sends the fields changed since the copy last known on the Artifact, as one `update` pinned to the version the last reply named (the PostToolUse hook records it in seen.json, using CL90's reading of the replies). If the version is unknown: one `get` first, never a blind write. If the write is refused: a `get` of that one post, a field-by-field merge (their value where this copy did not change the field), then the update again, once. A second refusal stops and points to `--again`. The session's own new comments under the post go as creates. Nothing of other sessions'.\n- **Reads** (`kit.py resume` / `kit.py artifact read`): one query of the posts changed since the copy's mark and one of the comments made since, both to files; the kit takes them into the local copy (keep-newer, or a field merge where the copy changed too). The mark lives in seen.json.\n- **Removed**: `artifact sync|pull|load|reconcile|pin|sent|push|status`, state.json, pending.json, printed.json, the CL30 Stop check (\"NOT ON THE LIVE BOARD YET\") and the push reminder after local writes, the activity mirroring, the files/kit_docs mirroring by parts.\n- **Git stays the record**: web_takeover seeds the local copy from board-mirror (`kit.py reconcile`, git only) and saves it back there, for an attached Artifact board too.\n\n### Found on the real run\n- A file the old pull had left behind (kit_docs/_index.json) counted as a fresh read. Fixed: only post and comment files count, and a board read is recorded by the hook from the reply itself, so an empty answer counts too. Regression test `test_stress_I1_a_leftover_file_is_no_read_and_an_empty_answer_is`.\n- In a fresh container a part does not know its post's version, so a blind write would always be refused once. Fixed: `artifact post` reads that one post first.\n\n### Measured\nHow it was counted: the before figures are this session's turn 1 and 2 on the old layer (the transcript: web_takeover's pull, 8 gets, load + reconcile, 3 sync rounds of 3 reads + a batch, a refused raw get, the ArtifactData schema). The after figures are the same session with .kit/run/artifact moved aside: resume (READ FIRST), the 2 queries, resume, `artifact post` (get first), the get, `artifact post`, the update; the hook recorded version 2 and a last `artifact post` said nothing was left to send.",
+ "branch": "cl91",
+ "breaks": "python3 -c \"p='scripts/kit.py';s=open(p).read();a='    if ref and float(ref.get(\\\"at\\\") or 0) > float(vrec.get(\\\"at\\\") or 0):';assert a in s;open(p,'w').write(s.replace(a,'    if False:'))\"",
+ "check": "python3 -m unittest tests.test_cl91_no_sync_layer tests.test_cl90_structured_versions tests.test_launch tests.test_cl51_computer_artifact tests.test_orchestrator_guard tests.test_cl30_kit_scripts -v",
+ "checkpoint": {
+  "at": "2026-11-30T03:23:12Z",
+  "branch": "cl91",
+  "pushed": true,
+  "sha": "0ac01d8a"
+ },
+ "column": "info",
+ "created_at": "2026-11-30T02:49:22Z",
+ "damage": "the kit's Artifact sync layer blocked CL67, CL81, CL87 for hours on 2026-11-30 while the owner was not using the Artifact",
+ "differs": "CL90: it made the sync layer read real versions; this removes that layer for plain ArtifactData calls plus a light guard (owner's design), keeping CL90's version read.",
+ "first_resume": {
+  "alarms": [],
+  "at": "2026-11-30T03:45:03Z",
+  "bytes": 21944
+ },
+ "from": "orchestrator",
+ "handoff": "- Orchestrator: run the real-project check (it touches resume, hooks, artifact) and write real_project.\n- Every session on the web: `kit.py resume` prints the board read to make; `kit.py artifact post <id>` writes your post. `artifact sync|pull|load|reconcile|pin|sent|push` no longer exist.\n- The orchestrator's own writes (launch, claim, adopt) print the same per-post call; the cards stay kit-cards' (CL67).\n- kit_artifact_sync.py (files, kit_docs, boards) is untouched: a session no longer calls it; the owner or orchestrator can.",
+ "intent": {
+  "at": "2026-11-30T03:12:43Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a web part starts, forms its post and writes it with one pinned ArtifactData call, no pull of the whole board, no reconcile against git"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the orchestrator (or the clerk) wrote my post since my last read: my pinned write is refused, I re-read that one document and my retry lands without erasing their fields"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a stale pin never blocks: a second refusal stops with the one command to run, and nothing kept from an earlier session (printed.json, pending.json, state.json) can refuse a later call"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a read of the whole board inline (no out_dir) or unbounded (no filter, no limit) is refused; a get of one document with out_dir and a filtered query with out_dir both pass, and writes are not policed"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": "the post's fields are its own session's; a field-level merge is the old layer's job this removes",
+    "outside": true,
+    "text": "two sessions write the same post in the same minute and both edit the same field: the second retry wins that field; a true merge of one field's text"
+   }
+  ],
+  "goal": "\"replace the kit's Artifact sync layer (pull/load/reconcile/sync/pins/printed-call guard) with the plain ArtifactData calls plus a light guard. Today it cost hours: every web session synced a board the owner was not even opening, and stale pins blocked CL67, CL81, CL87.\"",
+  "real": "this very session (CL91 on the live Artifact board): its turn 1 measured under the old layer, then its form and Done under the new one",
+  "updated_at": "2026-11-30T03:12:43Z"
+ },
+ "kind": "bug",
+ "landed": "cefab1da4b37aa6b8532248b868b61d916725320",
+ "landed_at": "2026-11-30T03:11:57Z",
+ "launched_at": "2026-11-30T03:08:14Z",
+ "not_checked": [
+  "the real-project run (Harmonize): this change touches resume, hooks and artifact; the orchestrator runs it (a launched web part never attaches a repo)",
+  "a second web session writing the same post at the same moment on the live board: covered by the fake-database tests (I2, I3), not staged live",
+  "a truly fresh container: the after run moved this container's .kit/run/artifact aside to start without versions; the post-read mark came from this copy's newest step post, which my own edits had stamped (a fresh container's resume runs before any edit)",
+  "the token figures are character counts from the transcript divided by 4, not billed tokens"
+ ],
+ "orchestrator": "session_01AE1HGheYVSgzk7DuEd3w2h",
+ "orchestrator_device": "web",
+ "orchestrator_name": "session_01AE1HGheYVSgzk7DuEd3w2h",
+ "part": "CL91",
+ "planned_by": "orchestrator",
+ "repo": "anlonlt/board",
+ "runner": "claude-web",
+ "session_id": "session_01AE1HGgikDngek7fLu6Qvfb",
+ "started_at": "2026-11-30T03:11:39Z",
+ "status": "in progress",
+ "subtasks": [
+  {
+   "from": "task",
+   "n": 1,
+   "status": "done",
+   "title": "The guard, in kit/hooks (one file)"
+  },
+  {
+   "from": "task",
+   "n": 2,
+   "status": "done",
+   "title": "A session writes its own post directly with ArtifactData set/update pinned to the version its last..."
+  },
+  {
+   "files": [
+    "printed.json/pending.json/state.json"
+   ],
+   "from": "task",
+   "n": 3,
+   "status": "done",
+   "title": "Remove what this replaces"
+  },
+  {
+   "from": "task",
+   "n": 4,
+   "status": "done",
+   "title": "Measured before and after on one real web session (start, form, a Done)"
+  },
+  {
+   "from": "task",
+   "n": 5,
+   "status": "done",
+   "title": "Tests"
+  }
+ ],
+ "task": "The owner's design (raised 2026-11-29/30, never planned until now): replace the kit's Artifact sync layer (pull/load/reconcile/sync/pins/printed-call guard) with the plain ArtifactData calls plus a light guard. Today it cost hours: every web session synced a board the owner was not even opening, and stale pins blocked CL67, CL81, CL87.\n1. The guard, in kit/hooks (one file): a board read without `out_dir` and a filter or limit is refused; nothing else about reads is policed.\n2. A session writes its own post directly with ArtifactData `set`/`update` pinned to the version its last read or write reply gave (CL90's seen_record reads that version); a refused write re-reads that one document and retries once. No batches of other sessions' documents, no kit_docs mirroring by parts.\n3. Remove what this replaces: `artifact sync|pull|load|reconcile|pin|sent`, printed.json/pending.json/state.json, the CL72 printed-call guard and the CL30 \"NOT ON THE LIVE BOARD\" stop check; resume reads the board with one filtered query. Keep git as the record (board-mirror).\n4. Measured before and after on one real web session (start, form, a Done): tokens and tool calls spent on the board, n of each.\n5. Tests: a read without out_dir is refused; a pinned write after another session's write re-reads and lands; break: drop the re-read and the test fails.\n",
+ "title": "The Artifact without the sync layer: plain ArtifactData calls, a light guard, each session writes its own post pinned to its reply's version",
+ "train": "green-main",
+ "updated_at": "2026-11-30T03:50:13Z",
+ "verdict": "Done: the sync layer is replaced by plain ArtifactData calls and one guard rule; on this live session the board work dropped from 29 calls to 7, and the post reached the board in a single pinned update.",
+ "work_branch": "main",
+ "working_by": "owner"
+}

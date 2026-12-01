@@ -1,0 +1,125 @@
+{
+ "after": [
+  "cl79-the-stop-check-counts-only-this-session"
+ ],
+ "artifacts": [
+  ".board/map-added.json",
+  ".board/memory/ledger.md",
+  "kit/hooks/kit_config.py",
+  "scripts/kit.py",
+  "tests/test_cl90_structured_versions.py"
+ ],
+ "bars": [
+  "10 of 10 new tests pass; 8 of 10 fail with the code reverted (asked CR-train-board-data-12)",
+  "live board, this web session: 1 of 1 pinned update to an existing post accepted the first time (post version 1 to 2, activity 3 to 4), 0 refusals (asked CR-train-board-data-12)",
+  "Stop hook after it: 0 of 1 runs blocked (exit 0); artifact status: 0 unsent",
+  "suites after the trunk merge: 101 of 102 run pass (7 unchanged); the 1 red one fails on the trunk without this change",
+  "landed stamp from resume: 0 posts owned by the reading session, vs 2 in the review's run"
+ ],
+ "body": "On the web, a session can now update a post that already exists on the board: the kit reads the version from the reply ArtifactData gives today, so the update goes through the first time instead of being refused in a loop. A session that only reads the board (resume) no longer ends up owning posts it never touched, so its Stop is not blocked by them.\n\n### What changed\n- `kit/hooks/kit_config.py` `seen_record`: besides `db_read.saved.files[].version` (an earlier hotfix, 03dc03f1), it now records `db_read.docs[].version` for a document returned without a saved file, and for a batch reads `db_write.committed` and each `db_write.results[].version` (or the text lines `- set \"<coll>\"/\"<id>\" (version N)`). `committed: false` is a refusal.\n- `scripts/kit.py` `artifact_sent`: a sent document's version is the one the reply named, not a guess of pin + 1.\n- `scripts/kit.py` `mark_landed`: written with the label `kit-landed`, no session's id, so `change_is_mine` never gives the stamp to the session that ran resume.\n\n### The real run (this web session, live Artifact board, 2026-11-30 about 03:00 UTC)\n1. `artifact sync --post cl90-…`: pull, then a batch creating the post (version 1) and its activity doc (3). The live hook recorded both versions from the reply object (seen.json: posts/cl90 = 1, activity/cl90 = 3).\n2. `kit.py sub cl90-… 1 --status done` (an edit of the existing post), then `artifact sync`: the batch pinned `if_version` 1 and 3; ArtifactData: \"Database batch committed atomically — 2 writes … (version 2) … (version 4)\". Sync: \"Sent: 2 writes (batch-01.json). In sync: the Artifact has every change of yours.\"\n3. `artifact status`: \"sent: the Artifact has every change made here\". The Stop hook (`.kit/hook.py cli Stop`): exit 0, no message.\n\n### Note\nThe post did not exist on the board or in git when this part started (only its prompt was committed); it was created with `kit.py step new` from the prompt's task text.",
+ "branch": "cl90",
+ "breaks": "revert",
+ "check": "python3 -m unittest tests.test_cl90_structured_versions -v",
+ "checkpoint": {
+  "at": "2026-11-30T02:54:26Z",
+  "branch": "cl90",
+  "pushed": true,
+  "sha": "1d71a64f"
+ },
+ "column": "info",
+ "created_at": "2026-11-30T02:48:51Z",
+ "from": "orchestrator",
+ "handoff": "The board-data steps held for this review can resume: web sync now pins updates from the reply's own versions. .kit/ holds the same changes as the sources (kit_config.py copied; kit.py patched in mark_landed and artifact_sent only); a full install refresh of .kit/kit.py was not done here.",
+ "intent": {
+  "at": "2026-11-30T02:50:33Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the read reply exactly as ArtifactData returns it today (db_read with docs and saved.files, copied from this session's transcript) records every document's version, and a document the reply returns without a saved file (no out_dir, a skipped file) is recorded from db_read.docs."
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a committed structured batch reply (db_write.results[].version) records each document's new version, and sync's next batch on the same document pins to the version the server named, not a guess."
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a batch reply that says committed: false is a refusal: sync re-reads instead of marking it sent."
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a session that only runs resume (which stamps steps found on the trunk as landed) owns no post afterwards: its stop count stays 0 while the stamp is still on the copy."
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": "no reply reaches the hook; CL67's re-read on an unseen reply handles it, unchanged here.",
+    "outside": true,
+    "text": "a refused batch that comes back as a tool error the PostToolUse hook never receives Tests named test_I1_... and test_stress_I1_..., in tests/test_cl90_structured_versions.py."
+   }
+  ],
+  "goal": "\"Done = one real Claude Code web session whose `artifact sync` sends a pinned update to an existing post and whose Stop then passes\" (the review CR-train-board-data-12: \"on the web no session can update an existing post or comment through the kit's only allowed path\"; the owner via CL73: \"counts only what this session changed\").",
+  "real": "this web session on the live Artifact board: `artifact sync` sends a pinned update to this step's own existing post (cl90) and the Stop check passes; output in real_project.",
+  "updated_at": "2026-11-30T02:50:33Z"
+ },
+ "kind": "bug",
+ "not_checked": [
+  "the real-project run on anlonlt/harmonize: the orchestrator's (this part never attaches a repo)",
+  "the full suite with --all; and tests/test_install_present_runtimes.py, which already fails on the trunk without this change (kit_brief_guard.py missing in the installed project): the main-green steps own it",
+  "a refused batch arriving as a tool error the hook never sees (I5): left to CL67's re-read, unchanged"
+ ],
+ "part": "CL90",
+ "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-11-30T03:06:08Z",
+  "branch": "cl90",
+  "commit": "2ce65eb4",
+  "key": "a80b1222f2f25624",
+  "needs_real": true,
+  "sha": "2ce65eb4fcff46535ad59fb43d45c2b9b0b01239"
+ },
+ "repo": "anlonlt/board",
+ "session_id": "session_01AE1HGgzvKYGtf83kvEMaWe",
+ "sources": [
+  "CR-train-board-data-12"
+ ],
+ "started_at": "2026-11-30T02:48:56Z",
+ "status": "in progress",
+ "subtasks": [
+  {
+   "files": [
+    "db_read.docs",
+    "db_read.saved.files",
+    "kit/hooks/kit_config.py",
+    "scripts/review/CR-train-board-data-12-seen-record.py"
+   ],
+   "from": "task",
+   "n": 1,
+   "status": "done",
+   "title": "seen_record (kit/hooks/kit_config.py) reads the structured ArtifactData tool_response..."
+  },
+  {
+   "from": "task",
+   "n": 2,
+   "status": "done",
+   "title": "resume's mark_landed writes under no session's id (the server's or the orchestrator's), so a read..."
+  }
+ ],
+ "task": "Review CR-train-board-data-12 (redirect, on board-mirror): web sync fails on the first real session that updates an existing document; this is why today's batches kept pinning stale versions (CL67, CL81, CL87).\n1. seen_record (kit/hooks/kit_config.py) reads the structured ArtifactData tool_response (db_read.saved.files[].version, db_read.docs[].version, a write's new version, the batch outcome) as well as the text. Its test feeds the real structured reply (scripts/review/CR-train-board-data-12-seen-record.py) and fails on today's code.\n2. resume's mark_landed writes under no session's id (the server's or the orchestrator's), so a read command never makes a session own a post.\nDone = one real Claude Code web session whose `artifact sync` sends a pinned update to an existing post and whose Stop then passes, its output in real_project.\n\n",
+ "title": "Web sync reads the versions ArtifactData really returns: a pinned update to an existing post goes through first time",
+ "train": "green-main",
+ "updated_at": "2026-11-30T03:06:08Z",
+ "verdict": "Done on the real thing: this web session updated its own existing post on the live board with a pinned write, accepted first time, and its Stop then passed.",
+ "work_branch": "cl90"
+}

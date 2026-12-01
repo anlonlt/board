@@ -1,0 +1,148 @@
+{
+ "artifacts": [
+  ".board/map-added.json",
+  ".board/memory/ledger.md",
+  ".board/memory/redo/cl89-every-redo-is-logged-with-its-cause-and.jsonl",
+  ".gitattributes",
+  "kit/hooks/kit_say_it_once.py",
+  "kit/hooks/kit_stop.py",
+  "kit/hooks/test_hooks.py",
+  "kit/landing.py",
+  "scripts/kit.py",
+  "tests/test_cl89_redo.py"
+ ],
+ "bars": [
+  "11 of 11 tests pass in tests/test_cl89_redo.py (I1 to I5, each with a stress variant)",
+  "1 of 1 live redo of this very session logged by itself: its board batch was refused (another writer changed the ledger), then sent: one row, another step, 0.5 min (.board/memory/redo/)",
+  "6 of 11 tests fail when the row write is dropped (the break), including test_I1 and both I1 stress tests",
+  "7 of 7 real refusal texts get the right fault, one per fault plus two kit ones (the CL81 pre-push text, CL67's refused batch, this session's missing post)",
+  "1 row per 3 refusals then a pass (not 3 rows, not 0), 10 minutes from the first refusal",
+  "1 step planned for one cause hit 4 times (never one per redo); 0 for two causes hit once each",
+  "108 of 109 suites pass after merging the trunk; the one failing, tests/test_install_present_runtimes.py, fails the same on origin/main",
+  "0 failed of all checks in kit/hooks/test_hooks.py after the stop hook began pushing (its old \"blocks on unpushed commits\" check now checks the push)"
+ ],
+ "body": "Every time a session has to redo something (its finish refused then run again, a board send refused, a push refused, a step relaunched), the kit now writes it down by itself with whose fault it was, the minutes and the tokens lost. The orchestrator sees this week's waste by cause before anything else, a cause that hits twice becomes a step on its own, and no session asks you whether to push any more: the stop hook pushes, or says why it could not.\n\n### What changed\n- **The redo log** (scripts/kit.py): `done` remembers a refusal and, when it passes next, writes one row: whose fault (its own, main red, another step, the orchestrator, the kit, read from the refusal's own words), minutes since the first refusal, tokens spent since (the usage ledger's local row). Same for `artifact sync` (a refused batch, then in sync), a push (git's pre-push hook calls `kit.py redo refused|passed`), and `launch --continue/--take` (a relaunch row with the dead session's minutes and tokens).\n- **Rows live in the memory**, one file a step (.board/memory/redo/<step>.jsonl) so two branches never touch the same file, merged by union (.gitattributes), never in a unit test's run (a temp board writes nothing here).\n- **Resume, first**: the orchestrator's resume opens with `## First: redo this week (N redo(s), M min, T tokens wasted)`, one line a cause, most costly first.\n- **Twice is a step**: the second redo of one cause plans a step by itself (`step new`, part RD-<kind>), marked so that cause never makes a second one.\n- **Pushing**: the stop hook now pushes committed work itself (never forced, one retry), and only blocks naming git's reason when it cannot; a closing message or a message to another session that asks whether to push, merge, commit or land is refused (English and French).\n\n### Whose fault, how it is told\n| refusal says | fault |\n|---|---|\n| traceback, the board did not take it, cannot fetch, timed out | the kit |\n| fails merged, main is red | main red |\n| carries another step, conflict, trunk moved, not reviewed yet, a document changed there | another step |\n| no post on the board, held, taken, prompt not committed | the orchestrator |\n| anything else | its own |\n\nWhen a done is refused for several reasons, the row's cause is the first one that is not the part's own: that is the one that made it redo.\n\n### This session, a live case\nI was launched while my post was not on the board (the orchestrator's prompt said it existed); I made the post myself with the same id. The classifier names that text \"the orchestrator\", tested.\n\n### Live: this session's own redo\nWhile finishing, my board send was refused because another session had changed the memory file on the board; the next sync passed and the kit wrote the row itself: `another step`, 0.5 min. Tokens read 0: the usage row refreshes about once a minute.\n\n### Main is red (not this step)\ntests/test_install_present_runtimes.py fails on origin/main too (a hook missing in the installed copy), checked in a clean worktree of the trunk.",
+ "branch": "cl89",
+ "breaks": "sed -i 's/^        _redo_write(row, root)$/        pass  # break: the row is not written/' scripts/kit.py",
+ "check": "python3 -m unittest -v tests.test_cl89_redo",
+ "checkpoint": {
+  "at": "2026-11-30T02:58:50Z",
+  "branch": "cl89",
+  "pushed": true,
+  "sha": "1c51c089"
+ },
+ "column": "info",
+ "created_at": "2026-11-30T02:50:31Z",
+ "first_resume": {
+  "alarms": [],
+  "at": "2026-11-30T03:24:15Z",
+  "bytes": 20767
+ },
+ "from": "orchestrator",
+ "handoff": "- CL85, M16: a redo row is in .board/memory/redo/<step>.jsonl ({step, redone, fault, kind, why, refusals, minutes, tokens, at}); `kit.py redo show` prints the week; `redo_causes()` groups them; build on those instead of a second count\n- the orchestrator: when you relaunch a step, say why: `kit.py launch <post> --continue --why \"<cause>\"` (none said: counted as the kit's fault)\n- one step is planned by itself per cause at its second hit, on the train in kit.redo_train (default green-main)",
+ "intent": {
+  "at": "2026-11-30T02:52:53Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a part whose done is refused for a fault not its own (main red, another step's branch, the board copy) and then passes gets one redo row naming that fault, its minutes and its tokens, without anyone writing it by hand"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the orchestrator's resume opens with this week's redo minutes and tokens per cause, so the waste is the first thing it sees"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the same cause hitting twice (two parts, or one part twice) becomes a planned step by itself, once, never a second duplicate step for that cause"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a relaunch of a step (launch --continue) is a redo row too, with the dead session's minutes and tokens"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a session that stops with committed but unpushed work gets it pushed by the stop hook, or the hook names why the push failed; and a closing message that asks the owner whether to push is refused"
+   },
+   {
+    "id": "I6",
+    "manual": null,
+    "not_covered": "the kit sees only its own commands' refusals and launches; the usage ledger's totals still show that cost",
+    "outside": true,
+    "text": "redo that never goes through a kit command (a part rerunning its tests by hand, rereading files after a crash) leaves no row"
+   }
+  ],
+  "goal": "\"Isn't that literally a fucking failure if a session needs to redo stuff and waste tokens because of some stupid shit?\" and \"everything should always be pushed\"",
+  "real": "this very session: the part was launched while its post was not on the board (the orchestrator's fault), a live case the classifier is tested on",
+  "updated_at": "2026-11-30T02:52:53Z"
+ },
+ "kind": "feature",
+ "not_checked": [
+  "a real refused push through git's pre-push hook end to end: the hook's call into the redo log is wired and best effort, tested only through the same refused/passed functions",
+  "tokens for a done redo come from the usage ledger's local row, which the usage hook refreshes about once a minute: a redo shorter than that can show 0 tokens",
+  "the real-project run on harmonize (the orchestrator's, pending)"
+ ],
+ "part": "CL89",
+ "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-11-30T03:23:56Z",
+  "branch": "cl89",
+  "commit": "18fa3874",
+  "key": "1c09a4808ef8ec2a",
+  "needs_real": true,
+  "sha": "18fa38743b02670d1e5dfc71ae717f7fb04a2cc6"
+ },
+ "repo": "anlonlt/board",
+ "session_id": "session_01AE1HGmGgiR1DJj2tDqXppC",
+ "started_at": "2026-11-30T02:50:35Z",
+ "status": "in progress",
+ "subtasks": [
+  {
+   "files": [
+    "scripts/kit.py"
+   ],
+   "from": "task",
+   "n": 1,
+   "status": "done",
+   "title": "A redo log the kit writes itself, in scripts/kit.py: each time a part runs done/sync/push again..."
+  },
+  {
+   "from": "task",
+   "n": 2,
+   "status": "done",
+   "title": "A redo of the same cause twice becomes a step automatically (the M10 count, on the redo rows)"
+  },
+  {
+   "from": "task",
+   "n": 3,
+   "status": "done",
+   "title": "No session ever asks the owner whether to push"
+  },
+  {
+   "from": "task",
+   "n": 4,
+   "status": "done",
+   "title": "Tests on fixture sessions"
+  }
+ ],
+ "task": "The owner, 2026-11-30: \"Isn't that literally a fucking failure if a session needs to redo stuff and waste tokens because of some stupid shit?\" and \"everything should always be pushed\". Today: CL67 reran done 3 times for faults not its own, CL81 sat 1h20 with pushed work, CL83 chased a failure from the orchestrator's env, CL87 started blocked (ledger theme \"redo\").\n1. A redo log the kit writes itself, in scripts/kit.py: each time a part runs done/sync/push again after a refusal, or a step is relaunched, a ledger row {step, what was redone, whose fault (its own, main red, another step, the orchestrator, the kit), minutes, tokens from the usage ledger}; resume shows the week's redo minutes and tokens by cause, first.\n2. A redo of the same cause twice becomes a step automatically (the M10 count, on the redo rows).\n3. No session ever asks the owner whether to push: the stop hook pushes (or names why it cannot), and a reply asking \"should I push\" is refused by the say-it-once hook; tests.\n4. Tests on fixture sessions: a refused done then a passing one writes one row with its cause; break: drop the row write and the test fails.\n\n",
+ "title": "Every redo is logged with its cause and cost, a repeated cause becomes a step, and nobody asks the owner whether to push",
+ "train": "green-main",
+ "updated_at": "2026-11-30T03:24:16Z",
+ "verdict": "Redo is now measured by the kit itself (cause, minutes, tokens), shown first in the orchestrator's resume, turned into a step at the second hit, and pushing is automatic: asking you whether to push is refused.",
+ "work_branch": "cl89"
+}

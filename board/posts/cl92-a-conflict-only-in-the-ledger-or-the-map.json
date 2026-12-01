@@ -1,15 +1,115 @@
 {
- "body": "Found by the orchestrator on 2026-11-30: CL89's land refused on a conflict only in .board/memory/ledger.md and .board/map-added.json, which every part appends to; the part would have had to merge and rerun its check for entries that are not code (a redo, owner's rule). The orchestrator merged them by hand (e54574c4).\n1. kit/landing.py land(): a conflict only in the append files (.board/memory/ledger.md entries, .board/map-added.json things) is merged by keeping both sides' entries (ledger: one entry per id, newest fields; map-added: union by id), then the merge goes on; any other file still refuses.\n2. The same merge when a part merges origin/main (a git merge driver set by install in .gitattributes), so a part never stops on them.\n3. Tests: two branches each adding a ledger entry and a map thing land without a refusal; a code conflict still refuses. Break: drop the union and the test fails.\n",
+ "artifacts": [
+  "scripts/kit.py",
+  "tests/test_cl92_append_merge.py"
+ ],
+ "bars": [
+  "23 of 23 tests of the merge pass (unit, land on a real board, a part's own git merge, install)",
+  "2 of 2 files of CL89's land (ledger, map-added), merged by the kit from its two parents, equal the orchestrator's hand merge byte for byte",
+  "113 of 114 suites pass; the one failing (test_install_present_runtimes) fails on main the same (test_landing left a temp folder once under parallel load, then passed alone and through the runner)",
+  "9 entries under 6 ids (vs 9 under 9 expected): what git's text merge gave two appended ledgers with no driver and no conflict; land now always merges them with the driver",
+  "85 of 85 entries kept, 85 ids unique: this step's own ledger merged with the board's copy (4 newer entries from other sessions, one id taken twice) by the new merge"
+ ],
+ "body": "A part that lands, or merges the trunk into its branch, no longer stops when the only clash is in the memory ledger or the map's added things: the kit keeps both sides' entries and goes on. A clash in any real file still stops the landing as before.\n\n### What was wrong\nCL89's land refused on a conflict only in `.board/memory/ledger.md` and `.board/map-added.json`, which every part appends to. The rule then asked the part to merge and rerun its check for entries that are not code. The orchestrator merged them by hand (e54574c4).\n\n### What changed\n- **land**: a merge whose only conflicts are generated files (CL71) or append files is concluded by the kit. Append files are merged entry by entry: ledger entries by id, map things and links by id. Any other file in conflict, or an append file that does not parse, still refuses and names the files.\n- **a part's merge of the trunk**: `.gitattributes` routes both files to a merge driver (`merge=kit-append`). Install writes the lines, and the session start sets the driver in each clone's git config. A checkout without the script falls back to git's own merge, with markers: never silently one side.\n- **how two sides merge**: an entry one side added is kept. Both sides adding the same id with the same text gives one entry with the newest fields (CL89's F55). The same id with different text keeps both, the incoming one under the next free id. A field one side changed takes that change. A field both sides changed takes the newest (ledger) or the incoming side (map). An entry deleted on one side and untouched on the other stays deleted.\n\n### Found on the way\nWith no driver, git merged two appended ledgers as text, gave **no conflict**, and left duplicate ids (9 entries under 6 ids in the stress test). So land now passes the driver and its attributes on its own merge command and does not depend on the clone's config.\n\n```mermaid\nflowchart LR\n  A[land or git merge] --> B{conflicts}\n  B -->|none| D[go on]\n  B -->|only ledger / map-added / generated| C[kit merges: both sides' entries] --> D\n  B -->|any other file, or a side that does not parse| E[refuse, name the files]\n```\n\n### The owner's order after Done (M15: parts looped on \"trunk moved, merge, done again\")\ndone's throwaway merge of the trunk now uses the same append merge as land: a branch behind main passes when that merge is clean, and only a real conflict sends the part back. Before, each refusal also logged a ledger entry, so the next merge conflicted again. This repo's own kit copy is updated (install --update: landing and kit), so a fresh clone gets the driver at its session start (checked on a fresh clone). Tests: test_done_accepts_a_branch_behind_the_trunk_when_only_the_append_files_clash, test_stress_done_still_sends_the_part_back_on_a_code_conflict.\n\n### The review's addition (CR-train-green-main-4)\nMerge ledger entries by id and content: the same id with different text is renumbered, never replaced. Built already: test_I3_same_new_id_with_different_text_keeps_both and test_stress_I3_colliding_ids_take_numbers_free_on_both_sides prove it.\n\n### Cases (intent)\nI1 land of two steps that each add: test_I1, test_stress_I1. I2 a part's own git merge: test_I2, test_stress_I2 (no script / broken side keeps markers). I3 id collisions: test_I3 (both), test_stress_I3. I4 edit + add + delete: test_I4 (both), test_stress_I4. I5 code conflict still refuses: test_I5, test_stress_I5. I6 [outside] one field changed on both sides: one value survives, by design: test_I6, test_stress_I6. I7 unreadable side not merged: test_I7 (both), test_stress_I7. Real: test_real_CL89_hand_merge_is_what_the_kit_merges.",
+ "branch": "cl92",
+ "breaks": "revert",
+ "check": "python3 -m unittest tests.test_cl92_append_merge -v",
+ "checkpoint": {
+  "at": "2026-11-30T03:35:01Z",
+  "branch": "cl92",
+  "pushed": true,
+  "sha": "deb1b2f1"
+ },
  "column": "info",
  "created_at": "2026-11-30T03:26:25Z",
  "damage": "CL89's land refused on ledger.md and map-added.json only; merged by hand by the orchestrator, 2026-11-30",
  "differs": "CL71: it merges only generated files (manifest) at land; this extends the merge to the append files every part writes (ledger.md, map-added.json).",
+ "first_resume": {
+  "alarms": [],
+  "at": "2026-11-30T03:28:06Z",
+  "bytes": 17939
+ },
  "from": "orchestrator",
+ "handoff": "- the append files' merge lives in kit/append_merge.py (merge_text(kind, base, ours, theirs)); land's own merge passes the driver on the command line, so it needs no clone config\n- install writes the two .gitattributes lines (memory_dir aware) and the clone's driver config; each session start sets the config again (landing.py setup)\n- this repo's .kit/ is updated (install --update): its land, done and session start use the append merge",
+ "intent": {
+  "at": "2026-11-30T03:30:39Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "two steps each add a ledger entry and a map thing; the second lands with no refusal and the trunk then holds both entries and both things"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a part merges origin/main on its branch (plain git merge, no kit command) and git stops on neither file: the merge driver keeps both sides"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "both sides add an entry under the same new id (each took the next free number) with different text: both entries are kept, the incoming one under the next free id, none lost; with the same text (CL89's F55, logged by two steps) it is one entry with the newest fields"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "one side edits an existing entry's fields (status active to retired) while the other adds an entry: the edit and the new entry are both in the result; an entry deleted on one side and untouched on the other stays deleted"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a conflict in a code file next to the append files still refuses land and names the code file; the append files alone never block"
+   },
+   {
+    "id": "I6",
+    "manual": null,
+    "not_covered": null,
+    "outside": true,
+    "text": "both sides change the same field of the same entry to different values: only one value survives (the newest by its date, else the incoming side); the other is lost, not kept twice"
+   },
+   {
+    "id": "I7",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a side whose file does not parse (broken JSON, a ledger heading the parser cannot read) is not merged by guess: git keeps its conflict markers and land refuses as before"
+   }
+  ],
+  "goal": "\"a conflict only in .board/memory/ledger.md and .board/map-added.json, which every part appends to, is merged by keeping both sides' entries, then the merge goes on; any other file still refuses\" (no part redoes work for entries that are not code)",
+  "real": "the hand merge of CL89 (e54574c4): its two parents' ledger.md and map-added.json, merged by the kit, equal what the orchestrator kept by hand",
+  "updated_at": "2026-11-30T03:30:39Z"
+ },
  "kind": "bug",
+ "not_checked": [
+  "a real part's merge in a fresh web container: the driver is set by the session start (landing.py setup), which the tests run by hand, not through the hook",
+  "the real-project run (install touches it): the orchestrator's, on anlonlt/harmonize",
+  "tests/test_install_present_runtimes.py fails, on main (e54574c4) as well: not this step's; left as it is"
+ ],
  "part": "CL92",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-11-30T04:10:41Z",
+  "branch": "cl92",
+  "commit": "2a4c6f4a",
+  "key": "afda1507ee57ad9c",
+  "needs_real": false,
+  "sha": "2a4c6f4a02b75e275a58d491b19fc22800073c7d"
+ },
  "repo": "anlonlt/board",
- "status": "planned",
+ "review": "redirect",
+ "review_id": "CR-train-green-main-4",
+ "session_id": "session_01AE1HGhocxC7EbbdD4y37QX",
+ "started_at": "2026-11-30T03:28:10Z",
+ "status": "in progress",
  "subtasks": [
   {
    "files": [
@@ -19,25 +119,26 @@
    ],
    "from": "task",
    "n": 1,
-   "status": "open",
+   "status": "done",
    "title": "kit/landing.py land()"
   },
   {
    "from": "task",
    "n": 2,
-   "status": "open",
+   "status": "done",
    "title": "The same merge when a part merges origin/main (a git merge driver set by install in..."
   },
   {
    "from": "task",
    "n": 3,
-   "status": "open",
+   "status": "done",
    "title": "Tests"
   }
  ],
  "task": "Found by the orchestrator on 2026-11-30: CL89's land refused on a conflict only in .board/memory/ledger.md and .board/map-added.json, which every part appends to; the part would have had to merge and rerun its check for entries that are not code (a redo, owner's rule). The orchestrator merged them by hand (e54574c4).\n1. kit/landing.py land(): a conflict only in the append files (.board/memory/ledger.md entries, .board/map-added.json things) is merged by keeping both sides' entries (ledger: one entry per id, newest fields; map-added: union by id), then the merge goes on; any other file still refuses.\n2. The same merge when a part merges origin/main (a git merge driver set by install in .gitattributes), so a part never stops on them.\n3. Tests: two branches each adding a ledger entry and a map thing land without a refusal; a code conflict still refuses. Break: drop the union and the test fails.\n",
  "title": "A conflict only in the ledger or the map's added things is merged by the kit: no part redoes work for entries that are not code",
  "train": "green-main",
- "updated_at": "2026-11-30T03:26:37Z",
+ "updated_at": "2026-11-30T04:10:41Z",
+ "verdict": "Done: land and a part's own merge of the trunk now merge the ledger and the map's added things by keeping both sides' entries; code conflicts still refuse; CL89's hand merge is reproduced exactly.",
  "work_branch": "main"
 }

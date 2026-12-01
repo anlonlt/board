@@ -1,0 +1,42 @@
+{
+ "body": "The owner (chat, 2026-11-30): ignored hooks are logged automatically. Today the say-it-once Stop hook (kit_say_it_once.py) makes a session retry the turn when its closing message is too long, but writes nothing to the ledger: F59 had to be logged by hand.\n\n1. Each time the Stop hook blocks a too-long closing message, it writes one ledger row (kit.py ledger fix: session, role, post, characters vs limit), at most one per turn, on Claude Code and on agy.\n2. A cause seen twice becomes a step, as the redo log does (CL89).\n3. Test: a non-owner turn ending in 2,293 characters adds one row; a single \"·\" adds none; an owner turn within its 600 characters adds none.",
+ "column": "info",
+ "created_at": "2026-11-30T03:45:00Z",
+ "from": "orchestrator",
+ "kept_on_train": "the owner asked for it from M13's chat; it extends the memory ledger (F59); closing the train is the orchestrator's call",
+ "kind": "bug",
+ "part": "M17",
+ "planned_by": "orchestrator",
+ "repo": "anlonlt/board",
+ "sources": [
+  "F59"
+ ],
+ "status": "planned",
+ "subtasks": [
+  {
+   "files": [
+    "kit.py"
+   ],
+   "from": "task",
+   "n": 1,
+   "status": "open",
+   "title": "Each time the Stop hook blocks a too-long closing message, it writes one ledger row (kit.py ledger..."
+  },
+  {
+   "from": "task",
+   "n": 2,
+   "status": "open",
+   "title": "A cause seen twice becomes a step, as the redo log does (CL89)"
+  },
+  {
+   "from": "task",
+   "n": 3,
+   "status": "open",
+   "title": "Test"
+  }
+ ],
+ "task": "The owner (chat, 2026-11-30): ignored hooks are logged automatically. Today the say-it-once Stop hook (kit_say_it_once.py) makes a session retry the turn when its closing message is too long, but writes nothing to the ledger: F59 had to be logged by hand.\n\n1. Each time the Stop hook blocks a too-long closing message, it writes one ledger row (kit.py ledger fix: session, role, post, characters vs limit), at most one per turn, on Claude Code and on agy.\n2. A cause seen twice becomes a step, as the redo log does (CL89).\n3. Test: a non-owner turn ending in 2,293 characters adds one row; a single \"·\" adds none; an owner turn within its 600 characters adds none.",
+ "title": "A session that ignores the say-it-once hook is logged by itself",
+ "train": "memory",
+ "work_branch": "m13"
+}

@@ -2,42 +2,144 @@
  "after": [
   "CL81"
  ],
- "body": "Every hook that decides \"is this the orchestrator?\" reads the role one way: 6 of 6 say orchestrator on M12's takeover fixture.\n\nCR-m12 (redirect, 2026-11-27): M12 routed 3 hooks through `kit_pre_compact.session_role`; `kit_orchestrator_guard.is_orchestrator`, `kit_brief_guard.is_orchestrator` and `kit_cards_reminder.is_orchestrator` still read KIT_ROLE / branch / the first prompt, and the orchestrator guard caches \"other\" in /tmp at its first call, so a later takeover is never seen. Measured on M12's fixture (owner question first, then `resume --role orchestrator`, 528k): those three say False. Script: scripts/review/CR-m12-the-orchestrator-hands-over-at-its-conte-other-hooks.py.\n\n1. The three hooks call `session_role`; the per-session cache refreshes when the transcript grows (as kit_task_train does) or is dropped.\n2. Test: the takeover fixture through all 6 role-deciding hooks: 6 of 6 orchestrator; a non-orchestrator fixture: 0 of 6. It fails on today's main.\n3. This branch carries M12 (merge origin/m12 first); M12 lands with it.\n(Harmonize's fork context_handover.py is CL61's.)\n",
+ "artifacts": [
+  ".board/map-added.json",
+  ".board/memory/ledger.md",
+  "kit/hooks/kit_orchestrator_guard.py",
+  "kit/hooks/kit_pre_compact.py",
+  "kit/hooks/kit_task_train.py",
+  "tests/test_m13_one_role.py"
+ ],
+ "bars": [
+  "Hooks that say orchestrator after a takeover, having said no at the session's first calls: 6 of 6 (main: 5 of 6, the task-list hook kept its no until 200 KB more) (asked CR-m12-the-orchestrator-hands-over-at-its-conte)",
+  "Hooks that say orchestrator once the board's `_orchestrator` post names the session after its first calls: 6 of 6 (main: 2 of 6), also with not a byte added to its transcript",
+  "Hooks that wrongly say orchestrator: 0 of 6 for a question session past 450 KB, 0 of 6 for a part past 450 KB, 0 of 6 for a part that reads the `_orchestrator` post and orchestrator.md",
+  "Hooks that cache a no and use the one re-read rule (kit_pre_compact `role_stale`): 2 of 2 (the guard, the task-list hook), vs 0 of 2 on main (two different rules)",
+  "Cost of a cached no: one stat of the transcript and the board store when nothing changed; 8.5 ms with 150 KB of new lines and no takeover mark (on a 29 MB transcript); the post is read only when the board store changed"
+ ],
+ "body": "A session that starts as something else and takes over as the orchestrator is now seen as the orchestrator by all six hooks that ask, at their next call, even when they had already said no. That also holds when the board names it the orchestrator without a word in its own chat.\n\n### What was wrong\nM12 had already routed the three guard hooks (kit_orchestrator_guard, and kit_brief_guard and kit_cards_reminder through it) through `session_role`, and the guard re-read a cached no when a takeover's words appeared in the new lines. Measured on main with the hooks asked at the session's first calls: after `kit.py resume --role orchestrator`, 5 of 6 said orchestrator (kit_task_train waited for 200 KB of growth); a successor named by the board's `_orchestrator` post: 2 of 6 (only the two that never cache).\n\n### What changed\n- One rule in kit_pre_compact, `role_stale`: a cached no is read again when the transcript's new lines hold a takeover's mark, after 200 KB of growth, or when the `_orchestrator` post names another session than at the last read (the post read only when the board store's mtime changed).\n- kit_orchestrator_guard and kit_task_train both use it; the guard's own size/text code is gone.\n- M12 was already on main (this branch carries it).\n\n### Tests (tests/test_m13_one_role.py)\nEach case runs the six hooks through their own entries: kit_pre_compact's Stop past 380k (blocks with the hand-over), kit_session_start's compaction notice, kit_task_train's `is_orchestrator` with its state carried between calls, and the three guards' `is_orchestrator` with their /tmp cache. They are asked at the session's first calls (a no each caches), then again after the session goes on.",
+ "branch": "m13",
+ "breaks": "revert",
+ "check": "python3 -m unittest -v tests.test_m13_one_role tests.test_m12_handover_role",
+ "checkpoint": {
+  "at": "2026-11-30T03:10:05Z",
+  "branch": "m13",
+  "pushed": true,
+  "sha": "719fd3a3"
+ },
  "column": "info",
  "created_at": "2026-11-27T03:06:47Z",
  "differs": "M13: builds on M12 (3 hooks read the role through session_role) and M11; M13 routes the other 3 role-deciding hooks the same way and drops the stale cache.",
+ "first_resume": {
+  "alarms": [],
+  "at": "2026-11-30T03:10:12Z",
+  "bytes": 24185
+ },
  "from": "orchestrator",
+ "handoff": "- `kit_pre_compact.role_stale(tp, root, seen)` -> (stale, marks) and `role_marks(tp, root, prev)` are THE rule for a cached non-orchestrator answer; a new hook that caches a role uses them, never its own.\n- The guard's cache moved to `$TMPDIR/kit-orch-role-<sid>.json` (role, KIT_ROLE, project, marks); the old `kit-orch-role-<sid>` files are ignored.\n- kit_task_train keeps the marks in its state as `role_seen` (was `role_size`).\n- Orchestrator: run the Harmonize dry run (hooks changed) and write it in `real_project`.",
+ "intent": {
+  "at": "2026-11-30T03:07:49Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a session that began with an owner question, already answered \"not the orchestrator\" by every hook at its first calls, then runs `kit.py resume --role orchestrator`: all 6 hooks now say orchestrator (the cache does not keep the old no)."
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a successor named by the board's `_orchestrator` post after its first hook calls, with no orchestrator command in its own transcript: all 6 hooks say orchestrator on their next call."
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a question-only session and a part (KIT_ROLE=part, `resume --role part`) stay \"not orchestrator\" in all 6, also after their transcripts grow past 200 KB of ordinary work."
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": "no transcript mark or board record to read; the role function M11/M12 defined decides, not a guess.",
+    "outside": true,
+    "text": "a takeover written in words the kit never prints (the owner typing \"you are now in charge\" with no kit command, no post) is not seen by any hook Tests: test_I1_..., test_stress_I1_..., test_I2_..., test_stress_I2_..., test_I3_..., test_stress_I3_... in tests/test_m13_one_role.py."
+   }
+  ],
+  "goal": "\"Every hook that decides \\\"is this the orchestrator?\\\" reads the role one way: 6 of 6 say orchestrator on M12's takeover fixture\" (CR-m12: \"the orchestrator guard caches \\\"other\\\" in /tmp at its first call, so a later takeover is never seen\").",
+  "real": "none: on Claude Code web a part never attaches Harmonize; the orchestrator runs the real-project check (real_project pending).",
+  "updated_at": "2026-11-30T03:07:49Z"
+ },
  "kept_on_train": "M12's review redirect; M12 lands with it",
  "kind": "bug",
+ "not_checked": [
+  "The real Harmonize run (hooks changed): the orchestrator's, real_project pending.",
+  "A takeover in words no kit command prints (I4, outside): not seen, by design."
+ ],
+ "orchestrator_unreached": {
+  "at": "2026-11-30T03:36:48Z",
+  "device": "",
+  "to": "",
+  "why": "no owner named: resume names no orchestrator for this step"
+ },
  "part": "M13",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-11-30T03:36:00Z",
+  "branch": "m13",
+  "commit": "5e57e3fa",
+  "key": "21ac3773f0f21054",
+  "needs_real": true,
+  "sha": "5e57e3facdfccfbec82d6f9b0e030d7857548522"
+ },
  "runner": "claude-web",
+ "session_id": "session_01AE1HGk56fV51ogPveZ5FwH",
  "sources": [
   "CR-m12-the-orchestrator-hands-over-at-its-conte"
  ],
- "status": "planned",
+ "started_at": "2026-11-30T03:06:35Z",
+ "status": "in progress",
  "subtasks": [
   {
    "from": "task",
    "n": 1,
-   "status": "open",
+   "status": "done",
    "title": "The three hooks call session_role"
   },
   {
    "from": "task",
    "n": 2,
-   "status": "open",
+   "status": "done",
    "title": "Test"
   },
   {
    "from": "task",
    "n": 3,
-   "status": "open",
+   "status": "done",
    "title": "This branch carries M12 (merge origin/m12 first)"
+  },
+  {
+   "n": 4,
+   "status": "done",
+   "title": "Route the 3 guard hooks' cached no through one re-read rule (role_stale)"
+  },
+  {
+   "n": 5,
+   "status": "done",
+   "title": "Test: 6 hooks on the takeover fixture (6 of 6) and non-orchestrators (0 of 6)"
+  },
+  {
+   "n": 6,
+   "status": "done",
+   "title": "Full suite, map, done"
   }
  ],
  "task": "Every hook that decides \"is this the orchestrator?\" reads the role one way: 6 of 6 say orchestrator on M12's takeover fixture.\n\nCR-m12 (redirect, 2026-11-27): M12 routed 3 hooks through `kit_pre_compact.session_role`; `kit_orchestrator_guard.is_orchestrator`, `kit_brief_guard.is_orchestrator` and `kit_cards_reminder.is_orchestrator` still read KIT_ROLE / branch / the first prompt, and the orchestrator guard caches \"other\" in /tmp at its first call, so a later takeover is never seen. Measured on M12's fixture (owner question first, then `resume --role orchestrator`, 528k): those three say False. Script: scripts/review/CR-m12-the-orchestrator-hands-over-at-its-conte-other-hooks.py.\n\n1. The three hooks call `session_role`; the per-session cache refreshes when the transcript grows (as kit_task_train does) or is dropped.\n2. Test: the takeover fixture through all 6 role-deciding hooks: 6 of 6 orchestrator; a non-orchestrator fixture: 0 of 6. It fails on today's main.\n3. This branch carries M12 (merge origin/m12 first); M12 lands with it.\n(Harmonize's fork context_handover.py is CL61's.)\n",
  "title": "Every hook reads the orchestrator role one way: 6 of 6 on the takeover fixture",
  "train": "memory",
- "updated_at": "2026-11-30T00:22:08Z"
+ "updated_at": "2026-11-30T03:36:00Z",
+ "verdict": "Yes: on M12's takeover fixture all six role hooks now say orchestrator after an earlier no (five of six before, two of six when the board names it), and question sessions and parts still say no in all six."
 }

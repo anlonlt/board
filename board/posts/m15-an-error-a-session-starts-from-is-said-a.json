@@ -2,28 +2,124 @@
  "after": [
   "CL81"
  ],
- "body": "Context: repo anlonlt/board, base origin/main (fetch first), the part's own branch from the launch. Runs on: local Claude Code CLI on the owner's Chromebook; the check applies on every platform the kit runs (computer CLI, agy, Claude Code web). Done: each case below seen caught by the check and seen pass once fixed, run by an agent; never the owner's approval.\n\nGoal: design step for ledger theme \"never hide an error\" (R3, R4: enforced only by review today). R4: an agy part's sandbox hid git and the board, `resume` printed the task and exited 0, and the part redid saved work.\n1. Find every kit command a session starts from (resume, launch, done, land, artifact sync, end_session) and list where an unreachable git, board or worktree still exits 0 or prints a task; one table in the post.\n2. Make each of those say what failed and why, and exit non-zero; a check (test) that fails when any of them goes back to a quiet success, with R4's case replayed.\n3. Record it: `kit.py ledger ... --enforced-by <the test>` for R3 and R4.\n",
+ "artifacts": [
+  ".board/map-added.json",
+  ".board/memory/archive/ledger.md",
+  ".board/memory/ledger.md",
+  ".board/memory/redo/m15-an-error-a-session-starts-from-is-said-a.jsonl",
+  "kit/end_session.py",
+  "scripts/kit.py",
+  "tests/test_m10_fix_kinds.py",
+  "tests/test_m15_startup_errors.py"
+ ],
+ "bars": [
+  "8 of 8 places that went quiet now stop and say why (the table below: resume in 3 forms, launch, done, land, artifact sync, end_session)",
+  "15 of 15 M15 checks pass with the fix; 12 of 15 fail on the code from before this step (the 3 that pass either way are the no-false-alarm cases)",
+  "111 of 112 kit suites pass after merging main; the 1 failing suite (test_install_present_runtimes) fails the same on origin/main, before this step",
+  "2 of 2 ledger rules now enforced by a test: R3 became R8, R4 became R9 (M10's alarm test updated: a rule a test enforces raises no alarm)"
+ ],
+ "body": "When a session starts and cannot see git or the board, it now stops and says which one failed and why, instead of printing a task or an empty board as if all were well. Your agy case (git and the board hidden by the sandbox) is replayed for real and stops; a new project with no board yet still starts.\n\n### The audit: where a start-up command went quiet (before this step)\nEach command run in a clone of this repo, with git hidden (a `git` that answers \"not a git repository\", as agy's sandbox did) or no board (database unreadable, server refused, no git copy):\n\n| command | no board, before | no git, before | now |\n|---|---|---|---|\n| `resume` (no role) | exit 0, \"No train has an open step\" | exit 0, \"nothing new since\" | exit 4, STOP naming the board or git and why |\n| `resume --role orchestrator` | exit 0, \"nothing new since 03:08\" | exit 0, same | exit 4, STOP |\n| `resume --role part` | exit 4 (PartStop, CL44) | exit 4 (PartStop) | exit 4, STOP names both git and the board |\n| `launch` | exit 1, \"no post ... on this board\" (wrong cause) | exit 1, same wrong cause | exit 4, STOP: cannot read the board / git does not work |\n| `done` | exit 1, \"no post on the board\" (wrong cause) | exit 1, same | exit 4, STOP |\n| `land` | exit 1, \"no such step on this board\" (wrong cause) | exit 1, same | exit 4, STOP |\n| `artifact sync` | exit 0, printed 8 ArtifactData calls for a load that could not happen | exit 0, same | exit 1, \"no local board\" before any call |\n| `end_session` | exit 0, landed without saying it could not check for a review hold | exit 1, \"pushing  failed\" (no cause named) | git: exit 1, \"git does not work, nothing was pushed\"; board: says it cannot tell whether the branch waits for a review |\n\nAlso: an unreadable board database was read as an empty board (the sqlite error swallowed in `_load_board_docs`); `resume`'s newest-code check swallowed its own failure. Both are now said.\n\n### What stays as it was\n- A new project with no board anywhere yet (no database, no server, no git copy) starts: no false alarm; an empty board that answers is a board.\n- Refusals that need neither git nor the board (the design gate on launch and land, done's report fields) still come first.\n- A web session whose Artifact copy is stale still gets its own STALE message (exit 3), before this check.\n\n### The cases (intent) and their tests\n- I1 R4 replayed: `test_I1_r4_part_in_a_worktree_whose_git_is_hidden_with_no_board`, `test_stress_I1_the_orchestrator_in_the_same_hidden_worktree_stops_too`\n- I2: `test_I2_orchestrator_resume_with_no_board_says_it`, `test_stress_I2_the_short_form_nothing_new_since_never_hides_it`, `test_stress_I2_a_clone_whose_board_is_only_in_git_says_so`\n- I3: `test_I3_a_database_that_is_not_one_is_named_with_its_error`, `test_stress_I3_a_database_without_its_table`\n- I4: `test_I4_launch_done_land_with_no_board_name_the_board_not_a_missing_post`, `test_stress_I4_git_broken_with_the_board_answering`, `test_stress_I4_artifact_sync_says_no_board_before_printing_calls`\n- I5: `test_I5_end_session_with_git_hidden_says_so_and_pushes_nothing`, `test_stress_I5_a_board_it_cannot_read_at_landing_is_said`\n- I6: `test_I6_a_working_checkout_and_board_start_as_before`, `test_stress_I6_a_new_project_with_no_board_anywhere_yet_starts`, `test_stress_I6_an_empty_new_board_is_a_board_not_an_error`\n- I7 [outside]: not covered (mid-session writes)\n- real: this repo's live board: `resume --role part` on this post and `resume --role orchestrator` exit 0; a clone of this repo with its database replaced by garbage, then with git hidden: every command in the table stops, named.",
+ "branch": "m15",
+ "breaks": "revert",
+ "check": "python3 -m unittest tests.test_m15_startup_errors -v",
+ "checkpoint": {
+  "at": "2026-11-30T03:26:18Z",
+  "branch": "m15",
+  "pushed": true,
+  "sha": "0923a58d"
+ },
  "column": "info",
  "created_at": "2026-11-29T20:33:41Z",
+ "first_resume": {
+  "alarms": [],
+  "at": "2026-11-30T03:12:27Z",
+  "bytes": 23996
+ },
  "from": "orchestrator",
+ "handoff": "- `startup_problems(m, board=True|\"known\"|role)` and `startup_stop(cmd, problems)` in scripts/kit.py are THE start-up check: a new command a session starts from joins STARTUP_GUARDED and calls `_startup_guard(a, m)` after its own refusals that need neither git nor the board (the design gate, the report fields).\n- `_load_board_docs` now records an unreadable board database in BOARD_ERRORS instead of reading it as empty; `kit.py landing` returns {\"error\"} when the board cannot be read (end_session says so).\n- `resume` stops on a missing board only when one is known to exist (a database, origin/board-mirror, a part, a worktree); launch, done and land always need one.\n- M16: a board write refused after the start (I7) is the next kind to turn into a refusal.",
+ "intent": {
+  "at": "2026-11-30T03:09:52Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "R4 replayed for real: a part's worktree whose main checkout's .git is hidden and no board reachable: `resume --role part` says git failed and why, prints no task, exits non-zero"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the orchestrator's start (`resume`, `resume --role orchestrator`, and its \"nothing new since\" short form) with no board says the board could not be read and why, exits non-zero, never \"No train has an open step\""
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a refused read: the board's database is there but cannot be read (corrupt, not a database): said with the file and the error, never read as an empty board"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "`launch`, `done` and `land` with no board or no git say which one failed and why (not \"no such post\"), exit non-zero"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "`end_session` with git broken says git does not work here and exits non-zero; a board it cannot read is said, not silently skipped"
+   },
+   {
+    "id": "I6",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "no false alarm: a working checkout with a readable board (an empty new board included) starts as before, exit 0"
+   },
+   {
+    "id": "I7",
+    "manual": null,
+    "not_covered": "this step guards the start-up commands only; mid-session writes are M16's kind (orchestrator errors become refusals)",
+    "outside": true,
+    "text": "a board write that fails mid-session (after the start, e.g. a `form` or `sub` refused)"
+   }
+  ],
+  "goal": "\"never hide an error\"; R4: \"an agy part's sandbox hid git and the board, resume printed the task and exited 0, and the part redid saved work\"",
+  "real": "this repo's live board (resume --role part on this post passes) and a clone of this repo with its board database replaced by garbage and git hidden: every start-up command stops, named; the real project (anlonlt/harmonize) is the orchestrator's run on web",
+  "updated_at": "2026-11-30T03:09:52Z"
+ },
  "kept_on_train": "design step the CL72 gate requires for a recurring ledger theme; memory is the train that turns repeats into checks (M10)",
  "kind": "bug",
+ "not_checked": [
+  "agy itself: R4 is replayed with a worktree whose main .git is hidden and no board server, not inside agy's real sandbox",
+  "the real project (anlonlt/harmonize): the orchestrator's run on web (this change touches resume and artifact)",
+  "a board write refused mid-session (I7, after the start): not this step's",
+  "test_install_present_runtimes fails on origin/main too (a hook missing from a fresh install's .claude/hooks/kit): not looked into"
+ ],
  "part": "M15",
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
  "runner": "claude-web",
- "status": "planned",
+ "session_id": "session_01AE1HGhq2nNbL5dQgdXqBn4",
+ "started_at": "2026-11-30T03:06:40Z",
+ "status": "in progress",
  "subtasks": [
   {
    "from": "task",
    "n": 1,
-   "status": "open",
+   "status": "done",
    "title": "Find every kit command a session starts from (resume, launch, done, land, artifact sync,..."
   },
   {
    "from": "task",
    "n": 2,
-   "status": "open",
+   "status": "done",
    "title": "Make each of those say what failed and why, and exit non-zero"
   },
   {
@@ -32,13 +128,14 @@
    ],
    "from": "task",
    "n": 3,
-   "status": "open",
+   "status": "done",
    "title": "Record it: kit.py ledger ... --enforced-by <the test> for R3 and R4"
   }
  ],
  "task": "Context: repo anlonlt/board, base origin/main (fetch first), the part's own branch from the launch. Runs on: local Claude Code CLI on the owner's Chromebook; the check applies on every platform the kit runs (computer CLI, agy, Claude Code web). Done: each case below seen caught by the check and seen pass once fixed, run by an agent; never the owner's approval.\n\nGoal: design step for ledger theme \"never hide an error\" (R3, R4: enforced only by review today). R4: an agy part's sandbox hid git and the board, `resume` printed the task and exited 0, and the part redid saved work.\n1. Find every kit command a session starts from (resume, launch, done, land, artifact sync, end_session) and list where an unreachable git, board or worktree still exits 0 or prints a task; one table in the post.\n2. Make each of those say what failed and why, and exit non-zero; a check (test) that fails when any of them goes back to a quiet success, with R4's case replayed.\n3. Record it: `kit.py ledger ... --enforced-by <the test>` for R3 and R4.\n",
  "title": "An error a session starts from is said and exits non-zero, never a task printed as if all were well",
  "train": "memory",
- "updated_at": "2026-11-30T00:22:09Z",
+ "updated_at": "2026-11-30T03:52:27Z",
+ "verdict": "Yes: resume, launch, done, land, artifact sync and end_session now stop with a non-zero exit and name what failed (no git, no board, an unreadable board database); 12 of the 15 checks fail without the fix.",
  "work_branch": "orch-2026-11-29"
 }
