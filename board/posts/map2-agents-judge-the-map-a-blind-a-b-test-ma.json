@@ -109,7 +109,7 @@
   {
    "from": "task",
    "n": 3,
-   "status": "open",
+   "status": "done",
    "title": "When two map formats are proposed, the same harness picks the winner"
   },
   {
@@ -118,7 +118,7 @@
    ],
    "from": "task",
    "n": 4,
-   "status": "open",
+   "status": "done",
    "title": "Tests in tests/test_map_ab.py: the grader's key and the label shuffle (break"
   }
  ],
