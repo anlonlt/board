@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-01T19:08:35Z",
+ "created_at": "2026-12-01T20:39:02Z",
  "rows": [
   {
    "also": [],
@@ -1704,9 +1704,10 @@
    "parent": "P-map",
    "part": "MAP2",
    "post": "map2-agents-judge-the-map-a-blind-a-b-test-ma",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
+   "prompt": "docs/prompts/map2-agents-judge-the-map-a-blind-a-b-test-ma.md",
+   "runner": "claude-web",
+   "session": "pending: create_session (board-map2)",
+   "state": "running",
    "store": []
   },
   {
@@ -1788,5 +1789,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-01T19:08:35Z"
+ "updated_at": "2026-12-01T20:39:02Z"
 }
