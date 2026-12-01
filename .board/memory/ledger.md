@@ -771,3 +771,10 @@ theme: orchestrator-error
 quote: Fix the three. Why is there anything failing on main ???? Also, start the next map part
 source: session e1656690-55ff-55a4-a142-f9f35e9ee1ec
 created_at: 2026-12-01T20:38:00Z
+
+## O24 (observation, active): WASTE: the same tests run 3 times this turn (`python3 -m unittest tests.test_cl16_board_in_git`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing test until it
+scope: project
+enforced_by: review
+theme: token-waste
+source: session e7d4a740-3fd6-5a14-b1f3-fb96066303be
+created_at: 2026-12-01T21:04:19Z
