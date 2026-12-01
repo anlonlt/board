@@ -13,7 +13,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from test_post_gate import BOOT, STEP, TOKEN, api_req, g as gate, load  # noqa: E402
+from test_post_gate import BOOT, DEMO_TEST, STEP, TOKEN, api_req, g as gate, load  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS = ("kit/board/board_cli.py", "kit/board/post_gate.py", "kit/board/board_token.py", "scripts/kit.py", "kit/landing.py", "kit/end_session.py")
@@ -82,6 +82,7 @@ class Board(Repo):
         self.env.update(KIT_BOARD_URL=self.url, KIT_BOARD_TOKEN=TOKEN)
         self.g("checkout", "-q", "-b", "s1")
         self.put("new.txt", "work\n")
+        self.put("test_s1.py", DEMO_TEST)                     # CL76: the step's test of his intent cases
         self.g("push", "-q", "-u", "origin", "s1")
         self.post("s1", dict(STEP, status="in progress", branch="s1"))
 
@@ -194,6 +195,29 @@ class AfterReview(Board):
         self.assertTrue(self.has("new.txt"))
         self.assertTrue(self.get().get("landed"))
 
+    def test_milestone_policy_lands_routine_step_and_holds_flagged_step(self):
+        """Under kit.review.auto='milestone', routine steps land at step complete without a per-step review,
+        while steps marked review_auto=True still wait for a continue verdict."""
+        cfg_p = Path(self.d, ".kit", "config.json")
+        cfg = json.loads(cfg_p.read_text())
+        cfg["kit"]["review"] = {"auto": "milestone", "train_every": 4}
+        cfg_p.write_text(json.dumps(cfg))
+        self.complete()
+        self.assertTrue(self.has("new.txt"))
+        self.assertTrue(self.get().get("landed"))
+        # A flagged step (review_auto=True) is held until reviewed
+        self.g("checkout", "-q", "main")
+        self.g("pull", "-q", "origin", "main")
+        self.g("checkout", "-q", "-b", "s2")
+        self.put("flagged.txt", "y\n")
+        self.g("push", "-q", "origin", "s2")
+        self.post("s2", dict(STEP, part="S2", branch="s2", review_auto=True,
+                             proof={"key": "k", "branch": "s2", "sha": self.g("rev-parse", "HEAD").stdout.strip(), "passed_at": "2026-05-01T00:00:00Z"}))
+        self.run_("kit.py", "step", "complete", "s2")
+        self.assertFalse(self.has("flagged.txt"))
+        got = {s["post"]: s for s in json.loads(self.run_("kit.py", "landing").stdout)["steps"]}
+        self.assertTrue(got["s2"]["held"])
+
     def test_resume_says_what_is_not_on_the_trunk(self):
         self.complete()
         self.post("s2", dict(STEP, part="S2", status="planned"))
@@ -294,6 +318,245 @@ class PrePush(Board):
         self.assertEqual(self.run_("landing.py", "setup").returncode, 0)
 
 
+class Carried(Repo):
+    """CL81: a part is refused only for work it TOOK from another open step (a merge's other parent, or a commit that
+    step's post names as its own on the part's line), never for its own. Real repositories, `carried()` itself."""
+
+    def setUp(self):
+        super().setUp()
+        self.g("checkout", "-q", "-b", "a", "main")
+        self.put("a1.txt", "a1\n")
+        self.g("push", "-q", "-u", "origin", "a")
+        self.g("checkout", "-q", "-b", "b", "main")
+        self.put("b1.txt", "b1\n")
+        self.g("push", "-q", "-u", "origin", "b")
+        self.g("checkout", "-q", "a")
+        self.got = [{"post": "pa", "part": "A", "branch": "a"}, {"post": "pb", "part": "B", "branch": "b"}]
+
+    def la(self):
+        import importlib.util
+        name = "landing_cl81_%d" % id(self)
+        spec = importlib.util.spec_from_file_location(name, os.path.join(self.d, ".kit", "landing.py"))
+        m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(m)
+        return m
+
+    def sha(self, ref="HEAD"):
+        return self.g("rev-parse", ref).stdout.strip()
+
+    def carried(self, branch="a", own="pa", got=None):
+        return self.la().carried(self.sha(branch), branch, own, self.got if got is None else got, skip_branches=(branch,))
+
+    def on(self, br):
+        self.g("checkout", "-q", br)
+
+    def push(self, br):
+        self.assertEqual(self.g("push", "-q", "origin", br).returncode, 0)
+
+    # I1: A merges open B: refused, naming B and the merge
+    def test_I1_merging_an_open_step_is_refused(self):
+        self.g("merge", "-q", "--no-edit", "b")
+        f = self.carried()
+        self.assertEqual([x["post"] for x in f], ["pb"])
+        self.assertEqual(f[0]["merge"], self.sha())
+        self.assertIn("carries step B's unlanded work", self.la().carried_text(f, "a", "pa"))
+
+    def test_stress_I1_merge_buried_under_later_commits_and_a_trunk_merge(self):
+        self.g("merge", "-q", "--no-edit", "b")
+        self.put("a2.txt", "a2\n")
+        self.on("main")
+        self.put("m2.txt", "m2\n")
+        self.push("main")
+        self.on("a")
+        self.g("merge", "-q", "--no-edit", "main")
+        self.put("a3.txt", "a3\n")
+        self.assertEqual([x["post"] for x in self.carried()], ["pb"])
+
+    def test_stress_I1_merge_of_b_after_b_merged_a(self):
+        self.on("b")
+        self.g("merge", "-q", "--no-edit", "a")
+        self.put("b2.txt", "b2\n")
+        self.push("b")
+        self.on("a")
+        self.g("merge", "-q", "--no-edit", "b")          # takes b1 and b2 back with A's own commit
+        self.assertEqual([x["post"] for x in self.carried()], ["pb"])
+
+    # I2: A merges only main: passes
+    def test_I2_merging_the_trunk_passes(self):
+        self.on("main")
+        self.put("m2.txt", "m2\n")
+        self.push("main")
+        self.on("a")
+        self.g("merge", "-q", "--no-edit", "main")
+        self.assertEqual(self.carried(), [])
+
+    def test_stress_I2_trunk_merged_while_b_also_merged_that_trunk(self):
+        self.on("main")
+        self.put("m2.txt", "m2\n")
+        self.push("main")
+        self.on("b")
+        self.g("merge", "-q", "--no-edit", "main")
+        self.push("b")
+        self.on("a")
+        self.g("merge", "-q", "--no-edit", "main")
+        self.assertEqual(self.carried(), [])
+
+    # I3: A built on B after B landed: passes
+    def test_I3_built_on_a_landed_step_passes(self):
+        self.on("main")
+        self.g("merge", "-q", "--no-edit", "b")
+        self.push("main")
+        self.on("a")
+        self.g("merge", "-q", "--no-edit", "main")
+        self.assertEqual(self.carried(), [])
+        self.assertEqual(self.carried(got=[dict(self.got[1], landed="x")] + self.got[:1]), [])
+
+    def test_stress_I3_branch_restarted_from_the_trunk_holding_b(self):
+        self.on("main")
+        self.g("merge", "-q", "--no-edit", "b")
+        self.push("main")
+        self.g("checkout", "-q", "-B", "a", "main")
+        self.put("a2.txt", "a2\n")
+        self.assertEqual(self.carried(got=self.got + [dict(self.got[1], commit=self.sha("b"))]), [])
+
+    # I4: B merged A, then A pushes: passes (CR-cl78-posthoc: CL78 named A's own commit)
+    def test_I4_b_merged_a_then_a_pushes(self):
+        self.on("b")
+        self.g("merge", "-q", "--no-edit", "a")
+        self.push("b")
+        self.on("a")
+        self.put("a2.txt", "a2\n")
+        self.assertEqual(self.carried(), [])
+
+    def test_stress_I4_b_merged_a_and_recorded_its_merge_as_its_commit(self):
+        self.on("b")
+        self.g("merge", "-q", "--no-edit", "a")
+        self.push("b")
+        got = [self.got[0], dict(self.got[1], commit=self.sha("b"), seen=self.sha("b"))]
+        self.on("a")
+        self.put("a2.txt", "a2\n")
+        self.assertEqual(self.carried(got=got), [])
+
+    # I5: B branched off A: A passes
+    def test_I5_b_branched_off_a(self):
+        self.g("checkout", "-q", "-B", "b", "a")
+        self.put("b1.txt", "b1 again\n")
+        self.g("push", "-q", "-f", "origin", "b")
+        self.on("a")
+        self.assertEqual(self.carried(), [])
+        self.put("a2.txt", "a2\n")
+        self.assertEqual(self.carried(), [])
+
+    def test_stress_I5_b_branched_off_a_with_no_commit_of_its_own_yet(self):
+        self.g("push", "-q", "-f", "origin", "a:b")
+        self.g("fetch", "-q", "origin")
+        self.g("branch", "-f", "b", "a")
+        self.assertEqual(self.carried(), [])
+
+    # I6: B's commit cherry-picked into A: allowed (a new commit of A's own: the refusal's own way out (3))
+    def test_I6_a_cherry_picked_commit_of_b_is_allowed(self):
+        self.on("b")
+        self.put("b2.txt", "b2\n")
+        self.push("b")
+        self.on("a")
+        self.assertEqual(self.g("cherry-pick", self.sha("b")).returncode, 0)
+        self.assertEqual(self.carried(), [])
+
+    def test_stress_I6_every_commit_of_b_cherry_picked_still_allowed(self):
+        self.on("b")
+        self.put("b2.txt", "b2\n")
+        self.push("b")
+        self.on("a")
+        self.assertEqual(self.g("cherry-pick", "main..b").returncode, 0)
+        self.assertEqual(self.carried(), [])
+
+    # I7: A merges its own diverged remote while B branched off A: passes
+    def test_I7_a_merges_its_own_diverged_remote(self):
+        other = self.clone("d2")
+        self.g("checkout", "-q", "-b", "a", "origin/a", d=other)
+        self.put("a2.txt", "a2 from the other clone\n", d=other)
+        self.g("push", "-q", "origin", "a", d=other)
+        self.g("checkout", "-q", "-B", "b", "origin/a", d=other)
+        self.put("b1.txt", "b1 on a\n", d=other)
+        self.g("push", "-q", "-f", "origin", "b", d=other)
+        self.put("a3.txt", "a3 here\n")
+        self.g("fetch", "-q", "origin")
+        self.g("branch", "-f", "b", "origin/b")
+        self.g("merge", "-q", "--no-edit", "origin/a")
+        self.assertEqual(self.carried(), [])
+
+    def test_stress_I7_diverged_remote_merge_does_not_hide_a_merge_of_b(self):
+        self.g("merge", "-q", "--no-edit", "b")
+        self.assertEqual([x["post"] for x in self.carried()], ["pb"])
+        self.put("a2.txt", "a2\n")
+        self.g("merge", "-q", "--no-edit", "origin/a")
+        self.assertEqual([x["post"] for x in self.carried()], ["pb"])
+
+    # I1 by a fast-forward: A moved onto open B with no merge commit at all
+    def test_I1_fast_forward_onto_an_open_step_is_refused(self):
+        self.on("b")
+        self.g("merge", "-q", "--no-edit", "a")
+        self.push("b")
+        self.on("a")
+        self.assertIn("Fast-forward", self.g("merge", "--no-edit", "b").stdout)
+        self.assertEqual([x["post"] for x in self.carried()], ["pb"])
+
+    def test_stress_I1_first_push_of_a_branch_built_on_an_open_step(self):
+        self.g("checkout", "-q", "-b", "c", "b")
+        self.put("c1.txt", "c1\n")
+        self.assertEqual([x["post"] for x in self.carried("c", "pc", self.got + [{"post": "pc", "branch": "c"}])], ["pb"])
+
+    # I8 [outside]: B's work reached A's remote by a push that skipped the hook (a clone without it, --no-verify):
+    # at done only B's post naming a commit on A's line tells it
+    def test_I8_taken_past_the_hook_is_found_by_the_commit_b_names(self):
+        self.g("reset", "-q", "--hard", "b")
+        self.put("a1.txt", "a1 on b\n")
+        self.g("push", "-q", "-f", "--no-verify", "origin", "a")
+        self.assertEqual(self.carried(), [])              # git alone: B's commit looks like A's own line (as in I5)
+        got = [self.got[0], dict(self.got[1], commit=self.sha("b"))]
+        self.assertEqual([x["post"] for x in self.carried(got=got)], ["pb"])
+
+    def test_stress_I8_named_commit_by_short_sha_under_more_work(self):
+        self.on("b")
+        self.put("b2.txt", "b2\n")
+        self.push("b")
+        self.on("a")
+        self.g("reset", "-q", "--hard", "b")
+        self.put("a1.txt", "a1 on b\n")
+        self.g("push", "-q", "-f", "--no-verify", "origin", "a")
+        got = [self.got[0], dict(self.got[1], seen=self.sha("b~1")[:9])]
+        f = self.carried(got=got)
+        self.assertEqual([(x["post"], x["n"]) for x in f], [("pb", 1)])
+
+
+class PrePushCarried(Board):
+    """CL81 through git's own hook and the board: the same function refuses what was taken, passes what is its own."""
+
+    def setUp(self):
+        super().setUp()
+        self.assertEqual(self.run_("landing.py", "setup").returncode, 0)
+        self.g("checkout", "-q", "-b", "s2", "main")
+        self.put("s2.txt", "s2\n")
+        self.assertEqual(self.g("push", "-q", "-u", "origin", "s2").returncode, 0)
+        self.post("s2", dict(STEP, status="in progress", branch="s2"))
+
+    def test_I1_prepush_refuses_a_merge_of_an_open_step(self):
+        self.g("checkout", "-q", "s1")
+        self.g("merge", "-q", "--no-edit", "s2")
+        r = self.g("push", "origin", "s1")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("carries step", r.stderr)
+
+    def test_I4_prepush_passes_after_the_other_step_merged_it(self):
+        self.g("merge", "-q", "--no-edit", "s1")             # s2 takes s1: s2 is the one refused
+        self.assertIn("carries step", self.g("push", "origin", "s2").stderr)
+        self.assertEqual(self.g("push", "--no-verify", "origin", "s2").returncode, 0)
+        self.g("checkout", "-q", "s1")
+        self.put("more.txt", "more\n")
+        r = self.g("push", "origin", "s1")
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+
 class Save(Repo):
     def setUp(self):
         super().setUp()
@@ -307,6 +570,17 @@ class Save(Repo):
     def state(self):
         return (self.g("rev-parse", "HEAD").stdout, self.g("status", "--porcelain").stdout, self.g("diff", "--cached").stdout,
                 self.g("symbolic-ref", "HEAD").stdout)
+
+    def test_save_skips_while_merge_is_in_progress(self):
+        """CL55/stabilize: landing.py save never commits or checkpoints while MERGE_HEAD exists."""
+        merge_head = Path(self.d, ".git", "MERGE_HEAD")
+        merge_head.write_text(self.g("rev-parse", "HEAD").stdout.strip() + "\n")
+        try:
+            r = self.run_("landing.py", "save")
+            self.assertNotEqual(r.returncode, 0)
+            self.assertIn("git merge is in progress", r.stdout)
+        finally:
+            merge_head.unlink(missing_ok=True)
 
     def test_all_of_it_and_nothing_touched(self):
         self.put("a.txt", "two\n", commit=False)
@@ -470,7 +744,7 @@ class Told(unittest.TestCase):
         for rel in ("kit/claude/consultant.template.md", "kit/claude-cli/consultant.template.md", "kit/consultant.template.md"):
             t = (ROOT / rel).read_text()
             self.assertIn("kit.py land <POST_ID>", t, rel)
-            self.assertRegex(t, r"update posts <POST_ID>[^\n]*\"review\":", rel)
+            self.assertRegex(t, r"kit\.py reviewed <POST_ID> <continue\|redirect\|stop> --review-id", rel)   # CL71: with its commit
 
     def test_the_guard_refuses_ways_round(self):
         kg = load("kg_l", "kit/hooks/kit_guard.py")

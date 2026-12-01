@@ -111,7 +111,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if a.scripts_into:
         names = install_scripts(a.scripts_into, a.board_url, a.project, a.talk)
-        print("scripts: %s/.kit/ (%s); then `python3 -I .kit/kit.py artifact pull`" % (a.scripts_into, ", ".join(names)))
+        print("scripts: %s/.kit/ (%s); then `python3 -I .kit/kit.py resume` (it prints the board read)" % (a.scripts_into, ", ".join(names)))
     size, notes = build(a.board_url, a.project, a.out, a.talk, a.guide, a.mcp_readers)
     print("board page: %s (%d KB) for %s" % (a.out, size // 1024, a.board_url))
     for line in notes:

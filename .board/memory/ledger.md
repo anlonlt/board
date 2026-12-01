@@ -72,6 +72,7 @@ scope: project
 enforced_by: review
 theme: silent error
 source: commit bd6791b
+design: cl71-no-merge-friction-generated-files-are-no
 created_at: 2026-11-27T02:42:05Z
 
 ## F12 (fix, active): M1: the map's overview said nothing of the 568 files it could not read
@@ -79,6 +80,7 @@ scope: project
 enforced_by: review
 theme: silent error
 source: commit 376fa17
+design: cl71-no-merge-friction-generated-files-are-no
 created_at: 2026-11-27T02:42:05Z
 
 ## F13 (fix, active): Page tests went on when a seeded post was refused
@@ -86,6 +88,7 @@ scope: project
 enforced_by: review
 theme: silent error
 source: commit 0703d5e
+design: cl71-no-merge-friction-generated-files-are-no
 created_at: 2026-11-27T02:42:06Z
 
 ## F14 (fix, active): A post updated on the local copy only: the Artifact still showed it planned (K4)
@@ -93,6 +96,7 @@ scope: project
 enforced_by: review
 theme: two copies out of sync
 source: CL28
+design: cl72-one-way-to-touch-the-board-the-kit-print
 created_at: 2026-11-27T02:42:06Z
 
 ## F15 (fix, active): artifact load wrote the Artifact's older copies over 11 newer local posts
@@ -100,6 +104,7 @@ scope: project
 enforced_by: review
 theme: two copies out of sync
 source: CL51
+design: cl72-one-way-to-touch-the-board-the-kit-print
 created_at: 2026-11-27T02:42:06Z
 
 ## F16 (fix, active): The Artifact and the board's git copy drifted apart with nothing reconciling them
@@ -107,6 +112,7 @@ scope: project
 enforced_by: review
 theme: two copies out of sync
 source: CL45
+design: cl72-one-way-to-touch-the-board-the-kit-print
 created_at: 2026-11-27T02:42:06Z
 
 ## F17 (fix, active): The installed .kit copies were older than kit/ after a merge (CL44)
@@ -114,6 +120,7 @@ scope: project
 enforced_by: review
 theme: two copies out of sync
 source: commit cfe798c
+design: cl72-one-way-to-touch-the-board-the-kit-print
 created_at: 2026-11-27T02:42:06Z
 
 ## F18 (fix, active): The kit's own .kit copies were older than kit/ (CL33)
@@ -121,6 +128,7 @@ scope: project
 enforced_by: review
 theme: two copies out of sync
 source: commit 7821ba3
+design: cl72-one-way-to-touch-the-board-the-kit-print
 created_at: 2026-11-27T02:42:07Z
 
 ## F19 (fix, active): A second copy of the orchestrator's guide beside resume
@@ -128,6 +136,7 @@ scope: project
 enforced_by: review
 theme: two copies out of sync
 source: commit 22e889c
+design: cl72-one-way-to-touch-the-board-the-kit-print
 created_at: 2026-11-27T02:42:07Z
 
 ## R1 (rule, active): Git is the one store of the board and the memory: no second copy that nothing keeps equal
@@ -136,6 +145,7 @@ enforced_by: review
 theme: git is the one source
 quote: No sprawl, no double copies: git is the one store; every post and comment a file
 source: docs/KIT-GOALS.md (the owner's goals, f189539 2026-11-24)
+design: cl53-a-session-always-starts-on-the-newest-co
 created_at: 2026-11-27T02:42:14Z
 
 ## R2 (rule, active): Git is the one source: a board, a mirror or an Artifact copy follows it
@@ -144,23 +154,8 @@ enforced_by: review
 theme: git is the one source
 quote: git is the one source
 source: the M10 task: said about ten times by 2026-11-26 (the orchestrator's count, chat)
+design: cl53-a-session-always-starts-on-the-newest-co
 created_at: 2026-11-27T02:42:14Z
-
-## R3 (rule, active): Never hide an error: what failed is said, with why, never a quiet success
-scope: project
-enforced_by: review
-theme: never hide an error
-quote: never hide an error
-source: the M10 task: said several times by 2026-11-26 (the orchestrator's count, chat)
-created_at: 2026-11-27T02:42:15Z
-
-## R4 (rule, active): An error is said, never a task printed as if all were well
-scope: project
-enforced_by: review
-theme: never hide an error
-quote: an agy part's sandbox hid git and the board, resume printed the task and exited 0, and the part redid saved work
-source: the owner, 2026-11-26 (scripts/kit.py PartStop)
-created_at: 2026-11-27T02:42:15Z
 
 ## D1 (decision, active): Every AI link reaches its post's drop box: an outside AI attaches files, never pastes them
 scope: files:kit/board/board_server.py
@@ -195,3 +190,584 @@ source: docs/KIT-GOALS.md (f189539 2026-11-24)
 because: the owner's goal 5: no sprawl, no double copies
 rejected: a board or an Artifact as its own record
 created_at: 2026-11-27T02:42:43Z
+
+## O1 (observation, active): A part never takes another step's unlanded work into its branch: each step's branch holds only its own commits and main, so it merges the moment it is reviewed
+scope: project
+enforced_by: review
+because: owner 2026-11-27: CL59 carried CL16, CL61 merged origin/m12; both held back by the other part
+created_at: 2026-11-27T08:58:54Z
+
+## F20 (fix, active): The stop check (CL30) counts every post with no sync base as unsent: sessions told to resend ~360-490 posts they never touched (CL76's part, this orchestrator 9-14 times)
+scope: project
+enforced_by: review
+theme: stale-board-copie
+source: CL73
+design: cl79-the-stop-check-counts-only-this-session
+created_at: 2026-11-27T09:15:12Z
+
+## F21 (fix, active): CL59's branch carried CL16's unlanded commits; CL59 held ~5 h
+scope: project
+enforced_by: review
+theme: branch-carries-other-step
+source: CL78
+created_at: 2026-11-27T09:15:13Z
+
+## F22 (fix, active): kit.py done refuses whenever main moved: CL60 merged main 3 times, CL61 twice, CL62, M3, CL72, CL71 each again after other landings
+scope: project
+enforced_by: review
+theme: merge-loop-main-moved
+source: CL78
+created_at: 2026-11-27T09:15:13Z
+
+## F23 (fix, active): Every landing conflicted every open branch in .kit/manifest.json and .kit/artifact-files/files-board.json
+scope: project
+enforced_by: review
+theme: conflict-generated-file
+source: CL71
+created_at: 2026-11-27T09:15:13Z
+
+## F24 (fix, active): R6 compared steps only by names/after/shared files; its 7 tests used those links; missed two steps on the same subject (M14 vs CL75)
+scope: project
+enforced_by: review
+theme: literal-task-not-intent
+source: CL76
+design: cl80-intent-cases-count-only-when-a-named-tes
+created_at: 2026-11-27T09:15:14Z
+
+## F25 (fix, active): M5 cut the orchestrator's repeat resume; nobody extended it to parts, which still read their task twice
+scope: project
+enforced_by: review
+theme: literal-task-not-intent
+source: CL77
+design: cl80-intent-cases-count-only-when-a-named-tes
+created_at: 2026-11-27T09:15:14Z
+
+## F26 (fix, active): CL71 fixed generated files and land, not done's must-merge-main rule (same goal)
+scope: project
+enforced_by: review
+theme: literal-task-not-intent
+source: CL78
+design: cl80-intent-cases-count-only-when-a-named-tes
+created_at: 2026-11-27T09:15:14Z
+
+## F27 (fix, active): Orchestrator 4 planned CL75 (needs M14's numbers) with no link to running M14; owner caught it
+scope: project
+enforced_by: review
+theme: orchestrator-error
+source: R9
+design: m16-the-orchestrator-s-repeated-errors-becom
+created_at: 2026-11-27T09:15:15Z
+
+## F28 (fix, active): Orchestrator 4 overwrote CL60 and CL61 real_project (both BROKEN ON HARMONIZE) with a lighter no-regression run; restored after
+scope: project
+enforced_by: review
+theme: orchestrator-error
+source: CL76
+design: m16-the-orchestrator-s-repeated-errors-becom
+created_at: 2026-11-27T09:15:15Z
+
+## F29 (fix, active): Orchestrator 4 answered the owner's M-line question meant for the Antigravity orchestrator and marked it read; undone
+scope: project
+enforced_by: review
+theme: orchestrator-error
+source: CL66
+design: m16-the-orchestrator-s-repeated-errors-becom
+created_at: 2026-11-27T09:15:15Z
+
+## F30 (fix, active): Orchestrator 4 never wrote the review-scope step it proposed; owner assumed it existed
+scope: project
+enforced_by: review
+theme: orchestrator-error
+source: CL75
+design: m16-the-orchestrator-s-repeated-errors-becom
+created_at: 2026-11-27T09:15:16Z
+
+## F31 (fix, active): Orchestrator 4 started orchestrator 5 without source_url: no checkout, could not land anything
+scope: project
+enforced_by: review
+theme: orchestrator-error
+source: handover.py
+design: m16-the-orchestrator-s-repeated-errors-becom
+created_at: 2026-11-27T09:15:16Z
+
+## F32 (fix, active): Orchestrator 4 created a duplicate post id (cl78-...-a) by updating a wrong id; marked removed
+scope: project
+enforced_by: review
+theme: orchestrator-error
+source: board_cli
+design: m16-the-orchestrator-s-repeated-errors-becom
+created_at: 2026-11-27T09:15:16Z
+
+## F33 (fix, active): M12's review redirect (03:00) sat ~6 h unlaunched under 'launch nothing without go'; CL61 blocked behind it
+scope: project
+enforced_by: review
+theme: redirect-not-acted
+source: CL74
+created_at: 2026-11-27T09:15:16Z
+
+## F34 (fix, active): CL59's review redirect (hold for CL16) never split out; push fix unused all day
+scope: project
+enforced_by: review
+theme: redirect-not-acted
+source: CL73
+created_at: 2026-11-27T09:15:17Z
+
+## F35 (fix, active): 35 of 43 reviews said continue after rerunning what done proves; 25 logged reviews cost $82.96, 12 found something new
+scope: project
+enforced_by: review
+theme: reviews-repeat-done
+source: CL75
+created_at: 2026-11-27T09:15:17Z
+
+## F36 (fix, active): Every Done, review start, verdict and redirect relayed through the orchestrator; delays whenever it was busy or refused create_session
+scope: project
+enforced_by: review
+theme: relay-overhead
+source: CL74
+created_at: 2026-11-27T09:15:17Z
+
+## F37 (fix, active): create_session refused by the classifier for reviews (CL71, M14) and for add_repo Harmonize, until the owner said so in chat
+scope: project
+enforced_by: review
+theme: session-refused
+source: CL74
+created_at: 2026-11-27T09:15:17Z
+
+## F38 (fix, active): Launch prompt points to docs/prompts/<post>.md and to resume, which prints the same task; plus false alarms about the part's own session and branch
+scope: project
+enforced_by: review
+theme: part-reads-twice
+source: CL77
+created_at: 2026-11-27T09:15:17Z
+
+## F39 (fix, active): Owner ordered no review/no tests; pre-push guard and kit_guard refuse pushing CL76+CL78 to main or even to a branch (--no-verify refused)
+scope: project
+enforced_by: review
+theme: guard-blocks-owner-order
+source: CL75
+created_at: 2026-11-27T09:15:18Z
+
+## F40 (fix, active): ledger fix_kinds counts only hand-written fix entries; land refusals and redirects never reached it, so repeats were never raised
+scope: project
+enforced_by: review
+theme: repeat-counter-manual
+source: CL78
+created_at: 2026-11-27T09:15:18Z
+
+## F41 (fix, active): CL73 on main: a fresh session still lists _dashboard and _trains as unsent though it never touched them (cards rebuilt at start)
+scope: project
+enforced_by: review
+theme: stale-board-copie
+source: CL73 fresh-session check 09:20
+design: cl79-the-stop-check-counts-only-this-session
+created_at: 2026-11-27T09:23:30Z
+
+## F42 (fix, active): CL73 on main: the sync batch sets 15 kit_docs with no if_version, blind writes over the live copies
+scope: project
+enforced_by: review
+theme: stale-board-copie
+source: CL73 fresh-session check kit_docs
+design: cl79-the-stop-check-counts-only-this-session
+created_at: 2026-11-27T09:23:30Z
+
+## F43 (fix, active): ledger fix dedupes on theme+source and answers ok with the old entry: repeats silently dropped
+scope: project
+enforced_by: review
+theme: repeat-counter-manual
+source: orchestrator 4 ledger dedupe find
+created_at: 2026-11-27T09:25:37Z
+
+## F44 (fix, active): Orchestrator 4 found the ledger dropping repeats and only mentioned it; owner had to ask for the step (CL80). Same pattern as the 'good gap' remark of 03:24
+scope: project
+enforced_by: review
+theme: orchestrator-error
+source: orchestrator 4 mentioned-not-added CL80
+design: m16-the-orchestrator-s-repeated-errors-becom
+created_at: 2026-11-27T09:27:47Z
+
+## F45 (fix, active): Orchestrator 4 created stray duplicate posts twice (cl78-...-a, cl80-...-second) by updating a guessed id instead of the one step new returned
+scope: project
+enforced_by: review
+theme: orchestrator-error
+source: orchestrator 4 stray ids
+design: m16-the-orchestrator-s-repeated-errors-becom
+created_at: 2026-11-27T09:27:47Z
+
+## F46 (fix, active): REFUSED: branch cl79 carries step CL80's unlanded work (`cl80-intent-cases-count-only-when-a-named-tes`, branch cl80: 3 of its commit(s)). A part's branch holds only its own work and main, so a review
+scope: project
+enforced_by: review
+theme: branch carries another step
+source: cl79-the-stop-check-counts-only-this-session
+created_at: 2026-11-29T20:57:17Z
+
+## F47 (fix, active): the trunk moved since you started and merging it conflicts in .board/map-added.json tests/test_device_and_takeover.py: merge it yourself (`git fetch origin main && git merge --no-edit origin/main`), r
+scope: project
+enforced_by: review
+theme: conflict with the trunk
+source: cl79-the-stop-check-counts-only-this-session
+design: cl92-a-conflict-only-in-the-ledger-or-the-map
+created_at: 2026-11-29T22:52:48Z
+
+## F48 (fix, active): REFUSED: branch orch-2026-11-29 carries step CL80's unlanded work (`cl80-intent-cases-count-only-when-a-named-tes`, branch cl80: 3 of its commit(s)). A part's branch holds only its own work and main,
+scope: project
+enforced_by: review
+theme: branch carries another step
+source: orch-2026-11-29
+created_at: 2026-11-29T20:44:48Z
+
+## D5 (decision, active): A test from a step that did not fully fix its problem (review redirect) is deleted at once; no test run takes 20 minutes: a scoped run that would, alone on this computer, is a bug, and its slowest suites are deleted or replaced until it fits (any single suite over 10 min goes at once); the web is for when this computer is busy, never for a run that is too long; the full fix brings a short test that keeps the scoped suite reasonable
+scope: project
+enforced_by: review
+theme: tests stay short
+quote: anything test that is based on a part that didn't fully fix anything (as per the implicit goal part) or takes too long should always be deleted immediately and wait until a full part that fixes everything creates a new test that doesn't extend the full test suite and keeps a scoped suite reasonable
+because: 2026-11-29: parts waited 20 min to an hour on suites (CL79 2 h 38 min on tests), CL73's superseded 300-write suite among them; and a full fix is tested by tests of the whole fix, so a partial fix's tests become useless and may test behaviour the full fix changes anyway (owner, 2026-11-29)
+created_at: 2026-11-30T00:09:35Z
+
+## O2 (observation, active): Did not run resume --role orchestrator before acting; ran web_takeover and synced first
+scope: project
+enforced_by: review
+theme: orchestrator-errors
+quote: Did you run resume as orchestrator?
+source: orch-web-2026-11-30
+created_at: 2026-11-30T00:53:41Z
+
+## O3 (observation, active): Did not read the CLI orchestrator's hand-over comment until asked
+scope: project
+enforced_by: review
+theme: orchestrator-errors
+quote: Also, the CLI orchestrator left you a comment.
+source: orch-web-2026-11-30
+created_at: 2026-11-30T00:53:41Z
+
+## O4 (observation, active): Sent a hand-guessed ArtifactData batch (placeholder file_path) instead of the kit's exact batch
+scope: project
+enforced_by: review
+theme: orchestrator-errors
+source: orch-web-2026-11-30
+created_at: 2026-11-30T00:53:41Z
+
+## O5 (observation, active): Held CL77 (launch prompt names only resume) as a feature, though it fixes the prompt the owner had complained about
+scope: project
+enforced_by: review
+theme: orchestrator-errors
+quote: Why are you still using prompts ??? There was a part that fixed that.
+source: orch-web-2026-11-30
+created_at: 2026-11-30T00:53:42Z
+
+## O6 (observation, active): Kept syncing instead of answering the owner's message
+scope: project
+enforced_by: review
+theme: orchestrator-errors
+quote: Did you not get my fucking message
+source: orch-web-2026-11-30
+created_at: 2026-11-30T00:53:42Z
+
+## O7 (observation, active): Told CL81 to stop syncing, which blocked its Done; then misread its report as waiting instead of launching CL67 at once
+scope: project
+enforced_by: review
+theme: orchestrator-errors
+quote: Cl67 runs now bitch, then once the fix is up, it can mark cl81 as done
+source: orch-web-2026-11-30
+created_at: 2026-11-30T00:53:42Z
+
+## O8 (observation, active): Set CL67 to wait after CL81 when CL81 needed CL67's fix first: inverted dependency
+scope: project
+enforced_by: review
+theme: orchestrator-errors
+source: orch-web-2026-11-30
+created_at: 2026-11-30T00:53:42Z
+
+## O9 (observation, active): Asked the owner yes/no questions where the queue and his standing order already decided (full_auto)
+scope: project
+enforced_by: review
+theme: orchestrator-errors
+source: orch-web-2026-11-30
+created_at: 2026-11-30T00:53:43Z
+
+## F49 (fix, active): seen_record read ArtifactData replies as text; the tool now returns objects, so no version was recorded and every sync batch went unpinned; a post id containing 'refused' marked a committed batch refused
+scope: project
+enforced_by: review
+theme: artifact reply parsing
+source: orch-web-2026-11-30
+created_at: 2026-11-30T00:53:43Z
+
+## O10 (observation, active): Let several parts start while main had known red suites, so each paid for reruns; should have launched one main-green step first
+scope: project
+enforced_by: review
+theme: orchestrator-errors
+quote: Then one part should be doing all the fixes at once ? Otherwise, every new part will be wasting tokens on known issues until they're fixed ??????
+source: orch-web-2026-11-30
+created_at: 2026-11-30T00:58:49Z
+
+## O11 (observation, active): Synced the board after nearly every turn (4+ ArtifactData calls each, plus 40-48 pin re-reads twice) without telling the owner the cost or proposing a cheaper rule; he had to ask
+scope: project
+enforced_by: review
+theme: orchestrator-errors
+quote: Shouldn't you be aware of when your wasting away tokens and surface it ???????
+source: orch-web-2026-11-30
+created_at: 2026-11-30T01:02:07Z
+
+## O12 (observation, active): kit.py done run from the orchestrator's checkout (detached main) says a part's committed test file does not exist: it reads the working tree, not the part's branch (CL77, 2026-11-30)
+scope: project
+enforced_by: review
+theme: done checks the wrong tree
+created_at: 2026-11-30T01:17:30Z
+
+## R5 (rule, active): A kit bug the orchestrator finds is fixed at once (or planned as a step), never only logged
+scope: project
+enforced_by: review
+theme: found bugs are fixed, not logged
+quote: why are you logging a kit bug without automatically fixing it ? Wasn't this already a logged orchestrator mistake, only passively logging stuff ?
+source: chat 2026-11-30
+created_at: 2026-11-30T01:22:03Z
+
+## F50 (fix, active): **redirect**: make the next part the orchestrator launches CL77's live trial and the owner's own try: record its first resume --role part (bytes, no false alarm) in CL77's post, put Harmonize's hook shadowing in its task, and show the owner its Done before more launches on this train
+scope: project
+enforced_by: review
+theme: review redirect
+source: q-cl77-done-attach-anlonlt-harmonize-so-i
+created_at: 2026-11-30T01:30:57Z
+
+## O13 (observation, active): CL67 reran done 3 times (01:47-02:34): main's suites red (cl51, fixed by CL83), then my done checked my main checkout, not cl67; owner: a part should never redo stuff
+scope: project
+enforced_by: review
+theme: redo: a session redid work because of another
+source: orch 2026-11-30
+created_at: 2026-11-30T02:44:11Z
+
+## O14 (observation, active): CL81 waited ~1h20 with its work pushed: its post could not reach the board (sync pinned stale versions, CL67's bug), and push --post bundled the ledger
+scope: project
+enforced_by: review
+theme: redo: a session redid work because of another
+source: orch 2026-11-30
+created_at: 2026-11-30T02:44:11Z
+
+## O15 (observation, active): CL83 was asked to fix failures it could not reproduce: test_cl51 leaked CLAUDE_CODE_REMOTE_SESSION_ID from the orchestrator's env
+scope: project
+enforced_by: review
+theme: redo: a session redid work because of another
+source: orch 2026-11-30
+created_at: 2026-11-30T02:44:11Z
+
+## O16 (observation, active): CL87 started blocked: its post never reached the board (same sync bug), relaunched by hand
+scope: project
+enforced_by: review
+theme: redo: a session redid work because of another
+source: orch 2026-11-30
+created_at: 2026-11-30T02:44:11Z
+
+## R6 (rule, active): Everything is pushed, always, without asking; a session never asks the owner whether to push
+scope: project
+enforced_by: review
+theme: always push, never ask
+quote: Why the fuck does everyone keep asking me if they should push, when it's fucking obvious everything should always be pushed
+source: chat 2026-11-30
+created_at: 2026-11-30T02:44:12Z
+
+## R7 (rule, active): A session redoing work because of another's fault is a failure and is logged
+scope: project
+enforced_by: review
+theme: redo is logged as a failure
+quote: Isn't that literally a fucking failure if a sessions needs to redo stuff and waste tokens because of some stupid shit
+source: chat 2026-11-30
+created_at: 2026-11-30T02:44:12Z
+
+## F51 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact sync` (CL72: make the
+scope: project
+enforced_by: review
+theme: stale board copy
+source: cl87-cl77-on-the-real-thing-harmonize-s-hooks
+design: cl91-the-artifact-without-the-sync-layer-plai
+created_at: 2026-11-30T03:01:09Z
+
+## F53 (fix, active): the trunk moved since you started and merging it conflicts in .board/map-added.json: merge it yourself (`git fetch origin main && git merge --no-edit origin/main`), resolve, rerun the tests, then done
+scope: project
+enforced_by: review
+theme: conflict with the trunk
+source: cl90-web-sync-reads-the-versions-artifactdata
+design: cl92-a-conflict-only-in-the-ledger-or-the-map
+created_at: 2026-11-30T02:59:24Z
+
+## F54 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact sync` (CL72: make the
+scope: project
+enforced_by: review
+theme: stale board copy
+source: map1-run-water-through-the-map-kit-py-map-flo
+design: cl91-the-artifact-without-the-sync-layer-plai
+created_at: 2026-11-30T03:09:24Z
+
+## F55 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact sync` (CL72: make the
+scope: project
+enforced_by: review
+theme: stale board copy
+source: cl88-on-a-project-whose-kit-hooks-live-outsid
+design: cl91-the-artifact-without-the-sync-layer-plai
+created_at: 2026-11-30T03:23:46Z
+
+## F56 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact sync` (CL72: make the
+scope: project
+enforced_by: review
+theme: stale board copy
+source: cl92-a-conflict-only-in-the-ledger-or-the-map
+design: cl91-the-artifact-without-the-sync-layer-plai
+created_at: 2026-11-30T03:44:22Z
+
+## F57 (fix, active): the trunk moved since you started and merging it conflicts in .board/map-added.json: merge it yourself (`git fetch origin main && git merge --no-edit origin/main`), resolve, rerun the tests, then done
+scope: project
+enforced_by: review
+theme: conflict with the trunk
+source: m13-every-hook-reads-the-orchestrator-role-o
+design: cl92-a-conflict-only-in-the-ledger-or-the-map
+created_at: 2026-11-30T03:19:38Z
+
+## F58 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact sync` (CL72: make the
+scope: project
+enforced_by: review
+theme: stale board copy
+source: m13-every-hook-reads-the-orchestrator-role-o
+design: cl91-the-artifact-without-the-sync-layer-plai
+created_at: 2026-11-30T03:19:38Z
+
+## F59 (fix, active): the trunk moved since you started and merging it conflicts in .board/memory/ledger.md: merge it yourself (`git fetch origin main && git merge --no-edit origin/main`), resolve, rerun the tests, then do
+scope: project
+enforced_by: review
+theme: conflict with the trunk
+source: map1-run-water-through-the-map-kit-py-map-flo
+design: cl92-a-conflict-only-in-the-ledger-or-the-map
+created_at: 2026-11-30T03:10:40Z
+
+## F60 (fix, active): A part ignored the say-it-once hook (its next and last message a single ·) and sent a 2,293-character closing summary on a turn the owner did not type; the Stop hook only caught it after it was sent
+scope: project
+enforced_by: review
+theme: say it once
+source: m13-every-hook-reads-the-orchestrator-role-o
+created_at: 2026-11-30T03:43:49Z
+
+## O17 (observation, active): M15 looped done -> board refused -> re-pin -> trunk moved -> merge -> done again (owner's screenshot, 2026-11-30): done required merging a trunk that moved with every landing
+scope: project
+enforced_by: review
+theme: redo: a session redid work because of another
+source: chat 2026-11-30
+created_at: 2026-11-30T03:41:33Z
+
+## R8 (rule, active): Never hide an error: what failed is said, with why, never a quiet success
+scope: project
+enforced_by: test:tests/test_m15_startup_errors.py::StartupErrors
+theme: never hide an error
+quote: never hide an error
+source: the M10 task: said several times by 2026-11-26 (the orchestrator's count, chat); enforced by M15
+because: the commands a session starts from (resume, launch, done, land, artifact sync, end_session) stop and name what failed: no git, no board, a refused read
+design: m15-an-error-a-session-starts-from-is-said-a
+replaces: R3
+created_at: 2026-11-30T03:31:55Z
+
+## R9 (rule, active): An error is said, never a task printed as if all were well
+scope: project
+enforced_by: test:tests/test_m15_startup_errors.py::StartupErrors::test_I1_r4_part_in_a_worktree_whose_git_is_hidden_with_no_board
+theme: never hide an error
+quote: an agy part's sandbox hid git and the board, resume printed the task and exited 0, and the part redid saved work
+source: the owner, 2026-11-26 (scripts/kit.py PartStop); enforced by M15
+because: R4 replayed for real: a worktree whose main .git is hidden, no board: resume stops non-zero, prints no task
+design: m15-an-error-a-session-starts-from-is-said-a
+replaces: R4
+created_at: 2026-11-30T03:32:01Z
+
+## F61 (fix, active): the trunk moved since you started and merging it conflicts in .board/map-added.json .board/memory/ledger.md: merge it yourself (`git fetch origin main && git merge --no-edit origin/main`), resolve, re
+scope: project
+enforced_by: review
+theme: conflict with the trunk
+source: m15-an-error-a-session-starts-from-is-said-a
+design: cl92-a-conflict-only-in-the-ledger-or-the-map
+created_at: 2026-11-30T03:34:39Z
+
+## F62 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact sync` (CL72: make the
+scope: project
+enforced_by: review
+theme: stale board copy
+source: m15-an-error-a-session-starts-from-is-said-a
+design: cl91-the-artifact-without-the-sync-layer-plai
+created_at: 2026-11-30T03:34:39Z
+
+## F63 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact sync` (CL72: make the
+scope: project
+enforced_by: review
+theme: stale board copy
+source: m16-the-orchestrator-s-repeated-errors-becom
+design: cl91-the-artifact-without-the-sync-layer-plai
+created_at: 2026-11-30T03:23:17Z
+
+## O18 (observation, active): WASTE: the same tests run 3 times this turn (`python3 -m unittest tests.test_m16_orchestrator_errors`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing test un
+scope: project
+enforced_by: review
+theme: token-waste
+source: session 555ffb9f-cf85-5c5a-befc-744d647f644d
+created_at: 2026-11-30T03:54:01Z
+
+## F64 (fix, active): the trunk moved since you started and merging it conflicts in .board/map-added.json: merge it yourself (`git fetch origin main && git merge --no-edit origin/main`), resolve, rerun the tests, then done
+scope: project
+enforced_by: review
+theme: conflict with the trunk
+source: m16-the-orchestrator-s-repeated-errors-becom
+design: cl92-a-conflict-only-in-the-ledger-or-the-map
+created_at: 2026-11-30T03:23:17Z
+
+## F65 (fix, active): the trunk moved since you started and merging it conflicts in .board/map-added.json: merge it yourself (`git fetch origin main && git merge --no-edit origin/main`), resolve, rerun the tests, then done
+scope: project
+enforced_by: review
+theme: conflict with the trunk
+source: cl82-the-local-orchestrator-leads-cli-include
+design: cl92-a-conflict-only-in-the-ledger-or-the-map
+created_at: 2026-11-30T03:09:31Z
+
+## F66 (fix, active): intent: no stress test failed under breaks (revert): a stress test that passes on the broken work tests nothing he meant; still passing: test_stress_I1_many_entries_both_sides_and_a_code_change_that_m
+scope: project
+enforced_by: review
+theme: conflict with the trunk
+source: cl92-a-conflict-only-in-the-ledger-or-the-map
+design: cl92-a-conflict-only-in-the-ledger-or-the-map
+created_at: 2026-11-30T04:08:59Z
+
+## O19 (observation, active): WASTE: 7 board calls (ArtifactData) this turn. Say the cost to the owner in one line and propose the cheaper rule (batch them, or let `kit.py artifact sync` print one set of calls).
+scope: project
+enforced_by: review
+theme: token-waste
+source: session e1656690-55ff-55a4-a142-f9f35e9ee1ec
+created_at: 2026-12-01T19:06:02Z
+
+## O20 (observation, active): The owner corrected the orchestrator: "Fucking"
+scope: project
+enforced_by: review
+theme: orchestrator-error
+quote: Fucking cunt. You already retried the fucking sync 3 times. Why did you need to confirm it bitch ?
+source: session e1656690-55ff-55a4-a142-f9f35e9ee1ec
+created_at: 2026-12-01T19:09:17Z
+
+## O21 (observation, active): The owner corrected the orchestrator: "why the fuck didn't you"
+scope: project
+enforced_by: review
+theme: orchestrator-error
+quote: And why the fuck didn't you upload the two documents to fix the sync loop cunt ?
+source: session e1656690-55ff-55a4-a142-f9f35e9ee1ec
+created_at: 2026-12-01T19:10:29Z
+
+## O22 (observation, active): WASTE: 7 board calls (ArtifactData) this turn. Say the cost to the owner in one line and propose the cheaper rule (batch them, or let `kit.py artifact sync` print one set of calls).
+scope: project
+enforced_by: review
+theme: token-waste
+source: session e1656690-55ff-55a4-a142-f9f35e9ee1ec
+created_at: 2026-12-01T19:12:23Z
+
+## F67 (fix, active): intent: I3 (a stale pin never blocks: a second refusal stops with the one command to run, an): no stress test of it failed under breaks (python3 -c "p='scripts/kit.py';s=open(p).read();a=' if ref and
+scope: project
+enforced_by: review
+theme: stale board copy
+source: cl91-the-artifact-without-the-sync-layer-plai
+created_at: 2026-12-01T20:17:06Z
+
+## O23 (observation, active): The owner corrected the orchestrator: "Why is there"
+scope: project
+enforced_by: review
+theme: orchestrator-error
+quote: Fix the three. Why is there anything failing on main ???? Also, start the next map part
+source: session e1656690-55ff-55a4-a142-f9f35e9ee1ec
+created_at: 2026-12-01T20:38:00Z

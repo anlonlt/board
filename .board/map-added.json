@@ -1,0 +1,529 @@
+{
+ "about": "What parts add to the map by hand (M3): things no reader sees, each with its files and its check. A check: {file, contains} | {exists: [paths]} | {run: cmd} | {probe: what a browser part does, confirmed: YYYY-MM-DD or null}.",
+ "things": [
+  {
+   "id": "guides:part",
+   "kind": "guide",
+   "for": "what a part reads first; says: confirm your stretch, add what you built with its check",
+   "files": [
+    "kit/part.template.md",
+    "kit/claude-cli/part.template.md",
+    "kit/claude/part.template.md"
+   ],
+   "check": {
+    "file": "kit/part.template.md",
+    "contains": "Confirm your stretch of the map"
+   },
+   "by": "m3-done-keeps-the-map-each-part-checks-its"
+  },
+  {
+   "id": "guides:roles",
+   "kind": "guide",
+   "for": "the other roles' guides (orchestrator, review, clerk, runner, takeover, kit-cards), installed by install.py",
+   "files": [
+    "kit/*.template.md",
+    "kit/*/*.template.md",
+    "kit/agents/*.md",
+    "kit/claude/kit-cards.md",
+    "kit/claude/SKILL.board.md"
+   ],
+   "check": {
+    "file": "install.py",
+    "contains": "\"part.template.md\""
+   },
+   "by": "m3-done-keeps-the-map-each-part-checks-its"
+  },
+  {
+   "id": "skills",
+   "kind": "guide",
+   "for": "the board, memory and story skills, installed under .claude/skills and .agents/skills",
+   "files": [
+    "kit/skills/*/SKILL.md"
+   ],
+   "check": {
+    "file": "install.py",
+    "contains": "\"skills\", \"memory\", \"SKILL.md\""
+   },
+   "by": "m3-done-keeps-the-map-each-part-checks-its"
+  },
+  {
+   "id": "lessons:kit",
+   "kind": "memory",
+   "for": "the kit's own lessons, shipped to every project as .kit/lessons.md",
+   "files": [
+    "kit/lessons.md"
+   ],
+   "check": {
+    "file": "install.py",
+    "contains": "rd(\"kit\", \"lessons.md\")"
+   },
+   "by": "m3-done-keeps-the-map-each-part-checks-its"
+  },
+  {
+   "id": "launcher:up",
+   "kind": "script",
+   "for": "./.kit/up, the launcher a project runs",
+   "files": [
+    "kit/up"
+   ],
+   "check": {
+    "file": "install.py",
+    "contains": "rd(\"kit\", \"up\")"
+   },
+   "by": "m3-done-keeps-the-map-each-part-checks-its"
+  },
+  {
+   "id": "board:page",
+   "kind": "page",
+   "for": "the board's page and its English strings",
+   "files": [
+    "kit/board/board.template.html",
+    "kit/board/strings.en.json"
+   ],
+   "check": {
+    "file": "kit/board/strings.py",
+    "contains": "strings.en.json"
+   },
+   "by": "m3-done-keeps-the-map-each-part-checks-its"
+  },
+  {
+   "id": "prompts",
+   "kind": "doc",
+   "for": "each step's prompt, written by the orchestrator, read by its part",
+   "files": [
+    "docs/prompts/*.md"
+   ],
+   "check": {
+    "file": "scripts/kit.py",
+    "contains": "\"docs/prompts/\""
+   },
+   "by": "m3-done-keeps-the-map-each-part-checks-its"
+  },
+  {
+   "id": "docs:kit",
+   "kind": "doc",
+   "for": "the kit's design principles, goals, script index, what not to break, step notes",
+   "files": [
+    "docs/*.md",
+    "docs/*.json",
+    "docs/*.jsonl",
+    "docs/*.example",
+    "README.md",
+    "AGENTS.md",
+    "LICENSE"
+   ],
+   "check": {
+    "file": "AGENTS.md",
+    "contains": "docs/DESIGN-PRINCIPLES.md"
+   },
+   "by": "m3-done-keeps-the-map-each-part-checks-its"
+  },
+  {
+   "id": "docs:evidence",
+   "kind": "doc",
+   "for": "pictures and captures that steps' posts point to",
+   "files": [
+    "docs/assets/*",
+    "docs/assets/*/*",
+    "docs/cl*/*",
+    "docs/posts/*"
+   ],
+   "check": {
+    "exists": [
+     "docs/assets"
+    ]
+   },
+   "by": "m3-done-keeps-the-map-each-part-checks-its"
+  },
+  {
+   "id": "step0",
+   "kind": "guide",
+   "for": "the step 0 survey a project runs before install",
+   "files": [
+    "step0/*.md",
+    "survey/README.md"
+   ],
+   "check": {
+    "file": "install.py",
+    "contains": "step0/survey-code.md"
+   },
+   "by": "m3-done-keeps-the-map-each-part-checks-its"
+  },
+  {
+   "id": "config:example",
+   "kind": "config",
+   "for": "the config install starts from",
+   "files": [
+    "config/example.json"
+   ],
+   "check": {
+    "file": "install.py",
+    "contains": "\"config\", \"example.json\""
+   },
+   "by": "m3-done-keeps-the-map-each-part-checks-its"
+  },
+  {
+   "id": "tests:fixtures",
+   "kind": "test",
+   "for": "fixtures the tests read",
+   "files": [
+    "tests/fixtures/*"
+   ],
+   "check": {
+    "file": "tests/test_cl33_compact_posts.py",
+    "contains": "cl33_awaits.md"
+   },
+   "by": "m3-done-keeps-the-map-each-part-checks-its"
+  },
+  {
+   "id": "page:artifact-board",
+   "kind": "page",
+   "for": "the board as a claude.ai Artifact: only a browser sees the page and who it is shared with",
+   "files": [],
+   "check": {
+    "probe": "Open the Artifact board named in .kit/config.json (kit.artifact): the trains and this step's post show; Share says private (only the owner)",
+    "confirmed": null
+   },
+   "by": "m3-done-keeps-the-map-each-part-checks-its"
+  },
+  {
+   "id": "git:generated-out-of-git",
+   "kind": "config",
+   "for": "CL71: the generated manifest and the Artifact's files map are not in git (ignored; install untracks them; readers rebuild them)",
+   "files": [
+    ".gitignore",
+    "kit/kit_manifest.py"
+   ],
+   "check": {
+    "file": ".gitignore",
+    "contains": ".kit/manifest.json"
+   },
+   "by": "cl71-no-merge-friction-generated-files-are-no"
+  },
+  {
+   "id": "gate:intent-tests-ran",
+   "kind": "rule",
+   "for": "CL80: done counts an intent case only when a test named for it (test_I1_..., test_stress_I1_...) ran in the post's check and passed, and a stress test failed under breaks; `revert` keeps the step's tests",
+   "files": [
+    "tests/test_intent_run.py",
+    "scripts/run_all_tests.py"
+   ],
+   "check": {
+    "file": "scripts/kit.py",
+    "contains": "def intent_coverage("
+   },
+   "by": "cl80-intent-cases-count-only-when-a-named-tes"
+  },
+  {
+   "id": "rule:change-is-mine",
+   "kind": "function",
+   "for": "CL79: the one rule for 'mine' (status, unsent, push): a change in the board's changes log whose actor carries this session's id; seeds, card rebuilds and other sessions never count",
+   "files": [
+    "scripts/kit.py",
+    ".kit/kit.py",
+    "tests/test_handoff.py"
+   ],
+   "check": {
+    "file": "scripts/kit.py",
+    "contains": "def change_is_mine("
+   },
+   "by": "cl79-the-stop-check-counts-only-this-session"
+  },
+  {
+   "id": "rule:cards-never-pushed",
+   "kind": "rule",
+   "for": "CL67, kept by CL91: no session sends posts/_dashboard or posts/_trains (kit-cards writes them, live); `kit.py artifact post <id>` writes that one post (and its own comments), launch included",
+   "files": [
+    "scripts/kit.py",
+    ".kit/kit.py",
+    "tests/test_launch.py",
+    "tests/test_cl30_kit_scripts.py",
+    "tests/test_cl51_computer_artifact.py",
+    "kit/hooks/kit_board_guard.py",
+    ".kit/hooks/kit_board_guard.py"
+   ],
+   "check": {
+    "file": "scripts/kit.py",
+    "contains": "CL67: the Trains card is the kit-cards rebuild's"
+   },
+   "by": "cl67-the-orchestrator-s-push-never-sends-the"
+  },
+  {
+   "id": "save:conflict-named",
+   "kind": "rule",
+   "for": "CL83: while a merge, rebase or cherry-pick is stopped, the save hook and the checkpoint commit nothing and name each file that still holds conflict markers",
+   "files": [
+    "kit/landing.py",
+    "scripts/kit.py",
+    "tests/test_cl83_conflict_named.py"
+   ],
+   "check": {
+    "run": "python3 -m unittest tests.test_cl83_conflict_named"
+   },
+   "by": "cl83-the-save-names-a-conflict-marked-file-ev"
+  },
+  {
+   "id": "rule:part-reads-task-once",
+   "kind": "rule",
+   "for": "CL77: a part's launch line names only `kit.py resume --role part --post <post>` (PART_LAUNCH, read by every hook in both forms); resume prints each task line once (task pieces as numbers); train skips the reader's own step; a fresh launch's own session id and new branch raise no warning",
+   "files": [
+    "scripts/kit.py",
+    ".kit/kit.py",
+    "scripts/usage.py",
+    ".kit/usage.py",
+    "kit/hooks/kit_board_guard.py",
+    "kit/hooks/kit_orchestrator_guard.py",
+    "kit/hooks/kit_say_it_once.py",
+    "kit/hooks/kit_task_train.py",
+    ".kit/hooks/kit_board_guard.py",
+    ".kit/hooks/kit_orchestrator_guard.py",
+    ".kit/hooks/kit_say_it_once.py",
+    ".kit/hooks/kit_task_train.py",
+    "kit/part.template.md",
+    "kit/claude/part.template.md",
+    "kit/claude-cli/part.template.md",
+    "kit/claude/ORCHESTRATOR.template.md",
+    ".kit/part.md",
+    ".kit/claude-cli/part.md",
+    ".kit/claude-web/part.md",
+    "tests/test_cl77_task_once.py",
+    "tests/test_launch.py"
+   ],
+   "check": {
+    "file": "scripts/kit.py",
+    "contains": "def my_session_ids("
+   },
+   "by": "cl77-a-part-reads-its-task-once-the-launch-pr"
+  },
+  {
+   "id": "rule:forks-fold-plain",
+   "kind": "rule",
+   "for": "CL87: a say-it-once, stop or session-start hook of a project is folded at install --update when it adds nothing to the kit's hook (no command or code of its own, every sentence already the kit's), else refused with what differs; every update prints how many forks were folded, kept on purpose and left unfolded and unkept; install --keep-fork PATH=WHY keeps one on purpose (Harmonize's four, at 0d020ef, in tests/fixtures)",
+   "files": [
+    "kit/forks.py",
+    ".kit/forks.py",
+    "install.py",
+    "tests/test_cl87_real_thing.py",
+    "tests/fixtures/harmonize-0d020ef/.claude/hooks/say_it_once.py",
+    "tests/fixtures/harmonize-0d020ef/.claude/hooks/stop.sh",
+    "tests/fixtures/harmonize-0d020ef/.claude/hooks/session-start.sh",
+    "tests/fixtures/harmonize-0d020ef/.claude/hooks/pre-compact.sh",
+    "tests/fixtures/harmonize-0d020ef/.claude/settings.json",
+    "tests/fixtures/harmonize-0d020ef/install-update-output.txt"
+   ],
+   "check": {
+    "file": "kit/forks.py",
+    "contains": "def fold_plain("
+   },
+   "by": "cl87-cl77-on-the-real-thing-harmonize-s-hooks"
+  },
+  {
+   "id": "rule:step-branch-one-source",
+   "kind": "rule",
+   "for": "CL87: resume --role part reads one branch (step_branch: the step's own, else the one it was planned from) and one commit count (step_commits, against origin/<trunk>); a part's first resume records its bytes and false alarms on its post (first_resume), listed in the orchestrator's resume",
+   "files": [
+    "scripts/kit.py",
+    ".kit/kit.py",
+    "tests/test_cl87_real_thing.py"
+   ],
+   "check": {
+    "file": "scripts/kit.py",
+    "contains": "def step_commits("
+   },
+   "by": "cl87-cl77-on-the-real-thing-harmonize-s-hooks"
+  },
+  {
+   "id": "tests:cl90-structured-versions",
+   "kind": "test",
+   "for": "CL90: the hook reads the versions of the real ArtifactData reply objects (reads, batches, committed false) and resume's landed stamp belongs to no session",
+   "files": [
+    "tests/test_cl90_structured_versions.py"
+   ],
+   "check": {
+    "file": "kit/hooks/kit_config.py",
+    "contains": "def _batch_outcome("
+   },
+   "by": "cl90-web-sync-reads-the-versions-artifactdata"
+  },
+  {
+   "id": "rule:artifact-without-sync-layer",
+   "kind": "rule",
+   "for": "CL91 (the owner's design): no pull/load/reconcile/sync/pins/printed-call ledger; a board read goes to files and is bounded (the one guard rule), a session writes its own post with one update pinned to the version its last reply named, a refusal re-reads that one document and retries once",
+   "files": [
+    "scripts/kit.py",
+    ".kit/kit.py",
+    "kit/hooks/kit_config.py",
+    ".kit/hooks/kit_config.py",
+    "kit/hooks/kit_orchestrator_guard.py",
+    ".kit/hooks/kit_orchestrator_guard.py",
+    "kit/hooks/kit_board_guard.py",
+    ".kit/hooks/kit_board_guard.py",
+    "kit/web_takeover.py",
+    ".kit/web_takeover.py",
+    "tests/test_cl91_no_sync_layer.py"
+   ],
+   "check": {
+    "file": "kit/hooks/kit_config.py",
+    "contains": "def read_refusal("
+   },
+   "by": "cl91-the-artifact-without-the-sync-layer-plai"
+  },
+  {
+   "id": "tests:cl88-hooks-outside-kit",
+   "kind": "test",
+   "for": "CL88: kit.py finds kit_config.py where install put the hooks (.agents/hooks/kit, .claude/hooks/kit, the manifest's path), so artifact sync runs on Harmonize's layout",
+   "files": [
+    "tests/test_cl88_hooks_outside_kit.py"
+   ],
+   "check": {
+    "file": "scripts/kit.py",
+    "contains": "def _kc_candidates("
+   },
+   "by": "cl88-on-a-project-whose-kit-hooks-live-outsid"
+  },
+  {
+   "id": "rule:redo-logged",
+   "kind": "rule",
+   "for": "CL89: each redo (done, artifact sync or a push run again after a refusal, a step relaunched) is one row in .board/memory/redo/<step>.jsonl with whose fault, minutes and tokens; resume shows the week's redo by cause first; a cause seen twice becomes a step; the stop hook pushes committed work itself and a message asking the owner whether to push is refused",
+   "files": [
+    "scripts/kit.py",
+    ".kit/kit.py",
+    "kit/landing.py",
+    ".kit/landing.py",
+    "kit/hooks/kit_stop.py",
+    ".kit/hooks/kit_stop.py",
+    "kit/hooks/kit_say_it_once.py",
+    ".kit/hooks/kit_say_it_once.py",
+    "kit/hooks/test_hooks.py",
+    ".kit/hooks/test_hooks.py",
+    "tests/test_cl89_redo.py",
+    ".gitattributes"
+   ],
+   "check": {
+    "run": "python3 -m unittest tests.test_cl89_redo"
+   },
+   "by": "cl89-every-redo-is-logged-with-its-cause-and"
+  },
+  {
+   "id": "append-merge",
+   "kind": "script",
+   "for": "CL92: the files every part appends to (memory ledger, map-added things) merge keeping both sides' entries: land's own merge and git's merge driver (merge=kit-append) in a part's merge of the trunk",
+   "files": [
+    "kit/append_merge.py",
+    ".kit/append_merge.py",
+    ".gitattributes",
+    "tests/test_cl92_append_merge.py"
+   ],
+   "check": {
+    "file": "kit/landing.py",
+    "contains": "_append_driver_args"
+   },
+   "by": "cl92-a-conflict-only-in-the-ledger-or-the-map"
+  },
+  {
+   "id": "rule:intent-gate-real-tests",
+   "kind": "rule",
+   "for": "CL87 (owner's order, CR-train-reviews-4): done's intent gate refuses a test that touches nothing of the project (only constants, builtins, the standard library, its own file) and wants each case's own stress test failing under breaks",
+   "files": [
+    "scripts/kit.py",
+    ".kit/kit.py",
+    "tests/test_cl87_intent_gate.py",
+    "tests/test_intent_run.py"
+   ],
+   "check": {
+    "file": "scripts/kit.py",
+    "contains": "def _touches_project("
+   },
+   "by": "cl87-cl77-on-the-real-thing-harmonize-s-hooks"
+  },
+  {
+   "id": "startup-guard",
+   "kind": "check",
+   "for": "M15: the commands a session starts from (resume, launch, done, land, artifact sync, end_session) stop non-zero and say what failed (no git, no board, a refused read), never a task printed as if all were well",
+   "files": [
+    "scripts/kit.py",
+    ".kit/kit.py",
+    "kit/end_session.py",
+    ".kit/end_session.py",
+    "tests/test_m15_startup_errors.py"
+   ],
+   "check": {
+    "run": "python3 -m unittest tests.test_m15_startup_errors"
+   },
+   "by": "m15-an-error-a-session-starts-from-is-said-a"
+  },
+  {
+   "id": "hooks:one-role-reread",
+   "kind": "rule",
+   "for": "M13: the one rule that makes a cached 'not the orchestrator' stale (takeover mark in new lines, 200 KB growth, the _orchestrator post naming another session), used by kit_orchestrator_guard (and through it kit_brief_guard, kit_cards_reminder) and kit_task_train",
+   "files": [
+    "kit/hooks/kit_pre_compact.py",
+    "kit/hooks/kit_orchestrator_guard.py",
+    "kit/hooks/kit_task_train.py",
+    ".kit/hooks/kit_pre_compact.py",
+    ".kit/hooks/kit_orchestrator_guard.py",
+    ".kit/hooks/kit_task_train.py",
+    "tests/test_m13_one_role.py"
+   ],
+   "check": {
+    "run": "python3 -m unittest tests.test_m13_one_role"
+   },
+   "by": "m13-every-hook-reads-the-orchestrator-role-o"
+  },
+  {
+   "id": "rule:orchestrator-errors-refused",
+   "kind": "rule",
+   "for": "M16: the orchestrator's repeated errors are kit refusals: an update to a missing post or a second post for one step (F32/F45), step new naming an open step without --after (F27), a real_project overwritten without real_project_why (F28), a reply under another orchestrator's post (F29), a successor orchestrator without source_url (F31); resume lists steps promised and not added (F30/F44); the owner's corrections and waste go to the ledger (kit_owner_signal.py); the orchestrator's Stop (kit.py queue --gate) is refused while a review's finding has no step, no `kit.py acted` record and no trunk commit citing it, listed first in resume",
+   "files": [
+    "kit/board/post_gate.py",
+    "kit/board/board_cli.py",
+    "scripts/kit.py",
+    "kit/handover.py",
+    "kit/hooks/kit_orchestrator_guard.py",
+    "kit/hooks/kit_owner_signal.py",
+    "kit/hook.py",
+    "install.py",
+    "tests/test_m16_orchestrator_errors.py"
+   ],
+   "check": {
+    "run": "python3 -m unittest tests.test_m16_orchestrator_errors"
+   },
+   "by": "m16-the-orchestrator-s-repeated-errors-becom"
+  },
+  {
+   "id": "rule:red-on-main-is-a-step",
+   "kind": "rule",
+   "for": "CL85: a failed suite is rerun alone on origin/<trunk>; red there too, the run goes on and `kit.py red` makes one planned damage step for it (never a second while one is open), listed first in the orchestrator's resume; land runs every suite the step's changes touch on the merged tree and refuses a red one, a suite over 10 minutes alone, a new suite from a redirected step, and flags a new suite that only repeats tests",
+   "files": [
+    "scripts/run_all_tests.py",
+    "scripts/kit.py",
+    ".kit/kit.py",
+    "kit/landing.py",
+    ".kit/landing.py",
+    "tests/test_cl85_red_on_main.py"
+   ],
+   "check": {
+    "file": "kit/landing.py",
+    "contains": "def suites_gate("
+   },
+   "by": "cl85-a-suite-red-on-main-becomes-a-step-at-on"
+  },
+  {
+   "id": "lease:local-leader",
+   "kind": "mechanism",
+   "for": "the local orchestrator leads (CL82): resume --role orchestrator claims or renews board/leader.json where leader_role is local; the orchestrator's stop renews or releases it, end_session releases its own; the web reads it through `kit.py leader state` (git only while a local part runs, one Artifact sync after)",
+   "files": [
+    "kit/web_takeover.py",
+    "kit/end_session.py",
+    "kit/hooks/kit_queue_stop.py",
+    "tests/test_local_leader.py"
+   ],
+   "check": {
+    "file": "kit/end_session.py",
+    "contains": "\"leader\", \"release\", \"--mine\""
+   },
+   "by": "cl82-the-local-orchestrator-leads-cli-include"
+  }
+ ],
+ "links": []
+}

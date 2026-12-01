@@ -32,16 +32,20 @@ TABLE = [
     ("PreToolUse", "kit_say_it_once.py", {"web": SEND, "cli": SEND, "agy": "send_message"}, GUARD, 25),
     # M11: "cli" too: a repo installed for a computer (this kit's own) also works its Artifact board on the web, and its
     # sessions' ArtifactData calls never reached the guard
-    ("PreToolUse", "kit_orchestrator_guard.py", {"web": "ArtifactData|" + SESSION, "cli": "ArtifactData"}, GUARD, 25),
+    # CL72: Bash too (a raw `board_cli.py get|list|query posts` on an Artifact board)
+    ("PreToolUse", "kit_orchestrator_guard.py", {"web": "ArtifactData|Bash|" + SESSION, "cli": "ArtifactData|Bash"}, GUARD, 25),
     ("PreToolUse", "kit_brief_guard.py", {"web": "ArtifactData|Bash", "cli": "Bash", "agy": "run_command"}, GUARD, 25),
-    ("PostToolUse", "kit_say_it_once.py", {"web": "ArtifactData|mcp__claude-code-remote__send_message",
-                                           "cli": "SendMessage|Bash", "agy": "send_message|run_command"}, PLAIN, 50),
+    # CL60: a part's last steps (Bash: kit.py done, end_session.py, unreached; the send to its orchestrator) get the
+    # "next and last message is a single ·" line here, before the closing message is written
+    ("PostToolUse", "kit_say_it_once.py", {"web": "ArtifactData|Bash|" + SEND, "cli": "Bash|" + SEND,
+                                           "agy": "send_message|run_command"}, PLAIN, 50),
     ("PostToolUse", "kit_brief_guard.py", {"web": "Bash", "cli": "Bash", "agy": "run_command"}, PLAIN, 50),
     ("PostToolUse", "kit_cards_reminder.py", {"web": "ArtifactData|" + SESSION}, PLAIN, 50),
     ("PostToolUse", "kit_notify.py", {"web": "ArtifactData"}, PLAIN, 50),
     ("PostToolUse", "kit_task_train.py", {"web": "TaskCreate|TaskUpdate", "cli": "TaskCreate|TaskUpdate",
                                           "agy": "update_steps"}, PLAIN, 130),
-    ("PostToolUse", "kit_board_guard.py", {"web": "Bash|" + SESSION, "cli": "Bash"}, PLAIN, 50),
+    # CL72/CL91: ArtifactData too: the versions and refusals the replies name, for `kit.py artifact post`
+    ("PostToolUse", "kit_board_guard.py", {"web": "Bash|ArtifactData|" + SESSION, "cli": "Bash|ArtifactData"}, PLAIN, 50),
     ("PreToolUse", "kit_activity.py", {"web": "Bash|Edit|Write|MultiEdit", "cli": "Bash|Edit|Write|MultiEdit",
                                        "agy": "run_command|edit_file|write_file"}, PLAIN, 25),
     ("PostToolUse", "kit_activity.py", {"web": "Bash|Edit|Write|MultiEdit|mcp__claude-code-remote__send_message",
@@ -50,6 +54,9 @@ TABLE = [
     ("PostToolUse", "kit_wip.py", {"web": "Bash|Edit|Write|MultiEdit", "cli": "Bash|Edit|Write|MultiEdit",
                                    "agy": "run_command|edit_file|write_file"}, PLAIN, 25),
     ("UserPromptSubmit", "kit_say_it_once.py", {"web": ANY, "cli": ANY}, PLAIN, 50),
+    # M16: the owner's corrections of the orchestrator go to the ledger; waste (board calls, reruns, re-reads) is said
+    ("UserPromptSubmit", "kit_owner_signal.py", {"web": ANY, "cli": ANY}, PLAIN, 25),
+    ("PostToolUse", "kit_owner_signal.py", {"web": "ArtifactData|Bash|Read", "cli": "ArtifactData|Bash|Read"}, PLAIN, 25),
     ("UserPromptSubmit", "kit_board_typing.py", {"web": ANY, "cli": ANY}, PLAIN, 50),
     ("UserPromptSubmit", "kit_cards_reminder.py", {"web": ANY}, PLAIN, 50),  # the CLI's board server builds the cards
     ("UserPromptSubmit", "kit_task_train.py", {"web": ANY, "cli": ANY}, PLAIN, 50),
@@ -61,6 +68,7 @@ TABLE = [
     ("PostInvocation", "kit_memory_jit.py", {"agy": ANY}, PLAIN, 25),
     ("Stop", "kit_board_guard.py", {"web": ANY, "cli": ANY}, PLAIN, 50),
     ("Stop", "kit_stop.py", {"web": ANY, "cli": ANY, "agy": ANY}, PLAIN, 50),
+    ("Stop", "kit_queue_stop.py", {"web": ANY, "cli": ANY, "agy": ANY}, PLAIN, 60),  # CL62: a start-now step is launched or held
     ("Stop", "kit_pre_compact.py", {"web": ANY, "cli": ANY, "agy": ANY}, PLAIN, 50),
     ("Stop", "kit_activity.py", {"web": ANY, "cli": ANY, "agy": ANY}, PLAIN, 25),
     ("Stop", "kit_wip.py", {"web": ANY, "cli": ANY, "agy": ANY}, PLAIN, 25),
@@ -108,6 +116,14 @@ def _installed(f):
         with open(os.path.join(HERE, "manifest.json"), encoding="utf-8") as fh:
             return ".kit/hooks/" + f in json.load(fh)
     except (OSError, ValueError):
+        pass
+    # CL71: the manifest is not in git; a clone without one: tracked by git is the kit's (no rebuild on a hook's path)
+    try:
+        import subprocess
+        r = subprocess.run(["git", "-C", os.path.dirname(HERE), "ls-files", "--error-unmatch", ".kit/hooks/" + f],
+                           capture_output=True, timeout=5)
+        return r.returncode == 0
+    except (OSError, ValueError, Exception):  # noqa: BLE001
         return False
 
 

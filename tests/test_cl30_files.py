@@ -83,49 +83,21 @@ class Base(unittest.TestCase):
         return post
 
 
-class PushSendsEveryFile(Base):
-    def test_an_unchanged_post_gets_its_files(self):
-        self.loaded_post()
-        r = self.k.artifact_push(url=self.url, token=TOKEN)
-        es = self.entries(r)
-        self.assertEqual([e["doc_id"] for e in es if e["collection"].endswith("posts")], [])      # nothing changed
-        mirror = [e for e in es if e["collection"] == self.prefix + "kit_docs"]
-        self.assertEqual([e["doc_id"] for e in mirror], ["docs+2F~a.md"])                        # 2. part of the push
-        doc = json.load(open(mirror[0]["file_path"]))
-        self.assertIn("Part one", doc["content"])
-        self.assertIn("pics/p.png", r["files"])                                                   # 1. the picture: upload
-        self.assertIn("asset: true", r["files"])
+class APartMirrorsOnlyItsOwnFiles(Base):
+    """CL83: a part's push sent the kit's ledger, named by another post, over the orchestrator's newer live copy: a part
+    mirrors only the files its own documents name; the orchestrator's push still mirrors every post's."""
 
-    def test_sent_once_then_only_when_the_file_changes(self):
-        self.loaded_post()
-        r = self.k.artifact_push(url=self.url, token=TOKEN)
-        for b in r["batches"]:
-            self.k.artifact_sent(b)
-        self.assertEqual([e for e in self.entries(self.k.artifact_push(url=self.url, token=TOKEN))
-                          if e["collection"].endswith("kit_docs")], [])
-        (self.repo / "docs" / "a.md").write_text("# A\n\n## Part one\nchanged\n")
-        again = [e for e in self.entries(self.k.artifact_push(url=self.url, token=TOKEN)) if e["collection"].endswith("kit_docs")]
-        self.assertEqual([(e["doc_id"], e.get("if_version")) for e in again], [("docs+2F~a.md", 1)])
+    def two_posts(self):
+        (self.repo / "docs" / "b.md").write_text("# B\n\nmine\n")
+        self.remote("posts", "OTHER", {"title": "orchestrator's", "column": "info", "body": "See `docs/a.md` (the ledger)."})
+        self.remote("posts", "MINE", {"title": "my step", "column": "info", "body": "See `docs/b.md`."})
+        self.k.artifact_load(url=self.url, token=TOKEN)
 
-    def test_the_files_state_is_kept_in_git_not_in_run(self):
-        os.environ.pop("KIT_ARTIFACT_DIR")
-        self.k = load_kit(self.repo)
-        kas = self.k._kas()
-        p = kas.files_state_path(str(self.repo), "")
-        self.assertNotIn(os.sep + "run" + os.sep, p)
-        self.assertTrue(p.startswith(str(self.repo / ".kit")))
-
+    def mirrored(self, r):
+        return sorted(e["doc_id"] for e in self.entries(r) if e["collection"] == self.prefix + "kit_docs")
 
 class AttachedBoard(Base):
     prefix = "repos/board/"
-
-    def test_the_steps_name_the_attached_board(self):
-        self.loaded_post()
-        r = self.k.artifact_push(url=self.url, token=TOKEN)
-        self.assertIn('"repos/board/kit_docs"', r["files"])
-        self.assertIn("--into board", r["files"])
-        self.assertTrue(any(e["collection"] == "repos/board/kit_docs" for e in self.entries(r)))
-
 
 class LocalCopyGetsThePictures(Base):
     A, B, C = "a" * 32, "b" * 32, "c" * 32
@@ -136,37 +108,6 @@ class LocalCopyGetsThePictures(Base):
                 return res.read()
         except Exception:  # noqa: BLE001
             return None
-
-    def test_load_restores_the_blobs_the_posts_name(self):
-        self.remote("posts", "P2", {"title": "Pictures", "column": "info",
-                                    "images": ["/_blob/" + self.A, "/_blob/" + self.B],
-                                    "body": "and ![x](/_blob/%s)" % self.C})
-        self.remote("kit_docs", "_index", {"assets": {"pics/p.png": "/_blob/" + self.B}})   # pulled with the posts
-        blobs = self.art / "in" / "blobs"
-        blobs.mkdir(parents=True)
-        (blobs / (self.A + ".png")).write_bytes(PNG + b"A")                                   # `Artifact` `read`, path A
-        r = self.k.artifact_load(url=self.url, token=TOKEN)
-        self.assertEqual(self.blob(self.A), PNG + b"A")
-        self.assertEqual(self.blob(self.B), PNG)                                              # from the repo file
-        self.assertEqual(r["blobs_missing"], [self.C])
-        txt = self.k.artifact_blobs_text(r)
-        self.assertIn('"path": "%s"' % self.C, txt)
-        self.assertIn("Artifact", txt)
-
-    def test_pull_brings_the_map(self):
-        txt = self.k.artifact_pull(full=True)
-        self.assertIn('`collection: "kit_docs"`, `doc_id: "_index"`', txt)
-
-
-class LoadConsumesThePull(Base):
-    def test_a_pulled_file_is_loaded_once(self):
-        """CL30, seen live: a load with no new pull re-read an old pull's file and put that old post back."""
-        self.loaded_post()
-        self.assertEqual(list((self.art / "in" / "posts").glob("*.json")), [])
-        api_req(self.url, "doc/posts/P1", {"data": {"title": "Newer here", "column": "info"}}, TOKEN, "PUT")
-        self.k.artifact_load(url=self.url, token=TOKEN)
-        self.assertEqual(api_req(self.url, "doc/posts/P1", token=TOKEN)["data"]["title"], "Newer here")
-
 
 class RefsKeepTheirDot(unittest.TestCase):
     """O52's check of 0448fa0 (Harmonize, 91 of 119 files): `lstrip("./")` made `.story/x` into `story/x` (27 refs

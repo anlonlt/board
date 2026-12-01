@@ -16,7 +16,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-import tempfile as _tf; os.environ["XDG_CONFIG_HOME"] = _tf.mkdtemp(prefix="kit-xdg-")
+import tempfile as _tf, atexit as _ax, shutil as _sh; os.environ["XDG_CONFIG_HOME"] = _tf.mkdtemp(prefix="kit-xdg-"); _ax.register(_sh.rmtree, os.environ["XDG_CONFIG_HOME"], True)  # CL52: removed at exit
 
 ROOT = Path(__file__).resolve().parent.parent
 ENV = dict(os.environ, KIT_NO_FUNNEL="1")
@@ -80,13 +80,15 @@ class PresentRuntimes(unittest.TestCase):
         # (CL30: kit_board_guard.py is such a hook too; and the kit's guards present there are wired, kit_task_train.py
         # here, while its other hooks, kit_pre_compact.py, stay as the project has them)
         self.assertEqual(sorted(p.name for p in self.cl.iterdir()),
-                         ["kit_activity.py", "kit_board_guard.py", "kit_brief_guard.py", "kit_config.py", "kit_memory_jit.py",
-                          "kit_pre_compact.py", "kit_say_it_once.py", "kit_task_train.py", "kit_usage.py", "kit_wip.py"])  # CL37's usage hook, CL38's message guard, the JIT memory
+                         ["kit_activity.py", "kit_board_guard.py", "kit_brief_guard.py", "kit_config.py", "kit_memory_jit.py", "kit_owner_signal.py",
+                          "kit_pre_compact.py", "kit_queue_stop.py", "kit_say_it_once.py", "kit_task_train.py", "kit_usage.py",
+                          "kit_wip.py"])  # M12: CL62's queue Stop too (this test ran only once kit_pre_compact.py had a past version)  # CL37's usage hook, CL38's message guard, the JIT memory
         st = json.loads((self.t / ".claude" / "settings.json").read_text())
         cmds = [h["command"] for ev in st["hooks"].values() for g in ev for h in g["hooks"]]
         self.assertTrue(cmds and all(any(g in c for g in ("kit_brief_guard.py", "kit_board_guard.py", "kit_task_train.py",
-                                                          "kit_usage.py", "kit_say_it_once.py", "kit_memory_jit.py", "kit_wip.py", "kit_activity.py"))
-                                     for c in cmds), cmds)
+                                                          "kit_usage.py", "kit_say_it_once.py", "kit_memory_jit.py", "kit_wip.py", "kit_activity.py",
+                                                          "kit_queue_stop.py", "kit_owner_signal.py", ".kit/kit.py\" fresh"))
+                                     for c in cmds), cmds)   # M12: CL62's queue Stop and the `kit.py fresh` line too
         self.assertEqual(st["env"]["CLAUDE_CODE_ENABLE_TODO_TOOLS"], "1")
         cfg = json.loads((self.t / ".kit" / "config.json").read_text())
         self.assertEqual((cfg["kit"]["runtime"], cfg["kit"]["cli"]), ("agy", "agy"))
@@ -116,8 +118,8 @@ class PresentRuntimes(unittest.TestCase):
         self.assertEqual(r.returncode, 0, out)
         self.assertEqual((self.cl / "kit_brief_guard.py").read_bytes(), (HOOKS / "kit_brief_guard.py").read_bytes(), out)
         self.assertEqual(sorted(p.name for p in self.cl.iterdir()), ["kit_activity.py", "kit_board_guard.py", "kit_brief_guard.py",
-                                                                      "kit_config.py", "kit_memory_jit.py", "kit_say_it_once.py",
-                                                                      "kit_usage.py", "kit_wip.py"])  # CL30's, CL37's, CL38's, the JIT memory
+                                                                      "kit_config.py", "kit_memory_jit.py", "kit_owner_signal.py", "kit_queue_stop.py", "kit_say_it_once.py",
+                                                                      "kit_usage.py", "kit_wip.py"])  # CL30's, CL37's, CL38's, the JIT memory, CL62's queue Stop
         s = json.loads(st.read_text())
         # the project's own rules kept, first; CL38 adds the add_repo rule once
         self.assertEqual(s["permissions"], {"allow": ["Bash(git status)", "mcp__claude-code-remote__add_repo"]})
@@ -126,7 +128,8 @@ class PresentRuntimes(unittest.TestCase):
         self.assertEqual(sum("kit_brief_guard.py" in c for c in cmds), 2, cmds)
         self.assertEqual(sum("kit_board_guard.py" in c for c in cmds), 2, cmds)   # CL30's new hook: Post Bash, Stop
         self.assertEqual(sum("kit_usage.py" in c for c in cmds), 2, cmds)         # CL37: Stop and SessionEnd
-        self.assertEqual(sum("/hooks/kit/" in c for c in cmds), 13, cmds)  # + what a part does now (PreToolUse, PostToolUse, Stop) + CL38's message guard, the JIT memory (PreToolUse)  # no other kit hook added
+        self.assertEqual(sum("/hooks/kit/" in c for c in cmds), 17, cmds)  # M16: kit_owner_signal.py (UserPromptSubmit, PostToolUse)  # + what a part does now (PreToolUse, PostToolUse, Stop, CL62 queue Stop) + CL38's message guard, the JIT memory (PreToolUse), CL60's "·" line (PostToolUse)  # no other kit hook added
+        self.assertEqual(sum("kit_say_it_once.py" in c for c in cmds), 2, cmds)   # CL60: PreToolUse guard + PostToolUse line
         # the target's Claude Code hooks are the web ones (an ArtifactData guard is there): the reply tool is matched too
         st.write_text(json.dumps({"hooks": {"PreToolUse": [{"matcher": "ArtifactData|mcp__claude-code-remote__create_session",
                       "hooks": [{"type": "command", "command": "python3 -I x/.claude/hooks/kit/kit_orchestrator_guard.py"}]}]}}))

@@ -12,16 +12,19 @@ Why (the owner's French repo, 2026-11-25): 7,100 lines of hand-written docs abou
 partly stale, while the three serious bugs sat at the joins between layers, where no doc looked: a field the UI sends
 that the schema drops, a projection that sends what no screen reads, a write route with no CSRF check.
 
-Readers are plug-ins (READERS): code is the first (Python by ast, TypeScript/JavaScript by a light lexer); others
-(documents, dashboards) add things and links of their own later. Nothing is installed in the project, nothing is
-written in it except the out folder.
+Readers are plug-ins (READERS): code is the first (Python by ast, TypeScript/JavaScript by a light lexer). Since M4,
+run_other_readers adds Power BI (a .pbip project: TMDL or model.bim, PBIR or report.json), documents (Markdown, LaTeX,
+Word, .bib, the scripts that make figures) and any folder (headings, links, sizes) to the same map. Nothing is
+installed in the project, nothing is written in it except the out folder.
 """
 import ast
+import datetime
 import fnmatch
 import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -92,8 +95,8 @@ UNREAD_LANGS = {".kt": "Kotlin", ".kts": "Kotlin script", ".java": "Java", ".swi
                 ".cpp": "C++", ".h": "C/C++ header", ".hpp": "C++ header", ".scala": "Scala", ".dart": "Dart",
                 ".vue": "Vue", ".svelte": "Svelte", ".sql": "SQL", ".ipynb": "notebook", ".r": "R", ".jl": "Julia",
                 ".lua": "Lua", ".ex": "Elixir", ".exs": "Elixir", ".erl": "Erlang", ".hs": "Haskell", ".clj": "Clojure",
-                ".groovy": "Groovy", ".gradle": "Gradle", ".sh": "shell", ".ps1": "PowerShell", ".pbix": "Power BI",
-                ".pbip": "Power BI", ".dax": "DAX", ".m4": "M4", ".tex": "LaTeX", ".xaml": "XAML"}
+                ".groovy": "Groovy", ".gradle": "Gradle", ".sh": "shell", ".ps1": "PowerShell", ".dax": "DAX", ".m4": "M4",
+                ".xaml": "XAML"}   # .pbip/.pbix (Power BI) and .tex (LaTeX) have readers since M4
 
 
 def list_unread(root, out_rel=None):
@@ -483,6 +486,2055 @@ def _code_reader(root, files):
 READERS = {"code": _code_reader}
 
 
+# ── readers beyond code (M4): Power BI, documents, any folder ──────────────────────────────────────────────────
+# Each takes (root, all_files, cfg) and returns {"things", "links", "flags", "files": {path: sha}, "summary"}:
+# things, links and flags join the same map.json; "files" is what `--check` fingerprints for that reader.
+
+DOC_EXT = (".md", ".markdown", ".tex", ".docx", ".bib")
+TEXT_EXT = (".txt", ".rst", ".org", ".html", ".htm", ".csv", ".tsv", ".json", ".yaml", ".yml", ".toml", ".xml",
+            ".ini", ".cfg", ".adoc", ".dax", ".m", ".sql", ".r", ".jl", ".ipynb")
+SCRIPT_EXT = (".py", ".r", ".jl", ".m", ".sh", ".ipynb", ".do", ".sas")
+DATA_EXT = (".csv", ".tsv", ".xlsx", ".xls", ".parquet", ".json", ".rds", ".rdata", ".dta", ".sav", ".feather", ".h5")
+IMG_EXT = (".png", ".jpg", ".jpeg", ".svg", ".pdf", ".eps", ".gif", ".tif", ".tiff", ".webp")
+BIG_BYTES = 20 * 1024 * 1024   # a binary or data file this size is too big to open whole
+PERSONAL_PATH_RE = re.compile(r"(?i)([a-z]:\\\\?users\\\\?[^\\\"]+|/users/[^/\"]+|/home/[^/\"]+|\\\\?desktop\\\\?|"
+                              r"\\\\?downloads\\\\?|onedrive\s*-\s*personal|my documents|\\\\?documents\\\\)")
+
+
+def list_all(root, out_rel=None):
+    """Every file of the project (not only code), relative to root, with the same skips as list_files."""
+    listed = _git(root, "ls-files", "-co", "--exclude-standard")
+    if listed is not None:
+        files = [f for f in listed.splitlines() if f]
+    else:
+        files = []
+        for d, dirs, names in os.walk(root):
+            dirs[:] = [x for x in dirs if x not in SKIP_DIRS and not x.startswith(".")]
+            files.extend(os.path.relpath(os.path.join(d, n), root) for n in names)
+    out = []
+    for f in files:
+        f = f.replace("\\", "/")
+        parts = f.split("/")
+        if any(p.startswith(".") or p in SKIP_DIRS for p in parts[:-1]):
+            continue
+        if out_rel and (f == out_rel or f.startswith(out_rel.rstrip("/") + "/")):
+            continue
+        if os.path.isfile(os.path.join(root, f)):
+            out.append(f)
+    return sorted(set(out))
+
+
+def _read_bytes(path):
+    try:
+        with open(path, "rb") as fh:
+            return fh.read()
+    except OSError:
+        return b""
+
+
+def docx_text(path):
+    """(paragraphs as [(style, text)], whole text): Word's document.xml read with the standard library only."""
+    import zipfile
+    try:
+        with zipfile.ZipFile(path) as z:
+            xml = z.read("word/document.xml").decode("utf-8", "replace")
+    except (OSError, KeyError, zipfile.BadZipFile):
+        return [], ""
+    paras = []
+    for p in re.findall(r"<w:p[ >][\s\S]*?</w:p>", xml):
+        st = re.search(r'<w:pStyle w:val="([^"]+)"', p)
+        txt = "".join(re.findall(r"<w:t(?: [^>]*)?>([^<]*)</w:t>", p))
+        txt = txt.replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", '"')
+        paras.append((st.group(1) if st else "", txt))
+    return paras, "\n".join(t for _, t in paras)
+
+
+def _text_of(root, p):
+    """The text a reader reads in p (Word unzipped, others as they are): also what a link's `contains` checks."""
+    if p.endswith(".docx"):
+        return docx_text(os.path.join(root, p))[1]
+    return _read(os.path.join(root, p))
+
+
+def _file_sha(root, p):
+    return hashlib.sha1(_read_bytes(os.path.join(root, p))).hexdigest()[:16]
+
+
+def _rlink(reader, frm, to, kind, file, evidence, **kw):
+    return dict({"from": frm, "to": to, "kind": kind, "check": {"reader": reader, "file": file, "contains": evidence}}, **kw)
+
+
+# Power BI ──────────────────────────────────────────────────────────────────────────────────────────────────────
+
+def _tmdl_name(s):
+    s = s.strip()
+    if s.startswith("'"):
+        return s[1:s.index("'", 1)] if "'" in s[1:] else s[1:]
+    return re.split(r"\s|=", s, 1)[0]
+
+
+def read_tmdl_tables(text):
+    """{table: {"columns": set, "measures": {name: dax}, "sources": [M text]}} from one or more TMDL table files."""
+    tables, cur, block, kind = {}, None, None, None
+    lines = text.splitlines()
+    i = 0
+    while i < len(lines):
+        ln = lines[i]
+        stripped = ln.strip()
+        indent = len(ln) - len(ln.lstrip("\t "))
+        m = re.match(r"^table\s+(.+)$", ln)
+        if m:
+            cur = _tmdl_name(m.group(1))
+            tables.setdefault(cur, {"columns": set(), "measures": {}, "sources": []})
+            i += 1; continue
+        if cur and indent >= 1:
+            mm = re.match(r"^measure\s+('[^']+'|[^\s=]+)\s*=\s*(.*)$", stripped)
+            mc = re.match(r"^(?:calculated)?column\s+('[^']+'|[^\s=]+)", stripped)
+            mp = re.match(r"^partition\s+.+?=\s*(\w+)", stripped)
+            if mm or mp:
+                name = _tmdl_name(mm.group(1)) if mm else None
+                body = [mm.group(2)] if mm else []
+                j = i + 1
+                while j < len(lines) and (not lines[j].strip() or len(lines[j]) - len(lines[j].lstrip("\t ")) > indent):
+                    t = lines[j].strip()
+                    if not re.match(r"^(formatString|lineageTag|displayFolder|annotation|description|isHidden|mode|"
+                                    r"queryGroup|changedProperty|dataCategory|summarizeBy|dataType|sourceColumn)\b", t):
+                        body.append(t)
+                    j += 1
+                if mm:
+                    tables[cur]["measures"][name] = " ".join(b for b in body if b).strip()
+                else:
+                    tables[cur]["sources"].append("\n".join(body))
+                i = j; continue
+            if mc:
+                tables[cur]["columns"].add(_tmdl_name(mc.group(1)))
+        elif indent == 0 and stripped and not stripped.startswith(("///", "//")):
+            cur = None
+        i += 1
+    return tables
+
+
+def read_tmdl_relationships(text):
+    rels = []
+    for blk in re.split(r"(?m)^relationship\s+", text)[1:]:
+        r = {"id": blk.split("\n", 1)[0].strip(), "active": True, "both": False}
+        for k, v in re.findall(r"(?m)^\s+(\w+)\s*:\s*(.+?)\s*$", blk):
+            if k in ("fromColumn", "toColumn"):
+                v = v.strip()
+                if v.startswith("'"):
+                    t = v[1:v.index("'", 1)]; c = v[v.index("'", 1) + 2:]
+                else:
+                    t, _, c = v.partition(".")
+                r[k] = (t, c.strip("'"))
+            elif k == "isActive":
+                r["active"] = v.strip().lower() != "false"
+            elif k == "crossFilteringBehavior":
+                r["both"] = v.strip() == "bothDirections"
+        if "fromColumn" in r and "toColumn" in r:
+            rels.append(r)
+    return rels
+
+
+def read_bim(text):
+    """The same shapes from a model.bim (TMSL JSON)."""
+    try:
+        m = json.loads(text).get("model", {})
+    except ValueError:
+        return {}, []
+    tables = {}
+    for t in m.get("tables", []):
+        e = tables.setdefault(t["name"], {"columns": set(), "measures": {}, "sources": []})
+        for c in t.get("columns", []):
+            e["columns"].add(c.get("name", ""))
+        for ms in t.get("measures", []):
+            ex = ms.get("expression", "")
+            e["measures"][ms["name"]] = " ".join(ex) if isinstance(ex, list) else ex
+        for p in t.get("partitions", []):
+            ex = (p.get("source") or {}).get("expression", "")
+            e["sources"].append("\n".join(ex) if isinstance(ex, list) else ex)
+    rels = []
+    for r in m.get("relationships", []):
+        rels.append({"id": r.get("name", ""), "fromColumn": (r.get("fromTable"), r.get("fromColumn")),
+                     "toColumn": (r.get("toTable"), r.get("toColumn")), "active": r.get("isActive", True) is not False,
+                     "both": r.get("crossFilteringBehavior") == "bothDirections"})
+    return tables, rels
+
+
+def _fields_in(obj, out):
+    """Every {"Measure"|"Column": {"Expression": {"SourceRef": {"Entity"}}, "Property"}} in a report's JSON."""
+    if isinstance(obj, dict):
+        for kind in ("Measure", "Column", "Aggregation"):
+            v = obj.get(kind)
+            if isinstance(v, dict):
+                ent = (((v.get("Expression") or {}).get("SourceRef") or {}).get("Entity"))
+                if kind == "Aggregation":
+                    inner = (v.get("Expression") or {}).get("Column") or {}
+                    ent = ((inner.get("Expression") or {}).get("SourceRef") or {}).get("Entity")
+                    if ent and inner.get("Property"):
+                        out.append(("Column", ent, inner["Property"]))
+                elif ent and v.get("Property"):
+                    out.append((kind, ent, v["Property"]))
+        for v in obj.values():
+            _fields_in(v, out)
+    elif isinstance(obj, list):
+        for v in obj:
+            _fields_in(v, out)
+    elif isinstance(obj, str) and obj[:1] in "{[" and len(obj) > 2:
+        try:
+            _fields_in(json.loads(obj), out)
+        except ValueError:
+            pass
+    return out
+
+
+def _dedupe(seq):
+    return list(dict.fromkeys(seq))
+
+
+def read_report(root, rep_dir, files):
+    """[(page, [(visual id, type, [fields]), ...], file)] from a PBIR folder or a legacy report.json."""
+    pages = []
+    legacy = rep_dir + "/report.json"
+    if legacy in files:
+        try:
+            rj = json.loads(_read(os.path.join(root, legacy)))
+        except ValueError:
+            rj = {}
+        for s in rj.get("sections", []):
+            vis = []
+            for n, vc in enumerate(s.get("visualContainers", [])):
+                try:
+                    cfg = json.loads(vc.get("config", "{}"))
+                except ValueError:
+                    cfg = {}
+                vid = cfg.get("name") or "visual%d" % n
+                vt = ((cfg.get("singleVisual") or {}).get("visualType")) or "?"
+                vis.append((vid, vt, _dedupe(_fields_in(vc, []))))
+            pages.append((s.get("displayName") or s.get("name", "?"), vis, legacy))
+    page_files = sorted(f for f in files if f.startswith(rep_dir + "/definition/pages/") and f.endswith("/page.json"))
+    for pf in page_files:
+        pdir = pf[:-len("/page.json")]
+        try:
+            pj = json.loads(_read(os.path.join(root, pf)))
+        except ValueError:
+            pj = {}
+        vis = []
+        for vf in sorted(f for f in files if f.startswith(pdir + "/visuals/") and f.endswith("/visual.json")):
+            try:
+                vj = json.loads(_read(os.path.join(root, vf)))
+            except ValueError:
+                continue
+            vis.append((vj.get("name") or vf.split("/")[-2], (vj.get("visual") or {}).get("visualType", "?"),
+                        _dedupe(_fields_in(vj, [])), vf))
+        pages.append((pj.get("displayName") or pdir.split("/")[-1], vis, pf))
+    return pages
+
+
+def powerbi_reader(root, all_files, cfg):
+    R = "powerbi"
+    things, links, flags, seen = [], [], [], {}
+    models = sorted({f.split(".SemanticModel/")[0] + ".SemanticModel" for f in all_files if ".SemanticModel/" in f})
+    reports = sorted({f.split(".Report/")[0] + ".Report" for f in all_files if ".Report/" in f})
+    pbix = [f for f in all_files if f.lower().endswith(".pbix")]
+    pbi_cfg = cfg.get("powerbi") or {}
+    service_links = []
+    if not models:
+        for f in all_files:
+            if f.endswith((".md", ".txt", ".url", ".json")) and os.path.getsize(os.path.join(root, f)) < 200_000:
+                for m in re.finditer(r"https://app\.powerbi\.com/(?:groups|reports|apps|links)/[^\s)\"'>]+", _read(os.path.join(root, f))):
+                    service_links.append((f, m.group(0)))
+    if not models and (pbix or service_links or pbi_cfg.get("service")):
+        where = ", ".join(pbix[:3] + ["%s (%s)" % (u[:60], f) for f, u in service_links[:2]] +
+                          (["`map.powerbi.service` in the config"] if pbi_cfg.get("service") else []))
+        flags.append({"kind": "powerbi-needs-export", "thing": "powerbi",
+                      "text": "Power BI lives only in the service or a .pbix (%s): nothing mapped. Needed: save it as a "
+                              "Power BI project (File > Save as > .pbip, model and report as folders), or the service's "
+                              "REST API (a workspace id and a token: GET /groups/{id}/datasets, /reports, /apps)" % where})
+        for f in pbix:
+            seen[f] = _file_sha(root, f)
+        return {"things": things, "links": links, "flags": flags, "files": seen,
+                "summary": "Power BI: not mapped, needs a .pbip export or the service's API"}
+    if not models and not reports:
+        return None
+
+    tables, rels, model_file_of = {}, [], {}
+    for md in models:
+        mfiles = [f for f in all_files if f.startswith(md + "/")]
+        for f in mfiles:
+            seen[f] = _file_sha(root, f)
+        tm = [f for f in mfiles if f.endswith(".tmdl")]
+        for f in tm:
+            txt = _read(os.path.join(root, f))
+            for t, e in read_tmdl_tables(txt).items():
+                tables[t] = e; model_file_of[t] = f
+            rels.extend(dict(r, file=f) for r in read_tmdl_relationships(txt))
+        if md + "/model.bim" in mfiles:
+            bt, br = read_bim(_read(os.path.join(root, md + "/model.bim")))
+            for t in bt:
+                model_file_of[t] = md + "/model.bim"
+            tables.update(bt)
+            rels.extend(dict(r, file=md + "/model.bim") for r in br)
+
+    measures = {}   # name -> table
+    for t, e in tables.items():
+        things.append({"id": "pbi-table:" + t, "kind": "pbi-table", "name": t, "file": model_file_of[t],
+                       "columns": sorted(e["columns"]), "measures": sorted(e["measures"])})
+        for ms in e["measures"]:
+            measures[ms] = t
+    # sources: what each table loads (an M expression: a file, a database, a web address)
+    for t, e in tables.items():
+        for src in e["sources"]:
+            for m in re.finditer(r'(File\.Contents|Folder\.Files|Folder\.Contents|Excel\.Workbook|Csv\.Document|'
+                                 r'Sql\.Databases?|Web\.Contents|SharePoint\.(?:Files|Contents|Tables)|OData\.Feed|'
+                                 r'PostgreSQL\.Database|Odbc\.DataSource)\s*\(\s*"([^"]+)"', src):
+                fn, arg = m.group(1), m.group(2).replace("\\\\", "\\")
+                sid = "pbi-source:" + arg
+                if sid not in {x["id"] for x in things}:
+                    things.append({"id": sid, "kind": "pbi-source", "connector": fn, "path": arg})
+                links.append(_rlink(R, "pbi-table:" + t, sid, "loads", model_file_of[t], m.group(2)))
+                if fn in ("File.Contents", "Folder.Files", "Folder.Contents") and PERSONAL_PATH_RE.search(arg):
+                    flags.append({"kind": "pbi-personal-source", "thing": sid,
+                                  "text": "table %s loads %s, a file on someone's own computer: the service cannot "
+                                          "refresh it (move it to SharePoint, a share or a database)" % (t, arg),
+                                  "check": {"reader": R, "file": model_file_of[t], "contains": m.group(2)}})
+    # measures: what each reads (tables, other measures)
+    used_measures = set()
+    for t, e in tables.items():
+        for ms, dax in e["measures"].items():
+            things.append({"id": "pbi-measure:%s" % ms, "kind": "pbi-measure", "table": t, "dax": dax[:200]})
+            for tt in _dedupe(m.group(1) or m.group(2) for m in re.finditer(r"'([^']+)'\s*\[|\b([A-Za-z_]\w*)\s*\[", dax)):
+                if tt in tables:
+                    links.append(_rlink(R, "pbi-measure:" + ms, "pbi-table:" + tt, "reads", model_file_of[t], tt))
+            for ref in _dedupe(re.findall(r"(?<![\w'\]])\[([^\]]+)\]", dax)):
+                if ref in measures and ref != ms:
+                    used_measures.add(ref)
+                    links.append(_rlink(R, "pbi-measure:" + ms, "pbi-measure:" + ref, "uses", model_file_of[t], "[%s]" % ref))
+    # relationships: missing ends, ambiguous paths
+    pairs, adj = {}, {}
+    for r in rels:
+        (ft, fc), (tt, tc) = r["fromColumn"], r["toColumn"]
+        rid = "pbi-relationship:%s.%s->%s.%s" % (ft, fc, tt, tc)
+        things.append({"id": rid, "kind": "pbi-relationship", "active": r["active"], "both": r["both"], "file": r["file"]})
+        links.append(_rlink(R, "pbi-table:" + ft, "pbi-table:" + tt, "relates", r["file"], fc))
+        bad = [x for x in ((ft, fc), (tt, tc)) if x[0] not in tables or (tables[x[0]]["columns"] and x[1] not in tables[x[0]]["columns"])]
+        if bad:
+            flags.append({"kind": "pbi-missing-relationship", "thing": rid,
+                          "text": "relationship %s.%s -> %s.%s names %s, not in the model" % (
+                              ft, fc, tt, tc, ", ".join("%s.%s" % b for b in bad))})
+            continue
+        if r["active"]:
+            key = tuple(sorted((ft, tt)))
+            pairs.setdefault(key, []).append(rid)
+            adj.setdefault(ft, []).append((tt, rid)); adj.setdefault(tt, []).append((ft, rid))
+    amb = set()
+    for key, rids in pairs.items():
+        if len(rids) > 1:
+            amb.add(key)
+            flags.append({"kind": "pbi-ambiguous-relationship", "thing": rids[0],
+                          "text": "%d active relationships between %s and %s: the filter path is ambiguous (keep one "
+                                  "active, use USERELATIONSHIP for the other)" % (len(rids), key[0], key[1])})
+    # a cycle of active relationships (two paths between the same tables), when no pair already explains it
+    parent, cyc = {}, []
+
+    def find(x):
+        while parent.setdefault(x, x) != x:
+            x = parent[x]
+        return x
+    for key, rids in pairs.items():
+        if key in amb:
+            continue
+        a, b = find(key[0]), find(key[1])
+        if a == b:
+            cyc.append(key)
+        else:
+            parent[a] = b
+    for key in cyc:
+        flags.append({"kind": "pbi-ambiguous-relationship", "thing": pairs[key][0],
+                      "text": "active relationships form a loop through %s and %s: two filter paths between the same "
+                              "tables" % key})
+
+    def connected(a, b):
+        if a == b:
+            return True
+        todo, done = [a], {a}
+        while todo:
+            x = todo.pop()
+            for y, _ in adj.get(x, []):
+                if y == b:
+                    return True
+                if y not in done:
+                    done.add(y); todo.append(y)
+        return False
+    # report: pages, visuals, the fields each uses
+    for rd_ in reports:
+        rfiles = [f for f in all_files if f.startswith(rd_ + "/")]
+        for f in rfiles:
+            seen[f] = _file_sha(root, f)
+        rname = os.path.basename(rd_)[:-len(".Report")]
+        things.append({"id": "pbi-report:" + rname, "kind": "pbi-report", "path": rd_})
+        for page, vis, pf in read_report(root, rd_, rfiles):
+            pid = "pbi-page:%s/%s" % (rname, page)
+            things.append({"id": pid, "kind": "pbi-page", "report": rname, "file": pf})
+            links.append(_rlink(R, "pbi-report:" + rname, pid, "contains", pf, page))
+            for v in vis:
+                vid_, vt, fields = v[0], v[1], v[2]
+                vfile = v[3] if len(v) > 3 else pf
+                vid = "pbi-visual:%s/%s/%s" % (rname, page, vid_)
+                things.append({"id": vid, "kind": "pbi-visual", "type": vt, "file": vfile})
+                links.append(_rlink(R, pid, vid, "contains", vfile, vid_))
+                ents = set()
+                for kind, ent, prop in fields:
+                    ents.add(ent)
+                    if kind == "Measure":
+                        if prop in measures:
+                            used_measures.add(prop)
+                            links.append(_rlink(R, vid, "pbi-measure:" + prop, "uses", vfile, prop))
+                        else:
+                            flags.append({"kind": "pbi-missing-measure", "thing": vid,
+                                          "text": "visual %s (%s, page %s) uses measure %s[%s], which is not in the model" % (
+                                              vid_, vt, page, ent, prop),
+                                          "check": {"reader": R, "file": vfile, "contains": prop}})
+                    elif ent in tables:
+                        links.append(_rlink(R, vid, "pbi-table:" + ent, "reads", vfile, prop))
+                real = sorted(e for e in ents if e in tables)
+                for i_, a in enumerate(real):
+                    for b in real[i_ + 1:]:
+                        if not connected(a, b):
+                            flags.append({"kind": "pbi-missing-relationship", "thing": vid,
+                                          "text": "visual %s (page %s) puts %s and %s together, but no active "
+                                                  "relationship joins them: its numbers repeat or go blank" % (vid_, page, a, b)})
+    for ms, t in sorted(measures.items()):
+        if ms not in used_measures:
+            flags.append({"kind": "pbi-unused-measure", "thing": "pbi-measure:" + ms,
+                          "text": "measure %s[%s] is used by no visual and no other measure" % (t, ms),
+                          "check": {"reader": R, "file": model_file_of[t], "contains": ms}})
+    # apps: they exist only in the service; read from the API's answer saved as *.apps.json, when there is one
+    for f in [f for f in all_files if f.endswith(".apps.json")]:
+        seen[f] = _file_sha(root, f)
+        try:
+            apps = json.loads(_read(os.path.join(root, f))).get("value", [])
+        except (ValueError, AttributeError):
+            apps = []
+        for a in apps:
+            aid = "pbi-app:" + a.get("name", "?")
+            things.append({"id": aid, "kind": "pbi-app", "file": f})
+            for rep in a.get("reports", []):
+                rn = rep.get("name") if isinstance(rep, dict) else rep
+                links.append(_rlink(R, aid, "pbi-report:" + rn, "contains", f, rn))
+                if "pbi-report:" + rn not in {x["id"] for x in things}:
+                    flags.append({"kind": "pbi-missing-report", "thing": aid,
+                                  "text": "app %s shows report %s, which is not in this project" % (a.get("name"), rn)})
+    n = {k: sum(1 for x in things if x["kind"] == k) for k in ("pbi-source", "pbi-table", "pbi-relationship", "pbi-measure",
+                                                              "pbi-page", "pbi-visual", "pbi-app")}
+    return {"things": things, "links": links, "flags": flags, "files": seen,
+            "summary": "Power BI: %d sources, %d tables, %d relationships, %d measures, %d pages, %d visuals, %d apps" % tuple(n.values())}
+
+
+# Documents: Markdown, LaTeX, Word ─────────────────────────────────────────────────────────────────────────────
+
+def _bib_keys(text):
+    return set(re.findall(r"@\w+\s*\{\s*([^,\s]+)\s*,", text))
+
+
+def _md_links(text):
+    out = [m.group(1) for m in re.finditer(r"(?<!!)\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)", text)]
+    out += re.findall(r"\[\[([^\]|#]+)", text)
+    out += re.findall(r"""href=["']([^"']+)["']""", text)
+    return out
+
+
+def _local_target(src, href, all_set):
+    """A relative link's file, when it names one in the project; None for a web link or an anchor."""
+    if re.match(r"^[a-z][\w+.-]*:", href, re.I) or href.startswith("#"):
+        return None, False
+    h = href.split("#")[0].split("?")[0]
+    if not h:
+        return None, False
+    base = os.path.dirname(src)
+    cand = os.path.normpath(os.path.join(base, h)).replace("\\", "/") if not h.startswith("/") else h.lstrip("/")
+    for c in (cand, cand + ".md"):
+        if c in all_set:
+            return c, True
+    return cand, False
+
+
+RQ_DEF = re.compile(r"(?:\\textbf\{|\*\*|^|\n|[-*]\s+)\s*(RQ\s?\d+)\s*\}?\**\s*[:.)\u2014-]\s*(\S[^\n]{3,})", re.I)
+RQ_ANY = re.compile(r"\bRQ\s?(\d+)\b", re.I)
+
+
+def documents_reader(root, all_files, cfg):
+    R = "documents"
+    all_set = set(all_files)
+    docs = [f for f in all_files if f.lower().endswith((".md", ".markdown", ".tex", ".docx"))]
+    bibs = [f for f in all_files if f.lower().endswith(".bib")]
+    if not docs:
+        return None
+    things, links, flags, seen = [], [], [], {}
+    for f in docs + bibs:
+        seen[f] = _file_sha(root, f)
+    bib = {}
+    for b in bibs:
+        for k in _bib_keys(_read(os.path.join(root, b))):
+            bib.setdefault(k, b)
+            things.append({"id": "reference:" + k, "kind": "reference", "file": b})
+    has_bib = bool(bibs)
+    sections, figures, fig_refs, citations, rq_defs, rq_mentions = [], {}, {}, [], {}, []
+    for f in docs:
+        if f.endswith(".docx"):
+            paras, text = docx_text(os.path.join(root, f))
+            lines = []
+            for st, t in paras:
+                m = re.match(r"(?i)^heading\s?(\d)$|^title$", st)
+                lines.append(("#" * int(m.group(1) or 1) + " " + t) if m else t)
+            text = "\n".join(lines)
+            kind = "md"
+        else:
+            text = _read(os.path.join(root, f))
+            kind = "tex" if f.endswith(".tex") else "md"
+            if kind == "md" and len(text) > MAX_PARSE:
+                continue
+        if kind == "tex":
+            text_nc = re.sub(r"(?m)(?<!\\)%(?!\s*script:).*$", "", text)
+            heads = [(m.start(), {"part": 0, "chapter": 1, "section": 2, "subsection": 3}[m.group(1)], m.group(2))
+                     for m in re.finditer(r"\\(part|chapter|section|subsection)\*?\{([^}]*)\}", text_nc)]
+        else:
+            text_nc = re.sub(r"(?s)```.*?```", lambda m: "\n" * m.group(0).count("\n"), text)
+            heads = [(m.start(), len(m.group(1)), m.group(2).strip()) for m in re.finditer(r"(?m)^(#{1,6})\s+(.+?)\s*#*$", text_nc)]
+        starts = [h[0] for h in heads]
+
+        def sec_at(pos, f=f, heads=heads, starts=starts):
+            import bisect
+            i = bisect.bisect_right(starts, pos) - 1
+            return "section:%s#%s" % (f, heads[i][2]) if i >= 0 else "doc:" + f
+        things.append({"id": "doc:" + f, "kind": "document", "path": f, "lines": text.count("\n") + 1})
+        for _, lvl, title in heads:
+            things.append({"id": "section:%s#%s" % (f, title), "kind": "section", "file": f, "level": lvl, "title": title})
+            links.append(_rlink(R, "doc:" + f, "section:%s#%s" % (f, title), "contains", f, title))
+        # citations: \cite{a,b}, [@a; @b]
+        if kind == "tex":
+            cites = [(m.start(), [k.strip() for k in m.group(1).split(",") if k.strip()])
+                     for m in re.finditer(r"\\(?:no)?(?:cite|citep|citet|parencite|textcite|autocite|footcite)\w*\*?(?:\[[^\]]*\])*\{([^}]+)\}", text_nc)]
+            for m in re.finditer(r"\\(?:bibliography|addbibresource)\{([^}]+)\}", text_nc):
+                for b in m.group(1).split(","):
+                    b = b.strip(); b = b if b.endswith(".bib") else b + ".bib"
+                    bp = os.path.normpath(os.path.join(os.path.dirname(f), b)).replace("\\", "/")
+                    if bp not in all_set and b not in all_set:
+                        flags.append({"kind": "doc-missing-bibliography", "thing": "doc:" + f,
+                                      "text": "%s uses the bibliography %s, which is not in the project" % (f, b)})
+        else:
+            cites = [(m.start(), [k.rstrip(".:") for k in re.findall(r"@([\w:.-]+)", m.group(0))])
+                     for m in re.finditer(r"\[[^\]\[]*@[\w:.-]+[^\]\[]*\]", text_nc)]
+            cites = [(p, [k for k in ks if not k.startswith(("fig:", "tbl:", "sec:", "eq:"))]) for p, ks in cites]
+        for pos, keys in cites:
+            if not keys:
+                continue
+            s0 = max(text_nc.rfind(". ", 0, pos), text_nc.rfind("\n", 0, pos)) + 1
+            claim = re.sub(r"\s+", " ", text_nc[s0:pos]).strip()[:140]
+            cid = "claim:%s:%d" % (f, text_nc.count("\n", 0, pos) + 1)
+            things.append({"id": cid, "kind": "claim", "file": f, "text": claim, "section": sec_at(pos)})
+            for k in keys:
+                citations.append((f, k))
+                links.append(_rlink(R, cid, "reference:" + k, "cites", f, k))
+                if has_bib and k not in bib:
+                    flags.append({"kind": "doc-missing-citation", "thing": cid,
+                                  "text": "%s cites `%s` (line %d), which no bibliography holds (%s)" % (
+                                      f, k, text_nc.count("\n", 0, pos) + 1, ", ".join(bibs[:2])),
+                                  "check": {"reader": R, "file": f, "contains": k}})
+        if cites and not has_bib:
+            flags.append({"kind": "doc-missing-bibliography", "thing": "doc:" + f,
+                          "text": "%s cites %d source(s) but the project has no .bib file" % (f, len(cites))})
+        # figures: a label (or a Markdown id) and the image it shows; references to them
+        if kind == "tex":
+            for m in re.finditer(r"\\begin\{figure\*?\}([\s\S]*?)\\end\{figure\*?\}", text):
+                body = m.group(1)
+                lab = re.search(r"\\label\{([^}]+)\}", body)
+                img = re.search(r"\\includegraphics(?:\[[^\]]*\])?\{([^}]+)\}", body)
+                scr = re.search(r"%\s*script:\s*(\S+)", body)
+                fid = lab.group(1) if lab else (img.group(1) if img else "figure@%d" % m.start())
+                figures[fid] = {"file": f, "image": img.group(1) if img else None,
+                                "script": scr.group(1) if scr else None, "labelled": bool(lab), "section": sec_at(m.start())}
+            for m in re.finditer(r"\\(?:ref|autoref|cref|Cref|pageref|eqref|vref)\{([^}]+)\}", text_nc):
+                for k in m.group(1).split(","):
+                    fig_refs.setdefault(k.strip(), []).append(f)
+        else:
+            for m in re.finditer(r"!\[([^\]]*)\]\(\s*([^)\s]+)\s*\)(\{[^}]*\})?", text_nc):
+                attrs = m.group(3) or ""
+                idm = re.search(r"#((?:fig:)?[\w:.-]+)", attrs)
+                scr = re.search(r"script\s*=\s*\"?([^\"\s}]+)", attrs)
+                fid = idm.group(1) if idm else m.group(2)
+                figures[fid] = {"file": f, "image": m.group(2), "script": scr.group(1) if scr else None,
+                                "labelled": bool(idm), "section": sec_at(m.start())}
+            for m in re.finditer(r"(?:@|\\ref\{)((?:fig|tbl):[\w:.-]+)", text_nc):
+                fig_refs.setdefault(m.group(1).rstrip(".:"), []).append(f)
+            for m in re.finditer(r"(?im)^(?:figure|fig\.?)\s+(\d+)\s*[:.]", text_nc):   # a Word caption "Figure 3: ..."
+                figures["Figure %s" % m.group(1)] = {"file": f, "image": None, "script": None, "labelled": True,
+                                                     "section": sec_at(m.start()), "caption": True}
+            for m in re.finditer(r"(?i)\b(?:figure|fig\.)\s+(\d+)\b", text_nc):
+                at_start = m.start() == text_nc.rfind("\n", 0, m.start()) + 1
+                if not (at_start and re.match(r"\s*[:.]", text_nc[m.end():])):   # not the caption itself
+                    fig_refs.setdefault("Figure %s" % m.group(1), []).append(f)
+        for m in RQ_DEF.finditer(text_nc):
+            q = m.group(1).upper().replace(" ", "")
+            rq_defs.setdefault(q, {"file": f, "text": m.group(2)[:120], "section": sec_at(m.start(1))})
+        for m in RQ_ANY.finditer(text_nc):
+            rq_mentions.append(("RQ" + m.group(1), sec_at(m.start()), f))
+        # links to other files (a generic reference)
+        for href in _md_links(text) if kind == "md" else re.findall(r"\\(?:input|include)\{([^}]+)\}", text_nc):
+            tgt, ok = _local_target(f, href if kind == "md" or href.endswith(".tex") else href + ".tex", all_set)
+            if tgt and ok:
+                links.append(_rlink(R, "doc:" + f, "file:" + tgt, "references", f, href))
+            elif tgt and kind == "md" and not f.endswith(".docx") and re.search(r"\]\(\s*<?%s" % re.escape(href), text):
+                flags.append({"kind": "broken-link", "thing": "doc:" + f,
+                              "text": "%s links to %s, which is not in the project" % (f, href),
+                              "check": {"reader": R, "file": f, "contains": href}})
+
+    # scripts that make figures, and the data each reads
+    scripts = [p for p in all_files if p.lower().endswith(SCRIPT_EXT)]
+    script_txt = {p: _read(os.path.join(root, p)) for p in scripts if os.path.getsize(os.path.join(root, p)) < MAX_PARSE}
+    makes = {}
+    for p, s in script_txt.items():
+        lits = set(re.findall(r"""["']([^"'\n]{3,200})["']""", s))
+        for lit in lits:
+            b = os.path.basename(lit)
+            if b.lower().endswith(IMG_EXT):
+                makes.setdefault(os.path.splitext(b)[0], p)
+        datas = sorted(l for l in lits if l.lower().endswith(DATA_EXT))
+        if any(l.lower().endswith(IMG_EXT) for l in lits):
+            things.append({"id": "script:" + p, "kind": "script", "file": p})
+            for dpath in datas:
+                did = "data:" + dpath
+                if did not in {x["id"] for x in things}:
+                    things.append({"id": did, "kind": "data", "path": dpath,
+                                   "exists": any(dpath == a or a.endswith("/" + dpath.lstrip("./")) for a in all_files)})
+                links.append(_rlink(R, "script:" + p, did, "reads", p, dpath))
+    mk = _read(os.path.join(root, "Makefile")) if "Makefile" in all_set else ""
+    for m in re.finditer(r"(?m)^([^\s:#][^:=\n]*?)\s*:\s*([^=\n]*)$", mk):
+        for tgt in m.group(1).split():
+            if tgt.lower().endswith(IMG_EXT):
+                for dep in m.group(2).split():
+                    if dep.lower().endswith(SCRIPT_EXT):
+                        makes.setdefault("decl:" + os.path.splitext(os.path.basename(tgt))[0], dep)
+    for fid, fg in figures.items():
+        gid = "figure:" + fid
+        things.append({"id": gid, "kind": "figure", "file": fg["file"], "image": fg["image"], "section": fg["section"]})
+        links.append(_rlink(R, fg["section"], gid, "contains", fg["file"], fid if fg["labelled"] else (fg["image"] or fid)))
+        stem = os.path.splitext(os.path.basename(fg["image"]))[0] if fg["image"] else None
+        declared = fg["script"] or (makes.get("decl:" + stem) if stem else None)
+        maker = makes.get(stem) if stem else None
+        if declared:
+            dp = os.path.normpath(os.path.join(os.path.dirname(fg["file"]), declared)).replace("\\", "/")
+            if declared in all_set or dp in all_set:
+                links.append(_rlink(R, "script:" + (declared if declared in all_set else dp), gid, "makes",
+                                    fg["file"] if fg["script"] else "Makefile", declared))
+            else:
+                flags.append({"kind": "doc-figure-script-gone", "thing": gid,
+                              "text": "figure %s (%s) says it is made by %s, which is no longer in the project" % (
+                                  fid, fg["file"], declared),
+                              "check": {"reader": R, "file": fg["file"] if fg["script"] else "Makefile", "contains": declared}})
+        elif maker:
+            links.append(_rlink(R, "script:" + maker, gid, "makes", maker, stem))
+        if fg["labelled"] and not fig_refs.get(fid):
+            flags.append({"kind": "doc-figure-unreferenced", "thing": gid,
+                          "text": "figure %s (%s) is never referenced in the text" % (fid, fg["file"]),
+                          "check": {"reader": R, "file": fg["file"], "contains": fid}})
+        elif not fg["labelled"]:
+            things[-1]["unlabelled"] = True
+    for q, d in sorted(rq_defs.items()):
+        qid = "question:" + q
+        things.append({"id": qid, "kind": "question", "file": d["file"], "text": d["text"], "section": d["section"]})
+        where = sorted({s for (qq, s, _) in rq_mentions if qq == q and s != d["section"]})
+        for s in where:
+            links.append(_rlink(R, s, qid, "answers", s.split(":", 1)[1].split("#")[0], q.replace("RQ", "RQ")))
+        if not where:
+            flags.append({"kind": "doc-question-unanswered", "thing": qid,
+                          "text": "%s (\"%s\", %s) is asked but no other chapter or section comes back to it" % (
+                              q, d["text"][:60], d["file"])})
+    n = {k: sum(1 for x in things if x["kind"] == k) for k in ("document", "section", "claim", "reference", "figure", "script", "data", "question")}
+    return {"things": things, "links": links, "flags": flags, "files": seen,
+            "summary": "documents: %d files, %d sections, %d claims citing, %d references, %d figures, %d scripts, %d data, %d questions" % tuple(n.values())}
+
+
+# Any folder: headings, links, references, sizes ────────────────────────────────────────────────────────────────
+
+def folder_reader(root, all_files, cfg, taken=()):
+    R = "folder"
+    taken = set(taken)
+    rest = [f for f in all_files if f not in taken and not f.endswith(CODE_EXT)]
+    if not rest:
+        return None
+    all_set = set(all_files)
+    things, links, flags, seen = [], [], [], {}
+    total = 0
+    for f in rest:
+        full = os.path.join(root, f)
+        size = os.path.getsize(full)
+        total += size
+        ext = os.path.splitext(f)[1].lower()
+        is_text = ext in TEXT_EXT or ext in (".md", ".markdown") or (not ext and size < 200_000)
+        seen[f] = "%d:%d" % (size, int(os.stat(full).st_mtime_ns // 1_000_000_000)) if size > BIG_BYTES else _file_sha(root, f)
+        t = {"id": "file:" + f, "kind": "file", "path": f, "bytes": size}
+        if size > BIG_BYTES:
+            things.append(t)
+            flags.append({"kind": "big-file", "thing": t["id"],
+                          "text": "%s is %d MB: too big to read whole (over %d MB)" % (f, size // (1024 * 1024), BIG_BYTES // (1024 * 1024))})
+            continue
+        if not is_text:
+            things.append(t); continue
+        txt = _read(full)
+        t["lines"] = txt.count("\n") + (1 if txt and not txt.endswith("\n") else 0)
+        if t["lines"] > BIG_FILE or len(txt) > MAX_PARSE:
+            flags.append({"kind": "big-file", "thing": t["id"],
+                          "text": "%s is %d lines: too big to read whole (over %d)" % (f, t["lines"], BIG_FILE)})
+        if len(txt) > MAX_PARSE:
+            things.append(t); continue
+        heads = re.findall(r"(?m)^#{1,6}\s+(.+?)\s*#*$", txt) if ext in (".md", ".markdown", ".txt", "") else []
+        heads += re.findall(r"(?m)^(\S[^\n]{1,80})\n[=\-~^]{3,}\s*$", txt) if ext in (".rst", ".txt") else []
+        heads += re.findall(r"(?m)^\*+\s+(.+)$", txt) if ext == ".org" else []
+        heads += re.findall(r"(?is)<h[1-6][^>]*>(.*?)</h[1-6]>", txt) if ext in (".html", ".htm") else []
+        t["headings"] = [re.sub(r"<[^>]+>", "", h).strip()[:80] for h in heads][:30]
+        things.append(t)
+        for href in _md_links(txt) + re.findall(r"`([\w./-]+\.\w{1,5})`", txt):
+            tgt, ok = _local_target(f, href, all_set)
+            if not tgt:
+                if href.startswith("http"):
+                    links.append(_rlink(R, "file:" + f, "url:" + href, "links", f, href))
+            elif ok:
+                links.append(_rlink(R, "file:" + f, "file:" + tgt, "references", f, href))
+            elif not href.startswith("`") and href in txt and re.search(r"\]\(\s*<?%s" % re.escape(href), txt):
+                flags.append({"kind": "broken-link", "thing": "file:" + f,
+                              "text": "%s links to %s, which is not in the folder" % (f, href),
+                              "check": {"reader": R, "file": f, "contains": href}})
+    return {"things": things, "links": links, "flags": flags, "files": seen,
+            "summary": "folder: %d other files, %d KB, %d with headings" % (
+                len(rest), total // 1024, sum(1 for x in things if x.get("headings")))}
+
+
+# ── Workflow outside the repo (M9): runners, CLIs, browsers, remotes, deploy configs, services, data sources ──
+# What lives outside the repo becomes things and links on the map, each with direct references (URLs, project/repo/app
+# ids, accounts/profiles, where secrets live — NEVER secret values) and a check (reachable, logged in, still exists, or
+# a browser probe with its last confirmed date).
+
+ADDED_REL = ".board/map-added.json"
+CONFIRM_DAYS = 14
+CHECK_KINDS = ("contains", "exists", "run", "probe")
+EXTERNAL_KINDS = ("runner", "external-cli", "browser-profile", "git-remote", "external-service", "external-datasource",
+                  "secret-store")
+AGENT_CLIS = ("agy", "claude")
+BASE_CLIS = ("git", "gh", "tailscale")
+PROJECT_CLIS = (
+    ("node", ("package.json",)),
+    ("pnpm", ("pnpm-lock.yaml", "package.json")),
+    ("npm", ("package.json",)),
+    ("python3", ("pyproject.toml", "requirements.txt", ".py")),
+    ("uv", ("pyproject.toml", "uv.lock")),
+    ("sqlite3", (".kit/config.json",)),
+    ("vercel", ("vercel.json",)),
+    ("modal", ("modal.App",)),
+    ("docker", ("Dockerfile", "docker-compose.yml", "docker-compose.yaml")),
+    ("psql", ("drizzle.config.ts", "drizzle.config.js", "prisma/schema.prisma")),
+    ("gradle", ("settings.gradle.kts", "settings.gradle", "build.gradle.kts")),
+    ("adb", ("settings.gradle.kts", "app/build.gradle.kts")),
+)
+_SECRET_FIELD_NAMES = {"secret", "token", "password", "passwd", "api_key", "apikey", "access_token",
+                       "refresh_token", "private_key", "client_secret", "auth_secret", "database_url"}
+_SECRET_VAL_PATTERNS = (
+    re.compile(r"\b(?:sk|pk)_(?:live|test)_[A-Za-z0-9]{12,}\b"),
+    re.compile(r"\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}\b"),
+    re.compile(r"\bhf_[A-Za-z0-9]{16,}\b"),
+    re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
+    re.compile(r"\bsk-ant-[A-Za-z0-9_-]{16,}\b"),
+    re.compile(r"\bsk-[A-Za-z0-9]{24,}\b"),
+    re.compile(r"[a-z][a-z0-9+.-]*://[^/\s:@]+:[^/\s@]+@"),   # credentialed URI user:pass@host
+    re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
+)
+_ENV_KEY_RE = re.compile(r"^\s*(?:export\s+)?([A-Z][A-Z0-9_]{2,})\s*=")
+_SECRET_KEY_HINT = re.compile(
+    r"(?:SECRET|TOKEN|KEY|PASSWORD|PASSWD|DSN|CREDENTIAL|AUTH|DATABASE_URL|DB_URL|API_URL|COMPARAISONS_URL|"
+    r"HF_|MODAL_|VERCEL_|NEON_|STRIPE_|OPENAI_|ANTHROPIC_|SPOTIFY_|GITHUB_|SENTRY_|SUPABASE_|AWS_|POSTGRES_)",
+    re.I,
+)
+_IGNORE_ENV_KEYS = {"NODE_ENV", "CI", "PORT", "HOST", "HOME", "PATH", "PWD", "TERM", "TZ", "DEBUG", "LANG",
+                    "APLOMB_E2E", "NEXT_PUBLIC_APP_URL", "PYTHONUNBUFFERED"}
+
+
+def _sanitize_url(url):
+    """Strip embedded userinfo (user:pass@) and query/fragment tokens from URLs before recording on the map."""
+    if not isinstance(url, str) or not url.strip():
+        return url
+    s = url.strip()
+    try:
+        from urllib.parse import urlsplit, urlunsplit
+        parts = urlsplit(s)
+        if not parts.scheme or not parts.netloc:
+            return s
+        host = parts.hostname or ""
+        if ":" in host and not host.startswith("["):
+            host = "[%s]" % host
+        netloc = ("%s:%d" % (host, parts.port)) if parts.port else host
+        return urlunsplit((parts.scheme, netloc, parts.path, "", ""))
+    except ValueError:
+        return re.sub(r"([a-z][a-z0-9+.-]*://)[^/\s@]+@", r"\1", s.split("?", 1)[0].split("#", 1)[0])
+
+
+def _contains_secret_value(obj, path=""):
+    """Return a reason string if `obj` holds a forbidden literal secret field or secret-shaped token, else None."""
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            kl = str(k).lower()
+            sub = ("%s.%s" % (path, k)) if path else str(k)
+            if kl in _SECRET_FIELD_NAMES and isinstance(v, str) and v.strip():
+                return "forbidden secret field `%s` (store only where the secret is kept, never its value)" % sub
+            err = _contains_secret_value(v, sub)
+            if err:
+                return err
+    elif isinstance(obj, list):
+        for i, v in enumerate(obj):
+            err = _contains_secret_value(v, "%s[%d]" % (path, i))
+            if err:
+                return err
+    elif isinstance(obj, str):
+        for pat in _SECRET_VAL_PATTERNS:
+            if pat.search(obj):
+                return "secret-shaped value detected at `%s` (never store secrets on the map)" % (path or "value")
+    return None
+
+
+def _expand_home(path, home_dir=None):
+    if path.startswith("~/") or path == "~":
+        base = os.path.abspath(home_dir or os.path.expanduser("~"))
+        return base if path == "~" else os.path.join(base, path[2:])
+    return path
+
+
+def _resolve_git_config(root):
+    """Path to this repo's git config file (handles both normal .git dir and git worktree .git file)."""
+    dotgit = os.path.join(root, ".git")
+    if os.path.isdir(dotgit):
+        cfg = os.path.join(dotgit, "config")
+        return cfg if os.path.isfile(cfg) else None
+    if os.path.isfile(dotgit):
+        txt = _read(dotgit).strip()
+        m = re.match(r"gitdir:\s*(.+)", txt)
+        if m:
+            gdir = m.group(1).strip()
+            if not os.path.isabs(gdir):
+                gdir = os.path.normpath(os.path.join(root, gdir))
+            cdir = os.path.join(gdir, "commondir")
+            if os.path.isfile(cdir):
+                rel = _read(cdir).strip()
+                base = rel if os.path.isabs(rel) else os.path.normpath(os.path.join(gdir, rel))
+                cfg = os.path.join(base, "config")
+                if os.path.isfile(cfg):
+                    return cfg
+            cfg = os.path.join(gdir, "config")
+            return cfg if os.path.isfile(cfg) else None
+    return None
+
+
+def _parse_git_remotes(root, home_dir=None):
+    """(remotes: [{name, url, host, repo}], user_account: str|None) read directly from git config."""
+    remotes, user_name, user_email = [], None, None
+    cfg_path = _resolve_git_config(root)
+    if cfg_path:
+        sec, cur = None, None
+        for raw in _read(cfg_path).splitlines():
+            ln = raw.strip()
+            if not ln or ln.startswith(("#", ";")):
+                continue
+            m = re.match(r'^\[(\w+)(?:\s+"([^"]+)")?\]$', ln)
+            if m:
+                sec, cur = m.group(1).lower(), m.group(2)
+                continue
+            if "=" in ln:
+                k, v = [x.strip() for x in ln.split("=", 1)]
+                kl = k.lower()
+                if sec == "remote" and cur and kl == "url":
+                    remotes.append({"name": cur, "url": v})
+                elif sec == "user" and kl == "name":
+                    user_name = v
+                elif sec == "user" and kl == "email":
+                    user_email = v
+    if not user_email:
+        gcfg = os.path.join(os.path.abspath(home_dir or os.path.expanduser("~")), ".gitconfig")
+        if os.path.isfile(gcfg):
+            sec = None
+            for raw in _read(gcfg).splitlines():
+                ln = raw.strip()
+                m = re.match(r'^\[(\w+)', ln)
+                if m:
+                    sec = m.group(1).lower(); continue
+                if sec == "user" and "=" in ln:
+                    k, v = [x.strip() for x in ln.split("=", 1)]
+                    if k.lower() == "email":
+                        user_email = v
+                    elif k.lower() == "name" and not user_name:
+                        user_name = v
+    account = user_email or user_name or None
+    out = []
+    for r in remotes:
+        u = r["url"]
+        host, repo, web_url = None, None, None
+        # Strip embedded userinfo if any so credentials never leak into the map
+        u_clean = re.sub(r"^([a-z][a-z0-9+.-]*://)[^/\s@]+@", r"\1", u)
+        m_https = re.match(r"^https?://([^/]+)/(.+?)(?:\.git)?/?$", u_clean)
+        m_ssh = re.match(r"^(?:ssh://)?(?:[^@]+@)?([^:/]+)[:/](.+?)(?:\.git)?/?$", u_clean)
+        if m_https:
+            host, repo = m_https.group(1), m_https.group(2)
+            web_url = "https://%s/%s" % (host, repo)
+        elif m_ssh and not u_clean.startswith(("/", ".", "file:")):
+            host, repo = m_ssh.group(1), m_ssh.group(2)
+            web_url = "https://%s/%s" % (host, repo)
+        out.append({"name": r["name"], "url": u_clean, "host": host, "repo": repo, "web_url": web_url, "account": account})
+    return out, account
+
+
+def _discover_browser_profiles(home_dir=None):
+    """Discover real browser profiles (metadata only; never reads cookies, logins, or passwords)."""
+    home = os.path.abspath(home_dir or os.path.expanduser("~"))
+    found = []
+    chromium_roots = [
+        ("Chrome", ".config/google-chrome"),
+        ("Chromium", ".config/chromium"),
+        ("Brave", ".config/BraveSoftware/Brave-Browser"),
+        ("Edge", ".config/microsoft-edge"),
+        ("Chrome", "Library/Application Support/Google/Chrome"),
+        ("Brave", "Library/Application Support/BraveSoftware/Brave-Browser"),
+    ]
+    for bname, rel in chromium_roots:
+        base = os.path.join(home, rel)
+        if not os.path.isdir(base):
+            continue
+        ls_path = os.path.join(base, "Local State")
+        profs = {}
+        if os.path.isfile(ls_path):
+            try:
+                ic = (json.loads(_read(ls_path)).get("profile") or {}).get("info_cache") or {}
+                for pdir, meta in sorted(ic.items()):
+                    if isinstance(meta, dict) and os.path.isdir(os.path.join(base, pdir)):
+                        profs[pdir] = {"display": meta.get("name") or pdir, "account": meta.get("user_name") or None}
+            except (ValueError, AttributeError):
+                pass
+        if not profs:
+            try:
+                for ent in sorted(os.listdir(base)):
+                    if (ent == "Default" or ent.startswith("Profile ")) and os.path.isfile(os.path.join(base, ent, "Preferences")):
+                        profs[ent] = {"display": ent, "account": None}
+            except OSError:
+                pass
+        for pdir, meta in profs.items():
+            slug = re.sub(r"[^\w.-]+", "-", ("%s/%s" % (bname.lower(), pdir)).lower()).strip("-")
+            found.append({
+                "id": "browser:" + slug,
+                "kind": "browser-profile",
+                "name": "%s (%s)" % (bname, meta["display"]),
+                "browser": bname,
+                "profile": pdir,
+                "profile_name": meta["display"],
+                "account": meta["account"],
+                "refs": {"profile": "%s / %s" % (bname, meta["display"]), "path": "~/%s/%s" % (rel, pdir),
+                         **({"account": meta["account"]} if meta["account"] else {})},
+                "check": {"probe": "Open %s (%s) and verify signed-in sessions for project services" % (bname, meta["display"]),
+                          "confirmed": None},
+            })
+    ff_ini = os.path.join(home, ".mozilla", "firefox", "profiles.ini")
+    if os.path.isfile(ff_ini):
+        cur = {}
+        for raw in _read(ff_ini).splitlines() + ["[EOF]"]:
+            ln = raw.strip()
+            if ln.startswith("["):
+                if cur.get("Name") and cur.get("Path"):
+                    pdir = cur["Path"]
+                    slug = re.sub(r"[^\w.-]+", "-", ("firefox/" + cur["Name"]).lower()).strip("-")
+                    found.append({
+                        "id": "browser:" + slug,
+                        "kind": "browser-profile",
+                        "name": "Firefox (%s)" % cur["Name"],
+                        "browser": "Firefox",
+                        "profile": cur["Name"],
+                        "profile_name": cur["Name"],
+                        "account": None,
+                        "refs": {"profile": "Firefox / %s" % cur["Name"], "path": "~/.mozilla/firefox/%s" % pdir},
+                        "check": {"probe": "Open Firefox (%s) and verify signed-in sessions for project services" % cur["Name"],
+                                  "confirmed": None},
+                    })
+                cur = {}
+            elif "=" in ln:
+                k, v = ln.split("=", 1)
+                cur[k.strip()] = v.strip()
+    return found
+
+
+def _read_env_keys_only(path):
+    """Parse ONLY variable names from an env file (never reads or retains values after `=`)."""
+    keys = []
+    if not os.path.isfile(path):
+        return keys
+    for line in _read(path).splitlines():
+        m = _ENV_KEY_RE.match(line)
+        if m:
+            k = m.group(1)
+            if k not in keys:
+                keys.append(k)
+    return keys
+
+
+def _hf_check_cmd(repo_id, repo_type="dataset"):
+    """Self-contained stdlib check for Hugging Face dataset/model reachability + auth (never prints the token)."""
+    safe_id = re.sub(r"[^A-Za-z0-9._/-]", "", repo_id)
+    ep = "datasets" if repo_type == "dataset" else "models"
+    code = (
+        "import os,sys,urllib.request;"
+        "p=os.path.join(os.environ.get('HF_HOME') or os.path.expanduser('~/.cache/huggingface'),'token');"
+        "t=(os.environ.get('HF_TOKEN') or (open(p).read().strip() if os.path.isfile(p) else ''));"
+        "req=urllib.request.Request('https://huggingface.co/api/%s/%s',"
+        "headers=({'Authorization':'Bearer '+t} if t else {}));"
+        "\ntry:\n urllib.request.urlopen(req,timeout=6).read(1)\n"
+        "except Exception as e:\n sys.stderr.write(str(e)+'\\n'); sys.exit(1)"
+    ) % (ep, safe_id)
+    return 'python3 -I -c "%s"' % code
+
+
+def _http_check_cmd(url):
+    safe_url = url.replace('"', "").replace("'", "")
+    return (
+        'python3 -I -c "import sys,urllib.request\n'
+        'try:\n urllib.request.urlopen(\'%s\',timeout=2).read(1)\n'
+        'except Exception as e:\n sys.stderr.write(str(e)+\'\\n\'); sys.exit(1)"'
+    ) % safe_url
+
+
+def scan_external(root, all_files=None, cfg=None, home_dir=None):
+    """Discover everything outside the repo that belongs to this project's workflow (M9).
+
+    Returns {"things": [...], "links": [...], "flags": [...], "files": {rel: sha}, "summary": str}.
+    Every external thing carries direct references (URLs, project/repo/app ids, accounts/profiles, where secrets live —
+    never the secret) and a check (reachable, logged in, still exists, or a browser probe with its last confirmed date).
+    """
+    root = os.path.abspath(root)
+    home = os.path.abspath(home_dir or os.path.expanduser("~"))
+    cfg = cfg or {}
+    if all_files is None:
+        all_files = list_all(root)
+    all_set = set(all_files)
+    proj_name = os.path.basename(root.rstrip(os.sep)) or "project"
+    things, links, flags, seen = [], [], [], {}
+    thing_ids = set()
+
+    def add_thing(t):
+        if t["id"] not in thing_ids:
+            thing_ids.add(t["id"])
+            things.append(t)
+
+    def add_link(frm, to, kind, file=None, evidence=None, check_obj=None):
+        c = check_obj
+        if c is None and file and evidence:
+            c = {"reader": "workflow", "file": file, "contains": evidence}
+        elif c is None and file:
+            c = {"exists": [file]}
+        key = (frm, to, kind)
+        if not any((l["from"], l["to"], l["kind"]) == key for l in links):
+            links.append({"from": frm, "to": to, "kind": kind, "check": c or {"exists": ["."]}})
+
+    def track(rel):
+        fp = os.path.join(root, rel)
+        if os.path.isfile(fp) and rel not in seen:
+            seen[rel] = _file_sha(root, rel)
+
+    # 1. Read key manifests and dotfiles (explicitly including dot-dirs skipped by list_all)
+    pkg = {}
+    pkg_deps = set()
+    if "package.json" in all_set:
+        track("package.json")
+        try:
+            pkg = json.loads(_read(os.path.join(root, "package.json")))
+            pkg_deps = set((pkg.get("dependencies") or {}).keys()) | set((pkg.get("devDependencies") or {}).keys())
+        except (ValueError, AttributeError):
+            pkg = {}
+
+    kit_cfg = {}
+    kit_cfg_rel = ".kit/config.json"
+    if os.path.isfile(os.path.join(root, kit_cfg_rel)):
+        track(kit_cfg_rel)
+        try:
+            kit_cfg = json.loads(_read(os.path.join(root, kit_cfg_rel)))
+        except ValueError:
+            kit_cfg = {}
+
+    # 2. Git remotes
+    remotes, git_account = _parse_git_remotes(root, home_dir=home)
+    github_repo = None
+    for r in remotes:
+        rid = "remote:" + r["name"]
+        if r["host"] == "github.com" and r["repo"] and not github_repo:
+            github_repo = r["repo"]
+        refs = {"url": r["web_url"] or r["url"], "remote_url": r["url"]}
+        if r["repo"]:
+            refs["repo_id"] = r["repo"]
+        if r["account"]:
+            refs["account"] = r["account"]
+        # Check: git ls-remote verifies remote exists, is reachable, and credentials work
+        add_thing({
+            "id": rid,
+            "kind": "git-remote",
+            "name": "Git remote %s (%s)" % (r["name"], r["repo"] or r["url"]),
+            "host": r["host"],
+            "refs": refs,
+            "check": {"run": "GIT_TERMINAL_PROMPT=0 git -c core.askPass=true ls-remote --exit-code %s HEAD >/dev/null 2>&1" % r["name"]},
+        })
+        add_link("repo:" + proj_name, rid, "pushes-to",
+                 check_obj={"run": "git remote get-url %s >/dev/null 2>&1" % r["name"]})
+
+    # 3. CLIs and runners on this computer
+    installed_agents = [c for c in AGENT_CLIS if shutil.which(c)]
+    for c in installed_agents:
+        add_thing({
+            "id": "cli:" + c,
+            "kind": "external-cli",
+            "name": "%s CLI" % c,
+            "refs": {"path": shutil.which(c)},
+            "check": {"run": "command -v %s >/dev/null 2>&1" % c},
+        })
+    if installed_agents:
+        add_thing({
+            "id": "runner:computer",
+            "kind": "runner",
+            "name": "Computer runner (%s)" % ", ".join(installed_agents),
+            "clis": installed_agents,
+            "refs": {"clis": installed_agents},
+            "check": {"run": " || ".join("command -v %s >/dev/null 2>&1" % c for c in installed_agents)},
+        })
+        for c in installed_agents:
+            add_link("runner:computer", "cli:" + c, "uses-cli", check_obj={"run": "command -v %s >/dev/null 2>&1" % c})
+
+    # Base CLIs (git if git repo, gh if github remote or installed, tailscale if installed)
+    if remotes or os.path.exists(os.path.join(root, ".git")):
+        if shutil.which("git"):
+            add_thing({
+                "id": "cli:git",
+                "kind": "external-cli",
+                "name": "git CLI",
+                "refs": {"path": shutil.which("git"), **({"account": git_account} if git_account else {})},
+                "check": {"run": "command -v git >/dev/null 2>&1"},
+            })
+    if shutil.which("gh"):
+        add_thing({
+            "id": "cli:gh",
+            "kind": "external-cli",
+            "name": "GitHub CLI (gh)",
+            "refs": {"path": shutil.which("gh"), "url": "https://github.com"},
+            "check": {"run": "gh auth status >/dev/null 2>&1"},
+        })
+    if shutil.which("tailscale") and (kit_cfg or os.path.isfile(os.path.join(root, ".kit", "config.json"))):
+        add_thing({
+            "id": "cli:tailscale",
+            "kind": "external-cli",
+            "name": "Tailscale",
+            "refs": {"path": shutil.which("tailscale")},
+            "check": {"run": "tailscale status >/dev/null 2>&1"},
+        })
+
+    # Project-relevant CLIs (only when the project actually uses that ecosystem)
+    has_py = any(f.endswith(".py") for f in all_files)
+    for cli_name, triggers in PROJECT_CLIS:
+        if not shutil.which(cli_name):
+            continue
+        relevant = any((t == ".py" and has_py) or t in all_set or os.path.isfile(os.path.join(root, t)) for t in triggers)
+        if not relevant:
+            continue
+        chk = {"run": "command -v %s >/dev/null 2>&1" % cli_name}
+        if cli_name == "vercel":
+            chk = {"run": "vercel whoami >/dev/null 2>&1"}
+        add_thing({
+            "id": "cli:" + cli_name,
+            "kind": "external-cli",
+            "name": "%s CLI" % cli_name,
+            "refs": {"path": shutil.which(cli_name)},
+            "check": chk,
+        })
+
+    # 4. Browser profiles on this computer (metadata only; browser probes)
+    for bp in _discover_browser_profiles(home_dir=home):
+        add_thing(bp)
+
+    # 5. Deploy configs
+    if "vercel.json" in all_set:
+        track("vercel.json")
+        vtxt = _read(os.path.join(root, "vercel.json"))
+        try:
+            vj = json.loads(vtxt)
+        except ValueError:
+            vj = {}
+        vp = {}
+        vp_rel = ".vercel/project.json"
+        if os.path.isfile(os.path.join(root, vp_rel)):
+            try:
+                vp = json.loads(_read(os.path.join(root, vp_rel)))
+            except ValueError:
+                vp = {}
+        refs = {"url": "https://vercel.com", "secret_locations": ["Vercel project environment variables"]}
+        if vp.get("projectId"):
+            refs["project_id"] = vp["projectId"]
+        if vp.get("orgId"):
+            refs["org_id"] = vp["orgId"]
+        if vj.get("framework"):
+            refs["framework"] = vj["framework"]
+        crons = [c.get("path") for c in (vj.get("crons") or []) if isinstance(c, dict) and c.get("path")]
+        if crons:
+            refs["crons"] = crons
+        v_check = ({"run": "vercel whoami >/dev/null 2>&1"} if shutil.which("vercel") else
+                   {"probe": "Open Vercel dashboard and confirm deployment & environment variables are active", "confirmed": None})
+        add_thing({"id": "service:vercel", "kind": "external-service", "name": "Vercel (%s)" % proj_name,
+                   "service": "vercel", "refs": refs, "check": v_check})
+        ev = "framework" if "framework" in vtxt else "{"
+        add_link("file:vercel.json", "service:vercel", "deploys-to", file="vercel.json", evidence=ev)
+        if crons:
+            add_thing({
+                "id": "runner:scheduled",
+                "kind": "runner",
+                "name": "Scheduled runner (Vercel crons: %s)" % ", ".join(crons[:3]),
+                "refs": {"crons": crons, "service": "service:vercel"},
+                "check": {"reader": "workflow", "file": "vercel.json", "contains": crons[0]},
+            })
+            add_link("runner:scheduled", "service:vercel", "runs-on", file="vercel.json", evidence=crons[0])
+            for cpath in crons:
+                cfile = "app" + cpath + "/route.ts"
+                for cand in (cfile, "src/" + cfile, "app" + cpath + "/route.js"):
+                    if cand in all_set:
+                        add_link("file:" + cand, "service:vercel", "scheduled-by", file="vercel.json", evidence=cpath)
+
+    for dep_file, svc_id, svc_name, svc_url, id_re in (
+        ("netlify.toml", "service:netlify", "Netlify", "https://app.netlify.com", None),
+        ("fly.toml", "service:fly", "Fly.io", "https://fly.io/dashboard", r'^\s*app\s*=\s*["\']([^"\']+)["\']'),
+        ("wrangler.toml", "service:cloudflare", "Cloudflare Workers", "https://dash.cloudflare.com", r'^\s*(?:name|account_id)\s*=\s*["\']([^"\']+)["\']'),
+        ("render.yaml", "service:render", "Render", "https://dashboard.render.com", None),
+        ("railway.json", "service:railway", "Railway", "https://railway.app/dashboard", None),
+        ("railway.toml", "service:railway", "Railway", "https://railway.app/dashboard", None),
+        (".firebaserc", "service:firebase", "Firebase", "https://console.firebase.google.com", r'"default"\s*:\s*"([^"]+)"'),
+        ("firebase.json", "service:firebase", "Firebase", "https://console.firebase.google.com", None),
+    ):
+        if dep_file in all_set or os.path.isfile(os.path.join(root, dep_file)):
+            track(dep_file)
+            txt = _read(os.path.join(root, dep_file))
+            refs = {"url": svc_url}
+            if id_re:
+                m = re.search(id_re, txt, re.M)
+                if m:
+                    refs["project_id"] = m.group(1)
+            add_thing({"id": svc_id, "kind": "external-service", "name": svc_name, "service": svc_id.split(":", 1)[1],
+                       "refs": refs, "check": {"probe": "Open %s and confirm project deployment is live" % svc_url, "confirmed": None}})
+            add_link("file:" + dep_file, svc_id, "deploys-to", file=dep_file, evidence=txt.splitlines()[0].strip()[:40] if txt.strip() else None)
+
+    # 6. GitHub Actions workflows
+    gh_wf_dir = os.path.join(root, ".github", "workflows")
+    if os.path.isdir(gh_wf_dir):
+        wfs = sorted(f for f in os.listdir(gh_wf_dir) if f.endswith((".yml", ".yaml")))
+        if wfs:
+            gh_secrets, wf_rels = [], []
+            for wf in wfs:
+                rel = ".github/workflows/" + wf
+                track(rel)
+                wf_rels.append(rel)
+                wtxt = _read(os.path.join(root, rel))
+                for sm in re.findall(r"\$\{\{\s*secrets\.([A-Z0-9_]+)\s*\}\}", wtxt):
+                    if sm not in gh_secrets:
+                        gh_secrets.append(sm)
+            gh_url = ("https://github.com/%s/actions" % github_repo) if github_repo else "https://github.com"
+            refs = {"url": gh_url, "workflows": wf_rels}
+            if github_repo:
+                refs["repo_id"] = github_repo
+            if gh_secrets:
+                refs["secret_locations"] = [{"name": s, "where": "GitHub Actions repository secrets"} for s in gh_secrets]
+            if shutil.which("gh"):
+                gh_chk = {"run": "gh auth status >/dev/null 2>&1"}
+            elif remotes:
+                gh_chk = {"run": "GIT_TERMINAL_PROMPT=0 git -c core.askPass=true ls-remote --exit-code %s HEAD >/dev/null 2>&1" % remotes[0]["name"]}
+            else:
+                gh_chk = {"probe": "Open %s and confirm CI workflows run cleanly" % gh_url, "confirmed": None}
+            add_thing({"id": "service:github-actions", "kind": "external-service", "name": "GitHub Actions",
+                       "service": "github-actions", "refs": refs, "check": gh_chk})
+            for rel in wf_rels:
+                add_link("file:" + rel, "service:github-actions", "runs-on", file=rel, evidence="jobs:")
+
+    # 7. Kit / Board / Artifact / MCP configs
+    if kit_cfg:
+        b_url = kit_cfg.get("board_url")
+        if isinstance(b_url, str) and b_url.startswith(("http://", "https://")):
+            b_clean = _sanitize_url(b_url)
+            add_thing({
+                "id": "service:board-server",
+                "kind": "external-service",
+                "name": "Local Board Server (%s)" % b_clean,
+                "service": "board-server",
+                "refs": {"url": b_clean},
+                "check": {"run": _http_check_cmd(b_clean)},
+            })
+            add_link("file:" + kit_cfg_rel, "service:board-server", "connects-to", file=kit_cfg_rel, evidence=b_clean)
+        kit_sub = kit_cfg.get("kit") or {}
+        art = kit_sub.get("artifact") or {}
+        aurl = (art.get("url") if isinstance(art, dict) else None) or kit_sub.get("artifact_url") or kit_cfg.get("artifact_url")
+        if isinstance(aurl, str) and aurl.startswith(("http://", "https://")):
+            a_clean = _sanitize_url(aurl)
+            aid = a_clean.rstrip("/").split("/")[-1]
+            refs = {"url": a_clean, "artifact_id": aid}
+            if isinstance(art, dict) and art.get("prefix"):
+                refs["prefix"] = art["prefix"]
+            add_thing({
+                "id": "service:claude-artifact",
+                "kind": "external-service",
+                "name": "Claude Artifact board (%s)" % aid,
+                "service": "claude-artifact",
+                "refs": refs,
+                "check": {"probe": "Open %s in browser and confirm board artifact loads" % a_clean, "confirmed": None},
+            })
+            add_link("file:" + kit_cfg_rel, "service:claude-artifact", "connects-to", file=kit_cfg_rel, evidence=aid)
+            add_thing({
+                "id": "runner:cloud",
+                "kind": "runner",
+                "name": "Cloud runner (Claude Artifact / web)",
+                "refs": {"url": a_clean, "artifact_id": aid},
+                "check": {"probe": "Open Claude web / Artifact (%s) and verify cloud session access" % a_clean, "confirmed": None},
+            })
+            add_link("runner:cloud", "service:claude-artifact", "uses-service", file=kit_cfg_rel, evidence=aid)
+        for mr in ((kit_cfg.get("kit") or {}).get("mcp_readers") or []):
+            if isinstance(mr, str) and mr:
+                add_thing({
+                    "id": "service:mcp-reader/" + mr,
+                    "kind": "external-service",
+                    "name": "MCP Link Reader (%s)" % mr,
+                    "service": mr,
+                    "refs": {"connector": mr},
+                    "check": {"probe": "Confirm %s MCP connector is signed in and can read links" % mr, "confirmed": None},
+                })
+                add_link("file:" + kit_cfg_rel, "service:mcp-reader/" + mr, "uses-service", file=kit_cfg_rel, evidence=mr)
+
+    for mcp_rel in (".agents/mcp_config.json", ".mcp.json"):
+        mcp_fp = os.path.join(root, mcp_rel)
+        if os.path.isfile(mcp_fp):
+            track(mcp_rel)
+            try:
+                ms = (json.loads(_read(mcp_fp)).get("mcpServers") or {})
+            except (ValueError, AttributeError):
+                ms = {}
+            for sname, scfg in sorted(ms.items()):
+                if not isinstance(scfg, dict):
+                    continue
+                sid = "service:mcp/" + re.sub(r"[^\w.-]+", "-", sname.lower()).strip("-")
+                refs = {"server": sname}
+                cmd = scfg.get("command")
+                surl = _sanitize_url(scfg.get("url")) if isinstance(scfg.get("url"), str) else None
+                if cmd:
+                    refs["command"] = cmd
+                if surl:
+                    refs["url"] = surl
+                env_keys = sorted((scfg.get("env") or {}).keys()) if isinstance(scfg.get("env"), dict) else []
+                if env_keys:
+                    refs["secret_locations"] = [{"name": k, "where": "%s env config" % mcp_rel} for k in env_keys]
+                chk = ({"run": "command -v %s >/dev/null 2>&1" % cmd} if cmd else
+                       {"probe": "Confirm MCP server %s (%s) is reachable" % (sname, surl or "configured"), "confirmed": None})
+                add_thing({"id": sid, "kind": "external-service", "name": "MCP server (%s)" % sname,
+                           "service": "mcp", "refs": refs, "check": chk})
+                add_link("file:" + mcp_rel, sid, "configures", file=mcp_rel, evidence=sname)
+
+    # 8. Databases, cloud services, and data sources referenced in code & config
+    # Collect code/script/config files to scan (skip tests, fixtures, patches, big files)
+    scan_files = [
+        f for f in all_files
+        if not _is_test(f)
+        and "/fixtures/" not in ("/" + f)
+        and not f.endswith((".patch", ".lock", ".min.js", ".svg", ".png", ".jpg"))
+        and (f.endswith(CODE_EXT + (".mts", ".mjs", ".cts", ".cjs", ".toml", ".yaml", ".yml", ".kts", ".gradle", ".prisma"))
+             or f in ("docs/DATA.md", "DATA.md", "CLAUDE.md"))
+        and os.path.getsize(os.path.join(root, f)) < 150_000
+    ]
+
+    # Env secret names (KEYS ONLY — never values!)
+    env_example_keys = _read_env_keys_only(os.path.join(root, ".env.example"))
+    if env_example_keys:
+        track(".env.example")
+    env_local_keys = _read_env_keys_only(os.path.join(root, ".env.local"))
+    env_dot_keys = _read_env_keys_only(os.path.join(root, ".env"))
+    code_env_refs = {}   # var_name -> [files]
+
+    drizzle_cfg = next((f for f in ("drizzle.config.ts", "drizzle.config.js", "drizzle.config.mjs") if f in all_set), None)
+    prisma_cfg = "prisma/schema.prisma" if "prisma/schema.prisma" in all_set else None
+    neon_files, pg_files, hf_repos, modal_apps, spotify_files = [], [], {}, {}, []
+    sdk_hits = {}   # svc_id -> [(file, evidence)]
+
+    SDK_PATTERNS = (
+        ("service:supabase", "Supabase", "https://supabase.com/dashboard", "@supabase/supabase-js", r"@supabase/supabase-js|SUPABASE_URL"),
+        ("service:stripe", "Stripe", "https://dashboard.stripe.com", "stripe", r"from\s+['\"]stripe['\"]|STRIPE_SECRET_KEY"),
+        ("service:openai", "OpenAI API", "https://platform.openai.com", "openai", r"OPENAI_API_KEY|from\s+['\"]openai['\"]"),
+        ("service:anthropic", "Anthropic API", "https://console.anthropic.com", "@anthropic-ai/sdk", r"ANTHROPIC_API_KEY|@anthropic-ai/sdk"),
+        ("service:sentry", "Sentry", "https://sentry.io", "@sentry/", r"SENTRY_DSN|@sentry/"),
+        ("service:upstash", "Upstash Redis", "https://console.upstash.com", "@upstash/redis", r"UPSTASH_REDIS|@upstash/redis"),
+        ("service:resend", "Resend Email", "https://resend.com", "resend", r"RESEND_API_KEY|from\s+['\"]resend['\"]"),
+    )
+
+    for f in scan_files:
+        txt = _read(os.path.join(root, f))
+        # Env vars referenced in code
+        for m in re.finditer(r"(?:process\.env\.|os\.environ\.get\(\s*['\"]|os\.environ\[\s*['\"])([A-Z][A-Z0-9_]{2,})", txt):
+            vn = m.group(1)
+            if vn not in _IGNORE_ENV_KEYS and _SECRET_KEY_HINT.search(vn):
+                code_env_refs.setdefault(vn, [])
+                if f not in code_env_refs[vn]:
+                    code_env_refs[vn].append(f)
+        # Neon / Postgres
+        if "@neondatabase/serverless" in txt or "drizzle-orm/neon" in txt:
+            neon_files.append((f, "@neondatabase/serverless" if "@neondatabase/serverless" in txt else "drizzle-orm/neon"))
+        if ("drizzle-orm/node-postgres" in txt or "pgTable(" in txt or "DATABASE_URL" in txt) and not f.endswith(".md"):
+            pg_files.append((f, "DATABASE_URL" if "DATABASE_URL" in txt else "pgTable" if "pgTable(" in txt else "drizzle-orm"))
+        # Hugging Face dataset/model repos: hf_repos[repo_id] = {"type": "dataset"|"model", "refs": [(file, ev)]}
+        if "huggingface" in txt.lower() or "hfdata" in f.lower():
+            _NON_HF_EXT = (".py", ".sh", ".md", ".json", ".jsonl", ".tsv", ".csv", ".txt", ".kt", ".kts", ".ts", ".js",
+                           ".wav", ".mp3", ".flac", ".pt", ".onnx", ".zip", ".tar", ".gz", ".png", ".svg", ".toml", ".yml", ".yaml")
+            for m in re.finditer(r'(?:REPO|STORE)\s*=\s*["\']([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)["\']', txt):
+                cand = m.group(1)
+                if not cand.lower().endswith(_NON_HF_EXT):
+                    entry = hf_repos.setdefault(cand, {"type": "dataset", "refs": []})
+                    entry["refs"].append((f, cand))
+            for m in re.finditer(r'huggingface\.co/(datasets/)?([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)', txt):
+                rtype = "dataset" if m.group(1) else "model"
+                cand = m.group(2).rstrip(".,;:")
+                if not cand.lower().endswith(_NON_HF_EXT) and not cand.startswith(("api/", "docs/", "spaces/")):
+                    entry = hf_repos.setdefault(cand, {"type": rtype, "refs": []})
+                    entry["refs"].append((f, cand))
+            if f in ("docs/DATA.md", "DATA.md"):
+                for ln in txt.splitlines():
+                    low_ln = ln.lower()
+                    if "hugging face" not in low_ln and "huggingface" not in low_ln:
+                        continue
+                    for m in re.finditer(r'`([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)`', ln):
+                        cand = m.group(1)
+                        if cand.lower().endswith(_NON_HF_EXT) or cand.startswith(("data-cache/", "datasets/", "stems/", "features/", "checkpoints/", "models/", "scripts/", "docs/", "pipeline/", "core/", "app/")):
+                            continue
+                        rtype = "dataset" if "dataset" in low_ln else "model"
+                        entry = hf_repos.setdefault(cand, {"type": rtype, "refs": []})
+                        entry["refs"].append((f, cand))
+        # Modal cloud apps
+        if "import modal" in txt or "modal.App(" in txt:
+            for m in re.finditer(r'modal\.App\(\s*["\']([^"\']+)["\']', txt):
+                modal_apps.setdefault(m.group(1), []).append((f, m.group(1)))
+        # Spotify API
+        if "api.spotify.com" in txt or "spotify.json" in txt:
+            ev = "api.spotify.com" if "api.spotify.com" in txt else "spotify.json"
+            spotify_files.append((f, ev))
+        # General SDK services
+        if not f.endswith(".md"):
+            for sid, _sn, _su, _dep, pat in SDK_PATTERNS:
+                m = re.search(pat, txt)
+                if m:
+                    sdk_hits.setdefault(sid, []).append((f, m.group(0)))
+
+    # Database / Neon datasource
+    uses_neon = "@neondatabase/serverless" in pkg_deps or bool(neon_files)
+    uses_pg = uses_neon or bool(drizzle_cfg) or bool(prisma_cfg) or ("pg" in pkg_deps)
+    if uses_pg:
+        db_id = "datasource:neon-postgres" if uses_neon else "datasource:postgres"
+        db_name = "Neon Postgres" if uses_neon else "Postgres database"
+        where_db = []
+        if "vercel.json" in all_set:
+            where_db.append("Vercel env")
+        if "DATABASE_URL" in env_local_keys:
+            where_db.append(".env.local (gitignored)")
+        elif "DATABASE_URL" in env_dot_keys:
+            where_db.append(".env (gitignored)")
+        elif "DATABASE_URL" in env_example_keys:
+            where_db.append(".env.local (gitignored; template .env.example)")
+        db_refs = {
+            "url": "https://console.neon.tech" if uses_neon else "postgresql://(configured via DATABASE_URL)",
+            "dialect": "postgresql",
+            "secret_locations": [{"name": "DATABASE_URL", "where": " / ".join(where_db) or "environment variable DATABASE_URL"}],
+        }
+        if drizzle_cfg:
+            track(drizzle_cfg)
+            db_refs["config"] = drizzle_cfg
+        if "DATABASE_URL" in env_local_keys or "DATABASE_URL" in env_dot_keys or os.environ.get("DATABASE_URL"):
+            db_chk = {"run": 'python3 -I -c "import os,re; '
+                             'ok=bool(os.environ.get(\'DATABASE_URL\')) or any('
+                             're.search(r\'^DATABASE_URL=.+\', open(f).read(), re.M) '
+                             'for f in (\'.env.local\',\'.env\') if os.path.isfile(f)); '
+                             'raise SystemExit(0 if ok else 1)"'}
+        elif uses_neon and shutil.which("neonctl"):
+            db_chk = {"run": "neonctl me >/dev/null 2>&1"}
+        else:
+            db_chk = {"probe": "Open %s and confirm DATABASE_URL database is reachable" % (
+                "Neon console / Vercel env" if uses_neon else "database provider dashboard"), "confirmed": None}
+        add_thing({"id": db_id, "kind": "external-datasource", "name": db_name,
+                   "service": "neon" if uses_neon else "postgres", "refs": db_refs, "check": db_chk})
+        if drizzle_cfg:
+            add_link("file:" + drizzle_cfg, db_id, "configures", file=drizzle_cfg, evidence="DATABASE_URL")
+        if prisma_cfg:
+            track(prisma_cfg)
+            add_link("file:" + prisma_cfg, db_id, "configures", file=prisma_cfg, evidence="datasource")
+        if uses_neon and "package.json" in all_set and "@neondatabase/serverless" in pkg_deps:
+            add_link("file:package.json", db_id, "depends-on", file="package.json", evidence="@neondatabase/serverless")
+        for f, ev in neon_files[:6]:
+            add_link("file:" + f, db_id, "uses-datasource", file=f, evidence=ev)
+        for f, ev in pg_files[:6]:
+            if f != drizzle_cfg:
+                add_link("file:" + f, db_id, "uses-datasource", file=f, evidence=ev)
+
+    # Hugging Face datasets and models
+    hf_token_file = os.path.join(home, ".cache", "huggingface", "token")
+    for repo_id, meta in sorted(hf_repos.items()):
+        rtype = meta["type"]
+        refs_list = meta["refs"]
+        ds_id = "datasource:huggingface/" + repo_id
+        owner_acct = repo_id.split("/", 1)[0]
+        ds_refs = {
+            "url": ("https://huggingface.co/datasets/" if rtype == "dataset" else "https://huggingface.co/") + repo_id,
+            "repo_id": repo_id,
+            "repo_type": rtype,
+            "account": owner_acct,
+            "secret_locations": [{"name": "HF_TOKEN", "where": "HF_TOKEN env or ~/.cache/huggingface/token (cloud proxy injects in cloud)"}],
+        }
+        has_hf_auth = bool(os.environ.get("HF_TOKEN")) or os.path.isfile(hf_token_file)
+        ds_chk = ({"run": _hf_check_cmd(repo_id, repo_type=rtype)} if (has_hf_auth or rtype == "model") else
+                  {"probe": "Log in to Hugging Face (HF_TOKEN or ~/.cache/huggingface/token) and verify %s %s" % (rtype, repo_id), "confirmed": None})
+        add_thing({"id": ds_id, "kind": "external-datasource", "name": "Hugging Face %s (%s)" % (rtype, repo_id),
+                   "service": "huggingface", "refs": ds_refs, "check": ds_chk})
+        for f, ev in refs_list[:8]:
+            track(f)
+            add_link("file:" + f, ds_id, "uses-datasource", file=f, evidence=ev)
+
+    # Modal cloud apps
+    modal_cfg = os.path.join(home, ".modal.toml")
+    for app_name, refs_list in sorted(modal_apps.items()):
+        mid = "service:modal/" + app_name
+        m_refs = {
+            "url": "https://modal.com/apps",
+            "app_id": app_name,
+            "secret_locations": [{"name": "Modal token", "where": "~/.modal.toml or MODAL_TOKEN_ID / MODAL_TOKEN_SECRET"}],
+        }
+        if shutil.which("modal"):
+            m_chk = {"run": "modal profile current >/dev/null 2>&1"}
+        elif os.path.isfile(modal_cfg):
+            m_chk = {"exists": ["~/.modal.toml"]}
+        else:
+            m_chk = {"probe": "Open https://modal.com/apps and confirm app %s is deployed" % app_name, "confirmed": None}
+        add_thing({"id": mid, "kind": "external-service", "name": "Modal cloud app (%s)" % app_name,
+                   "service": "modal", "refs": m_refs, "check": m_chk})
+        for f, ev in refs_list[:6]:
+            track(f)
+            add_link("file:" + f, mid, "deploys-to", file=f, evidence=ev)
+
+    # Spotify API
+    if spotify_files:
+        sp_tok_rel = None
+        for f, _ in spotify_files:
+            m = re.search(r"(~/\.config/[^\s\"')]+spotify[^\s\"')]*\.json)", _read(os.path.join(root, f)))
+            if m:
+                sp_tok_rel = m.group(1); break
+        sp_tok_rel = sp_tok_rel or "~/.config/harmonize/spotify.json"
+        sp_refs = {
+            "url": "https://developer.spotify.com/dashboard",
+            "secret_locations": [{"name": "Spotify OAuth token", "where": sp_tok_rel}],
+        }
+        sp_chk = ({"exists": [sp_tok_rel]} if os.path.isfile(_expand_home(sp_tok_rel, home)) else
+                  {"probe": "Log in to Spotify developer app and verify token at %s" % sp_tok_rel, "confirmed": None})
+        add_thing({"id": "service:spotify", "kind": "external-service", "name": "Spotify Web API",
+                   "service": "spotify", "refs": sp_refs, "check": sp_chk})
+        for f, ev in spotify_files[:6]:
+            track(f)
+            add_link("file:" + f, "service:spotify", "uses-service", file=f, evidence=ev)
+
+    # General SDK services
+    for sid, sname, surl, dep, _pat in SDK_PATTERNS:
+        hits = sdk_hits.get(sid) or []
+        if not hits and dep not in pkg_deps:
+            continue
+        add_thing({
+            "id": sid,
+            "kind": "external-service",
+            "name": sname,
+            "service": sid.split(":", 1)[1],
+            "refs": {"url": surl},
+            "check": {"probe": "Open %s and confirm %s credentials and project are active" % (surl, sname), "confirmed": None},
+        })
+        if dep in pkg_deps and "package.json" in all_set:
+            add_link("file:package.json", sid, "depends-on", file="package.json", evidence=dep)
+        for f, ev in hits[:6]:
+            add_link("file:" + f, sid, "uses-service", file=f, evidence=ev)
+
+    # Secret store summary (ONLY names and locations, NEVER values!)
+    all_secret_names = sorted(set(env_example_keys) | set(env_local_keys) | set(env_dot_keys) | set(code_env_refs.keys()))
+    if all_secret_names:
+        locs = []
+        for k in all_secret_names:
+            places = []
+            if k in env_local_keys:
+                places.append(".env.local (gitignored)")
+            if k in env_dot_keys:
+                places.append(".env (gitignored)")
+            if "vercel.json" in all_set:
+                places.append("Vercel env")
+            if k in env_example_keys and not places:
+                places.append("env (template: .env.example)")
+            if not places:
+                places.append("environment variable")
+            locs.append({"name": k, "where": " / ".join(places)})
+        chk_sec = ({"exists": [".env.example"]} if ".env.example" in all_set else
+                   {"exists": [".env.local"]} if env_local_keys else
+                   {"exists": [".env"]} if env_dot_keys else
+                   {"probe": "Confirm required environment secrets (%s) are set in deploy environment" % ", ".join(all_secret_names[:4]), "confirmed": None})
+        add_thing({
+            "id": "secrets:env",
+            "kind": "secret-store",
+            "name": "Environment secrets (%d keys, locations only)" % len(all_secret_names),
+            "refs": {"secret_locations": locs},
+            "check": chk_sec,
+        })
+        if ".env.example" in all_set and env_example_keys:
+            add_link("file:.env.example", "secrets:env", "declares-secrets", file=".env.example", evidence=env_example_keys[0])
+        for k, fs in sorted(code_env_refs.items()):
+            for f in fs[:2]:
+                add_link("file:" + f, "secrets:env", "reads-secret", file=f, evidence=k)
+
+    # Apply any confirmed probe dates / added external entries from .board/map-added.json
+    added = load_added(root)
+    added_by_id = {t["id"]: t for t in added.get("things", []) if t.get("id")}
+    for t in things:
+        ov = added_by_id.get(t["id"])
+        if ov and isinstance(ov.get("check"), dict) and ov["check"].get("confirmed"):
+            if isinstance(t.get("check"), dict) and t["check"].get("probe"):
+                t["check"]["confirmed"] = ov["check"]["confirmed"]
+
+    counts = {k: sum(1 for t in things if t["kind"] == k) for k in EXTERNAL_KINDS}
+    parts = [("%d %s" % (v, k.replace("external-", ""))) for k, v in counts.items() if v]
+    summary = "workflow: %d external things (%s), %d links" % (len(things), ", ".join(parts) or "none", len(links))
+    return {"things": things, "links": links, "flags": flags, "files": seen, "summary": summary}
+
+
+def workflow_reader(root, all_files, cfg, home_dir=None):
+    """Map reader for everything outside the repo (M9): CLIs, runners, browsers, remotes, services, data sources."""
+    if cfg.get("workflow") is False:
+        return None
+    r = scan_external(root, all_files=all_files, cfg=cfg, home_dir=home_dir)
+    return r if r["things"] else None
+
+
+# ── Added entries & live checks (M3-compatible .board/map-added.json + M9 external checks) ─────────────────────
+
+def load_added(root):
+    """{"things": [...], "links": [...]} from <root>/.board/map-added.json ({} lists when there is none)."""
+    try:
+        with open(os.path.join(root, ADDED_REL), encoding="utf-8") as fh:
+            d = json.load(fh)
+    except FileNotFoundError:
+        d = {}
+    except (OSError, ValueError) as e:
+        return {"things": [], "links": [], "error": "%s does not read as JSON (%s)" % (ADDED_REL, e)}
+    return {"things": [t for t in (d.get("things") or []) if isinstance(t, dict)],
+            "links": [ln for ln in (d.get("links") or []) if isinstance(ln, dict)]}
+
+
+def _entry_name(e):
+    return e.get("id") or "%s -%s-> %s" % (e.get("from"), e.get("kind") or "link", e.get("to"))
+
+
+def unchecked(added):
+    """Added things and links that carry no check a script can rerun or a browser part can perform."""
+    out = []
+    for e in added.get("things", []) + added.get("links", []):
+        c = e.get("check") if isinstance(e.get("check"), dict) else {}
+        if not any(c.get(k) for k in CHECK_KINDS) or ("contains" in c and not c.get("file")):
+            out.append(_entry_name(e))
+    return out
+
+
+def validate_added(added):
+    """Validate .board/map-added.json entries: every thing/link needs a check (M3/M9 rule) and zero literal secrets."""
+    errs = []
+    if added.get("error"):
+        errs.append(added["error"])
+    for name in unchecked(added):
+        errs.append("%s is on the map with no check: give it one in %s (contains, exists, run, or probe for a browser)" % (name, ADDED_REL))
+    for e in added.get("things", []) + added.get("links", []):
+        sec = _contains_secret_value(e, _entry_name(e))
+        if sec:
+            errs.append(sec)
+    return errs
+
+
+def add_external_thing(root, thing, links=None):
+    """Add or update an external service/datasource in .board/map-added.json (enforcing M3's check rule & no secrets)."""
+    root = os.path.abspath(root)
+    if not isinstance(thing, dict) or not thing.get("id"):
+        raise ValueError("external thing must be a dict with an `id`")
+    c = thing.get("check") if isinstance(thing.get("check"), dict) else {}
+    if not any(c.get(k) for k in CHECK_KINDS) or ("contains" in c and not c.get("file")):
+        raise ValueError("%s has no valid check (needs contains+file, exists, run, or probe)" % thing["id"])
+    sec = _contains_secret_value(thing, thing["id"])
+    if sec:
+        raise ValueError(sec)
+    new_links = list(links or [])
+    for ln in new_links:
+        lc = ln.get("check") if isinstance(ln.get("check"), dict) else {}
+        if not any(lc.get(k) for k in CHECK_KINDS) or ("contains" in lc and not lc.get("file")):
+            raise ValueError("%s has no valid check" % _entry_name(ln))
+        sec_l = _contains_secret_value(ln, _entry_name(ln))
+        if sec_l:
+            raise ValueError(sec_l)
+    added = load_added(root)
+    if added.get("error"):
+        raise ValueError(added["error"])
+    things_list = [t for t in added["things"] if t.get("id") != thing["id"]]
+    things_list.append(thing)
+    links_list = list(added["links"])
+    for ln in new_links:
+        key = (ln.get("from"), ln.get("to"), ln.get("kind"))
+        links_list = [x for x in links_list if (x.get("from"), x.get("to"), x.get("kind")) != key]
+        links_list.append(ln)
+    out = {"things": things_list, "links": links_list}
+    p = os.path.join(root, ADDED_REL)
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, "w", encoding="utf-8") as fh:
+        json.dump(out, fh, indent=2, ensure_ascii=False)
+        fh.write("\n")
+    return out
+
+
+def confirm_probe(root, thing_id, confirmed_date=None, probe_text=None):
+    """Record the last confirmed date (YYYY-MM-DD) for a browser probe in .board/map-added.json."""
+    root = os.path.abspath(root)
+    when = confirmed_date or datetime.date.today().isoformat()
+    datetime.date.fromisoformat(when[:10])
+    added = load_added(root)
+    if added.get("error"):
+        raise ValueError(added["error"])
+    existing = next((t for t in added["things"] if t.get("id") == thing_id), None)
+    if existing is None:
+        ext = scan_external(root)
+        disc = next((t for t in ext["things"] if t.get("id") == thing_id), None)
+        if disc is not None:
+            existing = json.loads(json.dumps(disc))
+        else:
+            existing = {"id": thing_id, "kind": "external-service", "name": thing_id,
+                        "check": {"probe": probe_text or "Confirm %s in browser" % thing_id, "confirmed": None}}
+    chk = existing.get("check") if isinstance(existing.get("check"), dict) else {}
+    if not chk.get("probe"):
+        chk = {"probe": probe_text or "Confirm %s in browser" % thing_id}
+    chk["confirmed"] = when[:10]
+    existing["check"] = chk
+    return add_external_thing(root, existing)
+
+
+def _probe_age(c, today=None):
+    try:
+        d = datetime.date.fromisoformat(str(c.get("confirmed") or "")[:10])
+    except ValueError:
+        return None
+    return ((today or datetime.date.today()) - d).days
+
+
+def _run_single_check(root, c, cache=None, home_dir=None, timeout=10):
+    """Run one check dict: returns (status, detail) where status is pass|fail|probe_confirmed|probe_unconfirmed."""
+    cache = {} if cache is None else cache
+    if not isinstance(c, dict):
+        return "fail", "missing check"
+    if c.get("probe"):
+        age = _probe_age(c)
+        if age is not None and age <= CONFIRM_DAYS:
+            return "probe_confirmed", "confirmed %s (%dd ago)" % (c.get("confirmed"), age)
+        when = ("last confirmed %s (%dd ago)" % (c.get("confirmed"), age)) if age is not None else "never confirmed"
+        return "probe_unconfirmed", "%s — %s" % (when, c["probe"])
+    if c.get("run"):
+        env = dict(os.environ, GIT_TERMINAL_PROMPT="0")
+        if home_dir:
+            env["HOME"] = os.path.abspath(home_dir)
+        try:
+            r = subprocess.run(c["run"], shell=True, cwd=root, capture_output=True, text=True, timeout=timeout, env=env)
+            if r.returncode == 0:
+                return "pass", "ok"
+            err = (r.stderr or r.stdout or "").strip().splitlines()
+            return "fail", ("exit %d: %s" % (r.returncode, err[0][:100])) if err else ("exit %d" % r.returncode)
+        except subprocess.TimeoutExpired:
+            return "fail", "timed out after %ds" % timeout
+        except (OSError, subprocess.SubprocessError) as e:
+            return "fail", str(e)
+    fp = c.get("file")
+    if fp and "contains" in c:
+        if fp not in cache:
+            cache[fp] = strip_ts(_read(os.path.join(root, fp))) if fp.endswith(TS_EXT) else _text_of(root, fp)
+        if c["contains"] in (cache[fp] or ""):
+            return "pass", "ok"
+        return "fail", "`%s` is no longer in %s" % (c["contains"], fp)
+    if c.get("exists"):
+        gone = []
+        for x in c["exists"]:
+            full = _expand_home(x, home_dir) if x.startswith("~") else os.path.join(root, x)
+            if not os.path.exists(full):
+                gone.append(x)
+        return ("pass", "ok") if not gone else ("fail", "gone: %s" % ", ".join(gone))
+    return "fail", "no runnable check"
+
+
+def check_external(root, out=None, config_path=None, home_dir=None, network=True, timeout=10):
+    """Run every external workflow check (discovered + .board/map-added.json) and return a structured report."""
+    root = os.path.abspath(root)
+    home = os.path.abspath(home_dir or os.path.expanduser("~"))
+    cfg = load_config(root, config_path)
+    out_rel = None
+    if out:
+        out_abs = os.path.abspath(out)
+        if out_abs.startswith(root + os.sep):
+            out_rel = os.path.relpath(out_abs, root).replace("\\", "/")
+    ext = scan_external(root, all_files=list_all(root, out_rel), cfg=cfg, home_dir=home)
+    added = load_added(root)
+    errors = validate_added(added)
+    by_id = {t["id"]: t for t in ext["things"]}
+    for t in added.get("things", []):
+        tid = t.get("id")
+        if tid:
+            if tid in by_id and isinstance(t.get("check"), dict) and t["check"].get("confirmed") and isinstance(by_id[tid].get("check"), dict) and by_id[tid]["check"].get("probe"):
+                by_id[tid]["check"]["confirmed"] = t["check"]["confirmed"]
+            elif tid not in by_id:
+                by_id[tid] = t
+    all_things = list(by_id.values())
+    all_links = list(ext["links"]) + [l for l in added.get("links", []) if l not in ext["links"]]
+
+    results, notes, cache = [], [], {}
+    passed = failed = probes_confirmed = probes_unconfirmed = skipped = 0
+    for t in all_things:
+        c = t.get("check") or {}
+        if not network and isinstance(c.get("run"), str) and any(k in c["run"] for k in ("ls-remote", "https://", "http://", "gh auth")):
+            results.append({"id": t["id"], "kind": t.get("kind"), "name": t.get("name", t["id"]),
+                            "status": "skipped", "detail": "network disabled", "check": c})
+            skipped += 1
+            continue
+        status, detail = _run_single_check(root, c, cache=cache, home_dir=home, timeout=timeout)
+        results.append({"id": t["id"], "kind": t.get("kind"), "name": t.get("name", t["id"]),
+                        "status": status, "detail": detail, "check": c})
+        if status == "pass":
+            passed += 1
+        elif status == "fail":
+            failed += 1
+            errors.append("%s: %s" % (t["id"], detail))
+        elif status == "probe_confirmed":
+            probes_confirmed += 1
+        elif status == "probe_unconfirmed":
+            probes_unconfirmed += 1
+            notes.append("probe: %s (%s)" % (t["id"], detail))
+
+    link_passed = link_failed = 0
+    for ln in all_links:
+        lc = ln.get("check") or {}
+        if not network and isinstance(lc.get("run"), str) and any(k in lc["run"] for k in ("ls-remote", "https://", "http://")):
+            continue
+        st, det = _run_single_check(root, lc, cache=cache, home_dir=home, timeout=timeout)
+        if st in ("pass", "probe_confirmed"):
+            link_passed += 1
+        elif st == "fail":
+            link_failed += 1
+            errors.append("link %s -%s-> %s: %s" % (ln.get("from"), ln.get("kind"), ln.get("to"), det))
+
+    runnable = passed + failed
+    probes_total = probes_confirmed + probes_unconfirmed
+    return {
+        "total": len(all_things),
+        "runnable": runnable,
+        "passed": passed,
+        "failed": failed,
+        "skipped": skipped,
+        "probes_total": probes_total,
+        "probes_confirmed": probes_confirmed,
+        "probes_unconfirmed": probes_unconfirmed,
+        "links_total": len(all_links),
+        "links_passed": link_passed,
+        "links_failed": link_failed,
+        "results": results,
+        "errors": errors,
+        "notes": notes,
+        "things": all_things,
+        "links": all_links,
+    }
+
+
+def workflow_card(r):
+    """Rich Markdown card for areas/workflow.md: direct references, linked code, secret locations (never values), checks."""
+    L = ["# %s" % r["summary"], "",
+         "Generated by `kit.py map` (M9). Direct references, linked code, and live checks (`kit.py map --check-external`).",
+         "Secrets are listed ONLY by where they are kept — never their values.", ""]
+    if r.get("flags"):
+        L.append("## Flags (%d)" % len(r["flags"]))
+        L.extend("- **%s** %s" % (f["kind"], f["text"]) for f in r["flags"])
+        L.append("")
+    in_links = {}
+    for ln in r.get("links") or []:
+        in_links.setdefault(ln["to"], []).append("%s (%s)" % (ln["from"].split(":", 1)[-1], ln["kind"]))
+    sections = [
+        ("Runners & CLIs", ("runner", "external-cli")),
+        ("Browser profiles", ("browser-profile",)),
+        ("Git remotes", ("git-remote",)),
+        ("External services & deploy targets", ("external-service",)),
+        ("External data sources", ("external-datasource",)),
+        ("Secret locations (never values)", ("secret-store",)),
+    ]
+    for heading, kinds in sections:
+        items = [t for t in r.get("things") or [] if t.get("kind") in kinds]
+        if not items:
+            continue
+        L.append("## %s (%d)" % (heading, len(items)))
+        for t in items:
+            refs = t.get("refs") or {}
+            bits = []
+            for k in ("url", "repo_id", "project_id", "org_id", "app_id", "artifact_id", "account", "profile", "path", "command"):
+                if refs.get(k):
+                    bits.append("%s: `%s`" % (k, refs[k]))
+            if refs.get("secret_locations"):
+                slist = []
+                for s in refs["secret_locations"]:
+                    slist.append("%s @ %s" % (s["name"], s["where"]) if isinstance(s, dict) else str(s))
+                bits.append("secrets: %s" % "; ".join(slist[:6]))
+            used_by = in_links.get(t["id"]) or []
+            if used_by:
+                bits.append("linked: %s" % ", ".join(used_by[:6]))
+            c = t.get("check") or {}
+            if c.get("probe"):
+                cstr = "probe (confirmed: %s)" % (c.get("confirmed") or "never")
+            elif c.get("run"):
+                cstr = "check: runnable"
+            elif c.get("exists"):
+                cstr = "check: exists %s" % ", ".join(c["exists"])
+            elif c.get("file"):
+                cstr = "check: in %s" % c["file"]
+            else:
+                cstr = "check: none"
+            bits.append(cstr)
+            L.append("- **%s** (`%s`) — %s" % (t.get("name") or t["id"], t["id"], " · ".join(bits)))
+        L.append("")
+    return "\n".join(L) + "\n"
+
+
+def render_workflow_md(project_name, external_data, map_rel=".board/map/areas/workflow.md", existing_text=None):
+    """Generate the concise workflow memory file (M9 §4): ONLY what cannot be checked, pointing at the map for the rest.
+
+    Preserves owner-edited bullets under `## The cycle of a change`, `## Limits`, and `## The owner's habits` if
+    `existing_text` is provided.
+    """
+    things = (external_data or {}).get("things") or []
+    runners = [t for t in things if t.get("kind") == "runner"]
+    clis = [t["id"].split(":", 1)[-1] for t in things if t.get("kind") == "external-cli"]
+
+    # Preserve ALL owner-edited content (prose, any list style, custom sections) from existing workflow.md
+    standard_headings = ("Runners", "The cycle of a change", "Limits", "The owner's habits")
+    preserved = {}
+    extra_sections = []   # [(heading, lines)] for any custom ## sections the owner added
+    if existing_text:
+        cur_h = None
+        order = []
+        for ln in existing_text.splitlines():
+            m = re.match(r"^##\s+(.+?)\s*$", ln)
+            if m:
+                cur_h = m.group(1).strip()
+                if cur_h not in preserved:
+                    preserved[cur_h] = []
+                    order.append(cur_h)
+            elif cur_h is not None:
+                preserved[cur_h].append(ln)
+        for h in order:
+            body = preserved[h]
+            while body and not body[0].strip():
+                body.pop(0)
+            while body and not body[-1].strip():
+                body.pop()
+            if h not in standard_headings and body:
+                extra_sections.append((h, body))
+
+    def _keep_or(heading, defaults):
+        prev = preserved.get(heading)
+        non_empty = [x for x in (prev or []) if x.strip()]
+        if non_empty and not all("(edit" in x or "generated by step 0" in x.lower() for x in non_empty):
+            return prev
+        return defaults
+
+    runner_lines = ["- Full inventory, URLs, project IDs, accounts, secret locations and live checks live on the map: `%s` (`kit.py map --check-external`)." % map_rel]
+    for r in runners:
+        rid = r["id"].split(":", 1)[-1]
+        runner_lines.append("- **%s**: %s" % (rid, r.get("name") or rid))
+    if not any(r["id"] == "runner:computer" for r in runners):
+        runner_lines.append("- **computer**: local sessions (%s)" % (", ".join(clis[:4]) or "local CLI"))
+    runner_lines.append("- **owner**: approvals, logins, and browser-only probes.")
+
+    L = [
+        "# Workflow — %s" % project_name,
+        "",
+        "*Checked facts (CLIs, remotes, deploy configs, services, data sources, URLs, IDs, browser profiles, secret locations) live on the map: `%s`. This file keeps only what cannot be checked.*" % map_rel,
+        "",
+        "## Runners",
+    ] + runner_lines + [
+        "",
+        "## The cycle of a change",
+    ] + _keep_or("The cycle of a change", [
+        "- Branch -> tests -> commit -> push -> review -> merge to trunk (edit to match this project's cycle).",
+    ]) + [
+        "",
+        "## Limits",
+    ] + _keep_or("Limits", [
+        "- Never store secrets in git or on the map; browser-only consoles and paid/destructive actions wait on the owner (edit to add project limits).",
+    ]) + [
+        "",
+        "## The owner's habits",
+    ] + _keep_or("The owner's habits", [
+        "- Confirm or adjust language, autonomy, and review cadence in the Step 0 question (edit as preferences settle).",
+    ])
+    for h, body in extra_sections:
+        L += ["", "## %s" % h] + body
+    L.append("")
+    return "\n".join(L)
+
+
+def write_workflow_md(root, memory_dir=None, external_data=None, home_dir=None, force=False):
+    """Write `<memory_dir>/workflow.md` keeping only what cannot be checked, pointing at `.board/map/areas/workflow.md`."""
+    root = os.path.abspath(root)
+    if memory_dir is None:
+        cfg_file = os.path.join(root, ".kit", "config.json")
+        mdir_rel = ".board/memory"
+        if os.path.isfile(cfg_file):
+            try:
+                mdir_rel = ((json.loads(_read(cfg_file)).get("kit") or {}).get("memory_dir")) or mdir_rel
+            except ValueError:
+                pass
+        elif os.path.isdir(os.path.join(root, ".story")) and not os.path.isdir(os.path.join(root, ".board", "memory")):
+            mdir_rel = ".story"
+        memory_dir = os.path.join(root, mdir_rel)
+    else:
+        memory_dir = os.path.abspath(memory_dir)
+    if external_data is None:
+        external_data = scan_external(root, home_dir=home_dir)
+    path = os.path.join(memory_dir, "workflow.md")
+    existing = None if force else (_read(path) if os.path.isfile(path) else None)
+    text = render_workflow_md(os.path.basename(root.rstrip(os.sep)) or "project", external_data, existing_text=existing)
+    os.makedirs(memory_dir, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(text)
+    return path, text
+
+
+def run_other_readers(root, out_rel, cfg, home_dir=None):
+    """{reader: result} for the readers beyond code, each only when the project has something for it."""
+    all_files = list_all(root, out_rel)
+    res, taken = {}, set()
+    pb = powerbi_reader(root, all_files, cfg)
+    if pb:
+        res["powerbi"] = pb; taken |= set(pb["files"])
+    dc = documents_reader(root, [f for f in all_files if f not in taken], cfg)
+    if dc:
+        res["documents"] = dc; taken |= set(dc["files"])
+    if cfg.get("folder", True):
+        fo = folder_reader(root, all_files, cfg, taken)
+        if fo:
+            res["folder"] = fo
+    wf = workflow_reader(root, all_files, cfg, home_dir=home_dir)
+    if wf:
+        res["workflow"] = wf
+    return res
+
+
+OTHER_READERS = ("powerbi", "documents", "folder", "workflow")
+
+
 # ── resolution: an import to a file ────────────────────────────────────────────────────────────────────────────
 
 def _tsconfig_paths(root):
@@ -712,7 +2764,117 @@ def fingerprint(facts):
     return h.hexdigest()[:16]
 
 
-def build(root, out=None, config_path=None, run_gens=True):
+# ── what parts add by hand (M3): things no reader sees, each with its check ───────────────────────────────────
+def run_check(root, c, cache=None, home_dir=None):
+    """None when a check holds, else why not. A probe is never run here (see unconfirmed())."""
+    cache = {} if cache is None else cache
+    if c.get("run"):
+        env = dict(os.environ, GIT_TERMINAL_PROMPT="0")
+        if home_dir:
+            env["HOME"] = os.path.abspath(home_dir)
+        try:
+            r = subprocess.run(c["run"], shell=True, cwd=root, capture_output=True, text=True, timeout=300, env=env)
+            return None if r.returncode == 0 else "`%s` fails" % c["run"]
+        except (OSError, subprocess.SubprocessError):
+            return "`%s` fails" % c["run"]
+    fp = c.get("file")
+    if fp and "contains" in c:
+        if fp not in cache:
+            cache[fp] = strip_ts(_read(os.path.join(root, fp))) if fp.endswith(TS_EXT) else _text_of(root, fp)
+        return None if c["contains"] in (cache[fp] or "") else "`%s` is no longer in %s" % (c["contains"], fp)
+    if fp and "imports" in c:
+        return None if os.path.isfile(os.path.join(root, fp)) and os.path.isfile(os.path.join(root, c["imports"])) else "a file is gone"
+    if c.get("exists"):
+        gone = [x for x in c["exists"] if not os.path.exists(_expand_home(x, home_dir) if x.startswith("~") else os.path.join(root, x))]
+        return ("gone: %s" % ", ".join(gone)) if gone else None
+    return None
+
+
+def unconfirmed(added, days=CONFIRM_DAYS, today=None):
+    """[(name, probe, confirmed or None)] for each probe never confirmed or confirmed more than `days` ago."""
+    out = []
+    for e in added.get("things", []) + added.get("links", []):
+        c = e.get("check") if isinstance(e.get("check"), dict) else {}
+        if c.get("probe"):
+            age = _probe_age(c, today)
+            if age is None or age > days:
+                out.append((_entry_name(e), c["probe"], c.get("confirmed") or None))
+    return out
+
+
+def _confirm_days(root, config_path=None):
+    try:
+        return int(load_config(root, config_path).get("confirm_days") or CONFIRM_DAYS)
+    except (TypeError, ValueError):
+        return CONFIRM_DAYS
+
+
+def _outside_map(path):
+    """Paths the map leaves out on purpose: dot folders (tooling, memory, the board) and dependency folders."""
+    parts = path.split("/")
+    return any(p.startswith(".") or p in SKIP_DIRS for p in parts[:-1])
+
+
+def covers(root, paths, d=None, added=None):
+    """(covered, uncovered) among `paths`: a path is on the map when it is a code file the map read, or one an added
+    thing names (a path or a glob). Deleted files and those the map leaves out on purpose are neither."""
+    files = set((d or {}).get("files") or {})
+    added = load_added(root) if added is None else added
+    globs = [g for t in added.get("things", []) for g in (t.get("files") or [])]
+    cov, unc = [], []
+    for p in sorted(set(paths)):
+        if not p or _outside_map(p) or not os.path.exists(os.path.join(root, p)):
+            continue
+        (cov if p in files or any(p == g or fnmatch.fnmatch(p, g) for g in globs) else unc).append(p)
+    return cov, unc
+
+
+def stretch(root, paths, out=None, config_path=None, run_gens=True):
+    """M3/M9, what `kit.py done` asks of a part: rebuild the map, rerun every link's check (the added ones included),
+    verify no added entry is missing a check or stores a literal secret, and find the changed files nobody put on it.
+    Returns (errors, notes, seconds)."""
+    t0 = time.time()
+    root = os.path.abspath(root)
+    errors, notes = [], []
+    added = load_added(root)
+    if added.get("error"):
+        return [added["error"]], [], round(time.time() - t0, 2)
+    d, out = build(root, out, config_path, run_gens=run_gens)
+    rc, msg = check(root, out, config_path, run_gens=run_gens)
+    if rc:
+        errors.append("the map's check fails: " + msg.split("\n")[0].replace("STALE: ", ""))
+    for err in validate_added(added):
+        if err not in errors:
+            errors.append(err)
+    _, unc = covers(root, paths, d, added)
+    if unc:
+        errors.append("%d file(s) this step changed are not on the map: %s. Add what you built to %s, each thing "
+                      "with its files and its check" % (len(unc), ", ".join(unc[:8]) + (" ..." if len(unc) > 8 else ""), ADDED_REL))
+    for name, probe, when in unconfirmed(added, _confirm_days(root, config_path)):
+        notes.append("unconfirmed: %s (%s); a browser part does: %s" % (name, "last confirmed %s" % when if when else "never confirmed", probe))
+    return errors, notes, round(time.time() - t0, 2)
+
+
+def step_files(root, steps=10, ref="HEAD"):
+    """[(step, [files])] for the last `steps` steps in git's log, a step named by its commits' prefix
+    (`M3:`, `CL58:`, `checkpoint(m3)`, `Land CL58`)."""
+    log = _git(root, "log", "--no-merges", "--name-only", "--format=@@%s", ref) or ""
+    order, files, cur = [], {}, None
+    for line in log.splitlines():
+        if line.startswith("@@"):
+            m = re.match(r"(?:Land\s+)?(?:checkpoint\()?((?:CL|M|R)\d+[a-z]?)\b", line[2:], re.I)
+            cur = m.group(1).upper() if m else None
+            if cur and cur not in files:
+                if len(order) >= steps:
+                    break
+                order.append(cur)
+                files[cur] = set()
+        elif line.strip() and cur in files:
+            files[cur].add(line.strip())
+    return [(s, sorted(files[s])) for s in order]
+
+
+def build(root, out=None, config_path=None, run_gens=True, home_dir=None):
     t0 = time.time()
     root = os.path.abspath(root)
     out = os.path.abspath(out or os.path.join(root, ".board", "map"))
@@ -744,6 +2906,10 @@ def build(root, out=None, config_path=None, run_gens=True):
         flags.append({"kind": "unread", "thing": "lang:" + lang,
                       "text": "%d %s file(s) not read (no %s reader yet): %s" % (
                           len(fs), lang, lang, ", ".join("%s/ %d" % (t, n) for t, n in sorted(tops.items(), key=lambda kv: -kv[1])[:4]))})
+
+    others = run_other_readers(root, out_rel, cfg, home_dir=home_dir)
+    for name, r in others.items():
+        things.extend(r["things"]); links.extend(r["links"]); flags.extend(r["flags"])
 
     def link(frm, to, kind, file, evidence, line=None):
         links.append({"from": frm, "to": to, "kind": kind,
@@ -900,6 +3066,15 @@ def build(root, out=None, config_path=None, run_gens=True):
                                     if k not in keep and members[o["value"]].get("mode") != "passthrough":
                                         dropped.append({"field": "%s.%s" % (fld, k), "file": cf, "line": o["line"],
                                                         "where": '%s "%s"' % (key, o["value"])})
+        if schema and schema.get("fields"):   # MAP1: each field the screen sends and the schema keeps is a pipe of its own
+            sid = "schema:%s#%s" % (schema_file, schema_name)
+            for c in ui_callers:
+                for k in c["body"] or []:
+                    if k in schema["fields"]:
+                        links.append({"from": "file:" + c["file"], "to": sid, "kind": "sends", "field": k,
+                                      "check": {"reader": "code", "file": c["file"], "contains": k}, "line": c["line"]})
+                        links.append({"from": sid, "to": r["id"], "kind": "accepts", "field": k,
+                                      "check": {"reader": "code", "file": schema_file, "contains": k + ":"}})
         for d in dropped:
             mode = schema.get("mode", "strip")
             flags.append({"kind": "dropped-field", "thing": r["id"],
@@ -997,6 +3172,21 @@ def build(root, out=None, config_path=None, run_gens=True):
                              "areas": sorted({areas_index[p] for p in fs}), "card": "areas/feature-%s.md" % _card_name(w)})
         things.append({"id": "feature:" + w, "kind": "feature", "files": fs})
 
+    added = load_added(root)   # M3/M9: what parts added by hand, each with its check
+    days = _confirm_days(root, config_path)
+    existing_ids = {t.get("id") for t in things}
+    for t in added["things"]:
+        if t.get("id") not in existing_ids:
+            things.append(dict(t, added=True))
+            existing_ids.add(t.get("id"))
+        if isinstance(t.get("check"), dict):
+            links.append({"from": t.get("id"), "to": t.get("id"), "kind": "is-there", "check": t["check"], "added": True})
+    for ln in added["links"]:
+        links.append(dict(ln, added=True))
+    for name, probe, when in unconfirmed(added, days):
+        flags.append({"kind": "unconfirmed", "thing": name,
+                      "text": "%s: %s; a browser part does: %s" % (name, "last confirmed %s, over %d days ago" % (when, days) if when
+                                                                 else "never confirmed", probe)})
     commit = (_git(root, "rev-parse", "--short", "HEAD") or "").strip() or None
     dirty = bool((_git(root, "status", "--porcelain", "--untracked-files=no") or "").strip())
     data = {"version": 1, "root": root, "commit": commit, "dirty": dirty, "fingerprint": fingerprint(facts),
@@ -1004,6 +3194,7 @@ def build(root, out=None, config_path=None, run_gens=True):
             "files": {p: facts[p]["sha"] for p in sorted(facts)},
             "stat": {p: facts[p].get("stat") for p in sorted(facts)},
             "unread": {lang: sorted(fs) for lang, fs in unread.items()},
+            "readers": {n: {"summary": r["summary"], "files": r["files"]} for n, r in others.items()},
             "areas": area_rows, "features": feature_rows, "joins": joins, "generators": gens,
             "things": things, "links": links, "flags": flags}
     os.makedirs(os.path.join(out, "areas"), exist_ok=True)
@@ -1015,6 +3206,8 @@ def build(root, out=None, config_path=None, run_gens=True):
                                             "tests": [], "lines": row["lines"]}, features[row["feature"]], facts,
                                            imports_of, imported_by, tests_of, areas_index, joins, gens, flags,
                                            feature=True))
+    for n, r in others.items():
+        _write(out, "areas/%s.md" % n, workflow_card(r) if n == "workflow" else reader_card(n, r))
     _write(out, "joins.md", joins_md(data))
     data["seconds"] = round(time.time() - t0, 2)
     ov = overview_md(data)
@@ -1022,6 +3215,31 @@ def build(root, out=None, config_path=None, run_gens=True):
     data["overview_lines"] = ov.count("\n")
     _write(out, "map.json", json.dumps(data, indent=1, ensure_ascii=False, default=list) + "\n")
     return data, out
+
+
+def reader_card(name, r):
+    """One card per reader beyond code: what it found, by kind, then its flags."""
+    L = ["# %s" % r["summary"], "", "Generated by `kit.py map`; each link below carries a check `--check` reruns.", ""]
+    flags = r["flags"]
+    if flags:
+        L.append("## Flags (%d)" % len(flags))
+        L.extend("- **%s** %s" % (f["kind"], f["text"]) for f in flags)
+        L.append("")
+    kinds = {}
+    for t in r["things"]:
+        kinds.setdefault(t["kind"], []).append(t)
+    out_of = {}
+    for ln in r["links"]:
+        out_of.setdefault(ln["from"], []).append(ln)
+    for k, ts in kinds.items():
+        L.append("## %s (%d)" % (k, len(ts)))
+        for t in ts[:200]:
+            extra = "; ".join("%s %s" % (ln["kind"], ln["to"].split(":", 1)[-1]) for ln in out_of.get(t["id"], [])[:8])
+            L.append("- %s%s" % (t["id"].split(":", 1)[-1], (" (%s)" % extra) if extra else ""))
+        if len(ts) > 200:
+            L.append("- +%d more in map.json" % (len(ts) - 200))
+        L.append("")
+    return "\n".join(L) + "\n"
 
 
 def _card_name(a):
@@ -1090,8 +3308,16 @@ def overview_md(d):
     if d["generators"]:
         L.append("")
         L.append("Generators: " + "; ".join("`%s` -> %s (exit %d)" % (g["run"], g["out"], g["rc"]) for g in d["generators"]))
+    if d.get("readers"):
+        L.append("")
+        L.append("## Beyond code (card: areas/<reader>.md)")
+        for n, r in d["readers"].items():
+            L.append("- %s" % r["summary"])
     L.append("")
-    order = ["unread", "dropped-field", "no-csrf-auth", "no-csrf", "no-auth", "never-read", "generator-failed", "uncalled", "big-file"]
+    order = ["unread", "unconfirmed", "powerbi-needs-export", "pbi-missing-measure", "pbi-missing-relationship",
+             "pbi-ambiguous-relationship", "pbi-personal-source", "pbi-unused-measure", "pbi-missing-report",
+             "doc-missing-citation", "doc-missing-bibliography", "doc-figure-script-gone", "doc-figure-unreferenced",
+             "doc-question-unanswered", "broken-link", "dropped-field", "no-csrf-auth", "no-csrf", "no-auth", "never-read", "generator-failed", "uncalled", "big-file"]
     counts = {}
     for f in d["flags"]:
         counts[f["kind"]] = counts.get(f["kind"], 0) + 1
@@ -1192,9 +3418,10 @@ def joins_md(d):
 
 # ── fresh or refused ───────────────────────────────────────────────────────────────────────────────────────────
 
-def check(root, out=None, config_path=None, run_gens=True):
+def check(root, out=None, config_path=None, run_gens=True, home_dir=None):
     """0 when the map still tells the truth: the code's fingerprint matches, and every link's check passes
-    (each import, call, schema, table still written where the map says; each generator still exits 0)."""
+    (each import, call, schema, table still written where the map says; each generator still exits 0; each added
+    external thing or link carries a valid check that passes)."""
     root = os.path.abspath(root)
     out = os.path.abspath(out or os.path.join(root, ".board", "map"))
     try:
@@ -1213,43 +3440,356 @@ def check(root, out=None, config_path=None, run_gens=True):
             continue
         now[p] = old[p] if p in old and stat.get(p) == [st.st_size, st.st_mtime_ns] else _sha(_read(os.path.join(root, p)))
     changed = sorted(p for p in set(now) | set(old) if now.get(p) != old.get(p))
+    if d.get("readers") is not None:   # the readers beyond code: their files, read again the same way
+        prev = {p: sha for r in d["readers"].values() for p, sha in r["files"].items()}
+        cur = {p: sha for r in run_other_readers(root, out_rel, load_config(root, config_path), home_dir=home_dir).values()
+               for p, sha in r["files"].items()}
+        changed += sorted(p for p in set(prev) | set(cur) if prev.get(p) != cur.get(p))
     problems = []
     if changed:
-        problems.append("%d code file(s) changed since the map was built from %s: %s" % (
+        problems.append("%d file(s) changed since the map was built from %s: %s" % (
             len(changed), d.get("commit") or "this folder", ", ".join(changed[:8]) + (" ..." if len(changed) > 8 else "")))
+    added = load_added(root)    # M3/M9: the added entries as they are now, not as the last build saw them
+    problems.extend(validate_added(added))
     cache, failed, ran = {}, [], 0
-    for ln in d.get("links") or []:
-        c = ln.get("check") or {}
-        if "run" in c:
-            if not run_gens:
-                continue
-            ran += 1
-            try:
-                r = subprocess.run(c["run"], shell=True, cwd=root, capture_output=True, text=True, timeout=300)
-                ok = r.returncode == 0
-            except (OSError, subprocess.SubprocessError):
-                ok = False
-            if not ok:
-                failed.append("%s -> %s: `%s` fails" % (ln["from"], ln["to"], c["run"]))
+    live = [ln for ln in d.get("links") or [] if not ln.get("added")]
+    live += [{"from": t.get("id"), "to": t.get("id"), "kind": "is-there", "check": t.get("check")} for t in added["things"]]
+    live += added["links"]
+    for ln in live:
+        c = ln.get("check") if isinstance(ln.get("check"), dict) else {}
+        if c.get("probe") or not any(k in c for k in ("run", "contains", "imports", "exists")):
             continue
-        fp = c.get("file")
-        if not fp:
+        if "run" in c and not run_gens:
             continue
         ran += 1
-        if fp not in cache:
-            cache[fp] = strip_ts(_read(os.path.join(root, fp))) if fp.endswith(TS_EXT) else _read(os.path.join(root, fp))
-        txt = cache[fp]
-        if "contains" in c and c["contains"] not in txt:
-            failed.append("%s -%s-> %s: `%s` is no longer in %s" % (ln["from"], ln["kind"], ln["to"], c["contains"], fp))
-        elif "imports" in c and not (txt and os.path.isfile(os.path.join(root, c["imports"]))):
-            failed.append("%s -%s-> %s: a file is gone" % (ln["from"], ln["kind"], ln["to"]))
-        elif "exists" in c and not all(os.path.isfile(os.path.join(root, x)) for x in c["exists"]):
-            failed.append("%s -%s-> %s: a file is gone" % (ln["from"], ln["kind"], ln["to"]))
+        why = run_check(root, c, cache, home_dir=home_dir)
+        if why:
+            failed.append("%s -%s-> %s: %s" % (ln.get("from"), ln.get("kind"), ln.get("to"), why))
     if failed:
         problems.append("%d of %d link checks fail: %s" % (len(failed), ran, "; ".join(failed[:6]) + (" ..." if len(failed) > 6 else "")))
     if problems:
         return 1, "STALE: " + " | ".join(problems) + "\nRun `kit.py map` to rebuild it."
-    return 0, "map fresh: built from %s, %d files unchanged, %d link checks pass" % (d.get("commit") or "a folder", len(now), ran)
+    msg = "map fresh: built from %s, %d files unchanged, %d link checks pass" % (d.get("commit") or "a folder", len(now), ran)
+    unc = unconfirmed(added, _confirm_days(root, config_path))
+    if unc:   # never shown as fine: what only a browser sees is unconfirmed until a browser part looks again
+        msg = ("UNCONFIRMED: %d thing(s) only a browser sees: %s\n" % (len(unc), "; ".join(
+            "%s (%s): %s" % (n, "last confirmed %s" % w if w else "never confirmed", pr) for n, pr, w in unc[:6]))) + \
+            msg.replace("map fresh", "the rest of the map is fresh")
+    return 0, msg
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# MAP1: run water through the map. From one point (a thing, a file, a route, or the words of a question), follow the
+# links in map.json both ways, run each link's check live against the files as they are now, and name the first link
+# whose check fails: the leak. The flags on the things the water passes come with it, so a known leak is never hidden.
+# ---------------------------------------------------------------------------------------------------------------------
+FLOW_STOP = set("""a an and are as at be by can do does for from how i in is it its me my of on or our that the their them
+this to was what when where which who why will with you your le la les un une des du de et est que qui quoi ou où dans
+sur pour par avec comment pourquoi quand""".split())
+FLOW_SCREEN = 40   # --ask prints at most one screen
+
+
+def _fold(text):
+    import unicodedata
+    return "".join(c for c in unicodedata.normalize("NFKD", text or "") if not unicodedata.combining(c)).lower()
+
+
+def _thing_words(t):
+    return _fold(" ".join(str(t.get(k) or "") for k in ("id", "name", "path", "file", "title", "doc")))
+
+
+def load_map(root, out=None, config_path=None, home_dir=None):
+    """map.json as built; built first when there is none (an agent pours water without knowing it must build)."""
+    root = os.path.abspath(root)
+    out = os.path.abspath(out or os.path.join(root, ".board", "map"))
+    try:
+        with open(os.path.join(out, "map.json"), encoding="utf-8") as fh:
+            return json.load(fh), False
+    except (OSError, ValueError):
+        d, _ = build(root, out, config_path, run_gens=False, home_dir=home_dir)
+        return d, True
+
+
+def _flow_links(root, d):
+    """The links as check() sees them: the built ones, and the hand-added ones as the added file holds them now."""
+    added = load_added(root)
+    live = [ln for ln in d.get("links") or [] if not ln.get("added")]
+    live += [{"from": t.get("id"), "to": t.get("id"), "kind": "is-there", "check": t.get("check"), "added": True}
+             for t in added["things"]]
+    live += [dict(ln, added=True) for ln in added["links"]]
+    return live
+
+
+def resolve_start(d, point):
+    """The thing ids a starting point names: an id, a file path, a route ("POST /api/x" or "/api/x"), else the
+    things whose id or path holds it (accents and case ignored). [] when nothing matches."""
+    things = d.get("things") or []
+    ids = {t.get("id") for t in things}
+    for ln in d.get("links") or []:
+        ids.add(ln.get("from")); ids.add(ln.get("to"))
+    ids.discard(None)
+    p = (point or "").strip()
+    if not p:
+        return []
+    if p in ids:
+        return [p]
+    rel = p.replace("\\", "/").lstrip("./") if not p.startswith("/") else p
+    for pre in ("file:", "doc:", "route:", "table:", "schema:"):
+        if pre + rel in ids:
+            return [pre + rel]
+    hits = [t["id"] for t in things if t.get("id") and rel in (t.get("path"), t.get("file")) and t.get("kind") in ("file", "document")]
+    if hits:
+        return hits
+    if rel.startswith("/") or re.match(r"^(GET|POST|PUT|PATCH|DELETE)\s", rel, re.I):
+        want = rel.split(None, 1)
+        hits = [t["id"] for t in things if t.get("kind") == "route" and (
+            t.get("path") == want[-1] and (len(want) == 1 or t.get("method", "").upper() == want[0].upper()))]
+        if hits:
+            return hits
+    f = _fold(rel)
+    return sorted(i for i in ids if f in _fold(i))[:8]
+
+
+def nearest(d, point, n=5):
+    """The names closest to a point the map does not know, for a typo."""
+    import difflib
+    ids = [t.get("id") for t in d.get("things") or [] if t.get("id")]
+    f = _fold(point)
+    keyed = {}
+    for i in ids:
+        keyed.setdefault(_fold(i.split(":", 1)[-1]), i)
+        keyed.setdefault(_fold(os.path.basename(i.split(":", 1)[-1])), i)
+    close = difflib.get_close_matches(f, list(keyed), n=n, cutoff=0.5)
+    return list(dict.fromkeys(keyed[c] for c in close))
+
+
+def ask_starts(d, question, n=3):
+    """The starting things for a question in plain words: those whose names hold the most of its words."""
+    words = [w for w in re.findall(r"[a-z0-9]+", _fold(question)) if len(w) >= 3 and w not in FLOW_STOP]
+    if not words:
+        return [], words
+    scored = []
+    for t in d.get("things") or []:
+        if not t.get("id") or t.get("kind") in ("section", "area", "feature"):
+            continue
+        toks = set(re.findall(r"[a-z0-9]+", _thing_words(t)))   # whole words of its names ("son" is not in "json")
+        hit = [w for w in words if w in toks or (len(w) >= 4 and any(k.startswith(w) for k in toks))]
+        if hit:
+            # more of the question's words, then a word that names the thing itself (its id), then the shorter id
+            idt = set(re.findall(r"[a-z0-9]+", _fold(t["id"])))
+            own = sum(1 for w in hit if w in idt)
+            scored.append((-len(set(hit)), -own, len(t["id"]), t["id"]))
+    scored.sort()
+    return [s[3] for s in scored[:n]], words
+
+
+def _bfs(starts, links, depth):
+    """Walk order: (link, distance) for each link reached from the starts within `depth` hops, both directions."""
+    adj = {}
+    for i, ln in enumerate(links):
+        adj.setdefault(ln.get("from"), []).append(i)
+        if ln.get("to") != ln.get("from"):
+            adj.setdefault(ln.get("to"), []).append(i)
+    seen, order, frontier, dist = set(starts), [], list(starts), {s: 0 for s in starts}
+    taken = set()
+    for hop in range(1, depth + 1):
+        nxt = []
+        for node in frontier:
+            for i in adj.get(node, []):
+                if i in taken:
+                    continue
+                taken.add(i)
+                order.append((i, hop))
+                ln = links[i]
+                other = ln.get("to") if ln.get("from") == node else ln.get("from")
+                if other not in seen:
+                    seen.add(other); dist[other] = hop; nxt.append(other)
+        frontier = nxt
+    return order, dist
+
+
+def _path_to(starts, target, links, depth):
+    """The links of one shortest path from a start to the target (both directions), or None."""
+    adj = {}
+    for i, ln in enumerate(links):
+        adj.setdefault(ln.get("from"), []).append(i)
+        adj.setdefault(ln.get("to"), []).append(i)
+    prev = {s: None for s in starts}
+    frontier = list(starts)
+    for _ in range(depth):
+        nxt = []
+        for node in frontier:
+            for i in adj.get(node, []):
+                ln = links[i]
+                other = ln.get("to") if ln.get("from") == node else ln.get("from")
+                if other in prev:
+                    continue
+                prev[other] = (node, i)
+                if other in target:
+                    path, cur = [], other
+                    while prev[cur]:
+                        cur, li = prev[cur]
+                        path.append(li)
+                    return path[::-1]
+                nxt.append(other)
+        frontier = nxt
+        if not frontier:
+            break
+    return None
+
+
+def flow(root, point=None, to=None, depth=2, ask=None, out=None, config_path=None, home_dir=None, run=True, limit=None):
+    """Pour water at `point` (or at the things a question names): the things and links it reaches, each link's check
+    run live, the first failing one named as the leak, and the flags on the things passed. Returns a dict."""
+    root = os.path.abspath(root)
+    d, built = load_map(root, out, config_path, home_dir)
+    words = []
+    if ask:
+        starts, words = ask_starts(d, ask)
+    else:
+        starts = resolve_start(d, point)
+    res = {"root": root, "map_commit": d.get("commit"), "map_built_at": d.get("built_at"), "built_now": built,
+           "point": point, "ask": ask, "words": words, "starts": starts, "to": to, "depth": depth,
+           "things": [], "links": [], "flags": [], "leak": None, "unknown": None, "nearest": []}
+    if not starts:
+        res["unknown"] = ask or point
+        res["nearest"] = nearest(d, (ask or point or ""))
+        return res
+    links = _flow_links(root, d)
+    if to:
+        targets = resolve_start(d, to)
+        if not targets:
+            res["unknown"] = to
+            res["nearest"] = nearest(d, to)
+            return res
+        res["to_ids"] = targets
+        path = _path_to(starts, set(targets), links, max(depth, 8))
+        if path is None:
+            res["no_path"] = True
+            order = []
+        else:
+            order = [(i, n + 1) for n, i in enumerate(path)]
+    else:
+        order, _ = _bfs(starts, links, depth)
+    cache = {}
+    by_id = {t.get("id"): t for t in d.get("things") or []}
+    reached = list(starts)
+    for i, hop in order:
+        ln = links[i]
+        c = ln.get("check") if isinstance(ln.get("check"), dict) else {}
+        if c.get("probe"):
+            status, why = "probe", "only a browser sees it: %s" % c.get("probe")
+        elif not any(k in c for k in ("run", "contains", "imports", "exists")):
+            status, why = "unchecked", "no check"
+        elif "run" in c and not run:
+            status, why = "skipped", "a run check (--no-run)"
+        else:
+            why = run_check(root, c, cache, home_dir=home_dir)
+            status = "leak" if why else "ok"
+        row = {"hop": hop, "from": ln.get("from"), "kind": ln.get("kind"), "to": ln.get("to"), "check": c,
+               "status": status, "why": why if status != "ok" else None}
+        for k in ("field", "line", "added"):
+            if ln.get(k) is not None:
+                row[k] = ln[k]
+        res["links"].append(row)
+        if status == "leak" and res["leak"] is None:
+            res["leak"] = row
+        for x in (ln.get("from"), ln.get("to")):
+            if x not in reached:
+                reached.append(x)
+    for x in reached:
+        t = by_id.get(x) or {"id": x}
+        res["things"].append({k: t[k] for k in ("id", "kind", "path", "file", "method", "fields") if k in t})
+    rs = set(reached)
+    for f in d.get("flags") or []:
+        if f.get("thing") in rs:
+            row = dict(f)
+            c = f.get("check") if isinstance(f.get("check"), dict) else None
+            if c and any(k in c for k in ("contains", "exists", "imports")):
+                row["still"] = run_check(root, c, cache, home_dir=home_dir) is None
+            res["flags"].append(row)
+    return res
+
+
+def _short_check(c):
+    if not c:
+        return "no check"
+    if c.get("probe"):
+        return "probe"
+    if c.get("run"):
+        return "run `%s`" % c["run"]
+    if "contains" in c:
+        return "%s holds `%s`" % (c.get("file"), c["contains"])
+    if "imports" in c:
+        return "%s and %s are there" % (c.get("file"), c["imports"])
+    if c.get("exists"):
+        return "there: %s" % ", ".join(c["exists"][:3])
+    return "no check"
+
+
+def render_flow(res, limit=None):
+    """The walk as text, the leak first when there is one; `limit` lines at most (one screen for --ask)."""
+    L = []
+    if res["unknown"] is not None:
+        L.append("NOT ON THE MAP: `%s`%s" % (res["unknown"], " (the words: %s)" % ", ".join(res["words"]) if res.get("ask") else ""))
+        if res["nearest"]:
+            L.append("nearest: " + ", ".join(res["nearest"]))
+        L.append("`kit.py map` rebuilds the map if it is new; `kit.py map flow --ask \"<words>\"` searches by name.")
+        return "\n".join(L)
+    n_ok = sum(1 for r in res["links"] if r["status"] == "ok")
+    n_leak = sum(1 for r in res["links"] if r["status"] == "leak")
+    head = "water from %s%s: %d things, %d links (%d hold, %d leak%s), %d flags; map %s%s" % (
+        ", ".join(res["starts"]), " to %s" % ", ".join(res.get("to_ids") or []) if res.get("to") else "",
+        len(res["things"]), len(res["links"]), n_ok, n_leak,
+        ", %d probe" % sum(1 for r in res["links"] if r["status"] == "probe") if any(r["status"] == "probe" for r in res["links"]) else "",
+        len(res["flags"]), res.get("map_commit") or "a folder", " (built now)" if res.get("built_now") else "")
+    L.append(head)
+    if res.get("ask"):
+        L.append("asked: %s -> started at the things named by: %s" % (res["ask"], ", ".join(res["words"])))
+    if res.get("no_path"):
+        L.append("NO PATH: nothing links %s to %s" % (", ".join(res["starts"]), ", ".join(res.get("to_ids") or [])))
+    if res["leak"]:
+        lk = res["leak"]
+        L.append("LEAK: %s -%s%s-> %s: %s" % (lk["from"], lk["kind"], " " + lk["field"] if lk.get("field") else "",
+                                               lk["to"], lk["why"]))
+    for f in res["flags"]:
+        L.append("FLAG %s: %s%s" % (f.get("kind"), f.get("text"), "" if f.get("still", True) else " (no longer in the code)"))
+    mark = {"ok": "ok  ", "leak": "LEAK", "probe": "prb ", "unchecked": "--  ", "skipped": "skip"}
+    rows = sorted(res["links"], key=lambda r: (r["status"] == "ok", r["hop"]))   # what is wrong first, then by distance
+    body = ["%s %d %s -%s%s-> %s   [%s]" % (mark[r["status"]], r["hop"], r["from"], r["kind"],
+                                         " " + r["field"] if r.get("field") else "", r["to"], _short_check(r["check"]))
+            for r in rows]
+    room = (limit - len(L) - 1) if limit else len(body)
+    L.extend(body[:max(room, 0)])
+    if len(body) > max(room, 0):
+        L.append("... %d more links (--json for all; --depth 1 or --to <thing> for fewer)" % (len(body) - max(room, 0)))
+    return "\n".join(L)
+
+
+def flow_main(argv):
+    import argparse
+    ap = argparse.ArgumentParser(prog="kit.py map flow", description="run water through the map from one point")
+    ap.add_argument("point", nargs="?", default=None, help="a thing id, a file, or a route (POST /api/x)")
+    ap.add_argument("--ask", default=None, help="a question: start at the things whose names hold its words")
+    ap.add_argument("--to", default=None, help="only the path from the point to this thing")
+    ap.add_argument("--depth", type=int, default=None, help="hops from the point (default 2; 8 for --to)")
+    ap.add_argument("--json", action="store_true")
+    ap.add_argument("--no-run", action="store_true", help="do not run `run` checks (commands)")
+    ap.add_argument("--root", default="."); ap.add_argument("--out", default=None); ap.add_argument("--config", default=None)
+    ap.add_argument("--home", default=None)
+    a = ap.parse_args(argv)
+    if not a.point and not a.ask:
+        print("STOP: a starting point (a thing, a file, a route) or --ask \"<question>\"")
+        return 2
+    res = flow(a.root, a.point, to=a.to, depth=a.depth or 2, ask=a.ask, out=a.out, config_path=a.config,
+               home_dir=a.home, run=not a.no_run)
+    if a.json:
+        print(json.dumps(res, indent=1, ensure_ascii=False, default=list))
+    else:
+        print(render_flow(res, limit=FLOW_SCREEN if a.ask else None))
+    if res["unknown"] is not None:
+        return 2
+    return 1 if res["leak"] else 0
 
 
 def main(argv=None):
@@ -1258,14 +3798,66 @@ def main(argv=None):
     ap.add_argument("--root", default=".")
     ap.add_argument("--out", default=None, help="default <root>/.board/map")
     ap.add_argument("--config", default=None, help="a kit config holding `map` (default <root>/.kit/config.json)")
+    ap.add_argument("--home", default=None, help="override home directory for browser/CLI/credential discovery")
     ap.add_argument("--check", action="store_true", help="fail when the code changed since the map, or a link check fails")
+    ap.add_argument("--check-external", action="store_true", help="run live checks on external services, remotes, CLIs and data sources")
+    ap.add_argument("--no-network", action="store_true", help="skip network checks during --check-external")
+    ap.add_argument("--write-workflow", action="store_true", help="write concise workflow.md (uncheckable headings only, pointing to the map)")
+    ap.add_argument("--memory-dir", default=None, help="memory directory for --write-workflow")
+    ap.add_argument("--add-external", default=None, help="JSON object {id, kind, name, refs, check, links?} to add to .board/map-added.json")
+    ap.add_argument("--confirm", default=None, help="mark a browser probe thing id as confirmed today (or --date)")
+    ap.add_argument("--date", default=None, help="YYYY-MM-DD date for --confirm")
     ap.add_argument("--no-generators", action="store_true")
+    ap.add_argument("--steps", type=int, default=0, help="how many of the last N steps' changed files the map covers")
+    argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] == "flow":   # MAP1: `kit.py map flow ...`
+        return flow_main(list(argv[1:]))
     a = ap.parse_args(argv)
+    if a.add_external:
+        try:
+            payload = json.loads(a.add_external)
+            links = payload.pop("links", None) if isinstance(payload, dict) else None
+            add_external_thing(a.root, payload, links=links)
+        except (ValueError, OSError) as e:
+            print("REFUSED: %s" % e)
+            return 1
+        print("added %s to %s" % (payload["id"], ADDED_REL))
+        return 0
+    if a.confirm:
+        try:
+            confirm_probe(a.root, a.confirm, confirmed_date=a.date)
+        except (ValueError, OSError) as e:
+            print("REFUSED: %s" % e)
+            return 1
+        print("confirmed %s (%s)" % (a.confirm, a.date or datetime.date.today().isoformat()))
+        return 0
+    if a.check_external:
+        rep = check_external(a.root, a.out, a.config, home_dir=a.home, network=not a.no_network)
+        print("external: %d things (%d/%d runnable pass, %d failed, %d browser probes [%d confirmed]); %d/%d links pass" % (
+            rep["total"], rep["passed"], rep["runnable"], rep["failed"],
+            rep["probes_total"], rep["probes_confirmed"], rep["links_passed"], rep["links_total"]))
+        for r in rep["results"]:
+            print("  [%s] %s — %s" % (r["status"], r["id"], r["detail"]))
+        return 0 if not rep["errors"] else 1
+    if a.write_workflow:
+        p, _ = write_workflow_md(a.root, memory_dir=a.memory_dir, home_dir=a.home)
+        print("workflow: %s" % p)
+        return 0
+    if a.steps:
+        d, _ = build(a.root, a.out, a.config, run_gens=False, home_dir=a.home)
+        root, added = os.path.abspath(a.root), load_added(os.path.abspath(a.root))
+        tot_c = tot = 0
+        for step, fs in step_files(root, a.steps):
+            cov, unc = covers(root, fs, d, added)
+            tot_c, tot = tot_c + len(cov), tot + len(cov) + len(unc)
+            print("%s: %d of %d on the map%s" % (step, len(cov), len(cov) + len(unc), (" (not: %s)" % ", ".join(unc[:5])) if unc else ""))
+        print("last %d steps: %d of %d changed files on the map" % (a.steps, tot_c, tot))
+        return 0
     if a.check:
-        rc, msg = check(a.root, a.out, a.config, run_gens=not a.no_generators)
+        rc, msg = check(a.root, a.out, a.config, run_gens=not a.no_generators, home_dir=a.home)
         print(msg)
         return rc
-    d, out = build(a.root, a.out, a.config, run_gens=not a.no_generators)
+    d, out = build(a.root, a.out, a.config, run_gens=not a.no_generators, home_dir=a.home)
     counts = {}
     for f in d["flags"]:
         counts[f["kind"]] = counts.get(f["kind"], 0) + 1

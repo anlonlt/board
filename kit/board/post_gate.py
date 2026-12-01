@@ -59,8 +59,9 @@ def proved(p):
 
 
 def real_runs(p):
-    """The real-project runs a post names whole: the orchestrator writes them after its part's `done`, so they are not in
-    the key; a proof that waits for one (`needs_real`) is no proof without it."""
+    """The real-project runs a post names whole: on the web the orchestrator writes them after its part's `done` (on a
+    computer the part writes them before `done`), so they are not in the key; a proof that waits for one (`needs_real`)
+    is no proof without it."""
     rp = p.get("real_project")
     return [r for r in (rp if isinstance(rp, list) else [rp]) if isinstance(r, dict)
             and all(str(r.get(k) or "").strip() for k in ("project", "command", "output"))]
@@ -123,7 +124,7 @@ def check_post(doc_id, new, old=None, cfg=None, may_prove=False):
         if autonomy(cfg) == "full_auto" and p.get("needs") not in NEEDS:
             return new, notes, ("full_auto: apply the default and go on. A question is only for %s: name which (`needs`: %s)"
                                 % ("; ".join(NEEDS.values()), ", ".join(NEEDS)))
-    err = check_proof(doc_id, p, old, may_prove=True)
+    err = check_proof(doc_id, p, old, may_prove=True) or check_real_project(doc_id, new, old)
     if err:
         return new, notes, err
     if (is_complete(p) or p.get("column") == "done") and p.get("working_by"):
@@ -131,10 +132,115 @@ def check_post(doc_id, new, old=None, cfg=None, may_prove=False):
     return new, notes, None
 
 
+def _runs_key(runs):
+    return sorted(json.dumps({k: str(r.get(k) or "").strip() for k in ("project", "command", "output")}, sort_keys=True)
+                  for r in runs)
+
+
+def check_real_project(doc_id, new, old):
+    """M16 (F28: an orchestrator replaced CL60's and CL61's BROKEN ON HARMONIZE runs with a lighter no-regression one):
+    a write that drops or changes a run already in `real_project` is refused unless the same write says why in
+    `real_project_why`. A first run, the same runs again, or a run added next to the old ones go through."""
+    if "real_project" not in (new or {}):
+        return None
+    was = real_runs(old or {})
+    if not was:
+        return None
+    now = real_runs({"real_project": new.get("real_project")})
+    kept = set(_runs_key(now))
+    if all(k in kept for k in _runs_key(was)):
+        return None
+    if str(new.get("real_project_why") or "").strip():
+        return None
+    return ("post %s already holds a real-project run (%s: %s); this write drops or changes it. Add your run next to it "
+            "(a list keeps both), or say in the same write why it replaces the old one: `real_project_why`" % (
+                doc_id, str(was[0].get("project") or "?"), str(was[0].get("output") or "")[:80]))
+
+
+STRAY_SUFFIX = re.compile(r"^(?P<base>.+?)-(?:[a-z]|\d{1,2}|second|third|new|copy|bis|dup)$")
+
+
+def closest_posts(doc_id, ids, n=3):
+    """The real post ids nearest a missing one: one it extends (`cl78-x-a` for `cl78-x`), then the same leading part."""
+    did = str(doc_id)
+    m = STRAY_SUFFIX.match(did)
+    out = [i for i in ids if m and i == m.group("base")]
+    head = did.split("-", 1)[0]
+    out += sorted(i for i in ids if i not in out and (i.startswith(did[:24]) or did.startswith(i[:24]) or i.split("-", 1)[0] == head))
+    return out[:n]
+
+
+def check_target(doc_id, op, new, old, posts=None):
+    """M16 (F32, F45: an orchestrator updated a guessed id, `cl78-...-a`, `cl80-...-second`, and the board made a stray
+    post of it): why this write to posts/<doc_id> is refused, or None.
+    - `update` / `str-replace` change a post that exists; on a missing id they would make a stray post: refused, with
+      the real ids nearest it (a new post is `kit.py step new`, `kit.py ask`, or a whole `set`).
+    - a whole new post for a step (train and part) whose step already has a live post: refused, that post named
+      (`step new` adopts it; it never makes a second one).
+    `posts`: {id: post} of the board, read only when needed (a callable is called once)."""
+    did = str(doc_id or "")
+    if not did or did.startswith("_") or old:
+        return None
+    if op in ("update", "str_replace", "str-replace"):
+        ids = list((posts() if callable(posts) else posts) or {})
+        near = closest_posts(did, ids)
+        return ("no post %s: an %s changes a post that exists, and this one would make a stray copy (F32/F45). Use the "
+                "id `kit.py step new` returned%s; a new post is `kit.py step new`, `kit.py ask` or a whole `set`" % (
+                    did, op.replace("_", "-"), (" (nearest: %s)" % ", ".join(near)) if near else ""))
+    p = new if isinstance(new, dict) else {}
+    if op == "set" and is_step(p):
+        allp = (posts() if callable(posts) else posts) or {}
+        tr, pt = str(p.get("train") or "").strip().lower(), str(p.get("part") or "").strip().lower()
+        for i, q in allp.items():
+            if i == did or str(i).startswith("_") or not isinstance(q, dict) or q.get("removed"):
+                continue
+            if str(q.get("train") or "").strip().lower() == tr and str(q.get("part") or "").strip().lower() == pt and is_step(q):
+                return ("step %s on train %s already has its post %s: write to that id (`kit.py step new` adopts it and "
+                        "never makes a second one); a second post for one step is a stray (F32/F45)" % (p.get("part"), p.get("train"), i))
+    return None
+
+
+def other_owner(post_id, post, orch=None, me=""):
+    """M16 (F29: orchestrator 4 answered the owner's question meant for the Antigravity orchestrator and marked it read):
+    the address of the other orchestrator that owns this post (its `orchestrator`, CL49, or the split on `_orchestrator`),
+    or "" when it is this one's (`me`), nobody's, or `me` is unknown (no id: never judged on a guess)."""
+    me = str(me or "").strip()
+    if not me:
+        return ""
+    p = post if isinstance(post, dict) else {}
+    own = str(p.get("orchestrator") or "").strip()
+    if own:
+        return "" if own == me else own
+    sp = (orch or {}).get("split") if isinstance(orch, dict) else None
+    keys = {str(post_id).lower(), str(p.get("part") or "").strip().lower()} - {""}
+    for who, items in (sp.items() if isinstance(sp, dict) else []):
+        if str(who) == me:
+            continue
+        lst = items if isinstance(items, list) else [items]
+        if keys & {str(x).strip().lower() for x in lst}:
+            return str(who)
+    return ""
+
+
+# CL62 (the owner, 2026-11-27 03:15 and 03:18: "Why was there a handover instead of it just asking you to run the resume
+# command?"): no free-text hand-over. A step-state claim ("M2 and M3 wait on M1") under _orchestrator went stale within
+# minutes and a successor followed it over the queue; resume computes step state from the board, so it is never written.
+STEP_STATE = re.compile(r"\b[A-Z]{1,4}\d+[a-z]?(?:\s*(?:,|and|&|\+)\s*[A-Z]{1,4}\d+[a-z]?)*\s+(?:still\s+)?"
+                        r"(?:waits?|waiting|are waiting|is waiting|stays? behind|(?:is |are )?blocked|(?:is |are )?held|go(?:es)? after|come?s? after)"
+                        r"\s+(?:on|for|behind|by|until)?\s*[A-Z]{1,4}\d+[a-z]?\b")
+
+
 def check_comment(doc_id, c, post=None):
     """Why this agent's comment is refused, or None."""
     if not isinstance(c, dict) or c.get("from") == "owner" or c.get("like"):          # no `from`: an agent that left it out
         return None
+    if c.get("post_id") == "_orchestrator":
+        hit = STEP_STATE.search(QUOTED.sub("", str(c.get("text") or "")))
+        if hit:
+            return ("a step's state under _orchestrator (%r) is a hand-over line, and there is none (CL62): resume computes what "
+                    "waits on what from the board, and a successor runs `python3 -I .kit/kit.py resume --role orchestrator` and "
+                    "nothing else. A step that should not start: `python3 -I .kit/kit.py hold <post> --why \"...\"`; the owner's "
+                    "decision: a comment under the post it concerns, quoting him." % hit.group(0).strip()[:60])
     if str(doc_id).startswith("welcome-") or c.get("kind") == "review" or (post or {}).get("column") == "question":
         return None
     hit = ASK.search(QUOTED.sub("", str(c.get("text") or "")))

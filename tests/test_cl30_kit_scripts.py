@@ -22,15 +22,19 @@ import time
 import unittest
 import uuid
 from pathlib import Path
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import temp_cleanup  # noqa: E402,F401  CL52: the folders this file makes go at exit
 
 ROOT = Path(__file__).resolve().parent.parent
 HOOKS = ROOT / "kit" / "hooks"
 GUARD = HOOKS / "kit_orchestrator_guard.py"
 BOARD_GUARD = HOOKS / "kit_board_guard.py"
+WEB = {"KIT_PLATFORM": "web"}       # a web launch (77b37ba0: the guard acts only where Artifact steps run)
 BRIEF = HOOKS / "kit_brief_guard.py"
 TASK_TRAIN = HOOKS / "kit_task_train.py"
 ART = "https://claude.ai/artifact/X"
 CS = "mcp__claude-code-remote__create_session"
+WEB = {"KIT_PLATFORM": "web"}   # the Artifact steps are the web's alone (CL51); the test run strips the web markers
 
 
 def load(name, path):
@@ -38,6 +42,11 @@ def load(name, path):
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
+
+
+# CL83: the board guard's launch halves are web's alone (PLATFORM_RULES['artifact_steps']); the test runner strips the
+# session's own markers (CLAUDE_CODE_REMOTE), so a test of them says its platform instead of borrowing the session's
+WEB = {"KIT_PLATFORM": "web"}
 
 
 def run_hook(hook, proj, data, role=None, env_extra=None):
@@ -72,27 +81,10 @@ class Gap1PartsAndClerk(unittest.TestCase):
         return run_hook(GUARD, self.p, {"hook_event_name": "PreToolUse", "tool_name": "ArtifactData", "tool_input": ti},
                         role=role, **kw)
 
-    def test_a_part_writing_its_post_by_hand_is_refused(self):
-        for ti in ({"action": "set", "collection": "posts", "doc_id": "cl30-x", "data": {"title": "t"}},
-                   {"action": "update", "collection": "repos/board/posts", "doc_id": "cl30-x", "data": {"body": "b"}},
-                   {"action": "str_replace", "collection": "posts", "doc_id": "cl30-x", "old_str": "a", "new_str": "b"},
-                   {"action": "set", "collection": "comments", "doc_id": "c9", "data": {"post_id": "x", "text": "hi"}},
-                   {"action": "batch", "writes": [{"op": "set", "collection": "posts", "doc_id": "y", "data": {}}]}):
-            rc, _, err = self.pre(ti)
-            self.assertEqual(rc, 2, ti)
-            self.assertIn("board_cli.py", err)
-            self.assertIn("artifact push", err)
-
-    def test_the_clerk_and_a_review_too(self):
-        for role in ("clerk", "consultant", "runner"):
-            rc, _, _ = self.pre({"action": "set", "collection": "comments", "doc_id": "c", "data": {"text": "x"}}, role=role)
-            self.assertEqual(rc, 2, role)
-
     def test_what_has_no_kit_command_passes(self):
         out = str(self.p / ".kit" / "run" / "artifact" / "out" / "docs" / "0000.json")
-        for ti in ({"action": "batch", "writes": [{"op": "set", "collection": "posts", "doc_id": "y", "file_path": out}]},
-                   {"action": "set", "collection": "typing", "doc_id": "cl30-x", "data": {"on": True}},
-                   {"action": "get", "collection": "posts", "doc_id": "cl30-x"},
+        # CL72: a batch passes only when it is the one the kit printed (tests/test_cl72_one_way.py), a raw `get` never
+        for ti in ({"action": "set", "collection": "typing", "doc_id": "cl30-x", "data": {"on": True}},
                    # the clerk's marks: read / waiting note on the owner's comment, the orchestrator's new session id
                    {"action": "update", "collection": "comments", "doc_id": "c1", "data": {"read": True, "read_at": "t"}},
                    {"action": "update", "collection": "comments", "doc_id": "c1", "data": {"waiting_note": "n"}},
@@ -103,7 +95,7 @@ class Gap1PartsAndClerk(unittest.TestCase):
     def test_a_raw_dump_by_a_part_is_refused(self):
         rc, _, err = self.pre({"action": "list", "collection": "posts", "query": {"limit": 1000}})
         self.assertEqual(rc, 2)
-        self.assertIn("artifact pull", err)
+        self.assertIn("out_dir", err)                    # CL91: the one board rule
 
     def test_subagents_and_the_owner_pass(self):
         ti = {"action": "set", "collection": "posts", "doc_id": "x", "data": {}}
@@ -196,10 +188,10 @@ class Gap3FreshCopyAndSentChanges(unittest.TestCase):
             r = subprocess.run([sys.executable, "-I", str(ROOT / "scripts" / "kit.py"), "--config", str(cfg)] + cmd,
                                capture_output=True, text=True, env=self.kit_env(), timeout=60)
             self.assertEqual(r.returncode, 3, cmd)
-            self.assertIn("artifact pull", r.stdout + r.stderr)
+            self.assertIn("READ FIRST", r.stdout + r.stderr)        # CL91: the one filtered read, to files
+            self.assertIn('"out_dir"', r.stdout)
         self.art.mkdir(parents=True, exist_ok=True)
-        old = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - 3600))
-        (self.art / "state.json").write_text(json.dumps({"loaded_at": old, "versions": {}}))
+        (self.art / "seen.json").write_text(json.dumps({"read_at": time.time() - 3600, "versions": {}}))
         r = subprocess.run([sys.executable, "-I", str(ROOT / "scripts" / "kit.py"), "--config", str(cfg), "resume"],
                            capture_output=True, text=True, env=self.kit_env(), timeout=60)
         self.assertEqual(r.returncode, 3)
@@ -213,43 +205,15 @@ class Gap3FreshCopyAndSentChanges(unittest.TestCase):
         os.environ.update(KIT_ARTIFACT_DIR=str(self.art), KIT_ARTIFACT_URL=ART)
         self.addCleanup(os.environ.pop, "KIT_ARTIFACT_DIR", None)
         self.addCleanup(os.environ.pop, "KIT_ARTIFACT_URL", None)
-        self.assertIn("never loaded", k.stale_copy())
+        self.assertIn("not read in this container", k.stale_copy())
         self.art.mkdir(parents=True, exist_ok=True)
-        (self.art / "state.json").write_text(json.dumps({"loaded_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-                                                         "versions": {}}))
+        (self.art / "seen.json").write_text(json.dumps({"read_at": time.time(), "versions": {}}))
         self.assertEqual(k.stale_copy(), "")
 
-    def test_a_local_write_is_followed_by_the_push_reminder(self):
-        rc, out, _ = run_hook(BOARD_GUARD, self.p, {"hook_event_name": "PostToolUse", "tool_name": "Bash", "tool_input": {
-            "command": "python3 -I .kit/board_cli.py update posts cl30-x --data '{\"status\":\"done\"}'"},
-            "tool_response": {"exit_code": 0}}, role="part")
-        self.assertEqual(rc, 0)
-        self.assertIn("kit.py artifact push", out)
-        rc, out, _ = run_hook(BOARD_GUARD, self.p, {"hook_event_name": "PostToolUse", "tool_name": "Bash",
-                                                    "tool_input": {"command": "git status"}}, role="part")
-        self.assertEqual(out.strip(), "")
-
-    def test_stop_with_a_batch_never_sent_is_blocked_once(self):
-        (self.art / "out").mkdir(parents=True)
-        (self.art / "out" / "batch-01.json").write_text("[]")
-        rc, out, _ = run_hook(BOARD_GUARD, self.p, {"hook_event_name": "Stop", "stop_hook_active": False}, role="part")
-        self.assertEqual(rc, 0)
-        d = json.loads(out)
-        self.assertEqual(d["decision"], "block")
-        self.assertIn("artifact sent", d["reason"])
-        rc, out, _ = run_hook(BOARD_GUARD, self.p, {"hook_event_name": "Stop", "stop_hook_active": True}, role="part")
-        self.assertEqual(out.strip(), "")
-
-    def test_task_train_names_the_push_when_the_artifact_is_in_kit_artifact(self):
-        fake = self.p / ".kit" / "kit.py"
-        fake.write_text("import json\nprint(json.dumps({'post': 'cl30-x', 'prompt': 'docs/prompts/cl30-x.md', "
-                        "'launch': 'kit.py launch cl30-x', 'prompt_written': True}))\n")
-        rc, out, _ = run_hook(TASK_TRAIN, self.p, {"hook_event_name": "PostToolUse", "tool_name": "TaskCreate",
-                                                   "tool_input": {"subject": "CL30 x", "metadata": {"train": "cli", "part": "CL30"}},
-                                                   "tool_response": {"task": {"id": "1"}}}, role="orchestrator")
-        self.assertEqual(rc, 0)
-        self.assertIn("artifact push", out)
-
+    def half_launch(self):
+        d = self.p / ".kit" / "run" / "launch"
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "cl30-x.json").write_text(json.dumps({"prompt": "p", "at": time.time(), "called": True, "session_id": "session_01X"}))
 
 class Gap4OrchestratorHoles(unittest.TestCase):
     def setUp(self):
@@ -285,10 +249,12 @@ class Gap4OrchestratorHoles(unittest.TestCase):
                                                    "at": time.time()}))
         rc, out, _ = run_hook(BOARD_GUARD, self.p, {"hook_event_name": "PostToolUse", "tool_name": CS, "tool_input": {
             "prompt": "Your prompt is docs/prompts/cl30-x.md: read it and do it."},
-            "tool_response": {"session_id": "session_01NEW"}}, role="orchestrator")
+            "tool_response": {"session_id": "session_01NEW"}}, role="orchestrator", env_extra=WEB)
         self.assertIn("kit.py launch cl30-x --session-id session_01NEW", out)
-        rc, out, _ = run_hook(BOARD_GUARD, self.p, {"hook_event_name": "Stop", "stop_hook_active": False}, role="orchestrator")
-        self.assertIn("--session-id", json.loads(out)["reason"])
+        # CL91: the CL30 Stop check is gone with the sync layer: a stop is never blocked by this hook
+        rc, out, _ = run_hook(BOARD_GUARD, self.p, {"hook_event_name": "Stop", "stop_hook_active": False}, role="orchestrator",
+                              env_extra=WEB)
+        self.assertEqual(out.strip(), "")
 
     def test_kit_launch_on_the_web_leaves_the_mark_the_guard_reads(self):
         k = load("kit_cl30_g4", ROOT / "scripts" / "kit.py")
@@ -340,19 +306,6 @@ class Gap6And7Registration(unittest.TestCase):
                                                                    "prompt": "Done. Check post cl30-x.",
                                                                    "transcript_path": str(tp)}, env_extra=env)
         self.assertIn("kit-cards", out)
-
-
-class Gap8PushNeedsALoad(unittest.TestCase):
-    def test_push_refuses_a_never_loaded_copy(self):
-        k = load("kit_cl30_g8", ROOT / "scripts" / "kit.py")
-        tmp = Path(tempfile.mkdtemp())
-        os.environ.update(KIT_ARTIFACT_DIR=str(tmp / "art"), KIT_ARTIFACT_URL=ART, KIT_ARTIFACT_PREFIX="")
-        for v in ("KIT_ARTIFACT_DIR", "KIT_ARTIFACT_URL", "KIT_ARTIFACT_PREFIX"):
-            self.addCleanup(os.environ.pop, v, None)
-        with self.assertRaises(k.Conflict) as cm:
-            k.artifact_push(url="http://127.0.0.1:9", token="t")
-        self.assertIn("never loaded", str(cm.exception))
-        self.assertFalse((tmp / "art" / "out").exists())
 
 
 if __name__ == "__main__":

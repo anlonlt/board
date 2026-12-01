@@ -29,7 +29,7 @@ one that touches the same files, can undo them silently. For every step (CL9 and
 4. **CL12** (old base): its delivery-ticks conflict in the page is not this work; resolve it, then rerun
    `test_artifact_repos.js` on a built page (it checks the `[repo ...]` send).
    **CL20** (resume reads attached boards): read them from `kit_repos/_index` and `repos/<id>/posts` (or each repo's
-   board-mirror, as `kit_artifact_sync.py boards` does); keep `kit.py artifact pull/load/push` working.
+   board-mirror, as `kit_artifact_sync.py boards` does); keep `kit.py artifact read/post` working (CL91).
 5. **After a merge into main that changes the page or `.kit/`**: in Harmonize run
    `python3 -I <board>/install.py <harmonize> --update` (it rebuilds `docs/board/harmonize-board.html` from
    `kit.page_out`), check the page offline (`KIT_PAGE=docs/board/harmonize-board.html node <board>/kit/claude/test_artifact_page.js`

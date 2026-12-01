@@ -37,13 +37,17 @@ def git(repo, *args):
     ).stdout
 
 
-def api_req(url, path, body=None, token=None, method=None, gate="copy"):
+def api_req(url, path, body=None, token=None, method=None, gate="copy", actor=None):
     """`gate` "copy": a test seeds a board's history, a finished step included; "" writes as anyone with the token does."""
     hdr = {"Content-Type": "application/json"}
     if gate:
         hdr["X-Kit-Gate"] = gate
     if token:
         hdr["X-Kit-Token"] = token
+    if actor is None:     # CL79: a test's write is this session's own (the id kit.py and board_cli send), unless named
+        actor = kit.session_actor()
+    if actor:
+        hdr["X-Kit-Actor"] = actor
     req = urllib.request.Request(
         url.rstrip("/") + "/_api/" + path,
         data=None if body is None else json.dumps(body).encode("utf-8"),

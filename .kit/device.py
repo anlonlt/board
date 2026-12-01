@@ -245,8 +245,9 @@ AGENTS = None            # kit.py gives its own answer of `claude agents --json`
 
 
 def running_sessions(procs=None):
-    """Sessions running now: `claude agents --json` when it answers (it lists each session once, including the
-    background ones), plus agy processes; else every claude/agy process."""
+    """Sessions running now: the entries of `claude agents --json` whose pid is a live process here (the list also
+    keeps sessions with no process, e.g. a `blocked` background one that died: they hold no memory, so they take no
+    slot), plus agy processes; else every claude/agy process."""
     procs = processes() if procs is None else procs
     agy = sum(1 for _, _, n in procs if n == "agy")
     out = AGENTS() if AGENTS else _run(["claude", "agents", "--json"], timeout=15)
@@ -255,7 +256,7 @@ def running_sessions(procs=None):
     except ValueError:
         listed = None
     if isinstance(listed, list):
-        return len(listed) + agy
+        return sum(1 for e in listed if isinstance(e, dict) and e.get("pid") and _alive(e["pid"])) + agy
     return len(procs)
 
 
@@ -546,6 +547,13 @@ def run(cmd, kind=None, max_wait_s=None, env=None, quiet=False):
     import time
     kind = kind or infer_kind(cmd)
     say = (lambda m: None) if quiet else (lambda m: print("[device] " + m, file=sys.stderr, flush=True))
+    base_env = dict(os.environ if env is None else env)
+    if base_env.get("KIT_DEVICE_JOB"):
+        # already inside a device job (`device.py run -- run_all_tests.py`, which queues itself again): its room is
+        # reserved by the outer job; waiting here waits on that reservation forever (2026-11-29, CL79 and the
+        # orchestrator each blocked by their own outer job). Run it now, in the outer job's room.
+        return subprocess.call(cmd, env=base_env)
+    child_env = dict(base_env, KIT_DEVICE_JOB="1")
     os.makedirs(jobs_dir(), exist_ok=True)
     lock_path = os.path.join(jobs_dir(), ".lock")
     t0, said = time.time(), None
@@ -560,7 +568,7 @@ def run(cmd, kind=None, max_wait_s=None, env=None, quiet=False):
             reserved = sum(max(0, int(j.get("need_mb") or 0) - tree_rss_mb(j["pid"])) for j in jobs)
             ok, why = fits(mem.get("available_mb"), reserved, need, HEADROOM_MB, len(jobs))
             if ok or (max_wait_s is not None and time.time() - t0 >= max_wait_s):
-                proc = subprocess.Popen(cmd)
+                proc = subprocess.Popen(cmd, env=child_env)
                 with open(os.path.join(jobs_dir(), "%d.json" % proc.pid), "w", encoding="utf-8") as fh:
                     json.dump({"pid": proc.pid, "kind": kind, "need_mb": need, "cmd": " ".join(cmd)[:200],
                                "started": time.time()}, fh)

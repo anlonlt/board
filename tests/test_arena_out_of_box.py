@@ -12,7 +12,7 @@ import threading
 import unittest
 import urllib.request
 from pathlib import Path
-import tempfile as _tf; os.environ["XDG_CONFIG_HOME"] = _tf.mkdtemp(prefix="kit-xdg-")  # CL11: install.py writes the machine token there, never in the real ~/.config
+import tempfile as _tf, atexit as _ax, shutil as _sh; os.environ["XDG_CONFIG_HOME"] = _tf.mkdtemp(prefix="kit-xdg-"); _ax.register(_sh.rmtree, os.environ["XDG_CONFIG_HOME"], True)  # CL52: removed at exit  # CL11: install.py writes the machine token there, never in the real ~/.config
 
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT / "kit" / "board") not in sys.path:
@@ -178,7 +178,7 @@ class TestArenaOutOfBox(unittest.TestCase):
             os.makedirs(t_arena)
             r = subprocess.run(
                 [sys.executable, "-I", INSTALL_PY, t_arena, "--project", "ArenaApp", "--no-survey", "test", "--runtime", "arena", "--demo"],
-                capture_output=True, text=True,
+                stdin=subprocess.DEVNULL, capture_output=True, text=True,
             )
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
             agents_md = os.path.join(t_arena, "AGENTS.md")
@@ -204,7 +204,7 @@ class TestArenaOutOfBox(unittest.TestCase):
                 env = dict(os.environ, KIT_BIN_DIR=os.path.join(d, "bin"))
                 r2 = subprocess.run(
                     [sys.executable, "-I", INSTALL_PY, t_other, "--project", "Other", "--no-survey", "test", "--runtime", rt],
-                    capture_output=True, text=True, env=env,
+                    stdin=subprocess.DEVNULL, capture_output=True, text=True, env=env,
                 )
                 self.assertEqual(r2.returncode, 0, r2.stdout + r2.stderr)
                 self.assertFalse(os.path.exists(os.path.join(t_other, "AGENTS.md")))

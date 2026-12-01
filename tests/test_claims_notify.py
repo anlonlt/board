@@ -114,7 +114,8 @@ class Launch(unittest.TestCase):
         with mock.patch.multiple(kit, _board_request=req, _resolve_board_token=lambda t: None, _prompt_problem=lambda r: None,
                                  _launch_posts=lambda p: {}, circle_gate=lambda *a: None, launch_mark=lambda *a, **k: None,
                                  _local_update=lambda *a: wrote.append(a[3:]) or {}, attached_board=lambda: None,
-                                 _alive_sessions=lambda: set(), _saved_mins=lambda b: None):
+                                 _alive_sessions=lambda: set(), _saved_mins=lambda b: None,
+                                 sync_step_prompt=lambda *a, **k: {}):      # CL54: no prompt written in the real repo
             return kit.launch("P1", web=True, **kw), wrote
 
     def test_a_second_launch_of_a_running_step_is_refused_and_writes_nothing(self):
@@ -419,7 +420,7 @@ class BothBoards(unittest.TestCase):
         src = (ROOT / "scripts/kit.py").read_text(encoding="utf-8")
         calls = [m.group(0) for m in re.finditer(r'"db/batch", \{"writes".*?token=tok(?:en)?\)', src, re.S)]
         plain = [c for c in calls if '"sync": True' not in c]
-        self.assertEqual(len(calls) - len(plain), 6)                # CL45: artifact reconcile copies git in, silent
+        self.assertEqual(len(calls) - len(plain), 3)                # CL91: the Artifact's reads taken in, silent (reconcile and the _files card are gone)
         self.assertEqual(len(plain), 2)                            # a receipt, and this machine's own writes
         self.assertTrue(any("kit-receipts" in c for c in plain))
 

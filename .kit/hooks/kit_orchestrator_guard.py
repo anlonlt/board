@@ -11,12 +11,15 @@ the orchestrator only, the three gestures that bypass the kit, and says the kit'
     `kit.py artifact pull` / `load`, then `kit.py resume`, `post <id>`, `open`, `since <time>`;
   - a `set` of a step post (not a `_` card, not `_orchestrator`): plan it with TaskCreate {train, part}: the
     task-train hook writes the post and its prompt; a batch from `kit.py artifact push` (.kit/run/artifact/out) passes;
-  - `create_session` with an inline prompt: a part's prompt starts with `Your prompt is docs/prompts/<id>.md` and
+  - `create_session` with an inline prompt: a part's prompt starts with `Your prompt is printed by `python3 -I .kit/kit.py resume --role part --post <id>`` (CL77; the old `Your prompt is docs/prompts/<id>.md` still passes) and
     stays short (<= 400 characters; a long prompt that merely names a path is still an inline prompt); only a tag
     lets another launch through (`orchestrator` a successor, `board-clerk` the clerk, `review` a review): the title
     is never read for this (CL24); and its `source_url` is the step's repo (CL26: its post on an attached board in
     the local copy names it; else a known clone holding the prompt file), so the part can push its work.
-A targeted lookup pages no further: a `where` query with limit <= 5 that carries a `cursor` is a broad read.
+CL91 replaces the read and write rules below (kept for their history; CL72's printed-call ledger is gone): one board
+rule holds every role, a read goes to files (`out_dir`) and a list or query is bounded (a `where` or a `limit`),
+kit_config.read_refusal; writes are not policed (each is pinned to the version its last reply gave). The audit
+(usage.py) counts by the same rule.
 CL30 (Harmonize docs/KIT-SCRIPTS.md § Gaps, the owner's yes on o52-q-close-gaps-1022): the board rules hold EVERY
 session, parts, the clerk and reviews too, not only the orchestrator:
   - a raw `list` / broad `query` of posts or comments: as above, for everyone;
@@ -44,9 +47,16 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit_config import config, project_dir  # noqa: E402
+import kit_config as kc  # noqa: E402
 
 BOARD_COLL = re.compile(r"^(repos/[^/]+/)?(posts|comments)$")
-PART_PROMPT = re.compile(r"^Your prompt is docs/prompts/[\w.-]+\.md\b")
+PART_PROMPT = re.compile(r"^Your prompt is (?:docs/prompts/(?P<file>[\w.-]+)\.md\b|printed by `python3 -I \.kit/kit\.py resume "
+                         r"--role part --post (?P<post>[\w.-]+)`)")   # CL77: the launch names resume only (old form still read)
+
+
+def part_of(prompt):
+    m = PART_PROMPT.match(prompt)
+    return (m.group("file") or m.group("post")) if m else None
 PROMPT_MAX = 400
 PASS_TAGS = ("orchestrator", "board-clerk", "review")
 # CL30: what each tag's prompt must be (a tag alone used to let any prompt through)
@@ -90,34 +100,71 @@ def first_prompt(path):
     return ""
 
 
+# M12: what in a transcript's new lines can make a session the orchestrator (a takeover mid-session): only then is the
+# transcript read again by the one role function
 def is_orchestrator(data):
-    role = os.environ.get("KIT_ROLE") or ""
-    if role:
-        return role == "orchestrator"
+    """M12: THE orchestrator test of every hook (this guard, kit_brief_guard, kit_cards_reminder): kit_pre_compact's
+    `session_role` (usage.py `role_of`, the usage row's): the `_orchestrator` post's session_id, a hand-over, a takeover
+    mid-session all count, KIT_ROLE when nothing says. Plus HARMONIZE_ROLE and the orchestrator branch prefix. A yes is
+    kept for the session; M13: a no is read again by kit_pre_compact's `role_stale` (a takeover's mark in the new lines,
+    200 KB of growth, the `_orchestrator` post naming another session), the rule kit_task_train keeps too."""
+    data = data or {}
     if os.environ.get("HARMONIZE_ROLE") == "orchestrator":
         return True
+    tp = str(data.get("transcript_path") or data.get("transcriptPath") or "")
+    env = os.environ.get("KIT_ROLE") or ""
+    if not tp or not os.path.isfile(tp):
+        if env:
+            return env == "orchestrator"
+    root = project_dir(data)
     sid = re.sub(r"[^A-Za-z0-9._-]", "_", str(data.get("session_id") or "x"))
-    cache = os.path.join(tempfile.gettempdir(), "kit-orch-role-%s" % sid)
+    cache = os.path.join(tempfile.gettempdir(), "kit-orch-role-%s.json" % sid)
     try:
-        return open(cache).read() == "orchestrator"
-    except OSError:
-        pass
+        from kit_pre_compact import role_marks, role_stale
+    except Exception:  # noqa: BLE001 - without it, read every time
+        role_marks = role_stale = None
+    try:
+        with open(cache, encoding="utf-8") as fh:
+            seen = json.load(fh)
+    except (OSError, ValueError):
+        seen = {}
+    seen = seen if isinstance(seen, dict) else {}
+    if seen.get("env") == env and seen.get("root") == root:
+        if seen.get("role") == "orchestrator":
+            return True
+        if seen.get("role") == "other" and role_stale:
+            stale, marks = role_stale(tp, root, seen.get("marks"))
+            if not stale:
+                if marks != seen.get("marks"):
+                    _write_cache(cache, dict(seen, marks=marks))
+                return False
+    marks = role_marks(tp, root) if role_marks else {}
     found = False
     prefix = str((config(data).get("kit") or {}).get("orchestrator_branch_prefix") or "")
     if prefix:
         try:
-            br = subprocess.run(["git", "-C", project_dir(data), "rev-parse", "--abbrev-ref", "HEAD"],
+            br = subprocess.run(["git", "-C", root, "rev-parse", "--abbrev-ref", "HEAD"],
                                 capture_output=True, text=True, timeout=5).stdout.strip()
             found = br.startswith(prefix)
         except (OSError, subprocess.SubprocessError):
             pass
     if not found:
-        found = bool(ORCH_TEXT.search(first_prompt(str(data.get("transcript_path") or ""))))
+        first = "orchestrator" if ORCH_TEXT.search(first_prompt(tp)) else None
+        try:
+            from kit_pre_compact import session_role
+            found = session_role(data, root, first) == "orchestrator"
+        except Exception:  # noqa: BLE001 - the role function failing falls back to the first prompt, then KIT_ROLE
+            found = (env or first) == "orchestrator"
+    _write_cache(cache, {"role": "orchestrator" if found else "other", "env": env, "root": root, "marks": marks})
+    return found
+
+
+def _write_cache(path, obj):
     try:
-        open(cache, "w").write("orchestrator" if found else "other")
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(obj, fh)
     except OSError:
         pass
-    return found
 
 
 def under(path, root, *parts):
@@ -128,26 +175,13 @@ def under(path, root, *parts):
     return p == base or p.startswith(base + os.sep)
 
 
-READ_WAY = ("a whole collection is read only through the kit: `python3 -I .kit/kit.py artifact pull` (it prints the "
-            "ArtifactData calls, changes only after the first load; a part's first: `--post <id>`, its own documents; "
-            "the attached boards' repos/<id>/posts and comments too, "
-            "saved under .kit/run/artifact/in), `python3 -I .kit/kit.py artifact load`, then `kit.py resume`, "
-            "`kit.py post <id>`, `kit.py open`, `kit.py since <time>`; one document: ArtifactData `get`; a targeted "
-            "lookup: `query` with a `where` and limit <= 5")
 STEP_WAY = ("plan the step with TaskCreate, metadata {\"train\": ..., \"part\": ...}: the task-train hook writes its post "
-            "and its prompt docs/prompts/<id>.md and answers with the launch line; local changes go to the Artifact "
-            "with `python3 -I .kit/kit.py artifact push`")
+            "(the task, written once) and answers with the launch line; `kit.py launch` generates docs/prompts/<id>.md from it; the post goes to the Artifact "
+            "with `python3 -I .kit/kit.py artifact post <id>`")
 LAUNCH_WAY = ("launch a part from its prompt file: TaskCreate {train, part} first (the hook writes "
-              "docs/prompts/<id>.md), `python3 -I .kit/kit.py launch <id>` (it prints the call), then create_session with the prompt \"Your prompt is docs/prompts/<id>.md: read "
-              "it and do it.\" (at most %d characters, starting so; a successor orchestrator: tag `orchestrator`; a clerk: "
+              "its post), `python3 -I .kit/kit.py launch <id>` (it generates and commits docs/prompts/<id>.md from the post, and prints the call), then create_session with the prompt it prints (\"Your prompt is printed by "
+              "`python3 -I .kit/kit.py resume --role part --post <id>`: run it and do it.\") (at most %d characters, starting so; a successor orchestrator: tag `orchestrator`; a clerk: "
               "tag `board-clerk`; a review: tag `review`; the title is not read)" % PROMPT_MAX)
-
-
-WRITE_WAY = ("write the board through the kit: on the local copy (`python3 -I .kit/kit.py artifact pull`, the calls, "
-             "`kit.py artifact load` first), `python3 -I .kit/board_cli.py update posts <id> --data '{...}'` (your "
-             "post), `board_cli.py reply <post> --text ...` (an answer), `board_cli.py set comments <id> --data ...`; "
-             "then `python3 -I .kit/kit.py artifact push`, the ArtifactData batch it prints, and `kit.py artifact sent "
-             "<batch>`")
 
 
 def gh_repo(u):
@@ -217,8 +251,8 @@ def launch_repo(prompt, src, root):
     m = PART_PROMPT.match(prompt)
     if not m:
         return None
-    rel = prompt[len("Your prompt is "):m.end()]
-    pid = os.path.basename(rel)[:-3]
+    pid = m.group("file") or m.group("post")
+    rel = "docs/prompts/%s.md" % pid
     own, repos, ids = known_repos(root)
     target = gh_repo(src) or own
     if not target:
@@ -238,132 +272,13 @@ def launch_repo(prompt, src, root):
     return None
 
 
-def _hand_write(w, root):
-    """None, or what this one write is when it is a hand write of the board that the kit's scripts make."""
-    op = str(w.get("op") or w.get("action") or "")
-    m = BOARD_COLL.match(str(w.get("collection") or ""))
-    if op not in WRITE_OPS or not m:
+def board_verdict(ti, root=None, orch=False):
+    """CL91 (the owner's design, 2026-11-29/30): the one board rule, every role: a read goes to files and is bounded
+    (kit_config.read_refusal). Writes, targeted reads and everything else pass: the printed-call ledger (CL72) is gone."""
+    why = kc.read_refusal(ti)
+    if not why:
         return None
-    if any(under(str(w.get("file_path") or ""), r, ".kit", "run", "artifact", "out") for r in kit_roots(root)):
-        return None                                   # a batch from `kit.py artifact push` (here or an attached clone)
-    keys = set((w.get("data") or {}).keys()) if isinstance(w.get("data"), dict) else None
-    did = str(w.get("doc_id") or "")
-    if op == "update" and keys:
-        if m.group(2) == "comments" and keys <= MARK_FIELDS:
-            return None                               # the clerk's mark on the owner's comment
-        if m.group(2) == "posts" and did == "_orchestrator" and keys <= ORCH_FIELDS:
-            return None                               # the orchestrator's new session
-    return (m.group(2), "%s/%s" % (w.get("collection"), did))
-
-
-PULL_FRESH_S = 30 * 60
-PULL_V = 2
-
-
-def _art_bases(root):
-    bases = [os.path.join(r, ".kit", "run", "artifact") for r in kit_roots(root)]
-    if os.environ.get("KIT_ARTIFACT_DIR"):
-        bases.insert(0, os.environ["KIT_ARTIFACT_DIR"])
-    return bases
-
-
-def _same_call(c, ti):
-    """A printed call (pull.json) and this one: the same action, collection, `where` and `limit` (a cursor aside)."""
-    q = ti.get("query") if isinstance(ti.get("query"), dict) else {}
-    return (c.get("action") == ti.get("action") and c.get("collection") == ti.get("collection")
-            and (c.get("where") or None) == (q.get("where") or None) and c.get("limit") == q.get("limit"))
-
-
-def pulled(ti, root):
-    """M11: this whole-collection read is one `kit.py artifact pull` printed, whole (its record .kit/run/artifact/
-    pull.json, version 2, under 30 minutes old: action, collection, where, limit), saved under that copy's
-    .kit/run/artifact, and not used yet: each printed call passes once (CR-m11: a record of {action, collection}
-    let any broad query of that collection through for 30 minutes). The next pages of a printed list (its `cursor`)
-    pass after it. Used calls are marked in the record."""
-    out = str(ti.get("out_dir") or "")
-    q = ti.get("query") if isinstance(ti.get("query"), dict) else {}
-    for base in _art_bases(root):
-        if not under(out, base):
-            continue
-        p = os.path.join(base, "pull.json")
-        rec = _read(p) or {}
-        try:
-            fresh = rec.get("v") == PULL_V and time.time() - float(rec.get("at") or 0) <= PULL_FRESH_S
-        except (TypeError, ValueError):
-            fresh = False
-        if not fresh:
-            continue
-        for c in rec.get("calls") or []:
-            if not isinstance(c, dict) or not _same_call(c, ti):
-                continue
-            if q.get("cursor"):
-                if c.get("used"):
-                    return True                   # the next page of a list the pull printed
-                continue
-            if c.get("used"):
-                continue
-            c["used"] = time.time()
-            try:
-                with open(p, "w", encoding="utf-8") as fh:
-                    json.dump(rec, fh)
-            except OSError:
-                pass
-            return True
-    return False
-
-
-def pending_batch(root):
-    """M11 (CR-m11): a batch `kit.py artifact push` built that is not recorded sent yet (its record
-    .kit/run/artifact/pending.json, 30 minutes): {ids: ["<collection>/<doc_id>", ...]}, else None. While it is out,
-    a refused batch is followed only by `get` of the documents it names (then `artifact pin`), never a list."""
-    for base in _art_bases(root):
-        rec = _read(os.path.join(base, "pending.json"))
-        if not isinstance(rec, dict):
-            continue
-        try:
-            if time.time() - float(rec.get("at") or 0) <= PULL_FRESH_S and rec.get("ids"):
-                return rec
-        except (TypeError, ValueError):
-            pass
-    return None
-
-
-def board_verdict(ti, root, orch):
-    """CL30: the board rules for every session (the orchestrator, parts, the clerk, reviews)."""
-    act = str(ti.get("action") or "")
-    pend = pending_batch(root) if act in ("list", "query", "get") else None
-    if pend:
-        key = "%s/%s" % (ti.get("collection"), ti.get("doc_id"))
-        if act == "get" and key in pend["ids"]:
-            return None
-        return ("a %s while a batch of `kit.py artifact push` is out (%s): after a refused batch read only the "
-                "documents it names, each by `get` (%s), then `python3 -I .kit/kit.py artifact pin <collection>/<id>=<N>` "
-                "and push again; a sent batch: `kit.py artifact sent <batch>` first." % (
-                    act, key if act == "get" else ti.get("collection"), ", ".join(pend["ids"][:6])))
-    if act in ("list", "query") and BOARD_COLL.match(str(ti.get("collection") or "")):
-        if pulled(ti, root):
-            return None
-        q = ti.get("query") or {}
-        try:
-            lim = int(q.get("limit") or 100)
-        except (TypeError, ValueError):
-            lim = 100
-        if act == "query" and q.get("where") and lim <= 5 and not q.get("cursor"):
-            return None
-        return "a raw %s of %s: %s." % (act, ti.get("collection"), READ_WAY)
-    writes = ti.get("writes") if act == "batch" else [dict(ti, op=act)]
-    for w in writes or []:
-        if not isinstance(w, dict):
-            continue
-        hw = _hand_write(w, root)
-        if not hw:
-            continue
-        kind, where = hw
-        if orch and kind == "posts" and not str(w.get("doc_id") or "").startswith("_"):
-            return "a step post written by hand (%s): %s; any other change: %s." % (where, STEP_WAY, WRITE_WAY)
-        return "a %s written by hand (%s, `%s`): %s." % ("post" if kind == "posts" else "comment", where,
-                                                        w.get("op") or w.get("action"), WRITE_WAY)
-    return None
+    return "%s: %s." % (why, kc.READ_WAY)
 
 
 INLINE = re.compile(r"^Your prompt follows; first commit it to docs/prompts/([\w.-]+)\.md on your branch")
@@ -392,6 +307,11 @@ def launch_verdict(ti, root):
         if t in TAG_PROMPTS:
             rx, cap, way = TAG_PROMPTS[t]
             if rx.search(prompt) and len(prompt) <= cap:
+                if t == "orchestrator" and not gh_repo(ti.get("source_url")) and known_repos(root)[0]:
+                    # M16 (F31): orchestrator 4 started orchestrator 5 with no source_url: no checkout, nothing landed
+                    return ("a successor orchestrator with no `source_url`: its session would have no checkout and could "
+                            "land nothing (F31). Use the call `python3 -I .kit/handover.py --role orchestrator` prints "
+                            "(it carries source_url \"https://github.com/%s\")" % known_repos(root)[0])
                 return None
             return "a launch tagged `%s` whose prompt is not the kit's (the tag no longer lets any prompt through): it " \
                    "%s, at most %d characters." % (t, way, cap)
@@ -399,7 +319,7 @@ def launch_verdict(ti, root):
         why = launch_repo(prompt, ti.get("source_url"), root)
         if why:
             return "a part launched from the wrong repo: %s." % why
-        pid = os.path.basename(prompt[len("Your prompt is "):PART_PROMPT.match(prompt).end()])[:-3]
+        pid = part_of(prompt)
         if not launch_marked(pid, prompt, root):
             return ("a part started without the kit's launch: run `python3 -I .kit/kit.py launch %s` first (it puts the "
                     "post in progress and its Trains row running, and prints this create_session call), then `kit.py "
@@ -444,6 +364,15 @@ def subagent_verdict(ti, root):
     return None
 
 
+def _artifact_board(data):
+    if os.environ.get("KIT_ARTIFACT_URL"):
+        return True
+    c = config(data)
+    k = c.get("kit") or {}
+    a = k.get("artifact") if isinstance(k.get("artifact"), dict) else {}
+    return any("claude.ai/" in str(u or "") for u in (c.get("board_url"), k.get("artifact_url"), a.get("url")))
+
+
 def verdict(data, root, orch=True):
     name = str(data.get("tool_name") or "")
     ti = data.get("tool_input") or {}
@@ -471,8 +400,8 @@ def main():
     why = verdict(data, project_dir(data), orch)
     if not why:
         return 0
-    print("REFUSED%s: " % (" for the orchestrator" if orch else " (the kit's way holds every session, CL30)") + why + " The kit does this for a fraction of the tokens (README "
-          "§ Artifact mode).", file=sys.stderr)
+    print("REFUSED%s: " % (" for the orchestrator" if orch else " (the one board rule, every session, CL91)") + why +
+          " The kit does this for a fraction of the tokens (README § Artifact mode).", file=sys.stderr)
     return 2
 
 

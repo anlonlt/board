@@ -15,7 +15,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit_config import config, is_claude_payload, memory_dir, project_dir  # noqa: E402
-from kit_pre_compact import inspect_claude_transcript  # noqa: E402
+from kit_pre_compact import inspect_claude_transcript, session_role  # noqa: E402
 
 
 def main():
@@ -37,7 +37,7 @@ def main():
                 pass
     if claude and str((data or {}).get("source") or "") == "compact":
         # a compaction is the safety net past the kit's limit, never how a role goes on: its context is now a summary
-        role = os.environ.get("KIT_ROLE") or inspect_claude_transcript(str(data.get("transcript_path") or ""))[1]
+        role = session_role(data, root, inspect_claude_transcript(str(data.get("transcript_path") or ""))[1])  # M12
         if role in ("orchestrator", "clerk"):
             out.append("COMPACTED: this session should have handed over before. Do it now, before anything else: commit and push, then "
                        "`python3 -I .kit/handover.py --role %s`; your successor starts from `kit.py resume --role %s`." % (role, role))
@@ -74,8 +74,8 @@ def main():
            for v in ("CLAUDE_CODE_REMOTE", "KIT_REMOTE", "AGY_REMOTE")) and os.path.exists(
             os.path.join(root, ".kit", "web_takeover.py")):
         out.append("WEB: this is a remote/web session: no board server yet until you run "
-                   "`python3 -I .kit/web_takeover.py` (the board from git + the steps to continue; an Artifact board: the pull it "
-                   "prints, then `python3 -I .kit/kit.py artifact reconcile`, the Artifact against GitHub both ways). The orchestrator then "
+                   "`python3 -I .kit/web_takeover.py` (the board from git + the steps to continue; an Artifact board: resume prints "
+                   "the one filtered read to make, and `kit.py artifact post <id>` writes your own post, CL91). The orchestrator then "
                    "starts from `python3 -I .kit/kit.py resume --role orchestrator`. A part continues on its "
                    "branch; the board goes back to git with `python3 -I .kit/web_takeover.py save` (the Stop hook runs it too).")
     landing = os.path.join(root, ".kit", "landing.py")

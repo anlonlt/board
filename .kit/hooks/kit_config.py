@@ -78,3 +78,207 @@ def memory_dir(data=None):
     if os.path.isdir(os.path.join(root, ".story")):
         return os.path.join(root, ".story")
     return os.path.join(root, ".board", "memory")
+
+
+# ---------------------------------------------------------------- CL91: plain ArtifactData calls, a light guard
+# The owner, 2026-11-29/30: the sync layer (pull/load/reconcile/sync/pins/printed-call guard) is gone; a session
+# reads what it needs and writes its own post with the plain ArtifactData calls. One rule is policed, here, read by
+# the guard (kit_orchestrator_guard.py) and the audit (usage.py):
+#   - a board read (get/list/query of posts, comments...) goes to files (`out_dir`), and a list or query is bounded
+#     (a `where` or a `limit`): the reply then holds a file list, not the board (~20 tokens a document inline).
+# Nothing else about reads, and nothing about writes: each write is pinned to the version its last read or write reply
+# gave (seen.json, read by the PostToolUse hook below), and a refused one re-reads that one document (`kit.py artifact
+# post`).
+import re as _re
+import time as _time
+
+BOARD_COLLS = _re.compile(r"^(?:repos/[^/]+/)?(posts|comments|kit_docs|kit_repos|activity)$")
+READ_WAY = ("add `out_dir` (the documents go to files, the reply lists them) and, to a list or query, a `where` or a "
+            "`limit`; your own post: `python3 -I .kit/kit.py artifact post <id>` prints its calls")
+
+
+def _real(p):
+    return os.path.realpath(str(p)) if p else ""
+
+
+def call_writes(ti):
+    """The writes of an ArtifactData call: a batch's `writes`, or the call itself as one write."""
+    act = str(ti.get("action") or "")
+    if act == "batch":
+        return [w for w in (ti.get("writes") or []) if isinstance(w, dict)]
+    if act in ("set", "update", "str_replace", "delete"):
+        return [dict(ti, op=act)]
+    return []
+
+
+def board_call(ti):
+    """True when this ArtifactData call reads or writes the board (posts, comments, the files' map, the attached boards,
+    the activity line), whatever the artifact: the guard decides those, any other database passes."""
+    colls = [str(w.get("collection") or "") for w in call_writes(ti)] or [str(ti.get("collection") or "")]
+    return any(BOARD_COLLS.match(c) for c in colls)
+
+
+def read_refusal(ti):
+    """CL91, the one board rule: None, or why this read is refused. A get, list or query of a board collection without
+    `out_dir`, or a list or query with neither a `where` nor a `limit`. Writes and every other call: None."""
+    act = str(ti.get("action") or "")
+    if act not in ("get", "list", "query") or not board_call(ti):
+        return None
+    q = ti.get("query") if isinstance(ti.get("query"), dict) else {}
+    miss = []
+    if not str(ti.get("out_dir") or "").strip():
+        miss.append("no `out_dir`")
+    if act in ("list", "query") and not q.get("where") and not q.get("limit") and not q.get("cursor"):
+        miss.append("no `where` nor `limit`")
+    if not miss:
+        return None
+    return "a %s of %s with %s" % (act, ti.get("collection"), " and ".join(miss))
+
+
+SEEN = "seen.json"
+_SAVED = _re.compile(r'"([^"]+)"\s+\d+\s+bytes\s+version\s+(\d+)\s+"([^"]+)"')
+_VERSION_OF = _re.compile(r"\bversion\s+(\d+)")
+_REFUSED = _re.compile(r"version_mismatch|batch write failed|writes? nothing|nothing (?:was )?written|not written|refused|conflict|has changed|"
+                       r"changed since|version mismatch|current version|no pin|carries no", _re.I)
+
+
+def _resp_text(resp):
+    if isinstance(resp, str):
+        return resp
+    if isinstance(resp, list):
+        return "\n".join(_resp_text(x) for x in resp)
+    if isinstance(resp, dict):
+        for k in ("text", "content", "output", "result", "stdout"):
+            if k in resp:
+                return _resp_text(resp[k])
+        return json.dumps(resp, ensure_ascii=False)
+    return str(resp or "")
+
+
+def _saved_files(resp):
+    """[(doc_id, version, path)] from a structured ArtifactData read reply: {"db_read": {"saved": {"files": [{id, path,
+    version}]}}}. The tool now answers with this object, not the text lines _SAVED reads (its JSON dump escapes the quotes)."""
+    out = []
+    if isinstance(resp, dict):
+        rd = resp.get("db_read") if isinstance(resp.get("db_read"), dict) else resp
+        saved = rd.get("saved") if isinstance(rd, dict) else None
+        for f in (saved or {}).get("files") or [] if isinstance(saved, dict) else []:
+            if isinstance(f, dict) and f.get("id") and f.get("path") and isinstance(f.get("version"), int):
+                out.append((str(f["id"]), str(f["version"]), str(f["path"])))
+    return out
+
+
+def _read_docs(resp):
+    """CL90: [(doc_id, version)] of the documents a structured read reply returns ({"db_read": {"docs": [{id,
+    version}]}}): the versions of a read with no out_dir, or of a document the reply did not save as a file."""
+    out = []
+    rd = resp.get("db_read") if isinstance(resp, dict) and isinstance(resp.get("db_read"), dict) else None
+    for x in (rd or {}).get("docs") or []:
+        if isinstance(x, dict) and x.get("id") and isinstance(x.get("version"), int) and not isinstance(x["version"], bool):
+            out.append((str(x["id"]), x["version"]))
+    return out
+
+
+_BATCH_LINE = _re.compile(r'(?:set|update|delete)\s+"([^"]+)"\s*/\s*"([^"]+)"\s*\(version\s+(\d+)\)')
+
+
+def _batch_outcome(resp, text):
+    """CL90: (committed?, {"<collection>/<doc_id>": version}) from a batch reply. Structured: {"db_write": {"op":
+    "batch", "committed": bool, "results": [{op, collection, doc_id, version}]}}; text: `- set "<coll>"/"<id>"
+    (version N)` lines. committed is None when the reply says neither."""
+    wr = resp.get("db_write") if isinstance(resp, dict) and isinstance(resp.get("db_write"), dict) else None
+    vers = {}
+    if wr is not None:
+        for x in wr.get("results") or []:
+            if (isinstance(x, dict) and x.get("collection") and x.get("doc_id") and x.get("op") != "delete"
+                    and isinstance(x.get("version"), int) and not isinstance(x["version"], bool)):
+                vers["%s/%s" % (x["collection"], x["doc_id"])] = x["version"]
+        c = wr.get("committed")
+        return (c if isinstance(c, bool) else None), vers
+    for coll, did, ver in _BATCH_LINE.findall(text or ""):
+        vers["%s/%s" % (coll, did)] = int(ver)
+    return None, vers
+
+
+def _write_version(resp):
+    """The new version a structured write reply names ({"db_write": {..., "version": N}} or a top-level "version")."""
+    if isinstance(resp, dict):
+        for v in [resp] + [x for x in resp.values() if isinstance(x, dict)]:
+            if isinstance(v.get("version"), int):
+                return v["version"]
+    return None
+
+
+def seen_read(base):
+    try:
+        with open(os.path.join(base, SEEN), encoding="utf-8") as fh:
+            d = json.load(fh)
+    except (OSError, ValueError):
+        d = {}
+    d.setdefault("versions", {})
+    d.setdefault("batches", {})
+    d.setdefault("refused", {})
+    return d
+
+
+def seen_record(base, ti, resp, error=False):
+    """PostToolUse ArtifactData: what the reply said, so the kit never asks the model to copy a number: each saved
+    document's version (`get`/`list`/`query` with `out_dir`), each write's new version, and whether a batch went in.
+    {"versions": {"<collection>/<doc_id>": N}, "batches": {"<first file_path>": {"ok": bool, "text": ...}}}."""
+    text = _resp_text(resp)
+    d = seen_read(base)
+    act = str(ti.get("action") or "")
+    if act in ("get", "list", "query") and not error and board_call(ti):
+        d["read_at"] = _time.time()                   # CL91: a board read was made (an empty answer is fresh too)
+    if act in ("get", "list", "query"):
+        saved = set()
+        for did, ver, path in _saved_files(resp) or _SAVED.findall(text):
+            out = _real(ti.get("out_dir"))
+            rel = os.path.relpath(_real(path), out) if out else ""
+            coll = os.path.dirname(rel).replace(os.sep, "/") if rel and not rel.startswith("..") else str(
+                ti.get("collection") or "")
+            d["versions"]["%s/%s" % (coll, did)] = {"version": int(ver), "path": _real(path), "at": _time.time()}
+            saved.add(str(did))
+        # CL90: a document the reply returned but saved no file for (no out_dir, a skipped file): its version all the same
+        rd = resp.get("db_read") if isinstance(resp, dict) and isinstance(resp.get("db_read"), dict) else {}
+        coll = str(rd.get("collection") or ti.get("collection") or "")
+        docs = _read_docs(resp)
+        for did, ver in docs:
+            if did not in saved and coll:
+                d["versions"]["%s/%s" % (coll, did)] = {"version": int(ver), "at": _time.time()}
+        if act == "get" and not error and not saved and not docs and ti.get("doc_id"):
+            # CL91: "No document": the next write of it is a create (`artifact post` reads before a blind write)
+            d.setdefault("absent", {})["%s/%s" % (ti.get("collection"), ti.get("doc_id"))] = _time.time()
+    elif act == "batch":
+        ws = call_writes(ti)
+        key = _real(ws[0].get("file_path")) if ws and ws[0].get("file_path") else "inline"
+        # a structured reply only comes back when the batch went in (a refusal is a tool error); its text holds post
+        # ids such as "cl81-a-part-is-refused-only-...", so the refusal pattern reads only a plain-text reply
+        committed, vers = _batch_outcome(resp, text)
+        if committed is None:
+            ok = not error and (isinstance(resp, dict) or not _REFUSED.search(text))
+        else:
+            ok = committed and not error              # CL90: the reply's own word ("committed": false is a refusal)
+        d["batches"][key] = {"ok": ok, "text": text[:2000], "at": _time.time(),
+                             "docs": ["%s/%s" % (w.get("collection"), w.get("doc_id")) for w in ws]}
+        if ok:                                        # CL90: each write's new version, as the reply names it
+            for k, v in vers.items():
+                d["versions"][k] = {"version": int(v), "at": _time.time()}
+            d["batches"][key]["versions"] = vers
+    elif act in ("set", "update", "str_replace", "delete"):
+        ver = _write_version(resp)
+        m = _VERSION_OF.search(text)
+        if ver is None and m:
+            ver = int(m.group(1))
+        key = "%s/%s" % (ti.get("collection"), ti.get("doc_id"))
+        if not error and (isinstance(resp, dict) or not _REFUSED.search(text)):
+            if ver is not None:
+                d["versions"][key] = {"version": int(ver), "at": _time.time()}
+            d["refused"].pop(key, None)
+        else:                                         # CL91: a refused pin: `artifact post` re-reads this one document
+            prev = d["refused"].get(key) or {}
+            d["refused"][key] = {"at": _time.time(), "current": ver, "text": text[:500], "n": int(prev.get("n") or 0) + 1}
+    os.makedirs(base, exist_ok=True)
+    with open(os.path.join(base, SEEN), "w", encoding="utf-8") as fh:
+        json.dump(d, fh, ensure_ascii=False, indent=1)
+    return d

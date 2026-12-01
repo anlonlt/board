@@ -12,6 +12,8 @@ import time
 import unittest
 import uuid
 from pathlib import Path
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import temp_cleanup  # noqa: E402,F401  CL52: the folders this file makes go at exit
 
 HOOK = Path(__file__).resolve().parent.parent / "kit" / "hooks" / "kit_orchestrator_guard.py"
 
@@ -20,7 +22,7 @@ class Project(unittest.TestCase):
     """A project with the launch marks, and the guard run on it; no test of its own, so a class built on it repeats none."""
 
     def setUp(self):
-        self.proj = tempfile.mkdtemp()
+        self.proj = os.path.join(tempfile.mkdtemp(), "proj")   # CL52: a clone made next to it stays in the temp folder
         os.makedirs(os.path.join(self.proj, ".kit"))
         # CL30: a part starts only after `kit.py launch <post>`, which leaves this mark for each prompt below
         for pid in ("cl22", "cl24-orchestrator-guard-gaps", "cl9-x"):
@@ -35,10 +37,21 @@ class Project(unittest.TestCase):
     def pulled(self, *calls, root=None, at=None):
         """M11: what `kit.py artifact pull` printed (its record), so the guard lets those whole-collection reads pass."""
         d = os.path.join(root or self.proj, ".kit", "run", "artifact")
-        os.makedirs(d, exist_ok=True)
-        json.dump({"v": 2, "at": time.time() if at is None else at,
-                   "calls": [{"action": a, "collection": c, "where": None, "limit": None} for a, c in calls]},
-                  open(os.path.join(d, "pull.json"), "w"))
+        self.printed([{"action": a, "collection": c, "out_dir": os.path.join(d, "in")} for a, c in calls], root=root)
+        if at is not None:
+            p = os.path.join(d, "printed.json")
+            rec = json.load(open(p))
+            rec["at"] = at
+            json.dump(rec, open(p, "w"))
+
+    def printed(self, calls, root=None):
+        """CL72: what the kit printed last (.kit/run/artifact/printed.json), the only board calls that pass."""
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("kc_test", os.path.join(os.path.dirname(os.path.dirname(
+            os.path.abspath(__file__))), "kit", "hooks", "kit_config.py"))
+        kc = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(kc)
+        kc.ledger_record(os.path.join(root or self.proj, ".kit", "run", "artifact"), calls, "artifact sync")
 
     def run_hook(self, tool, ti, role="orchestrator", prompt=None):
         env = {k: v for k, v in os.environ.items() if k not in ("KIT_ROLE", "HARMONIZE_ROLE")}
@@ -57,39 +70,20 @@ class Project(unittest.TestCase):
 
 class OrchestratorGuard(Project):
     def test_raw_reads(self):
+        """CL91: the one board rule: a read goes to files and a list or query is bounded; nothing else is policed."""
         rc, err = self.run_hook("ArtifactData", {"action": "list", "collection": "posts", "url": "u"})
         self.assertEqual(rc, 2)
-        self.assertIn("kit.py artifact pull", err)
+        self.assertIn("out_dir", err)
         rc, _ = self.run_hook("ArtifactData", {"action": "query", "collection": "repos/board/comments", "query": {"limit": 1000}})
         self.assertEqual(rc, 2)
-        kit_pull = os.path.join(self.proj, ".kit", "run", "artifact", "in")
-        # M11: the pull's folder alone no longer passes (a hand-made list copied it); a call the pull printed does
-        rc, err = self.run_hook("ArtifactData", {"action": "list", "collection": "posts", "out_dir": kit_pull})
-        self.assertEqual(rc, 2)
-        self.assertIn("a whole collection is read only through the kit", err)
-        self.pulled(("list", "posts"))
-        self.assertEqual(self.run_hook("ArtifactData", {"action": "list", "collection": "posts", "out_dir": kit_pull})[0], 0)
-        self.assertEqual(self.run_hook("ArtifactData", {"action": "list", "collection": "comments", "out_dir": kit_pull})[0], 2)
         self.assertEqual(self.run_hook("ArtifactData", {"action": "list", "collection": "posts", "out_dir": "/tmp/x"})[0], 2)
-        self.pulled(("list", "posts"), at=time.time() - 31 * 60)          # printed more than 30 minutes ago
-        self.assertEqual(self.run_hook("ArtifactData", {"action": "list", "collection": "posts", "out_dir": kit_pull})[0], 2)
-        self.assertEqual(self.run_hook("ArtifactData", {"action": "query", "collection": "comments",
+        self.assertEqual(self.run_hook("ArtifactData", {"action": "list", "collection": "posts", "out_dir": "/tmp/x",
+                                                        "query": {"limit": 50}})[0], 0)
+        self.assertEqual(self.run_hook("ArtifactData", {"action": "query", "collection": "comments", "out_dir": "/tmp/x",
                                                         "query": {"where": [["thread_id", "==", "t"]], "limit": 1}})[0], 0)
-        self.assertEqual(self.run_hook("ArtifactData", {"action": "get", "collection": "posts", "doc_id": "X"})[0], 0)
-
-    def test_hand_written_step_posts(self):
-        rc, err = self.run_hook("ArtifactData", {"action": "set", "collection": "posts", "doc_id": "CL22-x", "data": {}})
-        self.assertEqual(rc, 2)
-        self.assertIn("TaskCreate", err)
-        # CL30: a card or a comment by hand is refused too (kit_cards.py / board_cli.py write them, then artifact push)
-        self.assertEqual(self.run_hook("ArtifactData", {"action": "set", "collection": "posts", "doc_id": "_trains", "data": {}})[0], 2)
-        self.assertEqual(self.run_hook("ArtifactData", {"action": "set", "collection": "comments", "doc_id": "c", "data": {}})[0], 2)
-        out = os.path.join(self.proj, ".kit", "run", "artifact", "out", "docs", "0000.json")
-        self.assertEqual(self.run_hook("ArtifactData", {"action": "batch", "writes": [
-            {"op": "set", "collection": "posts", "doc_id": "CL22-x", "file_path": out}]})[0], 0)
-        rc, _ = self.run_hook("ArtifactData", {"action": "batch", "writes": [
-            {"op": "set", "collection": "repos/board/posts", "doc_id": "CL22-x", "data": {}}]})
-        self.assertEqual(rc, 2)
+        self.assertEqual(self.run_hook("ArtifactData", {"action": "get", "collection": "posts", "doc_id": "X"})[0], 2)
+        self.assertEqual(self.run_hook("ArtifactData", {"action": "get", "collection": "posts", "doc_id": "X",
+                                                        "out_dir": "/tmp/x"})[0], 0)
 
     def test_launches(self):
         rc, err = self.run_hook("mcp__claude-code-remote__create_session", {"prompt": "Do CL22: keep permissions...", "title": "CL22"})
@@ -125,41 +119,6 @@ class OrchestratorGuard(Project):
         # CL30: nor does a tag any more, with an inline prompt (test_cl30_kit_scripts: what each tag's prompt must be)
         for tag in ("review", "board-clerk", "orchestrator"):
             self.assertEqual(self.run_hook(cs, {"prompt": "Do CL22 inline...", "tags": [tag]})[0], 2, tag)
-
-    def test_attached_boards_reads(self):
-        """CL24 gap 3: an attached board's repos/<id>/posts|comments is read through the kit like the host's."""
-        ad = "ArtifactData"
-        for coll in ("repos/board/posts", "repos/board/comments"):
-            self.assertEqual(self.run_hook(ad, {"action": "list", "collection": coll})[0], 2, coll)
-            self.assertEqual(self.run_hook(ad, {"action": "query", "collection": coll,
-                                                "query": {"where": [["train", "==", "cli"]], "limit": 50}})[0], 2, coll)
-            # a targeted lookup does not page through the board five at a time
-            self.assertEqual(self.run_hook(ad, {"action": "query", "collection": coll, "query": {
-                "where": [["created_at", ">", ""]], "limit": 5, "cursor": "c2"}})[0], 2, coll)
-            self.assertEqual(self.run_hook(ad, {"action": "query", "collection": coll,
-                                                "query": {"where": [["post_id", "==", "x"]], "limit": 5}})[0], 0, coll)
-            self.assertEqual(self.run_hook(ad, {"action": "get", "collection": coll, "doc_id": "x"})[0], 0, coll)
-            pull = os.path.join(self.proj, ".kit", "run", "artifact", "in")
-            self.pulled(("list", coll))
-            self.assertEqual(self.run_hook(ad, {"action": "list", "collection": coll, "out_dir": pull})[0], 0, coll)
-        # a malformed limit is a broad read, not a crash that lets it through
-        self.assertEqual(self.run_hook(ad, {"action": "query", "collection": "posts",
-                                            "query": {"where": [["a", "==", 1]], "limit": "five"}})[0], 2)
-
-    def test_attached_board_step_post(self):
-        """CL24 gap 4: a hand-written step post on an attached board is refused like the host's."""
-        ad = "ArtifactData"
-        rc, err = self.run_hook(ad, {"action": "set", "collection": "repos/board/posts", "doc_id": "cl24-x", "data": {}})
-        self.assertEqual(rc, 2)
-        self.assertIn("TaskCreate", err)
-        # CL30: a card or a comment by hand too; the new session on _orchestrator has no kit form and passes
-        for did in ("_orchestrator", "_trains", "_dashboard"):
-            self.assertEqual(self.run_hook(ad, {"action": "set", "collection": "repos/board/posts", "doc_id": did,
-                                                "data": {}})[0], 2, did)
-        self.assertEqual(self.run_hook(ad, {"action": "update", "collection": "repos/board/posts", "doc_id": "_orchestrator",
-                                            "data": {"session_id": "s"}})[0], 0)
-        self.assertEqual(self.run_hook(ad, {"action": "set", "collection": "repos/board/comments", "doc_id": "c",
-                                            "data": {}})[0], 2)
 
     def test_docstring_says_subagents_are_exempt(self):
         """CL24 gap 5: the exemption of the orchestrator's subagents is by design and written down."""
@@ -217,28 +176,6 @@ class LaunchRepo(Project):
         if src:
             ti["source_url"] = src
         return self.run_hook(self.CS, ti)
-
-    def test_an_attached_clones_own_pull_and_push_pass(self):
-        """O55 (2026-11-24): an orchestrator answering on the kit's board runs the kit from that board's clone (K1), so
-        its pull and its push batch live under the clone's .kit/run/artifact: they are the kit's, not raw reads or hand
-        writes. A path under a folder that is not a known clone stays refused."""
-        self.attach_board()
-        clone = os.path.join(os.path.dirname(self.proj), "board")
-        os.makedirs(os.path.join(clone, ".git"), exist_ok=True)
-        try:
-            ad = "ArtifactData"
-            pull = os.path.join(clone, ".kit", "run", "artifact", "in")
-            self.pulled(("list", "repos/board/comments"), root=clone)
-            self.assertEqual(self.run_hook(ad, {"action": "list", "collection": "repos/board/comments", "out_dir": pull})[0], 0)
-            out = os.path.join(clone, ".kit", "run", "artifact", "out", "docs", "0000.json")
-            self.assertEqual(self.run_hook(ad, {"action": "batch", "writes": [
-                {"op": "set", "collection": "repos/board/comments", "doc_id": "c", "file_path": out}]})[0], 0)
-            stray = os.path.join(tempfile.mkdtemp(), ".kit", "run", "artifact", "out", "docs", "0000.json")
-            self.assertEqual(self.run_hook(ad, {"action": "batch", "writes": [
-                {"op": "set", "collection": "repos/board/comments", "doc_id": "c", "file_path": stray}]})[0], 2)
-        finally:
-            import shutil
-            shutil.rmtree(clone, ignore_errors=True)
 
     def test_a_step_on_an_attached_board_launches_from_that_repo(self):
         self.attach_board("cl9-x")

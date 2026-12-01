@@ -29,8 +29,13 @@ def load_kit():
     return mod
 
 
+WEB_MARKERS = ("CLAUDE_CODE_REMOTE", "CLAUDE_CODE_REMOTE_SESSION_ID", "KIT_PLATFORM", "KIT_ARTIFACT_ON_COMPUTER")
+
+
 def computer():
-    env = {k: v for k, v in os.environ.items() if k not in ("CLAUDE_CODE_REMOTE", "KIT_STALE_OK", "KIT_ARTIFACT_ON_COMPUTER")}
+    # CL83: every marker kit._platform reads as "web" goes, not only CLAUDE_CODE_REMOTE (a web orchestrator's done ran
+    # this with CLAUDE_CODE_REMOTE_SESSION_ID set: 6 failures)
+    env = {k: v for k, v in os.environ.items() if k not in WEB_MARKERS + ("KIT_STALE_OK",)}
     return mock.patch.dict(os.environ, env, clear=True)
 
 
@@ -47,10 +52,11 @@ def kit_for_done(post, d):
     kit.check_asked = lambda p, db_path=None: ([], [])
     kit.check_his_words = lambda pid, p, db_path=None: ([], [])
     kit.check_done = lambda p, root=None, body_max=1500: ([], [])
+    kit.check_intent = lambda p, root=None: []        # CL76: its own tests (test_intent_first)
     kit.plain_notes = lambda p: []
     kit.check_real_project = lambda p, root=None: []
-    kit.check_trunk_merged = lambda root=None: []
-    kit.prove_check = lambda p, root=None, timeout=900: ([], [])
+    kit.check_trunk_merged = lambda *a, **kw: []
+    kit.prove_check = lambda p, root=None, timeout=900, runs=None: ([], [])
     kit._post_gate = lambda: None
     kit._art_dir = lambda: os.path.join(d, "art")
     kit.artifact_push = kit.artifact_pull = kit.artifact_load = no_artifact
@@ -106,7 +112,7 @@ class DoneOnAComputer(unittest.TestCase):
             rc, out = kit.done("p1")
             self.assertEqual(rc, 1)
             self.assertIn("not on the board yet", out)
-            self.assertIn("artifact push", out)
+            self.assertIn("artifact post p1", out)                 # CL91: the post's own pinned write
 
 
 class NoArtifactStepOnAComputer(unittest.TestCase):
@@ -114,12 +120,13 @@ class NoArtifactStepOnAComputer(unittest.TestCase):
     def test_stale_gate_never_holds_a_computer(self):
         kit = load_kit()
         kit.attached_board = lambda: dict(ART)
-        kit._art_state = lambda: {}                           # never loaded: on the web this is STALE
-        with computer():
-            self.assertEqual(kit.stale_copy(), "")
-        with mock.patch.dict(os.environ, WEB):
-            os.environ.pop("KIT_STALE_OK", None)
-            self.assertIn("STALE", kit.stale_copy())
+        with tempfile.TemporaryDirectory() as d:
+            kit._art_dir = lambda: d                          # never read here: on the web, a read comes first
+            with computer():
+                self.assertEqual(kit.stale_copy(), "")
+            with mock.patch.dict(os.environ, WEB):
+                os.environ.pop("KIT_STALE_OK", None)
+                self.assertIn("not read in this container", kit.stale_copy())
 
     def test_artifact_here_is_none_on_a_computer(self):
         kit = load_kit()
@@ -131,8 +138,8 @@ class NoArtifactStepOnAComputer(unittest.TestCase):
             self.assertEqual(kit.artifact_here(), ART)
 
     def test_the_artifact_command_refuses_on_a_computer(self):
-        env = {k: v for k, v in os.environ.items() if k not in ("CLAUDE_CODE_REMOTE", "KIT_ARTIFACT_ON_COMPUTER")}
-        for action in ("pull", "load", "push"):
+        env = {k: v for k, v in os.environ.items() if k not in WEB_MARKERS}
+        for action in ("post", "read"):
             r = subprocess.run([sys.executable, "-I", KIT, "artifact", action], capture_output=True, text=True, env=env,
                                cwd=ROOT, timeout=60)
             self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
@@ -214,7 +221,7 @@ class LoadKeepsTheNewerCopy(unittest.TestCase):
             for did, doc in ARTIFACT.items():
                 write(os.path.join(in_dir, "repos", "board", "posts", did + ".json"), doc)
             kit._art_prefix = lambda: "repos/board/"
-            kit.artifact_load(url="http://127.0.0.1:1", in_dir=in_dir)
+            kit.artifact_ingest(url="http://127.0.0.1:1", in_dir=in_dir)
         for did, doc in LOCAL.items():
             for k, v in doc.items():
                 self.assertEqual(board[did][k], v, "%s.%s went back" % (did, k))

@@ -197,10 +197,21 @@ class Branches(unittest.TestCase):
         self.commit("newer-rule")
         self.git("push", "-q", "origin", "main")
         self.git("checkout", "-q", "cl99")
+        # CL78: a non-conflicting trunk move merges cleanly in a throwaway copy (no error, note in warn)
+        warn = []
+        self.assertEqual(kit.check_trunk_merged(str(self.t), warn=warn), [])
+        self.assertTrue(any("throwaway copy" in w for w in warn), warn)
+        # A conflicting trunk move is refused until the part merges it
+        self.git("checkout", "-q", "main")
+        (self.t / "mine").write_text("trunk-conflict")
+        self.git("add", "mine")
+        self.git("commit", "-q", "-m", "conflict")
+        self.git("push", "-q", "origin", "main")
+        self.git("checkout", "-q", "cl99")
         err = kit.check_trunk_merged(str(self.t))
         self.assertEqual(len(err), 1)
-        self.assertIn("merge it first", err[0])
-        self.git("merge", "-q", "--no-edit", "origin/main")
+        self.assertIn("merge it yourself", err[0])
+        self.git("merge", "-q", "-X", "ours", "--no-edit", "origin/main")
         self.assertEqual(kit.check_trunk_merged(str(self.t)), [])
 
     def test_prompt_goes_on_the_trunk(self):
@@ -294,7 +305,8 @@ class O55Gaps(unittest.TestCase):
             s = settings(t)
             kit_evs = [(ev, g.get("matcher")) for ev, gs in s["hooks"].items() for g in gs
                        for h in g["hooks"] if "kit/kit_say_it_once.py" in h["command"]]
-            self.assertEqual(kit_evs, [("PreToolUse", "mcp__claude-code-remote__send_message|SendMessage")])
+            self.assertEqual(kit_evs[0], ("PreToolUse", "mcp__claude-code-remote__send_message|SendMessage"))
+            self.assertEqual([e for e, _ in kit_evs[1:]], ["PostToolUse"])   # CL60: the "·" line after last steps
             self.assertEqual(s["hooks"]["Stop"][0]["hooks"][0]["command"], own)     # its own hook kept
             lim = json.loads(cp.read_text())["kit"]["limits"]
             self.assertEqual((lim["message_chars"], lim["done_message_chars"]), (200, 200))

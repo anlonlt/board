@@ -31,9 +31,16 @@ sys.path.insert(0, os.path.join(KIT, "kit", "board"))
 import strings as page_strings  # noqa: E402
 
 import importlib.util  # noqa: E402
+_mspec = importlib.util.spec_from_file_location("kit_manifest", os.path.join(KIT, "kit", "kit_manifest.py"))
+kit_manifest = importlib.util.module_from_spec(_mspec)
+_mspec.loader.exec_module(kit_manifest)
 _spec = importlib.util.spec_from_file_location("kit_hook_table", os.path.join(KIT, "kit", "hook.py"))
 hook_table = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(hook_table)
+
+_fspec = importlib.util.spec_from_file_location("kit_forks", os.path.join(KIT, "kit", "forks.py"))
+forks = importlib.util.module_from_spec(_fspec)
+_fspec.loader.exec_module(forks)
 
 PARTS = ("memory", "board", "clerk", "orchestrator")
 MEMORY_HOOKS = {"kit_config.py", "kit_guard.py", "kit_session_start.py", "kit_stop.py", "kit_pre_compact.py", "kit_usage.py",
@@ -41,10 +48,11 @@ MEMORY_HOOKS = {"kit_config.py", "kit_guard.py", "kit_session_start.py", "kit_st
 HOOKS = ["kit_web_save.py", "kit_config.py", "kit_guard.py", "kit_session_start.py", "kit_stop.py", "kit_pre_compact.py",
          "kit_say_it_once.py", "kit_board_typing.py", "kit_cards_reminder.py", "kit_notify.py", "kit_task_train.py",
          "kit_orchestrator_guard.py", "kit_brief_guard.py", "kit_board_guard.py", "kit_memory_jit.py", "kit_usage.py", "kit_wip.py",
-         "kit_activity.py", "test_hooks.py"]
+         "kit_activity.py", "kit_queue_stop.py", "kit_owner_signal.py", "test_hooks.py"]
 # CL30: the kit's guards. One whose file is in a present Claude Code runtime but that has no settings.json line (or a
 # narrower matcher than the kit's) is a hole, not a choice (Harmonize: kit_cards_reminder.py wired nowhere, the brief
-# guard on Bash only): --update wires it. Other kit hooks (a project's own hand-over, its Stop) are left as they are.
+# guard on Bash only): --update wires it. CL61: a project's own hook doing a kit hook's job (its hand-over, its say it
+# once...) is folded into the kit's at --update (kit/forks.py), or refused with what differs; never kept silently.
 MESSAGE_GUARD = "kit_say_it_once.py"
 SEND_TOOLS = "mcp__claude-code-remote__send_message|SendMessage"
 MESSAGE_CEILING = 200   # CL38: kit_say_it_once.py's ceiling; a config limit above it is lowered at install/--update
@@ -83,19 +91,20 @@ DEFAULT_KIT = {
     # ~150k, so a lower limit spends half of each session getting going; past ~400k every turn re-reads too much), the
     # clerk at 80k (its takeover is a 1k prompt, and every wake re-reads its whole context: small is cheap).
     "orchestrator": {"context_limit_k": 380},
-    # Reviews (Claude Code CLI): each completed step, and every train_every completed steps of a train a cross review.
-    "review": {"auto": "all", "train_every": 4},
+    # Reviews: 'milestone' = batched train cross-review every train_every steps (individual review on demand or when
+    # review_auto: true); 'all' = every completed step + cross-review; 'off' = none.
+    "review": {"auto": "milestone", "train_every": 4},
     # Memory (M8): an entry nobody confirmed for longer than this goes to a review list on the board, never deleted.
     "memory": {"review_days": 90},
     # Above this a post body gets a nudge from `kit.py done` (never an error: the post is where the detail goes).
     "post_body_max": 1500,
     "clerk": {"wait_minutes": 5, "context_limit_k": 80, "orchestrator_idle_minutes": 30},
     # agy subagent model tiers: clerk only forwards (flash_lite), cards runs scripts (flash),
-    # orchestrator/parts inherit the session model, consultant uses pro.
+    # orchestrator/parts/consultant inherit the session model so the reviewer is never a lesser model than the author.
     "roles": {"orchestrator": {"model": "inherit", "effort": "medium"},
               "clerk": {"model": "flash_lite", "effort": "low"},
               "part": {"model": "inherit", "effort": "medium"},
-              "consultant": {"model": "pro", "effort": "medium"},
+              "consultant": {"model": "inherit", "effort": "high"},
               "cards": {"model": "flash", "effort": "low"}},
     "autonomy": {
         "level": "balanced",
@@ -169,7 +178,8 @@ def _in_kit_at(commit, hook):
 # CL37: when each later hook entered the kit. A shallow kit clone has no history for _in_kit_at to read; the target's
 # manifest still records the date of the kit it was last installed from, and a hook added after that date is new.
 HOOKS_ADDED = {"kit_usage.py": "2026-11-24T01:55:00+00:00", "kit_memory_jit.py": "2026-11-24T06:00:00+00:00",
-               "kit_wip.py": "2026-11-24T11:48:41+00:00", "kit_activity.py": "2026-11-25T23:30:00+00:00"}
+               "kit_wip.py": "2026-11-24T11:48:41+00:00", "kit_activity.py": "2026-11-25T23:30:00+00:00",
+               "kit_owner_signal.py": "2026-11-30T03:30:00+00:00"}
 
 
 def new_since_install(hook, prev_kit, prev_date=None):
@@ -196,12 +206,33 @@ def present_runtimes(t):
 RETIRED = {".kit/agents/kit-cards.md": "the board server builds the cards; `kit.py cards` checks them"}
 
 
+def append_merge_setup(t, mdir, dry, log):
+    """CL92: the files every part appends to (the memory ledger, the map's added things) merge by their driver, so a
+    part merging the trunk never stops on them: its lines in .gitattributes (committed with the project), its command in
+    this clone's git config (each other clone gets it at its session start, `landing.py setup`)."""
+    sys.path.insert(0, os.path.join(KIT, "kit"))
+    import append_merge
+    ga = os.path.join(t, ".gitattributes")
+    cur = open(ga, encoding="utf-8").read() if os.path.exists(ga) else ""
+    add = [x for x in append_merge.attr_lines(mdir) if x not in cur.splitlines()]
+    if add:
+        log.append(".gitattributes: + " + ", ".join(add))
+    if dry:
+        return
+    if os.path.isdir(os.path.join(t, ".git")) or os.path.isfile(os.path.join(t, ".git")):
+        append_merge.setup(t, mdir, attributes=True)
+    elif add:
+        with open(ga, "a", encoding="utf-8", newline="\n") as fh:
+            fh.write(("" if not cur or cur.endswith("\n") else "\n") + "\n".join(add) + "\n")
+
+
 class Installer:
     def __init__(self, target, dry):
         self.t, self.dry, self.log, self.kept = os.path.abspath(target), dry, [], []
         self.touched = set()
-        mp = os.path.join(self.t, ".kit", "manifest.json")
-        self.manifest = json.load(open(mp, encoding="utf-8")) if os.path.exists(mp) else {}
+        # CL71: not in git; a clone without one rebuilds it from the tree (committed kit files are the kit's)
+        self.manifest = kit_manifest.load(self.t, write=False)
+        self.manifest.pop("_rebuilt", None)
 
     def put(self, rel, data, past=()):
         """`past`: git blob ids of earlier kit versions of this file; a target copy equal to one is refreshed (CL25)."""
@@ -248,6 +279,21 @@ class Installer:
             with open(os.path.join(self.t, ".kit", "manifest.json"), "w", encoding="utf-8") as fh:
                 json.dump(self.manifest, fh, indent=1, sort_keys=True)
                 fh.write("\n")
+
+
+def untrack_generated(t, dry, log):
+    """CL71: the manifest and the Artifact's files map leave git (the files stay here): `git rm --cached`, said."""
+    try:
+        r = subprocess.run(["git", "-C", t, "ls-files", "--", ".kit/manifest.json", ".kit/artifact-files"],
+                           capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return
+    tracked = [x for x in r.stdout.splitlines() if x.strip()] if r.returncode == 0 else []
+    if not tracked:
+        return
+    log.append("untracked (generated, kept out of git; commit the removal): " + ", ".join(tracked))
+    if not dry:
+        subprocess.run(["git", "-C", t, "rm", "-q", "--cached", "--"] + tracked, capture_output=True, timeout=30)
 
 
 def load_config(t, a):
@@ -896,6 +942,83 @@ def merge_fresh_line(t, dry, log):
             fh.write("\n")
 
 
+def fold_forks(t, c, dry, log):
+    """CL61: every project hook in .claude/settings.json that does a kit hook's job. Each one is folded (what it adds
+    becomes kit settings in `c`, its lines leave settings.json, the kit's hook is wired in its place), kept on purpose
+    (kit.forks.keep {path: reason}: named here every time), or refused with what differs (nothing of it changes).
+    Returns (folded forks, refusal lines, kept paths)."""
+    p = os.path.join(t, ".claude", "settings.json")
+    try:
+        s = json.load(open(p, encoding="utf-8"))
+    except (OSError, ValueError):
+        return [], [], []
+    keep = ((c["kit"].get("forks") or {}).get("keep") or {})
+    done, refused, kept = [], [], []
+    for f in forks.find(t, s):
+        if f["path"] in keep:
+            log.append("fork kept: %s does the job of the kit's %s (%s), kept by kit.forks.keep: %s" % (
+                f["path"], f["kit"], f["job"], keep[f["path"]]))
+            kept.append(f["path"])
+            continue
+        settings, differs = forks.fold(t, f, KIT)
+        if differs:
+            refused.append("%s (%s, %s) shadows the kit's %s and cannot be folded: %s" % (
+                f["path"], f["job"], "/".join(f["events"]), f["kit"], "; ".join(differs)))
+            continue
+        dropped = settings.pop("_dropped", [])
+        for key, value in settings.items():
+            forks.set_dotted(c, key, value)
+        if dropped:
+            log.append("fork %s: not kept as rules, the kit's hook says its own numbers here: %s" % (
+                f["path"], " | ".join(dropped)))
+        n = forks.unwire(s, f)
+        log.append("fork folded: %s (%s) -> the kit's %s; %s; %d line(s) out of .claude/settings.json (the file stays, "
+                   "unused: delete it when you like)" % (f["path"], f["job"], f["kit"], ", ".join(
+                       "%s = %s" % (k, json.dumps(v, ensure_ascii=False)) for k, v in settings.items()) or "no setting", n))
+        done.append(f)
+    if done and not dry:
+        with open(p, "w", encoding="utf-8") as fh:
+            json.dump(s, fh, indent=2, ensure_ascii=False)
+            fh.write("\n")
+    return done, refused, kept
+
+
+def forks_summary(folded, refused, kept):
+    """CL87: one line an update always prints when the project has a hook doing a kit hook's job: how many were folded,
+    kept on purpose, and left unfolded and unkept (those keep a kit fix from reaching the project)."""
+    if not (folded or refused or kept):
+        return ""
+    return "forks: %d folded, %d kept on purpose (kit.forks.keep), %d unfolded and unkept" % (len(folded), len(kept), len(refused))
+
+
+def wire_folded(ins, folded, unified, runtime):
+    """After a fold: the kit's hook runs on each event the fork served (its own line, or the dispatcher's)."""
+    if not folded:
+        return
+    p = os.path.join(ins.t, ".claude", "settings.json")
+    s = json.load(open(p, encoding="utf-8")) if os.path.isfile(p) else {}
+    added = []
+    for f in folded:
+        for ev in f["events"]:
+            if forks.kit_hook_wired(s, f["kit"], ev):
+                continue
+            if unified:
+                cmd = DISPATCH["claude"] % (runtime if runtime in ("web", "cli") else "cli", ev)
+            else:
+                rel = RUNTIME_HOOK_DIRS["claude"] + f["kit"]
+                if not os.path.isfile(os.path.join(ins.t, rel)):
+                    ins.put(rel, open(os.path.join(KIT, "kit", "hooks", f["kit"]), encoding="utf-8").read())
+                cmd = CLAUDE_CMD % f["kit"]
+            s.setdefault("hooks", {}).setdefault(ev, []).append({"hooks": [{"type": "command", "command": cmd}]})
+            added.append("%s on %s" % (f["kit"], ev))
+    if added:
+        ins.log.append(".claude/settings.json: the kit's hook wired where a fork was: %s" % ", ".join(added))
+        if not ins.dry:
+            with open(p, "w", encoding="utf-8") as fh:
+                json.dump(s, fh, indent=2, ensure_ascii=False)
+                fh.write("\n")
+
+
 def under_tempdir(t):
     """True when t is inside the system temp folder (tempfile.gettempdir(), /tmp, $TMPDIR)."""
     import tempfile
@@ -904,9 +1027,38 @@ def under_tempdir(t):
     return any(real == r or real.startswith(r.rstrip(os.sep) + os.sep) for r in roots)
 
 
+def is_git_worktree(t):
+    """True when t is a linked git worktree (an ephemeral part/agent checkout, not the main checkout)."""
+    for p in (os.path.abspath(t), os.path.realpath(t)):
+        norm = p.replace(os.sep, "/") + "/"
+        if "/.gemini/antigravity-cli/worktrees/" in norm or "/.claude/worktrees/" in norm:
+            return True
+    if os.path.isfile(os.path.join(t, ".git")):
+        return True
+    try:
+        r = subprocess.run(
+            ["git", "-C", t, "rev-parse", "--git-dir", "--git-common-dir"],
+            capture_output=True, text=True, timeout=10,
+        )
+        if r.returncode == 0:
+            lines = [ln.strip() for ln in r.stdout.splitlines() if ln.strip()]
+            if len(lines) >= 2:
+                git_dir = os.path.realpath(os.path.join(t, lines[0]))
+                common_dir = os.path.realpath(os.path.join(t, lines[1]))
+                if git_dir != common_dir:
+                    return True
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return False
+
+
 def install_cmd(t, cmd_name, dry, log, extra_args=""):
     """Install a one-word launcher in ~/.local/bin/<cmd_name> (override dir with $KIT_BIN_DIR)."""
     if not cmd_name or "/" in cmd_name or " " in cmd_name:
+        return
+    if not os.environ.get("KIT_BIN_DIR") and is_git_worktree(t):
+        # A part's linked git worktree is ephemeral; overwriting ~/.local/bin/<cmd> breaks the launcher once removed.
+        log.append("SKIPPED command `%s`: %s is a git worktree (set KIT_BIN_DIR to install its launcher)" % (cmd_name, t))
         return
     if not os.environ.get("KIT_BIN_DIR") and under_tempdir(t):
         # A trial install in /tmp would point the real `board` at a folder that disappears.
@@ -919,7 +1071,8 @@ def install_cmd(t, cmd_name, dry, log, extra_args=""):
     content = "#!/usr/bin/env bash\n%s\nexec %s%s \"$@\"\n" % (marker, json.dumps(os.path.join(t, ".kit", "up")), suffix)
     if os.path.exists(dst):
         try:
-            cur = open(dst, encoding="utf-8").read()
+            with open(dst, encoding="utf-8") as fh:
+                cur = fh.read()
         except OSError:
             cur = ""
         if cur == content:
@@ -1004,6 +1157,9 @@ def main(argv=None):
     ap.add_argument("--update", action="store_true", help="Update an existing install to this kit: every kit file "
                     "unchanged since it was installed is refreshed, a file changed in the project is kept (and listed), "
                     "the project's own settings in .kit/config.json are reused; nothing else is asked")
+    ap.add_argument("--keep-fork", action="append", default=[], metavar="PATH=WHY", help="CL87: keep a project hook "
+                    "that does a kit hook's job on purpose (kit.forks.keep in .kit/config.json): it stays wired and every "
+                    "update names it with WHY; PATH as the update's REFUSED line names it")
     ap.add_argument("--verify", action="store_true", help="Verify installed kit files against SHA-256 hashes in .kit/manifest.json")
     ap.add_argument("--uninstall", action="store_true", help="Remove unmodified kit files recorded in .kit/manifest.json")
     ap.add_argument("--web-multi", choices=["yes", "no"], help="CL39: the project manages several repos from Claude Code "
@@ -1025,11 +1181,10 @@ def main(argv=None):
     if not os.path.isdir(t):
         raise SystemExit("install: %s is not a directory" % t)
     if a.verify:
-        mp = os.path.join(t, ".kit", "manifest.json")
-        if not os.path.isfile(mp):
-            print("verify: no .kit/manifest.json found in %s" % t)
+        mf = kit_manifest.load(t, write=False)              # CL71: rebuilt from the tree when this clone has none
+        if len([k for k in mf if not k.startswith("_")]) == 0:
+            print("verify: no .kit/manifest.json found in %s, and no kit file in its tree" % t)
             return 1
-        mf = json.load(open(mp, encoding="utf-8"))
         ok_n, mod_n, miss_n = 0, 0, 0
         for rel, expected_sha in sorted(mf.items()):
             if rel.startswith("_"):
@@ -1047,10 +1202,10 @@ def main(argv=None):
         return 0 if (mod_n == 0 and miss_n == 0) else 1
     if a.uninstall:
         mp = os.path.join(t, ".kit", "manifest.json")
-        if not os.path.isfile(mp):
+        mf = kit_manifest.load(t, write=False)              # CL71: rebuilt from the tree when this clone has none
+        if len([k for k in mf if not k.startswith("_")]) == 0:
             print("uninstall: no .kit/manifest.json found in %s" % t)
             return 0
-        mf = json.load(open(mp, encoding="utf-8"))
         removed, kept = [], []
         for rel, expected_sha in sorted(mf.items()):
             if rel.startswith("_"):
@@ -1182,6 +1337,13 @@ def main(argv=None):
     ins.log.extend(perm_log)
     parts = c["kit"]["parts"]
     notes = []
+    for kf in a.keep_fork:                         # CL87: a fork kept on purpose, said once on the command line
+        path, _, why = kf.partition("=")
+        if not path.strip() or not why.strip():
+            raise SystemExit("install: --keep-fork %r refused: write PATH=WHY (why it stays the project's own)" % kf)
+        c["kit"].setdefault("forks", {}).setdefault("keep", {})[path.strip()] = why.strip()
+        ins.log.append("kit.forks.keep: %s kept on purpose: %s" % (path.strip(), why.strip()))
+    folded, fork_refused, fork_kept = fold_forks(t, c, a.dry_run, ins.log) if not first else ([], [], [])
     cfg = json.dumps(c, indent=1, ensure_ascii=False) + "\n"
     p = os.path.join(t, ".kit", "config.json")
     if not os.path.exists(p) or open(p, encoding="utf-8").read() != cfg:
@@ -1200,9 +1362,11 @@ def main(argv=None):
     claude_cli = rt in ("local", "agy", "both")
     claude_cli_hooks = rt == "local"
     ins.put(".kit/end_session.py", rd("kit", "end_session.py"))
+    ins.put(".kit/forks.py", rd("kit", "forks.py"))   # CL61: kit.py doctor names a project hook that shadows a kit hook
     ins.put(".kit/kit_map.py", rd("scripts", "kit_map.py"))   # M1: kit.py map, the project's map from its code
     ins.put(".kit/test_guard.py", rd("kit", "test_guard.py"))  # CL48: a test run (KIT_TEST) writes only under a temp folder
     ins.put(".kit/usage.py", rd("scripts", "usage.py"))       # CL37: the usage ledger (kit.py usage)
+    ins.put(".kit/kit_manifest.py", rd("kit", "kit_manifest.py"))  # CL71: the manifest, rebuilt where git has none
     ins.put(".kit/ledger.py", rd("kit", "ledger.py"))        # 3-layer memory ledger (observations -> principles)
     ins.put(".kit/kit_import.py", rd("kit", "import", "kit_import.py"))
     # the Artifact board's tools, whatever runs the sessions: its docs mirror and (Artifact mode) the local copy's server
@@ -1277,6 +1441,7 @@ def main(argv=None):
         ins.put(".kit/post_gate.py", rd("kit", "board", "post_gate.py"))
         ins.put(".kit/access.py", rd("kit", "board", "access.py"))     # board_server.py: who may do what, every route
         ins.put(".kit/landing.py", rd("kit", "landing.py"))
+        ins.put(".kit/append_merge.py", rd("kit", "append_merge.py"))   # CL92: the ledger and map-added merge, both sides kept
         ins.put(".kit/notify.py", rd("kit", "notify.py"))       # board_server.py and the Artifact hook: one notification rule
         ins.put(".kit/board_token.py", rd("kit", "board", "board_token.py"))
         if not claude_only:
@@ -1356,12 +1521,17 @@ def main(argv=None):
     cur = open(gi, encoding="utf-8").read() if os.path.exists(gi) else ""
     gi_add = [x for x in ("%s/before-compaction.md" % mdir, ".kit/board_data/", ".kit/handover.flag", ".kit/handover.log",
                                 ".kit/handover-*.gen", ".kit/run/", ".kit/**/__pycache__/", ".claude/hooks/kit/__pycache__/",
-                                ".agents/hooks/kit/__pycache__/", ".claude/worktrees/") if x not in cur]
+                                ".agents/hooks/kit/__pycache__/", ".claude/worktrees/",
+                                # CL71: generated, so never merged: built here and by kit_cards
+                                ".kit/manifest.json", ".kit/artifact-files/") if x not in cur]
     if gi_add:
         ins.log.append(".gitignore: + " + ", ".join(gi_add))
         if not a.dry_run:
             prefix = "" if cur.endswith("\n") or not cur else "\n"
             open(gi, "a", encoding="utf-8").write(prefix + "\n".join(gi_add) + "\n")
+    untrack_generated(t, a.dry_run, ins.log)
+    if parts["board"]:
+        append_merge_setup(t, mdir, a.dry_run, ins.log)
     if want_agy:
         merge_hooks(t, a.dry_run, ins.log, parts["board"], unified)
         if parts["board"] and not claude_only:
@@ -1653,9 +1823,15 @@ def main(argv=None):
         spec = [x for x in (CLAUDE_SETTINGS if web else CLAUDE_CLI_SETTINGS) if x[2] in added_h]
         if message_guard and not any(x[2] == MESSAGE_GUARD and x[0] == "PreToolUse" for x in spec):
             spec.append(("PreToolUse", SEND_TOOLS, MESSAGE_GUARD))
+        # CL60: the "·" line after a part's last steps (Harmonize's --update left this PostToolUse on its old tools);
+        # only that line: a project's own Stop or prompt hook is kept, never doubled
+        if os.path.isfile(os.path.join(t, RUNTIME_HOOK_DIRS["claude"], MESSAGE_GUARD)):
+            spec += [x for x in (CLAUDE_SETTINGS if web else CLAUDE_CLI_SETTINGS)
+                     if x[2] == MESSAGE_GUARD and x[0] == "PostToolUse" and x not in spec]
         merge_claude_settings(t, a.dry_run, ins.log, parts["board"], spec)
     if ".kit/kit.py" in ins.touched and (want_claude or "claude" in present):
         merge_fresh_line(t, a.dry_run, ins.log)
+    wire_folded(ins, folded, unified, "web" if claude_only else "cli")
     if new_hooks.get(RUNTIME_HOOK_DIRS["agy"]):
         ins.log.append(".agents/hooks/kit/: new kit hook(s) %s copied; run --update with --runtime agy to wire them in "
                        ".agents/hooks.json" % ", ".join(new_hooks[RUNTIME_HOOK_DIRS["agy"]]))
@@ -1715,6 +1891,13 @@ def main(argv=None):
         print("cli: `%s` opens %s (the other one: `%s --%s`, or rerun with --cli %s)" % (
             cmd_word, cli, cmd_word, "claude" if cli == "agy" else "agy", "claude" if cli == "agy" else "agy"))
         print("next: run `%s` from any terminal (starts board on %s, Funnel, and orchestrator + clerk)" % (cmd_word, c.get("board_url", "http://127.0.0.1:8765")))
+    if forks_summary(folded, fork_refused, fork_kept):
+        print(forks_summary(folded, fork_refused, fork_kept))
+    if fork_refused:
+        print("REFUSED (CL61): %d project hook(s) do a kit hook's job and cannot be folded into it, so a kit fix would "
+              "not reach this project through them. They stay wired as they are until you fold them by hand or keep them "
+              "on purpose with kit.forks.keep {\"<path>\": \"<why>\"} in .kit/config.json:\n  %s" % (
+                  len(fork_refused), "\n  ".join(fork_refused)))
     return 0
 
 

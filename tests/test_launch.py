@@ -12,11 +12,13 @@ Run via: python3 -m unittest discover -s tests -v
 """
 import importlib.util
 import json
+import re
 import os
 import stat
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from contextlib import ExitStack
 from pathlib import Path
@@ -108,30 +110,6 @@ class AttachedBoardFromConfig(Base):
         a = k.attached_board()
         self.assertEqual(a["url"], ART_URL)
         self.assertEqual(a["prefix"], "repos/board/")
-        txt = k.artifact_pull(full=True)
-        self.assertIn(ART_URL, txt)
-        self.assertIn('collection: "repos/board/posts"', txt)
-        self.assertIn('collection: "repos/board/comments"', txt)
-
-    def test_host_pull_covers_the_attached_boards(self):
-        """CL24: the host board's pull (Harmonize, prefix "") prints the repos/<id>/ list calls of every attached board,
-        so the orchestrator reads them the kit way (its guard refuses a raw list of repos/<id>/posts)."""
-        repo = make_repo(self.tmp / "h", {"project": "Harmonize", "board_url": "http://127.0.0.1:8765",
-                                          "kit": {"artifact": {"url": ART_URL, "prefix": ""}}})
-        k = self.kit_in(repo)
-        idx = self.tmp / "art" / "in" / "kit_repos"
-        idx.mkdir(parents=True)
-        (idx / "_index.json").write_text(json.dumps({"id": "_index", "data": {"repos": [
-            {"id": "board", "name": "Board", "github": "anlonlt/board"}, {"id": "harmonize", "name": "Harmonize"}]}}))
-        txt = k.artifact_pull(full=True)
-        self.assertIn('collection: "posts"', txt)
-        self.assertIn('collection: "kit_repos"', txt)
-        self.assertIn('collection: "repos/board/posts"', txt)
-        self.assertIn('collection: "repos/board/comments"', txt)
-        self.assertNotIn("repos/harmonize/", txt)                 # not itself
-        k._art_save({"versions": {}, "loaded_at": "2026-11-23T05:00:00Z"})
-        txt = k.artifact_pull()                                    # a delta pull clears in/kit_repos: still listed
-        self.assertIn('`query`, `url` %s, `collection: "repos/board/comments"`' % ART_URL, txt)
 
     def test_board_cli_names_the_attached_board(self):
         spec = importlib.util.spec_from_file_location("bcli", str(ROOT / "kit" / "board" / "board_cli.py"))
@@ -147,35 +125,30 @@ class AttachedBoardFromConfig(Base):
         self.assertEqual(kas.attached_prefix(str(ROOT)), "repos/board/")
 
     def test_cloud_part_reads_and_writes_under_the_prefix(self):
-        """A cloud part: pulled files land under in/repos/board/posts; load reads them; push writes repos/board/posts."""
+        """A cloud part (CL91): its read's files land under in/repos/board/posts and go into the local copy; its post goes
+        back as one update of repos/board/posts pinned to the version the read's reply named."""
         repo = make_repo(self.tmp / "r", {"project": "Board", "board_url": "http://127.0.0.1:8765",
                                           "kit": {"artifact": {"url": ART_URL, "prefix": "repos/board/"}}})
         k = self.kit_in(repo)
         d = self.tmp / "art" / "in" / "repos" / "board" / "posts"
         d.mkdir(parents=True)
         (d / "cl99-launch-me.json").write_text(json.dumps(POST))
-        r = k.artifact_load(url=self.url, token=TOKEN)
+        (self.tmp / "art" / "seen.json").write_text(json.dumps({"versions": {
+            "repos/board/posts/cl99-launch-me": {"version": 5, "at": time.time()}}}))   # what the hook kept from the reply
+        r = k.artifact_ingest(url=self.url, token=TOKEN)
         self.assertEqual(r["taken"], 1)
         self.assertEqual(self.local("posts/cl99-launch-me")["data"]["part"], "CL99")
-        pd = self.tmp / "art" / "pin" / "v5" / "repos" / "board" / "posts"  # CL31: the get saves the live copy for the pin
-        pd.mkdir(parents=True)
-        (pd / "cl99-launch-me.json").write_text(json.dumps(POST))
-        k.artifact_pin(["repos/board/posts/cl99-launch-me=5"])        # the pin names the Artifact's collection
-        p = dict(POST, status="in progress")
-        self.local("posts/cl99-launch-me", p)
-        r = k.artifact_push(url=self.url, token=TOKEN)
-        es = [e for b in r["batches"] for e in json.load(open(b))]
-        self.assertEqual({e["collection"] for e in es}, {"repos/board/posts"})
-        self.assertEqual([(e["doc_id"], e.get("if_version")) for e in es if e["doc_id"] == "cl99-launch-me"],
-                         [("cl99-launch-me", 5)])
-        r["batches"] = [b for b in r["batches"] if any(e["doc_id"] == "cl99-launch-me" for e in json.load(open(b)))]
-        self.assertEqual(r["board"], ART_URL)
-        k.artifact_sent(r["batches"][0])
-        self.assertEqual(k._art_state()["versions"]["posts/cl99-launch-me"], 6)
-
+        self.local("posts/cl99-launch-me", dict(POST, status="in progress"))
+        txt, calls = k.artifact_post("cl99-launch-me", url=self.url, token=TOKEN)
+        self.assertEqual([(c["action"], c["collection"], c["doc_id"], c.get("if_version")) for c in calls],
+                         [("update", "repos/board/posts", "cl99-launch-me", 5)])
+        self.assertEqual(calls[0]["url"], ART_URL)
+        self.assertEqual(json.load(open(calls[0]["file_path"]))["status"], "in progress")
 
 class Launch(Base):
     def seed(self, config):
+        if "board_url" in config:      # the test's own board, never the real one on 8765 (it may be running)
+            config = dict(config, board_url=self.url)
         repo = make_repo(self.tmp / "repo", config)
         self.local("posts/cl99-launch-me", POST)
         self.local("posts/_trains", TRAINS)
@@ -219,8 +192,7 @@ class Launch(Base):
         self.assertEqual(Path(args[0]).resolve(), wt.resolve())          # claude runs inside that worktree
         self.assertIn("--bg", args)
         self.assertNotIn("-w", args)                                    # never `claude -w` (a worktree from main)
-        self.assertIn("Your prompt is docs/prompts/cl99-launch-me.md: run `python3 -I .kit/kit.py resume --role part --post cl99-launch-me`, "
-                      "which prints it, and do it.", args)
+        self.assertIn("Your prompt is printed by `python3 -I .kit/kit.py resume --role part --post cl99-launch-me`: run it and do it.", args)  # CL77: no file
 
     def test_cli_launch_refuses_an_uncommitted_prompt(self):
         repo = self.seed({"project": "Board", "kit": {"runtime": "local"}})
@@ -242,39 +214,38 @@ class Launch(Base):
             base = Path(k._base_path("posts", did))
             base.parent.mkdir(parents=True, exist_ok=True)
             base.write_text(json.dumps(data))
-        for v, did, data in (("v2", "cl99-launch-me", POST), ("v7", "_trains", TRAINS)):  # CL31: the gets saved the live copies
-            pd = Path(k._pin_dir()) / v / "repos" / "board" / "posts"
-            pd.mkdir(parents=True, exist_ok=True)
-            (pd / (did + ".json")).write_text(json.dumps(data))
-        k.artifact_pin(["posts/cl99-launch-me=2", "posts/_trains=7"])
-        st = k._art_state()
-        st["loaded_at"] = k.zstamp(k.datetime.now(k.timezone.utc))      # CL30: push needs a copy loaded once
-        k._art_save(st)
+        art = Path(k._art_dir())
+        art.mkdir(parents=True, exist_ok=True)
+        (art / "seen.json").write_text(json.dumps({"versions": {                # CL91: what the reads' replies named
+            "repos/board/posts/cl99-launch-me": {"version": 2, "at": time.time()},
+            "repos/board/posts/_trains": {"version": 7, "at": time.time()}}, "read_at": time.time()}))
         r = k.launch("cl99-launch-me", url=self.url, token=TOKEN)
         self.assertTrue(r["ok"], r)
         call = r["create_session"]                                      # what the session passes to create_session
         self.assertEqual(call["source_url"], "https://github.com/anlonlt/board")
         self.assertEqual(call["source_revision"], "work")
         self.assertEqual(call["outcome_branch"], "cl99")
-        self.assertIn("docs/prompts/cl99-launch-me.md", call["prompt"])
+        self.assertIn("resume --role part --post cl99-launch-me", call["prompt"])
+        self.assertNotIn("docs/prompts", call["prompt"])                 # CL77: the launch names resume, never the file
         self.running_on_board(k)
         # the faked create_session answered: its id goes on the post and the Trains row
         r2 = k.launch("cl99-launch-me", url=self.url, token=TOKEN, session_id="session_01FAKE")
         self.assertTrue(r2["ok"], r2)
         p = self.running_on_board(k)
         self.assertEqual(p["session_id"], "session_01FAKE")
-        es = {(e["collection"], e["doc_id"]): e for b in r2["batches"] for e in json.load(open(b))}
+        es = {(e["collection"], e["doc_id"]): e for e in (json.loads(x) for x in re.findall(
+            r"^- `ArtifactData` (\{.*\})$", r2["post_calls"], re.M))}
         post_e = es[("repos/board/posts", "cl99-launch-me")]
-        trains_e = es[("repos/board/posts", "_trains")]
-        self.assertEqual((post_e["if_version"], trains_e["if_version"]), (2, 7))
+        self.assertEqual((post_e["action"], post_e["if_version"]), ("update", 2))
+        # CL67: the Trains card is never sent from this copy: the kit-cards rebuild at each launch writes it, live
+        self.assertNotIn(("repos/board/posts", "_trains"), es)
+        rows = {x["part"]: x for x in self.local("posts/_trains")["data"]["rows"]}          # this board's row is marked
+        self.assertEqual((rows["CL99"]["state"], rows["CL99"]["session"]), ("running", "session_01FAKE"))
         # apply the batch to a fake Artifact: the board shows the part running, nobody edited anything by hand
-        art = {"posts/cl99-launch-me": POST, "posts/_trains": TRAINS}
-        for e in (post_e, trains_e):
-            art["posts/" + e["doc_id"]] = json.load(open(e["file_path"]))
+        art = {"posts/cl99-launch-me": dict(POST)}
+        art["posts/cl99-launch-me"].update(json.load(open(post_e["file_path"])))   # an update merges the fields sent
         self.assertEqual(art["posts/cl99-launch-me"]["status"], "in progress")
         self.assertEqual(art["posts/cl99-launch-me"]["session_id"], "session_01FAKE")
-        rows = {x["part"]: x for x in art["posts/_trains"]["rows"]}
-        self.assertEqual((rows["CL99"]["state"], rows["CL99"]["session"]), ("running", "session_01FAKE"))
         self.assertIn("create_session", k.launch_text(r))
         self.assertIn("ArtifactData", k.launch_text(r2))
 

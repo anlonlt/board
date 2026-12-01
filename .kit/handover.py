@@ -162,6 +162,21 @@ def record_predecessor(name, env=None):
     return path
 
 
+def source_url(c=None):
+    """M16 (F31: orchestrator 4 started orchestrator 5 with no source_url: no checkout, it could land nothing): the
+    GitHub URL of this repo, from the config, else the origin remote (a proxy URL keeps its owner/name); '' if none."""
+    c = c if isinstance(c, dict) else config()
+    k = c.get("kit") or {}
+    u = str(k.get("github") or c.get("github") or "").strip()
+    if not u:
+        try:
+            u = subprocess.run(["git", "remote", "get-url", "origin"], capture_output=True, text=True, timeout=5).stdout.strip()
+        except (OSError, subprocess.SubprocessError):
+            u = ""
+    m = re.search(r"(?:github\.com[/:]|/git/)?([\w.-]+/[\w.-]+?)(?:\.git)?/?$", u)
+    return "https://github.com/%s" % m.group(1) if u and m else ""
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--role", choices=["orchestrator", "clerk"], required=True)
@@ -196,6 +211,9 @@ def main():
         # CL26: a script cannot start a cloud session, and killing CLAUDE_PID would end this one with no successor.
         call = {"title": "%s %d" % (name, gen), "prompt": prompt,
                 "tags": ["orchestrator" if a.role == "orchestrator" else "board-clerk"]}   # CL30: the guard reads them
+        src = source_url(c)
+        if src:                                    # M16 (F31): the successor's checkout; the guard refuses one without
+            call["source_url"] = src
         we = k.get("web_env") or {}
         if we.get("on") and we.get("environment_id"):
             # CL39: the environment holding every repo (its setup script installs the hooks at user level): the

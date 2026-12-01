@@ -20,15 +20,17 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from test_launch import POST, Base, git, make_repo  # noqa: E402
+from test_launch import POST, TRAINS, Base, git, make_repo  # noqa: E402
 from test_handoff import ROOT, TOKEN  # noqa: E402
 
 AGY_CONFIG = {"project": "Harmonize", "board_url": "http://127.0.0.1:8765",
               "kit": {"runtime": "agy", "cli": "agy", "review": {"auto": "all", "train_every": 0}}}
-LAUNCH_ENV = ("CLAUDE_CODE_REMOTE", "KIT_CLI", "KIT_NO_LAUNCH", "CLAUDECODE", "CLAUDE_PID", "CLAUDE_CODE_SESSION_ID",
-              "CLAUDE_CODE_ENTRYPOINT", "AGY_PID")
+LAUNCH_ENV = ("CLAUDE_CODE_REMOTE", "CLAUDE_CODE_REMOTE_SESSION_ID", "KIT_PLATFORM", "KIT_CLI", "KIT_NO_LAUNCH",
+              "CLAUDECODE", "CLAUDE_PID", "CLAUDE_CODE_SESSION_ID", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_PROJECT_DIR",
+              "AGY_PID", "ANTIGRAVITY_AGENT", "ANTIGRAVITY_CONVERSATION_ID")
 
 
 def tool_dir(tmp, *names):
@@ -104,6 +106,7 @@ class Runtime(Base):
         self.assertFalse((self.tmp / "agy.log").exists())
 
     def test_review_runs_agy_where_agy_runs(self):
+        os.environ["AGY_PID"] = "1"      # CL71: where agy runs, said; not left to the parent processes (claude in a web container)
         rc, msg = self.review(tool_dir(self.tmp, "agy", "claude"))
         self.assertEqual(rc, 0, msg)
         self.assertIn("-p", self.wait_log("agy").splitlines())
@@ -136,6 +139,240 @@ class Runtime(Base):
         r = k.launch("cl99-launch-me", url=self.url, token=TOKEN, gate=False)
         self.assertTrue(r["ok"], r)
         self.assertIn("create_session", r)
+        self.assertEqual(r["runner"], "claude-web")
+        self.assertEqual(self.local("posts/cl99-launch-me")["data"]["runner"], "claude-web")
+
+    def test_takeover_updates_runner_from_claude_web_to_agy_and_prints_invoke_subagent(self):
+        repo = self.repo({"project": "Board", "kit": {"runtime": "local", "cli": "agy"}})
+        # Seed a running claude-web step with an existing commit on its step branch
+        git(repo, "checkout", "-q", "-b", "cl99")
+        (repo / "wip.txt").write_text("from web\n")
+        git(repo, "add", "wip.txt")
+        git(repo, "commit", "-q", "-m", "web progress")
+        prior_sha = git(repo, "rev-parse", "cl99").strip()
+        git(repo, "checkout", "-q", "work")
+        self.local("posts/cl99-launch-me", dict(
+            POST, status="in progress", runner="claude-web", session_id="session_01WEB",
+            branch="cl99", updated_at="2026-11-26T00:00:00Z",
+        ))
+        self.local("posts/_trains", dict(TRAINS, rows=TRAINS["rows"] + [{
+            "part": "CL99", "parent": "P-cli", "also": [], "children": [], "post": "cl99-launch-me",
+            "prompt": "docs/prompts/cl99-launch-me.md", "session": "session_01WEB", "state": "running",
+            "runner": "claude-web", "store": [],
+        }]))
+        k = self.kit_in(repo)
+        os.environ["ANTIGRAVITY_AGENT"] = "1"
+        os.environ["PATH"] = tool_dir(self.tmp, "agy", "claude")
+        r = k.launch("cl99-launch-me", url=self.url, token=TOKEN, take=True, gate=False)
+        self.assertTrue(r["ok"], r)
+        self.assertEqual(r["runner"], "agy")
+        self.assertEqual(r["branch"], "cl99")
+        self.assertEqual(r["branch_status"], "adopted")
+        self.assertIn("invoke_subagent", r)
+        self.assertIn("invoke_subagent(", r["invoke_subagent"])
+        self.assertIn("invoke_subagent(", k.launch_text(r))
+        self.assertFalse((self.tmp / "claude.log").exists())       # never spawns claude --bg
+        self.assertEqual(git(repo, "rev-parse", "cl99").strip(), prior_sha)  # existing work preserved
+        p = self.local("posts/cl99-launch-me")["data"]
+        self.assertEqual(p["runner"], "agy")
+        self.assertEqual(p["status"], "in progress")
+        rows = {row["part"]: row for row in self.local("posts/_trains")["data"]["rows"]}
+        self.assertEqual(rows["CL99"]["runner"], "agy")
+
+    def test_agy_launch_with_cli_flag_checks_device_cap_and_prepares_branch(self):
+        repo = self.repo({"project": "Board", "kit": {"runtime": "local", "cli": "claude"}})
+        self.local("posts/cl99-launch-me", dict(POST, runner="claude-web"))
+        self.local("posts/_trains", TRAINS)
+        k = self.kit_in(repo)
+        os.environ["CLAUDECODE"] = "1"                             # caller is CLI, but explicitly passes --cli agy
+        os.environ["PATH"] = tool_dir(self.tmp, "agy", "claude")
+        fake_dev_full = mock.Mock(survey=lambda: {}, gate=lambda s: (False, "RAM full"))
+        with mock.patch.object(k, "_device", return_value=fake_dev_full):
+            blocked = k.launch("cl99-launch-me", url=self.url, token=TOKEN, cli="agy", gate=True)
+        self.assertFalse(blocked["ok"])
+        self.assertIn("device cap", blocked["error"])
+        self.assertEqual(self.local("posts/cl99-launch-me")["data"]["runner"], "claude-web")
+        fake_dev_ok = mock.Mock(survey=lambda: {}, gate=lambda s: (True, ""))
+        with mock.patch.object(k, "_device", return_value=fake_dev_ok):
+            r = k.launch("cl99-launch-me", url=self.url, token=TOKEN, cli="agy", gate=True)
+        self.assertTrue(r["ok"], r)
+        self.assertEqual(r["runner"], "agy")
+        self.assertEqual(r["branch_status"], "created")
+        self.assertEqual(git(repo, "rev-parse", "cl99").strip(), git(repo, "rev-parse", "work").strip())
+        self.assertIn("invoke_subagent(", k.launch_text(r))
+        self.assertFalse((self.tmp / "claude.log").exists())
+        self.assertEqual(self.local("posts/cl99-launch-me")["data"]["runner"], "agy")
+
+    def test_takeover_updates_runner_from_claude_web_to_claude_cli(self):
+        repo = self.repo({"project": "Board", "kit": {"runtime": "local", "cli": "claude"}})
+        self.local("posts/cl99-launch-me", dict(
+            POST, status="in progress", runner="claude-web", session_id="session_01WEB",
+            updated_at="2026-11-26T00:00:00Z",
+        ))
+        self.local("posts/_trains", TRAINS)
+        k = self.kit_in(repo)
+        os.environ["CLAUDECODE"] = "1"
+        os.environ["PATH"] = tool_dir(self.tmp, "claude")
+        r = k.launch("cl99-launch-me", url=self.url, token=TOKEN, cli="claude", take=True, gate=False)
+        self.assertTrue(r["ok"], r)
+        self.assertEqual(r["runner"], "claude-cli")
+        self.assertIn("--bg", self.wait_log("claude").splitlines())
+        self.assertEqual(self.local("posts/cl99-launch-me")["data"]["runner"], "claude-cli")
+        rows = {row["part"]: row for row in self.local("posts/_trains")["data"]["rows"]}
+        self.assertEqual(rows["CL99"]["runner"], "claude-cli")
+
+    def test_web_launch_keeps_runner_claude_web(self):
+        repo = self.repo({"project": "Board", "kit": {"runtime": "local", "cli": "agy"}})
+        self.local("posts/cl99-launch-me", dict(POST, runner="agy"))
+        self.local("posts/_trains", TRAINS)
+        k = self.kit_in(repo)
+        os.environ["PATH"] = tool_dir(self.tmp, "agy", "claude")
+        r = k.launch("cl99-launch-me", url=self.url, token=TOKEN, web=True, gate=False)
+        self.assertTrue(r["ok"], r)
+        self.assertEqual(r["runner"], "claude-web")
+        self.assertEqual(self.local("posts/cl99-launch-me")["data"]["runner"], "claude-web")
+        r2 = k.launch("cl99-launch-me", url=self.url, token=TOKEN, web=True, session_id="session_01WEB2")
+        self.assertTrue(r2["ok"], r2)
+        self.assertEqual(self.local("posts/cl99-launch-me")["data"]["runner"], "claude-web")
+        if (self.tmp / "claude.log").exists():
+            self.assertNotIn("--bg", (self.tmp / "claude.log").read_text().splitlines())
+
+    def test_launch_cli_parses_cli_agy_flag_and_adopts_remote_branch(self):
+        repo = self.repo({"project": "Board", "kit": {"runtime": "local", "cli": "claude"}})
+        bare = self.tmp / "origin.git"
+        subprocess.run(["git", "init", "-q", "--bare", str(bare)], check=True)
+        git(repo, "remote", "add", "origin", str(bare))
+        git(repo, "checkout", "-q", "-b", "cl99")
+        (repo / "remote-wip.txt").write_text("from remote web\n")
+        git(repo, "add", "remote-wip.txt")
+        git(repo, "commit", "-q", "-m", "remote web commit")
+        remote_sha = git(repo, "rev-parse", "cl99").strip()
+        git(repo, "push", "-q", "origin", "cl99")
+        git(repo, "checkout", "-q", "work")
+        git(repo, "branch", "-D", "cl99")                          # no local cl99 branch yet, only origin/cl99
+        self.local("posts/cl99-launch-me", dict(
+            POST, status="in progress", runner="claude-web", session_id="session_01WEB",
+            branch="cl99", updated_at="2026-11-26T00:00:00Z",
+        ))
+        self.local("posts/_trains", TRAINS)
+        k = self.kit_in(repo)
+        os.environ["CLAUDECODE"] = "1"
+        os.environ["PATH"] = tool_dir(self.tmp, "agy", "claude")
+        with mock.patch.object(k, "_device", return_value=None):
+            import io
+            buf = io.StringIO()
+            with mock.patch.object(sys, "stdout", buf):
+                rc = k.main(["launch", "cl99-launch-me", "--cli", "agy", "--take", "--board-url", self.url, "--token", TOKEN])
+        out = buf.getvalue()
+        self.assertEqual(rc, 0, out)
+        self.assertIn("invoke_subagent(", out)
+        self.assertIn("runner agy", out)
+        self.assertFalse((self.tmp / "claude.log").exists())
+        self.assertEqual(git(repo, "rev-parse", "cl99").strip(), remote_sha)
+        self.assertEqual(self.local("posts/cl99-launch-me")["data"]["runner"], "agy")
+
+    def test_launch_line_for_agy_points_at_kit_py_launch(self):
+        """I1: _launch_line() under agy returns python3 -I .kit/kit.py launch <post> with model flags, never raw invoke_subagent."""
+        repo = self.repo({"project": "Board", "kit": {"runtime": "agy", "cli": "agy"}})
+        k = self.kit_in(repo)
+        os.environ["ANTIGRAVITY_AGENT"] = "1"
+        line = k._launch_line("A2", "docs/prompts/a2-test-step.md")
+        self.assertEqual(line, "python3 -I .kit/kit.py launch a2-test-step")
+        self.assertNotIn("invoke_subagent", line)
+        self.assertNotIn("step prompt", line)
+        # Explicit model flag and explicit cli="agy" both route through kit.py launch
+        line_model = k._launch_line("A2", "docs/prompts/a2-test-step.md", model="pro", cli="agy")
+        self.assertEqual(line_model, "python3 -I .kit/kit.py launch a2-test-step --model pro")
+        # Configured kit.roles.part.model is preserved when non-inherit
+        with mock.patch.object(k, "_kit_config", return_value={
+            "project": "Board", "kit": {"runtime": "agy", "cli": "agy", "roles": {"part": {"model": "pro"}}},
+        }):
+            self.assertEqual(k._launch_line("A2", "docs/prompts/a2-test-step.md", cli="agy"),
+                             "python3 -I .kit/kit.py launch a2-test-step --model pro")
+
+    def test_stress_I1_launch_line_agy_edge_cases_and_config_override(self):
+        """stress I1: inherit omits --model, explicit post overrides non-.md rel, missing post falls back, agy env beats claude config."""
+        repo = self.repo({"project": "Board", "kit": {"runtime": "local", "cli": "claude"}})
+        k = self.kit_in(repo)
+        os.environ["ANTIGRAVITY_AGENT"] = "1"
+        # agy runtime wins even when config names claude-cli
+        self.assertEqual(k._launch_line("A2", "docs/prompts/a2-test-step.md"),
+                         "python3 -I .kit/kit.py launch a2-test-step")
+        # explicit model="inherit" never emits redundant --model inherit
+        self.assertEqual(k._launch_line("A2", "docs/prompts/a2-test-step.md", model="inherit", cli="agy"),
+                         "python3 -I .kit/kit.py launch a2-test-step")
+        # explicit post= works even when rel does not end with .md
+        self.assertEqual(k._launch_line("A2", "no-post", cli="agy", post="a2-explicit-id"),
+                         "python3 -I .kit/kit.py launch a2-explicit-id")
+        # Without any derivable post id, falls back to invoke_subagent(...)
+        fallback = k._launch_line("A2", "no-post", cli="agy")
+        self.assertIn("invoke_subagent(", fallback)
+        self.assertIn('Workspace="share"', fallback)
+
+    def test_I2_agy_step_new_resume_and_launch_workflow_point_at_kit_py_launch(self):
+        """I2: step_new(), _launch_workflow(), and resume() under agy point at python3 -I .kit/kit.py launch <post>."""
+        repo = self.repo({"project": "Board", "kit": {"runtime": "agy", "cli": "agy"}})
+        k = self.kit_in(repo)
+        os.environ["ANTIGRAVITY_AGENT"] = "1"
+        wf = "\n".join(k._launch_workflow())
+        self.assertIn("python3 -I .kit/kit.py launch <post>", wf)
+        self.assertIn("prints the `invoke_subagent` call", wf)
+        self.assertNotIn("`step new` prints the `invoke_subagent` call", wf)
+        self.local("posts/_trains", TRAINS)
+        k._all_posts = lambda db_path=None: {"_trains": TRAINS}
+        k._board_write = lambda cmd, coll, did, data, env=None: bool(self.local("%s/%s" % (coll, did), data) or True)
+        r = k.step_new("cli", "A9", "Launch via kit", task="Use kit.py launch for agy.", keep_train="test")
+        self.assertNotIn("error", r, r)
+        self.assertEqual(r["launch"], "python3 -I .kit/kit.py launch %s" % r["post"])
+        self.assertNotIn("invoke_subagent", r["launch"])
+        self.assertNotIn("step prompt", r["launch"])
+        res_txt = k.resume(str(self.tmp), db_path=str(self.board_dir / "board.db"), cli="agy")
+        self.assertIn("python3 -I .kit/kit.py launch <post> --continue", res_txt)
+        self.assertNotIn('continue it with `invoke_subagent(..., Workspace="share")`', res_txt)
+
+    def test_stress_I2_step_new_and_resume_under_agy_with_claude_config(self):
+        """stress I2: under ANTIGRAVITY_AGENT=1 on a repo configured for claude-cli, step_new and resume still route through kit.py launch."""
+        repo = self.repo({"project": "Board", "kit": {"runtime": "local", "cli": "claude"}})
+        k = self.kit_in(repo)
+        os.environ["ANTIGRAVITY_AGENT"] = "1"
+        self.local("posts/_trains", TRAINS)
+        k._all_posts = lambda db_path=None: {"_trains": TRAINS}
+        k._board_write = lambda cmd, coll, did, data, env=None: bool(self.local("%s/%s" % (coll, did), data) or True)
+        r = k.step_new("cli", "A10", "Cross-config agy launch", task="Route through kit.py launch.", keep_train="test")
+        self.assertNotIn("error", r, r)
+        self.assertEqual(r["launch"], "python3 -I .kit/kit.py launch %s" % r["post"])
+        self.assertNotIn("claude --bg", r["launch"])
+        self.assertNotIn("invoke_subagent", r["launch"])
+        res_txt = k.resume(str(self.tmp), db_path=str(self.board_dir / "board.db"))
+        self.assertIn("python3 -I .kit/kit.py launch <post> --continue", res_txt)
+        self.assertNotIn('continue it with `invoke_subagent(..., Workspace="share")`', res_txt)
+
+    def test_I3_every_agy_orchestrator_guide_points_part_launches_at_kit_py_launch(self):
+        """I3 [outside]: both kit/orchestrator.template.md and kit/ORCHESTRATOR.template.md (and .kit/ copies) point at kit.py launch."""
+        for rel in ("kit/orchestrator.template.md", ".kit/orchestrator.md",
+                    "kit/ORCHESTRATOR.template.md", ".kit/ORCHESTRATOR.md"):
+            p = ROOT / rel
+            self.assertTrue(p.is_file(), rel)
+            txt = p.read_text(encoding="utf-8")
+            self.assertIn("python3 -I .kit/kit.py launch <post id>", txt, rel)
+
+    def test_stress_I3_no_stale_raw_part_launch_phrases_in_agy_guides(self):
+        """stress I3: stale raw part-launch instructions are gone from every agy orchestrator guide while clerk/consultant calls stay."""
+        stale = (
+            "the `Prompt` that `kit.py step new` prints",
+            "mark it `kit.py step start <post>`, then launch each part with `invoke_subagent`",
+            "Launch it with `invoke_subagent(",
+            "Write its prompt as a file (`docs/prompts/<part>.md`)",
+        )
+        for rel in ("kit/orchestrator.template.md", ".kit/orchestrator.md",
+                    "kit/ORCHESTRATOR.template.md", ".kit/ORCHESTRATOR.md"):
+            txt = (ROOT / rel).read_text(encoding="utf-8")
+            for phrase in stale:
+                self.assertNotIn(phrase, txt, (rel, phrase))
+        # Clerk rotation and in-process handover still use invoke_subagent as intended
+        orch_txt = (ROOT / "kit/orchestrator.template.md").read_text(encoding="utf-8")
+        self.assertIn('Role="Board Clerk"', orch_txt)
+        self.assertIn('Role="Consultant: <POST_ID>"', orch_txt)
 
 
 class HandoverOnTheWeb(unittest.TestCase):

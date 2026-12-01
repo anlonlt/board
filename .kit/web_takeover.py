@@ -104,6 +104,29 @@ def git_identity():
         sh(["git", "config", "user.email", e])
 
 
+_LEADER = {}
+
+
+def _leader_state():
+    """CL82: the lease as kit.py reads it from board/leader.json (the board-mirror copy, no environment switch) and the
+    leader_role row of this platform: {role, active, paused, due, why, sig, local_running}; {"error"} if it fails."""
+    if "st" not in _LEADER:
+        rc, out = sh([sys.executable, "-I", os.path.join(KIT, "kit.py"), "--mirror", mirror_path(), "leader", "state"],
+                     timeout=60)
+        try:
+            st = json.loads(out.strip().splitlines()[-1]) if rc == 0 and out.strip() else None
+        except ValueError:
+            st = None
+        _LEADER["st"] = st if isinstance(st, dict) else {"error": (out or "no output")[-300:]}
+    return _LEADER["st"]
+
+
+def _subordinate():
+    """True while this platform's leader_role row is "subordinate" (web) and a local orchestrator's lease is fresh."""
+    st = _leader_state()
+    return st.get("role") == "subordinate" and bool(st.get("active"))
+
+
 def owns_board():
     """(True, "") when this session may push this clone's board to its board-mirror, else (False, why) (CL32: an
     orchestrator's clone of anlonlt/board and a check's clone pushed seeded posts to its board-mirror on 11-23 22:04).
@@ -116,11 +139,8 @@ def owns_board():
         return False, "a %s never pushes a board" % role
     if os.environ.get("KIT_ATTACHED_CLONE"):
         return False, "this clone serves a launch from another project (%s)" % (os.environ.get("KIT_HOST_ROOT") or "?")
-    art = (cfg().get("kit") or {}).get("artifact")
-    if isinstance(art, dict) and str(art.get("prefix") or "").strip("/"):
-        # O53: this board lives in another project's Artifact board (kit.artifact.prefix, e.g. the kit's repos/board/):
-        # the Artifact is its record; a part's web session must not seed it from git nor push its board-mirror
-        return False, "this board is attached to the Artifact board %s (%s)" % (art.get("url") or "?", art["prefix"])
+    # CL91: an Artifact board is no reason to keep git out of date any more: git is the record, and a web session's
+    # local copy (the git seed, what its reads took in, its own writes) goes back to board-mirror like any board's
     proj = os.environ.get("CLAUDE_PROJECT_DIR")
     if proj and os.path.realpath(proj) != os.path.realpath(ROOT):
         return False, "this clone (%s) is not this session's project (%s)" % (ROOT, proj)
@@ -156,8 +176,7 @@ def start_board():
     log = open(os.path.join(RUN, "web-board.log"), "a")
     seed = [] if os.path.exists(os.path.join(KIT, "board_data", "board.db")) else ["--seed-from-mirror"]
     own, why = owns_board()
-    art = (cfg().get("kit") or {}).get("artifact")
-    if os.environ.get("KIT_ATTACHED_CLONE") or (isinstance(art, dict) and str(art.get("prefix") or "").strip("/")):
+    if os.environ.get("KIT_ATTACHED_CLONE"):
         seed = []          # the posts it needs come from the Artifact (the launch hands it the post), never a git seed
     sync = ["--auto-sync-interval", "15", "--auto-sync-push"] if own else ["--auto-sync-interval", "0"]
     env = dict(os.environ)
@@ -228,18 +247,16 @@ def cmd_start():
     ensure_mirror_worktree()
     # the board here against git: what the computer saved before it stopped (or crashed) comes in, newer copy wins
     own, why = owns_board()
-    if artifact_board():
-        # CL45: an Artifact board is reconciled with git by `kit.py artifact reconcile` once its pull is made (the
-        # ArtifactData calls are this session's): a git reconcile here first would put git's copies in before the
-        # Artifact's, and the documents only git had would never reach the Artifact
-        print("Board vs git: after the pull below, `python3 -I .kit/kit.py artifact reconcile` (the Artifact against "
-              "origin/%s, both ways, newer wins, a both-sides change kept twice)." % mirror_branch())
-        rc, pull = sh([sys.executable, "-I", os.path.join(KIT, "kit.py"), "artifact", "pull"], timeout=60)
-        print(pull)
-    else:
-        rc, rec = sh([sys.executable, "-I", os.path.join(KIT, "kit.py"), "reconcile"] + ([] if own else ["--no-push"]),
-                     timeout=240)
-        print(rec.splitlines()[-1] if rec else "reconcile: no output")
+    # CL91: git first (the record, newer copy wins); an Artifact board is then read by resume's one filtered query,
+    # never pulled whole nor reconciled
+    lst = _leader_state() if artifact_board() else {}
+    if lst.get("error"):
+        print("Leader lease: NOT read (%s): taken as if no local orchestrator led." % lst["error"])
+    if artifact_board() and lst.get("role") == "subordinate" and lst.get("paused"):
+        print("Local orchestrator leads and %s: using git (origin/%s) only." % (lst.get("why") or "a local part runs", mirror_branch()))
+    rc, rec = sh([sys.executable, "-I", os.path.join(KIT, "kit.py"), "reconcile"] + ([] if own else ["--no-push"]),
+                 timeout=240)
+    print(rec.splitlines()[-1] if rec else "reconcile: no output")
     rc, res = sh([sys.executable, "-I", os.path.join(KIT, "kit.py"), "resume"], timeout=180)
     print()
     print(res)
@@ -262,7 +279,10 @@ def cmd_save(quiet=False):
     ensure_mirror_worktree()
     # CL16: one path for every save (kit.py mirror-sync): sync-db + commit, push, and when both sides wrote (web +
     # computer) a merge post by post (the newer updated_at wins, nothing lost), then push again; never forced.
-    rc, out = sh([sys.executable, "-I", os.path.join(KIT, "kit.py"), "mirror-sync", "--final"], timeout=240)
+    sync_args = [sys.executable, "-I", os.path.join(KIT, "kit.py"), "mirror-sync", "--final"]
+    if _subordinate():
+        sync_args.append("--no-cards")
+    rc, out = sh(sync_args, timeout=240)
     line = (out.strip().splitlines() or ["mirror-sync: no output"])[-1]
     if rc != 0 or "NOT DONE" in line:
         print("save: THE BOARD IS NOT ON GITHUB (origin/%s): %s\nIts changes are committed in %s; the next save or "

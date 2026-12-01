@@ -6,7 +6,7 @@ import os
 import subprocess
 import sys
 import tempfile
-import tempfile as _tf; os.environ["XDG_CONFIG_HOME"] = _tf.mkdtemp(prefix="kit-xdg-")  # CL11: install.py writes the machine token there, never in the real ~/.config
+import tempfile as _tf, atexit as _ax, shutil as _sh; os.environ["XDG_CONFIG_HOME"] = _tf.mkdtemp(prefix="kit-xdg-"); _ax.register(_sh.rmtree, os.environ["XDG_CONFIG_HOME"], True)  # CL52: removed at exit  # CL11: install.py writes the machine token there, never in the real ~/.config
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 fails = 0
@@ -54,12 +54,12 @@ with tempfile.TemporaryDirectory() as d:
     s = json.load(open(os.path.join(t, ".agents", "hooks.json")))
     check("hooks.json: the project's own named hook kept", s.get("my-linter") == mine["my-linter"])
     cmds = all_hook_cmds(s)
-    check("hooks.json: 23 kit handlers merged into kit-board", sum("hooks/kit/" in c for c in cmds) == 23)   # CL44: + update_steps, PostInvocation memory JIT, Stop usage
+    check("hooks.json: 24 kit handlers merged into kit-board", sum("hooks/kit/" in c for c in cmds) == 24)   # CL44: + update_steps, PostInvocation memory JIT, Stop usage; CL62: Stop queue
     check("a project's own skill is not overwritten", open(os.path.join(t, ".agents", "skills", "memory", "SKILL.md")).read() == "my own memory skill\n"
           and "KEPT" in out)
     page = open(os.path.join(t, ".kit", "board.html"), encoding="utf-8").read()
     check("page: the project's name, no Harmonize, no placeholder", "Tide Clock board" in page and "armoniz" not in page and "{{" not in page)
-    check(".gitignore appended, not replaced", open(os.path.join(t, ".gitignore")).read() == "build/\n.board/memory/before-compaction.md\n.kit/board_data/\n.kit/handover.flag\n.kit/handover.log\n.kit/handover-*.gen\n.kit/run/\n.kit/**/__pycache__/\n.claude/hooks/kit/__pycache__/\n.agents/hooks/kit/__pycache__/\n.claude/worktrees/\n")
+    check(".gitignore appended, not replaced", open(os.path.join(t, ".gitignore")).read() == "build/\n.board/memory/before-compaction.md\n.kit/board_data/\n.kit/handover.flag\n.kit/handover.log\n.kit/handover-*.gen\n.kit/run/\n.kit/**/__pycache__/\n.claude/hooks/kit/__pycache__/\n.agents/hooks/kit/__pycache__/\n.claude/worktrees/\n.kit/manifest.json\n.kit/artifact-files/\n")   # CL71: generated, out of git
     rc, out = inst(t)
     check("a rerun changes nothing", rc == 0 and "nothing to change" in out)
     open(os.path.join(t, ".kit", "BOARD.md"), "a").write("my note\n")
@@ -70,11 +70,11 @@ with tempfile.TemporaryDirectory() as d:
     check("the orchestrator's prompt: url, language, the welcome", "http://127.0.0.1:9999" in orch and "French" in orch and "welcome" in orch)
     check("kit_cards.py, board_server.py and board_cli.py installed",
           all(os.path.exists(os.path.join(t, ".kit", f)) for f in ("kit_cards.py", "board_server.py", "board_cli.py")))
-    check("parts launched via invoke_subagent with Workspace share", "invoke_subagent" in orch and 'Workspace: "share"' in orch)
+    check("parts launched via kit.py launch and invoke_subagent", "invoke_subagent" in orch and "kit.py launch" in orch)
     cfgr = json.load(open(os.path.join(t, ".kit", "config.json")))["kit"]["roles"]
     check("roles in config: clerk flash_lite low", cfgr["clerk"] == {"model": "flash_lite", "effort": "low"})
     check("the consultant's prompt installed, the orchestrator launches it at its level",
-          os.path.exists(os.path.join(t, ".kit", "consultant.md")) and 'Model="pro"' in orch and "consultant.md" in orch)
+          os.path.exists(os.path.join(t, ".kit", "consultant.md")) and 'Model="inherit"' in orch and "consultant.md" in orch)
     cfg_k = json.load(open(os.path.join(t, ".kit", "config.json")))["kit"]
     guide = open(os.path.join(t, ".kit", "ORCHESTRATOR.md"), encoding="utf-8").read()
     check("context_limit_k in config: orchestrator 380, clerk 80",
@@ -147,9 +147,12 @@ with tempfile.TemporaryDirectory() as d:
     say_pre = "mcp__claude-code-remote__send_message|SendMessage"
     check("`local` maps the agy hooks onto Claude Code tools (Bash, SendMessage), no Artifact or other cloud-session matchers",
           ("PreToolUse", "Bash") in loc_matchers and ("PreToolUse", say_pre) in loc_matchers
-          and ("PostToolUse", "SendMessage|Bash") in loc_matchers and ("PreCompact", None) in loc_matchers
-          and not any(m and ((("Artifact" in m) and (ev, m) != ("PreToolUse", "ArtifactData"))   # M11: the board guard
-                              or ("claude-code-remote" in m and m != say_pre)) for ev, m in loc_matchers))
+          and ("PostToolUse", "Bash|" + say_pre) in loc_matchers and ("PreCompact", None) in loc_matchers   # CL60: the send's "·" line
+          and not any(m and ((("Artifact" in m) and (ev, m) not in (("PreToolUse", "ArtifactData"),   # M11: the board guard
+                                                                     ("PreToolUse", "ArtifactData|Bash"),   # CL72: + raw post reads
+                                                                     ("PostToolUse", "Bash|ArtifactData"),   # CL72: versions read
+                                                                     ("PostToolUse", "ArtifactData|Bash|Read")))  # M16: waste counted
+                              or ("claude-code-remote" in m and m not in (say_pre, "Bash|" + say_pre))) for ev, m in loc_matchers))
     st_loc_all = json.load(open(os.path.join(t_loc, ".claude", "settings.json")))
     check("the Claude Code CLI install: context reset (.kit/handover.py, Stop hook) and the task list as the train (hook + task tools on)",
           os.path.isfile(os.path.join(t_loc, ".kit", "handover.py"))
@@ -163,7 +166,7 @@ with tempfile.TemporaryDirectory() as d:
     check("generated part prompts, the post format and the feature recipe installed; reviews on by default",
           "{{" not in part_cli and "<POST_ID>" in part_cli and "kit.py done <POST_ID>" in part_cli
           and "## The post format" in board_md and "## Which feature for what" in board_md and "board_cli.py reply" in board_md
-          and {k: v for k, v in cfg_loc.get("review", {}).items() if k != "since"} == {"auto": "all", "train_every": 4} and cfg_loc["review"].get("since") and cfg_loc.get("post_body_max") == 1500)
+          and {k: v for k, v in cfg_loc.get("review", {}).items() if k != "since"} == {"auto": "milestone", "train_every": 4} and cfg_loc["review"].get("since") and cfg_loc.get("post_body_max") == 1500)
     orch_cli = open(os.path.join(t_loc, ".kit", "claude-cli", "orchestrator.md"), encoding="utf-8").read()
     # 38b1803: the web's cards agent is installed in every repo (any repo can be opened on the web); the CLI guide never calls it
     cards_cli = os.path.exists(os.path.join(t_loc, ".claude", "agents", "kit-cards.md"))

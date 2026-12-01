@@ -6,6 +6,8 @@ import subprocess
 import sys
 import tempfile
 import unittest
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import temp_cleanup  # noqa: E402,F401  CL52: the folders this file makes go at exit
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -114,6 +116,52 @@ class SessionsAskedOnce(unittest.TestCase):
             self.assertIsNone(kit._alive_sessions())
 
 
+class SessionsLiveOnly(unittest.TestCase):
+    def test_a_listed_session_with_no_process_takes_no_slot(self):
+        """2026-11-29: board-r5 and board-cr-r5 stayed in `claude agents` as `blocked` with no pid; the cap counted
+        them and refused a launch with 2 of 4 sessions alive."""
+        dev = load("device_live_t", "scripts/device.py")
+        dead = 2 ** 22 + 12345
+        listed = [{"name": "me", "pid": os.getpid(), "status": "busy"},
+                  {"name": "board-r5", "state": "blocked"},
+                  {"name": "gone", "pid": dead, "status": "idle"}]
+        dev.AGENTS = lambda: json.dumps(listed)
+        self.assertEqual(dev.running_sessions([]), 1)
+
+
+class NestedRunNeverWaitsOnItself(unittest.TestCase):
+    """2026-11-29: `device.py run --kind tests -- run_all_tests.py` (the part guide's command) queued the runner again
+    inside its own job; the inner run waited forever on the outer one's reservation."""
+
+    def probe(self, d):
+        out = os.path.join(d, "seen.txt")
+        return out, [sys.executable, "-c", "import os,sys; open(sys.argv[1],'w').write(os.environ.get('KIT_DEVICE_JOB',''))", out]
+
+    def test_a_run_inside_a_device_job_starts_at_once(self):
+        import time
+        from unittest import mock
+        dev = load("device_nested_t", "scripts/device.py")
+        jobs = tempfile.mkdtemp()
+        with open(os.path.join(jobs, "%d.json" % os.getpid()), "w") as fh:     # the outer job, holding all the room
+            json.dump({"pid": os.getpid(), "kind": "tests", "need_mb": 10 ** 7}, fh)
+        out, probe = self.probe(jobs)
+        with mock.patch.dict(os.environ, {"KIT_JOBS_DIR": jobs, "KIT_DEVICE_JOB": "1"}):
+            t0 = time.time()
+            self.assertEqual(dev.run(probe, kind="tests", quiet=True, max_wait_s=20), 0)
+            self.assertLess(time.time() - t0, 10)
+
+    def test_its_child_knows_it_is_a_device_job(self):
+        from unittest import mock
+        dev = load("device_nested_t2", "scripts/device.py")
+        jobs = tempfile.mkdtemp()
+        out, probe = self.probe(jobs)
+        env = {k: v for k, v in os.environ.items() if k != "KIT_DEVICE_JOB"}
+        env["KIT_JOBS_DIR"] = jobs
+        with mock.patch.dict(os.environ, env, clear=True):
+            self.assertEqual(dev.run(probe, kind="tests", quiet=True, max_wait_s=20), 0)
+        self.assertEqual(open(out).read(), "1")
+
+
 class GuardCap(NoRealJobs):
     def test_counts_only_real_launches(self):
         self.assertEqual(guard.session_launches('KIT_ROLE=part claude --bg -n a -w b "x"'), 1)
@@ -190,12 +238,19 @@ class TaskLoad(unittest.TestCase):
         self.env = {"XDG_CONFIG_HOME": self.tmp}
         self._old = os.environ.get("XDG_CONFIG_HOME")
         os.environ["XDG_CONFIG_HOME"] = self.tmp
+        # CL83: the test runner runs as a device job (KIT_DEVICE_JOB=1) and its suites inherit that, so device.run took
+        # each job as already inside one and skipped the gate: two big jobs overlapped under the full run only. Here the
+        # gate is what is tested: no outer job, and this test's own jobs folder (the runner's is shared by every suite)
+        self._job = os.environ.pop("KIT_DEVICE_JOB", None)
+        self._jobs = os.environ.get("KIT_JOBS_DIR")
+        os.environ["KIT_JOBS_DIR"] = os.path.join(self.tmp, "jobs")
 
     def tearDown(self):
-        if self._old is None:
-            os.environ.pop("XDG_CONFIG_HOME", None)
-        else:
-            os.environ["XDG_CONFIG_HOME"] = self._old
+        for k, v in (("XDG_CONFIG_HOME", self._old), ("KIT_JOBS_DIR", self._jobs), ("KIT_DEVICE_JOB", self._job)):
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
 
     def test_kinds_inferred(self):
         self.assertEqual(device.infer_kind(["yt-dlp", "u"]), "fetch")
