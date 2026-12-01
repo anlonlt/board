@@ -523,6 +523,41 @@
     "contains": "\"leader\", \"release\", \"--mine\""
    },
    "by": "cl82-the-local-orchestrator-leads-cli-include"
+  },
+  {
+   "id": "rule:goal-case-on-real-data",
+   "kind": "rule",
+   "for": "G1: a step's intent has one [goal] case that tests his goal itself on real data; `kit.py goal-test <post>` runs that case's tests under an audit hook and records on the post what they read (real: a file the trunk had, the board's copies, the live board, another clone; fixtures: what the step added, temp files, what the test wrote, tests/ files); done refuses without it",
+   "files": [
+    "scripts/kit.py",
+    ".kit/kit.py",
+    "tests/test_g1_goal_real.py",
+    "tests/test_intent_first.py",
+    "tests/test_post_gate.py"
+   ],
+   "check": {
+    "file": "scripts/kit.py",
+    "contains": "def goal_test("
+   },
+   "by": "g1-the-owner-s-goal-is-tested-on-real-data"
+  },
+  {
+   "id": "rule:land-holds-pending-real-run",
+   "kind": "rule",
+   "for": "G1: land holds a step whose real-project run is pending (real_project says pending, or its done said it needs one and none is written) unless the owner wrote --anyway under its post; `kit.py land --all --said \"<his words>\"` (his merge everything) names each such step on the board first, then lands; a landing without a real run is recorded on the post (landed_without_real)",
+   "files": [
+    "scripts/kit.py",
+    ".kit/kit.py",
+    "kit/landing.py",
+    ".kit/landing.py",
+    "tests/test_landing.py",
+    "tests/test_g1_goal_real.py"
+   ],
+   "check": {
+    "file": "kit/landing.py",
+    "contains": "def land_all("
+   },
+   "by": "g1-the-owner-s-goal-is-tested-on-real-data"
   }
  ],
  "links": []
