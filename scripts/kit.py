@@ -5509,7 +5509,7 @@ def check_intent(p, root=ROOT, code_at=None):
     if cases and all(c.get("not_covered") for c in cases):
         err.append("intent: every case is `not covered`: the plan covers none of what he meant; test at least one")
     goals = [c for c in cases if c.get("goal")]
-    if not goals and cases and (code_at == "" or not _code_predates_intent_rule(root, since, GOAL_RULE)):
+    if not goals and cases and goal_case_required(root) and (code_at == "" or not _code_predates_intent_rule(root, since, GOAL_RULE)):
         err.append("intent: no case marked [goal]: one case tests his goal itself on real data (the live board, this repo, "
                    "Harmonize or the French repo; an agent doing one of his real tasks when the step is for agents), never only "
                    "a fixture the step built: `- I<n> [goal]: <case>`, a test test_I<n>_... that reads that data, then "
@@ -5771,6 +5771,15 @@ def intent_coverage(p, runs, root=ROOT):
 # data (a file this repo had before the step, the live board, another clone such as Harmonize or the French repo), not
 # a file the step added, a temporary fixture, or one the test wrote itself.
 GOAL_RULE = "def goal_test("
+
+
+def goal_case_required(root=None):
+    """G1: a [goal] case is required in a project the kit is installed in (it has .kit/config.json), unless its config
+    says kit.goal_case "off" (a change a review sees). A bare repo with no kit config (a test's demo) is not held to it."""
+    path = os.path.join(root or ROOT, ".kit", "config.json")
+    if not os.path.isfile(path):
+        return False
+    return str(((_read_json_file(path) or {}).get("kit") or {}).get("goal_case", "required")).strip().lower() != "off"
 REAL_PLACES = (".kit/board_data/", ".kit/run/artifact/", ".board/")   # the board's own copies: real, though not in git
 NOT_DATA = (".kit/config.json", ".kit/board_data/token", ".git/")   # what every kit call reads: plumbing, never his data
 NOT_DATA_EXT = (".py", ".pyc", ".js", ".sh")                         # code: running it is not reading data
@@ -5864,7 +5873,7 @@ def classify_data(root, seen, base=None, board=None):
     if base:
         added = {f for f in _git_run("diff", "--name-only", "--diff-filter=A", "%s..HEAD" % base, cwd=root).stdout.split() if f}
     added |= {f for f in _git_run("ls-files", "--others", "--exclude-standard", cwd=root).stdout.split() if f}
-    tracked_at_base = lambda rel: bool(base) and _git_run("cat-file", "-e", "%s:%s" % (base, rel), cwd=root).returncode == 0  # noqa: E731
+    tracked_at_base = lambda rel: _git_run("cat-file", "-e", "%s:%s" % (base or "HEAD", rel), cwd=root).returncode == 0  # noqa: E731
     sys_dirs = {os.path.realpath(d) for d in (sys.prefix, sys.base_prefix, sys.exec_prefix, "/usr", "/etc", "/proc", "/dev", "/sys", "/lib", "/opt")}
     real, fixtures = [], []
     wrote = {os.path.realpath(w) for w in seen.get("wrote") or []}
@@ -6139,7 +6148,8 @@ def done(pid, db_path=None, root=None):
         if not e2:
             err += intent_coverage(dict(p, _id=pid), runs, root=root)   # CL80: each case's named tests ran, a stress one failed
         since = p.get("started_at") or p.get("launched_at")
-        if not err and (any(c.get("goal") for c in _intent_cases(p.get("intent"))) or not _code_predates_intent_rule(root, since, GOAL_RULE)):
+        if not err and (any(c.get("goal") for c in _intent_cases(p.get("intent"))) or (
+                goal_case_required(root) and not _code_predates_intent_rule(root, since, GOAL_RULE))):
             rc_g, res_g = goal_test(pid, root=root, p=dict(p, _id=pid), db_path=db_path)   # G1: his goal, on real data
             if rc_g:
                 err.append("goal: %s" % goal_test_text(pid, res_g).replace("\n", " ")[:900])
