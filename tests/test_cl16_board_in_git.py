@@ -19,6 +19,9 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+SOURCES = (("scripts/kit.py", "kit.py"), ("kit/board/board_server.py", "board_server.py"),
+           ("kit/board/board_cli.py", "board_cli.py"), ("kit/end_session.py", "end_session.py"),
+           ("kit/handover.py", "handover.py"), ("kit/web_takeover.py", "web_takeover.py"))
 SKIP = {"board_data", "run", "__pycache__", "artifact-files"}
 TOKEN = "cl16-test-token"
 
@@ -46,6 +49,8 @@ class Board(unittest.TestCase):
         self.g("init", "-q", "-b", "main")
         shutil.copytree(str(ROOT / ".kit"), os.path.join(self.src, ".kit"), ignore=lambda d, names: [n for n in names if n in SKIP])
         shutil.copy(str(ROOT / "kit" / "test_guard.py"), os.path.join(self.src, ".kit", "test_guard.py"))
+        for src, inst in SOURCES:                          # the sources are tested, not an installed copy (recheck 12-01)
+            shutil.copy(str(ROOT / src), os.path.join(self.src, ".kit", inst))
         cfg = json.loads(Path(ROOT, ".kit", "config.json").read_text())
         cfg["mirror"] = {"branch": "board-mirror", "path": "../src-mirror", "overlap_hours": 1}
         cfg.pop("board_url", None)
@@ -121,7 +126,7 @@ class Board(unittest.TestCase):
         self.assertEqual(self.g("push", "-q", "origin", "HEAD:board-mirror", d=m).returncode, 0)
 
     # ------------------------------------------------------------------ the diagnosis, as tests
-    def test_a_step_change_reaches_origin_even_after_another_machines_cursor(self):
+    def test_I3_a_step_change_reaches_origin_even_after_another_machines_cursor(self):
         url, log = self.serve()
         env = dict(KIT_BOARD_URL=url, KIT_BOARD_TOKEN=TOKEN)
         self.assertEqual(self.run_("board_cli.py", "set", "posts", "p-first", "--data", '{"title":"first","column":"info"}', **env).returncode, 0)
@@ -136,7 +141,7 @@ class Board(unittest.TestCase):
         self.assertIsNotNone(got, "step %s never reached origin/board-mirror (server log: %s)" % (pid, log.read()[-800:]))
         self.assertEqual(got["part"], "CL97")
 
-    def test_a_failed_sync_is_said_in_the_server_log_and_retried(self):
+    def test_stress_I3_a_failed_sync_is_said_in_the_server_log_and_retried(self):
         m = os.path.join(self.t, "src-mirror")
         self.g("checkout", "-q", "--detach", d=m)          # not on board-mirror: the kit refuses to commit there
         url, log = self.serve(KIT_AUTO_SYNC_RETRY_MAX="0.5")
@@ -187,7 +192,7 @@ class Board(unittest.TestCase):
         self.assertIn("pushed", self.kit("mirror-sync", "--final", **env).stdout)
 
     # ------------------------------------------------------------------ a fresh clone reads the same board
-    def test_a_fresh_clone_without_a_local_board_resumes_the_same(self):
+    def test_I2_a_fresh_clone_without_a_local_board_resumes_the_same(self):
         url, _ = self.serve(sync="0.2")
         env = dict(KIT_BOARD_URL=url, KIT_BOARD_TOKEN=TOKEN)
         for part in ("CL91", "CL92"):
@@ -214,7 +219,7 @@ class Board(unittest.TestCase):
         self.assertIn("(board read from its git copy origin/board-mirror", there.stdout)
 
     # ------------------------------------------------------------------ a write with no server, imported later
-    def test_a_write_from_the_git_side_shows_on_the_local_board_after_import(self):
+    def test_I1_a_write_from_the_git_side_shows_on_the_local_board_after_import(self):
         fresh = os.path.join(self.t, "fresh")
         subprocess.run(["git", "clone", "-q", self.o, fresh], check=True, env=self.env)
         env = dict(KIT_MIRROR_SYNC="inline", KIT_BOARD_URL="http://127.0.0.1:9")   # no board server on this machine
@@ -238,7 +243,7 @@ class Board(unittest.TestCase):
         self.assertEqual(found["title"], "written where no server runs")
 
     # ------------------------------------------------------------------ CR-cl16: a named database reads only itself
-    def test_resume_with_db_never_shows_an_owner_comment_from_origin(self):
+    def test_stress_I2_resume_with_db_never_shows_an_owner_comment_from_origin(self):
         m = os.path.join(self.t, "src-mirror")
         Path(m, "board", "posts").mkdir(parents=True, exist_ok=True)
         Path(m, "board", "comments").mkdir(parents=True, exist_ok=True)
@@ -265,7 +270,7 @@ class Board(unittest.TestCase):
         self.assertIn("LEAK-MARKER-CL16", own.stdout)
 
     # ------------------------------------------------------------------ both sides wrote: per post, newer wins
-    def test_both_sides_wrote_the_newer_copy_of_each_post_wins_nothing_lost(self):
+    def test_stress_I1_both_sides_wrote_the_newer_copy_of_each_post_wins_nothing_lost(self):
         m = os.path.join(self.t, "src-mirror")
         other = os.path.join(self.t, "other")
         subprocess.run(["git", "clone", "-q", "-b", "board-mirror", self.o, other], check=True, env=self.env)
