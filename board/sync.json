@@ -8340,10 +8340,10 @@
    "removed": 0
   },
   {
-   "at": "2026-12-01T22:00:54Z",
+   "at": "2026-12-01T22:31:37Z",
    "changed": 0,
    "comments_read": 1,
-   "db_seq": 928,
+   "db_seq": 981,
    "full": false,
    "new": 0,
    "posts": 166,
@@ -8352,10 +8352,10 @@
    "removed": 0
   },
   {
-   "at": "2026-12-01T22:01:10Z",
+   "at": "2026-12-01T22:31:41Z",
    "changed": 0,
    "comments_read": 0,
-   "db_seq": 928,
+   "db_seq": 981,
    "full": false,
    "new": 0,
    "posts": 166,
@@ -8364,34 +8364,10 @@
    "removed": 0
   },
   {
-   "at": "2026-12-01T22:01:16Z",
-   "changed": 0,
-   "comments_read": 2,
-   "db_seq": 932,
-   "full": false,
-   "new": 0,
-   "posts": 166,
-   "posts_removed": 0,
-   "posts_written": 2,
-   "removed": 0
-  },
-  {
-   "at": "2026-12-01T22:01:31Z",
-   "changed": 0,
-   "comments_read": 2,
-   "db_seq": 935,
-   "full": false,
-   "new": 0,
-   "posts": 166,
-   "posts_removed": 0,
-   "posts_written": 2,
-   "removed": 0
-  },
-  {
-   "at": "2026-12-01T22:01:40Z",
+   "at": "2026-12-01T22:31:48Z",
    "changed": 0,
    "comments_read": 0,
-   "db_seq": 935,
+   "db_seq": 982,
    "full": false,
    "new": 0,
    "posts": 166,
@@ -8400,58 +8376,10 @@
    "removed": 0
   },
   {
-   "at": "2026-12-01T22:01:44Z",
+   "at": "2026-12-01T22:32:10Z",
    "changed": 0,
    "comments_read": 0,
-   "db_seq": 935,
-   "full": false,
-   "new": 0,
-   "posts": 166,
-   "posts_removed": 0,
-   "posts_written": 0,
-   "removed": 0
-  },
-  {
-   "at": "2026-12-01T22:01:49Z",
-   "changed": 0,
-   "comments_read": 0,
-   "db_seq": 935,
-   "full": false,
-   "new": 0,
-   "posts": 166,
-   "posts_removed": 0,
-   "posts_written": 0,
-   "removed": 0
-  },
-  {
-   "at": "2026-12-01T22:29:28Z",
-   "changed": 0,
-   "comments_read": 0,
-   "db_seq": 935,
-   "full": false,
-   "new": 0,
-   "posts": 166,
-   "posts_removed": 0,
-   "posts_written": 0,
-   "removed": 0
-  },
-  {
-   "at": "2026-12-01T22:29:43Z",
-   "changed": 0,
-   "comments_read": 2,
-   "db_seq": 937,
-   "full": false,
-   "new": 0,
-   "posts": 166,
-   "posts_removed": 0,
-   "posts_written": 1,
-   "removed": 0
-  },
-  {
-   "at": "2026-12-01T22:29:59Z",
-   "changed": 0,
-   "comments_read": 0,
-   "db_seq": 937,
+   "db_seq": 984,
    "full": false,
    "new": 0,
    "posts": 166,
