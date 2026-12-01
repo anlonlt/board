@@ -7842,14 +7842,26 @@
    "removed": 0
   },
   {
-   "at": "2026-12-01T20:39:28Z",
+   "at": "2026-12-01T20:39:36Z",
+   "changed": 0,
+   "comments_read": 2,
+   "db_seq": 862,
+   "full": false,
+   "new": 0,
+   "posts": 160,
+   "posts_removed": 0,
+   "posts_written": 2,
+   "removed": 0
+  },
+  {
+   "at": "2026-12-01T20:39:38Z",
    "changed": 0,
    "comments_read": 398,
    "full": true,
    "new": 0,
    "posts": 160,
    "posts_removed": 0,
-   "posts_written": 2,
+   "posts_written": 1,
    "removed": 0
   },
   {
