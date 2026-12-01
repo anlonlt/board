@@ -838,3 +838,19 @@ theme: orchestrator-error
 quote: And did map2 send you a message, or anything at all ? Why is it just sitting there doing nothing ?
 source: session e1656690-55ff-55a4-a142-f9f35e9ee1ec
 created_at: 2026-12-01T22:36:26Z
+
+## O32 (observation, active): The owner corrected the orchestrator: "fuck"
+scope: project
+enforced_by: review
+theme: orchestrator-error
+quote: What the fuck did we say. A problem doesn't add a new part, you get the part with the most info to fix it ? Why the fuck am I repeating myself???? What isn't working in memory right now ???
+source: session e1656690-55ff-55a4-a142-f9f35e9ee1ec
+created_at: 2026-12-01T22:38:08Z
+
+## D6 (decision, active): A problem found in a step's work goes back to the session that has the most information about it (the step itself, or the one that found it), never to a new step
+scope: project
+enforced_by: review
+theme: fix goes to the part that knows
+quote: A problem doesn't add a new part, you get the part with the most info to fix it ? Why the fuck am I repeating myself????
+source: the owner, 2026-12-01
+created_at: 2026-12-01T22:38:33Z
