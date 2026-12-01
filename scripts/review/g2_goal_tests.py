@@ -21,6 +21,7 @@ import argparse
 import glob
 import json
 import os
+import shutil
 import re
 import sqlite3
 import subprocess
@@ -233,13 +234,23 @@ def scratch_clone(scratch):
 
 
 def _driver(clone, on):
+    info = os.path.join(clone, ".git", "info", "attributes")
     if on:   # exactly what this session's start set in this repo (landing.py setup)
-        for k in ("driver", "name"):
-            v = git("config", "--get", "merge.kit-append." + k, cwd=DATA).stdout.strip()
-            if v:
-                git("config", "merge.kit-append." + k, v, cwd=clone)
+        for d in ("kit-append", "kit-copy"):      # G2F-CL83: the kit's own files' driver too
+            for k in ("driver", "name"):
+                v = git("config", "--get", "merge.%s.%s" % (d, k), cwd=DATA).stdout.strip()
+                if v:
+                    git("config", "merge.%s.%s" % (d, k), v, cwd=clone)
+        src = git("rev-parse", "--git-path", "info/attributes", cwd=DATA).stdout.strip()   # and the clone's own attributes
+        src = src if os.path.isabs(src) else os.path.join(DATA, src)
+        if src and os.path.isfile(src):
+            os.makedirs(os.path.dirname(info), exist_ok=True)
+            shutil.copyfile(src, info)
     else:
-        git("config", "--remove-section", "merge.kit-append", cwd=clone)
+        for d in ("kit-append", "kit-copy"):
+            git("config", "--remove-section", "merge." + d, cwd=clone)
+        if os.path.isfile(info):
+            os.remove(info)
 
 
 def _merge(clone, branch, on):
