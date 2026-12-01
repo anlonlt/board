@@ -714,3 +714,10 @@ enforced_by: review
 theme: conflict with the trunk
 source: cl92-a-conflict-only-in-the-ledger-or-the-map
 created_at: 2026-11-30T04:08:59Z
+
+## O19 (observation, active): WASTE: 7 board calls (ArtifactData) this turn. Say the cost to the owner in one line and propose the cheaper rule (batch them, or let `kit.py artifact sync` print one set of calls).
+scope: project
+enforced_by: review
+theme: token-waste
+source: session e1656690-55ff-55a4-a142-f9f35e9ee1ec
+created_at: 2026-12-01T19:06:02Z
