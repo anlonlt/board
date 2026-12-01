@@ -960,3 +960,17 @@ enforced_by: review
 theme: token-waste
 source: session e7d4a740-3fd6-5a14-b1f3-fb96066303be
 created_at: 2026-12-01T21:04:19Z
+
+## F78 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post map2-agents-judg
+scope: project
+enforced_by: review
+theme: stale board copy
+source: map2-agents-judge-the-map-a-blind-a-b-test-ma
+created_at: 2026-12-01T23:48:17Z
+
+## O38 (observation, active): WASTE: the same tests run 3 times this turn (`python3 -I .kit/kit.py artifact post map2-agents-judge-the-m`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing t
+scope: project
+enforced_by: review
+theme: token-waste
+source: session 4fb1fc6c-83f5-5dbd-b544-2d54e7220a15
+created_at: 2026-12-01T23:49:33Z
