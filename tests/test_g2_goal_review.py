@@ -67,14 +67,6 @@ class RealData(unittest.TestCase):
             if r["verdict"] != "works":
                 self.assertTrue(r["fix"], "%s fails its goal: it names the fix" % r["step"])
 
-    def test_stress_I1_no_data_never_says_works(self):
-        """The same nine tests with nothing to read: none may call a step working from an absence of data."""
-        g = load()
-        w = g.World(guard=allow)
-        for r in g.run_all(w):
-            self.assertNotEqual(r["verdict"], "works", r)
-
-
 class BrokenGoals(unittest.TestCase):
     def setUp(self):
         self.g = load()
@@ -82,6 +74,13 @@ class BrokenGoals(unittest.TestCase):
     def one(self, fn, **kw):
         kw.setdefault("guard", allow)
         return getattr(self.g, fn)(self.g.World(**kw))
+
+    def test_stress_I1_no_data_never_says_works(self):
+        """The same nine tests with nothing to read: none may call a step working from an absence of data."""
+        g = load()
+        w = g.World(guard=allow)
+        for r in g.run_all(w):
+            self.assertNotEqual(r["verdict"], "works", r)
 
     def test_I2_a_card_in_a_refusal_fails_cl67(self):
         ok = self.one("goal_cl67", redo=[{"why": "the batch was refused: posts/cl92-x changed there"}])
