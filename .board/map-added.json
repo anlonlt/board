@@ -523,6 +523,20 @@
     "contains": "\"leader\", \"release\", \"--mine\""
    },
    "by": "cl82-the-local-orchestrator-leads-cli-include"
+  },
+  {
+   "id": "tool:map-ab",
+   "kind": "tool",
+   "for": "MAP2: blind A/B test of the map (map vs no map, or format vs format): plan, run fresh sessions, grade blind against a key fixed before the run, unblind to a table and a winner",
+   "files": [
+    "scripts/map_ab.py",
+    "scripts/map_ab_key.json",
+    "tests/test_map_ab.py"
+   ],
+   "check": {
+    "run": "python3 -I scripts/map_ab.py --help"
+   },
+   "by": "map2-agents-judge-the-map-a-blind-a-b-test-ma"
   }
  ],
  "links": []
