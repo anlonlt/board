@@ -7,7 +7,7 @@ in two arms; the answers reach the grader labelled X or Y only; the key is fixed
 before the run; the table and the winner come out of the harness, no one is asked.
 
     python3 -I scripts/map_ab.py plan   DIR [--key K] [--arms map,nomap] [--seed N]
-    python3 -I scripts/map_ab.py run    DIR [--model sonnet] [--max-turns 30] [--only q1,q2]
+    python3 -I scripts/map_ab.py run    DIR [--model haiku] [--max-turns 30] [--only q1,q2]
     python3 -I scripts/map_ab.py grade  DIR          # blind: reads answers/ and the key, never the seal
     python3 -I scripts/map_ab.py unblind DIR [--md]  # the table, n per arm, the difference, the winner
 
@@ -247,7 +247,7 @@ def run_one(prompt, cwd, model, max_turns, timeout):
     return rec
 
 
-def run(out, model="sonnet", max_turns=30, timeout=900, only=None, runner=run_one):
+def run(out, model="haiku", max_turns=30, timeout=900, only=None, runner=run_one):
     pl = _read(os.path.join(out, "plan.json"))
     sealed = _read(os.path.join(out, "seal.json"))
     key, sha = load_key(os.path.join(ROOT, pl["key"]) if not os.path.isabs(pl["key"]) else pl["key"])
@@ -362,6 +362,13 @@ def pick_winner(stats, arm_names):
     return {"winner": None, "why": "tie: same checks passed, tokens within 10%"}
 
 
+def bar(stats):
+    """The owner's bar (2026-12-01): the weakest model answers every question with the map.
+    An arm meets it when every check of every answer passed, with no errored or contaminated trial."""
+    return {name: bool(s.get("n")) and s.get("checks_ok") == s.get("checks_total") and not s.get("contaminated")
+            for name, s in stats.items()}
+
+
 def unblind(out):
     sealed = _read(os.path.join(out, "seal.json"))
     check_seal(sealed["seal"], [a["name"] for a in sealed["arms"]])
@@ -372,7 +379,7 @@ def unblind(out):
     runlog = _read(lp) if os.path.exists(lp) else {}
     names = [a["name"] for a in sealed["arms"]]
     stats = tabulate(sealed["seal"], grades, answers, runlog)
-    res = {"arms": names, "stats": stats, "winner": pick_winner(stats, names)}
+    res = {"arms": names, "stats": stats, "winner": pick_winner(stats, names), "bar": bar(stats)}
     _write(os.path.join(out, "result.json"), res)
     return res
 
@@ -396,6 +403,9 @@ def table_md(res):
     w = res["winner"]
     L.append("")
     L.append("Winner: **%s** (%s)" % (w["winner"] or "none", w["why"]))
+    if res.get("bar"):
+        L.append("Bar (every check of every answer): " + ", ".join(
+            "%s %s" % (n, "met" if res["bar"].get(n) else "not met") for n in names))
     return "\n".join(L)
 
 
@@ -418,7 +428,7 @@ def main(argv=None):
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("plan"); p.add_argument("dir"); p.add_argument("--key", default=DEFAULT_KEY)
     p.add_argument("--arms", default="map,nomap"); p.add_argument("--seed", type=int); p.add_argument("--only")
-    r = sub.add_parser("run"); r.add_argument("dir"); r.add_argument("--model", default="sonnet")
+    r = sub.add_parser("run"); r.add_argument("dir"); r.add_argument("--model", default="haiku")
     r.add_argument("--max-turns", type=int, default=30); r.add_argument("--timeout", type=int, default=900)
     r.add_argument("--only")
     g = sub.add_parser("grade"); g.add_argument("dir")

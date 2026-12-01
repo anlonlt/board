@@ -193,6 +193,8 @@ class TestI4Metrics(Base):
         md = map_ab.table_md(res)
         self.assertIn("| map - nomap | | +23 | +6 | -4,000 | -6.0 | +0.0 | |", md)
         self.assertIn("23/23", md)
+        self.assertEqual(res["bar"], {"map": True, "nomap": False})
+        self.assertIn("Bar (every check of every answer): map met, nomap not met", md)
 
     def test_stress_I4_the_session_record_is_read_from_its_own_stream(self):
         lines = [
@@ -232,6 +234,7 @@ class TestI5Contamination(Base):
         self.assertEqual(res["stats"]["nomap"]["n"], 0)
         self.assertEqual(res["stats"]["nomap"]["contaminated"], 6)
         self.assertIsNone(res["winner"]["winner"])
+        self.assertFalse(res["bar"]["nomap"])  # contaminated: never meets the bar
 
     def test_stress_I5_map_touches_in_other_shapes(self):
         for t in ['{"command": "python3 scripts/kit.py map --root ."}', '{"file_path": "/x/.board/map/overview.md"}',
