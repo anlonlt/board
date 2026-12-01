@@ -338,7 +338,8 @@ def goal_cl72(w):
     url = next((c["input"].get("url") for c in own if c["input"].get("url")), "https://claude.ai/artifact/x")
     unbounded = w.guard("ArtifactData", {"action": "list", "url": url, "collection": "repos/board/posts"})[0] != 0
     other = next((p for p in sorted(w.posts) if not p.startswith("_") and p != "g2-re-test-by-goal-board-data-and-green-mai"
-                  and str(w.posts[p].get("status")) != "complete"), "cl67-the-orchestrator-s-push-never-sends-the")
+                  and w.posts[p].get("train") and str(w.posts[p].get("status")) not in ("complete", "dropped")),
+                 "cl67-the-orchestrator-s-push-never-sends-the")
     hand = w.guard("ArtifactData", {"action": "update", "url": url, "collection": "repos/board/posts", "doc_id": other,
                                     "data": {"status": "complete", "column": "done"}, "if_version": 1})[0] != 0
     data = "%d of %d kit-printed calls of this session pass; a raw whole-board list %s; a hand-written 'complete' on " \
