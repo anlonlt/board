@@ -8162,10 +8162,21 @@
    "removed": 0
   },
   {
-   "at": "2026-12-01T21:31:54Z",
+   "at": "2026-12-01T21:31:46Z",
+   "changed": 0,
+   "comments_read": 400,
+   "full": true,
+   "new": 0,
+   "posts": 163,
+   "posts_removed": 0,
+   "posts_written": 2,
+   "removed": 0
+  },
+  {
+   "at": "2026-12-01T21:32:03Z",
    "changed": 0,
    "comments_read": 2,
-   "db_seq": 909,
+   "db_seq": 847,
    "full": false,
    "new": 0,
    "posts": 163,
@@ -8174,7 +8185,7 @@
    "removed": 0
   },
   {
-   "at": "2026-12-01T21:31:56Z",
+   "at": "2026-12-01T21:32:05Z",
    "changed": 0,
    "comments_read": 400,
    "full": true,
