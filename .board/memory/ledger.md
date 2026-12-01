@@ -854,3 +854,10 @@ theme: fix goes to the part that knows
 quote: A problem doesn't add a new part, you get the part with the most info to fix it ? Why the fuck am I repeating myself????
 source: the owner, 2026-12-01
 created_at: 2026-12-01T22:38:33Z
+
+## O33 (observation, active): WASTE: 7 board calls (ArtifactData) this turn. Say the cost to the owner in one line and propose the cheaper rule (batch them: `kit.py resume` makes the one filtered read, `kit.py artifact post <id>`
+scope: project
+enforced_by: review
+theme: token-waste
+source: session 4fb1fc6c-83f5-5dbd-b544-2d54e7220a15
+created_at: 2026-12-01T22:41:31Z
