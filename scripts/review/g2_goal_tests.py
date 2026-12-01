@@ -69,8 +69,8 @@ class World:
         w.redo, w.designed = redo_log("origin/main")
         w.calls = session_calls()
         w.guard = hook_guard
-        w.suites = suites_on_main(suite_log)
         scratch = scratch or tempfile.mkdtemp(prefix="g2-goal-")
+        w.suites = suites_on_main(suite_log, scratch)
         clone = scratch_clone(scratch)
         w.merges = real_merges(clone)
         w.stopped = stopped_merge(clone, w.merges)
@@ -149,7 +149,9 @@ def session_calls(paths=None):
             calls.append({"session": os.path.basename(p)[:-6], "action": ti.get("action"), "doc": ti.get("doc_id"),
                           "collection": ti.get("collection"), "pinned": "if_version" in ti,
                           "out_dir": bool(ti.get("out_dir")), "input": ti,
-                          "refused": err or bool(re.search(r"version_mismatch|refused|not written|writes nothing", text, re.I)),
+                          "refused": err or (ti.get("action") not in ("get", "list", "query") and not re.search(
+                              r"\bcommitted\b(?!: false)", text) and bool(re.search(
+                              r"version_mismatch|refused|not written|writes nothing|nothing was written", text, re.I))),
                           "reply": text[:300]})
     return calls
 
@@ -164,45 +166,51 @@ def hook_guard(tool, ti):
     return r.returncode, (r.stderr + r.stdout).strip()
 
 
-def suites_on_main(log=None):
+def suites_on_main(log=None, scratch=None):
+    """Every suite run on main's tip (a worktree of origin/main, --all --keep-going), or the log of such a run."""
     sha = git("rev-parse", "origin/main").stdout.strip()
     if not log:
         d = os.path.join(ROOT, ".kit", "run", "g2")
         log = os.path.join(d, "full_main.%s.log" % sha[:12])
         if not os.path.isfile(log):
             os.makedirs(d, exist_ok=True)
-            with open(log, "w", encoding="utf-8") as fh:
-                subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "run_all_tests.py"), "--all", "--keep-going"],
-                               cwd=ROOT, stdout=fh, stderr=subprocess.STDOUT, timeout=7200)
-    return parse_suite_log(open(log, encoding="utf-8", errors="replace").read(), sha)
+            wt = os.path.join(scratch or tempfile.mkdtemp(prefix="g2-main-"), "main-wt")
+            git("worktree", "add", "-f", "--detach", wt, sha, check=True)
+            try:
+                with open(log, "w", encoding="utf-8") as fh:
+                    fh.write("ref %s\n" % sha)
+                    fh.flush()
+                    subprocess.run([sys.executable, os.path.join(wt, "scripts", "run_all_tests.py"), "--all", "--keep-going"],
+                                   cwd=wt, stdout=fh, stderr=subprocess.STDOUT, timeout=7200)
+            finally:
+                git("worktree", "remove", "--force", wt)
+    text = open(log, encoding="utf-8", errors="replace").read()
+    m = re.match(r"ref ([0-9a-f]{7,40})", text)
+    return parse_suite_log(text, m.group(1) if m else sha)
 
 
 def parse_suite_log(text, sha=""):
-    """run_all_tests.py's summary: the suites that failed and how many ran."""
-    red = []
-    for m in re.finditer(r"^\s*(?:FAIL|FAILED|RED|red on main)\b[:\s]+(\S+)", text, re.M):
-        s = m.group(1).strip(":,")
-        if s not in red:
-            red.append(s)
-    ran = re.search(r"(\d+)\s+suites?\b", text)
-    failed = re.search(r"(\d+)\s+failed", text)
-    return {"ref": sha, "ran": int(ran.group(1)) if ran else 0, "red": red,
-            "failed": int(failed.group(1)) if failed else len(red), "main_red": sorted(set(
-                m.group(1) for m in re.finditer(r"red on main[^\n]*?(\S+\.(?:py|js))", text)))}
+    """run_all_tests.py's lines: [PASS] / [FAIL] / [RED ON MAIN] <suite> per suite."""
+    seen, red = {}, []
+    for m in re.finditer(r"^\[(PASS|FAIL|RED ON MAIN)\] (\S+?)(?::| \(|$)", text, re.M):
+        seen[m.group(2)] = m.group(1)
+    for m in re.finditer(r"^  (?:FAIL|RED ON MAIN) (\S+)", text, re.M):
+        seen[m.group(1)] = "FAIL"
+    red = sorted(k for k, v in seen.items() if v != "PASS")
+    return {"ref": sha, "ran": len(seen), "red": red, "finished": "SUMMARY:" in text}
 
 
 def scratch_clone(scratch):
+    """A clone of this repo whose origin/* are this repo's origin/* as last fetched (the real branches); its own origin
+    is a bare copy in the scratch folder, so nothing it does can reach GitHub."""
     clone = os.path.join(scratch, "clone")
     if not os.path.isdir(os.path.join(clone, ".git")):
         bare = os.path.join(scratch, "origin.git")
-        git("clone", "-q", "--bare", ROOT, bare, check=True)
-        for ref in git("for-each-ref", "--format=%(refname:short)", "refs/remotes/origin").stdout.split():
-            b = ref.split("/", 1)[1]
-            if b != "HEAD":
-                git("--git-dir", bare, "update-ref", "refs/heads/" + b, git("rev-parse", ref).stdout.strip())
-        git("clone", "-q", bare, clone, check=True)
+        git("init", "-q", "--bare", bare, check=True)
+        git("clone", "-q", bare, clone)
         git("config", "user.email", "g2@example.invalid", cwd=clone)
         git("config", "user.name", "g2 goal test", cwd=clone)
+    git("fetch", "-q", "--prune", "--update-shallow", ROOT, "+refs/remotes/origin/*:refs/remotes/origin/*", cwd=clone, check=True)
     return clone
 
 
@@ -225,13 +233,19 @@ def _merge(clone, branch, on):
     return files
 
 
+def driver_landed(clone):
+    """The commit on main that first gave the append files their merge driver (.gitattributes): CL92's landing."""
+    r = git("log", "origin/main", "--reverse", "--format=%H", "-S", "merge=kit-append", "--", ".gitattributes", cwd=clone)
+    return (r.stdout.split() or [""])[0]
+
+
 def real_merges(clone, branches=None):
     """Every remote branch that changed an append file since it left main: origin/main merged into it, as a part does,
     with the merge driver this session set (CL92), then without it."""
     if branches is None:
         branches = []
-        for ref in git("for-each-ref", "--format=%(refname:short)", "refs/remotes/origin", cwd=clone).stdout.split():
-            b = ref.split("/", 1)[1]
+        for ref in git("for-each-ref", "--format=%(refname)", "refs/remotes/origin/", cwd=clone).stdout.split():
+            b = ref[len("refs/remotes/origin/"):]
             if b in ("HEAD", "main", "board-mirror", "kit-usage"):
                 continue
             mb = git("merge-base", "origin/main", ref, cwd=clone).stdout.strip()
@@ -245,32 +259,34 @@ def real_merges(clone, branches=None):
             without = _merge(clone, b, False)
         except RuntimeError:
             continue
-        out.append({"branch": b, "with_driver": with_d, "without": without})
+        cl92 = driver_landed(clone)
+        after = bool(cl92) and git("merge-base", "--is-ancestor", cl92, "origin/" + b, cwd=clone).returncode == 0
+        out.append({"branch": b, "with_driver": with_d, "without": without, "after_cl92": after})
     git("merge", "--abort", cwd=clone)
     _driver(clone, True)
     return out
 
 
 def stopped_merge(clone, merges):
-    """CL83 on a real conflict: the first real merge that stops, left stopped; then the kit's checkpoint in that clone."""
-    pick = next((m for m in merges if m["with_driver"]), None)
-    on = True
-    if not pick:
-        pick, on = next((m for m in merges if m["without"]), None), False
-    if not pick:
-        return None
-    files = _merge(clone, pick["branch"], on)
-    head = git("rev-parse", "HEAD", cwd=clone).stdout.strip()
-    env = dict(os.environ, KIT_NO_LEDGER="1", KIT_NO_REDO="1")
-    r = subprocess.run([sys.executable, "-I", os.path.join(clone, ".kit", "kit.py"), "checkpoint", "--no-push"],
-                       cwd=clone, capture_output=True, text=True, env=env, timeout=300)
-    text = (r.stdout + r.stderr).strip()
-    res = {"branch": pick["branch"], "driver": on, "files": files, "rc": r.returncode, "text": text[:600],
-           "head_moved": git("rev-parse", "HEAD", cwd=clone).stdout.strip() != head,
-           "merge_head": os.path.exists(os.path.join(clone, ".git", "MERGE_HEAD"))}
-    git("merge", "--abort", cwd=clone)
-    _driver(clone, True)
-    return res
+    """CL83 on real conflicts: each real merge that stops (with this session's driver), left stopped, then the kit's
+    checkpoint run in that clone: did it commit, is the merge still open, which conflicted files does it name?"""
+    out = []
+    for m in merges:
+        if not m["with_driver"]:
+            continue
+        files = _merge(clone, m["branch"], True)
+        head = git("rev-parse", "HEAD", cwd=clone).stdout.strip()
+        env = dict(os.environ, KIT_NO_LEDGER="1", KIT_NO_REDO="1")
+        r = subprocess.run([sys.executable, "-I", os.path.join(clone, ".kit", "kit.py"), "checkpoint", "--no-push"],
+                           cwd=clone, capture_output=True, text=True, env=env, timeout=300)
+        text = (r.stdout + r.stderr).strip()
+        out.append({"branch": m["branch"], "files": files, "rc": r.returncode, "text": text[:600],
+                    "named": [f for f in files if f in text],
+                    "crashed": r.returncode != 0 and bool(re.search(r"^\w*(?:Error|Exception)\b", text, re.M)),
+                    "head_moved": git("rev-parse", "HEAD", cwd=clone).stdout.strip() != head,
+                    "merge_head": os.path.exists(os.path.join(clone, ".git", "MERGE_HEAD"))})
+        git("merge", "--abort", cwd=clone)
+    return out
 
 
 def harmonize_layout(scratch):
@@ -342,21 +358,30 @@ def goal_cl72(w):
 
 
 def goal_cl83(w):
-    s = w.stopped
-    if not s:
-        return R("CL83", "during a stopped merge nothing is committed and the file that blocks is named",
-                 "a real merge stopped on a conflict, then the kit's checkpoint", "no real branch conflicts with main",
-                 PARTLY, "")
-    named = [f for f in s["files"] if f in s["text"]]
-    data = "merging origin/main into %s stopped on %d file(s) (%s); checkpoint: committed %s, merge still open %s, " \
-           "named %d of %d" % (s["branch"], len(s["files"]), ", ".join(s["files"][:3]), "YES" if s["head_moved"] else "nothing",
-                              "yes" if s["merge_head"] else "NO", len(named), len(s["files"]))
-    v = WORKS if not s["head_moved"] and s["merge_head"] and len(named) == len(s["files"]) else \
-        WORSE if s["head_moved"] else NOT
-    return R("CL83", "main green again, and during a stopped merge nothing is committed while each file with markers "
-             "is named (the owner sees which file blocks)", "a real merge of origin/main into a real branch, stopped on "
-             "its conflict in a scratch clone, then `kit.py checkpoint` there", data, v,
-             "" if v == WORKS else "the checkpoint during a stopped merge commits or names the wrong files")
+    st = w.stopped or []
+    ran = [s for s in st if not s["crashed"]]
+    crashed = [s for s in st if s["crashed"]]
+    committed = [s for s in st if s["head_moved"]]
+    fully = [s for s in ran if len(s["named"]) == len(s["files"]) and s["merge_head"] and not s["head_moved"]]
+    data = "%d real merges of origin/main stopped on a conflict; checkpoint committed in %d; named every conflicted " \
+           "file in %d of %d where it ran; crashed in %d (the kit's own file holds the markers: %s)" % (
+               len(st), len(committed), len(fully), len(ran), len(crashed),
+               ", ".join(s["branch"] for s in crashed) or "none")
+    if not st:
+        v = PARTLY
+    elif committed:
+        v = WORSE
+    elif ran and len(fully) == len(ran) and not crashed:
+        v = WORKS
+    elif ran and len(fully) == len(ran):
+        v = PARTLY
+    else:
+        v = NOT
+    return R("CL83", "during a stopped merge nothing is committed and each file with markers is named (the owner sees "
+             "which file blocks)", "every real branch merged with origin/main in a scratch clone, stopped on its "
+             "conflict, then `kit.py checkpoint` there", data, v,
+             "" if v == WORKS else "a merge that conflicts in the kit's own files (.kit/kit.py) crashes the checkpoint "
+             "with a SyntaxError instead of naming the files")
 
 
 def goal_cl85(w):
@@ -368,7 +393,9 @@ def goal_cl85(w):
     missing = [x for x in red if not has_step(x)]
     data = "%d suites ran on main (%s); %d red: %s; %d red with no open step on the live board" % (
         s.get("ran", 0), (s.get("ref") or "")[:8], len(red), ", ".join(red) or "none", len(missing))
-    v = WORKS if s.get("ran") and not missing else NOT if missing else PARTLY
+    if not s.get("finished") and s.get("ran"):
+        data += " (the run did not finish: not a green main)"
+    v = NOT if missing else WORKS if s.get("ran") and s.get("finished") else PARTLY
     return R("CL85", "\"If there's an error, why wouldn't the orchestrator automatically get a part that notices to fix "
              "it on first notice?\"", "every suite on main's tip, then: does each red one have an open step on the "
              "live board?", data, v, "" if v == WORKS else "a red suite on main has no step on the live board")
@@ -442,13 +469,16 @@ def goal_cl91(w):
 
 
 def goal_cl92(w):
-    ms = w.merges or []
+    ms = [m for m in (w.merges or []) if m.get("after_cl92")]
+    old = [m for m in (w.merges or []) if not m.get("after_cl92")]
     app_with = [(m["branch"], f) for m in ms for f in m["with_driver"] if f in APPEND]
     app_without = [(m["branch"], f) for m in ms for f in m["without"] if f in APPEND]
     code = [(m["branch"], f) for m in ms for f in m["with_driver"] if f not in APPEND]
-    data = "%d real branches that changed the ledger or map-added merged with origin/main: append-file conflicts %d " \
-           "with the driver, %d without it; %d other files still conflict (code: refused, as meant)" % (
-               len(ms), len(app_with), len(app_without), len(code))
+    data = "%d real branches forked after the driver landed and touching the ledger or map-added, merged with " \
+           "origin/main: append-file conflicts %d with the driver, %d without it; %d other files conflict (code, " \
+           "refused as meant); %d older branches not counted (%d of their append files still conflict)" % (
+               len(ms), len(app_with), len(app_without), len(code), len(old),
+               sum(1 for m in old for f in m["with_driver"] if f in APPEND))
     v = NOT if app_with else WORKS if app_without else PARTLY
     return R("CL92", "\"no part redoes work for entries that are not code\": a conflict only in the ledger or the map's "
              "added things is merged by the kit", "origin/main merged into every real branch that changed those files "
@@ -475,25 +505,38 @@ FIX_TRAIN = {"CL67": "board-data", "CL72": "board-data", "CL83": "green-main", "
              "CL89": "green-main", "CL90": "green-main", "CL91": "green-main", "CL92": "green-main"}
 
 
-def fix_steps(rows, db=None):
-    """One fix step per step whose goal fails (does not, made it worse, or partly with a named gap), adopted when it
-    exists: the part id G2F-<step>, so a second run makes none."""
+def _kit_step_new(train, part, title, task):
+    cmd = [sys.executable, "-I", os.path.join(ROOT, ".kit", "kit.py"), "step", "new", "--train", train, "--part", part,
+           "--title", title, "--task", task, "--no-after", "G2's fix steps each repair one landed step",
+           "--keep-train", "a G2 fix step goes on the train of the step it repairs"]
+    p = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=300)
+    m = re.search(r"\"post\":\s*\"([^\"]+)\"", p.stdout) or re.search(r"\b(g2f-[\w-]+)", p.stdout + p.stderr)
+    return m.group(1) if m else "FAILED: " + (p.stdout + p.stderr).strip()[-200:]
+
+
+def existing_fix(posts, part):
+    for pid, d in sorted((posts or {}).items()):
+        if isinstance(d, dict) and (str(d.get("part") or "").upper() == part or pid.startswith(part.lower() + "-")):
+            return pid
+    return ""
+
+
+def fix_steps(rows, posts=None, make=_kit_step_new):
+    """One fix step per step whose goal fails (does not, made it worse, or partly with a named gap). Its part id is
+    G2F-<step>: a step already on the board under that part is reused, so a second run makes none."""
     for r in rows:
         if r["verdict"] == WORKS or not r["fix"]:
+            continue
+        part = "G2F-" + r["step"]
+        have = existing_fix(posts, part)
+        if have:
+            r["fix_step"] = have
             continue
         task = ("G2 goal test (scripts/review/g2_goal_tests.py): %s does not meet its goal on real data.\n\nGoal: %s\n"
                 "Test: %s\nData: %s\nVerdict: %s\n\nFix: %s. Done when `python3 scripts/review/g2_goal_tests.py` says "
                 "works for %s." % (r["step"], r["goal"], r["test"], r["data"], r["verdict"], r["fix"], r["step"]))
-        cmd = [sys.executable, "-I", os.path.join(ROOT, ".kit", "kit.py"), "step", "new", "--train",
-               FIX_TRAIN.get(r["step"], "green-main"), "--part", "G2F-" + r["step"], "--title",
-               "%s on its goal: %s" % (r["step"], r["fix"][:90]), "--task", task, "--no-after",
-               "G2's fix steps each repair one landed step", "--keep-train", "a G2 fix step goes on the train of the "
-               "step it repairs"]
-        if db:
-            cmd += ["--db", db]
-        p = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=300)
-        m = re.search(r"\"post\":\s*\"([^\"]+)\"", p.stdout) or re.search(r"(g2f-[\w-]+)", p.stdout + p.stderr)
-        r["fix_step"] = m.group(1) if m else "FAILED: " + (p.stdout + p.stderr).strip()[-200:]
+        r["fix_step"] = make(FIX_TRAIN.get(r["step"], "green-main"), part,
+                             "%s on its goal: %s" % (r["step"], r["fix"][:90]), task)
     return rows
 
 
@@ -504,9 +547,10 @@ def main(argv=None):
     ap.add_argument("--suite-log")
     ap.add_argument("--scratch")
     a = ap.parse_args(argv)
-    rows = run_all(World.real(a.suite_log, a.scratch))
+    w = World.real(a.suite_log, a.scratch)
+    rows = run_all(w)
     if a.fix_steps:
-        fix_steps(rows)
+        fix_steps(rows, board_posts()[0])
     print(json.dumps(rows, indent=1) if a.json else table(rows))
     return 0
 
