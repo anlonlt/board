@@ -1,0 +1,7 @@
+{
+ "author": "orchestrator",
+ "body": "**Re-checked on main (43b63b98, with CL91), 2026-12-01.** CL16's own 8 tests, run against main: 8 fail. Real on main: a step change made through the board server never reaches origin/board-mirror; `kit.py` step changes do not push the board either; `resume --db` shows an owner comment taken from origin. The rest fail on wording or on a guard added since (M15's STOP with no board, CL48's temp-folder guard).\n\n**Why it never landed:** its fix (c7391fa9) changed only the installed copies in `.kit/` (kit.py, board_server.py, end_session.py, handover.py, web_takeover.py), never `scripts/kit.py` or `kit/`: any `install.py --update` erases it. Its branch is 466 commits behind and conflicts with CL91's files.\n\n**To continue:** start from main, not from the old branch's code: port the fix into the sources (`scripts/kit.py`, `kit/board/board_server.py`, `kit/end_session.py`, `kit/handover.py`, `kit/web_takeover.py`), on top of CL91 (git is the record; web_takeover saves the board to git). Keep `tests/test_cl16_board_in_git.py`, updated to today's wording and guards.",
+ "created_at": "2026-12-01T21:30:00Z",
+ "post_id": "cl16-the-board-travels-in-git-always-current",
+ "session_id": "e1656690-55ff-55a4-a142-f9f35e9ee1ec"
+}

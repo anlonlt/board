@@ -1,6 +1,6 @@
 {
- "cursor": "2026-12-01T21:00:18Z",
- "db_seq": 880,
+ "cursor": "2026-12-01T21:00:20Z",
+ "db_seq": 881,
  "log": [
   {
    "at": "2026-11-20T02:51:15Z",
@@ -7965,6 +7965,18 @@
    "comments_read": 398,
    "full": true,
    "new": 0,
+   "posts": 161,
+   "posts_removed": 0,
+   "posts_written": 0,
+   "removed": 0
+  },
+  {
+   "at": "2026-12-01T21:00:20Z",
+   "changed": 0,
+   "comments_read": 1,
+   "db_seq": 881,
+   "full": false,
+   "new": 1,
    "posts": 161,
    "posts_removed": 0,
    "posts_written": 0,
