@@ -389,9 +389,9 @@ def table_md(res):
                  "{:,}".format(s.get("mean_tokens", 0)), s.get("mean_tool_calls", 0), s.get("mean_seconds", 0),
                  s.get("contaminated", 0)))
     a, b = (st.get(n, {}) for n in names)
-    L.append("| %s - %s | | %+d | %+d | %+s | %+.1f | %+.1f | |" % (
+    L.append("| %s - %s | | %+d | %+d | %s | %+.1f | %+.1f | |" % (
         names[0], names[1], a.get("checks_ok", 0) - b.get("checks_ok", 0), a.get("right", 0) - b.get("right", 0),
-        "{:,}".format(a.get("mean_tokens", 0) - b.get("mean_tokens", 0)),
+        "{:+,}".format(a.get("mean_tokens", 0) - b.get("mean_tokens", 0)),
         a.get("mean_tool_calls", 0) - b.get("mean_tool_calls", 0), a.get("mean_seconds", 0) - b.get("mean_seconds", 0)))
     w = res["winner"]
     L.append("")
