@@ -527,10 +527,12 @@
   {
    "id": "tool:map-ab",
    "kind": "tool",
-   "for": "MAP2: blind A/B test of the map (map vs no map, or format vs format): plan, run fresh sessions, grade blind against a key fixed before the run, unblind to a table and a winner",
+   "for": "MAP2: blind A/B test of the map (map vs no map, or format vs format): plan, run fresh sessions, grade blind against a key fixed before the run (one binary check per item), unblind to a table, a winner and the owner's bar; keys: the owner's 12 frustrations as questions and as his original tasks",
    "files": [
     "scripts/map_ab.py",
     "scripts/map_ab_key.json",
+    "scripts/map_ab_board_key.json",
+    "scripts/map_ab_board_before_key.json",
     "tests/test_map_ab.py"
    ],
    "check": {
