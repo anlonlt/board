@@ -61,6 +61,6 @@
  "task": "The owner's rule (m1-owner-no-question, 2026-11-26; again 2026-11-27 08:36 and 2026-11-30): the map is for agents, so agents judge it, never the owner. The A/B test was recorded on 11-27 but never planned; this step runs it.\n\n1. A blind A/B harness in scripts/map_ab.py: the same 6 questions about a real project (where is X, what breaks if Y changes, find the join bug), each given to fresh agent sessions in two arms: (A) map only (`kit.py map flow` once MAP1 lands, else the cards), (B) no map. Arms are labelled X/Y; the grader does not know which is which.\n2. Scored per answer: right or wrong against a key written before the run, tokens, tool calls, seconds. Result: a table in the post with n per arm and the difference.\n3. When two map formats are proposed, the same harness picks the winner; the owner is never asked to choose.\n4. Tests in tests/test_map_ab.py: the grader's key and the label shuffle (break: unshuffled labels are refused).\n",
  "title": "Agents judge the map: a blind A/B test, map vs no map, picks the format; the owner is never asked",
  "train": "map",
- "updated_at": "2026-12-01T20:39:18Z",
+ "updated_at": "2026-12-01T20:39:19Z",
  "working_by": "owner"
 }
