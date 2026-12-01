@@ -1,5 +1,5 @@
 {
- "cursor": "2026-12-01T21:26:44Z",
+ "cursor": "2026-12-01T21:26:59Z",
  "db_seq": 889,
  "log": [
   {
@@ -8079,6 +8079,18 @@
   },
   {
    "at": "2026-12-01T21:26:44Z",
+   "changed": 0,
+   "comments_read": 0,
+   "db_seq": 889,
+   "full": false,
+   "new": 0,
+   "posts": 161,
+   "posts_removed": 0,
+   "posts_written": 0,
+   "removed": 0
+  },
+  {
+   "at": "2026-12-01T21:26:59Z",
    "changed": 0,
    "comments_read": 0,
    "db_seq": 889,
