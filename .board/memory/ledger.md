@@ -801,3 +801,10 @@ enforced_by: review
 theme: stale board copy
 source: g2-re-test-by-goal-board-data-and-green-mai
 created_at: 2026-12-01T21:54:46Z
+
+## O27 (observation, active): WASTE: 7 board calls (ArtifactData) this turn. Say the cost to the owner in one line and propose the cheaper rule (batch them: `kit.py resume` makes the one filtered read, `kit.py artifact post <id>`
+scope: project
+enforced_by: review
+theme: token-waste
+source: session a24dd623-94a3-53d9-ad39-781c315207ff
+created_at: 2026-12-01T21:54:56Z
