@@ -822,3 +822,11 @@ enforced_by: review
 theme: token-waste
 source: session e1656690-55ff-55a4-a142-f9f35e9ee1ec
 created_at: 2026-12-01T22:19:20Z
+
+## O30 (observation, active): The owner corrected the orchestrator: "fuck"
+scope: project
+enforced_by: review
+theme: orchestrator-error
+quote: What the fuck is wrong with this nigger ?
+source: session e1656690-55ff-55a4-a142-f9f35e9ee1ec
+created_at: 2026-12-01T22:32:55Z
