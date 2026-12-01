@@ -809,3 +809,10 @@ enforced_by: review
 theme: silent error
 source: the ledger (found by MAP2, 2026-12-01)
 created_at: 2026-12-01T21:20:03Z
+
+## O24 (observation, active): WASTE: the same tests run 3 times this turn (`python3 -I .kit/kit.py artifact post map2-agents-judge-the-m`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing t
+scope: project
+enforced_by: review
+theme: token-waste
+source: session 52740a62-0cd2-5515-96a9-87396d0f58d9
+created_at: 2026-12-01T22:31:26Z
