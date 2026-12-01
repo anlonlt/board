@@ -57,7 +57,7 @@
  "review_session": "session_01AE1HGjsLV85zWgd1W9jtLu",
  "review_started": "2026-11-27T03:01:38Z",
  "runner": "claude-web",
- "session_id": "pending: create_session (board-cl16)",
+ "session_id": "session_01AE1HGiKof4QKRAWq7F4QCk",
  "stalled_why": "session board-cl16 has had no process since 2026-11-27 (checked 2026-11-29); continue it from branch cl16 (checklist 4/4)",
  "status": "in progress",
  "subtasks": [
@@ -84,7 +84,7 @@
  ],
  "title": "The board travels in git, always current (mirror synced on every step)",
  "train": "board-data",
- "updated_at": "2026-12-01T21:00:21Z",
+ "updated_at": "2026-12-01T21:00:36Z",
  "verdict": "Fixed: step changes reach origin/board-mirror again (the cause was a per-machine sync cursor kept in git), and a clone with no local board resumes the same board.",
  "working_by": "owner"
 }
