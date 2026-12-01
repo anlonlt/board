@@ -523,6 +523,21 @@
     "contains": "\"leader\", \"release\", \"--mine\""
    },
    "by": "cl82-the-local-orchestrator-leads-cli-include"
+  },
+  {
+   "id": "rule:no-hand-completion",
+   "kind": "rule",
+   "for": "G2F-CL72: the guard refuses, for every session but the owner (subagents too), an ArtifactData write that completes a step by hand (status complete/done, the Done lane, or proof) unless its document is a file the kit wrote under .kit/run/artifact/out",
+   "files": [
+    "kit/hooks/kit_orchestrator_guard.py",
+    ".kit/hooks/kit_orchestrator_guard.py",
+    "tests/test_g2f_cl72_hand_completion.py"
+   ],
+   "check": {
+    "file": "kit/hooks/kit_orchestrator_guard.py",
+    "contains": "def hand_completion("
+   },
+   "by": "g2f-cl72-cl72-on-its-goal-a-hand-written-write-th"
   }
  ],
  "links": []
