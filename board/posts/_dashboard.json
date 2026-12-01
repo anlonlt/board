@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-01T20:39:26Z",
+ "created_at": "2026-12-01T20:40:20Z",
  "rows": [
   {
    "at": 11,
@@ -254,7 +254,8 @@
     "Web sync reads the versions ArtifactData really returns: a pinned update to an existing...",
     "The Artifact without the sync layer: plain ArtifactData calls, a light guard, each sess...",
     "Every redo is logged with its cause and cost, a repeated cause becomes a step, and nobo...",
-    "A conflict only in the ledger or the map's added things is merged by the kit: no part r..."
+    "A conflict only in the ledger or the map's added things is merged by the kit: no part r...",
+    "Red on main: tests/test_train_and_task_train.py"
    ],
    "train": "P-green-main"
   },
@@ -273,5 +274,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-01T20:39:26Z"
+ "updated_at": "2026-12-01T20:40:20Z"
 }

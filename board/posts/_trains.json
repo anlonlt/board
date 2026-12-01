@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-01T20:39:19Z",
+ "created_at": "2026-12-01T20:40:20Z",
  "rows": [
   {
    "also": [],
@@ -236,7 +236,8 @@
     "CL90",
     "CL91",
     "CL89",
-    "CL92"
+    "CL92",
+    "RED-TRAIN-AND-TASK-TRAIN"
    ],
    "parent": "",
    "part": "P-green-main",
@@ -1704,8 +1705,7 @@
    "parent": "P-map",
    "part": "MAP2",
    "post": "map2-agents-judge-the-map-a-blind-a-b-test-ma",
-   "prompt": "docs/prompts/map2-agents-judge-the-map-a-blind-a-b-test-ma.md",
-   "runner": "claude-web",
+   "prompt": "",
    "session": "session_01AE1HGjQedvdT47U4xYxWVz",
    "state": "running",
    "store": []
@@ -1786,8 +1786,19 @@
    "session": "",
    "state": "held",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-TRAIN-AND-TASK-TRAIN",
+   "post": "red-train-an-red-on-main-tests-test-train-and-task-tr",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-01T20:39:19Z"
+ "updated_at": "2026-12-01T20:40:20Z"
 }
