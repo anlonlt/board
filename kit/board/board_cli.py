@@ -255,6 +255,15 @@ def git_copy_allowed(a, err):
             and getattr(a, "collection", "") in ("posts", "comments") and _kit_mod() is not None)
 
 
+def _git_copy_under_temp():
+    """True when this checkout's git copy of the board (its mirror dir) is under a temp folder (a test's clone)."""
+    try:
+        k = _kit_mod()
+        return bool(k and _TEST_GUARD and _TEST_GUARD.under_temp(k.mirror_dir(argparse.Namespace(mirror=None))))
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def git_copy_docs(coll):
     k = _kit_mod()
     posts, comments = k._load_board_docs(k.mirror_dir(argparse.Namespace(mirror=None)))
@@ -571,7 +580,13 @@ def main(argv=None):
     if _TEST_GUARD and a.cmd in ("set", "update", "str-replace", "batch", "delete", "import", "reply"):
         # CL71: a write's first request can be a read (the gate reads the post): the board is checked before it, so a
         # test run with no server at the real address is refused too, not "cannot reach" (red in a web container)
-        _TEST_GUARD.check_board(base, "POST")
+        try:
+            _TEST_GUARD.check_board(base, "POST")
+        except SystemExit as refused:   # test_guard.Refused; re-raised unless the write goes to a test's git copy
+            # CL16: no server answers and the write goes to the board's git copy (git_copy_allowed): allowed only
+            # when that copy is under a temp folder (a test's clone); its git push is checked by the guard itself
+            if not (git_copy_allowed(a, "cannot reach board server") and _git_copy_under_temp()):
+                raise refused
 
     if a.cmd == "changes":
         res = call("GET", "/_api/changes?since=%d&limit=%d" % (a.since, a.limit))
