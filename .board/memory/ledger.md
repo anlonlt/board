@@ -405,6 +405,7 @@ scope: project
 enforced_by: review
 theme: conflict with the trunk
 source: cl79-the-stop-check-counts-only-this-session
+design: cl92-a-conflict-only-in-the-ledger-or-the-map
 created_at: 2026-11-29T22:52:48Z
 
 ## F48 (fix, active): REFUSED: branch orch-2026-11-29 carries step CL80's unlanded work (`cl80-intent-cases-count-only-when-a-named-tes`, branch cl80: 3 of its commit(s)). A part's branch holds only its own work and main,
@@ -584,6 +585,7 @@ scope: project
 enforced_by: review
 theme: conflict with the trunk
 source: cl90-web-sync-reads-the-versions-artifactdata
+design: cl92-a-conflict-only-in-the-ledger-or-the-map
 created_at: 2026-11-30T02:59:24Z
 
 ## F54 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact sync` (CL72: make the
@@ -607,6 +609,7 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: cl92-a-conflict-only-in-the-ledger-or-the-map
+design: cl91-the-artifact-without-the-sync-layer-plai
 created_at: 2026-11-30T03:44:22Z
 
 ## F57 (fix, active): the trunk moved since you started and merging it conflicts in .board/map-added.json: merge it yourself (`git fetch origin main && git merge --no-edit origin/main`), resolve, rerun the tests, then done
@@ -614,6 +617,7 @@ scope: project
 enforced_by: review
 theme: conflict with the trunk
 source: m13-every-hook-reads-the-orchestrator-role-o
+design: cl92-a-conflict-only-in-the-ledger-or-the-map
 created_at: 2026-11-30T03:19:38Z
 
 ## F58 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact sync` (CL72: make the
@@ -621,6 +625,7 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: m13-every-hook-reads-the-orchestrator-role-o
+design: cl91-the-artifact-without-the-sync-layer-plai
 created_at: 2026-11-30T03:19:38Z
 
 ## F59 (fix, active): the trunk moved since you started and merging it conflicts in .board/memory/ledger.md: merge it yourself (`git fetch origin main && git merge --no-edit origin/main`), resolve, rerun the tests, then do
@@ -628,6 +633,7 @@ scope: project
 enforced_by: review
 theme: conflict with the trunk
 source: map1-run-water-through-the-map-kit-py-map-flo
+design: cl92-a-conflict-only-in-the-ledger-or-the-map
 created_at: 2026-11-30T03:10:40Z
 
 ## F60 (fix, active): A part ignored the say-it-once hook (its next and last message a single ·) and sent a 2,293-character closing summary on a turn the owner did not type; the Stop hook only caught it after it was sent
@@ -671,6 +677,7 @@ scope: project
 enforced_by: review
 theme: conflict with the trunk
 source: m15-an-error-a-session-starts-from-is-said-a
+design: cl92-a-conflict-only-in-the-ledger-or-the-map
 created_at: 2026-11-30T03:34:39Z
 
 ## F62 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact sync` (CL72: make the
@@ -678,6 +685,7 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: m15-an-error-a-session-starts-from-is-said-a
+design: cl91-the-artifact-without-the-sync-layer-plai
 created_at: 2026-11-30T03:34:39Z
 
 ## F63 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact sync` (CL72: make the
@@ -685,6 +693,7 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: m16-the-orchestrator-s-repeated-errors-becom
+design: cl91-the-artifact-without-the-sync-layer-plai
 created_at: 2026-11-30T03:23:17Z
 
 ## O18 (observation, active): WASTE: the same tests run 3 times this turn (`python3 -m unittest tests.test_m16_orchestrator_errors`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing test un
@@ -699,6 +708,7 @@ scope: project
 enforced_by: review
 theme: conflict with the trunk
 source: m16-the-orchestrator-s-repeated-errors-becom
+design: cl92-a-conflict-only-in-the-ledger-or-the-map
 created_at: 2026-11-30T03:23:17Z
 
 ## F65 (fix, active): the trunk moved since you started and merging it conflicts in .board/map-added.json: merge it yourself (`git fetch origin main && git merge --no-edit origin/main`), resolve, rerun the tests, then done
@@ -706,6 +716,7 @@ scope: project
 enforced_by: review
 theme: conflict with the trunk
 source: cl82-the-local-orchestrator-leads-cli-include
+design: cl92-a-conflict-only-in-the-ledger-or-the-map
 created_at: 2026-11-30T03:09:31Z
 
 ## F66 (fix, active): intent: no stress test failed under breaks (revert): a stress test that passes on the broken work tests nothing he meant; still passing: test_stress_I1_many_entries_both_sides_and_a_code_change_that_m
@@ -713,6 +724,7 @@ scope: project
 enforced_by: review
 theme: conflict with the trunk
 source: cl92-a-conflict-only-in-the-ledger-or-the-map
+design: cl92-a-conflict-only-in-the-ledger-or-the-map
 created_at: 2026-11-30T04:08:59Z
 
 ## O19 (observation, active): WASTE: 7 board calls (ArtifactData) this turn. Say the cost to the owner in one line and propose the cheaper rule (batch them, or let `kit.py artifact sync` print one set of calls).
