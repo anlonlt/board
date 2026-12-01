@@ -771,3 +771,11 @@ theme: orchestrator-error
 quote: Fix the three. Why is there anything failing on main ???? Also, start the next map part
 source: session e1656690-55ff-55a4-a142-f9f35e9ee1ec
 created_at: 2026-12-01T20:38:00Z
+
+## O24 (observation, active): The owner corrected the orchestrator: "shit"
+scope: project
+enforced_by: review
+theme: orchestrator-error
+quote: Isn't every part already supposed to extrapolate and extend the goals already ? Didn't the whole map train also literally have my whole analogy? How is it possible it kept working to a shit direction with a shit map that doesn't reflect anything at all ?
+source: session e1656690-55ff-55a4-a142-f9f35e9ee1ec
+created_at: 2026-12-01T21:23:57Z
