@@ -1093,8 +1093,13 @@ def mirror_sync_soon(db_path=None):
     mode = _ms_enabled()
     if not mode or db_path:
         return
+    m = mirror_dir(argparse.Namespace(mirror=None))
     if mode == "inline":
-        _ms_record(mirror_sync_now(mirror_dir(argparse.Namespace(mirror=None))), quiet=True)
+        _ms_record(mirror_sync_now(m), quiet=True)
+        return
+    # nothing to sync here (no git copy, or this checkout may not push it): no worker at all, so none outlives a
+    # short-lived checkout (a test's temp repo) and writes its lock there after it is gone
+    if not os.path.exists(os.path.join(m, ".git")) or not mirror_push_allowed()[0]:
         return
     try:
         os.makedirs(_ms_dir(), exist_ok=True)
