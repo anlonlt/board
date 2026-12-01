@@ -772,13 +772,19 @@ quote: Fix the three. Why is there anything failing on main ???? Also, start the
 source: session e1656690-55ff-55a4-a142-f9f35e9ee1ec
 created_at: 2026-12-01T20:38:00Z
 
-## O24 (observation, active): The owner corrected the orchestrator: "shit"
+## O24 (observation, active): WASTE: the same tests run 3 times this turn (`python3 -m unittest tests.test_cl16_board_in_git`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing test until it
 scope: project
 enforced_by: review
-theme: orchestrator-error
-quote: Isn't every part already supposed to extrapolate and extend the goals already ? Didn't the whole map train also literally have my whole analogy? How is it possible it kept working to a shit direction with a shit map that doesn't reflect anything at all ?
-source: session e1656690-55ff-55a4-a142-f9f35e9ee1ec
-created_at: 2026-12-01T21:23:57Z
+theme: token-waste
+source: session e7d4a740-3fd6-5a14-b1f3-fb96066303be
+created_at: 2026-12-01T21:04:19Z
+
+## F68 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post cl16-the-board-t
+scope: project
+enforced_by: review
+theme: stale board copy
+source: cl16-the-board-travels-in-git-always-current
+created_at: 2026-12-01T21:54:18Z
 
 ## O25 (observation, active): The owner corrected the orchestrator: "useless"
 scope: project
@@ -795,13 +801,6 @@ theme: token-waste
 source: session a24dd623-94a3-53d9-ad39-781c315207ff
 created_at: 2026-12-01T21:32:07Z
 
-## F68 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post g2-re-test-by-go
-scope: project
-enforced_by: review
-theme: stale board copy
-source: g2-re-test-by-goal-board-data-and-green-mai
-created_at: 2026-12-01T21:54:46Z
-
 ## O27 (observation, active): WASTE: 7 board calls (ArtifactData) this turn. Say the cost to the owner in one line and propose the cheaper rule (batch them: `kit.py resume` makes the one filtered read, `kit.py artifact post <id>`
 scope: project
 enforced_by: review
@@ -816,28 +815,35 @@ theme: token-waste
 source: session a24dd623-94a3-53d9-ad39-781c315207ff
 created_at: 2026-12-01T21:56:25Z
 
-## O29 (observation, active): WASTE: the same tests run 3 times this turn (`python3 scripts/run_all_tests.py tests/test_g2_goal_review.p`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing t
+## O29 (observation, active): The owner corrected the orchestrator: "shit"
+scope: project
+enforced_by: review
+theme: orchestrator-error
+quote: Isn't every part already supposed to extrapolate and extend the goals already ? Didn't the whole map train also literally have my whole analogy? How is it possible it kept working to a shit direction with a shit map that doesn't reflect anything at all ?
+source: session e1656690-55ff-55a4-a142-f9f35e9ee1ec
+created_at: 2026-12-01T21:23:57Z
+
+## F69 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post g2-re-test-by-go
+scope: project
+enforced_by: review
+theme: stale board copy
+source: g2-re-test-by-goal-board-data-and-green-mai
+created_at: 2026-12-01T21:54:46Z
+
+## O30 (observation, active): WASTE: the same tests run 3 times this turn (`python3 scripts/run_all_tests.py tests/test_g2_goal_review.p`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing t
 scope: project
 enforced_by: review
 theme: token-waste
 source: session e1656690-55ff-55a4-a142-f9f35e9ee1ec
 created_at: 2026-12-01T22:19:20Z
 
-## O30 (observation, active): The owner corrected the orchestrator: "fuck"
+## O31 (observation, active): The owner corrected the orchestrator: "fuck"
 scope: project
 enforced_by: review
 theme: orchestrator-error
 quote: What the fuck is wrong with this nigger ?
 source: session e1656690-55ff-55a4-a142-f9f35e9ee1ec
 created_at: 2026-12-01T22:32:55Z
-
-## O31 (observation, active): The owner corrected the orchestrator: "Why is it"
-scope: project
-enforced_by: review
-theme: orchestrator-error
-quote: And did map2 send you a message, or anything at all ? Why is it just sitting there doing nothing ?
-source: session e1656690-55ff-55a4-a142-f9f35e9ee1ec
-created_at: 2026-12-01T22:36:26Z
 
 ## O32 (observation, active): The owner corrected the orchestrator: "fuck"
 scope: project
@@ -855,7 +861,15 @@ quote: A problem doesn't add a new part, you get the part with the most info to 
 source: the owner, 2026-12-01
 created_at: 2026-12-01T22:38:33Z
 
-## O33 (observation, active): WASTE: 7 board calls (ArtifactData) this turn. Say the cost to the owner in one line and propose the cheaper rule (batch them: `kit.py resume` makes the one filtered read, `kit.py artifact post <id>`
+## O33 (observation, active): The owner corrected the orchestrator: "Why is it"
+scope: project
+enforced_by: review
+theme: orchestrator-error
+quote: And did map2 send you a message, or anything at all ? Why is it just sitting there doing nothing ?
+source: session e1656690-55ff-55a4-a142-f9f35e9ee1ec
+created_at: 2026-12-01T22:36:26Z
+
+## O34 (observation, active): WASTE: 7 board calls (ArtifactData) this turn. Say the cost to the owner in one line and propose the cheaper rule (batch them: `kit.py resume` makes the one filtered read, `kit.py artifact post <id>`
 scope: project
 enforced_by: review
 theme: token-waste
