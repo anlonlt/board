@@ -25,12 +25,12 @@
  "created_at": "2026-11-22T23:17:04Z",
  "from": "orchestrator",
  "handoff": "On each computer: install.py --update, then restart the board server (up). The server log (/tmp/kit-board-<port>.log) now says [auto-sync] FAILED/recovered. Writes with no server land in board-mirror and are imported at the server's next start. Sync off: KIT_MIRROR_SYNC=0 or mirror.auto false in .kit/config.json.",
- "launched_at": "2026-11-27T02:34:06Z",
+ "launched_at": "2026-12-01T21:00:21Z",
  "moved_from_train": "cli",
  "not_checked": "On your computer: the board server there runs the old code until install.py --update and a restart. The real anlonlt/harmonize run is the orchestrator's. Sending this session's Artifact copy (328 writes) is left to the orchestrator: this part pulled only its own post. --all after merging today's main: stops at test_cl51 (decision D1's anchor is not on main; see the last section).",
- "orchestrator": "session_01AE1HGjVN9PG3jzbVAonQ71",
+ "orchestrator": "session_01AE1HGkkDtko8kXS2SzhH9c",
  "orchestrator_device": "web",
- "orchestrator_name": "session_01AE1HGjVN9PG3jzbVAonQ71",
+ "orchestrator_name": "session_01AE1HGkkDtko8kXS2SzhH9c",
  "orchestrator_unreached": null,
  "part": "CL16",
  "planned_by": "orchestrator",
@@ -42,6 +42,11 @@
   "needs_real": false,
   "sha": "76cd5fbda7626b59a07fc385583470168f0ed0c0"
  },
+ "relaunched": {
+  "at": "2026-12-01T21:00:21Z",
+  "from": "board-cl16",
+  "n": 1
+ },
  "restored_from": "board-mirror 5d7db0d: an artifact load at 2026-11-26T20:23Z (CL44's part, on this computer) overwrote it with an older Artifact copy; fields only that copy had are kept",
  "review": "redirect",
  "review_commit": "76cd5fbda7626b59a07fc385583470168f0ed0c0",
@@ -52,9 +57,9 @@
  "review_session": "session_01AE1HGjsLV85zWgd1W9jtLu",
  "review_started": "2026-11-27T03:01:38Z",
  "runner": "claude-web",
- "session_id": "board-cl16",
+ "session_id": "session_01AE1HGiKof4QKRAWq7F4QCk",
  "stalled_why": "session board-cl16 has had no process since 2026-11-27 (checked 2026-11-29); continue it from branch cl16 (checklist 4/4)",
- "status": "stalled",
+ "status": "in progress",
  "subtasks": [
   {
    "n": 1,
@@ -79,7 +84,7 @@
  ],
  "title": "The board travels in git, always current (mirror synced on every step)",
  "train": "board-data",
- "updated_at": "2026-11-30T00:22:09Z",
+ "updated_at": "2026-12-01T21:00:36Z",
  "verdict": "Fixed: step changes reach origin/board-mirror again (the cause was a per-machine sync cursor kept in git), and a clone with no local board resumes the same board.",
- "working_by": ""
+ "working_by": "owner"
 }
