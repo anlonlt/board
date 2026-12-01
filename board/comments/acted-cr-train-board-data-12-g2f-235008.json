@@ -1,0 +1,8 @@
+{
+ "acted_on": "CR-train-board-data-12-g2f",
+ "created_at": "2026-12-01T23:50:08Z",
+ "from": "orchestrator",
+ "post_id": "g2f-cl72-cl72-on-its-goal-a-hand-written-write-th",
+ "reply_to": "CR-train-board-data-12-g2f",
+ "text": "Acted on CR-train-board-data-12-g2f: CL16 landed 2263eed4 with both scripts/kit.py and kit/ (117/117); relabel one-liner sent to G2F-CL72 session"
+}
