@@ -763,3 +763,11 @@ enforced_by: review
 theme: stale board copy
 source: cl91-the-artifact-without-the-sync-layer-plai
 created_at: 2026-12-01T20:17:06Z
+
+## O23 (observation, active): The owner corrected the orchestrator: "Why is there"
+scope: project
+enforced_by: review
+theme: orchestrator-error
+quote: Fix the three. Why is there anything failing on main ???? Also, start the next map part
+source: session e1656690-55ff-55a4-a142-f9f35e9ee1ec
+created_at: 2026-12-01T20:38:00Z
