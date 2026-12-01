@@ -2,10 +2,10 @@
  "body": "Reading the 9 steps' goals (CL67..CL92) and the audit comment",
  "branch": "g2",
  "checkpoint": {
-  "at": "2026-12-01T21:42:22Z",
+  "at": "2026-12-01T21:42:49Z",
   "branch": "g2",
   "pushed": true,
-  "sha": "2aac5ef7"
+  "sha": "9686a9f1"
  },
  "column": "info",
  "created_at": "2026-12-01T21:30:51Z",
@@ -111,7 +111,7 @@
  "task": "The owner (2026-12-01) asked to re-test past steps by their goal, not their own checks (MAP1's map passed every check and made agents worse: 45% vs 67%). This step covers the board-data and green-main steps of the audit (comment orch-audit-real-20261201): CL67, CL72, CL83, CL85, CL88, CL89, CL90, CL91, CL92.\n\nFor each: (a) the owner's goal for it, quoted from its post or his comments; (b) one goal test on real data: this repo's live Artifact board and git (board-mirror), a real web session's sync, a real merge onto main; never a fixture alone; (c) the verdict: works / partly / does not / made it worse, with the numbers. A step that does not work, or works only on its fixture, becomes a fix step on the board (one each, `kit.py step new`), never patched here. Harmonize-only checks are listed for the orchestrator (a part never attaches a repo).\n\nResult: one table in the post (step, goal, test run, data, verdict, fix step), and the script that ran them in scripts/review/ so it can run again.\n",
  "title": "Re-test by goal: board-data and green-main steps (9) on the live board and git",
  "train": "reviews",
- "updated_at": "2026-12-01T21:42:22Z",
+ "updated_at": "2026-12-01T21:42:49Z",
  "work_branch": "ccr-25b6e37b-i8aeo8",
  "working_by": "owner"
 }
