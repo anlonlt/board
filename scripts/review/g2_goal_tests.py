@@ -184,7 +184,8 @@ def suites_on_main(log=None, scratch=None):
                                    cwd=wt, stdout=fh, stderr=subprocess.STDOUT, timeout=7200)
             finally:
                 git("worktree", "remove", "--force", wt)
-    text = open(log, encoding="utf-8", errors="replace").read()
+    with open(log, encoding="utf-8", errors="replace") as fh:
+        text = fh.read()
     m = re.match(r"ref ([0-9a-f]{7,40})", text)
     return parse_suite_log(text, m.group(1) if m else sha)
 
