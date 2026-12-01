@@ -3824,6 +3824,38 @@ def _board_posts(root):
     return posts
 
 
+def _funcs_by_part(root):
+    """part id -> {(file, function)}: the functions each step's commits changed (from the diff's hunk headers)."""
+    try:
+        out = subprocess.run(["git", "-C", root, "log", "--no-merges", "--format=%x00%s", "-U0", "-p", "-5000",
+                              "--", "*.py", "*.js", "*.html"], capture_output=True, text=True, timeout=120,
+                             errors="replace").stdout
+    except Exception:
+        return {}
+    by, ids, cur = {}, [], None
+    for line in out.split("\n"):
+        if line.startswith("\x00"):
+            ids, cur = _part_ids(line[1:]), None
+        elif line.startswith("+++ b/"):
+            cur = line[6:].strip()
+        elif line.startswith("+") and cur and ids and re.match(r"^\+\s*(def|function|class)\s", line):
+            f = re.match(r"^\+\s*(?:def|function|class)\s+([A-Za-z_$][\w$]*)", line)
+            if f:   # a function the step added is its own joint
+                for pid in ids:
+                    by.setdefault(pid, {})
+                    by[pid][(cur, f.group(1))] = by[pid].get((cur, f.group(1)), 0) + 2
+        elif line.startswith("@@") and cur and ids:
+            m = re.search(r"@@[^@]*@@\s*(.*)$", line)
+            ctx = m.group(1) if m else ""
+            f = re.search(r"\bdef\s+(\w+)|\bfunction\s+([A-Za-z_$][\w$]*)|\bclass\s+(\w+)", ctx)
+            if f:
+                name = f.group(1) or f.group(2) or f.group(3)
+                for pid in ids:
+                    by.setdefault(pid, {})
+                    by[pid][(cur, name)] = by[pid].get((cur, name), 0) + 1
+    return by
+
+
 def build_memory(root):
     """The joints memory knows, each placed on files: fixes (patched joints), decisions and rules (the direction
     water must flow), observations; with the guard tests, the theme's count and the redo log's count."""
@@ -3890,6 +3922,15 @@ def build_memory(root):
         joints.append({"id": p["part"], "kind": "step", "text": p["title"], "theme": "", "theme_count": 0,
                        "source": p["id"], "design": "", "because": p["verdict"], "quote": "",
                        "files": [f for f in code if f not in guard][:6], "guard": guard, "enforced_by": "step"})
+    fb = _funcs_by_part(root)
+    for j in joints:
+        pids = _part_ids(j.get("source"), j.get("design"), j["id"] if j["kind"] == "step" else "")
+        fs = {}
+        for pid in pids:
+            for k, n in fb.get(pid, {}).items():
+                if not MEM_SKIP.search(k[0]) and not re.search(r"(^|/)test_", k[0]):
+                    fs[k] = fs.get(k, 0) + n
+        j["funcs"] = ["%s::%s" % k for k in sorted(fs, key=lambda k: -fs[k])[:12]]
     # a file in most joints (the kit's hub) says nothing about one joint: it does not place a joint on a walk
     count = {}
     for j in joints:
@@ -4201,7 +4242,7 @@ def build_flows(root):
                                 "to": tgt[:6], "handler": "%s::%s" % (rel, func) if func else None})
     # a script run on its own (`python3 install.py --update`) is an entry: its doc and its flags say what it does
     for rel, f in files.items():
-        if f.get("main") and "main" in f["funcs"]:
+        if f.get("main") and "main" in f["funcs"] and not f["parsers"]:   # a file with subcommands: they are its entries
             fl_txt = " ".join("%s %s" % (a, h) for a, h in f.get("flags", [])[:40])
             entries.append({"id": "script:%s" % rel, "kind": "script", "help": f.get("doc", ""), "words": fl_txt,
                             "file": rel, "line": f["funcs"]["main"]["line"], "to": ["%s::main" % rel]})
@@ -4211,6 +4252,48 @@ def build_flows(root):
             entries.append({"id": "page:%s" % n["name"], "kind": "page", "help": "", "file": n["file"],
                             "line": n["line"], "to": [nid]})
     return {"nodes": nodes, "entries": entries}
+
+
+GUIDE_GLOBS = ("AGENTS.md", "CLAUDE.md", "README.md", "kit/*.md", "kit/*/*.md", ".claude/skills/*/SKILL.md",
+               "docs/*.md")
+
+
+def guide_words(root, entries):
+    """What the project's own guides say each entry is for: every guide line that names a command, a script or a
+    route adds its words to that entry (a task in plain words, "keep me updated", meets `kit.py sub` there)."""
+    import glob as _g
+    pats = []
+    for e in entries:
+        k, i = e["kind"], e["id"].split(":", 1)[1]
+        if k == "cli":
+            tool, sub = i.split(" ", 1)
+            pats.append((e, re.compile(r"%s\s+%s\b" % (re.escape(tool), re.escape(sub)))))
+        elif k == "script":
+            pats.append((e, re.compile(r"(?<![\w/])%s\b" % re.escape(os.path.basename(i)))))
+        elif k == "route" and len(i) > 6:
+            pats.append((e, re.compile(re.escape(i) + r"\b")))
+    add = {}
+    seen = set()
+    for g in GUIDE_GLOBS:
+        for path in sorted(_g.glob(os.path.join(root, g))):
+            if path in seen:
+                continue
+            seen.add(path)
+            try:
+                text = open(path, encoding="utf-8", errors="replace").read()
+            except OSError:
+                continue
+            for line in text.split("\n"):
+                if len(line) < 12:
+                    continue
+                hits = [e for e, rx in pats if rx.search(line)]
+                if 0 < len(hits) <= 3:   # a line naming many commands is a list, not what one is for
+                    for e in hits:
+                        add.setdefault(e["id"], []).append(line[:400])
+    for e in entries:
+        if e["id"] in add:
+            e["guide"] = " ".join(add[e["id"]])[:6000]
+    return entries
 
 
 def load_flows(root):
@@ -4226,6 +4309,7 @@ def load_flows(root):
     except (OSError, ValueError):
         pass
     c = build_flows(root)
+    guide_words(root, c["entries"])
     c["stamp"] = head
     try:
         os.makedirs(os.path.dirname(cp), exist_ok=True)
@@ -4247,7 +4331,17 @@ def _route_entry(fl, route):
     return best
 
 
-def trace(fl, start_ids, depth=6, limit=24):
+def _patch_index(mem):
+    """function -> the joints that patched it; a function nearly every step touched (a main, a dispatcher) is a hub:
+    its patches say nothing about one flow."""
+    idx = {}
+    for j in (mem or {}).get("joints") or []:
+        for f in j.get("funcs") or []:
+            idx.setdefault(f, []).append(j)
+    return {f: js for f, js in idx.items() if len(js) <= 6}
+
+
+def trace(fl, start_ids, depth=6, limit=24, patches=None):
     """The pipe from an entry: the calls that lead to where water lands (sinks, routes), pruned to those paths."""
     nodes = fl["nodes"]
     memo = {}
@@ -4259,14 +4353,14 @@ def trace(fl, start_ids, depth=6, limit=24):
         if not n or d > depth or nid in seen:
             return False
         seen = seen | {nid}
-        hit = bool(n["sinks"] or n["routes"])
+        hit = bool(n["sinks"] or n["routes"] or (patches and nid in patches))
         for c in n["calls"]:
             if lands(c, d + 1, seen):
                 hit = True
         memo[nid] = hit
         return hit
 
-    lines, shown = [], set()
+    lines, shown, told = [], set(), set()
 
     def walk(nid, d, seen):
         if len(lines) >= limit or nid in seen or d > depth:
@@ -4286,6 +4380,10 @@ def trace(fl, start_ids, depth=6, limit=24):
             land.append("calls %s%s" % (r, " -> %s" % (e["to"][0].split("::")[-1] + "()") if e and e["to"] else ""))
         lines.append("%s%s() %s:%d%s" % ("  " * d, n["name"], n["file"], n["line"],
                                           ("  => " + "; ".join(land)) if land else ""))
+        for j in [j for j in (patches or {}).get(nid, []) if j["id"] not in told][:2]:
+            told.add(j["id"])
+            lines.append("%s  ! PATCHED %s: %s%s" % ("  " * d, j["id"], j["text"][:110],
+                         " | guard: " + ", ".join(j["guard"][:2]) if j.get("guard") else ""))
         dry = [nodes[c]["name"] + "()" for c in n["calls"] if c in nodes and not lands(c, d + 1, seen)]
         if dry and d <= 1 and len(lines) < limit:
             # pipes that shape the water without landing it themselves (a value kept, a rule applied)
@@ -4308,37 +4406,56 @@ def ask_flows(fl, question, n=3):
     # a word most entries hold (the project's own name) tells nothing about which one: weigh by rarity
     owns = [set(re.findall(r"[a-z0-9]+", _fold(e["id"] + " " + e.get("help", "") + " " + e.get("words", ""))))
             for e in fl["entries"]]
+    guides = [set(re.findall(r"[a-z0-9]+", _fold(e.get("guide", "")))) for e in fl["entries"]]
     N = max(len(owns), 1)
     import math
     idf = {w: math.log((N + 1) / (1 + sum(1 for o in owns if w in o))) for w in words}
-    for e, own in zip(fl["entries"], owns):
+    gidf = {w: math.log((N + 1) / (1 + sum(1 for o in guides if w in o))) for w in words}
+    for e, own, gd in zip(fl["entries"], owns, guides):
         near = set()
         for t in e["to"][:3]:
             nd = nodes.get(t) or {}
             near |= set(re.findall(r"[a-z0-9]+", _fold(nd.get("name", "").replace("_", " ") + " " + nd.get("doc", ""))))
         hit_own = [w for w in words if w in own or (len(w) >= 4 and any(k.startswith(w) for k in own))]
         hit_near = [w for w in words if w in near or (len(w) >= 4 and any(k.startswith(w) for k in near))]
-        sc = sum(3 * idf[w] for w in set(hit_own)) + sum(idf[w] for w in set(hit_near) - set(hit_own))
+        hit_g = [w for w in words if w in gd]
+        sc = sum(3 * idf[w] for w in set(hit_own)) + sum(idf[w] for w in set(hit_near) - set(hit_own)) \
+            + sum(2 * gidf[w] for w in set(hit_g) - set(hit_own))
         if sc:
             scored.append((-round(sc, 3), {"cli": 0, "script": 1, "route": 2, "page": 3}.get(e["kind"], 4), e["id"], e))
     scored.sort(key=lambda x: x[:3])
-    return [s[3] for s in scored[:n]], words
+    out, ids = [], set()
+    for sc in scored:
+        if sc[3]["id"] not in ids:
+            ids.add(sc[3]["id"]); out.append(sc[3])
+    return out[:n], words
 
 
-def render_flows(fl, entries, words, mem=None, limit=40):
+def render_flows(fl, entries, words, mem=None, limit=34):
     L = []
     files = []
+    patches = _patch_index(mem) if mem else None
+    others = entries[2:]
+    entries = entries[:2]
     for e in entries:
         L.append("FLOW %s%s  (%s:%d)" % (e["id"], (": " + e["help"]) if e.get("help") else "", e["file"], e["line"]))
-        tl = trace(fl, e["to"] or ([e["handler"]] if e.get("handler") else []), limit=max(6, (limit - 8) // max(len(entries), 1)))
+        tl = trace(fl, e["to"] or ([e["handler"]] if e.get("handler") else []), limit=max(6, (limit - 5) // max(len(entries), 1)),
+                   patches=patches)
         L.extend("  " + x for x in tl)
         for x in tl:
             m = re.search(r" ([\w./-]+\.(?:py|js|html)):\d+", x)
             if m and m.group(1) not in files:
                 files.append(m.group(1))
     if mem:
-        L.extend(render_memory(memory_for(mem, words, files, n=5, near=set(files[:3])), mem))
-    return L[:limit] if limit else L
+        shown = set(re.findall(r"PATCHED (\w+):", "\n".join(L)))
+        rest = [j for j in memory_for(mem, words, files, n=6, near=set(files[:3])) if j["id"] not in shown][:3]
+        L.extend(x for x in render_memory(rest, mem) if not x.startswith("    because"))
+    L = L[:limit] if limit else L
+    if others:
+        # the stations near the task: the model picks the right one and asks for its flow
+        L.append("OTHER ENTRIES the words name (`map flow --flows <entry> --memory` for one):")
+        L.extend("  %s%s" % (e["id"], (": " + e["help"][:90]) if e.get("help") else "") for e in others[:8])
+    return L
 
 
 def _short_check(c):
@@ -4418,7 +4535,7 @@ def flow_main(argv):
         root = os.path.abspath(a.root)
         fl = load_flows(root)
         if a.ask:
-            es, words = ask_flows(fl, a.ask)
+            es, words = ask_flows(fl, a.ask, n=10)
         else:
             es = [e for e in fl["entries"] if a.point in (e["id"], e["id"].split(":", 1)[-1])] or \
                  [{"id": "fn:" + nid, "kind": "fn", "help": "", "file": n["file"], "line": n["line"], "to": [nid]}
