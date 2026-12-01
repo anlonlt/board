@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-01T22:37:08Z",
+ "created_at": "2026-12-01T23:03:09Z",
  "rows": [
   {
    "also": [],
@@ -1706,7 +1706,9 @@
   },
   {
    "also": [],
-   "children": [],
+   "children": [
+    "MAP2V"
+   ],
    "parent": "P-map",
    "part": "MAP2",
    "post": "map2-agents-judge-the-map-a-blind-a-b-test-ma",
@@ -1857,8 +1859,19 @@
    "session": "",
    "state": "idle",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "MAP2",
+   "part": "MAP2V",
+   "post": "map2v-an-agy-runner-double-checks-map2-keys-ta",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-01T22:37:08Z"
+ "updated_at": "2026-12-01T23:03:09Z"
 }
