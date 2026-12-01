@@ -15,3 +15,6 @@ The owner (2026-12-01): "Isn't every part already supposed to extrapolate and ex
 
 ## What this step answers (the owner's words, or a review's)
 (none named: the task is the orchestrator's; ask under your post if it is unclear)
+
+## What this does differently
+Builds on CL76 and CL80 (intent cases, tests named per case, a stress test that fails under breaks). They let every case run on a fixture the step built itself, which is how MAP1 passed; G1 adds a goal case on real data that done requires, and makes land refuse a pending real-project run.
