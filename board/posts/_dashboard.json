@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-01T21:31:44Z",
+ "created_at": "2026-12-01T21:51:08Z",
  "rows": [
   {
    "at": 11,
@@ -24,7 +24,8 @@
     "The board travels in git, always current (mirror synced on every step)",
     "end_session says why a push failed",
     "The orchestrator's push never sends the cards: no refused batch when another session re...",
-    "A real-project run is done where Harmonize already is: the computer orchestrator, never..."
+    "A real-project run is done where Harmonize already is: the computer orchestrator, never...",
+    "CL72 on its goal: a hand-written write that completes another session's step passes the..."
    ],
    "train": "P-board-data"
   },
@@ -257,7 +258,9 @@
     "Web sync reads the versions ArtifactData really returns: a pinned update to an existing...",
     "Every redo is logged with its cause and cost, a repeated cause becomes a step, and nobo...",
     "A conflict only in the ledger or the map's added things is merged by the kit: no part r...",
-    "Red on main: tests/test_train_and_task_train.py"
+    "Red on main: tests/test_train_and_task_train.py",
+    "CL83 on its goal: a merge that conflicts in the kit's own files (.kit/kit.py) crashes t...",
+    "CL89 on its goal: a cause hit twice has no step on the board (made on a web part's loca..."
    ],
    "train": "P-green-main"
   },
@@ -276,5 +279,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-01T21:31:44Z"
+ "updated_at": "2026-12-01T21:51:08Z"
 }
