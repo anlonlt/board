@@ -824,3 +824,10 @@ theme: stale board copy
 quote: Umm, why haven't you updated the artifact at all ?????????
 source: MAP2 (2026-12-01)
 created_at: 2026-12-01T22:32:02Z
+
+## F74 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post map2-agents-judg
+scope: project
+enforced_by: review
+theme: stale board copy
+source: map2-agents-judge-the-map-a-blind-a-b-test-ma
+created_at: 2026-12-01T22:59:36Z
