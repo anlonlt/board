@@ -830,3 +830,11 @@ theme: orchestrator-error
 quote: What the fuck is wrong with this nigger ?
 source: session e1656690-55ff-55a4-a142-f9f35e9ee1ec
 created_at: 2026-12-01T22:32:55Z
+
+## O31 (observation, active): The owner corrected the orchestrator: "Why is it"
+scope: project
+enforced_by: review
+theme: orchestrator-error
+quote: And did map2 send you a message, or anything at all ? Why is it just sitting there doing nothing ?
+source: session e1656690-55ff-55a4-a142-f9f35e9ee1ec
+created_at: 2026-12-01T22:36:26Z
