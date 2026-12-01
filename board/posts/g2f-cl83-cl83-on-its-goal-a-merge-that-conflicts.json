@@ -1,6 +1,7 @@
 {
  "artifacts": [
   ".board/map-added.json",
+  ".board/memory/ledger.md",
   ".gitattributes",
   "kit/append_merge.py",
   "kit/landing.py",
@@ -86,7 +87,7 @@
   "why": "G2's fix steps each repair one landed step"
  },
  "not_checked": [
-  "A clone where the session start never ran (no driver in its git config): git still writes markers into the kit's files there (I5, kept as a test of the fact)",
+  "I5 [outside]: a checkout whose git config never received the merge rule: git's own markers still land in the kit's files there (kept as a test of the fact)",
   "The kit's non-Python files (board.html, shim.js) still merge with markers; the save does not load them"
  ],
  "orchestrator": "session_01AE1HGjngCSZsRyaHZCYS62",
@@ -129,7 +130,7 @@
  "task": "G2 goal test (scripts/review/g2_goal_tests.py): CL83 does not meet its goal on real data.\n\nGoal: during a stopped merge nothing is committed and each file with markers is named (the owner sees which file blocks)\nTest: every real branch merged with origin/main in a scratch clone, stopped on its conflict, then `kit.py checkpoint` there\nData: 11 real merges of origin/main stopped on a conflict; checkpoint committed in 0; named every conflicted file in 8 of 8 where it ran; crashed in 3 (the kit's own file holds the markers: cl79, cl80, wip/cl80)\nVerdict: partly\n\nFix: a merge that conflicts in the kit's own files (.kit/kit.py) crashes the checkpoint with a SyntaxError instead of naming the files. Done when `python3 scripts/review/g2_goal_tests.py` says works for CL83.",
  "title": "CL83 on its goal: a merge that conflicts in the kit's own files (.kit/kit.py) crashes the checkpoint with a ",
  "train": "green-main",
- "updated_at": "2026-12-01T23:57:55Z",
+ "updated_at": "2026-12-01T23:59:01Z",
  "verdict": "The goal test now says works for CL83: 12 of 12 real stopped merges named every conflicted file and committed nothing, including the 3 (cl79, cl80, wip/cl80) that crashed before.",
  "work_branch": "g2",
  "working_by": "owner"
