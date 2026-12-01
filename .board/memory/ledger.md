@@ -721,3 +721,11 @@ enforced_by: review
 theme: token-waste
 source: session e1656690-55ff-55a4-a142-f9f35e9ee1ec
 created_at: 2026-12-01T19:06:02Z
+
+## O20 (observation, active): The owner corrected the orchestrator: "Fucking"
+scope: project
+enforced_by: review
+theme: orchestrator-error
+quote: Fucking cunt. You already retried the fucking sync 3 times. Why did you need to confirm it bitch ?
+source: session e1656690-55ff-55a4-a142-f9f35e9ee1ec
+created_at: 2026-12-01T19:09:17Z
