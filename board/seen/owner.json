@@ -897,6 +897,11 @@
    "bt": "2026-11-20T03:08:38Z",
    "sig": "m1gs1d.cn9"
   },
+  "_files": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "1jve4lt.30"
+  },
   "_orchestrator": {
    "at": "2026-11-22T21:54:21.000Z",
    "bt": "2026-11-20T12:49:02.861Z",
@@ -908,10 +913,65 @@
    "bt": "2026-11-22T23:49:07Z",
    "sig": "yi7mf9.4"
   },
+  "_train-agy": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "8exadw.h"
+  },
+  "_train-board-data": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "14ypfm4.o"
+  },
+  "_train-cli": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "m9kmel.h"
+  },
+  "_train-green-main": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "1hh4xva.o"
+  },
+  "_train-map": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "1w7sw2f.h"
+  },
+  "_train-memory": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "jm4s16.k"
+  },
+  "_train-reviews": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "ujlhvm.l"
+  },
+  "_train-runners": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "5i32yw.l"
+  },
+  "_train-takeover": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "r5wcf2.m"
+  },
   "_waiting": {
    "at": "2026-11-20T03:08:38Z",
    "bt": "2026-11-20T03:08:38Z",
    "sig": "yi7mf9.4"
+  },
+  "a1-install-cmd-skips-linked-git-worktrees-s": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "1c9q37h.1ph"
+  },
+  "a2-point-launch-line-and-kit-orchestrator-t": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "1gwyvie.24f"
   },
   "board-cards-safety-tests": {
    "at": "2026-11-21T04:44:16.220Z",
@@ -1074,6 +1134,11 @@
    "bt": "2026-11-23T23:21:01Z",
    "sig": "1bf2lyv.63o"
   },
+  "cl32-x": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "19gsdkb.8"
+  },
   "cl33-compact-posts-every-open-awaits-point-an": {
    "at": "2026-11-23T23:21:01Z",
    "bt": "2026-11-23T23:21:01Z",
@@ -1140,30 +1205,270 @@
    "sig": "1tdf0q7.75",
    "v": []
   },
+  "cl45-a-web-session-reconciles-its-artifact-wi": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "1k98eb0.3ej"
+  },
+  "cl46-end-session-says-why-a-push-failed": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "1q3sj8w.pt"
+  },
+  "cl47-cl41-s-redirect-resolved-so-the-trunk-ca": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "mx8c7p.16d"
+  },
+  "cl48-a-test-never-writes-to-the-real-board": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "knfplc.2tb"
+  },
+  "cl49-a-part-reaches-the-orchestrator-running": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "u797s6.2px"
+  },
   "cl5-automatic-reviews-said-once-on-the-board": {
    "at": "2026-11-22T23:49:07Z",
    "bt": "2026-11-22T23:49:07Z",
    "sig": "ixw1j8.7d"
+  },
+  "cl50-a-part-launched-in-the-background-knows": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "es2iza.1nq"
+  },
+  "cl51-a-session-on-a-computer-never-writes-to": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "sb0c17.21o"
+  },
+  "cl52-tests-clean-up-after-themselves": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "1gt9u2p.2wp"
+  },
+  "cl53-a-session-always-starts-on-the-newest-co": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "1rlpixw.1pb"
+  },
+  "cl54-a-step-s-task-is-written-once-in-its-pos": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "khj1tb.24v"
+  },
+  "cl55-work-in-progress-is-on-github-within-min": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "1yg2jjl.1uw"
+  },
+  "cl56-a-session-on-the-shared-link-can-attach": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "yvmdqb.22e"
+  },
+  "cl57-the-board-s-flowchart-draws-the-post-s-g": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "1nux7r0.23r"
+  },
+  "cl58-a-delta-resume-still-shows-the-web-envir": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "14hkta2.1hq"
+  },
+  "cl59-a-part-pushes-only-its-own-post-a-pull-n": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "x1gmvf.2gj"
   },
   "cl6-collapsible-sections-that-learn": {
    "at": "2026-11-22T23:49:07Z",
    "bt": "2026-11-22T23:49:07Z",
    "sig": "15chri6.6k"
   },
+  "cl60-a-part-s-last-chat-message-is-a-single-d": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "15js4g0.2d1"
+  },
+  "cl61-a-kit-fix-reaches-every-project-on-updat": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "12vokfs.3b9"
+  },
+  "cl62-the-orchestrator-cannot-end-a-turn-with": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "3mmcdd.2fy"
+  },
+  "cl63-a-takeover-sets-the-step-s-runner-kit-py": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "1c6uw1b.wg"
+  },
+  "cl64-resume-sees-whether-a-web-part-is-alive": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "8ddgf6.1cb"
+  },
+  "cl65-a-re-review-s-commit-is-the-one-land-che": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "17i5nu4.tz"
+  },
+  "cl66-two-orchestrators-each-keep-their-addres": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "4dgzpy.u1"
+  },
+  "cl67-the-orchestrator-s-push-never-sends-the": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "kefdk0.1d2"
+  },
+  "cl68-harmonize-is-in-every-web-session-from-t": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "hojbu1.18n"
+  },
+  "cl69-a-real-project-run-is-done-where-harmoni": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "1882y4u.15v"
+  },
   "cl7-say-it-once-the-leaks-closed": {
    "at": "2026-11-22T23:49:07Z",
    "bt": "2026-11-22T23:49:07Z",
    "sig": "hwvg67.7j"
+  },
+  "cl70-a-merged-step-is-shown-landed-the-review": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "tgp2tw.112"
+  },
+  "cl71-no-merge-friction-generated-files-are-no": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "hynv37.4nq"
+  },
+  "cl72-one-way-to-touch-the-board-the-kit-print": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "wm1c01.2os"
+  },
+  "cl73-the-stop-check-counts-only-what-this-ses": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "1h2waxv.z7"
+  },
+  "cl74-a-part-starts-its-own-review-at-done-a-r": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "1m5c6je.1b2"
+  },
+  "cl75-review-only-what-a-test-cannot-judge-no": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "nzmvj0.14d"
+  },
+  "cl76-every-part-gets-the-idea-first-the-owner": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "1rish3s.1hh"
+  },
+  "cl77-a-part-reads-its-task-once-the-launch-pr": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "was8vi.27k"
+  },
+  "cl78-a-part-s-branch-holds-only-its-own-work": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "1iz66nf.1b2"
+  },
+  "cl79-the-stop-check-counts-only-this-session": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "zdmqwx.2ok"
   },
   "cl8-design-principles-complete-and-no-emoji": {
    "at": "2026-11-22T22:57:29.805Z",
    "sig": "1adbebp.46",
    "v": []
   },
+  "cl80-intent-cases-count-only-when-a-named-tes": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "199yocc.1qy"
+  },
+  "cl81-a-part-is-refused-only-for-work-it-took": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "1wj3jbt.2mk"
+  },
+  "cl82-the-local-orchestrator-leads-cli-include": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "1ozmkx9.1po"
+  },
+  "cl83-the-save-names-a-conflict-marked-file-ev": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "1v2ib4l.4u1"
+  },
+  "cl84-resume-s-agy-lines-match-the-tests-again": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "2u5c34.m5"
+  },
+  "cl85-a-suite-red-on-main-becomes-a-step-at-on": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "ib8710.253"
+  },
+  "cl86-tests-from-partial-fixes-and-suites-over": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "1b2t4wz.10i"
+  },
+  "cl87-cl77-on-the-real-thing-harmonize-s-hooks": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "3iwky3.2o7"
+  },
+  "cl88-on-a-project-whose-kit-hooks-live-outsid": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "1ql5nfx.19k"
+  },
+  "cl89-every-redo-is-logged-with-its-cause-and": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "duxanj.2fd"
+  },
   "cl9-checks-that-must-be-able-to-fail-breaks": {
    "at": "2026-11-22T22:57:32.848Z",
    "sig": "1gcxacv.40",
    "v": []
+  },
+  "cl90-web-sync-reads-the-versions-artifactdata": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "1f97dax.1lf"
+  },
+  "cl91-the-artifact-without-the-sync-layer-plai": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "1fziq78.2mt"
+  },
+  "cl92-a-conflict-only-in-the-ledger-or-the-map": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "g3sesa.2x2"
   },
   "cl9b-cheap-breaks-revert-asked-pair-sample": {
    "at": "2026-11-23T10:00:25Z",
@@ -1258,10 +1563,115 @@
    "at": "2026-11-22T12:00:40.661Z",
    "sig": "1nr3vj3.3v"
   },
+  "m1-a-map-of-any-project-generated-from-its": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "o8mki1.4h0"
+  },
+  "m10-a-kind-of-bug-fixed-three-times-becomes": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "pcphrv.2lu"
+  },
+  "m11-sessions-use-the-kit-s-commands-the-ledg": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "63mkhl.4qh"
+  },
+  "m12-the-orchestrator-hands-over-at-its-conte": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "rw3g88.1wo"
+  },
+  "m12-the-owner-s-design-decisions-are-never-s": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "1c7wdwz.198"
+  },
+  "m13-every-hook-reads-the-orchestrator-role-o": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "uulcze.1dk"
+  },
+  "m14-the-usage-ledger-says-what-each-review-f": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "1xv2tsh.11c"
+  },
+  "m15-an-error-a-session-starts-from-is-said-a": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "qx2n8m.2vb"
+  },
+  "m16-the-orchestrator-s-repeated-errors-becom": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "1rsv607.2qx"
+  },
+  "m17-a-session-that-ignores-the-say-it-once-h": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "eo7mtd.kf"
+  },
+  "m2-install-draws-the-first-map": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "fif3ia.ni"
+  },
+  "m3-done-keeps-the-map-each-part-checks-its": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "ujkf8j.1hd"
+  },
+  "m4-map-readers-beyond-code-power-bi-documen": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "h0alxv.1lq"
+  },
+  "m5-a-resume-prints-only-what-changed": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "1rh910w.1q2"
+  },
+  "m6-the-usage-ledger-counts-cost-per-command": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "rwugbe.1sc"
+  },
+  "m7-every-memory-entry-is-checked-against-re": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "7m46vl.35s"
+  },
+  "m8-replacing-and-forgetting-in-memory": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "1l4lmlx.2hx"
+  },
+  "m9-the-workflow-on-the-map-what-lives-outsi": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "19fh0y.2t6"
+  },
+  "map1-run-water-through-the-map-kit-py-map-flo": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "7ar5ls.1nu"
+  },
+  "map2-agents-judge-the-map-a-blind-a-b-test-ma": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "ixsqx3.tc"
+  },
   "o50-trunk-decision": {
    "at": "2026-11-23T10:00:25Z",
    "bt": "2026-11-23T10:00:25Z",
    "sig": "ycusx8.kc"
+  },
+  "q-cl77-done-attach-anlonlt-harmonize-so-i": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "1s7k655.bk"
   },
   "q-two-orchestrators-which-one-runs-the-boa": {
    "at": "2026-11-27T02:55:37.750Z",
@@ -1272,6 +1682,11 @@
    "at": "2026-11-27T04:39:41.341Z",
    "sig": "kbe8qc.2sf",
    "v": []
+  },
+  "r1-antigravity-on-the-web-how-far-it-macos-antigravit-96e7a3": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "18zy7l0.bym"
   },
   "r1-antigravity-on-the-web-how-far-it-runs-t": {
    "at": "2026-11-26T23:34:08.000Z",
@@ -1284,16 +1699,46 @@
    "sig": "le4wse.1i8",
    "v": []
   },
+  "r3-the-kit-suggests-where-a-step-runs-from": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "s12hng.12e"
+  },
+  "r4-on-a-computer-a-part-runs-its-own-real-p": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "n019ee.235"
+  },
   "r5-every-rule-that-differs-by-platform-says": {
    "at": "2026-11-27T03:20:02.718Z",
    "sig": "1efuksx.46",
    "v": []
+  },
+  "r6-the-next-step-is-the-most-important-one": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "fykbe8.2z3"
   },
   "r7-kit-py-launch-updates-runner-on-takeover": {
    "at": "2026-11-27T04:47:40.770Z",
    "bt": "2026-11-27T04:47:16.419Z",
    "sig": "1h1vhwo.2j3",
    "v": []
+  },
+  "r8-queue-and-launch-enforce-cross-step-prer": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "1jxm8rv.ys"
+  },
+  "r9-a-new-step-is-compared-with-every-open-a": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "yv0bdk.14w"
+  },
+  "r9-a-test-run-too-long-for-this-computer-ru": {
+   "at": "2026-12-01T20:39:18Z",
+   "bt": "2026-12-01T20:39:18Z",
+   "sig": "5341c7.13v"
   },
   "test-image": {
    "at": "2026-11-20T03:08:38Z",
