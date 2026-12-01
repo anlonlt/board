@@ -14,3 +14,6 @@ Result: one table in the post (step, goal, test run, data, verdict, fix step), a
 
 ## What this step answers (the owner's words, or a review's)
 (none named: the task is the orchestrator's; ask under your post if it is unclear)
+
+## What this does differently
+CL76/CL77/CL78/CL80 changed how new steps are checked; none re-tests steps that already landed. G2 re-runs 9 landed steps against the owner's goal on the live board and git, and turns each failure into a fix step.
