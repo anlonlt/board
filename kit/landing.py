@@ -23,6 +23,7 @@ import glob
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -226,6 +227,110 @@ def land_message(s, pid):
     return "Land %s (%s), %s" % (s.get("part") or pid, pid, tail)
 
 
+# ---------------------------------------------------------------- CL85: land never turns the trunk red
+SUITE_FILE = re.compile(r"(?:^|/)test_[^/]*\.(?:py|js)$")
+SUITE_MAX_S = 600                       # the owner's rule (ledger, 2026-11-29): a suite over 10 minutes alone is refused
+
+
+def suites_cmd(w, base):
+    """The command that runs, in the merged tree `w`, every suite the changes since `base` touch; None: no such runner.
+    kit.land_suites in .kit/config.json: a command ({base} is the trunk's commit) or "off"; default: the repo's own
+    scripts/run_all_tests.py (scoped by --since, a failure rerun alone on the trunk, a suite over 10 minutes refused)."""
+    c = kit_cfg().get("land_suites")
+    if str(c or "").lower() == "off":
+        return None
+    if c:
+        return str(c).replace("{base}", base)
+    if os.path.isfile(os.path.join(w, "scripts", "run_all_tests.py")):
+        return "%s scripts/run_all_tests.py --since %s --main %s --keep-going --max-seconds %d" % (
+            sys.executable, base, base, int(kit_cfg().get("suite_max_s") or SUITE_MAX_S))
+    return None
+
+
+def new_suites(w, base):
+    """The suite files the merged tree adds over the trunk."""
+    return [f for f in out("diff", "--name-only", "--diff-filter=A", base, "HEAD", cwd=w).split() if SUITE_FILE.search(f)]
+
+
+def _test_bodies(path):
+    """{test name: its body, normalised} of a Python suite (ast: comments and spacing do not count)."""
+    import ast
+    try:
+        with open(path, encoding="utf-8") as fh:
+            tree = ast.parse(fh.read())
+    except (OSError, SyntaxError, ValueError):
+        return {}
+    return {n.name: ast.dump(ast.Module(body=n.body, type_ignores=[])) for n in ast.walk(tree)
+            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name.startswith("test")}
+
+
+def copied_suites(w, added):
+    """CL85: the added Python suites whose every test another suite of the tree already has (the same body)."""
+    others = {}
+    for d, _, fs in os.walk(w):
+        if "/.git" in d or "/node_modules" in d:
+            continue
+        for f in fs:
+            rel = os.path.relpath(os.path.join(d, f), w)
+            if rel.endswith(".py") and SUITE_FILE.search(rel) and rel not in added:
+                for b in _test_bodies(os.path.join(w, rel)).values():
+                    others[b] = rel
+    flagged = []
+    for rel in added:
+        mine = _test_bodies(os.path.join(w, rel)) if rel.endswith(".py") else {}
+        if mine and all(b in others for b in mine.values()):
+            flagged.append((rel, sorted({others[b] for b in mine.values()})))
+    return flagged
+
+
+def suites_gate(w, base, s, pid="", timeout=None):
+    """CL85: (refusal or "", notes). On the merged tree `w` (HEAD) against the trunk at `base`: a step whose review said
+    redirect adds no suite; every suite its changes touch passes (one red on the trunk too is not the step's: it gets
+    its own step, `kit.py red`); none takes over 10 minutes alone; an added suite all of whose tests another suite has
+    is flagged (notes). Main went red on 2026-11-29 because land ran only the step's own check."""
+    notes, added = [], new_suites(w, base)
+    if added and str(s.get("review") or "").lower() == "redirect":
+        return ("its review said redirect, and it adds the suite(s) %s: a step that did not fully fix lands no new test "
+                "(the owner's rule, 2026-11-29); drop them or have it reviewed again" % ", ".join(added)), notes
+    for rel, where in copied_suites(w, added):
+        notes.append("the new suite %s only repeats tests %s already has%s" % (rel, ", ".join(where[:3]),
+                                                                               " (more)" if len(where) > 3 else ""))
+    cmd = suites_cmd(w, base)
+    if not cmd:
+        return "", notes
+    memo = os.path.join(ROOT, ".kit", "run", "tests.json")    # what each suite rests on, as its last pass here noted
+    if os.path.isfile(memo):
+        try:
+            os.makedirs(os.path.join(w, ".kit", "run"), exist_ok=True)
+            shutil.copyfile(memo, os.path.join(w, ".kit", "run", "tests.json"))
+        except OSError:
+            pass
+    lim = int(timeout or kit_cfg().get("land_suites_timeout_s") or 3600)
+    env = {k: v for k, v in os.environ.items() if k not in ("KIT_BREAKS_COPY", "KIT_TESTS_VERBOSE")}
+    env.update(PYTHONDONTWRITEBYTECODE="1", KIT_RED_KIT=os.path.join(ROOT, ".kit", "kit.py"))
+    try:
+        r = subprocess.run(cmd, shell=True, cwd=w, capture_output=True, text=True, timeout=lim, env=env)
+    except subprocess.TimeoutExpired:
+        return "the suites its changes touch gave no answer in %d s on the merged tree" % lim, notes
+    text = r.stdout + r.stderr
+    red = re.findall(r"(?m)^  RED ON MAIN (\S+)$", text)
+    if red:
+        notes.append("red on the trunk already, not this step's (a step each on the board): " + ", ".join(red))
+    failed = re.findall(r"(?m)^  FAIL (\S+)$", text)
+    slow = re.findall(r"(?m)^\[FAIL\] (\S+): over \d+ s alone", text)
+    if r.returncode and not failed and not slow:
+        return "the suites its changes touch did not run on the merged tree (exit %d): %s" % (r.returncode, text.strip()[-300:]), notes
+    if failed or slow:
+        why = []
+        if slow:
+            why.append("over %d s alone, the limit: %s" % (int(kit_cfg().get("suite_max_s") or SUITE_MAX_S), ", ".join(slow)))
+        rest = [f for f in failed if f not in slow]
+        if rest:
+            why.append("red merged and green on the trunk: %s" % ", ".join(rest))
+        return "suite(s) its changes touch fail on the merged tree (%s)" % "; ".join(why), notes
+    return "", notes
+
+
 def land(pid):
     """(exit code, text). Merged on the trunk as it is now, never forced, nothing pushed on a conflict."""
     pre = steps("--post", pid)                          # its branch, to fetch before the board is read again
@@ -285,6 +390,12 @@ def land(pid):
             if out("rev-parse", "HEAD^2", cwd=w):          # a merge commit of its own (not a fast-forward): amend it
                 _untrack_generated(w, tip)
             head = out("rev-parse", "HEAD", cwd=w)
+            base = out("rev-parse", "origin/" + t)
+            refused, notes = suites_gate(w, base, s, pid)       # CL85: every suite its changes touch, on the two together
+            if refused:
+                return 1, "land %s: NOT LANDED: %s" % (pid, refused)
+            for n in notes:
+                print("land %s: %s" % (pid, n))
             cmd = str(s.get("check") or "").strip()
             if cmd and not cmd.lower().startswith("manual:") and head != tip:            # the trunk moved: the two together
                 lim = int(kit_cfg().get("check_timeout_s") or 900)

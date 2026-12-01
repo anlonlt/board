@@ -33,7 +33,7 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit_config import config, project_dir  # noqa: E402
-from kit_pre_compact import inspect_claude_transcript, session_role  # noqa: E402
+from kit_pre_compact import inspect_claude_transcript, role_marks, role_stale, session_role  # noqa: E402
 
 
 def kit(root, args, raw=False):
@@ -412,21 +412,21 @@ def on_piece(root, st, name, ti, tr, post):
     kit(root, ["sub", post] + args + ["--known"], raw=True)
 
 
-def _transcript_size(data):
-    try:
-        return os.path.getsize(str(data.get("transcript_path") or ""))
-    except OSError:
-        return 0
-
-
 def is_orchestrator(data, st):
-    if st.get("role") not in (None, "", "orchestrator") and _transcript_size(data) - int(st.get("role_size") or 0) >= 200000:
-        st["role"] = ""                                # M12: read again once it has grown: a takeover mid-session counts
+    tp = str(data.get("transcript_path") or "")
+    if st.get("role") not in (None, "", "orchestrator"):
+        # M13: kit_pre_compact's `role_stale`, the guard's rule: a takeover's mark in the new lines, 200 KB of growth,
+        # the `_orchestrator` post naming another session (M12 waited for 200 KB only)
+        stale, marks = role_stale(tp, project_dir(data), st.get("role_seen"))
+        st["role_seen"] = marks
+        if stale:
+            st["role"] = ""
     if not st.get("role"):
-        st["role_size"] = _transcript_size(data)
+        st["role_seen"] = role_marks(tp, project_dir(data))
+        st.pop("role_size", None)
         # UserPromptSubmit comes before the first prompt is in the transcript: what it finds then is not the answer (2026-11-25:
         # "" was kept, and an orchestrator's whole task list never reached the board). "-": read since, and not an orchestrator.
-        st["role"] = session_role(data, project_dir(data), inspect_claude_transcript(str(data.get("transcript_path") or ""))[1]) or ""  # M12
+        st["role"] = session_role(data, project_dir(data), inspect_claude_transcript(tp)[1]) or ""  # M12
         prefix = str((config(data).get("kit") or {}).get("orchestrator_branch_prefix") or "")
         if not st["role"] and prefix:
             # a project that names its orchestrators' branches (Harmonize: orchestrator-<n>)

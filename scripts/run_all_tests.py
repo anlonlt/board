@@ -7,6 +7,10 @@
     python3 scripts/run_all_tests.py access notify     the suites whose name has one of these words, whatever changed
     python3 scripts/run_all_tests.py --clean     the folders past test runs left in the temp folder (--yes removes them)
     --keep-going: past a failure    -j N: how many at once (default: the cores but one)
+    --since REV: the suites the files changed since REV touch (what `land` runs on a merged tree, CL85)
+    --main REV: where a failed suite is rerun alone (default origin/<trunk>); red there too, it is "red on main": the
+                run goes on past it and the board gets one planned damage step for it (`kit.py red`)
+    --max-seconds N: a suite over N s is rerun alone; over N alone too, it fails "too long" (land: 600)
 
 A suite is one test file. While it runs, scripts/test_trace.py notes the files of this repo that it and its child processes
 read, and which functions they execute; its pass is remembered with their contents (.kit/run/tests.json, git-ignored). It
@@ -339,6 +343,107 @@ def why(memo, name, files):
     return "" if not ch else "changed: " + ", ".join(ch[:3]) + (" and %d more" % (len(ch) - 3) if len(ch) > 3 else "")
 
 
+def changed_since(rev, root=REPO_ROOT):
+    """The files of the working tree that differ from `rev` (tracked or new), or None when `rev` is not a commit."""
+    r = subprocess.run(["git", "-C", root, "diff", "--name-only", rev, "--"], capture_output=True, text=True)
+    if r.returncode:
+        return None
+    u = subprocess.run(["git", "-C", root, "ls-files", "-o", "--exclude-standard"], capture_output=True, text=True)
+    return sorted({f for f in (r.stdout + u.stdout).splitlines() if f and not NOISE.search(f)})
+
+
+def why_since(memo, name, changed):
+    """CL85: why this suite runs on files changed since a commit ('' : none of what it rests on changed). What it rests
+    on is what its last pass here noted (.kit/run/tests.json); a suite never noted runs (not known is not safe)."""
+    m = memo.get(name) or {}
+    if name in changed:
+        return "changed: " + name
+    if m.get("failed"):
+        return "failed last time"
+    deps = m.get("deps") or {}
+    if not deps:
+        return "never passed here"
+    own = set(deps.get("files") or []) | set(deps.get("fns") or {})
+    hit = sorted(own & set(changed)) + sorted(f for f in changed for d in deps.get("lists") or [] if f.startswith(d.rstrip("/") + "/"))
+    return ("touches: " + ", ".join(hit[:3]) + (" and %d more" % (len(hit) - 3) if len(hit) > 3 else "")) if hit else ""
+
+
+def trunk_name(root=REPO_ROOT):
+    try:
+        with open(os.path.join(root, ".kit", "config.json"), encoding="utf-8") as fh:
+            return str(((json.load(fh) or {}).get("kit") or {}).get("main_branch") or "main")
+    except (OSError, ValueError):
+        return "main"
+
+
+def main_ref(root=REPO_ROOT, rev=None):
+    """CL85: the commit a failed suite is rerun on: `rev`, else origin/<trunk>; None when there is none here."""
+    rev = rev or "origin/" + trunk_name(root)
+    r = subprocess.run(["git", "-C", root, "rev-parse", "-q", "--verify", rev + "^{commit}"], capture_output=True, text=True)
+    return r.stdout.strip() if r.returncode == 0 and r.stdout.strip() else None
+
+
+class MainCheck:
+    """CL85: a failed suite rerun alone on the trunk as origin has it. Red there too, it is not this change's: it is
+    "red on main" (2026-11-29: five suites were red on main and every part that met one called it pre-existing and
+    moved on). One throwaway worktree for the whole run, removed at the end."""
+
+    def __init__(self, sha, env, work, root=REPO_ROOT, timeout=1800):
+        self.sha, self.env, self.work, self.root, self.timeout, self.tree, self.seen = sha, env, work, root, timeout, None, {}
+
+    def _tree(self):
+        if self.tree is None:
+            d = os.path.join(self.work, "main-tree")
+            r = subprocess.run(["git", "-C", self.root, "worktree", "add", "-q", "--detach", d, self.sha], capture_output=True, text=True)
+            self.tree = d if r.returncode == 0 else ""
+        return self.tree
+
+    def red(self, name, cmd):
+        """True: it fails on main too; False: it passes there, or main has no such suite; None: it could not be run there."""
+        if name in self.seen:
+            return self.seen[name]
+        d = self._tree()
+        if not d:
+            res = None
+        elif not os.path.exists(os.path.join(d, name)):
+            res = False                                    # a suite the change adds: its failure is the change's
+        else:
+            tmp = os.path.join(self.work, "main-tmp-" + re.sub(r"\W+", "-", name))
+            os.makedirs(tmp, exist_ok=True)
+            e = dict(self.env, TMPDIR=tmp, TMP=tmp, TEMP=tmp)
+            try:
+                res = subprocess.run(cmd, cwd=d, env=e, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL,
+                                     timeout=self.timeout, start_new_session=True).returncode != 0
+            except (OSError, subprocess.SubprocessError):
+                res = None
+            shutil.rmtree(tmp, ignore_errors=True)
+        self.seen[name] = res
+        return res
+
+    def close(self):
+        if self.tree:
+            subprocess.run(["git", "-C", self.root, "worktree", "remove", "--force", self.tree], capture_output=True)
+            self.tree = None
+
+
+def record_red(name, sha, out=print, kit=None):
+    """CL85: the red suite on the board at once, as one planned damage step (`kit.py red`: never a second one while one
+    is open). KIT_RED_KIT names the kit.py to use (land runs from a throwaway worktree with no board of its own)."""
+    kit = kit or os.environ.get("KIT_RED_KIT") or os.path.join(REPO_ROOT, ".kit", "kit.py")
+    if os.environ.get("KIT_RED_NO_STEP") or not os.path.isfile(kit):
+        out("  (red on main: no step recorded: %s)" % ("KIT_RED_NO_STEP" if os.path.isfile(kit) else "no kit.py here"))
+        return None
+    try:
+        r = subprocess.run([sys.executable, "-I", kit, "red", name, "--main", sha or ""], capture_output=True, text=True, timeout=120,
+                           env={k: v for k, v in os.environ.items() if k not in ("KIT_TEST",)})
+        line = (r.stdout.strip() or r.stderr.strip()).splitlines()[-1:] or ["?"]
+        out("  " + line[0])
+        return r.returncode == 0
+    except (OSError, subprocess.SubprocessError) as e:
+        out("  (red on main: the step could not be recorded: %s)" % e)
+        return False
+
+
 class Listeners:
     """Small venvs, one per suite at a time, whose every python loads scripts/test_trace.py (also `-I`, also with a clean
     environment) and writes to that suite's file."""
@@ -526,14 +631,18 @@ def leftovers(tmp, pgid):
     return left, swept
 
 
-def run(todo, memo, files, jobs, keep_going, env, out=print, listen=True, on_done=None, work=None):
+def run(todo, memo, files, jobs, keep_going, env, out=print, listen=True, on_done=None, work=None, main=None, max_s=None,
+        on_red=None):
     """(results, stopped): the suites run, at most `jobs` at once; the first failure stops the others. `on_done(name,
     ok, seconds)` after each suite (a full run records its progress on the commit). CL52: each suite has its own temp
     folder (TMPDIR) under the run's folder `work`; what it leaves there fails it, named in its result line, and the
-    run's folder is removed at the end, whatever happened."""
+    run's folder is removed at the end, whatever happened. CL85: `main` (a MainCheck): a failed suite is rerun there
+    alone; red there too, it is "red on main" (its result's third field is "red-main"): `on_red(name)` and the run goes
+    on. `max_s`: a suite past it is stopped, its result "slow" (the caller reruns it alone)."""
     own_work = work is None
     work = work or tempfile.mkdtemp(prefix="kit-tests-")
     live, results, queue, stopped, ears = {}, [], list(todo), False, Listeners(out)
+    cmds = {n: c for n, c, _ in todo}
 
     def start(name, cmd, folders):
         base = os.path.join(work, re.sub(r"\W+", "-", name))
@@ -566,6 +675,17 @@ def run(todo, memo, files, jobs, keep_going, env, out=print, listen=True, on_don
                     continue
                 start(name, cmd, folders)
             done = [p for p in live if p.poll() is not None]
+            slow = [p for p in live if max_s and p not in done and time.monotonic() - live[p][4] > max_s]
+            for p in slow:                                 # CL85: past the limit: stopped here, rerun alone by the caller
+                kill(p)
+                name, folders, base, log, t0, venv, tmp = live.pop(p)
+                log.close()
+                leftovers(tmp, p.pid)
+                shutil.rmtree(tmp, ignore_errors=True)
+                if venv:
+                    ears.free.append(venv)
+                results.append((name, False, time.monotonic() - t0, "slow"))
+                out("[SLOW] %s (over %d s: rerun alone)" % (name, max_s))
             if not done:
                 time.sleep(0.05)
                 continue
@@ -579,10 +699,13 @@ def run(todo, memo, files, jobs, keep_going, env, out=print, listen=True, on_don
                 with open(base + ".log", encoding="utf-8", errors="replace") as fh:
                     text = fh.read()
                 dt, ok = time.monotonic() - t0, p.returncode == 0 and not left
-                results.append((name, ok, dt))
+                red = None
+                if not ok and p.returncode != 0 and main is not None:
+                    red = main.red(name, cmds.get(name) or [])
+                results.append((name, ok, dt, "red-main" if red else ""))
                 n = re.search(r"^Ran (\d+) tests?", text, re.M)
                 skip = re.findall(r"^SKIP.*$", text, re.M)
-                out("[%s] %s (%s%.1f s)%s%s" % ("PASS" if ok else "FAIL", name, (n.group(1) + " tests, ") if n else "", dt,
+                out("[%s] %s (%s%.1f s)%s%s" % ("PASS" if ok else ("RED ON MAIN" if red else "FAIL"), name, (n.group(1) + " tests, ") if n else "", dt,
                                               (" " + skip[0][:90]) if skip else "",
                                               (" LEFT %d: %s%s" % (len(left), ", ".join(left[:4]),
                                                ", ..." if len(left) > 4 else "")) if left else ""))
@@ -602,7 +725,11 @@ def run(todo, memo, files, jobs, keep_going, env, out=print, listen=True, on_don
                     m["failed"] = True
                     if p.returncode != 0:
                         out("\n" + tail(text) + "\n")
-                    if not keep_going:
+                    if red:                                 # CL85: not this change's: a step on the board, the run goes on
+                        out("  %s fails on %s too (rerun alone there): red on main, not this change's; the run goes on" % (name, main.sha[:9]))
+                        if on_red:
+                            on_red(name)
+                    elif not keep_going:
                         stopped = True
                 save_memo(memo)
                 if on_done:
@@ -734,6 +861,9 @@ def main(argv=None):
     ap.add_argument("--keep-going", action="store_true")
     ap.add_argument("--fresh", action="store_true", help="--all from the start, not resuming this commit's run; with names: run them even if they passed on these files")
     ap.add_argument("-j", type=int, default=max(1, (os.cpu_count() or 2) - 1))
+    ap.add_argument("--since", default="", help="CL85: the suites the files changed since this commit touch (land, on a merged tree)")
+    ap.add_argument("--main", default="", help="CL85: where a failed suite is rerun alone (default origin/<trunk>; 'none': not rerun)")
+    ap.add_argument("--max-seconds", type=float, default=0, help="CL85: a suite over this, alone too, fails as too long")
     a = ap.parse_args(argv)
     a.keep_going = a.keep_going or bool(os.environ.get("KIT_TESTS_VERBOSE"))   # CL80: every suite runs under breaks
     t0, memo, files, todo, same = time.monotonic(), load_memo(), Files(), [], []
@@ -747,8 +877,16 @@ def main(argv=None):
         elif not commit and not a.list:            # --list prints the suites and nothing else
             print("full run not saved on a commit: %s" % why_not, flush=True)
         note = dict(note, commit=commit, passed=dict(note.get("passed") or {}), failed=list(note.get("failed") or []))
+    since_files = None
+    if a.since:
+        since_files = changed_since(a.since)
+        if since_files is None:
+            print("--since %s: not a commit here" % a.since)
+            return 2
     for s in suites():
-        if a.words:
+        if since_files is not None:
+            reason = why_since(memo, s[0], since_files)
+        elif a.words:
             # a named suite is skipped like any other when it passed on these very files (2026-11-29: CL79 named its
             # 30 suites six times, each run stopped on a suite red on main, and every run ran the passed ones again)
             if not any(w in s[0] for w in a.words):
@@ -817,10 +955,32 @@ def main(argv=None):
             last_push[0] = time.monotonic()
             note_push(REPO_ROOT)
 
+    # CL85: a failed suite is rerun alone on the trunk as origin has it: red there too, it is not this change's (the
+    # run goes on, the board gets a step for it); not in a done's breaks copy (a fault planted there is the point)
+    sha = None if a.main == "none" or os.environ.get("KIT_BREAKS_COPY") else main_ref(REPO_ROOT, a.main or None)
+    check = MainCheck(sha, env, work) if sha else None
+    reds = []
+
+    def on_red(name):
+        reds.append(name)
+        record_red(name, sha, lambda *x: print(*x, flush=True))
+
+    say = lambda *x: print(*x, flush=True)  # noqa: E731
     try:
-        results, stopped = run([s for s, _ in todo], memo, files, max(1, a.j), a.keep_going, env,
-                               lambda *x: print(*x, flush=True), listen=not a.all, on_done=record, work=work)
+        results, stopped = run([s for s, _ in todo], memo, files, max(1, a.j), a.keep_going, env, say, listen=not a.all,
+                               on_done=record, work=work, main=check, max_s=a.max_seconds or None, on_red=on_red)
+        slow = [r[0] for r in results if r[3] == "slow"]
+        if slow and not stopped:                       # CL85: past the limit with others running: alone now, one at a time
+            again, stopped = run([s for s in [x for x, _ in todo] if s[0] in slow], memo, files, 1, a.keep_going, env, say,
+                                 listen=False, on_done=record, work=work, main=check, max_s=a.max_seconds, on_red=on_red)
+            results = [r for r in results if r[3] != "slow"] + [(n, ok, dt, "too long" if k == "slow" else k) for n, ok, dt, k in again]
+            for n, ok, dt, k in again:
+                if k == "slow":
+                    print("[FAIL] %s: over %d s alone here: too long (the owner's rule, 2026-11-29: a suite that long is deleted, "
+                          "a short one replaces it)" % (n, a.max_seconds), flush=True)
     finally:
+        if check:
+            check.close()
         shutil.rmtree(work, ignore_errors=True)
         if commit:
             note_push(REPO_ROOT, wait=True)
@@ -832,14 +992,18 @@ def main(argv=None):
     if strayed:
         print("[FAIL] left in %s past the suites' own temp folders: %s" % (temp_root, ", ".join(strayed[:8])))
         changed = changed + strayed
-    failed = [n for n, ok, _ in results if not ok]
+    failed = [r[0] for r in results if not r[1] and r[3] != "red-main"]
+    red = [r[0] for r in results if r[3] == "red-main"]
     print("=" * 60)
-    print("SUMMARY: %d passed, %d failed%s, %d unchanged since they passed%s (%.0f s)" % (
-        len(results) - len(failed), len(failed) + bool(changed),
+    print("SUMMARY: %d passed, %d failed%s%s, %d unchanged since they passed%s (%.0f s)" % (
+        len(results) - len(failed) - len(red), len(failed) + bool(changed),
+        (", %d red on main (a step each on the board, not this change's)" % len(red)) if red else "",
         (", %d not run (stopped at the first failure)" % (len(todo) - len(results))) if stopped else "", len(same),
         (", %d passed earlier on this commit" % len(resumed)) if resumed else "", time.monotonic() - t0))
     for n in failed:
         print("  FAIL " + n)
+    for n in red:
+        print("  RED ON MAIN " + n)
     old = test_leftovers()
     if old:
         print("%d folder(s) left in %s by past test runs: `python3 scripts/run_all_tests.py --clean` lists them, --yes removes them"

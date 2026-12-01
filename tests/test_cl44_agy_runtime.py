@@ -68,7 +68,7 @@ class Bug1StaleCopyLocalMode(unittest.TestCase):
                 capture_output=True, text=True, env=env_web, cwd=td, timeout=60,
             )
             self.assertEqual(r_web.returncode, 3, r_web.stdout + r_web.stderr)
-            self.assertIn("STALE:", r_web.stdout + r_web.stderr)
+            self.assertIn("READ FIRST:", r_web.stdout + r_web.stderr)   # CL91: the gate prints the one filtered read
 
 
 class Bug2EmptyBoardDbAndFailedBind(unittest.TestCase):

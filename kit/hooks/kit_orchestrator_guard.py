@@ -102,31 +102,12 @@ def first_prompt(path):
 
 # M12: what in a transcript's new lines can make a session the orchestrator (a takeover mid-session): only then is the
 # transcript read again by the one role function
-TAKEOVER_TEXT = re.compile(r"_orchestrator|--role[ =]orchestrator|kit\.py\s+(?:launch|land)\b|"
-                           r"(?:orchestrator|takeover)\.md|start as the orchestrator", re.I)
-
-
-def _transcript_size(tp):
-    try:
-        return os.path.getsize(tp)
-    except OSError:
-        return -1
-
-
-def _new_text(tp, start):
-    try:
-        with open(tp, "rb") as fh:
-            fh.seek(max(0, start))
-            return fh.read().decode("utf-8", "replace")
-    except OSError:
-        return ""
-
-
 def is_orchestrator(data):
     """M12: THE orchestrator test of every hook (this guard, kit_brief_guard, kit_cards_reminder): kit_pre_compact's
     `session_role` (usage.py `role_of`, the usage row's): the `_orchestrator` post's session_id, a hand-over, a takeover
     mid-session all count, KIT_ROLE when nothing says. Plus HARMONIZE_ROLE and the orchestrator branch prefix. A yes is
-    kept for the session; a no is read again only when the transcript's new lines hold a takeover's mark."""
+    kept for the session; M13: a no is read again by kit_pre_compact's `role_stale` (a takeover's mark in the new lines,
+    200 KB of growth, the `_orchestrator` post naming another session), the rule kit_task_train keeps too."""
     data = data or {}
     if os.environ.get("HARMONIZE_ROLE") == "orchestrator":
         return True
@@ -135,26 +116,29 @@ def is_orchestrator(data):
     if not tp or not os.path.isfile(tp):
         if env:
             return env == "orchestrator"
+    root = project_dir(data)
     sid = re.sub(r"[^A-Za-z0-9._-]", "_", str(data.get("session_id") or "x"))
-    cache = os.path.join(tempfile.gettempdir(), "kit-orch-role-%s" % sid)
-    size = _transcript_size(tp) if tp else -1
+    cache = os.path.join(tempfile.gettempdir(), "kit-orch-role-%s.json" % sid)
+    try:
+        from kit_pre_compact import role_marks, role_stale
+    except Exception:  # noqa: BLE001 - without it, read every time
+        role_marks = role_stale = None
     try:
         with open(cache, encoding="utf-8") as fh:
-            seen = fh.read().strip()
-    except OSError:
-        seen = ""
-    said, _, rest = seen.partition("|")             # "<role>|<KIT_ROLE>|<bytes read>": kept while KIT_ROLE is the same
-    seen_env, _, upto = rest.partition("|")
-    if said == "orchestrator" and seen_env == env:
-        return True
-    if said == "other" and seen_env == env:
-        try:
-            upto = int(upto)
-        except ValueError:
-            upto = -1
-        if upto >= 0 and (size <= upto or not TAKEOVER_TEXT.search(_new_text(tp, upto))):
-            return False
-    root = project_dir(data)
+            seen = json.load(fh)
+    except (OSError, ValueError):
+        seen = {}
+    seen = seen if isinstance(seen, dict) else {}
+    if seen.get("env") == env and seen.get("root") == root:
+        if seen.get("role") == "orchestrator":
+            return True
+        if seen.get("role") == "other" and role_stale:
+            stale, marks = role_stale(tp, root, seen.get("marks"))
+            if not stale:
+                if marks != seen.get("marks"):
+                    _write_cache(cache, dict(seen, marks=marks))
+                return False
+    marks = role_marks(tp, root) if role_marks else {}
     found = False
     prefix = str((config(data).get("kit") or {}).get("orchestrator_branch_prefix") or "")
     if prefix:
@@ -171,12 +155,16 @@ def is_orchestrator(data):
             found = session_role(data, root, first) == "orchestrator"
         except Exception:  # noqa: BLE001 - the role function failing falls back to the first prompt, then KIT_ROLE
             found = (env or first) == "orchestrator"
+    _write_cache(cache, {"role": "orchestrator" if found else "other", "env": env, "root": root, "marks": marks})
+    return found
+
+
+def _write_cache(path, obj):
     try:
-        with open(cache, "w", encoding="utf-8") as fh:
-            fh.write("%s|%s|%d" % ("orchestrator" if found else "other", env, size))
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(obj, fh)
     except OSError:
         pass
-    return found
 
 
 def under(path, root, *parts):
@@ -319,6 +307,11 @@ def launch_verdict(ti, root):
         if t in TAG_PROMPTS:
             rx, cap, way = TAG_PROMPTS[t]
             if rx.search(prompt) and len(prompt) <= cap:
+                if t == "orchestrator" and not gh_repo(ti.get("source_url")) and known_repos(root)[0]:
+                    # M16 (F31): orchestrator 4 started orchestrator 5 with no source_url: no checkout, nothing landed
+                    return ("a successor orchestrator with no `source_url`: its session would have no checkout and could "
+                            "land nothing (F31). Use the call `python3 -I .kit/handover.py --role orchestrator` prints "
+                            "(it carries source_url \"https://github.com/%s\")" % known_repos(root)[0])
                 return None
             return "a launch tagged `%s` whose prompt is not the kit's (the tag no longer lets any prompt through): it " \
                    "%s, at most %d characters." % (t, way, cap)

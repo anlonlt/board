@@ -419,6 +419,110 @@
     "contains": "_append_driver_args"
    },
    "by": "cl92-a-conflict-only-in-the-ledger-or-the-map"
+  },
+  {
+   "id": "rule:intent-gate-real-tests",
+   "kind": "rule",
+   "for": "CL87 (owner's order, CR-train-reviews-4): done's intent gate refuses a test that touches nothing of the project (only constants, builtins, the standard library, its own file) and wants each case's own stress test failing under breaks",
+   "files": [
+    "scripts/kit.py",
+    ".kit/kit.py",
+    "tests/test_cl87_intent_gate.py",
+    "tests/test_intent_run.py"
+   ],
+   "check": {
+    "file": "scripts/kit.py",
+    "contains": "def _touches_project("
+   },
+   "by": "cl87-cl77-on-the-real-thing-harmonize-s-hooks"
+  },
+  {
+   "id": "startup-guard",
+   "kind": "check",
+   "for": "M15: the commands a session starts from (resume, launch, done, land, artifact sync, end_session) stop non-zero and say what failed (no git, no board, a refused read), never a task printed as if all were well",
+   "files": [
+    "scripts/kit.py",
+    ".kit/kit.py",
+    "kit/end_session.py",
+    ".kit/end_session.py",
+    "tests/test_m15_startup_errors.py"
+   ],
+   "check": {
+    "run": "python3 -m unittest tests.test_m15_startup_errors"
+   },
+   "by": "m15-an-error-a-session-starts-from-is-said-a"
+  },
+  {
+   "id": "hooks:one-role-reread",
+   "kind": "rule",
+   "for": "M13: the one rule that makes a cached 'not the orchestrator' stale (takeover mark in new lines, 200 KB growth, the _orchestrator post naming another session), used by kit_orchestrator_guard (and through it kit_brief_guard, kit_cards_reminder) and kit_task_train",
+   "files": [
+    "kit/hooks/kit_pre_compact.py",
+    "kit/hooks/kit_orchestrator_guard.py",
+    "kit/hooks/kit_task_train.py",
+    ".kit/hooks/kit_pre_compact.py",
+    ".kit/hooks/kit_orchestrator_guard.py",
+    ".kit/hooks/kit_task_train.py",
+    "tests/test_m13_one_role.py"
+   ],
+   "check": {
+    "run": "python3 -m unittest tests.test_m13_one_role"
+   },
+   "by": "m13-every-hook-reads-the-orchestrator-role-o"
+  },
+  {
+   "id": "rule:orchestrator-errors-refused",
+   "kind": "rule",
+   "for": "M16: the orchestrator's repeated errors are kit refusals: an update to a missing post or a second post for one step (F32/F45), step new naming an open step without --after (F27), a real_project overwritten without real_project_why (F28), a reply under another orchestrator's post (F29), a successor orchestrator without source_url (F31); resume lists steps promised and not added (F30/F44); the owner's corrections and waste go to the ledger (kit_owner_signal.py); the orchestrator's Stop (kit.py queue --gate) is refused while a review's finding has no step, no `kit.py acted` record and no trunk commit citing it, listed first in resume",
+   "files": [
+    "kit/board/post_gate.py",
+    "kit/board/board_cli.py",
+    "scripts/kit.py",
+    "kit/handover.py",
+    "kit/hooks/kit_orchestrator_guard.py",
+    "kit/hooks/kit_owner_signal.py",
+    "kit/hook.py",
+    "install.py",
+    "tests/test_m16_orchestrator_errors.py"
+   ],
+   "check": {
+    "run": "python3 -m unittest tests.test_m16_orchestrator_errors"
+   },
+   "by": "m16-the-orchestrator-s-repeated-errors-becom"
+  },
+  {
+   "id": "rule:red-on-main-is-a-step",
+   "kind": "rule",
+   "for": "CL85: a failed suite is rerun alone on origin/<trunk>; red there too, the run goes on and `kit.py red` makes one planned damage step for it (never a second while one is open), listed first in the orchestrator's resume; land runs every suite the step's changes touch on the merged tree and refuses a red one, a suite over 10 minutes alone, a new suite from a redirected step, and flags a new suite that only repeats tests",
+   "files": [
+    "scripts/run_all_tests.py",
+    "scripts/kit.py",
+    ".kit/kit.py",
+    "kit/landing.py",
+    ".kit/landing.py",
+    "tests/test_cl85_red_on_main.py"
+   ],
+   "check": {
+    "file": "kit/landing.py",
+    "contains": "def suites_gate("
+   },
+   "by": "cl85-a-suite-red-on-main-becomes-a-step-at-on"
+  },
+  {
+   "id": "lease:local-leader",
+   "kind": "mechanism",
+   "for": "the local orchestrator leads (CL82): resume --role orchestrator claims or renews board/leader.json where leader_role is local; the orchestrator's stop renews or releases it, end_session releases its own; the web reads it through `kit.py leader state` (git only while a local part runs, one Artifact sync after)",
+   "files": [
+    "kit/web_takeover.py",
+    "kit/end_session.py",
+    "kit/hooks/kit_queue_stop.py",
+    "tests/test_local_leader.py"
+   ],
+   "check": {
+    "file": "kit/end_session.py",
+    "contains": "\"leader\", \"release\", \"--mine\""
+   },
+   "by": "cl82-the-local-orchestrator-leads-cli-include"
   }
  ],
  "links": []

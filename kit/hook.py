@@ -54,6 +54,9 @@ TABLE = [
     ("PostToolUse", "kit_wip.py", {"web": "Bash|Edit|Write|MultiEdit", "cli": "Bash|Edit|Write|MultiEdit",
                                    "agy": "run_command|edit_file|write_file"}, PLAIN, 25),
     ("UserPromptSubmit", "kit_say_it_once.py", {"web": ANY, "cli": ANY}, PLAIN, 50),
+    # M16: the owner's corrections of the orchestrator go to the ledger; waste (board calls, reruns, re-reads) is said
+    ("UserPromptSubmit", "kit_owner_signal.py", {"web": ANY, "cli": ANY}, PLAIN, 25),
+    ("PostToolUse", "kit_owner_signal.py", {"web": "ArtifactData|Bash|Read", "cli": "ArtifactData|Bash|Read"}, PLAIN, 25),
     ("UserPromptSubmit", "kit_board_typing.py", {"web": ANY, "cli": ANY}, PLAIN, 50),
     ("UserPromptSubmit", "kit_cards_reminder.py", {"web": ANY}, PLAIN, 50),  # the CLI's board server builds the cards
     ("UserPromptSubmit", "kit_task_train.py", {"web": ANY, "cli": ANY}, PLAIN, 50),

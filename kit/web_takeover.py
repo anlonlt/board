@@ -104,38 +104,27 @@ def git_identity():
         sh(["git", "config", "user.email", e])
 
 
-def _local_leader_active():
-    """True when a local orchestrator holds a fresh board/leader.json lease on board-mirror."""
-    env = os.environ.get("KIT_LOCAL_LEADER")
-    if env is not None and str(env).strip() != "":
-        return str(env).strip().lower() in ("1", "true", "yes")
-    data = None
-    fp = os.path.join(mirror_path(), "board", "leader.json")
-    if os.path.isfile(fp):
+_LEADER = {}
+
+
+def _leader_state():
+    """CL82: the lease as kit.py reads it from board/leader.json (the board-mirror copy, no environment switch) and the
+    leader_role row of this platform: {role, active, paused, due, why, sig, local_running}; {"error"} if it fails."""
+    if "st" not in _LEADER:
+        rc, out = sh([sys.executable, "-I", os.path.join(KIT, "kit.py"), "--mirror", mirror_path(), "leader", "state"],
+                     timeout=60)
         try:
-            with open(fp, encoding="utf-8") as fh:
-                data = json.load(fh)
-        except (OSError, ValueError):
-            data = None
-    if not isinstance(data, dict):
-        for ref in ("origin/" + mirror_branch(), mirror_branch()):
-            rc, out_s = sh(["git", "show", "%s:board/leader.json" % ref])
-            if rc == 0 and out_s:
-                try:
-                    data = json.loads(out_s)
-                    break
-                except ValueError:
-                    pass
-    if not isinstance(data, dict) or str(data.get("leader") or "").lower() != "local":
-        return False
-    hb = str(data.get("heartbeat") or data.get("started_at") or "")
-    ttl = int(data.get("ttl_minutes") or 60)
-    try:
-        from datetime import datetime, timezone
-        dt = datetime.fromisoformat(hb.replace("Z", "+00:00")).astimezone(timezone.utc)
-        return (datetime.now(timezone.utc) - dt).total_seconds() <= ttl * 60
-    except (ValueError, TypeError):
-        return False
+            st = json.loads(out.strip().splitlines()[-1]) if rc == 0 and out.strip() else None
+        except ValueError:
+            st = None
+        _LEADER["st"] = st if isinstance(st, dict) else {"error": (out or "no output")[-300:]}
+    return _LEADER["st"]
+
+
+def _subordinate():
+    """True while this platform's leader_role row is "subordinate" (web) and a local orchestrator's lease is fresh."""
+    st = _leader_state()
+    return st.get("role") == "subordinate" and bool(st.get("active"))
 
 
 def owns_board():
@@ -260,8 +249,11 @@ def cmd_start():
     own, why = owns_board()
     # CL91: git first (the record, newer copy wins); an Artifact board is then read by resume's one filtered query,
     # never pulled whole nor reconciled
-    if artifact_board() and _local_leader_active():
-        print("Local orchestrator leads: using git (origin/%s) only." % mirror_branch())
+    lst = _leader_state() if artifact_board() else {}
+    if lst.get("error"):
+        print("Leader lease: NOT read (%s): taken as if no local orchestrator led." % lst["error"])
+    if artifact_board() and lst.get("role") == "subordinate" and lst.get("paused"):
+        print("Local orchestrator leads and %s: using git (origin/%s) only." % (lst.get("why") or "a local part runs", mirror_branch()))
     rc, rec = sh([sys.executable, "-I", os.path.join(KIT, "kit.py"), "reconcile"] + ([] if own else ["--no-push"]),
                  timeout=240)
     print(rec.splitlines()[-1] if rec else "reconcile: no output")
@@ -286,7 +278,7 @@ def cmd_save(quiet=False):
         return 0
     ensure_mirror_worktree()
     sync_args = [sys.executable, "-I", os.path.join(KIT, "kit.py"), "sync-db", "--commit"]
-    if is_web() and _local_leader_active():
+    if _subordinate():
         sync_args.append("--no-cards")
     rc, out = sh(sync_args, timeout=180)
     if rc != 0:

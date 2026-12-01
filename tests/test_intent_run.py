@@ -178,9 +178,11 @@ class I2(Repo):
         breaks = "sed -i 's/return a [*] b/return 5/' calc.py"
         e, cov, _ = self.judge(post(breaks=breaks), tests)
         self.assertEqual(e, [])
-        self.assertEqual(len(cov), 1, cov)
-        self.assertIn("no stress test failed under breaks", cov[0])
-        self.assertIn("still passing: test_stress_I1", cov[0])
+        # CL87: each case its own failing stress test, so each case whose stress tests all pass is named
+        i1 = [x for x in cov if x.startswith("intent: I1 ")]
+        self.assertEqual(len(i1), 1, cov)
+        self.assertIn("no stress test of it failed under breaks", i1[0])
+        self.assertIn("still passing: test_stress_I1", i1[0])
 
     def test_stress_I2_breaks_that_deletes_the_tests_is_refused(self):
         """a breaks that removes the test file makes nothing fail that he meant: refused, by prove_check or by coverage."""
@@ -297,7 +299,10 @@ class I4(Repo):
     def test_stress_I4_pytest_style_module_functions_are_judged_too(self):
         self.write("tests/test_p.py", "def test_I1_x():\n    pass\n\ndef test_stress_I1_y():\n    assert 2 * 3 == 6\n")
         res = kit.test_results("tests/test_p.py::test_I1_x PASSED\ntests/test_p.py::test_stress_I1_y PASSED\n")
-        self.assertEqual(kit.hollow_tests(res, root=self.d), {"tests/test_p.py::test_I1_x": "a `pass` body"})
+        got = kit.hollow_tests(res, root=self.d)
+        self.assertEqual(got["tests/test_p.py::test_I1_x"], "a `pass` body")
+        # CL87: `assert 2 * 3 == 6` touches nothing of the project: hollow too
+        self.assertIn("touches nothing of the project", got["tests/test_p.py::test_stress_I1_y"])
 
 
 class I5(Repo):
@@ -467,7 +472,11 @@ class RealR6(Repo):
 
     def test_I3_real_r6_with_real_asserting_tests_passes_and_its_stress_fails_under_breaks(self):
         e, cov, runs = self.judge(self.r6_with(check=UNIT, breaks="revert"), OVERLAP_TESTS)
-        self.assertEqual((e, cov), ([], []), runs.get("before", "")[-800:])
+        self.assertEqual(e, [], runs.get("before", "")[-800:])
+        # CL87 (the owner's order): each case its own failing stress test. I2's ("unrelated steps do not overlap") passes
+        # on the trunk too, so under revert it is the one case named; I1 and I3 pass the gate
+        self.assertEqual([x.split(" (", 1)[0] for x in cov], ["intent: I2"], cov)
+        self.assertIn("no stress test of it failed under breaks", cov[0])
         after = {r["name"]: r["status"] for r in kit.test_results(runs["after"]).values()}
         self.assertEqual(after["test_stress_I3_same_subject_reworded_still_overlaps"], "fail")
         self.assertEqual(after["test_stress_I2_unrelated_steps_do_not"], "pass")   # the trunk's "never overlaps" says no too
