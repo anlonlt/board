@@ -762,6 +762,7 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: cl91-the-artifact-without-the-sync-layer-plai
+design: cl90-web-sync-reads-the-versions-artifactdata
 created_at: 2026-12-01T20:17:06Z
 
 ## O23 (observation, active): The owner corrected the orchestrator: "Why is there"
@@ -784,6 +785,7 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: cl16-the-board-travels-in-git-always-current
+design: cl90-web-sync-reads-the-versions-artifactdata
 created_at: 2026-12-01T21:54:18Z
 
 ## O25 (observation, active): The owner corrected the orchestrator: "useless"
@@ -828,6 +830,7 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: g2-re-test-by-goal-board-data-and-green-mai
+design: cl90-web-sync-reads-the-versions-artifactdata
 created_at: 2026-12-01T21:54:46Z
 
 ## O30 (observation, active): WASTE: the same tests run 3 times this turn (`python3 scripts/run_all_tests.py tests/test_g2_goal_review.p`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing t
@@ -881,6 +884,7 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: g2f-cl72-cl72-on-its-goal-a-hand-written-write-th
+design: cl90-web-sync-reads-the-versions-artifactdata
 created_at: 2026-12-01T23:30:07Z
 
 ## O35 (observation, active): WASTE: the same tests run 3 times this turn (`python3 scripts/run_all_tests.py --list`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing test until it passes,
