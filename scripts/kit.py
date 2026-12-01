@@ -5344,10 +5344,11 @@ INTENT_FILL = ("<fill, before any code (send it with `kit.py intent <post>`): hi
                "beyond the literal task that he would expect to work, one marked [outside] (your likely mechanism would NOT "
                "cover it), then the real-data case:\n"
                "goal: \"<his words>\"\n- I1: <case>\n- I2: <case>\n- I3 [outside]: <case>\n- I4: <case> | not covered: <why the plan "
-               "leaves it>\nreal: <the live board, the real project... or none: why>\n"
+               "leaves it>\n- I5 [goal]: <his goal itself, tested on real data: the live board, this repo, Harmonize, the French "
+               "repo; never only a fixture the step built>\nreal: <the live board, the real project... or none: why>\n"
                "Tests named test_I1_... and test_stress_I1_... (an adversarial variant), run by your check; a hand-only "
                "case: `| manual: <what the review does>`>")
-_INTENT_CASE = re.compile(r"^[-*]\s*(I\d+)\s*(\[outside\])?\s*[:.)-]\s*(.+)$", re.I)
+_INTENT_CASE = re.compile(r"^[-*]\s*(I\d+)\s*((?:\[(?:outside|goal)\]\s*)*)\s*[:.)-]\s*(.+)$", re.I)
 
 
 def parse_intent(text):
@@ -5362,8 +5363,10 @@ def parse_intent(text):
             mn = None if nc else re.search(r"(?:^|\|)\s*manual\s*:\s*(.*)$", body, re.I)   # CL80: a hand-only step covers it
             cut = nc or mn
             cases.append({"id": m.group(1).upper(), "text": body[:cut.start()].strip(" |") if cut else body,
-                          "outside": bool(m.group(2)), "not_covered": nc.group(1).strip() if nc else None,
+                          "outside": "outside" in (m.group(2) or "").lower(), "not_covered": nc.group(1).strip() if nc else None,
                           "manual": mn.group(1).strip() if mn else None})
+            if "goal" in (m.group(2) or "").lower():
+                cases[-1]["goal"] = True                          # G1: the case that tests his goal itself, on real data
         elif re.match(r"(?i)goal\s*:", s):
             goal = s.split(":", 1)[1].strip()
         elif re.match(r"(?i)real\s*:", s):
@@ -5445,9 +5448,10 @@ def first_code_commit_at(root, since=None):
     return dates[-1] if dates else None
 
 
-def _code_predates_intent_rule(root, since=None):
+def _code_predates_intent_rule(root, since=None, marker="def check_intent("):
     """True when this step's first code commit landed before CL76 existed in the repo's kit (so a mid-flight step that
-    backfills intent and tests is not permanently blocked by a retroactive timestamp check)."""
+    backfills intent and tests is not permanently blocked by a retroactive timestamp check). `marker`: the rule's own
+    function (G1: `def goal_test(`), so a later rule is judged the same way."""
     base = _step_base(root) or _since_base(root, since)
     if not base:
         return False
@@ -5460,7 +5464,7 @@ def _code_predates_intent_rule(root, since=None):
     for path in ("scripts/kit.py", ".kit/kit.py"):
         show = _git_run("show", "%s:%s" % (parent, path), cwd=root)
         if show.returncode == 0 and show.stdout:
-            return "def check_intent(" not in show.stdout
+            return marker not in show.stdout
     return False
 
 
@@ -5504,6 +5508,16 @@ def check_intent(p, root=ROOT, code_at=None):
             it.get("at"), first))
     if cases and all(c.get("not_covered") for c in cases):
         err.append("intent: every case is `not covered`: the plan covers none of what he meant; test at least one")
+    goals = [c for c in cases if c.get("goal")]
+    if not goals and cases and (code_at == "" or not _code_predates_intent_rule(root, since, GOAL_RULE)):
+        err.append("intent: no case marked [goal]: one case tests his goal itself on real data (the live board, this repo, "
+                   "Harmonize or the French repo; an agent doing one of his real tasks when the step is for agents), never only "
+                   "a fixture the step built: `- I<n> [goal]: <case>`, a test test_I<n>_... that reads that data, then "
+                   "`python3 -I .kit/kit.py goal-test %s` (G1: MAP1 passed done on its own fixtures and failed him)" % pid)
+    for c in goals:
+        if c.get("not_covered") is not None or c.get("manual") is not None:
+            err.append("intent: %s is the [goal] case and says `%s`: his goal is the one case a run must prove, on real data" % (
+                c["id"], "not covered" if c.get("not_covered") is not None else "manual"))
     for c in cases:
         if c.get("not_covered") == "":
             err.append("intent: %s says `not covered` without a reason: say why the plan leaves it, or test it" % c["id"])
@@ -5749,6 +5763,257 @@ def intent_coverage(p, runs, root=ROOT):
     return out
 
 
+# ---------------------------------------------------------------- G1: his goal, tested on real data
+# The owner, 2026-12-01: "How is it possible it kept working to a shit direction with a shit map that doesn't reflect
+# anything at all?" MAP1, M1 and M3 passed done, real runs and reviews, each case proved on a fixture the step built
+# itself. So one intent case is marked [goal]: it tests his goal itself, and `goal-test` runs its tests with an audit
+# hook that sees every file, database and connection they read; the case counts only when something they read is real
+# data (a file this repo had before the step, the live board, another clone such as Harmonize or the French repo), not
+# a file the step added, a temporary fixture, or one the test wrote itself.
+GOAL_RULE = "def goal_test("
+REAL_PLACES = (".kit/board_data/", ".kit/run/artifact/", ".board/")   # the board's own copies: real, though not in git
+
+_GOAL_PROBE = r'''
+import importlib.util, json, os, sys, unittest
+root, out, targets = sys.argv[1], sys.argv[2], sys.argv[3:]
+seen = {"read": set(), "wrote": set(), "net": set(), "procs": []}
+def hook(ev, args):
+    try:
+        if ev == "open" and isinstance(args[0], (str, bytes)):
+            path = os.path.abspath(os.fsdecode(args[0]))
+            mode, flags = str(args[1] or "r"), int(args[2] or 0)
+            w = any(ch in mode for ch in "wax+") or flags & (os.O_WRONLY | os.O_RDWR | os.O_CREAT)
+            seen["wrote" if w else "read"].add(path)
+        elif ev == "sqlite3.connect" and isinstance(args[0], (str, bytes)):
+            seen["read"].add(os.path.abspath(os.fsdecode(args[0])))
+        elif ev == "socket.connect" and isinstance(args[1], tuple):
+            seen["net"].add("%s:%s" % args[1][:2])
+        elif ev == "subprocess.Popen":
+            seen["procs"].append(" ".join(map(str, args[1] if isinstance(args[1], (list, tuple)) else [args[1]]))[:200])
+    except Exception:
+        pass
+os.chdir(root)
+sys.path.insert(0, root)
+suite, loader = unittest.TestSuite(), unittest.TestLoader()
+for t in targets:
+    rel, name = t.split("::", 1)
+    sys.path.insert(0, os.path.dirname(os.path.join(root, rel)))
+    spec = importlib.util.spec_from_file_location("goal_" + os.path.basename(rel)[:-3], os.path.join(root, rel))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    suite.addTests(loader.loadTestsFromName(name, mod))
+sys.addaudithook(hook)
+res = unittest.TextTestRunner(verbosity=2).run(suite)
+code = {os.path.abspath(m.__file__) for m in list(sys.modules.values()) if getattr(m, "__file__", None)}
+with open(out, "w") as fh:
+    json.dump({"ok": res.wasSuccessful(), "run": res.testsRun, "read": sorted(seen["read"] - code - seen["wrote"]),
+               "wrote": sorted(seen["wrote"]), "net": sorted(seen["net"]), "procs": seen["procs"][:20]}, fh)
+'''
+
+
+def goal_tests(it, root=ROOT):
+    """{case id: [(test file, "Class.test_name")]} of the [goal] cases' own tests (never their stress tests), read from the
+    project's test files."""
+    import ast
+    goals = [c["id"] for c in _intent_cases(it) if c.get("goal")]
+    out = {cid: [] for cid in goals}
+    if not goals:
+        return out
+    for rel in _test_files(root):
+        if not os.path.basename(rel).startswith("test"):
+            continue
+        try:
+            with open(os.path.join(root, rel), encoding="utf-8") as fh:
+                tree = ast.parse(fh.read())
+        except (OSError, SyntaxError, ValueError):
+            continue
+        for cls in [n for n in tree.body if isinstance(n, ast.ClassDef)]:
+            for fn in cls.body:
+                if isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)) and fn.name.startswith("test"):
+                    for cid in goals:
+                        if _carries(fn.name, cid) and not _stress_of(fn.name, cid):
+                            out[cid].append((rel, "%s.%s" % (cls.name, fn.name)))
+    return out
+
+
+def _board_addr():
+    u = urllib.parse.urlparse(_resolve_board_url(os.environ.get("KIT_BOARD_URL") or _kit_config().get("board_url")) or "")
+    host = u.hostname or "127.0.0.1"
+    return {"%s:%s" % (h, u.port or 8765) for h in (host, "127.0.0.1", "localhost")} if u.scheme else set()
+
+
+def classify_data(root, seen, base=None, board=None):
+    """(real, fixtures) of what a goal test read: real is a file the repo had before the step (`base`), the board's own
+    copies (REAL_PLACES), a file of another clone (Harmonize, the French repo), or the live board's server; a fixture is
+    a file the step added, one the test wrote, one under the temporary directory, or an untracked file in the repo."""
+    root = os.path.realpath(root)
+    tmp = os.path.realpath(tempfile.gettempdir())
+    added = set()
+    if base:
+        added = {f for f in _git_run("diff", "--name-only", "--diff-filter=A", "%s..HEAD" % base, cwd=root).stdout.split() if f}
+    added |= {f for f in _git_run("ls-files", "--others", "--exclude-standard", cwd=root).stdout.split() if f}
+    tracked_at_base = lambda rel: bool(base) and _git_run("cat-file", "-e", "%s:%s" % (base, rel), cwd=root).returncode == 0  # noqa: E731
+    sys_dirs = {os.path.realpath(d) for d in (sys.prefix, sys.base_prefix, sys.exec_prefix, "/usr", "/etc", "/proc", "/dev", "/sys", "/lib", "/opt")}
+    real, fixtures = [], []
+    for path in seen.get("read") or []:
+        rp = os.path.realpath(path)
+        if not os.path.isfile(rp) or any(rp == d or rp.startswith(d + os.sep) for d in sys_dirs):
+            continue
+        if rp.startswith(tmp + os.sep) or rp in {os.path.realpath(w) for w in seen.get("wrote") or []}:
+            fixtures.append(path)
+            continue
+        if rp.startswith(root + os.sep):
+            rel = os.path.relpath(rp, root).replace(os.sep, "/")
+            if rel in added:
+                fixtures.append(rel)
+            elif tracked_at_base(rel) or any(rel.startswith(pl) for pl in REAL_PLACES):
+                real.append(rel)
+            else:
+                fixtures.append(rel)
+            continue
+        d = os.path.dirname(rp)
+        while d and d != os.path.dirname(d):
+            if os.path.isdir(os.path.join(d, ".git")):
+                real.append(rp)                                  # a file of another clone: the real project
+                break
+            d = os.path.dirname(d)
+    board = _board_addr() if board is None else board
+    for a in seen.get("net") or []:
+        host = a.rsplit(":", 1)[0]
+        if a in board:
+            real.append("the live board (%s)" % a)
+        elif host not in ("127.0.0.1", "localhost", "::1", "0.0.0.0"):
+            real.append("network %s" % a)
+        else:
+            fixtures.append("a local server the test started (%s)" % a)
+    return sorted(set(real)), sorted(set(fixtures))
+
+
+def goal_test(pid, root=None, p=None, db_path=None, record=True, timeout=900):
+    """`kit.py goal-test <post>`: (exit code, result) of running the step's [goal] case's tests with an audit hook, and
+    whether they read real data. Recorded on the post as `goal_test` {case, tests, pass, real, fixtures, at, commit}."""
+    root = root or ROOT
+    p = p if p is not None else _get_post(pid, db_path=db_path)
+    if not p:
+        return 1, {"pass": False, "why": "no post %s on the board" % pid}
+    it = p.get("intent") if isinstance(p.get("intent"), dict) else {}
+    found = goal_tests(it, root)
+    if not found:
+        return 1, {"pass": False, "why": "no case marked [goal] in the post's intent: `- I<n> [goal]: <his goal, tested on "
+                                          "real data>`, then `python3 -I .kit/kit.py intent %s`" % pid}
+    res = {"at": _now_z(), "commit": _git_run("rev-parse", "--short", "HEAD", cwd=root).stdout.strip(), "cases": {}}
+    ok = True
+    for cid, tests in sorted(found.items()):
+        row = {"tests": [n for _, n in tests]}
+        if not tests:
+            row.update({"pass": False, "why": "no test named test_%s_... (not a stress test) in the project's test files" % cid})
+            res["cases"][cid] = row
+            ok = False
+            continue
+        with tempfile.TemporaryDirectory() as td:
+            probe, out = os.path.join(td, "probe.py"), os.path.join(td, "seen.json")
+            with open(probe, "w", encoding="utf-8") as fh:
+                fh.write(_GOAL_PROBE)
+            try:
+                r = subprocess.run([sys.executable, "-I", probe, root, out] + ["%s::%s" % t for t in tests], capture_output=True,
+                                   text=True, timeout=timeout, cwd=root)
+                seen = _read_json_file(out) or {}
+                tail = (r.stdout + r.stderr).strip().splitlines()[-6:]
+            except (OSError, subprocess.SubprocessError) as e:
+                seen, tail = {}, [str(e)]
+        real, fix = classify_data(root, seen, base=_step_base(root))
+        row.update({"ran": seen.get("run", 0), "tests_pass": bool(seen.get("ok")), "real": real[:20], "fixtures": fix[:20]})
+        if not seen.get("ok"):
+            row.update({"pass": False, "why": "its tests did not pass: %s" % " | ".join(tail)[:400]})
+        elif not real:
+            row.update({"pass": False, "why": "its tests read no real data, only %s: a goal test runs on the live board, this "
+                                              "repo's own files, Harmonize or the French repo, never only a fixture the step "
+                                              "built%s" % (", ".join(fix[:5]) or "nothing at all", (
+                                                  " (it ran %s: a test that reads the data in another process is not seen; read it "
+                                                  "in the test itself)" % "; ".join(seen.get("procs")[:2])) if seen.get("procs") else "")})
+        else:
+            row["pass"] = True
+        ok = ok and row["pass"]
+        res["cases"][cid] = row
+    res["pass"] = ok
+    if record and pid and p.get("_id", pid) and not p.get("_no_record"):
+        if not _board_write("update", "posts", pid, {"goal_test": res}):
+            res["record"] = "the board did not take it (is the board server running?)"
+    return (0 if ok else 1), res
+
+
+def goal_test_text(pid, res):
+    if res.get("why"):
+        return "goal-test %s: FAIL: %s" % (pid, res["why"])
+    lines = ["goal-test %s: %s (at %s, commit %s)" % (pid, "PASS" if res.get("pass") else "FAIL", res.get("at"), res.get("commit"))]
+    for cid, row in sorted((res.get("cases") or {}).items()):
+        lines.append("  %s: %s; %d test(s): %s" % (cid, "pass" if row.get("pass") else "FAIL", len(row.get("tests") or []),
+                                                    ", ".join(row.get("tests") or [])[:200]))
+        if row.get("real"):
+            lines.append("    real data read: %s" % ", ".join(row["real"][:8]))
+        if row.get("fixtures"):
+            lines.append("    fixtures (not counted): %s" % ", ".join(row["fixtures"][:8]))
+        if row.get("why"):
+            lines.append("    why: %s" % row["why"])
+    if res.get("record"):
+        lines.append("  not recorded: %s" % res["record"])
+    elif artifact_here():
+        lines.append("  recorded on the post; send it: `python3 -I .kit/kit.py artifact post %s`" % pid)
+    return "\n".join(lines)
+
+
+# ---------------------------------------------------------------- G1: land holds a step whose real run is pending
+def real_run_pending(p):
+    """True when a step's run on a real project is still owed: `real_project` says pending, or its `done` said it needs one
+    (proof.needs_real) and no whole run {project, command, output} is on the post."""
+    rp = p.get("real_project")
+    rows = rp if isinstance(rp, list) else [rp]
+    if any(isinstance(r, dict) and all(str(r.get(k) or "").strip() for k in ("project", "command", "output")) for r in rows):
+        return False
+    if isinstance(rp, str) and rp.strip().lower().startswith("pending"):
+        return True
+    if isinstance(rp, dict) and str(rp.get("status") or "").strip().lower() == "pending":
+        return True
+    return bool((p.get("proof") or {}).get("needs_real")) if isinstance(p.get("proof"), dict) else False
+
+
+ANYWAY = re.compile(r"(?<![\w-])--anyway\b", re.I)
+
+
+def owner_anyway(pid, p, comments=None):
+    """The owner's leave to land without the real run, or None: his comment under the post with `--anyway` in it, or the
+    record the merge-all path (his "merge everything") left on the post. An agent's comment never counts."""
+    la = p.get("land_anyway")
+    if isinstance(la, dict) and str(la.get("said") or "").strip() and la.get("by") in ("owner", "merge-all"):
+        return la
+    if comments is None:
+        try:
+            comments = _post_comments(pid)
+        except Exception:  # noqa: BLE001
+            comments = {}
+    for i, c in sorted(comments.items(), key=lambda kv: str(kv[1].get("created_at") or "")):
+        if isinstance(c, dict) and c.get("from") == "owner" and not c.get("removed") and ANYWAY.search(str(c.get("text") or "")):
+            return {"by": "owner", "comment": i, "said": str(c.get("text") or "")[:300], "at": c.get("created_at") or ""}
+    return None
+
+
+def merge_all_note(said, pids, db_path=None):
+    """The owner's "merge everything": before any lands, each step that would land with its real run pending is named on
+    the board (a comment under its post) and the leave recorded on it, his words with it."""
+    out = []
+    for pid in pids:
+        rec = {"by": "merge-all", "said": str(said)[:300], "at": _now_z()}
+        cid = "g1-merge-all-%s-%s" % (re.sub(r"[^0-9]", "", rec["at"])[:14], hashlib.sha1(pid.encode()).hexdigest()[:6])
+        c_ok = _board_write("set", "comments", cid, {
+            "post_id": pid, "from": "orchestrator", "created_at": rec["at"], "kind": "note",
+            "text": "Landing without its real-project run: the owner asked to merge everything (\"%s\"). It is still owed: "
+                    "run it and write `real_project` on this post." % rec["said"][:200]})
+        rec["comment"] = cid
+        p_ok = _board_write("update", "posts", pid, {"land_anyway": rec})
+        out.append({"post": pid, "ok": bool(c_ok and p_ok), "comment": cid})
+    return out
+
+
 def post_intent(pid, db_path=None):
     """`kit.py intent <post>`: the form's `## intent` onto the post now, before any code (`done` refuses an intent written after)."""
     path = form_path(pid)
@@ -5837,6 +6102,13 @@ def done(pid, db_path=None, root=None):
         warn += notes
         if not e2:
             err += intent_coverage(dict(p, _id=pid), runs, root=root)   # CL80: each case's named tests ran, a stress one failed
+        since = p.get("started_at") or p.get("launched_at")
+        if not err and (any(c.get("goal") for c in _intent_cases(p.get("intent"))) or not _code_predates_intent_rule(root, since, GOAL_RULE)):
+            rc_g, res_g = goal_test(pid, root=root, p=dict(p, _id=pid), db_path=db_path)   # G1: his goal, on real data
+            if rc_g:
+                err.append("goal: %s" % goal_test_text(pid, res_g).replace("\n", " ")[:900])
+            else:
+                warn.append("goal: " + "; ".join("%s read %s" % (c, ", ".join(r.get("real")[:4])) for c, r in sorted(res_g["cases"].items())))
     g = _post_gate()
     if not err and g and not (g.proved(p) and (p.get("proof") or {}).get("needs_real") == bool(pending_real)):
         head = _git_run("rev-parse", "--short", "HEAD").stdout.strip()
@@ -8471,9 +8743,18 @@ def landing_steps(posts, git=True):
             landed, newer = landed_on_trunk(br, seen)
             if landed:
                 why = ""                                 # on the trunk is landed, however it got there
+        real_pending, anyway, why_first = False, None, why
+        if pr and not landed and real_run_pending(p):    # G1: a real-project run still owed holds it, unless the owner said so
+            real_pending = True
+            anyway = owner_anyway(pid, p)
+            if not anyway:
+                why = "; ".join(x for x in (why, "its real-project run is pending (`real_project` %s): the orchestrator runs it and "
+                                            "writes {\"project\", \"command\", \"output\"} there; or the owner writes `--anyway <why>` "
+                                            "under its post" % ("says pending" if p.get("real_project") else "missing")) if x)
         out.append({"post": pid, "part": p.get("part"), "branch": br, "commit": pr.get("sha") or "", "seen": seen,
                     "check": p.get("check") or "", "review": rv, "landed": landed, "held": bool(why), "why": why,
-                    "found": bool(landed and not p.get("landed")), "newer": newer,
+                    "found": bool(landed and not p.get("landed")), "newer": newer, "real_pending": real_pending,
+                    "anyway": anyway, "held_real_only": bool(real_pending and not anyway and not why_first),
                     "ready": bool(hold and pr and g.is_complete(p) and not why and not landed)})
     return out
 
@@ -9272,7 +9553,7 @@ COMMANDS = [
     ("read the board", "kit.py guide [case]", "one case of the orchestrator's guide, when it comes up (resume lists them)"),
     ("ask him", "kit.py ask --title T --option A --option B --default A --deadline D [--needs N]", "one question post in his lane, whole; never a question in a thread"),
     ("launch and finish", "kit.py acted <review id> --how H", "M16: what you did with a review's finding (a message to its part, or dropped: why); the orchestrator's Stop counts it"),
-    ("launch and finish", "kit.py land <post>", "a reviewed step's branch onto the trunk, its check and every suite its changes touch run on the two together; never forced (CL85)"),
+    ("launch and finish", "kit.py land <post>", "a reviewed step's branch onto the trunk, its check and every suite its changes touch run on the two together; never forced (CL85); held while its real-project run is pending unless the owner wrote `--anyway` under its post (G1); `land --all --said \"<his words>\"`: his \"merge everything\", each step landing without its real run named on the board first"),
     ("write the board", "kit.py red <suite> [--main SHA] | --list", "a suite red on main as one planned damage step (never a second while one is open); run_all_tests.py calls it on a red-on-main sighting (CL85)"),
     ("launch and finish", "kit.py reviewed <post> <continue|redirect|stop> --review-id <CR-...>",
      "a review's verdict on the post, with the commit it read (review_commit, and on its comment): land merges that one (CL71)"),
@@ -9317,6 +9598,7 @@ COMMANDS = [
     ("launch and finish", "kit.py unreached <post> --why W", "a part (or review) could not reach its orchestrator: the post says so, every orchestrator's resume lists it"),
     ("launch and finish", "kit.py capacity / device.py run -- <cmd>", "the device's session cap / run a heavy job when it fits in memory"),
     ("launch and finish", "kit.py intent <post>", "before any code: his goal and at least 3 cases beyond the literal task (one [outside]) from the form onto the post; done refuses a case with no test or no stress test"),
+    ("launch and finish", "kit.py goal-test <post>", "G1: runs the [goal] case's tests and records on the post whether they read real data (the board, this repo, another clone), not a fixture the step built; done runs it"),
     ("launch and finish", "kit.py done <post>", "check a step's post: format, artifacts, check passes, breaks makes it fail"),
     ("launch and finish", "kit.py review <post> | --train T", "start the review of a step or a train"),
     ("launch and finish", "kit.py pair <post>", "a blind before/after picture pair for a visual step"),
@@ -12140,7 +12422,10 @@ def main(argv=None):
     s.add_argument("--title", required=True); s.add_argument("--body", default=""); s.add_argument("--option", action="append", default=[])
     s.add_argument("--default", default=""); s.add_argument("--deadline", default=""); s.add_argument("--needs", default="")
     s.add_argument("--about", default=""); s.add_argument("--train", default=""); s.add_argument("--priority", type=int, default=1)
-    s = sp.add_parser("land", help="a reviewed step's branch onto the trunk"); s.add_argument("post")
+    s = sp.add_parser("land", help="a reviewed step's branch onto the trunk"); s.add_argument("post", nargs="?", default="")
+    s.add_argument("--all", action="store_true", help="G1: the owner's \"merge everything\": every step that may land, each "
+                   "one without its real run named on the board first (needs --said)")
+    s.add_argument("--said", default="", help="G1: his words that asked to merge everything")
     s = sp.add_parser("red", help="CL85: a suite red on main as one planned damage step"); s.add_argument("suite", nargs="?", default="")
     s.add_argument("--main", default=""); s.add_argument("--train", default=None); s.add_argument("--list", action="store_true")
     s.add_argument("--db", default=None)
@@ -12149,6 +12434,8 @@ def main(argv=None):
     s.add_argument("--commit", default=None, help="the commit the review read (default: its branch's tip on origin)")
     s = sp.add_parser("landing", help="JSON: which steps may reach the trunk"); s.add_argument("--post", default=None)
     s.add_argument("--branch", default=None); s.add_argument("--mark", default=None, help="landed at this commit"); s.add_argument("--db", default=None)
+    s.add_argument("--all-anyway", dest="all_anyway", default=None, help="G1: the owner's \"merge everything\" (his words): "
+                   "each step held only by its pending real run is named on the board and may land")
     sp.add_parser("save", help="the work in progress to wip/<branch> now")
     s = sp.add_parser("checkpoint", help="commit in-progress work on the step's branch (never on trunk); with the post: "
                       "pushed, and the post stamped with branch, commit and time (CL17)")
@@ -12248,6 +12535,8 @@ def main(argv=None):
     s.add_argument("--doing", default="", help="turn 1: the step is in progress, in this session's name"); s.add_argument("--db", default=None)
     s = sp.add_parser("done"); s.add_argument("post"); s.add_argument("--db", default=None)
     s = sp.add_parser("intent", help="CL76: the form's `## intent` onto the post, before any code"); s.add_argument("post"); s.add_argument("--db", default=None)
+    s = sp.add_parser("goal-test", help="G1: run a step's [goal] case's tests and record whether they read real data, on the post")
+    s.add_argument("post"); s.add_argument("--db", default=None); s.add_argument("--no-record", action="store_true")
     s = sp.add_parser("pair"); s.add_argument("post"); s.add_argument("--answer", default=None); s.add_argument("--db", default=None)
     s = sp.add_parser("sections"); s.add_argument("--db", default=None)
     s = sp.add_parser("step", help="the train is the task list: new | start | complete | drop")
@@ -12585,6 +12874,10 @@ def main(argv=None):
         rc, msg = form(a.post, doing=a.doing, db_path=a.db)
         print(msg)
         return rc
+    if a.cmd == "goal-test":
+        rc, res = goal_test(a.post, db_path=a.db, record=not a.no_record)
+        print(goal_test_text(a.post, res))
+        return rc
     if a.cmd == "intent":
         rc, msg = post_intent(a.post, db_path=a.db)
         print(msg)
@@ -12684,6 +12977,17 @@ def main(argv=None):
         print("red on main: %s step %s for %s" % ("already an open" if r.get("adopted") else "planned damage", r["post"], r["suite"]))
         return 0
     if a.cmd == "land":
+        if a.all:
+            if not a.said.strip():
+                print("land --all: NOT LANDED: --said \"<his words>\" (the owner's \"merge everything\") is required: the "
+                      "steps that land without their real run are named on the board with them")
+                return 1
+            rc, txt = _landing("land", "--all", "--said", a.said)
+            print(txt)
+            return rc
+        if not a.post:
+            print("land: name a post, or --all --said \"<his words>\"")
+            return 2
         rc, txt = _landing("land", a.post)
         if rc and "NOT LANDED" in txt:
             record_refusal(a.post, txt)                  # CL78 (M10): counted by its kind
@@ -12694,8 +12998,16 @@ def main(argv=None):
         print(txt)
         return rc
     if a.cmd == "landing":
+        if getattr(a, "all_anyway", None) is not None:      # G1: the owner's "merge everything", said on the board first
+            got = [s for s in landing_steps(_all_posts(a.db)) if s.get("held_real_only")]
+            print(json.dumps({"noted": merge_all_note(a.all_anyway, [s["post"] for s in got], db_path=a.db)}, ensure_ascii=False))
+            return 0
         if a.mark and a.post:
-            ok = _board_write("update", "posts", a.post, {"landed": a.mark, "landed_at": _now_z()})
+            fields = {"landed": a.mark, "landed_at": _now_z()}
+            mp = _get_post(a.post, db_path=a.db) or {}
+            if real_run_pending(mp):                         # G1: landed with its real run owed: on the post, with whose leave
+                fields["landed_without_real"] = owner_anyway(a.post, mp) or {"by": "unknown", "at": _now_z()}
+            ok = _board_write("update", "posts", a.post, fields)
             print(json.dumps({"ok": ok, "steps": []}))
             return 0 if ok else 1
         del BOARD_ERRORS[:]

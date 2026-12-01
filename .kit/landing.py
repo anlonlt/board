@@ -414,6 +414,42 @@ def land(pid):
     return 1, "land %s: NOT LANDED: %s was refused at the push 5 times: run it again" % (pid, t)
 
 
+def land_all(said):
+    """G1: the owner's "merge everything". Each step held only by its pending real-project run is named on the board
+    first (a comment under its post, his words recorded as `land_anyway`), then every step that may land is landed, one
+    by one, each through land(): nothing else it checks is skipped."""
+    if not str(said or "").strip():
+        return 1, "land --all: NOT LANDED: his words (--said) are required"
+    _fetch(trunk())
+    got = steps()
+    if got is None:
+        return 1, "land --all: NOT LANDED: the board cannot be read here"
+    pending = [s["post"] for s in got if s.get("held_real_only")]
+    lines = []
+    if pending:
+        r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, ".kit", "kit.py"), "landing", "--all-anyway", said],
+                           capture_output=True, text=True, timeout=120, cwd=ROOT)
+        try:
+            noted = json.loads(r.stdout)["noted"]
+        except (ValueError, KeyError):
+            return 1, "land --all: NOT LANDED: the steps without a real run could not be named on the board first: %s" % (
+                (r.stdout + r.stderr).strip()[-300:])
+        bad = [n["post"] for n in noted if not n.get("ok")]
+        if bad:
+            return 1, "land --all: NOT LANDED: the board did not take the note on %s, so none lands" % ", ".join(bad)
+        lines.append("land --all: named on the board first, landing without their real-project run: %s" % ", ".join(pending))
+    todo = [s["post"] for s in got if not s.get("landed") and (s.get("ready") or s.get("held_real_only")
+                                                               or (s.get("real_pending") and s.get("anyway") and not s.get("held")))]
+    rc = 0
+    for pid in todo:
+        r1, t1 = land(pid)
+        rc = rc or r1
+        lines.append(t1)
+    if not todo:
+        lines.append("land --all: nothing may land now")
+    return rc, "\n".join(lines)
+
+
 def _landed(pid, br, t, sha):
     subprocess.run([sys.executable, "-I", os.path.join(ROOT, ".kit", "kit.py"), "landing", "--post", pid, "--mark", sha], capture_output=True,
                    text=True, timeout=60, cwd=ROOT)
@@ -953,7 +989,10 @@ def setup():
 def main(argv=None):
     a = sys.argv[1:] if argv is None else argv
     cmd = a[0] if a else ""
-    if cmd == "land" and len(a) > 1:
+    if cmd == "land" and len(a) > 1 and a[1] == "--all":
+        said = a[a.index("--said") + 1] if "--said" in a[:-1] else ""
+        rc, txt = land_all(said)
+    elif cmd == "land" and len(a) > 1:
         rc, txt = land(a[1])
     elif cmd == "save":
         rc, txt = save()

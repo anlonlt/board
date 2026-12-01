@@ -787,3 +787,10 @@ theme: orchestrator-error
 quote: Which parts would that have fixed ? If you apply the same principle to the past parts that were deemed incomplete, or completely useless ?
 source: session e1656690-55ff-55a4-a142-f9f35e9ee1ec
 created_at: 2026-12-01T21:26:04Z
+
+## O26 (observation, active): WASTE: the same tests run 3 times this turn (`python3 -I .kit/kit.py resume --role part --post g1-the-owne`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing t
+scope: project
+enforced_by: review
+theme: token-waste
+source: session e5fdee18-6ce8-5873-b124-21ac2aefce15
+created_at: 2026-12-01T21:32:08Z
