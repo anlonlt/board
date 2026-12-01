@@ -12,6 +12,56 @@
   "bytes": 19820
  },
  "from": "orchestrator",
+ "intent": {
+  "at": "2026-12-01T20:41:02Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the grader cannot tell the arms apart: answers reach it labelled X or Y only, the label-to-arm seal is random and balanced, and a seal whose labels are unshuffled (the same arm always X, or labels that name the arm) is refused"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the key is fixed before the run: a key changed after the plan was drawn (its hash differs) is refused at grading, so nobody tunes the key to the answers"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "two map formats go through the same harness and it names the winner (more right answers, then fewer tokens, else a tie), with no question to the owner"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "each answer carries its tokens, tool calls and seconds from the session's own record, and the table gives n per arm and the difference"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a no-map agent that reaches the map anyway (reads .board/map or runs the map command) is flagged as contaminated, not counted as a no-map win"
+   },
+   {
+    "id": "I6",
+    "manual": null,
+    "not_covered": "the key is patterns written before the run; a judging agent would bring its own bias, so the post lists every graded answer for a reader to see",
+    "outside": true,
+    "text": "a right answer worded so the key's patterns miss it is graded wrong"
+   }
+  ],
+  "goal": "\"the map is for agents, so agents judge it, never the owner. Its test is an agent's use: a fresh session given only the map finds where things are and the joins' bugs, against one without it (time, tokens, right answers).\"",
+  "real": "this repo, the kit's own code (a 12,900-line kit.py), 6 questions, one fresh claude -p session per question per arm, run here",
+  "updated_at": "2026-12-01T20:41:02Z"
+ },
  "kind": "feature",
  "landed": "55eb33d3a50ce98e014f1ee8d983a94631ffcb5f",
  "landed_at": "2026-12-01T20:39:45Z",
@@ -69,6 +119,6 @@
  "task": "The owner's rule (m1-owner-no-question, 2026-11-26; again 2026-11-27 08:36 and 2026-11-30): the map is for agents, so agents judge it, never the owner. The A/B test was recorded on 11-27 but never planned; this step runs it.\n\n1. A blind A/B harness in scripts/map_ab.py: the same 6 questions about a real project (where is X, what breaks if Y changes, find the join bug), each given to fresh agent sessions in two arms: (A) map only (`kit.py map flow` once MAP1 lands, else the cards), (B) no map. Arms are labelled X/Y; the grader does not know which is which.\n2. Scored per answer: right or wrong against a key written before the run, tokens, tool calls, seconds. Result: a table in the post with n per arm and the difference.\n3. When two map formats are proposed, the same harness picks the winner; the owner is never asked to choose.\n4. Tests in tests/test_map_ab.py: the grader's key and the label shuffle (break: unshuffled labels are refused).\n",
  "title": "Agents judge the map: a blind A/B test, map vs no map, picks the format; the owner is never asked",
  "train": "map",
- "updated_at": "2026-12-01T20:39:59Z",
+ "updated_at": "2026-12-01T20:41:02Z",
  "working_by": "owner"
 }
