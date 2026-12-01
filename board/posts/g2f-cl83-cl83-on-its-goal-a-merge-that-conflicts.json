@@ -9,6 +9,49 @@
   "bytes": 22788
  },
  "from": "orchestrator",
+ "intent": {
+  "at": "2026-12-01T23:36:11Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a merge of the trunk into a step branch that conflicts in .kit/kit.py: the save runs, commits nothing, and names .kit/kit.py and every other conflicted file"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a branch made BEFORE this fix (its .gitattributes lacks the rule) gets the same: the session start writes the rule into the clone's own attributes"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a kit file that both sides changed WITHOUT overlapping still merges cleanly (no new conflict for the kit's copies)"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a conflict in another of the kit's own files the save loads (.kit/landing.py) or a hook under .kit/hooks: the save still runs and names it"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": "nothing in git runs before a conflicted merge; the session start sets it in every clone",
+    "outside": true,
+    "text": "a clone where the session start never ran (no driver in git config): git falls back to its text merge, markers land in .kit/kit.py, the save still cannot start"
+   }
+  ],
+  "goal": "\"during a stopped merge nothing is committed and each file with markers is named (the owner sees which file blocks)\", including when the conflict is in the kit's own files (.kit/kit.py)",
+  "real": "the 11 real merges of origin/main in scripts/review/g2_goal_tests.py (cl79, cl80, wip/cl80 crashed before)",
+  "updated_at": "2026-12-01T23:36:11Z"
+ },
  "kept_on_train": "a G2 fix step goes on the train of the step it repairs",
  "landed": "c5780f9a737795470915003a72e32bec0fb24d44",
  "landed_at": "2026-12-01T23:32:55Z",
@@ -30,10 +73,17 @@
  "session_id": "session_01AE1HGi1PNmZqNPDzeFxMUw",
  "started_at": "2026-12-01T23:33:06Z",
  "status": "in progress",
+ "subtasks": [
+  {
+   "n": 1,
+   "status": "doing",
+   "title": "Intent and reproduce the crash on cl79"
+  }
+ ],
  "task": "G2 goal test (scripts/review/g2_goal_tests.py): CL83 does not meet its goal on real data.\n\nGoal: during a stopped merge nothing is committed and each file with markers is named (the owner sees which file blocks)\nTest: every real branch merged with origin/main in a scratch clone, stopped on its conflict, then `kit.py checkpoint` there\nData: 11 real merges of origin/main stopped on a conflict; checkpoint committed in 0; named every conflicted file in 8 of 8 where it ran; crashed in 3 (the kit's own file holds the markers: cl79, cl80, wip/cl80)\nVerdict: partly\n\nFix: a merge that conflicts in the kit's own files (.kit/kit.py) crashes the checkpoint with a SyntaxError instead of naming the files. Done when `python3 scripts/review/g2_goal_tests.py` says works for CL83.",
  "title": "CL83 on its goal: a merge that conflicts in the kit's own files (.kit/kit.py) crashes the checkpoint with a ",
  "train": "green-main",
- "updated_at": "2026-12-01T23:33:07Z",
+ "updated_at": "2026-12-01T23:36:11Z",
  "work_branch": "g2",
  "working_by": "owner"
 }
