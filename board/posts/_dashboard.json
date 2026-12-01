@@ -1,15 +1,16 @@
 {
  "column": "info",
- "created_at": "2026-12-01T22:14:35Z",
+ "created_at": "2026-12-01T23:02:27Z",
  "rows": [
   {
-   "at": 11,
+   "at": 12,
    "key": "A",
    "name": "Board data",
-   "note": "Next: The board travels in git, always current (mirror synced on every step)",
-   "post": "cl16-the-board-travels-in-git-always-current",
+   "note": "Next: end_session says why a push failed",
+   "post": "cl46-end-session-says-why-a-push-failed",
    "state": "running",
    "steps": [
+    "The board travels in git, always current (mirror synced on every step)",
     "A web session reconciles its Artifact with GitHub at its start",
     "CL41's redirect resolved, so the trunk can move",
     "A test never writes to the real board",
@@ -21,7 +22,6 @@
     "One way to touch the board: the kit prints every call, the guard refuses anything else,...",
     "The stop check counts only what this session changed: never 361 old copies of other posts",
     "The stop check counts only this session's own writes (actor), never another's or a reseed",
-    "The board travels in git, always current (mirror synced on every step)",
     "end_session says why a push failed",
     "The orchestrator's push never sends the cards: no refused batch when another session re...",
     "A real-project run is done where Harmonize already is: the computer orchestrator, never...",
@@ -279,5 +279,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-01T22:14:35Z"
+ "updated_at": "2026-12-01T23:02:27Z"
 }
