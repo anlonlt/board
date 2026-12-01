@@ -10,6 +10,49 @@
   "bytes": 24577
  },
  "from": "orchestrator",
+ "intent": {
+  "at": "2026-12-01T22:03:19Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a session's raw update with inline data setting status complete (or the Done lane) on another session's step post is refused, for every role but the owner, before it reaches the Artifact"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the same completion hidden in a batch entry, or in a JSON file outside the kit's out folder sent as file_path, is refused too; and a subagent is refused it as well (its old gate let the Done lane through)"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "what the kit prints still passes: `kit.py artifact post` updates (file_path under .kit/run/artifact/out, status complete included), a hand note on a step post that does not complete it, a question or issue post closed, a `_` card"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a hand-written `proof` on a step post is refused for every session, not only subagents"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": "telling a kit-written file from a hand-written one in that folder needs a signature the kit does not keep",
+    "outside": true,
+    "text": "a session that writes a completed post by hand into .kit/run/artifact/out and sends it with file_path passes: the guard trusts the kit's own folder"
+   }
+  ],
+  "goal": "\"No session may do anything by hand\" (narrowed by CL91 to one read rule and each session writing its own post); the G2 fix: a hand-written write that completes another session's step passes the guard.",
+  "real": "the G2 goal test on this container's real board copy and this session's own ArtifactData calls: `python3 scripts/review/g2_goal_tests.py` must say works for CL72",
+  "updated_at": "2026-12-01T22:03:19Z"
+ },
  "kept_on_train": "a G2 fix step goes on the train of the step it repairs",
  "launched_at": "2026-12-01T22:01:16Z",
  "not_after": {
@@ -31,7 +74,7 @@
  "task": "G2 goal test (scripts/review/g2_goal_tests.py): CL72 does not meet its goal on real data.\n\nGoal: \"No session may do anything by hand\" (narrowed by CL91, the owner's design, to one read rule and each session writing its own post)\nTest: the guard, fed this session's real calls, a raw board list, and a hand-made 'complete' on another session's post\nData: 3 of 3 kit-printed calls of this session pass; a raw whole-board list refused; a hand-written 'complete' on another session's post (cl11) PASSES\nVerdict: partly\n\nFix: a hand-written write that completes another session's step passes the guard (a subagent is refused the same write). Done when `python3 scripts/review/g2_goal_tests.py` says works for CL72.",
  "title": "CL72 on its goal: a hand-written write that completes another session's step passes the guard (a subagent is",
  "train": "board-data",
- "updated_at": "2026-12-01T22:02:03Z",
+ "updated_at": "2026-12-01T22:03:19Z",
  "work_branch": "g2",
  "working_by": "owner"
 }
