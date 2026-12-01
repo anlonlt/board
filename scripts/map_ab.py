@@ -68,17 +68,17 @@ def load_key(path):
     return key, hashlib.sha256(raw).hexdigest()
 
 
-def is_right(q, answer):
-    """Right against the key: every `must` pattern, and `at_least` of `any`."""
+def checks(q, answer):
+    """One binary check per expected item: each `must` pattern and each `any` pattern
+    (the owner, 2026-12-01: one check per expected file; `at_least` no longer softens it)."""
     text = answer or ""
-    for p in q.get("must") or []:
-        if not re.search(p, text, re.I):
-            return False
-    if q.get("any"):
-        hits = sum(1 for p in q["any"] if re.search(p, text, re.I))
-        if hits < int(q.get("at_least", 1)):
-            return False
-    return True
+    return [{"pattern": p, "ok": bool(re.search(p, text, re.I))}
+            for p in list(q.get("must") or []) + list(q.get("any") or [])]
+
+
+def is_right(q, answer):
+    """Right against the key: every check passes."""
+    return all(c["ok"] for c in checks(q, answer))
 
 
 # ---------------------------------------------------------------- arms and the seal
@@ -291,8 +291,10 @@ def grade_answers(key, answers):
             raise Refused("answer %s names its arm (%s): the grader must not see it" % (rec.get("trial"), ", ".join(leak)))
         if rec.get("label") not in LABELS:
             raise Refused("answer %s: label %r is not X or Y" % (rec.get("trial"), rec.get("label")))
-        grades[rec["trial"]] = {"question": rec["question"], "label": rec["label"],
-                                "right": (not rec.get("error")) and is_right(qs[rec["question"]], rec.get("answer"))}
+        cs = checks(qs[rec["question"]], "" if rec.get("error") else rec.get("answer"))
+        grades[rec["trial"]] = {"question": rec["question"], "label": rec["label"], "checks": cs,
+                                "checks_ok": sum(c["ok"] for c in cs), "checks_total": len(cs),
+                                "right": all(c["ok"] for c in cs)}
     return grades
 
 
@@ -317,15 +319,18 @@ def tabulate(seal, grades, answers, runlog=None):
         arm = seal[g["question"]][g["label"]]
         a = answers[tid]
         s = arms.setdefault(arm, {"n": 0, "right": 0, "tokens": 0, "tool_calls": 0, "seconds": 0.0,
-                                  "cost_usd": 0.0, "contaminated": 0, "rows": []})
+                                  "cost_usd": 0.0, "contaminated": 0, "checks_ok": 0, "checks_total": 0, "rows": []})
         if runlog and runlog.get(tid, {}).get("contaminated"):
             s["contaminated"] += 1
             continue
         s["n"] += 1
         s["right"] += bool(g["right"])
+        s["checks_ok"] += g.get("checks_ok", int(bool(g["right"])))
+        s["checks_total"] += g.get("checks_total", 1)
         for k in ("tokens", "tool_calls", "seconds", "cost_usd"):
             s[k] += a.get(k) or 0
-        s["rows"].append({"question": g["question"], "right": g["right"], "tokens": a.get("tokens"),
+        s["rows"].append({"question": g["question"], "right": g["right"],
+                          "checks": "%d/%d" % (g.get("checks_ok", 0), g.get("checks_total", 0)), "tokens": a.get("tokens"),
                           "tool_calls": a.get("tool_calls"), "seconds": a.get("seconds")})
     for s in arms.values():
         n = max(s["n"], 1)
@@ -336,20 +341,25 @@ def tabulate(seal, grades, answers, runlog=None):
 
 
 def pick_winner(stats, arm_names):
-    """More right answers wins; equal right, at least 10% fewer mean tokens wins; else a tie."""
+    """More checks passed (share of all checks) wins; equal, at least 10% fewer mean tokens wins; else a tie."""
     a, b = (stats.get(n, {"n": 0}) for n in arm_names)
     if not a.get("n") or not b.get("n"):
         return {"winner": None, "why": "an arm has no clean trial"}
-    ra, rb = a["right"] / a["n"], b["right"] / b["n"]
+
+    def rate(s):
+        return s.get("checks_ok", s.get("right", 0)) / float(s.get("checks_total") or s["n"])
+    ra, rb = rate(a), rate(b)
     if ra != rb:
-        w = arm_names[0] if ra > rb else arm_names[1]
-        return {"winner": w, "why": "more right answers (%d/%d vs %d/%d)" % (
-            stats[w]["right"], stats[w]["n"], *(lambda o: (o["right"], o["n"]))(b if w == arm_names[0] else a))}
+        w, l = (a, b) if ra > rb else (b, a)
+        name = arm_names[0] if ra > rb else arm_names[1]
+        return {"winner": name, "why": "more checks passed (%d/%d vs %d/%d)" % (
+            w.get("checks_ok", w.get("right", 0)), w.get("checks_total") or w["n"],
+            l.get("checks_ok", l.get("right", 0)), l.get("checks_total") or l["n"])}
     ta, tb = a["mean_tokens"], b["mean_tokens"]
     if max(ta, tb) and abs(ta - tb) / max(ta, tb) >= 0.10:
         w = arm_names[0] if ta < tb else arm_names[1]
-        return {"winner": w, "why": "same right answers, %d%% fewer tokens" % round(100 * abs(ta - tb) / max(ta, tb))}
-    return {"winner": None, "why": "tie: same right answers, tokens within 10%"}
+        return {"winner": w, "why": "same checks passed, %d%% fewer tokens" % round(100 * abs(ta - tb) / max(ta, tb))}
+    return {"winner": None, "why": "tie: same checks passed, tokens within 10%"}
 
 
 def unblind(out):
@@ -370,16 +380,17 @@ def unblind(out):
 def table_md(res):
     names = res["arms"]
     st = res["stats"]
-    L = ["| arm | n | right | mean tokens | mean tool calls | mean seconds | contaminated |",
-         "|---|---|---|---|---|---|---|"]
+    L = ["| arm | n | checks passed | right (all checks) | mean tokens | mean tool calls | mean seconds | contaminated |",
+         "|---|---|---|---|---|---|---|---|"]
     for n in names:
         s = st.get(n, {})
-        L.append("| %s | %d | %d | %s | %s | %s | %d |" % (n, s.get("n", 0), s.get("right", 0),
+        L.append("| %s | %d | %d/%d | %d | %s | %s | %s | %d |" % (n, s.get("n", 0), s.get("checks_ok", 0),
+                 s.get("checks_total", 0), s.get("right", 0),
                  "{:,}".format(s.get("mean_tokens", 0)), s.get("mean_tool_calls", 0), s.get("mean_seconds", 0),
                  s.get("contaminated", 0)))
     a, b = (st.get(n, {}) for n in names)
-    L.append("| %s - %s | | %+d | %+s | %+.1f | %+.1f | |" % (
-        names[0], names[1], a.get("right", 0) - b.get("right", 0),
+    L.append("| %s - %s | | %+d | %+d | %+s | %+.1f | %+.1f | |" % (
+        names[0], names[1], a.get("checks_ok", 0) - b.get("checks_ok", 0), a.get("right", 0) - b.get("right", 0),
         "{:,}".format(a.get("mean_tokens", 0) - b.get("mean_tokens", 0)),
         a.get("mean_tool_calls", 0) - b.get("mean_tool_calls", 0), a.get("mean_seconds", 0) - b.get("mean_seconds", 0)))
     w = res["winner"]

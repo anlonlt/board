@@ -114,6 +114,26 @@ class TestI2KeyFixed(Base):
         self.assertFalse(map_ab.is_right(qs["q4"], "install.py and test_install.py"))  # 2 of 8, needs 7
         self.assertFalse(map_ab.is_right(qs["q5"], "kit/board/BOARD.template.md"))
 
+    def test_I2_one_binary_check_per_expected_file(self):
+        """(asked 2026-12-01 in chat: one check per expected file) 7 of 8 files is 7 checks, not right."""
+        qs = {q["id"]: q for q in self.key["questions"]}
+        seven = ("install.py test_board_local.py kit_artifact_sync.py test_install.py "
+                 "test_arena_out_of_box.py test_embed_mode.py test_seen_marks.py")
+        cs = map_ab.checks(qs["q4"], seven)
+        self.assertEqual((len(cs), sum(c["ok"] for c in cs)), (8, 7))
+        self.assertFalse(map_ab.is_right(qs["q4"], seven))
+        self.assertEqual(len(map_ab.checks(qs["q1"], "")), 2)
+        g = map_ab.grade_answers(self.key, [{"trial": "q4-X", "question": "q4", "label": "X", "answer": seven}])
+        self.assertEqual((g["q4-X"]["checks_ok"], g["q4-X"]["checks_total"], g["q4-X"]["right"]), (7, 8, False))
+
+    def test_stress_I2_partial_answers_rank_by_checks_not_by_all_or_nothing(self):
+        names = ["map", "nomap"]
+        stats = {"map": {"n": 6, "right": 2, "checks_ok": 20, "checks_total": 24, "mean_tokens": 9000},
+                 "nomap": {"n": 6, "right": 2, "checks_ok": 12, "checks_total": 24, "mean_tokens": 1000}}
+        w = map_ab.pick_winner(stats, names)
+        self.assertEqual(w["winner"], "map")
+        self.assertIn("20/24", w["why"])
+
     def test_stress_I2_a_key_changed_after_the_plan_is_refused_at_grading(self):
         kp = os.path.join(self.d, "key.json")
         shutil.copy(map_ab.DEFAULT_KEY, kp)
@@ -141,9 +161,10 @@ class TestI3Formats(Base):
         sealed = json.load(open(os.path.join(out, "seal.json")))
         names = [x["name"] for x in sealed["arms"]]
         self.assertEqual(names, ["cards", "flat"])
-        stats = {"cards": {"n": 6, "right": 5, "mean_tokens": 1000}, "flat": {"n": 6, "right": 4, "mean_tokens": 500}}
+        stats = {"cards": {"n": 6, "right": 5, "checks_ok": 20, "checks_total": 24, "mean_tokens": 1000},
+                 "flat": {"n": 6, "right": 4, "checks_ok": 18, "checks_total": 24, "mean_tokens": 500}}
         self.assertEqual(map_ab.pick_winner(stats, names)["winner"], "cards")
-        stats["flat"]["right"] = 5
+        stats["flat"]["checks_ok"] = 20
         self.assertEqual(map_ab.pick_winner(stats, names)["winner"], "flat")
 
     def test_stress_I3_close_tokens_are_a_tie_and_an_empty_arm_wins_nothing(self):
@@ -170,7 +191,8 @@ class TestI4Metrics(Base):
         self.assertEqual(st["map"]["mean_tool_calls"], 3)
         self.assertEqual(res["winner"]["winner"], "map")
         md = map_ab.table_md(res)
-        self.assertIn("| map - nomap | | +6 | -4,000 | -6.0 | +0.0 | |", md)
+        self.assertIn("| map - nomap | | +23 | +6 | -4,000 | -6.0 | +0.0 | |", md)
+        self.assertIn("23/23", md)
 
     def test_stress_I4_the_session_record_is_read_from_its_own_stream(self):
         lines = [
