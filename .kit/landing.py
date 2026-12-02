@@ -506,6 +506,12 @@ def in_progress_text(op, files):
     txt = "git %s is in progress (resolve and finish it first)" % op
     if files:
         txt += "; nothing committed: " + conflict_text(files)[len("REFUSED: nothing committed: "):]
+        am = _append_merger()
+        kept = [f for f in files if am and hasattr(am, "is_copy") and am.is_copy(f)]
+        if kept:   # G2F-CL83: the kit-copy driver kept the incoming copy (no markers, still unmerged): say so
+            txt += ("; %s: the kit's own file%s, the incoming copy kept so the kit still runs (your side's changes "
+                    "are not in it): once its source is resolved, copy the merged source over it, or keep it as it is, "
+                    "and `git add` it" % (", ".join(kept[:6]), "" if len(kept) == 1 else "s"))
     return txt
 
 

@@ -894,13 +894,12 @@ theme: token-waste
 source: session 7595bda8-3eae-5924-ba06-6b37a60c126a
 created_at: 2026-12-01T22:15:06Z
 
-## F71 (fix, active): MAP2 ran the wrong test three times before the owner steered it: 6 easy questions any model answers without a map (Sonnet 21/23 with no map; 1.3M tokens), list questions passed at 7 of 8 (not one check per item), then his 12 questions asked after the fact, which point at the pipe themselves (Haiku 71/72 with no map; 12.5M tokens) instead of his original tasks before anything went wrong
+## F71 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post g2f-cl83-cl83-on
 scope: project
 enforced_by: review
-theme: literal-task-not-intent
-quote: The whole point is to avoid having to ask such questions, right ?
-source: MAP2 (2026-12-01)
-created_at: 2026-12-01T21:20:02Z
+theme: conflict with the trunk
+source: g2f-cl83-cl83-on-its-goal-a-merge-that-conflicts
+created_at: 2026-12-01T23:58:47Z
 
 ## F72 (fix, active): 94 of 99 ledger entries say enforced_by: review: almost no fix names the code it patched or the test that guards it, so neither the map nor a session can see where a past leak was (MAP2 placed them from the steps' commits)
 scope: project
@@ -974,3 +973,11 @@ enforced_by: review
 theme: token-waste
 source: session 4fb1fc6c-83f5-5dbd-b544-2d54e7220a15
 created_at: 2026-12-01T23:49:33Z
+
+## F79 (fix, active): MAP2 ran the wrong test three times before the owner steered it: 6 easy questions any model answers without a map (Sonnet 21/23 with no map; 1.3M tokens), list questions passed at 7 of 8 (not one check per item), then his 12 questions asked after the fact, which point at the pipe themselves (Haiku 71/72 with no map; 12.5M tokens) instead of his original tasks before anything went wrong
+scope: project
+enforced_by: review
+theme: literal-task-not-intent
+quote: The whole point is to avoid having to ask such questions, right ?
+source: MAP2 (2026-12-01)
+created_at: 2026-12-01T21:20:02Z
