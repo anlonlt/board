@@ -8,7 +8,8 @@ scope: project
 enforced_by: review
 theme: platform leak
 source: CL26
-design: r5-every-rule-that-differs-by-platform-says
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:20Z
 created_at: 2026-11-27T02:42:03Z
 
 ## F2 (fix, active): The orchestrator's brief rule written for one platform applied to the others
@@ -16,7 +17,8 @@ scope: project
 enforced_by: review
 theme: platform leak
 source: CL28
-design: r5-every-rule-that-differs-by-platform-says
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:20Z
 created_at: 2026-11-27T02:42:03Z
 
 ## F3 (fix, active): The usage ledger read one platform's session files on every platform
@@ -24,7 +26,8 @@ scope: project
 enforced_by: review
 theme: platform leak
 source: CL37
-design: r5-every-rule-that-differs-by-platform-says
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:20Z
 created_at: 2026-11-27T02:42:03Z
 
 ## F4 (fix, active): agy: the STALE gate made for the web stopped agy's runtime
@@ -32,7 +35,8 @@ scope: project
 enforced_by: review
 theme: platform leak
 source: CL44 item 1
-design: r5-every-rule-that-differs-by-platform-says
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:20Z
 created_at: 2026-11-27T02:42:04Z
 
 ## F5 (fix, active): agy: the PreToolUse schema of Claude Code given to agy
@@ -40,7 +44,8 @@ scope: project
 enforced_by: review
 theme: platform leak
 source: CL44 item 9
-design: r5-every-rule-that-differs-by-platform-says
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:20Z
 created_at: 2026-11-27T02:42:04Z
 
 ## F6 (fix, active): A session on a computer wrote to the Artifact, a rule for the web applied to computers
@@ -48,7 +53,8 @@ scope: project
 enforced_by: review
 theme: platform leak
 source: CL51
-design: r5-every-rule-that-differs-by-platform-says
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:20Z
 created_at: 2026-11-27T02:42:04Z
 
 ## F7 (fix, active): On a computer a part ran the web's real-project rule
@@ -56,7 +62,8 @@ scope: project
 enforced_by: review
 theme: platform leak
 source: R4
-design: r5-every-rule-that-differs-by-platform-says
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:20Z
 created_at: 2026-11-27T02:42:04Z
 
 ## F8 (fix, active): The cards agent retired on computer installs broke the web's orchestrator on the same repo (fixed again by 38b1803)
@@ -64,7 +71,8 @@ scope: project
 enforced_by: review
 theme: platform leak
 source: commit 106bba6
-design: r5-every-rule-that-differs-by-platform-says
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:20Z
 created_at: 2026-11-27T02:42:04Z
 
 ## F11 (fix, active): resume --role part printed the task and exited 0 when its sandbox hid git and the board
@@ -72,7 +80,8 @@ scope: project
 enforced_by: review
 theme: silent error
 source: commit bd6791b
-design: cl71-no-merge-friction-generated-files-are-no
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:20Z
 created_at: 2026-11-27T02:42:05Z
 
 ## F12 (fix, active): M1: the map's overview said nothing of the 568 files it could not read
@@ -80,7 +89,8 @@ scope: project
 enforced_by: review
 theme: silent error
 source: commit 376fa17
-design: cl71-no-merge-friction-generated-files-are-no
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:20Z
 created_at: 2026-11-27T02:42:05Z
 
 ## F13 (fix, active): Page tests went on when a seeded post was refused
@@ -88,7 +98,8 @@ scope: project
 enforced_by: review
 theme: silent error
 source: commit 0703d5e
-design: cl71-no-merge-friction-generated-files-are-no
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:20Z
 created_at: 2026-11-27T02:42:06Z
 
 ## F14 (fix, active): A post updated on the local copy only: the Artifact still showed it planned (K4)
@@ -96,7 +107,8 @@ scope: project
 enforced_by: review
 theme: two copies out of sync
 source: CL28
-design: cl72-one-way-to-touch-the-board-the-kit-print
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:20Z
 created_at: 2026-11-27T02:42:06Z
 
 ## F15 (fix, active): artifact load wrote the Artifact's older copies over 11 newer local posts
@@ -104,7 +116,8 @@ scope: project
 enforced_by: review
 theme: two copies out of sync
 source: CL51
-design: cl72-one-way-to-touch-the-board-the-kit-print
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:20Z
 created_at: 2026-11-27T02:42:06Z
 
 ## F16 (fix, active): The Artifact and the board's git copy drifted apart with nothing reconciling them
@@ -112,7 +125,8 @@ scope: project
 enforced_by: review
 theme: two copies out of sync
 source: CL45
-design: cl72-one-way-to-touch-the-board-the-kit-print
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:20Z
 created_at: 2026-11-27T02:42:06Z
 
 ## F17 (fix, active): The installed .kit copies were older than kit/ after a merge (CL44)
@@ -120,7 +134,8 @@ scope: project
 enforced_by: review
 theme: two copies out of sync
 source: commit cfe798c
-design: cl72-one-way-to-touch-the-board-the-kit-print
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:20Z
 created_at: 2026-11-27T02:42:06Z
 
 ## F18 (fix, active): The kit's own .kit copies were older than kit/ (CL33)
@@ -128,7 +143,8 @@ scope: project
 enforced_by: review
 theme: two copies out of sync
 source: commit 7821ba3
-design: cl72-one-way-to-touch-the-board-the-kit-print
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:20Z
 created_at: 2026-11-27T02:42:07Z
 
 ## F19 (fix, active): A second copy of the orchestrator's guide beside resume
@@ -136,7 +152,8 @@ scope: project
 enforced_by: review
 theme: two copies out of sync
 source: commit 22e889c
-design: cl72-one-way-to-touch-the-board-the-kit-print
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:20Z
 created_at: 2026-11-27T02:42:07Z
 
 ## R1 (rule, active): Git is the one store of the board and the memory: no second copy that nothing keeps equal
@@ -145,7 +162,8 @@ enforced_by: review
 theme: git is the one source
 quote: No sprawl, no double copies: git is the one store; every post and comment a file
 source: docs/KIT-GOALS.md (the owner's goals, f189539 2026-11-24)
-design: cl53-a-session-always-starts-on-the-newest-co
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:19Z
 created_at: 2026-11-27T02:42:14Z
 
 ## R2 (rule, active): Git is the one source: a board, a mirror or an Artifact copy follows it
@@ -154,7 +172,8 @@ enforced_by: review
 theme: git is the one source
 quote: git is the one source
 source: the M10 task: said about ten times by 2026-11-26 (the orchestrator's count, chat)
-design: cl53-a-session-always-starts-on-the-newest-co
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:19Z
 created_at: 2026-11-27T02:42:14Z
 
 ## D1 (decision, active): Every AI link reaches its post's drop box: an outside AI attaches files, never pastes them
@@ -202,7 +221,8 @@ scope: project
 enforced_by: review
 theme: stale-board-copie
 source: CL73
-design: cl79-the-stop-check-counts-only-this-session
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:21Z
 created_at: 2026-11-27T09:15:12Z
 
 ## F21 (fix, active): CL59's branch carried CL16's unlanded commits; CL59 held ~5 h
@@ -231,7 +251,8 @@ scope: project
 enforced_by: review
 theme: literal-task-not-intent
 source: CL76
-design: cl80-intent-cases-count-only-when-a-named-tes
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:20Z
 created_at: 2026-11-27T09:15:14Z
 
 ## F25 (fix, active): M5 cut the orchestrator's repeat resume; nobody extended it to parts, which still read their task twice
@@ -239,7 +260,8 @@ scope: project
 enforced_by: review
 theme: literal-task-not-intent
 source: CL77
-design: cl80-intent-cases-count-only-when-a-named-tes
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:20Z
 created_at: 2026-11-27T09:15:14Z
 
 ## F26 (fix, active): CL71 fixed generated files and land, not done's must-merge-main rule (same goal)
@@ -247,7 +269,8 @@ scope: project
 enforced_by: review
 theme: literal-task-not-intent
 source: CL78
-design: cl80-intent-cases-count-only-when-a-named-tes
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:20Z
 created_at: 2026-11-27T09:15:14Z
 
 ## F27 (fix, active): Orchestrator 4 planned CL75 (needs M14's numbers) with no link to running M14; owner caught it
@@ -255,7 +278,8 @@ scope: project
 enforced_by: review
 theme: orchestrator-error
 source: R9
-design: m16-the-orchestrator-s-repeated-errors-becom
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:19Z
 created_at: 2026-11-27T09:15:15Z
 
 ## F28 (fix, active): Orchestrator 4 overwrote CL60 and CL61 real_project (both BROKEN ON HARMONIZE) with a lighter no-regression run; restored after
@@ -263,7 +287,8 @@ scope: project
 enforced_by: review
 theme: orchestrator-error
 source: CL76
-design: m16-the-orchestrator-s-repeated-errors-becom
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:19Z
 created_at: 2026-11-27T09:15:15Z
 
 ## F29 (fix, active): Orchestrator 4 answered the owner's M-line question meant for the Antigravity orchestrator and marked it read; undone
@@ -271,7 +296,8 @@ scope: project
 enforced_by: review
 theme: orchestrator-error
 source: CL66
-design: m16-the-orchestrator-s-repeated-errors-becom
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:19Z
 created_at: 2026-11-27T09:15:15Z
 
 ## F30 (fix, active): Orchestrator 4 never wrote the review-scope step it proposed; owner assumed it existed
@@ -279,7 +305,8 @@ scope: project
 enforced_by: review
 theme: orchestrator-error
 source: CL75
-design: m16-the-orchestrator-s-repeated-errors-becom
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:19Z
 created_at: 2026-11-27T09:15:16Z
 
 ## F31 (fix, active): Orchestrator 4 started orchestrator 5 without source_url: no checkout, could not land anything
@@ -287,7 +314,8 @@ scope: project
 enforced_by: review
 theme: orchestrator-error
 source: handover.py
-design: m16-the-orchestrator-s-repeated-errors-becom
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:19Z
 created_at: 2026-11-27T09:15:16Z
 
 ## F32 (fix, active): Orchestrator 4 created a duplicate post id (cl78-...-a) by updating a wrong id; marked removed
@@ -295,7 +323,8 @@ scope: project
 enforced_by: review
 theme: orchestrator-error
 source: board_cli
-design: m16-the-orchestrator-s-repeated-errors-becom
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:19Z
 created_at: 2026-11-27T09:15:16Z
 
 ## F33 (fix, active): M12's review redirect (03:00) sat ~6 h unlaunched under 'launch nothing without go'; CL61 blocked behind it
@@ -359,7 +388,8 @@ scope: project
 enforced_by: review
 theme: stale-board-copie
 source: CL73 fresh-session check 09:20
-design: cl79-the-stop-check-counts-only-this-session
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:21Z
 created_at: 2026-11-27T09:23:30Z
 
 ## F42 (fix, active): CL73 on main: the sync batch sets 15 kit_docs with no if_version, blind writes over the live copies
@@ -367,7 +397,8 @@ scope: project
 enforced_by: review
 theme: stale-board-copie
 source: CL73 fresh-session check kit_docs
-design: cl79-the-stop-check-counts-only-this-session
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:21Z
 created_at: 2026-11-27T09:23:30Z
 
 ## F43 (fix, active): ledger fix dedupes on theme+source and answers ok with the old entry: repeats silently dropped
@@ -382,7 +413,8 @@ scope: project
 enforced_by: review
 theme: orchestrator-error
 source: orchestrator 4 mentioned-not-added CL80
-design: m16-the-orchestrator-s-repeated-errors-becom
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:19Z
 created_at: 2026-11-27T09:27:47Z
 
 ## F45 (fix, active): Orchestrator 4 created stray duplicate posts twice (cl78-...-a, cl80-...-second) by updating a guessed id instead of the one step new returned
@@ -390,7 +422,8 @@ scope: project
 enforced_by: review
 theme: orchestrator-error
 source: orchestrator 4 stray ids
-design: m16-the-orchestrator-s-repeated-errors-becom
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:19Z
 created_at: 2026-11-27T09:27:47Z
 
 ## F46 (fix, active): REFUSED: branch cl79 carries step CL80's unlanded work (`cl80-intent-cases-count-only-when-a-named-tes`, branch cl80: 3 of its commit(s)). A part's branch holds only its own work and main, so a review
@@ -405,7 +438,8 @@ scope: project
 enforced_by: review
 theme: conflict with the trunk
 source: cl79-the-stop-check-counts-only-this-session
-design: cl92-a-conflict-only-in-the-ledger-or-the-map
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:19Z
 created_at: 2026-11-29T22:52:48Z
 
 ## F48 (fix, active): REFUSED: branch orch-2026-11-29 carries step CL80's unlanded work (`cl80-intent-cases-count-only-when-a-named-tes`, branch cl80: 3 of its commit(s)). A part's branch holds only its own work and main,
@@ -577,7 +611,8 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: cl87-cl77-on-the-real-thing-harmonize-s-hooks
-design: cl91-the-artifact-without-the-sync-layer-plai
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:19Z
 created_at: 2026-11-30T03:01:09Z
 
 ## F53 (fix, active): the trunk moved since you started and merging it conflicts in .board/map-added.json: merge it yourself (`git fetch origin main && git merge --no-edit origin/main`), resolve, rerun the tests, then done
@@ -585,7 +620,8 @@ scope: project
 enforced_by: review
 theme: conflict with the trunk
 source: cl90-web-sync-reads-the-versions-artifactdata
-design: cl92-a-conflict-only-in-the-ledger-or-the-map
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:19Z
 created_at: 2026-11-30T02:59:24Z
 
 ## F54 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact sync` (CL72: make the
@@ -593,7 +629,8 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: map1-run-water-through-the-map-kit-py-map-flo
-design: cl91-the-artifact-without-the-sync-layer-plai
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:19Z
 created_at: 2026-11-30T03:09:24Z
 
 ## F55 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact sync` (CL72: make the
@@ -601,7 +638,8 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: cl88-on-a-project-whose-kit-hooks-live-outsid
-design: cl91-the-artifact-without-the-sync-layer-plai
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:19Z
 created_at: 2026-11-30T03:23:46Z
 
 ## F56 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact sync` (CL72: make the
@@ -609,7 +647,8 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: cl92-a-conflict-only-in-the-ledger-or-the-map
-design: cl91-the-artifact-without-the-sync-layer-plai
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:19Z
 created_at: 2026-11-30T03:44:22Z
 
 ## F57 (fix, active): the trunk moved since you started and merging it conflicts in .board/map-added.json: merge it yourself (`git fetch origin main && git merge --no-edit origin/main`), resolve, rerun the tests, then done
@@ -617,7 +656,8 @@ scope: project
 enforced_by: review
 theme: conflict with the trunk
 source: m13-every-hook-reads-the-orchestrator-role-o
-design: cl92-a-conflict-only-in-the-ledger-or-the-map
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:19Z
 created_at: 2026-11-30T03:19:38Z
 
 ## F58 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact sync` (CL72: make the
@@ -625,7 +665,8 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: m13-every-hook-reads-the-orchestrator-role-o
-design: cl91-the-artifact-without-the-sync-layer-plai
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:19Z
 created_at: 2026-11-30T03:19:38Z
 
 ## F59 (fix, active): the trunk moved since you started and merging it conflicts in .board/memory/ledger.md: merge it yourself (`git fetch origin main && git merge --no-edit origin/main`), resolve, rerun the tests, then do
@@ -633,7 +674,8 @@ scope: project
 enforced_by: review
 theme: conflict with the trunk
 source: map1-run-water-through-the-map-kit-py-map-flo
-design: cl92-a-conflict-only-in-the-ledger-or-the-map
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:19Z
 created_at: 2026-11-30T03:10:40Z
 
 ## F60 (fix, active): A part ignored the say-it-once hook (its next and last message a single ·) and sent a 2,293-character closing summary on a turn the owner did not type; the Stop hook only caught it after it was sent
@@ -677,7 +719,8 @@ scope: project
 enforced_by: review
 theme: conflict with the trunk
 source: m15-an-error-a-session-starts-from-is-said-a
-design: cl92-a-conflict-only-in-the-ledger-or-the-map
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:19Z
 created_at: 2026-11-30T03:34:39Z
 
 ## F62 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact sync` (CL72: make the
@@ -685,7 +728,8 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: m15-an-error-a-session-starts-from-is-said-a
-design: cl91-the-artifact-without-the-sync-layer-plai
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:19Z
 created_at: 2026-11-30T03:34:39Z
 
 ## F63 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact sync` (CL72: make the
@@ -693,7 +737,8 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: m16-the-orchestrator-s-repeated-errors-becom
-design: cl91-the-artifact-without-the-sync-layer-plai
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:19Z
 created_at: 2026-11-30T03:23:17Z
 
 ## O18 (observation, active): WASTE: the same tests run 3 times this turn (`python3 -m unittest tests.test_m16_orchestrator_errors`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing test un
@@ -708,7 +753,8 @@ scope: project
 enforced_by: review
 theme: conflict with the trunk
 source: m16-the-orchestrator-s-repeated-errors-becom
-design: cl92-a-conflict-only-in-the-ledger-or-the-map
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:19Z
 created_at: 2026-11-30T03:23:17Z
 
 ## F65 (fix, active): the trunk moved since you started and merging it conflicts in .board/map-added.json: merge it yourself (`git fetch origin main && git merge --no-edit origin/main`), resolve, rerun the tests, then done
@@ -716,7 +762,8 @@ scope: project
 enforced_by: review
 theme: conflict with the trunk
 source: cl82-the-local-orchestrator-leads-cli-include
-design: cl92-a-conflict-only-in-the-ledger-or-the-map
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:19Z
 created_at: 2026-11-30T03:09:31Z
 
 ## F66 (fix, active): intent: no stress test failed under breaks (revert): a stress test that passes on the broken work tests nothing he meant; still passing: test_stress_I1_many_entries_both_sides_and_a_code_change_that_m
@@ -724,7 +771,8 @@ scope: project
 enforced_by: review
 theme: conflict with the trunk
 source: cl92-a-conflict-only-in-the-ledger-or-the-map
-design: cl92-a-conflict-only-in-the-ledger-or-the-map
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:19Z
 created_at: 2026-11-30T04:08:59Z
 
 ## O19 (observation, active): WASTE: 7 board calls (ArtifactData) this turn. Say the cost to the owner in one line and propose the cheaper rule (batch them, or let `kit.py artifact sync` print one set of calls).
@@ -762,7 +810,8 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: cl91-the-artifact-without-the-sync-layer-plai
-design: cl90-web-sync-reads-the-versions-artifactdata
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:19Z
 created_at: 2026-12-01T20:17:06Z
 
 ## O23 (observation, active): The owner corrected the orchestrator: "Why is there"
@@ -786,7 +835,8 @@ enforced_by: review
 theme: literal-task-not-intent
 quote: Why is the map output so long ? Are we thinking about the right type of map ? If you reread my analogy
 source: g1-the-owner-s-goal-is-tested-on-real-data
-design: cl90-web-sync-reads-the-versions-artifactdata
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:20Z
 created_at: 2026-12-01T22:15:18Z
 
 ## O25 (observation, active): WASTE: the same tests run 3 times this turn (`python3 -I .kit/kit.py done map2-agents-judge-the-map-a-blin`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing t
@@ -830,7 +880,8 @@ scope: project
 enforced_by: review
 theme: silent error
 source: M1 (found by MAP2, 2026-12-01)
-design: cl90-web-sync-reads-the-versions-artifactdata
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:20Z
 created_at: 2026-12-01T21:20:02Z
 
 ## O30 (observation, active): WASTE: the same tests run 3 times this turn (`python3 scripts/run_all_tests.py tests/test_g2_goal_review.p`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing t
@@ -884,7 +935,8 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: g2f-cl72-cl72-on-its-goal-a-hand-written-write-th
-design: cl90-web-sync-reads-the-versions-artifactdata
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:19Z
 created_at: 2026-12-01T23:30:07Z
 
 ## O35 (observation, active): WASTE: the same tests run 3 times this turn (`python3 scripts/run_all_tests.py --list`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing test until it passes,
@@ -899,6 +951,8 @@ scope: project
 enforced_by: review
 theme: conflict with the trunk
 source: g2f-cl83-cl83-on-its-goal-a-merge-that-conflicts
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:19Z
 created_at: 2026-12-01T23:58:47Z
 
 ## F72 (fix, active): 94 of 99 ledger entries say enforced_by: review: almost no fix names the code it patched or the test that guards it, so neither the map nor a session can see where a past leak was (MAP2 placed them from the steps' commits)
@@ -906,6 +960,8 @@ scope: project
 enforced_by: review
 theme: silent error
 source: the ledger (found by MAP2, 2026-12-01)
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:20Z
 created_at: 2026-12-01T21:20:03Z
 
 ## F73 (fix, active): MAP2 left its board post stale for hours: seven runs' results went only into the local form (sent at done), the post on the Artifact showed none of them until the owner asked; resume had printed lesson K4 (a post changed only locally is not on the board) at turn 1
@@ -914,7 +970,8 @@ enforced_by: review
 theme: stale board copy
 quote: Umm, why haven't you updated the artifact at all ?????????
 source: MAP2 (2026-12-01)
-design: em2-the-ledger-s-backlog-becomes-checks-dupl
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:19Z
 created_at: 2026-12-01T22:32:02Z
 
 ## F74 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post map2-agents-judg
@@ -922,7 +979,8 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: map2-agents-judge-the-map-a-blind-a-b-test-ma
-design: em2-the-ledger-s-backlog-becomes-checks-dupl
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:19Z
 created_at: 2026-12-01T22:59:36Z
 
 ## F75 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post cl16-the-board-t
@@ -930,7 +988,8 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: cl16-the-board-travels-in-git-always-current
-design: em2-the-ledger-s-backlog-becomes-checks-dupl
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:19Z
 created_at: 2026-12-01T21:54:18Z
 
 ## F76 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post g2-re-test-by-go
@@ -938,7 +997,8 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: g2-re-test-by-goal-board-data-and-green-mai
-design: em2-the-ledger-s-backlog-becomes-checks-dupl
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:19Z
 created_at: 2026-12-01T21:54:46Z
 
 ## O36 (observation, active): The owner corrected the orchestrator: "useless"
@@ -955,6 +1015,8 @@ enforced_by: review
 theme: literal-task-not-intent
 quote: So why wasn't the map built that way, when that was explicitly my goal ?
 source: M1, M3, MAP1 (found by MAP2, 2026-12-01)
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:20Z
 created_at: 2026-12-01T21:20:02Z
 
 ## O37 (observation, active): WASTE: the same tests run 3 times this turn (`python3 -m unittest tests.test_cl16_board_in_git`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing test until it
@@ -969,7 +1031,8 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: map2-agents-judge-the-map-a-blind-a-b-test-ma
-design: em2-the-ledger-s-backlog-becomes-checks-dupl
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:19Z
 created_at: 2026-12-01T23:48:17Z
 
 ## O38 (observation, active): WASTE: the same tests run 3 times this turn (`python3 -I .kit/kit.py artifact post map2-agents-judge-the-m`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing t
@@ -985,6 +1048,8 @@ enforced_by: review
 theme: literal-task-not-intent
 quote: The whole point is to avoid having to ask such questions, right ?
 source: MAP2 (2026-12-01)
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:20Z
 created_at: 2026-12-01T21:20:02Z
 
 ## O39 (observation, active): WASTE: the same tests run 3 times this turn (`python3 -I .kit/kit.py resume --role part --post g2-re-test-`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing t
@@ -1006,7 +1071,8 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: cl81-a-part-is-refused-only-for-work-it-took
-design: em2-the-ledger-s-backlog-becomes-checks-dupl
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:19Z
 created_at: 2026-12-02T01:00:18Z
 
 ## F81 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post cl85-a-suite-red
@@ -1014,7 +1080,8 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: cl85-a-suite-red-on-main-becomes-a-step-at-on
-design: em2-the-ledger-s-backlog-becomes-checks-dupl
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:19Z
 created_at: 2026-12-02T01:02:26Z
 
 ## F82 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post cl82-the-local-o
@@ -1022,7 +1089,8 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: cl82-the-local-orchestrator-leads-cli-include
-design: em2-the-ledger-s-backlog-becomes-checks-dupl
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:19Z
 created_at: 2026-12-02T01:04:25Z
 
 ## F83 (fix, active): intent: no case marked [goal]: one case tests his goal itself on real data (the live board, this repo, Harmonize or the French repo; an agent doing one of his real tasks when the step is for agents),
@@ -1030,6 +1098,8 @@ scope: project
 enforced_by: review
 theme: conflict with the trunk
 source: cl83-the-save-names-a-conflict-marked-file-ev
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:19Z
 created_at: 2026-12-02T01:05:07Z
 
 ## O41 (observation, active): The owner corrected the orchestrator: "why hasn't that"
@@ -1052,6 +1122,8 @@ scope: project
 enforced_by: open
 theme: stale board copy
 source: em1-a-memory-entry-is-closed-only-by-a-check
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:19Z
 created_at: 2026-12-02T01:48:44Z
 
 ## O42 (observation, active): The owner corrected the orchestrator: "why do I"
@@ -1074,6 +1146,8 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: cl67-the-orchestrator-s-push-never-sends-the
+design: em5-the-nine-repeated-themes-each-get-a-chec
+design_at: 2026-12-02T02:02:19Z
 created_at: 2026-12-02T01:42:01Z
 
 ## O44 (observation, active): WASTE: the same tests run 3 times this turn (`python3 -m unittest tests.test_em1_enforced_memory tests.tes`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing t
