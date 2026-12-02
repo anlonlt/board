@@ -1211,3 +1211,26 @@ theme: orchestrator-error
 quote: You fucking cock eating bitch
 source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b (orchestrator)
 created_at: 2026-12-02T02:41:21Z
+
+## O50 (observation, active): The owner corrected the orchestrator: "dumb"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: You dumb bitch. What the fuck are dead conversations being revived for ????
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+created_at: 2026-12-02T02:43:33Z
+
+## R12 (rule, active): The orchestrator read D6 (back to the part that knows most) as messaging that part's finished session (CL91, CL92, G1, EM1). The owner: start a fresh session for the fix; a finished conversation is never messaged.
+scope: project
+enforced_by: open
+theme: never revive a dead conversation: a fix goes to a fresh session on the step that owns it
+quote: You dumb bitch. What the fuck are dead conversations being revived for ????
+source: chat 2026-12-02
+created_at: 2026-12-02T02:43:43Z
+
+## O51 (observation, active): WASTE: the same tests run 3 times this turn (`python3 -I .kit/kit.py launch red-cl92-app-red-on-main-tests`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing t
+scope: project
+enforced_by: open
+theme: token-waste
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+created_at: 2026-12-02T02:43:56Z
