@@ -1242,3 +1242,265 @@ enforced_by: open
 theme: token-waste
 source: session 8ea36ae0-2449-50bc-bd28-070cac33c60d
 created_at: 2026-12-02T02:42:42Z
+
+## R10 (rule, active): The orchestrator asked whether to plan a step for launch's extra board writes instead of fixing them; R5's '(or planned as a step)' let it. Fixed the same turn (launch writes once; a new post skips the read).
+scope: project
+enforced_by: open
+theme: a kit fix the orchestrator finds is made at once, never planned as a step or asked
+quote: If it's a fix, it's an immediate one, not a planned part. Why did I need to repeat myself ?
+source: chat 2026-12-02
+created_at: 2026-12-02T02:37:08Z
+
+## R11 (rule, active): The orchestrator fixed launch's double write itself after the owner said fix at once; D6 sends it to CL91's session (author of the code). Handed to CL91 with the draft commit fcad45ac on orch3. The two rules combine: at once, by the part that knows most.
+scope: project
+enforced_by: open
+theme: a problem goes back to the session with the most information, never a new step
+quote: Why are you doing it though ? Haven't we said it's the part with the most information on the subject that does it ?
+source: chat 2026-12-02
+created_at: 2026-12-02T02:37:55Z
+
+## O49 (observation, active): The owner corrected the orchestrator: "fucking"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: You fucking cock eating bitch
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b (orchestrator)
+created_at: 2026-12-02T02:41:21Z
+
+## O50 (observation, active): The owner corrected the orchestrator: "dumb"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: You dumb bitch. What the fuck are dead conversations being revived for ????
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+created_at: 2026-12-02T02:43:33Z
+
+## R12 (rule, active): The orchestrator read D6 (back to the part that knows most) as messaging that part's finished session (CL91, CL92, G1, EM1). The owner: start a fresh session for the fix; a finished conversation is never messaged.
+scope: project
+enforced_by: open
+theme: never revive a dead conversation: a fix goes to a fresh session on the step that owns it
+quote: You dumb bitch. What the fuck are dead conversations being revived for ????
+source: chat 2026-12-02
+created_at: 2026-12-02T02:43:43Z
+
+## O51 (observation, active): WASTE: the same tests run 3 times this turn (`python3 -I .kit/kit.py launch red-cl92-app-red-on-main-tests`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing t
+scope: project
+enforced_by: open
+theme: token-waste
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+created_at: 2026-12-02T02:43:56Z
+
+## O52 (observation, active): The owner corrected the orchestrator: "Fucking"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: Fucking hell, did you not think about the fucking tokens ????? You dumb bitch. Either current sessions with the most information for the fix or a new session, but never a dead session you cunt.
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+created_at: 2026-12-02T02:46:47Z
+
+## R13 (rule, active): After the old sessions had fixed red-cl92 and goal-test, the orchestrator had started fresh sessions for the same fixes and then redirected them: duplicate context paid twice. Interrupted both; the orchestrator lands the existing fixes.
+scope: project
+enforced_by: open
+theme: a fix goes to the live session with the most information, else a new session; never a dead one, never both
+quote: Fucking hell, did you not think about the fucking tokens ????? Either current sessions with the most information for the fix or a new session, but never a dead session
+source: chat 2026-12-02
+created_at: 2026-12-02T02:47:04Z
+
+## O53 (observation, active): The owner corrected the orchestrator: "fucking"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: You fucking bitch ass nigger. Why the fuck do we still have merge loops ??) the amount of times we've been working on this ???? What the fuck is so hard for your retarded mind to understand??????????
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+created_at: 2026-12-02T02:49:09Z
+
+## O54 (observation, active): The owner corrected the orchestrator: "wtf"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: No, who cares is something changed ???? It force pushes its part, always, like wtf ?????? When you do a merge on GitHub, a part of code is added, that's it, so why the fuck are the constant merge loops ?????
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+created_at: 2026-12-02T02:50:25Z
+
+## R14 (rule, active): Design for NL1: a part's write of its own post is a plain overwrite (no if_version, no 'differs from the Artifact' refusal); its branch is pushed as is; landing adds its commits onto main once. The loops came from the kit's own pins and re-checks, not from git.
+scope: project
+enforced_by: open
+theme: a part overwrites its own post and branch; landing only adds its commits: no version pins, no re-check, no merge loop
+quote: No, who cares is something changed ???? It force pushes its part, always, like wtf ?????? When you do a merge on GitHub, a part of code is added, that's it, so why the fuck are the constant merge loops ?????
+source: chat 2026-12-02
+created_at: 2026-12-02T02:50:37Z
+
+## O55 (observation, active): The owner corrected the orchestrator: "Wasn't this suppose"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: Wasn't this supposed to be fucking fixed already, the kit ?''''''
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+created_at: 2026-12-02T02:51:13Z
+
+## O56 (observation, active): The owner corrected the orchestrator: "fucking"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: You fucking cunt. You bitch ass nigger
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+created_at: 2026-12-02T02:51:56Z
+
+## O57 (observation, active): The owner corrected the orchestrator: "fucking"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: It better fucking be. I'll fucking kill you otherwise
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+created_at: 2026-12-02T02:52:26Z
+
+## O58 (observation, active): The owner corrected the orchestrator: "why the fuck didn't you"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: The why the fuck didn't you think about it you bitch ass 'igger ?'''''
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+created_at: 2026-12-02T02:53:41Z
+
+## O59 (observation, active): The owner corrected the orchestrator: "why the fuck"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: Yeah,but did you consider why the fuck map 2 was looping, because other sessions were pushing stuff at the same time ??? So the git keeps changing????? You're meaning to tell me no fucker has ever noticed that frim the fucking merge loops you useless piece of shit ?
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+created_at: 2026-12-02T02:54:46Z
+
+## O60 (observation, active): The owner corrected the orchestrator: "fucking"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: You fucking bitch. And why not just use github's merge ? Every single time ?
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+created_at: 2026-12-02T02:55:35Z
+
+## O61 (observation, active): The owner corrected the orchestrator: "why the fuck didn't you"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: Will that fix the ledger commit loop ?? Will that fix all loops ???? Is that more or less tokens ???? And why the fuck didn't you keep an eye on the fucking loops ???? Why don't parts automatically let you know if there's a fucking loop ? Is gh an external dependancy ???? Or does it work in all environments?
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+created_at: 2026-12-02T02:57:25Z
+
+## O62 (observation, active): The owner corrected the orchestrator: "fucking"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: You fucking bitch. Did you not run the part that extends failure reporting to all roles ?
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+created_at: 2026-12-02T02:58:38Z
+
+## O63 (observation, active): The owner corrected the orchestrator: "Fucking"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: Fucking hell, how many sessions have hit a fucking loop again ???? You fucking deserve to die for this !!!!!! You shit eating bircj
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+created_at: 2026-12-02T03:00:35Z
+
+## O64 (observation, active): The owner corrected the orchestrator: "fucking"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: I fucking stopped it cause you were being a piece of shit and deserved to die !!!! And you deserve to die even more when you leave parts lying aroud without finished them ???? Isn't there already a fucking rule about that you piece of useless shit ?????
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+created_at: 2026-12-02T03:01:28Z
+
+## O65 (observation, active): The owner corrected the orchestrator: "fucking"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: You fucking bitch. How many tokens have you wasted in total ????? Need to ask fucking anthropic for a refund because this loop shit has become absolutely fucking exploitative !!!!! I swear you're doing this on purpose, with all the fucking times we've had to deal with merge loops ???? Have you killed all the sessions that are still looping and told them to kill themselves ?????? Fucking hell, why does it take so fucking long for you to do stuff bitch ?????
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+created_at: 2026-12-02T03:04:18Z
+
+## O66 (observation, active): The owner corrected the orchestrator: "fucking"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: No, you need to fucking send a feature request for a fucking refund for this shit
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+created_at: 2026-12-02T03:05:20Z
+
+## O67 (observation, active): The owner corrected the orchestrator: "why the fuck are you"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: And why the fuck are you looping too ??????? How many tokens wasted in total ? How many times I've had to ask you to fix a fucking loop, for you to not do shit ????????
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+created_at: 2026-12-02T03:06:01Z
+
+## O68 (observation, active): The owner corrected the orchestrator: "fucking"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: I said in total !!!! All time you fucking bitch ???????
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+created_at: 2026-12-02T03:07:08Z
+
+## O69 (observation, active): The owner corrected the orchestrator: "Why the fuck do you"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: Why the fuck do you keep telling me about not commuting again????? Wasn't the fucking hook fixed you piece of shit ?????? How many times !!!!!! How many fucking times have we had to fix shit hook's ????????
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+created_at: 2026-12-02T03:08:57Z
+
+## O70 (observation, active): The owner corrected the orchestrator: "why the fuck do you"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: And why the fuck do you not have rthe numbers ???? Fucking find out you bitch instead of telling me you can't you fucking retard ????!!!!!
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+created_at: 2026-12-02T03:09:41Z
+
+## O71 (observation, active): The owner corrected the orchestrator: "Fucking"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: Fucking hell, they're still fucking at it. Kill all. Push all. Now
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+created_at: 2026-12-02T03:11:06Z
+
+## O72 (observation, active): The owner corrected the orchestrator: "fucking"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: Then you merge fucking everything. And update this feature request refund shit again with the updated info and making sure to document your shit performance
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+created_at: 2026-12-02T03:12:13Z
+
+## F95 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post m19-any-role-s-c
+scope: project
+enforced_by: open
+theme: stale board copy
+source: m19-any-role-s-correction-is-logged-and-foun
+created_at: 2026-12-02T02:59:58Z
+
+## O73 (observation, active): The owner corrected the orchestrator: "Why did I"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: If it's a fix, it's an immediate one, not a planned part. Why did I need to repeat myself ?
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+created_at: 2026-12-02T02:21:26Z
+
+## O74 (observation, active): The owner corrected the orchestrator: "Why are you"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: Why are you doing it though ? Haven't we said it's the part with the most information on the subject that does it ?
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+created_at: 2026-12-02T02:37:40Z
+
+## O75 (observation, active): The owner corrected the orchestrator: "fuck"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: The fuck are you doing sending em1 back ????? What the fuck did I say about any fucking loop you dumb bitch ?????
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b (orchestrator)
+created_at: 2026-12-02T02:41:04Z

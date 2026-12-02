@@ -204,6 +204,17 @@ class NoSyncLayer(Session):
                          [("set", PID, None), ("set", "reply-1", None)])
         self.assertNotIn(PRE + "comments/old-c", self.live.docs)
 
+    def test_a_post_made_here_goes_as_a_create_with_no_read_first(self):
+        """The owner, 2026-12-02: a step planned in this container (step new marks it) costs one write, not a read
+        and a write; a clash with a post already on the Artifact is refused there and re-read, never overwritten."""
+        self.read()
+        self.local("posts", PID, dict(POST, updated_at="2026-11-30T05:00:00Z"))
+        kit.mark_new_post(PID)
+        txt, ok, calls = self.post()
+        self.assertEqual(ok, [True], txt)
+        self.assertEqual([(c["action"], c["doc_id"], c.get("if_version")) for c in calls], [("set", PID, None)])
+        self.assertEqual(len(self.live.docs[PRE + "posts/" + PID][1]) > 0, True)
+
     def test_stress_I1_a_leftover_file_is_no_read_and_an_empty_answer_is(self):
         """I1 stress (found on the real run, 2026-11-30): a file the old layer left in the read folder (kit_docs/_index)
         never counts as a read of the board; a read the session made that matched nothing does."""
