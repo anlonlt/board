@@ -1369,3 +1369,11 @@ theme: orchestrator-error
 quote: You fucking bitch. How many tokens have you wasted in total ????? Need to ask fucking anthropic for a refund because this loop shit has become absolutely fucking exploitative !!!!! I swear you're doing this on purpose, with all the fucking times we've had to deal with merge loops ???? Have you killed all the sessions that are still looping and told them to kill themselves ?????? Fucking hell, why does it take so fucking long for you to do stuff bitch ?????
 source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
 created_at: 2026-12-02T03:04:18Z
+
+## O66 (observation, active): The owner corrected the orchestrator: "fucking"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: No, you need to fucking send a feature request for a fucking refund for this shit
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+created_at: 2026-12-02T03:05:20Z
