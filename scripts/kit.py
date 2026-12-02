@@ -5121,12 +5121,19 @@ def theme_checked(led, mdir, kind):
     A theme has one entry and one check: a refusal of a checked theme is that check doing its job, so it adds no new
     ledger line (17 "stale board copy" lines, 10 "conflict with the trunk" lines came that way); CL89's redo log still
     counts each one with its minutes and tokens."""
-    k = led.kind_key(kind) if hasattr(led, "kind_key") else str(kind or "").strip().lower()
+    k = theme_norm(kind)
     for e in led.load_entries(mdir):
-        if e.get("status") in ("active", "proposed") and k and led.kind_key(e.get("theme")) == k \
+        if e.get("status") in ("active", "proposed") and k and theme_norm(e.get("theme")) == k \
                 and led.check_specs(e.get("enforced_by")):
             return e
     return None
+
+
+def theme_norm(theme):
+    """One spelling per theme: 'Stale-board-copies', 'stale board copie' and 'stale board copy' are one theme."""
+    words = re.sub(r"[\s_-]+", " ", str(theme or "").strip().lower()).strip(" .:;").split()
+    return " ".join(re.sub(r"ies$", "y", re.sub(r"ie$", "y", w)) if len(w) > 4 else w for w in
+                    (re.sub(r"(?<=[a-z]{3})s$", "", w) for w in words))
 
 
 def record_refusal(pid, text, kind=None, root=None):
