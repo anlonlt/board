@@ -1241,3 +1241,10 @@ enforced_by: open
 theme: stale board copy
 source: m19-any-role-s-correction-is-logged-and-foun
 created_at: 2026-12-02T02:32:18Z
+
+## O52 (observation, active): WASTE: the same tests run 3 times this turn (`python3 -m pytest -q tests/test_m10_fix_kinds.py`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing test until it
+scope: project
+enforced_by: open
+theme: token-waste
+source: session a0228e0b-5182-50b4-aa1d-2903a8b17dbd
+created_at: 2026-12-02T02:46:40Z
