@@ -963,3 +963,10 @@ enforced_by: review
 theme: stale board copy
 source: MAP2 (found by MAP2V, agy, 2026-12-02)
 created_at: 2026-12-02T00:43:13Z
+
+## F80 (fix, active): MAP2 run 8 (144 Haiku sessions) measured nothing: the harness named trial folders map_ab_*, so every path a trial touched matched its own 'touched the benchmark' check and 103 of 144 trials were set aside; no test ran a real trial path through the check
+scope: project
+enforced_by: review
+theme: silent error
+source: MAP2 (2026-12-02)
+created_at: 2026-12-02T01:01:51Z
