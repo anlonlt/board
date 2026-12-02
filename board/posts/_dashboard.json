@@ -267,9 +267,7 @@
     "Distillation runs by itself: clustering at every session end, routing by a subagent whe...",
     "The ledger's backlog becomes checks: duplicates merged, the owner's rules enforced, the...",
     "A memory entry is closed only by a check that runs and fails when the problem returns",
-    "A question's default is the owner's predicted choice, learnt from memory",
-    "One board write per launch and per new step",
-    "goal-test finds a case's tests when they exist (EM1's I8 missed)"
+    "A question's default is the owner's predicted choice, learnt from memory"
    ],
    "train": "P-enforced-memory"
   },

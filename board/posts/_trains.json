@@ -250,9 +250,7 @@
     "EM3",
     "EM2",
     "EM1",
-    "EM4",
-    "LW1",
-    "GT1"
+    "EM4"
    ],
    "parent": "",
    "part": "P-enforced-memory",
@@ -2062,8 +2060,8 @@
    "part": "RED-CL92-APPEND-MERGE",
    "post": "red-cl92-app-red-on-main-tests-test-cl92-append-merge",
    "prompt": "",
-   "session": "session_01AE1HGk8QMysSRaGweEiXKv",
-   "state": "running",
+   "session": "",
+   "state": "idle",
    "store": []
   },
   {
@@ -2072,28 +2070,6 @@
    "parent": "P-green-main",
    "part": "RED-M10-FIX-KINDS",
    "post": "red-m10-fix-red-on-main-tests-test-m10-fix-kinds-py",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-enforced-memory",
-   "part": "LW1",
-   "post": "lw1-one-board-write-per-launch-and-per-new-s",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-enforced-memory",
-   "part": "GT1",
-   "post": "gt1-goal-test-finds-a-case-s-tests-when-they",
    "prompt": "",
    "session": "",
    "state": "idle",
