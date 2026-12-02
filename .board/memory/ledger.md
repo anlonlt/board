@@ -162,7 +162,8 @@ scope: project
 enforced_by: refusal:scripts/kit.py#the post is not on the board yet; test:tests/test_cl91_no_sync_layer.py::NoSyncLayer
 theme: stale board copy
 source: cl87-cl77-on-the-real-thing-harmonize-s-hooks
-design: em5-the-nine-repeated-themes-each-get-a-chec
+design: nl1-every-merge-and-sync-loop-killed-at-its
+design_at: 2026-12-02T03:14:42Z
 created_at: 2026-11-30T03:01:09Z
 
 ## F60 (fix, active): A part ignored the say-it-once hook (its next and last message a single ·) and sent a 2,293-character closing summary on a turn the owner did not type; the Stop hook only caught it after it was sent
@@ -195,8 +196,8 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: cl91-the-artifact-without-the-sync-layer-plai
-design: m19-any-role-s-correction-is-logged-and-foun
-design_at: 2026-12-02T02:02:19Z
+design: nl1-every-merge-and-sync-loop-killed-at-its
+design_at: 2026-12-02T03:14:42Z
 created_at: 2026-12-01T20:17:06Z
 
 ## F69 (fix, active): M1's route reader found 0 routes on board, though kit/board/board_server.py serves dozens of /_api/ routes: the one real flow the map had (screen field -> route -> handler -> table) was empty on the kit's own repo, and no check said so
@@ -230,8 +231,8 @@ enforced_by: review
 theme: stale board copy
 quote: Umm, why haven't you updated the artifact at all ?????????
 source: MAP2 (2026-12-01)
-design: m19-any-role-s-correction-is-logged-and-foun
-design_at: 2026-12-02T02:02:19Z
+design: nl1-every-merge-and-sync-loop-killed-at-its
+design_at: 2026-12-02T03:14:42Z
 created_at: 2026-12-01T22:32:02Z
 
 ## F74 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post map2-agents-judg
@@ -239,8 +240,8 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: map2-agents-judge-the-map-a-blind-a-b-test-ma
-design: m19-any-role-s-correction-is-logged-and-foun
-design_at: 2026-12-02T02:02:19Z
+design: nl1-every-merge-and-sync-loop-killed-at-its
+design_at: 2026-12-02T03:14:42Z
 created_at: 2026-12-01T22:59:36Z
 
 ## F75 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post cl16-the-board-t
@@ -248,8 +249,8 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: cl16-the-board-travels-in-git-always-current
-design: m19-any-role-s-correction-is-logged-and-foun
-design_at: 2026-12-02T02:02:19Z
+design: nl1-every-merge-and-sync-loop-killed-at-its
+design_at: 2026-12-02T03:14:42Z
 created_at: 2026-12-01T21:54:18Z
 
 ## F76 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post g2-re-test-by-go
@@ -257,8 +258,8 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: g2-re-test-by-goal-board-data-and-green-mai
-design: m19-any-role-s-correction-is-logged-and-foun
-design_at: 2026-12-02T02:02:19Z
+design: nl1-every-merge-and-sync-loop-killed-at-its
+design_at: 2026-12-02T03:14:42Z
 created_at: 2026-12-01T21:54:46Z
 
 ## F77 (fix, active): The agents' test of the map (asked 2026-11-26 and 11-27: agents judge it, never the owner) was planned only on 11-30 and ran after MAP1: four days of map steps were checked by link checks, never by an agent using the map, the test that would have caught the neighbourhood map
@@ -276,8 +277,8 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: map2-agents-judge-the-map-a-blind-a-b-test-ma
-design: map3-step-0-s-carte-states-each-situation-s-t
-design_at: 2026-12-02T02:02:19Z
+design: nl1-every-merge-and-sync-loop-killed-at-its
+design_at: 2026-12-02T03:14:42Z
 created_at: 2026-12-01T23:48:17Z
 
 ## F79 (fix, active): MAP2 ran the wrong test three times before the owner steered it: 6 easy questions any model answers without a map (Sonnet 21/23 with no map; 1.3M tokens), list questions passed at 7 of 8 (not one check per item), then his 12 questions asked after the fact, which point at the pipe themselves (Haiku 71/72 with no map; 12.5M tokens) instead of his original tasks before anything went wrong
@@ -295,8 +296,8 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: cl81-a-part-is-refused-only-for-work-it-took
-design: map5-the-map-s-plumbing-board-s-routes-connec
-design_at: 2026-12-02T02:02:19Z
+design: nl1-every-merge-and-sync-loop-killed-at-its
+design_at: 2026-12-02T03:14:42Z
 created_at: 2026-12-02T01:00:18Z
 
 ## F87 (fix, active): MAP2's harness leaked the answer keys: workdir_for (git archive HEAD) kept scripts/map_ab*_key.json in every trial's folder; 18 trials cited a key, two read it and scored full (ab3 t10-X, ab7_3 t8-X), so run 7's 'continue CL81: 2 to 11 of 15' is not proved
@@ -318,6 +319,8 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: MAP2 (found by MAP2V, agy, 2026-12-02)
+design: nl1-every-merge-and-sync-loop-killed-at-its
+design_at: 2026-12-02T03:14:42Z
 created_at: 2026-12-02T00:43:13Z
 
 ## F90 (fix, active): MAP2 run 8 (144 Haiku sessions) measured nothing: the harness named trial folders map_ab_*, so every path a trial touched matched its own 'touched the benchmark' check and 103 of 144 trials were set aside; no test ran a real trial path through the check
@@ -355,6 +358,8 @@ scope: project
 enforced_by: open
 theme: stale board copy
 source: m19-any-role-s-correction-is-logged-and-foun
+design: nl1-every-merge-and-sync-loop-killed-at-its
+design_at: 2026-12-02T03:14:42Z
 created_at: 2026-12-02T02:32:18Z
 
 ## O46 (observation, active): WASTE: 7 board calls (ArtifactData) this turn. Say the cost to the owner in one line and propose the cheaper rule (batch them: `kit.py resume` makes the one filtered read, `kit.py artifact post <id>`
@@ -369,6 +374,8 @@ scope: project
 enforced_by: open
 theme: stale board copy
 source: map5-the-map-s-plumbing-board-s-routes-connec
+design: nl1-every-merge-and-sync-loop-killed-at-its
+design_at: 2026-12-02T03:14:42Z
 created_at: 2026-12-02T02:50:39Z
 
 ## O47 (observation, active): WASTE: the same tests run 3 times this turn (`python3 -m unittest tests.test_m19_found_work`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing test until it pa
@@ -621,6 +628,8 @@ scope: project
 enforced_by: open
 theme: stale board copy
 source: m19-any-role-s-correction-is-logged-and-foun
+design: nl1-every-merge-and-sync-loop-killed-at-its
+design_at: 2026-12-02T03:14:42Z
 created_at: 2026-12-02T02:59:58Z
 
 ## O73 (observation, active): The owner corrected the orchestrator: "Why did I"
@@ -667,6 +676,8 @@ scope: project
 enforced_by: open
 theme: stale board copy
 source: pl1-antigravity-web-resumes-the-board-on-mai
+design: nl1-every-merge-and-sync-loop-killed-at-its
+design_at: 2026-12-02T03:14:42Z
 created_at: 2026-12-02T03:10:55Z
 
 ## O77 (observation, active): WASTE: the same tests run 3 times this turn (`python3 -m unittest tests.test_m10_fix_kinds`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing test until it pas
@@ -681,6 +692,8 @@ scope: project
 enforced_by: open
 theme: stale board copy
 source: red-m10-fix-red-on-main-tests-test-m10-fix-kinds-py
+design: nl1-every-merge-and-sync-loop-killed-at-its
+design_at: 2026-12-02T03:14:42Z
 created_at: 2026-12-02T03:00:55Z
 
 ## O78 (observation, active): WASTE: the same tests run 3 times this turn (`python3 -m pytest -q tests/test_m10_fix_kinds.py`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing test until it
@@ -689,3 +702,18 @@ enforced_by: open
 theme: token-waste
 source: session a0228e0b-5182-50b4-aa1d-2903a8b17dbd
 created_at: 2026-12-02T02:46:40Z
+
+## O79 (observation, active): The owner corrected the orchestrator: "Fuck"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: Fuck github merge endpoint shit. No idea what your blabbing about. I said fucking merge and pushh
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b (orchestrator)
+created_at: 2026-12-02T03:13:25Z
+
+## F98 (fix, active): REFUSED: branch merge-all carries step LW1's unlanded work (`lw1-one-board-write-per-launch-and-per-new-s`, branch lw1: merge commit 4f81eb69c). A part's branch holds only its own work and main, so a
+scope: project
+enforced_by: open
+theme: branch carries another step
+source: merge-all
+created_at: 2026-12-02T03:14:19Z

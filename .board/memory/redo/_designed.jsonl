@@ -2,3 +2,4 @@
 {"at": "2026-11-30T04:10:42Z", "cause": "the orchestrator: stale board copy", "post": "rd-stale-boa-redo-twice-the-orchestrator-stale-board"}
 {"at": "2026-12-01T21:59:14Z", "cause": "another step: the batch was refused because a document", "post": "rd-the-batch-redo-twice-another-step-the-batch-was-re"}
 {"at": "2026-12-01T23:49:21Z", "cause": "the kit: relaunch: the part s session ended before done", "post": "rd-relaunch-redo-twice-the-kit-relaunch-the-part-s-s"}
+{"at": "2026-12-02T03:14:10Z", "cause": "main red: branch behind the trunk", "handed": true, "post": "em1-a-memory-entry-is-closed-only-by-a-check"}
