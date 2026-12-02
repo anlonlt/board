@@ -668,6 +668,20 @@ class Map5OnThisRepo(unittest.TestCase):
             if not ln["check"].get("probe"):
                 self.assertIsNone(kit_map.run_check(ROOT, ln["check"], cache), (ln["from"], ln["to"]))
 
+    def test_stress_I7_goal_real_added_file_keeps_every_link_across_a_merge_of_a_flat_main(self):
+        """The real map-added.json merged with a main that never had links (and added a thing): no link lost."""
+        sys.path.insert(0, os.path.join(ROOT, "kit"))
+        import append_merge
+        with open(os.path.join(ROOT, kit_map.ADDED_REL), encoding="utf-8") as fh:
+            ours = json.load(fh)
+        flat = {"about": ours.get("about"), "links": ours.get("links") or [],
+                "things": [{k: v for k, v in t.items() if k != "links"} for t in ours["things"]]}
+        main = dict(flat, things=flat["things"] + [{"id": "rule:from-main", "kind": "rule", "check": {"exists": ["kit"]}}])
+        out = json.loads(append_merge.merge_map(json.dumps(flat), json.dumps(ours), json.dumps(main)))
+        n = sum(1 for t in out["things"] if t.get("links"))
+        self.assertEqual(n, len(ours["things"]), n)
+        self.assertIn("rule:from-main", [t["id"] for t in out["things"]])
+
 
 if __name__ == "__main__":
     unittest.main()
