@@ -1170,3 +1170,10 @@ enforced_by: open
 theme: token-waste
 source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
 created_at: 2026-12-02T02:19:45Z
+
+## O46 (observation, active): WASTE: the same tests run 3 times this turn (`python3 -m unittest tests.test_cl92_append_merge.Merge.test_`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing t
+scope: project
+enforced_by: open
+theme: token-waste
+source: session 8ea36ae0-2449-50bc-bd28-070cac33c60d
+created_at: 2026-12-02T02:42:42Z
