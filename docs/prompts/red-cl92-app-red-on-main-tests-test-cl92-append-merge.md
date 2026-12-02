@@ -10,3 +10,6 @@ Goal: `tests/test_cl92_append_merge.py` fails on main at 65577bbb7, seen by a te
 
 ## What this step answers (the owner's words, or a review's)
 (none named: the task is the orchestrator's; ask under your post if it is unclear)
+
+## What this does differently
+CL92: its own append-merge test is red on main (the CL89 hand-merge case reads a ledger tail that moved); this fixes that test, nothing else
