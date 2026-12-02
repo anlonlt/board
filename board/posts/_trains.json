@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-02T01:26:18Z",
+ "created_at": "2026-12-02T01:57:26Z",
  "rows": [
   {
    "also": [],
@@ -98,7 +98,9 @@
     "M14",
     "M15",
     "M16",
-    "M17"
+    "M17",
+    "M18",
+    "M19"
    ],
    "parent": "",
    "part": "P-memory",
@@ -1736,7 +1738,10 @@
   {
    "also": [],
    "children": [
-    "MAP2V"
+    "MAP2V",
+    "MAP3",
+    "MAP4",
+    "MAP5"
    ],
    "parent": "P-map",
    "part": "MAP2",
@@ -1954,8 +1959,63 @@
    "session": "session_01AE1HGkEHZdEwCEvdGEdndo",
    "state": "running",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "MAP2",
+   "part": "MAP3",
+   "post": "map3-step-0-s-carte-states-each-situation-s-t",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "MAP2",
+   "part": "MAP4",
+   "post": "map4-the-french-game-s-surveyed-carte-measure",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "MAP2",
+   "part": "MAP5",
+   "post": "map5-the-map-s-plumbing-board-s-routes-connec",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-memory",
+   "part": "M18",
+   "post": "m18-the-ledger-s-repeated-fixes-become-valve",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-memory",
+   "part": "M19",
+   "post": "m19-any-role-s-correction-is-logged-and-foun",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-02T01:26:18Z"
+ "updated_at": "2026-12-02T01:57:26Z"
 }

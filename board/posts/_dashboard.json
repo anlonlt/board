@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-02T01:26:00Z",
+ "created_at": "2026-12-02T01:57:26Z",
  "rows": [
   {
    "at": 11,
@@ -111,7 +111,9 @@
     "Every hook reads the orchestrator role one way: 6 of 6 on the takeover fixture",
     "An error a session starts from is said and exits non-zero, never a task printed as if a...",
     "The orchestrator's repeated errors become kit refusals: stray ids, missing --after, ove...",
-    "A session that ignores the say-it-once hook is logged by itself"
+    "A session that ignores the say-it-once hook is logged by itself",
+    "The ledger's repeated fixes become valves in the code",
+    "Any role's correction is logged and found work is planned before done"
    ],
    "train": "P-memory"
   },
@@ -301,11 +303,14 @@
     "Run water through the map: kit.py map flow walks the links from any point and runs thei...",
     "Agents judge the map: a blind A/B test, map vs no map, picks the format",
     "An agy runner double-checks MAP2: keys, tables, a rerun, what was not proved",
-    "Redo twice: the kit: relaunch: the part s session ended before done"
+    "Redo twice: the kit: relaunch: the part s session ended before done",
+    "Step 0's carte states each situation's traps: the gap to the oracle halves",
+    "The French game's surveyed carte, measured on the owner's own requests",
+    "The map's plumbing: board's routes, connected map-added, flow on a command file"
    ],
    "train": "P-map"
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-02T01:26:00Z"
+ "updated_at": "2026-12-02T01:57:26Z"
 }
