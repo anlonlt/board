@@ -889,3 +889,10 @@ enforced_by: review
 theme: token-waste
 source: session 7595bda8-3eae-5924-ba06-6b37a60c126a
 created_at: 2026-12-01T22:15:06Z
+
+## F71 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post g2f-cl83-cl83-on
+scope: project
+enforced_by: review
+theme: conflict with the trunk
+source: g2f-cl83-cl83-on-its-goal-a-merge-that-conflicts
+created_at: 2026-12-01T23:58:47Z
