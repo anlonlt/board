@@ -923,10 +923,20 @@
    "bt": "2026-12-01T20:39:18Z",
    "sig": "14ypfm4.o"
   },
+  "_train-canary": {
+   "at": "2026-12-02T01:19:58Z",
+   "bt": "2026-12-02T01:19:58Z",
+   "sig": "qzg499.k"
+  },
   "_train-cli": {
    "at": "2026-12-01T20:39:18Z",
    "bt": "2026-12-01T20:39:18Z",
    "sig": "m9kmel.h"
+  },
+  "_train-enforced-memory": {
+   "at": "2026-12-02T01:19:58Z",
+   "bt": "2026-12-02T01:19:58Z",
+   "sig": "bul8xh.t"
   },
   "_train-green-main": {
    "at": "2026-12-01T20:39:18Z",
@@ -1475,6 +1485,11 @@
    "bt": "2026-11-23T10:00:25Z",
    "sig": "of94ym.1j6"
   },
+  "cn1-every-batch-starts-with-a-canary-and-sto": {
+   "at": "2026-12-02T01:19:58Z",
+   "bt": "2026-12-02T01:19:58Z",
+   "sig": "8k6d36.vy"
+  },
   "demo-done": {
    "at": "2026-11-22T01:03:07.622Z",
    "sig": "1s5c2fb.2i",
@@ -1562,6 +1577,21 @@
   "demo-viewer-later": {
    "at": "2026-11-22T12:00:40.661Z",
    "sig": "1nr3vj3.3v"
+  },
+  "em1-a-memory-entry-is-closed-only-by-a-check": {
+   "at": "2026-12-02T01:19:58Z",
+   "bt": "2026-12-02T01:19:58Z",
+   "sig": "qs1867.wu"
+  },
+  "em2-the-ledger-s-backlog-becomes-checks-dupl": {
+   "at": "2026-12-02T01:19:58Z",
+   "bt": "2026-12-02T01:19:58Z",
+   "sig": "1hn6z7m.11y"
+  },
+  "em3-distillation-runs-by-itself-at-every-ses": {
+   "at": "2026-12-02T01:19:58Z",
+   "bt": "2026-12-02T01:19:58Z",
+   "sig": "132047m.v1"
   },
   "g1-the-owner-s-goal-is-tested-on-real-data": {
    "at": "2026-12-01T21:31:37Z",
@@ -1769,6 +1799,11 @@
    "at": "2026-12-01T20:39:18Z",
    "bt": "2026-12-01T20:39:18Z",
    "sig": "5341c7.13v"
+  },
+  "rd-relaunch-redo-twice-the-kit-relaunch-the-part-s-s": {
+   "at": "2026-12-02T01:19:58Z",
+   "bt": "2026-12-02T01:19:58Z",
+   "sig": "edbogg.d2"
   },
   "red-train-an-red-on-main-tests-test-train-and-task-tr": {
    "at": "2026-12-01T21:31:37Z",
