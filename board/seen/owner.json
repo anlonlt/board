@@ -1628,6 +1628,16 @@
    "bt": "2026-12-01T22:01:31Z",
    "sig": "qeuhp8.xc"
   },
+  "gt1-goal-test-finds-a-case-s-tests-when-they": {
+   "at": "2026-12-02T02:45:03Z",
+   "bt": "2026-12-02T02:45:03Z",
+   "sig": "t35qtt.gd"
+  },
+  "lw1-one-board-write-per-launch-and-per-new-s": {
+   "at": "2026-12-02T02:45:03Z",
+   "bt": "2026-12-02T02:45:03Z",
+   "sig": "1o2vsb6.eb"
+  },
   "m1-a-map-of-any-project-generated-from-its": {
    "at": "2026-12-01T20:39:18Z",
    "bt": "2026-12-01T20:39:18Z",
@@ -1844,6 +1854,16 @@
    "at": "2026-12-02T01:19:58Z",
    "bt": "2026-12-02T01:19:58Z",
    "sig": "edbogg.d2"
+  },
+  "red-cl92-app-red-on-main-tests-test-cl92-append-merge": {
+   "at": "2026-12-02T02:44:22Z",
+   "bt": "2026-12-02T02:44:22Z",
+   "sig": "lv41go.b7"
+  },
+  "red-m10-fix-red-on-main-tests-test-m10-fix-kinds-py": {
+   "at": "2026-12-02T02:44:22Z",
+   "bt": "2026-12-02T02:44:22Z",
+   "sig": "n1sizg.az"
   },
   "red-train-an-red-on-main-tests-test-train-and-task-tr": {
    "at": "2026-12-01T21:31:37Z",

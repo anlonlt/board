@@ -1,0 +1,7 @@
+{
+ "author": "orchestrator",
+ "created_at": "2026-12-02T02:43:00Z",
+ "from": "orchestrator",
+ "post_id": "_orchestrator",
+ "text": "CL91's session passed on, at 02:42, a message it says is yours: \"stop messaging this session, and never revive a dead conversation again. Start a fresh session for that fix.\" I have stopped messaging finished sessions. This morning I sent fixes to the finished CL91, CL92 and G1 sessions; none of them gets another message. Since the message came through another session, I am not starting the new sessions on it alone. They wait for your word here or in chat: the launch double write (draft fcad45ac on orch3), the red CL92 test (red-cl92-app-red-on-main-tests-test-cl92-append-merge), and goal_tests missing EM1's test_I8_."
+}
