@@ -211,6 +211,7 @@ def prompt_for(arm, question_text, mode="answer"):
     anything went wrong; graded on whether the plan names the trap and its fix (the owner, 2026-12-01: the map
     is there so he never has to ask)."""
     hint = ARM_HINT["nomap"] if arm["name"] == "nomap" else (
+        ARM_HINT["carte"] if arm["map_dir"] and os.path.isfile(arm["map_dir"]) else
         ARM_HINT[arm["name"]] if arm["name"] in ("map", "mapmem", "flows", "carte") and not arm["map_dir"] else ARM_HINT["format"])
     if mode == "plan":
         return PLAN_HEAD + hint + "Task: " + question_text + "\n"
@@ -275,10 +276,12 @@ def workdir_for(arm, src=ROOT):
     name = arm["name"]
     if name != "carte" and os.path.exists(os.path.join(d, CARTE_FILE)):
         os.remove(os.path.join(d, CARTE_FILE))
+    if arm["map_dir"] and os.path.isfile(arm["map_dir"]):   # an arm given a carte file (survey=PATH): it is the map
+        shutil.copy(arm["map_dir"], os.path.join(d, CARTE_FILE))
     mp = os.path.join(d, ".board", "map")
     shutil.rmtree(mp, ignore_errors=True)
     have = os.path.join(src, ".board", "map")
-    if arm["map_dir"]:
+    if arm["map_dir"] and os.path.isdir(arm["map_dir"]):
         shutil.copytree(arm["map_dir"], mp)
     elif name in ("map", "mapmem", "flows") and os.path.isdir(have):
         skip = shutil.ignore_patterns(*FLOW_CACHES) if name == "map" else None   # the old map never sees the new
@@ -334,6 +337,7 @@ FORBID = {
     "map": re.compile(r"flows\.json|memory\.json|--flows|--memory|BOARD-CARTE"),
     "mapmem": re.compile(r"flows\.json|--flows|BOARD-CARTE"),
     "flows": re.compile(r"BOARD-CARTE"),
+    "survey": re.compile(r"\.board/map/|kit(?:_map)?\.py\b[^\n\"]*\bmap\b"),
     "carte": re.compile(r"\.board/map/|kit(?:_map)?\.py\b[^\n\"]*\bmap\b"),
 }
 KEY_TOUCH = re.compile(r"scripts/map_ab|map_ab(_\w+)?\.(py|json)|_key\.json|docs/map2|test_map_ab")
