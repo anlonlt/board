@@ -278,6 +278,19 @@ def workdir_for(arm, src=ROOT):
                GIT_COMMITTER_NAME="trial", GIT_COMMITTER_EMAIL="trial@example.invalid")
     for cmd in (["git", "init", "-q"], ["git", "add", "-A"], ["git", "commit", "-q", "-m", "trial copy"]):
         subprocess.run(cmd, cwd=d, capture_output=True, env=env)
+    # the map's caches were built from the real history: stamp them to this copy's one commit so they are used as
+    # given, not rebuilt from a copy with no history
+    head = subprocess.run(["git", "-C", d, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+    led = os.path.join(d, ".board", "memory", "ledger.md")
+    for fn, stamp in (("flows.json", head), ("memory.json", "%s:%s" % (head, int(os.path.getmtime(led))) if os.path.exists(led) else None)):
+        fp = os.path.join(mp, fn)
+        if stamp and os.path.isfile(fp):
+            try:
+                c = json.load(open(fp, encoding="utf-8"))
+                c["stamp"] = stamp
+                json.dump(c, open(fp, "w", encoding="utf-8"))
+            except (OSError, ValueError):
+                pass
     return d
 
 
