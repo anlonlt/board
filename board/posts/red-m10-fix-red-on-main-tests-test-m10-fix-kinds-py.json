@@ -1,5 +1,6 @@
 {
  "body": "Goal: `tests/test_m10_fix_kinds.py` fails on main at 10c2d3a2c, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
+ "branch": "red-m10-fix-kinds",
  "column": "info",
  "created_at": "2026-12-02T02:41:18Z",
  "damage": "tests/test_m10_fix_kinds.py is red on main (found by a test run, CL85)",
@@ -7,15 +8,22 @@
  "from": "orchestrator",
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
  "kind": "bug",
+ "launched_at": "2026-12-02T02:45:45Z",
+ "orchestrator": "session_01AE1HGje52ZybERWR2azjBA",
+ "orchestrator_device": "web",
+ "orchestrator_name": "session_01AE1HGje52ZybERWR2azjBA",
  "part": "RED-M10-FIX-KINDS",
  "planned_by": "orchestrator",
  "red_main_commit": "10c2d3a2c86173328f9801f265a97f942182507c",
  "red_on_main": "tests/test_m10_fix_kinds.py",
  "repo": "anlonlt/board",
- "status": "planned",
+ "runner": "claude-web",
+ "session_id": "pending: create_session (board-red-m10-fix-kinds)",
+ "status": "in progress",
  "task": "Goal: `tests/test_m10_fix_kinds.py` fails on main at 10c2d3a2c, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_m10_fix_kinds.py",
  "train": "green-main",
- "updated_at": "2026-12-02T02:45:40Z",
- "work_branch": "pl1"
+ "updated_at": "2026-12-02T02:45:45Z",
+ "work_branch": "pl1",
+ "working_by": "owner"
 }
