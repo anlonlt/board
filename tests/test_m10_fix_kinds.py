@@ -160,12 +160,13 @@ class DoneRecordsTheFix(Tmp):
 
 
 SNAPSHOT = "77c71635"   # the kit's own ledger on 2026-12-01 23:32 (later designs, EM2, EM5..., move the live one on)
+# RED-M10-FIX-KINDS: the snapshot is a committed file, not `git show SNAPSHOT:...`: a cloud session clones ~50 commits
+# and 77c71635 was already 79 behind main, so the git read failed there and the test fell back to the live ledger (red)
+SNAPSHOT_FILE = Path(__file__).resolve().parent / "fixtures" / ("m10_ledger_%s.md" % SNAPSHOT)
 
 
 def snapshot_text():
-    import subprocess
-    r = subprocess.run(["git", "-C", str(ROOT), "show", SNAPSHOT + ":.board/memory/ledger.md"], capture_output=True, text=True)
-    return r.stdout if r.returncode == 0 else (ROOT / ".board" / "memory" / "ledger.md").read_text(encoding="utf-8")
+    return SNAPSHOT_FILE.read_text(encoding="utf-8")
 
 
 class Seed(unittest.TestCase):
@@ -211,6 +212,63 @@ class Seed(unittest.TestCase):
         # M15 (11-30): "never hide an error" is enforced by a test now (R8, R9: tests/test_m15_startup_errors.py): no
         # alarm for it even with its design step taken out, which is what enforcing a rule means
         self.assertFalse(any("never hide an error" in l for l in first), first)
+
+
+class Snapshot(unittest.TestCase):
+    """RED-M10-FIX-KINDS: the seed tests read a frozen ledger that holds in any clone, whatever the live one becomes."""
+    def _seed_holds(self, text):
+        with tempfile.TemporaryDirectory() as m:
+            Path(m, "ledger.md").write_text(text, encoding="utf-8")
+            k = {x["kind"]: x for x in led.fix_kinds(m)}
+        self.assertEqual(k["platform leak"]["total"], 8)
+        self.assertEqual(k["platform leak"]["design"], "r5-every-rule-that-differs-by-platform-says")
+
+    def test_I1_seed_reads_the_frozen_ledger_on_main(self):
+        self.assertTrue(SNAPSHOT_FILE.is_file(), SNAPSHOT_FILE)
+        self.assertEqual(snapshot_text(), SNAPSHOT_FILE.read_text(encoding="utf-8"))
+        self._seed_holds(snapshot_text())
+
+    def test_I2_shallow_clone_without_the_snapshot_commit(self):
+        """a root with no git history (a depth-50 clone has no 77c71635): the same ledger, not the live one."""
+        with tempfile.TemporaryDirectory() as r:
+            Path(r, ".board", "memory").mkdir(parents=True)
+            Path(r, ".board", "memory", "ledger.md").write_text("# ledger\n", encoding="utf-8")
+            with mock.patch(__name__ + ".ROOT", Path(r)):
+                text = snapshot_text()
+        self.assertIn("design: r5-every-rule-that-differs-by-platform-says", text)
+        self._seed_holds(text)
+
+    def test_stress_I2_git_missing_and_live_ledger_moved(self):
+        """no git at all on PATH, and a live ledger whose platform-leak design moved on: still the snapshot's 8 and r5."""
+        moved = snapshot_text().replace("design: r5-every-rule-that-differs-by-platform-says",
+                                        "design: em9-a-later-design-step")
+        with tempfile.TemporaryDirectory() as r:
+            Path(r, ".board", "memory").mkdir(parents=True)
+            Path(r, ".board", "memory", "ledger.md").write_text(moved, encoding="utf-8")
+            with mock.patch(__name__ + ".ROOT", Path(r)), mock.patch.dict(os.environ, {"PATH": r}):
+                text = snapshot_text()
+        self._seed_holds(text)
+
+    def test_I3_live_ledger_moving_on_changes_nothing(self):
+        live = (ROOT / ".board" / "memory" / "ledger.md").read_text(encoding="utf-8")
+        before = snapshot_text()
+        with tempfile.TemporaryDirectory() as r:
+            Path(r, ".board", "memory").mkdir(parents=True)
+            Path(r, ".board", "memory", "ledger.md").write_text(live + "design: em99-later\n", encoding="utf-8")
+            with mock.patch(__name__ + ".ROOT", Path(r)):
+                self.assertEqual(snapshot_text(), before)
+
+    def test_stress_I4_fixture_matches_the_commit_where_git_has_it(self):
+        """the fixture holds 77c71635's bytes exactly when this clone has that commit; in a shallow one, its known lines."""
+        import subprocess
+        r = subprocess.run(["git", "-C", str(ROOT), "show", SNAPSHOT + ":.board/memory/ledger.md"],
+                           capture_output=True, text=True)
+        if r.returncode == 0:
+            self.assertEqual(snapshot_text(), r.stdout)
+        else:
+            for line in ("design: cl53-a-session-always-starts-on-the-newest-co",
+                         "design: m15-an-error-a-session-starts-from-is-said-a"):
+                self.assertIn(line, snapshot_text())
 
 
 if __name__ == "__main__":

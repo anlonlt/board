@@ -675,3 +675,17 @@ enforced_by: open
 theme: token-waste
 source: session aec66f29-7dca-5e63-8213-2b1e069460b4
 created_at: 2026-12-02T02:49:03Z
+
+## F97 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post red-m10-fix-red-
+scope: project
+enforced_by: open
+theme: stale board copy
+source: red-m10-fix-red-on-main-tests-test-m10-fix-kinds-py
+created_at: 2026-12-02T03:00:55Z
+
+## O78 (observation, active): WASTE: the same tests run 3 times this turn (`python3 -m pytest -q tests/test_m10_fix_kinds.py`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing test until it
+scope: project
+enforced_by: open
+theme: token-waste
+source: session a0228e0b-5182-50b4-aa1d-2903a8b17dbd
+created_at: 2026-12-02T02:46:40Z
