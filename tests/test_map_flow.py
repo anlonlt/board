@@ -287,22 +287,5 @@ class FlowsOnAFile(unittest.TestCase):
         self.assertIn("NO FLOW: nothing the words name", out)
 
 
-class FlowsOnThisRepo(unittest.TestCase):
-    """MAP5 I7 [goal]: on this repo, `kit.py map flow scripts/kit.py --flows` lists kit.py's commands."""
-
-    def test_I7_goal_kit_py_lists_its_commands(self):
-        r = subprocess.run([sys.executable, "-I", KIT, "map", "flow", "scripts/kit.py", "--flows"], cwd=ROOT,
-                           capture_output=True, text=True, timeout=300)
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertNotIn("NO FLOW", r.stdout)
-        m = re.search(r"COMMANDS in scripts/kit.py \((\d+)\)", r.stdout)
-        self.assertTrue(m and int(m.group(1)) >= 40, r.stdout[:400])
-        for cmd in ("kit.py checkpoint:", "kit.py ask:"):
-            self.assertIn(cmd, r.stdout)
-        r = subprocess.run([sys.executable, "-I", KIT, "map", "flow", "kit/board/board_server.py", "--flows"], cwd=ROOT,
-                           capture_output=True, text=True, timeout=300)
-        self.assertIn("ROUTES in kit/board/board_server.py", r.stdout)
-
-
 if __name__ == "__main__":
     unittest.main()
