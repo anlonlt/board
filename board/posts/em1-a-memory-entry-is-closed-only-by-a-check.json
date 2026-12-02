@@ -1,6 +1,12 @@
 {
  "body": "Reading the ledger code (kit/ledger.py, kit.py ledger) before writing intent",
  "branch": "em1",
+ "checkpoint": {
+  "at": "2026-12-02T01:30:10Z",
+  "branch": "em1",
+  "pushed": true,
+  "sha": "01b9e4c6"
+ },
  "column": "info",
  "created_at": "2026-12-02T01:14:35Z",
  "first_resume": {
@@ -107,24 +113,24 @@
   },
   {
    "n": 3,
-   "status": "open",
+   "status": "done",
    "title": "Gates: launch, land and Stop refuse open themes"
   },
   {
    "n": 4,
-   "status": "open",
+   "status": "done",
    "title": "No review default: an entry without a check is open; resume counts open entries by theme"
   },
   {
    "n": 5,
-   "status": "open",
+   "status": "doing",
    "title": "Tests from the intent cases, real ledger case, full suites"
   }
  ],
  "task": "Priority P1 (blocks EM3). Owner 2026-12-02: 128 of 133 ledger entries are enforced_by review; `--enforced-by` defaults to review (scripts/kit.py ~12900); `ledger design` (kit/ledger.py mark_designed) only links a post and marks it designed; the Stop/launch gates are cleared by that bookkeeping.\n\nGoal (extended): no entry, fix kind or owner rule counts as handled until a named test, hook or refusal exists, runs in the suites, and fails under a break of the thing it guards. Bookkeeping can never satisfy a gate.\n\nDo: remove the review default (an entry without a check is \"open\", shown as such); `ledger design` and the Stop/launch gates accept only a check that exists on main or the named step's branch and fails under break (reuse done's breaks machinery); a design pointed at a stalled or complete step whose check never appeared reopens after 24 h; resume counts open entries by theme.\n\n[goal] case: on this repo's real ledger, the gate refuses tonight's real case (stale board copy pointed at a stalled step with no test) and accepts a theme with a real failing-under-break test.\n",
  "title": "A memory entry is closed only by a check that runs and fails when the problem returns",
  "train": "enforced-memory",
- "updated_at": "2026-12-02T01:30:06Z",
+ "updated_at": "2026-12-02T01:30:10Z",
  "work_branch": "main",
  "working_by": "owner"
 }
