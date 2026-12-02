@@ -16,10 +16,10 @@
  "breaks": "revert",
  "check": "python3 -m pytest -q tests/test_m10_fix_kinds.py",
  "checkpoint": {
-  "at": "2026-12-02T02:48:48Z",
+  "at": "2026-12-02T03:01:24Z",
   "branch": "red-m10-fix-kinds",
   "pushed": true,
-  "sha": "82f4d09c"
+  "sha": "95c3fbf8"
  },
  "column": "info",
  "created_at": "2026-12-02T02:41:18Z",
@@ -100,12 +100,17 @@
    "n": 1,
    "status": "done",
    "title": "shallow-clone fix for the M10 seed tests"
+  },
+  {
+   "n": 2,
+   "status": "doing",
+   "title": "done: blocked by the intent gate's base and M19's live-board test"
   }
  ],
  "task": "Goal: `tests/test_m10_fix_kinds.py` fails on main at 10c2d3a2c, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_m10_fix_kinds.py",
  "train": "green-main",
- "updated_at": "2026-12-02T03:01:15Z",
+ "updated_at": "2026-12-02T03:01:24Z",
  "verdict": "The M10 seed tests pass on main again, and now also in a shallow cloud clone where the old fix still failed 2 of 15.",
  "work_branch": "pl1",
  "working_by": "owner"
