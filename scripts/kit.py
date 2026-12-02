@@ -2265,6 +2265,18 @@ def calls_text(calls, then):
     return "\n".join(lines) + "\n\nThen: %s\n" % then
 
 
+def mark_new_post(pid):
+    """The owner, 2026-12-02: a post made here is new: its first write is a create with no read before it (a clash
+    with a post already on the Artifact is refused there, and the refusal re-reads that one document)."""
+    try:
+        kc, base_dir = _kc(), _art_dir()
+        seen = kc.seen_read(base_dir)
+        seen.setdefault("absent", {})[_art_full("posts", pid)] = time.time()
+        write_doc(os.path.join(base_dir, kc.SEEN), seen)
+    except Exception:  # noqa: BLE001 - only a saved read is lost: artifact post then reads first, as before
+        pass
+
+
 def artifact_post(pid, url=None, token=None, again=False):
     """CL91: the calls that write this session's own post (and the comments it made under it) to the Artifact, and
     nothing else. (text, calls). The post: an `update` of the fields changed since its base, pinned to the version
@@ -8083,6 +8095,8 @@ def step_new(train, part, title, task="", parent=None, sources=(), model=None, r
                  "collection": "repos/%s/posts" % att, "doc_id": pid, "file_path": fp}
     elif not _board_write("set", "posts", pid, doc):
         return {"error": "the board did not take step %s (is the board server running?)" % part}
+    elif artifact_here():
+        mark_new_post(pid)
     # CL54: the task is written once, on the post; `kit.py launch` generates docs/prompts/<pid>.md from it and commits it
     rel, made = "docs/prompts/%s.md" % pid, False
     rec = train_record(posts, train)
@@ -9135,6 +9149,11 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
     out["session_id"] = sess
     out["trains"] = tr is not None
     if artifact_here():                        # CL51: on a computer, launch sends nothing to the Artifact
+        if str(sess).startswith("pending: create_session"):
+            # the owner, 2026-12-02: one write per launch, not two: the session id comes from create_session, and
+            # `launch <post> --session-id <id>` sends the post once, with it
+            out["post_deferred"] = "the post goes to the board with `--session-id` (one write)"
+            return out
         try:                                   # CL91: the post's own pinned write (CL67: the Trains card is the kit-cards rebuild's)
             out["post_calls"] = artifact_post(pid, url=url, token=token)[0]
         except Exception as e:  # the local copy has it; `kit.py artifact post <id>` carries it later
@@ -9175,6 +9194,8 @@ def launch_text(r):
                      % (json.dumps(r["create_session"], ensure_ascii=False), r["post"]))
     if r.get("artifact_write"):
         lines.append("Then the post on the Artifact: `ArtifactData` %s." % json.dumps(r["artifact_write"], ensure_ascii=False))
+    if r.get("post_deferred"):
+        lines.append("The board: " + r["post_deferred"] + ".")
     if r.get("post_calls"):
         lines.append(r["post_calls"].rstrip())
     if r.get("push_error"):

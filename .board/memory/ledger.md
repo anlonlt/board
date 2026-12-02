@@ -1163,3 +1163,19 @@ enforced_by: open
 theme: token-waste
 source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
 created_at: 2026-12-02T02:19:45Z
+
+## O46 (observation, active): The owner corrected the orchestrator: "Why did I"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: If it's a fix, it's an immediate one, not a planned part. Why did I need to repeat myself ?
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+created_at: 2026-12-02T02:21:26Z
+
+## R10 (rule, active): The orchestrator asked whether to plan a step for launch's extra board writes instead of fixing them; R5's '(or planned as a step)' let it. Fixed the same turn (launch writes once; a new post skips the read).
+scope: project
+enforced_by: open
+theme: a kit fix the orchestrator finds is made at once, never planned as a step or asked
+quote: If it's a fix, it's an immediate one, not a planned part. Why did I need to repeat myself ?
+source: chat 2026-12-02
+created_at: 2026-12-02T02:37:08Z
