@@ -1031,3 +1031,17 @@ theme: orchestrator-error
 quote: And so why ? What about all the parts that implemented hooks, automatic distillation, etc. why hasn't that been done automatically in the background ?
 source: session 4fb1fc6c-83f5-5dbd-b544-2d54e7220a15
 created_at: 2026-12-02T01:11:30Z
+
+## F84 (fix, active): the trunk moved since you started and your check fails merged with it (exit 1): assertIn("still passes after breaks", r.get("error", "")) ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+scope: project
+enforced_by: open
+theme: branch behind the trunk
+source: em1-a-memory-entry-is-closed-only-by-a-check
+created_at: 2026-12-02T01:48:44Z
+
+## F85 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post em1-a-memory-ent
+scope: project
+enforced_by: open
+theme: stale board copy
+source: em1-a-memory-entry-is-closed-only-by-a-check
+created_at: 2026-12-02T01:48:44Z
