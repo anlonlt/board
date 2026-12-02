@@ -294,6 +294,9 @@ def cmd_save(quiet=False):
               "sync retries. If this web session may only push its own branch, tell the owner: the board cannot leave "
               "this session." % (mirror_branch(), line, mirror_path()))
         return 1
+    if "not pushed" in line:                           # PL1: a refused push is never called "in git"
+        print("save: THE BOARD IS NOT ON GITHUB (origin/%s): %s" % (mirror_branch(), line.split(": ", 1)[-1]))
+        return 1
     if not quiet or "pushed" not in line:
         print("save: the board is in git (origin/%s): %s" % (mirror_branch(), line.split(": ", 1)[-1]))
     return 0

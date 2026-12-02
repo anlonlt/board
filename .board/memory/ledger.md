@@ -661,3 +661,17 @@ theme: no merge loops
 quote: All merge loops must be killed killledd killleeddddd
 source: MAP2 (2026-12-02), the owner
 created_at: 2026-12-02T02:47:48Z
+
+## F96 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post pl1-antigravity-
+scope: project
+enforced_by: open
+theme: stale board copy
+source: pl1-antigravity-web-resumes-the-board-on-mai
+created_at: 2026-12-02T03:10:55Z
+
+## O77 (observation, active): WASTE: the same tests run 3 times this turn (`python3 -m unittest tests.test_m10_fix_kinds`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing test until it pas
+scope: project
+enforced_by: open
+theme: token-waste
+source: session aec66f29-7dca-5e63-8213-2b1e069460b4
+created_at: 2026-12-02T02:49:03Z
