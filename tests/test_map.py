@@ -628,6 +628,22 @@ class AddedAsPipes(unittest.TestCase):
         kit_map.add_external_thing(self.root, {"id": "svc:x", "kind": "external-service", "check": {"probe": "open x"}},
                                    links=[{"from": "file:app/core.py", "kind": "calls", "check": {"file": "app/core.py", "contains": "run"}}])
 
+    def test_stress_I4_a_things_links_survive_a_merge_where_the_other_side_added_a_thing(self):
+        sys.path.insert(0, os.path.join(ROOT, "kit"))
+        import append_merge
+        base = {"things": [dict(self.GUIDE)], "links": []}
+        ours = {"things": [dict(self.GUIDE, links=[{"to": "file:app/core.py", "kind": "names",
+                                                    "check": {"file": "docs/guide.md", "contains": "app/core.py"}}])], "links": []}
+        theirs = {"things": [dict(self.GUIDE), {"id": "rule:new", "kind": "rule", "check": {"exists": ["app"]}}], "links": []}
+        for a, b in ((ours, theirs), (theirs, ours)):          # whichever side merges the other
+            out = json.loads(append_merge.merge_map(json.dumps(base), json.dumps(a), json.dumps(b)))
+            g = next(t for t in out["things"] if t["id"] == "doc:guide")
+            self.assertEqual(len(g.get("links") or []), 1, out)
+            self.assertIn("rule:new", [t["id"] for t in out["things"]])
+        gone = {"things": [{k: v for k, v in ours["things"][0].items() if k != "links"}], "links": []}   # a side that removes them
+        out = json.loads(append_merge.merge_map(json.dumps(ours), json.dumps(ours), json.dumps(gone)))
+        self.assertNotIn("links", out["things"][0])
+
 
 class Map5OnThisRepo(unittest.TestCase):
     """MAP5 I7 [goal], on this repo: board's routes on the map, every added thing a connected pipe that holds."""

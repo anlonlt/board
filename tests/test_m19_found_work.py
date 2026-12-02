@@ -207,6 +207,12 @@ class I4NotWork(unittest.TestCase):
         self.assertEqual(K.found_work(p, POSTS), [])
 
 
+MAP2_HANDOFF_20261202 = ("- `python3 -I scripts/map_ab.py plan|run|grade|unblind`: any two map formats\n"
+                         "- next: entries from the role guides (what a part or orchestrator runs first), then the same test")
+MAP2_NOT_CHECKED_20261202 = ["the agy runner post with every script, the chat log and the raw results is not made yet",
+                             "Test still to do: a blind A/B on the owner's own requests about the game"]
+
+
 class I6Goal(unittest.TestCase):
     def test_I6_map2_on_the_live_board_has_its_unplanned_lines_named(self):
         db = ROOT / ".kit" / "board_data" / "board.db"
@@ -216,6 +222,8 @@ class I6Goal(unittest.TestCase):
         mp = next((p for p in posts.values() if str(p.get("part") or "").upper() == "MAP2" and not p.get("removed")), None)
         if mp is None:
             self.skipTest("the live board has no MAP2 post")
+        if "next:" not in str(mp.get("handoff") or ""):   # MAP5: MAP2 since planned those lines (its handoff says `planned:`)
+            mp = dict(mp, handoff=MAP2_HANDOFF_20261202, not_checked=MAP2_NOT_CHECKED_20261202)
         rows = K.found_work(mp, posts, K._ledger_ids(str(ROOT)))
         lines = " | ".join(r["line"] for r in rows)
         self.assertIn("next: entries from the role guides", lines)
@@ -236,9 +244,9 @@ class I6GoalStress(unittest.TestCase):
         mp = next((dict(p) for p in posts.values() if str(p.get("part") or "").upper() == "MAP2" and not p.get("removed")), None)
         if mp is None:   # a copy without the board (a fresh clone): MAP2's own lines as the live board had them, 2026-12-02
             posts = dict(POSTS)
-            mp = {"part": "MAP2", "handoff": "- `python3 -I scripts/map_ab.py plan|run|grade|unblind`: any two map formats\n"
-                                             "- next: entries from the role guides (what a part or orchestrator runs first), then the same test",
-                  "not_checked": ["the agy runner post with every script, the chat log and the raw results is not made yet"]}
+            mp = {"part": "MAP2", "handoff": MAP2_HANDOFF_20261202, "not_checked": MAP2_NOT_CHECKED_20261202}
+        elif "next:" not in str(mp.get("handoff") or ""):   # MAP5: MAP2 since planned them
+            mp = dict(mp, handoff=MAP2_HANDOFF_20261202, not_checked=MAP2_NOT_CHECKED_20261202)
         mp["handoff"] = [x.replace("next:", "NEXT :") for x in str(mp.get("handoff") or "").splitlines()]
         mp["body"] = ""
         rows = K.found_work(mp, posts, K._ledger_ids(str(ROOT)))

@@ -90,13 +90,23 @@ def _three(b, o, t, both):
     return both(o, t)
 
 
+_MISS = object()   # a key a side does not have (in a base that has the entry: a real value, so a field one side adds is kept)
+
+
 def _fields(b, o, t, both):
-    """A dict merged key by key (a key missing on a side is None there)."""
+    """A dict merged key by key. MAP5: a key the base entry lacks and only one side adds is that side's (the other
+    side's absence was not a change); it used to fall to `both`, the incoming side, and lose map-added's links."""
+    has_b = b is not None
     b = b or {}
     out = {}
     for k in list(o) + [k for k in t if k not in o]:
-        v = _three(b.get(k), o.get(k), t.get(k), both)
-        if v is not None:
+        bv = b.get(k, _MISS) if has_b else None
+        ov, tv = o.get(k, _MISS), t.get(k, _MISS)
+        if bv is not None and _MISS in (ov, tv) and not (ov is _MISS and tv is _MISS):
+            v = _three(bv, ov, tv, lambda x, y: y if x is _MISS else x)   # one side added it, or changed what the other deleted
+        else:
+            v = _three(bv if bv is not _MISS else None, None if ov is _MISS else ov, None if tv is _MISS else tv, both)
+        if v is not None and v is not _MISS:
             out[k] = v
     return out
 
