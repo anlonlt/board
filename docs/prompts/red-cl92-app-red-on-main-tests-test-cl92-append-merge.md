@@ -12,4 +12,4 @@ Goal: `tests/test_cl92_append_merge.py` fails on main at 65577bbb7, seen by a te
 (none named: the task is the orchestrator's; ask under your post if it is unclear)
 
 ## What this does differently
-CL92: its own append-merge test is red on main (the CL89 hand-merge case reads a ledger tail that moved); this fixes that test, nothing else
+G2F-CL83: a different test (kit-copy merge); this step fixes only test_cl92_append_merge's CL89 case on main
