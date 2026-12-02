@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-02T03:21:48Z",
+ "created_at": "2026-12-02T03:22:33Z",
  "rows": [
   {
    "at": 11,
@@ -299,7 +299,8 @@
     "Red on main: tests/test_em2_ledger_checks.py",
     "Red on main: tests/test_map.py",
     "Red on main: tests/test_landing.py",
-    "Red on main: tests/test_map5_goal.py"
+    "Red on main: tests/test_map5_goal.py",
+    "Red on main: tests/test_platform_matrix.py"
    ],
    "train": "P-green-main"
   },
@@ -347,5 +348,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-02T03:21:48Z"
+ "updated_at": "2026-12-02T03:22:33Z"
 }

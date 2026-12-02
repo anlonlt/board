@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-02T03:21:48Z",
+ "created_at": "2026-12-02T03:22:33Z",
  "rows": [
   {
    "also": [],
@@ -283,7 +283,8 @@
     "RED-EM2-LEDGER-CHECKS",
     "RED-MAP",
     "RED-LANDING",
-    "RED-MAP5-GOAL"
+    "RED-MAP5-GOAL",
+    "RED-PLATFORM-MATRIX"
    ],
    "parent": "",
    "part": "P-green-main",
@@ -2194,8 +2195,19 @@
    "session": "",
    "state": "idle",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-PLATFORM-MATRIX",
+   "post": "red-platform-red-on-main-tests-test-platform-matrix-p",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-02T03:21:48Z"
+ "updated_at": "2026-12-02T03:22:33Z"
 }
