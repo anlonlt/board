@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-02T01:55:58Z",
+ "created_at": "2026-12-02T01:57:26Z",
  "rows": [
   {
    "at": 11,
@@ -112,7 +112,8 @@
     "An error a session starts from is said and exits non-zero, never a task printed as if a...",
     "The orchestrator's repeated errors become kit refusals: stray ids, missing --after, ove...",
     "A session that ignores the say-it-once hook is logged by itself",
-    "The ledger's repeated fixes become valves in the code"
+    "The ledger's repeated fixes become valves in the code",
+    "Any role's correction is logged and found work is planned before done"
    ],
    "train": "P-memory"
   },
@@ -311,5 +312,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-02T01:55:58Z"
+ "updated_at": "2026-12-02T01:57:26Z"
 }
