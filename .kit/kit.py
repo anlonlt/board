@@ -11538,7 +11538,7 @@ def prove_design_check(spec, breaks, branch="", root=ROOT, timeout=900):
     return ("%s %s" % (sha[:12], ref)).strip() if ref else "worktree", []
 
 
-def plan_design(theme, post="", train="", db_path=None, check="", breaks="", now=None):
+def plan_design(theme, post="", train="", db_path=None, check="", breaks="", now=None, root=None):
     """M10/EM1: the step for a kind fixed three times (or a rule he said twice). With `check` and `breaks`: the check is
     proved (on main or the step's branch, run by the suites, failing under the break) and the theme is enforced. With
     none: a pending design, accepted only onto a live step (or one `train` makes now); it stops covering the theme 24 h
@@ -11574,7 +11574,7 @@ def plan_design(theme, post="", train="", db_path=None, check="", breaks="", now
     if check or breaks:
         if not (check and breaks):
             return {"error": "design: --check and --breaks go together (the check must be seen failing under the break)"}
-        proof, err = prove_design_check(check, breaks, branch=st.get("branch", ""))
+        proof, err = prove_design_check(check, breaks, branch=st.get("branch", ""), root=root or ROOT)
         if err:
             return {"error": "design NOT recorded: %s" % "; ".join(err)}
     elif not made:

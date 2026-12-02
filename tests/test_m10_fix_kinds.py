@@ -166,21 +166,23 @@ class Seed(unittest.TestCase):
         k = {x["kind"]: x for x in led.fix_kinds(m)}
         self.assertEqual(k["platform leak"]["total"], 8)                       # CL26, CL28, CL37, CL44 x2, CL51, R4, 106bba6
         self.assertEqual(k["platform leak"]["design"], "r5-every-rule-that-differs-by-platform-says")
-        # 11-27: the orchestrator gave the two other kinds their design steps (CL71, CL72): no alarm for them any more
+        # 11-27: the orchestrator gave the two other kinds their design steps (CL71, CL72). EM1 (the owner, 2026-12-02:
+        # "Bookkeeping can never satisfy a gate"): a design with no check, onto steps long complete, quiets nothing now
         self.assertGreaterEqual(k["silent error"]["total"], 3)
-        self.assertTrue(k["silent error"]["design"])
         self.assertGreaterEqual(k["two copies out of sync"]["total"], 3)
-        self.assertTrue(k["two copies out of sync"]["design"])
-        first = led.alarm_lines(m)[0]
-        self.assertFalse(any("silent error" in l or "two copies out of sync" in l for l in first), first)
-        # 11-30 (9d34c053): the orchestrator gave the owner's two rules said twice their design steps (CL53, M15): the
-        # ledger keeps them, with the step, and the alarm no longer says them (CL83: the ledger moved on, not the rule)
-        rules = {r["theme"]: r for r in led.owner_rules(m)}
+        steps = {p: {"complete": True, "active_at": "2026-11-30T00:00:00Z"} for p in
+                 {e.get("design") for e in led.load_entries(m) if e.get("design")}}
+        first = led.alarm_lines(m, steps=steps)[0]
+        self.assertTrue(any("silent error" in l for l in first), first)
+        self.assertTrue(any("two copies out of sync" in l for l in first), first)
+        # 11-30 (9d34c053): the owner's two rules said twice got design steps (CL53, M15): "git is the one source" has no
+        # check, so it is said again; "never hide an error" is enforced by a test that exists (R8, R9)
+        rules = {r["theme"]: r for r in led.owner_rules(m, steps=steps, root=str(ROOT))}
         for th in ("git is the one source", "never hide an error"):
             self.assertGreaterEqual(rules[th]["count"], 2, th)
-            self.assertTrue(rules[th]["design"], th)
-            self.assertFalse(rules[th]["raised"], th)
-            self.assertFalse(any(th in l for l in first), first)
+        self.assertTrue(rules["git is the one source"]["raised"])
+        self.assertFalse(rules["never hide an error"]["raised"])
+        self.assertEqual(rules["never hide an error"]["state"], "enforced")
 
     def test_the_orchestrator_s_resume_says_them_first(self):
         """the kit's own ledger with the two rules' design steps taken out: resume says both, before anything else."""
