@@ -1075,3 +1075,10 @@ enforced_by: review
 theme: stale board copy
 source: cl67-the-orchestrator-s-push-never-sends-the
 created_at: 2026-12-02T01:42:01Z
+
+## O44 (observation, active): WASTE: the same tests run 3 times this turn (`python3 -m unittest tests.test_em1_enforced_memory tests.tes`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing t
+scope: project
+enforced_by: open
+theme: token-waste
+source: session e6c1c908-859f-5a13-b29a-a3f56de3d833
+created_at: 2026-12-02T01:49:23Z
