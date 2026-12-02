@@ -168,12 +168,14 @@ class Merge(unittest.TestCase):
         def show(rev, f):
             r = subprocess.run(["git", "-C", str(ROOT), "show", "%s:%s" % (rev, f)], capture_output=True, text=True)
             return r.stdout if r.returncode == 0 else None
-        if show("e54574c4", LEDGER) is None:
-            self.skipTest("e54574c4 is not in this clone's history")
-        mb = subprocess.run(["git", "-C", str(ROOT), "merge-base", "e54574c4^1", "e54574c4^2"], capture_output=True, text=True).stdout.strip()
+        # the three sides by full name: in a shallow clone `git merge-base` can come back empty, and `git show :<path>`
+        # then reads the index (today's ledger) as the base: red-cl92, 2026-12-02
+        base, ours, theirs, hand = "cefab1da4b37aa6b8532248b868b61d916725320", "f652cee7", "3b848509", "e54574c4"
+        sides = {(rev, f): show(rev, f) for rev in (base, ours, theirs, hand) for f in (LEDGER, MAP)}
+        if any(v is None for v in sides.values()):
+            self.skipTest("CL89's land and its parents are not all in this clone's history (a shallow clone)")
         for f, kind in ((LEDGER, "ledger"), (MAP, "map")):
-            self.assertEqual(am.merge_text(kind, show(mb, f), show("e54574c4^1", f), show("e54574c4^2", f)), show("e54574c4", f), f)
-
+            self.assertEqual(am.merge_text(kind, sides[(base, f)], sides[(ours, f)], sides[(theirs, f)]), sides[(hand, f)], f)
 
 # ---------------------------------------------------------------- land
 class Land(Board):
