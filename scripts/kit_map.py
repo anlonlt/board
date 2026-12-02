@@ -342,9 +342,9 @@ def read_ts(path, src):
     # calls to an API: a "/api/..." string, with its method and body when it sits in a fetch(...)
     for m in re.finditer(r"""(["'`])(/_?api/[^"'`\s?#]*)""", s):
         url = m.group(2)
+        call = {"url": url, "line": _line(s, m.start()), "method": None, "body": None, "raw_at": m.start(), "lit": url}
         if url.endswith("/") and re.match(r"""[^"'`]*["'`]\s*\+""", s[m.end():m.end() + 80]):
-            url += "X"   # MAP5: "/_api/db/posts/" + id is a call to /_api/db/posts/[id]
-        call = {"url": url, "line": _line(s, m.start()), "method": None, "body": None, "raw_at": m.start()}
+            call["url"] = url + "X"   # MAP5: "/_api/db/posts/" + id is a call to /_api/db/posts/[id]
         fm = s.rfind("fetch", max(0, m.start() - 60), m.start())
         if fm >= 0 and re.match(r"fetch\s*\(\s*$", s[fm:m.start()]):
             pe = _match(s, s.find("(", fm))
@@ -571,7 +571,7 @@ def _py_api_calls(tree):
     out = []
     for n in ast.walk(tree):
         if isinstance(n, ast.Constant) and isinstance(n.value, str) and API_IN.match(n.value):
-            url, up = API_IN.match(n.value).group(1), parent.get(n)
+            url, up, lit = API_IN.match(n.value).group(1), parent.get(n), n.value
             if isinstance(up, ast.JoinedStr):
                 if up.values[0] is not n:
                     continue
@@ -592,7 +592,7 @@ def _py_api_calls(tree):
                 for kw in up.keywords:
                     if kw.arg == "method" and isinstance(kw.value, ast.Constant) and isinstance(kw.value.value, str):
                         method = kw.value.value.upper()
-            out.append({"url": url, "line": getattr(n, "lineno", 0), "method": method, "body": None})
+            out.append({"url": url, "line": getattr(n, "lineno", 0), "method": method, "body": None, "lit": lit})
     return out
 
 
@@ -2297,8 +2297,8 @@ def unlinked(added, root=None, known=None):
                     errs.append("%s leads nowhere: %s is not there (%s)" % (_entry_name(ln), rel, ADDED_REL))
             elif not end.startswith("file:") and known is not None and end not in known:
                 errs.append("%s leads nowhere: `%s` is neither an added thing nor on the map (%s)" % (_entry_name(ln), end, ADDED_REL))
-    for t in added.get("things", []):
-        if t.get("id") and t["id"] not in joined:
+    for t in added.get("things", []):   # one the map already holds (a scanned service, its date kept here) is joined
+        if t.get("id") and t["id"] not in joined and not (known and t["id"] in known):
             errs.append("%s is on the map with no link: name where its water comes from or goes, in its `links` in %s "
                         "([{\"from\" or \"to\": \"<a thing, or file:path>\", \"kind\": \"reads\", \"check\": {...}}])" % (t["id"], ADDED_REL))
     return errs
@@ -2332,7 +2332,7 @@ def validate_added(added):
     return errs
 
 
-def add_external_thing(root, thing, links=None):
+def add_external_thing(root, thing, links=None, need_link=True):
     """Add or update an external service/datasource in .board/map-added.json (enforcing M3's check rule & no secrets)."""
     root = os.path.abspath(root)
     if not isinstance(thing, dict) or not thing.get("id"):
@@ -2362,7 +2362,7 @@ def add_external_thing(root, thing, links=None):
         links_list = [x for x in links_list if (x.get("from"), x.get("to"), x.get("kind")) != key]
         links_list.append(ln)
     out = {"things": things_list, "links": links_list}
-    for err in unlinked(load_added_from(out), root):    # MAP5: a thing comes in with its pipes
+    for err in (unlinked(load_added_from(out), root) if need_link else []):    # MAP5: a thing comes in with its pipes
         if thing["id"] in err or "leads nowhere" in err and any(_entry_name(x) in err for x in new_links + list(thing.get("links") or [])):
             raise ValueError(err)
     p = os.path.join(root, ADDED_REL)
@@ -2395,7 +2395,7 @@ def confirm_probe(root, thing_id, confirmed_date=None, probe_text=None):
         chk = {"probe": probe_text or "Confirm %s in browser" % thing_id}
     chk["confirmed"] = when[:10]
     existing["check"] = chk
-    return add_external_thing(root, existing)
+    return add_external_thing(root, existing, need_link=False)   # a date, not a new thing
 
 
 def _probe_age(c, today=None):
@@ -3187,7 +3187,7 @@ def build(root, out=None, config_path=None, run_gens=True, home_dir=None):
         test_callers = sorted({c["file"] for c in callers if _is_test(c["file"])} | tests_of[r["file"]])
         things.append({"id": r["id"], "kind": "route", "method": r["method"], "path": r["path"], "file": r["file"]})
         for c in ui_callers:
-            link("file:" + c["file"], r["id"], "calls", c["file"], c["url"], c["line"])
+            link("file:" + c["file"], r["id"], "calls", c["file"], c.get("lit") or c["url"], c["line"])
         link(r["id"], "file:" + r["file"], "handled-by", r["file"],
              "function %s" % r["method"] if f["lang"] == "ts" else r.get("handler", r["path"]))
         # the schema the handler parses with: a local one, else one of that name in a file it imports

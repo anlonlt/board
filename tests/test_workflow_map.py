@@ -312,6 +312,8 @@ class WorkflowMapAndStep0(unittest.TestCase):
                  "id": "service:admin-panel", "kind": "external-service", "name": "Admin Panel",
                  "refs": {"url": "https://admin.example.com", "account": "owner@example.com"},
                  "check": {"probe": "Open https://admin.example.com in Chrome (Work)", "confirmed": None},
+                 # MAP5: an added thing comes with its pipe to the rest of the map
+                 "links": [{"from": "file:vercel.json", "kind": "deploys", "check": {"file": "vercel.json", "contains": "nextjs"}}],
              })],
             capture_output=True, text=True,
         )
