@@ -232,12 +232,13 @@ class I6Goal(unittest.TestCase):
 class I6GoalStress(unittest.TestCase):
     def test_stress_I6_map2_reworded_and_as_a_list_is_still_caught(self):
         db = ROOT / ".kit" / "board_data" / "board.db"
-        if not db.is_file():
-            self.skipTest("no local copy of the live board here (.kit/board_data/board.db)")
-        posts = K._all_posts(db_path=str(db))
+        posts = K._all_posts(db_path=str(db)) if db.is_file() else {}
         mp = next((dict(p) for p in posts.values() if str(p.get("part") or "").upper() == "MAP2" and not p.get("removed")), None)
-        if mp is None:
-            self.skipTest("the live board has no MAP2 post")
+        if mp is None:   # a copy without the board (a fresh clone): MAP2's own lines as the live board had them, 2026-12-02
+            posts = dict(POSTS)
+            mp = {"part": "MAP2", "handoff": "- `python3 -I scripts/map_ab.py plan|run|grade|unblind`: any two map formats\n"
+                                             "- next: entries from the role guides (what a part or orchestrator runs first), then the same test",
+                  "not_checked": ["the agy runner post with every script, the chat log and the raw results is not made yet"]}
         mp["handoff"] = [x.replace("next:", "NEXT :") for x in str(mp.get("handoff") or "").splitlines()]
         mp["body"] = ""
         rows = K.found_work(mp, posts, K._ledger_ids(str(ROOT)))
