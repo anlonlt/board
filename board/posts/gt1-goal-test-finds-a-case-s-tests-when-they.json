@@ -1,18 +1,30 @@
 {
  "body": "Goal: `kit.py goal-test` finds a [goal] case's tests when they exist.\n1. EM1's I8 has test_I8_real_ledger_refuses_stale_board_copy_on_cl90_and_accepts_cl90_s_test in tests/test_em1_enforced_memory.py, but goal-test em1-a-memory-entry-is-closed-only-by-a-check says \"no test named test_I8_\" (goal_tests() in scripts/kit.py). Find why, fix, test with EM1's post as the real case.\n2. Then run `kit.py done em1-a-memory-entry-is-closed-only-by-a-check` and say the result in your post (EM1 itself is not to be messaged).\n",
+ "branch": "gt1",
  "column": "info",
  "created_at": "2026-12-02T02:44:29Z",
  "from": "orchestrator",
+ "launched_at": "2026-12-02T02:44:46Z",
+ "launched_out_of_order": {
+  "at": "2026-12-02T02:44:46Z",
+  "was": "RED-M10-FIX-KINDS goes first (place 13, GT1 is 55): repairs damage (tests/test_m10_fix_kinds.py is red on m…); launch `red-m10-fix-red-on-main-tests-test-m10-fix-kinds-py`",
+  "why": "the owner, 2026-12-02: start a fresh session for each fix now"
+ },
  "not_after": {
   "steps": [
    "EM1"
   ],
   "why": "a fix found by the orchestrator; the step that wrote the code is finished"
  },
+ "orchestrator": "session_01AE1HGje52ZybERWR2azjBA",
+ "orchestrator_device": "web",
+ "orchestrator_name": "session_01AE1HGje52ZybERWR2azjBA",
  "part": "GT1",
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
- "status": "planned",
+ "runner": "claude-web",
+ "session_id": "session_01AE1HGhkpmNkxxa4CYJznoh",
+ "status": "in progress",
  "subtasks": [
   {
    "files": [
@@ -37,5 +49,7 @@
  "task": "Goal: `kit.py goal-test` finds a [goal] case's tests when they exist.\n1. EM1's I8 has test_I8_real_ledger_refuses_stale_board_copy_on_cl90_and_accepts_cl90_s_test in tests/test_em1_enforced_memory.py, but goal-test em1-a-memory-entry-is-closed-only-by-a-check says \"no test named test_I8_\" (goal_tests() in scripts/kit.py). Find why, fix, test with EM1's post as the real case.\n2. Then run `kit.py done em1-a-memory-entry-is-closed-only-by-a-check` and say the result in your post (EM1 itself is not to be messaged).\n",
  "title": "goal-test finds a case's tests when they exist (EM1's I8 missed)",
  "train": "enforced-memory",
- "work_branch": "orch3"
+ "updated_at": "2026-12-02T02:45:04Z",
+ "work_branch": "orch3",
+ "working_by": "owner"
 }
