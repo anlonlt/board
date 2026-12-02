@@ -689,3 +689,18 @@ enforced_by: open
 theme: token-waste
 source: session a0228e0b-5182-50b4-aa1d-2903a8b17dbd
 created_at: 2026-12-02T02:46:40Z
+
+## O79 (observation, active): The owner corrected the orchestrator: "Fuck"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: Fuck github merge endpoint shit. No idea what your blabbing about. I said fucking merge and pushh
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b (orchestrator)
+created_at: 2026-12-02T03:13:25Z
+
+## F98 (fix, active): REFUSED: branch merge-all carries step LW1's unlanded work (`lw1-one-board-write-per-launch-and-per-new-s`, branch lw1: merge commit 4f81eb69c). A part's branch holds only its own work and main, so a
+scope: project
+enforced_by: open
+theme: branch carries another step
+source: merge-all
+created_at: 2026-12-02T03:14:19Z
