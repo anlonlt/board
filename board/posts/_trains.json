@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-02T03:19:57Z",
+ "created_at": "2026-12-02T03:20:55Z",
  "rows": [
   {
    "also": [],
@@ -280,7 +280,8 @@
     "RED-M10-FIX-KINDS",
     "RED-M19-FOUND-WORK",
     "RED-CARTE-DU-BOARD",
-    "RED-EM2-LEDGER-CHECKS"
+    "RED-EM2-LEDGER-CHECKS",
+    "RED-MAP"
    ],
    "parent": "",
    "part": "P-green-main",
@@ -2158,8 +2159,19 @@
    "session": "",
    "state": "idle",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-MAP",
+   "post": "red-map-red-on-main-tests-test-map-py",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-02T03:19:57Z"
+ "updated_at": "2026-12-02T03:20:55Z"
 }
