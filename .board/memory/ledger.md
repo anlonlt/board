@@ -1234,3 +1234,10 @@ enforced_by: open
 theme: token-waste
 source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
 created_at: 2026-12-02T02:43:56Z
+
+## O52 (observation, active): WASTE: the same tests run 3 times this turn (`python3 -m pytest -q tests/test_lw1_one_board_write.py`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing test un
+scope: project
+enforced_by: open
+theme: token-waste
+source: session 2a44ff6a-2f29-5bea-a731-a87ccb11eb89
+created_at: 2026-12-02T02:48:39Z
