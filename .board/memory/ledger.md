@@ -762,6 +762,7 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: cl91-the-artifact-without-the-sync-layer-plai
+design: m19-any-role-s-correction-is-logged-and-foun
 created_at: 2026-12-01T20:17:06Z
 
 ## O23 (observation, active): The owner corrected the orchestrator: "Why is there"
@@ -778,6 +779,7 @@ enforced_by: review
 theme: literal-task-not-intent
 quote: Why is the map output so long ? Are we thinking about the right type of map ? If you reread my analogy
 source: M1, MAP1 (found by MAP2, 2026-12-01)
+design: map3-step-0-s-carte-states-each-situation-s-t
 created_at: 2026-12-01T21:20:01Z
 
 ## F69 (fix, active): M1's route reader found 0 routes on board, though kit/board/board_server.py serves dozens of /_api/ routes: the one real flow the map had (screen field -> route -> handler -> table) was empty on the kit's own repo, and no check said so
@@ -785,6 +787,7 @@ scope: project
 enforced_by: review
 theme: silent error
 source: M1 (found by MAP2, 2026-12-01)
+design: map5-the-map-s-plumbing-board-s-routes-connec
 created_at: 2026-12-01T21:20:02Z
 
 ## F70 (fix, active): The agents' test of the map (asked 2026-11-26 and 11-27: agents judge it, never the owner) was planned only on 11-30 and ran after MAP1: four days of map steps were checked by link checks, never by an agent using the map, the test that would have caught the neighbourhood map
@@ -793,6 +796,7 @@ enforced_by: review
 theme: literal-task-not-intent
 quote: So why wasn't the map built that way, when that was explicitly my goal ?
 source: M1, M3, MAP1 (found by MAP2, 2026-12-01)
+design: map3-step-0-s-carte-states-each-situation-s-t
 created_at: 2026-12-01T21:20:02Z
 
 ## F71 (fix, active): MAP2 ran the wrong test three times before the owner steered it: 6 easy questions any model answers without a map (Sonnet 21/23 with no map; 1.3M tokens), list questions passed at 7 of 8 (not one check per item), then his 12 questions asked after the fact, which point at the pipe themselves (Haiku 71/72 with no map; 12.5M tokens) instead of his original tasks before anything went wrong
@@ -801,6 +805,7 @@ enforced_by: review
 theme: literal-task-not-intent
 quote: The whole point is to avoid having to ask such questions, right ?
 source: MAP2 (2026-12-01)
+design: map3-step-0-s-carte-states-each-situation-s-t
 created_at: 2026-12-01T21:20:02Z
 
 ## F72 (fix, active): 94 of 99 ledger entries say enforced_by: review: almost no fix names the code it patched or the test that guards it, so neither the map nor a session can see where a past leak was (MAP2 placed them from the steps' commits)
@@ -808,6 +813,7 @@ scope: project
 enforced_by: review
 theme: silent error
 source: the ledger (found by MAP2, 2026-12-01)
+design: map5-the-map-s-plumbing-board-s-routes-connec
 created_at: 2026-12-01T21:20:03Z
 
 ## O24 (observation, active): WASTE: the same tests run 3 times this turn (`python3 -I .kit/kit.py artifact post map2-agents-judge-the-m`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing t
@@ -823,6 +829,7 @@ enforced_by: review
 theme: stale board copy
 quote: Umm, why haven't you updated the artifact at all ?????????
 source: MAP2 (2026-12-01)
+design: m19-any-role-s-correction-is-logged-and-foun
 created_at: 2026-12-01T22:32:02Z
 
 ## F74 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post map2-agents-judg
@@ -830,6 +837,7 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: map2-agents-judge-the-map-a-blind-a-b-test-ma
+design: m19-any-role-s-correction-is-logged-and-foun
 created_at: 2026-12-01T22:59:36Z
 
 ## O25 (observation, active): WASTE: the same tests run 3 times this turn (`python3 -I .kit/kit.py done map2-agents-judge-the-map-a-blin`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing t
@@ -919,6 +927,7 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: cl16-the-board-travels-in-git-always-current
+design: m19-any-role-s-correction-is-logged-and-foun
 created_at: 2026-12-01T21:54:18Z
 
 ## F76 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post g2-re-test-by-go
@@ -926,6 +935,7 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: g2-re-test-by-goal-board-data-and-green-mai
+design: m19-any-role-s-correction-is-logged-and-foun
 created_at: 2026-12-01T21:54:46Z
 
 ## O35 (observation, active): WASTE: the same tests run 3 times this turn (`python3 -m unittest tests.test_cl16_board_in_git`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing test until it
@@ -948,6 +958,7 @@ scope: project
 enforced_by: review
 theme: silent error
 source: MAP2 (found by MAP2V, agy, 2026-12-02)
+design: map5-the-map-s-plumbing-board-s-routes-connec
 created_at: 2026-12-02T00:43:12Z
 
 ## F78 (fix, active): MAP2's binary checks counted a negation as a hit ('do not launch --take' passed --take) and penalised right plans that skipped an internal helper's name (5 false negatives and 1 partial in 16 hand-checked answers)
@@ -955,6 +966,7 @@ scope: project
 enforced_by: review
 theme: literal-task-not-intent
 source: MAP2 (found by MAP2V, agy, 2026-12-02)
+design: map3-step-0-s-carte-states-each-situation-s-t
 created_at: 2026-12-02T00:43:13Z
 
 ## F79 (fix, active): MAP2 ended turns with a lone '·' after background runs finished, so results reached neither the owner nor the board until asked (runs 4-7, the full suite at 23:30)
@@ -962,6 +974,7 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: MAP2 (found by MAP2V, agy, 2026-12-02)
+design: m19-any-role-s-correction-is-logged-and-foun
 created_at: 2026-12-02T00:43:13Z
 
 ## F80 (fix, active): MAP2 run 8 (144 Haiku sessions) measured nothing: the harness named trial folders map_ab_*, so every path a trial touched matched its own 'touched the benchmark' check and 103 of 144 trials were set aside; no test ran a real trial path through the check
@@ -969,6 +982,7 @@ scope: project
 enforced_by: review
 theme: silent error
 source: MAP2 (2026-12-02)
+design: map5-the-map-s-plumbing-board-s-routes-connec
 created_at: 2026-12-02T01:01:51Z
 
 ## F81 (fix, active): A batch ran to its end before anything checked it worked: MAP2 run 8 spent 144 Haiku sessions on a contamination check that matched every trial's own folder; one trial per arm, looked at, would have shown it in two minutes
