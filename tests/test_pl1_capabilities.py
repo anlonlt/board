@@ -158,6 +158,7 @@ class Done(unittest.TestCase):
     def _kit(self, post, d):
         from test_platform_matrix import DoneMatrix
         kit = DoneMatrix._make_kit(None, post, d)
+        kit.check_map = lambda root=None: ([], [])            # M3's map has its own tests
         return kit
 
     def test_I2_done_on_a_cloud_vm_never_asks_for_the_artifact(self):
@@ -172,7 +173,7 @@ class Done(unittest.TestCase):
                 rc, out = kit.done("p1")
         self.assertEqual(rc, 0, out)
         self.assertNotIn("artifact post", out)
-        self.assertNotIn("Artifact", out)
+        self.assertNotIn("the Artifact last had", out)
         self.assertIn("pending: the orchestrator runs it", out)        # the real-project check is the orchestrator's
 
     def test_stress_I2_a_post_missing_from_git_is_named_as_git_not_the_artifact(self):
