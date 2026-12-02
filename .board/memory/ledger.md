@@ -1031,3 +1031,11 @@ theme: orchestrator-error
 quote: And so why ? What about all the parts that implemented hooks, automatic distillation, etc. why hasn't that been done automatically in the background ?
 source: session 4fb1fc6c-83f5-5dbd-b544-2d54e7220a15
 created_at: 2026-12-02T01:11:30Z
+
+## O42 (observation, active): The owner corrected the orchestrator: "why do I"
+scope: project
+enforced_by: review
+theme: orchestrator-error
+quote: Ok, so fix all of that. How many parts, what priority, what is the inferred, extrapolated, extended goal of each, etc. why do I even need to tell you this ?
+source: session 4fb1fc6c-83f5-5dbd-b544-2d54e7220a15
+created_at: 2026-12-02T01:13:27Z
