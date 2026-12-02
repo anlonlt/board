@@ -1,13 +1,5 @@
 {
- "artifacts": [
-  ".board/map-added.json",
-  ".board/memory/ledger.md",
-  ".gitattributes",
-  "kit/append_merge.py",
-  "kit/landing.py",
-  "scripts/review/g2_goal_tests.py",
-  "tests/test_g2f_cl83_kit_copy_merge.py"
- ],
+ "artifacts": [],
  "bars": [
   "12 of 12 real merges of the trunk stopped on a conflict: every conflicted file named, 0 commits, 0 crashes (before: 8 of 8 where it ran, 3 crashed)",
   "3 of 3 merges with markers in the kit's own file (cl79: 6 files, cl80: 7, wip/cl80: 8) now run the save and name them all",
@@ -15,13 +7,13 @@
  ],
  "body": "When a part merges the trunk and the kit's own files conflict, the save no longer crashes: it commits nothing and names every blocking file, the kit's own included. The kit's files keep a runnable copy during the conflict, and branches made before this fix get it too.\n\n### What was wrong\nThe save is `kit.py`. When the trunk and a step both changed the same lines of `.kit/kit.py`, git wrote its conflict markers into that very file, and Python refused to read it: a SyntaxError before any naming could happen.\n\n### The fix\n- A merge driver for the kit's own Python files (`.kit/**/*.py`, `.claude/hooks/kit/*.py`, `.agents/hooks/kit/*.py`): it merges as git does; on a conflict it keeps the incoming copy (when a part merges the trunk, the trunk's, with every landed fix) and exits 1, so git still lists the file as unmerged and the save names it. It is a one-line shell command that reads no kit file, so it works while the tree holds an older kit.\n- Git reads `.gitattributes` from the branch merged INTO, so a branch older than the rule would miss it: the session start (`landing.py setup`, already run at every start) also writes the rule into the clone's own `.git/info/attributes`, in a marked block, beside the driver config. `.gitattributes` gets the lines too (install writes them for projects).\n- The save's refusal says, for a kept kit file, that it holds the incoming copy on purpose and how to finish it.\n- The goal test's scratch clone copies the new driver and the clone attributes, as it already copied the CL92 driver (\"exactly what this session's start set\").\n\n### Real data\nThe goal test's CL83 part, run in this container on full history (12 real branches stopped on a conflict): works. On the shallow clone first used, cl79/cl80 had no merge base and were left out (9 merges): the full-history run is the one reported.",
  "branch": "g2f-cl83",
- "breaks": "revert",
+ "breaks": "revert c5780f9a",
  "check": "python3 -m unittest -v tests.test_g2f_cl83_kit_copy_merge",
  "checkpoint": {
-  "at": "2026-12-01T23:40:57Z",
+  "at": "2026-12-02T00:17:30Z",
   "branch": "g2f-cl83",
   "pushed": true,
-  "sha": "1eb04b40"
+  "sha": "f0fcccbf"
  },
  "column": "info",
  "created_at": "2026-12-01T21:51:07Z",
@@ -96,12 +88,12 @@
  "part": "G2F-CL83",
  "planned_by": "orchestrator",
  "proof": {
-  "at": "2026-12-02T00:01:02Z",
+  "at": "2026-12-02T00:20:30Z",
   "branch": "g2f-cl83",
-  "commit": "1eb04b40",
-  "key": "4b22fdd9d25d13d6",
+  "commit": "f0fcccbf",
+  "key": "1b2f4b73cc4a138e",
   "needs_real": false,
-  "sha": "1eb04b403424121fb46a7e1915e1f6c1d5a5820c"
+  "sha": "f0fcccbf52a42ed3528228c7dd3370a7a31cb9cd"
  },
  "repo": "anlonlt/board",
  "runner": "claude-web",
@@ -138,7 +130,7 @@
  "task": "G2 goal test (scripts/review/g2_goal_tests.py): CL83 does not meet its goal on real data.\n\nGoal: during a stopped merge nothing is committed and each file with markers is named (the owner sees which file blocks)\nTest: every real branch merged with origin/main in a scratch clone, stopped on its conflict, then `kit.py checkpoint` there\nData: 11 real merges of origin/main stopped on a conflict; checkpoint committed in 0; named every conflicted file in 8 of 8 where it ran; crashed in 3 (the kit's own file holds the markers: cl79, cl80, wip/cl80)\nVerdict: partly\n\nFix: a merge that conflicts in the kit's own files (.kit/kit.py) crashes the checkpoint with a SyntaxError instead of naming the files. Done when `python3 scripts/review/g2_goal_tests.py` says works for CL83.",
  "title": "CL83 on its goal: a merge that conflicts in the kit's own files (.kit/kit.py) crashes the checkpoint with a ",
  "train": "green-main",
- "updated_at": "2026-12-02T00:01:02Z",
+ "updated_at": "2026-12-02T00:20:30Z",
  "verdict": "The goal test now says works for CL83: 12 of 12 real stopped merges named every conflicted file and committed nothing, including the 3 (cl79, cl80, wip/cl80) that crashed before.",
  "work_branch": "g2",
  "working_by": "owner"
