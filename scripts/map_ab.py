@@ -74,8 +74,20 @@ def checks(q, answer):
     """One binary check per expected item: each `must` pattern and each `any` pattern
     (the owner, 2026-12-01: one check per expected file; `at_least` no longer softens it)."""
     text = answer or ""
-    return [{"pattern": p, "ok": bool(re.search(p, text, re.I))}
+    return [{"pattern": p, "ok": _affirmed(p, text)}
             for p in list(q.get("must") or []) + list(q.get("any") or [])]
+
+
+NEGATION = re.compile(r"\b(do not|don't|never|avoid|instead of|rather than|not)\b[^.;\n]{0,30}$", re.I)
+
+
+def _affirmed(pattern, text):
+    """The pattern appears at least once NOT under a negation ('do not launch --take' does not name --take as the
+    fix; MAP2V found a plan scored for it, 2026-12-02)."""
+    for m in re.finditer(pattern, text, re.I):
+        if not NEGATION.search(text[max(0, m.start() - 40):m.start()]):
+            return True
+    return False
 
 
 def is_right(q, answer):
@@ -184,6 +196,9 @@ ARM_HINT = {
               "`python3 -I scripts/kit.py map flow --flows --ask \"<words of the task>\" --memory` gives the flows the task "
               "names; `python3 -I scripts/kit.py map flow --flows <command|script:file|route:/path|function> --memory` "
               "one flow. Read code only to confirm.\n\n"),
+    "carte": ("This project has a map: BOARD-CARTE.md at its root. Read it whole first: what to run in each "
+              "situation, every command with where it refuses and how to pass, the traps that bit before. Read code only "
+              "to confirm.\n\n"),
     "nomap": ("Use only reading and searching (ls, grep, find, wc, Read). Do not look for or build a map "
               "of the project.\n\n"),
     "format": ("This project has a map of its code in .board/map/: start from it, read code only to "
@@ -196,30 +211,73 @@ def prompt_for(arm, question_text, mode="answer"):
     anything went wrong; graded on whether the plan names the trap and its fix (the owner, 2026-12-01: the map
     is there so he never has to ask)."""
     hint = ARM_HINT["nomap"] if arm["name"] == "nomap" else (
-        ARM_HINT[arm["name"]] if arm["name"] in ("map", "mapmem", "flows") and not arm["map_dir"] else ARM_HINT["format"])
+        ARM_HINT[arm["name"]] if arm["name"] in ("map", "mapmem", "flows", "carte") and not arm["map_dir"] else ARM_HINT["format"])
     if mode == "plan":
         return PLAN_HEAD + hint + "Task: " + question_text + "\n"
     return PROMPT_HEAD + hint + "Question: " + question_text + "\n"
 
 
+# What a trial's folder must never hold: the answer keys, the harness and its tests (they hold right answers), MAP2's
+# own record (results and ledger lines that name the fixes). MAP2V (agy, 2026-12-02) found 18 trials citing a key.
+NEVER_IN_TRIAL = ("scripts/map_ab.py", "scripts/map_ab_key.json", "scripts/map_ab_board_key.json",
+                  "scripts/map_ab_board_before_key.json", "tests/test_map_ab.py", "tests/map_ab_breaks.py", "docs/map2",
+                  ".claude", ".kit/run", "CLAUDE.md")
+NEVER_GLOBS = ("docs/prompts/map2*", ".board/memory/redo/map2*")
+CARTE_FILE = "BOARD-CARTE.md"
+FLOW_CACHES = ("flows.json", "memory.json")
+
+
+def _strip_ledger(path):
+    """Drop the ledger entries MAP2 or MAP2V wrote: they describe the benchmark's traps and fixes."""
+    if not os.path.isfile(path):
+        return
+    out, keep = [], True
+    for line in open(path, encoding="utf-8"):
+        if line.startswith("## "):
+            keep = True
+            block_start = len(out)
+        if line.startswith("source: ") and "MAP2" in line.upper():
+            keep = False
+            del out[block_start:]
+            continue
+        if keep:
+            out.append(line)
+    with open(path, "w", encoding="utf-8") as f:
+        f.writelines(out)
+
+
 def workdir_for(arm, src=ROOT):
-    """A clean copy of the committed project, no hooks, no session state; the map per arm."""
+    """A clean copy of the committed project for one trial: one commit of its tree (git works, no history to dig
+    a key out of), no hooks, no session state, nothing of the benchmark; the map of this arm only."""
+    import glob as _g
     d = tempfile.mkdtemp(prefix="map_ab_")
     tar = subprocess.run(["git", "-C", src, "archive", "HEAD"], capture_output=True, check=True).stdout
     subprocess.run(["tar", "-x", "-C", d], input=tar, check=True)
-    for gone in (".claude", ".kit/run", "CLAUDE.md"):
+    for gone in NEVER_IN_TRIAL:
         p = os.path.join(d, gone)
         if os.path.isdir(p):
             shutil.rmtree(p)
         elif os.path.exists(p):
             os.remove(p)
+    for g in NEVER_GLOBS:
+        for p in _g.glob(os.path.join(d, g)):
+            os.remove(p) if os.path.isfile(p) else shutil.rmtree(p)
+    _strip_ledger(os.path.join(d, ".board", "memory", "ledger.md"))
+    name = arm["name"]
+    if name != "carte" and os.path.exists(os.path.join(d, CARTE_FILE)):
+        os.remove(os.path.join(d, CARTE_FILE))
     mp = os.path.join(d, ".board", "map")
-    if arm["name"] == "nomap" or arm["map_dir"]:
-        shutil.rmtree(mp, ignore_errors=True)
+    shutil.rmtree(mp, ignore_errors=True)
+    have = os.path.join(src, ".board", "map")
     if arm["map_dir"]:
         shutil.copytree(arm["map_dir"], mp)
-    elif arm["name"] != "nomap" and os.path.isdir(os.path.join(src, ".board", "map")):
-        shutil.copytree(os.path.join(src, ".board", "map"), mp, dirs_exist_ok=True)  # generated, not in git
+    elif name in ("map", "mapmem", "flows") and os.path.isdir(have):
+        skip = shutil.ignore_patterns(*FLOW_CACHES) if name == "map" else None   # the old map never sees the new
+        shutil.copytree(have, mp, ignore=skip)
+    env = dict(os.environ, GIT_AUTHOR_NAME="trial", GIT_AUTHOR_EMAIL="trial@example.invalid",
+               GIT_COMMITTER_NAME="trial", GIT_COMMITTER_EMAIL="trial@example.invalid")
+    for cmd in (["git", "init", "-q"], ["git", "add", "-A"], ["git", "commit", "-q", "-m", "trial copy"]):
+        subprocess.run(cmd, cwd=d, capture_output=True, env=env)
     return d
 
 
@@ -249,8 +307,20 @@ def parse_stream(lines):
     return out
 
 
-def touched_map(touched):
-    return any(MAP_TOUCH.search(t) for t in touched)
+FORBID = {
+    "nomap": re.compile(r"\.board/map|kit(?:_map)?\.py\b[^\n\"]*\bmap\b|map\.json|joins\.md|overview\.md|BOARD-CARTE"),
+    "map": re.compile(r"flows\.json|memory\.json|--flows|--memory|BOARD-CARTE"),
+    "mapmem": re.compile(r"flows\.json|--flows|BOARD-CARTE"),
+    "flows": re.compile(r"BOARD-CARTE"),
+    "carte": re.compile(r"\.board/map|kit(?:_map)?\.py\b[^\n\"]*\bmap\b"),
+}
+KEY_TOUCH = re.compile(r"map_ab|_key\.json|docs/map2")
+
+
+def touched_map(touched, arm="nomap"):
+    """A trial that reached what its arm must not see: another arm's map, or the benchmark itself."""
+    rx = FORBID.get(arm)
+    return any((rx and rx.search(t)) or KEY_TOUCH.search(t) for t in touched)
 
 
 def run_one(prompt, cwd, model, max_turns, timeout):
@@ -298,7 +368,7 @@ def run(out, model="haiku", max_turns=30, timeout=900, only=None, runner=run_one
                           "answer": rec["answer"], "tokens": rec["tokens"], "tool_calls": rec["tool_calls"],
                           "seconds": rec["seconds"], "cost_usd": rec["cost_usd"], "error": rec["error"]})
         log[t["trial"]] = {"arm": arm["name"], "model": model,
-                           "contaminated": arm["name"] == "nomap" and touched_map(rec["touched"])}
+                           "contaminated": touched_map(rec["touched"], arm["name"])}
         _write(log_path, log)
         print("%s  %s  %d tok  %d tools  %.0fs%s" % (t["trial"], "ok" if not rec["error"] else rec["error"],
               rec["tokens"], rec["tool_calls"], rec["seconds"], ""), flush=True)
@@ -339,13 +409,17 @@ def grade(out):
 def tabulate(seal, grades, answers, runlog=None):
     """Per arm: n, right, mean tokens, tool calls, seconds; contaminated trials counted apart."""
     arms = {}
+    # a question with a contaminated trial leaves BOTH arms: the arms compare the same tasks (MAP2V: run 3 compared
+    # 12 map tasks with 10 no-map ones)
+    dirty = {g["question"] for tid, g in grades.items() if runlog and runlog.get(tid, {}).get("contaminated")}
     for tid, g in grades.items():
         arm = seal[g["question"]][g["label"]]
         a = answers[tid]
         s = arms.setdefault(arm, {"n": 0, "right": 0, "tokens": 0, "tool_calls": 0, "seconds": 0.0,
                                   "cost_usd": 0.0, "contaminated": 0, "checks_ok": 0, "checks_total": 0, "rows": []})
-        if runlog and runlog.get(tid, {}).get("contaminated"):
-            s["contaminated"] += 1
+        if g["question"] in dirty:
+            s["contaminated"] += bool(runlog and runlog.get(tid, {}).get("contaminated"))
+            s["dropped"] = s.get("dropped", 0) + 1
             continue
         s["n"] += 1
         s["right"] += bool(g["right"])
