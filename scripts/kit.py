@@ -11485,13 +11485,13 @@ class _DesignSteps(dict):
             for ref in ("origin/" + branch, "wip/" + branch, "origin/wip/" + branch, branch):
                 r = _git(self._root, "log", "-1", "--format=%cI", ref, text=True)
                 if r.returncode == 0 and r.stdout.strip():
-                    times.append(_iso_utc(r.stdout.strip()))
+                    times.append(_commit_iso(r.stdout.strip()))
         st = {"complete": done, "active_at": max([t for t in times if t] or [""]), "branch": branch}
         self[pid] = st
         return st
 
 
-def _iso_utc(v):
+def _commit_iso(v):
     try:
         return datetime.fromisoformat(v.replace("Z", "+00:00")).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     except ValueError:

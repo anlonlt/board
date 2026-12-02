@@ -624,6 +624,24 @@
     "contains": "def land_all("
    },
    "by": "g1-the-owner-s-goal-is-tested-on-real-data"
+  },
+  {
+   "id": "memory:design-gate",
+   "kind": "gate",
+   "for": "EM1: a theme of the ledger is enforced only by a check proved to fail under its break and still on main or the design step's branch; open themes stop launch, land and Stop; resume counts open entries by theme",
+   "files": [
+    "kit/ledger.py",
+    ".kit/ledger.py",
+    "scripts/kit.py",
+    ".kit/kit.py",
+    "tests/test_em1_enforced_memory.py",
+    "tests/test_m10_fix_kinds.py"
+   ],
+   "check": {
+    "file": "kit/ledger.py",
+    "contains": "def theme_state("
+   },
+   "by": "em1-a-memory-entry-is-closed-only-by-a-check"
   }
  ],
  "links": []
