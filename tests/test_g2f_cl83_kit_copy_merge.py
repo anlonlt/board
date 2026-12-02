@@ -117,6 +117,17 @@ class KitRepo(unittest.TestCase):
                 ("scripts/other.py", "B = 2", "B = 200"))
 
 
+def middle_line(lines):
+    """The unique, non-blank line nearest the middle of a file (a blank or repeated one would be edited elsewhere)."""
+    text = "\n".join(lines)
+    i = len(lines) // 2
+    for k in range(len(lines)):
+        for j in (i - k, i + k):
+            if 0 <= j < len(lines) and lines[j].strip() and text.count(lines[j]) == 1:
+                return lines[j]
+    raise AssertionError("no unique line in the file")
+
+
 class TestKitCopyMerge(KitRepo):
 
     def test_I1_conflict_in_kit_py_is_named_and_nothing_committed(self):
@@ -135,7 +146,7 @@ class TestKitCopyMerge(KitRepo):
     def test_stress_I1_many_hunks_and_a_plain_file_keeps_its_markers(self):
         # conflicts at the top of the file, in the middle and at the very end; the driver must not touch scripts/
         lines = rd(self.p(".kit/kit.py")).splitlines()
-        mid, last = lines[len(lines) // 2], lines[-1]
+        mid, last = middle_line(lines), lines[-1]
         self.on("step", "step", (".kit/kit.py", "#!/usr/bin/env python3", "#!/usr/bin/env python3\n# step"),
                 (".kit/kit.py", mid, mid + "  # step"), (".kit/kit.py", last, last + "  # step"),
                 ("scripts/other.py", "A = 1", "A = 10"))
@@ -153,7 +164,7 @@ class TestKitCopyMerge(KitRepo):
 
     def test_I3_both_sides_change_kit_py_apart_merges_clean(self):
         lines = rd(self.p(".kit/kit.py")).splitlines()
-        far = lines[len(lines) // 2]
+        far = middle_line(lines)
         self.on("step", "step", (".kit/kit.py", "#!/usr/bin/env python3", "#!/usr/bin/env python3\n# step note"))
         self.on("main", "main", (".kit/kit.py", far, far + "  # trunk note"))
         files = self.merge_trunk()
