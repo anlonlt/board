@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-02T02:07:34Z",
+ "created_at": "2026-12-02T02:26:01Z",
  "rows": [
   {
    "at": 11,
@@ -310,8 +310,20 @@
     "The map's plumbing: board's routes, connected map-added, flow on a command file"
    ],
    "train": "P-map"
+  },
+  {
+   "at": 0,
+   "key": "O",
+   "name": "Platforms",
+   "note": "Next: Antigravity Web resumes the board on main: R1's fix landed, platforms told apart by capability",
+   "post": "pl1-antigravity-web-resumes-the-board-on-mai",
+   "state": "running",
+   "steps": [
+    "Antigravity Web resumes the board on main: R1's fix landed, platforms told apart by cap..."
+   ],
+   "train": "P-platforms"
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-02T02:07:34Z"
+ "updated_at": "2026-12-02T02:26:01Z"
 }
