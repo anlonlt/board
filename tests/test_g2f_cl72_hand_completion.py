@@ -120,6 +120,15 @@ class HandCompletion(unittest.TestCase):
                       "if_version": 1})
         self.assertIn("completes a step", why or "")
 
+    def test_stress_I2_relabelling_a_step_a_question_does_not_close_it(self):
+        """I2 stress (review CR-train-board-data-12-g2f): {status complete, kind question} on a step post the local copy
+        knows is still refused, as is {kind issue, column done}; a new post written as a question still passes."""
+        for data in ({"status": "complete", "kind": "question"}, {"kind": "issue", "column": "done"}):
+            why = self.v({"action": "update", "collection": PRE + "posts", "doc_id": OTHER, "data": data, "if_version": 1})
+            self.assertIn("completes a step", why or "", data)
+        self.assertIsNone(self.v({"action": "set", "collection": PRE + "posts", "doc_id": "q-brand-new",
+                                  "data": {"kind": "question", "status": "done"}}))
+
     # I3: what the kit prints, and what completes nothing, still passes
     def test_I3_kit_printed_writes_and_plain_notes_pass(self):
         """I3: `kit.py artifact post`'s update (file under .kit/run/artifact/out, status complete included) passes; a
