@@ -362,9 +362,11 @@ def hand_completion(ti, root, attached_files_pass=False):
         if not got:
             continue
         old = _local_post(root, did)
-        p = dict(old, **d)
-        step = bool(p.get("train") and p.get("part")) if old or p.get("train") else True
-        if p.get("kind") in ("question", "issue") or not step:
+        # a post the local copy knows is judged as it is there: the write cannot relabel a step a question to close it
+        base = old if old else d
+        step = bool(base.get("train") and base.get("part")) and base.get("kind") not in ("question", "issue") \
+            if old or d.get("train") or d.get("kind") else True
+        if not step:
             continue
         who = str(old.get("session_id") or old.get("working_by") or "")
         return ("%s/%s: a hand-written write that completes a step (%s)%s: %s" % (
