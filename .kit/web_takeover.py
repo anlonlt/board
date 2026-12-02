@@ -160,6 +160,11 @@ def artifact_board():
 
 def start_board():
     p = port()
+    if getattr(_TEST_GUARD, "check_port", None):      # EM2: a test's board never takes the real board's port
+        try:
+            _TEST_GUARD.check_port(p)
+        except SystemExit as e:
+            return "Board: DID NOT START (%s)." % e.code
     if healthy(p):
         return "Board: already running on port %d." % p
     os.makedirs(os.path.join(KIT, "board_data"), exist_ok=True)

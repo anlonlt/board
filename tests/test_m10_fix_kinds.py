@@ -160,41 +160,36 @@ class DoneRecordsTheFix(Tmp):
 
 
 class Seed(unittest.TestCase):
-    """The kit's own ledger starts true: today's three kinds with their fixes."""
+    """The kit's own ledger, as EM2 left it: each kind has one live entry naming its check, and the owner's rules said
+    twice are enforced, so the alarm says none of them."""
     def test_the_three_kinds_start_with_their_fixes(self):
         m = str(ROOT / ".board" / "memory")
         k = {x["kind"]: x for x in led.fix_kinds(m)}
-        self.assertEqual(k["platform leak"]["total"], 8)                       # CL26, CL28, CL37, CL44 x2, CL51, R4, 106bba6
+        self.assertEqual(k["platform leak"]["total"], 1)                       # EM2: the 8 fixes are one entry and its check
         self.assertEqual(k["platform leak"]["design"], "r5-every-rule-that-differs-by-platform-says")
-        # 11-27: the orchestrator gave the two other kinds their design steps (CL71, CL72): no alarm for them any more
-        self.assertGreaterEqual(k["silent error"]["total"], 3)
-        self.assertTrue(k["silent error"]["design"])
-        self.assertGreaterEqual(k["two copies out of sync"]["total"], 3)
-        self.assertTrue(k["two copies out of sync"]["design"])
+        arch = {e["id"]: e for e in led.load_archive(m)}
+        self.assertEqual(sorted(i for i in arch if arch[i].get("replaced_by") == "F1"), ["F2", "F3", "F4", "F5", "F6", "F7", "F8"])
         first = led.alarm_lines(m)[0]
-        self.assertFalse(any("silent error" in l or "two copies out of sync" in l for l in first), first)
-        # 11-30 (9d34c053): the orchestrator gave the owner's two rules said twice their design steps (CL53, M15): the
-        # ledger keeps them, with the step, and the alarm no longer says them (CL83: the ledger moved on, not the rule)
-        rules = {r["theme"]: r for r in led.owner_rules(m)}
+        self.assertEqual(first, [])
+        live = [e for e in led.load_entries(m) if e["status"] == "active"]
         for th in ("git is the one source", "never hide an error"):
-            self.assertGreaterEqual(rules[th]["count"], 2, th)
-            self.assertTrue(rules[th]["design"], th)
-            self.assertFalse(rules[th]["raised"], th)
-            self.assertFalse(any(th in l for l in first), first)
+            on = [e for e in live if led.kind_key(e.get("theme")) == th]
+            self.assertEqual(len(on), 1, th)
+            self.assertTrue(led.check_specs(on[0]["enforced_by"]), th)
 
     def test_the_orchestrator_s_resume_says_them_first(self):
-        """the kit's own ledger with the two rules' design steps taken out: resume says both, before anything else."""
-        src = ROOT / ".board" / "memory" / "ledger.md"
+        """a rule he said twice that nothing enforces: resume says it, before anything else; once a check names it, no
+        alarm, which is what enforcing a rule means."""
         with tempfile.TemporaryDirectory() as d:
-            text = src.read_text(encoding="utf-8").replace("design: cl53-a-session-always-starts-on-the-newest-co\n", "")
-            Path(d, "ledger.md").write_text(text.replace("design: m15-an-error-a-session-starts-from-is-said-a\n", ""),
-                                            encoding="utf-8")
+            for q in ("git is the one store", "no second copy of the board"):
+                led.observe(d, "Git is the one source", kind="rule", theme="git is the one source", quote=q)
+            led.observe(d, "Never hide an error", kind="rule", theme="never hide an error", quote="say what failed")
+            led.observe(d, "Never hide an error", kind="rule", theme="never hide an error", quote="never a quiet success",
+                        enforced_by="test:tests/test_m15_startup_errors.py::StartupErrors")
             with mock.patch.dict(os.environ, {"KIT_STALE_OK": "1"}), \
                     mock.patch.object(kit, "_resolve_memory_dir", return_value=d):
                 first, _ = kit.alarm_lines()
         self.assertTrue(any("git is the one source" in l for l in first), first)
-        # M15 (11-30): "never hide an error" is enforced by a test now (R8, R9: tests/test_m15_startup_errors.py): no
-        # alarm for it even with its design step taken out, which is what enforcing a rule means
         self.assertFalse(any("never hide an error" in l for l in first), first)
 
 

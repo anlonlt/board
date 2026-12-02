@@ -4113,6 +4113,8 @@ def _cleanup_empty_db(db_path):
 def start_server(root_dir, host="127.0.0.1", port=8765, token=None, notify_url=None, embed_mode=False, preview=False, default_watcher=None, auto_sync_interval=0.0, auto_sync_push=False, attach=None):
     if host.strip().lower() not in LOOPBACK_HOSTS and not token and not preview:
         raise ValueError("refusing to bind to non-loopback host %r without --token / KIT_BOARD_TOKEN" % host)
+    if getattr(_TEST_GUARD, "check_port", None):      # EM2: a test's board never takes the real board's port (8765)
+        _TEST_GUARD.check_port(port)
     # Bind the listening socket BEFORE creating BoardStore so a failed bind (e.g. port already in use)
     # never creates or leaves behind a 0-doc board.db that shadows board-mirror.
     srv = BoardHTTPServer((host, port), None)
