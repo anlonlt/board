@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-02T01:07:05Z",
+ "created_at": "2026-12-02T01:07:09Z",
  "rows": [
   {
    "also": [],
@@ -211,6 +211,19 @@
    "prompt": "",
    "session": "",
    "state": "done",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [
+    "CN1"
+   ],
+   "parent": "",
+   "part": "P-canary",
+   "post": "cn1-every-batch-starts-with-a-canary-and-sto",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
    "store": []
   },
   {
@@ -1882,8 +1895,19 @@
    "session": "",
    "state": "held",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-canary",
+   "part": "CN1",
+   "post": "cn1-every-batch-starts-with-a-canary-and-sto",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-02T01:07:05Z"
+ "updated_at": "2026-12-02T01:07:09Z"
 }
