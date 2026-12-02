@@ -1,10 +1,15 @@
 {
- "body": "Goal: `tests/test_m10_fix_kinds.py` fails on main at 10c2d3a2c, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
+ "body": "main is green since ca9b2a7; closing the shallow-clone hole that fix left (snapshot read from git history)",
  "branch": "red-m10-fix-kinds",
  "column": "info",
  "created_at": "2026-12-02T02:41:18Z",
  "damage": "tests/test_m10_fix_kinds.py is red on main (found by a test run, CL85)",
  "differs": "G2F-CL83: a different test (kit-copy merge); this step fixes only tests/test_m10_fix_kinds.py on main",
+ "first_resume": {
+  "alarms": [],
+  "at": "2026-12-02T02:47:23Z",
+  "bytes": 28688
+ },
  "from": "orchestrator",
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
  "kind": "bug",
@@ -19,11 +24,12 @@
  "repo": "anlonlt/board",
  "runner": "claude-web",
  "session_id": "session_01AE1HGgvDnvc9XBvf3x6FB8",
+ "started_at": "2026-12-02T02:47:23Z",
  "status": "in progress",
  "task": "Goal: `tests/test_m10_fix_kinds.py` fails on main at 10c2d3a2c, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_m10_fix_kinds.py",
  "train": "green-main",
- "updated_at": "2026-12-02T02:45:57Z",
+ "updated_at": "2026-12-02T02:47:23Z",
  "work_branch": "pl1",
  "working_by": "owner"
 }
