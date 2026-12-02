@@ -1023,3 +1023,11 @@ enforced_by: review
 theme: conflict with the trunk
 source: cl83-the-save-names-a-conflict-marked-file-ev
 created_at: 2026-12-02T01:05:07Z
+
+## O41 (observation, active): The owner corrected the orchestrator: "why hasn't that"
+scope: project
+enforced_by: review
+theme: orchestrator-error
+quote: And so why ? What about all the parts that implemented hooks, automatic distillation, etc. why hasn't that been done automatically in the background ?
+source: session 4fb1fc6c-83f5-5dbd-b544-2d54e7220a15
+created_at: 2026-12-02T01:11:30Z
