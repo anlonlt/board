@@ -1000,3 +1000,11 @@ theme: orchestrator-error
 quote: And why didn't you ? That's a failure to log.
 source: MAP2 (2026-12-02)
 created_at: 2026-12-02T01:56:35Z
+
+## R10 (rule, active): All merge loops must be killed: done, post and sync must never go round (done -> artifact post -> done)
+scope: project
+enforced_by: review
+theme: no merge loops
+quote: All merge loops must be killed killledd killleeddddd
+source: MAP2 (2026-12-02), the owner
+created_at: 2026-12-02T02:47:48Z
