@@ -5116,6 +5116,19 @@ def refusal_kind(text):
     return ""
 
 
+def theme_checked(led, mdir, kind):
+    """EM2: the live entry of this theme that names a check (its `enforced_by:` a test, hook, code or refusal), or None.
+    A theme has one entry and one check: a refusal of a checked theme is that check doing its job, so it adds no new
+    ledger line (17 "stale board copy" lines, 10 "conflict with the trunk" lines came that way); CL89's redo log still
+    counts each one with its minutes and tokens."""
+    k = led.kind_key(kind) if hasattr(led, "kind_key") else str(kind or "").strip().lower()
+    for e in led.load_entries(mdir):
+        if e.get("status") in ("active", "proposed") and k and led.kind_key(e.get("theme")) == k \
+                and led.check_specs(e.get("enforced_by")):
+            return e
+    return None
+
+
 def record_refusal(pid, text, kind=None, root=None):
     """CL78 (M10): a refusal of `land` / `done`, or a review's redirect, is one fix of its kind in the ledger, by itself (no
     model call), so the third of a kind raises "what keeps coming back". One per (kind, step). Never fails its caller."""
@@ -5136,6 +5149,8 @@ def record_refusal(pid, text, kind=None, root=None):
         led = _load_ledger_mod()
         if led is None or not hasattr(led, "record_fix"):
             return None
+        if theme_checked(led, mdir, kind):           # EM2: the refusal is its check working; the redo log counts it
+            return {"ok": True, "checked": True, "kind": kind}
         return led.record_fix(mdir, kind, re.sub(r"\s+", " ", str(text))[:200], pid)
     except Exception:  # noqa: BLE001
         return None
@@ -5412,21 +5427,23 @@ def _redo_train(pid, db_path=None):
 
 
 def redo_raise(root=None, db_path=None, train=""):
-    """CL89 (M10's count on the redo rows): each cause seen REDO_RAISE times with no step for it yet becomes one (`step
-    new` on kit.redo_train, else the train of the step that hit it), once: its post is marked in _designed.jsonl.
-    -> [{cause, post} | {cause, error}]."""
+    """CL89 (M10's count on the redo rows), D6 (the owner, 2026-12-01: "A problem doesn't add a new part, you get the part
+    with the most info to fix it"): each cause seen REDO_RAISE times with no one on it yet goes, once, to the step that
+    knows most about it, the last step that hit it, as a piece on its post (`sub`), never as a new step; it is marked in
+    _designed.jsonl with that step. `train` is kept for callers and unused: no step is made.
+    -> [{cause, post, handed: True} | {cause, error}]."""
     out = []
-    train = str((_kit_config().get("kit") or {}).get("redo_train") or train or "green-main")
     for c in redo_causes(root):
         if c["count"] < REDO_RAISE or c["design"]:
             continue
-        task = ("Redone %d times for one cause, %s: %s (steps %s; %.0f min, %d tokens). The owner, 2026-11-30: \"Isn't that "
-                "literally a fucking failure if a session needs to redo stuff and waste tokens because of some stupid "
-                "shit?\" Make this cause impossible (a check before the work starts, a kit fix), never a third redo."
-                % (c["count"], c["fault"], c["kind"], ", ".join(c["steps"][:6]), c["minutes"], c["tokens"]))
+        target = (c["steps"] or [""])[-1]
+        if not target or target == "board":
+            out.append({"cause": c["cause"], "error": "no step hit it by name: nobody to hand it to (D6: never a new step)"})
+            continue
+        piece = ("Redone %d times for one cause, %s: %s (%.0f min, %d tokens): make it impossible here (a check before the "
+                 "work starts, a kit fix), never a third redo" % (c["count"], c["fault"], c["kind"], c["minutes"], c["tokens"]))
         try:
-            made = step_new(train, "RD-" + _slug(c["kind"], 18), "Redo twice: " + c["cause"][:80], task=task,
-                            db_path=db_path)
+            made = subtask(target, piece, "open", db_path=db_path)
         except Exception as e:  # noqa: BLE001
             made = {"error": str(e)}
         if made.get("error"):
@@ -5435,8 +5452,8 @@ def redo_raise(root=None, db_path=None, train=""):
         d = _redo_dir(root)
         os.makedirs(d, exist_ok=True)
         with open(os.path.join(d, "_designed.jsonl"), "a", encoding="utf-8") as fh:
-            fh.write(json.dumps({"cause": c["cause"], "post": made.get("post"), "at": _now_z()}, sort_keys=True) + "\n")
-        out.append({"cause": c["cause"], "post": made.get("post")})
+            fh.write(json.dumps({"cause": c["cause"], "post": target, "handed": True, "at": _now_z()}, sort_keys=True) + "\n")
+        out.append({"cause": c["cause"], "post": target, "handed": True})
     return out
 
 
@@ -6616,7 +6633,8 @@ def done(pid, db_path=None, root=None):
         if rd and not rd.get("error"):
             warn.append("redo logged: done again after %d refusal(s), %s: %s (%.0f min, %d tokens)%s" % (
                 rd["refusals"], rd["fault"], rd["kind"], rd["minutes"], rd["tokens"], "".join(
-                    "; a step for it: %s" % x["post"] if x.get("post") else "; its step could not be made: %s" % x.get("error")
+                    "; handed to %s, the step that hit it (D6: never a new step)" % x["post"] if x.get("post")
+                    else "; not handed: %s" % x.get("error")
                     for x in rd.get("raised") or [])))
     lines = (["NOT READY: %s" % pid] if err else ["OK: %s follows the post format" % pid])
     lines += ["  fix: " + e for e in err] + ["  note: " + w for w in warn]
@@ -10800,7 +10818,11 @@ def alarm_lines():
         r = _led_call("alarm_lines", _resolve_memory_dir(), kit_root=ROOT)
     except Exception as e:
         return ["- the ledger's fix kinds and rules could not be read: %s" % e], []
-    return r or ([], [])
+    first, then = r or ([], [])
+    d6 = lambda ls: [l.replace("--train <train>", "--post <the step that knows most about it> (D6: never a new step)")  # noqa: E731
+                     .replace("plan a design step, not a fourth patch", "hand it to the step that knows most, not a fourth patch")
+                     for l in ls]
+    return d6(first), d6(then)
 
 
 def design_gate(cmd):
@@ -11462,37 +11484,19 @@ def decision_breaks(files, root=ROOT):
 
 
 def plan_design(theme, post="", train="", db_path=None):
-    """M10: the step for a kind fixed three times (or a rule he said twice): `post` names one already planned, else
-    `train` makes it (`step new`); its fixes and rules then name it and the kind stops being raised."""
+    """M10: who takes a kind fixed three times (or a rule he said twice): `post`, the step that knows most about it (its
+    fixes and rules then name it and the kind stops being raised). D6 (the owner, 2026-12-01): never a new step, so
+    `train` (which used to make one) is refused."""
     led = _load_ledger_mod()
     if led is None or not hasattr(led, "fix_kinds"):
         return {"error": "ledger.py has no fix kinds (an old copy)"}
     mdir, th = _resolve_memory_dir(), led.kind_key(theme)
     if not th:
-        return {"error": "design needs the kind: `kit.py ledger design \"<kind>\" --post <step>|--train <train>`"}
-    made = None
+        return {"error": "design needs the kind: `kit.py ledger design \"<kind>\" --post <step>`"}
     if not post:
-        if not train:
-            return {"error": "design: --post <the step planned for it> or --train <train> (it makes the step)"}
-        k = next((x for x in led.fix_kinds(mdir, kit_root=ROOT) if x["kind"] == th and x["count"]), None)
-        r = next((x for x in led.owner_rules(mdir, kit_root=ROOT) if x["theme"] == th), None)
-        if k:
-            title, task = "Design: make the %s kind of bug impossible" % th, led.design_task(k)
-        elif r:
-            title = "Check: %s" % r["summary"][:60]
-            task = ("The owner said it %d time(s): %s. Nothing enforces it: make it a check (a hook, a refusal, a test) that fails "
-                    "when it is broken, never another memory line." % (r["count"], "; ".join('"%s"' % q for q in r["quotes"])))
-        else:
-            return {"error": "no open fix or rule of kind %r (`kit.py ledger kinds`)" % th}
-        made = step_new(train, "D-" + _slug(th, 20), title, task=task, db_path=db_path,
-                        no_after="ledger design: the fixes it quotes name past steps, it builds on none of them")
-        if made.get("error"):
-            return made
-        post = made.get("post")
-    res = led.mark_designed(mdir, th, post)
-    if made:
-        res["step"] = made
-    return res
+        return {"error": "REFUSED (D6): a problem goes back to the step with the most information about it, never to a new "
+                         "step: `kit.py ledger design \"%s\" --post <the step whose work it is, or the one that found it>`" % th}
+    return led.mark_designed(mdir, th, post)
 
 
 def _load_ledger_mod():
@@ -12889,7 +12893,7 @@ def main(argv=None):
     s = sp.add_parser("ledger", help="3-layer memory ledger: show|observe|decide|distil|propose|confirm|check|init")
     s.add_argument("action", choices=["show", "observe", "decide", "distil", "propose", "field", "broke", "moves", "open", "confirm", "check", "init",
                                        "fix", "kinds", "design", "scan"])
-    s.add_argument("--post", default="", help="design: the step planned for that kind (else --train makes it)"); s.add_argument("--train", default="")
+    s.add_argument("--post", default="", help="design: the step that knows most about that kind (D6: never a new step)"); s.add_argument("--train", default="")
     s.add_argument("--since", default="", help="scan: the commits after this ref (default: this branch's own)")
     s.add_argument("--keeps", default="", help="propose: exact rows that stay, under the principle"); s.add_argument("--not-for", dest="not_for", default="")
     s.add_argument("--refines", default="", help="the principle or field this one hardens"); s.add_argument("--opens", default="", help="field: start, files:<glob>, moment:<m>")
