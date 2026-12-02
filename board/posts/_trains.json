@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-02T02:47:22Z",
+ "created_at": "2026-12-02T03:10:13Z",
  "rows": [
   {
    "also": [],
@@ -277,7 +277,8 @@
     "G2F-CL83",
     "G2F-CL89",
     "RED-CL92-APPEND-MERGE",
-    "RED-M10-FIX-KINDS"
+    "RED-M10-FIX-KINDS",
+    "RED-M19-FOUND-WORK"
    ],
    "parent": "",
    "part": "P-green-main",
@@ -2098,8 +2099,19 @@
    "session": "session_01AE1HGhkpmNkxxa4CYJznoh",
    "state": "running",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-M19-FOUND-WORK",
+   "post": "red-m19-foun-red-on-main-tests-test-m19-found-work-py",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-02T02:47:22Z"
+ "updated_at": "2026-12-02T03:10:13Z"
 }
