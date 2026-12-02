@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-02T02:40:21Z",
+ "created_at": "2026-12-02T02:44:07Z",
  "rows": [
   {
    "also": [],
@@ -2058,12 +2058,13 @@
    "parent": "P-green-main",
    "part": "RED-CL92-APPEND-MERGE",
    "post": "red-cl92-app-red-on-main-tests-test-cl92-append-merge",
-   "prompt": "",
-   "session": "",
-   "state": "held",
+   "prompt": "docs/prompts/red-cl92-app-red-on-main-tests-test-cl92-append-merge.md",
+   "runner": "claude-web",
+   "session": "pending: create_session (board-red-cl92-append-merge)",
+   "state": "running",
    "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-02T02:40:21Z"
+ "updated_at": "2026-12-02T02:44:07Z"
 }
