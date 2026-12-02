@@ -4,6 +4,12 @@
  "created_at": "2026-12-02T02:39:25Z",
  "damage": "tests/test_cl92_append_merge.py is red on main (found by a test run, CL85)",
  "from": "orchestrator",
+ "held": {
+  "at": "2026-12-02T02:40:21Z",
+  "by": "session_01AE1HGje52ZybERWR2azjBA",
+  "why": "Sent to CL92's own session (it wrote this test and the merge it checks): the part that knows most fixes it, no new session."
+ },
+ "held_prev_status": "planned",
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
  "kind": "bug",
  "part": "RED-CL92-APPEND-MERGE",
@@ -11,7 +17,7 @@
  "red_main_commit": "65577bbb728a1dfca786876b48e760c56a099bee",
  "red_on_main": "tests/test_cl92_append_merge.py",
  "repo": "anlonlt/board",
- "status": "planned",
+ "status": "held: Sent to CL92's own session (it wrote this test and the merge it checks): the part that knows most fixes it, no new sessi",
  "task": "Goal: `tests/test_cl92_append_merge.py` fails on main at 65577bbb7, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_cl92_append_merge.py",
  "train": "green-main",
