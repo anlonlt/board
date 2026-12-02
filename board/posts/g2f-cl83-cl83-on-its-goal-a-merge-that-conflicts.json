@@ -18,10 +18,10 @@
  "breaks": "revert",
  "check": "python3 -m unittest -v tests.test_g2f_cl83_kit_copy_merge",
  "checkpoint": {
-  "at": "2026-12-01T23:40:57Z",
+  "at": "2026-12-02T00:17:30Z",
   "branch": "g2f-cl83",
   "pushed": true,
-  "sha": "1eb04b40"
+  "sha": "f0fcccbf"
  },
  "column": "info",
  "created_at": "2026-12-01T21:51:07Z",
@@ -138,7 +138,7 @@
  "task": "G2 goal test (scripts/review/g2_goal_tests.py): CL83 does not meet its goal on real data.\n\nGoal: during a stopped merge nothing is committed and each file with markers is named (the owner sees which file blocks)\nTest: every real branch merged with origin/main in a scratch clone, stopped on its conflict, then `kit.py checkpoint` there\nData: 11 real merges of origin/main stopped on a conflict; checkpoint committed in 0; named every conflicted file in 8 of 8 where it ran; crashed in 3 (the kit's own file holds the markers: cl79, cl80, wip/cl80)\nVerdict: partly\n\nFix: a merge that conflicts in the kit's own files (.kit/kit.py) crashes the checkpoint with a SyntaxError instead of naming the files. Done when `python3 scripts/review/g2_goal_tests.py` says works for CL83.",
  "title": "CL83 on its goal: a merge that conflicts in the kit's own files (.kit/kit.py) crashes the checkpoint with a ",
  "train": "green-main",
- "updated_at": "2026-12-01T23:40:57Z",
+ "updated_at": "2026-12-02T00:17:30Z",
  "verdict": "The goal test now says works for CL83: 12 of 12 real stopped merges named every conflicted file and committed nothing, including the 3 (cl79, cl80, wip/cl80) that crashed before.",
  "work_branch": "g2",
  "working_by": "owner"
