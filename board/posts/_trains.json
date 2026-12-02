@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-02T01:20:06Z",
+ "created_at": "2026-12-02T01:20:15Z",
  "rows": [
   {
    "also": [],
@@ -1939,9 +1939,10 @@
    "parent": "P-enforced-memory",
    "part": "EM2",
    "post": "em2-the-ledger-s-backlog-becomes-checks-dupl",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
+   "prompt": "docs/prompts/em2-the-ledger-s-backlog-becomes-checks-dupl.md",
+   "runner": "claude-web",
+   "session": "session_01AE1HGiVbWmdQdnJc9jFBh1",
+   "state": "running",
    "store": []
   },
   {
@@ -1957,5 +1958,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-02T01:20:06Z"
+ "updated_at": "2026-12-02T01:20:15Z"
 }
