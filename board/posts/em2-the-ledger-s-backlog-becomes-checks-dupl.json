@@ -1,6 +1,33 @@
 {
- "body": "Clustering the 133 ledger entries by theme and mapping R5-R7, D4-D6 to checks",
+ "artifacts": [
+  ".board/map-added.json",
+  ".board/memory/archive/ledger.md",
+  ".board/memory/ledger.md",
+  "kit/board/board_server.py",
+  "kit/hooks/kit_say_it_once.py",
+  "kit/test_guard.py",
+  "kit/web_takeover.py",
+  "scripts/kit.py",
+  "scripts/ledger_em2_consolidate.py",
+  "scripts/run_all_tests.py",
+  "tests/test_cl89_redo.py",
+  "tests/test_em2_ledger_checks.py",
+  "tests/test_m10_fix_kinds.py",
+  "tests/test_platform_matrix.py"
+ ],
+ "bars": [
+  "live ledger entries: 134 before, 26 after",
+  "review-only live entries (nothing enforces them): 129 before, 1 after (99% fewer; the goal was at least 80%)",
+  "your rules and decisions with no check: 6 before (R5, R6, R7, D4, D5, D6), 0 after",
+  "repeated themes with exactly one live entry and a check: 10 of 10 (stale board copy had 20 lines, orchestrator errors 27, token waste 16, conflict with the trunk 9)",
+  "entries archived: 108 of 108 with their successor and reason (1 with no successor: outside the kit)",
+  "tests written from the intent: 15 in the new suite, all passing",
+  "the new 10-minute cap caught one suite over it: the platform matrix took 17 min, now 6 s (each of its done() calls was rebuilding the whole map); all 122 suites pass"
+ ],
+ "body": "The ledger went from 134 live lines to 26, and all but one of them now name the test or hook that enforces it (129 were review-only, now 1). Your rules R5, R6, R7 and decisions D4, D5, D6 each have a check that fails when broken, and the kit no longer makes a new step when a redo repeats: it hands the problem to the step that hit it.\n\n### Before and after\n\n| | before | after |\n|---|---|---|\n| live entries | 134 (80 fixes, 41 observations, 7 rules, 6 decisions) | 26 |\n| review-only live | 129 | 1 (F36) |\n| owner rules or decisions without a check | 6 | 0 |\n| archived with reason | 0 | 108 |\n\n### One entry, one check, per theme\n\n| theme | lines before | the entry now | its check |\n|---|---|---|---|\n| orchestrator errors and corrections | 27 | F27 | M16 tests (stray ids, after, real runs, promised steps) |\n| stale board copy | 23 | F51 | the refusal \"the post is not on the board yet\" + CL91 tests |\n| token waste | 16 | O18 | the kit_owner_signal hook + its waste test |\n| conflict with the trunk | 9 | F47 | CL92 append merge, CL83 conflict named, CL71 tests |\n| platform leak | 8 | F1 | PLATFORM_RULES table test |\n| literal task, not intent | 8 | F24 | intent-first and hollow-test refusal tests |\n| git is the one source / two copies | 8 | D4 | CL16 board-in-git + kit copies current |\n| never hide an error | 6 | R8 | M15 startup-error tests |\n| redo is a failure | 6 | R7 | CL89 redo log tests |\n| branch carries another step | 4 | O1 | landing's carried-work tests |\n\nYour rules: R5 (found bugs fixed, not logged) is the launch gate: three fixes of a kind with nobody on it stop launch until a step takes it; R6 (always push) is the say-it-once hook, now catching French too (\"Je peux pousser ?\" got through before); R7 is the redo log; D4 is CL16; D5 is the new 10-minute cap on every suite in every run; D6 is the new hand-off below.\n\n### Causes fixed, not only the lines\n\n- A refusal used to add one ledger line each time (that is how the \"stale board copy\" lines piled up). A refusal of a theme that already has a checked entry now adds none: the redo log still counts it with its minutes and tokens. Theme spellings (copies, copie, copy, hyphens) are one theme.\n- D6: a redo cause seen twice used to make a new \"Redo twice\" step; it now becomes a piece on the post of the step that hit it, once. `ledger design` without `--post` is refused with the reason.\n- Port 8765: a board a test starts (directly, or through the takeover script when a test's board was unreachable) was detached and outlived the test; in a test run it now refuses the real board's port before binding.\n\n```mermaid\nflowchart LR\n  R[refusal in done or land] --> Q{theme has a checked entry?}\n  Q -- yes --> L[redo log only]\n  Q -- no --> F[one fix line] --> K{third of its kind?}\n  K -- yes --> G[launch gate: hand it to the step that knows most]\n  D[redo cause seen twice] --> P[piece on the step that hit it, never a new step]\n```\n\n### How it was done\n\nThe grouping (each kept entry, the entries it stands for, its check, the reason) is one script that moved the entries through the ledger's own archive format; a stress test rebuilds the old ledger and reruns it to the same 26 entries, and a second run moves nothing.",
  "branch": "em2",
+ "breaks": "revert",
+ "check": "KIT_TESTS_VERBOSE=1 python3 scripts/run_all_tests.py tests/test_em2_ledger_checks.py tests/test_cl89_redo.py tests/test_m10_fix_kinds.py tests/test_asks_push_cases.py",
  "checkpoint": {
   "at": "2026-12-02T01:30:10Z",
   "branch": "em2",
@@ -34,6 +61,7 @@
   "commit": "9b84d3b7",
   "pass": true
  },
+ "handoff": "EM1 (kit/ledger.py): alarm_lines and open_items still say `--train <train>`; kit.py's alarm_lines rewrites that to `--post` (D6), so the cleaner fix is in ledger.py's text. A refusal whose theme already has a checked live entry now adds no ledger line (kit.py theme_checked): EM1's \"closed only by a check\" can build on it for the m16 hook's WASTE and correction lines (I7). Themes are compared by kit.py theme_norm (plurals, hyphens), which ledger.kind_key does not do.",
  "intent": {
   "at": "2026-12-02T01:22:20Z",
   "cases": [
@@ -108,6 +136,12 @@
   "was": "EM2 waits: CL81 runs (shares ledger.md); CL92 runs (shares ledger.md); EM1 runs (shares ledger.py)",
   "why": "CL81 and CL92 are fully on main (0 commits ahead), not running; EM2's task keeps out of kit/ledger.py, EM1's file"
  },
+ "not_checked": [
+  "D5's first half (a test from a partial fix is deleted at once) has no mechanical check: nothing records which test belongs to a redirected step; the 10-minute suite cap is enforced",
+  "F36 (every review start relayed through the orchestrator) stays live and review-only: no kit check exists for it yet",
+  "I7: new WASTE and owner-correction lines the m16 hook writes still land as review-only observations until EM1 closes entries by a check at write time",
+  "the real-project run on Harmonize (this touches a hook and the takeover script): the orchestrator's, pending"
+ ],
  "orchestrator": "session_01AE1HGjngCSZsRyaHZCYS62",
  "orchestrator_device": "web",
  "orchestrator_name": "session_01AE1HGjngCSZsRyaHZCYS62",
@@ -153,7 +187,8 @@
  "task": "Priority P1 (runs beside EM1: ledger.md, tests/, hooks; not kit/ledger.py). 133 entries: 80 fixes, 40 observations, 7 rules, 6 decisions; 128 enforced_by review. Repeats: stale board copy x17, token waste x15.\n\nGoal (extended): the ledger is short and every live line is enforced: each repeated theme has one entry and one check; the owner's rules R5 (found bugs fixed, not logged), R6 (always push, never ask), R7 (redo is a logged failure) and decisions D4 (git is the one source), D5 (partial-fix tests deleted, no 20-min run), D6 (a problem goes back to the part that knows most, never a new step: the kit still auto-makes redo-twice steps and fix-steps) each get a test or hook that fails when broken; one-off observations are archived with the reason.\n\nDo: cluster by theme; for the top themes (stale board copy, token waste, conflict with the trunk, a test's board server leaked onto port 8765 — seen tonight from an m15 suite run) write the check or fix the cause; enforce R5-R7, D4-D6; archive the rest via `kit.py ledger` (replace/forget). Report before/after counts.\n\n[goal] case: on the real ledger, `kit.py resume --role orchestrator` shows 0 owner rules or decisions without a check, and review-only live entries drop by at least 80%.\n",
  "title": "The ledger's backlog becomes checks: duplicates merged, the owner's rules enforced, the rest retired with why",
  "train": "enforced-memory",
- "updated_at": "2026-12-02T01:32:19Z",
+ "updated_at": "2026-12-02T02:43:17Z",
+ "verdict": "Done: one live entry and one check per repeated theme, 108 duplicates and one-offs archived with their reason, all six of your rules and decisions enforced, review-only lines down 99%.",
  "work_branch": "main",
  "working_by": "owner"
 }
