@@ -1047,3 +1047,10 @@ theme: orchestrator-error
 quote: Ok, so fix all of that. How many parts, what priority, what is the inferred, extrapolated, extended goal of each, etc. why do I even need to tell you this ?
 source: session 4fb1fc6c-83f5-5dbd-b544-2d54e7220a15
 created_at: 2026-12-02T01:13:27Z
+
+## O43 (observation, active): WASTE: 7 board calls (ArtifactData) this turn. Say the cost to the owner in one line and propose the cheaper rule (batch them: `kit.py resume` makes the one filtered read, `kit.py artifact post <id>`
+scope: project
+enforced_by: review
+theme: token-waste
+source: session 4fb1fc6c-83f5-5dbd-b544-2d54e7220a15
+created_at: 2026-12-02T01:20:36Z
