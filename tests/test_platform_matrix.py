@@ -512,7 +512,8 @@ class DoneMatrix(unittest.TestCase):
         kit.consumers = lambda extra=None: [{"github": "anlonlt/harmonize", "name": "harmonize"}]
         kit.check_trunk_merged = lambda *a, **kw: []
         kit.prove_check = lambda p, root=None, timeout=900, runs=None: ([], [])
-        kit._post_gate = lambda: None
+        kit.check_map = lambda *a, **kw: ([], [])         # M3's map gate has its own tests (test_map_done): rebuilding
+        kit._post_gate = lambda: None                      # the repo's map in each of these done() calls took ~46 s (D5)
         kit._art_dir = lambda: os.path.join(d, "art")
         kit._mirror_path = lambda: os.path.join(d, "mirror")
         return kit
