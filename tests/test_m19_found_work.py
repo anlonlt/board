@@ -175,6 +175,14 @@ class I3Promises(unittest.TestCase):
         self.assertEqual(K.promised_steps({}, comments, now=NOW, author="orchestrator"), [])
 
 
+    def test_stress_I3_a_part_s_promise_in_odd_wording_is_listed_with_who(self):
+        comments = {"a": {"post_id": "map2-x", "from": "MAP2", "created_at": _z(5),
+                          "text": "Valves found.\nNEXT, I WILL QUEUE MAP12"},
+                    "b": {"post_id": "map2-x", "from": "review", "created_at": _z(5), "text": "We'd also propose a step: readers for documents."}}
+        rows = K.promised_steps(POSTS, comments, now=NOW)
+        self.assertEqual(sorted(r["who"] for r in rows), ["MAP2", "review"], rows)
+
+
 class I4NotWork(unittest.TestCase):
     def test_I4_ledger_ids_intent_cases_and_board_steps_are_not_work(self):
         p = post(body="- F82 is the source; K4 and D4 hold; I1 and I3 pass; built on CL91 and R7\n- M19 itself is this step",
@@ -219,6 +227,21 @@ class I6Goal(unittest.TestCase):
         # every role's comments on the live board are read: nothing raises, every row has who said it
         for r in K.promised_steps(posts, K._all_comments(db_path=str(db)), days=60):
             self.assertTrue(r.get("who"))
+
+
+class I6GoalStress(unittest.TestCase):
+    def test_stress_I6_map2_reworded_and_as_a_list_is_still_caught(self):
+        db = ROOT / ".kit" / "board_data" / "board.db"
+        if not db.is_file():
+            self.skipTest("no local copy of the live board here (.kit/board_data/board.db)")
+        posts = K._all_posts(db_path=str(db))
+        mp = next((dict(p) for p in posts.values() if str(p.get("part") or "").upper() == "MAP2" and not p.get("removed")), None)
+        if mp is None:
+            self.skipTest("the live board has no MAP2 post")
+        mp["handoff"] = [x.replace("next:", "NEXT :") for x in str(mp.get("handoff") or "").splitlines()]
+        mp["body"] = ""
+        rows = K.found_work(mp, posts, K._ledger_ids(str(ROOT)))
+        self.assertEqual(sorted({r["field"] for r in rows}), ["handoff", "not_checked"], rows)
 
 
 if __name__ == "__main__":
