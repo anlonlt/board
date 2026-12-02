@@ -16,7 +16,10 @@ whole, in one turn, before acting on any request here. Your file decides whether
 makes the owner repeat himself. Write `<PROJECT>-CARTE.md` at the project's root, one generator script and its test
 (below); change nothing else.
 
-**What you survey (all of it, measured, never guessed).**
+**What you survey (all of it, measured, never guessed).** All of it means all of it: a part the owner has put on
+hold, a subsystem outside today's goal, an old feature nobody touches is still mapped, with its status in its row.
+The project's own priorities say what to work on, never what to map (M2 on the French repo left its whole game
+out because `attend-anlon.md` put it on hold: the map lost the one part that had needed a map most).
 - The project itself: every entry point a person or a session uses. In code: commands and their subcommands,
   scripts run on their own, HTTP routes, screens and the actions on them, scheduled jobs, hooks. Outside code: a
   Power BI model's pages, measures, tables and relationships; a thesis's chapters, figures and citations; a folder's
@@ -46,6 +49,12 @@ makes the owner repeat himself. Write `<PROJECT>-CARTE.md` at the project's root
    a fresh agent could still fall into, each traced to where the history shows it.
 6. **The quarantine.** Claims in the project's documents that are stale or false today, with the line that
    contradicts them: "do not cite".
+
+7. **The sub-cartes.** Any subsystem too big for one row of the aiguillage (its own actions, rules, refusals,
+   measurements: a game engine, a billing module, a report's measures) gets its own `<SUBSYSTEM>-CARTE.md` in the
+   same form (0-6, its own generated block, script and test), and the project's aiguillage points to it with its
+   price. List them at the end of the project carte; a subsystem with more than ~10 entry points or its own
+   doctrine document is a sub-carte, never a single row.
 
 **Rules.**
 - Every path, command, flag, function, route and number you cite exists: grep it before you write it. Grade any
