@@ -1082,3 +1082,47 @@ enforced_by: open
 theme: token-waste
 source: session e6c1c908-859f-5a13-b29a-a3f56de3d833
 created_at: 2026-12-02T01:49:23Z
+
+## F87 (fix, active): MAP2's harness leaked the answer keys: workdir_for (git archive HEAD) kept scripts/map_ab*_key.json in every trial's folder; 18 trials cited a key, two read it and scored full (ab3 t10-X, ab7_3 t8-X), so run 7's 'continue CL81: 2 to 11 of 15' is not proved
+scope: project
+enforced_by: review
+theme: silent error
+source: MAP2 (found by MAP2V, agy, 2026-12-02)
+created_at: 2026-12-02T00:43:12Z
+
+## F88 (fix, active): MAP2's binary checks counted a negation as a hit ('do not launch --take' passed --take) and penalised right plans that skipped an internal helper's name (5 false negatives and 1 partial in 16 hand-checked answers)
+scope: project
+enforced_by: review
+theme: literal-task-not-intent
+source: MAP2 (found by MAP2V, agy, 2026-12-02)
+created_at: 2026-12-02T00:43:13Z
+
+## F89 (fix, active): MAP2 ended turns with a lone '·' after background runs finished, so results reached neither the owner nor the board until asked (runs 4-7, the full suite at 23:30)
+scope: project
+enforced_by: review
+theme: stale board copy
+source: MAP2 (found by MAP2V, agy, 2026-12-02)
+created_at: 2026-12-02T00:43:13Z
+
+## F90 (fix, active): MAP2 run 8 (144 Haiku sessions) measured nothing: the harness named trial folders map_ab_*, so every path a trial touched matched its own 'touched the benchmark' check and 103 of 144 trials were set aside; no test ran a real trial path through the check
+scope: project
+enforced_by: review
+theme: silent error
+source: MAP2 (2026-12-02)
+created_at: 2026-12-02T01:01:51Z
+
+## F91 (fix, active): A batch ran to its end before anything checked it worked: MAP2 run 8 spent 144 Haiku sessions on a contamination check that matched every trial's own folder; one trial per arm, looked at, would have shown it in two minutes
+scope: project
+enforced_by: review
+theme: token-waste
+quote: How the fuck do you run a trial without adding checks that allow you to know immediately if you fucked up ??????
+source: MAP2 (2026-12-02)
+created_at: 2026-12-02T01:06:49Z
+
+## F92 (fix, active): MAP2 reported its results and the next work to do (a better survey, the game's measure, the map readers, valves) only in chat and its post, and planned none of it as steps until the owner asked 'Have you planned the next parts?': findings that need work must become planned steps at once
+scope: project
+enforced_by: review
+theme: orchestrator-error
+quote: And why didn't you ? That's a failure to log.
+source: MAP2 (2026-12-02)
+created_at: 2026-12-02T01:56:35Z

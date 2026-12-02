@@ -3887,6 +3887,8 @@ def build_memory(root):
     for e in entries:
         if e.get("status") not in ("", "active"):
             continue
+        if "MAP2" in (e.get("source") or "").upper():
+            continue   # the map's own benchmark record: it names the benchmark's traps, never a project's
         files = {}
         for pid in _part_ids(e.get("source"), e.get("design")):
             for f, n in by.get(pid, {}).items():
@@ -4012,7 +4014,7 @@ def render_memory(joints, mem):
 # neighbourhood of a file: the path. Entry points: CLI subcommands (argparse + their dispatch branch), HTTP routes
 # (the branch that tests the path), page functions that call a route. Pipes: calls, followed across modules.
 # Where the water lands: files written, commands run, routes called, board documents written, env read.
-FLOW_SKIP = re.compile(r"(^|/)(tests?/|test_[^/]*$|\.kit/|\.agents/|vendor/|node_modules/|\.git/|docs/)")
+FLOW_SKIP = re.compile(r"(^|/)(tests?/|test_[^/]*$|\.kit/|\.agents/|vendor/|node_modules/|\.git/|docs/)|map_ab")
 SINK_CALLS = {"_board_write": "board", "board_write": "board"}
 
 

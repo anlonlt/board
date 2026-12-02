@@ -139,6 +139,91 @@ class TestPlanMode(Base):
             map_ab.load_key(kp)
 
 
+class TestMap2vFixes(unittest.TestCase):
+    """The flaws MAP2V (agy, 2026-12-02) found in this harness, each with the test that fails if it comes back."""
+
+    def _wd(self, arm):
+        d = map_ab.workdir_for({"name": arm, "map_dir": None})
+        self.addCleanup(shutil.rmtree, d, ignore_errors=True)
+        return d
+
+    def test_I2_a_trial_folder_holds_no_key_no_harness_no_map2_record(self):
+        d = self._wd("flows")
+        for gone in map_ab.NEVER_IN_TRIAL:
+            self.assertFalse(os.path.exists(os.path.join(d, gone)), gone)
+        led = os.path.join(d, ".board", "memory", "ledger.md")
+        if os.path.exists(led):
+            self.assertNotIn("MAP2", "".join(l for l in open(led) if l.startswith("source: ")).upper())
+
+    def test_stress_I2_the_trial_git_has_no_history_to_dig_a_key_from(self):
+        d = self._wd("nomap")
+        out = __import__("subprocess").run(["git", "-C", d, "rev-list", "--all", "--count"], capture_output=True,
+                                           text=True).stdout.strip()
+        self.assertEqual(out, "1")
+        hit = __import__("subprocess").run(["git", "-C", d, "log", "--all", "--oneline", "--",
+                                            "scripts/map_ab_board_before_key.json"], capture_output=True, text=True).stdout
+        self.assertEqual(hit.strip(), "")
+
+    def test_I5_each_arm_sees_only_its_own_map(self):
+        if not os.path.isdir(os.path.join(ROOT, ".board", "map")):
+            self.skipTest("no generated map here")
+        m = self._wd("map")
+        self.assertFalse(any(os.path.exists(os.path.join(m, ".board", "map", f)) for f in map_ab.FLOW_CACHES))
+        self.assertFalse(os.path.exists(os.path.join(m, map_ab.CARTE_FILE)))
+        n = self._wd("nomap")
+        self.assertFalse(os.path.exists(os.path.join(n, ".board", "map")))
+        self.assertFalse(os.path.exists(os.path.join(n, map_ab.CARTE_FILE)))
+
+    def test_stress_I5_the_old_map_arm_reaching_the_flow_map_or_a_key_is_contaminated(self):
+        self.assertTrue(map_ab.touched_map(['{"command": "python3 scripts/kit.py map flow --flows --ask x"}'], "map"))
+        self.assertTrue(map_ab.touched_map(['{"file_path": ".board/map/memory.json"}'], "map"))
+        self.assertTrue(map_ab.touched_map(['{"file_path": "scripts/map_ab_board_before_key.json"}'], "flows"))
+        self.assertTrue(map_ab.touched_map(['{"command": "cat .board/map/overview.md"}'], "carte"))
+        self.assertFalse(map_ab.touched_map(['{"command": "python3 scripts/kit.py map flow --ask x"}'], "map"))
+        self.assertFalse(map_ab.touched_map(['{"file_path": "kit/part.template.md"}'], "nomap"))
+        # the trial's own folder is in every path it touches: it is never the benchmark (MAP2 run 8: 103 of 144
+        # trials flagged by their folder name)
+        d = map_ab.workdir_for({"name": "carte", "map_dir": None})
+        self.addCleanup(shutil.rmtree, d, ignore_errors=True)
+        self.assertFalse(map_ab.touched_map(['{"file_path": "%s/BOARD-CARTE.md"}' % d], "carte"))
+        self.assertFalse(map_ab.touched_map(['{"command": "ls %s/scripts"}' % d], "nomap"))
+
+    def test_I4_a_contaminated_question_leaves_both_arms(self):
+        seal = {"q1": {"X": "map", "Y": "nomap"}, "q2": {"X": "nomap", "Y": "map"}}
+        grades = {t: {"question": t[:2], "label": t[-1], "right": True, "checks_ok": 1, "checks_total": 1}
+                  for t in ("q1-X", "q1-Y", "q2-X", "q2-Y")}
+        answers = {t: {"tokens": 1, "tool_calls": 1, "seconds": 1.0, "cost_usd": 0} for t in grades}
+        st = map_ab.tabulate(seal, grades, answers, {"q1-Y": {"contaminated": True}})
+        self.assertEqual((st["map"]["n"], st["nomap"]["n"]), (1, 1))
+        self.assertEqual(st["nomap"]["contaminated"], 1)
+
+    def test_stress_I4_a_negated_command_is_not_counted(self):
+        q = {"id": "t", "must": ["--take"]}
+        self.assertFalse(map_ab.is_right(q, "PLAN: do not launch --take a dead session's step"))
+        self.assertFalse(map_ab.is_right(q, "never pass --take here"))
+        self.assertTrue(map_ab.is_right(q, "PLAN: the step is taken, so run kit.py launch CL81 --take"))
+        self.assertTrue(map_ab.is_right(q, "do not wait: run kit.py launch CL81 --take"))
+
+
+class TestEarlyStop(Base):
+    def test_I5_a_broken_run_stops_after_its_first_trials(self):
+        map_ab.plan(self.d, seed=4)
+        with self.assertRaisesRegex(map_ab.Aborted, "contaminated"):
+            map_ab.run(self.d, runner=fake_runner(lambda arm, q: ("ANSWER: x", 1, ['{"file_path": "scripts/map_ab_board_key.json"}'])))
+        self.assertEqual(len(os.listdir(os.path.join(self.d, "answers"))), 4)
+
+    def test_stress_I5_reflag_recomputes_from_the_kept_paths(self):
+        map_ab.plan(self.d, seed=4)
+        map_ab.run(self.d, runner=fake_runner(lambda arm, q: ("ANSWER: x", 1, ['{"file_path": "/tmp/trial_a/.board/map-added.json"}'])))
+        lp = os.path.join(self.d, "runlog.json")
+        log = json.load(open(lp))
+        for v in log.values():
+            v["contaminated"] = True
+        json.dump(log, open(lp, "w"))
+        self.assertEqual(map_ab.reflag(self.d), 12)
+        self.assertFalse(any(v["contaminated"] for v in json.load(open(lp)).values()))
+
+
 class TestI2KeyFixed(Base):
     def test_I2_the_key_grades_right_and_wrong(self):
         qs = {q["id"]: q for q in self.key["questions"]}
@@ -261,7 +346,8 @@ class TestI5Contamination(Base):
         map_ab.plan(self.d, seed=5)
         map_ab.run(self.d, runner=fake_runner(lambda arm, q: (
             "ANSWER: kit/board/board_server.py", 100,
-            ['{"command": "cat .board/map/joins.md"}'] if arm == "nomap" else ['{"command": "python3 -I scripts/kit.py map flow --ask x"}'])))
+            ['{"command": "cat .board/map/joins.md"}'] if arm == "nomap" else ['{"command": "python3 -I scripts/kit.py map flow --ask x"}'])),
+            stop_early=False)
         log = json.load(open(os.path.join(self.d, "runlog.json")))
         self.assertTrue(all(v["contaminated"] == (v["arm"] == "nomap") for v in log.values()))
         map_ab.grade(self.d)
