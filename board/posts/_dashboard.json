@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-02T01:14:25Z",
+ "created_at": "2026-12-02T01:14:35Z",
  "rows": [
   {
    "at": 11,
@@ -263,7 +263,8 @@
    "state": "ready",
    "steps": [
     "Distillation runs by itself at every session end: a repeat becomes its check's step wit...",
-    "The ledger's backlog becomes checks: duplicates merged, the owner's rules enforced, the..."
+    "The ledger's backlog becomes checks: duplicates merged, the owner's rules enforced, the...",
+    "A memory entry is closed only by a check that runs and fails when the problem returns"
    ],
    "train": "P-enforced-memory"
   },
@@ -306,5 +307,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-02T01:14:25Z"
+ "updated_at": "2026-12-02T01:14:35Z"
 }
