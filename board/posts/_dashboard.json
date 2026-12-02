@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-01T23:57:58Z",
+ "created_at": "2026-12-02T00:22:03Z",
  "rows": [
   {
    "at": 11,
@@ -243,7 +243,7 @@
    "train": "P-demo"
   },
   {
-   "at": 1,
+   "at": 2,
    "key": "K",
    "name": "Green main",
    "note": "Next: Main green in one step: every suite red on main (cl71 Saves, resume_attached_boards, cl30 under the runner) fixed together",
@@ -251,6 +251,7 @@
    "state": "running",
    "steps": [
     "The Artifact without the sync layer: plain ArtifactData calls, a light guard, each sess...",
+    "CL83 on its goal: a merge that conflicts in the kit's own files (.kit/kit.py) crashes t...",
     "Main green in one step: every suite red on main (cl71 Saves, resume_attached_boards, cl...",
     "A suite red on main becomes a step at once, and land never turns main red",
     "Tests from partial fixes and suites over 10 minutes are deleted",
@@ -259,7 +260,6 @@
     "Every redo is logged with its cause and cost, a repeated cause becomes a step, and nobo...",
     "A conflict only in the ledger or the map's added things is merged by the kit: no part r...",
     "Red on main: tests/test_train_and_task_train.py",
-    "CL83 on its goal: a merge that conflicts in the kit's own files (.kit/kit.py) crashes t...",
     "CL89 on its goal: a cause hit twice has no step on the board (made on a web part's loca..."
    ],
    "train": "P-green-main"
@@ -281,5 +281,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-01T23:57:58Z"
+ "updated_at": "2026-12-02T00:22:03Z"
 }
