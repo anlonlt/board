@@ -36,6 +36,7 @@ GUARD = "import os, sys, unittest\nsys.path.insert(0, os.getcwd())\nimport mod\n
         "    def test_value(self):\n        self.assertEqual(mod.f(), 1)\n"
 BREAK = "sed -i 's/return 1/return 2/' mod.py"
 HOUR = 3600.0
+NESTED = {"KIT_BREAKS_COPY": ""}   # run inside done's own breaks copy too: the proof under test must still run
 
 
 def iso(t):
@@ -81,7 +82,7 @@ class Repo(unittest.TestCase):
 
     def design(self, post, steps, check="", breaks=""):
         with mock.patch.object(kit, "_resolve_memory_dir", return_value=self.m), \
-                mock.patch.object(kit, "design_steps", return_value=steps):
+                mock.patch.object(kit, "design_steps", return_value=steps), mock.patch.dict(os.environ, NESTED):
             return kit.plan_design(THEME, post=post, check=check, breaks=breaks, now=self.now, root=str(self.root))
 
     def gate(self, steps, cmd="launch"):
@@ -301,7 +302,7 @@ class I8RealLedger(unittest.TestCase):
 
     def design(self, **kw):
         with mock.patch.object(kit, "_resolve_memory_dir", return_value=self.m), \
-                mock.patch.object(kit, "design_steps", return_value=self.steps):
+                mock.patch.object(kit, "design_steps", return_value=self.steps), mock.patch.dict(os.environ, NESTED):
             return kit.plan_design("stale board copy", post=CL90, now=self.now, root=str(ROOT), **kw)
 
     def stale(self):
