@@ -6263,15 +6263,18 @@ with open(out, "w") as fh:
 '''
 
 
-def goal_tests(it, root=ROOT):
+def goal_tests(it, root=ROOT, since=None):
     """{case id: [(test file, "Class.test_name")]} of the [goal] cases' own tests (never their stress tests), read from the
-    project's test files."""
+    project's test files. `since`: the step's start, for a branch already in the trunk (its merge-base is HEAD itself, so
+    the step's own files are those of its commits since it started, EM1)."""
     import ast
     goals = [c["id"] for c in _intent_cases(it) if c.get("goal")]
     out = {cid: [] for cid in goals}
     if not goals:
         return out
     base = _step_base(root)
+    if base and since and base == _git_run("rev-parse", "HEAD", cwd=root).stdout.strip():
+        base = _since_base(root, since) or base
     mine = None
     if base:                                                     # the step's own test files: another step's I7 is not its
         mine = {f for f in _git_run("diff", "--name-only", "%s..HEAD" % base, cwd=root).stdout.split() if f}
@@ -6367,7 +6370,7 @@ def goal_test(pid, root=None, p=None, db_path=None, record=True, timeout=900):
     if not p:
         return 1, {"pass": False, "why": "no post %s on the board" % pid}
     it = p.get("intent") if isinstance(p.get("intent"), dict) else {}
-    found = goal_tests(it, root)
+    found = goal_tests(it, root, since=p.get("started_at"))
     if not found:
         return 1, {"pass": False, "why": "no case marked [goal] in the post's intent: `- I<n> [goal]: <his goal, tested on "
                                           "real data>`, then `python3 -I .kit/kit.py intent %s`" % pid}
