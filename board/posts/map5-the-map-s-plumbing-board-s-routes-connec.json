@@ -1,6 +1,35 @@
 {
- "body": "reading how the map finds routes, to add board_server.py's /_api/ branches",
+ "artifacts": [
+  ".board/map-added.json",
+  ".board/memory/ledger.md",
+  "BOARD-CARTE.md",
+  "docs/map2/map2-evidence.tar.gz",
+  "kit/append_merge.py",
+  "scripts/carte_du_board.py",
+  "scripts/kit_map.py",
+  "scripts/map_ab.py",
+  "scripts/map_ab_board_before_key.json",
+  "step0/survey-map.md",
+  "tests/test_carte_du_board.py",
+  "tests/test_m19_found_work.py",
+  "tests/test_map.py",
+  "tests/test_map_ab.py",
+  "tests/test_map_done.py",
+  "tests/test_map_flow.py",
+  "tests/test_workflow_map.py"
+ ],
+ "bars": [
+  "routes the map finds on board: 68 (45 of them /_api/), before 0; 39 of the 68 linked to a caller (shim.js, board_cli.py, kit scripts)",
+  "board flags now raised: 6 of 45 /_api/ routes uncalled (e.g. POST /_api/attach), 0 of 23 writes with no auth",
+  "map-added things joined by a link whose check holds: 41 of 41 (before: 0 of 40 had any link)",
+  "map-added links kept by the kit's merge driver across a merge of main: 41 of 41 (before the fix: 1 of 41)",
+  "link checks on the whole map: 1134 of 1134 hold",
+  "--flows on the kit's command file: 62 of its 62 mapped commands listed, before 0 (NO FLOW)"
+ ],
+ "body": "The map now sees the board's own server: 68 routes instead of 0, each linked to the page or the board client that calls it, so a route nobody calls or a write with no auth check shows up on board too. The hand-added part of the map is now pipes, not a list of files: each of its 40 things says what reads or enforces it and what proves it, and the final check refuses a thing with no such link. Asking for the flows of a command file (the kit's own) now lists its commands instead of saying there is no flow.\n\n### What changed\n1. **Board's routes.** The map reads a plain Python HTTP server the way it reads Next routes: each `if path == \"/x\"`, `path in (...)`, `path.startswith(\"/x/\")` (with `endswith` beside it) in `do_GET`, `do_POST`... is a route. Python clients' `/_api/...` strings (board_cli's `call(\"POST\", \"/_api/db/batch\")`, `\"http://127.0.0.1:%d/_api/health\"`) and JS strings like `\"/_api/db/posts/\" + id` are its callers. A write branch reached before the handler's auth call, with no auth call inside, is flagged; a page or an asset (`/`, `/_sw.js`) and HEAD twins are never called \"uncalled\".\n2. **map-added.json as pipes.** Each thing has `links`: who installs, reads or enforces it, and the test that proves it, each with its own check. `done` refuses a thing with no link, a link only to itself, a `file:` that is not there, or an id the map does not hold. A scanned service whose date is kept there is already on the map and is not asked for one.\n3. **`--flows` on a file.** `map flow scripts/kit.py --flows` lists the file's commands (their help, or the first line of the function the command runs), its routes and page actions; a file with none lists its functions that write, run or call out; only a file with nothing says NO FLOW, and says what to run instead.\n\n### What the board's routes say now\n6 /_api/ routes nothing in the code calls: `POST /_api/attach`, `GET /_api/db/comments/counts`, `GET|POST /_api/posts/[id]/artifacts` and `GET /_api/client/board_cli.py` (named only in the invite text the server hands out), `POST /_api/unlock` (called from the unlock page the server writes inline). No write route lacks an auth check.\n\n### Not covered\nA route served from a dispatch table (`ROUTES[path](self)`) has no path literal to read: not on the map (test_I6).\n\n### Two fixes found on the way\n- **The merge driver lost the links.** Merging main into this branch silently dropped 40 of the 41 things' links: the kit's merge driver for map-added.json treated a field the base lacked and only one side added as \"both changed\" and took the other side, which had none. A field one side adds is now that side's (kit/append_merge.py, test_stress_I4_..._survive_a_merge).\n- **M19's goal test pinned MAP2's old words.** It asserted that MAP2's live post still had unplanned \"next:\" lines; MAP2 (branch map2, not yet landed) has since planned them, so main would go red the moment MAP2 lands. When the live post no longer has them, the test now reads the copy of those lines it already kept from 2026-12-02. Also: map_ab's trial folders no longer sit under a TMPDIR named after a test (run_all_tests gives each suite one, and test_map_ab flagged its own trial).\n\n### The merge\nMAP5 builds on MAP2's `--flows`, which is on branch map2 and not yet on main: this branch merged origin/map2 (the board counts MAP2 as landed, so no other open step's work is carried). BOARD-CARTE.md was stale before this step and was regenerated with its own command.",
  "branch": "map5",
+ "breaks": "revert",
+ "check": "python3 -m unittest tests.test_map tests.test_map_flow tests.test_map_done tests.test_workflow_map -v",
  "checkpoint": {
   "at": "2026-12-02T02:25:58Z",
   "branch": "map5",
@@ -15,6 +44,7 @@
   "bytes": 24576
  },
  "from": "orchestrator",
+ "handoff": "- `kit_map._py_http_routes(tree)` reads do_GET/do_POST... path branches (==, in, startswith, startswith+endswith); `_py_api_calls(tree)` a Python client's \"/_api/...\" strings with their verb\n- map-added.json things carry `links` ({\"from\"|\"to\": id or file:path, kind, check}); `load_added` flattens them; `kit_map.unlinked(added, root, known)` is what done refuses\n- `kit_map.file_flows(fl, root, file)` is `--flows <file>`\n- a project with a flat map-added.json (an installed one, Harmonize) must add links before its next done: the orchestrator's real-project run sees it",
  "intent": {
   "at": "2026-12-02T02:04:52Z",
   "cases": [
@@ -90,6 +120,11 @@
   ],
   "why": "fixes the map's readers; nothing open builds them"
  },
+ "not_checked": [
+  "CSRF on board's Python routes: only auth is read for them (the board's cookie token makes CSRF a real question; not judged here)",
+  "routes reached only through the shim's generic `fetch(\"/_api/\" + path)` count as uncalled",
+  "the 3 calls inside board.template.html (an .html file the code reader does not read); the same routes are called from shim.js"
+ ],
  "orchestrator": "session_01AE1HGjngCSZsRyaHZCYS62",
  "orchestrator_device": "web",
  "orchestrator_name": "session_01AE1HGjngCSZsRyaHZCYS62",
@@ -145,7 +180,8 @@
  "task": "MAP2V (agy, 2026-12-02) and MAP2 left these in the map's plumbing.\n\n1. Board's own routes on the map: `kit.py map` finds 0 routes on board though `kit/board/board_server.py` serves dozens of `/_api/` routes; read its path branches so the join checks (dropped fields, writes with no auth, uncalled handlers) cover board itself.\n2. `.board/map-added.json` as connected pipes: each added thing names `from -> to` links with their check, not a flat file list; `done` refuses a thing with no link.\n3. `kit.py map flow <file> --flows` says NO FLOW for a file with subcommands (`scripts/kit.py`): it lists that file's commands instead.\n4. Tests for each, in tests/test_map.py and tests/test_map_flow.py.\n",
  "title": "The map's plumbing: board's routes, connected map-added, flow on a command file",
  "train": "map",
- "updated_at": "2026-12-02T02:25:58Z",
+ "updated_at": "2026-12-02T02:54:15Z",
+ "verdict": "Done: board's 68 routes are on the map with their callers and guards, every added thing is a checked pipe that done refuses when unlinked, and --flows on a command file lists its commands.",
  "work_branch": "map2",
  "working_by": "owner"
 }
