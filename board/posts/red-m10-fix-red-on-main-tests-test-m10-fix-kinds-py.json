@@ -1,20 +1,85 @@
 {
- "body": "Goal: `tests/test_m10_fix_kinds.py` fails on main at 10c2d3a2c, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
+ "body": "main is green since ca9b2a7; closing the shallow-clone hole that fix left (snapshot read from git history)",
+ "branch": "red-m10-fix-kinds",
+ "checkpoint": {
+  "at": "2026-12-02T02:48:48Z",
+  "branch": "red-m10-fix-kinds",
+  "pushed": true,
+  "sha": "82f4d09c"
+ },
  "column": "info",
  "created_at": "2026-12-02T02:41:18Z",
  "damage": "tests/test_m10_fix_kinds.py is red on main (found by a test run, CL85)",
+ "differs": "G2F-CL83: a different test (kit-copy merge); this step fixes only tests/test_m10_fix_kinds.py on main",
+ "first_resume": {
+  "alarms": [],
+  "at": "2026-12-02T02:47:23Z",
+  "bytes": 28688
+ },
  "from": "orchestrator",
+ "intent": {
+  "at": "2026-12-02T02:47:42Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the seed tests pass on main in a full clone, alone and with the suites the fix touches"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "they pass in a shallow clone (a cloud session clones about 50 commits, and the snapshot commit 77c71635 is already 79 behind main)"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "they still pass when the live ledger moves on (a new design line added to .board/memory/ledger.md)"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": "a fixture cannot vouch for its own content, the stress test pins it to the commit's bytes where git has it",
+    "outside": true,
+    "text": "the snapshot itself is wrong or edited by hand; the fixture only freezes what 77c71635 held"
+   },
+   {
+    "goal": true,
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the real repo's test file on this branch, run alone and through run_all_tests"
+   }
+  ],
+  "goal": "\"Make it pass on main again ... Never skip, disable or delete it to get green.\"",
+  "real": "this repo (anlonlt/board main, in a full and a depth-20 clone)",
+  "updated_at": "2026-12-02T02:47:42Z"
+ },
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
  "kind": "bug",
+ "launched_at": "2026-12-02T02:45:45Z",
+ "orchestrator": "session_01AE1HGje52ZybERWR2azjBA",
+ "orchestrator_device": "web",
+ "orchestrator_name": "session_01AE1HGje52ZybERWR2azjBA",
  "part": "RED-M10-FIX-KINDS",
  "planned_by": "orchestrator",
  "red_main_commit": "10c2d3a2c86173328f9801f265a97f942182507c",
  "red_on_main": "tests/test_m10_fix_kinds.py",
  "repo": "anlonlt/board",
- "status": "planned",
+ "runner": "claude-web",
+ "session_id": "session_01AE1HGgvDnvc9XBvf3x6FB8",
+ "started_at": "2026-12-02T02:47:23Z",
+ "status": "in progress",
  "task": "Goal: `tests/test_m10_fix_kinds.py` fails on main at 10c2d3a2c, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_m10_fix_kinds.py",
  "train": "green-main",
- "updated_at": "2026-12-02T02:41:19Z",
- "work_branch": "pl1"
+ "updated_at": "2026-12-02T02:48:48Z",
+ "work_branch": "pl1",
+ "working_by": "owner"
 }
