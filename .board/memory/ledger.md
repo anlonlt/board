@@ -1195,3 +1195,19 @@ theme: a problem goes back to the session with the most information, never a new
 quote: Why are you doing it though ? Haven't we said it's the part with the most information on the subject that does it ?
 source: chat 2026-12-02
 created_at: 2026-12-02T02:37:55Z
+
+## O48 (observation, active): The owner corrected the orchestrator: "fuck"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: The fuck are you doing sending em1 back ????? What the fuck did I say about any fucking loop you dumb bitch ?????
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b (orchestrator)
+created_at: 2026-12-02T02:41:04Z
+
+## O49 (observation, active): The owner corrected the orchestrator: "fucking"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: You fucking cock eating bitch
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b (orchestrator)
+created_at: 2026-12-02T02:41:21Z
