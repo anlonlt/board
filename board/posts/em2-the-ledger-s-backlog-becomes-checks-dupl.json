@@ -1,15 +1,29 @@
 {
  "body": "Priority P1 (runs beside EM1: ledger.md, tests/, hooks; not kit/ledger.py). 133 entries: 80 fixes, 40 observations, 7 rules, 6 decisions; 128 enforced_by review. Repeats: stale board copy x17, token waste x15.\n\nGoal (extended): the ledger is short and every live line is enforced: each repeated theme has one entry and one check; the owner's rules R5 (found bugs fixed, not logged), R6 (always push, never ask), R7 (redo is a logged failure) and decisions D4 (git is the one source), D5 (partial-fix tests deleted, no 20-min run), D6 (a problem goes back to the part that knows most, never a new step: the kit still auto-makes redo-twice steps and fix-steps) each get a test or hook that fails when broken; one-off observations are archived with the reason.\n\nDo: cluster by theme; for the top themes (stale board copy, token waste, conflict with the trunk, a test's board server leaked onto port 8765 — seen tonight from an m15 suite run) write the check or fix the cause; enforce R5-R7, D4-D6; archive the rest via `kit.py ledger` (replace/forget). Report before/after counts.\n\n[goal] case: on the real ledger, `kit.py resume --role orchestrator` shows 0 owner rules or decisions without a check, and review-only live entries drop by at least 80%.\n",
+ "branch": "em2",
  "column": "info",
  "created_at": "2026-12-02T01:14:25Z",
  "from": "orchestrator",
  "kind": "bug",
+ "launched_at": "2026-12-02T01:19:59Z",
+ "launched_out_of_order": {
+  "at": "2026-12-02T01:19:59Z",
+  "was": "EM2 waits: CL81 runs (shares ledger.md); CL92 runs (shares ledger.md); EM1 runs (shares ledger.py)",
+  "why": "CL81 and CL92 are fully on main (0 commits ahead), not running; EM2's task keeps out of kit/ledger.py, EM1's file"
+ },
+ "orchestrator": "session_01AE1HGjngCSZsRyaHZCYS62",
+ "orchestrator_device": "web",
+ "orchestrator_name": "session_01AE1HGjngCSZsRyaHZCYS62",
  "part": "EM2",
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
- "status": "planned",
+ "runner": "claude-web",
+ "session_id": "session_01AE1HGiVbWmdQdnJc9jFBh1",
+ "status": "in progress",
  "task": "Priority P1 (runs beside EM1: ledger.md, tests/, hooks; not kit/ledger.py). 133 entries: 80 fixes, 40 observations, 7 rules, 6 decisions; 128 enforced_by review. Repeats: stale board copy x17, token waste x15.\n\nGoal (extended): the ledger is short and every live line is enforced: each repeated theme has one entry and one check; the owner's rules R5 (found bugs fixed, not logged), R6 (always push, never ask), R7 (redo is a logged failure) and decisions D4 (git is the one source), D5 (partial-fix tests deleted, no 20-min run), D6 (a problem goes back to the part that knows most, never a new step: the kit still auto-makes redo-twice steps and fix-steps) each get a test or hook that fails when broken; one-off observations are archived with the reason.\n\nDo: cluster by theme; for the top themes (stale board copy, token waste, conflict with the trunk, a test's board server leaked onto port 8765 — seen tonight from an m15 suite run) write the check or fix the cause; enforce R5-R7, D4-D6; archive the rest via `kit.py ledger` (replace/forget). Report before/after counts.\n\n[goal] case: on the real ledger, `kit.py resume --role orchestrator` shows 0 owner rules or decisions without a check, and review-only live entries drop by at least 80%.\n",
  "title": "The ledger's backlog becomes checks: duplicates merged, the owner's rules enforced, the rest retired with why",
  "train": "enforced-memory",
- "work_branch": "main"
+ "updated_at": "2026-12-02T01:20:15Z",
+ "work_branch": "main",
+ "working_by": "owner"
 }

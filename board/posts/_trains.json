@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-02T01:19:58Z",
+ "created_at": "2026-12-02T01:20:15Z",
  "rows": [
   {
    "also": [],
@@ -1939,9 +1939,10 @@
    "parent": "P-enforced-memory",
    "part": "EM2",
    "post": "em2-the-ledger-s-backlog-becomes-checks-dupl",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
+   "prompt": "docs/prompts/em2-the-ledger-s-backlog-becomes-checks-dupl.md",
+   "runner": "claude-web",
+   "session": "session_01AE1HGiVbWmdQdnJc9jFBh1",
+   "state": "running",
    "store": []
   },
   {
@@ -1950,13 +1951,12 @@
    "parent": "P-enforced-memory",
    "part": "EM1",
    "post": "em1-a-memory-entry-is-closed-only-by-a-check",
-   "prompt": "docs/prompts/em1-a-memory-entry-is-closed-only-by-a-check.md",
-   "runner": "claude-web",
+   "prompt": "",
    "session": "session_01AE1HGkEHZdEwCEvdGEdndo",
    "state": "running",
    "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-02T01:19:58Z"
+ "updated_at": "2026-12-02T01:20:15Z"
 }
