@@ -1,6 +1,12 @@
 {
  "body": "Clustering the 133 ledger entries by theme and mapping R5-R7, D4-D6 to checks",
  "branch": "em2",
+ "checkpoint": {
+  "at": "2026-12-02T01:30:10Z",
+  "branch": "em2",
+  "pushed": true,
+  "sha": "61f41215"
+ },
  "column": "info",
  "created_at": "2026-12-02T01:14:25Z",
  "first_resume": {
@@ -96,39 +102,39 @@
  "subtasks": [
   {
    "n": 1,
-   "status": "open",
+   "status": "done",
    "title": "Cluster the ledger: one live entry per theme, each with a passing check; rest archived with the reason"
   },
   {
    "n": 2,
-   "status": "open",
+   "status": "done",
    "title": "Stop the cause: refusals of an already-checked theme add no new ledger line"
   },
   {
    "n": 3,
-   "status": "open",
+   "status": "done",
    "title": "D6: a redo cause seen twice goes to the step that hit it, never a new step; ledger design needs --post"
   },
   {
    "n": 4,
-   "status": "open",
+   "status": "done",
    "title": "R5-R7, D4-D6 each name a test or hook that fails when broken"
   },
   {
    "n": 5,
-   "status": "doing",
+   "status": "done",
    "title": "Port 8765: a test run never starts a board on the real board's port"
   },
   {
    "n": 6,
-   "status": "open",
+   "status": "doing",
    "title": "Tests per intent case, before/after counts, done"
   }
  ],
  "task": "Priority P1 (runs beside EM1: ledger.md, tests/, hooks; not kit/ledger.py). 133 entries: 80 fixes, 40 observations, 7 rules, 6 decisions; 128 enforced_by review. Repeats: stale board copy x17, token waste x15.\n\nGoal (extended): the ledger is short and every live line is enforced: each repeated theme has one entry and one check; the owner's rules R5 (found bugs fixed, not logged), R6 (always push, never ask), R7 (redo is a logged failure) and decisions D4 (git is the one source), D5 (partial-fix tests deleted, no 20-min run), D6 (a problem goes back to the part that knows most, never a new step: the kit still auto-makes redo-twice steps and fix-steps) each get a test or hook that fails when broken; one-off observations are archived with the reason.\n\nDo: cluster by theme; for the top themes (stale board copy, token waste, conflict with the trunk, a test's board server leaked onto port 8765 — seen tonight from an m15 suite run) write the check or fix the cause; enforce R5-R7, D4-D6; archive the rest via `kit.py ledger` (replace/forget). Report before/after counts.\n\n[goal] case: on the real ledger, `kit.py resume --role orchestrator` shows 0 owner rules or decisions without a check, and review-only live entries drop by at least 80%.\n",
  "title": "The ledger's backlog becomes checks: duplicates merged, the owner's rules enforced, the rest retired with why",
  "train": "enforced-memory",
- "updated_at": "2026-12-02T01:23:41Z",
+ "updated_at": "2026-12-02T01:30:10Z",
  "work_branch": "main",
  "working_by": "owner"
 }
