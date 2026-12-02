@@ -942,3 +942,24 @@ theme: orchestrator-error
 quote: Which parts would that have fixed ? If you apply the same principle to the past parts that were deemed incomplete, or completely useless ?
 source: session e1656690-55ff-55a4-a142-f9f35e9ee1ec
 created_at: 2026-12-01T21:26:04Z
+
+## F77 (fix, active): MAP2's harness leaked the answer keys: workdir_for (git archive HEAD) kept scripts/map_ab*_key.json in every trial's folder; 18 trials cited a key, two read it and scored full (ab3 t10-X, ab7_3 t8-X), so run 7's 'continue CL81: 2 to 11 of 15' is not proved
+scope: project
+enforced_by: review
+theme: silent error
+source: MAP2 (found by MAP2V, agy, 2026-12-02)
+created_at: 2026-12-02T00:43:12Z
+
+## F78 (fix, active): MAP2's binary checks counted a negation as a hit ('do not launch --take' passed --take) and penalised right plans that skipped an internal helper's name (5 false negatives and 1 partial in 16 hand-checked answers)
+scope: project
+enforced_by: review
+theme: literal-task-not-intent
+source: MAP2 (found by MAP2V, agy, 2026-12-02)
+created_at: 2026-12-02T00:43:13Z
+
+## F79 (fix, active): MAP2 ended turns with a lone '·' after background runs finished, so results reached neither the owner nor the board until asked (runs 4-7, the full suite at 23:30)
+scope: project
+enforced_by: review
+theme: stale board copy
+source: MAP2 (found by MAP2V, agy, 2026-12-02)
+created_at: 2026-12-02T00:43:13Z
