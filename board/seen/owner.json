@@ -1845,6 +1845,16 @@
    "bt": "2026-12-02T01:19:58Z",
    "sig": "edbogg.d2"
   },
+  "red-cl92-app-red-on-main-tests-test-cl92-append-merge": {
+   "at": "2026-12-02T02:44:22Z",
+   "bt": "2026-12-02T02:44:22Z",
+   "sig": "lv41go.b7"
+  },
+  "red-m10-fix-red-on-main-tests-test-m10-fix-kinds-py": {
+   "at": "2026-12-02T02:44:22Z",
+   "bt": "2026-12-02T02:44:22Z",
+   "sig": "n1sizg.az"
+  },
   "red-train-an-red-on-main-tests-test-train-and-task-tr": {
    "at": "2026-12-01T21:31:37Z",
    "bt": "2026-12-01T21:31:37Z",
