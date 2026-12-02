@@ -1,0 +1,159 @@
+{
+ "body": "Clustering the 133 ledger entries by theme and mapping R5-R7, D4-D6 to checks",
+ "branch": "em2",
+ "checkpoint": {
+  "at": "2026-12-02T01:30:10Z",
+  "branch": "em2",
+  "pushed": true,
+  "sha": "61f41215"
+ },
+ "column": "info",
+ "created_at": "2026-12-02T01:14:25Z",
+ "first_resume": {
+  "alarms": [],
+  "at": "2026-12-02T01:20:48Z",
+  "bytes": 24195
+ },
+ "from": "orchestrator",
+ "goal_test": {
+  "at": "2026-12-02T01:32:18Z",
+  "cases": {
+   "I8": {
+    "fixtures": [],
+    "pass": true,
+    "ran": 1,
+    "real": [
+     ".board/memory/ledger.md"
+    ],
+    "tests": [
+     "I8Goal.test_I8_real_ledger_no_unchecked_rule_or_decision_and_review_only_down_80"
+    ],
+    "tests_pass": true
+   }
+  },
+  "commit": "9b84d3b7",
+  "pass": true
+ },
+ "intent": {
+  "at": "2026-12-02T01:22:20Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "every repeated theme (stale board copy, token waste, conflict with the trunk, platform leak, two copies, orchestrator errors, redo, literal task) has exactly one live entry, and that entry names a check that exists and passes"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "every entry taken out of the live ledger is in the archive with the entry that replaced it and the reason, so nothing he said is lost"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a session that asks him whether to push (R6) is caught: a kit prompt, template or string that offers \"shall I push\" fails a test"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "when a redo cause is seen twice, or a kind of fix repeats, the kit no longer makes a new step for it (D6): the problem goes to the step that hit it, the one that knows most"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a test's board server never binds the real board's port 8765 (the leak seen from an m15 suite run)"
+   },
+   {
+    "id": "I6",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a test from a partial fix or a suite over 10 minutes (D5) is refused by a check, and git stays the one source (D4): the board's copies follow git"
+   },
+   {
+    "id": "I7",
+    "manual": null,
+    "not_covered": "closing an entry only by a check at write time is EM1's ledger.py work; this step cleans the backlog and checks the rules",
+    "outside": true,
+    "text": "the m16 hook keeps appending new WASTE and owner-correction lines as review-only observations after this cleanup"
+   },
+   {
+    "goal": true,
+    "id": "I8",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "on the real ledger of this repo, the orchestrator's resume shows 0 owner rules or decisions without a check, and review-only live entries drop by at least 80% (from 129) Tests named test_I1_... and test_stress_I1_... per case in tests/test_em2_ledger_checks.py, run by the check"
+   }
+  ],
+  "goal": "\"the ledger is short and every live line is enforced: each repeated theme has one entry and one check; the owner's rules R5, R6, R7 and decisions D4, D5, D6 each get a test or hook that fails when broken; one-off observations are archived with the reason\" (task), and \"A problem doesn't add a new part, you get the part with the most info to fix it\" (D6, the owner 2026-12-01)",
+  "real": "this repo's own ledger (.board/memory/ledger.md) and `kit.py resume --role orchestrator` run on it",
+  "updated_at": "2026-12-02T01:22:20Z"
+ },
+ "kind": "bug",
+ "landed": "562f9188207fd5fae52800fceaa695ae26d9dfd2",
+ "landed_at": "2026-12-02T01:20:47Z",
+ "launched_at": "2026-12-02T01:19:59Z",
+ "launched_out_of_order": {
+  "at": "2026-12-02T01:19:59Z",
+  "was": "EM2 waits: CL81 runs (shares ledger.md); CL92 runs (shares ledger.md); EM1 runs (shares ledger.py)",
+  "why": "CL81 and CL92 are fully on main (0 commits ahead), not running; EM2's task keeps out of kit/ledger.py, EM1's file"
+ },
+ "orchestrator": "session_01AE1HGjngCSZsRyaHZCYS62",
+ "orchestrator_device": "web",
+ "orchestrator_name": "session_01AE1HGjngCSZsRyaHZCYS62",
+ "part": "EM2",
+ "planned_by": "orchestrator",
+ "repo": "anlonlt/board",
+ "runner": "claude-web",
+ "session_id": "session_01AE1HGiVbWmdQdnJc9jFBh1",
+ "started_at": "2026-12-02T01:20:57Z",
+ "status": "in progress",
+ "subtasks": [
+  {
+   "n": 1,
+   "status": "done",
+   "title": "Cluster the ledger: one live entry per theme, each with a passing check; rest archived with the reason"
+  },
+  {
+   "n": 2,
+   "status": "done",
+   "title": "Stop the cause: refusals of an already-checked theme add no new ledger line"
+  },
+  {
+   "n": 3,
+   "status": "done",
+   "title": "D6: a redo cause seen twice goes to the step that hit it, never a new step; ledger design needs --post"
+  },
+  {
+   "n": 4,
+   "status": "done",
+   "title": "R5-R7, D4-D6 each name a test or hook that fails when broken"
+  },
+  {
+   "n": 5,
+   "status": "done",
+   "title": "Port 8765: a test run never starts a board on the real board's port"
+  },
+  {
+   "n": 6,
+   "status": "doing",
+   "title": "Tests per intent case, before/after counts, done"
+  }
+ ],
+ "task": "Priority P1 (runs beside EM1: ledger.md, tests/, hooks; not kit/ledger.py). 133 entries: 80 fixes, 40 observations, 7 rules, 6 decisions; 128 enforced_by review. Repeats: stale board copy x17, token waste x15.\n\nGoal (extended): the ledger is short and every live line is enforced: each repeated theme has one entry and one check; the owner's rules R5 (found bugs fixed, not logged), R6 (always push, never ask), R7 (redo is a logged failure) and decisions D4 (git is the one source), D5 (partial-fix tests deleted, no 20-min run), D6 (a problem goes back to the part that knows most, never a new step: the kit still auto-makes redo-twice steps and fix-steps) each get a test or hook that fails when broken; one-off observations are archived with the reason.\n\nDo: cluster by theme; for the top themes (stale board copy, token waste, conflict with the trunk, a test's board server leaked onto port 8765 — seen tonight from an m15 suite run) write the check or fix the cause; enforce R5-R7, D4-D6; archive the rest via `kit.py ledger` (replace/forget). Report before/after counts.\n\n[goal] case: on the real ledger, `kit.py resume --role orchestrator` shows 0 owner rules or decisions without a check, and review-only live entries drop by at least 80%.\n",
+ "title": "The ledger's backlog becomes checks: duplicates merged, the owner's rules enforced, the rest retired with why",
+ "train": "enforced-memory",
+ "updated_at": "2026-12-02T02:05:41Z",
+ "work_branch": "main",
+ "working_by": "owner"
+}

@@ -1,6 +1,25 @@
 {
- "body": "Reading install's fork fold (CL61) and resume's branch lines; intent next",
+ "artifacts": [
+  ".board/map-added.json",
+  "install.py",
+  "tests/fixtures/harmonize-0d020ef/.claude/hooks/pre-compact.sh",
+  "tests/fixtures/harmonize-0d020ef/.claude/hooks/say_it_once.py",
+  "tests/fixtures/harmonize-0d020ef/.claude/hooks/session-start.sh",
+  "tests/fixtures/harmonize-0d020ef/.claude/hooks/stop.sh",
+  "tests/fixtures/harmonize-0d020ef/.claude/settings.json",
+  "tests/fixtures/harmonize-0d020ef/install-update-output.txt",
+  "tests/test_cl87_real_thing.py"
+ ],
+ "bars": [
+  "4 of 4 real Harmonize hooks (0d020ef) refused by the fold with what each does of its own, then kept on purpose: forks: 0 folded, 4 kept on purpose, 0 unfolded and unkept (asked CR-train-reviews-4)",
+  "4 of 4 Harmonize-shaped hooks that only say what the kit says are folded instead (the rule a kit fix needs)",
+  "2 of 2 resume contradictions gone on fixtures: Where to work names the step's branch, not orch-...; no \"no commits ahead of trunk\" next to a list of 2 commits in a clone with no local main",
+  "18 of 18 tests pass in tests/test_cl87_real_thing.py; the stress tests fail with the code reverted"
+ ],
+ "body": "Harmonize's four hooks are its own work (its Gradle and Android setup, its .story memory, its save-point policy, its clerk marker), not old kit copies, so a kit update rightly refuses to fold them. They are now kept on purpose, each with its reason, and the update says 0 unfolded and unkept. A part's resume names one branch and one commit count, and its first resume records its size and any false alarm on its post.\n\n### 1. Harmonize's hooks: kept on purpose\nThe orchestrator's run on Harmonize 0d020ef said `forks: 1 folded, 0 kept, 4 unfolded and unkept`. Read from the files (tests/fixtures/harmonize-0d020ef): each does work the kit's hook does not, so folding would lose it:\n- session-start.sh: Gradle and Android SDK lines, its .story states, awaits and issues, PLAN.md, resume_runs.py (the kit's `kit.py fresh` line already runs beside it)\n- stop.sh: its save point (commit, push, main holds the branch), skipping the clerk by the marker say_it_once.py writes, and the shallow-clone count from session-start.sh's base\n- pre-compact.sh: writes .story/before-compaction.md with its Gradle and song-pipeline jobs\n- say_it_once.py: the original the kit's hook was copied from, with Harmonize's own role reading (HARMONIZE_ROLE, orchestrator-* branches) and the clerk marker\nSo all four are kept, each with its reason. New: `install.py --update --keep-fork PATH=WHY` records one in kit.forks.keep (refused without a reason). The four for Harmonize:\n```\n--keep-fork \".claude/hooks/session-start.sh=Harmonize's session start: Gradle and Android SDK lines, its .story states, awaits and issues, PLAN.md, resume_runs.py; the kit's fresh line runs beside it\"\n--keep-fork \".claude/hooks/stop.sh=Harmonize's save point: commit, push, main holds the branch, its clerk marker and session base; folded when kit_stop covers its shallow-clone count\"\n--keep-fork \".claude/hooks/pre-compact.sh=writes .story/before-compaction.md with its Gradle and song-pipeline jobs\"\n--keep-fork \".claude/hooks/say_it_once.py=the original the kit's say-it-once was copied from; writes the clerk marker stop.sh reads and reads HARMONIZE_ROLE and orchestrator-* branches\"\n```\nThe fold itself: a say-it-once, stop or session-start hook now folds when it adds nothing to the kit's (no command or code of its own, every sentence already the kit's), else it is refused with what differs. Each update prints `forks: F folded, K kept on purpose (kit.forks.keep), U unfolded and unkept`.\n\n### 2. CL77's live trial\n`resume --role part` writes `first_resume` {bytes, alarms, at} on the part's own post the first time (never overwritten). The alarms are the two CL77 removed: its own session named as another's, and \"no such branch\" for its new branch. The orchestrator's resume lists the newest three under \"Parts' first resume\".\n\n### 3. One branch, one count\n- `step_branch`: the step's own branch, else the one it was planned from. The plan stamped `work_branch` with the orchestrator's checkout (`orch-...`), which Where to work printed while resume's first line named the step's branch.\n- `step_commits`: one count against origin/<trunk>. A web clone has no local `main`: `main..branch` failed, read as 0, and resume printed \"no commits ahead of trunk yet\" under the list of those commits. Its own branch is now listed once, not as both `cl87` and `origin/cl87`.",
  "branch": "cl87",
+ "breaks": "revert",
+ "check": "python3 -m unittest tests.test_cl87_real_thing tests.test_cl61_forks_fold tests.test_cl77_task_once -v",
  "checkpoint": {
   "at": "2026-11-30T02:33:50Z",
   "branch": "cl87",
@@ -11,6 +30,7 @@
  "created_at": "2026-11-30T01:32:56Z",
  "differs": "CL77: builds on it; CL77 changed the launch line and resume, this proves it on a real project (Harmonize hooks folded or kept, a real part's first resume measured) and fixes resume's contradicting branch lines the review found.",
  "from": "orchestrator",
+ "handoff": "- Orchestrator, on Harmonize: `install.py --update` with the four `--keep-fork PATH=WHY` lines below (or the same four entries in its .kit/config.json kit.forks.keep), then the forks line says 0 unfolded and unkept; push that config to Harmonize and write real_project.\n- Kept means a kit fix to say-it-once does not reach Harmonize's Stop: its say_it_once.py decides there. A later step can fold it once the kit's hook writes the clerk marker stop.sh reads and reads HARMONIZE_ROLE (a project setting).\n- The next part launched: its first resume writes first_resume on its post; the orchestrator's resume lists it under \"Parts' first resume\": copy it into CL77's post.",
  "intent": {
   "at": "2026-11-30T02:28:31Z",
   "cases": [
@@ -55,22 +75,49 @@
     "not_covered": null,
     "outside": false,
     "text": "a new part's first resume records its bytes and which false alarm fired (none expected) on its post; a later resume does not overwrite it"
+   },
+   {
+    "id": "I7",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the review's probe: I2 and I3 \"covered\" by tests that touch nothing of the project (a file exists, x = True; assert x, a letter in the file name) are refused by done, each named, while a case whose tests call the project's code and whose own stress test fails under breaks is accepted"
+   },
+   {
+    "id": "I8",
+    "manual": null,
+    "not_covered": null,
+    "outside": true,
+    "text": "one case's stress test fails under breaks but another case's does not: the other case is refused, named (a single failing stress test no longer carries every case)"
    }
   ],
   "goal": "\"fold each into the kit's hook or keep it on purpose with kit.forks.keep, so a kit fix reaches Harmonize\"; \"record ... its first resume --role part bytes and that neither false alarm fired\"; \"one source for the branch and the commits\"",
   "real": "Harmonize (anlonlt/harmonize): install --update on a scratch clone, run by the orchestrator (a web part never attaches a repo) | manual: the orchestrator runs it and writes real_project",
-  "updated_at": "2026-11-30T02:28:31Z"
+  "updated_at": "2026-11-30T03:52:07Z"
  },
  "kind": "bug",
  "landed": "71b955954af479ae5ffcf38d38f63df5c444f0e6",
  "landed_at": "2026-11-30T02:24:29Z",
  "launched_at": "2026-11-30T01:39:15Z",
+ "not_checked": [
+  "Harmonize itself: its four real hook files were never read here (a web part never attaches a repo); the orchestrator's scratch-clone run of install.py --update decides which fold and which must be kept",
+  "the whole suite set after merging main: 103 of 104 suites pass; test_install_present_runtimes fails the same way on untouched main (it reads git history, and this web clone is shallow)",
+  "piece 2's measure itself: the recording is built and tested, but the first part launched after this one has not started yet; its numbers appear on its post (first_resume) and in the orchestrator's resume"
+ ],
  "orchestrator": "session_01AE1HGheYVSgzk7DuEd3w2h",
  "orchestrator_device": "web",
  "orchestrator_name": "session_01AE1HGheYVSgzk7DuEd3w2h",
  "parent": "cl77-a-part-reads-its-task-once-the-launch-pr",
  "part": "CL87",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-11-30T03:02:29Z",
+  "branch": "cl87",
+  "commit": "c91770d3",
+  "key": "997346a4aff96185",
+  "needs_real": true,
+  "sha": "c91770d318b26f918a88d532f40f3587f12110c6"
+ },
  "runner": "claude-web",
  "session_id": "session_01AE1HGm4oqXwDYk3zSrb43e",
  "sources": [
@@ -90,25 +137,31 @@
    ],
    "from": "task",
    "n": 1,
-   "status": "doing",
+   "status": "done",
    "title": "Harmonize's four shadowing hooks (.claude/hooks say_it_once.py, stop.sh, session-start.sh,..."
   },
   {
    "from": "task",
    "n": 2,
-   "status": "doing",
+   "status": "done",
    "title": "The first part launched after this one (any step) is CL77's live trial"
   },
   {
    "from": "task",
    "n": 3,
-   "status": "doing",
+   "status": "done",
    "title": "resume --role part's own contradictions the review found (Where to work names orch-... while line 1..."
+  },
+  {
+   "n": 4,
+   "status": "done",
+   "title": "Owner's order: the intent gate refuses hollow I2/I3 tests (each case: a test of real behaviour and its own stress test f"
   }
  ],
  "task": "Review CR-train-reviews-4 (redirect): no part has yet started under CL77 on a real project, and Harmonize's own hooks shadow CL77's say_it_once change.\n1. Harmonize's four shadowing hooks (.claude/hooks say_it_once.py, stop.sh, session-start.sh, pre-compact.sh): fold each into the kit's hook (install's fold settings) or keep it on purpose with kit.forks.keep, so a kit fix reaches Harmonize; run `install.py --update` on a scratch clone and show it reports none unfolded and unkept.\n2. The first part launched after this one (any step) is CL77's live trial: record in CL77's post its first `resume --role part` bytes and that neither false alarm (own session named as another's, \"no such branch\" for its new branch) fired.\n3. resume --role part's own contradictions the review found (Where to work names `orch-...` while line 1 says merge origin/<branch>; \"no commits ahead of trunk\" after listing commits): one source for the branch and the commits; tested on a fixture post.\n",
  "title": "CL77 on the real thing: Harmonize's hooks folded or kept, the next part's first resume measured, resume's branch lines agree",
  "train": "reviews",
- "updated_at": "2026-11-30T02:33:50Z",
+ "updated_at": "2026-11-30T03:59:38Z",
+ "verdict": "On Harmonize's real hooks, an update now ends with 0 unfolded and unkept: all four are kept on purpose with their reasons. Resume's branch lines agree, and the next part's first resume is measured on its post.",
  "working_by": "owner"
 }

@@ -1,0 +1,59 @@
+{
+ "body": "Double-check all of MAP2's work, independently, as an agy runner (the owner asked for it on 2026-12-01). Everything is in [the evidence bundle](docs/map2/map2-evidence.tar.gz), also on branch `map2`:\n`scripts/` (the harness `map_ab.py`, its tests, the three answer keys, the diff of `kit_map.py`: the flow map, valves and memory layer), `runs/` (every run ab1..ab7: plan, seal, each answer with its tokens, tool calls and seconds, the blind grades, the table), `chat/map2-session.jsonl` (the whole session).\n\n1. Recheck the answer keys against main: every pattern of `scripts/map_ab_board_before_key.json` and `scripts/map_ab_board_key.json` names something real in the code, and a right plan worded normally passes it (sample 10 graded answers by hand: right graded right, wrong graded wrong).\n2. Recompute every table in MAP2's post from `runs/*/answers`, `grades.json` and `seal.json`; confirm the blindness (no answer file names its arm; seals balanced).\n3. Rerun one A vs B (`python3 -I scripts/map_ab.py plan|run|grade|unblind`, `--arms map,flows`, the before key, Haiku) and say whether it lands within MAP2's spread (old map 23-31 of 51 a run, flow map 23-27).\n4. List what MAP2 claimed and did not prove, and every failure the chat log shows that is not in the ledger (F68-F73 and the stale-post entry).\n",
+ "column": "info",
+ "created_at": "2026-12-01T23:03:09Z",
+ "from": "orchestrator",
+ "kept_whole": "the owner asked for one independent check of the whole session's work with all its evidence in one post",
+ "not_after": {
+  "steps": [
+   "MAP2"
+  ],
+  "why": "a check of MAP2's finished work; nothing open builds it"
+ },
+ "parent": "MAP2",
+ "part": "MAP2V",
+ "planned_by": "orchestrator",
+ "repo": "anlonlt/board",
+ "status": "planned",
+ "subtasks": [
+  {
+   "files": [
+    "scripts/map_ab_board_before_key.json",
+    "scripts/map_ab_board_key.json"
+   ],
+   "from": "task",
+   "n": 1,
+   "status": "open",
+   "title": "Recheck the answer keys against main"
+  },
+  {
+   "files": [
+    "grades.json",
+    "seal.json"
+   ],
+   "from": "task",
+   "n": 2,
+   "status": "open",
+   "title": "Recompute every table in MAP2's post from runs/*/answers, grades.json and seal.json"
+  },
+  {
+   "files": [
+    "scripts/map_ab.py"
+   ],
+   "from": "task",
+   "n": 3,
+   "status": "open",
+   "title": "Rerun one A vs B (python3 -I scripts/map_ab.py plan|run|grade|unblind, --arms map,flows, the before..."
+  },
+  {
+   "from": "task",
+   "n": 4,
+   "status": "open",
+   "title": "List what MAP2 claimed and did not prove, and every failure the chat log shows that is not in the..."
+  }
+ ],
+ "task": "Double-check all of MAP2's work, independently, as an agy runner (the owner asked for it on 2026-12-01). Everything is in [the evidence bundle](docs/map2/map2-evidence.tar.gz), also on branch `map2`:\n`scripts/` (the harness `map_ab.py`, its tests, the three answer keys, the diff of `kit_map.py`: the flow map, valves and memory layer), `runs/` (every run ab1..ab7: plan, seal, each answer with its tokens, tool calls and seconds, the blind grades, the table), `chat/map2-session.jsonl` (the whole session).\n\n1. Recheck the answer keys against main: every pattern of `scripts/map_ab_board_before_key.json` and `scripts/map_ab_board_key.json` names something real in the code, and a right plan worded normally passes it (sample 10 graded answers by hand: right graded right, wrong graded wrong).\n2. Recompute every table in MAP2's post from `runs/*/answers`, `grades.json` and `seal.json`; confirm the blindness (no answer file names its arm; seals balanced).\n3. Rerun one A vs B (`python3 -I scripts/map_ab.py plan|run|grade|unblind`, `--arms map,flows`, the before key, Haiku) and say whether it lands within MAP2's spread (old map 23-31 of 51 a run, flow map 23-27).\n4. List what MAP2 claimed and did not prove, and every failure the chat log shows that is not in the ledger (F68-F73 and the stale-post entry).\n",
+ "title": "An agy runner double-checks MAP2: keys, tables, a rerun, what was not proved",
+ "train": "map",
+ "work_branch": "map2"
+}

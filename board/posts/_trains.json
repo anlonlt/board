@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-11-30T03:06:02Z",
+ "created_at": "2026-12-02T02:35:06Z",
  "rows": [
   {
    "also": [],
@@ -18,7 +18,8 @@
     "CL69",
     "CL71",
     "CL72",
-    "CL73"
+    "CL73",
+    "G2F-CL72"
    ],
    "parent": "",
    "part": "P-board-data",
@@ -81,7 +82,6 @@
   {
    "also": [],
    "children": [
-    "M15",
     "M1",
     "M2",
     "M4",
@@ -96,14 +96,18 @@
     "M12",
     "M13",
     "M14",
-    "M16"
+    "M15",
+    "M16",
+    "M17",
+    "M18",
+    "M19"
    ],
    "parent": "",
    "part": "P-memory",
-   "post": "m15-an-error-a-session-starts-from-is-said-a",
+   "post": "m2-install-draws-the-first-map",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "running",
    "store": []
   },
   {
@@ -118,6 +122,27 @@
    "prompt": "",
    "session": "",
    "state": "done",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [
+    "CL74",
+    "CL75",
+    "CL76",
+    "CL77",
+    "CL78",
+    "q-cl77-done-attach-anlonlt-harmonize-so-i",
+    "CL87",
+    "G1",
+    "G2"
+   ],
+   "parent": "",
+   "part": "P-reviews",
+   "post": "q-cl77-done-attach-anlonlt-harmonize-so-i",
+   "prompt": "",
+   "session": "",
+   "state": "you",
    "store": []
   },
   {
@@ -162,7 +187,7 @@
    "post": "cl64-resume-sees-whether-a-web-part-is-alive",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "running",
    "store": []
   },
   {
@@ -193,6 +218,19 @@
   {
    "also": [],
    "children": [
+    "CN1"
+   ],
+   "parent": "",
+   "part": "P-canary",
+   "post": "cn1-every-batch-starts-with-a-canary-and-sto",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [
     "D0",
     "D3",
     "D2",
@@ -209,31 +247,65 @@
   {
    "also": [],
    "children": [
+    "EM3",
+    "EM2",
+    "EM1",
+    "EM4"
+   ],
+   "parent": "",
+   "part": "P-enforced-memory",
+   "post": "em3-distillation-runs-by-itself-at-every-ses",
+   "prompt": "",
+   "session": "",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [
     "CL83",
-    "CL84",
     "CL85",
-    "CL86"
+    "CL86",
+    "CL88",
+    "CL90",
+    "CL91",
+    "CL89",
+    "CL92",
+    "RED-TRAIN-AND-TASK-TRAIN",
+    "G2F-CL83",
+    "G2F-CL89"
    ],
    "parent": "",
    "part": "P-green-main",
    "post": "cl83-the-save-names-a-conflict-marked-file-ev",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "running",
    "store": []
   },
   {
    "also": [],
    "children": [
-    "CL74",
-    "CL75",
-    "CL76",
-    "CL77",
-    "CL78"
+    "MAP1",
+    "MAP2",
+    "RD-relaunch-the-part"
    ],
    "parent": "",
-   "part": "P-reviews",
-   "post": "cl74-a-part-starts-its-own-review-at-done-a-r",
+   "part": "P-map",
+   "post": "map1-run-water-through-the-map-kit-py-map-flo",
+   "prompt": "",
+   "session": "",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [
+    "PL1"
+   ],
+   "parent": "",
+   "part": "P-platforms",
+   "post": "pl1-antigravity-web-resumes-the-board-on-mai",
    "prompt": "",
    "session": "",
    "state": "running",
@@ -515,8 +587,8 @@
    "part": "CL16",
    "post": "cl16-the-board-travels-in-git-always-current",
    "prompt": "",
-   "session": "board-cl16",
-   "state": "idle",
+   "session": "e7d4a740-3fd6-5a14-b1f3-fb96066303be",
+   "state": "running",
    "store": []
   },
   {
@@ -1326,8 +1398,8 @@
    "part": "M13",
    "post": "m13-every-hook-reads-the-orchestrator-role-o",
    "prompt": "",
-   "session": "",
-   "state": "idle",
+   "session": "session_01AE1HGk56fV51ogPveZ5FwH",
+   "state": "running",
    "store": []
   },
   {
@@ -1380,8 +1452,7 @@
    "parent": "P-board-data",
    "part": "CL67",
    "post": "cl67-the-orchestrator-s-push-never-sends-the",
-   "prompt": "docs/prompts/cl67-the-orchestrator-s-push-never-sends-the.md",
-   "runner": "claude-web",
+   "prompt": "",
    "session": "session_01AE1HGkb5xkT6KvbCbaF2kz",
    "state": "running",
    "store": []
@@ -1530,7 +1601,7 @@
    "post": "cl77-a-part-reads-its-task-once-the-launch-pr",
    "prompt": "",
    "session": "session_01AE1HGiHaxNHBwnQpTx2K1c",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -1586,8 +1657,8 @@
    "part": "M15",
    "post": "m15-an-error-a-session-starts-from-is-said-a",
    "prompt": "",
-   "session": "",
-   "state": "idle",
+   "session": "session_01AE1HGhq2nNbL5dQgdXqBn4",
+   "state": "running",
    "store": []
   },
   {
@@ -1597,8 +1668,8 @@
    "part": "M16",
    "post": "m16-the-orchestrator-s-repeated-errors-becom",
    "prompt": "",
-   "session": "",
-   "state": "idle",
+   "session": "session_01AE1HGhYtve6uwcbKGkeFSv",
+   "state": "running",
    "store": []
   },
   {
@@ -1608,8 +1679,8 @@
    "part": "CL82",
    "post": "cl82-the-local-orchestrator-leads-cli-include",
    "prompt": "",
-   "session": "d1ffc01e-e47b-4c33-91fd-6de9da597818",
-   "state": "idle",
+   "session": "session_01AE1HGjyfEyKDbNWugddztf",
+   "state": "running",
    "store": []
   },
   {
@@ -1619,19 +1690,8 @@
    "part": "CL83",
    "post": "cl83-the-save-names-a-conflict-marked-file-ev",
    "prompt": "",
-   "session": "",
-   "state": "idle",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-green-main",
-   "part": "CL84",
-   "post": "cl84-resume-s-agy-lines-match-the-tests-again",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
+   "session": "session_01AE1HGjgYMtYNWcyot6socE",
+   "state": "running",
    "store": []
   },
   {
@@ -1641,8 +1701,8 @@
    "part": "CL85",
    "post": "cl85-a-suite-red-on-main-becomes-a-step-at-on",
    "prompt": "",
-   "session": "",
-   "state": "idle",
+   "session": "session_01AE1HGiWwNeGPGuMv9TnxEV",
+   "state": "running",
    "store": []
   },
   {
@@ -1666,8 +1726,332 @@
    "session": "",
    "state": "idle",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-reviews",
+   "part": "q-cl77-done-attach-anlonlt-harmonize-so-i",
+   "post": "q-cl77-done-attach-anlonlt-harmonize-so-i",
+   "prompt": "",
+   "session": "",
+   "state": "you",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-map",
+   "part": "MAP1",
+   "post": "map1-run-water-through-the-map-kit-py-map-flo",
+   "prompt": "",
+   "session": "session_01AE1HGispjWHFe79Hvb9H6D",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [
+    "MAP2V",
+    "MAP3",
+    "MAP4",
+    "MAP5"
+   ],
+   "parent": "P-map",
+   "part": "MAP2",
+   "post": "map2-agents-judge-the-map-a-blind-a-b-test-ma",
+   "prompt": "",
+   "session": "session_01AE1HGjQedvdT47U4xYxWVz",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-reviews",
+   "part": "CL87",
+   "post": "cl87-cl77-on-the-real-thing-harmonize-s-hooks",
+   "prompt": "",
+   "session": "session_01AE1HGm4oqXwDYk3zSrb43e",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "CL88",
+   "post": "cl88-on-a-project-whose-kit-hooks-live-outsid",
+   "prompt": "",
+   "session": "session_01AE1HGjir1rECuoKavPbMkp",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "CL90",
+   "post": "cl90-web-sync-reads-the-versions-artifactdata",
+   "prompt": "",
+   "session": "session_01AE1HGgzvKYGtf83kvEMaWe",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "CL91",
+   "post": "cl91-the-artifact-without-the-sync-layer-plai",
+   "prompt": "",
+   "session": "session_01AE1HGgikDngek7fLu6Qvfb",
+   "state": "done",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "CL89",
+   "post": "cl89-every-redo-is-logged-with-its-cause-and",
+   "prompt": "",
+   "session": "session_01AE1HGmGgiR1DJj2tDqXppC",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "CL92",
+   "post": "cl92-a-conflict-only-in-the-ledger-or-the-map",
+   "prompt": "",
+   "session": "session_01AE1HGhocxC7EbbdD4y37QX",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-memory",
+   "part": "M17",
+   "post": "m17-a-session-that-ignores-the-say-it-once-h",
+   "prompt": "",
+   "session": "",
+   "state": "held",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-TRAIN-AND-TASK-TRAIN",
+   "post": "red-train-an-red-on-main-tests-test-train-and-task-tr",
+   "prompt": "",
+   "session": "",
+   "state": "held",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-reviews",
+   "part": "G1",
+   "post": "g1-the-owner-s-goal-is-tested-on-real-data",
+   "prompt": "",
+   "session": "session_01AE1HGhyKrMYzszQGzcPLie",
+   "state": "done",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-reviews",
+   "part": "G2",
+   "post": "g2-re-test-by-goal-board-data-and-green-mai",
+   "prompt": "",
+   "session": "session_01AE1HGinNZNBMXiZjhxb6UL",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-board-data",
+   "part": "G2F-CL72",
+   "post": "g2f-cl72-cl72-on-its-goal-a-hand-written-write-th",
+   "prompt": "",
+   "session": "session_01AE1HGkqwgbYEu3EL4SgZ7R",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "G2F-CL83",
+   "post": "g2f-cl83-cl83-on-its-goal-a-merge-that-conflicts",
+   "prompt": "",
+   "session": "session_01AE1HGi1PNmZqNPDzeFxMUw",
+   "state": "done",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "G2F-CL89",
+   "post": "g2f-cl89-cl89-on-its-goal-a-cause-hit-twice-has-n",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "MAP2",
+   "part": "MAP2V",
+   "post": "map2v-an-agy-runner-double-checks-map2-keys-ta",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-map",
+   "part": "RD-relaunch-the-part",
+   "post": "rd-relaunch-redo-twice-the-kit-relaunch-the-part-s-s",
+   "prompt": "",
+   "session": "",
+   "state": "held",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-canary",
+   "part": "CN1",
+   "post": "cn1-every-batch-starts-with-a-canary-and-sto",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-enforced-memory",
+   "part": "EM3",
+   "post": "em3-distillation-runs-by-itself-at-every-ses",
+   "prompt": "",
+   "session": "",
+   "state": "held",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-enforced-memory",
+   "part": "EM2",
+   "post": "em2-the-ledger-s-backlog-becomes-checks-dupl",
+   "prompt": "",
+   "session": "session_01AE1HGiVbWmdQdnJc9jFBh1",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-enforced-memory",
+   "part": "EM1",
+   "post": "em1-a-memory-entry-is-closed-only-by-a-check",
+   "prompt": "",
+   "session": "session_01AE1HGkEHZdEwCEvdGEdndo",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-enforced-memory",
+   "part": "EM4",
+   "post": "em4-a-question-s-default-is-the-owner-s-pred",
+   "prompt": "",
+   "session": "",
+   "state": "held",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "MAP2",
+   "part": "MAP3",
+   "post": "map3-step-0-s-carte-states-each-situation-s-t",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "MAP2",
+   "part": "MAP4",
+   "post": "map4-the-french-game-s-surveyed-carte-measure",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "MAP2",
+   "part": "MAP5",
+   "post": "map5-the-map-s-plumbing-board-s-routes-connec",
+   "prompt": "",
+   "session": "session_01AE1HGiwHr397hDJ6eYeBoE",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-memory",
+   "part": "M18",
+   "post": "m18-the-ledger-s-repeated-fixes-become-valve",
+   "prompt": "",
+   "session": "",
+   "state": "held",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-memory",
+   "part": "M19",
+   "post": "m19-any-role-s-correction-is-logged-and-foun",
+   "prompt": "",
+   "session": "session_01AE1HGksjq2cNWRErrzS55Y",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-platforms",
+   "part": "PL1",
+   "post": "pl1-antigravity-web-resumes-the-board-on-mai",
+   "prompt": "",
+   "session": "session_01AE1HGjzSsWk5AoYQzQCk3w",
+   "state": "running",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-11-30T03:06:02Z"
+ "updated_at": "2026-12-02T02:35:06Z"
 }

@@ -36,9 +36,13 @@
     "sha": "7ff50ec25cdf3c56c117ec2e389f6788be00b71512d609dd943de61894c78ed6",
     "version": 3
    },
+   ".board+2F~memory+2F~archive+2F~ledger.md": {
+    "sha": "",
+    "version": 1
+   },
    ".board+2F~memory+2F~ledger.md": {
-    "sha": "0fd9d0c465104fc342310d9a0dbdddf25f6c022bf25de869f6b8776ab2bd73bd",
-    "version": 14
+    "sha": "",
+    "version": 36
    },
    ".kit+2F~BOARD.md": {
     "sha": "f0b746a07a268e6be02157445370cff94d233137a87e47c2acf7b99318b37e09",
@@ -57,28 +61,28 @@
     "version": 8
    },
    ".kit+2F~claude-cli+2F~part.md": {
-    "sha": "0d4fddf37a0fc520ca055e11d6bdc107dfcea30688d2408a37db5a535f22e734",
-    "version": 13
+    "sha": "",
+    "version": 14
    },
    ".kit+2F~claude-cli+2F~takeover.md": {
     "sha": "d80abd018b630a43799fd04bc5de0222f88394c7807933121d98296bbf117ae8",
     "version": 2
    },
    ".kit+2F~claude-web+2F~part.md": {
-    "sha": "9447e48eeb4c8863cb2022213d6d2a9f0bb190fc5f814c880acbc62a9fd9a388",
-    "version": 1
+    "sha": "",
+    "version": 2
    },
    ".kit+2F~lessons.md": {
     "sha": "775d61bc1e634fc9dd17e662faec74e17b6f0d6c262b69c2f7f657d41bbe9043",
     "version": 10
    },
    ".kit+2F~orchestrator.md": {
-    "sha": "f54ec8c1ea6dea8e81a44d9816ad1a26728e2d6761c0cf629f5c2206823c2227",
+    "sha": "",
     "version": 9
    },
    ".kit+2F~part.md": {
-    "sha": "fc02bf432de0dbdfc0a6375511c34e93f5cf65b80e7c49e7c381c0e701d832ad",
-    "version": 12
+    "sha": "",
+    "version": 13
    },
    "AGENTS.md": {
     "sha": "c5f984b5b918280d7156e13102aad947f22129c15953fc81f9592a885f460c15",
@@ -169,8 +173,8 @@
     "version": 5
    },
    "kit+2F~claude+2F~ORCHESTRATOR.template.md": {
-    "sha": "89ec5fa21a3ca6e6dd5e16219d27f1425fdc138a5373660f715646643f07a614",
-    "version": 1
+    "sha": "",
+    "version": 4
    },
    "kit+2F~claude+2F~SKILL.board.md": {
     "sha": "3ccc329172a20174fd43c5cbc61b5ec437b9e7161085a3aa652f314415b5ba5e",
@@ -189,8 +193,8 @@
     "version": 9
    },
    "kit+2F~claude+2F~part.template.md": {
-    "sha": "1dbfcb033ce445ffeed5cd353b799f3093b3b7bb5a5d6f23ce65eebbddbd28e2",
-    "version": 11
+    "sha": "",
+    "version": 15
    },
    "kit+2F~claude-cli+2F~ORCHESTRATOR.template.md": {
     "sha": "4ece8a733e17e0d82fa73fb27da55336904659e41ad870c9186b5f2f8839db57",
@@ -209,8 +213,8 @@
     "version": 11
    },
    "kit+2F~claude-cli+2F~part.template.md": {
-    "sha": "42d8b8b40820987b380636ced06eb08e0d5938dcf326610dba8d6de7be042634",
-    "version": 14
+    "sha": "",
+    "version": 18
    },
    "kit+2F~claude-cli+2F~takeover.template.md": {
     "sha": "300fea006a383684a0ae536f89fa9e7d89fcfd5139e025523de6351c4a36a353",
@@ -229,12 +233,12 @@
     "version": 11
    },
    "kit+2F~orchestrator.template.md": {
-    "sha": "ae17edb5bc3ab6b554c57697508f8091a59bdebf3a16dc1ee2da93d364d7ca9a",
-    "version": 10
+    "sha": "",
+    "version": 11
    },
    "kit+2F~part.template.md": {
-    "sha": "1221c94eca35a91f1f7ee815bdfe352ca85bfe71d673ef538986811a4b326569",
-    "version": 12
+    "sha": "",
+    "version": 16
    },
    "kit+2F~skills+2F~board+2F~SKILL.md": {
     "sha": "0f665527b19f263b7f36ed722d51883a81cddcb0a4b55fb5696259a4973fdd74",
@@ -267,5 +271,5 @@
   }
  },
  "title": "Files map (the kit's)",
- "updated_at": "2026-11-30T01:32:58Z"
+ "updated_at": "2026-12-01T19:12:34Z"
 }

@@ -1,0 +1,151 @@
+{
+ "body": "reading how the map finds routes, to add board_server.py's /_api/ branches",
+ "branch": "map5",
+ "checkpoint": {
+  "at": "2026-12-02T02:25:58Z",
+  "branch": "map5",
+  "pushed": true,
+  "sha": "7f5b5757"
+ },
+ "column": "info",
+ "created_at": "2026-12-02T01:55:57Z",
+ "first_resume": {
+  "alarms": [],
+  "at": "2026-12-02T02:01:49Z",
+  "bytes": 24576
+ },
+ "from": "orchestrator",
+ "intent": {
+  "at": "2026-12-02T02:04:52Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a plain http.server project (do_GET/do_POST with `if path == \"/x\"` and `path.startswith(\"/x/\")` branches) gets its routes on the map, each with its method, its handler file, and the page or client file that calls it"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a write route whose branch sits before the handler's auth call is flagged as a write with no auth; one after the auth call, or with an auth call inside its branch, is not"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a route nothing calls (no page, no client script) is flagged uncalled; a route called only by a Python client (board_cli's call(\"GET\", \"/_api/...\")) is called, not flagged"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "map-added.json: a thing whose link points at a file that does not exist, or at no other thing (only itself), is refused like a thing with no link; a link written inside the thing (its `links`) and one at the top level both count"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "`--flows` on a file with subcommands lists its commands with their help; on a file with no commands and no routes (a plain module) it still says what is there (its functions with flows), never a bare NO FLOW"
+   },
+   {
+    "id": "I6",
+    "manual": null,
+    "not_covered": "there is no path literal in a branch to read; the map says nothing about it",
+    "outside": true,
+    "text": "a route built at run time from a table or a dict lookup (`ROUTES[path](self)`) is not on the map"
+   },
+   {
+    "goal": true,
+    "id": "I7",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "on this repo, `kit.py map` finds board's /_api/ routes (dozens, not 0), each of .board/map-added.json's things has a link whose check passes, and `kit.py map flow scripts/kit.py --flows` lists kit.py's commands"
+   }
+  ],
+  "goal": "\"the map's plumbing: board's routes, connected map-added, flow on a command file\" — \"kit.py map finds 0 routes on board though kit/board/board_server.py serves dozens of /_api/ routes\"; \"each added thing names from -> to links with their check, not a flat file list; done refuses a thing with no link\"; \"kit.py map flow <file> --flows says NO FLOW for a file with subcommands (scripts/kit.py): it lists that file's commands instead\"",
+  "real": "this repo (kit/board/board_server.py, .board/map-added.json, scripts/kit.py): the goal case runs on them, not on a fixture",
+  "updated_at": "2026-12-02T02:04:52Z"
+ },
+ "kept_whole": "three small fixes to the map's own readers, one test file each, found by one review",
+ "kind": "bug",
+ "landed": "c162f9394cebbea8284a4dcdd2bfad1be4f60c68",
+ "landed_at": "2026-12-02T02:01:49Z",
+ "launched_at": "2026-12-02T02:00:29Z",
+ "launched_out_of_order": {
+  "at": "2026-12-02T02:00:29Z",
+  "was": "MAP5 waits: CL92 runs (shares map-added.json); MAP1 runs (shares test_map_flow.py)",
+  "why": "CL92 and MAP1 are fully on main (0 commits ahead), not running"
+ },
+ "not_after": {
+  "steps": [
+   "MAP2",
+   "MAP2V"
+  ],
+  "why": "fixes the map's readers; nothing open builds them"
+ },
+ "orchestrator": "session_01AE1HGjngCSZsRyaHZCYS62",
+ "orchestrator_device": "web",
+ "orchestrator_name": "session_01AE1HGjngCSZsRyaHZCYS62",
+ "parent": "MAP2",
+ "part": "MAP5",
+ "planned_by": "orchestrator",
+ "repo": "anlonlt/board",
+ "runner": "claude-web",
+ "session_id": "session_01AE1HGiwHr397hDJ6eYeBoE",
+ "started_at": "2026-12-02T02:02:53Z",
+ "status": "in progress",
+ "subtasks": [
+  {
+   "files": [
+    "kit.py",
+    "kit/board/board_server.py"
+   ],
+   "from": "task",
+   "n": 1,
+   "status": "done",
+   "title": "Board's own routes on the map"
+  },
+  {
+   "files": [
+    ".board/map-added.json"
+   ],
+   "from": "task",
+   "n": 2,
+   "status": "done",
+   "title": ".board/map-added.json as connected pipes"
+  },
+  {
+   "files": [
+    "kit.py",
+    "scripts/kit.py"
+   ],
+   "from": "task",
+   "n": 3,
+   "status": "done",
+   "title": "kit.py map flow <file> --flows says NO FLOW for a file with subcommands (scripts/kit.py)"
+  },
+  {
+   "files": [
+    "tests/test_map.py",
+    "tests/test_map_flow.py"
+   ],
+   "from": "task",
+   "n": 4,
+   "status": "done",
+   "title": "Tests for each, in tests/test_map.py and tests/test_map_flow.py"
+  }
+ ],
+ "task": "MAP2V (agy, 2026-12-02) and MAP2 left these in the map's plumbing.\n\n1. Board's own routes on the map: `kit.py map` finds 0 routes on board though `kit/board/board_server.py` serves dozens of `/_api/` routes; read its path branches so the join checks (dropped fields, writes with no auth, uncalled handlers) cover board itself.\n2. `.board/map-added.json` as connected pipes: each added thing names `from -> to` links with their check, not a flat file list; `done` refuses a thing with no link.\n3. `kit.py map flow <file> --flows` says NO FLOW for a file with subcommands (`scripts/kit.py`): it lists that file's commands instead.\n4. Tests for each, in tests/test_map.py and tests/test_map_flow.py.\n",
+ "title": "The map's plumbing: board's routes, connected map-added, flow on a command file",
+ "train": "map",
+ "updated_at": "2026-12-02T02:25:58Z",
+ "work_branch": "map2",
+ "working_by": "owner"
+}

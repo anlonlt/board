@@ -1,0 +1,10 @@
+{
+ "column": "info",
+ "created_at": "2026-12-02T01:07:08Z",
+ "from": "orchestrator",
+ "goal": "No session spends a batch (agent trials, sub-agents, long test runs) before a canary shows it works: the first items are checked against what the batch expects and a broken batch stops itself",
+ "kind": "train",
+ "status": "open",
+ "title": "Train canary",
+ "train": "canary"
+}
