@@ -1258,3 +1258,19 @@ theme: orchestrator-error
 quote: You fucking bitch ass nigger. Why the fuck do we still have merge loops ??) the amount of times we've been working on this ???? What the fuck is so hard for your retarded mind to understand??????????
 source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
 created_at: 2026-12-02T02:49:09Z
+
+## O54 (observation, active): The owner corrected the orchestrator: "wtf"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: No, who cares is something changed ???? It force pushes its part, always, like wtf ?????? When you do a merge on GitHub, a part of code is added, that's it, so why the fuck are the constant merge loops ?????
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+created_at: 2026-12-02T02:50:25Z
+
+## R14 (rule, active): Design for NL1: a part's write of its own post is a plain overwrite (no if_version, no 'differs from the Artifact' refusal); its branch is pushed as is; landing adds its commits onto main once. The loops came from the kit's own pins and re-checks, not from git.
+scope: project
+enforced_by: open
+theme: a part overwrites its own post and branch; landing only adds its commits: no version pins, no re-check, no merge loop
+quote: No, who cares is something changed ???? It force pushes its part, always, like wtf ?????? When you do a merge on GitHub, a part of code is added, that's it, so why the fuck are the constant merge loops ?????
+source: chat 2026-12-02
+created_at: 2026-12-02T02:50:37Z
