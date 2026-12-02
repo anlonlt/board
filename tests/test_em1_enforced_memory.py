@@ -269,6 +269,7 @@ class I6CheckDeleted(Repo):
 
 
 CL90 = "cl90-web-sync-reads-the-versions-artifactdata"
+TONIGHT = "77c71635"           # 2026-12-01 23:32: "G2F-CL83 launched; stale board copy assigned to CL90"
 CL90_TEST = "test:tests/test_cl90_structured_versions.py"
 CL90_BREAK = "sed -i 's/if did not in saved and coll:/if False:/' kit/hooks/kit_config.py"
 
@@ -289,7 +290,12 @@ class I8RealLedger(unittest.TestCase):
         self.t = tempfile.TemporaryDirectory()
         self.addCleanup(self.t.cleanup)
         self.m = self.t.name
-        shutil.copy(str(ROOT / ".board" / "memory" / "ledger.md"), os.path.join(self.m, "ledger.md"))
+        # the real ledger as it stood when the orchestrator assigned the theme to CL90 (later designs move on)
+        r = subprocess.run(["git", "-C", str(ROOT), "show", TONIGHT + ":.board/memory/ledger.md"], capture_output=True, text=True)
+        if r.returncode == 0:
+            Path(self.m, "ledger.md").write_text(r.stdout, encoding="utf-8")
+        else:                                                     # a clone without that commit: today's ledger
+            shutil.copy(str(ROOT / ".board" / "memory" / "ledger.md"), os.path.join(self.m, "ledger.md"))
         self.steps = {CL90: cl90_step()}
         self.now = led._ts("2026-12-02T01:30:00Z")
 
