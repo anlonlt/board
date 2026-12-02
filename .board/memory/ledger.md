@@ -1234,3 +1234,19 @@ enforced_by: open
 theme: token-waste
 source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
 created_at: 2026-12-02T02:43:56Z
+
+## O52 (observation, active): The owner corrected the orchestrator: "Fucking"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: Fucking hell, did you not think about the fucking tokens ????? You dumb bitch. Either current sessions with the most information for the fix or a new session, but never a dead session you cunt.
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+created_at: 2026-12-02T02:46:47Z
+
+## R13 (rule, active): After the old sessions had fixed red-cl92 and goal-test, the orchestrator had started fresh sessions for the same fixes and then redirected them: duplicate context paid twice. Interrupted both; the orchestrator lands the existing fixes.
+scope: project
+enforced_by: open
+theme: a fix goes to the live session with the most information, else a new session; never a dead one, never both
+quote: Fucking hell, did you not think about the fucking tokens ????? Either current sessions with the most information for the fix or a new session, but never a dead session
+source: chat 2026-12-02
+created_at: 2026-12-02T02:47:04Z
