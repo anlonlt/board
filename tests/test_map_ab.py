@@ -205,6 +205,25 @@ class TestMap2vFixes(unittest.TestCase):
         self.assertTrue(map_ab.is_right(q, "do not wait: run kit.py launch CL81 --take"))
 
 
+class TestEarlyStop(Base):
+    def test_I5_a_broken_run_stops_after_its_first_trials(self):
+        map_ab.plan(self.d, seed=4)
+        with self.assertRaisesRegex(map_ab.Aborted, "contaminated"):
+            map_ab.run(self.d, runner=fake_runner(lambda arm, q: ("ANSWER: x", 1, ['{"file_path": "scripts/map_ab_board_key.json"}'])))
+        self.assertEqual(len(os.listdir(os.path.join(self.d, "answers"))), 4)
+
+    def test_stress_I5_reflag_recomputes_from_the_kept_paths(self):
+        map_ab.plan(self.d, seed=4)
+        map_ab.run(self.d, runner=fake_runner(lambda arm, q: ("ANSWER: x", 1, ['{"file_path": "/tmp/trial_a/.board/map-added.json"}'])))
+        lp = os.path.join(self.d, "runlog.json")
+        log = json.load(open(lp))
+        for v in log.values():
+            v["contaminated"] = True
+        json.dump(log, open(lp, "w"))
+        self.assertEqual(map_ab.reflag(self.d), 12)
+        self.assertFalse(any(v["contaminated"] for v in json.load(open(lp)).values()))
+
+
 class TestI2KeyFixed(Base):
     def test_I2_the_key_grades_right_and_wrong(self):
         qs = {q["id"]: q for q in self.key["questions"]}
@@ -327,7 +346,8 @@ class TestI5Contamination(Base):
         map_ab.plan(self.d, seed=5)
         map_ab.run(self.d, runner=fake_runner(lambda arm, q: (
             "ANSWER: kit/board/board_server.py", 100,
-            ['{"command": "cat .board/map/joins.md"}'] if arm == "nomap" else ['{"command": "python3 -I scripts/kit.py map flow --ask x"}'])))
+            ['{"command": "cat .board/map/joins.md"}'] if arm == "nomap" else ['{"command": "python3 -I scripts/kit.py map flow --ask x"}'])),
+            stop_early=False)
         log = json.load(open(os.path.join(self.d, "runlog.json")))
         self.assertTrue(all(v["contaminated"] == (v["arm"] == "nomap") for v in log.values()))
         map_ab.grade(self.d)

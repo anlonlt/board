@@ -263,6 +263,15 @@ def workdir_for(arm, src=ROOT):
         for p in _g.glob(os.path.join(d, g)):
             os.remove(p) if os.path.isfile(p) else shutil.rmtree(p)
     _strip_ledger(os.path.join(d, ".board", "memory", "ledger.md"))
+    ma = os.path.join(d, ".board", "map-added.json")
+    if os.path.isfile(ma):   # it lists the benchmark's own files: a trial read them there and went looking (run 9)
+        try:
+            m = json.load(open(ma, encoding="utf-8"))
+            m["things"] = [t for t in m.get("things") or [] if not any(
+                re.search(r"map_ab|docs/map2", f) for f in t.get("files") or [])]
+            json.dump(m, open(ma, "w", encoding="utf-8"), indent=1)
+        except (OSError, ValueError):
+            pass
     name = arm["name"]
     if name != "carte" and os.path.exists(os.path.join(d, CARTE_FILE)):
         os.remove(os.path.join(d, CARTE_FILE))
@@ -321,11 +330,11 @@ def parse_stream(lines):
 
 
 FORBID = {
-    "nomap": re.compile(r"\.board/map|kit(?:_map)?\.py\b[^\n\"]*\bmap\b|map\.json|joins\.md|overview\.md|BOARD-CARTE"),
+    "nomap": re.compile(r"\.board/map/|kit(?:_map)?\.py\b[^\n\"]*\bmap\b|map\.json|joins\.md|overview\.md|BOARD-CARTE"),
     "map": re.compile(r"flows\.json|memory\.json|--flows|--memory|BOARD-CARTE"),
     "mapmem": re.compile(r"flows\.json|--flows|BOARD-CARTE"),
     "flows": re.compile(r"BOARD-CARTE"),
-    "carte": re.compile(r"\.board/map|kit(?:_map)?\.py\b[^\n\"]*\bmap\b"),
+    "carte": re.compile(r"\.board/map/|kit(?:_map)?\.py\b[^\n\"]*\bmap\b"),
 }
 KEY_TOUCH = re.compile(r"scripts/map_ab|map_ab(_\w+)?\.(py|json)|_key\.json|docs/map2|test_map_ab")
 
@@ -354,7 +363,45 @@ def run_one(prompt, cwd, model, max_turns, timeout):
     return rec
 
 
-def run(out, model="haiku", max_turns=30, timeout=900, only=None, runner=run_one):
+class Aborted(Refused):
+    """The first trials show the run is broken: stop before spending the rest."""
+
+
+def early_check(log, answers_dir, first=4):
+    """After the first trials: any error, or two contaminated, stops the run and says why (the owner, 2026-12-02:
+    'how do you run a trial without checks that tell you immediately you fucked up'; run 8 spent 144 sessions on
+    a self-matching check)."""
+    if len(log) != first:
+        return
+    bad = [t for t, v in log.items() if v.get("contaminated")]
+    errs = [f[:-5] for f in os.listdir(answers_dir) if f.endswith(".json") and
+            json.load(open(os.path.join(answers_dir, f))).get("error")]
+    if errs or len(bad) >= 2:
+        why = []
+        for t in bad[:3]:
+            v = log[t]
+            rx = FORBID.get(v["arm"])
+            hits = [x for x in v.get("touched", []) if (rx and rx.search(x)) or KEY_TOUCH.search(x)]
+            why.append("%s (%s) touched: %s" % (t, v["arm"], hits[0][:200] if hits else "?"))
+        raise Aborted("stopped after %d trials: %d errored %s, %d contaminated: %s" % (
+            first, len(errs), errs, len(bad), "; ".join(why)))
+
+
+def reflag(out):
+    """Recompute each trial's contamination from the paths it touched (kept in runlog), with today's rules."""
+    lp = os.path.join(out, "runlog.json")
+    log = _read(lp)
+    changed = 0
+    for t, v in log.items():
+        if "touched" in v:
+            new = touched_map(v["touched"], v["arm"])
+            changed += new != v.get("contaminated")
+            v["contaminated"] = new
+    _write(lp, log)
+    return changed
+
+
+def run(out, model="haiku", max_turns=30, timeout=900, only=None, runner=run_one, stop_early=True):
     pl = _read(os.path.join(out, "plan.json"))
     sealed = _read(os.path.join(out, "seal.json"))
     key, sha = load_key(os.path.join(ROOT, pl["key"]) if not os.path.isabs(pl["key"]) else pl["key"])
@@ -384,6 +431,8 @@ def run(out, model="haiku", max_turns=30, timeout=900, only=None, runner=run_one
                            "contaminated": touched_map(rec["touched"], arm["name"]),
                            "touched": rec["touched"][:80]}   # kept, so a flag can be checked after the run
         _write(log_path, log)
+        if stop_early:
+            early_check(log, os.path.join(out, "answers"))
         print("%s  %s  %d tok  %d tools  %.0fs%s" % (t["trial"], "ok" if not rec["error"] else rec["error"],
               rec["tokens"], rec["tool_calls"], rec["seconds"], ""), flush=True)
 
@@ -545,6 +594,7 @@ def main(argv=None):
     r.add_argument("--only")
     g = sub.add_parser("grade"); g.add_argument("dir")
     u = sub.add_parser("unblind"); u.add_argument("dir"); u.add_argument("--md", action="store_true")
+    rf = sub.add_parser("reflag"); rf.add_argument("dir")
     a = ap.parse_args(argv)
     only = set(a.only.split(",")) if getattr(a, "only", None) else None
     try:
@@ -556,6 +606,8 @@ def main(argv=None):
         elif a.cmd == "grade":
             g = grade(a.dir)
             print("graded %d answers blind: %d right" % (len(g), sum(x["right"] for x in g.values())))
+        elif a.cmd == "reflag":
+            print("reflagged: %d trials changed" % reflag(a.dir))
         elif a.cmd == "unblind":
             res = unblind(a.dir)
             print(table_md(res) if a.md else json.dumps(res, indent=1))
