@@ -1,0 +1,123 @@
+{
+ "body": "Reading R1's branch (f186217) against today's main to see what main already does",
+ "branch": "pl1",
+ "checkpoint": {
+  "at": "2026-12-02T02:33:50Z",
+  "branch": "pl1",
+  "pushed": true,
+  "sha": "6533df70"
+ },
+ "column": "info",
+ "created_at": "2026-12-02T02:18:34Z",
+ "first_resume": {
+  "alarms": [],
+  "at": "2026-12-02T02:20:13Z",
+  "bytes": 24402
+ },
+ "from": "orchestrator",
+ "intent": {
+  "at": "2026-12-02T02:23:53Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a cloud VM session (no Claude markers, no claude or agy parent, a single-branch clone, the board attached to the Artifact) is told apart by what it can do: host cloud_vm, board_io git_mirror; its save puts its post and comments on board-mirror instead of refusing \"attached to the Artifact\""
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "done on that VM does not refuse with \"the post is not on the Artifact yet\" (it has no ArtifactData tool): it says the post goes back through board-mirror"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "nothing changes where it worked: Claude Code web stays web (artifact_mcp), Claude CLI and agy on a computer stay local (local_http, the local orchestrator leads); the matrix test stays green"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a new cloud platform the kit has never heard of, with only an Antigravity devbox path or KIT_HOST=cloud_vm, gets the cloud rules without a new product row"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a review or a check on the VM still never pushes the board"
+   },
+   {
+    "id": "I6",
+    "manual": null,
+    "not_covered": "nothing in a shell tells an ephemeral VM from a computer without some signal; KIT_HOST=cloud_vm is the one-line override",
+    "outside": true,
+    "text": "a cloud VM with no marker at all and a full clone (all branches) is seen as a computer"
+   },
+   {
+    "goal": true,
+    "id": "I7",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a fresh single-branch clone of anlonlt/board from GitHub, no local board, stripped of every Claude marker, runs resume, form, a comment and done for this step, and save puts the comment on GitHub's board-mirror Tests: tests/test_pl1_capabilities.py (test_I1_..., test_stress_I1_..., ...)"
+   }
+  ],
+  "goal": "\"a session on Antigravity Web (or any cloud VM without the local board) resumes the board on main and writes its result back, with no hand workaround\"",
+  "real": "GitHub's anlonlt/board board-mirror, written from a fresh single-branch clone of this branch (a comment under this post)",
+  "updated_at": "2026-12-02T02:23:53Z"
+ },
+ "launched_at": "2026-12-02T02:19:21Z",
+ "not_after": {
+  "steps": [
+   "MAP2V",
+   "R1"
+  ],
+  "why": "R1 is closed and only its branch is used; MAP2V's comment is read as input, its own step is separate"
+ },
+ "orchestrator": "session_01AE1HGje52ZybERWR2azjBA",
+ "orchestrator_device": "web",
+ "orchestrator_name": "session_01AE1HGje52ZybERWR2azjBA",
+ "part": "PL1",
+ "planned_by": "orchestrator",
+ "repo": "anlonlt/board",
+ "runner": "claude-web",
+ "session_id": "session_01AE1HGjzSsWk5AoYQzQCk3w",
+ "sources": [
+  "orch3-r1-why-no-intent-20261202"
+ ],
+ "started_at": "2026-12-02T02:20:44Z",
+ "status": "in progress",
+ "subtasks": [
+  {
+   "from": "task",
+   "n": 1,
+   "status": "done",
+   "title": "Land R1's adaptation (origin/part-r1-antigravity-web, f186217) on main, merged with today's main"
+  },
+  {
+   "from": "task",
+   "n": 2,
+   "status": "done",
+   "title": "Detect the platform by capability (host, board_io, repo_access, hooks, leader), as in MAP2V's..."
+  },
+  {
+   "from": "task",
+   "n": 3,
+   "status": "doing",
+   "title": "Goal test on real data"
+  }
+ ],
+ "task": "Goal (the owner's): a session on Antigravity Web (or any cloud VM without the local board) resumes the board on main and writes its result back, with no hand workaround.\n1. Land R1's adaptation (origin/part-r1-antigravity-web, f186217) on main, merged with today's main; drop what main already does another way.\n2. Detect the platform by capability (host, board_io, repo_access, hooks, leader), as in MAP2V's comment r1-capability-taxonomy-20261202 on R1, instead of product names in PLATFORM_RULES; keep the matrix test green.\n3. Goal test on real data: a fresh single-branch clone with no local board runs resume, form, a comment and done for a step, and the write reaches board-mirror.\n",
+ "title": "Antigravity Web resumes the board on main: R1's fix landed, platforms told apart by capability",
+ "train": "platforms",
+ "updated_at": "2026-12-02T02:33:50Z",
+ "work_branch": "orch3",
+ "working_by": "owner"
+}

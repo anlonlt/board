@@ -1,0 +1,65 @@
+{
+ "after": [
+  "EM3"
+ ],
+ "body": "Priority P2, after EM3 (it uses EM3's clustering and routing subagent and its memory records). Owner, 2026-12-02.\n\nGoal (extended): a question post's default is the option the owner would have chosen, so he taps less and is asked less over time; his choices become principles; nothing re-reads the raw history.\n\n1. Prediction: when a part or the orchestrator writes a question post (`kit.py ask`), it reads only the principles and the per-category record for that category (through `resume --role part`, a few hundred tokens) and sets the default to the option it predicts, with its confidence and the principle it used, recorded on the post.\n2. Calibration: when he taps, the routing subagent (EM3) compares tap and prediction and updates the category's record (n, matches). A category matched N times in a row (start N=5) with reversible options stops being asked: the default is applied and said in one line. Taste and direction questions stay questions whatever the confidence.\n3. Principles: a default he accepted repeatedly in one category becomes a principle (EM1: with a check); a repeated miss refines or replaces it (M8 replace). Weight a rule said with emotional charge (repetition, anger) as a high-cost breach: strict from the start, checked first, but not as more certain.\n4. Step 0 priors: on install and memory import, starting defaults come from imported memory and past ledgers (what he values), the reversible low-regret option, and asking only for irreversible, money, taste or direction choices, in batches.\n5. Every learnt default is shown to him once, reversible, with the evidence.\n\n[goal] case: on this board's real question posts and taps (cl27-q-trains-view, q-two-orchestrators, q-cl77 and the closed ones), the prediction from memory alone matches his actual choice at least as often as today's defaults; a replay shows which categories would no longer be asked.\n",
+ "column": "info",
+ "created_at": "2026-12-02T01:47:57Z",
+ "from": "orchestrator",
+ "held": {
+  "at": "2026-12-02T01:48:02Z",
+  "by": "session_01AE1HGjngCSZsRyaHZCYS62",
+  "why": "Waits on EM3 (uses its routing subagent and memory records)"
+ },
+ "held_prev_status": "planned",
+ "kind": "feature",
+ "not_after": {
+  "steps": [
+   "EM1"
+  ],
+  "why": "EM1 lands before EM3, which EM4 waits on"
+ },
+ "part": "EM4",
+ "planned_by": "orchestrator",
+ "repo": "anlonlt/board",
+ "status": "held: Waits on EM3 (uses its routing subagent and memory records)",
+ "subtasks": [
+  {
+   "files": [
+    "kit.py"
+   ],
+   "from": "task",
+   "n": 1,
+   "status": "open",
+   "title": "Prediction"
+  },
+  {
+   "from": "task",
+   "n": 2,
+   "status": "open",
+   "title": "Calibration"
+  },
+  {
+   "from": "task",
+   "n": 3,
+   "status": "open",
+   "title": "Principles"
+  },
+  {
+   "from": "task",
+   "n": 4,
+   "status": "open",
+   "title": "Step 0 priors"
+  },
+  {
+   "from": "task",
+   "n": 5,
+   "status": "open",
+   "title": "Every learnt default is shown to him once, reversible, with the evidence"
+  }
+ ],
+ "task": "Priority P2, after EM3 (it uses EM3's clustering and routing subagent and its memory records). Owner, 2026-12-02.\n\nGoal (extended): a question post's default is the option the owner would have chosen, so he taps less and is asked less over time; his choices become principles; nothing re-reads the raw history.\n\n1. Prediction: when a part or the orchestrator writes a question post (`kit.py ask`), it reads only the principles and the per-category record for that category (through `resume --role part`, a few hundred tokens) and sets the default to the option it predicts, with its confidence and the principle it used, recorded on the post.\n2. Calibration: when he taps, the routing subagent (EM3) compares tap and prediction and updates the category's record (n, matches). A category matched N times in a row (start N=5) with reversible options stops being asked: the default is applied and said in one line. Taste and direction questions stay questions whatever the confidence.\n3. Principles: a default he accepted repeatedly in one category becomes a principle (EM1: with a check); a repeated miss refines or replaces it (M8 replace). Weight a rule said with emotional charge (repetition, anger) as a high-cost breach: strict from the start, checked first, but not as more certain.\n4. Step 0 priors: on install and memory import, starting defaults come from imported memory and past ledgers (what he values), the reversible low-regret option, and asking only for irreversible, money, taste or direction choices, in batches.\n5. Every learnt default is shown to him once, reversible, with the evidence.\n\n[goal] case: on this board's real question posts and taps (cl27-q-trains-view, q-two-orchestrators, q-cl77 and the closed ones), the prediction from memory alone matches his actual choice at least as often as today's defaults; a replay shows which categories would no longer be asked.\n",
+ "title": "A question's default is the owner's predicted choice, learnt from memory; matched categories stop being asked",
+ "train": "enforced-memory",
+ "work_branch": "main"
+}

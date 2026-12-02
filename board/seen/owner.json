@@ -953,6 +953,11 @@
    "bt": "2026-12-01T20:39:18Z",
    "sig": "jm4s16.k"
   },
+  "_train-platforms": {
+   "at": "2026-12-02T02:19:40Z",
+   "bt": "2026-12-02T02:19:40Z",
+   "sig": "jiih0n.n"
+  },
   "_train-reviews": {
    "at": "2026-12-01T20:39:18Z",
    "bt": "2026-12-01T20:39:18Z",
@@ -1593,6 +1598,11 @@
    "bt": "2026-12-02T01:19:58Z",
    "sig": "132047m.v1"
   },
+  "em4-a-question-s-default-is-the-owner-s-pred": {
+   "at": "2026-12-02T01:59:45Z",
+   "bt": "2026-12-02T01:59:45Z",
+   "sig": "834dsz.1jt"
+  },
   "g1-the-owner-s-goal-is-tested-on-real-data": {
    "at": "2026-12-01T21:31:37Z",
    "bt": "2026-12-01T21:31:37Z",
@@ -1668,6 +1678,16 @@
    "bt": "2026-12-01T20:39:18Z",
    "sig": "eo7mtd.kf"
   },
+  "m18-the-ledger-s-repeated-fixes-become-valve": {
+   "at": "2026-12-02T01:59:45Z",
+   "bt": "2026-12-02T01:59:45Z",
+   "sig": "lygunw.mr"
+  },
+  "m19-any-role-s-correction-is-logged-and-foun": {
+   "at": "2026-12-02T01:59:45Z",
+   "bt": "2026-12-02T01:59:45Z",
+   "sig": "zu7mye.z7"
+  },
   "m2-install-draws-the-first-map": {
    "at": "2026-12-01T20:39:18Z",
    "bt": "2026-12-01T20:39:18Z",
@@ -1723,10 +1743,30 @@
    "bt": "2026-12-01T23:32:22Z",
    "sig": "nrbba8.12t"
   },
+  "map3-step-0-s-carte-states-each-situation-s-t": {
+   "at": "2026-12-02T01:59:45Z",
+   "bt": "2026-12-02T01:59:45Z",
+   "sig": "aof6in.xl"
+  },
+  "map4-the-french-game-s-surveyed-carte-measure": {
+   "at": "2026-12-02T01:59:45Z",
+   "bt": "2026-12-02T01:59:45Z",
+   "sig": "168xyu9.rj"
+  },
+  "map5-the-map-s-plumbing-board-s-routes-connec": {
+   "at": "2026-12-02T01:59:45Z",
+   "bt": "2026-12-02T01:59:45Z",
+   "sig": "kl3brk.ls"
+  },
   "o50-trunk-decision": {
    "at": "2026-11-23T10:00:25Z",
    "bt": "2026-11-23T10:00:25Z",
    "sig": "ycusx8.kc"
+  },
+  "pl1-antigravity-web-resumes-the-board-on-mai": {
+   "at": "2026-12-02T02:19:40Z",
+   "bt": "2026-12-02T02:19:40Z",
+   "sig": "iv5yej.lz"
   },
   "q-cl77-done-attach-anlonlt-harmonize-so-i": {
    "at": "2026-12-01T20:39:18Z",

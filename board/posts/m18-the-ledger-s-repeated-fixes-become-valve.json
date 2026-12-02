@@ -1,0 +1,56 @@
+{
+ "body": "MAP2's oracle (a carte stating every trap outright) reached 89% with Haiku, not 100%: the last 11% is behaviour a document cannot force. And 94 of 99 ledger entries are enforced only by review.\n\n1. From the ledger, the fixes whose theme repeats (platform leak, stale board copy, conflict with the trunk, two copies out of sync, orchestrator errors): for each, the code point where the wrong action happens and a refusal there that names the right command (a valve), or a written reason it cannot be one.\n2. The ledger entry's `enforced_by` names the valve's test once it exists; `kit.py ledger` lists the entries still enforced by review only.\n3. Measure: MAP2's oracle arm rerun after the valves; the bar: the oracle's misses drop.\n4. Tests for each valve.\n",
+ "column": "info",
+ "created_at": "2026-12-02T01:55:58Z",
+ "from": "orchestrator",
+ "held": {
+  "at": "2026-12-02T02:06:26Z",
+  "by": "session_01AE1HGje52ZybERWR2azjBA",
+  "why": "Same ground as EM2 (the ledger's backlog becomes checks), running now: it launches after EM2 lands, so the two never edit the ledger code at once."
+ },
+ "held_prev_status": "planned",
+ "kept_on_train": "the ledger's rules made code: the memory train's goal",
+ "not_after": {
+  "steps": [
+   "MAP2"
+  ],
+  "why": "uses the ledger as it is"
+ },
+ "part": "M18",
+ "planned_by": "orchestrator",
+ "repo": "anlonlt/board",
+ "status": "held: Same ground as EM2 (the ledger's backlog becomes checks), running now: it launches after EM2 lands, so the two never edi",
+ "subtasks": [
+  {
+   "from": "task",
+   "n": 1,
+   "status": "open",
+   "title": "From the ledger, the fixes whose theme repeats (platform leak, stale board copy, conflict with the..."
+  },
+  {
+   "files": [
+    "kit.py"
+   ],
+   "from": "task",
+   "n": 2,
+   "status": "open",
+   "title": "The ledger entry's enforced_by names the valve's test once it exists"
+  },
+  {
+   "from": "task",
+   "n": 3,
+   "status": "open",
+   "title": "Measure"
+  },
+  {
+   "from": "task",
+   "n": 4,
+   "status": "open",
+   "title": "Tests for each valve"
+  }
+ ],
+ "task": "MAP2's oracle (a carte stating every trap outright) reached 89% with Haiku, not 100%: the last 11% is behaviour a document cannot force. And 94 of 99 ledger entries are enforced only by review.\n\n1. From the ledger, the fixes whose theme repeats (platform leak, stale board copy, conflict with the trunk, two copies out of sync, orchestrator errors): for each, the code point where the wrong action happens and a refusal there that names the right command (a valve), or a written reason it cannot be one.\n2. The ledger entry's `enforced_by` names the valve's test once it exists; `kit.py ledger` lists the entries still enforced by review only.\n3. Measure: MAP2's oracle arm rerun after the valves; the bar: the oracle's misses drop.\n4. Tests for each valve.\n",
+ "title": "The ledger's repeated fixes become valves in the code",
+ "train": "memory",
+ "work_branch": "map2"
+}

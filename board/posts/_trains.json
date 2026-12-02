@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-02T01:29:23Z",
+ "created_at": "2026-12-02T02:41:23Z",
  "rows": [
   {
    "also": [],
@@ -98,7 +98,9 @@
     "M14",
     "M15",
     "M16",
-    "M17"
+    "M17",
+    "M18",
+    "M19"
    ],
    "parent": "",
    "part": "P-memory",
@@ -247,7 +249,8 @@
    "children": [
     "EM3",
     "EM2",
-    "EM1"
+    "EM1",
+    "EM4"
    ],
    "parent": "",
    "part": "P-enforced-memory",
@@ -270,7 +273,9 @@
     "CL92",
     "RED-TRAIN-AND-TASK-TRAIN",
     "G2F-CL83",
-    "G2F-CL89"
+    "G2F-CL89",
+    "RED-CL92-APPEND-MERGE",
+    "RED-M10-FIX-KINDS"
    ],
    "parent": "",
    "part": "P-green-main",
@@ -290,6 +295,19 @@
    "parent": "",
    "part": "P-map",
    "post": "map1-run-water-through-the-map-kit-py-map-flo",
+   "prompt": "",
+   "session": "",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [
+    "PL1"
+   ],
+   "parent": "",
+   "part": "P-platforms",
+   "post": "pl1-antigravity-web-resumes-the-board-on-mai",
    "prompt": "",
    "session": "",
    "state": "running",
@@ -1736,7 +1754,10 @@
   {
    "also": [],
    "children": [
-    "MAP2V"
+    "MAP2V",
+    "MAP3",
+    "MAP4",
+    "MAP5"
    ],
    "parent": "P-map",
    "part": "MAP2",
@@ -1954,8 +1975,107 @@
    "session": "session_01AE1HGkEHZdEwCEvdGEdndo",
    "state": "running",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-enforced-memory",
+   "part": "EM4",
+   "post": "em4-a-question-s-default-is-the-owner-s-pred",
+   "prompt": "",
+   "session": "",
+   "state": "held",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "MAP2",
+   "part": "MAP3",
+   "post": "map3-step-0-s-carte-states-each-situation-s-t",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "MAP2",
+   "part": "MAP4",
+   "post": "map4-the-french-game-s-surveyed-carte-measure",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "MAP2",
+   "part": "MAP5",
+   "post": "map5-the-map-s-plumbing-board-s-routes-connec",
+   "prompt": "",
+   "session": "session_01AE1HGiwHr397hDJ6eYeBoE",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-memory",
+   "part": "M18",
+   "post": "m18-the-ledger-s-repeated-fixes-become-valve",
+   "prompt": "",
+   "session": "",
+   "state": "held",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-memory",
+   "part": "M19",
+   "post": "m19-any-role-s-correction-is-logged-and-foun",
+   "prompt": "",
+   "session": "session_01AE1HGksjq2cNWRErrzS55Y",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-platforms",
+   "part": "PL1",
+   "post": "pl1-antigravity-web-resumes-the-board-on-mai",
+   "prompt": "",
+   "session": "session_01AE1HGjzSsWk5AoYQzQCk3w",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-CL92-APPEND-MERGE",
+   "post": "red-cl92-app-red-on-main-tests-test-cl92-append-merge",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-M10-FIX-KINDS",
+   "post": "red-m10-fix-red-on-main-tests-test-m10-fix-kinds-py",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-02T01:29:23Z"
+ "updated_at": "2026-12-02T02:41:23Z"
 }
