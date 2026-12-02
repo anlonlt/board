@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-02T01:20:23Z",
+ "created_at": "2026-12-02T01:26:18Z",
  "rows": [
   {
    "also": [],
@@ -1930,7 +1930,7 @@
    "post": "em3-distillation-runs-by-itself-at-every-ses",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   },
   {
@@ -1957,5 +1957,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-02T01:20:23Z"
+ "updated_at": "2026-12-02T01:26:18Z"
 }
