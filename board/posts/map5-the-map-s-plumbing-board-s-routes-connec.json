@@ -2,10 +2,10 @@
  "body": "reading how the map finds routes, to add board_server.py's /_api/ branches",
  "branch": "map5",
  "checkpoint": {
-  "at": "2026-12-02T02:05:14Z",
+  "at": "2026-12-02T02:07:32Z",
   "branch": "map5",
   "pushed": true,
-  "sha": "154ad5b7"
+  "sha": "17d621cd"
  },
  "column": "info",
  "created_at": "2026-12-02T01:55:57Z",
@@ -109,7 +109,7 @@
    ],
    "from": "task",
    "n": 1,
-   "status": "open",
+   "status": "doing",
    "title": "Board's own routes on the map"
   },
   {
@@ -128,7 +128,7 @@
    ],
    "from": "task",
    "n": 3,
-   "status": "open",
+   "status": "doing",
    "title": "kit.py map flow <file> --flows says NO FLOW for a file with subcommands (scripts/kit.py)"
   },
   {
@@ -145,7 +145,7 @@
  "task": "MAP2V (agy, 2026-12-02) and MAP2 left these in the map's plumbing.\n\n1. Board's own routes on the map: `kit.py map` finds 0 routes on board though `kit/board/board_server.py` serves dozens of `/_api/` routes; read its path branches so the join checks (dropped fields, writes with no auth, uncalled handlers) cover board itself.\n2. `.board/map-added.json` as connected pipes: each added thing names `from -> to` links with their check, not a flat file list; `done` refuses a thing with no link.\n3. `kit.py map flow <file> --flows` says NO FLOW for a file with subcommands (`scripts/kit.py`): it lists that file's commands instead.\n4. Tests for each, in tests/test_map.py and tests/test_map_flow.py.\n",
  "title": "The map's plumbing: board's routes, connected map-added, flow on a command file",
  "train": "map",
- "updated_at": "2026-12-02T02:05:14Z",
+ "updated_at": "2026-12-02T02:07:32Z",
  "work_branch": "map2",
  "working_by": "owner"
 }
