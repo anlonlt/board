@@ -1322,3 +1322,11 @@ theme: orchestrator-error
 quote: You fucking bitch. And why not just use github's merge ? Every single time ?
 source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
 created_at: 2026-12-02T02:55:35Z
+
+## O61 (observation, active): The owner corrected the orchestrator: "why the fuck didn't you"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: Will that fix the ledger commit loop ?? Will that fix all loops ???? Is that more or less tokens ???? And why the fuck didn't you keep an eye on the fucking loops ???? Why don't parts automatically let you know if there's a fucking loop ? Is gh an external dependancy ???? Or does it work in all environments?
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+created_at: 2026-12-02T02:57:25Z
