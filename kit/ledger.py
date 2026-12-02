@@ -378,7 +378,7 @@ def _observe(memory_dir, summary, quote, source, scope, theme, kind, enforced_by
     scopes = _norm_scopes(scope)
     conflicts = find_conflicts(entries, summary, scopes, theme=theme.strip().lower())
     prefix = {"observation": "O", "rule": "R", "decision": "D", "principle": "P", "lesson": "L", "fix": "F"}[kind]
-    eid = entry_id or _next_id(entries, prefix)
+    eid = entry_id or _next_id(entries + load_archive(memory_dir), prefix)   # EM2: never an archived entry's id
     if any(e["id"] == eid for e in entries):
         return {"error": "entry %s already exists" % eid}
     replaces = str(replaces or "").strip()
@@ -624,7 +624,7 @@ def propose_field(memory_dir, summary, members, theme, opens, not_for="", refine
         bad = [i for i in ids if i not in by_id or by_id[i]["status"] != "active" or by_id[i]["kind"] == "field"]
         if bad or not ids:
             return {"error": "not active rows or principles: %s" % (", ".join(bad) or "(none named)")}
-        e = {"id": _next_id(entries, "F"), "kind": "field", "status": "proposed", "summary": _flat(summary), "scope": ["project"],
+        e = {"id": _next_id(entries + load_archive(memory_dir), "F"), "kind": "field", "status": "proposed", "summary": _flat(summary), "scope": ["project"],
              "enforced_by": OPEN, "quote": "", "source": "", "theme": _flat(theme).lower(), "because": "", "rejected": "", "subsumes": ids,
              "subsumed_by": "", "replaces": refines, "opens": ", ".join(t.strip() for t in re.split(r"[,;|]+", opens) if t.strip()),
              "not_for": _flat(not_for), "created_at": _now_iso()}
@@ -677,7 +677,7 @@ def _propose(memory_dir, summary, subsumes_ids, scope, theme, pid, widen, keeps=
     keeps = list(dict.fromkeys(list((old or {}).get("keeps") or []) + list(keeps)))
     quotes = [by_id[i]["quote"] for i in subsumes_ids if by_id[i].get("quote")]
     sources = [by_id[i]["source"] for i in subsumes_ids if by_id[i].get("source")]
-    pid = pid or _next_id(entries, "P")
+    pid = pid or _next_id(entries + load_archive(memory_dir), "P")
     if pid in by_id:
         return {"error": "principle %s already exists" % pid}
     entry = {

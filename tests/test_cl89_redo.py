@@ -184,33 +184,41 @@ class I2(Root):
 
 
 class I3(Root):
-    """I3: the same cause twice becomes a step by itself, once."""
+    """I3, as D6 changed it (the owner, 2026-12-01: "A problem doesn't add a new part, you get the part with the most info
+    to fix it"): the same cause twice goes, once, to the step that hit it, as a piece on its post; never a new step."""
 
-    def test_I3_second_redo_of_one_cause_plans_a_step(self):
+    def handed(self):
+        return mock.patch.object(kit, "subtask", side_effect=lambda pid, t, s="open", **k: self.made.append(
+            {"post": pid, "piece": t}) or {"post": pid})
+
+    def test_I3_second_redo_of_one_cause_goes_to_the_step_that_hit_it(self):
         self.usage(0)
-        self.done(["the check fails merged with the trunk (main is red)"])
-        self.done([])
-        self.assertEqual(self.made, [])
-        self.done(["the check fails merged with the trunk (main is red)"])
-        rc, txt = self.done([])
+        with self.handed():
+            self.done(["the check fails merged with the trunk (main is red)"])
+            self.done([])
+            self.assertEqual(self.made, [])
+            self.done(["the check fails merged with the trunk (main is red)"])
+            rc, txt = self.done([])
         self.assertEqual(len(self.made), 1, self.made)
-        self.assertIn("main red", self.made[0]["title"])
-        self.assertEqual(self.made[0]["train"], "green-main")
-        self.assertIn("a step for it: rd-1", txt)
+        self.assertEqual(self.made[0]["post"], PID)
+        self.assertIn("main red", self.made[0]["piece"])
+        self.assertIn("handed to %s" % PID, txt)
+        self.assertNotIn("a step for it", txt)
 
-    def test_stress_I3_never_a_second_step_and_different_causes_do_not_add_up(self):
+    def test_stress_I3_never_handed_twice_and_different_causes_do_not_add_up(self):
         self.usage(0)
-        for errs in (["cannot fetch origin/main"], ["the check fails merged (main is red)"]):
-            self.done(errs)
-            self.done([])
-        self.assertEqual(self.made, [], "two different causes once each: no step")
-        for _ in range(3):
-            self.done(["cannot fetch origin/main"])
-            self.done([])
-        self.assertEqual(len(self.made), 1, "the kit's cause four times: one step, never one a redo")
+        with self.handed():
+            for errs in (["cannot fetch origin/main"], ["the check fails merged (main is red)"]):
+                self.done(errs)
+                self.done([])
+            self.assertEqual(self.made, [], "two different causes once each: nothing handed")
+            for _ in range(3):
+                self.done(["cannot fetch origin/main"])
+                self.done([])
+        self.assertEqual(len(self.made), 1, "the kit's cause four times: handed once")
         causes = {c["cause"]: c for c in kit.redo_causes(self.d)}
         kitc = [c for k, c in causes.items() if k.startswith("the kit")][0]
-        self.assertEqual((kitc["count"], kitc["design"]), (4, "rd-1"))
+        self.assertEqual((kitc["count"], kitc["design"]), (4, PID))
 
 
 class I4(Root):

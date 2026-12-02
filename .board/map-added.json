@@ -1317,6 +1317,85 @@
           }
         }
       ]
+    },
+    {
+      "id": "rule:ledger-one-entry-per-theme",
+      "kind": "rule",
+      "for": "EM2: each repeated theme of the memory ledger has one live entry naming its check; the rest are in the archive with their successor and reason; a refusal of a checked theme adds no new ledger line (record_refusal -> theme_checked)",
+      "files": [
+        "scripts/kit.py",
+        ".kit/kit.py",
+        "scripts/ledger_em2_consolidate.py",
+        ".board/memory/ledger.md",
+        ".board/memory/archive/ledger.md",
+        "tests/test_em2_ledger_checks.py",
+        "tests/test_m10_fix_kinds.py"
+      ],
+      "check": {
+        "file": "scripts/kit.py",
+        "contains": "def theme_checked("
+      },
+      "by": "em2-the-ledger-s-backlog-becomes-checks-dupl"
+    },
+    {
+      "id": "rule:test-board-never-on-8765",
+      "kind": "rule",
+      "for": "EM2: in a test run (KIT_TEST) a board server, or web_takeover's start_board, refuses the real board's port 8765 before binding (test_guard.check_port)",
+      "files": [
+        "kit/test_guard.py",
+        ".kit/test_guard.py",
+        "kit/web_takeover.py",
+        ".kit/web_takeover.py",
+        "kit/board/board_server.py",
+        ".kit/board_server.py"
+      ],
+      "check": {
+        "file": "kit/test_guard.py",
+        "contains": "def check_port("
+      },
+      "by": "em2-the-ledger-s-backlog-becomes-checks-dupl"
+    },
+    {
+      "id": "rule:d6-no-new-step",
+      "kind": "rule",
+      "for": "D6 (the owner, 2026-12-01): a redo cause seen twice is handed to the step that hit it as a piece on its post, never a new step; `kit.py ledger design` needs --post",
+      "files": [
+        "scripts/kit.py",
+        ".kit/kit.py",
+        "tests/test_cl89_redo.py"
+      ],
+      "check": {
+        "file": "scripts/kit.py",
+        "contains": "REFUSED (D6)"
+      },
+      "by": "em2-the-ledger-s-backlog-becomes-checks-dupl"
+    },
+    {
+      "id": "rule:suite-capped-ten-minutes",
+      "kind": "rule",
+      "for": "D5: every test run stops a suite past 600 s, reruns it alone, and fails it too long; a longer --max-seconds is capped",
+      "files": [
+        "scripts/run_all_tests.py"
+      ],
+      "check": {
+        "file": "scripts/run_all_tests.py",
+        "contains": "def suite_limit("
+      },
+      "by": "em2-the-ledger-s-backlog-becomes-checks-dupl"
+    },
+    {
+      "id": "rule:push-question-in-french",
+      "kind": "rule",
+      "for": "R6: the push-question refusal also catches French frames (je peux pousser, puis-je, est-ce que je, on pousse)",
+      "files": [
+        "kit/hooks/kit_say_it_once.py",
+        ".kit/hooks/kit_say_it_once.py"
+      ],
+      "check": {
+        "file": "kit/hooks/kit_say_it_once.py",
+        "contains": "puis-je"
+      },
+      "by": "em2-the-ledger-s-backlog-becomes-checks-dupl"
     }
   ],
   "links": []

@@ -105,6 +105,20 @@ def _observe(data, summary, quote, theme, role=""):
         return None
 
 
+def _theme_checked(data, theme):
+    """EM2: a live ledger entry on this theme already names a check (the 15 WASTE lines were one theme, one check:
+    this hook): the line is said in the turn, never added again to the ledger."""
+    led = _ledger(data)
+    if led is None:
+        return False
+    norm = lambda s: re.sub(r"(?<=[a-z]{3})s$", "", re.sub(r"[\s_-]+", " ", str(s or "").strip().lower()))  # noqa: E731
+    try:
+        return any(e.get("status") in ("active", "proposed") and norm(e.get("theme")) == norm(theme)
+                   and led.check_specs(e.get("enforced_by")) for e in led.load_entries(memory_dir(data)))
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def _is_orchestrator(data):
     try:
         import kit_orchestrator_guard
@@ -195,7 +209,8 @@ def on_tool(data):
             s["told"].append(kind)
             line = waste_line(kind, key, n)
             said.append(line)
-            _observe(data, line[:200], "", "token-waste")
+            if not _theme_checked(data, "token-waste"):    # EM2: the hook saying it IS the check (ledger O18)
+                _observe(data, line[:200], "", "token-waste")
     _save(data, s)
     return " ".join(said)
 
