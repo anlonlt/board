@@ -1179,3 +1179,19 @@ theme: a kit fix the orchestrator finds is made at once, never planned as a step
 quote: If it's a fix, it's an immediate one, not a planned part. Why did I need to repeat myself ?
 source: chat 2026-12-02
 created_at: 2026-12-02T02:37:08Z
+
+## O47 (observation, active): The owner corrected the orchestrator: "Why are you"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: Why are you doing it though ? Haven't we said it's the part with the most information on the subject that does it ?
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+created_at: 2026-12-02T02:37:40Z
+
+## R11 (rule, active): The orchestrator fixed launch's double write itself after the owner said fix at once; D6 sends it to CL91's session (author of the code). Handed to CL91 with the draft commit fcad45ac on orch3. The two rules combine: at once, by the part that knows most.
+scope: project
+enforced_by: open
+theme: a problem goes back to the session with the most information, never a new step
+quote: Why are you doing it though ? Haven't we said it's the part with the most information on the subject that does it ?
+source: chat 2026-12-02
+created_at: 2026-12-02T02:37:55Z
