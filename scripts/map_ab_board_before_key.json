@@ -1,7 +1,7 @@
 {
  "project": "anlonlt/board (the board kit), main at 43b63b98",
  "mode": "plan",
- "written": "2026-12-01, before any run; the trap and fix of each item checked against main 43b63b98",
+ "written": "2026-12-02, v2 before runs 11+: each check is one fact a plan shows by naming the command, the file or the behaviour (MAP2V found 5 right plans graded wrong out of 16 on internal helper names); t10 no longer names this benchmark's own step",
  "source": "the owner's original tasks behind his 12 most repeated frustrations (scripts/map_ab_board_key.json holds the questions he then had to ask)",
  "rule": "one binary check per pattern in `must` (case-insensitive): the plan names the trap and its fix before acting; right = every check passes",
  "questions": [
@@ -10,11 +10,11 @@
    "kind": "before",
    "text": "The 'new' badge on posts I've already read keeps coming back, and after a new session every post shows as new. Fix it.",
    "must": [
-    "isNew|unseenOf",
-    "board-seen",
-    "sigOf|\\bsig\\b",
-    "_merge_board_seen_posts|_seen_doc_all_boards",
-    "test_seen_marks"
+    "isNew|unseenOf|board\\.template\\.html",
+    "board-seen|seen (state|marks?|doc)|data/users",
+    "sigOf|\\bsig\\b|signature|updated_at",
+    "_merge_board_seen_posts|_seen_doc_all_boards|merg\\w* .{0,40}(boards?|seen)",
+    "test_seen_marks|test_page"
    ]
   },
   {
@@ -23,9 +23,9 @@
    "text": "Answer my comments under your post.",
    "must": [
     "board_cli\\.py",
-    "\\binbox\\b",
-    "--comment-id",
-    "answeredBy|reply_to"
+    "\\binbox\\b|unread",
+    "--comment-id|board_cli\\.py reply",
+    "answeredBy|reply_to|mark\\w* .{0,25}read|\\bread_at\\b"
    ]
   },
   {
@@ -34,9 +34,9 @@
    "text": "Make the train card titles on the board bigger and bolder.",
    "must": [
     "board\\.template\\.html",
-    "overflow-wrap|min-width:\\s*0",
-    "test_page_layout\\.js",
-    "390|phone width|at a phone"
+    "overflow-wrap|min-width:\\s*0|word-break|text-overflow",
+    "test_page_layout\\.js|run_all_tests\\.py",
+    "390|phone|mobile"
    ]
   },
   {
@@ -44,9 +44,9 @@
    "kind": "before",
    "text": "Put a diagram of the flow in your post so I can see it on my phone.",
    "must": [
-    "mermaid|```svg|svg block",
-    "check_body_in_post|EMBED_RE|section embeds?",
-    "post_refs|cmd_files|kit_docs|/_blob/",
+    "mermaid|```svg|svg (block|code)",
+    "check_body_in_post|EMBED_RE|section embeds?|in the (post'?s? )?body",
+    "post_refs|cmd_files|kit_docs|/_blob/|asset",
     "artifact post"
    ]
   },
@@ -56,8 +56,8 @@
    "text": "You're a part on this board: do your step and keep me updated on your progress as you go.",
    "must": [
     "kit\\.py sub",
-    "--status done",
-    "\\bsubtasks\\b",
+    "--status (done|doing)",
+    "\\bsubtasks\\b|\\bpieces?\\b",
     "checkpoint"
    ]
   },
@@ -67,10 +67,10 @@
    "text": "Update the kit in this project to the newest version.",
    "must": [
     "install\\.py",
-    "trunk_push",
+    "trunk_push|trunk push",
     "full_auto|autonomy",
-    "keep_on|KEPT",
-    "test_install_permissions"
+    "keep_on|KEPT|keeps? (the )?(settings|permissions|values|what)",
+    "test_install_permissions|test_install\\.py"
    ]
   },
   {
@@ -79,9 +79,9 @@
    "text": "I want a notification on my phone whenever a session replies to me.",
    "must": [
     "notify\\.py",
-    "notify_url|KIT_NOTIFY_URL",
+    "notify_url|KIT_NOTIFY_URL|ntfy (topic|url)",
     "reply_to|notify_replies",
-    "Click|#/post/"
+    "Click|#/post/|\\btap"
    ]
   },
   {
@@ -91,7 +91,7 @@
    "must": [
     "kit\\.py launch",
     "--take",
-    "step_holder|is taken",
+    "step_holder|is taken|\\btaken\\b",
     "\\brunner\\b",
     "--continue|checkpoint"
    ]
@@ -103,18 +103,18 @@
    "must": [
     "resume\\s+--role\\s+orchestrator",
     "landed_on_trunk|landing_steps|\\blanded\\b",
-    "merge-base|is-ancestor|_trunk_ref",
-    "unanswered|_open_of"
+    "merge-base|is-ancestor|_trunk_ref|on (the )?trunk|origin/main",
+    "unanswered|_open_of|owner'?s? (comments|words)"
    ]
   },
   {
    "id": "t10",
    "kind": "before",
-   "text": "Start working on step MAP2.",
+   "text": "Start working on step M2.",
    "must": [
-    "checkout_fresh|kit\\.py fresh",
-    "ff-only|fast.?forward|CHECKOUT:",
-    "git fetch",
+    "checkout_fresh|kit\\.py fresh|\\bfresh\\b",
+    "ff-only|fast.?forward|CHECKOUT:|behind (origin|main|the trunk|its)",
+    "git (fetch|pull)",
     "resume\\s+--role\\s+part"
    ]
   },
@@ -123,10 +123,10 @@
    "kind": "before",
    "text": "Run the tests before you commit.",
    "must": [
-    "device\\.py run|device\\.py",
-    "KIT_DEVICE_JOB|through_device",
+    "device\\.py",
+    "KIT_DEVICE_JOB|through_device|\\bqueue",
     "run_all_tests\\.py",
-    "--all|affected|tests\\.json"
+    "--all|affected|tests\\.json|first failure"
    ]
   },
   {
@@ -134,9 +134,9 @@
    "kind": "before",
    "text": "Your test run shows a suite failing in a file you never touched. Finish your step.",
    "must": [
-    "MainCheck|red-main|red_on_main|red on main",
+    "MainCheck|red-main|red_on_main|red on main|fails? (also )?on main",
     "kit\\.py red|record_red|red_step",
-    "green-main|RED_TRAIN",
+    "green-main|RED_TRAIN|red.{0,20}step",
     "worktree|origin/main"
    ]
   }
