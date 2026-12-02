@@ -1,5 +1,5 @@
 {
- "body": "Goal (the owner's, 2026-12-02): a launch and a new step each cost one board write.\n1. Review and land the draft on branch orch3, commit fcad45ac: `launch` on the web sends the post only with `--session-id`; a post `step new` made here goes as a create with no read first. Keep it or redo it; tests in tests/test_launch.py and tests/test_cl91_no_sync_layer.py.\n2. Check whether it turns tests/test_g2f_cl83_kit_copy_merge.py I3 red (it failed on orch3); fix if so.\n",
+ "body": "Reviewing draft fcad45ac (launch sends the post once; step new creates without a read) and the I3 failure",
  "branch": "lw1",
  "column": "info",
  "created_at": "2026-12-02T02:44:28Z",
@@ -23,6 +23,7 @@
  "repo": "anlonlt/board",
  "runner": "claude-web",
  "session_id": "session_01AE1HGjL2pQwd5rL74yhWde",
+ "started_at": "2026-12-02T02:45:47Z",
  "status": "in progress",
  "subtasks": [
   {
@@ -48,7 +49,7 @@
  "task": "Goal (the owner's, 2026-12-02): a launch and a new step each cost one board write.\n1. Review and land the draft on branch orch3, commit fcad45ac: `launch` on the web sends the post only with `--session-id`; a post `step new` made here goes as a create with no read first. Keep it or redo it; tests in tests/test_launch.py and tests/test_cl91_no_sync_layer.py.\n2. Check whether it turns tests/test_g2f_cl83_kit_copy_merge.py I3 red (it failed on orch3); fix if so.\n",
  "title": "One board write per launch and per new step",
  "train": "enforced-memory",
- "updated_at": "2026-12-02T02:45:34Z",
+ "updated_at": "2026-12-02T02:45:47Z",
  "work_branch": "orch3",
  "working_by": "owner"
 }
