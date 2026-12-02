@@ -894,7 +894,12 @@ def _count_refusal(kind, post, summary):
 
 # ---------------------------------------------------------------- pre-push
 def pre_push(lines):
-    """(exit code, text). Only the trunk is looked at: never deleted, never rewound, no step that waits for its review."""
+    """(exit code, text). The owner, 2026-12-02: "Fucking kill the hook, make sure it dies": a push is never refused
+    for review or for another step's work (reviews are at milestones only). The old checks stay below, unreached."""
+    return 0, ""
+
+
+def _pre_push_old(lines):
     t = "refs/heads/" + trunk()
     for ln in lines:
         p = ln.split()
