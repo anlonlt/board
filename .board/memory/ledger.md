@@ -810,7 +810,7 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: cl91-the-artifact-without-the-sync-layer-plai
-design: em5-the-nine-repeated-themes-each-get-a-chec
+design: m19-any-role-s-correction-is-logged-and-foun
 design_at: 2026-12-02T02:02:19Z
 created_at: 2026-12-01T20:17:06Z
 
@@ -880,7 +880,7 @@ scope: project
 enforced_by: review
 theme: silent error
 source: M1 (found by MAP2, 2026-12-01)
-design: em5-the-nine-repeated-themes-each-get-a-chec
+design: map5-the-map-s-plumbing-board-s-routes-connec
 design_at: 2026-12-02T02:02:20Z
 created_at: 2026-12-01T21:20:02Z
 
@@ -960,7 +960,7 @@ scope: project
 enforced_by: review
 theme: silent error
 source: the ledger (found by MAP2, 2026-12-01)
-design: em5-the-nine-repeated-themes-each-get-a-chec
+design: map5-the-map-s-plumbing-board-s-routes-connec
 design_at: 2026-12-02T02:02:20Z
 created_at: 2026-12-01T21:20:03Z
 
@@ -970,7 +970,7 @@ enforced_by: review
 theme: stale board copy
 quote: Umm, why haven't you updated the artifact at all ?????????
 source: MAP2 (2026-12-01)
-design: em5-the-nine-repeated-themes-each-get-a-chec
+design: m19-any-role-s-correction-is-logged-and-foun
 design_at: 2026-12-02T02:02:19Z
 created_at: 2026-12-01T22:32:02Z
 
@@ -979,7 +979,7 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: map2-agents-judge-the-map-a-blind-a-b-test-ma
-design: em5-the-nine-repeated-themes-each-get-a-chec
+design: m19-any-role-s-correction-is-logged-and-foun
 design_at: 2026-12-02T02:02:19Z
 created_at: 2026-12-01T22:59:36Z
 
@@ -988,7 +988,7 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: cl16-the-board-travels-in-git-always-current
-design: em5-the-nine-repeated-themes-each-get-a-chec
+design: m19-any-role-s-correction-is-logged-and-foun
 design_at: 2026-12-02T02:02:19Z
 created_at: 2026-12-01T21:54:18Z
 
@@ -997,7 +997,7 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: g2-re-test-by-goal-board-data-and-green-mai
-design: em5-the-nine-repeated-themes-each-get-a-chec
+design: m19-any-role-s-correction-is-logged-and-foun
 design_at: 2026-12-02T02:02:19Z
 created_at: 2026-12-01T21:54:46Z
 
@@ -1015,7 +1015,7 @@ enforced_by: review
 theme: literal-task-not-intent
 quote: So why wasn't the map built that way, when that was explicitly my goal ?
 source: M1, M3, MAP1 (found by MAP2, 2026-12-01)
-design: em5-the-nine-repeated-themes-each-get-a-chec
+design: map5-the-map-s-plumbing-board-s-routes-connec
 design_at: 2026-12-02T02:02:20Z
 created_at: 2026-12-01T21:20:02Z
 
@@ -1031,7 +1031,7 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: map2-agents-judge-the-map-a-blind-a-b-test-ma
-design: em5-the-nine-repeated-themes-each-get-a-chec
+design: map3-step-0-s-carte-states-each-situation-s-t
 design_at: 2026-12-02T02:02:19Z
 created_at: 2026-12-01T23:48:17Z
 
@@ -1048,7 +1048,7 @@ enforced_by: review
 theme: literal-task-not-intent
 quote: The whole point is to avoid having to ask such questions, right ?
 source: MAP2 (2026-12-01)
-design: em5-the-nine-repeated-themes-each-get-a-chec
+design: m19-any-role-s-correction-is-logged-and-foun
 design_at: 2026-12-02T02:02:20Z
 created_at: 2026-12-01T21:20:02Z
 
@@ -1071,7 +1071,7 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: cl81-a-part-is-refused-only-for-work-it-took
-design: em5-the-nine-repeated-themes-each-get-a-chec
+design: map5-the-map-s-plumbing-board-s-routes-connec
 design_at: 2026-12-02T02:02:19Z
 created_at: 2026-12-02T01:00:18Z
 
@@ -1511,3 +1511,11 @@ enforced_by: open
 theme: token-waste
 source: session 2a44ff6a-2f29-5bea-a731-a87ccb11eb89
 created_at: 2026-12-02T02:48:39Z
+
+## R15 (rule, active): All merge loops must be killed: done, post and sync must never go round (done -> artifact post -> done)
+scope: project
+enforced_by: review
+theme: no merge loops
+quote: All merge loops must be killed killledd killleeddddd
+source: MAP2 (2026-12-02), the owner
+created_at: 2026-12-02T02:47:48Z

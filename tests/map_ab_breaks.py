@@ -4,7 +4,7 @@ R=[('    if not seal:\n        raise Refused("empty seal")','    return True\n  
    ('    if sha != pl["key_sha256"]:\n        raise Refused("the key changed after the plan was drawn (%s, plan says %s): grading refused"','    if False:\n        raise Refused("the key changed after the plan was drawn (%s, plan says %s): grading refused"'),
    ('abs(ta - tb) / max(ta, tb) >= 0.10:','abs(ta - tb) / max(ta, tb) >= 0.0:'),
    ('out["tool_calls"] += 1','out["tool_calls"] += 0'),
-   ('    return any(MAP_TOUCH.search(t) for t in touched)','    return False')]
+   ('    rx = FORBID.get(arm, FORBID["carte"])','    return False\n    rx = FORBID.get(arm, FORBID["carte"])')]
 for a,b in R:
     assert a in s, a
     s=s.replace(a,b,1)

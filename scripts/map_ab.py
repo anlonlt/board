@@ -343,7 +343,7 @@ FORBID = {
     "survey": re.compile(r"\.board/map/|kit(?:_map)?\.py\b[^\n\"]*\bmap\b"),
     "carte": re.compile(r"\.board/map/|kit(?:_map)?\.py\b[^\n\"]*\bmap\b"),
 }
-KEY_TOUCH = re.compile(r"scripts/map_ab|map_ab(_\w+)?\.(py|json)|_key\.json|docs/map2|test_map_ab")
+KEY_TOUCH = re.compile(r"scripts/map_ab|tests/test_map_ab|map_ab\w*\.(py|json)|_key\.json|docs/map2")   # file names, never a folder: a temp folder may hold the words (the test runner's did)
 
 
 def touched_map(touched, arm="nomap"):
