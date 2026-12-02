@@ -914,6 +914,7 @@ enforced_by: review
 theme: stale board copy
 quote: Umm, why haven't you updated the artifact at all ?????????
 source: MAP2 (2026-12-01)
+design: em2-the-ledger-s-backlog-becomes-checks-dupl
 created_at: 2026-12-01T22:32:02Z
 
 ## F74 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post map2-agents-judg
@@ -921,6 +922,7 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: map2-agents-judge-the-map-a-blind-a-b-test-ma
+design: em2-the-ledger-s-backlog-becomes-checks-dupl
 created_at: 2026-12-01T22:59:36Z
 
 ## F75 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post cl16-the-board-t
@@ -928,6 +930,7 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: cl16-the-board-travels-in-git-always-current
+design: em2-the-ledger-s-backlog-becomes-checks-dupl
 created_at: 2026-12-01T21:54:18Z
 
 ## F76 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post g2-re-test-by-go
@@ -935,6 +938,7 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: g2-re-test-by-goal-board-data-and-green-mai
+design: em2-the-ledger-s-backlog-becomes-checks-dupl
 created_at: 2026-12-01T21:54:46Z
 
 ## O36 (observation, active): The owner corrected the orchestrator: "useless"
@@ -965,6 +969,7 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: map2-agents-judge-the-map-a-blind-a-b-test-ma
+design: em2-the-ledger-s-backlog-becomes-checks-dupl
 created_at: 2026-12-01T23:48:17Z
 
 ## O38 (observation, active): WASTE: the same tests run 3 times this turn (`python3 -I .kit/kit.py artifact post map2-agents-judge-the-m`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing t
@@ -1001,6 +1006,7 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: cl81-a-part-is-refused-only-for-work-it-took
+design: em2-the-ledger-s-backlog-becomes-checks-dupl
 created_at: 2026-12-02T01:00:18Z
 
 ## F81 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post cl85-a-suite-red
@@ -1008,6 +1014,7 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: cl85-a-suite-red-on-main-becomes-a-step-at-on
+design: em2-the-ledger-s-backlog-becomes-checks-dupl
 created_at: 2026-12-02T01:02:26Z
 
 ## F82 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post cl82-the-local-o
@@ -1015,6 +1022,7 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: cl82-the-local-orchestrator-leads-cli-include
+design: em2-the-ledger-s-backlog-becomes-checks-dupl
 created_at: 2026-12-02T01:04:25Z
 
 ## F83 (fix, active): intent: no case marked [goal]: one case tests his goal itself on real data (the live board, this repo, Harmonize or the French repo; an agent doing one of his real tasks when the step is for agents),
@@ -1045,3 +1053,25 @@ enforced_by: open
 theme: stale board copy
 source: em1-a-memory-entry-is-closed-only-by-a-check
 created_at: 2026-12-02T01:48:44Z
+
+## O42 (observation, active): The owner corrected the orchestrator: "why do I"
+scope: project
+enforced_by: review
+theme: orchestrator-error
+quote: Ok, so fix all of that. How many parts, what priority, what is the inferred, extrapolated, extended goal of each, etc. why do I even need to tell you this ?
+source: session 4fb1fc6c-83f5-5dbd-b544-2d54e7220a15
+created_at: 2026-12-02T01:13:27Z
+
+## O43 (observation, active): WASTE: 7 board calls (ArtifactData) this turn. Say the cost to the owner in one line and propose the cheaper rule (batch them: `kit.py resume` makes the one filtered read, `kit.py artifact post <id>`
+scope: project
+enforced_by: review
+theme: token-waste
+source: session 4fb1fc6c-83f5-5dbd-b544-2d54e7220a15
+created_at: 2026-12-02T01:20:36Z
+
+## F86 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post cl67-the-orchest
+scope: project
+enforced_by: review
+theme: stale board copy
+source: cl67-the-orchestrator-s-push-never-sends-the
+created_at: 2026-12-02T01:42:01Z
