@@ -20,6 +20,7 @@ installed in the project, nothing is written in it except the out folder.
 import ast
 import datetime
 import fnmatch
+import glob
 import hashlib
 import json
 import os
@@ -2257,8 +2258,50 @@ def load_added(root):
         d = {}
     except (OSError, ValueError) as e:
         return {"things": [], "links": [], "error": "%s does not read as JSON (%s)" % (ADDED_REL, e)}
-    return {"things": [t for t in (d.get("things") or []) if isinstance(t, dict)],
-            "links": [ln for ln in (d.get("links") or []) if isinstance(ln, dict)]}
+    return load_added_from(d)   # MAP5: a thing's own `links` ({"to": id} or {"from": id}) are pipes from or to it
+
+
+def load_added_from(d):
+    """load_added's shape from a map-added document already in memory."""
+    things = [t for t in (d.get("things") or []) if isinstance(t, dict)]
+    out = {"things": things, "links": [ln for ln in (d.get("links") or []) if isinstance(ln, dict)]}
+    for t in things:
+        for ln in t.get("links") or []:
+            if isinstance(ln, dict) and t.get("id"):
+                ln = dict(ln, of=t["id"])
+                if not ln.get("from") and ln.get("to") != t["id"]:
+                    ln["from"] = t["id"]
+                elif not ln.get("to") and ln.get("from") != t["id"]:
+                    ln["to"] = t["id"]
+                out["links"].append(ln)
+    return out
+
+
+def unlinked(added, root=None, known=None):
+    """MAP5: what `done` refuses in map-added.json: a thing no pipe joins to the rest of the map (no link from or to
+    it, or only to itself), and a link whose other end leads nowhere: a `file:` that is not there, or an id that is
+    neither an added thing nor one the map holds (`known`, when given)."""
+    errs = []
+    ids = {t.get("id") for t in added.get("things", []) if t.get("id")}
+    joined = set()
+    for ln in added.get("links", []):
+        a, b = ln.get("from"), ln.get("to")
+        if a and b and a != b:
+            joined.update({a, b})
+        for end in (a, b):
+            if not end or end in ids:
+                continue
+            if end.startswith("file:") and root is not None:
+                rel = end[5:]
+                if not (os.path.exists(os.path.join(root, rel)) or glob.glob(os.path.join(root, rel))):
+                    errs.append("%s leads nowhere: %s is not there (%s)" % (_entry_name(ln), rel, ADDED_REL))
+            elif not end.startswith("file:") and known is not None and end not in known:
+                errs.append("%s leads nowhere: `%s` is neither an added thing nor on the map (%s)" % (_entry_name(ln), end, ADDED_REL))
+    for t in added.get("things", []):
+        if t.get("id") and t["id"] not in joined:
+            errs.append("%s is on the map with no link: name where its water comes from or goes, in its `links` in %s "
+                        "([{\"from\" or \"to\": \"<a thing, or file:path>\", \"kind\": \"reads\", \"check\": {...}}])" % (t["id"], ADDED_REL))
+    return errs
 
 
 def _entry_name(e):
@@ -2319,6 +2362,9 @@ def add_external_thing(root, thing, links=None):
         links_list = [x for x in links_list if (x.get("from"), x.get("to"), x.get("kind")) != key]
         links_list.append(ln)
     out = {"things": things_list, "links": links_list}
+    for err in unlinked(load_added_from(out), root):    # MAP5: a thing comes in with its pipes
+        if thing["id"] in err or "leads nowhere" in err and any(_entry_name(x) in err for x in new_links + list(thing.get("links") or [])):
+            raise ValueError(err)
     p = os.path.join(root, ADDED_REL)
     os.makedirs(os.path.dirname(p), exist_ok=True)
     with open(p, "w", encoding="utf-8") as fh:
@@ -2976,6 +3022,14 @@ def stretch(root, paths, out=None, config_path=None, run_gens=True):
     if rc:
         errors.append("the map's check fails: " + msg.split("\n")[0].replace("STALE: ", ""))
     for err in validate_added(added):
+        if err not in errors:
+            errors.append(err)
+    known = {t.get("id") for t in d.get("things") or []}
+    try:
+        known |= {e["id"] for e in load_flows(root).get("entries") or []}
+    except Exception:  # noqa: BLE001 - the flows are a bonus: an id they would name is then unknown
+        pass
+    for err in unlinked(added, root, known):          # MAP5: each added thing is a pipe, joined to the map
         if err not in errors:
             errors.append(err)
     _, unc = covers(root, paths, d, added)
