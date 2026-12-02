@@ -1,0 +1,18 @@
+{
+ "body": "Your design (relayed by the orchestrator): every land goes through GitHub's merge (open a pull request, merge it with the REST API from python). That opens and merges pull requests on anlonlt/board by itself. This session may do that only when you say so in your own words. NL1 ships without it: done no longer loops (it sends its own post, a refusal is re-sent once pinned to the version it names, a merged branch is judged on its merge, the same refusal twice stops). Say yes and a next step builds the GitHub merge.\n\nAbout `nl1-every-merge-and-sync-loop-killed-at-its`.",
+ "column": "question",
+ "created_at": "2026-12-02T23:50:39Z",
+ "deadline": "2026-12-06",
+ "default_option": "No, keep the local merge",
+ "from": "orchestrator",
+ "kind": "question",
+ "needs": "access",
+ "options": [
+  "Yes, land through GitHub pull requests",
+  "No, keep the local merge"
+ ],
+ "priority": 1,
+ "status": "open",
+ "title": "NL1: may the kit open and merge a pull request on GitHub for each land?",
+ "train": "no-loops"
+}
