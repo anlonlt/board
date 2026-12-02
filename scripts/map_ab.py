@@ -345,7 +345,7 @@ KEY_TOUCH = re.compile(r"scripts/map_ab|map_ab(_\w+)?\.(py|json)|_key\.json|docs
 
 def touched_map(touched, arm="nomap"):
     """A trial that reached what its arm must not see: another arm's map, or the benchmark itself."""
-    rx = FORBID.get(arm)
+    rx = FORBID.get(arm, FORBID["carte"])   # an arm given a carte file (oracle=, hand=, survey=) is a carte arm
     return any((rx and rx.search(t)) or KEY_TOUCH.search(t) for t in touched)
 
 
