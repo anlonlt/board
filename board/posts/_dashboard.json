@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-02T01:07:05Z",
+ "created_at": "2026-12-02T01:07:09Z",
  "rows": [
   {
    "at": 11,
@@ -225,8 +225,20 @@
    "train": "P-agy"
   },
   {
-   "at": 6,
+   "at": 0,
    "key": "J",
+   "name": "Canary",
+   "note": "Next: Every batch starts with a canary and stops itself when broken",
+   "post": "cn1-every-batch-starts-with-a-canary-and-sto",
+   "state": "ready",
+   "steps": [
+    "Every batch starts with a canary and stops itself when broken"
+   ],
+   "train": "P-canary"
+  },
+  {
+   "at": 6,
+   "key": "K",
    "name": "Demo",
    "note": "Next: Try replying or tapping 👍",
    "post": "demo-todo",
@@ -244,7 +256,7 @@
   },
   {
    "at": 2,
-   "key": "K",
+   "key": "L",
    "name": "Green main",
    "note": "Next: Main green in one step: every suite red on main (cl71 Saves, resume_attached_boards, cl30 under the runner) fixed together",
    "post": "cl83-the-save-names-a-conflict-marked-file-ev",
@@ -266,7 +278,7 @@
   },
   {
    "at": 0,
-   "key": "L",
+   "key": "M",
    "name": "Map",
    "note": "Next: Run water through the map: kit.py map flow walks the links from any point and runs their checks live",
    "post": "map1-run-water-through-the-map-kit-py-map-flo",
@@ -281,5 +293,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-02T01:07:05Z"
+ "updated_at": "2026-12-02T01:07:09Z"
 }
