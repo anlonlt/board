@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-02T02:58:50Z",
+ "created_at": "2026-12-02T03:03:58Z",
  "rows": [
   {
    "at": 11,
@@ -293,7 +293,8 @@
     "Red on main: tests/test_train_and_task_train.py",
     "CL89 on its goal: a cause hit twice has no step on the board (made on a web part's loca...",
     "Red on main: tests/test_cl92_append_merge.py",
-    "Red on main: tests/test_m10_fix_kinds.py"
+    "Red on main: tests/test_m10_fix_kinds.py",
+    "Red on main: tests/test_m19_found_work.py"
    ],
    "train": "P-green-main"
   },
@@ -341,5 +342,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-02T02:58:50Z"
+ "updated_at": "2026-12-02T03:03:58Z"
 }

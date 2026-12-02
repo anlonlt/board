@@ -44,6 +44,18 @@
   "bytes": 24576
  },
  "from": "orchestrator",
+ "goal_test": {
+  "at": "2026-12-02T03:03:25Z",
+  "cases": {
+   "I7": {
+    "pass": false,
+    "tests": [],
+    "why": "no test named test_I7_... (not a stress test) in the project's test files"
+   }
+  },
+  "commit": "07055677",
+  "pass": false
+ },
  "handoff": "- `kit_map._py_http_routes(tree)` reads do_GET/do_POST... path branches (==, in, startswith, startswith+endswith); `_py_api_calls(tree)` a Python client's \"/_api/...\" strings with their verb\n- map-added.json things carry `links` ({\"from\"|\"to\": id or file:path, kind, check}); `load_added` flattens them; `kit_map.unlinked(added, root, known)` is what done refuses\n- `kit_map.file_flows(fl, root, file)` is `--flows <file>`\n- a project with a flat map-added.json (an installed one, Harmonize) must add links before its next done: the orchestrator's real-project run sees it",
  "intent": {
   "at": "2026-12-02T02:04:52Z",
@@ -180,7 +192,7 @@
  "task": "MAP2V (agy, 2026-12-02) and MAP2 left these in the map's plumbing.\n\n1. Board's own routes on the map: `kit.py map` finds 0 routes on board though `kit/board/board_server.py` serves dozens of `/_api/` routes; read its path branches so the join checks (dropped fields, writes with no auth, uncalled handlers) cover board itself.\n2. `.board/map-added.json` as connected pipes: each added thing names `from -> to` links with their check, not a flat file list; `done` refuses a thing with no link.\n3. `kit.py map flow <file> --flows` says NO FLOW for a file with subcommands (`scripts/kit.py`): it lists that file's commands instead.\n4. Tests for each, in tests/test_map.py and tests/test_map_flow.py.\n",
  "title": "The map's plumbing: board's routes, connected map-added, flow on a command file",
  "train": "map",
- "updated_at": "2026-12-02T02:54:15Z",
+ "updated_at": "2026-12-02T03:03:25Z",
  "verdict": "Done: board's 68 routes are on the map with their callers and guards, every added thing is a checked pipe that done refuses when unlinked, and --flows on a command file lists its commands.",
  "work_branch": "map2",
  "working_by": "owner"
