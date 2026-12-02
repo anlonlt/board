@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-02T01:14:35Z",
+ "created_at": "2026-12-02T01:19:38Z",
  "rows": [
   {
    "also": [],
@@ -254,7 +254,7 @@
    "post": "em3-distillation-runs-by-itself-at-every-ses",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "running",
    "store": []
   },
   {
@@ -1950,12 +1950,13 @@
    "parent": "P-enforced-memory",
    "part": "EM1",
    "post": "em1-a-memory-entry-is-closed-only-by-a-check",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
+   "prompt": "docs/prompts/em1-a-memory-entry-is-closed-only-by-a-check.md",
+   "runner": "claude-web",
+   "session": "pending: create_session (board-em1)",
+   "state": "running",
    "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-02T01:14:35Z"
+ "updated_at": "2026-12-02T01:19:38Z"
 }

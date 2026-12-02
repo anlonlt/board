@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-02T01:14:35Z",
+ "created_at": "2026-12-02T01:19:38Z",
  "rows": [
   {
    "at": 11,
@@ -260,7 +260,7 @@
    "name": "Enforced memory",
    "note": "Next: Distillation runs by itself at every session end: a repeat becomes its check's step without anyone asking",
    "post": "em3-distillation-runs-by-itself-at-every-ses",
-   "state": "ready",
+   "state": "running",
    "steps": [
     "Distillation runs by itself at every session end: a repeat becomes its check's step wit...",
     "The ledger's backlog becomes checks: duplicates merged, the owner's rules enforced, the...",
@@ -307,5 +307,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-02T01:14:35Z"
+ "updated_at": "2026-12-02T01:19:38Z"
 }
