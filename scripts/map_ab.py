@@ -251,7 +251,10 @@ def workdir_for(arm, src=ROOT):
     """A clean copy of the committed project for one trial: one commit of its tree (git works, no history to dig
     a key out of), no hooks, no session state, nothing of the benchmark; the map of this arm only."""
     import glob as _g
-    d = tempfile.mkdtemp(prefix="trial_")   # never "map_ab": the folder name is in every path a trial touches
+    base = tempfile.gettempdir()             # never "map_ab": the folder name is in every path a trial touches
+    if KEY_TOUCH.search(base + "/") or any(rx and rx.search(base + "/") for rx in FORBID.values()):
+        base = "/tmp" if os.path.isdir("/tmp") and os.access("/tmp", os.W_OK) else base   # MAP5: a TMPDIR named after a test
+    d = tempfile.mkdtemp(prefix="trial_", dir=base)
     tar = subprocess.run(["git", "-C", src, "archive", "HEAD"], capture_output=True, check=True).stdout
     subprocess.run(["tar", "-x", "-C", d], input=tar, check=True)
     for gone in NEVER_IN_TRIAL:
