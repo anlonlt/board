@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-02T03:10:17Z",
+ "created_at": "2026-12-02T03:19:53Z",
  "rows": [
   {
    "at": 11,
@@ -204,7 +204,7 @@
   {
    "at": 0,
    "key": "H",
-   "name": "Orchestrator: open timers only (2026-12-02 02:10)",
+   "name": "Orchestrator: open timers only (2026-12-02 03:25)",
    "note": "",
    "post": "P-orchestrator",
    "state": "idle",
@@ -294,7 +294,8 @@
     "CL89 on its goal: a cause hit twice has no step on the board (made on a web part's loca...",
     "Red on main: tests/test_cl92_append_merge.py",
     "Red on main: tests/test_m10_fix_kinds.py",
-    "Red on main: tests/test_m19_found_work.py"
+    "Red on main: tests/test_m19_found_work.py",
+    "Red on main: tests/test_carte_du_board.py"
    ],
    "train": "P-green-main"
   },
@@ -342,5 +343,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-02T03:10:17Z"
+ "updated_at": "2026-12-02T03:19:53Z"
 }

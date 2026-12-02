@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-02T03:14:43Z",
+ "created_at": "2026-12-02T03:19:53Z",
  "rows": [
   {
    "also": [],
@@ -278,7 +278,8 @@
     "G2F-CL89",
     "RED-CL92-APPEND-MERGE",
     "RED-M10-FIX-KINDS",
-    "RED-M19-FOUND-WORK"
+    "RED-M19-FOUND-WORK",
+    "RED-CARTE-DU-BOARD"
    ],
    "parent": "",
    "part": "P-green-main",
@@ -2134,8 +2135,19 @@
    "session": "",
    "state": "held",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-CARTE-DU-BOARD",
+   "post": "red-carte-du-red-on-main-tests-test-carte-du-board-py",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-02T03:14:43Z"
+ "updated_at": "2026-12-02T03:19:53Z"
 }
