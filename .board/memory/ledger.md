@@ -1126,3 +1126,10 @@ theme: orchestrator-error
 quote: And why didn't you ? That's a failure to log.
 source: MAP2 (2026-12-02)
 created_at: 2026-12-02T01:56:35Z
+
+## O45 (observation, active): WASTE: the same tests run 3 times this turn (`python3 -m unittest tests.test_workflow_map`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing test until it pass
+scope: project
+enforced_by: open
+theme: token-waste
+source: session 1abc423b-30a9-50d8-b652-ed52ec659cf5
+created_at: 2026-12-02T02:17:10Z

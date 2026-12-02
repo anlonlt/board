@@ -2343,7 +2343,14 @@ def add_external_thing(root, thing, links=None, need_link=True):
     sec = _contains_secret_value(thing, thing["id"])
     if sec:
         raise ValueError(sec)
-    new_links = list(links or [])
+    new_links = []
+    for ln in links or []:   # MAP5: a link given with the thing has the thing at its missing end
+        ln = dict(ln) if isinstance(ln, dict) else {}
+        if not ln.get("from") and ln.get("to") != thing["id"]:
+            ln["from"] = thing["id"]
+        elif not ln.get("to") and ln.get("from") != thing["id"]:
+            ln["to"] = thing["id"]
+        new_links.append(ln)
     for ln in new_links:
         lc = ln.get("check") if isinstance(ln.get("check"), dict) else {}
         if not any(lc.get(k) for k in CHECK_KINDS) or ("contains" in lc and not lc.get("file")):
@@ -3024,7 +3031,8 @@ def stretch(root, paths, out=None, config_path=None, run_gens=True):
     for err in validate_added(added):
         if err not in errors:
             errors.append(err)
-    known = {t.get("id") for t in d.get("things") or []}
+    known = {t.get("id") for t in d.get("things") or [] if not t.get("added")}   # what the readers found (a scanned
+    # service whose date is kept in map-added is one), not the things added by hand
     try:
         known |= {e["id"] for e in load_flows(root).get("entries") or []}
     except Exception:  # noqa: BLE001 - the flows are a bonus: an id they would name is then unknown
