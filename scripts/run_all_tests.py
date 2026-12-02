@@ -834,7 +834,6 @@ def clean(argv):
     ap.add_argument("--older", type=float, default=2.0, help="hours untouched (default 2: a run going on is kept)")
     ap.add_argument("--root", default=None, help="the temp folder (default: this computer's)")
     a = ap.parse_args(argv)
-    a.max_seconds = suite_limit(a.max_seconds)
     found = test_leftovers(a.root, a.older)
     for path, why in found:
         print("%s %s  (%s)" % ("removed" if a.yes else "would remove", path, why))
@@ -880,6 +879,7 @@ def main(argv=None):
     ap.add_argument("--main", default="", help="CL85: where a failed suite is rerun alone (default origin/<trunk>; 'none': not rerun)")
     ap.add_argument("--max-seconds", type=float, default=0, help="CL85: a suite over this, alone too, fails as too long")
     a = ap.parse_args(argv)
+    a.max_seconds = suite_limit(a.max_seconds)          # D5: never past 10 min, whatever is asked
     a.keep_going = a.keep_going or bool(os.environ.get("KIT_TESTS_VERBOSE"))   # CL80: every suite runs under breaks
     t0, memo, files, todo, same = time.monotonic(), load_memo(), Files(), [], []
     # A full run is a task like any other: its progress is on the commit (git notes), so a run stopped anywhere is
