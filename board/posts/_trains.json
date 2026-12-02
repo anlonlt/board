@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-02T02:19:40Z",
+ "created_at": "2026-12-02T02:19:49Z",
  "rows": [
   {
    "also": [],
@@ -2046,13 +2046,12 @@
    "parent": "P-platforms",
    "part": "PL1",
    "post": "pl1-antigravity-web-resumes-the-board-on-mai",
-   "prompt": "docs/prompts/pl1-antigravity-web-resumes-the-board-on-mai.md",
-   "runner": "claude-web",
+   "prompt": "",
    "session": "session_01AE1HGjzSsWk5AoYQzQCk3w",
    "state": "running",
    "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-02T02:19:40Z"
+ "updated_at": "2026-12-02T02:19:49Z"
 }
