@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-02T02:50:20Z",
+ "created_at": "2026-12-02T23:44:38Z",
  "rows": [
   {
    "at": 11,
@@ -204,7 +204,7 @@
   {
    "at": 0,
    "key": "H",
-   "name": "Orchestrator: open timers only (2026-12-02 02:10)",
+   "name": "Orchestrator: open timers only (2026-12-02 03:25)",
    "note": "",
    "post": "P-orchestrator",
    "state": "idle",
@@ -318,6 +318,18 @@
   {
    "at": 0,
    "key": "O",
+   "name": "No loops",
+   "note": "Next: Every merge and sync loop killed at its source: done sends its own post, versions from each reply, no test on port 8765",
+   "post": "nl1-every-merge-and-sync-loop-killed-at-its",
+   "state": "running",
+   "steps": [
+    "Every merge and sync loop killed at its source: done sends its own post, versions from..."
+   ],
+   "train": "P-no-loops"
+  },
+  {
+   "at": 0,
+   "key": "P",
    "name": "Platforms",
    "note": "Next: Antigravity Web resumes the board on main: R1's fix landed, platforms told apart by capability",
    "post": "pl1-antigravity-web-resumes-the-board-on-mai",
@@ -329,5 +341,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-02T02:50:20Z"
+ "updated_at": "2026-12-02T23:44:38Z"
 }

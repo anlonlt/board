@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-02T02:58:26Z",
+ "created_at": "2026-12-02T23:44:38Z",
  "rows": [
   {
    "also": [],
@@ -297,6 +297,19 @@
    "parent": "",
    "part": "P-map",
    "post": "map1-run-water-through-the-map-kit-py-map-flo",
+   "prompt": "",
+   "session": "",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [
+    "NL1"
+   ],
+   "parent": "",
+   "part": "P-no-loops",
+   "post": "nl1-every-merge-and-sync-loop-killed-at-its",
    "prompt": "",
    "session": "",
    "state": "running",
@@ -2098,8 +2111,19 @@
    "session": "session_01AE1HGhkpmNkxxa4CYJznoh",
    "state": "running",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-no-loops",
+   "part": "NL1",
+   "post": "nl1-every-merge-and-sync-loop-killed-at-its",
+   "prompt": "",
+   "session": "session_01AE1HGjL2pQwd5rL74yhWde",
+   "state": "running",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-02T02:58:26Z"
+ "updated_at": "2026-12-02T23:44:38Z"
 }
