@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-02T03:23:29Z",
+ "created_at": "2026-12-02T03:28:30Z",
  "rows": [
   {
    "also": [],
@@ -285,7 +285,8 @@
     "RED-LANDING",
     "RED-MAP5-GOAL",
     "RED-PLATFORM-MATRIX",
-    "RED-MAP-DONE"
+    "RED-MAP-DONE",
+    "RED-CL51-COMPUTER-ARTIFA"
    ],
    "parent": "",
    "part": "P-green-main",
@@ -2218,8 +2219,19 @@
    "session": "",
    "state": "idle",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-CL51-COMPUTER-ARTIFA",
+   "post": "red-cl51-com-red-on-main-tests-test-cl51-computer-art",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-02T03:23:29Z"
+ "updated_at": "2026-12-02T03:28:30Z"
 }
