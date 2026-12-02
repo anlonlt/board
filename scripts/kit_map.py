@@ -4629,6 +4629,52 @@ def ask_flows(fl, question, n=3):
     return out[:n], words
 
 
+def file_flows(fl, root, point, n=200):
+    """MAP5: `map flow --flows <file>`: the file's entry points (its commands, its routes, its page actions), each with
+    its help (or the first line of the function it runs), so the next call names one; a file with none lists its
+    functions that land water. None when `point` is not a file of the project."""
+    rel = point
+    if os.path.isabs(rel):
+        rel = os.path.relpath(rel, root)
+    rel = os.path.normpath(rel).replace(os.sep, "/")
+    if not os.path.isfile(os.path.join(root, rel)):
+        return None
+    nodes = fl["nodes"]
+
+    def say(e):
+        h = e.get("help") or ""
+        if not h:
+            w = re.sub(r"\W", "_", e["id"].split(":", 1)[-1].split()[-1]).lower()
+            ts = e.get("to") or ([e["handler"]] if e.get("handler") else [])
+            named = [t for t in ts if w and w in ((nodes.get(t) or {}).get("name") or "").lower()]
+            for t in named + ts:
+                h = (nodes.get(t) or {}).get("doc") or ""
+                if h:
+                    break
+        return re.sub(r"\s+", " ", h).strip()[:110]
+    es = sorted([e for e in fl["entries"] if e.get("file") == rel], key=lambda e: (e["kind"] != "cli", e["kind"], e["id"]))
+    L = []
+    if es:
+        kinds = {"cli": "COMMANDS", "script": "SCRIPT", "route": "ROUTES", "page": "PAGE ACTIONS"}
+        for k in ("cli", "script", "route", "page"):
+            ks = [e for e in es if e["kind"] == k]
+            if not ks:
+                continue
+            L.append("%s in %s (%d): `map flow --flows <one>` follows it" % (kinds[k], rel, len(ks)))
+            L.extend("  %s%s" % (e["id"].split(":", 1)[-1], (": " + say(e)) if say(e) else "") for e in ks[:n])
+            if len(ks) > n:
+                L.append("  ... %d more" % (len(ks) - n))
+        return L
+    fns = sorted([(nd["line"], nd["name"], nd.get("doc") or "") for nid, nd in nodes.items()
+                  if nd.get("file") == rel and (nd.get("sinks") or nd.get("routes"))])
+    if fns:
+        L.append("FUNCTIONS in %s that land water (%d; no command or route of its own): `map flow --flows <name>` follows one" % (rel, len(fns)))
+        L.extend("  %s()%s" % (nm, (": " + d[:100]) if d else "") for _, nm, d in fns[:n])
+        return L
+    return ["NO FLOW: %s holds no command, route or page action, and none of its functions writes, runs or calls out "
+            "(`map flow %s` walks its links instead)" % (rel, rel)]
+
+
 def flow_valves(fl, start_ids, depth=6, n=8):
     """Every valve on a flow, nearest first: where the code stops the water and says how to pass. A part that
     continues a step meets `launch`'s 'is taken ... --take' here, however deep the call."""
@@ -4764,6 +4810,11 @@ def flow_main(argv):
                  [{"id": "fn:" + nid, "kind": "fn", "help": "", "file": n["file"], "line": n["line"], "to": [nid]}
                   for nid, n in fl["nodes"].items() if n["name"] == a.point or nid == a.point][:2]
             words = re.findall(r"[a-z0-9]+", _fold(a.point))
+        if not a.ask and (not es or len([e for e in fl["entries"] if e.get("file") == os.path.normpath(a.point)]) > 1):
+            listed = file_flows(fl, root, a.point)     # MAP5: a file names its commands, not a flow of its own
+            if listed is not None:
+                print("\n".join(listed))
+                return 0 if listed and not listed[0].startswith("NO FLOW") else 2
         if not es:
             print("NO FLOW: nothing the words name (commands: %s ...)" % ", ".join(
                 e["id"] for e in fl["entries"] if e["kind"] == "cli")[:300])
