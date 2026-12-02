@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """M16: what the owner should never have to point out, said by the kit (Claude Code, web and computer).
 
-UserPromptSubmit, on an orchestrator session (kit_orchestrator_guard.is_orchestrator, the one role test): an owner
-    message that corrects the orchestrator (a "why did / didn't you", an order it should already have followed, an
-    insult) is written to the ledger as an `orchestrator-error` observation, his words as the quote, the session as the
-    source, with no model call (the owner, 2026-11-30: "Why did I have to fucking tell you ? Isn't everything suppose
+UserPromptSubmit, on every session (M19: a part, a review, the clerk too, not only the orchestrator; the role from
+    kit_orchestrator_guard.is_orchestrator, then kit_pre_compact.session_role, then KIT_ROLE): an owner message that
+    corrects the session (a "why did / didn't you", an order it should already have followed, an insult) is written to
+    the ledger as a `<role>-error` observation (`orchestrator-error`, `part-error`...), the role in its summary and
+    source, his words as the quote, with no model call (the owner, 2026-11-30: "Why did I have to fucking tell you ? Isn't everything suppose
     to be marked automatically????"). A turn he did not type (a notice, a session's message, the clerk's forward) is
     never his correction. Every prompt starts a new turn for the count below.
 PostToolUse (ArtifactData, Bash, Read): counts, per session and turn, the board calls, the runs of one test suite and
@@ -92,12 +93,13 @@ def _ledger(data):
     return None
 
 
-def _observe(data, summary, quote, theme):
+def _observe(data, summary, quote, theme, role=""):
     led = _ledger(data)
     if led is None:
         return None
     try:
-        return led.observe(memory_dir(data), summary, quote=quote, source="session %s" % (data.get("session_id") or "?"),
+        src = "session %s" % (data.get("session_id") or "?") + (" (%s)" % role if role else "")
+        return led.observe(memory_dir(data), summary, quote=quote, source=src,
                            theme=theme, kind="observation")
     except Exception:  # noqa: BLE001
         return None
@@ -111,17 +113,36 @@ def _is_orchestrator(data):
         return (os.environ.get("KIT_ROLE") or "") == "orchestrator"
 
 
+ROLES = ("orchestrator", "part", "review", "clerk")
+
+
+def role_of(data):
+    """M19: this session's role, for the entry: orchestrator (the one test), else what kit_pre_compact.session_role or
+    KIT_ROLE says (part, review, clerk), else "session" (a role nothing names is still logged)."""
+    if _is_orchestrator(data):
+        return "orchestrator"
+    role = None
+    try:
+        from kit_pre_compact import session_role
+        role = session_role(data, project_dir(data))
+    except Exception:  # noqa: BLE001 - without it, KIT_ROLE
+        role = None
+    role = role if role in ROLES else os.environ.get("KIT_ROLE")
+    return role if role in ROLES else "session"
+
+
 def on_prompt(data):
-    """A new turn; on an orchestrator, his correction to the ledger. Returns the entry written, or None."""
+    """A new turn; on every session (M19), his correction to the ledger with the role. Returns the entry written, or None."""
     p = str(data.get("prompt") or "")
     s = _load(data)
     s = {"turn": int(s.get("turn") or 0) + 1, "counts": {}, "told": [], "seen": s.get("seen", [])[-50:]}
-    hit = correction_of(p) if _is_orchestrator(data) else ""
+    hit = correction_of(p)
     entry = None
     h = hashlib.sha256(p.encode("utf-8")).hexdigest()[:16]
     if hit and h not in s["seen"]:
-        r = _observe(data, "The owner corrected the orchestrator: \"%s\"" % hit[:80], re.sub(r"\s+", " ", p).strip()[:600],
-                     "orchestrator-error")
+        role = role_of(data)
+        r = _observe(data, "The owner corrected the %s: \"%s\"" % (role, hit[:80]), re.sub(r"\s+", " ", p).strip()[:600],
+                     "%s-error" % role, role=role)
         s["seen"].append(h)
         entry = (r or {}).get("entry") if isinstance(r, dict) else None
     _save(data, s)

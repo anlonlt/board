@@ -333,5 +333,34 @@ class I8RealLedger(unittest.TestCase):
         self.assertIsNotNone(self.stale())
 
 
+class I8GoalTestAfterLanding(unittest.TestCase):
+    """The orchestrator's goal-test runs after end_session merged the step into the trunk: the step's own [goal] test is
+    still found (its merge-base is HEAD itself, so its files are those of its commits since it started)."""
+    def test_I8_goal_test_finds_the_step_s_test_once_its_branch_is_in_the_trunk(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "tests").mkdir()
+            (root / "a.py").write_text("x = 1\n")
+            git(root, "init", "-q", "-b", "main")
+            g = ["-c", "user.email=t@t", "-c", "user.name=t"]
+            git(root, *g, "add", "-A")
+            git(root, *g, "commit", "-q", "-m", "start", "--date", "2026-12-01T00:00:00Z")
+            git(root, "checkout", "-q", "-b", "step")
+            (root / "tests" / "test_step.py").write_text(
+                "import unittest\n\n\nclass G(unittest.TestCase):\n    def test_I8_real(self):\n        pass\n")
+            git(root, *g, "add", "-A")
+            env = dict(os.environ, GIT_COMMITTER_DATE="2026-12-02T01:00:00Z")
+            subprocess.run(["git", "-C", str(root)] + g + ["commit", "-q", "-m", "step", "--date", "2026-12-02T01:00:00Z"],
+                           check=True, env=env)
+            git(root, "checkout", "-q", "main")
+            git(root, *g, "merge", "-q", "--ff-only", "step")
+            git(root, "checkout", "-q", "step")
+            it = {"cases": [{"id": "I8", "goal": True, "text": "his goal"}]}
+            with mock.patch.object(kit, "_intent_cases", return_value=it["cases"]):
+                self.assertEqual(kit.goal_tests(it, str(root)), {"I8": []})          # before: nothing of the step's
+                found = kit.goal_tests(it, str(root), since="2026-12-02T00:30:00Z")
+            self.assertEqual(found, {"I8": [("tests/test_step.py", "G.test_I8_real")]})
+
+
 if __name__ == "__main__":
     unittest.main()

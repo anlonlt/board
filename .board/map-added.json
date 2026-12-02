@@ -642,6 +642,23 @@
     "contains": "def theme_state("
    },
    "by": "em1-a-memory-entry-is-closed-only-by-a-check"
+  },
+  {
+   "id": "rule:found-work-planned",
+   "kind": "rule",
+   "for": "M19: the owner's corrections are logged for every role (part, review, clerk, orchestrator) with the role in the ledger entry (kit_owner_signal.py); done refuses a post whose handoff, not_checked or body names work to do that is not a planned step or marked `| not a step: <why>` (found_work); promised_steps reads every role's comments and posts",
+   "files": [
+    "kit/hooks/kit_owner_signal.py",
+    ".kit/hooks/kit_owner_signal.py",
+    "scripts/kit.py",
+    ".kit/kit.py",
+    "tests/test_m19_found_work.py",
+    "tests/test_m16_orchestrator_errors.py"
+   ],
+   "check": {
+    "run": "python3 -m unittest tests.test_m19_found_work"
+   },
+   "by": "m19-any-role-s-correction-is-logged-and-foun"
   }
  ],
  "links": []
