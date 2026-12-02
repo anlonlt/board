@@ -1,0 +1,6 @@
+{
+ "created_at": "2026-12-02T02:34:55Z",
+ "from": "PL1",
+ "post_id": "pl1-antigravity-web-resumes-the-board-on-mai",
+ "text": "Goal test (PL1): written from a fresh single-branch clone of pl1 with no local board and no Claude marker, detected as platform cloud (board_io git_mirror); it reached board-mirror through web_takeover save."
+}
