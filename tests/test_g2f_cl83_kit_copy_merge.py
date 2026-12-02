@@ -50,6 +50,16 @@ def edit(path, old, new):
         fh.write(s.replace(old, new, 1))
 
 
+def far_line(text):
+    """A line far from the top that names one place: non-blank and found once (the middle line can be blank, and
+    `edit` replacing "" would hit position 0, next to the other side's change: LW1, 2026-12-02)."""
+    lines = text.splitlines()
+    for ln in lines[len(lines) // 2:]:
+        if ln.strip() and text.count(ln) == 1:
+            return ln
+    raise AssertionError("no unique line in the second half")
+
+
 class KitRepo(unittest.TestCase):
     """A scratch repository with this checkout's kit, on `main`, and a step branch `step`."""
 
@@ -135,7 +145,7 @@ class TestKitCopyMerge(KitRepo):
     def test_stress_I1_many_hunks_and_a_plain_file_keeps_its_markers(self):
         # conflicts at the top of the file, in the middle and at the very end; the driver must not touch scripts/
         lines = rd(self.p(".kit/kit.py")).splitlines()
-        mid, last = lines[len(lines) // 2], lines[-1]
+        mid, last = far_line(rd(self.p(".kit/kit.py"))), lines[-1]
         self.on("step", "step", (".kit/kit.py", "#!/usr/bin/env python3", "#!/usr/bin/env python3\n# step"),
                 (".kit/kit.py", mid, mid + "  # step"), (".kit/kit.py", last, last + "  # step"),
                 ("scripts/other.py", "A = 1", "A = 10"))
@@ -152,8 +162,7 @@ class TestKitCopyMerge(KitRepo):
         self.assertIn("scripts/other.py", text)
 
     def test_I3_both_sides_change_kit_py_apart_merges_clean(self):
-        lines = rd(self.p(".kit/kit.py")).splitlines()
-        far = lines[len(lines) // 2]
+        far = far_line(rd(self.p(".kit/kit.py")))
         self.on("step", "step", (".kit/kit.py", "#!/usr/bin/env python3", "#!/usr/bin/env python3\n# step note"))
         self.on("main", "main", (".kit/kit.py", far, far + "  # trunk note"))
         files = self.merge_trunk()
