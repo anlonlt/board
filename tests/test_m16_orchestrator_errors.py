@@ -262,7 +262,7 @@ class I4Promised(unittest.TestCase):
     def test_stress_I4_not_a_promise_or_not_its_own(self):
         comments = {"q": {"post_id": "x", "from": "orchestrator", "created_at": _z(1), "text": "`I'll add a step` is the old phrasing."},
                     "o": {"post_id": "x", "from": "owner", "created_at": _z(1), "text": "I will add a step for that myself."},
-                    "p": {"post_id": "x", "from": "cl79", "created_at": _z(1), "text": "I'll add a step for the map."},
+                    "k": {"post_id": "x", "from": "kit", "created_at": _z(1), "text": "I'll add a step for the map."},
                     "old": {"post_id": "x", "from": "orchestrator", "created_at": "2026-11-20T00:00:00Z", "text": "I'll add a step for X."},
                     "f": {"post_id": "x", "from": "orchestrator", "created_at": _z(3), "text": "Good gap: the ledger drops repeats."}}
         self.assertEqual(K.promised_steps({}, comments, now=NOW), [])
@@ -367,13 +367,13 @@ class I9Corrections(unittest.TestCase):
         self.assertEqual(sorted(e.get("quote") for e in es), sorted(CORRECTIONS))
         self.assertTrue(all("session s1" in str(e.get("source")) for e in es))
 
-    def test_I9_a_plain_order_or_thanks_gives_none_and_a_part_none(self):
+    def test_I9_a_plain_order_or_thanks_gives_none(self):
         os.environ["KIT_ROLE"] = "orchestrator"
         for p in PLAIN:
             self.say(p)
         self.assertEqual(self.entries(), [])
-        os.environ["KIT_ROLE"] = "part"
-        for p in CORRECTIONS:
+        os.environ["KIT_ROLE"] = "part"          # M19: a part's corrections are logged too, under part-error (test_m19)
+        for p in PLAIN:
             self.say(p, sid="part1")
         self.assertEqual(self.entries(), [])
 

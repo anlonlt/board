@@ -14,25 +14,7 @@
         "file": "kit/part.template.md",
         "contains": "Confirm your stretch of the map"
       },
-      "by": "m3-done-keeps-the-map-each-part-checks-its",
-      "links": [
-        {
-          "from": "file:install.py",
-          "kind": "installs",
-          "check": {
-            "file": "install.py",
-            "contains": "\"part.template.md\""
-          }
-        },
-        {
-          "from": "file:scripts/kit.py",
-          "kind": "prints",
-          "check": {
-            "file": "scripts/kit.py",
-            "contains": "part.md"
-          }
-        }
-      ]
+      "by": "m3-done-keeps-the-map-each-part-checks-its"
     },
     {
       "id": "guides:roles",
@@ -49,17 +31,7 @@
         "file": "install.py",
         "contains": "\"part.template.md\""
       },
-      "by": "m3-done-keeps-the-map-each-part-checks-its",
-      "links": [
-        {
-          "from": "file:install.py",
-          "kind": "installs",
-          "check": {
-            "file": "install.py",
-            "contains": "\"part.template.md\""
-          }
-        }
-      ]
+      "by": "m3-done-keeps-the-map-each-part-checks-its"
     },
     {
       "id": "skills",
@@ -72,17 +44,7 @@
         "file": "install.py",
         "contains": "\"skills\", \"memory\", \"SKILL.md\""
       },
-      "by": "m3-done-keeps-the-map-each-part-checks-its",
-      "links": [
-        {
-          "from": "file:install.py",
-          "kind": "installs",
-          "check": {
-            "file": "install.py",
-            "contains": "\"skills\", \"memory\", \"SKILL.md\""
-          }
-        }
-      ]
+      "by": "m3-done-keeps-the-map-each-part-checks-its"
     },
     {
       "id": "lessons:kit",
@@ -95,25 +57,7 @@
         "file": "install.py",
         "contains": "rd(\"kit\", \"lessons.md\")"
       },
-      "by": "m3-done-keeps-the-map-each-part-checks-its",
-      "links": [
-        {
-          "from": "file:install.py",
-          "kind": "installs",
-          "check": {
-            "file": "install.py",
-            "contains": "rd(\"kit\", \"lessons.md\")"
-          }
-        },
-        {
-          "from": "file:kit/ledger.py",
-          "kind": "reads",
-          "check": {
-            "file": "kit/ledger.py",
-            "contains": "lessons.md"
-          }
-        }
-      ]
+      "by": "m3-done-keeps-the-map-each-part-checks-its"
     },
     {
       "id": "launcher:up",
@@ -126,17 +70,7 @@
         "file": "install.py",
         "contains": "rd(\"kit\", \"up\")"
       },
-      "by": "m3-done-keeps-the-map-each-part-checks-its",
-      "links": [
-        {
-          "from": "file:install.py",
-          "kind": "installs",
-          "check": {
-            "file": "install.py",
-            "contains": "rd(\"kit\", \"up\")"
-          }
-        }
-      ]
+      "by": "m3-done-keeps-the-map-each-part-checks-its"
     },
     {
       "id": "board:page",
@@ -150,25 +84,7 @@
         "file": "kit/board/strings.py",
         "contains": "strings.en.json"
       },
-      "by": "m3-done-keeps-the-map-each-part-checks-its",
-      "links": [
-        {
-          "from": "file:install.py",
-          "kind": "renders",
-          "check": {
-            "file": "install.py",
-            "contains": "rd(\"kit\", \"board\", \"board.template.html\")"
-          }
-        },
-        {
-          "to": "file:kit/board/shim.js",
-          "kind": "drawn-by",
-          "check": {
-            "file": "kit/board/board.template.html",
-            "contains": "(shim.js)"
-          }
-        }
-      ]
+      "by": "m3-done-keeps-the-map-each-part-checks-its"
     },
     {
       "id": "prompts",
@@ -181,17 +97,7 @@
         "file": "scripts/kit.py",
         "contains": "\"docs/prompts/\""
       },
-      "by": "m3-done-keeps-the-map-each-part-checks-its",
-      "links": [
-        {
-          "from": "file:scripts/kit.py",
-          "kind": "writes",
-          "check": {
-            "file": "scripts/kit.py",
-            "contains": "\"docs/prompts/\""
-          }
-        }
-      ]
+      "by": "m3-done-keeps-the-map-each-part-checks-its"
     },
     {
       "id": "docs:kit",
@@ -210,17 +116,7 @@
         "file": "AGENTS.md",
         "contains": "docs/DESIGN-PRINCIPLES.md"
       },
-      "by": "m3-done-keeps-the-map-each-part-checks-its",
-      "links": [
-        {
-          "from": "file:install.py",
-          "kind": "names",
-          "check": {
-            "file": "install.py",
-            "contains": "AGENTS.md"
-          }
-        }
-      ]
+      "by": "m3-done-keeps-the-map-each-part-checks-its"
     },
     {
       "id": "docs:evidence",
@@ -237,17 +133,7 @@
           "docs/assets"
         ]
       },
-      "by": "m3-done-keeps-the-map-each-part-checks-its",
-      "links": [
-        {
-          "from": "file:README.md",
-          "kind": "shows",
-          "check": {
-            "file": "README.md",
-            "contains": "docs/assets/"
-          }
-        }
-      ]
+      "by": "m3-done-keeps-the-map-each-part-checks-its"
     },
     {
       "id": "step0",
@@ -261,17 +147,7 @@
         "file": "install.py",
         "contains": "step0/survey-code.md"
       },
-      "by": "m3-done-keeps-the-map-each-part-checks-its",
-      "links": [
-        {
-          "from": "file:install.py",
-          "kind": "installs",
-          "check": {
-            "file": "install.py",
-            "contains": "step0/survey-code.md"
-          }
-        }
-      ]
+      "by": "m3-done-keeps-the-map-each-part-checks-its"
     },
     {
       "id": "config:example",
@@ -284,17 +160,7 @@
         "file": "install.py",
         "contains": "\"config\", \"example.json\""
       },
-      "by": "m3-done-keeps-the-map-each-part-checks-its",
-      "links": [
-        {
-          "from": "file:install.py",
-          "kind": "copies",
-          "check": {
-            "file": "install.py",
-            "contains": "\"config\", \"example.json\""
-          }
-        }
-      ]
+      "by": "m3-done-keeps-the-map-each-part-checks-its"
     },
     {
       "id": "tests:fixtures",
@@ -307,17 +173,7 @@
         "file": "tests/test_cl33_compact_posts.py",
         "contains": "cl33_awaits.md"
       },
-      "by": "m3-done-keeps-the-map-each-part-checks-its",
-      "links": [
-        {
-          "from": "file:tests/test_cl33_compact_posts.py",
-          "kind": "reads",
-          "check": {
-            "file": "tests/test_cl33_compact_posts.py",
-            "contains": "cl33_awaits.md"
-          }
-        }
-      ]
+      "by": "m3-done-keeps-the-map-each-part-checks-its"
     },
     {
       "id": "page:artifact-board",
@@ -328,17 +184,7 @@
         "probe": "Open the Artifact board named in .kit/config.json (kit.artifact): the trains and this step's post show; Share says private (only the owner)",
         "confirmed": null
       },
-      "by": "m3-done-keeps-the-map-each-part-checks-its",
-      "links": [
-        {
-          "from": "file:scripts/kit.py",
-          "kind": "writes",
-          "check": {
-            "file": "scripts/kit.py",
-            "contains": "def artifact_post("
-          }
-        }
-      ]
+      "by": "m3-done-keeps-the-map-each-part-checks-its"
     },
     {
       "id": "git:generated-out-of-git",
@@ -352,25 +198,7 @@
         "file": ".gitignore",
         "contains": ".kit/manifest.json"
       },
-      "by": "cl71-no-merge-friction-generated-files-are-no",
-      "links": [
-        {
-          "from": "file:kit/kit_manifest.py",
-          "kind": "writes",
-          "check": {
-            "file": "kit/kit_manifest.py",
-            "contains": "manifest.json"
-          }
-        },
-        {
-          "from": "file:install.py",
-          "kind": "runs",
-          "check": {
-            "file": "install.py",
-            "contains": "kit_manifest"
-          }
-        }
-      ]
+      "by": "cl71-no-merge-friction-generated-files-are-no"
     },
     {
       "id": "gate:intent-tests-ran",
@@ -384,25 +212,7 @@
         "file": "scripts/kit.py",
         "contains": "def intent_coverage("
       },
-      "by": "cl80-intent-cases-count-only-when-a-named-tes",
-      "links": [
-        {
-          "from": "file:scripts/kit.py",
-          "kind": "enforced-by",
-          "check": {
-            "file": "scripts/kit.py",
-            "contains": "intent_coverage("
-          }
-        },
-        {
-          "to": "file:tests/test_intent_run.py",
-          "kind": "proved-by",
-          "check": {
-            "file": "tests/test_intent_run.py",
-            "contains": "intent_coverage("
-          }
-        }
-      ]
+      "by": "cl80-intent-cases-count-only-when-a-named-tes"
     },
     {
       "id": "rule:change-is-mine",
@@ -417,24 +227,7 @@
         "file": "scripts/kit.py",
         "contains": "def change_is_mine("
       },
-      "by": "cl79-the-stop-check-counts-only-this-session",
-      "links": [
-        {
-          "from": "file:scripts/kit.py",
-          "kind": "enforced-by",
-          "check": {
-            "file": "scripts/kit.py",
-            "contains": "change_is_mine("
-          }
-        },
-        {
-          "to": "file:tests/test_handoff.py",
-          "kind": "proved-by",
-          "check": {
-            "run": "python3 -m unittest tests.test_handoff"
-          }
-        }
-      ]
+      "by": "cl79-the-stop-check-counts-only-this-session"
     },
     {
       "id": "rule:cards-never-pushed",
@@ -453,25 +246,7 @@
         "file": "scripts/kit.py",
         "contains": "CL67: the Trains card is the kit-cards rebuild's"
       },
-      "by": "cl67-the-orchestrator-s-push-never-sends-the",
-      "links": [
-        {
-          "from": "file:scripts/kit.py",
-          "kind": "enforced-by",
-          "check": {
-            "file": "scripts/kit.py",
-            "contains": "CL67: the Trains card is the kit-cards rebuild's"
-          }
-        },
-        {
-          "to": "file:tests/test_launch.py",
-          "kind": "proved-by",
-          "check": {
-            "file": "tests/test_launch.py",
-            "contains": "CL67: the Trains card"
-          }
-        }
-      ]
+      "by": "cl67-the-orchestrator-s-push-never-sends-the"
     },
     {
       "id": "save:conflict-named",
@@ -485,24 +260,7 @@
       "check": {
         "run": "python3 -m unittest tests.test_cl83_conflict_named"
       },
-      "by": "cl83-the-save-names-a-conflict-marked-file-ev",
-      "links": [
-        {
-          "from": "file:kit/landing.py",
-          "kind": "enforced-by",
-          "check": {
-            "file": "kit/landing.py",
-            "contains": "conflict"
-          }
-        },
-        {
-          "to": "file:tests/test_cl83_conflict_named.py",
-          "kind": "proved-by",
-          "check": {
-            "run": "python3 -m unittest tests.test_cl83_conflict_named"
-          }
-        }
-      ]
+      "by": "cl83-the-save-names-a-conflict-marked-file-ev"
     },
     {
       "id": "rule:part-reads-task-once",
@@ -535,25 +293,7 @@
         "file": "scripts/kit.py",
         "contains": "def my_session_ids("
       },
-      "by": "cl77-a-part-reads-its-task-once-the-launch-pr",
-      "links": [
-        {
-          "from": "file:scripts/kit.py",
-          "kind": "enforced-by",
-          "check": {
-            "file": "scripts/kit.py",
-            "contains": "def my_session_ids("
-          }
-        },
-        {
-          "to": "file:tests/test_cl77_task_once.py",
-          "kind": "proved-by",
-          "check": {
-            "file": "tests/test_cl77_task_once.py",
-            "contains": "def test"
-          }
-        }
-      ]
+      "by": "cl77-a-part-reads-its-task-once-the-launch-pr"
     },
     {
       "id": "rule:forks-fold-plain",
@@ -575,25 +315,7 @@
         "file": "kit/forks.py",
         "contains": "def fold_plain("
       },
-      "by": "cl87-cl77-on-the-real-thing-harmonize-s-hooks",
-      "links": [
-        {
-          "from": "file:kit/forks.py",
-          "kind": "enforced-by",
-          "check": {
-            "file": "kit/forks.py",
-            "contains": "def fold_plain("
-          }
-        },
-        {
-          "to": "file:tests/test_cl87_real_thing.py",
-          "kind": "proved-by",
-          "check": {
-            "file": "tests/test_cl87_real_thing.py",
-            "contains": "fold_plain("
-          }
-        }
-      ]
+      "by": "cl87-cl77-on-the-real-thing-harmonize-s-hooks"
     },
     {
       "id": "rule:step-branch-one-source",
@@ -608,25 +330,7 @@
         "file": "scripts/kit.py",
         "contains": "def step_commits("
       },
-      "by": "cl87-cl77-on-the-real-thing-harmonize-s-hooks",
-      "links": [
-        {
-          "from": "file:scripts/kit.py",
-          "kind": "enforced-by",
-          "check": {
-            "file": "scripts/kit.py",
-            "contains": "step_commits("
-          }
-        },
-        {
-          "to": "file:tests/test_cl87_real_thing.py",
-          "kind": "proved-by",
-          "check": {
-            "file": "tests/test_cl87_real_thing.py",
-            "contains": "def test"
-          }
-        }
-      ]
+      "by": "cl87-cl77-on-the-real-thing-harmonize-s-hooks"
     },
     {
       "id": "tests:cl90-structured-versions",
@@ -639,17 +343,7 @@
         "file": "kit/hooks/kit_config.py",
         "contains": "def _batch_outcome("
       },
-      "by": "cl90-web-sync-reads-the-versions-artifactdata",
-      "links": [
-        {
-          "to": "file:kit/hooks/kit_config.py",
-          "kind": "proves",
-          "check": {
-            "file": "kit/hooks/kit_config.py",
-            "contains": "def _batch_outcome("
-          }
-        }
-      ]
+      "by": "cl90-web-sync-reads-the-versions-artifactdata"
     },
     {
       "id": "rule:artifact-without-sync-layer",
@@ -672,33 +366,7 @@
         "file": "kit/hooks/kit_config.py",
         "contains": "def read_refusal("
       },
-      "by": "cl91-the-artifact-without-the-sync-layer-plai",
-      "links": [
-        {
-          "from": "file:kit/hooks/kit_config.py",
-          "kind": "enforced-by",
-          "check": {
-            "file": "kit/hooks/kit_config.py",
-            "contains": "def read_refusal("
-          }
-        },
-        {
-          "from": "file:kit/hooks/kit_orchestrator_guard.py",
-          "kind": "enforced-by",
-          "check": {
-            "file": "kit/hooks/kit_orchestrator_guard.py",
-            "contains": "read_refusal("
-          }
-        },
-        {
-          "to": "file:tests/test_cl91_no_sync_layer.py",
-          "kind": "proved-by",
-          "check": {
-            "file": "tests/test_cl91_no_sync_layer.py",
-            "contains": "def test"
-          }
-        }
-      ]
+      "by": "cl91-the-artifact-without-the-sync-layer-plai"
     },
     {
       "id": "tests:cl88-hooks-outside-kit",
@@ -711,17 +379,7 @@
         "file": "scripts/kit.py",
         "contains": "def _kc_candidates("
       },
-      "by": "cl88-on-a-project-whose-kit-hooks-live-outsid",
-      "links": [
-        {
-          "to": "file:scripts/kit.py",
-          "kind": "proves",
-          "check": {
-            "file": "tests/test_cl88_hooks_outside_kit.py",
-            "contains": "_kc_candidates("
-          }
-        }
-      ]
+      "by": "cl88-on-a-project-whose-kit-hooks-live-outsid"
     },
     {
       "id": "rule:redo-logged",
@@ -744,24 +402,7 @@
       "check": {
         "run": "python3 -m unittest tests.test_cl89_redo"
       },
-      "by": "cl89-every-redo-is-logged-with-its-cause-and",
-      "links": [
-        {
-          "from": "file:kit/landing.py",
-          "kind": "enforced-by",
-          "check": {
-            "file": "kit/landing.py",
-            "contains": "redo"
-          }
-        },
-        {
-          "to": "file:tests/test_cl89_redo.py",
-          "kind": "proved-by",
-          "check": {
-            "run": "python3 -m unittest tests.test_cl89_redo"
-          }
-        }
-      ]
+      "by": "cl89-every-redo-is-logged-with-its-cause-and"
     },
     {
       "id": "append-merge",
@@ -777,25 +418,7 @@
         "file": "kit/landing.py",
         "contains": "_append_driver_args"
       },
-      "by": "cl92-a-conflict-only-in-the-ledger-or-the-map",
-      "links": [
-        {
-          "from": "file:kit/landing.py",
-          "kind": "registers",
-          "check": {
-            "file": "kit/landing.py",
-            "contains": "_append_driver_args"
-          }
-        },
-        {
-          "from": "file:.gitattributes",
-          "kind": "routes-merges-to",
-          "check": {
-            "file": ".gitattributes",
-            "contains": "merge="
-          }
-        }
-      ]
+      "by": "cl92-a-conflict-only-in-the-ledger-or-the-map"
     },
     {
       "id": "rule:intent-gate-real-tests",
@@ -811,25 +434,7 @@
         "file": "scripts/kit.py",
         "contains": "def _touches_project("
       },
-      "by": "cl87-cl77-on-the-real-thing-harmonize-s-hooks",
-      "links": [
-        {
-          "from": "file:scripts/kit.py",
-          "kind": "enforced-by",
-          "check": {
-            "file": "scripts/kit.py",
-            "contains": "def _touches_project("
-          }
-        },
-        {
-          "to": "file:tests/test_cl87_intent_gate.py",
-          "kind": "proved-by",
-          "check": {
-            "file": "tests/test_cl87_intent_gate.py",
-            "contains": "intent_coverage("
-          }
-        }
-      ]
+      "by": "cl87-cl77-on-the-real-thing-harmonize-s-hooks"
     },
     {
       "id": "startup-guard",
@@ -845,24 +450,7 @@
       "check": {
         "run": "python3 -m unittest tests.test_m15_startup_errors"
       },
-      "by": "m15-an-error-a-session-starts-from-is-said-a",
-      "links": [
-        {
-          "from": "file:kit/end_session.py",
-          "kind": "enforced-by",
-          "check": {
-            "file": "kit/end_session.py",
-            "contains": "def "
-          }
-        },
-        {
-          "to": "file:tests/test_m15_startup_errors.py",
-          "kind": "proved-by",
-          "check": {
-            "run": "python3 -m unittest tests.test_m15_startup_errors"
-          }
-        }
-      ]
+      "by": "m15-an-error-a-session-starts-from-is-said-a"
     },
     {
       "id": "hooks:one-role-reread",
@@ -880,24 +468,7 @@
       "check": {
         "run": "python3 -m unittest tests.test_m13_one_role"
       },
-      "by": "m13-every-hook-reads-the-orchestrator-role-o",
-      "links": [
-        {
-          "from": "file:kit/hooks/kit_pre_compact.py",
-          "kind": "enforced-by",
-          "check": {
-            "file": "kit/hooks/kit_pre_compact.py",
-            "contains": "role"
-          }
-        },
-        {
-          "to": "file:tests/test_m13_one_role.py",
-          "kind": "proved-by",
-          "check": {
-            "run": "python3 -m unittest tests.test_m13_one_role"
-          }
-        }
-      ]
+      "by": "m13-every-hook-reads-the-orchestrator-role-o"
     },
     {
       "id": "rule:orchestrator-errors-refused",
@@ -917,24 +488,7 @@
       "check": {
         "run": "python3 -m unittest tests.test_m16_orchestrator_errors"
       },
-      "by": "m16-the-orchestrator-s-repeated-errors-becom",
-      "links": [
-        {
-          "from": "file:kit/board/post_gate.py",
-          "kind": "enforced-by",
-          "check": {
-            "file": "kit/board/post_gate.py",
-            "contains": "def "
-          }
-        },
-        {
-          "to": "file:tests/test_m16_orchestrator_errors.py",
-          "kind": "proved-by",
-          "check": {
-            "run": "python3 -m unittest tests.test_m16_orchestrator_errors"
-          }
-        }
-      ]
+      "by": "m16-the-orchestrator-s-repeated-errors-becom"
     },
     {
       "id": "rule:red-on-main-is-a-step",
@@ -952,25 +506,7 @@
         "file": "kit/landing.py",
         "contains": "def suites_gate("
       },
-      "by": "cl85-a-suite-red-on-main-becomes-a-step-at-on",
-      "links": [
-        {
-          "from": "file:kit/landing.py",
-          "kind": "enforced-by",
-          "check": {
-            "file": "kit/landing.py",
-            "contains": "def suites_gate("
-          }
-        },
-        {
-          "to": "file:tests/test_cl85_red_on_main.py",
-          "kind": "proved-by",
-          "check": {
-            "file": "tests/test_cl85_red_on_main.py",
-            "contains": "suites_gate("
-          }
-        }
-      ]
+      "by": "cl85-a-suite-red-on-main-becomes-a-step-at-on"
     },
     {
       "id": "lease:local-leader",
@@ -986,25 +522,7 @@
         "file": "kit/end_session.py",
         "contains": "\"leader\", \"release\", \"--mine\""
       },
-      "by": "cl82-the-local-orchestrator-leads-cli-include",
-      "links": [
-        {
-          "from": "file:kit/end_session.py",
-          "kind": "releases",
-          "check": {
-            "file": "kit/end_session.py",
-            "contains": "\"leader\", \"release\", \"--mine\""
-          }
-        },
-        {
-          "to": "file:tests/test_local_leader.py",
-          "kind": "proved-by",
-          "check": {
-            "file": "tests/test_local_leader.py",
-            "contains": "def test"
-          }
-        }
-      ]
+      "by": "cl82-the-local-orchestrator-leads-cli-include"
     },
     {
       "id": "review:g2-goal-tests",
@@ -1019,17 +537,7 @@
         "file": "scripts/review/g2_goal_tests.py",
         "contains": "GOALS = [goal_cl67, goal_cl72, goal_cl83, goal_cl85, goal_cl88, goal_cl89, goal_cl90, goal_cl91, goal_cl92]"
       },
-      "by": "g2-re-test-by-goal-board-data-and-green-mai",
-      "links": [
-        {
-          "to": "file:tests/test_g2_goal_review.py",
-          "kind": "proved-by",
-          "check": {
-            "file": "tests/test_g2_goal_review.py",
-            "contains": "g2_goal_tests"
-          }
-        }
-      ]
+      "by": "g2-re-test-by-goal-board-data-and-green-mai"
     },
     {
       "id": "rule:no-hand-completion",
@@ -1044,25 +552,7 @@
         "file": "kit/hooks/kit_orchestrator_guard.py",
         "contains": "def hand_completion("
       },
-      "by": "g2f-cl72-cl72-on-its-goal-a-hand-written-write-th",
-      "links": [
-        {
-          "from": "file:kit/hooks/kit_orchestrator_guard.py",
-          "kind": "enforced-by",
-          "check": {
-            "file": "kit/hooks/kit_orchestrator_guard.py",
-            "contains": "hand_completion("
-          }
-        },
-        {
-          "to": "file:tests/test_g2f_cl72_hand_completion.py",
-          "kind": "proved-by",
-          "check": {
-            "file": "tests/test_g2f_cl72_hand_completion.py",
-            "contains": "def test"
-          }
-        }
-      ]
+      "by": "g2f-cl72-cl72-on-its-goal-a-hand-written-write-th"
     },
     {
       "id": "rule:kit-copy-merge",
@@ -1081,25 +571,7 @@
         "file": "kit/append_merge.py",
         "contains": "COPY_DRIVER = \"kit-copy\""
       },
-      "by": "g2f-cl83-cl83-on-its-goal-a-merge-that-conflicts",
-      "links": [
-        {
-          "from": "file:kit/append_merge.py",
-          "kind": "enforced-by",
-          "check": {
-            "file": "kit/append_merge.py",
-            "contains": "COPY_DRIVER = \"kit-copy\""
-          }
-        },
-        {
-          "to": "file:tests/test_g2f_cl83_kit_copy_merge.py",
-          "kind": "proved-by",
-          "check": {
-            "file": "tests/test_g2f_cl83_kit_copy_merge.py",
-            "contains": "def test"
-          }
-        }
-      ]
+      "by": "g2f-cl83-cl83-on-its-goal-a-merge-that-conflicts"
     },
     {
       "id": "tool:map-ab",
@@ -1116,25 +588,7 @@
       "check": {
         "run": "python3 -I scripts/map_ab.py --help"
       },
-      "by": "map2-agents-judge-the-map-a-blind-a-b-test-ma",
-      "links": [
-        {
-          "to": "file:scripts/kit_map.py",
-          "kind": "measures",
-          "check": {
-            "file": "scripts/map_ab.py",
-            "contains": "map flow"
-          }
-        },
-        {
-          "to": "file:tests/test_map_ab.py",
-          "kind": "proved-by",
-          "check": {
-            "file": "tests/test_map_ab.py",
-            "contains": "map_ab"
-          }
-        }
-      ]
+      "by": "map2-agents-judge-the-map-a-blind-a-b-test-ma"
     },
     {
       "id": "rule:goal-case-on-real-data",
@@ -1151,25 +605,7 @@
         "file": "scripts/kit.py",
         "contains": "def goal_test("
       },
-      "by": "g1-the-owner-s-goal-is-tested-on-real-data",
-      "links": [
-        {
-          "from": "file:scripts/kit.py",
-          "kind": "enforced-by",
-          "check": {
-            "file": "scripts/kit.py",
-            "contains": "def goal_test("
-          }
-        },
-        {
-          "to": "file:tests/test_g1_goal_real.py",
-          "kind": "proved-by",
-          "check": {
-            "file": "tests/test_g1_goal_real.py",
-            "contains": "goal_test("
-          }
-        }
-      ]
+      "by": "g1-the-owner-s-goal-is-tested-on-real-data"
     },
     {
       "id": "rule:land-holds-pending-real-run",
@@ -1187,25 +623,7 @@
         "file": "kit/landing.py",
         "contains": "def land_all("
       },
-      "by": "g1-the-owner-s-goal-is-tested-on-real-data",
-      "links": [
-        {
-          "from": "file:kit/landing.py",
-          "kind": "enforced-by",
-          "check": {
-            "file": "kit/landing.py",
-            "contains": "def land_all("
-          }
-        },
-        {
-          "to": "file:tests/test_landing.py",
-          "kind": "proved-by",
-          "check": {
-            "file": "tests/test_landing.py",
-            "contains": "def test"
-          }
-        }
-      ]
+      "by": "g1-the-owner-s-goal-is-tested-on-real-data"
     },
     {
       "id": "memory:design-gate",
@@ -1223,25 +641,7 @@
         "file": "kit/ledger.py",
         "contains": "def theme_state("
       },
-      "by": "em1-a-memory-entry-is-closed-only-by-a-check",
-      "links": [
-        {
-          "from": "file:kit/ledger.py",
-          "kind": "enforced-by",
-          "check": {
-            "file": "kit/ledger.py",
-            "contains": "def theme_state("
-          }
-        },
-        {
-          "to": "file:tests/test_em1_enforced_memory.py",
-          "kind": "proved-by",
-          "check": {
-            "file": "tests/test_em1_enforced_memory.py",
-            "contains": "theme_state("
-          }
-        }
-      ]
+      "by": "em1-a-memory-entry-is-closed-only-by-a-check"
     },
     {
       "id": "tool:board-carte",
@@ -1274,6 +674,23 @@
           }
         }
       ]
+    },
+    {
+      "id": "rule:found-work-planned",
+      "kind": "rule",
+      "for": "M19: the owner's corrections are logged for every role (part, review, clerk, orchestrator) with the role in the ledger entry (kit_owner_signal.py); done refuses a post whose handoff, not_checked or body names work to do that is not a planned step or marked `| not a step: <why>` (found_work); promised_steps reads every role's comments and posts",
+      "files": [
+        "kit/hooks/kit_owner_signal.py",
+        ".kit/hooks/kit_owner_signal.py",
+        "scripts/kit.py",
+        ".kit/kit.py",
+        "tests/test_m19_found_work.py",
+        "tests/test_m16_orchestrator_errors.py"
+      ],
+      "check": {
+        "run": "python3 -m unittest tests.test_m19_found_work"
+      },
+      "by": "m19-any-role-s-correction-is-logged-and-foun"
     }
   ],
   "links": []

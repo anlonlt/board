@@ -3040,10 +3040,21 @@ def _promise_words(text):
     return {w for w in re.findall(r"[a-z][a-z-]{3,}", str(text or "").lower()) if w not in PROMISE_STOP}
 
 
-def promised_steps(posts, comments, now=None, days=3, author="orchestrator"):
-    """The steps an orchestrator said it would add (in a comment or a post of its own, the last `days` days) that are not
-    on the board: [{at, where, said, parts}]. A promise naming a part (CL80) is kept when no step has that part; one
-    naming none, when no step made from a few minutes before it on shares two of its words with it."""
+NOT_PROMISERS = ("owner", "kit")     # M19: his own words are asks, not promises; the kit's notices promise nothing
+
+
+def _promiser(who, author=None):
+    who = str(who or "").strip()
+    if author:
+        return who == author
+    return bool(who) and who.lower() not in NOT_PROMISERS
+
+
+def promised_steps(posts, comments, now=None, days=3, author=None):
+    """The steps a session said it would add (in a comment or a post of its own, the last `days` days) that are not
+    on the board: [{at, where, said, parts, who}]. M19: every role's (a part, a review, the clerk, the orchestrator),
+    not only the orchestrator's; `author` narrows to one. A promise naming a part (CL80) is kept when no step has that
+    part; one naming none, when no step made from a few minutes before it on shares two of its words with it."""
     now = now or datetime.now(timezone.utc)
     since = now - timedelta(days=days)
     steps = {k: v for k, v in (posts or {}).items() if isinstance(v, dict) and not str(k).startswith("_")
@@ -3051,13 +3062,15 @@ def promised_steps(posts, comments, now=None, days=3, author="orchestrator"):
     parts = {str(v.get("part")).strip().lower() for v in steps.values()}
     said = []
     for cid, c in (comments or {}).items():
-        if isinstance(c, dict) and str(c.get("from") or "") == author and not c.get("like"):
-            said.append((str(c.get("created_at") or ""), "comment %s on %s" % (cid, c.get("post_id")), str(c.get("text") or "")))
+        if isinstance(c, dict) and _promiser(c.get("from"), author) and not c.get("like") and c.get("kind") != "conflict":
+            said.append((str(c.get("created_at") or ""), "comment %s on %s" % (cid, c.get("post_id")), str(c.get("text") or ""),
+                         str(c.get("from"))))
     for pid, p in (posts or {}).items():
-        if isinstance(p, dict) and not p.get("removed") and str(p.get("from") or "") == author and not (p.get("train") and p.get("part")):
-            said.append((str(p.get("created_at") or ""), "post %s" % pid, " ".join(str(p.get(f) or "") for f in ("title", "body"))))
+        if isinstance(p, dict) and not p.get("removed") and _promiser(p.get("from"), author) and not (p.get("train") and p.get("part")):
+            said.append((str(p.get("created_at") or ""), "post %s" % pid, " ".join(str(p.get(f) or "") for f in ("title", "body")),
+                         str(p.get("from"))))
     out = []
-    for at, where, text in said:
+    for at, where, text, who in said:
         try:
             t = iso(at)
         except (ValueError, TypeError, AttributeError):
@@ -3087,7 +3100,7 @@ def promised_steps(posts, comments, now=None, days=3, author="orchestrator"):
                         break
                 if hit:
                     continue
-            out.append({"at": at, "where": where, "said": sent, "parts": ids})
+            out.append({"at": at, "where": where, "said": sent, "parts": ids, "who": who})
     return sorted(out, key=lambda r: r["at"])
 
 
@@ -3098,8 +3111,76 @@ def promised_lines(posts, comments, now=None):
     out = ["", "## Steps you said you would add, not on the board (%d)" % len(rows),
            "(add each with `kit.py step new`, or say under it that it was dropped and why)"]
     for r in rows[-10:]:
-        out.append("- %s, %s: \"%s\"" % (r["at"][5:16].replace("T", " "), r["where"], _short(r["said"], 160)))
+        out.append("- %s, %s (%s): \"%s\"" % (r["at"][5:16].replace("T", " "), r["where"], r.get("who") or "?", _short(r["said"], 160)))
     return out
+
+
+# M19: found work a post names (F82: MAP2 wrote "next: ..." in its handoff and planned none of it until he asked)
+FOUND_RE = re.compile(
+    r"\bnext\s*:|\bto ?do\b|\bstill to\b|\bfollow[- ]up\b|\bnot (?:made|built|done|tested|planned) yet\b"
+    r"|\bshould\s+(?:also\s+|still\s+|then\s+|next\s+|later\s+|now\s+|first\s+)?(?:be\s+)?"
+    r"(?:add|build|make|write|plan|test|measure|fix|run|cover|survey|try|compare|redo|split|replace|extend|get|give)\w*\b",
+    re.I)
+NOTHING_TO_DO_RE = re.compile(r"\b(?:nothing|no(?:thing)? more|not anything)\b[^.;:!?]{0,25}?\bto ?do\b", re.I)
+NOT_A_STEP_RE = re.compile(r"\|\s*not a step\s*:\s*\S", re.I)
+# ids that are never steps: an intent case (I1), a ledger entry (F82, O1, D4, K4, L2, E1), a piece (P1); R and M are steps too
+NOT_STEP_ID_RE = re.compile(r"^(?:I|F|O|D|K|L|E|P|Q)\d{1,3}[a-z]?$")
+NOTHING_LEFT_RE = re.compile(r"^\s*(?:-\s*)?(?:nothing(?: left)? (?:un)?checked|none|nothing)\s*\.?\s*$", re.I)
+
+
+def _ledger_ids(root=None):
+    """The ids of the ledger's entries (F82, R7...): never a step a post forgot to plan."""
+    try:
+        path = os.path.join(root or ROOT, ".board", "memory", "ledger.md")
+        with open(path, encoding="utf-8") as fh:
+            return {m.upper() for m in re.findall(r"(?m)^(?:##+\s*|id:\s*)([A-Z]{1,4}\d{1,4}[a-z]?)\b", fh.read())}
+    except OSError:
+        return set()
+
+
+def found_work(p, posts, ledger_ids=()):
+    """M19: the lines of a post's handoff, not_checked and body that name work to do ("next:", "to do", "should", a
+    step id or part name not on the board) and are not planned: [{field, line, why}]. A line is planned when it names
+    a step on the board (its part id, made with `kit.py step new`), or ends `| not a step: <why>`. Code blocks, code
+    spans and quotes are not read; nor ids that are never steps (an intent case, a ledger entry, the post's own part)."""
+    parts = {str(v.get("part")).strip().upper() for k, v in (posts or {}).items()
+             if isinstance(v, dict) and not str(k).startswith("_") and not v.get("removed") and v.get("part")}
+    own = str((p or {}).get("part") or "").strip().upper()
+    skip = {x.upper() for x in ledger_ids or ()} | ({own} if own else set())
+    out = []
+    for field in ("handoff", "not_checked", "body"):
+        raw = p.get(field)
+        text = "\n".join(str(x) for x in raw) if isinstance(raw, list) else str(raw or "")
+        text = re.sub(r"(?ms)^\s*```.*?^\s*```\s*$", "", text)
+        for line in text.splitlines():
+            if not line.strip() or re.match(r"^\s*>", line) or NOTHING_LEFT_RE.match(line) or NOT_A_STEP_RE.search(line):
+                continue
+            plain = re.sub(r"`[^`\n]*`|\[[^\]\n]*\]\([^)\n]*\)|https?://\S+|\"[^\"\n]*\"|\u201c[^\u201d\n]*\u201d", " ", line)
+            ids = {x.upper() for x in PART_ID_RE.findall(plain)}
+            if (ids - {own}) & parts:
+                continue                      # it names a planned step
+            unknown = sorted(x for x in ids - parts - skip if not NOT_STEP_ID_RE.match(x))
+            m = FOUND_RE.search(NOTHING_TO_DO_RE.sub(" ", plain))
+            if unknown:
+                why = "names %s, not a step on the board" % ", ".join(unknown[:3])
+            elif m:
+                why = "says %r and names no planned step" % m.group(0).strip()
+            else:
+                continue
+            out.append({"field": field, "line": re.sub(r"\s+", " ", line).strip()[:200], "why": why})
+    return out
+
+
+def found_work_errors(p, pid, posts=None, root=None):
+    """done's refusal for found_work: one line each, with the two ways out."""
+    rows = found_work(p, posts if posts is not None else _all_posts(), _ledger_ids(root))
+    if not rows:
+        return []
+    out = ["found work not planned (M19, %d): plan each as a step (`python3 -I .kit/kit.py step new <train> <PART> \"<title>\"`, "
+           "then name its part on that line), or end the line `| not a step: <why>`" % len(rows)]
+    for r in rows[:8]:
+        out.append("  %s: %r (%s)" % (r["field"], r["line"][:140], r["why"]))
+    return ["\n".join(out)]
 
 
 def unreached_lines(posts):
@@ -6263,15 +6344,18 @@ with open(out, "w") as fh:
 '''
 
 
-def goal_tests(it, root=ROOT):
+def goal_tests(it, root=ROOT, since=None):
     """{case id: [(test file, "Class.test_name")]} of the [goal] cases' own tests (never their stress tests), read from the
-    project's test files."""
+    project's test files. `since`: the step's start, for a branch already in the trunk (its merge-base is HEAD itself, so
+    the step's own files are those of its commits since it started, EM1)."""
     import ast
     goals = [c["id"] for c in _intent_cases(it) if c.get("goal")]
     out = {cid: [] for cid in goals}
     if not goals:
         return out
     base = _step_base(root)
+    if base and since and base == _git_run("rev-parse", "HEAD", cwd=root).stdout.strip():
+        base = _since_base(root, since) or base
     mine = None
     if base:                                                     # the step's own test files: another step's I7 is not its
         mine = {f for f in _git_run("diff", "--name-only", "%s..HEAD" % base, cwd=root).stdout.split() if f}
@@ -6367,7 +6451,7 @@ def goal_test(pid, root=None, p=None, db_path=None, record=True, timeout=900):
     if not p:
         return 1, {"pass": False, "why": "no post %s on the board" % pid}
     it = p.get("intent") if isinstance(p.get("intent"), dict) else {}
-    found = goal_tests(it, root)
+    found = goal_tests(it, root, since=p.get("started_at"))
     if not found:
         return 1, {"pass": False, "why": "no case marked [goal] in the post's intent: `- I<n> [goal]: <his goal, tested on "
                                           "real data>`, then `python3 -I .kit/kit.py intent %s`" % pid}
@@ -6548,6 +6632,7 @@ def done(pid, db_path=None, root=None):
     warn += n_h
     err += check_intent(dict(p, _id=pid), root=root)  # CL76: his intent first (CL80: its tests judged from the run, below)
     err += pieces_unchecked(p)                       # CL42: a piece done that not_checked says was not done
+    err += found_work_errors(p, pid, root=root)      # M19: work the post names is a planned step, or says why not
     err += record_step_fix(p, pid)                   # M10: a step that fixes a bug is one fix of its kind
     try:
         sc = scan_fix_commits(root=root)

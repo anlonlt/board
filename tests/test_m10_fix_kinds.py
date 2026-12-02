@@ -159,10 +159,24 @@ class DoneRecordsTheFix(Tmp):
         self.assertEqual([(x["kind"], x["count"], x["sources"]) for x in k], [("silent error", 1, ["cl46-end-session"])])
 
 
+SNAPSHOT = "77c71635"   # the kit's own ledger on 2026-12-01 23:32 (later designs, EM2, EM5..., move the live one on)
+
+
+def snapshot_text():
+    import subprocess
+    r = subprocess.run(["git", "-C", str(ROOT), "show", SNAPSHOT + ":.board/memory/ledger.md"], capture_output=True, text=True)
+    return r.stdout if r.returncode == 0 else (ROOT / ".board" / "memory" / "ledger.md").read_text(encoding="utf-8")
+
+
 class Seed(unittest.TestCase):
     """The kit's own ledger starts true: today's three kinds with their fixes."""
+    def setUp(self):
+        self.t = tempfile.TemporaryDirectory()
+        self.addCleanup(self.t.cleanup)
+        Path(self.t.name, "ledger.md").write_text(snapshot_text(), encoding="utf-8")
+
     def test_the_three_kinds_start_with_their_fixes(self):
-        m = str(ROOT / ".board" / "memory")
+        m = self.t.name
         k = {x["kind"]: x for x in led.fix_kinds(m)}
         self.assertEqual(k["platform leak"]["total"], 8)                       # CL26, CL28, CL37, CL44 x2, CL51, R4, 106bba6
         self.assertEqual(k["platform leak"]["design"], "r5-every-rule-that-differs-by-platform-says")
@@ -186,9 +200,8 @@ class Seed(unittest.TestCase):
 
     def test_the_orchestrator_s_resume_says_them_first(self):
         """the kit's own ledger with the two rules' design steps taken out: resume says both, before anything else."""
-        src = ROOT / ".board" / "memory" / "ledger.md"
         with tempfile.TemporaryDirectory() as d:
-            text = src.read_text(encoding="utf-8").replace("design: cl53-a-session-always-starts-on-the-newest-co\n", "")
+            text = snapshot_text().replace("design: cl53-a-session-always-starts-on-the-newest-co\n", "")
             Path(d, "ledger.md").write_text(text.replace("design: m15-an-error-a-session-starts-from-is-said-a\n", ""),
                                             encoding="utf-8")
             with mock.patch.dict(os.environ, {"KIT_STALE_OK": "1"}), \
