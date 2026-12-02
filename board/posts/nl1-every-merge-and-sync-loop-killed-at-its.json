@@ -10,6 +10,64 @@
   "bytes": 21148
  },
  "from": "orchestrator",
+ "intent": {
+  "at": "2026-12-02T23:46:52Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "done on an Artifact board never refuses for its own post's copy: it prints the post's one write at its end, and a second done after that write passes with no re-send asked"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a write refused because the post moved (the refusal names version 17 while the kit pinned 9) is re-sent once, pinned to 17, with the whole post: no get-and-merge round"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "no test starts a board on the real board's port 8765 (EM2's guard, on main)"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a part that merged the trunk once is judged on that merge: the trunk moving again (even on the same lines) never sends it back to merge"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": true,
+    "text": "the same refusal of done twice in a row is said as a loop (stop and report), never a third try; a different refusal is not"
+   },
+   {
+    "goal": true,
+    "id": "I6",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "this repo's real .kit/kit.py and .board/memory/ledger.md, changed on two branches, the first lands on the trunk, the second (which merged the trunk once before) passes done's trunk check in one pass"
+   },
+   {
+    "id": "I7",
+    "manual": null,
+    "not_covered": "opening and merging pull requests on GitHub is an outward action this session may take only when the owner asks it in his own words; asked on the post",
+    "outside": false,
+    "text": "the merge goes through GitHub's REST merge (a pull request per land)"
+   }
+  ],
+  "goal": "\"All merge loops must be killed.\" (and, relayed by the orchestrator: two branches change the same file and both land, each in one pass)",
+  "real": "this repo's own kit.py and ledger.md in a scratch clone with a bare origin (I6)",
+  "updated_at": "2026-12-02T23:46:52Z"
+ },
  "landed": "b817257f05e726893b87fb729b793408932ae52d",
  "landed_at": "2026-12-02T23:44:39Z",
  "launched_at": "2026-12-02T02:48:31Z",
@@ -59,7 +117,7 @@
  "task": "The owner, 2026-12-02 (comment map2-owner-merge-loops-20261202): \"Why the fuck is there still a fucking merge loop!!! All merge loops must be killed.\" Every merge or sync loop is killed at its source:\n1. done sends the post itself: after its own write it never asks for a re-send (MAP2 went done -> artifact post -> done round).\n2. The kit records the version from every write's reply, so `artifact post` never pins a stale if_version (MAP2: pinned 9 while the Artifact was at 17).\n3. No test leaves a server on the board's port 8765 (a /tmp/m15-* board_server answered 401 for the real board).\n4. done's merge of a moving trunk never goes round (O17, M15): one merge, then done checks against that merge.\nGoal test on real data: MAP2's done, replayed, reaches OK with no second post and no second merge.\n",
  "title": "Every merge and sync loop killed at its source: done sends its own post, versions from each reply, no test on port 8765",
  "train": "no-loops",
- "updated_at": "2026-12-02T23:44:48Z",
+ "updated_at": "2026-12-02T23:46:52Z",
  "work_branch": "orch3",
  "working_by": "owner"
 }
