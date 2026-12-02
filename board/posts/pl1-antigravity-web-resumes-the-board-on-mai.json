@@ -92,7 +92,7 @@
   {
    "from": "task",
    "n": 1,
-   "status": "open",
+   "status": "doing",
    "title": "Land R1's adaptation (origin/part-r1-antigravity-web, f186217) on main, merged with today's main"
   },
   {
