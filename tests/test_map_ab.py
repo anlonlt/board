@@ -181,6 +181,12 @@ class TestMap2vFixes(unittest.TestCase):
         self.assertTrue(map_ab.touched_map(['{"command": "cat .board/map/overview.md"}'], "carte"))
         self.assertFalse(map_ab.touched_map(['{"command": "python3 scripts/kit.py map flow --ask x"}'], "map"))
         self.assertFalse(map_ab.touched_map(['{"file_path": "kit/part.template.md"}'], "nomap"))
+        # the trial's own folder is in every path it touches: it is never the benchmark (MAP2 run 8: 103 of 144
+        # trials flagged by their folder name)
+        d = map_ab.workdir_for({"name": "carte", "map_dir": None})
+        self.addCleanup(shutil.rmtree, d, ignore_errors=True)
+        self.assertFalse(map_ab.touched_map(['{"file_path": "%s/BOARD-CARTE.md"}' % d], "carte"))
+        self.assertFalse(map_ab.touched_map(['{"command": "ls %s/scripts"}' % d], "nomap"))
 
     def test_I4_a_contaminated_question_leaves_both_arms(self):
         seal = {"q1": {"X": "map", "Y": "nomap"}, "q2": {"X": "nomap", "Y": "map"}}

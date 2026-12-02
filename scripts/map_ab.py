@@ -250,7 +250,7 @@ def workdir_for(arm, src=ROOT):
     """A clean copy of the committed project for one trial: one commit of its tree (git works, no history to dig
     a key out of), no hooks, no session state, nothing of the benchmark; the map of this arm only."""
     import glob as _g
-    d = tempfile.mkdtemp(prefix="map_ab_")
+    d = tempfile.mkdtemp(prefix="trial_")   # never "map_ab": the folder name is in every path a trial touches
     tar = subprocess.run(["git", "-C", src, "archive", "HEAD"], capture_output=True, check=True).stdout
     subprocess.run(["tar", "-x", "-C", d], input=tar, check=True)
     for gone in NEVER_IN_TRIAL:
@@ -327,7 +327,7 @@ FORBID = {
     "flows": re.compile(r"BOARD-CARTE"),
     "carte": re.compile(r"\.board/map|kit(?:_map)?\.py\b[^\n\"]*\bmap\b"),
 }
-KEY_TOUCH = re.compile(r"map_ab|_key\.json|docs/map2")
+KEY_TOUCH = re.compile(r"scripts/map_ab|map_ab(_\w+)?\.(py|json)|_key\.json|docs/map2|test_map_ab")
 
 
 def touched_map(touched, arm="nomap"):
@@ -381,7 +381,8 @@ def run(out, model="haiku", max_turns=30, timeout=900, only=None, runner=run_one
                           "answer": rec["answer"], "tokens": rec["tokens"], "tool_calls": rec["tool_calls"],
                           "seconds": rec["seconds"], "cost_usd": rec["cost_usd"], "error": rec["error"]})
         log[t["trial"]] = {"arm": arm["name"], "model": model,
-                           "contaminated": touched_map(rec["touched"], arm["name"])}
+                           "contaminated": touched_map(rec["touched"], arm["name"]),
+                           "touched": rec["touched"][:80]}   # kept, so a flag can be checked after the run
         _write(log_path, log)
         print("%s  %s  %d tok  %d tools  %.0fs%s" % (t["trial"], "ok" if not rec["error"] else rec["error"],
               rec["tokens"], rec["tool_calls"], rec["seconds"], ""), flush=True)
