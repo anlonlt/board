@@ -115,6 +115,8 @@
   "updated_at": "2026-12-01T21:36:29Z"
  },
  "kind": "bug",
+ "landed": "b266bd3784a175bf3ba77d0781ae0e05192a4b5f",
+ "landed_at": "2026-12-02T00:46:27Z",
  "launched_at": "2026-12-01T21:31:16Z",
  "not_after": {
   "steps": [
