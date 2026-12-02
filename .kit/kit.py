@@ -4957,7 +4957,7 @@ def _revert_in(work, root, arg=None):
     return True, "reverted to %s (its tests kept)" % base[:12]
 
 
-def prove_check(p, root=ROOT, timeout=900, runs=None):
+def prove_check(p, root=ROOT, timeout=900, runs=None, ref=None):
     """(errors, notes) of running a post's `check` and `breaks` in a throwaway copy of the work: `check` must pass,
     then, after `breaks` is applied, it must fail. A `manual: ...` check or breaks is left to the review. CL80: `check`
     runs with KIT_TESTS_VERBOSE=1 (test runners print each test's name); `runs` gets its whole output, before breaks
@@ -4976,9 +4976,9 @@ def prove_check(p, root=ROOT, timeout=900, runs=None):
         notes.append("check not run: already inside a breaks copy")
         return err, notes
     try:
-        ref = _part_ref(p, root)
+        ref = ref or _part_ref(p, root)
         if ref:
-            notes.append("check run on %s (the part's branch), not on this checkout" % ref)
+            notes.append("check run on %s, not on this checkout" % ref)
         with throwaway_copy(root, ref=ref) as work:
             out = []
             rc, tail = _run_in(check, work, timeout, verbose, keep=out)
@@ -10797,7 +10797,7 @@ def memory_checks(run=False):
 def alarm_lines():
     """M10: (first, then) lines for the orchestrator's resume; a broken ledger is said, never hidden."""
     try:
-        r = _led_call("alarm_lines", _resolve_memory_dir(), kit_root=ROOT)
+        r = _led_call("alarm_lines", _resolve_memory_dir(), kit_root=ROOT, steps=design_steps(), root=ROOT)
     except Exception as e:
         return ["- the ledger's fix kinds and rules could not be read: %s" % e], []
     return r or ([], [])
@@ -10811,15 +10811,15 @@ def design_gate(cmd):
     if os.environ.get("KIT_TEST") and os.path.abspath(md).startswith(own + os.sep):
         return ""                            # a test run never reads the real repo's ledger (its own temp one: yes)
     try:
-        items = _led_call("open_items", md, kit_root=ROOT) or []
+        items = _led_call("open_items", md, kit_root=ROOT, steps=design_steps(), root=ROOT) or []
     except Exception as e:                   # a broken ledger is said, never hidden; it blocks nothing by itself
         print("(the ledger could not be read for the design gate: %s)" % e, file=sys.stderr)
         return ""
     if not items:
         return ""
-    lines = ["NOT %s: %d item(s) of \"First: what keeps coming back\" have no design step yet (CL72: a section skipped "
-             "is now a gate). Plan the step for each (TaskCreate {train, part}), record it, then %s again:" % (
-                 cmd.upper(), len(items), cmd)]
+    lines = ["NOT %s: %d item(s) of \"First: what keeps coming back\" have no check that fails under a break, and no live "
+             "design step (CL72, EM1: bookkeeping never satisfies a gate). Plan the step for each (TaskCreate {train, part}), "
+             "record it, then %s again:" % (cmd.upper(), len(items), cmd)]
     for it in items:
         lines.append("- %s (%s): `%s`" % (it["what"], ", ".join(it["ids"]) or it["kind"], it["command"]))
     return "\n".join(lines)
@@ -11461,12 +11461,91 @@ def decision_breaks(files, root=ROOT):
     return out
 
 
-def plan_design(theme, post="", train="", db_path=None):
-    """M10: the step for a kind fixed three times (or a rule he said twice): `post` names one already planned, else
-    `train` makes it (`step new`); its fixes and rules then name it and the kind stops being raised."""
+class _DesignSteps(dict):
+    """The board's steps as `ledger.theme_state` reads them, {post: {complete, active_at, branch}}, the git part (the
+    last commit on the step's branch) read only for the posts a design names."""
+    def __init__(self, posts, root=ROOT):
+        super().__init__()
+        self._posts, self._root = posts or {}, root
+
+    def get(self, pid, default=None):
+        pid = str(pid or "").strip()
+        if pid in self:
+            return dict.get(self, pid)
+        p = self._posts.get(pid)
+        if not isinstance(p, dict):
+            return default
+        pr = p.get("proof") if isinstance(p.get("proof"), dict) else {}
+        branch = str(p.get("work_branch") or p.get("branch") or pr.get("branch") or "").strip()
+        status = str(p.get("status") or "").strip().lower()
+        done = bool(p.get("landed")) or any(status.startswith(x) for x in ("complete", "done", "closed", "landed", "answered"))
+        cp = p.get("checkpoint") if isinstance(p.get("checkpoint"), dict) else {}
+        times = [str(cp.get("at") or ""), str(p.get("started_at") or ""), str(p.get("created_at") or "")]
+        if branch and branch not in ("main", "master"):
+            for ref in ("origin/" + branch, "wip/" + branch, "origin/wip/" + branch, branch):
+                r = _git(self._root, "log", "-1", "--format=%cI", ref, text=True)
+                if r.returncode == 0 and r.stdout.strip():
+                    times.append(_iso_utc(r.stdout.strip()))
+        st = {"complete": done, "active_at": max([t for t in times if t] or [""]), "branch": branch}
+        self[pid] = st
+        return st
+
+
+def _iso_utc(v):
+    try:
+        return datetime.fromisoformat(v.replace("Z", "+00:00")).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    except ValueError:
+        return ""
+
+
+def design_steps(db_path=None):
+    """EM1: the board's steps for the design gate (an empty board: no step is known, so only a design under 24 h is
+    pending)."""
+    try:
+        return _DesignSteps(_all_posts(db_path))
+    except Exception:  # noqa: BLE001 - no board here: every design step reads as missing
+        return _DesignSteps({})
+
+
+def design_check_command(spec):
+    """The command `ledger design` proves under a break: the ledger's own run-check of `spec`, from the copy's root."""
+    led_file = next((p for p in (os.path.join(ROOT, ".kit", "ledger.py"), os.path.join(ROOT, "kit", "ledger.py"),
+                                 os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "kit", "ledger.py"))
+                     if os.path.isfile(p)), "kit/ledger.py")
+    import shlex
+    return " ".join(shlex.quote(x) for x in (sys.executable, "-I", led_file, "run-check", spec))
+
+
+def prove_design_check(spec, breaks, branch="", root=ROOT, timeout=900):
+    """EM1: (proof, errors) of a design's check: it exists on main or the step's branch (and a test is one the suites
+    run), passes there, and fails once `breaks` is applied, in a throwaway copy (done's machinery). proof: '<sha> <ref>'."""
     led = _load_ledger_mod()
-    if led is None or not hasattr(led, "fix_kinds"):
-        return {"error": "ledger.py has no fix kinds (an old copy)"}
+    why = led.check_error(spec)
+    if why or not led.check_specs(spec):
+        return "", [why or "--check names no check: test:<file>[::Class.test], hook:<name>, code:<file>#<text>, refusal:<file>#<text>"]
+    if not _as_command(breaks):
+        return "", ["--breaks: a command that breaks what the check guards (a manual break proves nothing to a gate)"]
+    ref, why = led.where_check(root, spec, branch)
+    if ref is None:
+        return "", ["--check %s: %s" % (spec, why)]
+    err, notes = prove_check({"check": design_check_command(spec), "breaks": breaks}, root=root, timeout=timeout, ref=ref or None)
+    if err:
+        return "", err
+    sha = ""
+    if ref:
+        r = _git(root, "rev-parse", ref, text=True)
+        sha = r.stdout.strip() if r.returncode == 0 else ""
+    return ("%s %s" % (sha[:12], ref)).strip() if ref else "worktree", []
+
+
+def plan_design(theme, post="", train="", db_path=None, check="", breaks="", now=None):
+    """M10/EM1: the step for a kind fixed three times (or a rule he said twice). With `check` and `breaks`: the check is
+    proved (on main or the step's branch, run by the suites, failing under the break) and the theme is enforced. With
+    none: a pending design, accepted only onto a live step (or one `train` makes now); it stops covering the theme 24 h
+    on if the step stalls or completes with no check. Bookkeeping never satisfies a gate (the owner, 2026-12-02)."""
+    led = _load_ledger_mod()
+    if led is None or not hasattr(led, "theme_state"):
+        return {"error": "ledger.py has no theme states (an old copy)"}
     mdir, th = _resolve_memory_dir(), led.kind_key(theme)
     if not th:
         return {"error": "design needs the kind: `kit.py ledger design \"<kind>\" --post <step>|--train <train>`"}
@@ -11489,9 +11568,27 @@ def plan_design(theme, post="", train="", db_path=None):
         if made.get("error"):
             return made
         post = made.get("post")
-    res = led.mark_designed(mdir, th, post)
+    steps = design_steps(db_path)
+    st = steps.get(post) or {}
+    proof = ""
+    if check or breaks:
+        if not (check and breaks):
+            return {"error": "design: --check and --breaks go together (the check must be seen failing under the break)"}
+        proof, err = prove_design_check(check, breaks, branch=st.get("branch", ""))
+        if err:
+            return {"error": "design NOT recorded: %s" % "; ".join(err)}
+    elif not made:
+        import time as _time
+        phase = led.step_phase(st or None, _time.time() if now is None else now)
+        if phase != "live":
+            return {"error": ("design NOT recorded: step %s is %s, and no check is named. A design with no check onto it is "
+                              "bookkeeping (EM1): name the check that fails under a break (--check ... --breaks ...), or a "
+                              "live step that will write it" % (post, phase))}
+    res = led.mark_designed(mdir, th, post, check=check if proof else "", breaks=breaks if proof else "", proved=proof)
     if made:
         res["step"] = made
+    if res.get("ok"):
+        res["state"] = "enforced" if proof else "pending: not handled until its check is recorded; %d h after, a stalled or complete step with no check reopens it" % led.DESIGN_GRACE_H
     return res
 
 
@@ -12372,6 +12469,12 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         ml = memory_line()
         if ml:
             out += ["", ml]
+        try:                                          # EM1: the entries no check closes, counted by theme
+            ol = _led_call("open_lines", _resolve_memory_dir(), kit_root=ROOT, steps=design_steps(db_path), root=ROOT) or []
+        except Exception as e:  # noqa: BLE001 - a broken ledger is said, never hidden
+            ol = ["- the ledger's open entries could not be counted: %s" % e]
+        if ol:
+            out += [""] + ol
         if then:
             out += ["", "## His rules and decisions with no check yet (plan each check now)"] + then[:8]
         out += _principle_lines("orchestrator")
@@ -12897,7 +13000,9 @@ def main(argv=None):
     s.add_argument("target", nargs="?", default=None, help="id for confirm/propose or summary for observe/decide")
     s.add_argument("--summary", default=""); s.add_argument("--quote", default=""); s.add_argument("--source", default="")
     s.add_argument("--scope", default=None, help="all|project|role:<r>|train:<t>|files:<glob> (observe: project; propose: the rows' own)"); s.add_argument("--theme", default=""); s.add_argument("--kind", default="observation")
-    s.add_argument("--enforced-by", dest="enforced_by", default="review"); s.add_argument("--because", default=""); s.add_argument("--rejected", default="")
+    s.add_argument("--enforced-by", dest="enforced_by", default="", help="test:|hook:|code:|refusal: (none: the entry is open, EM1)"); s.add_argument("--because", default=""); s.add_argument("--rejected", default="")
+    s.add_argument("--check", dest="design_check", default="", help="design: the check (test:<file>[::Class.test], hook:, refusal:<file>#<text>) on main or the step's branch")
+    s.add_argument("--breaks", dest="design_breaks", default="", help="design: a command that breaks what the check guards; the check must then fail")
     s.add_argument("--replaces", default=""); s.add_argument("--subsumes", default="", help="comma-separated observation/rule ids")
     s.add_argument("--min-cluster", dest="min_cluster", type=int, default=3); s.add_argument("--role", choices=list(ROLES), default=None)
     s.add_argument("--widen", action="store_true", help="propose: a scope wider than the rows'")
@@ -13246,12 +13351,14 @@ def main(argv=None):
         elif a.action == "fix":                          # M10: one fix, its kind
             res = led.record_fix(mdir, a.theme or a.kind if a.kind != "observation" else a.theme, a.summary or a.target or "", a.source, quote=a.quote)
         elif a.action == "kinds":
-            res = {"fixes": led.fix_kinds(mdir, kit_root=ROOT), "rules": led.owner_rules(mdir, kit_root=ROOT),
+            st = design_steps(a.db)
+            res = {"fixes": led.fix_kinds(mdir, kit_root=ROOT, steps=st, root=ROOT), "rules": led.owner_rules(mdir, kit_root=ROOT, steps=st, root=ROOT),
                    "decisions": [{"id": d["id"], "summary": d["summary"], "check": d["check"], "files": d["files"]} for d in led.decisions(mdir, kit_root=ROOT)]}
         elif a.action == "scan":
             res = scan_fix_commits(since=a.since or None)
         elif a.action == "design":
-            res = plan_design(a.target or a.theme, post=a.post, train=a.train, db_path=a.db)
+            res = plan_design(a.target or a.theme, post=a.post, train=a.train, db_path=a.db, check=a.design_check,
+                              breaks=a.design_breaks)
         elif a.action == "distil":
             res = {"clusters": led.distil_candidates(mdir, min_cluster=a.min_cluster)}
         elif a.action == "propose":
@@ -13297,7 +13404,7 @@ def main(argv=None):
         allp = _all_posts(a.db)
         allc = _all_comments(a.db)
         txt = "\n\n".join(x for x in (unacted_refusal(unacted_reviews(allp, allc, trunk_messages())),
-                                        start_now_refusal(start_now_unlaunched(allp))) if x)
+                                        start_now_refusal(start_now_unlaunched(allp)), design_gate("stop")) if x)
         print(txt or "OK: every start-now step is launched or held, every review finding acted on.")
         return 1 if txt else 0
     if a.cmd == "acted":
