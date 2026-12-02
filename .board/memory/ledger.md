@@ -1330,3 +1330,18 @@ theme: orchestrator-error
 quote: Will that fix the ledger commit loop ?? Will that fix all loops ???? Is that more or less tokens ???? And why the fuck didn't you keep an eye on the fucking loops ???? Why don't parts automatically let you know if there's a fucking loop ? Is gh an external dependancy ???? Or does it work in all environments?
 source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
 created_at: 2026-12-02T02:57:25Z
+
+## O62 (observation, active): The owner corrected the orchestrator: "fucking"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: You fucking bitch. Did you not run the part that extends failure reporting to all roles ?
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+created_at: 2026-12-02T02:58:38Z
+
+## F87 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post m19-any-role-s-c
+scope: project
+enforced_by: open
+theme: stale board copy
+source: m19-any-role-s-correction-is-logged-and-foun
+created_at: 2026-12-02T02:59:58Z
