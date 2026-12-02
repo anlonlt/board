@@ -15,3 +15,6 @@ F82 (MAP2, 2026-12-02): a part found work (a better survey, the game's measure, 
 
 ## What this step answers (the owner's words, or a review's)
 (none named: the task is the orchestrator's; ask under your post if it is unclear)
+
+## What this does differently
+M16: M16 logs corrections and promised steps only for the orchestrator; M19 does it for every role and done refuses unplanned named work
