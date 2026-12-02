@@ -11,7 +11,7 @@
  ],
  "body": "On a project like Harmonize, whose kit hooks sit in the agy or Claude Code hook folder instead of the kit's own, the board sync now finds the kit's shared helper where the installer put it and runs, instead of sending you back to an install that changes nothing. If the helper truly is missing, the message now lists every place it looked.\n\n### What was wrong\nThe kit looked for its shared hook helper only in the unified hook folder of the kit and in the kit's own source tree. An install without unified hooks writes every hook into each runtime's own folder (the agy one, the Claude Code one): Harmonize keeps them there, so the helper was never found and the advice to rerun install looped.\n\n### What changed\n- A list of the hook folders install writes (the unified one, then the agy and Claude Code ones), next to the one runtime table install uses.\n- The search also reads the paths the manifest records for the helper, so a folder the kit does not guess is found; a manifest path that climbs out of the project is ignored, and a broken manifest is not a crash.\n- A stale copy (from before CL72, without the ledger) is skipped for a good one elsewhere.\n- When nothing is found, the refusal names every place it looked.\n\n### How it was proved\nA scratch project installed with the agy runtime and no unified hooks: the helper lands only in the agy folder. The kit from main answers \"NOT DONE ... missing\"; this branch prints the pull calls. The same is a test (I6), with an update on top (its stress variant).",
  "branch": "cl88",
- "breaks": "revert",
+ "breaks": "revert 72f530df",
  "check": "python3 -m unittest tests.test_cl88_hooks_outside_kit tests.test_cl72_one_way tests.test_cl90_structured_versions -v",
  "checkpoint": {
   "at": "2026-11-30T03:14:16Z",
@@ -96,12 +96,12 @@
  "part": "CL88",
  "planned_by": "orchestrator",
  "proof": {
-  "at": "2026-11-30T03:24:47Z",
-  "branch": "cl88",
-  "commit": "1cb2a657",
-  "key": "e177c6e2c02e7480",
+  "at": "2026-12-02T01:47:39Z",
+  "branch": "main",
+  "commit": "6ad6519a",
+  "key": "f161eaf3fe9981c4",
   "needs_real": false,
-  "sha": "1cb2a657c5d57b4fd177b90398a0094377f0f3fa"
+  "sha": "6ad6519a761a39c8d0f67fcd98e77aa0c303165b"
  },
  "repo": "anlonlt/board",
  "runner": "claude-web",
@@ -136,7 +136,7 @@
  "task": "Found by the orchestrator on 2026-11-30 (CL67's real-project run): on a scratch clone of anlonlt/harmonize, after `install.py --update` (exit 0) from main or cl67, `kit.py artifact sync` says \"NOT DONE (the kit's hooks/kit_config.py (CL72) is missing: `python3 install.py . --update`)\". Harmonize keeps the kit's hooks under .agents/hooks/kit/, not .kit/hooks/, so the advice loops: rerunning install changes nothing.\n1. The kit finds kit_config.py where install put the hooks (the path install records), in scripts/kit.py; a test on a fixture project laid out like Harmonize.\n2. install --update on that layout leaves `artifact sync` working; a test.\n3. Real-project run: a scratch clone of Harmonize, install --update, artifact sync prints its calls (never sent).\n",
  "title": "On a project whose kit hooks live outside .kit/hooks (Harmonize), artifact sync finds kit_config.py instead of refusing",
  "train": "green-main",
- "updated_at": "2026-11-30T03:24:47Z",
+ "updated_at": "2026-12-02T01:47:39Z",
  "verdict": "Fixed: artifact sync now looks in every folder the installer writes hooks to (and the path its manifest records), so it runs on Harmonize's layout after an update.",
  "work_branch": "main",
  "working_by": "owner"

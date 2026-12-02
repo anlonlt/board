@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-02T01:57:26Z",
+ "created_at": "2026-12-02T01:59:45Z",
  "rows": [
   {
    "also": [],
@@ -249,7 +249,8 @@
    "children": [
     "EM3",
     "EM2",
-    "EM1"
+    "EM1",
+    "EM4"
    ],
    "parent": "",
    "part": "P-enforced-memory",
@@ -1963,6 +1964,17 @@
   {
    "also": [],
    "children": [],
+   "parent": "P-enforced-memory",
+   "part": "EM4",
+   "post": "em4-a-question-s-default-is-the-owner-s-pred",
+   "prompt": "",
+   "session": "",
+   "state": "held",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
    "parent": "MAP2",
    "part": "MAP3",
    "post": "map3-step-0-s-carte-states-each-situation-s-t",
@@ -2017,5 +2029,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-02T01:57:26Z"
+ "updated_at": "2026-12-02T01:59:45Z"
 }

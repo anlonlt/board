@@ -16,7 +16,7 @@
  ],
  "body": "A suite that fails on main no longer gets waved off as \"pre-existing\": the test run reruns it alone on main, and when it fails there too it goes on with the other suites and puts one repair step on the board at once, at the top of the orchestrator's list. Landing now runs every suite a step's changes touch on the merged result, so a step that breaks someone else's suite is refused before main turns red.\n\n### What changed\n- **The test runner** (scripts/run_all_tests.py): a failed suite is rerun alone in a throwaway checkout of origin/main. Red there too: it prints `[RED ON MAIN]`, does not stop the run, does not fail the exit code, and calls `kit.py red <suite>`. Green there: it is the change's own failure and stops the run as before. Not in a done's breaks copy (a planted fault is never a step). New: `--since <commit>` (the suites the files changed since that commit touch, from what each suite's last pass noted; a suite never noted runs), `--main <commit>`, `--max-seconds N` (a suite past N is rerun alone; past N alone too it fails \"too long\").\n- **`kit.py red <suite>`**: one planned damage step on the green-main train, titled \"Red on main: <suite>\", kind bug; while one is open for that suite a second sighting returns it; once it is closed a new sighting makes a new one. `--list` shows them.\n- **The orchestrator's resume**: a \"Red on main\" section above every train (and in the delta, so a new one shows).\n- **land** (kit/landing.py): on the merged tree it runs `run_all_tests.py --since <trunk> --main <trunk> --keep-going --max-seconds 600` (or `kit.land_suites` in the config, \"off\" to skip) and refuses on a suite red merged and green on the trunk, naming it; a suite red on the trunk too is noted, not held against the step. It also refuses a new suite from a step whose review said redirect, refuses a suite over 10 minutes alone, and flags an added suite whose every test body another suite already has.\n\n### Tests (tests/test_cl85_red_on_main.py)\nI1 a landing that breaks another suite is refused; stress: a suite red on the trunk already does not hold it, and a break behind a non-test file is still caught. I2 red on main is one step and the run goes on; stress: every other suite still runs and an own break still fails; no rerun in a breaks copy. I3 a second sighting adds no second step; stress: a closed one or a look-alike suite name does not count. I4 a suite red only on the branch stops the run and makes no step; stress: a new failing suite main lacks is the branch's. I5 resume lists them first; stress: a closed one is not listed. I6 redirect lands no new suite, over the limit is refused, a copy-only suite is flagged; stress: the cases next to each.",
  "branch": "cl85",
- "breaks": "revert",
+ "breaks": "revert 79f7db3c",
  "check": "python3 -I .kit/device.py run --kind tests -- python3 scripts/run_all_tests.py test_cl85_red_on_main test_run_all_tests --fresh",
  "checkpoint": {
   "at": "2026-11-30T03:01:02Z",
@@ -109,12 +109,12 @@
  "part": "CL85",
  "planned_by": "orchestrator",
  "proof": {
-  "at": "2026-11-30T03:02:17Z",
-  "branch": "cl85",
-  "commit": "da72b45b",
-  "key": "5b8676b25b5c766f",
+  "at": "2026-12-02T01:48:50Z",
+  "branch": "main",
+  "commit": "2ddb6f05",
+  "key": "ad3348c9dd044f80",
   "needs_real": true,
-  "sha": "da72b45b2201ad1ac3c37028f91ceaa60fb29be3"
+  "sha": "2ddb6f05c42fcf33f43ae173a5228339a9aba45f"
  },
  "repo": "anlonlt/board",
  "runner": "claude-web",
@@ -156,7 +156,7 @@
  "task": "Goal: the owner, 2026-11-29: \"If there's an error, why wouldn't the orchestrator automatically get a part that notices to fix it on first notice?\" Today 5 suites were red on main and every part that met one said \"pre-existing\" and moved on (CL79 did it four times, re-running 30 suites each time); nothing made a step. Main went red because `land` runs only the step's own check.\n1. `land` runs, on the merged tree, every suite the step's changes affect (run_all_tests.py's scoped selection) and refuses on a red one, naming it.\n2. When run_all_tests.py sees a suite fail, it reruns that suite alone on origin/main; red there too: it says \"red on main\", does not stop the run on it, and records it on the board at once as a planned step with damage (one per suite, never a duplicate of an open one), so the orchestrator's queue has it.\n3. The orchestrator's resume lists red-on-main steps first.\n4. The owner's test rule (ledger decision 2026-11-29) holds at land: a step whose review said redirect lands no new suite; a suite over 10 minutes alone here is refused; a suite whose every test another suite already has is flagged.\n5. Tests: a landing that breaks another suite is refused; a suite red on main becomes exactly one step and does not stop the run; a second sighting adds no second step; each seen fail under its break.\n",
  "title": "A suite red on main becomes a step at once, and land never turns main red",
  "train": "green-main",
- "updated_at": "2026-12-01T19:05:34Z",
+ "updated_at": "2026-12-02T01:48:50Z",
  "verdict": "Yes: a red suite on main now becomes one repair step the first time any run sees it, the run keeps going past it, and a landing that would break another suite is refused.",
  "work_branch": "orch-2026-11-29"
 }
