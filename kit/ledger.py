@@ -45,6 +45,9 @@ except ImportError:      # Windows
 
 KINDS = ("observation", "rule", "decision", "principle", "lesson", "field", "fix")
 MOMENTS = ("ask", "report", "launch", "review")
+# EM1 (the owner, 2026-12-02): an entry with no check is "open", shown as such; `review` (the old default) reads the same
+OPEN = "open"
+NO_CHECK = ("open", "review")
 STATUSES = ("active", "proposed", "subsumed", "replaced", "archived", "dropped")
 LIVE = ("active", "proposed")
 # Scope precedence: more specific scopes sort first when resolving overlaps.
@@ -182,7 +185,7 @@ def parse_ledger(text, source=""):
                 "status": status,
                 "summary": m.group(3).strip(),
                 "scope": ["project"],
-                "enforced_by": "review",
+                "enforced_by": OPEN,
                 "quote": "",
                 "source": "",
                 "theme": "",
@@ -199,6 +202,10 @@ def parse_ledger(text, source=""):
                 "not_for": "",
                 "broke": "",
                 "design": "",
+                "design_at": "",
+                "design_check": "",
+                "design_breaks": "",
+                "design_proved": "",
                 "created_at": "",
                 "_file": source,
             }
@@ -237,7 +244,8 @@ def render_ledger(entries):
             out.append("enforced_by: %s" % e["enforced_by"])
         if e.get("theme"):
             out.append("theme: %s" % e["theme"])
-        for k in ("quote", "source", "because", "rejected", "opens", "not_for", "broke", "design", "confirmed_by"):
+        for k in ("quote", "source", "because", "rejected", "opens", "not_for", "broke", "design", "design_at", "design_check",
+                  "design_breaks", "design_proved", "confirmed_by"):
             if not e.get(k):
                 continue
             if k not in MULTILINE:
@@ -339,7 +347,7 @@ def find_conflicts(entries, summary, scope, theme=""):
 
 
 def observe(memory_dir, summary, quote="", source="", scope="project", theme="", kind="observation",
-            enforced_by="review", because="", rejected="", replaces="", entry_id=None):
+            enforced_by="", because="", rejected="", replaces="", entry_id=None):
     """Silently log an observation/rule/decision/lesson as active immediately (zero approval friction).
     Returns {ok, entry, conflicts, path}."""
     kind = str(kind or "observation").strip().lower()
@@ -382,7 +390,7 @@ def _observe(memory_dir, summary, quote, source, scope, theme, kind, enforced_by
         "status": "proposed" if kind == "principle" else "active",
         "summary": summary,
         "scope": scopes,
-        "enforced_by": str(enforced_by or "review").strip(),
+        "enforced_by": str(enforced_by or OPEN).strip(),
         "quote": "\n".join(_lines(quote)),
         "source": _flat(source),
         "theme": str(theme or "").strip().lower(),
@@ -617,7 +625,7 @@ def propose_field(memory_dir, summary, members, theme, opens, not_for="", refine
         if bad or not ids:
             return {"error": "not active rows or principles: %s" % (", ".join(bad) or "(none named)")}
         e = {"id": _next_id(entries, "F"), "kind": "field", "status": "proposed", "summary": _flat(summary), "scope": ["project"],
-             "enforced_by": "review", "quote": "", "source": "", "theme": _flat(theme).lower(), "because": "", "rejected": "", "subsumes": ids,
+             "enforced_by": OPEN, "quote": "", "source": "", "theme": _flat(theme).lower(), "because": "", "rejected": "", "subsumes": ids,
              "subsumed_by": "", "replaces": refines, "opens": ", ".join(t.strip() for t in re.split(r"[,;|]+", opens) if t.strip()),
              "not_for": _flat(not_for), "created_at": _now_iso()}
         entries.append(e)
@@ -678,7 +686,7 @@ def _propose(memory_dir, summary, subsumes_ids, scope, theme, pid, widen, keeps=
         "status": "proposed",
         "summary": _flat(summary),
         "scope": _norm_scopes(scope),
-        "enforced_by": "review",
+        "enforced_by": OPEN,
         "quote": " | ".join(quotes),
         "source": ", ".join(dict.fromkeys(sources)),
         "theme": str(theme or (old or {}).get("theme") or by_id[subsumes_ids[0]].get("theme") or "").strip().lower(),
@@ -993,7 +1001,7 @@ def _init(memory_dir):
                             "status": "active",
                             "summary": clean,
                             "scope": scopes,
-                            "enforced_by": "review",
+                            "enforced_by": OPEN,
                             "quote": "",
                             "source": "principles.md",
                             "theme": "",
@@ -1324,7 +1332,7 @@ HOOK_DIRS = (".kit/hooks", ".claude/hooks/kit", ".agents/hooks/kit", "kit/hooks"
 
 
 def check_specs(value):
-    """[(kind, target)] from a `check:` / `enforced_by:` value; `review` (or nothing) is none."""
+    """[(kind, target)] from a `check:` / `enforced_by:` value; `open` (`review` in older rows, or nothing) is none."""
     out = []
     for part in re.split(r"\s*;\s*", str(value or "").strip()):
         k, _, t = part.partition(":")
@@ -1337,7 +1345,7 @@ def check_specs(value):
 def check_error(value):
     """Why a `check:` value is malformed, or ''."""
     v = str(value or "").strip()
-    if not v or v.lower() == "review":
+    if not v or v.lower() in NO_CHECK:
         return ""
     for part in re.split(r"\s*;\s*", v):
         k, _, t = part.partition(":")
@@ -1379,7 +1387,7 @@ def _test_cmd(root, path, name):
             "L=unittest.defaultTestLoader;t=L.loadTestsFromName(n,m) if n else L.loadTestsFromModule(m);"
             "r=unittest.TextTestRunner(stream=sys.stderr,verbosity=0).run(t);"
             "sys.exit(0 if r.wasSuccessful() and r.testsRun else 1)")
-    return [_sys.executable, "-I", "-c", code, path, name or ""]
+    return [_sys.executable, "-I", "-B", "-c", code, path, name or ""]   # -B: a break of the same size is never hidden by a stale .pyc
 
 
 def run_check(root, kind, target, run=True, timeout=600):
@@ -1601,7 +1609,7 @@ def record_fix(memory_dir, kind, summary, source, quote="", scope="project"):
         for e in load_entries(memory_dir):
             if e["kind"] == "fix" and kind_key(e.get("theme")) == th and e.get("source") == src:
                 return {"ok": True, "entry": e, "existing": True}
-        return _observe(memory_dir, summary or src, quote, src, scope, th, "fix", "review", "", "", "", None)
+        return _observe(memory_dir, summary or src, quote, src, scope, th, "fix", OPEN, "", "", "", None)
 
 
 def commit_fixes(log_text):
@@ -1621,62 +1629,265 @@ def commit_fixes(log_text):
     return named, unnamed
 
 
-def _checked(e):
-    return bool(check_specs(e.get("enforced_by")))
+def _checked(e, root=None):
+    """The entry names a check (and, given the project's root, that check exists on main: a name alone is bookkeeping)."""
+    spec = e.get("enforced_by")
+    if not check_specs(spec):
+        return False
+    return root is None or where_check(root, spec)[0] is not None
 
 
-def _theme_checked(entries, th):
+def _theme_checked(entries, th, root=None):
     """The check that enforces a theme: a live rule, decision or principle on it that names one ('' when none)."""
     for e in entries:
-        if e.get("status") in LIVE and e.get("kind") in ("rule", "decision", "principle", "lesson") and kind_key(e.get("theme")) == th and _checked(e):
+        if e.get("status") in LIVE and e.get("kind") in ("rule", "decision", "principle", "lesson") and kind_key(e.get("theme")) == th and _checked(e, root):
             return e["enforced_by"]
     return ""
 
 
-def fix_kinds(memory_dir, kit_root=None, threshold=FIX_RAISE):
-    """[{kind, count, ids, sources, raised, design}] per kind of fix: `count` the fixes no design step covers yet
-    (a fix whose `design:` names a step is covered), `raised` when it reaches `threshold`. Most first."""
+# ---------------------------------------------------------------- EM1: a design counts only with a check that fails
+# The owner, 2026-12-02: "no entry, fix kind or owner rule counts as handled until a named test, hook or refusal exists,
+# runs in the suites, and fails under a break of the thing it guards. Bookkeeping can never satisfy a gate."
+# A theme (a kind of fix, a rule's theme) is in one of three states:
+#   enforced  a design names a check (`design_check`) proved to fail under its break (`design_proved`: the commit it ran
+#             on), and that check still exists on main or on the design step's branch, read from git at each gate
+#   pending   a design names a step and no check yet: the step is live, or the design is under 24 h old; not handled
+#   open      nothing, or a design on a stalled, complete or unknown step whose check never appeared in 24 h
+# The launch, land and Stop gates refuse an open theme; resume counts open entries by theme.
+DESIGN_GRACE_H = 24
+DONE_STATUSES = ("complete", "done", "closed", "landed", "answered")
+
+
+def _ts(v):
+    from datetime import datetime, timezone
+    try:
+        return datetime.strptime(str(v or "").strip()[:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc).timestamp()
+    except ValueError:
+        return None
+
+
+def step_phase(step, now):
+    """'live' | 'stalled' | 'complete' | 'missing' of the step a design names. `step`: {complete, active_at (its own last
+    activity: a checkpoint, a commit on its branch, its start; never a board stamp someone else wrote), branch}."""
+    if not step:
+        return "missing"
+    if step.get("complete"):
+        return "complete"
+    t = _ts(step.get("active_at"))
+    if t is None or now - t > DESIGN_GRACE_H * 3600:
+        return "stalled"
+    return "live"
+
+
+def _git(root, *args):
+    import subprocess
+    try:
+        r = subprocess.run(["git", "-C", root] + list(args), capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return r.stdout if r.returncode == 0 else None
+
+
+def is_git(root):
+    return bool(root) and _git(root, "rev-parse", "--verify", "-q", "HEAD") is not None
+
+
+def check_refs(root, branch=""):
+    """The git refs a check may live on: the trunk (origin/main, else main or master), then the design step's branch."""
+    out = []
+    for b in ("main", "master"):
+        hit = next((r for r in ("origin/" + b, b) if _git(root, "rev-parse", "--verify", "-q", r + "^{commit}")), None)
+        if hit:
+            out.append(hit)
+            break
+    br = str(branch or "").strip()
+    if br and br not in ("main", "master"):
+        hit = next((r for r in ("origin/" + br, br) if _git(root, "rev-parse", "--verify", "-q", r + "^{commit}")), None)
+        if hit:
+            out.append(hit)
+    return out
+
+
+def _show(root, ref, path):
+    """A file's text at a git ref, or at the worktree when ref is None; None when it is not there."""
+    if ref is None:
+        return _read(os.path.join(root, path))
+    return _git(root, "show", "%s:%s" % (ref, path))
+
+
+def _files_at(root, ref, pat):
+    if ref is None:
+        return [os.path.relpath(f, root).replace(os.sep, "/") for f in _globbed(root, pat)]
+    names = (_git(root, "ls-tree", "-r", "--name-only", ref) or "").splitlines()
+    return [n for n in names if fnmatch.fnmatch(n, pat)]
+
+
+def suite_runs(root, ref, path):
+    """A test the suites run: a tests/test_*.py file (scripts/run_all_tests.py runs each), or a script it names."""
+    if re.match(r"^tests/test_\w+\.py$", path):
+        return True
+    runner = _show(root, ref, "scripts/run_all_tests.py") or ""
+    return ('"%s"' % path) in runner
+
+
+def check_at(root, spec, ref):
+    """'' when every check of `spec` exists at `ref` (a git ref; None: the worktree), and each test is one the suites
+    run; else why not."""
+    specs = check_specs(spec)
+    if not specs:
+        return "names no check (test:, hook:, code: or refusal:)"
+    where = ref or "this checkout"
+    for kind, target in specs:
+        if kind == "test":
+            path, _, name = target.partition("::")
+            path, name = path.strip(), name.strip()
+            src = _show(root, ref, path)
+            if src is None:
+                return "test %s is not on %s" % (path, where)
+            for piece in [x for x in name.split(".") if x]:
+                if not re.search(r"(?m)^\s*(?:def|class)\s+%s\b" % re.escape(piece), src):
+                    return "%s has no %s on %s" % (path, piece, where)
+            if not suite_runs(root, ref, path):
+                return "%s is not run by the suites (a tests/test_*.py file, or a script scripts/run_all_tests.py names)" % path
+        elif kind == "hook":
+            if not any(_show(root, ref, "%s/%s" % (d, target)) is not None for d in HOOK_DIRS):
+                return "hook %s is in no hooks folder on %s" % (target, where)
+        else:
+            pat, _, needle = target.partition("#")
+            files = _files_at(root, ref, pat.strip())
+            if not files:
+                return "%s is not on %s" % (pat.strip(), where)
+            if needle.strip() and not any(needle.strip() in (_show(root, ref, f) or "") for f in files):
+                return "%s does not hold %r on %s" % (pat.strip(), needle.strip(), where)
+    return ""
+
+
+def where_check(root, spec, branch=""):
+    """(ref, '') of the first place `spec`'s checks all exist: main, then the design step's branch (a project with no
+    git: the worktree, ref ''); (None, why) when none holds them."""
+    if not is_git(root):
+        why = check_at(root, spec, None)
+        return ("", "") if not why else (None, why)
+    whys = []
+    for ref in check_refs(root, branch):
+        why = check_at(root, spec, ref)
+        if not why:
+            return ref, ""
+        whys.append(why)
+    return None, "; ".join(whys) or "no main branch here"
+
+
+def _proof_ok(root, proved):
+    p = str(proved or "").strip()
+    if not p:
+        return False
+    if not is_git(root):
+        return True
+    return _git(root, "cat-file", "-e", p.split()[0] + "^{commit}") is not None
+
+
+def theme_state(members, steps=None, now=None, root=None):
+    """{state: enforced|pending|open, post, check, why} of a theme from its live entries (see above). `steps`: the board's
+    steps by post ({complete, active_at, branch}); None: unknown, so only a design under 24 h old is pending. `root`:
+    the project, whose git the check is read from (None: the record is taken as it is, for a ledger read alone)."""
+    import time as _time
+    now = _time.time() if now is None else now
+    designs = [e for e in members if str(e.get("design") or "").strip()]
+    whys = []
+    for e in designs:
+        if not (e.get("design_check") and e.get("design_proved")):
+            continue
+        if root is None:
+            return {"state": "enforced", "post": e["design"], "check": e["design_check"], "why": ""}
+        st = (steps.get(e["design"]) if steps is not None else None) or {}
+        ref, why = where_check(root, e["design_check"], st.get("branch", ""))
+        if ref is not None and _proof_ok(root, e["design_proved"]):
+            return {"state": "enforced", "post": e["design"], "check": e["design_check"], "why": "", "ref": ref}
+        whys.append("its check %s: %s" % (e["design_check"], why or "the commit it was proved on is gone"))
+    plans = [e for e in designs if not e.get("design_check")]      # a proved design whose check is gone is no plan
+    if not plans and whys:
+        return {"state": "open", "post": designs[-1]["design"].strip(), "check": "", "why": "; ".join(whys)}
+    if plans:
+        designs = plans
+        e = designs[0]
+        for x in designs[1:]:                      # the latest design (the last in the ledger when none says when)
+            if (_ts(x.get("design_at")) or 0) >= (_ts(e.get("design_at")) or 0):
+                e = x
+        post = e["design"].strip()
+        phase = step_phase(steps.get(post), now) if steps is not None else "unknown"
+        t = _ts(e.get("design_at"))
+        young = t is not None and now - t < DESIGN_GRACE_H * 3600
+        if phase == "live" or young:
+            return {"state": "pending", "post": post, "check": "", "phase": phase,
+                    "why": "design step %s is %s, no check yet" % (post, phase if phase != "unknown" else "under 24 h old")}
+        whys.append("the design names %s (%s) and no check that fails under a break appeared in %d h" % (
+            post, phase, DESIGN_GRACE_H))
+        return {"state": "open", "post": post, "check": "", "phase": phase, "why": "; ".join(whys)}
+    return {"state": "open", "post": "", "check": "", "why": "; ".join(whys) or "no check and no design step"}
+
+
+def _rule_theme(e):
+    return kind_key(e.get("theme")) or kind_key(e["summary"])
+
+
+def theme_members(entries, th):
+    """The ledger's live fixes and rules of one theme (what a design covers)."""
+    return [e for e in entries if e.get("status") in ("active", "subsumed") and (
+        e["kind"] == "fix" and kind_key(e.get("theme")) == th or e["kind"] == "rule" and _rule_theme(e) == th)]
+
+
+def fix_kinds(memory_dir, kit_root=None, threshold=FIX_RAISE, steps=None, now=None, root=None):
+    """[{kind, count, ids, sources, raised, design, state, why}] per kind of fix: `count` the fixes no valid design covers
+    (a fix whose design is enforced or pending is covered; an open design covers nothing), `raised` when it reaches
+    `threshold`. Most first."""
     entries = load_entries(memory_dir, kit_root=kit_root)
     by = {}
     for e in entries:
         if e.get("kind") != "fix" or e.get("status") != "active":
             continue
         th = kind_key(e.get("theme"))
-        d = by.setdefault(th, {"kind": th, "count": 0, "total": 0, "ids": [], "sources": [], "design": ""})
-        d["total"] += 1
-        if e.get("design"):
-            d["design"] = e["design"]
-            continue
-        d["count"] += 1
-        d["ids"].append(e["id"])
-        d["sources"].append(e.get("source") or e["id"])
+        by.setdefault(th, {"kind": th, "count": 0, "total": 0, "ids": [], "sources": [], "design": "", "_m": []})["_m"].append(e)
+    for th, d in by.items():
+        st = theme_state(theme_members(entries, th), steps=steps, now=now, root=root)
+        d.update(state=st["state"], why=st["why"], design=st.get("post") or "", check=st.get("check") or "")
+        for e in d.pop("_m"):
+            d["total"] += 1
+            if e.get("design") and st["state"] != "open":
+                continue
+            d["count"] += 1
+            d["ids"].append(e["id"])
+            d["sources"].append(e.get("source") or e["id"])
     out = sorted(by.values(), key=lambda d: (-d["count"], d["kind"]))
     for d in out:
         d["raised"] = d["count"] >= threshold
     return out
 
 
-def owner_rules(memory_dir, kit_root=None):
-    """[{theme, count, ids, quotes, check, design, raised, plan}] the owner's rules (kind rule, his words in `quote`),
-    grouped by theme (a rule with none is its own theme). `check`: what enforces the theme, if anything. `plan` (said
-    once, nothing enforces it): plan its check now; `raised` (said `RULE_RAISE` times or more, nothing enforces it): the
-    orchestrator's resume says so first."""
+def owner_rules(memory_dir, kit_root=None, steps=None, now=None, root=None):
+    """[{theme, count, ids, quotes, check, design, state, raised, plan}] the owner's rules (kind rule, his words in
+    `quote`), grouped by theme (a rule with none is its own theme). `check`: what enforces the theme, if anything (given
+    `root`, a check that exists on main). `design`: a design step that is enforced or pending (an open one is no
+    design). `plan` (said once, nothing enforces it): plan its check now; `raised` (said `RULE_RAISE` times or more,
+    nothing enforces it): the orchestrator's resume says so first."""
     entries = load_entries(memory_dir, kit_root=kit_root)
     by = {}
     for e in entries:
         if e.get("kind") != "rule" or e.get("status") not in ("active", "subsumed") or not str(e.get("quote") or "").strip():
             continue
-        th = kind_key(e.get("theme")) or kind_key(e["summary"])
+        th = _rule_theme(e)
         d = by.setdefault(th, {"theme": th, "count": 0, "ids": [], "quotes": [], "check": "", "design": "", "summary": e["summary"]})
         d["count"] += 1
         d["ids"].append(e["id"])
         d["quotes"].append(_flat(e["quote"].splitlines()[0]))
-        d["check"] = d["check"] or (e["enforced_by"] if _checked(e) else "")
-        d["design"] = d["design"] or e.get("design") or ""
+        d["check"] = d["check"] or (e["enforced_by"] if _checked(e, root) else "")
     out = []
     for th, d in by.items():
-        d["check"] = d["check"] or _theme_checked(entries, th)
-        open_ = not d["check"] and not d["design"]
+        d["check"] = d["check"] or _theme_checked(entries, th, root)
+        st = theme_state(theme_members(entries, th), steps=steps, now=now, root=root)
+        d["state"] = "enforced" if d["check"] else st["state"]
+        d["why"] = st["why"]
+        d["design"] = st.get("post") if st["state"] != "open" else ""
+        open_ = d["state"] == "open"
         d["raised"] = open_ and d["count"] >= RULE_RAISE
         d["plan"] = open_ and d["count"] < RULE_RAISE
         out.append(d)
@@ -1700,26 +1911,65 @@ def decisions_for_files(memory_dir, paths, kit_root=None):
             if d["files"] and any(fnmatch.fnmatch(f, g) or fnmatch.fnmatch(os.path.basename(f), g) for g in d["files"] for f in paths)]
 
 
-def mark_designed(memory_dir, theme, post):
-    """A design step is planned for a kind (or a check step for a rule): its open fixes and rules name it, so the kind
-    stops being raised until three new fixes (or a new statement) come without one."""
+def mark_designed(memory_dir, theme, post, check="", breaks="", proved="", at=None):
+    """A design step is planned for a kind (or a check step for a rule): its fixes and rules name it, with when
+    (`design_at`) and, once proved, the check that fails under its break (`design_check`, `design_breaks`,
+    `design_proved`: the commit it ran on). It replaces an unproved design of the theme; a proved one stays. Whether
+    the design counts is `theme_state`'s to say, never this record's: `kit.py ledger design` proves the check first."""
     th = kind_key(theme)
     if not th or not str(post or "").strip():
         return {"error": "design needs the kind (or the rule's theme) and the post of the step planned for it"}
+    if bool(check) != bool(proved):
+        return {"error": "a design's check is recorded with its proof (the commit it failed under its break on): "
+                         "`kit.py ledger design` runs it"}
     with _locked(memory_dir):
         entries = load_entries(memory_dir)
+        mine = [e for e in entries if e.get("_file") == ledger_path(memory_dir)]
         hit = []
-        for e in entries:
-            if e.get("_file") != ledger_path(memory_dir) or e.get("status") not in ("active", "subsumed") or e.get("design"):
+        for e in theme_members(mine, th):
+            if e.get("design_proved") and not proved:
                 continue
-            if e["kind"] == "fix" and kind_key(e.get("theme")) == th or \
-               e["kind"] == "rule" and (kind_key(e.get("theme")) or kind_key(e["summary"])) == th:
-                e["design"] = str(post).strip()
-                hit.append(e["id"])
+            e["design"] = str(post).strip()
+            e["design_at"] = at or _now_iso()
+            e["design_check"], e["design_breaks"], e["design_proved"] = str(check or ""), str(breaks or ""), str(proved or "")
+            hit.append(e["id"])
         if not hit:
             return {"error": "no open fix or rule of kind %r (`kit.py ledger kinds`)" % th}
-        save_entries(memory_dir, [e for e in entries if e.get("_file") == ledger_path(memory_dir)])
-        return {"ok": True, "theme": th, "post": str(post).strip(), "ids": hit}
+        save_entries(memory_dir, mine)
+        return {"ok": True, "theme": th, "post": str(post).strip(), "ids": hit, "check": check, "proved": proved}
+
+
+def open_counts(memory_dir, kit_root=None, steps=None, now=None, root=None):
+    """EM1: [(theme, open entries, state)] of the live entries with no check (resume counts them by theme): an entry
+    whose theme a proved design enforces is not open. Most first; a theme-less entry counts under '(no theme)'."""
+    entries = load_entries(memory_dir, kit_root=kit_root)
+    by, states = {}, {}
+    for e in entries:
+        if e.get("status") != "active" or e.get("kind") == "principle" or check_specs(e.get("enforced_by")):
+            continue
+        th = (_rule_theme(e) if e["kind"] == "rule" else kind_key(e.get("theme"))) or "(no theme)"
+        if th not in states:
+            states[th] = theme_state(theme_members(entries, th), steps=steps, now=now, root=root) if th != "(no theme)" \
+                else {"state": "open", "why": ""}
+        if states[th]["state"] == "enforced":
+            continue
+        by[th] = by.get(th, 0) + 1
+    return sorted(((th, n, states[th]) for th, n in by.items()), key=lambda x: (-x[1], x[0]))
+
+
+def open_lines(memory_dir, kit_root=None, steps=None, now=None, root=None, top=8):
+    """The resume's lines: how many entries are open, by theme."""
+    rows = open_counts(memory_dir, kit_root=kit_root, steps=steps, now=now, root=root)
+    if not rows:
+        return []
+    total = sum(n for _, n, _ in rows)
+    out = ["## Memory: %d entries open (no check that runs and fails under a break), by theme" % total]
+    for th, n, st in rows[:top]:
+        note = "pending: %s" % st["why"] if st["state"] == "pending" else (st.get("why") or "")
+        out.append("- %s: %d%s" % (th, n, (" (%s)" % note[:160]) if note and th != "(no theme)" else ""))
+    if len(rows) > top:
+        out.append("- %d more theme(s): %d entries" % (len(rows) - top, sum(n for _, n, _ in rows[top:])))
+    return out
 
 
 def design_task(kind):
@@ -1730,12 +1980,12 @@ def design_task(kind):
             % (kind["count"], kind["kind"], ", ".join(kind["sources"]), kind["kind"]))
 
 
-def alarm_lines(memory_dir, kit_root=None):
+def alarm_lines(memory_dir, kit_root=None, steps=None, now=None, root=None):
     """(first, then) for the orchestrator's resume: `first` the owner's rules said twice that nothing enforces and the
     kinds of fixes that reached three, said before anything else; `then` his rules said once with no check yet, and his
     decisions with none (one line each). Empty lists when the ledger has nothing to say."""
     first, then = [], []
-    for r in owner_rules(memory_dir, kit_root=kit_root):
+    for r in owner_rules(memory_dir, kit_root=kit_root, steps=steps, now=now, root=root):
         if r["raised"]:
             first.append("- The owner said it %d times and nothing enforces it: \"%s\" (%s). Plan a step that makes it a check "
                          "(a hook, a refusal, a test), never another memory line; then `kit.py ledger design \"%s\" --post <step>`."
@@ -1743,7 +1993,7 @@ def alarm_lines(memory_dir, kit_root=None):
         elif r["plan"]:
             then.append("- His rule, said once, has no check yet: \"%s\" (%s): plan its check now (`kit.py ledger design \"%s\" --post <step>`)."
                         % (r["quotes"][-1][:140], r["ids"][0], r["theme"]))
-    for k in fix_kinds(memory_dir, kit_root=kit_root):
+    for k in fix_kinds(memory_dir, kit_root=kit_root, steps=steps, now=now, root=root):
         if k["raised"]:
             first.append("- Fixed %d times, one kind of bug: %s (%s): plan a design step, not a fourth patch: `kit.py ledger design \"%s\" --train <train>`."
                          % (k["count"], k["kind"], ", ".join(k["sources"])[:200], k["kind"]))
@@ -1753,21 +2003,43 @@ def alarm_lines(memory_dir, kit_root=None):
     return first, then
 
 
-def open_items(memory_dir, kit_root=None):
+DESIGN_CMD = ("python3 -I .kit/kit.py ledger design \"%s\" --post <step> --check test:<file>[::Class.test] "
+              "--breaks \"<a command that breaks what it guards>\" (no --check: only a live step, and for 24 h)")
+
+
+def _why(d):
+    w = str(d.get("why") or "")
+    return " (%s)" % w[:200] if w and w != "no check and no design step" else ""
+
+
+def open_items(memory_dir, kit_root=None, steps=None, now=None, root=None):
     """CL72 (the owner, 2026-11-27: "Why do you skip stuff? It's not the first time."): the items of resume's "First:
     what keeps coming back" that no design step covers yet, each with the command that records one. `kit.py launch`
-    and `kit.py land` refuse while this list is not empty: a section of text was skipped, a gate is not.
+    and `kit.py land` refuse while this list is not empty: a section of text was skipped, a gate is not. EM1: a design
+    covers its theme only while `theme_state` calls it enforced or pending; the Stop gate (`queue --gate`) reads it too.
     -> [{"kind": "rule"|"fix", "theme", "ids", "what", "command"}]."""
     out = []
-    for r in owner_rules(memory_dir, kit_root=kit_root):
+    for r in owner_rules(memory_dir, kit_root=kit_root, steps=steps, now=now, root=root):
         if r["raised"]:
             out.append({"kind": "rule", "theme": r["theme"], "ids": r["ids"],
-                        "what": "the owner said it %d times and nothing enforces it: \"%s\"" % (
-                            r["count"], min(r["quotes"], key=len)[:140]),
-                        "command": "python3 -I .kit/kit.py ledger design \"%s\" --post <step>" % r["theme"]})
-    for k in fix_kinds(memory_dir, kit_root=kit_root):
+                        "what": "the owner said it %d times and nothing enforces it: \"%s\"%s" % (
+                            r["count"], min(r["quotes"], key=len)[:140], _why(r)),
+                        "command": DESIGN_CMD % r["theme"]})
+    for k in fix_kinds(memory_dir, kit_root=kit_root, steps=steps, now=now, root=root):
         if k["raised"]:
             out.append({"kind": "fix", "theme": k["kind"], "ids": k["ids"],
-                        "what": "fixed %d times, one kind of bug: %s" % (k["count"], k["kind"]),
-                        "command": "python3 -I .kit/kit.py ledger design \"%s\" --post <step>" % k["kind"]})
+                        "what": "fixed %d times, one kind of bug: %s%s" % (k["count"], k["kind"], _why(k)),
+                        "command": DESIGN_CMD % k["kind"]})
     return out
+
+
+if __name__ == "__main__":       # EM1: `ledger.py run-check <spec>`, the command `kit.py ledger design` proves under a break
+    import sys as _sys
+    if len(_sys.argv) == 3 and _sys.argv[1] == "run-check":
+        _specs = check_specs(_sys.argv[2])
+        _bad = [run_check(os.getcwd(), k, t, run=True) for k, t in _specs]
+        _bad = [r["why"] for r in _bad if r["status"] != "ok"]
+        print("\n".join(_bad) or "ok: %s" % _sys.argv[2])
+        _sys.exit(1 if _bad or not _specs else 0)
+    print("usage: ledger.py run-check <test:...|hook:...|code:...|refusal:...>", file=_sys.stderr)
+    _sys.exit(2)

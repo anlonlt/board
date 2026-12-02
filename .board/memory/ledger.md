@@ -8,7 +8,7 @@ scope: project
 enforced_by: test:tests/test_platform_matrix.py::TableContract
 theme: platform leak
 source: CL26
-design: r5-every-rule-that-differs-by-platform-says
+design: em5-the-nine-repeated-themes-each-get-a-chec
 created_at: 2026-11-27T02:42:03Z
 
 ## D1 (decision, active): Every AI link reaches its post's drop box: an outside AI attaches files, never pastes them
@@ -58,7 +58,7 @@ scope: project
 enforced_by: test:tests/test_intent_first.py::Cases; test:tests/test_cl87_intent_gate.py::HollowRefused
 theme: literal task not intent
 source: CL76
-design: cl80-intent-cases-count-only-when-a-named-tes
+design: em5-the-nine-repeated-themes-each-get-a-chec
 created_at: 2026-11-27T09:15:14Z
 
 ## F27 (fix, active): The orchestrator's repeated errors are refusals, not memory lines (M16): a guessed post id, a running step not named in after, a real run overwritten, a promised step never written, a session without source_url, another orchestrator's question, a review finding not acted on
@@ -66,7 +66,7 @@ scope: project
 enforced_by: test:tests/test_m16_orchestrator_errors.py
 theme: orchestrator error
 source: R9
-design: m16-the-orchestrator-s-repeated-errors-becom
+design: em5-the-nine-repeated-themes-each-get-a-chec
 created_at: 2026-11-27T09:15:15Z
 
 ## F33 (fix, active): A review's redirect or a start-now step is acted on before the orchestrator ends its turn
@@ -109,7 +109,7 @@ scope: project
 enforced_by: test:tests/test_cl92_append_merge.py::Merge; test:tests/test_cl83_conflict_named.py::ConflictNamed; test:tests/test_cl71_no_merge_friction.py
 theme: conflict with the trunk
 source: cl79-the-stop-check-counts-only-this-session
-design: cl92-a-conflict-only-in-the-ledger-or-the-map
+design: em5-the-nine-repeated-themes-each-get-a-chec
 created_at: 2026-11-29T22:52:48Z
 
 ## D5 (decision, active): A test from a step that did not fully fix its problem (review redirect) is deleted at once; no test run takes 20 minutes: a scoped run that would, alone on this computer, is a bug, and its slowest suites are deleted or replaced until it fits (any single suite over 10 min goes at once); the web is for when this computer is busy, never for a run that is too long; the full fix brings a short test that keeps the scoped suite reasonable
@@ -135,7 +135,7 @@ created_at: 2026-11-30T01:17:30Z
 
 ## R5 (rule, active): A kit bug the orchestrator finds is fixed at once (or planned as a step), never only logged
 scope: project
-enforced_by: test:tests/test_em2_ledger_checks.py::R5FoundBugsFixed
+enforced_by: code:scripts/kit.py#def design_gate(; test:tests/test_m10_fix_kinds.py::FixKinds
 theme: found bugs are fixed, not logged
 quote: why are you logging a kit bug without automatically fixing it ? Wasn't this already a logged orchestrator mistake, only passively logging stuff ?
 source: chat 2026-11-30
@@ -143,7 +143,7 @@ created_at: 2026-11-30T01:22:03Z
 
 ## R6 (rule, active): Everything is pushed, always, without asking; a session never asks the owner whether to push
 scope: project
-enforced_by: hook:kit_say_it_once.py; test:tests/test_asks_push_cases.py; test:tests/test_em2_ledger_checks.py::I3AsksPush
+enforced_by: hook:kit_say_it_once.py; test:tests/test_asks_push_cases.py
 theme: always push, never ask
 quote: Why the fuck does everyone keep asking me if they should push, when it's fucking obvious everything should always be pushed
 source: chat 2026-11-30
@@ -162,7 +162,7 @@ scope: project
 enforced_by: refusal:scripts/kit.py#the post is not on the board yet; test:tests/test_cl91_no_sync_layer.py::NoSyncLayer
 theme: stale board copy
 source: cl87-cl77-on-the-real-thing-harmonize-s-hooks
-design: cl91-the-artifact-without-the-sync-layer-plai
+design: em5-the-nine-repeated-themes-each-get-a-chec
 created_at: 2026-11-30T03:01:09Z
 
 ## F60 (fix, active): A part ignored the say-it-once hook (its next and last message a single ·) and sent a 2,293-character closing summary on a turn the owner did not type; the Stop hook only caught it after it was sent
@@ -203,4 +203,12 @@ scope: project
 enforced_by: test:tests/test_em2_ledger_checks.py::I8Goal
 theme: silent error
 source: the ledger (found by MAP2, 2026-12-01)
+design: em5-the-nine-repeated-themes-each-get-a-chec
 created_at: 2026-12-01T21:20:03Z
+
+## O19 (observation, active): WASTE: the same tests run 3 times this turn (`python3 -m unittest tests.test_em2_ledger_checks`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing test until it
+scope: project
+enforced_by: open
+theme: token-waste
+source: session 51c364b1-8206-5f99-911d-1ab94b61b019
+created_at: 2026-12-02T02:45:34Z

@@ -38,14 +38,14 @@ GROUPS = {
                    "`kit.py artifact post` has sent it", "stale board copy",
             "refusal:scripts/kit.py#the post is not on the board yet; test:tests/test_cl91_no_sync_layer.py::NoSyncLayer",
             ["F14", "F20", "F41", "F42", "F54", "F55", "F56", "F58", "F62", "F63", "F67", "F68", "F70", "F71", "F73",
-             "F74", "F75", "F76", "F78", "F80", "F81", "F82"],
+             "F74", "F75", "F76", "F78", "F80", "F81", "F82", "F85", "F86", "F87"],
             "one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, "
             "never again as a ledger line: record_refusal skips a checked theme)"),
     "F47": ("fix", "Merging a trunk that moved never loops: a conflict only in an append file (ledger, map) is merged by "
                    "the kit, a real conflict names its file", "conflict with the trunk",
             "test:tests/test_cl92_append_merge.py::Merge; test:tests/test_cl83_conflict_named.py::ConflictNamed; "
             "test:tests/test_cl71_no_merge_friction.py",
-            ["F22", "F23", "F53", "F57", "F59", "F61", "F64", "F65"],
+            ["F22", "F23", "F53", "F57", "F59", "F61", "F64", "F65", "F84"],
             "one more conflict with the trunk; CL92 merges append files by itself, CL83 names a real conflict, CL71 "
             "ends the must-merge-main loop: their tests fail when one comes back"),
     "F24": ("fix", "A step is proved on the owner's intent, not its literal task: cases before code, each proved by a "
@@ -62,13 +62,13 @@ GROUPS = {
                    "without source_url, another orchestrator's question, a review finding not acted on",
             "orchestrator error", "test:tests/test_m16_orchestrator_errors.py",
             ["F28", "F29", "F30", "F31", "F32", "F39", "F44", "F45", "O2", "O3", "O4", "O5", "O6", "O7", "O8", "O9",
-             "O10", "O20", "O21", "O23", "O29", "O31", "O32", "O33", "O36", "O41"],
+             "O10", "O20", "O21", "O23", "O29", "O31", "O32", "O33", "O36", "O41", "O42"],
             "one orchestrator error, or a fragment of the owner's correction with no rule of its own: M16 makes the "
             "kinds that repeat refusals and logs each correction; a quoted swear word holds no lesson to keep"),
     "O18": ("observation", "Waste is said by the hook, in one line, once a turn: a board call past 6, a suite or a "
                            "document read the third time, with the cheaper rule", "token waste",
             "hook:kit_owner_signal.py; test:tests/test_m16_orchestrator_errors.py::I10Waste",
-            ["O11", "O19", "O22", "O24", "O25", "O26", "O27", "O28", "O30", "O34", "O35", "O37", "O38", "O39", "O40"],
+            ["O11", "O19", "O22", "O24", "O25", "O26", "O27", "O28", "O30", "O34", "O35", "O37", "O38", "O39", "O40", "O43", "O44", "O45"],
             "one more WASTE line the hook wrote: the hook saying it is the check; the line itself teaches nothing new"),
     "R7": ("rule", None, "redo is logged as a failure", "test:tests/test_cl89_redo.py::I1",
            ["O13", "O14", "O15", "O16", "O17"],
@@ -90,8 +90,10 @@ CHECKS = {
     "F60": "hook:kit_say_it_once.py; test:tests/test_cl60_last_message.py::LastSteps",
     "O12": "test:tests/test_done_runs_part_branch.py",
     "F72": "test:%s::I8Goal" % T,
-    "R5": "test:%s::R5FoundBugsFixed" % T,
-    "R6": "hook:kit_say_it_once.py; test:tests/test_asks_push_cases.py; test:%s::I3AsksPush" % T,
+    # EM1 counts an owner rule's check only once it exists on main: R5 and R6 name checks main holds (this step's own
+    # tests, R5FoundBugsFixed and I3AsksPush, add to them and can be named once it lands)
+    "R5": "code:scripts/kit.py#def design_gate(; test:tests/test_m10_fix_kinds.py::FixKinds",
+    "R6": "hook:kit_say_it_once.py; test:tests/test_asks_push_cases.py",
     "D5": "test:%s::D5ShortTests" % T,
     "D6": "test:%s::D6NoNewStep" % T,
 }

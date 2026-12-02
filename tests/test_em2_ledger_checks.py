@@ -259,7 +259,7 @@ class R5FoundBugsFixed(unittest.TestCase):
     """R5: a kit bug found is fixed (or handed to a step), never only logged: a kind fixed three times with nobody on it
     stops launch and land."""
 
-    def test_R5_three_logged_fixes_block_launch_until_a_step_takes_it(self):
+    def test_R5_three_logged_fixes_block_launch_and_logging_never_opens_it(self):
         d, m = tmp_memory(self)
         with mock.patch.object(kit, "_resolve_memory_dir", return_value=m):
             for i in range(3):
@@ -267,8 +267,14 @@ class R5FoundBugsFixed(unittest.TestCase):
             gate = kit.design_gate("launch")
             self.assertIn("NOT LAUNCH", gate)
             self.assertIn("silent error", gate)
-            kit.plan_design("silent error", post="s2")           # handed to the step that knows most
-            self.assertEqual(kit.design_gate("launch"), "")
+            led.record_fix(m, "silent error", "logged once more", "s9")      # logging it again opens nothing
+            self.assertIn("NOT LAUNCH", kit.design_gate("launch"))
+            self.assertIn("REFUSED (D6)", kit.plan_design("silent error")["error"])   # nor a new step
+            r = kit.plan_design("silent error", post="a-step-long-complete")         # nor a name with no check
+            self.assertIn("NOT recorded", r.get("error", ""))
+            self.assertIn("NOT LAUNCH", kit.design_gate("launch"))
+        r5 = next(e for e in live() if e["id"] == "R5")
+        self.assertIn("def design_gate(", r5["enforced_by"])
 
 
 class I8Goal(unittest.TestCase):

@@ -23,76 +23,6 @@ design: m15-an-error-a-session-starts-from-is-said-a
 replaced_by: R9
 created_at: 2026-11-27T02:42:15Z
 
-## F2 (fix, replaced): The orchestrator's brief rule written for one platform applied to the others
-scope: project
-enforced_by: review
-theme: platform leak
-source: CL28
-because: EM2: one more case of a rule made for one platform leaking to another; PLATFORM_RULES and its test refuse an un-rowed check
-design: r5-every-rule-that-differs-by-platform-says
-replaced_by: F1
-created_at: 2026-11-27T02:42:03Z
-
-## F3 (fix, replaced): The usage ledger read one platform's session files on every platform
-scope: project
-enforced_by: review
-theme: platform leak
-source: CL37
-because: EM2: one more case of a rule made for one platform leaking to another; PLATFORM_RULES and its test refuse an un-rowed check
-design: r5-every-rule-that-differs-by-platform-says
-replaced_by: F1
-created_at: 2026-11-27T02:42:03Z
-
-## F4 (fix, replaced): agy: the STALE gate made for the web stopped agy's runtime
-scope: project
-enforced_by: review
-theme: platform leak
-source: CL44 item 1
-because: EM2: one more case of a rule made for one platform leaking to another; PLATFORM_RULES and its test refuse an un-rowed check
-design: r5-every-rule-that-differs-by-platform-says
-replaced_by: F1
-created_at: 2026-11-27T02:42:04Z
-
-## F5 (fix, replaced): agy: the PreToolUse schema of Claude Code given to agy
-scope: project
-enforced_by: review
-theme: platform leak
-source: CL44 item 9
-because: EM2: one more case of a rule made for one platform leaking to another; PLATFORM_RULES and its test refuse an un-rowed check
-design: r5-every-rule-that-differs-by-platform-says
-replaced_by: F1
-created_at: 2026-11-27T02:42:04Z
-
-## F6 (fix, replaced): A session on a computer wrote to the Artifact, a rule for the web applied to computers
-scope: project
-enforced_by: review
-theme: platform leak
-source: CL51
-because: EM2: one more case of a rule made for one platform leaking to another; PLATFORM_RULES and its test refuse an un-rowed check
-design: r5-every-rule-that-differs-by-platform-says
-replaced_by: F1
-created_at: 2026-11-27T02:42:04Z
-
-## F7 (fix, replaced): On a computer a part ran the web's real-project rule
-scope: project
-enforced_by: review
-theme: platform leak
-source: R4
-because: EM2: one more case of a rule made for one platform leaking to another; PLATFORM_RULES and its test refuse an un-rowed check
-design: r5-every-rule-that-differs-by-platform-says
-replaced_by: F1
-created_at: 2026-11-27T02:42:04Z
-
-## F8 (fix, replaced): The cards agent retired on computer installs broke the web's orchestrator on the same repo (fixed again by 38b1803)
-scope: project
-enforced_by: review
-theme: platform leak
-source: commit 106bba6
-because: EM2: one more case of a rule made for one platform leaking to another; PLATFORM_RULES and its test refuse an un-rowed check
-design: r5-every-rule-that-differs-by-platform-says
-replaced_by: F1
-created_at: 2026-11-27T02:42:04Z
-
 ## R9 (rule, replaced): An error is said, never a task printed as if all were well
 scope: project
 enforced_by: test:tests/test_m15_startup_errors.py::StartupErrors::test_I1_r4_part_in_a_worktree_whose_git_is_hidden_with_no_board
@@ -104,331 +34,6 @@ design: m15-an-error-a-session-starts-from-is-said-a
 replaces: R4
 replaced_by: R8
 created_at: 2026-11-30T03:32:01Z
-
-## F11 (fix, replaced): resume --role part printed the task and exited 0 when its sandbox hid git and the board
-scope: project
-enforced_by: review
-theme: silent error
-source: commit bd6791b
-because: EM2: one more case of an error said as a quiet success; M15's startup-error tests fail when one is hidden again
-design: cl71-no-merge-friction-generated-files-are-no
-replaced_by: R8
-created_at: 2026-11-27T02:42:05Z
-
-## F12 (fix, replaced): M1: the map's overview said nothing of the 568 files it could not read
-scope: project
-enforced_by: review
-theme: silent error
-source: commit 376fa17
-because: EM2: one more case of an error said as a quiet success; M15's startup-error tests fail when one is hidden again
-design: cl71-no-merge-friction-generated-files-are-no
-replaced_by: R8
-created_at: 2026-11-27T02:42:05Z
-
-## F13 (fix, replaced): Page tests went on when a seeded post was refused
-scope: project
-enforced_by: review
-theme: silent error
-source: commit 0703d5e
-because: EM2: one more case of an error said as a quiet success; M15's startup-error tests fail when one is hidden again
-design: cl71-no-merge-friction-generated-files-are-no
-replaced_by: R8
-created_at: 2026-11-27T02:42:06Z
-
-## F69 (fix, replaced): M1's route reader found 0 routes on board, though kit/board/board_server.py serves dozens of /_api/ routes: the one real flow the map had (screen field -> route -> handler -> table) was empty on the kit's own repo, and no check said so
-scope: project
-enforced_by: review
-theme: silent error
-source: M1 (found by MAP2, 2026-12-01)
-because: EM2: one more case of an error said as a quiet success; M15's startup-error tests fail when one is hidden again
-design: cl90-web-sync-reads-the-versions-artifactdata
-replaced_by: R8
-created_at: 2026-12-01T21:20:02Z
-
-## R1 (rule, replaced): Git is the one store of the board and the memory: no second copy that nothing keeps equal
-scope: project
-enforced_by: review
-theme: git is the one source
-quote: No sprawl, no double copies: git is the one store; every post and comment a file
-source: docs/KIT-GOALS.md (the owner's goals, f189539 2026-11-24)
-because: EM2: the same decision (git is the one source, every other copy follows it) said again or one case of a copy drifting; CL16's board-in-git tests and the kit-copies test fail when a copy stops following git
-design: cl53-a-session-always-starts-on-the-newest-co
-replaced_by: D4
-created_at: 2026-11-27T02:42:14Z
-
-## R2 (rule, replaced): Git is the one source: a board, a mirror or an Artifact copy follows it
-scope: project
-enforced_by: review
-theme: git is the one source
-quote: git is the one source
-source: the M10 task: said about ten times by 2026-11-26 (the orchestrator's count, chat)
-because: EM2: the same decision (git is the one source, every other copy follows it) said again or one case of a copy drifting; CL16's board-in-git tests and the kit-copies test fail when a copy stops following git
-design: cl53-a-session-always-starts-on-the-newest-co
-replaced_by: D4
-created_at: 2026-11-27T02:42:14Z
-
-## F15 (fix, replaced): artifact load wrote the Artifact's older copies over 11 newer local posts
-scope: project
-enforced_by: review
-theme: two copies out of sync
-source: CL51
-because: EM2: the same decision (git is the one source, every other copy follows it) said again or one case of a copy drifting; CL16's board-in-git tests and the kit-copies test fail when a copy stops following git
-design: cl72-one-way-to-touch-the-board-the-kit-print
-replaced_by: D4
-created_at: 2026-11-27T02:42:06Z
-
-## F16 (fix, replaced): The Artifact and the board's git copy drifted apart with nothing reconciling them
-scope: project
-enforced_by: review
-theme: two copies out of sync
-source: CL45
-because: EM2: the same decision (git is the one source, every other copy follows it) said again or one case of a copy drifting; CL16's board-in-git tests and the kit-copies test fail when a copy stops following git
-design: cl72-one-way-to-touch-the-board-the-kit-print
-replaced_by: D4
-created_at: 2026-11-27T02:42:06Z
-
-## F17 (fix, replaced): The installed .kit copies were older than kit/ after a merge (CL44)
-scope: project
-enforced_by: review
-theme: two copies out of sync
-source: commit cfe798c
-because: EM2: the same decision (git is the one source, every other copy follows it) said again or one case of a copy drifting; CL16's board-in-git tests and the kit-copies test fail when a copy stops following git
-design: cl72-one-way-to-touch-the-board-the-kit-print
-replaced_by: D4
-created_at: 2026-11-27T02:42:06Z
-
-## F18 (fix, replaced): The kit's own .kit copies were older than kit/ (CL33)
-scope: project
-enforced_by: review
-theme: two copies out of sync
-source: commit 7821ba3
-because: EM2: the same decision (git is the one source, every other copy follows it) said again or one case of a copy drifting; CL16's board-in-git tests and the kit-copies test fail when a copy stops following git
-design: cl72-one-way-to-touch-the-board-the-kit-print
-replaced_by: D4
-created_at: 2026-11-27T02:42:07Z
-
-## F19 (fix, replaced): A second copy of the orchestrator's guide beside resume
-scope: project
-enforced_by: review
-theme: two copies out of sync
-source: commit 22e889c
-because: EM2: the same decision (git is the one source, every other copy follows it) said again or one case of a copy drifting; CL16's board-in-git tests and the kit-copies test fail when a copy stops following git
-design: cl72-one-way-to-touch-the-board-the-kit-print
-replaced_by: D4
-created_at: 2026-11-27T02:42:07Z
-
-## F14 (fix, replaced): A post updated on the local copy only: the Artifact still showed it planned (K4)
-scope: project
-enforced_by: review
-theme: two copies out of sync
-source: CL28
-because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
-design: cl72-one-way-to-touch-the-board-the-kit-print
-replaced_by: F51
-created_at: 2026-11-27T02:42:06Z
-
-## F20 (fix, replaced): The stop check (CL30) counts every post with no sync base as unsent: sessions told to resend ~360-490 posts they never touched (CL76's part, this orchestrator 9-14 times)
-scope: project
-enforced_by: review
-theme: stale-board-copie
-source: CL73
-because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
-design: cl79-the-stop-check-counts-only-this-session
-replaced_by: F51
-created_at: 2026-11-27T09:15:12Z
-
-## F41 (fix, replaced): CL73 on main: a fresh session still lists _dashboard and _trains as unsent though it never touched them (cards rebuilt at start)
-scope: project
-enforced_by: review
-theme: stale-board-copie
-source: CL73 fresh-session check 09:20
-because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
-design: cl79-the-stop-check-counts-only-this-session
-replaced_by: F51
-created_at: 2026-11-27T09:23:30Z
-
-## F42 (fix, replaced): CL73 on main: the sync batch sets 15 kit_docs with no if_version, blind writes over the live copies
-scope: project
-enforced_by: review
-theme: stale-board-copie
-source: CL73 fresh-session check kit_docs
-because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
-design: cl79-the-stop-check-counts-only-this-session
-replaced_by: F51
-created_at: 2026-11-27T09:23:30Z
-
-## F54 (fix, replaced): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact sync` (CL72: make the
-scope: project
-enforced_by: review
-theme: stale board copy
-source: map1-run-water-through-the-map-kit-py-map-flo
-because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
-design: cl91-the-artifact-without-the-sync-layer-plai
-replaced_by: F51
-created_at: 2026-11-30T03:09:24Z
-
-## F55 (fix, replaced): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact sync` (CL72: make the
-scope: project
-enforced_by: review
-theme: stale board copy
-source: cl88-on-a-project-whose-kit-hooks-live-outsid
-because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
-design: cl91-the-artifact-without-the-sync-layer-plai
-replaced_by: F51
-created_at: 2026-11-30T03:23:46Z
-
-## F56 (fix, replaced): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact sync` (CL72: make the
-scope: project
-enforced_by: review
-theme: stale board copy
-source: cl92-a-conflict-only-in-the-ledger-or-the-map
-because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
-design: cl91-the-artifact-without-the-sync-layer-plai
-replaced_by: F51
-created_at: 2026-11-30T03:44:22Z
-
-## F58 (fix, replaced): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact sync` (CL72: make the
-scope: project
-enforced_by: review
-theme: stale board copy
-source: m13-every-hook-reads-the-orchestrator-role-o
-because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
-design: cl91-the-artifact-without-the-sync-layer-plai
-replaced_by: F51
-created_at: 2026-11-30T03:19:38Z
-
-## F62 (fix, replaced): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact sync` (CL72: make the
-scope: project
-enforced_by: review
-theme: stale board copy
-source: m15-an-error-a-session-starts-from-is-said-a
-because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
-design: cl91-the-artifact-without-the-sync-layer-plai
-replaced_by: F51
-created_at: 2026-11-30T03:34:39Z
-
-## F63 (fix, replaced): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact sync` (CL72: make the
-scope: project
-enforced_by: review
-theme: stale board copy
-source: m16-the-orchestrator-s-repeated-errors-becom
-because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
-design: cl91-the-artifact-without-the-sync-layer-plai
-replaced_by: F51
-created_at: 2026-11-30T03:23:17Z
-
-## F67 (fix, replaced): intent: I3 (a stale pin never blocks: a second refusal stops with the one command to run, an): no stress test of it failed under breaks (python3 -c "p='scripts/kit.py';s=open(p).read();a=' if ref and
-scope: project
-enforced_by: review
-theme: stale board copy
-source: cl91-the-artifact-without-the-sync-layer-plai
-because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
-design: cl90-web-sync-reads-the-versions-artifactdata
-replaced_by: F51
-created_at: 2026-12-01T20:17:06Z
-
-## F68 (fix, replaced): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post g1-the-owner-s-g
-scope: project
-enforced_by: review
-theme: literal-task-not-intent
-quote: Why is the map output so long ? Are we thinking about the right type of map ? If you reread my analogy
-source: g1-the-owner-s-goal-is-tested-on-real-data
-because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
-design: cl90-web-sync-reads-the-versions-artifactdata
-replaced_by: F51
-created_at: 2026-12-01T22:15:18Z
-
-## F70 (fix, replaced): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post g2f-cl72-cl72-on
-scope: project
-enforced_by: review
-theme: stale board copy
-source: g2f-cl72-cl72-on-its-goal-a-hand-written-write-th
-because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
-design: cl90-web-sync-reads-the-versions-artifactdata
-replaced_by: F51
-created_at: 2026-12-01T23:30:07Z
-
-## F71 (fix, replaced): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post g2f-cl83-cl83-on
-scope: project
-enforced_by: review
-theme: conflict with the trunk
-source: g2f-cl83-cl83-on-its-goal-a-merge-that-conflicts
-because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
-replaced_by: F51
-created_at: 2026-12-01T23:58:47Z
-
-## F73 (fix, replaced): MAP2 left its board post stale for hours: seven runs' results went only into the local form (sent at done), the post on the Artifact showed none of them until the owner asked; resume had printed lesson K4 (a post changed only locally is not on the board) at turn 1
-scope: project
-enforced_by: review
-theme: stale board copy
-quote: Umm, why haven't you updated the artifact at all ?????????
-source: MAP2 (2026-12-01)
-because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
-replaced_by: F51
-created_at: 2026-12-01T22:32:02Z
-
-## F74 (fix, replaced): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post map2-agents-judg
-scope: project
-enforced_by: review
-theme: stale board copy
-source: map2-agents-judge-the-map-a-blind-a-b-test-ma
-because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
-replaced_by: F51
-created_at: 2026-12-01T22:59:36Z
-
-## F75 (fix, replaced): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post cl16-the-board-t
-scope: project
-enforced_by: review
-theme: stale board copy
-source: cl16-the-board-travels-in-git-always-current
-because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
-replaced_by: F51
-created_at: 2026-12-01T21:54:18Z
-
-## F76 (fix, replaced): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post g2-re-test-by-go
-scope: project
-enforced_by: review
-theme: stale board copy
-source: g2-re-test-by-goal-board-data-and-green-mai
-because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
-replaced_by: F51
-created_at: 2026-12-01T21:54:46Z
-
-## F78 (fix, replaced): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post map2-agents-judg
-scope: project
-enforced_by: review
-theme: stale board copy
-source: map2-agents-judge-the-map-a-blind-a-b-test-ma
-because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
-replaced_by: F51
-created_at: 2026-12-01T23:48:17Z
-
-## F80 (fix, replaced): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post cl81-a-part-is-r
-scope: project
-enforced_by: review
-theme: stale board copy
-source: cl81-a-part-is-refused-only-for-work-it-took
-because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
-replaced_by: F51
-created_at: 2026-12-02T01:00:18Z
-
-## F81 (fix, replaced): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post cl85-a-suite-red
-scope: project
-enforced_by: review
-theme: stale board copy
-source: cl85-a-suite-red-on-main-becomes-a-step-at-on
-because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
-replaced_by: F51
-created_at: 2026-12-02T01:02:26Z
-
-## F82 (fix, replaced): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post cl82-the-local-o
-scope: project
-enforced_by: review
-theme: stale board copy
-source: cl82-the-local-orchestrator-leads-cli-include
-because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
-replaced_by: F51
-created_at: 2026-12-02T01:04:25Z
 
 ## F22 (fix, replaced): kit.py done refuses whenever main moved: CL60 merged main 3 times, CL61 twice, CL62, M3, CL72, CL71 each again after other landings
 scope: project
@@ -448,86 +53,6 @@ because: EM2: one more conflict with the trunk; CL92 merges append files by itse
 replaced_by: F47
 created_at: 2026-11-27T09:15:13Z
 
-## F53 (fix, replaced): the trunk moved since you started and merging it conflicts in .board/map-added.json: merge it yourself (`git fetch origin main && git merge --no-edit origin/main`), resolve, rerun the tests, then done
-scope: project
-enforced_by: review
-theme: conflict with the trunk
-source: cl90-web-sync-reads-the-versions-artifactdata
-because: EM2: one more conflict with the trunk; CL92 merges append files by itself, CL83 names a real conflict, CL71 ends the must-merge-main loop: their tests fail when one comes back
-design: cl92-a-conflict-only-in-the-ledger-or-the-map
-replaced_by: F47
-created_at: 2026-11-30T02:59:24Z
-
-## F57 (fix, replaced): the trunk moved since you started and merging it conflicts in .board/map-added.json: merge it yourself (`git fetch origin main && git merge --no-edit origin/main`), resolve, rerun the tests, then done
-scope: project
-enforced_by: review
-theme: conflict with the trunk
-source: m13-every-hook-reads-the-orchestrator-role-o
-because: EM2: one more conflict with the trunk; CL92 merges append files by itself, CL83 names a real conflict, CL71 ends the must-merge-main loop: their tests fail when one comes back
-design: cl92-a-conflict-only-in-the-ledger-or-the-map
-replaced_by: F47
-created_at: 2026-11-30T03:19:38Z
-
-## F59 (fix, replaced): the trunk moved since you started and merging it conflicts in .board/memory/ledger.md: merge it yourself (`git fetch origin main && git merge --no-edit origin/main`), resolve, rerun the tests, then do
-scope: project
-enforced_by: review
-theme: conflict with the trunk
-source: map1-run-water-through-the-map-kit-py-map-flo
-because: EM2: one more conflict with the trunk; CL92 merges append files by itself, CL83 names a real conflict, CL71 ends the must-merge-main loop: their tests fail when one comes back
-design: cl92-a-conflict-only-in-the-ledger-or-the-map
-replaced_by: F47
-created_at: 2026-11-30T03:10:40Z
-
-## F61 (fix, replaced): the trunk moved since you started and merging it conflicts in .board/map-added.json .board/memory/ledger.md: merge it yourself (`git fetch origin main && git merge --no-edit origin/main`), resolve, re
-scope: project
-enforced_by: review
-theme: conflict with the trunk
-source: m15-an-error-a-session-starts-from-is-said-a
-because: EM2: one more conflict with the trunk; CL92 merges append files by itself, CL83 names a real conflict, CL71 ends the must-merge-main loop: their tests fail when one comes back
-design: cl92-a-conflict-only-in-the-ledger-or-the-map
-replaced_by: F47
-created_at: 2026-11-30T03:34:39Z
-
-## F64 (fix, replaced): the trunk moved since you started and merging it conflicts in .board/map-added.json: merge it yourself (`git fetch origin main && git merge --no-edit origin/main`), resolve, rerun the tests, then done
-scope: project
-enforced_by: review
-theme: conflict with the trunk
-source: m16-the-orchestrator-s-repeated-errors-becom
-because: EM2: one more conflict with the trunk; CL92 merges append files by itself, CL83 names a real conflict, CL71 ends the must-merge-main loop: their tests fail when one comes back
-design: cl92-a-conflict-only-in-the-ledger-or-the-map
-replaced_by: F47
-created_at: 2026-11-30T03:23:17Z
-
-## F65 (fix, replaced): the trunk moved since you started and merging it conflicts in .board/map-added.json: merge it yourself (`git fetch origin main && git merge --no-edit origin/main`), resolve, rerun the tests, then done
-scope: project
-enforced_by: review
-theme: conflict with the trunk
-source: cl82-the-local-orchestrator-leads-cli-include
-because: EM2: one more conflict with the trunk; CL92 merges append files by itself, CL83 names a real conflict, CL71 ends the must-merge-main loop: their tests fail when one comes back
-design: cl92-a-conflict-only-in-the-ledger-or-the-map
-replaced_by: F47
-created_at: 2026-11-30T03:09:31Z
-
-## F25 (fix, replaced): M5 cut the orchestrator's repeat resume; nobody extended it to parts, which still read their task twice
-scope: project
-enforced_by: review
-theme: literal-task-not-intent
-source: CL77
-because: EM2: one more step that met its words and missed his goal (or done's intent refusal doing its job); the intent gate refuses a case not proved by a named, failing-able test
-design: cl80-intent-cases-count-only-when-a-named-tes
-replaced_by: F24
-created_at: 2026-11-27T09:15:14Z
-
-## F26 (fix, replaced): CL71 fixed generated files and land, not done's must-merge-main rule (same goal)
-scope: project
-enforced_by: review
-theme: literal-task-not-intent
-source: CL78
-because: EM2: one more step that met its words and missed his goal (or done's intent refusal doing its job); the intent gate refuses a case not proved by a named, failing-able test
-design: cl80-intent-cases-count-only-when-a-named-tes
-replaced_by: F24
-created_at: 2026-11-27T09:15:14Z
-
 ## F50 (fix, replaced): **redirect**: make the next part the orchestrator launches CL77's live trial and the owner's own try: record its first resume --role part (bytes, no false alarm) in CL77's post, put Harmonize's hook shadowing in its task, and show the owner its Done before more launches on this train
 scope: project
 enforced_by: review
@@ -536,45 +61,6 @@ source: q-cl77-done-attach-anlonlt-harmonize-so-i
 because: EM2: one more step that met its words and missed his goal (or done's intent refusal doing its job); the intent gate refuses a case not proved by a named, failing-able test
 replaced_by: F24
 created_at: 2026-11-30T01:30:57Z
-
-## F66 (fix, replaced): intent: no stress test failed under breaks (revert): a stress test that passes on the broken work tests nothing he meant; still passing: test_stress_I1_many_entries_both_sides_and_a_code_change_that_m
-scope: project
-enforced_by: review
-theme: conflict with the trunk
-source: cl92-a-conflict-only-in-the-ledger-or-the-map
-because: EM2: one more step that met its words and missed his goal (or done's intent refusal doing its job); the intent gate refuses a case not proved by a named, failing-able test
-design: cl92-a-conflict-only-in-the-ledger-or-the-map
-replaced_by: F24
-created_at: 2026-11-30T04:08:59Z
-
-## F77 (fix, replaced): The agents' test of the map (asked 2026-11-26 and 11-27: agents judge it, never the owner) was planned only on 11-30 and ran after MAP1: four days of map steps were checked by link checks, never by an agent using the map, the test that would have caught the neighbourhood map
-scope: project
-enforced_by: review
-theme: literal-task-not-intent
-quote: So why wasn't the map built that way, when that was explicitly my goal ?
-source: M1, M3, MAP1 (found by MAP2, 2026-12-01)
-because: EM2: one more step that met its words and missed his goal (or done's intent refusal doing its job); the intent gate refuses a case not proved by a named, failing-able test
-replaced_by: F24
-created_at: 2026-12-01T21:20:02Z
-
-## F79 (fix, replaced): MAP2 ran the wrong test three times before the owner steered it: 6 easy questions any model answers without a map (Sonnet 21/23 with no map; 1.3M tokens), list questions passed at 7 of 8 (not one check per item), then his 12 questions asked after the fact, which point at the pipe themselves (Haiku 71/72 with no map; 12.5M tokens) instead of his original tasks before anything went wrong
-scope: project
-enforced_by: review
-theme: literal-task-not-intent
-quote: The whole point is to avoid having to ask such questions, right ?
-source: MAP2 (2026-12-01)
-because: EM2: one more step that met its words and missed his goal (or done's intent refusal doing its job); the intent gate refuses a case not proved by a named, failing-able test
-replaced_by: F24
-created_at: 2026-12-01T21:20:02Z
-
-## F83 (fix, replaced): intent: no case marked [goal]: one case tests his goal itself on real data (the live board, this repo, Harmonize or the French repo; an agent doing one of his real tasks when the step is for agents),
-scope: project
-enforced_by: review
-theme: conflict with the trunk
-source: cl83-the-save-names-a-conflict-marked-file-ev
-because: EM2: one more step that met its words and missed his goal (or done's intent refusal doing its job); the intent gate refuses a case not proved by a named, failing-able test
-replaced_by: F24
-created_at: 2026-12-02T01:05:07Z
 
 ## F21 (fix, replaced): CL59's branch carried CL16's unlanded commits; CL59 held ~5 h
 scope: project
@@ -603,56 +89,6 @@ because: EM2: one more branch refused for carrying another step's work: the refu
 replaced_by: O1
 created_at: 2026-11-29T20:44:48Z
 
-## F28 (fix, replaced): Orchestrator 4 overwrote CL60 and CL61 real_project (both BROKEN ON HARMONIZE) with a lighter no-regression run; restored after
-scope: project
-enforced_by: review
-theme: orchestrator-error
-source: CL76
-because: EM2: one orchestrator error, or a fragment of the owner's correction with no rule of its own: M16 makes the kinds that repeat refusals and logs each correction; a quoted swear word holds no lesson to keep
-design: m16-the-orchestrator-s-repeated-errors-becom
-replaced_by: F27
-created_at: 2026-11-27T09:15:15Z
-
-## F29 (fix, replaced): Orchestrator 4 answered the owner's M-line question meant for the Antigravity orchestrator and marked it read; undone
-scope: project
-enforced_by: review
-theme: orchestrator-error
-source: CL66
-because: EM2: one orchestrator error, or a fragment of the owner's correction with no rule of its own: M16 makes the kinds that repeat refusals and logs each correction; a quoted swear word holds no lesson to keep
-design: m16-the-orchestrator-s-repeated-errors-becom
-replaced_by: F27
-created_at: 2026-11-27T09:15:15Z
-
-## F30 (fix, replaced): Orchestrator 4 never wrote the review-scope step it proposed; owner assumed it existed
-scope: project
-enforced_by: review
-theme: orchestrator-error
-source: CL75
-because: EM2: one orchestrator error, or a fragment of the owner's correction with no rule of its own: M16 makes the kinds that repeat refusals and logs each correction; a quoted swear word holds no lesson to keep
-design: m16-the-orchestrator-s-repeated-errors-becom
-replaced_by: F27
-created_at: 2026-11-27T09:15:16Z
-
-## F31 (fix, replaced): Orchestrator 4 started orchestrator 5 without source_url: no checkout, could not land anything
-scope: project
-enforced_by: review
-theme: orchestrator-error
-source: handover.py
-because: EM2: one orchestrator error, or a fragment of the owner's correction with no rule of its own: M16 makes the kinds that repeat refusals and logs each correction; a quoted swear word holds no lesson to keep
-design: m16-the-orchestrator-s-repeated-errors-becom
-replaced_by: F27
-created_at: 2026-11-27T09:15:16Z
-
-## F32 (fix, replaced): Orchestrator 4 created a duplicate post id (cl78-...-a) by updating a wrong id; marked removed
-scope: project
-enforced_by: review
-theme: orchestrator-error
-source: board_cli
-because: EM2: one orchestrator error, or a fragment of the owner's correction with no rule of its own: M16 makes the kinds that repeat refusals and logs each correction; a quoted swear word holds no lesson to keep
-design: m16-the-orchestrator-s-repeated-errors-becom
-replaced_by: F27
-created_at: 2026-11-27T09:15:16Z
-
 ## F39 (fix, replaced): Owner ordered no review/no tests; pre-push guard and kit_guard refuse pushing CL76+CL78 to main or even to a branch (--no-verify refused)
 scope: project
 enforced_by: review
@@ -661,26 +97,6 @@ source: CL75
 because: EM2: one orchestrator error, or a fragment of the owner's correction with no rule of its own: M16 makes the kinds that repeat refusals and logs each correction; a quoted swear word holds no lesson to keep
 replaced_by: F27
 created_at: 2026-11-27T09:15:18Z
-
-## F44 (fix, replaced): Orchestrator 4 found the ledger dropping repeats and only mentioned it; owner had to ask for the step (CL80). Same pattern as the 'good gap' remark of 03:24
-scope: project
-enforced_by: review
-theme: orchestrator-error
-source: orchestrator 4 mentioned-not-added CL80
-because: EM2: one orchestrator error, or a fragment of the owner's correction with no rule of its own: M16 makes the kinds that repeat refusals and logs each correction; a quoted swear word holds no lesson to keep
-design: m16-the-orchestrator-s-repeated-errors-becom
-replaced_by: F27
-created_at: 2026-11-27T09:27:47Z
-
-## F45 (fix, replaced): Orchestrator 4 created stray duplicate posts twice (cl78-...-a, cl80-...-second) by updating a guessed id instead of the one step new returned
-scope: project
-enforced_by: review
-theme: orchestrator-error
-source: orchestrator 4 stray ids
-because: EM2: one orchestrator error, or a fragment of the owner's correction with no rule of its own: M16 makes the kinds that repeat refusals and logs each correction; a quoted swear word holds no lesson to keep
-design: m16-the-orchestrator-s-repeated-errors-becom
-replaced_by: F27
-created_at: 2026-11-27T09:27:47Z
 
 ## O2 (observation, replaced): Did not run resume --role orchestrator before acting; ran web_takeover and synced first
 scope: project
@@ -1065,3 +481,674 @@ theme: session-refused
 source: CL74
 because: EM2: the platform's classifier refused create_session: outside the kit, nothing here can check it; the redo log counts the time it cost
 created_at: 2026-11-27T09:15:17Z
+
+## F2 (fix, replaced): The orchestrator's brief rule written for one platform applied to the others
+scope: project
+enforced_by: review
+theme: platform leak
+source: CL28
+because: EM2: one more case of a rule made for one platform leaking to another; PLATFORM_RULES and its test refuse an un-rowed check
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: F1
+created_at: 2026-11-27T02:42:03Z
+
+## F3 (fix, replaced): The usage ledger read one platform's session files on every platform
+scope: project
+enforced_by: review
+theme: platform leak
+source: CL37
+because: EM2: one more case of a rule made for one platform leaking to another; PLATFORM_RULES and its test refuse an un-rowed check
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: F1
+created_at: 2026-11-27T02:42:03Z
+
+## F4 (fix, replaced): agy: the STALE gate made for the web stopped agy's runtime
+scope: project
+enforced_by: review
+theme: platform leak
+source: CL44 item 1
+because: EM2: one more case of a rule made for one platform leaking to another; PLATFORM_RULES and its test refuse an un-rowed check
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: F1
+created_at: 2026-11-27T02:42:04Z
+
+## F5 (fix, replaced): agy: the PreToolUse schema of Claude Code given to agy
+scope: project
+enforced_by: review
+theme: platform leak
+source: CL44 item 9
+because: EM2: one more case of a rule made for one platform leaking to another; PLATFORM_RULES and its test refuse an un-rowed check
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: F1
+created_at: 2026-11-27T02:42:04Z
+
+## F6 (fix, replaced): A session on a computer wrote to the Artifact, a rule for the web applied to computers
+scope: project
+enforced_by: review
+theme: platform leak
+source: CL51
+because: EM2: one more case of a rule made for one platform leaking to another; PLATFORM_RULES and its test refuse an un-rowed check
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: F1
+created_at: 2026-11-27T02:42:04Z
+
+## F7 (fix, replaced): On a computer a part ran the web's real-project rule
+scope: project
+enforced_by: review
+theme: platform leak
+source: R4
+because: EM2: one more case of a rule made for one platform leaking to another; PLATFORM_RULES and its test refuse an un-rowed check
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: F1
+created_at: 2026-11-27T02:42:04Z
+
+## F8 (fix, replaced): The cards agent retired on computer installs broke the web's orchestrator on the same repo (fixed again by 38b1803)
+scope: project
+enforced_by: review
+theme: platform leak
+source: commit 106bba6
+because: EM2: one more case of a rule made for one platform leaking to another; PLATFORM_RULES and its test refuse an un-rowed check
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: F1
+created_at: 2026-11-27T02:42:04Z
+
+## F11 (fix, replaced): resume --role part printed the task and exited 0 when its sandbox hid git and the board
+scope: project
+enforced_by: review
+theme: silent error
+source: commit bd6791b
+because: EM2: one more case of an error said as a quiet success; M15's startup-error tests fail when one is hidden again
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: R8
+created_at: 2026-11-27T02:42:05Z
+
+## F12 (fix, replaced): M1: the map's overview said nothing of the 568 files it could not read
+scope: project
+enforced_by: review
+theme: silent error
+source: commit 376fa17
+because: EM2: one more case of an error said as a quiet success; M15's startup-error tests fail when one is hidden again
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: R8
+created_at: 2026-11-27T02:42:05Z
+
+## F13 (fix, replaced): Page tests went on when a seeded post was refused
+scope: project
+enforced_by: review
+theme: silent error
+source: commit 0703d5e
+because: EM2: one more case of an error said as a quiet success; M15's startup-error tests fail when one is hidden again
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: R8
+created_at: 2026-11-27T02:42:06Z
+
+## F69 (fix, replaced): M1's route reader found 0 routes on board, though kit/board/board_server.py serves dozens of /_api/ routes: the one real flow the map had (screen field -> route -> handler -> table) was empty on the kit's own repo, and no check said so
+scope: project
+enforced_by: review
+theme: silent error
+source: M1 (found by MAP2, 2026-12-01)
+because: EM2: one more case of an error said as a quiet success; M15's startup-error tests fail when one is hidden again
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: R8
+created_at: 2026-12-01T21:20:02Z
+
+## R1 (rule, replaced): Git is the one store of the board and the memory: no second copy that nothing keeps equal
+scope: project
+enforced_by: review
+theme: git is the one source
+quote: No sprawl, no double copies: git is the one store; every post and comment a file
+source: docs/KIT-GOALS.md (the owner's goals, f189539 2026-11-24)
+because: EM2: the same decision (git is the one source, every other copy follows it) said again or one case of a copy drifting; CL16's board-in-git tests and the kit-copies test fail when a copy stops following git
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: D4
+created_at: 2026-11-27T02:42:14Z
+
+## R2 (rule, replaced): Git is the one source: a board, a mirror or an Artifact copy follows it
+scope: project
+enforced_by: review
+theme: git is the one source
+quote: git is the one source
+source: the M10 task: said about ten times by 2026-11-26 (the orchestrator's count, chat)
+because: EM2: the same decision (git is the one source, every other copy follows it) said again or one case of a copy drifting; CL16's board-in-git tests and the kit-copies test fail when a copy stops following git
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: D4
+created_at: 2026-11-27T02:42:14Z
+
+## F15 (fix, replaced): artifact load wrote the Artifact's older copies over 11 newer local posts
+scope: project
+enforced_by: review
+theme: two copies out of sync
+source: CL51
+because: EM2: the same decision (git is the one source, every other copy follows it) said again or one case of a copy drifting; CL16's board-in-git tests and the kit-copies test fail when a copy stops following git
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: D4
+created_at: 2026-11-27T02:42:06Z
+
+## F16 (fix, replaced): The Artifact and the board's git copy drifted apart with nothing reconciling them
+scope: project
+enforced_by: review
+theme: two copies out of sync
+source: CL45
+because: EM2: the same decision (git is the one source, every other copy follows it) said again or one case of a copy drifting; CL16's board-in-git tests and the kit-copies test fail when a copy stops following git
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: D4
+created_at: 2026-11-27T02:42:06Z
+
+## F17 (fix, replaced): The installed .kit copies were older than kit/ after a merge (CL44)
+scope: project
+enforced_by: review
+theme: two copies out of sync
+source: commit cfe798c
+because: EM2: the same decision (git is the one source, every other copy follows it) said again or one case of a copy drifting; CL16's board-in-git tests and the kit-copies test fail when a copy stops following git
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: D4
+created_at: 2026-11-27T02:42:06Z
+
+## F18 (fix, replaced): The kit's own .kit copies were older than kit/ (CL33)
+scope: project
+enforced_by: review
+theme: two copies out of sync
+source: commit 7821ba3
+because: EM2: the same decision (git is the one source, every other copy follows it) said again or one case of a copy drifting; CL16's board-in-git tests and the kit-copies test fail when a copy stops following git
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: D4
+created_at: 2026-11-27T02:42:07Z
+
+## F19 (fix, replaced): A second copy of the orchestrator's guide beside resume
+scope: project
+enforced_by: review
+theme: two copies out of sync
+source: commit 22e889c
+because: EM2: the same decision (git is the one source, every other copy follows it) said again or one case of a copy drifting; CL16's board-in-git tests and the kit-copies test fail when a copy stops following git
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: D4
+created_at: 2026-11-27T02:42:07Z
+
+## F14 (fix, replaced): A post updated on the local copy only: the Artifact still showed it planned (K4)
+scope: project
+enforced_by: review
+theme: two copies out of sync
+source: CL28
+because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: F51
+created_at: 2026-11-27T02:42:06Z
+
+## F20 (fix, replaced): The stop check (CL30) counts every post with no sync base as unsent: sessions told to resend ~360-490 posts they never touched (CL76's part, this orchestrator 9-14 times)
+scope: project
+enforced_by: review
+theme: stale-board-copie
+source: CL73
+because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: F51
+created_at: 2026-11-27T09:15:12Z
+
+## F41 (fix, replaced): CL73 on main: a fresh session still lists _dashboard and _trains as unsent though it never touched them (cards rebuilt at start)
+scope: project
+enforced_by: review
+theme: stale-board-copie
+source: CL73 fresh-session check 09:20
+because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: F51
+created_at: 2026-11-27T09:23:30Z
+
+## F42 (fix, replaced): CL73 on main: the sync batch sets 15 kit_docs with no if_version, blind writes over the live copies
+scope: project
+enforced_by: review
+theme: stale-board-copie
+source: CL73 fresh-session check kit_docs
+because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: F51
+created_at: 2026-11-27T09:23:30Z
+
+## F54 (fix, replaced): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact sync` (CL72: make the
+scope: project
+enforced_by: review
+theme: stale board copy
+source: map1-run-water-through-the-map-kit-py-map-flo
+because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: F51
+created_at: 2026-11-30T03:09:24Z
+
+## F55 (fix, replaced): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact sync` (CL72: make the
+scope: project
+enforced_by: review
+theme: stale board copy
+source: cl88-on-a-project-whose-kit-hooks-live-outsid
+because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: F51
+created_at: 2026-11-30T03:23:46Z
+
+## F56 (fix, replaced): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact sync` (CL72: make the
+scope: project
+enforced_by: review
+theme: stale board copy
+source: cl92-a-conflict-only-in-the-ledger-or-the-map
+because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: F51
+created_at: 2026-11-30T03:44:22Z
+
+## F58 (fix, replaced): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact sync` (CL72: make the
+scope: project
+enforced_by: review
+theme: stale board copy
+source: m13-every-hook-reads-the-orchestrator-role-o
+because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: F51
+created_at: 2026-11-30T03:19:38Z
+
+## F62 (fix, replaced): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact sync` (CL72: make the
+scope: project
+enforced_by: review
+theme: stale board copy
+source: m15-an-error-a-session-starts-from-is-said-a
+because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: F51
+created_at: 2026-11-30T03:34:39Z
+
+## F63 (fix, replaced): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact sync` (CL72: make the
+scope: project
+enforced_by: review
+theme: stale board copy
+source: m16-the-orchestrator-s-repeated-errors-becom
+because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: F51
+created_at: 2026-11-30T03:23:17Z
+
+## F67 (fix, replaced): intent: I3 (a stale pin never blocks: a second refusal stops with the one command to run, an): no stress test of it failed under breaks (python3 -c "p='scripts/kit.py';s=open(p).read();a=' if ref and
+scope: project
+enforced_by: review
+theme: stale board copy
+source: cl91-the-artifact-without-the-sync-layer-plai
+because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: F51
+created_at: 2026-12-01T20:17:06Z
+
+## F68 (fix, replaced): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post g1-the-owner-s-g
+scope: project
+enforced_by: review
+theme: literal-task-not-intent
+quote: Why is the map output so long ? Are we thinking about the right type of map ? If you reread my analogy
+source: g1-the-owner-s-goal-is-tested-on-real-data
+because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: F51
+created_at: 2026-12-01T22:15:18Z
+
+## F70 (fix, replaced): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post g2f-cl72-cl72-on
+scope: project
+enforced_by: review
+theme: stale board copy
+source: g2f-cl72-cl72-on-its-goal-a-hand-written-write-th
+because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: F51
+created_at: 2026-12-01T23:30:07Z
+
+## F71 (fix, replaced): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post g2f-cl83-cl83-on
+scope: project
+enforced_by: review
+theme: conflict with the trunk
+source: g2f-cl83-cl83-on-its-goal-a-merge-that-conflicts
+because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: F51
+created_at: 2026-12-01T23:58:47Z
+
+## F73 (fix, replaced): MAP2 left its board post stale for hours: seven runs' results went only into the local form (sent at done), the post on the Artifact showed none of them until the owner asked; resume had printed lesson K4 (a post changed only locally is not on the board) at turn 1
+scope: project
+enforced_by: review
+theme: stale board copy
+quote: Umm, why haven't you updated the artifact at all ?????????
+source: MAP2 (2026-12-01)
+because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: F51
+created_at: 2026-12-01T22:32:02Z
+
+## F74 (fix, replaced): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post map2-agents-judg
+scope: project
+enforced_by: review
+theme: stale board copy
+source: map2-agents-judge-the-map-a-blind-a-b-test-ma
+because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: F51
+created_at: 2026-12-01T22:59:36Z
+
+## F75 (fix, replaced): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post cl16-the-board-t
+scope: project
+enforced_by: review
+theme: stale board copy
+source: cl16-the-board-travels-in-git-always-current
+because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: F51
+created_at: 2026-12-01T21:54:18Z
+
+## F76 (fix, replaced): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post g2-re-test-by-go
+scope: project
+enforced_by: review
+theme: stale board copy
+source: g2-re-test-by-goal-board-data-and-green-mai
+because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: F51
+created_at: 2026-12-01T21:54:46Z
+
+## F78 (fix, replaced): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post map2-agents-judg
+scope: project
+enforced_by: review
+theme: stale board copy
+source: map2-agents-judge-the-map-a-blind-a-b-test-ma
+because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: F51
+created_at: 2026-12-01T23:48:17Z
+
+## F80 (fix, replaced): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post cl81-a-part-is-r
+scope: project
+enforced_by: review
+theme: stale board copy
+source: cl81-a-part-is-refused-only-for-work-it-took
+because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: F51
+created_at: 2026-12-02T01:00:18Z
+
+## F81 (fix, replaced): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post cl85-a-suite-red
+scope: project
+enforced_by: review
+theme: stale board copy
+source: cl85-a-suite-red-on-main-becomes-a-step-at-on
+because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: F51
+created_at: 2026-12-02T01:02:26Z
+
+## F82 (fix, replaced): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post cl82-the-local-o
+scope: project
+enforced_by: review
+theme: stale board copy
+source: cl82-the-local-orchestrator-leads-cli-include
+because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: F51
+created_at: 2026-12-02T01:04:25Z
+
+## F53 (fix, replaced): the trunk moved since you started and merging it conflicts in .board/map-added.json: merge it yourself (`git fetch origin main && git merge --no-edit origin/main`), resolve, rerun the tests, then done
+scope: project
+enforced_by: review
+theme: conflict with the trunk
+source: cl90-web-sync-reads-the-versions-artifactdata
+because: EM2: one more conflict with the trunk; CL92 merges append files by itself, CL83 names a real conflict, CL71 ends the must-merge-main loop: their tests fail when one comes back
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: F47
+created_at: 2026-11-30T02:59:24Z
+
+## F57 (fix, replaced): the trunk moved since you started and merging it conflicts in .board/map-added.json: merge it yourself (`git fetch origin main && git merge --no-edit origin/main`), resolve, rerun the tests, then done
+scope: project
+enforced_by: review
+theme: conflict with the trunk
+source: m13-every-hook-reads-the-orchestrator-role-o
+because: EM2: one more conflict with the trunk; CL92 merges append files by itself, CL83 names a real conflict, CL71 ends the must-merge-main loop: their tests fail when one comes back
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: F47
+created_at: 2026-11-30T03:19:38Z
+
+## F59 (fix, replaced): the trunk moved since you started and merging it conflicts in .board/memory/ledger.md: merge it yourself (`git fetch origin main && git merge --no-edit origin/main`), resolve, rerun the tests, then do
+scope: project
+enforced_by: review
+theme: conflict with the trunk
+source: map1-run-water-through-the-map-kit-py-map-flo
+because: EM2: one more conflict with the trunk; CL92 merges append files by itself, CL83 names a real conflict, CL71 ends the must-merge-main loop: their tests fail when one comes back
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: F47
+created_at: 2026-11-30T03:10:40Z
+
+## F61 (fix, replaced): the trunk moved since you started and merging it conflicts in .board/map-added.json .board/memory/ledger.md: merge it yourself (`git fetch origin main && git merge --no-edit origin/main`), resolve, re
+scope: project
+enforced_by: review
+theme: conflict with the trunk
+source: m15-an-error-a-session-starts-from-is-said-a
+because: EM2: one more conflict with the trunk; CL92 merges append files by itself, CL83 names a real conflict, CL71 ends the must-merge-main loop: their tests fail when one comes back
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: F47
+created_at: 2026-11-30T03:34:39Z
+
+## F64 (fix, replaced): the trunk moved since you started and merging it conflicts in .board/map-added.json: merge it yourself (`git fetch origin main && git merge --no-edit origin/main`), resolve, rerun the tests, then done
+scope: project
+enforced_by: review
+theme: conflict with the trunk
+source: m16-the-orchestrator-s-repeated-errors-becom
+because: EM2: one more conflict with the trunk; CL92 merges append files by itself, CL83 names a real conflict, CL71 ends the must-merge-main loop: their tests fail when one comes back
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: F47
+created_at: 2026-11-30T03:23:17Z
+
+## F65 (fix, replaced): the trunk moved since you started and merging it conflicts in .board/map-added.json: merge it yourself (`git fetch origin main && git merge --no-edit origin/main`), resolve, rerun the tests, then done
+scope: project
+enforced_by: review
+theme: conflict with the trunk
+source: cl82-the-local-orchestrator-leads-cli-include
+because: EM2: one more conflict with the trunk; CL92 merges append files by itself, CL83 names a real conflict, CL71 ends the must-merge-main loop: their tests fail when one comes back
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: F47
+created_at: 2026-11-30T03:09:31Z
+
+## F25 (fix, replaced): M5 cut the orchestrator's repeat resume; nobody extended it to parts, which still read their task twice
+scope: project
+enforced_by: review
+theme: literal-task-not-intent
+source: CL77
+because: EM2: one more step that met its words and missed his goal (or done's intent refusal doing its job); the intent gate refuses a case not proved by a named, failing-able test
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: F24
+created_at: 2026-11-27T09:15:14Z
+
+## F26 (fix, replaced): CL71 fixed generated files and land, not done's must-merge-main rule (same goal)
+scope: project
+enforced_by: review
+theme: literal-task-not-intent
+source: CL78
+because: EM2: one more step that met its words and missed his goal (or done's intent refusal doing its job); the intent gate refuses a case not proved by a named, failing-able test
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: F24
+created_at: 2026-11-27T09:15:14Z
+
+## F66 (fix, replaced): intent: no stress test failed under breaks (revert): a stress test that passes on the broken work tests nothing he meant; still passing: test_stress_I1_many_entries_both_sides_and_a_code_change_that_m
+scope: project
+enforced_by: review
+theme: conflict with the trunk
+source: cl92-a-conflict-only-in-the-ledger-or-the-map
+because: EM2: one more step that met its words and missed his goal (or done's intent refusal doing its job); the intent gate refuses a case not proved by a named, failing-able test
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: F24
+created_at: 2026-11-30T04:08:59Z
+
+## F77 (fix, replaced): The agents' test of the map (asked 2026-11-26 and 11-27: agents judge it, never the owner) was planned only on 11-30 and ran after MAP1: four days of map steps were checked by link checks, never by an agent using the map, the test that would have caught the neighbourhood map
+scope: project
+enforced_by: review
+theme: literal-task-not-intent
+quote: So why wasn't the map built that way, when that was explicitly my goal ?
+source: M1, M3, MAP1 (found by MAP2, 2026-12-01)
+because: EM2: one more step that met its words and missed his goal (or done's intent refusal doing its job); the intent gate refuses a case not proved by a named, failing-able test
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: F24
+created_at: 2026-12-01T21:20:02Z
+
+## F79 (fix, replaced): MAP2 ran the wrong test three times before the owner steered it: 6 easy questions any model answers without a map (Sonnet 21/23 with no map; 1.3M tokens), list questions passed at 7 of 8 (not one check per item), then his 12 questions asked after the fact, which point at the pipe themselves (Haiku 71/72 with no map; 12.5M tokens) instead of his original tasks before anything went wrong
+scope: project
+enforced_by: review
+theme: literal-task-not-intent
+quote: The whole point is to avoid having to ask such questions, right ?
+source: MAP2 (2026-12-01)
+because: EM2: one more step that met its words and missed his goal (or done's intent refusal doing its job); the intent gate refuses a case not proved by a named, failing-able test
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: F24
+created_at: 2026-12-01T21:20:02Z
+
+## F83 (fix, replaced): intent: no case marked [goal]: one case tests his goal itself on real data (the live board, this repo, Harmonize or the French repo; an agent doing one of his real tasks when the step is for agents),
+scope: project
+enforced_by: review
+theme: conflict with the trunk
+source: cl83-the-save-names-a-conflict-marked-file-ev
+because: EM2: one more step that met its words and missed his goal (or done's intent refusal doing its job); the intent gate refuses a case not proved by a named, failing-able test
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: F24
+created_at: 2026-12-02T01:05:07Z
+
+## F28 (fix, replaced): Orchestrator 4 overwrote CL60 and CL61 real_project (both BROKEN ON HARMONIZE) with a lighter no-regression run; restored after
+scope: project
+enforced_by: review
+theme: orchestrator-error
+source: CL76
+because: EM2: one orchestrator error, or a fragment of the owner's correction with no rule of its own: M16 makes the kinds that repeat refusals and logs each correction; a quoted swear word holds no lesson to keep
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: F27
+created_at: 2026-11-27T09:15:15Z
+
+## F29 (fix, replaced): Orchestrator 4 answered the owner's M-line question meant for the Antigravity orchestrator and marked it read; undone
+scope: project
+enforced_by: review
+theme: orchestrator-error
+source: CL66
+because: EM2: one orchestrator error, or a fragment of the owner's correction with no rule of its own: M16 makes the kinds that repeat refusals and logs each correction; a quoted swear word holds no lesson to keep
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: F27
+created_at: 2026-11-27T09:15:15Z
+
+## F30 (fix, replaced): Orchestrator 4 never wrote the review-scope step it proposed; owner assumed it existed
+scope: project
+enforced_by: review
+theme: orchestrator-error
+source: CL75
+because: EM2: one orchestrator error, or a fragment of the owner's correction with no rule of its own: M16 makes the kinds that repeat refusals and logs each correction; a quoted swear word holds no lesson to keep
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: F27
+created_at: 2026-11-27T09:15:16Z
+
+## F31 (fix, replaced): Orchestrator 4 started orchestrator 5 without source_url: no checkout, could not land anything
+scope: project
+enforced_by: review
+theme: orchestrator-error
+source: handover.py
+because: EM2: one orchestrator error, or a fragment of the owner's correction with no rule of its own: M16 makes the kinds that repeat refusals and logs each correction; a quoted swear word holds no lesson to keep
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: F27
+created_at: 2026-11-27T09:15:16Z
+
+## F32 (fix, replaced): Orchestrator 4 created a duplicate post id (cl78-...-a) by updating a wrong id; marked removed
+scope: project
+enforced_by: review
+theme: orchestrator-error
+source: board_cli
+because: EM2: one orchestrator error, or a fragment of the owner's correction with no rule of its own: M16 makes the kinds that repeat refusals and logs each correction; a quoted swear word holds no lesson to keep
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: F27
+created_at: 2026-11-27T09:15:16Z
+
+## F44 (fix, replaced): Orchestrator 4 found the ledger dropping repeats and only mentioned it; owner had to ask for the step (CL80). Same pattern as the 'good gap' remark of 03:24
+scope: project
+enforced_by: review
+theme: orchestrator-error
+source: orchestrator 4 mentioned-not-added CL80
+because: EM2: one orchestrator error, or a fragment of the owner's correction with no rule of its own: M16 makes the kinds that repeat refusals and logs each correction; a quoted swear word holds no lesson to keep
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: F27
+created_at: 2026-11-27T09:27:47Z
+
+## F45 (fix, replaced): Orchestrator 4 created stray duplicate posts twice (cl78-...-a, cl80-...-second) by updating a guessed id instead of the one step new returned
+scope: project
+enforced_by: review
+theme: orchestrator-error
+source: orchestrator 4 stray ids
+because: EM2: one orchestrator error, or a fragment of the owner's correction with no rule of its own: M16 makes the kinds that repeat refusals and logs each correction; a quoted swear word holds no lesson to keep
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: F27
+created_at: 2026-11-27T09:27:47Z
+
+## F85 (fix, replaced): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post em1-a-memory-ent
+scope: project
+enforced_by: open
+theme: stale board copy
+source: em1-a-memory-entry-is-closed-only-by-a-check
+because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: F51
+created_at: 2026-12-02T01:48:44Z
+
+## F86 (fix, replaced): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post cl67-the-orchest
+scope: project
+enforced_by: review
+theme: stale board copy
+source: cl67-the-orchestrator-s-push-never-sends-the
+because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
+design: em5-the-nine-repeated-themes-each-get-a-chec
+replaced_by: F51
+created_at: 2026-12-02T01:42:01Z
+
+## F87 (fix, replaced): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post m19-any-role-s-c
+scope: project
+enforced_by: open
+theme: stale board copy
+source: m19-any-role-s-correction-is-logged-and-foun
+because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
+replaced_by: F51
+created_at: 2026-12-02T02:32:18Z
+
+## F84 (fix, replaced): the trunk moved since you started and your check fails merged with it (exit 1): assertIn("still passes after breaks", r.get("error", "")) ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+scope: project
+enforced_by: open
+theme: branch behind the trunk
+source: em1-a-memory-entry-is-closed-only-by-a-check
+because: EM2: one more conflict with the trunk; CL92 merges append files by itself, CL83 names a real conflict, CL71 ends the must-merge-main loop: their tests fail when one comes back
+replaced_by: F47
+created_at: 2026-12-02T01:48:44Z
+
+## O42 (observation, replaced): The owner corrected the orchestrator: "why do I"
+scope: project
+enforced_by: review
+theme: orchestrator-error
+quote: Ok, so fix all of that. How many parts, what priority, what is the inferred, extrapolated, extended goal of each, etc. why do I even need to tell you this ?
+source: session 4fb1fc6c-83f5-5dbd-b544-2d54e7220a15
+because: EM2: one orchestrator error, or a fragment of the owner's correction with no rule of its own: M16 makes the kinds that repeat refusals and logs each correction; a quoted swear word holds no lesson to keep
+replaced_by: F27
+created_at: 2026-12-02T01:13:27Z
+
+## O43 (observation, replaced): WASTE: 7 board calls (ArtifactData) this turn. Say the cost to the owner in one line and propose the cheaper rule (batch them: `kit.py resume` makes the one filtered read, `kit.py artifact post <id>`
+scope: project
+enforced_by: review
+theme: token-waste
+source: session 4fb1fc6c-83f5-5dbd-b544-2d54e7220a15
+because: EM2: one more WASTE line the hook wrote: the hook saying it is the check; the line itself teaches nothing new
+replaced_by: O18
+created_at: 2026-12-02T01:20:36Z
+
+## O44 (observation, replaced): WASTE: the same tests run 3 times this turn (`python3 -m unittest tests.test_em1_enforced_memory tests.tes`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing t
+scope: project
+enforced_by: open
+theme: token-waste
+source: session e6c1c908-859f-5a13-b29a-a3f56de3d833
+because: EM2: one more WASTE line the hook wrote: the hook saying it is the check; the line itself teaches nothing new
+replaced_by: O18
+created_at: 2026-12-02T01:49:23Z
+
+## O45 (observation, replaced): WASTE: 7 board calls (ArtifactData) this turn. Say the cost to the owner in one line and propose the cheaper rule (batch them: `kit.py resume` makes the one filtered read, `kit.py artifact post <id>`
+scope: project
+enforced_by: open
+theme: token-waste
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+because: EM2: one more WASTE line the hook wrote: the hook saying it is the check; the line itself teaches nothing new
+replaced_by: O18
+created_at: 2026-12-02T02:19:45Z
