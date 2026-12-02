@@ -50,6 +50,16 @@ def edit(path, old, new):
         fh.write(s.replace(old, new, 1))
 
 
+def far_line(text):
+    """A line far from the top that names one place: non-blank and found once (the middle line can be blank, and
+    `edit` replacing "" would hit position 0, next to the other side's change: LW1, 2026-12-02)."""
+    lines = text.splitlines()
+    for ln in lines[len(lines) // 2:]:
+        if ln.strip() and text.count(ln) == 1:
+            return ln
+    raise AssertionError("no unique line in the second half")
+
+
 class KitRepo(unittest.TestCase):
     """A scratch repository with this checkout's kit, on `main`, and a step branch `step`."""
 
