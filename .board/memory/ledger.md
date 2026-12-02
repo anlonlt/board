@@ -1156,3 +1156,17 @@ enforced_by: open
 theme: token-waste
 source: session e6c1c908-859f-5a13-b29a-a3f56de3d833
 created_at: 2026-12-02T01:49:23Z
+
+## F87 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post m19-any-role-s-c
+scope: project
+enforced_by: open
+theme: stale board copy
+source: m19-any-role-s-correction-is-logged-and-foun
+created_at: 2026-12-02T02:32:18Z
+
+## O45 (observation, active): WASTE: 7 board calls (ArtifactData) this turn. Say the cost to the owner in one line and propose the cheaper rule (batch them: `kit.py resume` makes the one filtered read, `kit.py artifact post <id>`
+scope: project
+enforced_by: open
+theme: token-waste
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+created_at: 2026-12-02T02:19:45Z
