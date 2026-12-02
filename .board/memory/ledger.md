@@ -1170,3 +1170,11 @@ enforced_by: open
 theme: token-waste
 source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
 created_at: 2026-12-02T02:19:45Z
+
+## O46 (observation, active): The owner corrected the orchestrator: "fuck"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: The fuck are you doing sending em1 back ????? What the fuck did I say about any fucking loop you dumb bitch ?????
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b (orchestrator)
+created_at: 2026-12-02T02:41:04Z
