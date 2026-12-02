@@ -1,11 +1,25 @@
 {
- "body": "main is green since ca9b2a7; closing the shallow-clone hole that fix left (snapshot read from git history)",
+ "artifacts": [
+  ".board/memory/ledger.md",
+  "scripts/kit.py",
+  "tests/fixtures/m10_ledger_77c71635.md",
+  "tests/test_cl91_no_sync_layer.py",
+  "tests/test_launch.py",
+  "tests/test_m10_fix_kinds.py"
+ ],
+ "bars": [
+  "test_m10_fix_kinds alone, full clone of this branch: 20 of 20 pass (main before: 15 of 15; at 10c2d3a: 13 of 15)",
+  "same file, depth-20 clone without commit 77c71635: this branch 20 of 20, main 13 of 15"
+ ],
+ "body": "The M10 test was already green on main by the time I started: another session froze the ledger it reads. That freeze still read an old commit from git history, so in a cloud session (which clones only the last commits) the test went red again. It now reads a saved copy and passes in any clone.\n\n### What turned it red\nAt 10c2d3a the two Seed tests read the live `.board/memory/ledger.md`; later design lines (EM1, EM2...) moved it on, so `Seed` failed 2 of 15. ca9b2a7 (another session, landed before this step started) fixed that by reading the ledger as of 77c71635 with `git show`, falling back to the live ledger when git cannot.\n\n### What was still wrong\nA cloud session clones about 50 commits; 77c71635 is 79 behind main. In a depth-20 clone of main, `git show` fails, the fallback reads the live ledger, and the test is red again (2 of 15), reproduced here.\n\n### The fix\nThe snapshot is a committed fixture (`tests/fixtures/m10_ledger_77c71635.md`, byte-identical to 77c71635's ledger); `snapshot_text()` reads it. No test skipped, removed or loosened. New `Snapshot` tests: I1 (fixture read on main), I2 + stress (a root with no git history, no git on PATH, a moved live ledger), I3 (the live ledger moving changes nothing), stress I4 (fixture equals the commit's bytes where git has it).",
  "branch": "red-m10-fix-kinds",
+ "breaks": "revert",
+ "check": "python3 -m pytest -q tests/test_m10_fix_kinds.py",
  "checkpoint": {
-  "at": "2026-12-02T02:48:48Z",
+  "at": "2026-12-02T03:01:24Z",
   "branch": "red-m10-fix-kinds",
   "pushed": true,
-  "sha": "82f4d09c"
+  "sha": "95c3fbf8"
  },
  "column": "info",
  "created_at": "2026-12-02T02:41:18Z",
@@ -17,6 +31,7 @@
   "bytes": 28688
  },
  "from": "orchestrator",
+ "handoff": "- nothing to build on: a test-only change (the seed tests read tests/fixtures/m10_ledger_77c71635.md)\n- next: M19's tests/test_m19_found_work reads the live board's MAP2 post and is red wherever that board copy exists; it should read a fixture the same way",
  "intent": {
   "at": "2026-12-02T02:47:42Z",
   "cases": [
@@ -64,6 +79,10 @@
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
  "kind": "bug",
  "launched_at": "2026-12-02T02:45:45Z",
+ "not_checked": [
+  "tests/test_m19_found_work fails 2 of 16 here (I6Goal, I6GoalStress): it reads the live board's MAP2 post, which changed since M19 wrote it; it passes in a copy with no board. Not this step's: found work for M19's owner",
+  "the full suite with --all was not run (only the suites this change touches)"
+ ],
  "orchestrator": "session_01AE1HGje52ZybERWR2azjBA",
  "orchestrator_device": "web",
  "orchestrator_name": "session_01AE1HGje52ZybERWR2azjBA",
@@ -76,10 +95,23 @@
  "session_id": "session_01AE1HGgvDnvc9XBvf3x6FB8",
  "started_at": "2026-12-02T02:47:23Z",
  "status": "in progress",
+ "subtasks": [
+  {
+   "n": 1,
+   "status": "done",
+   "title": "shallow-clone fix for the M10 seed tests"
+  },
+  {
+   "n": 2,
+   "status": "doing",
+   "title": "done: blocked by the intent gate's base and M19's live-board test"
+  }
+ ],
  "task": "Goal: `tests/test_m10_fix_kinds.py` fails on main at 10c2d3a2c, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_m10_fix_kinds.py",
  "train": "green-main",
- "updated_at": "2026-12-02T02:48:48Z",
+ "updated_at": "2026-12-02T03:01:24Z",
+ "verdict": "The M10 seed tests pass on main again, and now also in a shallow cloud clone where the old fix still failed 2 of 15.",
  "work_branch": "pl1",
  "working_by": "owner"
 }
