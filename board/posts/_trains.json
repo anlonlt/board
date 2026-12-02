@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-02T23:44:38Z",
+ "created_at": "2026-12-02T23:44:40Z",
  "rows": [
   {
    "also": [],
@@ -277,7 +277,16 @@
     "G2F-CL83",
     "G2F-CL89",
     "RED-CL92-APPEND-MERGE",
-    "RED-M10-FIX-KINDS"
+    "RED-M10-FIX-KINDS",
+    "RED-M19-FOUND-WORK",
+    "RED-CARTE-DU-BOARD",
+    "RED-EM2-LEDGER-CHECKS",
+    "RED-MAP",
+    "RED-LANDING",
+    "RED-MAP5-GOAL",
+    "RED-PLATFORM-MATRIX",
+    "RED-MAP-DONE",
+    "RED-CL51-COMPUTER-ARTIFA"
    ],
    "parent": "",
    "part": "P-green-main",
@@ -2122,8 +2131,107 @@
    "session": "session_01AE1HGjL2pQwd5rL74yhWde",
    "state": "running",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-M19-FOUND-WORK",
+   "post": "red-m19-foun-red-on-main-tests-test-m19-found-work-py",
+   "prompt": "",
+   "session": "",
+   "state": "held",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-CARTE-DU-BOARD",
+   "post": "red-carte-du-red-on-main-tests-test-carte-du-board-py",
+   "prompt": "",
+   "session": "",
+   "state": "held",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-EM2-LEDGER-CHECKS",
+   "post": "red-em2-ledg-red-on-main-tests-test-em2-ledger-checks",
+   "prompt": "",
+   "session": "",
+   "state": "held",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-MAP",
+   "post": "red-map-red-on-main-tests-test-map-py",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-LANDING",
+   "post": "red-landing-red-on-main-tests-test-landing-py",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-MAP5-GOAL",
+   "post": "red-map5-goa-red-on-main-tests-test-map5-goal-py",
+   "prompt": "",
+   "session": "",
+   "state": "held",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-PLATFORM-MATRIX",
+   "post": "red-platform-red-on-main-tests-test-platform-matrix-p",
+   "prompt": "",
+   "session": "",
+   "state": "held",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-MAP-DONE",
+   "post": "red-map-done-red-on-main-tests-test-map-done-py",
+   "prompt": "",
+   "session": "",
+   "state": "held",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-CL51-COMPUTER-ARTIFA",
+   "post": "red-cl51-com-red-on-main-tests-test-cl51-computer-art",
+   "prompt": "",
+   "session": "",
+   "state": "held",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-02T23:44:38Z"
+ "updated_at": "2026-12-02T23:44:40Z"
 }
