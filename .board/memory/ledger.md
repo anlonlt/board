@@ -970,3 +970,11 @@ enforced_by: review
 theme: silent error
 source: MAP2 (2026-12-02)
 created_at: 2026-12-02T01:01:51Z
+
+## F81 (fix, active): A batch ran to its end before anything checked it worked: MAP2 run 8 spent 144 Haiku sessions on a contamination check that matched every trial's own folder; one trial per arm, looked at, would have shown it in two minutes
+scope: project
+enforced_by: review
+theme: token-waste
+quote: How the fuck do you run a trial without adding checks that allow you to know immediately if you fucked up ??????
+source: MAP2 (2026-12-02)
+created_at: 2026-12-02T01:06:49Z
