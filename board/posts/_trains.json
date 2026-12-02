@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-02T02:45:57Z",
+ "created_at": "2026-12-02T02:48:23Z",
  "rows": [
   {
    "also": [],
@@ -300,6 +300,19 @@
    "prompt": "",
    "session": "",
    "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [
+    "NL1"
+   ],
+   "parent": "",
+   "part": "P-no-loops",
+   "post": "nl1-every-merge-and-sync-loop-killed-at-its",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
    "store": []
   },
   {
@@ -2072,8 +2085,7 @@
    "parent": "P-green-main",
    "part": "RED-M10-FIX-KINDS",
    "post": "red-m10-fix-red-on-main-tests-test-m10-fix-kinds-py",
-   "prompt": "docs/prompts/red-m10-fix-red-on-main-tests-test-m10-fix-kinds-py.md",
-   "runner": "claude-web",
+   "prompt": "",
    "session": "session_01AE1HGgvDnvc9XBvf3x6FB8",
    "state": "running",
    "store": []
@@ -2099,8 +2111,19 @@
    "session": "session_01AE1HGhkpmNkxxa4CYJznoh",
    "state": "running",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-no-loops",
+   "part": "NL1",
+   "post": "nl1-every-merge-and-sync-loop-killed-at-its",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-02T02:45:57Z"
+ "updated_at": "2026-12-02T02:48:23Z"
 }
