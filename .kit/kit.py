@@ -6263,7 +6263,21 @@ with open(out, "w") as fh:
 '''
 
 
-def goal_tests(it, root=ROOT):
+def _goal_base(root, since=None):
+    """The commit the step started from, for goal-test: its merge-base with the trunk, or, once its branch is in the trunk
+    (the merge-base is HEAD itself: the orchestrator's goal-test after end_session merged it), the parent of its first
+    commit since it started; None when neither is known (then every test file is read, and nothing counts as added)."""
+    base = _step_base(root)
+    head = _git_run("rev-parse", "HEAD", cwd=root).stdout.strip()
+    if base and base != head:
+        return base
+    if not base:
+        return None
+    sb = _since_base(root, since) if since else None
+    return sb if sb else base                                    # merged and no start known: nothing is the step's
+
+
+def goal_tests(it, root=ROOT, since=None):
     """{case id: [(test file, "Class.test_name")]} of the [goal] cases' own tests (never their stress tests), read from the
     project's test files."""
     import ast
@@ -6271,7 +6285,7 @@ def goal_tests(it, root=ROOT):
     out = {cid: [] for cid in goals}
     if not goals:
         return out
-    base = _step_base(root)
+    base = _goal_base(root, since)
     mine = None
     if base:                                                     # the step's own test files: another step's I7 is not its
         mine = {f for f in _git_run("diff", "--name-only", "%s..HEAD" % base, cwd=root).stdout.split() if f}
@@ -6367,7 +6381,8 @@ def goal_test(pid, root=None, p=None, db_path=None, record=True, timeout=900):
     if not p:
         return 1, {"pass": False, "why": "no post %s on the board" % pid}
     it = p.get("intent") if isinstance(p.get("intent"), dict) else {}
-    found = goal_tests(it, root)
+    since = p.get("started_at") or p.get("launched_at")
+    found = goal_tests(it, root, since=since)
     if not found:
         return 1, {"pass": False, "why": "no case marked [goal] in the post's intent: `- I<n> [goal]: <his goal, tested on "
                                           "real data>`, then `python3 -I .kit/kit.py intent %s`" % pid}
@@ -6391,7 +6406,7 @@ def goal_test(pid, root=None, p=None, db_path=None, record=True, timeout=900):
                 tail = (r.stdout + r.stderr).strip().splitlines()[-6:]
             except (OSError, subprocess.SubprocessError) as e:
                 seen, tail = {}, [str(e)]
-        real, fix = classify_data(root, seen, base=_step_base(root))
+        real, fix = classify_data(root, seen, base=_goal_base(root, since))
         row.update({"ran": seen.get("run", 0), "tests_pass": bool(seen.get("ok")), "real": real[:20], "fixtures": fix[:20]})
         if not seen.get("ok"):
             row.update({"pass": False, "why": "its tests did not pass: %s" % " | ".join(tail)[:400]})

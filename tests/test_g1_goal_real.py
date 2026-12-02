@@ -130,6 +130,24 @@ class I2FixtureRefused(Repo):
         real, fix = kit.classify_data(self.root, {"read": [target], "wrote": [target]}, base="main", board=set())
         self.assertEqual(real, [], "a file the test overwrote, then read, is its own fixture")
 
+    def test_stress_I2_after_its_branch_is_in_the_trunk(self):
+        """The orchestrator's goal-test runs once end_session merged the step (merge-base = HEAD): its own test is still
+        found, and its own fixture is still a fixture, judged from the commits since the step started."""
+        import time
+        time.sleep(1.1)
+        since = kit._now_z()
+        time.sleep(1.1)
+        self.add("tests/fixtures/posts.json", '{"step": 1}')
+        self.add("tests/test_goal.py", TEST_READS % "tests/fixtures/posts.json")
+        git(self.root, "checkout", "-q", "main")
+        git(self.root, "merge", "-q", "--ff-only", "step")
+        p = {"_id": "demo", "launched_at": since, "intent": intent(BASE_INTENT + "- I4 [goal]: his goal on real data\n")}
+        found = kit.goal_tests(p["intent"], self.root, since=since)
+        self.assertEqual(found["I4"], [("tests/test_goal.py", "Goal.test_I4_reads_its_data")])
+        rc, res = kit.goal_test("demo", root=self.root, p=p, record=False)
+        self.assertEqual(rc, 1, res)
+        self.assertEqual(res["cases"]["I4"]["real"], [], "its own fixture, once in the trunk, is still its fixture")
+
     def test_I2_a_file_the_trunk_had_is_real(self):
         with open(os.path.join(self.root, "data", "posts.json"), "w") as fh:
             fh.write('{"step": "read from the trunk\'s file"}')   # same path the trunk had: still its data
