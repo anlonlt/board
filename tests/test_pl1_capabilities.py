@@ -164,7 +164,9 @@ class Done(unittest.TestCase):
     def test_I2_done_on_a_cloud_vm_never_asks_for_the_artifact(self):
         post = {"title": "x", "status": "complete", "verdict": "v", "updated_at": "2026-12-02T03:00:00Z"}
         env, anc = PLATFORM_FIXTURES["cloud"]
-        with tempfile.TemporaryDirectory() as d:
+        d = tempfile.mkdtemp(prefix="pl1-done-")
+        self.addCleanup(shutil.rmtree, d, True)
+        if True:
             kit = self._kit(post, d)
             mp = Path(d) / "mirror" / "board" / "posts"
             mp.mkdir(parents=True)
@@ -179,7 +181,9 @@ class Done(unittest.TestCase):
     def test_stress_I2_a_post_missing_from_git_is_named_as_git_not_the_artifact(self):
         post = {"title": "x", "status": "complete", "verdict": "v", "updated_at": "2026-12-02T03:00:00Z"}
         env, anc = PLATFORM_FIXTURES["cloud"]
-        with tempfile.TemporaryDirectory() as d:
+        d = tempfile.mkdtemp(prefix="pl1-done-")
+        self.addCleanup(shutil.rmtree, d, True)
+        if True:
             kit = self._kit(post, d)
             mp = Path(d) / "mirror" / "board" / "posts"
             mp.mkdir(parents=True)
@@ -240,8 +244,8 @@ class CloudVM(unittest.TestCase):
         self.g(src, "remote", "add", "origin", self.o)
         self.assertEqual(self.g(src, "push", "-q", "origin", "main").returncode, 0)
         if mirror_from:                                             # the real board-mirror, as history
-            r = subprocess.run(["git", "-C", str(ROOT), "push", "-q", self.o, "%s:refs/heads/board-mirror" % mirror_from],
-                               capture_output=True, text=True, env=self.env)
+            r = subprocess.run(["git", "-C", self.o, "fetch", "-q", str(ROOT), "%s:refs/heads/board-mirror" % mirror_from],
+                               capture_output=True, text=True, env=self.env)    # read from here, written in the temp origin
             self.assertEqual(r.returncode, 0, r.stderr)
         else:
             mw = os.path.join(self.t, "mw")
