@@ -10,3 +10,6 @@ Goal: `tests/test_m10_fix_kinds.py` fails on main at 10c2d3a2c, seen by a test r
 
 ## What this step answers (the owner's words, or a review's)
 (none named: the task is the orchestrator's; ask under your post if it is unclear)
+
+## What this does differently
+G2F-CL83: a different test (kit-copy merge); this step fixes only tests/test_m10_fix_kinds.py on main
