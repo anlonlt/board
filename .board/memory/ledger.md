@@ -762,6 +762,7 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: cl91-the-artifact-without-the-sync-layer-plai
+design: cl90-web-sync-reads-the-versions-artifactdata
 created_at: 2026-12-01T20:17:06Z
 
 ## O23 (observation, active): The owner corrected the orchestrator: "Why is there"
@@ -772,27 +773,28 @@ quote: Fix the three. Why is there anything failing on main ???? Also, start the
 source: session e1656690-55ff-55a4-a142-f9f35e9ee1ec
 created_at: 2026-12-01T20:38:00Z
 
-## O24 (observation, active): WASTE: the same tests run 3 times this turn (`python3 -m unittest tests.test_cl16_board_in_git`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing test until it
+## O24 (observation, active): WASTE: the same tests run 3 times this turn (`python3 -I .kit/kit.py artifact post map2-agents-judge-the-m`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing t
 scope: project
 enforced_by: review
 theme: token-waste
-source: session e7d4a740-3fd6-5a14-b1f3-fb96066303be
-created_at: 2026-12-01T21:04:19Z
+source: session 52740a62-0cd2-5515-96a9-87396d0f58d9
+created_at: 2026-12-01T22:31:26Z
 
-## F68 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post cl16-the-board-t
+## F68 (fix, active): M1 and MAP1 built a neighbourhood map (every file that imports or tests a file, two hops both ways), not the flows the owner asked for (water poured at one point, followed through its pipes to where it lands, stuck or leaking): map flow printed 50-90 'holds kit' lines and added 13-37% tokens to Haiku's sessions for no gain (MAP2 runs 2 and 3)
 scope: project
 enforced_by: review
-theme: stale board copy
-source: cl16-the-board-travels-in-git-always-current
-created_at: 2026-12-01T21:54:18Z
+theme: literal-task-not-intent
+quote: Why is the map output so long ? Are we thinking about the right type of map ? If you reread my analogy
+source: M1, MAP1 (found by MAP2, 2026-12-01)
+design: cl90-web-sync-reads-the-versions-artifactdata
+created_at: 2026-12-01T21:20:01Z
 
-## O25 (observation, active): The owner corrected the orchestrator: "useless"
+## O25 (observation, active): WASTE: the same tests run 3 times this turn (`python3 -I .kit/kit.py done map2-agents-judge-the-map-a-blin`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing t
 scope: project
 enforced_by: review
-theme: orchestrator-error
-quote: Which parts would that have fixed ? If you apply the same principle to the past parts that were deemed incomplete, or completely useless ?
-source: session e1656690-55ff-55a4-a142-f9f35e9ee1ec
-created_at: 2026-12-01T21:26:04Z
+theme: token-waste
+source: session 52740a62-0cd2-5515-96a9-87396d0f58d9
+created_at: 2026-12-01T23:01:27Z
 
 ## O26 (observation, active): WASTE: the same tests run 3 times this turn (`python3 -I .kit/kit.py resume --role part --post g2-re-test-`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing t
 scope: project
@@ -823,12 +825,13 @@ quote: Isn't every part already supposed to extrapolate and extend the goals alr
 source: session e1656690-55ff-55a4-a142-f9f35e9ee1ec
 created_at: 2026-12-01T21:23:57Z
 
-## F69 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post g2-re-test-by-go
+## F69 (fix, active): M1's route reader found 0 routes on board, though kit/board/board_server.py serves dozens of /_api/ routes: the one real flow the map had (screen field -> route -> handler -> table) was empty on the kit's own repo, and no check said so
 scope: project
 enforced_by: review
-theme: stale board copy
-source: g2-re-test-by-goal-board-data-and-green-mai
-created_at: 2026-12-01T21:54:46Z
+theme: silent error
+source: M1 (found by MAP2, 2026-12-01)
+design: cl90-web-sync-reads-the-versions-artifactdata
+created_at: 2026-12-01T21:20:02Z
 
 ## O30 (observation, active): WASTE: the same tests run 3 times this turn (`python3 scripts/run_all_tests.py tests/test_g2_goal_review.p`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing t
 scope: project
@@ -881,6 +884,7 @@ scope: project
 enforced_by: review
 theme: stale board copy
 source: g2f-cl72-cl72-on-its-goal-a-hand-written-write-th
+design: cl90-web-sync-reads-the-versions-artifactdata
 created_at: 2026-12-01T23:30:07Z
 
 ## O35 (observation, active): WASTE: the same tests run 3 times this turn (`python3 scripts/run_all_tests.py --list`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing test until it passes,
@@ -896,3 +900,84 @@ enforced_by: review
 theme: conflict with the trunk
 source: g2f-cl83-cl83-on-its-goal-a-merge-that-conflicts
 created_at: 2026-12-01T23:58:47Z
+
+## F72 (fix, active): 94 of 99 ledger entries say enforced_by: review: almost no fix names the code it patched or the test that guards it, so neither the map nor a session can see where a past leak was (MAP2 placed them from the steps' commits)
+scope: project
+enforced_by: review
+theme: silent error
+source: the ledger (found by MAP2, 2026-12-01)
+created_at: 2026-12-01T21:20:03Z
+
+## F73 (fix, active): MAP2 left its board post stale for hours: seven runs' results went only into the local form (sent at done), the post on the Artifact showed none of them until the owner asked; resume had printed lesson K4 (a post changed only locally is not on the board) at turn 1
+scope: project
+enforced_by: review
+theme: stale board copy
+quote: Umm, why haven't you updated the artifact at all ?????????
+source: MAP2 (2026-12-01)
+created_at: 2026-12-01T22:32:02Z
+
+## F74 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post map2-agents-judg
+scope: project
+enforced_by: review
+theme: stale board copy
+source: map2-agents-judge-the-map-a-blind-a-b-test-ma
+created_at: 2026-12-01T22:59:36Z
+
+## F75 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post cl16-the-board-t
+scope: project
+enforced_by: review
+theme: stale board copy
+source: cl16-the-board-travels-in-git-always-current
+created_at: 2026-12-01T21:54:18Z
+
+## F76 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post g2-re-test-by-go
+scope: project
+enforced_by: review
+theme: stale board copy
+source: g2-re-test-by-goal-board-data-and-green-mai
+created_at: 2026-12-01T21:54:46Z
+
+## O36 (observation, active): The owner corrected the orchestrator: "useless"
+scope: project
+enforced_by: review
+theme: orchestrator-error
+quote: Which parts would that have fixed ? If you apply the same principle to the past parts that were deemed incomplete, or completely useless ?
+source: session e1656690-55ff-55a4-a142-f9f35e9ee1ec
+created_at: 2026-12-01T21:26:04Z
+
+## F77 (fix, active): The agents' test of the map (asked 2026-11-26 and 11-27: agents judge it, never the owner) was planned only on 11-30 and ran after MAP1: four days of map steps were checked by link checks, never by an agent using the map, the test that would have caught the neighbourhood map
+scope: project
+enforced_by: review
+theme: literal-task-not-intent
+quote: So why wasn't the map built that way, when that was explicitly my goal ?
+source: M1, M3, MAP1 (found by MAP2, 2026-12-01)
+created_at: 2026-12-01T21:20:02Z
+
+## O37 (observation, active): WASTE: the same tests run 3 times this turn (`python3 -m unittest tests.test_cl16_board_in_git`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing test until it
+scope: project
+enforced_by: review
+theme: token-waste
+source: session e7d4a740-3fd6-5a14-b1f3-fb96066303be
+created_at: 2026-12-01T21:04:19Z
+
+## F78 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post map2-agents-judg
+scope: project
+enforced_by: review
+theme: stale board copy
+source: map2-agents-judge-the-map-a-blind-a-b-test-ma
+created_at: 2026-12-01T23:48:17Z
+
+## O38 (observation, active): WASTE: the same tests run 3 times this turn (`python3 -I .kit/kit.py artifact post map2-agents-judge-the-m`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing t
+scope: project
+enforced_by: review
+theme: token-waste
+source: session 4fb1fc6c-83f5-5dbd-b544-2d54e7220a15
+created_at: 2026-12-01T23:49:33Z
+
+## F79 (fix, active): MAP2 ran the wrong test three times before the owner steered it: 6 easy questions any model answers without a map (Sonnet 21/23 with no map; 1.3M tokens), list questions passed at 7 of 8 (not one check per item), then his 12 questions asked after the fact, which point at the pipe themselves (Haiku 71/72 with no map; 12.5M tokens) instead of his original tasks before anything went wrong
+scope: project
+enforced_by: review
+theme: literal-task-not-intent
+quote: The whole point is to avoid having to ask such questions, right ?
+source: MAP2 (2026-12-01)
+created_at: 2026-12-01T21:20:02Z

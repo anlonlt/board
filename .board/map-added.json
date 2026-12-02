@@ -572,6 +572,23 @@
     "contains": "COPY_DRIVER = \"kit-copy\""
    },
    "by": "g2f-cl83-cl83-on-its-goal-a-merge-that-conflicts"
+  },
+  {
+   "id": "tool:map-ab",
+   "kind": "tool",
+   "for": "MAP2: blind A/B test of the map (map vs no map, or format vs format): plan, run fresh sessions, grade blind against a key fixed before the run (one binary check per item), unblind to a table, a winner and the owner's bar; keys: the owner's 12 frustrations as questions and as his original tasks",
+   "files": [
+    "scripts/map_ab.py",
+    "scripts/map_ab_key.json",
+    "scripts/map_ab_board_key.json",
+    "scripts/map_ab_board_before_key.json",
+    "tests/test_map_ab.py",
+    "docs/map2/map2-evidence.tar.gz"
+   ],
+   "check": {
+    "run": "python3 -I scripts/map_ab.py --help"
+   },
+   "by": "map2-agents-judge-the-map-a-blind-a-b-test-ma"
   }
  ],
  "links": []
