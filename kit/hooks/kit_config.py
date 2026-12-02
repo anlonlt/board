@@ -138,6 +138,8 @@ def read_refusal(ti):
 SEEN = "seen.json"
 _SAVED = _re.compile(r'"([^"]+)"\s+\d+\s+bytes\s+version\s+(\d+)\s+"([^"]+)"')
 _VERSION_OF = _re.compile(r"\bversion\s+(\d+)")
+# NL1: a refusal names the version now on the Artifact ("its current version is 17", "current version: 17")
+_CURRENT_OF = _re.compile(r"current\s+version(?:\s+is|\s*:|\s+of\s+\S+\s+is)?\s+(\d+)", _re.I)
 _REFUSED = _re.compile(r"version_mismatch|batch write failed|writes? nothing|nothing (?:was )?written|not written|refused|conflict|has changed|"
                        r"changed since|version mismatch|current version|no pin|carries no", _re.I)
 
@@ -267,7 +269,7 @@ def seen_record(base, ti, resp, error=False):
             d["batches"][key]["versions"] = vers
     elif act in ("set", "update", "str_replace", "delete"):
         ver = _write_version(resp)
-        m = _VERSION_OF.search(text)
+        m = (_CURRENT_OF.search(text) if error or _REFUSED.search(text) else None) or _VERSION_OF.search(text)
         if ver is None and m:
             ver = int(m.group(1))
         key = "%s/%s" % (ti.get("collection"), ti.get("doc_id"))

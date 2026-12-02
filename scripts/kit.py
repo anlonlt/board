@@ -2385,6 +2385,18 @@ def artifact_post(pid, url=None, token=None, again=False):
             return ("REFUSED TWICE: post %s changed on the Artifact again after the re-read (%s). Nothing was sent. "
                     "`python3 -I .kit/kit.py artifact post %s --again` re-reads it once more.\n" % (
                         pid, ref.get("text") or "a newer version", pid)), []
+        if ref.get("current"):
+            # NL1 (the owner: a part overwrites its own post): the refusal named the version now on the Artifact; the
+            # whole local post goes as an update pinned to it, no re-read round (MAP2 pinned 9 while it was at 17)
+            vrec = {"version": int(ref["current"]), "at": time.time()}
+            seen["versions"][key] = vrec
+            write_doc(os.path.join(base_dir, kc.SEEN), seen)
+            whole = True
+        else:
+            whole = False
+    else:
+        whole = False
+    if ref and float(ref.get("at") or 0) > float(vrec.get("at") or 0):
         call = {"action": "get", "url": board, "collection": pre + "posts", "doc_id": pid,
                 "out_dir": os.path.join(base_dir, "in")}
         return ("# Your write of post %s was refused (someone wrote it since): re-read that one document\n\n" % pid +
@@ -2409,6 +2421,8 @@ def artifact_post(pid, url=None, token=None, again=False):
         delta.update({k: {"__delete__": True} for k in base if k not in local})
     else:
         delta = None
+    if whole:
+        delta = dict(local)
     if delta is None or delta:
         sent = _sent_path("posts", pid)
         os.makedirs(os.path.dirname(sent), exist_ok=True)
@@ -5454,6 +5468,9 @@ def redo_refused(pid, cmd, errors, root=None, now=None, tokens=None):
                   "tokens_at": int(tokens if tokens is not None else redo_tokens(root))}
         st["refusals"] = int(st.get("refusals") or 0) + 1
         st["last_at"] = t
+        same = sorted(re.sub(r"\d+", "#", re.sub(r"\s+", " ", e))[:200] for e in errs)
+        st["loop"] = st.get("last") == same          # NL1: the same refusal again (numbers aside): a loop
+        st["last"] = same
         os.makedirs(os.path.dirname(path), exist_ok=True)
         write_doc(path, st)
         return st
@@ -5704,6 +5721,18 @@ def check_carried(root=ROOT, pid=""):
     return [la.carried_text(found, br, pid)] if found else []
 
 
+def _merged_trunk_once(root, trunk):
+    """NL1: the branch holds a merge of the trunk made since it forked (a merge commit, not on the trunk, whose other
+    parent is a trunk commit): the part did its one merge."""
+    def g(*a):
+        return subprocess.run(["git", "-C", root] + list(a), capture_output=True, text=True, timeout=60)
+    for line in g("rev-list", "--merges", "--parents", "origin/%s..HEAD" % trunk).stdout.splitlines():
+        for par in line.split()[2:]:
+            if not g("merge-base", "--is-ancestor", par, "origin/" + trunk).returncode:
+                return True
+    return False
+
+
 def check_trunk_merged(root=ROOT, check="", warn=None):
     """CL38: Done is judged by the kit as it is on the trunk now, not as it was when the part started (CL37 started
     before CL36's rule and skipped it): the work must contain origin/<trunk>. Only a repo with no origin at all is
@@ -5742,6 +5771,15 @@ def check_trunk_merged(root=ROOT, check="", warn=None):
                             "origin/" + trunk], capture_output=True, text=True, timeout=180)
         if m.returncode and la and la._resolve_generated(d, trunk):
             m = subprocess.CompletedProcess(m.args, 0, m.stdout, m.stderr)
+        once = _merged_trunk_once(root, trunk)
+        if m.returncode and once:
+            # NL1 (O17, M15): the part merged the trunk once already; the trunk that moved since is the land's to merge
+            # (its conflict resolved once, there), never another round of merge -> done -> merge
+            files = subprocess.run(["git", "-C", d, "diff", "--name-only", "--diff-filter=U"], capture_output=True, text=True).stdout.split()
+            if warn is not None:
+                warn.append("the trunk moved again since your merge of it (%s would conflict): judged on your merge; the land "
+                            "merges the rest once" % (" ".join(files[:8]) or "?"))
+            return []
         if m.returncode:
             files = subprocess.run(["git", "-C", d, "diff", "--name-only", "--diff-filter=U"], capture_output=True, text=True).stdout.split()
             return ["the trunk moved since you started and merging it conflicts in %s: merge it yourself (`git fetch origin %s && "
@@ -5755,6 +5793,11 @@ def check_trunk_merged(root=ROOT, check="", warn=None):
                 rc, tail = r.returncode, (r.stdout + r.stderr).strip()[-300:]
             except subprocess.TimeoutExpired:
                 rc, tail = 124, "no answer in %d s" % lim
+            if rc and once:
+                if warn is not None:
+                    warn.append("the trunk moved again since your merge of it and your check fails on the newer one (exit %d): "
+                                "judged on your merge; the land runs it on the trunk" % rc)
+                return []
             if rc:
                 return ["the trunk moved since you started and your check fails merged with it (exit %d): %s. Merge it yourself "
                         "(`git fetch origin %s && git merge --no-edit origin/%s`), fix, then done again" % (rc, tail, trunk, trunk)]
@@ -6790,12 +6833,9 @@ def done(pid, db_path=None, root=None):
     if not artifact_here():
         # CL51 / R5: on a platform without artifact_steps, the board is the local one and git carries it
         err += git_copy_has(pid, p, strip)
-    elif _settled_base("posts", pid, strip) != strip(p):
-        # CL28: a part updated its post on the local copy only and said "Done": the live board (the Artifact) still
-        # showed it planned, with none of its results (the owner: "How come you said you posted when you didn't?")
-        err.append("the post is not on the board yet (%s): its local copy differs from what the Artifact last had. Run "
-                   "`python3 -I .kit/kit.py artifact post %s` (CL91: its pinned write) and make the calls it prints; "
-                   "then done again" % (artifact_url() or "the Artifact", pid))
+    # NL1 (the owner, 2026-12-02: "All merge loops must be killed"): on the Artifact, done prints its post's own write
+    # at its end (CL28: the board shows the result); it never refuses for a copy it changed itself (MAP2 went done ->
+    # artifact post -> done round)
     if not err:
         runs = {}
         e2, notes = prove_check(p, root=root, timeout=int(k.get("check_timeout_s", 900)), runs=runs)
@@ -6818,13 +6858,16 @@ def done(pid, db_path=None, root=None):
                                                            "branch": _git_run("symbolic-ref", "--short", "-q", "HEAD").stdout.strip(),
                                                            "needs_real": bool(pending_real)}}, env={"KIT_GATE": "done"}):
             warn.append("proof: the board did not take it (is the board server running?): the step cannot be completed without it")
-        elif artifact_here():
-            warn.append("proof: written here; send it: `python3 -I .kit/kit.py artifact post %s`" % pid)
     for e in err:                                    # CL78 (M10): each kind of refusal is counted, by itself
         if refusal_kind(e) in ("branch carries another step", "branch behind the trunk", "conflict with the trunk", "stale board copy"):
             record_refusal(pid, e, root=root)
     if err:                                          # CL89: a refused done is remembered; the one that passes logs the redo
-        redo_refused(pid, "done", err, root=rroot)
+        st = redo_refused(pid, "done", err, root=rroot)
+        if st and st.get("loop"):
+            # NL1: the same refusal twice is a loop in the kit, never a third try: the part stops and reports it
+            err.insert(0, "LOOP: done refused the same way twice (%s). Stop here: do not run done again; report it to the "
+                          "orchestrator (`python3 -I .kit/kit.py ask %s \"done loops: ...\"`)" % (
+                              re.sub(r"\s+", " ", err[0])[:120], pid))
     else:
         rd = redo_passed(pid, "done", root=rroot, db_path=db_path)
         if rd and not rd.get("error"):
@@ -13735,6 +13778,12 @@ def main(argv=None):
             return rc
         rc, msg = done(a.post, db_path=a.db)
         print(msg)
+        if artifact_here() and not a.db:
+            # NL1: done sends its own post: its one write is the last thing it prints, never a "post, then done again"
+            try:
+                print("\n" + artifact_post(a.post)[0], end="")
+            except Exception as e:  # noqa: BLE001 - said, never silent
+                print("NOT SENT: %s: run `python3 -I .kit/kit.py artifact post %s`" % (e, a.post))
         if rc == 0:
             mirror_sync_soon(db_path=a.db)         # CL16
         return rc
