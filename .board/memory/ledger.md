@@ -1274,3 +1274,11 @@ theme: a part overwrites its own post and branch; landing only adds its commits:
 quote: No, who cares is something changed ???? It force pushes its part, always, like wtf ?????? When you do a merge on GitHub, a part of code is added, that's it, so why the fuck are the constant merge loops ?????
 source: chat 2026-12-02
 created_at: 2026-12-02T02:50:37Z
+
+## O55 (observation, active): The owner corrected the orchestrator: "Wasn't this suppose"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: Wasn't this supposed to be fucking fixed already, the kit ?''''''
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+created_at: 2026-12-02T02:51:13Z
