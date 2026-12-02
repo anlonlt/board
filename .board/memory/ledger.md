@@ -780,14 +780,14 @@ theme: token-waste
 source: session 52740a62-0cd2-5515-96a9-87396d0f58d9
 created_at: 2026-12-01T22:31:26Z
 
-## F68 (fix, active): M1 and MAP1 built a neighbourhood map (every file that imports or tests a file, two hops both ways), not the flows the owner asked for (water poured at one point, followed through its pipes to where it lands, stuck or leaking): map flow printed 50-90 'holds kit' lines and added 13-37% tokens to Haiku's sessions for no gain (MAP2 runs 2 and 3)
+## F68 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post g1-the-owner-s-g
 scope: project
 enforced_by: review
 theme: literal-task-not-intent
 quote: Why is the map output so long ? Are we thinking about the right type of map ? If you reread my analogy
-source: M1, MAP1 (found by MAP2, 2026-12-01)
+source: g1-the-owner-s-goal-is-tested-on-real-data
 design: cl90-web-sync-reads-the-versions-artifactdata
-created_at: 2026-12-01T21:20:01Z
+created_at: 2026-12-01T22:15:18Z
 
 ## O25 (observation, active): WASTE: the same tests run 3 times this turn (`python3 -I .kit/kit.py done map2-agents-judge-the-map-a-blin`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing t
 scope: project
@@ -796,19 +796,19 @@ theme: token-waste
 source: session 52740a62-0cd2-5515-96a9-87396d0f58d9
 created_at: 2026-12-01T23:01:27Z
 
-## O26 (observation, active): WASTE: the same tests run 3 times this turn (`python3 -I .kit/kit.py resume --role part --post g2-re-test-`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing t
+## O26 (observation, active): WASTE: the same tests run 3 times this turn (`python3 -I .kit/kit.py resume --role part --post g1-the-owne`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing t
 scope: project
 enforced_by: review
 theme: token-waste
-source: session a24dd623-94a3-53d9-ad39-781c315207ff
-created_at: 2026-12-01T21:32:07Z
+source: session e5fdee18-6ce8-5873-b124-21ac2aefce15
+created_at: 2026-12-01T21:32:08Z
 
-## O27 (observation, active): WASTE: 7 board calls (ArtifactData) this turn. Say the cost to the owner in one line and propose the cheaper rule (batch them: `kit.py resume` makes the one filtered read, `kit.py artifact post <id>`
+## O27 (observation, active): WASTE: the same tests run 3 times this turn (`python3 -I .kit/kit.py done g1-the-owner-s-goal-is-tested-on`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing t
 scope: project
 enforced_by: review
 theme: token-waste
-source: session a24dd623-94a3-53d9-ad39-781c315207ff
-created_at: 2026-12-01T21:54:56Z
+source: session e5fdee18-6ce8-5873-b124-21ac2aefce15
+created_at: 2026-12-01T22:17:17Z
 
 ## O28 (observation, active): WASTE: the same tests run 3 times this turn (`python3 -I .kit/kit.py done g2-re-test-by-goal-board-data-an`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing t
 scope: project
@@ -981,3 +981,17 @@ theme: literal-task-not-intent
 quote: The whole point is to avoid having to ask such questions, right ?
 source: MAP2 (2026-12-01)
 created_at: 2026-12-01T21:20:02Z
+
+## O39 (observation, active): WASTE: the same tests run 3 times this turn (`python3 -I .kit/kit.py resume --role part --post g2-re-test-`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing t
+scope: project
+enforced_by: review
+theme: token-waste
+source: session a24dd623-94a3-53d9-ad39-781c315207ff
+created_at: 2026-12-01T21:32:07Z
+
+## O40 (observation, active): WASTE: 7 board calls (ArtifactData) this turn. Say the cost to the owner in one line and propose the cheaper rule (batch them: `kit.py resume` makes the one filtered read, `kit.py artifact post <id>`
+scope: project
+enforced_by: review
+theme: token-waste
+source: session a24dd623-94a3-53d9-ad39-781c315207ff
+created_at: 2026-12-01T21:54:56Z

@@ -506,6 +506,7 @@ class DoneMatrix(unittest.TestCase):
         kit.check_his_words = lambda pid, p, db_path=None: ([], [])
         kit.check_done = lambda p, root=None, body_max=1500: ([], [])
         kit.check_intent = lambda p, root=None: []        # CL76's gate has its own tests (test_intent_first)
+        kit.goal_test = lambda pid, **kw: (0, {"pass": True, "cases": {}})   # G1: its own tests (test_g1_goal_real)
         kit.plain_notes = lambda p: []
         kit.real_project_areas = lambda root=None, base=None: ["resume"]
         kit.consumers = lambda extra=None: [{"github": "anlonlt/harmonize", "name": "harmonize"}]
