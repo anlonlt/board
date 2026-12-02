@@ -3129,13 +3129,16 @@ NOTHING_LEFT_RE = re.compile(r"^\s*(?:-\s*)?(?:nothing(?: left)? (?:un)?checked|
 
 
 def _ledger_ids(root=None):
-    """The ids of the ledger's entries (F82, R7...): never a step a post forgot to plan."""
-    try:
-        path = os.path.join(root or ROOT, ".board", "memory", "ledger.md")
-        with open(path, encoding="utf-8") as fh:
-            return {m.upper() for m in re.findall(r"(?m)^(?:##+\s*|id:\s*)([A-Z]{1,4}\d{1,4}[a-z]?)\b", fh.read())}
-    except OSError:
-        return set()
+    """The ids of the ledger's entries (F82, R7...), live or archived (EM2 archived most of them; a post still names
+    them): never a step a post forgot to plan."""
+    out = set()
+    for rel in (("ledger.md",), ("archive", "ledger.md")):
+        try:
+            with open(os.path.join(root or ROOT, ".board", "memory", *rel), encoding="utf-8") as fh:
+                out |= {m.upper() for m in re.findall(r"(?m)^(?:##+\s*|id:\s*)([A-Z]{1,4}\d{1,4}[a-z]?)\b", fh.read())}
+        except OSError:
+            pass
+    return out
 
 
 def found_work(p, posts, ledger_ids=()):

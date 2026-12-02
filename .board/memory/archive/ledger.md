@@ -1152,3 +1152,12 @@ source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
 because: EM2: one more WASTE line the hook wrote: the hook saying it is the check; the line itself teaches nothing new
 replaced_by: O18
 created_at: 2026-12-02T02:19:45Z
+
+## O19-em2 (observation, replaced): WASTE: the same tests run 3 times this turn (`python3 -m unittest tests.test_em2_ledger_checks`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing test until it
+scope: project
+enforced_by: open
+theme: token-waste
+source: session 51c364b1-8206-5f99-911d-1ab94b61b019
+because: EM2: one more WASTE line the hook wrote (this session, after the cleanup; it reused the archived id O19): the hook saying it is the check; new ids now skip archived ones and the hook no longer writes a checked theme
+replaced_by: O18
+created_at: 2026-12-02T02:45:34Z

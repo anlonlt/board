@@ -84,6 +84,42 @@ class I1Themes(unittest.TestCase):
             self.assertEqual(len(live(m)), 3, "an unchecked theme still counts its fix")
 
 
+class I1Repeats(unittest.TestCase):
+    """I1, found live in this step: the WASTE hook wrote one more line on a theme its own check covers, and gave it the
+    id of an entry in the archive (O19)."""
+
+    def setUp(self):
+        self.t = tempfile.mkdtemp(prefix="em2-sig-")
+        self.addCleanup(shutil.rmtree, self.t, True)
+        self.m = os.path.join(self.t, ".board", "memory")
+        os.makedirs(os.path.join(self.t, ".kit"))
+        os.makedirs(self.m)
+        old = os.environ.get("KIT_SIGNAL_DIR")
+        self.addCleanup(lambda: os.environ.pop("KIT_SIGNAL_DIR", None) if old is None else os.environ.__setitem__("KIT_SIGNAL_DIR", old))
+        os.environ["KIT_SIGNAL_DIR"] = self.t
+        import kit_owner_signal
+        self.sig = kit_owner_signal
+
+    def suite_thrice(self):
+        self.sig.on_prompt({"prompt": "go", "session_id": "w", "cwd": self.t})
+        said = [self.sig.on_tool({"hook_event_name": "PostToolUse", "tool_name": "Bash", "session_id": "w", "cwd": self.t,
+                                  "tool_input": {"command": "python3 -m unittest tests.x"}}) for _ in range(3)]
+        return said[-1]
+
+    def test_I1_the_waste_hook_says_it_but_adds_no_line_on_a_checked_theme(self):
+        led.observe(self.m, "Waste is said by the hook", theme="token waste", enforced_by="hook:kit_owner_signal.py")
+        self.assertIn("WASTE", self.suite_thrice())
+        self.assertEqual(len(live(self.m)), 1, [e["summary"][:40] for e in live(self.m)])
+
+    def test_stress_I1_unchecked_theme_still_logged_and_new_ids_skip_the_archive(self):
+        led.observe(self.m, "first", entry_id="O1")
+        led.observe(self.m, "second", entry_id="O2")
+        led.replace(self.m, "O1", "O2")                          # O2 now lives in the archive only
+        self.assertIn("WASTE", self.suite_thrice())               # no checked entry on the theme: the line is written
+        ids = sorted(e["id"] for e in live(self.m))
+        self.assertEqual(ids, ["O1", "O3"], "a new entry took an archived id")
+
+
 class I2Archive(unittest.TestCase):
     """I2: every entry taken out of the live ledger is in the archive with its successor and the reason."""
 

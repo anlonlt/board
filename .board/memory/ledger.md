@@ -205,10 +205,3 @@ theme: silent error
 source: the ledger (found by MAP2, 2026-12-01)
 design: em5-the-nine-repeated-themes-each-get-a-chec
 created_at: 2026-12-01T21:20:03Z
-
-## O19 (observation, active): WASTE: the same tests run 3 times this turn (`python3 -m unittest tests.test_em2_ledger_checks`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing test until it
-scope: project
-enforced_by: open
-theme: token-waste
-source: session 51c364b1-8206-5f99-911d-1ab94b61b019
-created_at: 2026-12-02T02:45:34Z
