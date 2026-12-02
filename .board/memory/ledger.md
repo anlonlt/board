@@ -717,3 +717,19 @@ enforced_by: open
 theme: branch carries another step
 source: merge-all
 created_at: 2026-12-02T03:14:19Z
+
+## O80 (observation, active): The owner corrected the orchestrator: "fucking"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: Are you fucking dumb ???? We already had a part on the review you fucking bitch ????????
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b (orchestrator)
+created_at: 2026-12-02T03:14:55Z
+
+## O81 (observation, active): The owner corrected the orchestrator: "Fucking"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: Fucking hell, no, it has to do with the review at milestones you bitch. What the fuck is this m19 thing. I don't care if a hook tells you not to do something, you listen to me. Fucking kill the hook, make sure it dies, the force push.
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b (orchestrator)
+created_at: 2026-12-02T03:16:22Z
