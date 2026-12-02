@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-02T03:20:55Z",
+ "created_at": "2026-12-02T03:21:44Z",
  "rows": [
   {
    "at": 11,
@@ -297,7 +297,8 @@
     "Red on main: tests/test_m19_found_work.py",
     "Red on main: tests/test_carte_du_board.py",
     "Red on main: tests/test_em2_ledger_checks.py",
-    "Red on main: tests/test_map.py"
+    "Red on main: tests/test_map.py",
+    "Red on main: tests/test_landing.py"
    ],
    "train": "P-green-main"
   },
@@ -345,5 +346,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-02T03:20:55Z"
+ "updated_at": "2026-12-02T03:21:44Z"
 }
