@@ -1314,3 +1314,11 @@ theme: orchestrator-error
 quote: Yeah,but did you consider why the fuck map 2 was looping, because other sessions were pushing stuff at the same time ??? So the git keeps changing????? You're meaning to tell me no fucker has ever noticed that frim the fucking merge loops you useless piece of shit ?
 source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
 created_at: 2026-12-02T02:54:46Z
+
+## O60 (observation, active): The owner corrected the orchestrator: "fucking"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: You fucking bitch. And why not just use github's merge ? Every single time ?
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+created_at: 2026-12-02T02:55:35Z
