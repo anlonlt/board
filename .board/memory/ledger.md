@@ -978,3 +978,11 @@ theme: token-waste
 quote: How the fuck do you run a trial without adding checks that allow you to know immediately if you fucked up ??????
 source: MAP2 (2026-12-02)
 created_at: 2026-12-02T01:06:49Z
+
+## F82 (fix, active): MAP2 reported its results and the next work to do (a better survey, the game's measure, the map readers, valves) only in chat and its post, and planned none of it as steps until the owner asked 'Have you planned the next parts?': findings that need work must become planned steps at once
+scope: project
+enforced_by: review
+theme: orchestrator-error
+quote: And why didn't you ? That's a failure to log.
+source: MAP2 (2026-12-02)
+created_at: 2026-12-02T01:56:35Z
