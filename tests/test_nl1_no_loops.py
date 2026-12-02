@@ -55,8 +55,12 @@ class Posts(c91.Session):
     def done_cli(self):
         out = io.StringIO()
         os.environ["KIT_BOARD_TOKEN"] = TOKEN                # this test's board, never the real one
-        with contextlib.redirect_stdout(out), mock.patch.object(kit, "_startup_guard", return_value=0), \
-                mock.patch.object(kit, "mirror_sync_soon", return_value=None):
+        with contextlib.ExitStack() as st:
+            st.enter_context(contextlib.redirect_stdout(out))
+            for name, val in (("_startup_guard", 0), ("mirror_sync_soon", None), ("check_trunk_merged", []),
+                              ("check_carried", []), ("check_map", ([], [])), ("check_real_project", []),
+                              ("decision_breaks", []), ("prove_check", (["check: stubbed in this test"], []))):
+                st.enter_context(mock.patch.object(kit, name, return_value=val))   # done's repo checks: not this test's
             rc = kit.main(["done", c91.PID])
         return rc, out.getvalue()
 
@@ -161,10 +165,18 @@ class Trunk(unittest.TestCase):
             fh.write("\n## X-%s (lesson, active): from %s\n" % (tag, tag))
         git(self.w, "commit", "-qam", tag)
 
+    def merge(self, side, what):
+        """A merge as land makes it: the append files (the ledger) through the kit's own driver, both sides kept."""
+        la = kit._landing_mod("_append_driver_args")
+        la.ROOT = str(self.w)
+        r = subprocess.run(["git", "-C", str(self.w)] + la._append_driver_args(str(self.w)) +
+                           ["merge", "-q", "--no-edit", "-X", side, what], capture_output=True, text=True, env=ENV)
+        self.assertEqual(r.returncode, 0, r.stderr)
+
     def land(self, branch):
         git(self.w, "checkout", "-q", "main")
         git(self.w, "reset", "-q", "--hard", "origin/main")
-        git(self.w, "merge", "-q", "--no-edit", "-X", "theirs", branch)
+        self.merge("theirs", branch)
         git(self.w, "push", "-q", "origin", "main")
 
     def judge(self, branch):
@@ -179,7 +191,7 @@ class Trunk(unittest.TestCase):
         self.change("a1", "a1")
         self.land("a1")
         git(self.w, "checkout", "-q", "b")
-        git(self.w, "merge", "-q", "--no-edit", "-X", "ours", "origin/main")   # b's one merge of the trunk
+        self.merge("ours", "origin/main")   # b's one merge of the trunk
         self.change("a2", "a2")                                                  # the trunk moves again, same line
         self.land("a2")
         err, warn = self.judge("b")
@@ -200,7 +212,7 @@ class Trunk(unittest.TestCase):
         self.assertEqual(self.judge("a")[0], [])             # a: on the trunk as it is
         self.land("a")
         git(self.w, "checkout", "-q", "b")
-        git(self.w, "merge", "-q", "--no-edit", "-X", "ours", "origin/main")   # b merges once: same lines resolved once
+        self.merge("ours", "origin/main")   # b merges once: same lines resolved once
         err, warn = self.judge("b")
         self.assertEqual(err, [], warn)
         self.land("b")
