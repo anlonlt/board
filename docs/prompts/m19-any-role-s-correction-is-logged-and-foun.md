@@ -17,4 +17,4 @@ F82 (MAP2, 2026-12-02): a part found work (a better survey, the game's measure, 
 (none named: the task is the orchestrator's; ask under your post if it is unclear)
 
 ## What this does differently
-M16: M16 logs corrections and promised steps only for the orchestrator; M19 does it for every role and done refuses unplanned named work
+M10: M10 counts fixes and the owner's rules, but only the orchestrator's hook logs his corrections; M19 logs them for every role and done refuses work a post names that is not a planned step
