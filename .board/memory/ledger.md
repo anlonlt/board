@@ -995,3 +995,31 @@ enforced_by: review
 theme: token-waste
 source: session a24dd623-94a3-53d9-ad39-781c315207ff
 created_at: 2026-12-01T21:54:56Z
+
+## F80 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post cl81-a-part-is-r
+scope: project
+enforced_by: review
+theme: stale board copy
+source: cl81-a-part-is-refused-only-for-work-it-took
+created_at: 2026-12-02T01:00:18Z
+
+## F81 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post cl85-a-suite-red
+scope: project
+enforced_by: review
+theme: stale board copy
+source: cl85-a-suite-red-on-main-becomes-a-step-at-on
+created_at: 2026-12-02T01:02:26Z
+
+## F82 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post cl82-the-local-o
+scope: project
+enforced_by: review
+theme: stale board copy
+source: cl82-the-local-orchestrator-leads-cli-include
+created_at: 2026-12-02T01:04:25Z
+
+## F83 (fix, active): intent: no case marked [goal]: one case tests his goal itself on real data (the live board, this repo, Harmonize or the French repo; an agent doing one of his real tasks when the step is for agents),
+scope: project
+enforced_by: review
+theme: conflict with the trunk
+source: cl83-the-save-names-a-conflict-marked-file-ev
+created_at: 2026-12-02T01:05:07Z
