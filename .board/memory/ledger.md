@@ -717,3 +717,11 @@ enforced_by: open
 theme: branch carries another step
 source: merge-all
 created_at: 2026-12-02T03:14:19Z
+
+## O80 (observation, active): The owner corrected the orchestrator: "fucking"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: Are you fucking dumb ???? We already had a part on the review you fucking bitch ????????
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b (orchestrator)
+created_at: 2026-12-02T03:14:55Z
