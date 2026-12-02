@@ -1353,3 +1353,19 @@ theme: orchestrator-error
 quote: Fucking hell, how many sessions have hit a fucking loop again ???? You fucking deserve to die for this !!!!!! You shit eating bircj
 source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
 created_at: 2026-12-02T03:00:35Z
+
+## O64 (observation, active): The owner corrected the orchestrator: "fucking"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: I fucking stopped it cause you were being a piece of shit and deserved to die !!!! And you deserve to die even more when you leave parts lying aroud without finished them ???? Isn't there already a fucking rule about that you piece of useless shit ?????
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+created_at: 2026-12-02T03:01:28Z
+
+## O65 (observation, active): The owner corrected the orchestrator: "fucking"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: You fucking bitch. How many tokens have you wasted in total ????? Need to ask fucking anthropic for a refund because this loop shit has become absolutely fucking exploitative !!!!! I swear you're doing this on purpose, with all the fucking times we've had to deal with merge loops ???? Have you killed all the sessions that are still looping and told them to kill themselves ?????? Fucking hell, why does it take so fucking long for you to do stuff bitch ?????
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+created_at: 2026-12-02T03:04:18Z
