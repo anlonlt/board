@@ -1,12 +1,6 @@
 {
- "body": "reading kit_owner_signal.py and promised_steps/done to plan the three catches",
+ "body": "F82 (MAP2, 2026-12-02): a part found work (a better survey, the game's measure, the map readers, valves), wrote it in chat and in its post, and planned none of it until the owner asked; and nothing logged it, because the kit's two catches are for the orchestrator only: `kit/hooks/kit_owner_signal.py` logs the owner's corrections only when `_is_orchestrator` is true, and `promised_steps` (scripts/kit.py, M16) reads only the orchestrator's comments and only explicit promises (\"I'll add a step\").\n\n1. The owner's corrections are logged for every role (part, review, clerk), with the role in the entry, in kit/hooks/kit_owner_signal.py.\n2. Found work is caught where a part writes it: `done` reads the post's handoff, not_checked and body for work to do (\"next:\", \"to do\", \"should\", a step id or a part name not on the board) and refuses until each is a planned step (`kit.py step new`) or marked `| not a step: <why>`, in scripts/kit.py.\n3. `promised_steps` reads every role's comments and posts, not only the orchestrator's.\n4. Tests: a part's correction is logged; done refuses a handoff that names unplanned work and passes once it is planned; a part's promise in a comment is listed.\n",
  "branch": "m19",
- "checkpoint": {
-  "at": "2026-12-02T02:07:15Z",
-  "branch": "m19",
-  "pushed": true,
-  "sha": "26ae67fb"
- },
  "column": "info",
  "created_at": "2026-12-02T01:57:26Z",
  "damage": "F82: MAP2 left its next steps unplanned and unlogged until the owner asked, 2026-12-02",
@@ -17,57 +11,6 @@
   "bytes": 29906
  },
  "from": "orchestrator",
- "intent": {
-  "at": "2026-12-02T02:02:54Z",
-  "cases": [
-   {
-    "id": "I1",
-    "manual": null,
-    "not_covered": null,
-    "outside": false,
-    "text": "the owner corrects a part, a review or the clerk in their chat (\"why didn't you plan it?\"): one ledger entry, the role in its summary, source and theme, the same as the orchestrator's"
-   },
-   {
-    "id": "I2",
-    "manual": null,
-    "not_covered": null,
-    "outside": false,
-    "text": "a part's handoff says \"next: a better survey of the map readers\" with no step on the board: done refuses and names the line; once the line names a step made with `kit.py step new` (its part id), or ends `| not a step: <why>`, done goes on"
-   },
-   {
-    "id": "I3",
-    "manual": null,
-    "not_covered": null,
-    "outside": false,
-    "text": "a part's or a review's comment \"I'll add a step for the valves\" is listed by resume's promised steps, like the orchestrator's; a promise already planned (its part on the board) is not"
-   },
-   {
-    "id": "I4",
-    "manual": null,
-    "not_covered": null,
-    "outside": false,
-    "text": "ids that are not steps (a ledger entry F82, a lesson K4, an intent case I1, a piece number) and a step already on the board (CL91, M16) never count as unplanned work; a code block or quoted text is not read"
-   },
-   {
-    "id": "I5",
-    "manual": null,
-    "not_covered": "done reads the post; the chat is caught only when the owner corrects (I1)",
-    "outside": true,
-    "text": "found work said only in chat, never written in the post or a comment, is not caught by done"
-   },
-   {
-    "goal": true,
-    "id": "I6",
-    "manual": null,
-    "not_covered": null,
-    "outside": false,
-    "text": "the MAP2 post on the live board (F82's source): done's found-work gate names its \"next: entries from the role guides\" and its \"Test still to do\" lines as unplanned work, and promised_steps reads every role's comments on that board Tests named test_I1_... to test_I4_... and test_stress_I1_... to test_stress_I4_..., in tests/test_m19_found_work.py, run by the check"
-   }
-  ],
-  "goal": "\"a part found work, wrote it in chat and in its post, and planned none of it until the owner asked; and nothing logged it, because the kit's two catches are for the orchestrator only\"",
-  "real": "the live board's posts and comments: promised_steps over every role on this board's local copy, and the found-work gate over this step's own post at done",
-  "updated_at": "2026-12-02T02:03:07Z"
- },
  "kept_on_train": "what the memory catches automatically: the memory train's goal",
  "kind": "bug",
  "landed": "c162f9394cebbea8284a4dcdd2bfad1be4f60c68",
@@ -88,7 +31,6 @@
  "repo": "anlonlt/board",
  "runner": "claude-web",
  "session_id": "session_01AE1HGksjq2cNWRErrzS55Y",
- "started_at": "2026-12-02T02:01:53Z",
  "status": "in progress",
  "subtasks": [
   {
@@ -97,7 +39,7 @@
    ],
    "from": "task",
    "n": 1,
-   "status": "done",
+   "status": "open",
    "title": "The owner's corrections are logged for every role (part, review, clerk), with the role in the..."
   },
   {
@@ -107,26 +49,26 @@
    ],
    "from": "task",
    "n": 2,
-   "status": "done",
+   "status": "open",
    "title": "Found work is caught where a part writes it: done reads the post's handoff, not_checked and body..."
   },
   {
    "from": "task",
    "n": 3,
-   "status": "done",
+   "status": "open",
    "title": "promised_steps reads every role's comments and posts, not only the orchestrator's"
   },
   {
    "from": "task",
    "n": 4,
-   "status": "done",
+   "status": "open",
    "title": "Tests"
   }
  ],
  "task": "F82 (MAP2, 2026-12-02): a part found work (a better survey, the game's measure, the map readers, valves), wrote it in chat and in its post, and planned none of it until the owner asked; and nothing logged it, because the kit's two catches are for the orchestrator only: `kit/hooks/kit_owner_signal.py` logs the owner's corrections only when `_is_orchestrator` is true, and `promised_steps` (scripts/kit.py, M16) reads only the orchestrator's comments and only explicit promises (\"I'll add a step\").\n\n1. The owner's corrections are logged for every role (part, review, clerk), with the role in the entry, in kit/hooks/kit_owner_signal.py.\n2. Found work is caught where a part writes it: `done` reads the post's handoff, not_checked and body for work to do (\"next:\", \"to do\", \"should\", a step id or a part name not on the board) and refuses until each is a planned step (`kit.py step new`) or marked `| not a step: <why>`, in scripts/kit.py.\n3. `promised_steps` reads every role's comments and posts, not only the orchestrator's.\n4. Tests: a part's correction is logged; done refuses a handoff that names unplanned work and passes once it is planned; a part's promise in a comment is listed.\n",
  "title": "Any role's correction is logged and found work is planned before done",
  "train": "memory",
- "updated_at": "2026-12-02T02:07:15Z",
+ "updated_at": "2026-12-02T02:05:40Z",
  "work_branch": "map2",
  "working_by": "owner"
 }
