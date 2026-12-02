@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-02T03:22:33Z",
+ "created_at": "2026-12-02T03:23:29Z",
  "rows": [
   {
    "also": [],
@@ -284,7 +284,8 @@
     "RED-MAP",
     "RED-LANDING",
     "RED-MAP5-GOAL",
-    "RED-PLATFORM-MATRIX"
+    "RED-PLATFORM-MATRIX",
+    "RED-MAP-DONE"
    ],
    "parent": "",
    "part": "P-green-main",
@@ -2206,8 +2207,19 @@
    "session": "",
    "state": "idle",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-MAP-DONE",
+   "post": "red-map-done-red-on-main-tests-test-map-done-py",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-02T03:22:33Z"
+ "updated_at": "2026-12-02T03:23:29Z"
 }
