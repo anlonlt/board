@@ -555,6 +555,20 @@
     "contains": "GOALS = [goal_cl67, goal_cl72, goal_cl83, goal_cl85, goal_cl88, goal_cl89, goal_cl90, goal_cl91, goal_cl92]"
    },
    "by": "g2-re-test-by-goal-board-data-and-green-mai"
+  },
+  {
+   "id": "tool:board-carte",
+   "kind": "tool",
+   "for": "BOARD-CARTE.md: the board kit's map read whole in one turn (what each role runs and when, every command with where it refuses and how to pass, the traps that bit before), generated from the guides, the code and the ledger; a test fails when it drifts",
+   "files": [
+    "scripts/carte_du_board.py",
+    "BOARD-CARTE.md",
+    "tests/test_carte_du_board.py"
+   ],
+   "check": {
+    "run": "python3 -I scripts/carte_du_board.py"
+   },
+   "by": "map2-agents-judge-the-map-a-blind-a-b-test-ma"
   }
  ],
  "links": []
