@@ -23,7 +23,7 @@
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
  "runner": "claude-web",
- "session_id": "pending: create_session (board-gt1)",
+ "session_id": "session_01AE1HGhkpmNkxxa4CYJznoh",
  "status": "in progress",
  "subtasks": [
   {
@@ -49,7 +49,7 @@
  "task": "Goal: `kit.py goal-test` finds a [goal] case's tests when they exist.\n1. EM1's I8 has test_I8_real_ledger_refuses_stale_board_copy_on_cl90_and_accepts_cl90_s_test in tests/test_em1_enforced_memory.py, but goal-test em1-a-memory-entry-is-closed-only-by-a-check says \"no test named test_I8_\" (goal_tests() in scripts/kit.py). Find why, fix, test with EM1's post as the real case.\n2. Then run `kit.py done em1-a-memory-entry-is-closed-only-by-a-check` and say the result in your post (EM1 itself is not to be messaged).\n",
  "title": "goal-test finds a case's tests when they exist (EM1's I8 missed)",
  "train": "enforced-memory",
- "updated_at": "2026-12-02T02:44:46Z",
+ "updated_at": "2026-12-02T02:45:04Z",
  "work_branch": "orch3",
  "working_by": "owner"
 }

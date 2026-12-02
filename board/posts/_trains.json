@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-02T02:45:03Z",
+ "created_at": "2026-12-02T02:45:40Z",
  "rows": [
   {
    "also": [],
@@ -2083,8 +2083,7 @@
    "parent": "P-enforced-memory",
    "part": "LW1",
    "post": "lw1-one-board-write-per-launch-and-per-new-s",
-   "prompt": "docs/prompts/lw1-one-board-write-per-launch-and-per-new-s.md",
-   "runner": "claude-web",
+   "prompt": "",
    "session": "session_01AE1HGjL2pQwd5rL74yhWde",
    "state": "running",
    "store": []
@@ -2096,11 +2095,11 @@
    "part": "GT1",
    "post": "gt1-goal-test-finds-a-case-s-tests-when-they",
    "prompt": "",
-   "session": "pending: create_session (board-gt1)",
+   "session": "session_01AE1HGhkpmNkxxa4CYJznoh",
    "state": "running",
    "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-02T02:45:03Z"
+ "updated_at": "2026-12-02T02:45:40Z"
 }
