@@ -1054,3 +1054,10 @@ enforced_by: review
 theme: token-waste
 source: session 4fb1fc6c-83f5-5dbd-b544-2d54e7220a15
 created_at: 2026-12-02T01:20:36Z
+
+## F84 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post cl67-the-orchest
+scope: project
+enforced_by: review
+theme: stale board copy
+source: cl67-the-orchestrator-s-push-never-sends-the
+created_at: 2026-12-02T01:42:01Z
