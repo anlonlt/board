@@ -1163,3 +1163,11 @@ enforced_by: open
 theme: token-waste
 source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
 created_at: 2026-12-02T02:19:45Z
+
+## O46 (observation, active): The owner corrected the orchestrator: "Why did I"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: If it's a fix, it's an immediate one, not a planned part. Why did I need to repeat myself ?
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+created_at: 2026-12-02T02:21:26Z

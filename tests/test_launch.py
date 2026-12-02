@@ -228,6 +228,9 @@ class Launch(Base):
         self.assertIn("resume --role part --post cl99-launch-me", call["prompt"])
         self.assertNotIn("docs/prompts", call["prompt"])                 # CL77: the launch names resume, never the file
         self.running_on_board(k)
+        # the owner, 2026-12-02: one board write per launch: none before the session id exists, one with it
+        self.assertNotIn("post_calls", r)
+        self.assertNotIn("ArtifactData", k.launch_text(r))
         # the faked create_session answered: its id goes on the post and the Trains row
         r2 = k.launch("cl99-launch-me", url=self.url, token=TOKEN, session_id="session_01FAKE")
         self.assertTrue(r2["ok"], r2)
@@ -248,6 +251,7 @@ class Launch(Base):
         self.assertEqual(art["posts/cl99-launch-me"]["session_id"], "session_01FAKE")
         self.assertIn("create_session", k.launch_text(r))
         self.assertIn("ArtifactData", k.launch_text(r2))
+        self.assertEqual(len(es), 1)                                     # the one write, with the session id
 
     def test_launch_line_on_the_web_names_the_launch_command(self):
         os.environ["CLAUDE_CODE_REMOTE"] = "true"
