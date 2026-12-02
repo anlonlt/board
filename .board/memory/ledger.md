@@ -1177,3 +1177,10 @@ enforced_by: open
 theme: token-waste
 source: session aec66f29-7dca-5e63-8213-2b1e069460b4
 created_at: 2026-12-02T02:49:03Z
+
+## F88 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post pl1-antigravity-
+scope: project
+enforced_by: open
+theme: stale board copy
+source: pl1-antigravity-web-resumes-the-board-on-mai
+created_at: 2026-12-02T03:10:55Z
