@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-02T02:35:06Z",
+ "created_at": "2026-12-02T02:41:18Z",
  "rows": [
   {
    "also": [],
@@ -273,7 +273,8 @@
     "CL92",
     "RED-TRAIN-AND-TASK-TRAIN",
     "G2F-CL83",
-    "G2F-CL89"
+    "G2F-CL89",
+    "RED-M10-FIX-KINDS"
    ],
    "parent": "",
    "part": "P-green-main",
@@ -2050,8 +2051,19 @@
    "session": "session_01AE1HGjzSsWk5AoYQzQCk3w",
    "state": "running",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-M10-FIX-KINDS",
+   "post": "red-m10-fix-red-on-main-tests-test-m10-fix-kinds-py",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-02T02:35:06Z"
+ "updated_at": "2026-12-02T02:41:18Z"
 }
