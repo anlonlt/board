@@ -1,26 +1,20 @@
 {
- "body": "Goal: `tests/test_m19_found_work.py` fails on main at e3e8d263f, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
+ "body": "Goal: `tests/test_m19_found_work.py` fails on main at e3e8d263, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "column": "info",
- "created_at": "2026-12-02T03:00:19Z",
+ "created_at": "2026-12-02T03:10:13Z",
  "damage": "tests/test_m19_found_work.py is red on main (found by a test run, CL85)",
  "from": "orchestrator",
- "held": {
-  "at": "2026-12-02T03:04:53Z",
-  "by": "session_01AE1HGje52ZybERWR2azjBA",
-  "why": "All parts are stopped until NL1 kills the loops (the owner, 2026-12-02); then M19's own session fixes its test, no new session."
- },
- "held_prev_status": "planned",
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
  "kind": "bug",
  "part": "RED-M19-FOUND-WORK",
  "planned_by": "orchestrator",
- "red_main_commit": "e3e8d263f935f87a05cf739d6432aaf6ac08d33f",
+ "red_main_commit": "e3e8d263",
  "red_on_main": "tests/test_m19_found_work.py",
  "repo": "anlonlt/board",
- "status": "held: All parts are stopped until NL1 kills the loops (the owner, 2026-12-02); then M19's own session fixes its test, no new s",
- "task": "Goal: `tests/test_m19_found_work.py` fails on main at e3e8d263f, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
+ "status": "planned",
+ "task": "Goal: `tests/test_m19_found_work.py` fails on main at e3e8d263, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_m19_found_work.py",
  "train": "green-main",
- "updated_at": "2026-12-02T03:00:20Z",
- "work_branch": "em2"
+ "updated_at": "2026-12-02T03:10:14Z",
+ "work_branch": "pl1"
 }

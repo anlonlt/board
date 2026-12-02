@@ -1,6 +1,21 @@
 {
- "body": "Reading R1's branch (f186217) against today's main to see what main already does",
+ "artifacts": [
+  ".board/memory/ledger.md",
+  "kit/web_takeover.py",
+  "scripts/kit.py",
+  "tests/test_pl1_capabilities.py",
+  "tests/test_platform_matrix.py"
+ ],
+ "bars": [
+  "15 of 15 case tests pass with the change; 16 fail or error with the old code (asked orch3-r1-why-no-intent-20261202)",
+  "1 of 1 real run: a fresh clone of this branch from GitHub wrote a comment that is on GitHub's board-mirror (pl1-goal-real-20261202)",
+  "6 of 17 rows of the rules table (artifact steps, leader, stale gate, device cap, real-project run, refetch) are now computed from 6 capability profiles, not written per product",
+  "0 of 515 lines of R1's adapter kept: main already seeds a single-branch clone and merges per post; only the push refusal was left"
+ ],
+ "body": "A session on Antigravity Web, or any cloud machine without your local board, now picks up the board and writes its result back on its own: it was refusing to send its writes because the board is attached to the Artifact. The kit now tells platforms apart by what they can do (where they run, how they reach the board, who can lead), so a new cloud agent gets the right rules without a new product row.\n\n### What was broken on main\n- Resume, form and comments already worked in a single-branch clone (the board server seeds itself from board-mirror). The break was the way back: the kit still refused to push any board attached to the Artifact (\"its git copy is the Artifact's\"), a rule CL91 had removed from the web takeover but not from the kit. A cloud machine's writes never left it, and save said \"the board is in git\" while saying \"not pushed\".\n- The platform table had no row for a cloud machine without the Artifact tool: such a session was taken for a computer (`generic`, or `cli` under a claude parent) and told to run the real-project check itself.\n\n### What changed\n- **Capabilities.** Each platform is a profile on five axes: host (local, cloud_vm, hosted_chat), board_io (local_http, artifact_mcp, git_mirror, paste_only), repo_access, hooks, leader. The rules about the board, the host and who leads are computed from the profiles. Detection: the runtime's fingerprint (a label for its tools), then the host read from the machine (KIT_HOST; a cloud agent flag such as AGY_WEB, KIT_REMOTE, JULES_SESSION_ID; an Antigravity devbox path; or a session no runtime claims, in a single-branch clone). A runtime on a host its row does not describe takes the profile that does: Antigravity on a devbox is `cloud`.\n- **New row `cloud`:** board in git, no hooks, worker only, the orchestrator runs the real-project check, no session launching.\n- **The way back:** an Artifact-attached board goes back to board-mirror like any board (reviews, checks and attached clones still never push); save exits 1 and says THE BOARD IS NOT ON GITHUB when a push is refused.\n- `kit.py` gained `_capabilities()`; the matrix test pins the new column and its fixture.\n\n### R1, landed by what main lacked\nR1's branch (f186217, 1,562 lines) forked 786 commits ago. Kept: its intent (a cloud VM writes to board-mirror; done does not ask for the Artifact). Dropped because main does it another way: the single-branch fetch (the board server seeds itself), the per-database sync stamp (main keys sync by database), the done transport switch (main's done checks the git copy when the Artifact is not this session's), and the 515-line adapter (the plain kit commands now work, no wrapper).\n\n### The goal run on real data\nA fresh single-branch clone of `pl1` from GitHub, run with every Claude, kit and agy marker unset and no claude parent: platform `cloud` (host cloud_vm, board_io git_mirror); the board started seeded from board-mirror; resume printed this step; form, a comment and done ran (done refused only that clone's empty form, never for the Artifact); save merged post by post and pushed. The comment `pl1-goal-real-20261202` is on GitHub's board-mirror (commit e14d20a6).\n\n### The cases (tests/test_pl1_capabilities.py)\nI1 devbox and single-branch detection, an attached board allowed back to git, a real VM run whose comment reaches board-mirror, and a stress run where another machine pushed meanwhile (both writes kept). I2 done on cloud never asks for the Artifact; its stress names the git copy. I3 the five known platforms keep rows and capabilities; a computer runtime in a single-branch clone stays put. I4 four unknown cloud signals get the cloud rules; a bad KIT_HOST or a config never does. I5 a review saves nothing to git. I7 the goal on this repo's real board-mirror and live board copy.",
  "branch": "pl1",
+ "breaks": "revert",
+ "check": "python3 -m unittest -v tests.test_pl1_capabilities tests.test_platform_matrix.PlatformDetection tests.test_platform_matrix.TableContract",
  "checkpoint": {
   "at": "2026-12-02T02:45:00Z",
   "branch": "pl1",
@@ -15,6 +30,7 @@
   "bytes": 24402
  },
  "from": "orchestrator",
+ "handoff": "- R3 (routing steps to a platform) can match a step's needs against the capability profiles instead of product names; `cloud` is the row for Antigravity Web and any new cloud agent\n- a new platform: one profile line plus its runtime rows (launcher, reply tool, templates); KIT_HOST=cloud_vm forces the cloud profile where nothing else shows it",
  "intent": {
   "at": "2026-12-02T02:23:53Z",
   "cases": [
@@ -81,6 +97,12 @@
   ],
   "why": "R1 is closed and only its branch is used; MAP2V's comment is read as input, its own step is separate"
  },
+ "not_checked": [
+  "done is held by one thing outside this step: the map reruns M19's live-board test, red on main since MAP2's post was edited at 02:41 (it fails on main's own code too; planned as red-m19-foun-red-on-main-tests-test-m19-found-work-py). Full suite: 120 of 124 pass; the other 3 failures are that same map check",
+  "an actual Antigravity Web VM: I emulated one (every Claude, kit and agy marker unset, no claude parent process, a single-branch clone); two Claude variables with digits in their names stayed set, the kit reads neither",
+  "pictures missing from git stay missing in a cloud clone: R1's restore was not carried over (the board's git copy holds 4 of them)",
+  "the Artifact gets the cloud session's writes only when a Claude Code web session reads board-mirror again (as for any git write today)"
+ ],
  "orchestrator": "session_01AE1HGje52ZybERWR2azjBA",
  "orchestrator_device": "web",
  "orchestrator_name": "session_01AE1HGje52ZybERWR2azjBA",
@@ -110,14 +132,15 @@
   {
    "from": "task",
    "n": 3,
-   "status": "doing",
+   "status": "done",
    "title": "Goal test on real data"
   }
  ],
  "task": "Goal (the owner's): a session on Antigravity Web (or any cloud VM without the local board) resumes the board on main and writes its result back, with no hand workaround.\n1. Land R1's adaptation (origin/part-r1-antigravity-web, f186217) on main, merged with today's main; drop what main already does another way.\n2. Detect the platform by capability (host, board_io, repo_access, hooks, leader), as in MAP2V's comment r1-capability-taxonomy-20261202 on R1, instead of product names in PLATFORM_RULES; keep the matrix test green.\n3. Goal test on real data: a fresh single-branch clone with no local board runs resume, form, a comment and done for a step, and the write reaches board-mirror.\n",
  "title": "Antigravity Web resumes the board on main: R1's fix landed, platforms told apart by capability",
  "train": "platforms",
- "updated_at": "2026-12-02T02:45:00Z",
+ "updated_at": "2026-12-02T03:11:13Z",
+ "verdict": "Yes: a fresh single-branch clone with no local board and no Claude marker was seen as a cloud machine, resumed this step, and its comment reached board-mirror on GitHub.",
  "work_branch": "orch3",
  "working_by": "owner"
 }
