@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-02T02:50:02Z",
+ "created_at": "2026-12-02T02:50:20Z",
  "rows": [
   {
    "at": 11,
@@ -267,7 +267,9 @@
     "Distillation runs by itself: clustering at every session end, routing by a subagent whe...",
     "The ledger's backlog becomes checks: duplicates merged, the owner's rules enforced, the...",
     "A memory entry is closed only by a check that runs and fails when the problem returns",
-    "A question's default is the owner's predicted choice, learnt from memory"
+    "A question's default is the owner's predicted choice, learnt from memory",
+    "One board write per launch and per new step",
+    "goal-test finds a case's tests when they exist (EM1's I8 missed)"
    ],
    "train": "P-enforced-memory"
   },
@@ -289,7 +291,9 @@
     "Every redo is logged with its cause and cost, a repeated cause becomes a step, and nobo...",
     "A conflict only in the ledger or the map's added things is merged by the kit: no part r...",
     "Red on main: tests/test_train_and_task_train.py",
-    "CL89 on its goal: a cause hit twice has no step on the board (made on a web part's loca..."
+    "CL89 on its goal: a cause hit twice has no step on the board (made on a web part's loca...",
+    "Red on main: tests/test_cl92_append_merge.py",
+    "Red on main: tests/test_m10_fix_kinds.py"
    ],
    "train": "P-green-main"
   },
@@ -325,5 +329,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-02T02:50:02Z"
+ "updated_at": "2026-12-02T02:50:20Z"
 }
