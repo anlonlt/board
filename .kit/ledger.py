@@ -1387,7 +1387,7 @@ def _test_cmd(root, path, name):
             "L=unittest.defaultTestLoader;t=L.loadTestsFromName(n,m) if n else L.loadTestsFromModule(m);"
             "r=unittest.TextTestRunner(stream=sys.stderr,verbosity=0).run(t);"
             "sys.exit(0 if r.wasSuccessful() and r.testsRun else 1)")
-    return [_sys.executable, "-I", "-c", code, path, name or ""]
+    return [_sys.executable, "-I", "-B", "-c", code, path, name or ""]   # -B: a break of the same size is never hidden by a stale .pyc
 
 
 def run_check(root, kind, target, run=True, timeout=600):
@@ -1804,7 +1804,11 @@ def theme_state(members, steps=None, now=None, root=None):
         if ref is not None and _proof_ok(root, e["design_proved"]):
             return {"state": "enforced", "post": e["design"], "check": e["design_check"], "why": "", "ref": ref}
         whys.append("its check %s: %s" % (e["design_check"], why or "the commit it was proved on is gone"))
-    if designs:
+    plans = [e for e in designs if not e.get("design_check")]      # a proved design whose check is gone is no plan
+    if not plans and whys:
+        return {"state": "open", "post": designs[-1]["design"].strip(), "check": "", "why": "; ".join(whys)}
+    if plans:
+        designs = plans
         e = designs[0]
         for x in designs[1:]:                      # the latest design (the last in the ledger when none says when)
             if (_ts(x.get("design_at")) or 0) >= (_ts(e.get("design_at")) or 0):

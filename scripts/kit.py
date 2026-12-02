@@ -11513,7 +11513,7 @@ def design_check_command(spec):
                                  os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "kit", "ledger.py"))
                      if os.path.isfile(p)), "kit/ledger.py")
     import shlex
-    return " ".join(shlex.quote(x) for x in (sys.executable, "-I", led_file, "run-check", spec))
+    return " ".join(shlex.quote(x) for x in (sys.executable, "-I", "-B", led_file, "run-check", spec))
 
 
 def prove_design_check(spec, breaks, branch="", root=ROOT, timeout=900):
