@@ -339,8 +339,10 @@ def read_ts(path, src):
             if re.search(r"(?:^|\n)\s*export\s+(?:async\s+)?(?:function\s+%s\b|const\s+%s\s*=)" % (mth, mth), s):
                 f["routes"].append({"method": mth, "path": rp})
     # calls to an API: a "/api/..." string, with its method and body when it sits in a fetch(...)
-    for m in re.finditer(r"""(["'`])(/api/[^"'`\s?#]*)""", s):
+    for m in re.finditer(r"""(["'`])(/_?api/[^"'`\s?#]*)""", s):
         url = m.group(2)
+        if url.endswith("/") and re.match(r"""[^"'`]*["'`]\s*\+""", s[m.end():m.end() + 80]):
+            url += "X"   # MAP5: "/_api/db/posts/" + id is a call to /_api/db/posts/[id]
         call = {"url": url, "line": _line(s, m.start()), "method": None, "body": None, "raw_at": m.start()}
         fm = s.rfind("fetch", max(0, m.start() - 60), m.start())
         if fm >= 0 and re.match(r"fetch\s*\(\s*$", s[fm:m.start()]):
@@ -460,7 +462,137 @@ def read_py(path, src):
         elif isinstance(node, ast.If) and isinstance(node.test, ast.Compare) and \
                 isinstance(node.test.left, ast.Name) and node.test.left.id == "__name__":
             f["main"] = True
+    f["routes"].extend(_py_http_routes(tree))      # MAP5: http.server handlers (do_GET ... `if path == "/x"`)
+    if not f["routes"]:                            # a server's own path literals are not calls to it
+        f["calls"].extend(_py_api_calls(tree))
     return f
+
+
+# MAP5: a plain http.server project serves its routes from do_GET/do_POST/...: each `if path == "/x"`,
+# `path in ("/a", "/b")`, `path.startswith("/x/")` (and `.endswith("/y")` beside it) is one route.
+PY_HANDLER = re.compile(r"^do_(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)$")
+PY_AUTH_CALL = re.compile(r"auth|token|login|session|permission|role", re.I)
+API_URL = re.compile(r"^/_?api/[^\s\"'`]*$")
+API_IN = re.compile(r"^(?:https?://[^/\s]*)?(/_?api/.*)$", re.S)   # "/_api/x", "http://127.0.0.1:%d/_api/x"
+
+
+def _pathish(n):
+    """`path`, `req_path`, `self.path`, `parsed.path`: what holds the request's path."""
+    if isinstance(n, ast.Name):
+        return n.id == "path" or n.id.endswith("_path") or n.id.endswith("path") and len(n.id) <= 8
+    return isinstance(n, ast.Attribute) and n.attr == "path"
+
+
+def _strs(n):
+    if isinstance(n, ast.Constant) and isinstance(n.value, str):
+        return [n.value]
+    if isinstance(n, (ast.Tuple, ast.List, ast.Set)):
+        return [e.value for e in n.elts if isinstance(e, ast.Constant) and isinstance(e.value, str)]
+    return []
+
+
+def _branch_paths(test):
+    """The route paths one `if` test names, [] when it does not test the request's path."""
+    terms = test.values if isinstance(test, ast.BoolOp) and isinstance(test.op, ast.And) else [test]
+    exact, starts, ends = [], [], []
+    for t in terms:
+        if isinstance(t, ast.Compare) and len(t.ops) == 1 and _pathish(t.left):
+            if isinstance(t.ops[0], ast.Eq):
+                exact += _strs(t.comparators[0])[:1]
+            elif isinstance(t.ops[0], ast.In):
+                exact += _strs(t.comparators[0])
+        elif isinstance(t, ast.Call) and isinstance(t.func, ast.Attribute) and _pathish(t.func.value) and t.args:
+            if t.func.attr == "startswith":
+                starts += _strs(t.args[0])
+            elif t.func.attr == "endswith":
+                ends += _strs(t.args[0])
+    out = [x for x in exact if x.startswith("/")]
+    for a in [x for x in starts if x.startswith("/")]:
+        tails = [e for e in ends if e.startswith("/")]
+        if tails:
+            out += [a.rstrip("/") + "/[...mid]" + e for e in tails]
+        else:
+            out.append((a.rstrip("/") + "/[...rest]") if a.endswith("/") else a + "[...rest]")
+    return out
+
+
+def _py_http_routes(tree):
+    """[{method, path, handler, line, auth}] for each path branch of each do_<METHOD> handler. `handler` is the path
+    literal the code tests (the link's check: the file still holds it); `auth`: an auth call runs before the branch
+    in its handler, or inside the branch."""
+    out, seen = [], set()
+    for fn in ast.walk(tree):
+        if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)) or not PY_HANDLER.match(fn.name):
+            continue
+        method = PY_HANDLER.match(fn.name).group(1)
+
+        def auth_in(nodes):
+            for x in nodes:
+                for c in ast.walk(x):
+                    if isinstance(c, ast.Call):
+                        nm = c.func.attr if isinstance(c.func, ast.Attribute) else getattr(c.func, "id", "")
+                        if nm and PY_AUTH_CALL.search(nm):
+                            return True
+            return False
+        for br in ast.walk(fn):
+            if not isinstance(br, (ast.If, ast.IfExp)):
+                continue
+            paths = _branch_paths(br.test)
+            if not paths:
+                continue
+            before = [st for st in fn.body if st.lineno < br.lineno and not (isinstance(st, ast.If) and _branch_paths(st.test))]
+            body = br.body if isinstance(br.body, list) else [br.body]
+            auth = auth_in(before) or auth_in(body)
+            lit = [t for t in (br.test.values if isinstance(br.test, ast.BoolOp) else [br.test])]
+            for rp in paths:
+                if (method, rp) in seen:
+                    continue
+                seen.add((method, rp))
+                ev = rp.split("[", 1)[0].rstrip("/") or rp
+                for t in lit:   # the literal exactly as the code writes it
+                    for c in ast.walk(t):
+                        if isinstance(c, ast.Constant) and isinstance(c.value, str) and c.value.startswith("/") and \
+                                (c.value == rp or rp.startswith(c.value.rstrip("/"))):
+                            ev = c.value
+                            break
+                out.append({"method": method, "path": rp, "handler": ev, "line": br.lineno, "auth": auth})
+    return out
+
+
+def _py_api_calls(tree):
+    """[{url, line, method, body}] for each "/api/..." or "/_api/..." string a Python client sends: `call("GET",
+    "/_api/db/%s" % c)`, `base + "/_api/x/" + id`, f"/_api/x/{id}". The method is a verb argument of the call
+    around it, or its `method=` keyword; None when it names none (it then matches any)."""
+    parent = {}
+    for n in ast.walk(tree):
+        for ch in ast.iter_child_nodes(n):
+            parent[ch] = n
+    out = []
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Constant) and isinstance(n.value, str) and API_IN.match(n.value):
+            url, up = API_IN.match(n.value).group(1), parent.get(n)
+            if isinstance(up, ast.JoinedStr):
+                if up.values[0] is not n:
+                    continue
+                url = API_IN.match("".join(v.value if isinstance(v, ast.Constant) else "X" for v in up.values)).group(1)
+                n, up = up, parent.get(up)
+            url = re.sub(r"%[sdr]|\{[^}]*\}", "X", url.split("?", 1)[0].split("#", 1)[0])
+            if not API_URL.match(url):
+                continue
+            if isinstance(up, ast.BinOp) and isinstance(up.op, ast.Add) and up.left is n and url.endswith("/"):
+                url += "X"
+            while isinstance(up, (ast.BinOp, ast.JoinedStr)):
+                up = parent.get(up)
+            method = None
+            if isinstance(up, ast.Call):
+                for a in up.args:
+                    if isinstance(a, ast.Constant) and isinstance(a.value, str) and a.value.upper() in HTTP_METHODS and a.value.isupper():
+                        method = a.value
+                for kw in up.keywords:
+                    if kw.arg == "method" and isinstance(kw.value, ast.Constant) and isinstance(kw.value.value, str):
+                        method = kw.value.value.upper()
+            out.append({"url": url, "line": getattr(n, "lineno", 0), "method": method, "body": None})
+    return out
 
 
 # ── readers: code is the first; others plug in with the same shape ─────────────────────────────────────────────
@@ -3093,7 +3225,16 @@ def build(root, out=None, config_path=None, run_gens=True, home_dir=None):
                               "text": "%s %s writes with no %s check (%s)" % (
                                   r["method"], r["path"], " and no ".join(m.upper() if m == "csrf" else m for m in missing),
                                   r["file"])})
-        if not ui_callers and r["path"] not in crons:
+        elif r["method"] in WRITE_METHODS and "auth" in r:   # MAP5: a Python handler's branch
+            guards = {"auth": bool(r["auth"])}
+            if re.search(cfg.get("public") or PUBLIC_RE, r["path"], re.I):
+                guards["auth"] = "public"
+            if not guards["auth"]:
+                flags.append({"kind": "no-auth", "thing": r["id"],
+                              "text": "%s %s writes with no auth check before or in its branch (%s:%d)" % (
+                                  r["method"], r["path"], r["file"], r.get("line") or 0)})
+        if not ui_callers and r["path"] not in crons and ("auth" not in r or (
+                r["method"] != "HEAD" and re.match(r"^/_?api/", r["path"]))):   # MAP5: a page or an asset is fetched by the browser
             flags.append({"kind": "uncalled", "thing": r["id"],
                           "text": "%s %s: nothing in the code calls it%s" % (r["method"], r["path"],
                                                                             " (only tests)" if test_callers else "")})
