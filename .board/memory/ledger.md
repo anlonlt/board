@@ -1377,3 +1377,27 @@ theme: orchestrator-error
 quote: No, you need to fucking send a feature request for a fucking refund for this shit
 source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
 created_at: 2026-12-02T03:05:20Z
+
+## O67 (observation, active): The owner corrected the orchestrator: "why the fuck are you"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: And why the fuck are you looping too ??????? How many tokens wasted in total ? How many times I've had to ask you to fix a fucking loop, for you to not do shit ????????
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+created_at: 2026-12-02T03:06:01Z
+
+## O68 (observation, active): The owner corrected the orchestrator: "fucking"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: I said in total !!!! All time you fucking bitch ???????
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+created_at: 2026-12-02T03:07:08Z
+
+## O69 (observation, active): The owner corrected the orchestrator: "Why the fuck do you"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: Why the fuck do you keep telling me about not commuting again????? Wasn't the fucking hook fixed you piece of shit ?????? How many times !!!!!! How many fucking times have we had to fix shit hook's ????????
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+created_at: 2026-12-02T03:08:57Z
