@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-02T01:07:14Z",
+ "created_at": "2026-12-02T01:14:25Z",
  "rows": [
   {
    "also": [],
@@ -240,6 +240,20 @@
    "prompt": "",
    "session": "",
    "state": "done",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [
+    "EM3",
+    "EM2"
+   ],
+   "parent": "",
+   "part": "P-enforced-memory",
+   "post": "em3-distillation-runs-by-itself-at-every-ses",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
    "store": []
   },
   {
@@ -1906,8 +1920,30 @@
    "session": "",
    "state": "idle",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-enforced-memory",
+   "part": "EM3",
+   "post": "em3-distillation-runs-by-itself-at-every-ses",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-enforced-memory",
+   "part": "EM2",
+   "post": "em2-the-ledger-s-backlog-becomes-checks-dupl",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-02T01:07:14Z"
+ "updated_at": "2026-12-02T01:14:25Z"
 }

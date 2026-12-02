@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-02T01:07:14Z",
+ "created_at": "2026-12-02T01:14:25Z",
  "rows": [
   {
    "at": 11,
@@ -255,8 +255,21 @@
    "train": "P-demo"
   },
   {
-   "at": 2,
+   "at": 0,
    "key": "L",
+   "name": "Enforced memory",
+   "note": "Next: Distillation runs by itself at every session end: a repeat becomes its check's step without anyone asking",
+   "post": "em3-distillation-runs-by-itself-at-every-ses",
+   "state": "ready",
+   "steps": [
+    "Distillation runs by itself at every session end: a repeat becomes its check's step wit...",
+    "The ledger's backlog becomes checks: duplicates merged, the owner's rules enforced, the..."
+   ],
+   "train": "P-enforced-memory"
+  },
+  {
+   "at": 2,
+   "key": "M",
    "name": "Green main",
    "note": "Next: Main green in one step: every suite red on main (cl71 Saves, resume_attached_boards, cl30 under the runner) fixed together",
    "post": "cl83-the-save-names-a-conflict-marked-file-ev",
@@ -278,7 +291,7 @@
   },
   {
    "at": 0,
-   "key": "M",
+   "key": "N",
    "name": "Map",
    "note": "Next: Run water through the map: kit.py map flow walks the links from any point and runs their checks live",
    "post": "map1-run-water-through-the-map-kit-py-map-flo",
@@ -293,5 +306,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-02T01:07:14Z"
+ "updated_at": "2026-12-02T01:14:25Z"
 }
