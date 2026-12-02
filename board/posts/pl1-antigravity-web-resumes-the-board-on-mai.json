@@ -1,0 +1,44 @@
+{
+ "body": "Goal (the owner's): a session on Antigravity Web (or any cloud VM without the local board) resumes the board on main and writes its result back, with no hand workaround.\n1. Land R1's adaptation (origin/part-r1-antigravity-web, f186217) on main, merged with today's main; drop what main already does another way.\n2. Detect the platform by capability (host, board_io, repo_access, hooks, leader), as in MAP2V's comment r1-capability-taxonomy-20261202 on R1, instead of product names in PLATFORM_RULES; keep the matrix test green.\n3. Goal test on real data: a fresh single-branch clone with no local board runs resume, form, a comment and done for a step, and the write reaches board-mirror.\n",
+ "column": "info",
+ "created_at": "2026-12-02T02:18:34Z",
+ "from": "orchestrator",
+ "not_after": {
+  "steps": [
+   "MAP2V",
+   "R1"
+  ],
+  "why": "R1 is closed and only its branch is used; MAP2V's comment is read as input, its own step is separate"
+ },
+ "part": "PL1",
+ "planned_by": "orchestrator",
+ "repo": "anlonlt/board",
+ "sources": [
+  "orch3-r1-why-no-intent-20261202"
+ ],
+ "status": "planned",
+ "subtasks": [
+  {
+   "from": "task",
+   "n": 1,
+   "status": "open",
+   "title": "Land R1's adaptation (origin/part-r1-antigravity-web, f186217) on main, merged with today's main"
+  },
+  {
+   "from": "task",
+   "n": 2,
+   "status": "open",
+   "title": "Detect the platform by capability (host, board_io, repo_access, hooks, leader), as in MAP2V's..."
+  },
+  {
+   "from": "task",
+   "n": 3,
+   "status": "open",
+   "title": "Goal test on real data"
+  }
+ ],
+ "task": "Goal (the owner's): a session on Antigravity Web (or any cloud VM without the local board) resumes the board on main and writes its result back, with no hand workaround.\n1. Land R1's adaptation (origin/part-r1-antigravity-web, f186217) on main, merged with today's main; drop what main already does another way.\n2. Detect the platform by capability (host, board_io, repo_access, hooks, leader), as in MAP2V's comment r1-capability-taxonomy-20261202 on R1, instead of product names in PLATFORM_RULES; keep the matrix test green.\n3. Goal test on real data: a fresh single-branch clone with no local board runs resume, form, a comment and done for a step, and the write reaches board-mirror.\n",
+ "title": "Antigravity Web resumes the board on main: R1's fix landed, platforms told apart by capability",
+ "train": "platforms",
+ "work_branch": "orch3"
+}
