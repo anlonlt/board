@@ -1,9 +1,8 @@
 {
  "artifacts": [
-  ".board/map-added.json",
-  "kit/ledger.py",
   "scripts/kit.py",
   "tests/test_em1_enforced_memory.py",
+  "tests/test_g2f_cl83_kit_copy_merge.py",
   "tests/test_m10_fix_kinds.py"
  ],
  "bars": [
@@ -15,7 +14,7 @@
  ],
  "body": "A memory entry, a kind of bug or one of your rules now counts as handled only when a named test, hook or refusal exists on main (or on the step's branch), runs in the suites, and was seen failing when the thing it guards is broken. Pointing a theme at a step is no longer enough: tonight's \"stale board copy\" assigned to CL90 is refused, and launch, land and the orchestrator's Stop stay blocked on it until a real check is proved.\n\n### What changed\n- `kit/ledger.py`: a theme (a kind of fix, a rule's theme) is **enforced** (a design's check, proved to fail under its break, still on main or the design step's branch, read from git at every gate), **pending** (a design with no check on a live step, or under 24 h old: not handled) or **open**. `fix_kinds`, `owner_rules`, `open_items` and `alarm_lines` read that state, never the `design:` line alone. New: `theme_state`, `where_check`, `check_at`, `open_counts`, `open_lines`, and `ledger.py run-check <spec>`. An entry with no check is `open` (the `review` default is gone; old `review` rows read the same). A rule's own `enforced_by` counts only if that check exists on main.\n- `scripts/kit.py`: `ledger design` takes `--check` and `--breaks` and proves them with done's machinery (a throwaway copy at main or the step's branch: check passes, break applied, check must fail). With no check it is accepted only onto a live step. `queue --gate` (the orchestrator's Stop) now refuses open themes like launch and land. The orchestrator's resume prints \"Memory: N entries open, by theme\".\n- Two bugs found on the way: Python's bytecode cache could hide a same-size break (the check ran the old compiled file), so check runs use `-B`; a proved check that disappeared fell back to \"pending\" instead of open.\n\n### The real ledger tonight\n```\nNOT STOP: 9 item(s) ... have no check that fails under a break, and no live design step\n- fixed 17 times, one kind of bug: stale board copy (the design names cl90-web-sync-reads-the-versions-artifactdata (complete) and no check that fails under a break appeared in 24 h)\n- fixed 10 times: conflict with the trunk (cl92, complete) / 8: orchestrator-error (m16) / 8: platform leak (r5) / 6: literal-task-not-intent / 6: two copies out of sync / 5: silent error / 3: stale-board-copie\n- the owner said it 2 times: \"git is the one source\" (cl53, complete)\n```\n`ledger design \"stale board copy\" --post cl90-...` with no check: \"design NOT recorded: step cl90-... is complete, and no check is named. A design with no check onto it is bookkeeping (EM1)\".",
  "branch": "em1",
- "breaks": "revert 2ddb6f05",
+ "breaks": "revert 562f9188",
  "check": "python3 -m unittest tests.test_em1_enforced_memory tests.test_m10_fix_kinds -v",
  "checkpoint": {
   "at": "2026-12-02T01:33:10Z",
@@ -32,22 +31,25 @@
  },
  "from": "orchestrator",
  "goal_test": {
-  "at": "2026-12-02T02:11:16Z",
+  "at": "2026-12-02T02:36:43Z",
   "cases": {
    "I8": {
     "fixtures": [],
-    "pass": false,
-    "ran": 1,
+    "pass": true,
+    "ran": 2,
     "real": [
      ".kit/board_data/board.db"
     ],
-    "tests": [],
+    "tests": [
+     "I8RealLedger.test_I8_real_ledger_refuses_stale_board_copy_on_cl90_and_accepts_cl90_s_test",
+     "I8GoalTestAfterLanding.test_I8_goal_test_finds_the_step_s_test_once_its_branch_is_in_the_trunk"
+    ],
     "tests_pass": true,
     "why": "no test named test_I8_... (not a stress test) in the project's test files"
    }
   },
-  "commit": "10c2d3a2",
-  "pass": false
+  "commit": "ca9b2a72",
+  "pass": true
  },
  "handoff": "- On landing, the real gates refuse 9 themes (the list: `python3 -I .kit/kit.py queue --gate`). For each, either prove a check: `kit.py ledger design \"<theme>\" --post <step> --check test:<file>[::Class.test] --breaks \"<command>\"`, or point it at a live step that will write one (e.g. EM2, which turns the backlog into checks): pending while that step is live, reopened 24 h after it stalls or lands with no check.\n- \"stale board copy\" is accepted today with: `--post cl90-web-sync-reads-the-versions-artifactdata --check test:tests/test_cl90_structured_versions.py --breaks \"sed -i 's/if did not in saved and coll:/if False:/' kit/hooks/kit_config.py\"` (the I8 test proves it on a copy of the ledger; the real ledger is left to the orchestrator).\n- EM3 (distillation at session end) builds on `ledger.theme_state`, `open_counts` and `plan_design(check=, breaks=)`.",
  "intent": {
@@ -136,12 +138,12 @@
  "part": "EM1",
  "planned_by": "orchestrator",
  "proof": {
-  "at": "2026-12-02T01:51:17Z",
+  "at": "2026-12-02T02:36:44Z",
   "branch": "em1",
-  "commit": "21fcabb3",
-  "key": "19d810d2e3e894e0",
-  "needs_real": true,
-  "sha": "21fcabb3e09591db2f8adb6c77444c3eea1592d6"
+  "commit": "ca9b2a72",
+  "key": "061b230dd087ff0d",
+  "needs_real": false,
+  "sha": "ca9b2a7254d997d0dde2e7708d33d46418e59ee0"
  },
  "repo": "anlonlt/board",
  "runner": "claude-web",
@@ -178,7 +180,7 @@
  "task": "Priority P1 (blocks EM3). Owner 2026-12-02: 128 of 133 ledger entries are enforced_by review; `--enforced-by` defaults to review (scripts/kit.py ~12900); `ledger design` (kit/ledger.py mark_designed) only links a post and marks it designed; the Stop/launch gates are cleared by that bookkeeping.\n\nGoal (extended): no entry, fix kind or owner rule counts as handled until a named test, hook or refusal exists, runs in the suites, and fails under a break of the thing it guards. Bookkeeping can never satisfy a gate.\n\nDo: remove the review default (an entry without a check is \"open\", shown as such); `ledger design` and the Stop/launch gates accept only a check that exists on main or the named step's branch and fails under break (reuse done's breaks machinery); a design pointed at a stalled or complete step whose check never appeared reopens after 24 h; resume counts open entries by theme.\n\n[goal] case: on this repo's real ledger, the gate refuses tonight's real case (stale board copy pointed at a stalled step with no test) and accepts a theme with a real failing-under-break test.\n",
  "title": "A memory entry is closed only by a check that runs and fails when the problem returns",
  "train": "enforced-memory",
- "updated_at": "2026-12-02T02:11:16Z",
+ "updated_at": "2026-12-02T02:36:44Z",
  "verdict": "Done: a theme closes only on a check proved to fail under a break and still on main or the step's branch; a design with no check onto a stalled or landed step is refused, and the gates now refuse 9 open themes of the real ledger.",
  "work_branch": "main",
  "working_by": "owner"
