@@ -557,9 +557,10 @@ class DoneMatrix(unittest.TestCase):
                     rc, out = kit.done("p1")
                     art = kit.PLATFORM_RULES["artifact_steps"][pl]
                     rp_mode = kit.PLATFORM_RULES["real_project_run"][pl]
-                    # Artifact push gate applies iff artifact_steps; missing real_project refuses iff real_project_run == "part"
-                    self.assertEqual(rc, 1 if (art or rp_mode == "part") else 0, (pl, out))
-                    self.assertEqual("artifact post" in out, art, (pl, out))
+                    # NL1 (the owner: "All merge loops must be killed"): done never refuses for the Artifact copy, on
+                    # any platform (the CLI prints the post's own write after it); missing real_project refuses iff "part"
+                    self.assertEqual(rc, 1 if rp_mode == "part" else 0, (pl, out))
+                    self.assertNotIn("not on the board yet", out, (pl, out))
                     # real_project wording matches PLATFORM_RULES['real_project_run']
                     self.assertEqual("a part never attaches a repo (CL38)" in out, rp_mode == "orchestrator", (pl, out))
                     self.assertEqual("pending: the orchestrator runs it" in out, rp_mode == "orchestrator", (pl, out))
@@ -573,11 +574,10 @@ class DoneMatrix(unittest.TestCase):
                 (mp / "p1.json").write_text(json.dumps(post_with_rp))
                 with fake_platform(kit, env, ancestor=anc):
                     rc, out = kit.done("p1")
-                    art = kit.PLATFORM_RULES["artifact_steps"][pl]
-                    self.assertEqual(rc, 1 if art else 0, (pl, out))
+                    self.assertEqual(rc, 0, (pl, out))                # NL1: no Artifact gate on done
                     self.assertNotIn("real_project:", out, (pl, out))
                     # Next messaging tool matches PLATFORM_RULES['reply_format'] when done passes
-                    if not art:
+                    if True:
                         rfmt = kit.PLATFORM_RULES["reply_format"][pl]
                         self.assertEqual("SendMessage" in out, rfmt == "claude_cli", (pl, out))
                         self.assertEqual("send_message" in out, rfmt in ("claude_remote", "agy"), (pl, out))
@@ -735,7 +735,9 @@ class LaunchAndStepNewMatrix(Base):
                     self.assertIn("their real-project run is yours (CL38)", k.launch_text(r))
                     self.assertEqual(r["runner"], "claude-web")
                     self.assertEqual(self.local("posts/" + pid)["data"]["runner"], "claude-web")
-                    self.assertEqual(pushed, [pl])
+                    # the owner, 2026-12-02: one write per launch: the post goes with `--session-id`, never here too
+                    self.assertEqual(pushed, [])
+                    self.assertIn("--session-id", r.get("post_deferred", ""))
                 elif lmode == "claude_bg":
                     self.assertTrue(r["ok"], r)
                     self.assertIn("worktree", r)
@@ -760,7 +762,7 @@ class LaunchAndStepNewMatrix(Base):
                     self.assertFalse(r["ok"], r)
                     self.assertIn("NOT STARTED", r["error"])
                     self.assertEqual(pushed, [])
-                self.assertEqual(bool(pushed), art, pl)
+                self.assertFalse(pushed, pl)      # web defers its one write to --session-id; elsewhere nothing goes
 
     def test_agy_launch_without_agy_on_path_refuses_loudly(self):
         k = self.kit_in(self.repo)
