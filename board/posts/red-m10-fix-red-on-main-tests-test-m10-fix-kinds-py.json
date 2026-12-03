@@ -78,6 +78,8 @@
  },
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
  "kind": "bug",
+ "landed": "95c3fbf881829eda85ecf5dcdfb192147253ca30",
+ "landed_at": "2026-12-03T00:15:34Z",
  "launched_at": "2026-12-02T02:45:45Z",
  "not_checked": [
   "tests/test_m19_found_work fails 2 of 16 here (I6Goal, I6GoalStress): it reads the live board's MAP2 post, which changed since M19 wrote it; it passes in a copy with no board. Not this step's: found work for M19's owner",
@@ -110,7 +112,7 @@
  "task": "Goal: `tests/test_m10_fix_kinds.py` fails on main at 10c2d3a2c, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_m10_fix_kinds.py",
  "train": "green-main",
- "updated_at": "2026-12-02T03:01:24Z",
+ "updated_at": "2026-12-03T00:15:34Z",
  "verdict": "The M10 seed tests pass on main again, and now also in a shallow cloud clone where the old fix still failed 2 of 15.",
  "work_branch": "pl1",
  "working_by": "owner"
