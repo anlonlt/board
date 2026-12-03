@@ -220,6 +220,23 @@ class Trunk(unittest.TestCase):
         self.assertIn("X-a ", s)
         self.assertIn("X-b ", s)
 
+    def test_stress_I6_three_branches_the_trunk_moving_twice_under_the_last(self):
+        """Three branches on the same real lines; the last one merges once, then two more land under it: one pass."""
+        for b in ("a", "b", "c"):
+            self.change(b, b)
+        self.land("a")
+        git(self.w, "checkout", "-q", "c")
+        self.merge("ours", "origin/main")                    # c's one merge
+        self.land("b")                                        # the trunk moves again under c
+        self.change("d", "d")
+        self.land("d")                                        # and again
+        err, warn = self.judge("c")
+        self.assertEqual(err, [], warn)
+        self.land("c")
+        s = (self.w / ".board/memory/ledger.md").read_text(encoding="utf-8")
+        for b in ("a", "b", "c", "d"):
+            self.assertIn("X-%s " % b, s)
+
 
 if __name__ == "__main__":
     unittest.main()
