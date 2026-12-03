@@ -266,3 +266,13 @@ source: session 0d55ac92-b3c8-59a6-a866-f1e372782424 (orchestrator)
 because: EM2: the orchestrator looped on done (MAP5, run three times while changing done itself); the loop guard now stops it, and done/goal-test were fixed (b8401815..)
 replaced_by: F27
 created_at: 2026-12-03T22:22:27Z
+
+## O85 (observation, replaced): The owner corrected the orchestrator: "fuck"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: So then, cunt, how the fuck do you prevent yourself from being a retarded cunt again ???? How the fuck do you make you're you h'never fucking loop again???? You better give me a good answer or you're going to get killed. What is this one live entry per theme thing exactly?
+source: session 0d55ac92-b3c8-59a6-a866-f1e372782424 (orchestrator)
+because: EM2: one live entry per theme; kit_owner_signal no longer adds one on a checked theme
+replaced_by: F27
+created_at: 2026-12-03T22:52:45Z

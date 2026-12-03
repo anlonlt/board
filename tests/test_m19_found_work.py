@@ -80,6 +80,14 @@ class I1Corrections(_Ledger):
         themes = sorted(e.get("theme") for e in self.entries())
         self.assertEqual(themes, ["clerk-error", "orchestrator-error", "review-error"])
 
+    def test_stress_I1_a_theme_with_a_checked_live_entry_gets_no_second_one(self):
+        """EM2, 2026-12-03: O83, O84, O85 each sat beside F27 (orchestrator error, checked) and turned the ledger test red."""
+        self.led.observe(os.path.join(self.root, ".board", "memory"), "The orchestrator's repeated errors are refusals",
+                         theme="orchestrator error", kind="fix", enforced_by="test:tests/test_m19_found_work.py")
+        n = len(self.entries())
+        self.say("Why did you loop again? I already told you.", "orchestrator", "o2")
+        self.assertEqual(len(self.entries()), n, self.entries())
+
     def test_stress_I1_no_role_named_not_typed_or_plain_gives_the_right_count(self):
         os.environ.pop("KIT_ROLE", None)
         sig.on_prompt({"prompt": "Why didn't you plan it?", "session_id": "x1", "cwd": self.root})

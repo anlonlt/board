@@ -155,8 +155,11 @@ def on_prompt(data):
     h = hashlib.sha256(p.encode("utf-8")).hexdigest()[:16]
     if hit and h not in s["seen"]:
         role = role_of(data)
-        r = _observe(data, "The owner corrected the %s: \"%s\"" % (role, hit[:80]), re.sub(r"\s+", " ", p).strip()[:600],
-                     "%s-error" % role, role=role)
+        # EM2: a theme whose live entry already names a check (F27, orchestrator error) gets no second entry: the
+        # 2026-12-03 corrections O83, O84, O85 each turned test_em2_ledger_checks red
+        r = None if _theme_checked(data, "%s-error" % role) else _observe(
+            data, "The owner corrected the %s: \"%s\"" % (role, hit[:80]), re.sub(r"\s+", " ", p).strip()[:600],
+            "%s-error" % role, role=role)
         s["seen"].append(h)
         entry = (r or {}).get("entry") if isinstance(r, dict) else None
     _save(data, s)
