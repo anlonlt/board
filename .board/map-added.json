@@ -1335,7 +1335,25 @@
         "file": "scripts/kit.py",
         "contains": "def theme_checked("
       },
-      "by": "em2-the-ledger-s-backlog-becomes-checks-dupl"
+      "by": "em2-the-ledger-s-backlog-becomes-checks-dupl",
+      "links": [
+        {
+          "from": "file:scripts/kit.py",
+          "kind": "enforced-by",
+          "check": {
+            "file": "scripts/kit.py",
+            "contains": "theme_checked("
+          }
+        },
+        {
+          "to": "file:tests/test_em2_ledger_checks.py",
+          "kind": "proved-by",
+          "check": {
+            "file": "tests/test_em2_ledger_checks.py",
+            "contains": "record_refusal"
+          }
+        }
+      ]
     },
     {
       "id": "rule:test-board-never-on-8765",
@@ -1353,7 +1371,25 @@
         "file": "kit/test_guard.py",
         "contains": "def check_port("
       },
-      "by": "em2-the-ledger-s-backlog-becomes-checks-dupl"
+      "by": "em2-the-ledger-s-backlog-becomes-checks-dupl",
+      "links": [
+        {
+          "from": "file:kit/web_takeover.py",
+          "kind": "enforced-by",
+          "check": {
+            "file": "kit/web_takeover.py",
+            "contains": "check_port("
+          }
+        },
+        {
+          "to": "file:tests/test_em2_ledger_checks.py",
+          "kind": "proved-by",
+          "check": {
+            "file": "tests/test_em2_ledger_checks.py",
+            "contains": "check_port"
+          }
+        }
+      ]
     },
     {
       "id": "rule:d6-no-new-step",
@@ -1368,7 +1404,25 @@
         "file": "scripts/kit.py",
         "contains": "REFUSED (D6)"
       },
-      "by": "em2-the-ledger-s-backlog-becomes-checks-dupl"
+      "by": "em2-the-ledger-s-backlog-becomes-checks-dupl",
+      "links": [
+        {
+          "from": "file:scripts/kit.py",
+          "kind": "enforced-by",
+          "check": {
+            "file": "scripts/kit.py",
+            "contains": "REFUSED (D6)"
+          }
+        },
+        {
+          "to": "file:tests/test_em2_ledger_checks.py",
+          "kind": "proved-by",
+          "check": {
+            "file": "tests/test_em2_ledger_checks.py",
+            "contains": "REFUSED (D6)"
+          }
+        }
+      ]
     },
     {
       "id": "rule:suite-capped-ten-minutes",
@@ -1381,7 +1435,25 @@
         "file": "scripts/run_all_tests.py",
         "contains": "def suite_limit("
       },
-      "by": "em2-the-ledger-s-backlog-becomes-checks-dupl"
+      "by": "em2-the-ledger-s-backlog-becomes-checks-dupl",
+      "links": [
+        {
+          "from": "file:scripts/run_all_tests.py",
+          "kind": "enforced-by",
+          "check": {
+            "file": "scripts/run_all_tests.py",
+            "contains": "suite_limit("
+          }
+        },
+        {
+          "to": "file:tests/test_em2_ledger_checks.py",
+          "kind": "proved-by",
+          "check": {
+            "file": "tests/test_em2_ledger_checks.py",
+            "contains": "suite_limit"
+          }
+        }
+      ]
     },
     {
       "id": "rule:push-question-in-french",
@@ -1395,7 +1467,25 @@
         "file": "kit/hooks/kit_say_it_once.py",
         "contains": "puis-je"
       },
-      "by": "em2-the-ledger-s-backlog-becomes-checks-dupl"
+      "by": "em2-the-ledger-s-backlog-becomes-checks-dupl",
+      "links": [
+        {
+          "from": "file:kit/hooks/kit_say_it_once.py",
+          "kind": "enforced-by",
+          "check": {
+            "file": "kit/hooks/kit_say_it_once.py",
+            "contains": "puis-je"
+          }
+        },
+        {
+          "to": "file:tests/test_em2_ledger_checks.py",
+          "kind": "proved-by",
+          "check": {
+            "file": "tests/test_em2_ledger_checks.py",
+            "contains": "Puis-je pousser"
+          }
+        }
+      ]
     }
   ],
   "links": []
