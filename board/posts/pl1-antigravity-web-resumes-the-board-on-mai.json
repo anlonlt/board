@@ -89,6 +89,8 @@
   "real": "GitHub's anlonlt/board board-mirror, written from a fresh single-branch clone of this branch (a comment under this post)",
   "updated_at": "2026-12-02T02:23:53Z"
  },
+ "landed": "643e6ee583df2b2de7004aea157969535a9dd291",
+ "landed_at": "2026-12-03T00:15:33Z",
  "launched_at": "2026-12-02T02:19:21Z",
  "not_after": {
   "steps": [
@@ -98,7 +100,6 @@
   "why": "R1 is closed and only its branch is used; MAP2V's comment is read as input, its own step is separate"
  },
  "not_checked": [
-  "done is held by one thing outside this step: the map reruns M19's live-board test, red on main since MAP2's post was edited at 02:41 (it fails on main's own code too; planned as red-m19-foun-red-on-main-tests-test-m19-found-work-py). Full suite: 120 of 124 pass; the other 3 failures are that same map check",
   "an actual Antigravity Web VM: I emulated one (every Claude, kit and agy marker unset, no claude parent process, a single-branch clone); two Claude variables with digits in their names stayed set, the kit reads neither",
   "pictures missing from git stay missing in a cloud clone: R1's restore was not carried over (the board's git copy holds 4 of them)",
   "the Artifact gets the cloud session's writes only when a Claude Code web session reads board-mirror again (as for any git write today)"
@@ -132,14 +133,14 @@
   {
    "from": "task",
    "n": 3,
-   "status": "done",
+   "status": "doing",
    "title": "Goal test on real data"
   }
  ],
  "task": "Goal (the owner's): a session on Antigravity Web (or any cloud VM without the local board) resumes the board on main and writes its result back, with no hand workaround.\n1. Land R1's adaptation (origin/part-r1-antigravity-web, f186217) on main, merged with today's main; drop what main already does another way.\n2. Detect the platform by capability (host, board_io, repo_access, hooks, leader), as in MAP2V's comment r1-capability-taxonomy-20261202 on R1, instead of product names in PLATFORM_RULES; keep the matrix test green.\n3. Goal test on real data: a fresh single-branch clone with no local board runs resume, form, a comment and done for a step, and the write reaches board-mirror.\n",
  "title": "Antigravity Web resumes the board on main: R1's fix landed, platforms told apart by capability",
  "train": "platforms",
- "updated_at": "2026-12-02T03:11:13Z",
+ "updated_at": "2026-12-03T00:15:33Z",
  "verdict": "Yes: a fresh single-branch clone with no local board and no Claude marker was seen as a cloud machine, resumed this step, and its comment reached board-mirror on GitHub.",
  "work_branch": "orch3",
  "working_by": "owner"
