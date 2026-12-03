@@ -1,10 +1,125 @@
 {
- "body": "The owner, 2026-12-02 (comment map2-owner-merge-loops-20261202): \"Why the fuck is there still a fucking merge loop!!! All merge loops must be killed.\" Every merge or sync loop is killed at its source:\n1. done sends the post itself: after its own write it never asks for a re-send (MAP2 went done -> artifact post -> done round).\n2. The kit records the version from every write's reply, so `artifact post` never pins a stale if_version (MAP2: pinned 9 while the Artifact was at 17).\n3. No test leaves a server on the board's port 8765 (a /tmp/m15-* board_server answered 401 for the real board).\n4. done's merge of a moving trunk never goes round (O17, M15): one merge, then done checks against that merge.\nGoal test on real data: MAP2's done, replayed, reaches OK with no second post and no second merge.\n",
+ "artifacts": [
+  "BOARD-CARTE.md",
+  "kit/hooks/kit_stop.py",
+  "tests/test_nl1_no_loops.py"
+ ],
+ "bars": [
+  "re-sends asked after done's own post write: 0 vs 1 before, per done (test_I1)",
+  "re-reads before a refused post goes again at the version named (17, pinned 9): 0 vs 1 before (test_I2)",
+  "extra merges asked of a branch that merged the trunk once, the trunk then moving on the same lines: 0 vs 1 per move before (test_I4)",
+  "done tries after the same refusal twice: stops at 2 of 2 vs no limit before (test_I5)",
+  "this repo's kit.py and ledger.md changed on 2 branches: 2 of 2 pass in one merge each, 2 of 2 ledger entries kept (test_I6)",
+  "turns blocked by the Stop hook for a hook's ledger line alone: 0 of 3 vs 3 of 3 before (test_I8)",
+  "tests: 15 of 15 pass; most fail with the change reverted"
+ ],
+ "body": "Finishing a step no longer goes round in circles. It sends its own post at the end instead of asking for a re-send. A refused post is sent again once, at the version the board named. A branch that already merged the trunk is judged on that merge. The same refusal twice now stops the part, which reports it. A ledger line a hook writes no longer makes every turn end with a commit demanded. Landing through GitHub pull requests waits for your yes (question posted).\n\n### Where each loop was, and what changed\n1. **done → artifact post → done.** done refused while the local post differed from the Artifact, and done itself had just rewritten it. Now done never refuses for that: on the web it prints the post's one write as its last lines, refused or not.\n2. **Pinned 9 while the board was at 17.** A refused write led to a re-read, a merge and a new pin, and that went round. Now the hook reads the current version from the refusal (\"current version is 17\"). The next send is my changed fields, pinned to that version (their fields stand). A second refusal stops (REFUSED TWICE).\n3. **Port 8765.** Already closed on main by EM2: a test run that starts a board on 8765 is refused (board_server.py and web_takeover.py). It has a test here too.\n4. **The moving trunk.** done merged the trunk in a throwaway copy, and a conflict sent the part to merge again, every time the trunk moved. Now a branch that merged the trunk once is judged on that merge. A later conflict is a note: the land merges it once.\n5. **The same refusal twice.** done's refusals are remembered (numbers aside). The 2nd identical one says LOOP: stop and report.\n\n### Pieces 5 to 7 (added later, the owner's)\n- **7, the ledger loop:** the Stop hook no longer counts the memory's ledger and redo log, which hooks write. They go in with the session's own next commit. A real change beside them still blocks the stop once.\n- **5, overwrite own post with no version:** the Artifact itself refuses a write to an existing post without a version, so this cannot be done as worded. What is done instead: the version comes from every reply and every refusal, so a part's own write lands at once.\n- **6, GitHub merge:** waits for his yes (below).\n\n### Not done\n- Landing through GitHub's pull-request merge: it opens and merges pull requests by itself, so it needs his word (question posted).",
  "branch": "nl1",
+ "breaks": "git checkout b817257f -- scripts/kit.py .kit/kit.py kit/hooks/kit_config.py .kit/hooks/kit_config.py kit/hooks/kit_stop.py .kit/hooks/kit_stop.py",
+ "check": "python3 -m pytest -v tests/test_nl1_no_loops.py",
  "column": "info",
  "created_at": "2026-12-02T02:48:23Z",
  "damage": "MAP2's done looped (done -> post -> done, stale if_version 9 vs 17); the owner found it",
+ "first_resume": {
+  "alarms": [],
+  "at": "2026-12-03T00:32:22Z",
+  "bytes": 23118
+ },
  "from": "orchestrator",
+ "goal_test": {
+  "at": "2026-12-03T00:36:23Z",
+  "cases": {
+   "I6": {
+    "fixtures": [],
+    "pass": true,
+    "ran": 1,
+    "real": [
+     ".board/memory/ledger.md"
+    ],
+    "tests": [
+     "Trunk.test_I6_two_branches_same_real_files_both_pass_in_one_pass"
+    ],
+    "tests_pass": true
+   }
+  },
+  "commit": "a12c9c4f",
+  "pass": true
+ },
+ "handoff": "M19, EM1 and MAP5 can close: their done no longer asks for a re-send. A yes on the question starts the GitHub-merge step.",
+ "intent": {
+  "at": "2026-12-03T00:32:10Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "done on an Artifact board never refuses for its own post's copy: it prints the post's one write at its end, and a second done after that write passes with no re-send asked"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a write refused because the post moved (the refusal names version 17 while the kit pinned 9) is re-sent once, pinned to 17, with my changed fields only (theirs stand): no get-and-merge round"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": "closed on main by EM2 (its guard and tests/test_em2_ledger_checks.py); NL1 changes nothing there",
+    "outside": false,
+    "text": "no test starts a board on the real board's port 8765"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a part that merged the trunk once is judged on that merge: the trunk moving again (even on the same lines) never sends it back to merge"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": true,
+    "text": "the same refusal of done twice in a row is said as a loop (stop and report), never a third try; a different refusal is not"
+   },
+   {
+    "goal": true,
+    "id": "I6",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "this repo's real .kit/kit.py and .board/memory/ledger.md, changed on two branches, the first lands on the trunk, the second (which merged the trunk once before) passes done's trunk check in one pass"
+   },
+   {
+    "id": "I7",
+    "manual": null,
+    "not_covered": "opening and merging pull requests on GitHub is an outward action this session may take only when the owner asks it in his own words; asked on the post",
+    "outside": false,
+    "text": "the merge goes through GitHub's REST merge (a pull request per land)"
+   },
+   {
+    "id": "I8",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a hook's ledger or redo line alone never makes the Stop hook demand a commit, turn after turn; a real change beside it still does"
+   },
+   {
+    "id": "I9",
+    "manual": null,
+    "not_covered": "the Artifact refuses any write to an existing document that carries no if_version (its own rule, not the kit's); the closest the kit can do is done: the version comes from each reply and each refusal, so a part's own write is pinned right the first time and a refusal goes again at once",
+    "outside": false,
+    "text": "a part overwrites its own post: no version re-check of its own"
+   }
+  ],
+  "goal": "\"All merge loops must be killed.\" (and, relayed by the orchestrator: two branches change the same file and both land, each in one pass)",
+  "real": "this repo's own kit.py and ledger.md in a scratch clone with a bare origin (I6)",
+  "updated_at": "2026-12-03T00:32:10Z"
+ },
+ "landed": "69c8ad969eee68c13b7302f4f6d0b2eae8ab512f",
+ "landed_at": "2026-12-03T00:32:21Z",
  "launched_at": "2026-12-02T02:48:31Z",
  "not_after": {
   "steps": [
@@ -13,11 +128,24 @@
   ],
   "why": "LW1 shares artifact_post; it runs in LW1's own live session after LW1's piece"
  },
+ "not_checked": [
+  "MAP2's own done replayed: its branch is merged and gone; the same loop is replayed on fixtures (I1, I2) and on this repo's files (I6)",
+  "landing through GitHub pull requests (piece 6, I7): needs his yes (q-nl1-may-the-kit-open-and-merge-a-pull-re)",
+  "the ledger written every turn by the hook (relayed): not changed here"
+ ],
  "orchestrator": "session_01AE1HGje52ZybERWR2azjBA",
  "orchestrator_device": "web",
  "orchestrator_name": "session_01AE1HGje52ZybERWR2azjBA",
  "part": "NL1",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-12-03T00:36:24Z",
+  "branch": "nl1",
+  "commit": "a12c9c4f",
+  "key": "6a82bdde7b739d0d",
+  "needs_real": true,
+  "sha": "a12c9c4fd2a46fa41cc7845fdb69567fe3433704"
+ },
  "repo": "anlonlt/board",
  "runner": "claude-web",
  "session_id": "session_01AE1HGjL2pQwd5rL74yhWde",
@@ -26,47 +154,43 @@
   {
    "from": "task",
    "n": 1,
-   "status": "open",
+   "status": "done",
    "title": "done sends the post itself"
   },
   {
    "from": "task",
    "n": 2,
-   "status": "open",
+   "status": "done",
    "title": "The kit records the version from every write's reply, so artifact post never pins a stale..."
   },
   {
    "from": "task",
    "n": 3,
-   "status": "open",
+   "status": "done",
    "title": "No test leaves a server on the board's port 8765 (a /tmp/m15-* board_server answered 401 for the..."
   },
   {
    "from": "task",
    "n": 4,
-   "status": "open",
+   "status": "done",
    "title": "done's merge of a moving trunk never goes round (O17, M15)"
   },
   {
-   "n": 5,
-   "status": "doing",
-   "title": "5. A part overwrites its own post: no if_version, no version re-check (the owner's design, 2026-12-02)"
-  },
-  {
-   "n": 6,
-   "status": "doing",
-   "title": "6. Landing adds a branch's commits once through GitHub's merge, called from python's REST client (no gh); where blocked,"
-  },
-  {
    "n": 7,
-   "status": "doing",
+   "status": "done",
    "title": "7. The ledger loop: hook-written ledger lines go into the session's own commit, so a turn never ends with a commit deman"
+  },
+  {
+   "n": 8,
+   "status": "open",
+   "title": "Redone 2 times for one cause, its own: map (7 min, 2224030 tokens): make it impossible here (a check before the work sta"
   }
  ],
  "task": "The owner, 2026-12-02 (comment map2-owner-merge-loops-20261202): \"Why the fuck is there still a fucking merge loop!!! All merge loops must be killed.\" Every merge or sync loop is killed at its source:\n1. done sends the post itself: after its own write it never asks for a re-send (MAP2 went done -> artifact post -> done round).\n2. The kit records the version from every write's reply, so `artifact post` never pins a stale if_version (MAP2: pinned 9 while the Artifact was at 17).\n3. No test leaves a server on the board's port 8765 (a /tmp/m15-* board_server answered 401 for the real board).\n4. done's merge of a moving trunk never goes round (O17, M15): one merge, then done checks against that merge.\nGoal test on real data: MAP2's done, replayed, reaches OK with no second post and no second merge.\n",
  "title": "Every merge and sync loop killed at its source: done sends its own post, versions from each reply, no test on port 8765",
  "train": "no-loops",
- "updated_at": "2026-12-03T00:30:09Z",
+ "updated_at": "2026-12-03T00:36:24Z",
+ "verdict": "Yes for the four loops named: done sends its own post, versions come from each refusal, no test takes port 8765, a merged branch is judged once; the GitHub pull-request landing waits for your answer.",
  "work_branch": "orch3",
  "working_by": "owner"
 }
