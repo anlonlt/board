@@ -953,6 +953,11 @@
    "bt": "2026-12-01T20:39:18Z",
    "sig": "jm4s16.k"
   },
+  "_train-no-loops": {
+   "at": "2026-12-03T00:47:07Z",
+   "bt": "2026-12-03T00:47:07Z",
+   "sig": "qdwbe0.m"
+  },
   "_train-platforms": {
    "at": "2026-12-02T02:19:40Z",
    "bt": "2026-12-02T02:19:40Z",
@@ -1768,6 +1773,11 @@
    "bt": "2026-12-02T01:59:45Z",
    "sig": "kl3brk.ls"
   },
+  "nl1-every-merge-and-sync-loop-killed-at-its": {
+   "at": "2026-12-03T00:47:07Z",
+   "bt": "2026-12-03T00:47:07Z",
+   "sig": "e410pd.1wt"
+  },
   "o50-trunk-decision": {
    "at": "2026-11-23T10:00:25Z",
    "bt": "2026-11-23T10:00:25Z",
@@ -1782,6 +1792,11 @@
    "at": "2026-12-01T20:39:18Z",
    "bt": "2026-12-01T20:39:18Z",
    "sig": "1s7k655.bk"
+  },
+  "q-nl1-may-the-kit-open-and-merge-a-pull-re": {
+   "at": "2026-12-03T00:47:07Z",
+   "bt": "2026-12-03T00:47:07Z",
+   "sig": "169ukwj.i7"
   },
   "q-two-orchestrators-which-one-runs-the-boa": {
    "at": "2026-11-27T02:55:37.750Z",
@@ -1855,15 +1870,60 @@
    "bt": "2026-12-02T01:19:58Z",
    "sig": "edbogg.d2"
   },
+  "red-carte-du-red-on-main-tests-test-carte-du-board-py": {
+   "at": "2026-12-03T00:47:07Z",
+   "bt": "2026-12-03T00:47:07Z",
+   "sig": "1nf3bxn.b1"
+  },
+  "red-cl51-com-red-on-main-tests-test-cl51-computer-art": {
+   "at": "2026-12-03T00:47:07Z",
+   "bt": "2026-12-03T00:47:07Z",
+   "sig": "50chij.bh"
+  },
   "red-cl92-app-red-on-main-tests-test-cl92-append-merge": {
    "at": "2026-12-02T02:44:22Z",
    "bt": "2026-12-02T02:44:22Z",
    "sig": "lv41go.b7"
   },
+  "red-em2-ledg-red-on-main-tests-test-em2-ledger-checks": {
+   "at": "2026-12-03T00:47:07Z",
+   "bt": "2026-12-03T00:47:07Z",
+   "sig": "m34o4r.b7"
+  },
+  "red-landing-red-on-main-tests-test-landing-py": {
+   "at": "2026-12-03T00:47:07Z",
+   "bt": "2026-12-03T00:47:07Z",
+   "sig": "8z2qmj.an"
+  },
   "red-m10-fix-red-on-main-tests-test-m10-fix-kinds-py": {
    "at": "2026-12-02T02:44:22Z",
    "bt": "2026-12-02T02:44:22Z",
    "sig": "n1sizg.az"
+  },
+  "red-m19-foun-red-on-main-tests-test-m19-found-work-py": {
+   "at": "2026-12-03T00:47:07Z",
+   "bt": "2026-12-03T00:47:07Z",
+   "sig": "13klkpf.b0"
+  },
+  "red-map-done-red-on-main-tests-test-map-done-py": {
+   "at": "2026-12-03T00:47:07Z",
+   "bt": "2026-12-03T00:47:07Z",
+   "sig": "b0l2ln.ap"
+  },
+  "red-map-red-on-main-tests-test-map-py": {
+   "at": "2026-12-03T00:47:07Z",
+   "bt": "2026-12-03T00:47:07Z",
+   "sig": "1c818tn.af"
+  },
+  "red-map5-goa-red-on-main-tests-test-map5-goal-py": {
+   "at": "2026-12-03T00:47:07Z",
+   "bt": "2026-12-03T00:47:07Z",
+   "sig": "jmkjt7.ar"
+  },
+  "red-platform-red-on-main-tests-test-platform-matrix-p": {
+   "at": "2026-12-03T00:47:07Z",
+   "bt": "2026-12-03T00:47:07Z",
+   "sig": "1w5tsy3.b3"
   },
   "red-train-an-red-on-main-tests-test-train-and-task-tr": {
    "at": "2026-12-01T21:31:37Z",
