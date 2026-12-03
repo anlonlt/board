@@ -64,6 +64,20 @@ class DoneRunsPartBranch(unittest.TestCase):
         err, _ = kit.prove_check(p, root=self.r)
         self.assertEqual(err, [], err)
 
+    def test_a_merged_branch_breaks_by_reverting_only_its_own_merge(self):
+        """`breaks: revert` on a merged step undoes what its merge brought (fix.txt), not the trunk's later commits."""
+        git(self.r, "merge", "-q", "--no-ff", "--no-edit", "cl99")
+        open(os.path.join(self.r, "later.txt"), "w").write("trunk fix")
+        git(self.r, "add", "later.txt")
+        git(self.r, "commit", "-q", "-m", "trunk fix after the merge")
+        p = dict(self.post("cl99"), check="test -f fix.txt", breaks="revert")
+        err, notes = kit.prove_check(p, root=self.r)
+        self.assertEqual(err, [], err)
+        self.assertTrue(any("merged into it" in n for n in notes), notes)
+        p2 = dict(p, check="test -f later.txt")  # the trunk's own later file survives the revert: check keeps passing
+        err2, _ = kit.prove_check(p2, root=self.r)
+        self.assertTrue(any("still passes after breaks" in e for e in err2), err2)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -5028,13 +5028,19 @@ def _git(root, *args, **kw):
     return subprocess.run(["git", "-C", root] + list(args), capture_output=True, **kw)
 
 
+def _part_branch(p):
+    """The part's branch a post names (proof.branch, else branch); "" for none or the trunk."""
+    pr = p.get("proof") if isinstance(p.get("proof"), dict) else {}
+    br = str(pr.get("branch") or p.get("branch") or "").strip()
+    return "" if br in ("main", "master") else br
+
+
 def _part_ref(p, root=ROOT):
     """The part's branch tip (origin/<branch>, else <branch>) when `done` runs from another checkout (the orchestrator's
     main): the check then runs on the part's work, never on the checker's tree (owner, 2026-11-30: "a part should never
     have to redo stuff"). None when root is on that branch already, or the post names none."""
-    pr = p.get("proof") if isinstance(p.get("proof"), dict) else {}
-    br = str(pr.get("branch") or p.get("branch") or "").strip()
-    if not br or br in ("main", "master"):
+    br = _part_branch(p)
+    if not br:
         return None
     cur = _git(root, "rev-parse", "--abbrev-ref", "HEAD", text=True)
     if cur.returncode == 0 and cur.stdout.strip() == br:
@@ -5118,11 +5124,39 @@ def _revert_base(root, arg=None):
     return trunk
 
 
+def _merged_change(root, ref):
+    """(parent, merge) of the trunk merge that brought a merged part branch `ref` into HEAD: its net change is
+    parent..merge. None when no such merge commit is on HEAD's first-parent line (a fast-forward)."""
+    r = _git(root, "rev-list", "--first-parent", "--merges", "--reverse", ref + "..HEAD", text=True)
+    for m in (r.stdout.split() if r.returncode == 0 else []):
+        if _git(root, "merge-base", "--is-ancestor", ref, m + "^2").returncode == 0:
+            return m + "^1", m
+    return None
+
+
+def _revert_merged_in(work, parent, merge):
+    """Undo, in `work`, only what one trunk merge brought (parent..merge, its tests kept): a merged step checked on
+    the trunk breaks by its own change, never by the trunk's later commits."""
+    names = _git(work, "diff", "--name-only", "-z", parent, merge).stdout.decode("utf-8", "replace").split("\0")
+    code = [n for n in names if n and not is_test_file(n)]
+    if not code:
+        return False, "breaks: revert has nothing to revert (the merge %s changed only tests)" % merge[:12]
+    diff = _git(work, "diff", "--binary", parent, merge, "--", *code).stdout
+    r = subprocess.run(["git", "-C", work, "apply", "-R", "--3way", "--whitespace=nowarn", "-"], input=diff,
+                       capture_output=True)
+    if r.returncode != 0:
+        return False, "breaks: could not revert the merge's change: " + r.stderr.decode("utf-8", "replace").strip()[-300:]
+    return True, "reverted the change merge %s brought (its tests kept)" % merge[:12]
+
+
 def _revert_in(work, root, arg=None):
     """Undo the step's own change in the throwaway copy `work` (committed, uncommitted and new files alike), so the
-    old version is the made-to-fail one: no new art, about 0 tokens. (ok, message)."""
+    old version is the made-to-fail one: no new art, about 0 tokens. (ok, message). `arg` may be a (parent, merge)
+    pair: a merged step's own change only (_merged_change)."""
     if not os.path.isdir(os.path.join(work, ".git")) and not os.path.isfile(os.path.join(work, ".git")):
         return False, "breaks: revert needs a git checkout (this work is not one)"
+    if isinstance(arg, tuple):
+        return _revert_merged_in(work, *arg)
     base = _revert_base(root, arg)
     if _git(work, "rev-parse", "--verify", "-q", base + "^{commit}").returncode != 0:
         return False, "breaks: revert base %r is not a commit here (write `revert <base>`)" % base
@@ -5161,7 +5195,18 @@ def prove_check(p, root=ROOT, timeout=900, runs=None, ref=None):
         notes.append("check not run: already inside a breaks copy")
         return err, notes
     try:
-        ref = ref or _part_ref(p, root)
+        merged = None
+        if ref is None:
+            ref = _part_ref(p, root)
+            br = _part_branch(p)
+            if ref is None and br:
+                for r in ("origin/" + br, br):
+                    if _git(root, "rev-parse", "--verify", "-q", r + "^{commit}").returncode == 0:
+                        merged = _merged_change(root, r)
+                        break
+                if merged:
+                    notes.append("check run on this checkout: %s is merged into it; breaks reverts that merge's change"
+                                 % br)
         if ref:
             notes.append("check run on %s, not on this checkout" % ref)
         with throwaway_copy(root, ref=ref) as work:
@@ -5176,7 +5221,7 @@ def prove_check(p, root=ROOT, timeout=900, runs=None, ref=None):
                 return err, notes
             m_rev = REVERT.match(breaks)
             if m_rev:
-                ok, msg = _revert_in(work, work if ref else root, m_rev.group(1))
+                ok, msg = _revert_in(work, work if ref else root, m_rev.group(1) or merged)
                 rc_b, tail_b = (0, msg) if ok else (1, msg)
                 if not ok:
                     err.append(msg)
