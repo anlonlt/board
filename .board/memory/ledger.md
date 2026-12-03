@@ -247,18 +247,22 @@ quote: All merge loops must be killed killledd killleeddddd
 source: MAP2 (2026-12-02), the owner
 created_at: 2026-12-02T02:47:48Z
 
-## O83 (observation, active): The owner corrected the orchestrator: "fuck"
+## O83 (observation, replaced): The owner corrected the orchestrator: "fuck"
 scope: project
 enforced_by: open
 theme: orchestrator-error
 quote: How the fuck are you looping when you're the only session running ??????
 source: session 0d55ac92-b3c8-59a6-a866-f1e372782424 (orchestrator)
+because: EM2: the orchestrator looped on done (MAP5, run three times while changing done itself); the loop guard now stops it, and done/goal-test were fixed (b8401815..)
+replaced_by: F27
 created_at: 2026-12-03T22:21:27Z
 
-## O84 (observation, active): The owner corrected the orchestrator: "fucking"
+## O84 (observation, replaced): The owner corrected the orchestrator: "fucking"
 scope: project
 enforced_by: open
 theme: orchestrator-error
 quote: You fucking bitch. Fix it once. That is it. Stop fucking around like a pussy and fox the fucking thing once. Once. Are you a fucking faggot or what
 source: session 0d55ac92-b3c8-59a6-a866-f1e372782424 (orchestrator)
+because: EM2: the orchestrator looped on done (MAP5, run three times while changing done itself); the loop guard now stops it, and done/goal-test were fixed (b8401815..)
+replaced_by: F27
 created_at: 2026-12-03T22:22:27Z
