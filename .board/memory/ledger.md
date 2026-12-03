@@ -741,3 +741,11 @@ theme: orchestrator-error
 quote: Run the suit, then give me the letter. Why the fuck are you leaving comments again ????? An orchestrator starts with resume ????????? Not a fucking comment or post ??????? How many fucking times do I have to tell you ?????
 source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b (orchestrator)
 created_at: 2026-12-02T03:19:34Z
+
+## O83 (observation, active): The owner corrected the orchestrator: "why the fuck didn't it"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: And so why the fuck didn't it to its part ??? What the fuck is it's problem ?????
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b (orchestrator)
+created_at: 2026-12-03T00:29:51Z
