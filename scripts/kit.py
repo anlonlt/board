@@ -2386,16 +2386,11 @@ def artifact_post(pid, url=None, token=None, again=False):
                     "`python3 -I .kit/kit.py artifact post %s --again` re-reads it once more.\n" % (
                         pid, ref.get("text") or "a newer version", pid)), []
         if ref.get("current"):
-            # NL1 (the owner: a part overwrites its own post): the refusal named the version now on the Artifact; the
-            # whole local post goes as an update pinned to it, no re-read round (MAP2 pinned 9 while it was at 17)
+            # NL1 (the owner: a part overwrites its own post): the refusal named the version now on the Artifact; my
+            # changed fields go as an update pinned to it, no re-read round (MAP2 pinned 9 while it was at 17)
             vrec = {"version": int(ref["current"]), "at": time.time()}
             seen["versions"][key] = vrec
             write_doc(os.path.join(base_dir, kc.SEEN), seen)
-            whole = True
-        else:
-            whole = False
-    else:
-        whole = False
     if ref and float(ref.get("at") or 0) > float(vrec.get("at") or 0):
         call = {"action": "get", "url": board, "collection": pre + "posts", "doc_id": pid,
                 "out_dir": os.path.join(base_dir, "in")}
@@ -2421,8 +2416,7 @@ def artifact_post(pid, url=None, token=None, again=False):
         delta.update({k: {"__delete__": True} for k in base if k not in local})
     else:
         delta = None
-    if whole:
-        delta = dict(local)
+    # NL1: after a refusal that named the version, only my own changed fields go, pinned to it: theirs stand (CL91 I2)
     if delta is None or delta:
         sent = _sent_path("posts", pid)
         os.makedirs(os.path.dirname(sent), exist_ok=True)

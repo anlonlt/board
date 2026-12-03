@@ -235,15 +235,12 @@ class NoSyncLayer(Session):
                         merge=True)                                                  # the other session: v2
         txt, ok, _ = self.post()
         self.assertEqual(ok, [False], txt)                                           # refused: pinned to v1
-        txt, ok, calls = self.post()
-        self.assertEqual([c["action"] for c in calls], ["get"], txt)                 # the re-read, that one document
-        self.assertEqual(calls[0]["doc_id"], PID)
+        # NL1: the refusal named v2: the retry goes pinned to it at once, no re-read round
         txt, ok, calls = self.post()
         self.assertEqual(ok, [True], txt)
-        self.assertEqual(calls[0]["if_version"], 2)
+        self.assertEqual((calls[0]["action"], calls[0]["if_version"]), ("update", 2))
         v, live = self.live.docs[PRE + "posts/" + PID]
         self.assertEqual((v, live["lead"], live["review_orchestrator"]), (3, "mine", "orch-2"))
-        self.assertEqual(self.local_get("posts", PID)["review_orchestrator"], "orch-2")
 
     def test_stress_I2_their_field_is_never_erased_by_my_older_copy(self):
         """I2 stress: they changed a field I never touched AND removed another; my retry sends only my own field, so
@@ -251,8 +248,8 @@ class NoSyncLayer(Session):
         self.started(dict(POST, note="to be removed", owner_field="old"))
         self.local("posts", PID, dict(self.local_get("posts", PID), lead="mine", updated_at="2026-11-30T04:00:00Z"))
         self.live.write(PRE + "posts", PID, {"owner_field": "new", "note": {"__delete__": True}}, merge=True)
-        self.post(), self.post()
-        txt, ok, calls = self.post()
+        self.post()
+        txt, ok, calls = self.post()                                                 # NL1: pinned at once
         self.assertEqual(ok, [True], txt)
         sent = json.loads(Path(calls[0]["file_path"]).read_text())
         self.assertNotIn("owner_field", sent)
@@ -265,17 +262,16 @@ class NoSyncLayer(Session):
         self.started(POST)
         self.local("posts", PID, dict(self.local_get("posts", PID), lead="mine", updated_at="2026-11-30T04:00:00Z"))
         self.live.write(PRE + "posts", PID, {"x": 1}, merge=True)
-        self.post(), self.post()                                                     # refused, re-read
+        self.post()                                                                  # refused at v2
         self.live.write(PRE + "posts", PID, {"x": 2}, merge=True)                    # they write again in between
-        txt, ok, _ = self.post()
+        txt, ok, _ = self.post()                                                     # NL1: pinned to v2 at once: refused
         self.assertEqual(ok, [False])
         txt, ok, calls = self.post()
         self.assertTrue(txt.startswith("REFUSED TWICE"), txt)
         self.assertEqual(calls, [])
         self.assertIn("--again", txt)
-        txt, ok, calls = self.post(again=True)
-        self.assertEqual([c["action"] for c in calls], ["get"])
-        txt, ok, calls = self.post()
+        txt, ok, calls = self.post(again=True)                                       # NL1: pinned to the version named
+        self.assertEqual([c["action"] for c in calls], ["update"])
         self.assertEqual(ok, [True], txt)
         self.assertEqual(self.live.docs[PRE + "posts/" + PID][1]["x"], 2)
 

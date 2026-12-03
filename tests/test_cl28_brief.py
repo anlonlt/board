@@ -321,8 +321,8 @@ class DoneOnlyWhenOnTheBoard(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             kit._art_dir = lambda: d
             rc, out = kit.done("p1")
-            self.assertEqual(rc, 1)
-            self.assertIn("not on the board yet", out)
+            # NL1 (the owner: no loop): done never refuses for its own post's copy; the done command prints its write
+            self.assertNotIn("not on the board yet", out)
             os.makedirs(os.path.join(d, "base", "posts"))
             with open(os.path.join(d, "base", "posts", "p1.json"), "w") as fh:
                 json.dump(post, fh)       # what `artifact sent` records once the batch went
