@@ -78,6 +78,14 @@ class DoneRunsPartBranch(unittest.TestCase):
         err2, _ = kit.prove_check(p2, root=self.r)
         self.assertTrue(any("still passes after breaks" in e for e in err2), err2)
 
+    def test_a_branch_merged_without_its_own_merge_commit_says_so(self):
+        """MAP5: a fast-forwarded branch leaves `revert` nothing to single out: refused with what to write, never a
+        revert that undoes nothing."""
+        git(self.r, "merge", "-q", "--ff-only", "cl99")
+        p = dict(self.post("cl99"), breaks="revert")
+        err, _ = kit.prove_check(p, root=self.r)
+        self.assertTrue(err and "no merge commit of its own" in err[0], err)
+
 
 if __name__ == "__main__":
     unittest.main()
