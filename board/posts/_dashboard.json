@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-03T21:50:51Z",
+ "created_at": "2026-12-03T22:38:17Z",
  "rows": [
   {
    "at": 11,
@@ -88,7 +88,7 @@
    "train": "P-cli"
   },
   {
-   "at": 12,
+   "at": 13,
    "key": "C",
    "name": "Memory",
    "note": "Next: Install draws the first map",
@@ -107,13 +107,13 @@
     "Sessions use the kit's commands, the ledger shows when they don't, and the orchestrator...",
     "The orchestrator hands over at its context limit however its session began",
     "The usage ledger says what each review found: verdict and found-new per review row, cos...",
+    "Any role's correction is logged and found work is planned before done",
     "Install draws the first map",
     "Every hook reads the orchestrator role one way: 6 of 6 on the takeover fixture",
     "An error a session starts from is said and exits non-zero, never a task printed as if a...",
     "The orchestrator's repeated errors become kit refusals: stray ids, missing --after, ove...",
     "A session that ignores the say-it-once hook is logged by itself",
-    "The ledger's repeated fixes become valves in the code",
-    "Any role's correction is logged and found work is planned before done"
+    "The ledger's repeated fixes become valves in the code"
    ],
    "train": "P-memory"
   },
@@ -270,16 +270,16 @@
    "train": "P-demo"
   },
   {
-   "at": 0,
+   "at": 1,
    "key": "M",
    "name": "Enforced memory",
    "note": "Next: Distillation runs by itself: clustering at every session end, routing by a subagent when repeats appear",
    "post": "em3-distillation-runs-by-itself-at-every-ses",
    "state": "running",
    "steps": [
+    "A memory entry is closed only by a check that runs and fails when the problem returns",
     "Distillation runs by itself: clustering at every session end, routing by a subagent whe...",
     "The ledger's backlog becomes checks: duplicates merged, the owner's rules enforced, the...",
-    "A memory entry is closed only by a check that runs and fails when the problem returns",
     "A question's default is the owner's predicted choice, learnt from memory",
     "One board write per launch and per new step",
     "goal-test finds a case's tests when they exist (EM1's I8 missed)"
@@ -320,20 +320,20 @@
    "train": "P-green-main"
   },
   {
-   "at": 0,
+   "at": 1,
    "key": "O",
    "name": "Map",
    "note": "Next: Run water through the map: kit.py map flow walks the links from any point and runs their checks live",
    "post": "map1-run-water-through-the-map-kit-py-map-flo",
    "state": "running",
    "steps": [
+    "The map's plumbing: board's routes, connected map-added, flow on a command file",
     "Run water through the map: kit.py map flow walks the links from any point and runs thei...",
     "Agents judge the map: a blind A/B test, map vs no map, picks the format",
     "An agy runner double-checks MAP2: keys, tables, a rerun, what was not proved",
     "Redo twice: the kit: relaunch: the part s session ended before done",
     "Step 0's carte states each situation's traps: the gap to the oracle halves",
-    "The French game's surveyed carte, measured on the owner's own requests",
-    "The map's plumbing: board's routes, connected map-added, flow on a command file"
+    "The French game's surveyed carte, measured on the owner's own requests"
    ],
    "train": "P-map"
   },
@@ -351,5 +351,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-03T21:50:51Z"
+ "updated_at": "2026-12-03T22:38:17Z"
 }

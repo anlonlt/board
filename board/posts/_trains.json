@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-03T21:50:51Z",
+ "created_at": "2026-12-03T22:38:17Z",
  "rows": [
   {
    "also": [],
@@ -1998,7 +1998,7 @@
    "post": "em1-a-memory-entry-is-closed-only-by-a-check",
    "prompt": "",
    "session": "session_01AE1HGkEHZdEwCEvdGEdndo",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2042,7 +2042,7 @@
    "post": "map5-the-map-s-plumbing-board-s-routes-connec",
    "prompt": "",
    "session": "session_01AE1HGiwHr397hDJ6eYeBoE",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2064,7 +2064,7 @@
    "post": "m19-any-role-s-correction-is-logged-and-foun",
    "prompt": "",
    "session": "session_01AE1HGksjq2cNWRErrzS55Y",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2245,5 +2245,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-03T21:50:51Z"
+ "updated_at": "2026-12-03T22:38:17Z"
 }

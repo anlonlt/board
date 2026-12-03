@@ -142,7 +142,7 @@
  "runner": "claude-web",
  "session_id": "session_01AE1HGksjq2cNWRErrzS55Y",
  "started_at": "2026-12-02T02:01:53Z",
- "status": "in progress",
+ "status": "complete",
  "subtasks": [
   {
    "files": [
@@ -179,8 +179,8 @@
  "task": "F82 (MAP2, 2026-12-02): a part found work (a better survey, the game's measure, the map readers, valves), wrote it in chat and in its post, and planned none of it until the owner asked; and nothing logged it, because the kit's two catches are for the orchestrator only: `kit/hooks/kit_owner_signal.py` logs the owner's corrections only when `_is_orchestrator` is true, and `promised_steps` (scripts/kit.py, M16) reads only the orchestrator's comments and only explicit promises (\"I'll add a step\").\n\n1. The owner's corrections are logged for every role (part, review, clerk), with the role in the entry, in kit/hooks/kit_owner_signal.py.\n2. Found work is caught where a part writes it: `done` reads the post's handoff, not_checked and body for work to do (\"next:\", \"to do\", \"should\", a step id or a part name not on the board) and refuses until each is a planned step (`kit.py step new`) or marked `| not a step: <why>`, in scripts/kit.py.\n3. `promised_steps` reads every role's comments and posts, not only the orchestrator's.\n4. Tests: a part's correction is logged; done refuses a handoff that names unplanned work and passes once it is planned; a part's promise in a comment is listed.\n",
  "title": "Any role's correction is logged and found work is planned before done",
  "train": "memory",
- "updated_at": "2026-12-03T21:53:27Z",
+ "updated_at": "2026-12-03T22:38:17Z",
  "verdict": "Done: corrections are logged for every role with the role named, done refuses a post that names unplanned work, and promised steps are read from every session, not just the orchestrator.",
  "work_branch": "map2",
- "working_by": "owner"
+ "working_by": ""
 }
