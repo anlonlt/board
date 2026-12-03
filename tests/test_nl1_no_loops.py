@@ -253,5 +253,41 @@ class Trunk(unittest.TestCase):
             self.assertIn("X-%s " % b, s)
 
 
+class LedgerLoop(unittest.TestCase):
+    """I8: a hook's ledger line alone never makes the Stop hook demand a commit; a real change still does."""
+
+    def setUp(self):
+        self.p = Path(tempfile.mkdtemp(prefix="nl1-stop-"))
+        self.addCleanup(shutil.rmtree, self.p, True)
+        git(self.p, "init", "-q", "-b", "work")
+        (self.p / ".board" / "memory" / "redo").mkdir(parents=True)
+        for rel in (".board/memory/ledger.md", ".board/memory/redo/x.jsonl", "f.txt"):
+            (self.p / rel).write_text("1\n")
+        git(self.p, "add", "-A")
+        git(self.p, "commit", "-qm", "base")
+
+    def stop(self, turn):
+        payload = {"hookEventName": "Stop", "conversationId": "nl1-" + str(self.p.name), "terminationReason": "NO_TOOL_CALL",
+                   "lastUserInput": turn, "cwd": str(self.p)}
+        r = subprocess.run([sys.executable, "-I", str(ROOT / "kit" / "hooks" / "kit_stop.py")], input=json.dumps(payload),
+                           capture_output=True, text=True, cwd=str(self.p), timeout=60,
+                           env=dict(ENV, KIT_STOP_PUSH="0", CLAUDE_PROJECT_DIR=str(self.p)))
+        return json.loads(r.stdout or "{}").get("decision")
+
+    def test_I8_hook_written_ledger_lines_alone_never_demand_a_commit(self):
+        for turn in ("t1", "t2", "t3"):                    # every turn a hook adds a line: no turn is blocked
+            with open(self.p / ".board/memory/ledger.md", "a") as fh:
+                fh.write("## O%s (observation, active): x\n" % turn)
+            with open(self.p / ".board/memory/redo/x.jsonl", "a") as fh:
+                fh.write("{}\n")
+            self.assertEqual(self.stop(turn), "allow")
+
+    def test_stress_I8_a_real_change_beside_the_ledger_still_blocks_once(self):
+        with open(self.p / ".board/memory/ledger.md", "a") as fh:
+            fh.write("## O9 (observation, active): x\n")
+        (self.p / "f.txt").write_text("2\n")
+        self.assertEqual(self.stop("t1"), "continue")
+
+
 if __name__ == "__main__":
     unittest.main()
