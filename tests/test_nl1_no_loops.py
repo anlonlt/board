@@ -105,12 +105,12 @@ class Posts(c91.Session):
 
 
 class Port(unittest.TestCase):
-    def test_I3_a_test_board_on_8765_is_refused(self):
+    def test_port_guard_a_test_board_on_8765_is_refused(self):
         with mock.patch.object(test_guard, "active", return_value=True):
             with self.assertRaises(test_guard.Refused):
                 test_guard.check_port(8765)
 
-    def test_stress_I3_any_other_port_is_fine_and_the_server_checks_it(self):
+    def test_port_guard_any_other_port_is_fine_and_the_server_checks_it(self):
         with mock.patch.object(test_guard, "active", return_value=True):
             test_guard.check_port(18765)
         self.assertIn("check_port(port)", (ROOT / "kit" / "board" / "board_server.py").read_text(encoding="utf-8"))
@@ -179,11 +179,11 @@ class Trunk(unittest.TestCase):
         self.merge("theirs", branch)
         git(self.w, "push", "-q", "origin", "main")
 
-    def judge(self, branch):
+    def judge(self, branch, check=""):
         git(self.w, "checkout", "-q", branch)
         warn = []
         with mock.patch.object(kit, "_kit_config", return_value={"kit": {"main_branch": "main"}}):
-            err = kit.check_trunk_merged(root=str(self.w), check="", warn=warn)
+            err = kit.check_trunk_merged(root=str(self.w), check=check, warn=warn)
         return err, warn
 
     def test_I4_merged_once_then_the_trunk_moves_on_the_same_lines(self):
@@ -205,6 +205,21 @@ class Trunk(unittest.TestCase):
         err, warn = self.judge("b")
         self.assertEqual(len(err), 1, warn)
         self.assertIn("conflicts", err[0])
+
+    def test_stress_I4_merged_once_then_a_newer_trunk_breaks_the_check_is_the_lands(self):
+        self.change("b", "b")
+        self.change("a1", "a1")
+        self.land("a1")
+        git(self.w, "checkout", "-q", "b")
+        self.merge("ours", "origin/main")
+        git(self.w, "checkout", "-q", "-B", "a2", "origin/main")
+        (self.w / "BREAK").write_text("x")
+        git(self.w, "add", "BREAK")
+        git(self.w, "commit", "-qm", "a2")
+        self.land("a2")
+        err, warn = self.judge("b", check="test ! -e BREAK")
+        self.assertEqual(err, [], warn)
+        self.assertTrue(any("judged on your merge" in w for w in warn), warn)
 
     def test_I6_two_branches_same_real_files_both_pass_in_one_pass(self):
         self.change("a", "a")
