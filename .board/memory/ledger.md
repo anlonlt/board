@@ -246,3 +246,11 @@ theme: no merge loops
 quote: All merge loops must be killed killledd killleeddddd
 source: MAP2 (2026-12-02), the owner
 created_at: 2026-12-02T02:47:48Z
+
+## O83 (observation, active): The owner corrected the orchestrator: "fuck"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: How the fuck are you looping when you're the only session running ??????
+source: session 0d55ac92-b3c8-59a6-a866-f1e372782424 (orchestrator)
+created_at: 2026-12-03T22:21:27Z
