@@ -6551,13 +6551,20 @@ with open(out, "w") as fh:
 '''
 
 
-def _goal_base(root, since=None):
+def _goal_base(root, since=None, branch=""):
     """The commit the step started from, for goal-test: its merge-base with the trunk, or, once its branch is in the trunk
     (the merge-base is HEAD itself: the orchestrator's goal-test after end_session merged it), the parent of its first
-    commit since it started; None when neither is known (then every test file is read, and nothing counts as added)."""
+    commit since it started; None when neither is known (then every test file is read, and nothing counts as added).
+    `branch`: the step's own branch; already in HEAD, the step is merged whatever HEAD is (MAP5, EM1, 2026-12-03: an
+    orchestrator branch a few commits past the trunk took the trunk's tip for the step's start, and missed its tests)."""
     base = _step_base(root)
     head = _git_run("rev-parse", "HEAD", cwd=root).stdout.strip()
-    if base and base != head:
+    merged = bool(branch) and any(
+        _git_run("rev-parse", "--verify", "-q", r + "^{commit}", cwd=root).returncode == 0
+        and _git_run("merge-base", "--is-ancestor", r, "HEAD", cwd=root).returncode == 0
+        and _git_run("rev-parse", "--abbrev-ref", "HEAD", cwd=root).stdout.strip() != branch
+        for r in ("origin/" + branch, branch))
+    if base and base != head and not merged:
         return base
     if not base:
         return None
@@ -6565,7 +6572,7 @@ def _goal_base(root, since=None):
     return sb if sb else base                                    # merged and no start known: nothing is the step's
 
 
-def goal_tests(it, root=ROOT, since=None):
+def goal_tests(it, root=ROOT, since=None, branch=""):
     """{case id: [(test file, "Class.test_name")]} of the [goal] cases' own tests (never their stress tests), read from the
     project's test files. `since`: the step's start, for a branch already in the trunk (its merge-base is HEAD itself, so
     the step's own files are those of its commits since it started, EM1)."""
@@ -6574,7 +6581,7 @@ def goal_tests(it, root=ROOT, since=None):
     out = {cid: [] for cid in goals}
     if not goals:
         return out
-    base = _goal_base(root, since)
+    base = _goal_base(root, since, branch)
     mine = None
     if base:                                                     # the step's own test files: another step's I7 is not its
         mine = {f for f in _git_run("diff", "--name-only", "%s..HEAD" % base, cwd=root).stdout.split() if f}
@@ -6671,7 +6678,7 @@ def goal_test(pid, root=None, p=None, db_path=None, record=True, timeout=900):
         return 1, {"pass": False, "why": "no post %s on the board" % pid}
     it = p.get("intent") if isinstance(p.get("intent"), dict) else {}
     since = p.get("started_at") or p.get("launched_at")
-    found = goal_tests(it, root, since=since)
+    found = goal_tests(it, root, since=since, branch=_part_branch(p))
     if not found:
         return 1, {"pass": False, "why": "no case marked [goal] in the post's intent: `- I<n> [goal]: <his goal, tested on "
                                           "real data>`, then `python3 -I .kit/kit.py intent %s`" % pid}
@@ -6695,7 +6702,7 @@ def goal_test(pid, root=None, p=None, db_path=None, record=True, timeout=900):
                 tail = (r.stdout + r.stderr).strip().splitlines()[-6:]
             except (OSError, subprocess.SubprocessError) as e:
                 seen, tail = {}, [str(e)]
-        real, fix = classify_data(root, seen, base=_goal_base(root, since))
+        real, fix = classify_data(root, seen, base=_goal_base(root, since, _part_branch(p)))
         row.update({"ran": seen.get("run", 0), "tests_pass": bool(seen.get("ok")), "real": real[:20], "fixtures": fix[:20]})
         if not seen.get("ok"):
             row.update({"pass": False, "why": "its tests did not pass: %s" % " | ".join(tail)[:400]})
