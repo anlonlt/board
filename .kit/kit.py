@@ -5207,6 +5207,11 @@ def prove_check(p, root=ROOT, timeout=900, runs=None, ref=None):
                 if merged:
                     notes.append("check run on this checkout: %s is merged into it; breaks reverts that merge's change"
                                  % br)
+                elif REVERT.match(breaks or "") and not REVERT.match(breaks).group(1) \
+                        and _git(root, "merge-base", "--is-ancestor", r, "HEAD").returncode == 0:
+                    err.append("breaks: %s is in this checkout with no merge commit of its own, so `revert` cannot "
+                               "single out its change: write `revert <the commit it started from>` on the post" % br)
+                    return err, notes
         if ref:
             notes.append("check run on %s, not on this checkout" % ref)
         with throwaway_copy(root, ref=ref) as work:
