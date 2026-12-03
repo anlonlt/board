@@ -282,6 +282,17 @@ class LedgerLoop(unittest.TestCase):
                 fh.write("{}\n")
             self.assertEqual(self.stop(turn), "allow")
 
+    def test_stress_I8_a_project_whose_memory_lives_elsewhere_is_not_blocked_either(self):
+        (self.p / ".kit").mkdir()
+        (self.p / ".kit" / "config.json").write_text(json.dumps({"kit": {"memory_dir": "notes/mem"}}))
+        (self.p / "notes" / "mem").mkdir(parents=True)
+        (self.p / "notes" / "mem" / "ledger.md").write_text("1\n")
+        git(self.p, "add", "-A")
+        git(self.p, "commit", "-qm", "mem")
+        with open(self.p / "notes/mem/ledger.md", "a") as fh:
+            fh.write("## O1 (observation, active): x\n")
+        self.assertEqual(self.stop("t1"), "allow")
+
     def test_stress_I8_a_real_change_beside_the_ledger_still_blocks_once(self):
         with open(self.p / ".board/memory/ledger.md", "a") as fh:
             fh.write("## O9 (observation, active): x\n")
