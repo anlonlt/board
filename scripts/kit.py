@@ -5041,6 +5041,10 @@ def _part_ref(p, root=ROOT):
         return None
     for ref in ("origin/" + br, br):
         if _git(root, "rev-parse", "--verify", "-q", ref + "^{commit}").returncode == 0:
+            # a branch already merged into this checkout is checked here: its tip is older than the trunk's fixes
+            # (MAP5, 2026-12-03: origin/map5, 83 commits behind main, failed a test main had fixed)
+            if _git(root, "merge-base", "--is-ancestor", ref, "HEAD").returncode == 0:
+                return None
             return ref
     return None
 
