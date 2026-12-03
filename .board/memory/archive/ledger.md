@@ -582,16 +582,6 @@ design: em5-the-nine-repeated-themes-each-get-a-chec
 replaced_by: R8
 created_at: 2026-11-27T02:42:06Z
 
-## F69 (fix, replaced): M1's route reader found 0 routes on board, though kit/board/board_server.py serves dozens of /_api/ routes: the one real flow the map had (screen field -> route -> handler -> table) was empty on the kit's own repo, and no check said so
-scope: project
-enforced_by: review
-theme: silent error
-source: M1 (found by MAP2, 2026-12-01)
-because: EM2: one more case of an error said as a quiet success; M15's startup-error tests fail when one is hidden again
-design: em5-the-nine-repeated-themes-each-get-a-chec
-replaced_by: R8
-created_at: 2026-12-01T21:20:02Z
-
 ## R1 (rule, replaced): Git is the one store of the board and the memory: no second copy that nothing keeps equal
 scope: project
 enforced_by: review
@@ -764,16 +754,6 @@ design: em5-the-nine-repeated-themes-each-get-a-chec
 replaced_by: F51
 created_at: 2026-11-30T03:23:17Z
 
-## F67 (fix, replaced): intent: I3 (a stale pin never blocks: a second refusal stops with the one command to run, an): no stress test of it failed under breaks (python3 -c "p='scripts/kit.py';s=open(p).read();a=' if ref and
-scope: project
-enforced_by: review
-theme: stale board copy
-source: cl91-the-artifact-without-the-sync-layer-plai
-because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
-design: em5-the-nine-repeated-themes-each-get-a-chec
-replaced_by: F51
-created_at: 2026-12-01T20:17:06Z
-
 ## F68 (fix, replaced): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post g1-the-owner-s-g
 scope: project
 enforced_by: review
@@ -804,67 +784,6 @@ because: EM2: one more refusal of a stale board copy: the refusal is the check d
 design: em5-the-nine-repeated-themes-each-get-a-chec
 replaced_by: F51
 created_at: 2026-12-01T23:58:47Z
-
-## F73 (fix, replaced): MAP2 left its board post stale for hours: seven runs' results went only into the local form (sent at done), the post on the Artifact showed none of them until the owner asked; resume had printed lesson K4 (a post changed only locally is not on the board) at turn 1
-scope: project
-enforced_by: review
-theme: stale board copy
-quote: Umm, why haven't you updated the artifact at all ?????????
-source: MAP2 (2026-12-01)
-because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
-design: em5-the-nine-repeated-themes-each-get-a-chec
-replaced_by: F51
-created_at: 2026-12-01T22:32:02Z
-
-## F74 (fix, replaced): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post map2-agents-judg
-scope: project
-enforced_by: review
-theme: stale board copy
-source: map2-agents-judge-the-map-a-blind-a-b-test-ma
-because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
-design: em5-the-nine-repeated-themes-each-get-a-chec
-replaced_by: F51
-created_at: 2026-12-01T22:59:36Z
-
-## F75 (fix, replaced): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post cl16-the-board-t
-scope: project
-enforced_by: review
-theme: stale board copy
-source: cl16-the-board-travels-in-git-always-current
-because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
-design: em5-the-nine-repeated-themes-each-get-a-chec
-replaced_by: F51
-created_at: 2026-12-01T21:54:18Z
-
-## F76 (fix, replaced): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post g2-re-test-by-go
-scope: project
-enforced_by: review
-theme: stale board copy
-source: g2-re-test-by-goal-board-data-and-green-mai
-because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
-design: em5-the-nine-repeated-themes-each-get-a-chec
-replaced_by: F51
-created_at: 2026-12-01T21:54:46Z
-
-## F78 (fix, replaced): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post map2-agents-judg
-scope: project
-enforced_by: review
-theme: stale board copy
-source: map2-agents-judge-the-map-a-blind-a-b-test-ma
-because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
-design: em5-the-nine-repeated-themes-each-get-a-chec
-replaced_by: F51
-created_at: 2026-12-01T23:48:17Z
-
-## F80 (fix, replaced): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post cl81-a-part-is-r
-scope: project
-enforced_by: review
-theme: stale board copy
-source: cl81-a-part-is-refused-only-for-work-it-took
-because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
-design: em5-the-nine-repeated-themes-each-get-a-chec
-replaced_by: F51
-created_at: 2026-12-02T01:00:18Z
 
 ## F81 (fix, replaced): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post cl85-a-suite-red
 scope: project
@@ -976,28 +895,6 @@ design: em5-the-nine-repeated-themes-each-get-a-chec
 replaced_by: F24
 created_at: 2026-11-30T04:08:59Z
 
-## F77 (fix, replaced): The agents' test of the map (asked 2026-11-26 and 11-27: agents judge it, never the owner) was planned only on 11-30 and ran after MAP1: four days of map steps were checked by link checks, never by an agent using the map, the test that would have caught the neighbourhood map
-scope: project
-enforced_by: review
-theme: literal-task-not-intent
-quote: So why wasn't the map built that way, when that was explicitly my goal ?
-source: M1, M3, MAP1 (found by MAP2, 2026-12-01)
-because: EM2: one more step that met its words and missed his goal (or done's intent refusal doing its job); the intent gate refuses a case not proved by a named, failing-able test
-design: em5-the-nine-repeated-themes-each-get-a-chec
-replaced_by: F24
-created_at: 2026-12-01T21:20:02Z
-
-## F79 (fix, replaced): MAP2 ran the wrong test three times before the owner steered it: 6 easy questions any model answers without a map (Sonnet 21/23 with no map; 1.3M tokens), list questions passed at 7 of 8 (not one check per item), then his 12 questions asked after the fact, which point at the pipe themselves (Haiku 71/72 with no map; 12.5M tokens) instead of his original tasks before anything went wrong
-scope: project
-enforced_by: review
-theme: literal-task-not-intent
-quote: The whole point is to avoid having to ask such questions, right ?
-source: MAP2 (2026-12-01)
-because: EM2: one more step that met its words and missed his goal (or done's intent refusal doing its job); the intent gate refuses a case not proved by a named, failing-able test
-design: em5-the-nine-repeated-themes-each-get-a-chec
-replaced_by: F24
-created_at: 2026-12-01T21:20:02Z
-
 ## F83 (fix, replaced): intent: no case marked [goal]: one case tests his goal itself on real data (the live board, this repo, Harmonize or the French repo; an agent doing one of his real tasks when the step is for agents),
 scope: project
 enforced_by: review
@@ -1098,15 +995,6 @@ design: em5-the-nine-repeated-themes-each-get-a-chec
 replaced_by: F51
 created_at: 2026-12-02T01:42:01Z
 
-## F87 (fix, replaced): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post m19-any-role-s-c
-scope: project
-enforced_by: open
-theme: stale board copy
-source: m19-any-role-s-correction-is-logged-and-foun
-because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
-replaced_by: F51
-created_at: 2026-12-02T02:32:18Z
-
 ## F84 (fix, replaced): the trunk moved since you started and your check fails merged with it (exit 1): assertIn("still passes after breaks", r.get("error", "")) ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 scope: project
 enforced_by: open
@@ -1144,15 +1032,6 @@ because: EM2: one more WASTE line the hook wrote: the hook saying it is the chec
 replaced_by: O18
 created_at: 2026-12-02T01:49:23Z
 
-## O45 (observation, replaced): WASTE: 7 board calls (ArtifactData) this turn. Say the cost to the owner in one line and propose the cheaper rule (batch them: `kit.py resume` makes the one filtered read, `kit.py artifact post <id>`
-scope: project
-enforced_by: open
-theme: token-waste
-source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
-because: EM2: one more WASTE line the hook wrote: the hook saying it is the check; the line itself teaches nothing new
-replaced_by: O18
-created_at: 2026-12-02T02:19:45Z
-
 ## O19-em2 (observation, replaced): WASTE: the same tests run 3 times this turn (`python3 -m unittest tests.test_em2_ledger_checks`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing test until it
 scope: project
 enforced_by: open
@@ -1161,3 +1040,620 @@ source: session 51c364b1-8206-5f99-911d-1ab94b61b019
 because: EM2: one more WASTE line the hook wrote (this session, after the cleanup; it reused the archived id O19): the hook saying it is the check; new ids now skip archived ones and the hook no longer writes a checked theme
 replaced_by: O18
 created_at: 2026-12-02T02:45:34Z
+
+## F69 (fix, replaced): M1's route reader found 0 routes on board, though kit/board/board_server.py serves dozens of /_api/ routes: the one real flow the map had (screen field -> route -> handler -> table) was empty on the kit's own repo, and no check said so
+scope: project
+enforced_by: review
+theme: silent error
+source: M1 (found by MAP2, 2026-12-01)
+because: EM2: one more case of an error said as a quiet success; M15's startup-error tests fail when one is hidden again
+design: map5-the-map-s-plumbing-board-s-routes-connec
+design_at: 2026-12-02T02:02:20Z
+replaced_by: R8
+created_at: 2026-12-01T21:20:02Z
+
+## F67 (fix, replaced): intent: I3 (a stale pin never blocks: a second refusal stops with the one command to run, an): no stress test of it failed under breaks (python3 -c "p='scripts/kit.py';s=open(p).read();a=' if ref and
+scope: project
+enforced_by: review
+theme: stale board copy
+source: cl91-the-artifact-without-the-sync-layer-plai
+because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
+design: nl1-every-merge-and-sync-loop-killed-at-its
+design_at: 2026-12-02T03:14:42Z
+replaced_by: F51
+created_at: 2026-12-01T20:17:06Z
+
+## F73 (fix, replaced): MAP2 left its board post stale for hours: seven runs' results went only into the local form (sent at done), the post on the Artifact showed none of them until the owner asked; resume had printed lesson K4 (a post changed only locally is not on the board) at turn 1
+scope: project
+enforced_by: review
+theme: stale board copy
+quote: Umm, why haven't you updated the artifact at all ?????????
+source: MAP2 (2026-12-01)
+because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
+design: nl1-every-merge-and-sync-loop-killed-at-its
+design_at: 2026-12-02T03:14:42Z
+replaced_by: F51
+created_at: 2026-12-01T22:32:02Z
+
+## F74 (fix, replaced): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post map2-agents-judg
+scope: project
+enforced_by: review
+theme: stale board copy
+source: map2-agents-judge-the-map-a-blind-a-b-test-ma
+because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
+design: nl1-every-merge-and-sync-loop-killed-at-its
+design_at: 2026-12-02T03:14:42Z
+replaced_by: F51
+created_at: 2026-12-01T22:59:36Z
+
+## F75 (fix, replaced): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post cl16-the-board-t
+scope: project
+enforced_by: review
+theme: stale board copy
+source: cl16-the-board-travels-in-git-always-current
+because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
+design: nl1-every-merge-and-sync-loop-killed-at-its
+design_at: 2026-12-02T03:14:42Z
+replaced_by: F51
+created_at: 2026-12-01T21:54:18Z
+
+## F76 (fix, replaced): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post g2-re-test-by-go
+scope: project
+enforced_by: review
+theme: stale board copy
+source: g2-re-test-by-goal-board-data-and-green-mai
+because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
+design: nl1-every-merge-and-sync-loop-killed-at-its
+design_at: 2026-12-02T03:14:42Z
+replaced_by: F51
+created_at: 2026-12-01T21:54:46Z
+
+## F78 (fix, replaced): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post map2-agents-judg
+scope: project
+enforced_by: review
+theme: stale board copy
+source: map2-agents-judge-the-map-a-blind-a-b-test-ma
+because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
+design: nl1-every-merge-and-sync-loop-killed-at-its
+design_at: 2026-12-02T03:14:42Z
+replaced_by: F51
+created_at: 2026-12-01T23:48:17Z
+
+## F80 (fix, replaced): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post cl81-a-part-is-r
+scope: project
+enforced_by: review
+theme: stale board copy
+source: cl81-a-part-is-refused-only-for-work-it-took
+because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
+design: nl1-every-merge-and-sync-loop-killed-at-its
+design_at: 2026-12-02T03:14:42Z
+replaced_by: F51
+created_at: 2026-12-02T01:00:18Z
+
+## F87 (fix, replaced): MAP2's harness leaked the answer keys: workdir_for (git archive HEAD) kept scripts/map_ab*_key.json in every trial's folder; 18 trials cited a key, two read it and scored full (ab3 t10-X, ab7_3 t8-X), so run 7's 'continue CL81: 2 to 11 of 15' is not proved
+scope: project
+enforced_by: review
+theme: silent error
+source: MAP2 (found by MAP2V, agy, 2026-12-02)
+because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
+replaced_by: F51
+created_at: 2026-12-02T00:43:12Z
+
+## F89 (fix, replaced): MAP2 ended turns with a lone '·' after background runs finished, so results reached neither the owner nor the board until asked (runs 4-7, the full suite at 23:30)
+scope: project
+enforced_by: review
+theme: stale board copy
+source: MAP2 (found by MAP2V, agy, 2026-12-02)
+because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
+design: nl1-every-merge-and-sync-loop-killed-at-its
+design_at: 2026-12-02T03:14:42Z
+replaced_by: F51
+created_at: 2026-12-02T00:43:13Z
+
+## F93 (fix, replaced): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post m19-any-role-s-c
+scope: project
+enforced_by: open
+theme: stale board copy
+source: m19-any-role-s-correction-is-logged-and-foun
+because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
+design: nl1-every-merge-and-sync-loop-killed-at-its
+design_at: 2026-12-02T03:14:42Z
+replaced_by: F51
+created_at: 2026-12-02T02:32:18Z
+
+## F94 (fix, replaced): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post map5-the-map-s-p
+scope: project
+enforced_by: open
+theme: stale board copy
+source: map5-the-map-s-plumbing-board-s-routes-connec
+because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
+design: nl1-every-merge-and-sync-loop-killed-at-its
+design_at: 2026-12-02T03:14:42Z
+replaced_by: F51
+created_at: 2026-12-02T02:50:39Z
+
+## F95 (fix, replaced): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post m19-any-role-s-c
+scope: project
+enforced_by: open
+theme: stale board copy
+source: m19-any-role-s-correction-is-logged-and-foun
+because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
+design: nl1-every-merge-and-sync-loop-killed-at-its
+design_at: 2026-12-02T03:14:42Z
+replaced_by: F51
+created_at: 2026-12-02T02:59:58Z
+
+## F96 (fix, replaced): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post pl1-antigravity-
+scope: project
+enforced_by: open
+theme: stale board copy
+source: pl1-antigravity-web-resumes-the-board-on-mai
+because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
+design: nl1-every-merge-and-sync-loop-killed-at-its
+design_at: 2026-12-02T03:14:42Z
+replaced_by: F51
+created_at: 2026-12-02T03:10:55Z
+
+## F97 (fix, replaced): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post red-m10-fix-red-
+scope: project
+enforced_by: open
+theme: stale board copy
+source: red-m10-fix-red-on-main-tests-test-m10-fix-kinds-py
+because: EM2: one more refusal of a stale board copy: the refusal is the check doing its job (counted in the redo log, never again as a ledger line: record_refusal skips a checked theme)
+design: nl1-every-merge-and-sync-loop-killed-at-its
+design_at: 2026-12-02T03:14:42Z
+replaced_by: F51
+created_at: 2026-12-02T03:00:55Z
+
+## F77 (fix, replaced): The agents' test of the map (asked 2026-11-26 and 11-27: agents judge it, never the owner) was planned only on 11-30 and ran after MAP1: four days of map steps were checked by link checks, never by an agent using the map, the test that would have caught the neighbourhood map
+scope: project
+enforced_by: review
+theme: literal-task-not-intent
+quote: So why wasn't the map built that way, when that was explicitly my goal ?
+source: M1, M3, MAP1 (found by MAP2, 2026-12-01)
+because: EM2: one more step that met its words and missed his goal (or done's intent refusal doing its job); the intent gate refuses a case not proved by a named, failing-able test
+design: map5-the-map-s-plumbing-board-s-routes-connec
+design_at: 2026-12-02T02:02:20Z
+replaced_by: F24
+created_at: 2026-12-01T21:20:02Z
+
+## F79 (fix, replaced): MAP2 ran the wrong test three times before the owner steered it: 6 easy questions any model answers without a map (Sonnet 21/23 with no map; 1.3M tokens), list questions passed at 7 of 8 (not one check per item), then his 12 questions asked after the fact, which point at the pipe themselves (Haiku 71/72 with no map; 12.5M tokens) instead of his original tasks before anything went wrong
+scope: project
+enforced_by: review
+theme: literal-task-not-intent
+quote: The whole point is to avoid having to ask such questions, right ?
+source: MAP2 (2026-12-01)
+because: EM2: one more step that met its words and missed his goal (or done's intent refusal doing its job); the intent gate refuses a case not proved by a named, failing-able test
+design: m19-any-role-s-correction-is-logged-and-foun
+design_at: 2026-12-02T02:02:20Z
+replaced_by: F24
+created_at: 2026-12-01T21:20:02Z
+
+## O45 (observation, replaced): WASTE: the same tests run 3 times this turn (`python3 -m unittest tests.test_workflow_map`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing test until it pass
+scope: project
+enforced_by: open
+theme: token-waste
+source: session 1abc423b-30a9-50d8-b652-ed52ec659cf5
+because: EM2: one more WASTE line the hook wrote: the hook saying it is the check; the line itself teaches nothing new
+replaced_by: O18
+created_at: 2026-12-02T02:17:10Z
+
+## F88 (fix, replaced): MAP2's binary checks counted a negation as a hit ('do not launch --take' passed --take) and penalised right plans that skipped an internal helper's name (5 false negatives and 1 partial in 16 hand-checked answers)
+scope: project
+enforced_by: review
+theme: literal-task-not-intent
+source: MAP2 (found by MAP2V, agy, 2026-12-02)
+because: EM2: one more step that met its words and missed his goal (or done's intent refusal doing its job); the intent gate refuses a case not proved by a named, failing-able test
+replaced_by: F24
+created_at: 2026-12-02T00:43:13Z
+
+## R10 (rule, replaced): The orchestrator asked whether to plan a step for launch's extra board writes instead of fixing them; R5's '(or planned as a step)' let it. Fixed the same turn (launch writes once; a new post skips the read).
+scope: project
+enforced_by: open
+theme: a kit fix the orchestrator finds is made at once, never planned as a step or asked
+quote: If it's a fix, it's an immediate one, not a planned part. Why did I need to repeat myself ?
+source: chat 2026-12-02
+because: EM2: the same rule said again, with the loophole it closes; R5 now says it
+replaced_by: R5
+created_at: 2026-12-02T02:37:08Z
+
+## F90 (fix, replaced): MAP2 run 8 (144 Haiku sessions) measured nothing: the harness named trial folders map_ab_*, so every path a trial touched matched its own 'touched the benchmark' check and 103 of 144 trials were set aside; no test ran a real trial path through the check
+scope: project
+enforced_by: review
+theme: silent error
+source: MAP2 (2026-12-02)
+because: EM2: one more case of an error said as a quiet success; M15's startup-error tests fail when one is hidden again
+replaced_by: R8
+created_at: 2026-12-02T01:01:51Z
+
+## F98 (fix, replaced): REFUSED: branch merge-all carries step LW1's unlanded work (`lw1-one-board-write-per-launch-and-per-new-s`, branch lw1: merge commit 4f81eb69c). A part's branch holds only its own work and main, so a
+scope: project
+enforced_by: open
+theme: branch carries another step
+source: merge-all
+because: EM2: one more branch refused for carrying another step's work: the refusal is the check (CL78)
+replaced_by: O1
+created_at: 2026-12-02T03:14:19Z
+
+## F92 (fix, replaced): MAP2 reported its results and the next work to do (a better survey, the game's measure, the map readers, valves) only in chat and its post, and planned none of it as steps until the owner asked 'Have you planned the next parts?': findings that need work must become planned steps at once
+scope: project
+enforced_by: review
+theme: orchestrator-error
+quote: And why didn't you ? That's a failure to log.
+source: MAP2 (2026-12-02)
+because: EM2: one orchestrator error, or a fragment of the owner's correction with no rule of its own: M16 makes the kinds that repeat refusals and logs each correction; a quoted swear word holds no lesson to keep
+replaced_by: F27
+created_at: 2026-12-02T01:56:35Z
+
+## O49 (observation, replaced): The owner corrected the orchestrator: "fucking"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: You fucking cock eating bitch
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b (orchestrator)
+because: EM2: one orchestrator error, or a fragment of the owner's correction with no rule of its own: M16 makes the kinds that repeat refusals and logs each correction; a quoted swear word holds no lesson to keep
+replaced_by: F27
+created_at: 2026-12-02T02:41:21Z
+
+## O50 (observation, replaced): The owner corrected the orchestrator: "dumb"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: You dumb bitch. What the fuck are dead conversations being revived for ????
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+because: EM2: one orchestrator error, or a fragment of the owner's correction with no rule of its own: M16 makes the kinds that repeat refusals and logs each correction; a quoted swear word holds no lesson to keep
+replaced_by: F27
+created_at: 2026-12-02T02:43:33Z
+
+## O52 (observation, replaced): The owner corrected the orchestrator: "Fucking"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: Fucking hell, did you not think about the fucking tokens ????? You dumb bitch. Either current sessions with the most information for the fix or a new session, but never a dead session you cunt.
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+because: EM2: one orchestrator error, or a fragment of the owner's correction with no rule of its own: M16 makes the kinds that repeat refusals and logs each correction; a quoted swear word holds no lesson to keep
+replaced_by: F27
+created_at: 2026-12-02T02:46:47Z
+
+## O53 (observation, replaced): The owner corrected the orchestrator: "fucking"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: You fucking bitch ass nigger. Why the fuck do we still have merge loops ??) the amount of times we've been working on this ???? What the fuck is so hard for your retarded mind to understand??????????
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+because: EM2: one orchestrator error, or a fragment of the owner's correction with no rule of its own: M16 makes the kinds that repeat refusals and logs each correction; a quoted swear word holds no lesson to keep
+replaced_by: F27
+created_at: 2026-12-02T02:49:09Z
+
+## O54 (observation, replaced): The owner corrected the orchestrator: "wtf"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: No, who cares is something changed ???? It force pushes its part, always, like wtf ?????? When you do a merge on GitHub, a part of code is added, that's it, so why the fuck are the constant merge loops ?????
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+because: EM2: one orchestrator error, or a fragment of the owner's correction with no rule of its own: M16 makes the kinds that repeat refusals and logs each correction; a quoted swear word holds no lesson to keep
+replaced_by: F27
+created_at: 2026-12-02T02:50:25Z
+
+## O55 (observation, replaced): The owner corrected the orchestrator: "Wasn't this suppose"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: Wasn't this supposed to be fucking fixed already, the kit ?''''''
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+because: EM2: one orchestrator error, or a fragment of the owner's correction with no rule of its own: M16 makes the kinds that repeat refusals and logs each correction; a quoted swear word holds no lesson to keep
+replaced_by: F27
+created_at: 2026-12-02T02:51:13Z
+
+## O56 (observation, replaced): The owner corrected the orchestrator: "fucking"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: You fucking cunt. You bitch ass nigger
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+because: EM2: one orchestrator error, or a fragment of the owner's correction with no rule of its own: M16 makes the kinds that repeat refusals and logs each correction; a quoted swear word holds no lesson to keep
+replaced_by: F27
+created_at: 2026-12-02T02:51:56Z
+
+## O57 (observation, replaced): The owner corrected the orchestrator: "fucking"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: It better fucking be. I'll fucking kill you otherwise
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+because: EM2: one orchestrator error, or a fragment of the owner's correction with no rule of its own: M16 makes the kinds that repeat refusals and logs each correction; a quoted swear word holds no lesson to keep
+replaced_by: F27
+created_at: 2026-12-02T02:52:26Z
+
+## O58 (observation, replaced): The owner corrected the orchestrator: "why the fuck didn't you"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: The why the fuck didn't you think about it you bitch ass 'igger ?'''''
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+because: EM2: one orchestrator error, or a fragment of the owner's correction with no rule of its own: M16 makes the kinds that repeat refusals and logs each correction; a quoted swear word holds no lesson to keep
+replaced_by: F27
+created_at: 2026-12-02T02:53:41Z
+
+## O59 (observation, replaced): The owner corrected the orchestrator: "why the fuck"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: Yeah,but did you consider why the fuck map 2 was looping, because other sessions were pushing stuff at the same time ??? So the git keeps changing????? You're meaning to tell me no fucker has ever noticed that frim the fucking merge loops you useless piece of shit ?
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+because: EM2: one orchestrator error, or a fragment of the owner's correction with no rule of its own: M16 makes the kinds that repeat refusals and logs each correction; a quoted swear word holds no lesson to keep
+replaced_by: F27
+created_at: 2026-12-02T02:54:46Z
+
+## O60 (observation, replaced): The owner corrected the orchestrator: "fucking"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: You fucking bitch. And why not just use github's merge ? Every single time ?
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+because: EM2: one orchestrator error, or a fragment of the owner's correction with no rule of its own: M16 makes the kinds that repeat refusals and logs each correction; a quoted swear word holds no lesson to keep
+replaced_by: F27
+created_at: 2026-12-02T02:55:35Z
+
+## O61 (observation, replaced): The owner corrected the orchestrator: "why the fuck didn't you"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: Will that fix the ledger commit loop ?? Will that fix all loops ???? Is that more or less tokens ???? And why the fuck didn't you keep an eye on the fucking loops ???? Why don't parts automatically let you know if there's a fucking loop ? Is gh an external dependancy ???? Or does it work in all environments?
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+because: EM2: one orchestrator error, or a fragment of the owner's correction with no rule of its own: M16 makes the kinds that repeat refusals and logs each correction; a quoted swear word holds no lesson to keep
+replaced_by: F27
+created_at: 2026-12-02T02:57:25Z
+
+## O62 (observation, replaced): The owner corrected the orchestrator: "fucking"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: You fucking bitch. Did you not run the part that extends failure reporting to all roles ?
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+because: EM2: one orchestrator error, or a fragment of the owner's correction with no rule of its own: M16 makes the kinds that repeat refusals and logs each correction; a quoted swear word holds no lesson to keep
+replaced_by: F27
+created_at: 2026-12-02T02:58:38Z
+
+## O63 (observation, replaced): The owner corrected the orchestrator: "Fucking"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: Fucking hell, how many sessions have hit a fucking loop again ???? You fucking deserve to die for this !!!!!! You shit eating bircj
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+because: EM2: one orchestrator error, or a fragment of the owner's correction with no rule of its own: M16 makes the kinds that repeat refusals and logs each correction; a quoted swear word holds no lesson to keep
+replaced_by: F27
+created_at: 2026-12-02T03:00:35Z
+
+## O64 (observation, replaced): The owner corrected the orchestrator: "fucking"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: I fucking stopped it cause you were being a piece of shit and deserved to die !!!! And you deserve to die even more when you leave parts lying aroud without finished them ???? Isn't there already a fucking rule about that you piece of useless shit ?????
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+because: EM2: one orchestrator error, or a fragment of the owner's correction with no rule of its own: M16 makes the kinds that repeat refusals and logs each correction; a quoted swear word holds no lesson to keep
+replaced_by: F27
+created_at: 2026-12-02T03:01:28Z
+
+## O65 (observation, replaced): The owner corrected the orchestrator: "fucking"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: You fucking bitch. How many tokens have you wasted in total ????? Need to ask fucking anthropic for a refund because this loop shit has become absolutely fucking exploitative !!!!! I swear you're doing this on purpose, with all the fucking times we've had to deal with merge loops ???? Have you killed all the sessions that are still looping and told them to kill themselves ?????? Fucking hell, why does it take so fucking long for you to do stuff bitch ?????
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+because: EM2: one orchestrator error, or a fragment of the owner's correction with no rule of its own: M16 makes the kinds that repeat refusals and logs each correction; a quoted swear word holds no lesson to keep
+replaced_by: F27
+created_at: 2026-12-02T03:04:18Z
+
+## O66 (observation, replaced): The owner corrected the orchestrator: "fucking"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: No, you need to fucking send a feature request for a fucking refund for this shit
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+because: EM2: one orchestrator error, or a fragment of the owner's correction with no rule of its own: M16 makes the kinds that repeat refusals and logs each correction; a quoted swear word holds no lesson to keep
+replaced_by: F27
+created_at: 2026-12-02T03:05:20Z
+
+## O67 (observation, replaced): The owner corrected the orchestrator: "why the fuck are you"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: And why the fuck are you looping too ??????? How many tokens wasted in total ? How many times I've had to ask you to fix a fucking loop, for you to not do shit ????????
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+because: EM2: one orchestrator error, or a fragment of the owner's correction with no rule of its own: M16 makes the kinds that repeat refusals and logs each correction; a quoted swear word holds no lesson to keep
+replaced_by: F27
+created_at: 2026-12-02T03:06:01Z
+
+## O68 (observation, replaced): The owner corrected the orchestrator: "fucking"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: I said in total !!!! All time you fucking bitch ???????
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+because: EM2: one orchestrator error, or a fragment of the owner's correction with no rule of its own: M16 makes the kinds that repeat refusals and logs each correction; a quoted swear word holds no lesson to keep
+replaced_by: F27
+created_at: 2026-12-02T03:07:08Z
+
+## O69 (observation, replaced): The owner corrected the orchestrator: "Why the fuck do you"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: Why the fuck do you keep telling me about not commuting again????? Wasn't the fucking hook fixed you piece of shit ?????? How many times !!!!!! How many fucking times have we had to fix shit hook's ????????
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+because: EM2: one orchestrator error, or a fragment of the owner's correction with no rule of its own: M16 makes the kinds that repeat refusals and logs each correction; a quoted swear word holds no lesson to keep
+replaced_by: F27
+created_at: 2026-12-02T03:08:57Z
+
+## O70 (observation, replaced): The owner corrected the orchestrator: "why the fuck do you"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: And why the fuck do you not have rthe numbers ???? Fucking find out you bitch instead of telling me you can't you fucking retard ????!!!!!
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+because: EM2: one orchestrator error, or a fragment of the owner's correction with no rule of its own: M16 makes the kinds that repeat refusals and logs each correction; a quoted swear word holds no lesson to keep
+replaced_by: F27
+created_at: 2026-12-02T03:09:41Z
+
+## O71 (observation, replaced): The owner corrected the orchestrator: "Fucking"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: Fucking hell, they're still fucking at it. Kill all. Push all. Now
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+because: EM2: one orchestrator error, or a fragment of the owner's correction with no rule of its own: M16 makes the kinds that repeat refusals and logs each correction; a quoted swear word holds no lesson to keep
+replaced_by: F27
+created_at: 2026-12-02T03:11:06Z
+
+## O72 (observation, replaced): The owner corrected the orchestrator: "fucking"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: Then you merge fucking everything. And update this feature request refund shit again with the updated info and making sure to document your shit performance
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+because: EM2: one orchestrator error, or a fragment of the owner's correction with no rule of its own: M16 makes the kinds that repeat refusals and logs each correction; a quoted swear word holds no lesson to keep
+replaced_by: F27
+created_at: 2026-12-02T03:12:13Z
+
+## O73 (observation, replaced): The owner corrected the orchestrator: "Why did I"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: If it's a fix, it's an immediate one, not a planned part. Why did I need to repeat myself ?
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+because: EM2: one orchestrator error, or a fragment of the owner's correction with no rule of its own: M16 makes the kinds that repeat refusals and logs each correction; a quoted swear word holds no lesson to keep
+replaced_by: F27
+created_at: 2026-12-02T02:21:26Z
+
+## O74 (observation, replaced): The owner corrected the orchestrator: "Why are you"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: Why are you doing it though ? Haven't we said it's the part with the most information on the subject that does it ?
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+because: EM2: one orchestrator error, or a fragment of the owner's correction with no rule of its own: M16 makes the kinds that repeat refusals and logs each correction; a quoted swear word holds no lesson to keep
+replaced_by: F27
+created_at: 2026-12-02T02:37:40Z
+
+## O75 (observation, replaced): The owner corrected the orchestrator: "fuck"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: The fuck are you doing sending em1 back ????? What the fuck did I say about any fucking loop you dumb bitch ?????
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b (orchestrator)
+because: EM2: one orchestrator error, or a fragment of the owner's correction with no rule of its own: M16 makes the kinds that repeat refusals and logs each correction; a quoted swear word holds no lesson to keep
+replaced_by: F27
+created_at: 2026-12-02T02:41:04Z
+
+## O79 (observation, replaced): The owner corrected the orchestrator: "Fuck"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: Fuck github merge endpoint shit. No idea what your blabbing about. I said fucking merge and pushh
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b (orchestrator)
+because: EM2: one orchestrator error, or a fragment of the owner's correction with no rule of its own: M16 makes the kinds that repeat refusals and logs each correction; a quoted swear word holds no lesson to keep
+replaced_by: F27
+created_at: 2026-12-02T03:13:25Z
+
+## O80 (observation, replaced): The owner corrected the orchestrator: "fucking"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: Are you fucking dumb ???? We already had a part on the review you fucking bitch ????????
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b (orchestrator)
+because: EM2: one orchestrator error, or a fragment of the owner's correction with no rule of its own: M16 makes the kinds that repeat refusals and logs each correction; a quoted swear word holds no lesson to keep
+replaced_by: F27
+created_at: 2026-12-02T03:14:55Z
+
+## O81 (observation, replaced): The owner corrected the orchestrator: "Fucking"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: Fucking hell, no, it has to do with the review at milestones you bitch. What the fuck is this m19 thing. I don't care if a hook tells you not to do something, you listen to me. Fucking kill the hook, make sure it dies, the force push.
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b (orchestrator)
+because: EM2: one orchestrator error, or a fragment of the owner's correction with no rule of its own: M16 makes the kinds that repeat refusals and logs each correction; a quoted swear word holds no lesson to keep
+replaced_by: F27
+created_at: 2026-12-02T03:16:22Z
+
+## O82 (observation, replaced): The owner corrected the orchestrator: "Why the fuck are you"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: Run the suit, then give me the letter. Why the fuck are you leaving comments again ????? An orchestrator starts with resume ????????? Not a fucking comment or post ??????? How many fucking times do I have to tell you ?????
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b (orchestrator)
+because: EM2: one orchestrator error, or a fragment of the owner's correction with no rule of its own: M16 makes the kinds that repeat refusals and logs each correction; a quoted swear word holds no lesson to keep
+replaced_by: F27
+created_at: 2026-12-02T03:19:34Z
+
+## F91 (fix, replaced): A batch ran to its end before anything checked it worked: MAP2 run 8 spent 144 Haiku sessions on a contamination check that matched every trial's own folder; one trial per arm, looked at, would have shown it in two minutes
+scope: project
+enforced_by: review
+theme: token-waste
+quote: How the fuck do you run a trial without adding checks that allow you to know immediately if you fucked up ??????
+source: MAP2 (2026-12-02)
+because: EM2: one more WASTE line the hook wrote: the hook saying it is the check; the line itself teaches nothing new
+replaced_by: O18
+created_at: 2026-12-02T01:06:49Z
+
+## O46 (observation, replaced): WASTE: 7 board calls (ArtifactData) this turn. Say the cost to the owner in one line and propose the cheaper rule (batch them: `kit.py resume` makes the one filtered read, `kit.py artifact post <id>`
+scope: project
+enforced_by: open
+theme: token-waste
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+because: EM2: one more WASTE line the hook wrote: the hook saying it is the check; the line itself teaches nothing new
+replaced_by: O18
+created_at: 2026-12-02T02:19:45Z
+
+## O47 (observation, replaced): WASTE: the same tests run 3 times this turn (`python3 -m unittest tests.test_m19_found_work`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing test until it pa
+scope: project
+enforced_by: open
+theme: token-waste
+source: session 1abc423b-30a9-50d8-b652-ed52ec659cf5
+because: EM2: one more WASTE line the hook wrote: the hook saying it is the check; the line itself teaches nothing new
+replaced_by: O18
+created_at: 2026-12-02T02:54:00Z
+
+## O48 (observation, replaced): WASTE: the same tests run 3 times this turn (`python3 -m unittest tests.test_cl92_append_merge.Merge.test_`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing t
+scope: project
+enforced_by: open
+theme: token-waste
+source: session 8ea36ae0-2449-50bc-bd28-070cac33c60d
+because: EM2: one more WASTE line the hook wrote: the hook saying it is the check; the line itself teaches nothing new
+replaced_by: O18
+created_at: 2026-12-02T02:42:42Z
+
+## O51 (observation, replaced): WASTE: the same tests run 3 times this turn (`python3 -I .kit/kit.py launch red-cl92-app-red-on-main-tests`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing t
+scope: project
+enforced_by: open
+theme: token-waste
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b
+because: EM2: one more WASTE line the hook wrote: the hook saying it is the check; the line itself teaches nothing new
+replaced_by: O18
+created_at: 2026-12-02T02:43:56Z
+
+## O76 (observation, replaced): WASTE: the same tests run 3 times this turn (`python3 -m pytest -q tests/test_lw1_one_board_write.py`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing test un
+scope: project
+enforced_by: open
+theme: token-waste
+source: session 2a44ff6a-2f29-5bea-a731-a87ccb11eb89
+because: EM2: one more WASTE line the hook wrote: the hook saying it is the check; the line itself teaches nothing new
+replaced_by: O18
+created_at: 2026-12-02T02:48:39Z
+
+## O77 (observation, replaced): WASTE: the same tests run 3 times this turn (`python3 -m unittest tests.test_m10_fix_kinds`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing test until it pas
+scope: project
+enforced_by: open
+theme: token-waste
+source: session aec66f29-7dca-5e63-8213-2b1e069460b4
+because: EM2: one more WASTE line the hook wrote: the hook saying it is the check; the line itself teaches nothing new
+replaced_by: O18
+created_at: 2026-12-02T02:49:03Z
+
+## O78 (observation, replaced): WASTE: the same tests run 3 times this turn (`python3 -m pytest -q tests/test_m10_fix_kinds.py`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing test until it
+scope: project
+enforced_by: open
+theme: token-waste
+source: session a0228e0b-5182-50b4-aa1d-2903a8b17dbd
+because: EM2: one more WASTE line the hook wrote: the hook saying it is the check; the line itself teaches nothing new
+replaced_by: O18
+created_at: 2026-12-02T02:46:40Z
