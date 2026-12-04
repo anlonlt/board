@@ -50,9 +50,9 @@ KIT = os.path.join(ROOT, ".kit")
 RUN = os.path.join(KIT, "run")
 
 
-def sh(args, timeout=120, cwd=ROOT):
+def sh(args, timeout=120, cwd=ROOT, env=None):
     try:
-        r = subprocess.run(args, capture_output=True, text=True, timeout=timeout, cwd=cwd)
+        r = subprocess.run(args, capture_output=True, text=True, timeout=timeout, cwd=cwd, env=env)
         return r.returncode, (r.stdout + r.stderr).strip()
     except (OSError, subprocess.SubprocessError) as e:
         return 1, str(e)
@@ -315,7 +315,10 @@ def cmd_start():
     rc, rec = sh([sys.executable, "-I", os.path.join(KIT, "kit.py"), "reconcile"] + ([] if own else ["--no-push"]),
                  timeout=240)
     print(rec.splitlines()[-1] if rec else "reconcile: no output")
-    rc, res = sh([sys.executable, "-I", os.path.join(KIT, "kit.py"), "resume"], timeout=180)
+    # LS1: this resume is the takeover's, not the session's: it leaves no delta base, so the session's own first
+    # `resume --role orchestrator` is whole (it printed "nothing new since" against this run)
+    rc, res = sh([sys.executable, "-I", os.path.join(KIT, "kit.py"), "resume"], timeout=180,
+                 env=dict(os.environ, KIT_RESUME_NO_SNAPSHOT="1"))
     print()
     print(res)
     print(continuation(res, trunk=br or "<trunk>"))

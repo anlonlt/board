@@ -3079,8 +3079,10 @@ def step_owner(p, posts=None, review=False):
                 "how": "it claimed the step" if p.get("claimed_at") else "it launched the step"}
     o = (posts or {}).get("_orchestrator") if isinstance(posts, dict) else None
     o = o if isinstance(o, dict) else {}
-    sid = str(o.get("session_id") or "")
-    return {"address": sid, "name": sid, "device": str(o.get("device") or ""),
+    sid = board_orchestrator(o)                       # LS1: a newer claim wins over a stale session_id
+    dev = str((o.get("orchestrator_device") if sid == str(o.get("orchestrator") or "") and sid != str(o.get("session_id") or "")
+               else o.get("device")) or "")
+    return {"address": sid, "name": sid, "device": dev,
             "how": "no owner on the post (launched before CL49): the board's orchestrator" if sid else "nobody named"}
 
 
@@ -3148,8 +3150,15 @@ def claim(pid, url=None, token=None):
         return {"ok": False, "post": pid, "error": "no session id here (kit.py whoami prints none): a claim needs your address"}
     fields = dict(me, claimed_at=_now_z(), review_orchestrator=me["orchestrator"],
                   review_orchestrator_name=me["orchestrator_name"], review_orchestrator_device=me["orchestrator_device"])
+    if pid == "_orchestrator":
+        # LS1: the board's own post: its session_id is what the clerk, situation() and step_owner() read (orchestrator
+        # 4's claim of 09:03 wrote only the owner fields and left session_id on the session it replaced)
+        fields.update(session_id=me["orchestrator"], device=me["orchestrator_device"], started_at=fields["claimed_at"])
     r = _owner_write(pid, fields, url=url, token=token, drop=("orchestrator_unreached",))
-    if r.get("ok"):
+    if r.get("ok") and pid == "_orchestrator":
+        r["tell"] = ("the board is yours (`_orchestrator`.session_id = %s): tell the clerk and each running part with no "
+                     "owner on its post your id, one line each." % me["orchestrator"])
+    elif r.get("ok"):
         sid = str(r["data"].get("session_id") or "")
         r["tell"] = ("message the part%s: \"%s on %s claimed post %s: report to it from now on (`kit.py resume --role part` "
                      "names it).\"" % ((" (session `%s`)" % sid) if sid and not sid.startswith("pending") else "",
@@ -8666,6 +8675,67 @@ def stale_handover_lines(posts, comments, limit=40, hours=48, areas=None):
     return ["## First: hand-over lines the board contradicts (the queue wins)"] + out if out else []
 
 
+def board_orchestrator(o):
+    """LS1: the session that holds the board now, from its `_orchestrator` post. `kit.py claim _orchestrator` writes both
+    `session_id` and `orchestrator`; a claim made before LS1 wrote only `orchestrator` (with `claimed_at`) and left
+    `session_id` on the session it replaced: the claim wins when it is newer than the last hand-over or start."""
+    o = o if isinstance(o, dict) else {}
+    sid, claimed = str(o.get("session_id") or ""), str(o.get("orchestrator") or "")
+    if claimed and o.get("claimed_at") and str(o.get("claimed_at")) >= str(o.get("started_at") or o.get("handed_over_at") or ""):
+        return claimed
+    return sid
+
+
+HANDOVER_HEAD = re.compile(r"^\s*(?:\*\*)?hand[- ]?over\b", re.I)
+
+
+def latest_handover(comments):
+    """LS1: the newest hand-over comment under `_orchestrator` ("Hand-over: ..."), written by an orchestrator (never his
+    own words, never the clerk's), or None."""
+    best = None
+    for cid, c in (comments or {}).items():
+        if not isinstance(c, dict) or c.get("post_id") != "_orchestrator":
+            continue
+        who = str(c.get("from") or c.get("author") or "").lower()
+        if who in ("owner", "you", "", "clerk", "board-clerk"):
+            continue
+        if not HANDOVER_HEAD.match(str(c.get("text") or c.get("body") or "")):
+            continue
+        if best is None or str(c.get("created_at") or "") > str(best[1].get("created_at") or ""):
+            best = (cid, c)
+    return best
+
+
+def takeover_lines(posts, comments, session=None):
+    """LS1: a session taking the board over from another one gets, before anything else, what its launch prompt used to
+    carry: the latest hand-over comment in full and the claim that makes the board its own (`kit.py claim _orchestrator`,
+    which prints the Artifact write on a web board). Nothing for the session the board already names."""
+    o = (posts or {}).get("_orchestrator")
+    if not isinstance(o, dict):
+        return []
+    holder = board_orchestrator(o)
+    me = str(session or "")
+    if not holder or (me and holder == me):
+        return []
+    out = ["## First: you take over from `%s` (its hand-over, then your claim)" % holder]
+    h = latest_handover(comments)
+    if h:
+        cid, c = h
+        out += ["Its hand-over, %s UTC (comment `%s` under `_orchestrator`), in full:" % (
+            str(c.get("created_at") or "?")[:16].replace("T", " "), cid)]
+        out += ["> " + ln if ln.strip() else ">" for ln in str(c.get("text") or c.get("body") or "").splitlines()]
+        out += ["It is what that session knew; where the board below says otherwise, the board wins (CL62)."]
+    else:
+        out += ["No hand-over comment under `_orchestrator` (the previous session wrote none, or crashed): the board below "
+                "is the whole record."]
+    out += ["Claim the board now: `python3 -I .kit/kit.py claim _orchestrator` (it writes your id as `session_id` on "
+            "`_orchestrator`%s; on an Artifact board it prints that post's one pinned `ArtifactData` update: make it as "
+            "printed). From then on the clerk sends you the owner's words and every part with no owner on its post "
+            "reports to you; then post one line under `_orchestrator`: \"Orchestrator <N> took over.\"" % (
+                "" if me else ", which needs your id: `get_session` with no id, then `KIT_SESSION_ID=<id>`")]
+    return out + [""]
+
+
 def pause_messages(posts, new_pid, areas=None):
     """A new damage step: the running steps it would undo or redo (they build on it, or share its files) are asked to
     pause at their next save point. [{post, part, session_id, message}]."""
@@ -11368,6 +11438,9 @@ def resume_delta(m, role=None, session=None, db_path=None, cli=None, full=False,
     way, so the next resume of this session prints only what changed since this one."""
     if role not in RESUME_DELTA_ROLES:
         return None
+    if os.environ.get("KIT_RESUME_NO_SNAPSHOT"):
+        return None                                     # LS1: a resume a tool ran for the session (web_takeover) is
+        #                                                 whole and is no base: the session's own first resume is whole
     path = resume_state_path(session, role)
     if not path:
         return None                                     # no session id: every resume is whole
@@ -11384,7 +11457,7 @@ def resume_delta(m, role=None, session=None, db_path=None, cli=None, full=False,
     except (OSError, ValueError):
         old = None
     gen = _handover_gen(role)
-    state = {"at": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "gen": gen, "db": db_path or "", "snap": snap}
+    state = {"at": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "gen": gen, "db": db_path or "", "role": role or "", "snap": snap}
     try:
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path + ".tmp", "w", encoding="utf-8") as fh:
@@ -11392,8 +11465,11 @@ def resume_delta(m, role=None, session=None, db_path=None, cli=None, full=False,
         os.replace(path + ".tmp", path)
     except OSError:
         return None
-    if full or not isinstance(old, dict) or old.get("gen", "") != gen or old.get("db", "") != (db_path or ""):
-        return None                                     # the first of this session, a hand-over, or asked whole
+    if full or not isinstance(old, dict) or old.get("gen", "") != gen or old.get("db", "") != (db_path or "") \
+            or old.get("role", "") != (role or ""):
+        return None                                     # the first of this session, a hand-over, asked whole, or the
+        #                                                 last one was another role's (LS1: the role-less `resume` and
+        #                                                 `--role orchestrator` share this file, never each other's base)
     hhmm = str(old.get("at") or "")[11:16] or "?"
     rows = resume_delta_lines(old.get("snap") or {}, snap, hhmm, me=role or "orchestrator")
     if not rows:
@@ -12450,7 +12526,7 @@ def situation(posts, comments, session=None, platform=None):
     started already and runs resume again; a compaction never makes one: the hooks hand over before it, kit_pre_compact.py). A platform has one first and any number of takeovers."""
     pl = platform or _platform()
     rt = _rule("welcome_runtime", pl)
-    named = str((posts.get("_orchestrator") or {}).get("session_id") or "")
+    named = board_orchestrator(posts.get("_orchestrator"))    # LS1: the claim's holder, not a stale session_id
     # a board older than the welcome has none: the session it names says a session of this platform was here
     was_here = {"web": named.startswith(("session_", "cse_")), "cli": named.endswith("-orchestrator")}.get(pl, False)
     out = [] if was_here or any(re.match(r"welcome-%s-\d+$" % re.escape(rt), str(k)) for k in comments) else ["first"]
@@ -13200,6 +13276,8 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
             rn = local_parts_running(posts)
             out += ["Leader: the local lease lapsed (%sm ago)%s." % (ldr.get("age_min"), (
                 "; its running parts stay protected: %s" % ", ".join(p for p, _ in rn[:6])) if rn else ""), ""]
+        if not (lrole == "subordinate" and ldr.get("active")):     # a subordinate never takes _orchestrator
+            out += takeover_lines(posts, comments, session or whoami())   # LS1: the hand-over and the claim, first
         stale = stale_handover_lines(posts, comments)
         if stale:                                     # CL62: before anything else, a hand-over never overrides the queue
             out += stale + [""]
