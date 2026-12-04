@@ -1,10 +1,13 @@
 {
+ "closed_at": "2026-12-04T07:16:44Z",
+ "closed_by": "resume",
  "column": "info",
  "created_at": "2026-11-26T20:28:04Z",
  "from": "orchestrator",
  "goal": "Every step runs where it fits best: each platform's profile is known from a test, and the kit suggests the runner from the devices and platforms it remembers",
  "kind": "train",
- "status": "open",
+ "status": "closed",
  "title": "Train runners",
- "train": "runners"
+ "train": "runners",
+ "why_closed": "by itself: several goals: open 7 days (at most 4); its 8 open steps stay, a new goal starts its own train"
 }
