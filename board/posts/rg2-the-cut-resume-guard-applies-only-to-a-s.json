@@ -13,7 +13,7 @@
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
  "runner": "claude-web",
- "session_id": "pending: create_session (board-rg2)",
+ "session_id": "session_01AE1HGiBfktjMRd5ub9CpAF",
  "sources": [
   "chat 2026-12-04"
  ],
@@ -21,7 +21,7 @@
  "task": "1. kit_brief_guard.py refuses a resume cut by head/tail/grep or a redirect for every role and every run; the owner, 2026-12-04: it was only for truncated resumes at the start of an orchestrator session or a hand-over, and it keeps getting in the way. Refuse only the session's first resume (no stamp yet) and resume --role orchestrator at a takeover; later resumes may be piped. Test both.",
  "title": "The cut-resume guard applies only to a session's first resume and hand-overs",
  "train": "lean-start",
- "updated_at": "2026-12-04T12:27:03Z",
+ "updated_at": "2026-12-04T12:27:11Z",
  "work_branch": "main",
  "working_by": "owner"
 }
