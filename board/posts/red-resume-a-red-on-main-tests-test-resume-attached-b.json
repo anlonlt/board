@@ -18,12 +18,12 @@
  "red_on_main": "tests/test_resume_attached_boards.py",
  "repo": "anlonlt/board",
  "runner": "claude-web",
- "session_id": "pending: create_session (board-red-resume-attached-boar)",
+ "session_id": "session_01AE1HGkH5jyD81Wu4oRHcxZ",
  "status": "in progress",
  "task": "Goal: `tests/test_resume_attached_boards.py` fails on main at 2014679a, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_resume_attached_boards.py",
  "train": "green-main",
- "updated_at": "2026-12-04T11:05:35Z",
+ "updated_at": "2026-12-04T11:05:44Z",
  "work_branch": "main",
  "working_by": "owner"
 }
