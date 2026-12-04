@@ -18,3 +18,6 @@ Proof: moving lines in scripts/kit.py leaves every module's check green; renamin
 
 ## What this step answers (the owner's words, or a review's)
 (none named: the task is the orchestrator's; ask under your post if it is unclear)
+
+## What this does differently
+MAP5: keeps its checked pipes and board's routes, but moves them from one flat map-added.json into domain modules anchored by name. MAP2: replaces the committed BOARD-CARTE.md (line numbers, regenerated whole, conflicts on every commit) with a view rendered on demand. MAP1: keeps walking the map, drops the bag-of-words flow scraper Gemini found unhelpful.
