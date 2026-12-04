@@ -1,6 +1,21 @@
 {
- "body": "Give the owner's rules R16 and R17 a real check (a guard that refuses the broken behaviour), so main's ledger test is green",
+ "artifacts": [
+  ".board/map/modules/hooks-guards.json",
+  ".board/memory/ledger.md",
+  ".board/memory/redo/red-em2-ledg-red-on-main-tests-test-em2-ledger-checks-3.jsonl",
+  "kit/hooks/kit_orchestrator_guard.py",
+  "kit/hooks/kit_say_it_once.py",
+  "tests/test_red_em2_ledger_checks_3.py"
+ ],
+ "bars": [
+  "17 of 17 tests of the red suite pass (was 15 of 17); tests/test_red_em2_behind_trunk.py, red on main from the same cause, 6 of 6 (asked by the orchestrator, post red-red-em2-red-on-main-tests-test-red-em2-behind-tr)",
+  "0 of 2 of his rules from today without a check (was 2 of 2)",
+  "11 of 11 chat questions asking him to choose (the incident and 10 other shapes, English and French) are refused under full_auto; 5 of 5 that ask nothing of him pass"
+ ],
+ "body": "Main's ledger test is green again. Your two rules from today are now enforced by the kit itself: a session can no longer write a loop decision by hand around the loop guard (R16), and on auto mode a session that ends by asking you to choose is stopped and told to decide and report (R17).\n\n### Why main was red\nCommits 965db236 and 4298e0a1 added his rules R16 and R17 to the ledger with `enforced_by: open`. The ledger test's I1 (every live entry names a check) and I8 (no rule of his said once without a check) refuse exactly that, so main went red. The test was right; the fix is a check per rule.\n\n### R16: a broken guard is fixed, never worked around\nThe incident: the orchestrator wrote LG1's loop decision with a raw board write instead of `kit.py loop --decide`. The board guard already refused a hand-written completion of a step; it now also refuses a hand-written `loop` on any post, for every session (subagents too) and every write shape (set, update, str_replace, a batch). The kit's own write, a file under .kit/run/artifact/out, passes.\n\n### R17: on auto mode, never ask him what you can decide\nThe question-post path was already gated (a question under full_auto must name what only he can give). The hole was his chat. The stop hook now refuses, under full_auto, a closing message whose question asks him to choose or allow something: \"Should I relaunch CL89 or narrow the guard?\", \"Which one do you want?\", \"Want me to...?\", \"your call?\", and French forms (\"Je relance ou je corrige ?\", \"Tu préfères A ou B ?\", \"Dois-je...?\"). A question that asks nothing of him (\"Why did it loop? Because...\") passes, and nothing changes under balanced or gated.\n\n### The ledger\nR16 and R17 now name their code and test, and carry this step as their design until the checks are on main.",
  "branch": "red-em2-ledger-checks-3",
+ "breaks": "revert",
+ "check": "python3 -m pytest -v -p no:cacheprovider tests/test_red_em2_ledger_checks_3.py tests/test_em2_ledger_checks.py tests/test_red_em2_behind_trunk.py tests/test_g2f_cl72_hand_completion.py tests/test_post_gate.py",
  "checkpoint": {
   "at": "2026-12-04T12:26:15Z",
   "branch": "red-em2-ledger-checks-3",
@@ -17,6 +32,7 @@
   "bytes": 14841
  },
  "from": "orchestrator",
+ "handoff": "Orchestrator: land it; after it is on main R16 and R17 read as enforced (their checks exist on main). Run the Harmonize dry run for the hook change. The trunk-chase loop alarm that stopped this step was a false positive (main's own merges counted); that guard fix is yours.",
  "intent": {
   "at": "2026-12-04T12:28:13Z",
   "cases": [
@@ -98,6 +114,10 @@
   "session": "adae023c-d998-5c64-94d3-5dca6c4ac6a1",
   "why": "the trunk merged into this branch 3 times in 22 min"
  },
+ "not_checked": [
+  "the R17 chat check reads English and French phrasings; a choice asked in other words still passes (it is a pattern, not an understanding)",
+  "the `real_project` dry run on Harmonize is the orchestrator's (this touches hooks)"
+ ],
  "orchestrator": "session_01AE1HGm1uiR5tpEh1Di5UmY",
  "orchestrator_device": "web",
  "orchestrator_name": "session_01AE1HGm1uiR5tpEh1Di5UmY",
@@ -113,7 +133,8 @@
  "task": "Goal: `tests/test_em2_ledger_checks.py` fails on main at 965db236e, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_em2_ledger_checks.py",
  "train": "green-main",
- "updated_at": "2026-12-04T12:28:20Z",
+ "updated_at": "2026-12-04T12:42:31Z",
+ "verdict": "The ledger test was red on main because R16 and R17 had no check; each now has a guard that refuses the broken behaviour, and the suite passes alone and with the hook suites.",
  "work_branch": "em5",
  "working_by": "owner"
 }
