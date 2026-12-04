@@ -1,0 +1,19 @@
+{
+ "body": "1. At every resume (and after each step complete/drop), compare each open step with git: its work already in origin/main -> closed by itself (or flagged), never 'stalled'. 2. Each 'red on main' entry is re-run cheaply or dated: a suite green on main closes its red step. 3. A test on the live board copy fails when resume lists a landed step as open. Owner, 2026-12-04: 'Is there any accountability check for commands like resume, to make sure it's showing the proper stuff?'",
+ "column": "info",
+ "created_at": "2026-12-04T12:05:03Z",
+ "damage": "owner, 2026-12-04: resume showed 5 landed steps (CL89, BW1, CL81, GT1, LW1) as stalled and 3 red suites green on main; orchestrator 5 found it by hand",
+ "from": "orchestrator",
+ "kind": "bug",
+ "part": "RA1",
+ "planned_by": "orchestrator",
+ "repo": "anlonlt/board",
+ "sources": [
+  "chat 2026-12-04"
+ ],
+ "status": "planned",
+ "task": "1. At every resume (and after each step complete/drop), compare each open step with git: its work already in origin/main -> closed by itself (or flagged), never 'stalled'. 2. Each 'red on main' entry is re-run cheaply or dated: a suite green on main closes its red step. 3. A test on the live board copy fails when resume lists a landed step as open. Owner, 2026-12-04: 'Is there any accountability check for commands like resume, to make sure it's showing the proper stuff?'",
+ "title": "Resume is checked against git and the platform: what it says is true or it fails",
+ "train": "lean-start",
+ "work_branch": "main"
+}
