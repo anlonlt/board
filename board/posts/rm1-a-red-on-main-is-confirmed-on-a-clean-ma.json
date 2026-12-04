@@ -10,6 +10,65 @@
   "bytes": 13381
  },
  "from": "orchestrator",
+ "intent": {
+  "at": "2026-12-04T12:32:10Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a suite that fails on the branch and fails once on main but passes the second time there (a flake) makes no red step; the run counts it as a plain failure"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the main recheck of a failed suite starts only when no other suite is running (alone), even with -j above 1 and other suites mid-run"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the main recheck runs in a clean worktree of origin/main with none of the part's session variables (a board URL or token, a role, a stray KIT_ variable, PYTHONPATH), even when the part's own checkout is dirty"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a suite really red on main (fails both times) still files exactly one red step and the run goes on, as before"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "an open red step whose suite has passed on main's commit closes itself, at the orchestrator's resume and at the end of the next test run that saw it pass on main; one still red, or green only on a branch, stays open"
+   },
+   {
+    "id": "I6",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "step drop on a red step first says which suite it runs, on which commit, and that it can take up to 1800 s"
+   },
+   {
+    "id": "I7",
+    "manual": null,
+    "not_covered": "two clean runs on one device cannot tell a device gap from a real red",
+    "outside": true,
+    "text": "a suite red on main only because this device lacks something (a tool, a font) is red twice alone too and still files a step"
+   }
+  ],
+  "found": [],
+  "goal": "\"A red on main is confirmed on a clean main before it becomes a step, and closes itself when main is green.\" (task: a slow suite, cl16 ~85 s, flakes beside other suites in the part's env and files a red step; confirm twice, alone, on a clean origin/main worktree before record_red; an open red step whose suite passes on main closes itself; step drop's recheck says it is running the suite instead of looking hung)",
+  "real": "this repo's origin/main: a real suite rechecked by MainCheck twice in a clean worktree; and the live board copy's open red steps checked against origin/main's run record",
+  "rules": [],
+  "updated_at": "2026-12-04T12:32:10Z"
+ },
  "kind": "bug",
  "landed": "95d9d06fafb2312b08a649493e6979ef5f3ba34e",
  "landed_at": "2026-12-04T12:30:44Z",
@@ -35,7 +94,7 @@
  "task": "1. run_all_tests MainCheck reruns a failing suite once, in the part's env, beside other suites: a slow suite (cl16, ~85 s) flakes and files a red step. Confirm twice, alone, on a clean origin/main worktree before record_red. 2. An open red step whose suite passes on main closes itself (at resume or the next main check). 3. step drop's recheck says it is running the suite (up to 1800 s) instead of looking hung.",
  "title": "A red on main is confirmed on a clean main before it becomes a step, and closes itself when main is green",
  "train": "redo-log",
- "updated_at": "2026-12-04T12:30:49Z",
+ "updated_at": "2026-12-04T12:32:10Z",
  "work_branch": "main",
  "working_by": "owner"
 }
