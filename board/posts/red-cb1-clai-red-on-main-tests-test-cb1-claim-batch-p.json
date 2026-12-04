@@ -1,14 +1,6 @@
 {
- "bars": [
-  "18 of 18 tests pass in the claim-batch suite (14 before: 4 new, for I1 and I2)",
-  "1 of 24 running steps on the real board's copy was the cause: held and removed, status still in progress",
-  "3 of 18 tests fail when the kit change is undone (I2, its stress test, and the I6 goal test)",
-  "51 of 51 pass across the suites the fix touches (claim batch, map modules, installed-copy switches)"
- ],
- "body": "The claim-batch suite is green again. No commit broke it: the board itself changed. A step held and then removed at 13:18 still said in progress, and the suite's goal test counted it as running while the claim command skipped it. Claiming every running step now also skips a step on hold, as the command's description always said.\n\n### Why it was red\nCB1's goal test (I6) builds its expected list from the real board's git copy. At 13:13 orchestrator 6 held red-board-to-red-on-main-tests-test-board-token-py, then removed it at 13:18; its status was left \"in progress\". The claim code already skipped removed posts, the test's expectation did not: 24 expected, 23 got.\n\n### The fix\n- test: the expectation skips removed and held posts, and the goal test now seeds the whole real board, not only the running posts, so the code's filter is what is tested\n- code: `running_posts` also skips a hold recorded in `held` (its description already promised \"not held\")\n- the installed kit copy carries the same change\n\n### Blocked: the branch needs a force push I may not make\nThe branch was cut from orch6, so it carries RED-G2F-CL89's unlanded commits and `done` refuses it (3 times: the loop guard stopped it). Rebuilt on main with only this step's commits, 51 of 51 tests passed there, but replacing the pushed branch needs a force push, which the kit's guard refuses. This step's work is two commits on the pushed branch, de5e3fc9 (fix and tests) and 939ea2dd (installed copy): `git checkout -B red-cb1-claim-batch origin/main && git cherry-pick de5e3fc9 939ea2dd` rebuilds it clean (in the second, keep main's map module if it conflicts). The orchestrator decides: force-push that, or land the two commits by cherry-pick.",
+ "body": "Reproducing tests/test_cb1_claim_batch.py red on main and finding the commit that broke it",
  "branch": "red-cb1-claim-batch",
- "breaks": "revert",
- "check": "python3 -m unittest tests.test_cb1_claim_batch -v",
  "checkpoint": {
   "at": "2026-12-04T17:53:12Z",
   "branch": "red-cb1-claim-batch",
@@ -25,7 +17,6 @@
   "bytes": 15123
  },
  "from": "orchestrator",
- "handoff": "- `running_posts` now skips removed and held posts (a hold in `held` or a held status); only `claim --all-running` calls it.\n- the branch must be rebuilt on main before it can land (see Blocked).",
  "heartbeat": "2026-12-04T17:53:12Z",
  "intent": {
   "at": "2026-12-04T13:25:03Z",
@@ -87,13 +78,8 @@
   "evidence": [],
   "kind": "same refusal",
   "session": "",
-  "why": "done refused: the branch carries orch6's unlanded commits (RED-G2F-CL89); the rebuild on main needs a force push the guard refuses"
+  "why": ""
  },
- "not_checked": [
-  "the resume size test (LR1) fails here against this container's live board copy, 26,486 bytes over its 20,000 bar; it passes 34 of 34 on a clean main worktree and is the owner's open question on that bar, not this change",
-  "four suites already marked red on main, each its own step (CL64, EM2 ledger, G2F-CL89, RED-EM2 behind trunk)",
-  "the train view and resume still tick a held-but-in-progress post as running (I3, outside this step)"
- ],
  "orchestrator": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
  "orchestrator_device": "web",
  "orchestrator_name": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
@@ -110,7 +96,6 @@
  "title": "Red on main: tests/test_cb1_claim_batch.py",
  "train": "green-main",
  "updated_at": "2026-12-04T17:53:12Z",
- "verdict": "Green: the suite went red because a held and removed post on the real board still said in progress; the test now skips removed and held posts, and claiming all running steps skips held ones too.",
  "work_branch": "red-board-token",
  "working_by": "owner"
 }
