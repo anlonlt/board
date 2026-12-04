@@ -1,5 +1,5 @@
 {
- "cursor": "2026-12-04T06:36:53Z",
+ "cursor": "2026-12-04T06:37:07Z",
  "db_seq": 939,
  "db_seqs": {
   "06c69760070d4f5d96ce130b43d45ec5": 1012,
@@ -1320,6 +1320,18 @@
    "changed": 0,
    "comments_read": 420,
    "full": true,
+   "new": 0,
+   "posts": 200,
+   "posts_removed": 0,
+   "posts_written": 0,
+   "removed": 0
+  },
+  {
+   "at": "2026-12-04T06:37:07Z",
+   "changed": 0,
+   "comments_read": 0,
+   "db_seq": 939,
+   "full": false,
    "new": 0,
    "posts": 200,
    "posts_removed": 0,
