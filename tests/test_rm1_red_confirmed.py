@@ -303,6 +303,29 @@ class OnTheRealRepo(unittest.TestCase):
         self.assertEqual(check.runs, [(name, False)], "passed the first time: no second run")
         self.assertEqual(check.green, [name])
 
+    def test_stress_I8_a_hostile_part_env_does_not_turn_a_real_green_suite_red_on_main(self):
+        """The part's variables that would break the suite (a bogus PYTHONPATH shadowing the stdlib, a board URL, a
+        role) never reach the rerun on the real origin/main; a suite main lacks is the branch's, never run there."""
+        sha = rat.main_ref(str(ROOT))
+        if not sha:
+            self.skipTest("no origin/main here")
+        work = tempfile.mkdtemp(prefix="kit-tests-rm1-")
+        self.addCleanup(lambda: __import__("shutil").rmtree(work, True))
+        bogus = os.path.join(work, "shadow")
+        os.makedirs(bogus)
+        with open(os.path.join(bogus, "unittest.py"), "w") as fh:
+            fh.write("raise SystemExit(3)\n")
+        env = dict(os.environ, KIT_TEST="1", PYTHONPATH=bogus, KIT_BOARD_URL="http://127.0.0.1:1", KIT_ROLE="clerk")
+        check = rat.MainCheck(sha, env, work, root=str(ROOT))
+        self.addCleanup(check.close)
+        name = "tests/test_red_step_drop.py"
+        if not os.path.exists(os.path.join(check._tree(), name)):
+            self.skipTest("origin/main has no %s" % name)
+        cmd = [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", os.path.basename(name), "-f"]
+        self.assertIs(check.red(name, cmd), False)
+        self.assertIs(check.red("tests/test_rm1_not_on_main_xyz.py", cmd), False)
+        self.assertEqual(check.runs, [(name, False)])
+
     def test_I8_the_live_boards_open_red_steps_are_checked_against_mains_record(self):
         posts = kit._all_posts(None)
         rows = kit.red_steps(posts)
