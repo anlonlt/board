@@ -1,6 +1,8 @@
-# Orchestrator state (orchestrator 5 -> 6, 2026-12-04 12:48 UTC)
+# Orchestrator state (orchestrator 6 -> 7, 2026-12-04 13:40 UTC)
 
-Open timers: send_later trig_014x68thpP4qxaRiZB9VowFq at 12:55 UTC (30-min check, fires into orchestrator 5's session; the successor sets its own).
+Open timers: none (send_later was refused by the permission check).
 
-Not yet on the Artifact (local board only; send with `kit.py artifact post <id>`): cl64 real_project (local v14) and comment orch5-cl64-real-bugs.
-In flight when handed over: an in-process helper launching GT2, EM6, BD2, SW3 (check each post's session_id; launch any still planned). CL64 is done with its real run: `kit.py step complete cl64-...` after sending its post. BD1/LS2 completion was running (`step complete`); check they landed.
+The owner's words this session (also comment orch6-handover-1340 under _orchestrator): run everything long in the background; land what is complete; never hold a red suite, launch it; parts own their intent (no orchestrator back-and-forth on intents or refusals); a red from live data is fixed in the feature (DY1), never by a bar or data.
+
+Blocker I caused: branch orch6 holds 3 checkpoint commits named after other steps (from bare `kit.py loop` calls). Parts launched from orch6 (OF1, RED-BOARD-TOKEN, RED-CL64-WEB-LIVENESS, RED-CB1-CLAIM-BATCH, DY1) are refused "carries another step's work" until orch6 reaches main; end_session holds orch6 until RED-EM2-LEDGER-CHECKS-3 completes. Launch new parts from main (source_revision main), never orch6.
+Pending: SW3 held (code before intent): relaunch on a fresh branch. CL93 created but start refused by the session limit (session_01AE1HGjus3ZeGUP4AJ2T3xc): message it to start. CN1 conflicts with main; BD1 land refused while main is red; LS2 status still in progress though its done passed. IG1 held at queue place 56 (jump refused by the permission check).
