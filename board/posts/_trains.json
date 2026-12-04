@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T11:39:26Z",
+ "created_at": "2026-12-04T11:43:35Z",
  "rows": [
   {
    "also": [],
@@ -339,6 +339,7 @@
     "RED-CL16-BOARD-IN-GIT-2",
     "RED-RESUME-ATTACHED-BOAR",
     "RED-LR1-LEAN-RESUME",
+    "RED-PL1-CAPABILITIES",
     "RED-RESUME-ATTACHED-BOAR-2"
    ],
    "parent": "",
@@ -2392,6 +2393,17 @@
    "also": [],
    "children": [],
    "parent": "P-green-main",
+   "part": "RED-PL1-CAPABILITIES",
+   "post": "red-pl1-capa-red-on-main-tests-test-pl1-capabilities",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
    "part": "RED-RESUME-ATTACHED-BOAR-2",
    "post": "red-resume-a-red-on-main-tests-test-resume-attached-b-2",
    "prompt": "",
@@ -2401,5 +2413,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T11:39:26Z"
+ "updated_at": "2026-12-04T11:43:35Z"
 }

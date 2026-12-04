@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T11:39:26Z",
+ "created_at": "2026-12-04T11:43:35Z",
  "rows": [
   {
    "at": 13,
@@ -351,6 +351,7 @@
     "Every redo is logged with its cause and cost, a repeated cause becomes a step, and nobo...",
     "Red on main: tests/test_cl16_board_in_git.py",
     "Red on main: tests/test_lr1_lean_resume.py",
+    "Red on main: tests/test_pl1_capabilities.py",
     "Red on main: tests/test_resume_attached_boards.py"
    ],
    "train": "P-green-main"
@@ -424,5 +425,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-04T11:39:26Z"
+ "updated_at": "2026-12-04T11:43:35Z"
 }
