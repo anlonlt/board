@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T00:16:13Z",
+ "created_at": "2026-12-04T00:28:58Z",
  "rows": [
   {
    "also": [],
@@ -14,12 +14,12 @@
     "CL52",
     "CL56",
     "CL59",
-    "CL67",
     "CL69",
     "CL71",
     "CL72",
     "CL73",
-    "G2F-CL72"
+    "G2F-CL72",
+    "CL67"
    ],
    "parent": "",
    "part": "P-board-data",
@@ -113,6 +113,20 @@
   {
    "also": [],
    "children": [
+    "NL1",
+    "q-nl1-may-the-kit-open-and-merge-a-pull-re"
+   ],
+   "parent": "",
+   "part": "P-no-loops",
+   "post": "q-nl1-may-the-kit-open-and-merge-a-pull-re",
+   "prompt": "",
+   "session": "",
+   "state": "you",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [
     "R1",
     "R0"
    ],
@@ -127,7 +141,6 @@
   {
    "also": [],
    "children": [
-    "CL81",
     "CL74",
     "CL75",
     "CL76",
@@ -140,10 +153,10 @@
    ],
    "parent": "",
    "part": "P-reviews",
-   "post": "cl81-a-part-is-refused-only-for-work-it-took",
+   "post": "q-cl77-done-attach-anlonlt-harmonize-so-i",
    "prompt": "",
    "session": "",
-   "state": "running",
+   "state": "you",
    "store": []
   },
   {
@@ -252,7 +265,8 @@
     "EM2",
     "EM1",
     "EM4",
-    "EM5"
+    "LW1",
+    "GT1"
    ],
    "parent": "",
    "part": "P-enforced-memory",
@@ -273,9 +287,20 @@
     "CL91",
     "CL89",
     "CL92",
-    "RED-TRAIN-AND-TASK-TRAIN",
     "G2F-CL83",
-    "G2F-CL89"
+    "G2F-CL89",
+    "RED-CL51-COMPUTER-ARTIFA",
+    "RED-MAP-DONE",
+    "RED-PLATFORM-MATRIX",
+    "RED-MAP5-GOAL",
+    "RED-MAP",
+    "RED-EM2-LEDGER-CHECKS",
+    "RED-CARTE-DU-BOARD",
+    "RED-M19-FOUND-WORK",
+    "RED-M10-FIX-KINDS",
+    "RED-CL92-APPEND-MERGE",
+    "RED-TRAIN-AND-TASK-TRAIN",
+    "RED-LANDING"
    ],
    "parent": "",
    "part": "P-green-main",
@@ -302,10 +327,23 @@
   },
   {
    "also": [],
+   "children": [
+    "PL1"
+   ],
+   "parent": "",
+   "part": "P-platforms",
+   "post": "pl1-antigravity-web-resumes-the-board-on-mai",
+   "prompt": "",
+   "session": "",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
    "children": [],
    "parent": "P-demo",
    "part": "D0",
-   "post": "demo-done-4",
+   "post": "demo-done",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -313,13 +351,15 @@
   },
   {
    "also": [],
-   "children": [],
-   "parent": "P-release",
+   "children": [
+    "R2"
+   ],
+   "parent": "P-runners",
    "part": "R1",
-   "post": "demo-done-3",
+   "post": "r1-antigravity-on-the-web-how-far-it-runs-t",
    "prompt": "",
-   "session": "",
-   "state": "done",
+   "session": "6319c198-c54b-4220-bce1-3cde2b58cf98",
+   "state": "held",
    "store": []
   },
   {
@@ -360,7 +400,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D2",
-   "post": "demo-todo-3",
+   "post": "demo-info-2",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -380,34 +420,36 @@
   {
    "also": [],
    "children": [],
-   "parent": "R1",
+   "parent": "P-runners",
    "part": "R2",
-   "post": "demo-q-2",
+   "post": "r2-gemini-tasks-how-far-it-runs-the-board-k",
    "prompt": "",
    "session": "",
-   "state": "done",
+   "state": "held",
    "store": []
   },
   {
    "also": [],
    "children": [],
-   "parent": "R1",
+   "parent": "P-runners",
    "part": "R2",
-   "post": "demo-todo-2",
+   "post": "r2-gemini-tasks-how-far-it-runs-the-board-k",
    "prompt": "",
    "session": "",
-   "state": "done",
+   "state": "held",
    "store": []
   },
   {
    "also": [],
-   "children": [],
-   "parent": "P-release",
+   "children": [
+    "R2"
+   ],
+   "parent": "P-runners",
    "part": "R1",
-   "post": "demo-info-1",
+   "post": "r1-antigravity-on-the-web-how-far-it-runs-t",
    "prompt": "",
-   "session": "",
-   "state": "done",
+   "session": "6319c198-c54b-4220-bce1-3cde2b58cf98",
+   "state": "held",
    "store": []
   },
   {
@@ -415,7 +457,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D1",
-   "post": "demo-question",
+   "post": "demo-todo",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -1442,7 +1484,7 @@
    "part": "CL67",
    "post": "cl67-the-orchestrator-s-push-never-sends-the",
    "prompt": "",
-   "session": "session_01AE1HGkb5xkT6KvbCbaF2kz",
+   "session": "session_01AE1HGjNBoDqSh5LXwtD6cJ",
    "state": "running",
    "store": []
   },
@@ -1552,10 +1594,10 @@
    "children": [],
    "parent": "P-runners",
    "part": "R9",
-   "post": "r9-a-new-step-is-compared-with-every-open-a",
+   "post": "r9-a-test-run-too-long-for-this-computer-ru",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "idle",
    "store": []
   },
   {
@@ -1631,11 +1673,11 @@
   {
    "also": [],
    "children": [],
-   "parent": "P-reviews",
+   "parent": "CL78",
    "part": "CL81",
    "post": "cl81-a-part-is-refused-only-for-work-it-took",
    "prompt": "",
-   "session": "session_01AE1HGk3SD53PnTbUpxVRnE",
+   "session": "session_01AE1HGguUu5qB7HLJEBE8v4",
    "state": "running",
    "store": []
   },
@@ -1960,7 +2002,7 @@
    "post": "em1-a-memory-entry-is-closed-only-by-a-check",
    "prompt": "",
    "session": "session_01AE1HGkEHZdEwCEvdGEdndo",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2004,7 +2046,7 @@
    "post": "map5-the-map-s-plumbing-board-s-routes-connec",
    "prompt": "",
    "session": "session_01AE1HGiwHr397hDJ6eYeBoE",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2015,7 +2057,7 @@
    "post": "m18-the-ledger-s-repeated-fixes-become-valve",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   },
   {
@@ -2026,6 +2068,39 @@
    "post": "m19-any-role-s-correction-is-logged-and-foun",
    "prompt": "",
    "session": "session_01AE1HGksjq2cNWRErrzS55Y",
+   "state": "done",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-platforms",
+   "part": "PL1",
+   "post": "pl1-antigravity-web-resumes-the-board-on-mai",
+   "prompt": "",
+   "session": "session_01AE1HGjzSsWk5AoYQzQCk3w",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-CL92-APPEND-MERGE",
+   "post": "red-cl92-app-red-on-main-tests-test-cl92-append-merge",
+   "prompt": "",
+   "session": "session_01AE1HGk8QMysSRaGweEiXKv",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-M10-FIX-KINDS",
+   "post": "red-m10-fix-red-on-main-tests-test-m10-fix-kinds-py",
+   "prompt": "",
+   "session": "session_01AE1HGgvDnvc9XBvf3x6FB8",
    "state": "running",
    "store": []
   },
@@ -2033,14 +2108,146 @@
    "also": [],
    "children": [],
    "parent": "P-enforced-memory",
-   "part": "EM5",
-   "post": "em5-the-nine-repeated-themes-each-get-a-chec",
+   "part": "LW1",
+   "post": "lw1-one-board-write-per-launch-and-per-new-s",
+   "prompt": "",
+   "session": "session_01AE1HGjL2pQwd5rL74yhWde",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-enforced-memory",
+   "part": "GT1",
+   "post": "gt1-goal-test-finds-a-case-s-tests-when-they",
+   "prompt": "",
+   "session": "session_01AE1HGhkpmNkxxa4CYJznoh",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-no-loops",
+   "part": "NL1",
+   "post": "nl1-every-merge-and-sync-loop-killed-at-its",
+   "prompt": "",
+   "session": "session_01AE1HGjL2pQwd5rL74yhWde",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-M19-FOUND-WORK",
+   "post": "red-m19-foun-red-on-main-tests-test-m19-found-work-py",
+   "prompt": "",
+   "session": "",
+   "state": "held",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-CARTE-DU-BOARD",
+   "post": "red-carte-du-red-on-main-tests-test-carte-du-board-py",
+   "prompt": "",
+   "session": "",
+   "state": "held",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-EM2-LEDGER-CHECKS",
+   "post": "red-em2-ledg-red-on-main-tests-test-em2-ledger-checks",
+   "prompt": "",
+   "session": "",
+   "state": "held",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-MAP",
+   "post": "red-map-red-on-main-tests-test-map-py",
+   "prompt": "",
+   "session": "",
+   "state": "held",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-LANDING",
+   "post": "red-landing-red-on-main-tests-test-landing-py",
    "prompt": "",
    "session": "",
    "state": "idle",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-MAP5-GOAL",
+   "post": "red-map5-goa-red-on-main-tests-test-map5-goal-py",
+   "prompt": "",
+   "session": "",
+   "state": "held",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-PLATFORM-MATRIX",
+   "post": "red-platform-red-on-main-tests-test-platform-matrix-p",
+   "prompt": "",
+   "session": "",
+   "state": "held",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-MAP-DONE",
+   "post": "red-map-done-red-on-main-tests-test-map-done-py",
+   "prompt": "",
+   "session": "",
+   "state": "held",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-CL51-COMPUTER-ARTIFA",
+   "post": "red-cl51-com-red-on-main-tests-test-cl51-computer-art",
+   "prompt": "",
+   "session": "",
+   "state": "held",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-no-loops",
+   "part": "q-nl1-may-the-kit-open-and-merge-a-pull-re",
+   "post": "q-nl1-may-the-kit-open-and-merge-a-pull-re",
+   "prompt": "",
+   "session": "",
+   "state": "you",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T00:16:13Z"
+ "updated_at": "2026-12-04T00:28:58Z"
 }
