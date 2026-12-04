@@ -14,7 +14,7 @@
  ],
  "body": "A correction of yours is now logged as a clean sentence: \"For fuck's sake, run the tests\" becomes \"Run the tests.\", \"You broke the board again, damn it.\" becomes \"You broke the board again.\", and your French swearing goes the same way. The line that hides the lessons a check enforces now names the flag that prints them.\n\n### What changed\n- **Swear filter** (kit/hooks/kit_owner_signal.py): a new `SWEAR_PHRASE` pass removes whole oaths before single words: `for <fuck|god|christ|pete...>('s) sake`, `for crying out loud`, `damn/fuck/screw/sod it|this|that|me|off`, `dammit`/`goddammit`, `holy/bloody/fucking shit|hell|crap`, `oh my god`, `oh shit`, `you (dumb) bitch|idiot...`, and French `putain (de)`, `bordel (de merde)`, `merde`, `nom de dieu`, `ça fait chier`, `connard`. Then an orphan `'s` is dropped, and `, .` collapses to `.`.\n- **Count line** (scripts/kit.py `_lesson_lines`): `kit.py lessons --enforced` is new and prints every lesson including the enforced ones; the count line, in resume and in `kit.py lessons`, now reads `python3 -I .kit/kit.py lessons --role <role> --enforced prints them`.\n\n### Before / after\n| his words | before | now |\n|---|---|---|\n| For fuck's sake, run the tests before you push. | For 's sake, run the tests before you push. | Run the tests before you push. |\n| You broke the board again, damn it. | You broke the board again, it. | You broke the board again. |\n| Damn it, you pushed to main again. | It, you pushed to main again. | You pushed to main again. |\n| Holy shit you deleted the whole ledger | Holy you deleted the whole ledger | You deleted the whole ledger |\n| Ce putain de board ne marche toujours pas. | (unchanged) | Ce board ne marche toujours pas. |\n\n### Where the goal came from\nThe launch named a comment `real-project run of EM5 on harmonize, 2026-12-04` that does not exist as a document; the words are in EM5's post, field `real_project` (orchestrator 5's helper).",
  "branch": "em6",
- "breaks": "revert",
+ "breaks": "revert 48d78ead",
  "check": "python3 -m unittest tests.test_em6_swear_phrases tests.test_em5_one_rule_per_topic -v",
  "checkpoint": {
   "at": "2026-12-04T12:54:28Z",
@@ -118,7 +118,7 @@
  "task": "1. kit_owner_signal's expletive strip turns \"for fuck's sake\" into \"for 's sake\" and \"damn it\" into \"..., it.\": strip whole expletive phrases, keep the rest readable. 2. The enforced-lessons count line says \"kit.py lessons lists them\" but is printed by kit.py lessons itself: name the flag or command that shows them.",
  "title": "The swear filter keeps the sentence whole, and the lessons count line points where they are",
  "train": "enforced-memory",
- "updated_at": "2026-12-04T13:01:13Z",
+ "updated_at": "2026-12-04T13:01:27Z",
  "verdict": "Oaths now go whole with what they hold, so a logged mistake reads as your sentence, and the line that hides checked lessons now names a command that really shows them.",
  "work_branch": "main",
  "working_by": "owner"
