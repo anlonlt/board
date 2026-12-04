@@ -18,12 +18,12 @@
  "body": "Resume no longer opens with the week's redo history. Instead, the moment a session repeats something the redo log already counts (a step relaunched again, a done refused again, a refused board write retried), it gets one line right there: that cause's count this week and its remedy, once per session.\n\n### What changed\n- `resume` (every role) no longer prints \"First: redo this week\". `kit.py resume --redo` prints it first when asked; `kit.py redo show` still lists it.\n- A relaunch of a step that was relaunched before: `kit.py launch` adds one line, e.g. \"REDO, again: the kit: relaunch: the part s session ended before done is counted 9 time(s) this week (...). Remedy: do not launch it a third time: read its post's checkpoint and pieces, then continue only what is left, or close it\". A first relaunch says nothing, even when other steps count that cause.\n- A done refused a second time, for a cause the log already counts: the line is the first fix line of the refusal.\n- A refused board write retried and refused again: the board guard hook adds the line to what it already says.\n- Once: a cause is said once per session; the next session hears it once too. The CL89 raise (a cause seen twice handed to the step that hit it) is unchanged.\n\n### Remedies by kind\nrelaunch, board write refused, stale board copy, behind the trunk or conflict, branch carries another step, intent, pieces still open, breaks; any other kind: do what the refusal's fix lines say before running it again.\n\n### Tests\ntests/test_ls2_redo_jit.py: I1 (second relaunch shows, first does not), I2 (done refused again), I3 (the hook on a retried refused write, run as a real process), I4 (once), I5 (no block in resume, `--redo`), I6 (raise unchanged), I8 (this repo's real log: the top cause's line carries its real count). tests/test_cl89_redo.py: its I2 stress now checks resume does not open with the week.",
  "branch": "ls2",
  "breaks": "revert 6623de76",
- "check": "python3 -m pytest -v tests/test_ls2_redo_jit.py tests/test_cl89_redo.py",
+ "check": "python3 -m pytest -v tests/test_ls2_redo_jit.py",
  "checkpoint": {
-  "at": "2026-12-04T12:24:20Z",
+  "at": "2026-12-04T12:28:33Z",
   "branch": "ls2",
   "pushed": true,
-  "sha": "f070cb78"
+  "sha": "fb2f95be"
  },
  "column": "info",
  "created_at": "2026-12-04T09:23:46Z",
@@ -33,6 +33,46 @@
   "bytes": 14069
  },
  "from": "orchestrator",
+ "goal_test": {
+  "at": "2026-12-04T12:31:35Z",
+  "cases": {
+   "I8": {
+    "fixtures": [
+     ".board/memory/redo/ls2-redo-counts-come-just-in-time-not-at-the.jsonl"
+    ],
+    "pass": true,
+    "ran": 1,
+    "real": [
+     ".board/memory/redo/_designed.jsonl",
+     ".board/memory/redo/board.jsonl",
+     ".board/memory/redo/bw1-each-role-writes-only-its-own-fields-a-q.jsonl",
+     ".board/memory/redo/cl16-the-board-travels-in-git-always-current.jsonl",
+     ".board/memory/redo/cl67-the-orchestrator-s-push-never-sends-the.jsonl",
+     ".board/memory/redo/cl81-a-part-is-refused-only-for-work-it-took.jsonl",
+     ".board/memory/redo/cl85-a-suite-red-on-main-becomes-a-step-at-on.jsonl",
+     ".board/memory/redo/cl88-on-a-project-whose-kit-hooks-live-outsid.jsonl",
+     ".board/memory/redo/cl89-every-redo-is-logged-with-its-cause-and.jsonl",
+     ".board/memory/redo/cl91-the-artifact-without-the-sync-layer-plai.jsonl",
+     ".board/memory/redo/cl92-a-conflict-only-in-the-ledger-or-the-map.jsonl",
+     ".board/memory/redo/cn1-every-batch-starts-with-a-canary-and-sto.jsonl",
+     ".board/memory/redo/em1-a-memory-entry-is-closed-only-by-a-check.jsonl",
+     ".board/memory/redo/em5-one-rule-per-topic-a-correction-rewrites.jsonl",
+     ".board/memory/redo/g1-the-owner-s-goal-is-tested-on-real-data.jsonl",
+     ".board/memory/redo/g2-re-test-by-goal-board-data-and-green-mai.jsonl",
+     ".board/memory/redo/g2f-cl72-cl72-on-its-goal-a-hand-written-write-th.jsonl",
+     ".board/memory/redo/g2f-cl83-cl83-on-its-goal-a-merge-that-conflicts.jsonl",
+     ".board/memory/redo/g2f-cl89-cl89-on-its-goal-a-cause-hit-twice-has-n.jsonl",
+     ".board/memory/redo/gt1-goal-test-finds-a-case-s-tests-when-they.jsonl"
+    ],
+    "tests": [
+     "I8.test_I8_real_log_real_count"
+    ],
+    "tests_pass": true
+   }
+  },
+  "commit": "2acaf36f",
+  "pass": true
+ },
  "handoff": "The just-in-time line is `redo_jit_line(cause)` in scripts/kit.py, said once per session and cause (mark in .kit/run/redo/_jit_shown.json); a hook asks for it with `kit.py redo jit --cause \"<fault>: <kind>\" --session <id>`. A new repeat point calls that; remedies per kind live in REDO_REMEDY. The week: `kit.py resume --redo` or `kit.py redo show`.",
  "intent": {
   "at": "2026-12-04T12:07:37Z",
@@ -113,19 +153,20 @@
  },
  "kind": "feature",
  "loop": {
-  "at": "2026-12-04T12:24:20Z",
+  "at": "2026-12-04T12:28:31Z",
   "checkpoint": {
-   "branch": "ls2"
+   "branch": "ls2",
+   "pushed": true
   },
-  "decided_at": "2026-12-04T12:23:30Z",
-  "decision": "pending",
+  "decided_at": "2026-12-04T12:31:01Z",
+  "decision": "continue",
   "evidence": [
-   "done 4: intent: I3 and I6 stress tests pass on the reverted code"
+   "done 5: intent I2 stress passes under revert 6623de76"
   ],
   "kind": "refused again",
-  "note": "false trunk chase: other branches' merges already on main were counted (fix on branch lg2, 89b89dc4); carry on",
+  "note": "Orch5: only I2's stress left; audit of every stress done",
   "session": "23afa8b4-b3b8-51c9-aa00-6fc9b5efa520",
-  "why": "4th done refusal, a new cause: two stress tests (I3, I6) still pass under breaks (revert 6623de76), and the check ran CL89's tests whose names reuse my case ids. Fix ready, not applied (the loop guard blocks every call): rewrite test_stress_I3 (a counted retry heard once per session) and test_stress_I6 (a handed cause names its step), both fail without the change; check = pytest -v tests/test_ls2_redo_jit.py only"
+  "why": "5th done: I2's stress (a never-counted cause says nothing) also passes without the change. I audited every stress now: I1, I3, I4, I5, I6, I8 fail without it; only I2 is left. Fix ready: test_stress_I2 = a counted cause refused three times in a row says its line exactly once, on the 2nd refusal (fails without the change: no line at all)"
  },
  "not_checked": [
   "a refused board write is not written as a new redo row since CL91 removed the sync command: the hook shows what the log counts (6 older rows) but adds none | not a step: the count it shows is right; a new row for it is a small addition the orchestrator can fold into RA1",
@@ -133,6 +174,14 @@
  ],
  "part": "LS2",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-12-04T12:31:36Z",
+  "branch": "ls2",
+  "commit": "2acaf36f",
+  "key": "f7d02247c416fc5a",
+  "needs_real": true,
+  "sha": "2acaf36ffff0178890f182d450b2283e040741bd"
+ },
  "repo": "anlonlt/board",
  "session_id": "session_01AE1HGgpr6GjWss4eNuikdw",
  "sources": [
@@ -145,12 +194,17 @@
    "n": 1,
    "status": "done",
    "title": "Resume without the redo block; the week behind --redo"
+  },
+  {
+   "n": 2,
+   "status": "open",
+   "title": "Redone 2 times for one cause, its own: found work not planned (12 min, 9203321 tokens): make it impossible here (a check"
   }
  ],
  "task": "CL89 prints this week's redo counts by cause at the top of every resume (53 redos, 29,680 min for orchestrator 4): history a taking-over session cannot act on. The owner: redo information should be just in time, shown when a command or call is being repeated. Done when: resume no longer opens with the redo block (kept behind a flag or command); when a session repeats the same command, launch or write that the redo log already counts for that cause (a relaunch of a step, a refused board write retried, a done refused again), the hook that sees the repeat shows that cause's count and remedy at that moment, once; and a repeated cause still becomes a step as CL89 does. Tests: a fixture where a second relaunch of one step shows the line, a first one does not, and resume has no redo block.",
  "title": "Redo counts come just in time, not at the top of resume",
  "train": "lean-start",
- "updated_at": "2026-12-04T12:24:20Z",
+ "updated_at": "2026-12-04T12:31:36Z",
  "verdict": "Redo counts now appear just in time, once, when a counted cause repeats (relaunch, done, board write), and no longer at the top of resume; the week stays one flag away.",
  "work_branch": "main"
 }
