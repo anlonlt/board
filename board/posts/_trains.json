@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T07:04:34Z",
+ "created_at": "2026-12-04T07:12:53Z",
  "rows": [
   {
    "also": [],
@@ -307,7 +307,7 @@
    "post": "lr1-resume-is-a-bird-s-eye-view-the-rest-is",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "running",
    "store": []
   },
   {
@@ -2106,12 +2106,13 @@
    "parent": "P-lean-resume",
    "part": "LR1",
    "post": "lr1-resume-is-a-bird-s-eye-view-the-rest-is",
-   "prompt": "",
-   "session": "",
-   "state": "held",
+   "prompt": "docs/prompts/lr1-resume-is-a-bird-s-eye-view-the-rest-is.md",
+   "runner": "claude-web",
+   "session": "pending: create_session (board-lr1)",
+   "state": "running",
    "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T07:04:34Z"
+ "updated_at": "2026-12-04T07:12:53Z"
 }

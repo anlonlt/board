@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T07:04:20Z",
+ "created_at": "2026-12-04T07:12:53Z",
  "rows": [
   {
    "at": 13,
@@ -312,7 +312,7 @@
    "name": "Lean resume",
    "note": "Next: Resume is a bird's-eye view; the rest is looked up just in time; trains close by themselves",
    "post": "lr1-resume-is-a-bird-s-eye-view-the-rest-is",
-   "state": "ready",
+   "state": "running",
    "steps": [
     "Resume is a bird's-eye view"
    ],
@@ -350,5 +350,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-04T07:04:20Z"
+ "updated_at": "2026-12-04T07:12:53Z"
 }
