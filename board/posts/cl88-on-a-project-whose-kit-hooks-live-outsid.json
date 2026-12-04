@@ -104,6 +104,7 @@
   "sha": "6ad6519a761a39c8d0f67fcd98e77aa0c303165b"
  },
  "repo": "anlonlt/board",
+ "result": "Closed 2026-12-04: its branch is already in origin/main (landed); nothing left to continue.",
  "runner": "claude-web",
  "session_id": "session_01AE1HGjir1rECuoKavPbMkp",
  "started_at": "2026-11-30T03:11:35Z",
@@ -136,7 +137,7 @@
  "task": "Found by the orchestrator on 2026-11-30 (CL67's real-project run): on a scratch clone of anlonlt/harmonize, after `install.py --update` (exit 0) from main or cl67, `kit.py artifact sync` says \"NOT DONE (the kit's hooks/kit_config.py (CL72) is missing: `python3 install.py . --update`)\". Harmonize keeps the kit's hooks under .agents/hooks/kit/, not .kit/hooks/, so the advice loops: rerunning install changes nothing.\n1. The kit finds kit_config.py where install put the hooks (the path install records), in scripts/kit.py; a test on a fixture project laid out like Harmonize.\n2. install --update on that layout leaves `artifact sync` working; a test.\n3. Real-project run: a scratch clone of Harmonize, install --update, artifact sync prints its calls (never sent).\n",
  "title": "On a project whose kit hooks live outside .kit/hooks (Harmonize), artifact sync finds kit_config.py instead of refusing",
  "train": "green-main",
- "updated_at": "2026-12-04T01:35:56Z",
+ "updated_at": "2026-12-04T01:36:06Z",
  "verdict": "Fixed: artifact sync now looks in every folder the installer writes hooks to (and the path its manifest records), so it runs on Harmonize's layout after an update.",
  "work_branch": "main",
  "working_by": "owner"

@@ -96,7 +96,7 @@
   "updated_at": "2026-11-30T03:52:07Z"
  },
  "kind": "bug",
- "landed": "71b955954af479ae5ffcf38d38f63df5c444f0e6",
+ "landed": true,
  "landed_at": "2026-11-30T02:24:29Z",
  "launched_at": "2026-11-30T01:39:15Z",
  "not_checked": [
@@ -118,13 +118,14 @@
   "needs_real": true,
   "sha": "c91770d318b26f918a88d532f40f3587f12110c6"
  },
+ "result": "Closed 2026-12-04: its branch is already in origin/main (landed); nothing left to continue.",
  "runner": "claude-web",
  "session_id": "session_01AE1HGm4oqXwDYk3zSrb43e",
  "sources": [
   "CR-train-reviews-4"
  ],
  "started_at": "2026-11-30T02:28:07Z",
- "status": "in progress",
+ "status": "merged",
  "subtasks": [
   {
    "files": [
@@ -161,7 +162,7 @@
  "task": "Review CR-train-reviews-4 (redirect): no part has yet started under CL77 on a real project, and Harmonize's own hooks shadow CL77's say_it_once change.\n1. Harmonize's four shadowing hooks (.claude/hooks say_it_once.py, stop.sh, session-start.sh, pre-compact.sh): fold each into the kit's hook (install's fold settings) or keep it on purpose with kit.forks.keep, so a kit fix reaches Harmonize; run `install.py --update` on a scratch clone and show it reports none unfolded and unkept.\n2. The first part launched after this one (any step) is CL77's live trial: record in CL77's post its first `resume --role part` bytes and that neither false alarm (own session named as another's, \"no such branch\" for its new branch) fired.\n3. resume --role part's own contradictions the review found (Where to work names `orch-...` while line 1 says merge origin/<branch>; \"no commits ahead of trunk\" after listing commits): one source for the branch and the commits; tested on a fixture post.\n",
  "title": "CL77 on the real thing: Harmonize's hooks folded or kept, the next part's first resume measured, resume's branch lines agree",
  "train": "reviews",
- "updated_at": "2026-11-30T03:59:38Z",
+ "updated_at": "2026-12-04T01:36:05Z",
  "verdict": "On Harmonize's real hooks, an update now ends with 0 unfolded and unkept: all four are kept on purpose with their reasons. Resume's branch lines agree, and the next part's first resume is measured on its post.",
  "working_by": "owner"
 }

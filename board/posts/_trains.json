@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T01:36:05Z",
+ "created_at": "2026-12-04T01:36:06Z",
  "rows": [
   {
    "also": [],
@@ -107,7 +107,7 @@
    "post": "m2-install-draws-the-first-map",
    "prompt": "",
    "session": "",
-   "state": "running",
+   "state": "idle",
    "store": []
   },
   {
@@ -201,7 +201,7 @@
    "post": "cl64-resume-sees-whether-a-web-part-is-alive",
    "prompt": "",
    "session": "",
-   "state": "running",
+   "state": "idle",
    "store": []
   },
   {
@@ -304,7 +304,7 @@
    ],
    "parent": "",
    "part": "P-green-main",
-   "post": "cl83-the-save-names-a-conflict-marked-file-ev",
+   "post": "cl86-tests-from-partial-fixes-and-suites-over",
    "prompt": "",
    "session": "",
    "state": "running",
@@ -319,10 +319,10 @@
    ],
    "parent": "",
    "part": "P-map",
-   "post": "map1-run-water-through-the-map-kit-py-map-flo",
+   "post": "map2v-an-agy-runner-double-checks-map2-keys-ta",
    "prompt": "",
    "session": "",
-   "state": "running",
+   "state": "idle",
    "store": []
   },
   {
@@ -335,7 +335,7 @@
    "post": "pl1-antigravity-web-resumes-the-board-on-mai",
    "prompt": "",
    "session": "",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -1430,7 +1430,7 @@
    "post": "m13-every-hook-reads-the-orchestrator-role-o",
    "prompt": "",
    "session": "session_01AE1HGk56fV51ogPveZ5FwH",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -1687,7 +1687,7 @@
    "post": "m15-an-error-a-session-starts-from-is-said-a",
    "prompt": "",
    "session": "session_01AE1HGhq2nNbL5dQgdXqBn4",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -1709,7 +1709,7 @@
    "post": "cl82-the-local-orchestrator-leads-cli-include",
    "prompt": "",
    "session": "session_01AE1HGjyfEyKDbNWugddztf",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -1720,7 +1720,7 @@
    "post": "cl83-the-save-names-a-conflict-marked-file-ev",
    "prompt": "",
    "session": "session_01AE1HGjgYMtYNWcyot6socE",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -1775,7 +1775,7 @@
    "post": "map1-run-water-through-the-map-kit-py-map-flo",
    "prompt": "",
    "session": "session_01AE1HGispjWHFe79Hvb9H6D",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -1791,7 +1791,7 @@
    "post": "map2-agents-judge-the-map-a-blind-a-b-test-ma",
    "prompt": "",
    "session": "session_01AE1HGjQedvdT47U4xYxWVz",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -1802,7 +1802,7 @@
    "post": "cl87-cl77-on-the-real-thing-harmonize-s-hooks",
    "prompt": "",
    "session": "session_01AE1HGm4oqXwDYk3zSrb43e",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -1824,7 +1824,7 @@
    "post": "cl90-web-sync-reads-the-versions-artifactdata",
    "prompt": "",
    "session": "session_01AE1HGgzvKYGtf83kvEMaWe",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -1901,7 +1901,7 @@
    "post": "g2-re-test-by-goal-board-data-and-green-mai",
    "prompt": "",
    "session": "session_01AE1HGinNZNBMXiZjhxb6UL",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -1912,7 +1912,7 @@
    "post": "g2f-cl72-cl72-on-its-goal-a-hand-written-write-th",
    "prompt": "",
    "session": "session_01AE1HGkqwgbYEu3EL4SgZ7R",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -1989,7 +1989,7 @@
    "post": "em2-the-ledger-s-backlog-becomes-checks-dupl",
    "prompt": "",
    "session": "session_01AE1HGiVbWmdQdnJc9jFBh1",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2077,7 +2077,7 @@
    "post": "pl1-antigravity-web-resumes-the-board-on-mai",
    "prompt": "",
    "session": "session_01AE1HGjzSsWk5AoYQzQCk3w",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2132,7 +2132,7 @@
    "post": "nl1-every-merge-and-sync-loop-killed-at-its",
    "prompt": "",
    "session": "session_01AE1HGjL2pQwd5rL74yhWde",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2247,5 +2247,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T01:36:05Z"
+ "updated_at": "2026-12-04T01:36:06Z"
 }

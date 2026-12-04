@@ -89,7 +89,7 @@
   "real": "GitHub's anlonlt/board board-mirror, written from a fresh single-branch clone of this branch (a comment under this post)",
   "updated_at": "2026-12-02T02:23:53Z"
  },
- "landed": "643e6ee583df2b2de7004aea157969535a9dd291",
+ "landed": true,
  "landed_at": "2026-12-03T00:15:33Z",
  "launched_at": "2026-12-02T02:19:21Z",
  "not_after": {
@@ -110,13 +110,14 @@
  "part": "PL1",
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
+ "result": "Closed 2026-12-04: its branch is already in origin/main (landed); nothing left to continue.",
  "runner": "claude-web",
  "session_id": "session_01AE1HGjzSsWk5AoYQzQCk3w",
  "sources": [
   "orch3-r1-why-no-intent-20261202"
  ],
  "started_at": "2026-12-02T02:20:44Z",
- "status": "in progress",
+ "status": "merged",
  "subtasks": [
   {
    "from": "task",
@@ -140,7 +141,7 @@
  "task": "Goal (the owner's): a session on Antigravity Web (or any cloud VM without the local board) resumes the board on main and writes its result back, with no hand workaround.\n1. Land R1's adaptation (origin/part-r1-antigravity-web, f186217) on main, merged with today's main; drop what main already does another way.\n2. Detect the platform by capability (host, board_io, repo_access, hooks, leader), as in MAP2V's comment r1-capability-taxonomy-20261202 on R1, instead of product names in PLATFORM_RULES; keep the matrix test green.\n3. Goal test on real data: a fresh single-branch clone with no local board runs resume, form, a comment and done for a step, and the write reaches board-mirror.\n",
  "title": "Antigravity Web resumes the board on main: R1's fix landed, platforms told apart by capability",
  "train": "platforms",
- "updated_at": "2026-12-03T00:15:33Z",
+ "updated_at": "2026-12-04T01:36:06Z",
  "verdict": "Yes: a fresh single-branch clone with no local board and no Claude marker was seen as a cloud machine, resumed this step, and its comment reached board-mirror on GitHub.",
  "work_branch": "orch3",
  "working_by": "owner"
