@@ -2010,6 +2010,11 @@
    "bt": "2026-12-04T12:25:52Z",
    "sig": "69yt5o.b7"
   },
+  "red-cl16-boa-red-on-main-tests-test-cl16-board-in-git-4": {
+   "at": "2026-12-04T12:30:08Z",
+   "bt": "2026-12-04T12:30:08Z",
+   "sig": "1bduv8i.b7"
+  },
   "red-cl51-com-red-on-main-tests-test-cl51-computer-art": {
    "at": "2026-12-03T00:47:07Z",
    "bt": "2026-12-03T00:47:07Z",
@@ -2059,6 +2064,11 @@
    "at": "2026-12-04T11:59:31Z",
    "bt": "2026-12-04T11:59:31Z",
    "sig": "olm1a0.b3"
+  },
+  "red-lr1-lean-red-on-main-tests-test-lr1-lean-resume-p-3": {
+   "at": "2026-12-04T12:33:45Z",
+   "bt": "2026-12-04T12:33:45Z",
+   "sig": "dn5izm.b3"
   },
   "red-m10-fix-red-on-main-tests-test-m10-fix-kinds-py": {
    "at": "2026-12-02T02:44:22Z",
@@ -2134,6 +2144,11 @@
    "at": "2026-12-04T12:25:52Z",
    "bt": "2026-12-04T12:25:52Z",
    "sig": "1qmv8q2.d5"
+  },
+  "rm1-a-red-on-main-is-confirmed-on-a-clean-ma": {
+   "at": "2026-12-04T12:30:08Z",
+   "bt": "2026-12-04T12:30:08Z",
+   "sig": "qc81sm.em"
   },
   "rv1-a-step-s-intent-decides-its-review-manua": {
    "at": "2026-12-04T11:05:52Z",
