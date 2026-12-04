@@ -261,12 +261,13 @@ class Boards(unittest.TestCase):
     def real_qu1(self):
         cfg = json.loads((ROOT / ".kit" / "config.json").read_text())
         wt = (ROOT / ((cfg.get("mirror") or {}).get("path") or "../board-board-mirror")).resolve()
-        live_file = wt / "board" / "posts" / (QU1 + ".json")
-        if live_file.is_file():                  # the real board's git copy, as this repo's board-mirror worktree holds it
-            with open(live_file, encoding="utf-8") as fh:
-                live = json.load(fh)
-            if live.get("status") == "in progress":
-                return live, self.stale_of(live)
+        for live_file in (ROOT / ".kit" / "run" / "artifact" / "base" / "posts" / (QU1 + ".json"),   # the live board, as read here
+                          wt / "board" / "posts" / (QU1 + ".json")):                               # its git copy's worktree
+            if live_file.is_file():
+                with open(live_file, encoding="utf-8") as fh:
+                    live = json.load(fh)
+                if live.get("status") == "in progress":
+                    return live, self.stale_of(live)
         ref = "refs/remotes/origin/board-mirror"
         if subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--verify", "-q", ref], capture_output=True).returncode:
             subprocess.run(["git", "-C", str(ROOT), "fetch", "-q", "origin", "+board-mirror:" + ref], capture_output=True)
