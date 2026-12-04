@@ -217,19 +217,22 @@ class ClaimBatch(Session):
         self.assertEqual(sorted(w["doc_id"] for w in calls[0]["writes"]), ids[1:])   # the first one has landed
         self.assertEqual(self.run_calls(calls), [True])
 
-    def test_stress_I3_own_comments_ride_in_the_same_batch(self):
-        """I3 stress: replies made here under the posts go in the same single batch as creates; a git comment never."""
+    def test_stress_I3_an_existing_comment_never_blocks_the_posts_batch(self):
+        """I3 stress: replies made here go as their own creates after the one posts batch; one already on the Artifact
+        is refused alone (never sent again) while the batch lands; a comment from git is never sent."""
         ids = self.seed(2)
         self.local("comments", "old-c", {"post_id": ids[0], "text": "from git", "created_at": "2026-10-01T00:00:00Z"})
         self.local("comments", "my-1", {"post_id": ids[0], "text": "mine", "created_at": kit._now_z()})
         self.local("comments", "my-2", {"post_id": ids[1], "text": "mine too", "created_at": kit._now_z()})
+        self.live.write(PRE + "comments", "my-2", {"post_id": ids[1], "text": "there already"})
         txt, calls = self.claim(ids)
-        self.assertEqual([c["action"] for c in calls], ["batch"], txt)
-        got = sorted((w["collection"].rsplit("/", 1)[1], w["doc_id"], w["op"]) for w in calls[0]["writes"])
-        self.assertEqual(got, [("comments", "my-1", "set"), ("comments", "my-2", "set"),
-                               ("posts", ids[0], "update"), ("posts", ids[1], "update")])
-        self.assertEqual(self.run_calls(calls), [True])
+        self.assertEqual([(c["action"], c.get("doc_id")) for c in calls],
+                         [("batch", None), ("set", "my-1"), ("set", "my-2")], txt)
+        self.assertEqual(sorted(w["doc_id"] for w in calls[0]["writes"]), ids)
+        self.assertEqual(self.run_calls(calls), [True, True, False])
+        self.assertEqual([self.live_post(p)[0] for p in ids], [2, 2])
         self.assertNotIn(PRE + "comments/old-c", self.live.docs)
+        self.assertIn("nothing to send", kit.artifact_posts(ids, url=self.url, token=TOKEN)[0])
 
     # ---- I4: the Artifact's limits
     def test_I4_thirty_one_unknown_posts_two_reads_and_sixty_writes_two_batches(self):
@@ -273,24 +276,24 @@ class ClaimBatch(Session):
         self.assertEqual((d["lead"], d["orchestrator"]), ("theirs", "session_orch5"))
         self.assertEqual(len(self.calls), 3)             # batch refused, 1 read, 1 batch
 
-    def test_stress_I5_a_comment_in_a_refused_batch_is_sent_again_and_twice_refused_stops(self):
-        """I5 stress: the comment of a refused batch is not lost (it goes again); a post refused again after the
-        re-read stops with why, nothing sent for it."""
+    def test_stress_I5_refused_again_after_the_reread_stops_and_the_comment_still_lands(self):
+        """I5 stress: a post refused again after the re-read stops with why (nothing sent for it, no loop); the
+        comment made here under the other post lands on the first try, the refused batch never holds it back."""
         ids = self.seed(2)
         self.local("comments", "my-1", {"post_id": ids[0], "text": "mine", "created_at": kit._now_z()})
         self.live.write(PRE + "posts", ids[1], {"lead": "theirs"}, merge=True)
         _, calls = self.claim(ids)
-        self.assertEqual(self.run_calls(calls), [False])
-        self.assertNotIn(PRE + "comments/my-1", self.live.docs)
+        self.assertEqual([c["action"] for c in calls], ["batch", "set"])
+        self.assertEqual(self.run_calls(calls), [False, True])
+        self.assertIn(PRE + "comments/my-1", self.live.docs)
         _, calls = kit.artifact_posts(ids, url=self.url, token=TOKEN)                     # the re-read
+        self.assertEqual([c["action"] for c in calls], ["query"])
         self.run_calls(calls)
         self.live.write(PRE + "posts", ids[1], {"lead": "theirs again"}, merge=True)       # and again, meanwhile
-        txt, calls = kit.artifact_posts(ids, url=self.url, token=TOKEN)
-        writes = calls[0]["writes"]
-        self.assertIn(("comments", "my-1"), [(w["collection"].rsplit("/", 1)[1], w["doc_id"]) for w in writes])
+        _, calls = kit.artifact_posts(ids, url=self.url, token=TOKEN)
         self.assertEqual(self.run_calls(calls), [False])
         txt, calls = kit.artifact_posts(ids, url=self.url, token=TOKEN)
-        self.assertIn("REFUSED TWICE", txt)
+        self.assertIn("REFUSED TWICE: post %s" % ids[1], txt)
         self.assertNotIn(ids[1], json.dumps(calls))
 
 

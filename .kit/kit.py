@@ -2563,8 +2563,8 @@ def artifact_post(pid, url=None, token=None, again=False):
 def artifact_posts(pids, url=None, token=None, again=False):
     """CB1 (the owner, 2026-12-04: "is batch command not supposed to be done automatically?"): the writes of several
     posts in ONE call: the posts whose version is not known here are read in one filtered `query` (30 a query), the
-    others' pinned updates and their new comments go in one `batch` (50 a batch). One post prints as before (CL91).
-    (text, calls)."""
+    others' pinned updates go in one `batch` (50 a batch); a comment made here under them stays its own create (a
+    refused one never blocks the posts). One post prints as before (CL91). (text, calls)."""
     pids = list(dict.fromkeys(p for p in pids if p))
     url = url or local_board_url()
     if not artifact_url():
@@ -2619,7 +2619,10 @@ def artifact_posts(pids, url=None, token=None, again=False):
             return ("Post %s: the Artifact has every change of yours (nothing to send).\n" % one if len(pids) == 1 else
                     "Posts %s: the Artifact has every change of yours (nothing to send).\n" % one), []
         return out, sent
-    wc = batch_calls(calls)
+    # the posts' pinned writes in one batch; each new comment stays its own create: a comment already there is refused
+    # alone (BW1: never sent again) and never blocks the posts' all-or-nothing batch
+    wc = batch_calls([c for c in calls if not c["collection"].endswith("comments")]) + \
+        [c for c in calls if c["collection"].endswith("comments")]
     if len(pids) == 1:
         head = "# Your post %s to the Artifact: %d call(s), each exactly as printed\n\n" % (one, len(wc))
     else:

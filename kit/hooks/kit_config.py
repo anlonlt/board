@@ -324,20 +324,13 @@ def seen_record(base, ti, resp, error=False):
             d["batches"][key]["versions"] = vers
         elif board_call(ti):
             # CB1: a refused batch wrote nothing: each post in it is re-read by `artifact post` (one read for them all,
-            # n counts toward "refused twice"); each comment in it goes again (its sent copy dropped), never lost
+            # n counts toward "refused twice"); the kit never puts a comment in a batch (each is its own create)
             for w in ws:
                 coll, did = str(w.get("collection") or ""), str(w.get("doc_id") or "")
-                if not did:
-                    continue
-                if coll.endswith("posts") and w.get("op") in ("set", "update"):
+                if did and coll.endswith("posts") and w.get("op") in ("set", "update"):
                     prev = d["refused"].get("%s/%s" % (coll, did)) or {}
                     d["refused"]["%s/%s" % (coll, did)] = {"at": _time.time(), "current": None, "text": text[:500],
                                                           "n": int(prev.get("n") or 0) + 1}
-                elif coll.endswith("comments"):
-                    try:
-                        os.remove(os.path.join(base, "sent", "comments", did + ".json"))
-                    except OSError:
-                        pass
     elif act in ("set", "update", "str_replace", "delete"):
         ver = _write_version(resp)
         refused = error or _REFUSED.search(text)
