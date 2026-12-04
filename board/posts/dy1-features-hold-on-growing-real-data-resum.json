@@ -16,7 +16,7 @@
   "bytes": 14962
  },
  "from": "orchestrator",
- "heartbeat": "2026-12-04T18:17:48Z",
+ "heartbeat": "2026-12-04T18:17:49Z",
  "intent": {
   "at": "2026-12-04T13:31:16Z",
   "cases": [
@@ -109,7 +109,7 @@
   {
    "from": "task",
    "n": 3,
-   "status": "open",
+   "status": "done",
    "title": "CL89's goal and every other goal test on real data"
   }
  ],
