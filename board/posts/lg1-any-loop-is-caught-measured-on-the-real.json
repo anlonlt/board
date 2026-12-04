@@ -140,7 +140,8 @@
  "loop": {
   "at": "2026-12-04T12:01:20Z",
   "checkpoint": {
-   "branch": "lg1"
+   "branch": "lg1",
+   "pushed": true
   },
   "decision": "pending",
   "evidence": [
