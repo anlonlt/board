@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T12:01:31Z",
+ "created_at": "2026-12-04T12:04:54Z",
  "rows": [
   {
    "also": [],
@@ -218,7 +218,7 @@
    "post": "cl64-resume-sees-whether-a-web-part-is-alive",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "running",
    "store": []
   },
   {
@@ -270,7 +270,7 @@
    ],
    "parent": "",
    "part": "P-board-writes",
-   "post": "bw1-each-role-writes-only-its-own-fields-a-q",
+   "post": "dw1-every-artifact-write-the-kit-prints-has",
    "prompt": "",
    "session": "",
    "state": "running",
@@ -1545,8 +1545,8 @@
    "part": "CL64",
    "post": "cl64-resume-sees-whether-a-web-part-is-alive",
    "prompt": "",
-   "session": "",
-   "state": "idle",
+   "session": "session_01AE1HGi6vW819dFs8W34Bco",
+   "state": "running",
    "store": []
   },
   {
@@ -2204,7 +2204,7 @@
    "part": "EM5",
    "post": "em5-one-rule-per-topic-a-correction-rewrites",
    "prompt": "",
-   "session": "session_01AE1HGhjLxxTskzQcKi5fK2",
+   "session": "pending: create_session (board-em5)",
    "state": "running",
    "store": []
   },
@@ -2227,7 +2227,7 @@
    "post": "bw1-each-role-writes-only-its-own-fields-a-q",
    "prompt": "",
    "session": "session_01AE1HGjyS74QrmuqoUXzzZ5",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2441,5 +2441,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T12:01:31Z"
+ "updated_at": "2026-12-04T12:04:54Z"
 }

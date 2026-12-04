@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T12:01:31Z",
+ "created_at": "2026-12-04T12:04:54Z",
  "rows": [
   {
    "at": 13,
@@ -213,7 +213,7 @@
    "name": "Takeover",
    "note": "Next: Resume sees whether a web part is alive: never 'stalled' from an empty local list",
    "post": "cl64-resume-sees-whether-a-web-part-is-alive",
-   "state": "ready",
+   "state": "running",
    "steps": [
     "A crashed part is continued from its last checkpoint",
     "A part reports to the orchestrator that started it, unless another claimed it",
@@ -270,11 +270,11 @@
    "train": "P-autonomy"
   },
   {
-   "at": 0,
+   "at": 1,
    "key": "M",
    "name": "Board writes",
-   "note": "Next: Each role writes only its own fields: a queue merged by a zero-token script, or field merges with an automatic retry",
-   "post": "bw1-each-role-writes-only-its-own-fields-a-q",
+   "note": "Next: Every Artifact write the kit prints has its db_write fallback",
+   "post": "dw1-every-artifact-write-the-kit-prints-has",
    "state": "running",
    "steps": [
     "Each role writes only its own fields: a queue merged by a zero-token script, or field m...",
@@ -426,5 +426,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-04T12:01:31Z"
+ "updated_at": "2026-12-04T12:04:54Z"
 }
