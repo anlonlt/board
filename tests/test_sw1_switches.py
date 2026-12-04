@@ -437,6 +437,9 @@ class I6NamedCommands(unittest.TestCase):
 
     def test_stress_I6_the_scan_catches_the_removed_commands(self):
         cap = parser_commands()
+        # the real files that named them before (the orchestrator guard's docstring, the sync's comment, README)
+        for rel in ("kit/hooks/kit_orchestrator_guard.py", "kit/claude/kit_artifact_sync.py", "README.md"):
+            self.assertEqual(missing_commands(read(os.path.join(ROOT, rel)), cap), [], rel)
         for t in ("then `python3 -I .kit/kit.py artifact push` and its batch", "after `kit.py artifact pull` / `load`",
                   "`kit.py artifact status` says what is unsent", "run `python3 -I .kit/kit.py sync-now`"):
             self.assertTrue(missing_commands(t, cap), t)
@@ -496,6 +499,10 @@ class I9Goal(unittest.TestCase):
                     self.assertEqual(lab.startswith("reviewed"), str(p.get("review") or "").lower() == "continue", pid)
 
     def test_stress_I9_the_installed_copies_carry_the_change(self):
+        # this repo's own config holds no key that nothing reads, and its review mode is one the code knows
+        real = json.loads(read(os.path.join(ROOT, ".kit", "config.json")))["kit"]
+        self.assertFalse({"auto_consultant", "park_tangents"} & set(real.get("autonomy") or {}), real.get("autonomy"))
+        self.assertIn(kit.review_mode({"kit": real}), kit.CONFIG_MODES["review.auto"])
         # the kit's own repo runs its installed copies (.kit/): a fix only in the source would sleep here
         for src, inst in (("scripts/kit.py", ".kit/kit.py"), ("kit/landing.py", ".kit/landing.py"), ("kit/ledger.py", ".kit/ledger.py"),
                           ("kit/end_session.py", ".kit/end_session.py"), ("kit/hooks/kit_task_train.py", ".kit/hooks/kit_task_train.py"),
