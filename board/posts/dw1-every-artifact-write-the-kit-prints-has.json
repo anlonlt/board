@@ -1,0 +1,18 @@
+{
+ "body": "On a session with no ArtifactData tool the kit prints a fallback for reads only (`mcp__claude-artifacts__db_query`, kit.py ~2409); nothing prints a write, so such a session can read the Artifact board but never write its own post. Add the db_write fallback wherever the kit prints an ArtifactData write (kit.py artifact post, claim, hold, launch, done, step new; the hook messages that name a write): the same call shaped for the db_write tool (set/update with the pinned version, batch), printed under the ArtifactData line exactly as the db_query one is. Tests: each command's output on a fixture carries the db_write line with the same document, data file and pinned version; a live check on a session that has only the db tools (or a recorded tool list) that a post is written and read back.\n",
+ "column": "info",
+ "created_at": "2026-12-04T11:22:20Z",
+ "from": "orchestrator",
+ "kind": "feature",
+ "part": "DW1",
+ "planned_by": "orchestrator",
+ "repo": "anlonlt/board",
+ "sources": [
+  "owner, 2026-12-04 chat with orchestrator 4"
+ ],
+ "status": "planned",
+ "task": "On a session with no ArtifactData tool the kit prints a fallback for reads only (`mcp__claude-artifacts__db_query`, kit.py ~2409); nothing prints a write, so such a session can read the Artifact board but never write its own post. Add the db_write fallback wherever the kit prints an ArtifactData write (kit.py artifact post, claim, hold, launch, done, step new; the hook messages that name a write): the same call shaped for the db_write tool (set/update with the pinned version, batch), printed under the ArtifactData line exactly as the db_query one is. Tests: each command's output on a fixture carries the db_write line with the same document, data file and pinned version; a live check on a session that has only the db tools (or a recorded tool list) that a post is written and read back.\n",
+ "title": "Every Artifact write the kit prints has its db_write fallback",
+ "train": "board-writes",
+ "work_branch": "main"
+}

@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T11:20:54Z",
+ "created_at": "2026-12-04T11:22:20Z",
  "rows": [
   {
    "at": 13,
@@ -276,7 +276,8 @@
    "post": "bw1-each-role-writes-only-its-own-fields-a-q",
    "state": "running",
    "steps": [
-    "Each role writes only its own fields: a queue merged by a zero-token script, or field m..."
+    "Each role writes only its own fields: a queue merged by a zero-token script, or field m...",
+    "Every Artifact write the kit prints has its db_write fallback"
    ],
    "train": "P-board-writes"
   },
@@ -421,5 +422,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-04T11:20:54Z"
+ "updated_at": "2026-12-04T11:22:20Z"
 }
