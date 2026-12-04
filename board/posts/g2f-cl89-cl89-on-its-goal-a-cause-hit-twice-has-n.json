@@ -42,42 +42,22 @@
  },
  "from": "orchestrator",
  "goal_test": {
-  "at": "2026-12-04T02:27:15Z",
+  "at": "2026-12-04T02:28:59Z",
   "cases": {
    "I5": {
     "fixtures": [],
-    "pass": true,
+    "pass": false,
     "ran": 1,
-    "real": [
-     ".board/memory/redo/_designed.jsonl",
-     ".board/memory/redo/board.jsonl",
-     ".board/memory/redo/cl16-the-board-travels-in-git-always-current.jsonl",
-     ".board/memory/redo/cl67-the-orchestrator-s-push-never-sends-the.jsonl",
-     ".board/memory/redo/cl81-a-part-is-refused-only-for-work-it-took.jsonl",
-     ".board/memory/redo/cl85-a-suite-red-on-main-becomes-a-step-at-on.jsonl",
-     ".board/memory/redo/cl88-on-a-project-whose-kit-hooks-live-outsid.jsonl",
-     ".board/memory/redo/cl89-every-redo-is-logged-with-its-cause-and.jsonl",
-     ".board/memory/redo/cl91-the-artifact-without-the-sync-layer-plai.jsonl",
-     ".board/memory/redo/cl92-a-conflict-only-in-the-ledger-or-the-map.jsonl",
-     ".board/memory/redo/em1-a-memory-entry-is-closed-only-by-a-check.jsonl",
-     ".board/memory/redo/g1-the-owner-s-goal-is-tested-on-real-data.jsonl",
-     ".board/memory/redo/g2-re-test-by-goal-board-data-and-green-mai.jsonl",
-     ".board/memory/redo/g2f-cl72-cl72-on-its-goal-a-hand-written-write-th.jsonl",
-     ".board/memory/redo/g2f-cl83-cl83-on-its-goal-a-merge-that-conflicts.jsonl",
-     ".board/memory/redo/m13-every-hook-reads-the-orchestrator-role-o.jsonl",
-     ".board/memory/redo/m15-an-error-a-session-starts-from-is-said-a.jsonl",
-     ".board/memory/redo/m19-any-role-s-correction-is-logged-and-foun.jsonl",
-     ".board/memory/redo/map2-agents-judge-the-map-a-blind-a-b-test-ma.jsonl",
-     ".board/memory/redo/map5-the-map-s-plumbing-board-s-routes-connec.jsonl"
-    ],
+    "real": [],
     "tests": [
-     "I5.test_I5_goal_cl89_works_on_the_real_log"
+     "Carried.test_I5_b_branched_off_a"
     ],
-    "tests_pass": true
+    "tests_pass": true,
+    "why": "its tests read no real data, only nothing at all: a goal test runs on the live board, this repo's own files, Harmonize or the French repo, never only a fixture the step built (it ran git init -q --bare -b main /tmp/tmpw7f37c6n/o.git; git clone -q /tmp/tmpw7f37c6n/o.git /tmp/tmpw7f37c6n/d: a test that reads the data in another process is not seen; read it in the test itself)"
    }
   },
-  "commit": "bf5f0334",
-  "pass": true
+  "commit": "9035c6db",
+  "pass": false
  },
  "handoff": "- The orchestrator: send the five hand-off posts to the live board: `python3 -I .kit/kit.py artifact post <id>` for cl81-a-part-is-refused-only-for-work-it-took, cl16-the-board-travels-in-git-always-current, em1-a-memory-entry-is-closed-only-by-a-check, cl89-every-redo-is-logged-with-its-cause-and, lw1-one-board-write-per-launch-and-per-new-s (each piece starts \"Redone N times for one cause\"). Send only the pieces field: those posts' copies in git differ from the live board in other fields (status, landed).\n- `kit.py redo raise` hands each cause hit twice whose step is gone, held or never reached the board; `kit.py redo reclassify` re-files old rows. The redo rows are counted under the kit's current kinds as they are read (`redo_classify`).\n- Once this lands, `python3 scripts/review/g2_goal_tests.py` should say works for CL89.",
  "intent": {
@@ -176,7 +156,7 @@
  "task": "G2 goal test (scripts/review/g2_goal_tests.py): CL89 does not meet its goal on real data.\n\nGoal: \"Isn't that literally a fucking failure if a session needs to redo stuff and waste tokens\": every redo logged with its cause, a cause seen twice becomes a step\nTest: origin/main's redo log, its causes counted, each one hit twice looked up on the live board\nData: 12 redo rows on main, 4 causes hit twice or more; 0 have their step on the board, 4 do not (another step: conflict with the trunk x4 -> rd-conflict-redo-twice-another-step-conflict-with-th missing; another step: the batch was refused because a document x3; the kit: relaunch: the part s session ended before done x2; the orchestrator: stale board copy x2 -> rd-stale-boa-redo-twice-the-orchestrator-stale-board missing); 3 of 12 rows file a refused board write under another cause\nVerdict: does not\n\nFix: a cause hit twice has no step on the board (made on a web part's local copy only), and refused board writes are filed as conflicts with the trunk. Done when `python3 scripts/review/g2_goal_tests.py` says works for CL89.",
  "title": "CL89 on its goal: a cause hit twice has no step on the board (made on a web part's local copy only), and ref",
  "train": "green-main",
- "updated_at": "2026-12-04T02:27:16Z",
+ "updated_at": "2026-12-04T02:29:00Z",
  "verdict": "Yes on the real log: all 8 causes hit twice now have their step on the board, and no refused board write is filed under another kind; the 5 new hand-offs still wait for the orchestrator to reach the live board.",
  "work_branch": "g2",
  "working_by": "owner"
