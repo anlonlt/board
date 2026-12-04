@@ -15,10 +15,14 @@ import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
-import map_modules as mm  # noqa: E402
+try:
+    import map_modules as mm  # noqa: E402
+except ImportError:                     # the work undone (breaks: revert): each test then fails on its own
+    mm = None
 
 KIT = os.path.join(ROOT, "scripts", "kit.py")
-MODS = os.path.join(ROOT, mm.MODULES_REL)
+MODULES_REL = ".board/map/modules"
+MODS = os.path.join(ROOT, MODULES_REL)
 
 
 def git(cwd, *a):
