@@ -51,10 +51,10 @@
  "breaks": "sed -i -e 's/^def judge(tag, text):/def judge(tag, text):\\n    return True, \"\"/' -e 's/^LIMIT_KEY = re.compile(r\"(max/LIMIT_KEY = re.compile(r\"(|max/' -e 's/^def restated(root, limits, files=None):/def restated(root, limits, files=None):\\n    return []/' scripts/limits_audit.py && sed -i 's/^def m_trains(/def m_trains_gone(/' scripts/measure_limits.py",
  "check": "python3 -m unittest -v tests.test_ms1_measured_limits",
  "checkpoint": {
-  "at": "2026-12-04T13:28:51Z",
+  "at": "2026-12-04T13:31:29Z",
   "branch": "ms1",
   "pushed": true,
-  "sha": "19200453"
+  "sha": "7585f173"
  },
  "claimed_at": "2026-12-04T12:55:08Z",
  "column": "info",
@@ -65,8 +65,38 @@
   "bytes": 13625
  },
  "from": "orchestrator",
+ "goal_test": {
+  "at": "2026-12-04T13:31:17Z",
+  "cases": {
+   "I8": {
+    "fixtures": [
+     "tests/ms1_timeouts_baseline.json"
+    ],
+    "pass": false,
+    "ran": 5,
+    "real": [
+     ".kit/board_data/board.db",
+     "this repo through git (archive)",
+     "this repo through git (log)",
+     "this repo through git (ls-tree)",
+     "this repo through git (show)"
+    ],
+    "tests": [
+     "OnTheRealRepo.test_I8_a_real_suite_is_rechecked_on_the_real_origin_main_and_found_green",
+     "OnTheRealRepo.test_I8_the_live_boards_open_red_steps_are_checked_against_mains_record",
+     "OnTheLiveBoard.test_I8_goal_on_the_live_board_no_web_part_is_stalled_from_the_empty_local_list",
+     "I8Goal.test_I8_goal_every_named_limit_and_config_number_of_the_kit_has_a_source",
+     "I8Goal.test_I8_goal_the_measurements_recompute_on_the_real_data"
+    ],
+    "tests_pass": false,
+    "why": "its tests did not pass: StopIteration |  | ---------------------------------------------------------------------- | Ran 5 tests in 5.333s |  | FAILED (errors=1)"
+   }
+  },
+  "commit": "7585f173",
+  "pass": false
+ },
  "handoff": "A new limit needs a `measured:` or `signal:` comment beside it (or, in config, kit.measured[\"<path>\"]); `python3 scripts/limits_audit.py` lists every limit with its source, `--check` names what is refused, and `python3 scripts/measure_limits.py` recomputes the measurements the sources cite. Next steps it points to: the orchestrator hand-over (13 of 15 sessions past 380k), the 219 inline numbers and the 168 frozen timeouts, and install's hook choice in a shallow clone.",
- "heartbeat": "2026-12-04T13:28:51Z",
+ "heartbeat": "2026-12-04T13:31:29Z",
  "intent": {
   "at": "2026-12-04T12:44:01Z",
   "cases": [
@@ -150,7 +180,7 @@
  "landed_at": "2026-12-04T12:41:27Z",
  "launched_at": "2026-12-04T12:40:36Z",
  "loop": {
-  "at": "2026-12-04T13:28:51Z",
+  "at": "2026-12-04T13:31:29Z",
   "checkpoint": {
    "branch": "ms1"
   },
@@ -158,11 +188,12 @@
   "evidence": [
    "piece 1 is marked done, but not_checked says 'numbers inside tests are not limits of the kit, except a size bar that restates a named li' (both name: limit, nam",
    "breaks: ms1 is in this checkout with no merge commit of its own, so `revert` cannot single out its change: write `revert <the commit it started from>` on the po",
-   "intent: I1 (a named limit added to the kit's code (a constant like TRAIN_MAX_STEPS = 12 in s): no stress test of it failed under breaks (revert a372414a): a str"
+   "intent: I1 (a named limit added to the kit's code (a constant like TRAIN_MAX_STEPS = 12 in s): no stress test of it failed under breaks (revert a372414a): a str",
+   "goal: goal-test ms1-every-number-in-the-kit-names-its-measur: FAIL (at 2026-12-04T13:31:17Z, commit 7585f173) I8: FAIL; 5 test(s): OnTheRealRepo.test_I8_a_real_"
   ],
   "kind": "refused again",
   "session": "",
-  "why": "done refused 3 times"
+  "why": "done refused 4 times"
  },
  "not_checked": [
   "harmonize: not reachable from a launched web part; its own config numbers are read only when the orchestrator runs this audit there",
@@ -219,7 +250,7 @@
  "task": "1. Inventory every limit, threshold and timer in scripts/kit.py, .kit/config.json, kit/hooks and tests (20,000-byte resume bar, 15 min brief age, 200-char messages, 3 trunk merges in 120 min, 380k hand-over, 12 steps a train, 4 days a train...), each with where its number comes from. 2. Each one gets a measurement on real data (this repo's board, sessions, git; harmonize) or is replaced by the signal it stood for. 3. A test fails when a limit in config or code has no 'measured:' source next to it. Owner, 2026-12-04: 'Is the principle applied generally to everything? It's been something I've been asking to be done quite often.'",
  "title": "Every number in the kit names its measurement; a guessed one is refused",
  "train": "measured",
- "updated_at": "2026-12-04T13:30:44Z",
+ "updated_at": "2026-12-04T13:31:29Z",
  "verdict": "Every limit in the kit's code and config (171) now names its measurement on real data or the signal that decides; a test refuses an unsourced or guessed one, and 168 old literal timeouts are a frozen list.",
  "work_branch": "main",
  "working_by": "owner"
