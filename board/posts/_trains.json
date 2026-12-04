@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T12:12:09Z",
+ "created_at": "2026-12-04T12:12:15Z",
  "rows": [
   {
    "also": [],
@@ -1916,7 +1916,7 @@
    "post": "cl89-every-redo-is-logged-with-its-cause-and",
    "prompt": "",
    "session": "session_01AE1HGmGgiR1DJj2tDqXppC",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2279,7 +2279,7 @@
    "post": "sw1-switched-behaviours-reach-every-text-hoo",
    "prompt": "",
    "session": "session_01AE1HGiWFhUD5TTazsfEvxg",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2449,5 +2449,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T12:12:09Z"
+ "updated_at": "2026-12-04T12:12:15Z"
 }

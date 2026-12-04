@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T12:12:09Z",
+ "created_at": "2026-12-04T12:12:15Z",
  "rows": [
   {
    "at": 13,
@@ -131,7 +131,7 @@
    "train": "P-no-loops"
   },
   {
-   "at": 0,
+   "at": 1,
    "key": "E",
    "name": "No sleeping work",
    "note": "Next: Two autonomy settings do nothing: wire them or remove them?",
@@ -332,7 +332,7 @@
    "train": "P-enforced-memory"
   },
   {
-   "at": 12,
+   "at": 13,
    "key": "Q",
    "name": "Green main",
    "note": "Next: Tests from partial fixes and suites over 10 minutes are deleted; the scoped run stays short",
@@ -344,6 +344,7 @@
     "On a project whose kit hooks live outside .kit/hooks (Harmonize), artifact sync finds k...",
     "Web sync reads the versions ArtifactData really returns: a pinned update to an existing...",
     "The Artifact without the sync layer: plain ArtifactData calls, a light guard, each sess...",
+    "Every redo is logged with its cause and cost, a repeated cause becomes a step, and nobo...",
     "A conflict only in the ledger or the map's added things is merged by the kit: no part r...",
     "CL83 on its goal: a merge that conflicts in the kit's own files (.kit/kit.py) crashes t...",
     "CL89 on its goal: a cause hit twice has no step on the board (made on a web part's loca...",
@@ -352,7 +353,6 @@
     "Red on main: tests/test_lr1_lean_resume.py",
     "Red on main: tests/test_em2_ledger_checks.py",
     "Tests from partial fixes and suites over 10 minutes are deleted",
-    "Every redo is logged with its cause and cost, a repeated cause becomes a step, and nobo...",
     "Red on main: tests/test_resume_attached_boards.py",
     "Red on main: tests/test_cl16_board_in_git.py"
    ],
@@ -428,5 +428,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-04T12:12:09Z"
+ "updated_at": "2026-12-04T12:12:15Z"
 }
