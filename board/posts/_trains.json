@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T18:05:22Z",
+ "created_at": "2026-12-04T18:05:27Z",
  "rows": [
   {
    "also": [],
@@ -120,6 +120,7 @@
     "q-resume-s-size-bar-keep-20-000-or-use-the",
     "RED-G2F-CL89-REDO-BOARD-2",
     "RED-EM2-LEDGER-CHECKS-4",
+    "RED-CB1-CLAIM-BATCH-2",
     "RED-RED-EM2-BEHIND-TRUNK",
     "RED-G2F-CL89-REDO-BOARD",
     "RED-EM2-LEDGER-CHECKS-3",
@@ -2822,8 +2823,19 @@
    "session": "",
    "state": "idle",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-CB1-CLAIM-BATCH-2",
+   "post": "red-cb1-clai-red-on-main-tests-test-cb1-claim-batch-p-2",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T18:05:22Z"
+ "updated_at": "2026-12-04T18:05:27Z"
 }
