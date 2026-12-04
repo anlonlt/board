@@ -10,3 +10,6 @@ Repo anlonlt/board, branch `main`: `git clone -b main https://github.com/anlonlt
 
 ## What this step answers (the owner's words, or a review's)
 - comment `real-project run of BD1 on harmonize, 2026-12-04`: read it with `python3 -I .kit/board_cli.py get comments real-project run of BD1 on harmonize, 2026-12-04 --out-dir /tmp/src`
+
+## What this does differently
+BD2: builds on BD1, which made reconcile, saves and the seed keep the newer copy by updated_at; differs: it makes kit.receive seed a freshly started server from a real mirror without the 409 batch_conflict on _dashboard, and removes redo's DeprecationWarning and lost apostrophe.
