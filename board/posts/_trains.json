@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T13:15:30Z",
+ "created_at": "2026-12-04T13:15:39Z",
  "rows": [
   {
    "also": [],
@@ -391,7 +391,7 @@
    ],
    "parent": "",
    "part": "P-lean-start",
-   "post": "ls2-redo-counts-come-just-in-time-not-at-the",
+   "post": "ra1-resume-is-checked-against-git-and-the-pl",
    "prompt": "",
    "session": "",
    "state": "running",
@@ -2290,7 +2290,7 @@
    "post": "ls2-redo-counts-come-just-in-time-not-at-the",
    "prompt": "",
    "session": "session_01AE1HGgpr6GjWss4eNuikdw",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2662,10 +2662,9 @@
    "parent": "P-green-main",
    "part": "RED-CL64-WEB-LIVENESS",
    "post": "red-cl64-web-red-on-main-tests-test-cl64-web-liveness",
-   "prompt": "docs/prompts/red-cl64-web-red-on-main-tests-test-cl64-web-liveness.md",
-   "runner": "claude-web",
-   "session": "session_01AE1HGgabq8g5LVNjwRxFzG",
-   "state": "running",
+   "prompt": "",
+   "session": "",
+   "state": "held",
    "store": []
   },
   {
@@ -2675,8 +2674,8 @@
    "part": "RED-CL54-PROMPT-FROM-POS",
    "post": "red-cl54-pro-red-on-main-tests-test-cl54-prompt-from",
    "prompt": "",
-   "session": "session_01AE1HGkCYehqFi3UjQt9uWA",
-   "state": "running",
+   "session": "",
+   "state": "idle",
    "store": []
   },
   {
@@ -2708,11 +2707,11 @@
    "part": "RED-BOARD-TOKEN",
    "post": "red-board-to-red-on-main-tests-test-board-token-py",
    "prompt": "",
-   "session": "session_01AE1HGkKfn3Pn7Tg6kvFN4v",
-   "state": "running",
+   "session": "",
+   "state": "held",
    "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T13:15:30Z"
+ "updated_at": "2026-12-04T13:15:39Z"
 }
