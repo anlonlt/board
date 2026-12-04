@@ -102,12 +102,41 @@
     "manual": null,
     "not_covered": null,
     "outside": false,
-    "text": "on the live board of this repo, the orchestrator's full resume shrinks and the trains that the 2026-12-04 resume flagged as several goals, plus those with every step done, are the ones that would close Tests named test_I1_... and test_stress_I1_... (an adversarial variant), run by the check."
+    "text": "on the live board of this repo, the orchestrator's full resume shrinks and the trains that the 2026-12-04 resume flagged as several goals, plus those with every step done, are the ones that would close"
+   },
+   {
+    "id": "I8",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a part's resume shows its train as goal, count and one history line, not the finished steps' text; the part reads a step's detail with `kit.py train --sections` when it builds on it"
+   },
+   {
+    "id": "I9",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "`kit.py launch <post> --continue` on a step whose part already has a commit on the trunk is refused, naming that commit"
+   },
+   {
+    "id": "I10",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "on an Artifact board, the resume that closes trains prints the pinned write for each train record it changed, so the page shows them closed Tests named test_I1_... and test_stress_I1_... (an adversarial variant), run by the check."
    }
+  ],
+  "found": [
+   "(reflected after the first pass, the owner 2026-12-04: the part reflects before it writes its intent) the 54 KB resume was measured again: 55,021 bytes, 22,586 of them the finished steps' lists; the rest is spread (start 3.6 KB, lessons 3.2 KB, queue 2.6 KB)",
+   "the same history list lives on the part's side: `resume --role part` prints \"Found so far on train\" (4,821 of 18,698 bytes for M17); the first pass left it",
+   "\"look it up just in time\" is only text in resume; the 12-04 mistakes were a relaunch of landed work (CN1, GT1) and a review started twice. `kit.py review` already refuses a review started twice (`already started`); a relaunch with `launch --continue` of a step whose part is already on the trunk is not refused: that must be a refusal in code, not a line",
+   "on an Artifact board (the web), a train record the resume writes goes to the local copy only: `artifact post` sends a session's own post, so the closes never reach the page the owner reads (the same gap as `trains close` today)",
+   "closing by age (open more than 4 days) is not \"goal met\": it closes a train to new steps while its work goes on; it is the old \"several goals\" flag made automatic, and the train's open steps stay listed so no open work is hidden",
+   "the bar a test checks is the absence of finished-step text; no test bounds the resume's size"
   ],
   "goal": "\"resume is a bird's-eye view, and the orchestrator looks up what it needs just in time, like a board search, before it answers or acts. Trains close when their goal is met, so their history leaves resume.\"",
   "real": "the live board of this repo (this container's copy of the Artifact board): `kit.py resume --role orchestrator --full` before and after, sizes, and the list of trains that close (computed with a dry writer: the closes themselves are written by the orchestrator's next resume, a part never writes other trains' records)",
-  "updated_at": "2026-12-04T07:15:20Z"
+  "updated_at": "2026-12-04T07:54:18Z"
  },
  "kind": "bug",
  "landed": "f07084adec6931f03030e458d6f304a2cb0f043f",
@@ -168,7 +197,7 @@
  "task": "Goal (the owner, 2026-12-04, in chat): resume is a bird's-eye view, and the orchestrator looks up what it needs just in time, like a board search, before it answers or acts. Trains close when their goal is met, so their history leaves resume.\n\nWhat happened (sources):\n- Resume printed 54 KB for orchestrator 3. 24 KB of that was the \"Found so far\" lists of finished steps on 9 trains. Measured on this container's `kit.py resume --role orchestrator --full`.\n- Resume flagged 7 trains as \"several goals / close it\" (board-data open 11 days, memory 19 steps against a limit of 12, runners, takeover, reviews, map, green-main). No orchestrator closed them: closing is manual (`kit.py trains close`), and resume only prints a hint.\n- The zoom design (overview of a train, then the current step and its neighbours) exists in `kit.py train --zoom` (scripts/kit.py train_context) and dates from commit 5607f6a7 (24 Nov, \"three depths\"). Resume never calls it.\n- The same day, orchestrator 3 acted on post fields it never looked up against git (CN1, GT1 relaunched; review CR-train-board-data-12 started a second time) instead of searching the board and git just in time.\n\nThe owner's design this must fit:\n- The orchestrator looks up the information it needs before answering anything (just in time, a board search), and starts parts with a goal.\n- The part reads the goal and the sources, files and information that gave birth to it, then writes the intent and the substeps before it starts.\n\nSources to read: scripts/kit.py (resume, train_context, trains_close, the \"Trains that are several goals\" block), .claude/skills/memory/SKILL.md, the memory and enforced-memory trains (M5 delta resume, EM3), this post's comments.\n",
  "title": "Resume is a bird's-eye view; the rest is looked up just in time; trains close by themselves",
  "train": "lean-resume",
- "updated_at": "2026-12-04T07:33:18Z",
+ "updated_at": "2026-12-04T07:54:18Z",
  "verdict": "Yes: the full orchestrator resume drops from 55 KB to 34 KB, the 7 trains flagged on 12-04 and 5 finished ones close by themselves, and resume asks for a just-in-time lookup before acting.",
  "work_branch": "orch3-session-01AE1HGm6",
  "working_by": "owner"
