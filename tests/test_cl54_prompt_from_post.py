@@ -142,5 +142,73 @@ class PromptFromPost(TL.Base):
         self.assertIn("    where: Repo anlonlt/board, branch `feat/x`: `git clone -b feat/x https://github.com/anlonlt/board", out)
 
 
+    # RED-CL54-PROMPT-FROM-POS (green-main): the suite was filed red on main from a branch's run; on a clean main it
+    # passes. These cases prove what it guards still bites: a post's task and its generated prompt agree, whatever
+    # the task's spacing, and an unchanged post never makes a second commit.
+    def test_I1_a_synced_prompt_never_reads_as_drift(self):
+        repo = self.seed({"project": "Board", "kit": {"runtime": "local"}})
+        k = self.kit_in(repo)
+        post = self.local("posts/cl99-launch-me")["data"]
+        self.assertTrue(k.sync_step_prompt("cl99-launch-me", post)["commit"])
+        self.assertIn("## The task\n" + TASK1, self.prompt(repo))
+        self.assertIsNone(k.prompt_drift("cl99-launch-me", post))
+
+    def test_stress_I1_a_task_with_crlf_tabs_and_trailing_spaces_is_no_drift(self):
+        repo = self.seed({"project": "Board", "kit": {"runtime": "local"}})
+        k = self.kit_in(repo)
+        post = dict(self.local("posts/cl99-launch-me")["data"],
+                    task="Make the launch write the prompt.\r\n1. step new\twrites the post only   \r\n\r\n2. launch generates it  ")
+        self.assertTrue(k.sync_step_prompt("cl99-launch-me", post)["commit"])
+        self.assertIsNone(k.prompt_drift("cl99-launch-me", post))
+        # the same words, spaced another way on the post: still the same task
+        self.assertIsNone(k.prompt_drift("cl99-launch-me", dict(post, task=" ".join(post["task"].split()))))
+        # one word changed on the post: drift, named
+        self.assertIn("does not", k.prompt_drift("cl99-launch-me", dict(post, task=post["task"] + " now")) or "")
+
+    def test_I2_an_unchanged_post_makes_no_second_commit(self):
+        repo = self.seed({"project": "Board", "kit": {"runtime": "local"}})
+        k = self.kit_in(repo)
+        post = self.local("posts/cl99-launch-me")["data"]
+        self.assertTrue(k.sync_step_prompt("cl99-launch-me", post)["commit"])
+        n = len(git(repo, "log", "--format=%s", "--", "docs/prompts/cl99-launch-me.md").splitlines())
+        r = k.sync_step_prompt("cl99-launch-me", post)
+        self.assertEqual((r["written"], r["commit"]), (False, None), r)
+        self.assertEqual(len(git(repo, "log", "--format=%s", "--", "docs/prompts/cl99-launch-me.md").splitlines()), n)
+
+    def test_stress_I2_fields_outside_the_task_change_no_prompt(self):
+        repo = self.seed({"project": "Board", "kit": {"runtime": "local"}})
+        k = self.kit_in(repo)
+        post = self.local("posts/cl99-launch-me")["data"]
+        k.sync_step_prompt("cl99-launch-me", post)
+        n = len(git(repo, "log", "--format=%s", "--", "docs/prompts/cl99-launch-me.md").splitlines())
+        for extra in ({"heartbeat": "2026-12-04T13:15:58Z"}, {"updated_at": "2026-12-05T00:00:00Z"},
+                      {"held": {"by": "x", "why": "y"}}, {"first_resume": {"bytes": 1}}):
+            r = k.sync_step_prompt("cl99-launch-me", dict(post, **extra))
+            self.assertEqual(r["commit"], None, (extra, r))
+        self.assertEqual(len(git(repo, "log", "--format=%s", "--", "docs/prompts/cl99-launch-me.md").splitlines()), n)
+        self.assertEqual(git(repo, "status", "--porcelain", "--", "docs/prompts"), "")
+
+    def test_I4_goal_every_red_step_prompt_in_this_repo_matches_what_red_step_writes(self):
+        """[goal] real data: the prompts real launches committed in this repo for red-on-main steps (this step's
+        among them) hold, word for word, the task `kit.py red` writes on the post today: no drift between them."""
+        import re as _re
+        real = Path(__file__).resolve().parent.parent
+        files = sorted((real / "docs" / "prompts").glob("red-*.md"))
+        k = TL.load_kit()
+        seen = 0
+        for f in files:
+            m = _re.search(r"Goal: `(\S+)` fails on main(?: at ([0-9a-f]{9}))?,", f.read_text(encoding="utf-8"))
+            if not m:
+                continue
+            got = {}
+            k.step_new = lambda train, part, title, task=None, **kw: got.update(task=task) or {"error": "captured"}
+            k.red_step(m.group(1), main=m.group(2) or "", posts={})
+            self.assertIsNone(k.prompt_drift(f.stem, {"task": got["task"]}, root=str(real)), f.name)
+            seen += 1
+        if not (real / "docs" / "prompts" / "red-cl54-pro-red-on-main-tests-test-cl54-prompt-from.md").exists():
+            self.skipTest("this clone holds no red-on-main prompt")
+        self.assertGreaterEqual(seen, 1)
+
+
 if __name__ == "__main__":
     unittest.main()
