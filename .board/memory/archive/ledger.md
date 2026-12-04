@@ -1657,3 +1657,105 @@ source: session a0228e0b-5182-50b4-aa1d-2903a8b17dbd
 because: EM2: one more WASTE line the hook wrote: the hook saying it is the check; the line itself teaches nothing new
 replaced_by: O18
 created_at: 2026-12-02T02:46:40Z
+
+## D6.1 (decision, replaced): A problem found in a step's work goes back to the session that has the most information about it (the step itself, or the one that found it), never to a new step
+scope: project
+enforced_by: test:tests/test_em2_ledger_checks.py::D6NoNewStep
+theme: fix goes to the part that knows
+quote: A problem doesn't add a new part, you get the part with the most info to fix it ? Why the fuck am I repeating myself????
+source: the owner, 2026-12-01
+replaced_by: D6
+created_at: 2026-12-01T22:38:33Z
+
+## R5 (rule, replaced): A kit bug the orchestrator finds is fixed at once, never only logged and never planned as a step instead (R10: the '(or planned as a step)' let it ask)
+scope: project
+enforced_by: code:scripts/kit.py#def design_gate(; test:tests/test_m10_fix_kinds.py::FixKinds
+theme: found bugs are fixed, not logged
+quote: why are you logging a kit bug without automatically fixing it ? Wasn't this already a logged orchestrator mistake, only passively logging stuff ?
+source: chat 2026-11-30
+replaced_by: D6
+created_at: 2026-11-30T01:22:03Z
+
+## R11 (rule, replaced): The orchestrator fixed launch's double write itself after the owner said fix at once; D6 sends it to CL91's session (author of the code). Handed to CL91 with the draft commit fcad45ac on orch3. The two rules combine: at once, by the part that knows most.
+scope: project
+enforced_by: test:tests/test_em2_ledger_checks.py::D6NoNewStep
+theme: a problem goes back to the session with the most information, never a new step
+quote: Why are you doing it though ? Haven't we said it's the part with the most information on the subject that does it ?
+source: chat 2026-12-02
+replaced_by: D6
+created_at: 2026-12-02T02:37:55Z
+
+## R12 (rule, replaced): The orchestrator read D6 (back to the part that knows most) as messaging that part's finished session (CL91, CL92, G1, EM1). The owner: start a fresh session for the fix; a finished conversation is never messaged.
+scope: project
+enforced_by: test:tests/test_cl17_crash_continue.py::CrashedPartContinues.test_a_relaunched_part_continues_from_the_checkpoint
+theme: never revive a dead conversation: a fix goes to a fresh session on the step that owns it
+quote: You dumb bitch. What the fuck are dead conversations being revived for ????
+source: chat 2026-12-02
+replaced_by: D6
+created_at: 2026-12-02T02:43:43Z
+
+## R13 (rule, replaced): After the old sessions had fixed red-cl92 and goal-test, the orchestrator had started fresh sessions for the same fixes and then redirected them: duplicate context paid twice. Interrupted both; the orchestrator lands the existing fixes.
+scope: project
+enforced_by: test:tests/test_cl17_crash_continue.py::CrashedPartContinues.test_a_running_part_is_not_relaunched
+theme: a fix goes to the live session with the most information, else a new session; never a dead one, never both
+quote: Fucking hell, did you not think about the fucking tokens ????? Either current sessions with the most information for the fix or a new session, but never a dead session
+source: chat 2026-12-02
+replaced_by: D6
+created_at: 2026-12-02T02:47:04Z
+
+## O83 (observation, replaced): The owner corrected the orchestrator: "fuck"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: How the fuck are you looping when you're the only session running ??????
+source: session 0d55ac92-b3c8-59a6-a866-f1e372782424 (orchestrator)
+because: EM2: the orchestrator looped on done (MAP5, run three times while changing done itself); the loop guard now stops it, and done/goal-test were fixed (b8401815..)
+replaced_by: F27
+created_at: 2026-12-03T22:21:27Z
+
+## O84 (observation, replaced): The owner corrected the orchestrator: "fucking"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: You fucking bitch. Fix it once. That is it. Stop fucking around like a pussy and fox the fucking thing once. Once. Are you a fucking faggot or what
+source: session 0d55ac92-b3c8-59a6-a866-f1e372782424 (orchestrator)
+because: EM2: the orchestrator looped on done (MAP5, run three times while changing done itself); the loop guard now stops it, and done/goal-test were fixed (b8401815..)
+replaced_by: F27
+created_at: 2026-12-03T22:22:27Z
+
+## O85 (observation, replaced): The owner corrected the orchestrator: "fuck"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: So then, cunt, how the fuck do you prevent yourself from being a retarded cunt again ???? How the fuck do you make you're you h'never fucking loop again???? You better give me a good answer or you're going to get killed. What is this one live entry per theme thing exactly?
+source: session 0d55ac92-b3c8-59a6-a866-f1e372782424 (orchestrator)
+because: EM2: one live entry per theme; kit_owner_signal no longer adds one on a checked theme
+replaced_by: F27
+created_at: 2026-12-03T22:52:45Z
+
+## O86.1 (observation, replaced): The owner corrected the part: "Why did you skip the intent found part?"
+scope: project
+enforced_by: open
+theme: part-error
+quote: Why did you skip the intent found part ?
+source: session 2dd17e2c-294c-5950-b14c-ae85c5cd8c13 (part)
+replaced_by: O86
+created_at: 2026-12-04T07:58:29Z
+
+## O87 (observation, replaced): The owner corrected the part: "Why did you rush?"
+scope: project
+enforced_by: open
+theme: part-error
+quote: Why did you rush ? What would make you not rush ? And what about the code ? Is there a part of the prompt that asks to evaluate what already exists ?
+source: session 2dd17e2c-294c-5950-b14c-ae85c5cd8c13 (part)
+replaced_by: O86
+created_at: 2026-12-04T08:00:23Z
+
+## O88 (observation, replaced): The owner corrected the part: "So why did you skip the map too?"
+scope: project
+enforced_by: open
+theme: part-error
+quote: So why did you skip the map too ? What percentage of the resume prompt did you actually follow ?
+source: session 2dd17e2c-294c-5950-b14c-ae85c5cd8c13 (part)
+replaced_by: O86
+created_at: 2026-12-04T08:01:55Z
