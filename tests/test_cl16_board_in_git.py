@@ -386,6 +386,32 @@ class Board(unittest.TestCase):
         self.assertNotIn("I2-ONLY-ON-THIS-BOARD", there)
         self.assertNotEqual(here, there, "the same clock must not hide a real difference")
 
+    def test_stress_I2_on_the_minute_boundary_one_clock_still_shows_a_real_difference(self):
+        """Adversarial: the reads sit on a stalled step's minute boundary, 1.5 s apart, with one clock; a title only on
+        this board still separates the two texts, and only that line does."""
+        env, url, pid, last, fresh = self.stalled_real_board(push=False)
+        r = self.run_("board_cli.py", "--url", url, "--token", TOKEN, "update", "posts", pid, "--data",
+                      json.dumps({"title": "I2-ONLY-ON-THIS-BOARD"}))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        t = last + 45 * 60 - 0.5
+        here, there = self.both(env, fresh, t, t, pause=1.5)
+        self.assertIn("quiet 44 min", here)
+        self.assertIn("quiet 44 min", there)
+        diff = [(a, b) for a, b in zip(here.splitlines(), there.splitlines()) if a != b]
+        self.assertTrue(diff, "the same clock must not hide a real difference")
+        self.assertTrue(all("I2-ONLY-ON-THIS-BOARD" in a for a, b in diff), diff[:3])
+
+    def test_stress_I5_goal_the_real_board_on_a_minute_boundary_gives_the_fresh_clone_the_same_trains(self):
+        """His goal on the real board, at its worst instant: a stalled real step's age turns over between the reads."""
+        env, url, pid, last, fresh = self.stalled_real_board()
+        t = last + 30 * 60 - 0.5                            # also the 30-minute line where "quiet" first appears
+        here, there = self.both(env, fresh, t, t, pause=1.5)
+        self.assertIn("CL16", there)
+        self.assertNotIn("quiet 30 min", here)
+        self.assertEqual(here, there)
+        later = self.resume_at(t + 1, **dict(env, KIT_MIRROR_FETCH="1")).stdout
+        self.assertIn("quiet 30 min", later, "the instant given is the one read")
+
     def test_stress_I3_an_hour_later_on_both_sides_the_ages_move_together(self):
         """Adversarial: an hour on, every age has crossed (minutes, hours, the 30-minute stall line); still one text."""
         env, url, pid, last, fresh = self.stalled_real_board()
