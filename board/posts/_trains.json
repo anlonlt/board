@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T18:51:59Z",
+ "created_at": "2026-12-04T18:52:01Z",
  "rows": [
   {
    "also": [],
@@ -1908,7 +1908,7 @@
    "post": "cl86-tests-from-partial-fixes-and-suites-over",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   },
   {
@@ -2836,7 +2836,7 @@
    "post": "red-cb1-clai-red-on-main-tests-test-cb1-claim-batch-p-2",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   },
   {
@@ -2858,7 +2858,7 @@
    "post": "red-cl64-web-red-on-main-tests-test-cl64-web-liveness-2",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   },
   {
@@ -2869,7 +2869,7 @@
    "post": "red-red-em2-red-on-main-tests-test-red-em2-behind-tr-2",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   },
   {
@@ -2880,10 +2880,10 @@
    "post": "red-ls2-redo-red-on-main-tests-test-ls2-redo-jit-py",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T18:51:59Z"
+ "updated_at": "2026-12-04T18:52:01Z"
 }
