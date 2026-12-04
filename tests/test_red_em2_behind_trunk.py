@@ -2,8 +2,8 @@
 
 7f1878c3 (RED-LR1's done) wrote ledger entry F99, `enforced_by: open`, theme "branch behind the trunk": done refused a
 branch behind the trunk, record_refusal found no live entry of that theme naming a check (F84, the same theme, had been
-archived into F47, "conflict with the trunk"), so it added one, and tests/test_em2_ledger_checks.py went red. F100 names
-the theme's check; these tests keep every kind done counts that way. The real ledger is read, never written: each write
+archived into F47, "conflict with the trunk"), so it added one, and tests/test_em2_ledger_checks.py went red. RED-LR1
+then gave F99 its check in place; these tests keep every kind done counts that way, so the next one cannot repeat it. The real ledger is read, never written: each write
 goes to a throwaway copy.
 
     python3 -m unittest tests.test_red_em2_behind_trunk -v

@@ -5439,7 +5439,7 @@ REFUSAL_KINDS = (                                    # CL78 (M10): what a refusa
 
 
 # The kinds of a `done` refusal that are counted by themselves. RED-EM2-LEDGER-CHECKS-2: each must have one live ledger
-# entry naming its check (theme_checked), or every such refusal adds an open line and turns EM2 red on main (F84, F99).
+# entry naming its check (theme_checked), or every such refusal adds an open line and turns EM2 red on main (F84, F99: tests/test_red_em2_behind_trunk.py).
 DONE_COUNTED_KINDS = ("branch carries another step", "branch behind the trunk", "conflict with the trunk", "stale board copy")
 
 

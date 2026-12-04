@@ -1657,12 +1657,3 @@ source: session a0228e0b-5182-50b4-aa1d-2903a8b17dbd
 because: EM2: one more WASTE line the hook wrote: the hook saying it is the check; the line itself teaches nothing new
 replaced_by: O18
 created_at: 2026-12-02T02:46:40Z
-
-## F99 (fix, replaced): the trunk moved since you started and your check fails merged with it (exit 1): /how-to/capture-warnings.html =========================== short test summary info ============================ FAILED te
-scope: project
-enforced_by: open
-theme: branch behind the trunk
-source: red-lr1-lean-red-on-main-tests-test-lr1-lean-resume-p
-because: RED-EM2-LEDGER-CHECKS-2: one behind-the-trunk refusal; F100 names the theme's check, so the next refusal adds no line
-replaced_by: F100
-created_at: 2026-12-04T11:26:42Z
