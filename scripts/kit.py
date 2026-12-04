@@ -10246,7 +10246,8 @@ def ask(title, body="", options=(), default="", deadline="", needs="", about="",
 
 
 def step_complete(pid, db_path=None, cli=None):
-    """Status complete (the owner moves it to Done), then its review and, every kit.review.train_every completed
+    """Status complete (the owner moves it to Done), then its review when the step needs one (_step_needs_review:
+    kit.review.auto all, or milestone with review_auto) else it lands, and, every kit.review.train_every completed
     steps of its train, a cross review. Reviews are idempotent (one per step, one per count)."""
     why = step_gate(pid, db_path=db_path)
     if why:
@@ -11179,7 +11180,7 @@ def resume(m, db_path=None, alive=None, cli=None, session=None, now=None):
         out.append("Manage steps with `python3 -I .kit/kit.py step new|start|complete|drop` (the train IS your task list; "
                    "no session can be started here): do the next open step yourself on a branch of its own.")
     elif boards:
-        out.append("Rebuild your task list: one TaskCreate per open step above ([r] too: its task completed starts its review), subject \"<PART> <title>\", metadata "
+        out.append("Rebuild your task list: one TaskCreate per open step above ([r] too: completing its task lands it, or starts its review on a milestone step), subject \"<PART> <title>\", metadata "
                    "{\"board\": \"<id>\", \"train\": \"<train>\", \"part\": \"<PART>\"} (board: this board's id \"%s\", or the "
                    "attached board's id from its heading; the existing post is adopted, not duplicated); TaskUpdate "
                    "in_progress for each [~]. A step whose session is \"not running\" and not done: relaunch it with its relaunch "
@@ -11187,7 +11188,7 @@ def resume(m, db_path=None, alive=None, cli=None, session=None, now=None):
                    "cap, without asking; only a step that waits on the owner waits for his answer (CL17)."
                    % (_repo_id(_kit_config().get("project") or os.path.basename(ROOT))))
     else:
-        out.append("Rebuild your task list: one TaskCreate per open step above ([r] too: its task completed starts its review), subject \"<PART> <title>\", metadata "
+        out.append("Rebuild your task list: one TaskCreate per open step above ([r] too: completing its task lands it, or starts its review on a milestone step), subject \"<PART> <title>\", metadata "
                    "{\"train\": \"<train>\", \"part\": \"<PART>\"} (the existing post is adopted, not duplicated); "
                    "TaskUpdate in_progress for each [~]. A step whose session is \"not running\" and not done: relaunch it with its "
                    "relaunch line (`kit.py launch <post> --continue`), within the device cap, without asking; only a step that "

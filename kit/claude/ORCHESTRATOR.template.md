@@ -9,7 +9,7 @@ the `kit-cards` agent (so the list of posts stays out of your context), and post
 
 ## 2. A part
 - Write its prompt as a file (`docs/prompts/<part>.md`): goal, bars measured before building, holds, "post `<part>-<slug>` at turn 1". Launch it with `create_session` (`prompt`: "Your prompt is printed by `python3 -I .kit/kit.py resume --role part --post <post>`: run it and do it."; never the file's path: resume prints the task once). Its result lives in its post; it sends you `Done. Check post <id>.`
-- At a Done the review checks the work (it reruns, you do not); act on its verdict, then one comment under the post: what it means for the owner.
+- At a milestone Done its review checks the work (it reruns, you do not); act on its verdict, then one comment under the post: what it means for the owner.
 
 ## 3. Reading the board (through `kit`, never whole dumps)
 The board's database is the live inbox; `.kit/kit.py` keeps a git copy of it on the branch `{{MIRROR_BRANCH}}` (worktree `{{MIRROR_PATH}}`, never the main branch) and answers in hundreds of characters.
