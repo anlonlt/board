@@ -16,7 +16,7 @@
  "breaks": "revert 971fd3ca",
  "check": "python3 -m pytest -v tests/test_lg2_loop_board_url.py tests/test_lg1_loop_guard.py",
  "checkpoint": {
-  "at": "2026-12-04T12:33:33Z",
+  "at": "2026-12-04T12:42:47Z",
   "branch": "lg2",
   "pushed": true,
   "sha": "efba2062"
@@ -96,19 +96,15 @@
  },
  "kind": "bug",
  "loop": {
-  "at": "2026-12-04T12:27:33Z",
+  "at": "2026-12-04T12:42:47Z",
   "checkpoint": {
    "branch": "lg2"
   },
-  "decided_at": "2026-12-04T12:29:35Z",
-  "decision": "continue",
+  "decision": "pending",
   "evidence": [
-   "merge of the trunk at 11:45",
-   "merge of the trunk at 11:56",
-   "merge of the trunk at 12:07"
+   "done 1: form unfilled (my fill script crashed); done 2: breaks needed a commit; done 3: stress tests of I1/I3/I4/I6 pass under revert: they guard behaviour that was already right or already landed on "
   ],
   "kind": "trunk chase",
-  "note": "",
   "session": "c5409975-d88d-5dd6-8b2e-809f58e2a1dd",
   "why": "the trunk merged into this branch 3 times in 22 min"
  },
@@ -128,7 +124,7 @@
  "task": "1. kit.py loop started the board on :8766 though --board-url named another: use the given board. 2. The 'trunk merged 3 times' rule was never run on a real project (shallow clone): test it on a history with real trunk merges.",
  "title": "kit.py loop honours --board-url and the trunk-chase rule is tested on real history",
  "train": "autonomy",
- "updated_at": "2026-12-04T12:42:28Z",
+ "updated_at": "2026-12-04T12:42:47Z",
  "verdict": "Done: loop writes only the named board and refuses when it is down; the trunk-chase rule, run on today's real merges, counts lg1's 2 real trunk merges (was 7) and this session's 0 (was 8).",
  "work_branch": "main"
 }
