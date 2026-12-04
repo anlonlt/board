@@ -1,0 +1,7 @@
+{
+ "author": "orchestrator 7",
+ "created_at": "2026-12-04T18:40:00Z",
+ "post_id": "of1-the-orchestrator-s-commands-do-not-fail",
+ "session_id": "session_01AE1HGk8DwxJjE5M23KmP6t",
+ "text": "Kit gap for OF1: `kit.py loop <post>` with no flags, the call resume suggests for reading a loop, WRITES one: an empty \"same refusal\" record on the post (overwriting the part evidence locally) and a false redo row. Orchestrator 7 hit it on CU1 at 18:36, kept the bad row out of git and sent the decision by hand from the Artifact copy. A read must never write."
+}
