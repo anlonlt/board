@@ -41,13 +41,29 @@
     "not_covered": "that is the detector's rerun on main (run_all_tests MainCheck, RM1's case), not this suite; my evidence is in the body",
     "outside": true,
     "text": "a suite that fails only in a branch's run (orch6) is filed as red on main"
+   },
+   {
+    "goal": true,
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "on this repo's real data, every prompt a launch committed for a red-on-main step (13 files in docs/prompts, this step's among them) holds word for word the task the kit's red command writes today"
    }
   ],
-  "found": [],
+  "found": [
+   "the goal came from the orchestrator's own suite run on branch orch6; the post's `held` note already says it was filed from orch6, not a clean main (RM1's case)",
+   "my measure: on main 1b941f9b and on the filed commit a3f82957 the suite passes alone 3 of 3 times each (the runner's command and environment: KIT_TEST=1, session variables stripped), and in a full parallel run on main (7 of 7 tests); it passes on orch6 too",
+   "a reviewer would ask whether green hides a real fault: the new tests make the suite fail when the task's spacing stops being folded (breaks)",
+   "the same problem elsewhere: the same main run shows test_em2_ledger_checks and test_g2f_cl89_redo_board red on main (each has its open step) and test_gt2_goal_git_subprocess fail with 0 tests run"
+  ],
   "goal": "\"Main stays green: every suite passes on main, and a failure any session finds there becomes a step at once\" (train green-main); the task: tests/test_cl54_prompt_from_post.py passes on main again, alone and with the suites it touches, never skipped.",
   "real": "this repo's main (1b941f9b and the filed a3f82957): the suite run alone 3 times each, under the runner's environment, and in the full parallel run on main",
-  "rules": [],
-  "updated_at": "2026-12-04T13:21:28Z"
+  "rules": [
+   "AGENTS.md: run the affected suites before committing and all of them with --all before a push or merge, 0 failed",
+   "AGENTS.md: read docs/DESIGN-PRINCIPLES.md before a UI change: none here (tests only)"
+  ],
+  "updated_at": "2026-12-04T13:22:02Z"
  },
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
  "kind": "bug",
@@ -67,7 +83,7 @@
  "task": "Goal: `tests/test_cl54_prompt_from_post.py` fails on main at a3f829575, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_cl54_prompt_from_post.py",
  "train": "green-main",
- "updated_at": "2026-12-04T13:21:28Z",
+ "updated_at": "2026-12-04T13:22:02Z",
  "work_branch": "orch6",
  "working_by": "owner"
 }
