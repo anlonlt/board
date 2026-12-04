@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T20:58:51Z",
+ "created_at": "2026-12-04T20:59:08Z",
  "rows": [
   {
    "also": [],
@@ -374,7 +374,7 @@
    "post": "ia1-integrate-every-unfinished-part-onto-mai",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "running",
    "store": []
   },
   {
@@ -2754,12 +2754,13 @@
    "parent": "P-integrate",
    "part": "IA1",
    "post": "ia1-integrate-every-unfinished-part-onto-mai",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
+   "prompt": "docs/prompts/ia1-integrate-every-unfinished-part-onto-mai.md",
+   "runner": "claude-web",
+   "session": "pending: create_session (board-ia1)",
+   "state": "running",
    "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T20:58:51Z"
+ "updated_at": "2026-12-04T20:59:08Z"
 }
