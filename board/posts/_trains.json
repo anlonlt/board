@@ -233,7 +233,8 @@
    "also": [],
    "children": [
     "QU1",
-    "LG1"
+    "LG1",
+    "QU2"
    ],
    "parent": "",
    "part": "P-autonomy",
@@ -2334,6 +2335,17 @@
    "parent": "P-autonomy",
    "part": "LG1",
    "post": "lg1-any-loop-is-caught-measured-on-the-real",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-autonomy",
+   "part": "QU2",
+   "post": "qu2-shared-registries-can-never-conflict-and",
    "prompt": "",
    "session": "",
    "state": "idle",

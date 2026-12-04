@@ -248,7 +248,8 @@
    "state": "ready",
    "steps": [
     "The queue orders and runs steps by map modules, commands and shared ground",
-    "Any loop is caught, measured on the real loops first: the part stops, pushes and hands..."
+    "Any loop is caught, measured on the real loops first: the part stops, pushes and hands...",
+    "Shared registries can never conflict, and a new one a part adds is caught before it can"
    ],
    "train": "P-autonomy"
   },
