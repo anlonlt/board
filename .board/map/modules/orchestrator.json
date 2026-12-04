@@ -47,6 +47,7 @@
     "scripts/kit.py::sessions_record",
     "scripts/kit.py::web_record",
     "scripts/kit.py::heartbeat_mins",
+    "scripts/kit.py::heartbeat_fresh",
     "scripts/kit.py::_train_lines",
     "scripts/kit.py::step_holder",
     "cmd:kit.py sessions",
