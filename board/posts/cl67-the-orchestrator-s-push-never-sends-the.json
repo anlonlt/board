@@ -105,15 +105,15 @@
  "kind": "bug",
  "landed": "72f530df18f415192189845589eee058a0f8f9d6",
  "landed_at": "2026-11-30T02:39:52Z",
- "launched_at": "2026-11-30T00:52:38Z",
+ "launched_at": "2026-12-04T00:15:46Z",
  "not_checked": [
   "The orchestrator's run on the real project (Harmonize): the orchestrator's, `real_project` pending",
   "A live refusal is a tool error, which the PostToolUse hook never sees (checked on the live board in this session): the sync then re-reads every post of the refused batch, as before (test_stress_I3); re-reading only the named one (test_I3) works only where the reply is seen. A PostToolUseFailure hook would close it: not done here",
   "Kit docs still ride a push (CL30, the owner's \"push must also send every file a post references\"); the task's done list names only the cards"
  ],
- "orchestrator": "session_01AE1HGheYVSgzk7DuEd3w2h",
+ "orchestrator": "session_01AE1HGjUyLkL3kxmkpQWaJz",
  "orchestrator_device": "web",
- "orchestrator_name": "session_01AE1HGheYVSgzk7DuEd3w2h",
+ "orchestrator_name": "session_01AE1HGjUyLkL3kxmkpQWaJz",
  "orchestrator_unreached": null,
  "part": "CL67",
  "planned_by": "orchestrator",
@@ -125,11 +125,16 @@
   "needs_real": true,
   "sha": "72f530df18f415192189845589eee058a0f8f9d6"
  },
+ "relaunched": {
+  "at": "2026-12-04T00:15:46Z",
+  "from": "pending: create_session (board-cl67)",
+  "n": 2
+ },
  "review_orchestrator": "session_01AE1HGheYVSgzk7DuEd3w2h",
  "review_orchestrator_device": "web",
  "review_orchestrator_name": "session_01AE1HGheYVSgzk7DuEd3w2h",
  "runner": "claude-web",
- "session_id": "session_01AE1HGkb5xkT6KvbCbaF2kz",
+ "session_id": "pending: create_session (board-cl67)",
  "started_at": "2026-11-30T00:53:43Z",
  "status": "in progress",
  "subtasks": [
@@ -176,7 +181,7 @@
  "task": "Owner, 2026-11-27 in chat: \"why do you keep getting failed commands? Do you not learn?\"\n\nFound (orchestrator 3, 03:25-03:40): 5 of 9 ArtifactData batches were refused with version_mismatch, every time on `_dashboard` or `_trains`. `kit.py artifact push` puts the orchestrator's local copy of the two cards in every batch, pinned to the version it last read, while the kit-cards agent, the Antigravity orchestrator and the parts rewrite them on the live board every few minutes. Each refusal cost a get, a pin and a resend; one pin could not merge (CL17 row) at all. CL59 makes a part push only its own post; the orchestrator's push has no such rule.\n\nDone when:\n1. `kit.py artifact push` never sends `_dashboard` or `_trains` from a local copy: the cards are written only by the kit-cards rebuild, which reads the live copy and writes with its version in one step.\n2. A batch whose only refusal is a card goes through without it (the card is dropped from the batch and named).\n3. Test: two pushes racing a card rewrite both commit their posts and comments; no card conflict comment is made. `python3 scripts/run_all_tests.py` green.\n",
  "title": "The orchestrator's push never sends the cards: no refused batch when another session rebuilt them",
  "train": "board-data",
- "updated_at": "2026-12-02T01:39:57Z",
+ "updated_at": "2026-12-04T00:15:46Z",
  "verdict": "Fixed: the cards never ride a push (0 refusals replaying orchestrator 3's 28 pushes, was 10), a stop syncs only at a milestone, and a one-post sync makes 3 board calls.",
  "working_by": "owner"
 }

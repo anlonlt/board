@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T00:15:40Z",
+ "created_at": "2026-12-04T00:15:46Z",
  "rows": [
   {
    "also": [],
@@ -1483,8 +1483,9 @@
    "parent": "P-board-data",
    "part": "CL67",
    "post": "cl67-the-orchestrator-s-push-never-sends-the",
-   "prompt": "",
-   "session": "session_01AE1HGkb5xkT6KvbCbaF2kz",
+   "prompt": "docs/prompts/cl67-the-orchestrator-s-push-never-sends-the.md",
+   "runner": "claude-web",
+   "session": "pending: create_session (board-cl67)",
    "state": "running",
    "store": []
   },
@@ -1676,8 +1677,7 @@
    "parent": "CL78",
    "part": "CL81",
    "post": "cl81-a-part-is-refused-only-for-work-it-took",
-   "prompt": "docs/prompts/cl81-a-part-is-refused-only-for-work-it-took.md",
-   "runner": "claude-web",
+   "prompt": "",
    "session": "session_01AE1HGguUu5qB7HLJEBE8v4",
    "state": "running",
    "store": []
@@ -2250,5 +2250,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T00:15:40Z"
+ "updated_at": "2026-12-04T00:15:46Z"
 }
