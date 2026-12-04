@@ -791,6 +791,29 @@ def _git_checked(m, *args):
     return r.stdout
 
 
+# BD2: the cards the board server rebuilds itself on every post write (board_server _materialize_cards_locked).
+# A seeded or running board's copy is never the git copy's, and a batch's own post writes bump their version.
+DERIVED_CARDS = ("_dashboard", "_trains")
+
+
+def _card_arrives(new, local):
+    """BD2: the git copy of a derived card replaces the board's only when it is newer by its own date and never puts
+    empty or placeholder rows over real ones (AGENTS.md rule 2)."""
+    if not isinstance(new, dict):
+        return False
+    if not isinstance(local, dict):
+        return True
+    if _doc_time(new) <= _doc_time(local):
+        return False
+    rows, have = new.get("rows") or [], local.get("rows") or []
+    if have and not rows:
+        return False
+    kc = _kit_cards_mod()
+    if have and kc is not None and sum(1 for r in rows if isinstance(r, dict) and kc.is_placeholder_row(r)) * 2 > len(rows):
+        return False
+    return True
+
+
 def receive(m, url=None, branch=None, token=None):
     """Fetch origin/<branch>, 3-way check changed board docs against running board server, apply atomically."""
     url = _resolve_board_url(url)
@@ -832,7 +855,7 @@ def receive(m, url=None, branch=None, token=None):
             raise ValueError("Not a board document: " + path)
         return obj
 
-    writes, new_here = [], []
+    writes, new_here, cards = [], [], []
     for path in filter(None, paths.split("\0")):
         if not path.endswith(".json"):
             continue
@@ -862,6 +885,10 @@ def receive(m, url=None, branch=None, token=None):
         local = d["data"] if d.get("exists") else None
         if new == local or new == old:
             continue
+        if coll == "posts" and doc_id in DERIVED_CARDS:
+            if new != local and _card_arrives(new, local):         # written last, unpinned: see `cards` below
+                cards.append({"op": "set", "collection": coll, "doc_id": doc_id, "data": new})
+            continue
         if new is None:
             raise Conflict("Hard deletion requires reconciliation: " + path)
         if local != old:
@@ -870,6 +897,9 @@ def receive(m, url=None, branch=None, token=None):
         if local is None:
             new_here.append(writes[-1])
 
+    # BD2: a derived card goes after the posts (each post write rebuilds it in the same batch) and unpinned (that
+    # rebuild bumps the version read above, the 409 batch_conflict on _dashboard a fresh server gave every time)
+    writes.extend(cards)
     count = len(writes)
     _mark_elsewhere([dict(w, new_here=True) for w in new_here])
     writes.append({"op": "set", "collection": "kit-receipts", "doc_id": receipt_key,
@@ -5834,11 +5864,11 @@ def redo_kind(text):
     if k:
         return k
     t = str(text or "").strip().splitlines()[0] if str(text or "").strip() else ""
-    t = re.sub(r"`[^`]*`|\([^)]*\)|\"[^\"]*\"|'[^']*'", " ", t)
-    t = re.split(r":\s", t, 1)[0]                     # the headline: what follows a colon is the detail of this one
+    t = re.sub(r"`[^`]*`|\([^)]*\)|\"[^\"]*\"|(?<!\w)'[^']*'(?!\w)", " ", t)   # BD2: an apostrophe is not a quote
+    t = re.split(r":\s", t, maxsplit=1)[0]           # the headline: what follows a colon is the detail of this one
     t = re.sub(r"\b(?:cl|m|r|d)-?\d+\w*\b|\b[\w.-]+/[\w./-]+|\b[0-9a-f]{7,}\b|\d+", " ", t, flags=re.I)
     t = re.sub(r"\b[a-z0-9]+(?:-[a-z0-9]+){3,}\b", " ", t, flags=re.I)        # a post id
-    return " ".join(re.findall(r"[a-z]+", t.lower())[:7]) or "refused"
+    return " ".join(re.findall(r"[a-z]+(?:'[a-z]+)*", t.lower())[:7]) or "refused"
 
 
 def redo_cause(fault, kind):
