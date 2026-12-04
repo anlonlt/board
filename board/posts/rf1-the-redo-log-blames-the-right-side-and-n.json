@@ -15,7 +15,7 @@
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
  "runner": "claude-web",
- "session_id": "pending: create_session (board-rf1)",
+ "session_id": "session_01AE1HGgt8HEciuPQysB56wE",
  "sources": [
   "real-project run of CL89 on anlonlt/harmonize, 2026-12-04"
  ],
@@ -23,7 +23,7 @@
  "task": "1. redo_fault: the board-down refusal is the kit's fault, not the part's. 2. Under /tmp the redo log wrote nothing and said nothing: detect a test board another way, say when a row is skipped. 3. Refused pushes no longer reach the log since 854a059d: log push redos where pushes now fail, or drop that cause.",
  "title": "The redo log blames the right side and never goes silent",
  "train": "redo-log",
- "updated_at": "2026-12-04T12:26:51Z",
+ "updated_at": "2026-12-04T12:27:00Z",
  "work_branch": "main",
  "working_by": "owner"
 }
