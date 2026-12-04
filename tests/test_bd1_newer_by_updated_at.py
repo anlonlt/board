@@ -259,6 +259,14 @@ class Boards(unittest.TestCase):
 
     # ------------------------------------------------------------------ I7: the real board's QU1
     def real_qu1(self):
+        cfg = json.loads((ROOT / ".kit" / "config.json").read_text())
+        wt = (ROOT / ((cfg.get("mirror") or {}).get("path") or "../board-board-mirror")).resolve()
+        live_file = wt / "board" / "posts" / (QU1 + ".json")
+        if live_file.is_file():                  # the real board's git copy, as this repo's board-mirror worktree holds it
+            with open(live_file, encoding="utf-8") as fh:
+                live = json.load(fh)
+            if live.get("status") == "in progress":
+                return live, self.stale_of(live)
         ref = "refs/remotes/origin/board-mirror"
         if subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--verify", "-q", ref], capture_output=True).returncode:
             subprocess.run(["git", "-C", str(ROOT), "fetch", "-q", "origin", "+board-mirror:" + ref], capture_output=True)
@@ -266,10 +274,14 @@ class Boards(unittest.TestCase):
         if r.returncode:
             self.skipTest("this repo's board-mirror is not here")
         live = json.loads(r.stdout)
+        return live, self.stale_of(live)
+
+    def stale_of(self, live):
+        """The stale copy the 11:07 saves committed (1abc994b), else the same made from the live one."""
         st = subprocess.run(["git", "-C", str(ROOT), "show", "1abc994b:board/posts/%s.json" % QU1], capture_output=True, text=True)
         stale = json.loads(st.stdout) if st.returncode == 0 else dict(
             {k: v for k, v in live.items() if k not in ("updated_at", "session_id", "launched_at")}, status="planned")
-        return live, stale
+        return stale
 
     def test_I7_goal_the_real_qu1_keeps_its_launch_through_a_stale_save_and_a_reconcile(self):
         live, stale = self.real_qu1()
