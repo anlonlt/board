@@ -17,10 +17,10 @@
  "breaks": "revert a04ad0f0",
  "check": "python3 -m pytest -v -p no:cacheprovider tests/test_red_em2_ledger_checks_3.py tests/test_em2_ledger_checks.py tests/test_red_em2_behind_trunk.py tests/test_g2f_cl72_hand_completion.py tests/test_post_gate.py",
  "checkpoint": {
-  "at": "2026-12-04T12:26:15Z",
+  "at": "2026-12-04T12:48:59Z",
   "branch": "red-em2-ledger-checks-3",
-  "pushed": false,
-  "sha": "3903d145"
+  "pushed": true,
+  "sha": "652cb83b"
  },
  "column": "info",
  "created_at": "2026-12-04T12:12:42Z",
@@ -32,6 +32,24 @@
   "bytes": 14841
  },
  "from": "orchestrator",
+ "goal_test": {
+  "at": "2026-12-04T12:48:46Z",
+  "cases": {
+   "I6": {
+    "fixtures": [],
+    "pass": false,
+    "ran": 1,
+    "real": [],
+    "tests": [
+     "I6Goal.test_I6_em2_ledger_checks_I1_and_I8_pass_on_the_real_ledger"
+    ],
+    "tests_pass": true,
+    "why": "its tests read no real data, only nothing at all: a goal test runs on the live board, this repo's own files, Harmonize or the French repo, never only a fixture the step built (it ran /usr/local/bin/python3 -m pytest -q -p no:cacheprovider /home/user/board/tests/test_em2_ledger_checks.py -k I1Themes or I8Goal: a test that reads the data in another process is not seen; read it in the test itself)"
+   }
+  },
+  "commit": "e13fc409",
+  "pass": false
+ },
  "handoff": "Orchestrator: land it; after it is on main R16 and R17 read as enforced (their checks exist on main). Run the Harmonize dry run for the hook change. The trunk-chase loop alarm that stopped this step was a false positive (main's own merges counted); that guard fix is yours.",
  "intent": {
   "at": "2026-12-04T12:28:13Z",
@@ -98,19 +116,18 @@
  "kind": "bug",
  "launched_at": "2026-12-04T12:25:43Z",
  "loop": {
-  "at": "2026-12-04T12:26:15Z",
+  "at": "2026-12-04T12:48:57Z",
   "checkpoint": {
-   "branch": "red-em2-ledger-checks-3"
+   "branch": "red-em2-ledger-checks-3",
+   "pushed": true
   },
-  "decided_at": "2026-12-04T12:26:44Z",
-  "decision": "continue",
+  "decision": "pending",
   "evidence": [
    "merge of the trunk at 11:45",
    "merge of the trunk at 11:56",
    "merge of the trunk at 12:07"
   ],
   "kind": "trunk chase",
-  "note": "false trunk chase (main's own merges counted); the fix lands on main now",
   "session": "adae023c-d998-5c64-94d3-5dca6c4ac6a1",
   "why": "the trunk merged into this branch 3 times in 22 min"
  },
@@ -133,7 +150,7 @@
  "task": "Goal: `tests/test_em2_ledger_checks.py` fails on main at 965db236e, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_em2_ledger_checks.py",
  "train": "green-main",
- "updated_at": "2026-12-04T12:43:31Z",
+ "updated_at": "2026-12-04T12:48:59Z",
  "verdict": "The ledger test was red on main because R16 and R17 had no check; each now has a guard that refuses the broken behaviour, and the suite passes alone and with the hook suites.",
  "work_branch": "em5",
  "working_by": "owner"
