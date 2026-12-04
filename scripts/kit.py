@@ -3262,10 +3262,11 @@ def claim(pid, url=None, token=None):
 
 def running_posts(url=None, token=None):
     """CB1: the board's running steps (in progress, not done, held or closed): the ids `claim --all-running` takes."""
-    try:
+    try:                                              # the board this claim writes (the local server)
+        r = _board_request(url or local_board_url(), "db/posts?limit=5000", token=_resolve_board_token(token))
+        posts = {d["id"]: d.get("data") or {} for d in r.get("docs") or []}
+    except Exception:  # noqa: BLE001 - no board server: its git copy
         posts = _all_posts()
-    except Exception:  # noqa: BLE001 - no board here: nothing to claim
-        posts = {}
     return sorted(pid for pid, p in (posts or {}).items() if isinstance(p, dict) and not str(pid).startswith("_")
                   and not p.get("removed") and step_state(p) == "running")
 
@@ -14842,7 +14843,7 @@ def main(argv=None):
         if a.cmd == "claim" and not a.post and not a.all_running:
             print("kit.py claim <post>... | --all-running")
             return 2
-        r = (claim_many(list(a.post) + (running_posts() if a.all_running else []), url=a.board_url, token=a.token)
+        r = (claim_many(list(a.post) + (running_posts(a.board_url, a.token) if a.all_running else []), url=a.board_url, token=a.token)
              if a.cmd == "claim" else unreached(a.post, why=a.why, url=a.board_url, token=a.token))
         print(json.dumps({k: v for k, v in r.items() if k != "data"}, ensure_ascii=False, indent=1) if a.json else owner_text(a.cmd, r), end="")
         if a.json:

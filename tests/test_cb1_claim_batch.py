@@ -68,7 +68,7 @@ class BatchArtifact(FakeArtifact):
 
 
 def step(i, **kw):
-    return dict({"title": "step %d" % i, "status": "in progress", "column": "todo", "train": "t", "part": "S%d" % i,
+    return dict({"title": "step %d" % i, "status": "in progress", "column": "info", "train": "t", "part": "S%d" % i,
                  "created_at": "2026-12-01T00:00:%02dZ" % i, "updated_at": "2026-12-01T01:00:00Z"}, **kw)
 
 
@@ -88,7 +88,7 @@ class ClaimBatch(Session):
         for i in range(n):
             pid = "s%02d-step" % i
             self.live.write(PRE + "posts", pid, step(i, **kw))
-            self.local("posts", pid, step(i, **kw))
+            self.local("posts", pid, step(i, **dict(kw, updated_at="2026-11-01T00:00:00Z")))  # git's older copy
             ids.append(pid)
         if read:
             self.read()
@@ -183,10 +183,10 @@ class ClaimBatch(Session):
         ids = self.seed(3)
         for pid, st in (("d-done", "done"), ("h-held", "held"), ("p-planned", "planned")):
             self.live.write(PRE + "posts", pid, step(40, status=st))
-            self.local("posts", pid, step(40, status=st))
+            self.local("posts", pid, step(40, status=st, updated_at="2026-11-01T00:00:00Z"))
         self.read()
         self.calls.clear()
-        running = kit.running_posts()
+        running = kit.running_posts(self.url, TOKEN)
         self.assertEqual(running, ids)
         txt, calls = self.claim(running)
         self.assertEqual([c["action"] for c in calls], ["batch"], txt)
@@ -196,7 +196,7 @@ class ClaimBatch(Session):
     def test_stress_I2_no_running_step_claims_nothing_and_prints_no_call(self):
         """I2 stress: an empty board: refused with why, no call printed."""
         self.read()
-        self.assertEqual(kit.running_posts(), [])
+        self.assertEqual(kit.running_posts(self.url, TOKEN), [])
         r = kit.claim_many([], url=self.url, token=TOKEN)
         self.assertFalse(r["ok"])
         self.assertIn("no post to claim", kit.owner_text("claim", r))
@@ -271,7 +271,7 @@ class ClaimBatch(Session):
         self.assertEqual(self.run_calls(calls), [True])
         d = self.live_post(ids[2])[1]
         self.assertEqual((d["lead"], d["orchestrator"]), ("theirs", "session_orch5"))
-        self.assertEqual(len(self.calls), 4)
+        self.assertEqual(len(self.calls), 3)             # batch refused, 1 read, 1 batch
 
     def test_stress_I5_a_comment_in_a_refused_batch_is_sent_again_and_twice_refused_stops(self):
         """I5 stress: the comment of a refused batch is not lost (it goes again); a post refused again after the
