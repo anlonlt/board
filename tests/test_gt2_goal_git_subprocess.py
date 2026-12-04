@@ -161,6 +161,23 @@ with tempfile.TemporaryDirectory() as td:
         self.assertEqual(row["real"], [], row)
 
 
+class I3ClassifierFixtures(unittest.TestCase):
+    """The classifier on its own, with what the probe records: paths only, nothing on disk needed."""
+
+    def test_stress_I3_a_sibling_named_like_this_repo_and_a_clone_of_a_temp_repo_read_nothing_real(self):
+        root = os.path.realpath(ROOT)
+        gits = [
+            {"argv": ["git", "-C", root + "-copy", "cat-file", "-p", "HEAD:x"], "cwd": "/"},   # a prefix, not this repo
+            {"argv": ["git", "clone", "-q", "--shared", "/tmp/fixture", "/tmp/c"], "cwd": "/"},
+            {"argv": ["git", "log", "-p"], "cwd": "/tmp/c"},
+            {"argv": ["git", "clone", "https://github.com/x/y", "/tmp/r"], "cwd": root},      # a remote, not on disk
+            {"argv": ["git", "show", "HEAD"], "cwd": "/tmp/r"},
+        ]
+        self.assertEqual(kit.git_reads(root, gits), [])
+        self.assertEqual(kit.git_reads(root, gits + [{"argv": ["git", "show", "HEAD"], "cwd": root}]),
+                         ["this repo through git (show)"])
+
+
 class I4PlumbingIsNotData(Demo):
     def test_I4_rev_parse_status_and_config_on_this_repo_with_a_fixture_is_refused(self):
         code, row = self.goal('''
@@ -184,6 +201,22 @@ run(["git", "-C", HERE, "help", "-a"])
 ''')
         self.assertEqual(code, 1, row)
         self.assertEqual(row["real"], [], row)
+
+
+class I4ClassifierPlumbing(unittest.TestCase):
+    def test_stress_I4_plumbing_spelled_every_way_on_this_repo_reads_nothing(self):
+        root = os.path.realpath(ROOT)
+        gits = [
+            {"argv": ["git", "rev-parse", "HEAD"], "cwd": root},
+            {"argv": ["git", "-C", root, "-c", "log.showSignature=false", "status"], "cwd": "/"},
+            {"argv": ["/bin/sh", "-c", "cd %s && git config --get core.bare" % root], "cwd": "/"},
+            {"argv": ["git --git-dir=%s/.git update-ref refs/x HEAD" % root], "cwd": "/"},           # a shell string
+            {"argv": ["GIT_TRACE=0", "git", "-C", root, "init", "-q"], "cwd": "/"},
+            {"argv": ["python3", "-c", "print('git log')"], "cwd": root},                          # not git at all
+        ]
+        self.assertEqual(kit.git_reads(root, gits), [])
+        self.assertEqual(kit.git_reads(root, [{"argv": ["/bin/sh", "-c", "cd %s && git log -1" % root], "cwd": "/"}]),
+                         ["this repo through git (log)"])
 
 
 class I6Goal(unittest.TestCase):

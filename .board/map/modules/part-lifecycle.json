@@ -78,10 +78,12 @@
    "was": "rule:intent-gate-real-tests"
   },
   {
-   "ask": "G1: a step's intent has one [goal] case that tests his goal itself on real data; `kit.py goal-test <post>` runs that case's tests under an audit hook and records on the post what they read (real: a file the trunk had, the board's copies, the live board, another clone; fixtures: what the step added, temp files, what the test wrote, tests/ files); done refuses without it",
+   "ask": "G1: a step's intent has one [goal] case that tests his goal itself on real data; `kit.py goal-test <post>` runs that case's tests under an audit hook and records on the post what they read (real: a file the trunk had, the board's copies, the live board, another clone; fixtures: what the step added, temp files, what the test wrote, tests/ files); done refuses without it; GT2: a git process that reads this repo's content (cat-file, log...), in it or in a clone the test made of it, counts as real, plumbing and a temporary repo do not",
    "read": [
     "scripts/kit.py::goal_test",
-    "test:tests/test_g1_goal_real.py"
+    "test:tests/test_g1_goal_real.py",
+    "scripts/kit.py::git_reads",
+    "test:tests/test_gt2_goal_git_subprocess.py"
    ],
    "by": "g1-the-owner-s-goal-is-tested-on-real-data",
    "was": "rule:goal-case-on-real-data"
@@ -112,16 +114,6 @@
     "scripts/kit.py::parse_intent"
    ],
    "by": "map6-the-map-is-one-whole-made-of-domain-modu"
-  },
-  {
-   "ask": "GT2: goal-test counts a git process on this repo, or on a clone the test made from it (clone --shared, a local or file:// clone, a clone of that clone), that reads its content (cat-file, show, log, diff, rev-list...) as reading this repo; plumbing (rev-parse, status, config, update-ref) and git on a temporary repo the test built stay fixtures",
-   "read": [
-    "scripts/kit.py::git_reads",
-    "scripts/kit.py::_git_call",
-    "scripts/kit.py::classify_data",
-    "test:tests/test_gt2_goal_git_subprocess.py"
-   ],
-   "by": "gt2-goal-test-counts-a-git-subprocess-on-thi"
   }
  ],
  "pipes": [
@@ -190,18 +182,6 @@
    "to": "test:tests/test_g1_goal_real.py",
    "kind": "proved-by",
    "check": "text:tests/test_g1_goal_real.py::goal_test("
-  },
-  {
-   "from": "scripts/kit.py::classify_data",
-   "to": "scripts/kit.py::git_reads",
-   "kind": "calls",
-   "check": "text:scripts/kit.py::real.extend(git_reads(root"
-  },
-  {
-   "from": "scripts/kit.py::git_reads",
-   "to": "test:tests/test_gt2_goal_git_subprocess.py",
-   "kind": "proved-by",
-   "check": "text:tests/test_gt2_goal_git_subprocess.py::kit.classify_data(ROOT, seen"
   }
  ],
  "traps": [
@@ -210,12 +190,6 @@
    "cause": "done applied no break: a check that cannot fail proves nothing",
    "guard": "test:tests/test_intent_run.py",
    "by": "map6-the-map-is-one-whole-made-of-domain-modu"
-  },
-  {
-   "symptom": "a goal test that reads this repo's history through `git -C ROOT cat-file` or a `git clone --shared` of it is refused with 'its tests read no real data'",
-   "cause": "the probe's audit hook sees only files the test process opens itself; git reads in another process",
-   "guard": "test:tests/test_gt2_goal_git_subprocess.py",
-   "by": "gt2-goal-test-counts-a-git-subprocess-on-thi"
   }
  ],
  "known_false": [
