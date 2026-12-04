@@ -16,10 +16,17 @@
  ],
  "entries": [
   {
-   "ask": "CL79: the one rule for 'mine' (status, unsent, push): a change in the board's changes log whose actor carries this session's id; seeds, card rebuilds and other sessions never count",
+   "ask": "CL79: the one rule for 'mine' (status, unsent, push): a change in the board's changes log whose actor carries this session's id; seeds, card rebuilds and other sessions never count; BD1, its sibling for a save and a merge: a post goes back to an older copy (QU1 wiped 2026-12-04) -> newer by the post's own updated_at (newer_doc), and a save sends only what this board changed (changed_here; seeds, receives, reconciles are kit-sync)",
    "read": [
     "scripts/kit.py::change_is_mine",
-    "test:tests/test_handoff.py"
+    "test:tests/test_handoff.py",
+    "scripts/kit.py::newer_doc",
+    "scripts/kit.py::changed_here",
+    "scripts/kit.py::change_is_sync",
+    "scripts/kit.py::reconcile",
+    "scripts/kit.py::sync_db",
+    "kit/board/board_server.py::seed_from_mirror",
+    "test:tests/test_bd1_newer_by_updated_at.py"
    ],
    "by": "cl79-the-stop-check-counts-only-this-session",
    "was": "rule:change-is-mine"
@@ -67,19 +74,6 @@
     "test:tests/test_cl16_board_in_git.py::Board.test_I5_goal_the_real_board_through_git_gives_a_fresh_clone_the_same_trains"
    ],
    "by": "red-cl16-boa-red-on-main-tests-test-cl16-board-in-git-2"
-  },
-  {
-   "ask": "BD1: a post went back to an older copy (QU1's launch wiped to planned) after a save, a reconcile or a seed: reconcile, mirror-sync, sync-db and the seed keep the copy with the newer updated_at (none counts as oldest), never the newer commit or write; a save sends only what this board changed (seeds, receives and reconciles are labelled kit-sync in the changes log)",
-   "read": [
-    "scripts/kit.py::newer_doc",
-    "scripts/kit.py::changed_here",
-    "scripts/kit.py::change_is_sync",
-    "scripts/kit.py::reconcile",
-    "scripts/kit.py::sync_db",
-    "kit/board/board_server.py::seed_from_mirror",
-    "test:tests/test_bd1_newer_by_updated_at.py"
-   ],
-   "by": "bd1-reconcile-and-save-never-put-back-an-old"
   }
  ],
  "pipes": [
