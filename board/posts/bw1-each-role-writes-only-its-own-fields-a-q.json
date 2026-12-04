@@ -50,17 +50,28 @@
    {
     "goal": true,
     "id": "I6",
-    "manual": "the review reads this post's history and .kit/run/artifact/seen.json refused entries (none with n>=2)",
+    "manual": null,
     "not_covered": null,
     "outside": false,
-    "text": "the live board: this step's own writes of its post during the run, none refused twice nor repeated"
+    "text": "the real LR1 post and the orchestrator's real acted comment, as the board's git copy holds them (board-mirror), replayed with part, review and orchestrator writing at once: no write refused twice, none repeated, the comment sent by its author only"
    }
   ],
-  "found": [],
+  "found": [
+   "the goal came from LR1's reviewer at 08:26: its post write pinned to 12 was refused (post at 14), then it sent the orchestrator's comment as a create with no version",
+   "measured cause 1: a refusal is a tool error, and the kit records versions only in a PostToolUse hook, which Claude Code does not run for a failed tool (CL67's post already said so: \"A PostToolUseFailure hook would close it: not done here\"); so the next `artifact post` resends the same stale pin: refused again, a repeat",
+   "measured cause 2: `artifact post` sends every comment under the post that has no read base and is newer than the first read; a comment that came in through git (the board server's reconcile every 15 s) has none, so another role's comment counted as mine",
+   "measured cause 3: a refused comment create leaves nothing that stops the next `artifact post` from sending it again: a loop",
+   "A (queue) is not possible as asked on the web: only the model can call ArtifactData (no script reaches the Artifact), so the orchestrator's merge costs a read and a pinned write each time, the owner sees a part's progress only after that merge, and the board page's own writes (his Likes, moves) still race the orchestrator's merge",
+   "a reviewer would ask: does B lose a field when two roles write the same one (I5, last write wins, said not covered) and does the retry ever loop (refused twice stops, CL91 I3)"
+  ],
   "goal": "\"no board write is ever refused or repeated because two roles wrote the same post\"",
-  "real": "the live Artifact board (this step's own post writes)",
-  "rules": [],
-  "updated_at": "2026-12-04T08:58:57Z"
+  "real": "the board's git copy of LR1's post and comments (origin/board-mirror), the same documents the 08:26 refusal hit",
+  "rules": [
+   "AGENTS.md: run the affected suites before committing and all of them with --all before the push",
+   "AGENTS.md: never overwrite a non-empty _dashboard with empty rows (not touched here)",
+   "prompt step 0: a platform-specific change names its PLATFORM_RULES row (the hook event is Claude Code's, web and cli rows of kit/hook.py's table)"
+  ],
+  "updated_at": "2026-12-04T08:59:16Z"
  },
  "kind": "bug",
  "landed": "d5a5c09740969d65e3d8853ab3ed8e5b54c2df60",
@@ -81,10 +92,17 @@
  "session_id": "session_01AE1HGjyS74QrmuqoUXzzZ5",
  "started_at": "2026-12-04T08:56:07Z",
  "status": "in progress",
+ "subtasks": [
+  {
+   "n": 1,
+   "status": "done",
+   "title": "Measure A vs B and decide"
+  }
+ ],
  "task": "Goal (the owner, 2026-12-04, chat): no board write is ever refused or repeated because two roles wrote the same post. Decide, with measures, which of two designs does it, then build that one:\n- A. A queue: each role (part, review, orchestrator) sends only its own fields of the form; the orchestrator merges them into the post with a script that costs zero tokens (the final step: the review comment, the done, the final post edit).\n- B. No queue: (1) each session sends only the fields it changed, as an `update` merge; (2) a refused write is retried at once with the version the refusal names, with no re-read; (3) a session never sends a comment it did not write.\nSay which is better and possible, and why, before building.\n\nWhat happened (sources):\n- 2026-12-04 08:26, LR1's reviewer (session_01AE1HGmD4B7JKER2hHCqxqQ): its post write pinned to version 12 was refused (the post was at 14: LR1's own fix and the orchestrator's `acted` note had written it), and it tried to `set` the orchestrator's comment acted-cr-lr1-resume-is-a-bird-s-eye-view-the-r-082516, which already existed, with no version.\n- The ArtifactData tool refuses any write to an existing document without `if_version` (the tool's rule, not the kit's); `update` merges fields; a refusal names the current version.\n- `kit.py artifact post <id>` sends the whole post file (`.kit/run/artifact/out/posts/<id>.json`) and every changed comment of that post in this copy.\n- Earlier loops: NL1 and R14 (.board/memory/ledger.md: \"the loops came from the kit's own pins and re-checks\"), F51.\n- Git's own version: two pushes at once, the second is refused, merges, pushes again.\n\nWhere to read: scripts/kit.py (artifact_post, the seen.json versions, _owner_write), kit/claude/kit_artifact_sync.py and the PostToolUse hook that keeps versions, the no-loops train (NL1), the board-data train (CL72, CL91).\n",
  "title": "Each role writes only its own fields: a queue merged by a zero-token script, or field merges with an automatic retry",
  "train": "board-writes",
- "updated_at": "2026-12-04T08:58:58Z",
+ "updated_at": "2026-12-04T08:59:20Z",
  "work_branch": "main",
  "working_by": "owner"
 }
