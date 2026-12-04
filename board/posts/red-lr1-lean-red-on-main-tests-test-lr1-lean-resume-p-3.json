@@ -34,6 +34,32 @@
   "bytes": 14398
  },
  "from": "orchestrator",
+ "goal_test": {
+  "at": "2026-12-04T13:07:22Z",
+  "cases": {
+   "I5": {
+    "fixtures": [
+     ".kit/manifest.json",
+     "a local server the test started (127.0.0.1:41593)"
+    ],
+    "pass": true,
+    "ran": 5,
+    "real": [
+     ".kit/board_data/board.db"
+    ],
+    "tests": [
+     "Confirmed.test_I5_a_run_on_mains_own_commit_closes_red_steps_for_what_passed",
+     "ClosesItself.test_I5_resume_closes_the_red_step_whose_suite_passed_on_main",
+     "RecordCommand.test_I5_the_record_takes_list_sessions_as_it_printed_it",
+     "ClaimBatch.test_I5_refused_batch_rereads_in_one_read_and_lands_keeping_their_field",
+     "OnTheLiveBoard.test_I5_goal_the_live_board_resume_is_under_the_bar"
+    ],
+    "tests_pass": true
+   }
+  },
+  "commit": "995f1543",
+  "pass": true
+ },
  "handoff": "- The ceilings are constants in scripts/kit.py: TRAIN_STEPS_SHOWN (4), TRAIN_URGENT_SHOWN (10), TRAINS_BUDGET (12,000 bytes), TRAINS_NAMED (12). Lower the budget, never raise the 20,000 bar, if another section grows.\n- Trains past the budget are listed in one \"Other trains\" line with their open and running counts; the orchestrator opens one with `kit.py train <name>` before it acts on it.\n- The owner's relayed word (orchestrator, 12:35): measure what fits instead of keeping 20 KB. Measured 30,000 characters in Claude Code; raising the tests' 20,000 bar is his call, asked in question post q-resume-s-size-bar-keep-20-000-or-use-the (default: keep 20,000). Agy's cut is not measured.\n- Other sections (queue, open questions, the owner's comments) are not capped by this step.",
  "heartbeat": "2026-12-04T13:05:56Z",
  "intent": {
@@ -120,16 +146,31 @@
  "orchestrator_name": "session_01AE1HGm1uiR5tpEh1Di5UmY",
  "part": "RED-LR1-LEAN-RESUME-3",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-12-04T13:07:25Z",
+  "branch": "red-lr1-lean-resume-3",
+  "commit": "995f1543",
+  "key": "10d930b25cc3fe1d",
+  "needs_real": true,
+  "sha": "995f1543c0922b158081275e41314ca695f72de0"
+ },
  "red_main_commit": "072fb69c4e97a3d4a8766cea74f6656026de8b6d",
  "red_on_main": "tests/test_lr1_lean_resume.py",
  "runner": "claude-web",
  "session_id": "session_01AE1HGkmkux2LDkeY6BbZUw",
  "started_at": "2026-12-04T12:34:16Z",
  "status": "in progress",
+ "subtasks": [
+  {
+   "n": 1,
+   "status": "open",
+   "title": "Redone 2 times for one cause, its own: done refused times (0 min, 0 tokens): make it impossible here (a check before the"
+  }
+ ],
  "task": "Goal: `tests/test_lr1_lean_resume.py` fails on main at 072fb69c4, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_lr1_lean_resume.py",
  "train": "green-main",
- "updated_at": "2026-12-04T13:06:53Z",
+ "updated_at": "2026-12-04T13:07:26Z",
  "verdict": "Resume's trains part now has a fixed ceiling: a few steps per train and a byte budget for whole trains, the rest one line naming them, so the live board's resume is 16,631 bytes and stays under 20,000 as it grows.",
  "working_by": "owner"
 }
