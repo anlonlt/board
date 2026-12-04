@@ -1,5 +1,6 @@
 {
  "body": "Goal: `tests/test_board_token.py` fails on main at a3f829575, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
+ "branch": "red-board-token",
  "column": "info",
  "created_at": "2026-12-04T13:13:10Z",
  "damage": "tests/test_board_token.py is red on main (found by a test run, CL85)",
@@ -13,15 +14,22 @@
  "held_prev_status": "planned",
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
  "kind": "bug",
+ "launched_at": "2026-12-04T13:14:43Z",
+ "orchestrator": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
+ "orchestrator_device": "web",
+ "orchestrator_name": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
  "part": "RED-BOARD-TOKEN",
  "planned_by": "orchestrator",
  "red_main_commit": "a3f829575cb6cddeb2f9d7f5e1dc72afd6c51447",
  "red_on_main": "tests/test_board_token.py",
  "repo": "anlonlt/board",
- "status": "held: Filed by orchestrator 6's own full run on branch orch6, not confirmed on a clean main (RM1's case); confirmed there befo",
+ "runner": "claude-web",
+ "session_id": "pending: create_session (board-red-board-token)",
+ "status": "in progress",
  "task": "Goal: `tests/test_board_token.py` fails on main at a3f829575, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_board_token.py",
  "train": "green-main",
- "updated_at": "2026-12-04T13:14:39Z",
- "work_branch": "orch6"
+ "updated_at": "2026-12-04T13:14:43Z",
+ "work_branch": "orch6",
+ "working_by": "owner"
 }
