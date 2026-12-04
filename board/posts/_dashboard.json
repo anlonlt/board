@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T12:10:55Z",
+ "created_at": "2026-12-04T12:12:49Z",
  "rows": [
   {
    "at": 13,
@@ -354,7 +354,8 @@
     "Tests from partial fixes and suites over 10 minutes are deleted",
     "Every redo is logged with its cause and cost, a repeated cause becomes a step, and nobo...",
     "Red on main: tests/test_resume_attached_boards.py",
-    "Red on main: tests/test_cl16_board_in_git.py"
+    "Red on main: tests/test_cl16_board_in_git.py",
+    "Red on main: tests/test_g2f_cl89_redo_board.py"
    ],
    "train": "P-green-main"
   },
@@ -428,5 +429,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-04T12:10:55Z"
+ "updated_at": "2026-12-04T12:12:49Z"
 }
