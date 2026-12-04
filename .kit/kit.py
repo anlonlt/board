@@ -7851,9 +7851,19 @@ def train_close_reason(posts, train, now=None):
     if rec and str(rec.get("status")) == "closed":
         return ""
     steps = train_steps(posts, t)
-    if not steps or [q for _, q in steps if _step_open(q) or review_due(q)]:
+    if not steps or [q for _, q in steps if _step_open(q) or review_due(q) or review_unjudged(q)]:
         return ""
     return "goal met: its %d step%s done" % (len(steps), "" if len(steps) == 1 else "s")
+
+
+def review_unjudged(q):
+    """LR1 (its review, CR-lr1): a step done but not judged yet: its review started with no verdict, or the verdict
+    was redirect (the step is to be redone). Its train's goal is not met until the review says continue (or stop)."""
+    verdict = str(q.get("review") or "").strip().lower()
+    if verdict == "redirect":
+        return True
+    started = q.get("review_started") or q.get("review_id") or (verdict.startswith("cr-") and verdict)
+    return bool(started) and verdict not in ("continue", "stop")
 
 
 def train_size_reason(posts, train, now=None):
@@ -7888,6 +7898,21 @@ def trains_autoclose(posts, now=None, write=None):
                     and not q.get("removed") and str(q.get("train") or "").strip()})
     done = []
     for t in names:
+        rec0 = train_record(posts, t) or {}
+        if str(rec0.get("status")) == "closed" and rec0.get("closed_by") == "resume":
+            # CR-lr1: a train the kit closed by itself opens again when one of its steps is open or unjudged again (a
+            # review's redirect, a step put back): a train closed by hand stays closed
+            back = [q.get("part") or i for i, q in train_steps(posts, t)
+                    if _step_open(q) or review_due(q) or review_unjudged(q)]
+            if back:
+                rec = {k: v for k, v in rec0.items() if k not in ("why_closed", "closed_at", "closed_by")}
+                rec.update({"status": "open", "reopened_at": now or _now_z(),
+                            "why_reopened": "by itself: %s open or not judged" % ", ".join(map(str, back[:4]))})
+                ok = bool(write("_train-" + t, rec))
+                if ok:
+                    posts["_train-" + t] = rec
+                done.append((t, "reopened: " + rec["why_reopened"], ok))
+            continue
         why = train_close_reason(posts, t, now=now)
         if not why:
             continue
@@ -7905,7 +7930,7 @@ def autoclose_lines(closed):
     """What resume says of the trains it closed: once, the resume that closed them."""
     if not closed:
         return []
-    out = ["", "## Trains closed by themselves (their history leaves resume; `kit.py train <train>` still shows it)"]
+    out = ["", "## Trains closed (or opened again) by themselves (a closed train's history leaves resume; `kit.py train <train>` still shows it)"]
     for t, why, ok in closed:
         out.append("- train `%s`: %s%s" % (t, why, "" if ok else
                                             " · NOT written (the board refused): `kit.py trains close %s --why \"%s\"`" % (t, why)))

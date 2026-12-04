@@ -61,7 +61,7 @@ class TrainsCloseByThemselves(unittest.TestCase):
         self.assertIn("goal met: its 2 steps done", rec["why_closed"])
         self.assertEqual(posts["_train-agy"]["status"], "closed")     # this resume already sees it closed
         text = "\n".join(kit.autoclose_lines(got))
-        self.assertIn("## Trains closed by themselves", text)
+        self.assertIn("## Trains closed (or opened again) by themselves", text)
         self.assertIn("train `agy`: goal met", text)
 
     def test_stress_I1_a_held_or_planned_step_or_a_due_review_keeps_the_train_open(self):
@@ -75,6 +75,55 @@ class TrainsCloseByThemselves(unittest.TestCase):
             got = kit.trains_autoclose(posts, now=NOW, write=w)
         self.assertEqual(sorted(t for t, _, _ in got), ["odd"])
         self.assertEqual([d for d, _ in w.calls], ["_train-odd"])
+
+    def test_I1_a_train_whose_step_is_under_review_without_a_verdict_stays_open(self):
+        # CR-lr1: LR1 itself, complete, its review started at 08:12 with no verdict: its train must not close
+        posts = {"lr1-x": {"part": "LR1", "train": "lean-resume", "status": "complete", "column": "info",
+                           "created_at": "2026-12-04T06:00:00Z", "review_started": "2026-12-04T08:12:46Z"}}
+        w = Writer()
+        self.assertEqual(kit.train_close_reason(posts, "lean-resume", now=NOW), "")
+        self.assertEqual(kit.trains_autoclose(posts, now=NOW, write=w), [])
+        self.assertEqual(w.calls, [])
+        posts["lr1-x"]["review"] = "continue"                                # judged: now its goal is met
+        self.assertIn("goal met", kit.train_close_reason(posts, "lean-resume", now=NOW))
+
+    def test_stress_I1_a_redirect_a_review_id_alone_or_an_old_cr_marker_keeps_it_open(self):
+        base = {"part": "Z1", "train": "z", "status": "complete", "created_at": "2026-12-04T06:00:00Z"}
+        for extra in ({"review": "redirect", "review_id": "CR-z"}, {"review_id": "CR-z"}, {"review": "CR-z1"},
+                      {"review": "Redirect", "review_started": "x"}):
+            posts = {"z1": dict(base, **extra)}
+            self.assertEqual(kit.train_close_reason(posts, "z", now=NOW), "", extra)
+        for extra in ({"review": "continue", "review_id": "CR-z", "review_started": "x"}, {"review": "stop", "review_id": "CR-z"}, {}):
+            posts = {"z1": dict(base, **extra)}
+            self.assertIn("goal met", kit.train_close_reason(posts, "z", now=NOW), extra)
+
+    def test_I1_a_train_closed_by_itself_opens_again_when_its_review_redirects(self):
+        posts = {"lr1-x": {"part": "LR1", "train": "lean-resume", "status": "complete", "created_at": "2026-12-04T06:00:00Z",
+                           "review": "redirect", "review_id": "CR-lr1", "review_started": "2026-12-04T08:12:46Z"},
+                 "_train-lean-resume": {"train": "lean-resume", "goal": "g", "status": "closed", "closed_by": "resume",
+                                        "why_closed": "by itself: goal met: its 1 step done", "closed_at": "2026-12-04T08:13:00Z"}}
+        w = Writer()
+        got = kit.trains_autoclose(posts, now=NOW, write=w)
+        self.assertEqual([(t, ok) for t, _, ok in got], [("lean-resume", True)])
+        rec = w.calls[0][1]
+        self.assertEqual(rec["status"], "open")
+        self.assertNotIn("closed_by", rec)
+        self.assertIn("LR1", rec["why_reopened"])
+        self.assertEqual(kit.train_check(posts, "lean-resume"), "")       # a step can go on it again
+        self.assertIn("reopened", "\n".join(kit.autoclose_lines(got)))
+
+    def test_stress_I1_a_train_closed_by_hand_stays_closed_and_a_reopened_one_is_not_rewritten(self):
+        posts = {"c1": {"part": "C1", "train": "cli", "status": "planned", "created_at": "2026-11-20T00:00:00Z"},
+                 "_train-cli": {"train": "cli", "status": "closed", "why_closed": "its goal was met"}}
+        w = Writer()
+        self.assertEqual(kit.trains_autoclose(posts, now=NOW, write=w), [])
+        self.assertEqual(w.calls, [])
+        posts2 = {"a1": {"part": "A1", "train": "a", "status": "planned", "created_at": "2026-12-04T00:00:00Z"},
+                  "_train-a": {"train": "a", "status": "closed", "closed_by": "resume"}}
+        kit.trains_autoclose(posts2, now=NOW, write=w)
+        self.assertEqual(len(w.calls), 1)
+        self.assertEqual(kit.trains_autoclose(posts2, now=NOW, write=w), [])  # open now: nothing more to write
+        self.assertEqual(len(w.calls), 1)
 
     def test_I2_a_train_past_its_size_or_age_with_open_steps_does_not_close_and_is_named(self):
         posts = steps("memory", 13, open_last=1, day="2026-12-03")
@@ -184,7 +233,7 @@ class BirdsEye(unittest.TestCase):
                 mock.patch.object(kit, "read_leader", return_value=sub), \
                 mock.patch.object(kit, "trains_autoclose", side_effect=AssertionError("a subordinate writes no train")):
             out = kit.resume_role(tempfile.mkdtemp(), "orchestrator", db_path=os.path.join(tempfile.mkdtemp(), "x.db"))
-        self.assertNotIn("Trains closed by themselves", out)
+        self.assertNotIn("Trains closed (or opened again)", out)
         self.assertIn("## Look it up just in time", out)
 
 
@@ -209,9 +258,14 @@ class OnTheLiveBoard(unittest.TestCase):
         posts, _ = kit._load_board_docs(d)
         self.assertGreater(len(posts), 50)
         closing = {t: why for t, why, _ in kit.trains_autoclose(dict(posts), now=NOW, write=Writer())}
-        for tr, why in closing.items():                                    # only a train with every step done
-            self.assertTrue(why.startswith("goal met"), (tr, why))
-            self.assertFalse([q for _, q in kit.train_steps(posts, tr) if kit._step_open(q)], tr)
+        for tr, why in closing.items():          # only a train with every step done and judged closes; one it closed
+            steps_ = [q for _, q in kit.train_steps(posts, tr)]   # by itself opens again when a step is not
+            unfinished = [q for q in steps_ if kit._step_open(q) or kit.review_unjudged(q)]
+            if why.startswith("reopened"):
+                self.assertTrue(unfinished, tr)
+            else:
+                self.assertTrue(why.startswith("goal met"), (tr, why))
+                self.assertFalse(unfinished, tr)
         for tr in ("board-data", "memory", "runners", "takeover", "reviews", "map", "green-main"):
             if [q for _, q in kit.train_steps(posts, tr) if kit._step_open(q)]:
                 self.assertNotIn(tr, closing)                                # open steps: never closed by itself
