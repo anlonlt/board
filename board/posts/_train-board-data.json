@@ -4,10 +4,12 @@
  "from": "orchestrator",
  "goal": "The board's data is never lost and always readable: the git copy, seeding, reconcile and every checkout's access",
  "kind": "train",
+ "reopened_at": "2026-12-04T12:08:51Z",
  "review_session": "session_01AE1HGgWkAjrBMYmA1XqgpG",
  "review_started": "2026-12-04T06:36:16Z",
  "status": "open",
  "title": "Train board-data",
  "train": "board-data",
- "updated_at": "2026-12-04T06:36:16Z"
+ "updated_at": "2026-12-04T06:36:16Z",
+ "why_reopened": "by itself: CL16, CL46, CL59, CL69 open or not judged"
 }

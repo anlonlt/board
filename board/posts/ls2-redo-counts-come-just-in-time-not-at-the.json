@@ -2,7 +2,14 @@
  "after": [
   "CL89"
  ],
- "body": "CL89 prints this week's redo counts by cause at the top of every resume (53 redos, 29,680 min for orchestrator 4): history a taking-over session cannot act on. The owner: redo information should be just in time, shown when a command or call is being repeated. Done when: resume no longer opens with the redo block (kept behind a flag or command); when a session repeats the same command, launch or write that the redo log already counts for that cause (a relaunch of a step, a refused board write retried, a done refused again), the hook that sees the repeat shows that cause's count and remedy at that moment, once; and a repeated cause still becomes a step as CL89 does. Tests: a fixture where a second relaunch of one step shows the line, a first one does not, and resume has no redo block.",
+ "body": "Reading CL89's redo code to move the redo block out of resume and into the moment a command repeats",
+ "branch": "ls2",
+ "checkpoint": {
+  "at": "2026-12-04T12:10:36Z",
+  "branch": "ls2",
+  "pushed": true,
+  "sha": "50da6e3c"
+ },
  "column": "info",
  "created_at": "2026-12-04T09:23:46Z",
  "first_resume": {
@@ -11,17 +18,103 @@
   "bytes": 14069
  },
  "from": "orchestrator",
+ "intent": {
+  "at": "2026-12-04T12:07:37Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the second relaunch of one step (`launch --continue`) shows one line with that cause's count this week and its remedy; the first relaunch of that step shows none, even when the log already counts the cause for other steps"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a done refused again (second refusal in a row) for a cause the redo log already counts shows the cause's count and remedy at that moment; a first refusal shows none"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a board write refused, retried and refused again: the board guard hook that sees the retry adds the cause's count and remedy to what it already says"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "shown once: the same cause repeated again in the same session (third refusal, another step's relaunch for the same cause) does not print the line a second time; another session gets it once"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "resume (every role) no longer opens with \"redo this week\"; the week stays one command away (`kit.py redo show`, and `kit.py resume --redo`)"
+   },
+   {
+    "id": "I6",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a cause seen twice is still handed to the step that hit it (CL89 / D6 raise), untouched by this change"
+   },
+   {
+    "id": "I7",
+    "manual": null,
+    "not_covered": "the kit sees only its own commands' refusals; the loop guard (LG1) covers raw repeats",
+    "outside": true,
+    "text": "a repeat the redo log never counts (the same failing test run twice by hand, a raw git command retried) gets no line"
+   },
+   {
+    "goal": true,
+    "id": "I8",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "on this repo's real redo log (.board/memory/redo, 67 rows this week), the orchestrator resume has no redo block and the line for a real cause carries its real count (test_I8 reads the live log) Tests named test_I1_... and test_stress_I1_... in tests/test_ls2_redo_jit.py, run by the check."
+   }
+  ],
+  "found": [
+   "the goal came from the owner's chat with orchestrator 4 (2026-12-04, quoted on RA1's post: \"I had already talked about the redo stuff being useless in resume already, no? Why wasn't anything done?\"); the source comment id on the post names that chat, not a board comment",
+   "measured on this repo: `kit.py redo show` prints 9 lines, about 2,300 bytes, 67 redos this week; the top cause (the kit: relaunch, 7 times, 25,883 min) is one no resume reader can act on there",
+   "the block is printed in one place only, resume_role (scripts/kit.py), for the orchestrator role; tests/test_cl89_redo.py asserts it comes first and must change with the owner's new rule",
+   "refused board writes are no longer logged as rows since CL91 removed `artifact sync` (6 old `sync` rows); the hook can show the count the log holds, but a new refused write adds no row: said in the handoff, not hidden",
+   "a reviewer would ask whether \"once\" holds across a third refusal and across steps, and whether the raise (D6) still runs: I4 and I6 test both"
+  ],
+  "goal": "\"redo information should be just in time, shown when a command or call is being repeated\", not history at the top of every resume that a taking-over session cannot act on.",
+  "real": "this repo's own redo log (.board/memory/redo) and its orchestrator resume",
+  "rules": [
+   "AGENTS.md: run the tests before committing, `scripts/run_all_tests.py`, and all of them with `--all` before a push or merge; 0 failed",
+   "AGENTS.md: never overwrite a non-empty _dashboard with empty rows: not touched by this change",
+   "AGENTS.md step 0 (DESIGN-PRINCIPLES, \"say it once\"): the just-in-time line is said once per session and cause"
+  ],
+  "updated_at": "2026-12-04T12:07:50Z"
+ },
  "kind": "feature",
  "part": "LS2",
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
+ "session_id": "session_01AE1HGgpr6GjWss4eNuikdw",
  "sources": [
   "owner, 2026-12-04 chat with orchestrator 4"
  ],
- "status": "planned",
+ "started_at": "2026-12-04T12:06:31Z",
+ "status": "in progress",
+ "subtasks": [
+  {
+   "n": 1,
+   "status": "done",
+   "title": "Resume without the redo block; the week behind --redo"
+  }
+ ],
  "task": "CL89 prints this week's redo counts by cause at the top of every resume (53 redos, 29,680 min for orchestrator 4): history a taking-over session cannot act on. The owner: redo information should be just in time, shown when a command or call is being repeated. Done when: resume no longer opens with the redo block (kept behind a flag or command); when a session repeats the same command, launch or write that the redo log already counts for that cause (a relaunch of a step, a refused board write retried, a done refused again), the hook that sees the repeat shows that cause's count and remedy at that moment, once; and a repeated cause still becomes a step as CL89 does. Tests: a fixture where a second relaunch of one step shows the line, a first one does not, and resume has no redo block.",
  "title": "Redo counts come just in time, not at the top of resume",
  "train": "lean-start",
- "updated_at": "2026-12-04T12:05:47Z",
+ "updated_at": "2026-12-04T12:10:52Z",
  "work_branch": "main"
 }
