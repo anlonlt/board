@@ -3,6 +3,12 @@
  "column": "info",
  "created_at": "2026-12-04T12:12:26Z",
  "from": "orchestrator",
+ "held": {
+  "at": "2026-12-04T12:14:13Z",
+  "by": "session_01AE1HGm1uiR5tpEh1Di5UmY",
+  "why": "the owner stopped orchestrator 5's launches at 12:15 (2026-12-04, chat) and asked questions first; launches resume on his next word"
+ },
+ "held_prev_status": "planned",
  "kind": "bug",
  "part": "LG2",
  "planned_by": "orchestrator",
@@ -10,7 +16,7 @@
  "sources": [
   "real-project run of LG1 on anlonlt/harmonize, 2026-12-04"
  ],
- "status": "planned",
+ "status": "held: the owner stopped orchestrator 5's launches at 12:15 (2026-12-04, chat) and asked questions first; launches resume on hi",
  "task": "1. kit.py loop started the board on :8766 though --board-url named another: use the given board. 2. The 'trunk merged 3 times' rule was never run on a real project (shallow clone): test it on a history with real trunk merges.",
  "title": "kit.py loop honours --board-url and the trunk-chase rule is tested on real history",
  "train": "autonomy",
