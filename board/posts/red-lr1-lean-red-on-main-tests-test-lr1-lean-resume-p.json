@@ -1,0 +1,17 @@
+{
+ "body": "Goal: `tests/test_lr1_lean_resume.py` fails on main at c0ab89411, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
+ "column": "info",
+ "created_at": "2026-12-04T11:10:47Z",
+ "damage": "tests/test_lr1_lean_resume.py is red on main (found by a test run, CL85)",
+ "from": "orchestrator",
+ "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
+ "kind": "bug",
+ "part": "RED-LR1-LEAN-RESUME",
+ "planned_by": "orchestrator",
+ "repo": "anlonlt/board",
+ "status": "planned",
+ "task": "Goal: `tests/test_lr1_lean_resume.py` fails on main at c0ab89411, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
+ "title": "Red on main: tests/test_lr1_lean_resume.py",
+ "train": "green-main",
+ "work_branch": "red-resume-attached-boar"
+}
