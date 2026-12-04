@@ -24,6 +24,7 @@
   "sha": "05f3fc9f"
  },
  "column": "info",
+ "completed_at": "2026-12-04T11:43:54Z",
  "created_at": "2026-12-04T11:04:24Z",
  "first_resume": {
   "alarms": [],
@@ -178,7 +179,15 @@
   "needs_real": true,
   "sha": "48985d11a50771200c0363ceec39f2740840e025"
  },
+ "real_project": {
+  "at": "2026-12-04T11:50:00Z",
+  "by": "orchestrator 4",
+  "command": "kit.py queue on a scratch copy seeded from Harmonize's board-mirror (1618 docs), QU1's kit vs main's",
+  "output": "exit 0 both; 12 identical queue lines (TT3d waits HL3 on SONGS.md, R1 waits V7 on DATA.md, ...); only the header differs. Harmonize has no .board/map/modules, so QU1 falls back to files: no regression, its module ordering not exercised there.",
+  "project": "anlonlt/harmonize"
+ },
  "repo": "anlonlt/board",
+ "review_commit": "77a855df854cda06528346c2addb0ae121b732a5",
  "runner": "claude-web",
  "session_id": "session_01AE1HGjAaYhReW1ybgHowaC",
  "sources": [
