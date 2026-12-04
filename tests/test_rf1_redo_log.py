@@ -146,11 +146,16 @@ class I3(unittest.TestCase):
     def setUp(self):
         self.saved = {k: os.environ.pop(k, None) for k in REDO_ENV}
         self.t = tempfile.mkdtemp(prefix="rf1-i3-")
+        # the temp dir as the kit sees it is this test's own: this repo (wherever it runs, a copy under /tmp included)
+        # is then a project outside it, as a real checkout is
+        self.tmp = mock.patch.object(kit.tempfile, "gettempdir", return_value=self.t)
+        self.tmp.start()
         self.redo_dir = kit._redo_dir()
         self.before = sorted(os.listdir(self.redo_dir)) if os.path.isdir(self.redo_dir) else []
         kit._REDO_SAID.clear()
 
     def tearDown(self):
+        self.tmp.stop()
         for k in REDO_ENV:
             os.environ.pop(k, None)
         for k, v in self.saved.items():
@@ -168,14 +173,10 @@ class I3(unittest.TestCase):
         self.assertIn("redo: no row written:", err.getvalue())
         return err.getvalue()
 
-    @unittest.skipIf(os.path.realpath(ROOT).startswith(os.path.realpath(tempfile.gettempdir()) + os.sep),
-                     "this repo is itself under the temp dir")
     def test_I3_temp_artifact_dir_skips_and_says_why(self):
-        os.environ["KIT_ARTIFACT_DIR"] = self.t
+        os.environ["KIT_ARTIFACT_DIR"] = os.path.join(self.t, "artifact")
         self.assertIn("artifact dir", self._skipped_and_said())
 
-    @unittest.skipIf(os.path.realpath(ROOT).startswith(os.path.realpath(tempfile.gettempdir()) + os.sep),
-                     "this repo is itself under the temp dir")
     def test_stress_I3_temp_mirror_only_and_env_switch_each_name_their_reason(self):
         os.environ["KIT_MIRROR"] = os.path.join(self.t, "board-mirror")
         self.assertIn("mirror", self._skipped_and_said())
