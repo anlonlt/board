@@ -17,10 +17,11 @@
  "red_main_commit": "c5253bf606bc4e2095321b88ad0d217e1911d93f",
  "red_on_main": "tests/test_em2_ledger_checks.py",
  "repo": "anlonlt/board",
+ "result": "Dropped: green on main f22c3565, run_all_tests 121 passed, 0 failed (2026-12-04).",
  "status": "held: The owner, 2026-12-02: kill all; nothing starts until he says so.",
  "task": "Goal: `tests/test_em2_ledger_checks.py` fails on main at c5253bf60, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_em2_ledger_checks.py",
  "train": "green-main",
- "updated_at": "2026-12-02T03:19:58Z",
+ "updated_at": "2026-12-04T00:15:18Z",
  "work_branch": "suite"
 }
