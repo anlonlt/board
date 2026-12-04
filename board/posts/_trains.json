@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T13:20:05Z",
+ "created_at": "2026-12-04T13:20:34Z",
  "rows": [
   {
    "also": [],
@@ -391,7 +391,7 @@
    ],
    "parent": "",
    "part": "P-lean-start",
-   "post": "ra1-resume-is-checked-against-git-and-the-pl",
+   "post": "ls2-redo-counts-come-just-in-time-not-at-the",
    "prompt": "",
    "session": "",
    "state": "running",
@@ -2290,7 +2290,7 @@
    "post": "ls2-redo-counts-come-just-in-time-not-at-the",
    "prompt": "",
    "session": "session_01AE1HGgpr6GjWss4eNuikdw",
-   "state": "done",
+   "state": "running",
    "store": []
   },
   {
@@ -2663,8 +2663,8 @@
    "part": "RED-CL64-WEB-LIVENESS",
    "post": "red-cl64-web-red-on-main-tests-test-cl64-web-liveness",
    "prompt": "",
-   "session": "",
-   "state": "held",
+   "session": "session_01AE1HGgabq8g5LVNjwRxFzG",
+   "state": "running",
    "store": []
   },
   {
@@ -2674,8 +2674,8 @@
    "part": "RED-CL54-PROMPT-FROM-POS",
    "post": "red-cl54-pro-red-on-main-tests-test-cl54-prompt-from",
    "prompt": "",
-   "session": "",
-   "state": "idle",
+   "session": "session_01AE1HGkCYehqFi3UjQt9uWA",
+   "state": "running",
    "store": []
   },
   {
@@ -2713,5 +2713,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T13:20:05Z"
+ "updated_at": "2026-12-04T13:20:34Z"
 }
