@@ -58,17 +58,26 @@
    {
     "goal": true,
     "id": "I6",
-    "manual": "the orchestrator reruns it on a copy of anlonlt/harmonize (this part never attaches a repo)",
+    "manual": null,
     "not_covered": null,
     "outside": false,
-    "text": "the CL89 dry-run sequence (refused x2 with the board-down text, then passed) on a repo under /tmp writes one row blamed on the kit"
+    "text": "the CL89 dry-run sequence (done refused twice with the board-down text, then passed) run by a kit whose project root is under /tmp writes one row, blamed on the kit, and `redo show` lists it"
    }
   ],
-  "found": [],
+  "found": [
+   "the source is CL89's real_project (2026-12-04, Harmonize copy under /tmp): redo_fault() of \"cannot read the board: the board server refused or failed\" is `its own`: REDO_FAULT_RX's kit pattern has no board-outage wording",
+   "_redo_off() takes any board whose artifact dir or mirror is under the temp dir as a unit test's; a project copied to /tmp has both there (its mirror is next to it), so nothing was written and `kit.py redo` printed {\"redo\": null} with no reason",
+   "the same silent temp-dir rule is in record_refusal (the ledger): same bug, same fix applied there so the two never disagree",
+   "since 854a059d pre_push() returns 0 always, so landing.redo_push is only ever called with rc 0: refused never logged. The pushes that fail now are the kit's own: the stop hook's push (kit_stop.push) and end_session's push. The pre-push call also logged \"passed\" before the remote answered",
+   "a reviewer would ask: does a refusal of the part's own that only mentions the board (\"board write\" pieces) stay its own? test_stress_I1 checks own labels still win"
+  ],
   "goal": "\"Every redo is logged with the right fault, nowhere silently skipped\" (train redo-log); the real-project run of CL89 on Harmonize: a board-down refusal blamed on the part, nothing logged under /tmp and nothing said, refused pushes never reach the log.",
-  "real": "anlonlt/harmonize copy under /tmp, run by the orchestrator (real_project); here, the same sequence on a copy of this repo under /tmp in test_I6",
-  "rules": [],
-  "updated_at": "2026-12-04T12:31:01Z"
+  "real": "here, the kit run as a process in a git copy of this repo under /tmp (test_I6, the Harmonize run's shape); on anlonlt/harmonize itself the orchestrator reruns it (real_project), this part never attaches a repo",
+  "rules": [
+   "AGENTS.md: run scripts/run_all_tests.py before committing (affected suites), --all before push/merge, 0 failed",
+   "AGENTS.md: kit/, scripts/, tests/ changes: mirror kit/ to .kit/ as the repo does (kit.py is the source in scripts/); no UI change here so DESIGN-PRINCIPLES does not bear"
+  ],
+  "updated_at": "2026-12-04T12:31:32Z"
  },
  "kind": "bug",
  "launched_at": "2026-12-04T12:26:51Z",
@@ -105,7 +114,7 @@
  "task": "1. redo_fault: the board-down refusal is the kit's fault, not the part's. 2. Under /tmp the redo log wrote nothing and said nothing: detect a test board another way, say when a row is skipped. 3. Refused pushes no longer reach the log since 854a059d: log push redos where pushes now fail, or drop that cause.",
  "title": "The redo log blames the right side and never goes silent",
  "train": "redo-log",
- "updated_at": "2026-12-04T12:31:01Z",
+ "updated_at": "2026-12-04T12:31:32Z",
  "work_branch": "main",
  "working_by": "owner"
 }
