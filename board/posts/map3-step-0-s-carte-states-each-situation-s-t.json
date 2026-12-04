@@ -16,6 +16,7 @@
  "parent": "MAP2",
  "part": "MAP3",
  "planned_by": "orchestrator",
+ "removed": true,
  "repo": "anlonlt/board",
  "status": "held: Waits on the owner's answer on the map's direction (incremental pieces, Gemini's points), like MAP4 and MAP2V.",
  "subtasks": [
@@ -56,5 +57,6 @@
  "task": "The owner's goal (M1, m1-owner-map-design): any model, even the weakest, answers any request about a project with the map, before he has to ask. MAP2 measured on board (answer key v2, Haiku, blind): no map 56-60%, the surveyed BOARD-CARTE.md 68%, the oracle (the same carte with each trap stated outright) 89%. The 21 points between are content the carte does not say.\n\n1. Step 0's survey (`step0/survey-map.md`) writes, for each row of the aiguillage, the traps of that situation where the agent reads it (symptom, cause, the command or check that avoids it), drawn from the history (the owner's corrections, the ledger, issues, lessons), never from the benchmark's keys.\n2. Run it blind on board in a clean copy (no keys, no harness, no MAP2 record), commit the resulting BOARD-CARTE.md with its generator and test, replacing the mechanical one.\n3. Blind A/B with `scripts/map_ab.py` (canary first): the new carte vs no map and vs the oracle, 3 runs per pair; the bar: the gap to the oracle halves.\n4. The parts keep it: a step that changes what a carte section names updates that section; `done` runs the generator's check.\n",
  "title": "Step 0's carte states each situation's traps: the gap to the oracle halves",
  "train": "map",
+ "updated_at": "2026-12-04T03:48:15Z",
  "work_branch": "map2"
 }
