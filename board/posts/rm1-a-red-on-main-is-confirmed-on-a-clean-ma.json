@@ -1,13 +1,29 @@
 {
- "body": "reading MainCheck and record_red in run_all_tests",
+ "artifacts": [
+  ".board/map/modules/test-runner.json",
+  "scripts/kit.py",
+  "scripts/run_all_tests.py",
+  "tests/test_cl85_red_on_main.py",
+  "tests/test_rm1_red_confirmed.py"
+ ],
+ "bars": [
+  "4 red steps for one suite (tests/test_cl16_board_in_git.py) filed on 2026-12-04 before this step, 2 dropped by hand as green again; a flake on main now files 0 (test_I1)",
+  "2 of 2 reruns on main, each with 0 other suites running, in the 3-suite and 7-suite parallel runs (test_I2, test_stress_I2)",
+  "0 of the part's session variables reach the main rerun, out of 4 planted (test_I3)",
+  "1 red step closed by itself out of 2 open in the fixture: the one whose suite passed on main (test_I5)",
+  "1 run on the real origin/main for a real suite found green, 0 steps (test_I8)",
+  "137 of 141 suites pass in the full run, 0 failed; 4 red on main, each confirmed twice alone (none touched here, each already a red step)"
+ ],
+ "body": "A suite that fails once on main no longer files a red step: it must fail twice there, each time with no other suite running, on a fresh copy of main and without the part's own settings. A red step whose suite has since passed on main now closes by itself, and dropping one says it is running the suite instead of sitting silent.\n\n### What changed\n- **Confirmed before it is a step.** When a suite fails on a branch, the run now waits until no other suite is running, fetches main, and reruns the suite there twice in a clean copy with a clean environment. Only two failures in a row make it \"red on main\". One pass there means a flake: no step, and the branch's failure stops the run as before.\n- **Closes itself.** Every pass seen on main (a recheck there, or a run on main's own commit) is noted on that commit. At the orchestrator's resume, and at the end of such a run, an open red step whose suite passed on main is closed with a line saying so. A red confirmed on a commit removes an older pass noted on that same commit, so it cannot close its fresh step.\n- **Step drop speaks first.** Before rechecking a red suite it says which suite, on which commit, and that it can take up to 1800 s.\n\n### Why\nOn 2026-12-04 the cl16 suite (about 85 s) filed four red steps in one day. Two were dropped by hand within hours as green again. The old recheck ran once, beside the other suites, with the part's own variables.",
  "branch": "rm1",
+ "breaks": "revert",
+ "check": "python3 -m unittest tests.test_rm1_red_confirmed tests.test_cl85_red_on_main tests.test_red_step_drop -v",
  "checkpoint": {
-  "at": "2026-12-04T12:38:59Z",
+  "at": "2026-12-04T12:47:17Z",
   "branch": "rm1",
   "pushed": true,
-  "sha": "811b2463"
+  "sha": "7cc098ac"
  },
- "claimed_at": "2026-12-04T12:55:08Z",
  "column": "info",
  "created_at": "2026-12-04T12:29:38Z",
  "damage": "2026-12-04: three false 'red on main' steps for test_cl16 (green on main every time) cost relaunches and orchestrator time",
@@ -17,6 +33,27 @@
   "bytes": 13381
  },
  "from": "orchestrator",
+ "goal_test": {
+  "at": "2026-12-04T12:39:39Z",
+  "cases": {
+   "I8": {
+    "fixtures": [],
+    "pass": true,
+    "ran": 2,
+    "real": [
+     ".kit/board_data/board.db"
+    ],
+    "tests": [
+     "OnTheRealRepo.test_I8_a_real_suite_is_rechecked_on_the_real_origin_main_and_found_green",
+     "OnTheRealRepo.test_I8_the_live_boards_open_red_steps_are_checked_against_mains_record"
+    ],
+    "tests_pass": true
+   }
+  },
+  "commit": "811b2463",
+  "pass": true
+ },
+ "handoff": "RF1 (same train) can rely on red steps being real: a red step now means two failures alone on a fresh main. `kit.py red --green <suites> --main <sha>` closes open red steps; run_all_tests calls it after any run that saw a suite pass on main.",
  "intent": {
   "at": "2026-12-04T12:32:10Z",
   "cases": [
@@ -103,16 +140,16 @@
   "was": "RED-G2F-CL89-REDO-BOARD goes first (place 5, RM1 is 8): repairs damage (tests/test_g2f_cl89_redo_board.py is re…); launch `red-g2f-cl89-red-on-main-tests-test-g2f-cl89-redo-boa`",
   "why": "RED-G2F-CL89 is already running (session_01AE1HGkqTR6zFdsguMdYGf7); false reds keep filing steps"
  },
- "orchestrator": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
+ "not_checked": [
+  "the real cl16 flake itself was not reproduced here (it needs a loaded machine); the tests plant the flake instead",
+  "a device that lacks a tool still files a red step after two clean runs (case I7, outside)"
+ ],
+ "orchestrator": "session_01AE1HGm1uiR5tpEh1Di5UmY",
  "orchestrator_device": "web",
- "orchestrator_name": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
- "orchestrator_unreached": null,
+ "orchestrator_name": "session_01AE1HGm1uiR5tpEh1Di5UmY",
  "part": "RM1",
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
- "review_orchestrator": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
- "review_orchestrator_device": "web",
- "review_orchestrator_name": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
  "runner": "claude-web",
  "session_id": "session_01AE1HGm6dEANpsgotkXx4G5",
  "sources": [
@@ -140,7 +177,8 @@
  "task": "1. run_all_tests MainCheck reruns a failing suite once, in the part's env, beside other suites: a slow suite (cl16, ~85 s) flakes and files a red step. Confirm twice, alone, on a clean origin/main worktree before record_red. 2. An open red step whose suite passes on main closes itself (at resume or the next main check). 3. step drop's recheck says it is running the suite (up to 1800 s) instead of looking hung.",
  "title": "A red on main is confirmed on a clean main before it becomes a step, and closes itself when main is green",
  "train": "redo-log",
- "updated_at": "2026-12-04T12:55:08Z",
+ "updated_at": "2026-12-04T12:55:32Z",
+ "verdict": "A red on main is now confirmed twice, alone, on a clean fresh main before it becomes a step, closes itself once main is green, and step drop says what it runs.",
  "work_branch": "main",
  "working_by": "owner"
 }
