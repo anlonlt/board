@@ -18,6 +18,11 @@ import map_ab  # noqa: E402
 import run_all_tests  # noqa: E402
 
 
+def _load(p):
+    with open(p, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
 def items(n_per_kind, kinds=("a", "b")):
     return [{"id": "%s%d" % (k, i), "kind": k} for i in range(n_per_kind) for k in kinds]
 
@@ -145,7 +150,7 @@ class TestI4TestRunner(unittest.TestCase):
         names = ["tests/test_a.py", "tests/test_b.py", "tests/test_c.py", "kit/board/test_x.py", "kit/board/test_p.js"]
         out = []
         for n in names:
-            out.append((n, mk(n), run_all_tests.PAGE if n.endswith(".js") else None))
+            out.append((n, mk(n), None))
         return out
 
     def run_suites(self, todo, keep_going=False):
@@ -247,8 +252,8 @@ class TestI7RealKey(unittest.TestCase):
         wd = map_ab.workdir_for
         map_ab.workdir_for = lambda arm, src=ROOT: tempfile.mkdtemp(prefix="cn1_wd_")
         self.addCleanup(setattr, map_ab, "workdir_for", wd)
-        map_ab.plan(d, key=map_ab.DEFAULT_KEY, seed=8)
-        total = len(json.load(open(os.path.join(d, "plan.json")))["trials"])
+        map_ab.plan(d, key_path=map_ab.DEFAULT_KEY, seed=8)
+        total = len(_load(os.path.join(d, "plan.json"))["trials"])
         n = []
 
         def broken(prompt, cwd, model, max_turns, timeout):        # run 8's fault: every session errs
@@ -269,13 +274,14 @@ class TestKitBatchCommand(unittest.TestCase):
         its = [{"id": "a%d" % i, "kind": "a", "cmd": "echo a%d > a%d.txt" % (i, i), "outputs": ["a%d.txt" % i]} for i in range(3)]
         its.insert(1, {"id": "b0", "kind": "b", "cmd": "echo b0", "outputs": ["never.txt"]})
         p = os.path.join(d, "items.json")
-        json.dump(its, open(p, "w"))
+        with open(p, "w", encoding="utf-8") as fh:
+            json.dump(its, fh)
         r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "scripts", "kit.py"), "batch", "run", p,
                             "--report", os.path.join(d, "r.json")], capture_output=True, text=True, cwd=d, timeout=60)
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
         self.assertIn("missing output: never.txt", r.stdout)
         self.assertFalse(os.path.exists(os.path.join(d, "a1.txt")))   # the rest never started
-        self.assertEqual(json.load(open(os.path.join(d, "r.json")))["stopped"], "canary")
+        self.assertEqual(_load(os.path.join(d, "r.json"))["stopped"], "canary")
 
 
 if __name__ == "__main__":

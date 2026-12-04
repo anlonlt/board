@@ -308,7 +308,18 @@ def _through_batch(seg: list[str]) -> bool:
 def batch_refusal(command: str) -> str | None:
     """A shell loop (for/while/until, xargs, parallel) of `claude -p` sessions, or more than 3 in one command, without
     `kit.py batch`: the reason, else None. A command that goes through kit.py batch is never refused."""
-    segs = segments(command)
+    segs = []
+    for seg in segments(command):          # shlex keeps a run of operators as one word (`);`): split there too
+        cur = []
+        for t in seg:
+            if t and all(ch in ";&|()" for ch in t):
+                if cur:
+                    segs.append(cur)
+                cur = []
+            else:
+                cur.append(t)
+        if cur:
+            segs.append(cur)
     if any(_through_batch(s) for s in segs):
         return None
     depth, launches, looped = 0, 0, 0
