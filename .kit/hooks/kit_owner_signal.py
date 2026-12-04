@@ -61,7 +61,43 @@ def correction_of(prompt):
 SWEAR = re.compile(r"\b(?:(?:a|an) (?=\w*(?:fuck|shit|bitch|cunt|dumb|stupid|idiot|moron|retard|puss|fag|ass)))?(?:the (?:fuck|hell)|fuck\w*|f\*+\w*|shit\w*|bullshit|wtf|bitch\w*|cunt\w*|dumb|stupid|idiot\w*|"
                    r"moron\w*|retard\w*|pussy|faggot\w*|damn\w*|ass(?:hole)?s?|crap|jesus|christ|omg|god ?damn\w*|"
                    r"like a|or what|literally)\b", re.I)
+# EM6 (EM5's real-project run on harmonize, 2026-12-04: "the filter turns \"for fuck's sake\" into \"for 's sake\""): an oath
+# goes whole, with what it holds ("for ...'s sake", "damn it", "holy shit", "oh my god", his French ones), before the single
+# words go, so the sentence left reads as his ("Damn it, you pushed to main" -> "You pushed to main")
+SWEAR_PHRASE = re.compile(
+    r"(?<![\w'’])(?:"
+    r"for (?:fuck|f\*+|feck|frig|god|christ|chris|pete|heaven|goodness)(?:['’]?s)? ?sakes?|for chrissakes?|for crying out loud|"
+    r"(?:god ?)?(?:damn|dammit|damnit|goddammit|fuck|f\*+|screw|sod|bugger)(?:ed|ing)? (?:it|this|that|me|you|off|all)(?: all)?(?![\w'’])|"
+    r"(?:god ?)?dam+n?it|goddam+n?it|"
+    r"(?:holy|bloody|fucking|fuckin['’]?) (?:shit|crap|hell|cow|fuck|christ|god|moly)\w*|"
+    r"you (?:(?:fucking|fuckin|dumb|stupid|little|absolute|retarded|bloody) )*(?:bitch|cunt|idiot|moron|retard|asshole|dumbass|pussy)\w*|"
+    r"(?:oh )?my (?:fucking )?(?:god|gosh|lord)|oh (?:god|shit|fuck|crap|lord|man)|"
+    r"(?:putain|bordel) de (?:merde|bordel|dieu)|nom d['’e] ?dieu|bon dieu(?: de merde)?|"
+    r"putains? d['’e] ?|"
+    r"[çc]a (?:me )?fait chier|fait chier|putain\w*|bordel|merde\w*|connard\w*|connasse\w*|abruti\w*"
+    r")(?![\w'’])", re.I)
 MIN_WORDS = 3
+# EM6 I7 (the owner, via orchestrator 6, 2026-12-04: "an insult or frustration-only sentence (\"why the fuck are you so
+# slow\") is never logged as a rule. Only instructions or facts are"): a sentence made only of these words says how he
+# feels, not what to do or what is so; it is skipped, and the next sentence that says something is the one kept
+VENT_WORDS = frozenset((
+    "you", "a", "an", "are", "what", "or", "i", "me", "it", "so", "then",
+    "why", "how", "is", "was", "were", "be", "being", "am", "i'm", "you're", "your", "what's", "this", "that", "the", "of",
+    "with", "at", "all", "just", "such", "really", "always", "still", "again", "today", "ever", "now", "yet", "even", "too",
+    "very", "completely", "totally", "absolutely", "seriously", "honestly", "man", "come", "on", "do", "does", "don't",
+    "doesn't", "never", "learn", "get", "time", "every", "wrong", "slow", "slowly", "useless", "lazy", "bad", "terrible",
+    "awful", "annoying", "hopeless", "pathetic", "careless", "sloppy", "clueless", "incompetent", "ridiculous",
+    "unbelievable", "insane", "joke", "kidding", "serious", "tired", "sick", "fed", "up", "frustrating", "exhausting",
+    "useless", "worthless", "unreliable", "dense", "thick", "hard", "difficult", "impossible", "work", "with", "anything",
+    "can't", "cannot", "believe", "god", "please", "oh", "ugh", "wow", "here", "we", "go", "same", "thing", "shit", "fuck"))
+
+LINKS = frozenset(("so", "then", "and", "but", "ok", "okay", "well", "now", "also"))
+
+
+def _vents(clause):
+    """EM6 I7: a clause made only of VENT_WORDS, with at least one that is not a mere link ("so then," stays)."""
+    ws = [w.lower().replace("’", "'") for w in re.findall(r"[A-Za-z][A-Za-z'’-]*", clause)]
+    return bool(ws) and all(w in VENT_WORDS for w in ws) and not all(w in LINKS for w in ws)
 
 
 def mistake_of(prompt):
@@ -69,13 +105,22 @@ def mistake_of(prompt):
     (MIN_WORDS words or more once the swear words are out), or "" when nothing is left (a bare expletive, an insult)."""
     body = re.sub(r"```.*?```|^\s*>.*$", " ", str(prompt or ""), flags=re.S | re.M)
     for sent in re.findall(r"[^.!?\n]+[.!?]*", body):
-        clean = re.sub(r"\s+", " ", SWEAR.sub(" ", sent))
+        clean = re.sub(r"\s+", " ", SWEAR.sub(" ", SWEAR_PHRASE.sub(" ", sent)))
+        clean = re.sub(r"(?<![\w])['’]s\b", " ", clean)          # EM6: never a possessive left without its word
         clean = re.sub(r"\s+([,?!.])", r"\1", clean)
         clean = re.sub(r",(?:\s*,)+", ",", clean).strip(" ,;:-")
+        clean = re.sub(r"[,;:]+\s*([?!.])", r"\1", clean)          # EM6: "again, damn it." is "again.", never "again,."
         clean = re.sub(r"([?!.])[?!.]+", r"\1", clean)
+        # EM6 I7: a clause that only vents ("You're hopeless, run the tests") goes, the instruction stays
+        parts = re.split(r"(?<=[,;:])\s+", clean)
+        keep = [c for c in parts if not _vents(c)]
+        if keep and len(keep) < len(parts):
+            clean = " ".join(keep).strip(" ,;:-")
+            clean = re.sub(r"[,;:]+\s*$", "", clean)
+            if parts[-1] not in keep and re.search(r"[?!.]$", parts[-1]) and not re.search(r"[?!.]$", clean):
+                clean += parts[-1][-1]
         words = re.findall(r"[A-Za-z][A-Za-z'’-]*", clean)
-        if len(words) >= MIN_WORDS and not all(w.lower() in ("you", "a", "an", "are", "what", "or", "i", "me", "it", "so", "then")
-                                               for w in words):
+        if len(words) >= MIN_WORDS and not all(w.lower().replace("’", "'") in VENT_WORDS for w in words):
             return clean[:1].upper() + clean[1:]
     return ""
 

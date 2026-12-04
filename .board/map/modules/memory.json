@@ -4,9 +4,12 @@
   ".board/memory/archive/ledger.md",
   ".board/memory/ledger.md",
   ".kit/hooks/kit_owner_signal.py",
+  ".kit/hooks/kit_stop.py",
   ".kit/kit.py",
   ".kit/ledger.py",
+  ".kit/lessons.md",
   "kit/hooks/kit_owner_signal.py",
+  "kit/hooks/kit_stop.py",
   "kit/ledger.py",
   "kit/lessons.md",
   "scripts/kit.py",
@@ -15,13 +18,11 @@
   "tests/test_em1_enforced_memory.py",
   "tests/test_em2_ledger_checks.py",
   "tests/test_em5_one_rule_per_topic.py",
+  "tests/test_em6_swear_phrases.py",
   "tests/test_m10_fix_kinds.py",
   "tests/test_m16_orchestrator_errors.py",
   "tests/test_m19_found_work.py",
-  "tests/test_sw3_memory_sweep.py",
-  "kit/hooks/kit_stop.py",
-  ".kit/hooks/kit_stop.py",
-  ".kit/lessons.md"
+  "tests/test_sw3_memory_sweep.py"
  ],
  "entries": [
   {
@@ -44,11 +45,14 @@
    "was": "memory:design-gate"
   },
   {
-   "ask": "M19: the owner's corrections are logged for every role (part, review, clerk, orchestrator) with the role in the ledger entry (kit_owner_signal.py); done refuses a post whose handoff, not_checked or body names work to do that is not a planned step or marked `| not a step: <why>` (found_work); promised_steps reads every role's comments and posts; EM5: a message that is only swearing is not logged, a correction keeps the mistake without the swear words (mistake_of)",
+   "ask": "M19: the owner's corrections are logged for every role (part, review, clerk, orchestrator) with the role in the ledger entry (kit_owner_signal.py); done refuses a post whose handoff, not_checked or body names work to do that is not a planned step or marked `| not a step: <why>` (found_work); promised_steps reads every role's comments and posts; EM5: a message that is only swearing is not logged, a correction keeps the mistake without the swear words (mistake_of); EM6: an oath goes whole with what it holds (\"for fuck's sake\", \"damn it\", \"holy shit\", \"oh my god\", his French ones: SWEAR_PHRASE), so the sentence left reads as his; EM6 I7: a sentence or clause that only vents (\"why the fuck are you so slow\": VENT_WORDS, _vents) is never logged, only instructions or facts",
    "read": [
     "test:tests/test_m19_found_work.py",
     "kit/hooks/kit_owner_signal.py::mistake_of",
-    "test:tests/test_em5_one_rule_per_topic.py::test_stress_I4_the_real_o83_to_o85_messages"
+    "test:tests/test_em5_one_rule_per_topic.py::test_stress_I4_the_real_o83_to_o85_messages",
+    "text:kit/hooks/kit_owner_signal.py::SWEAR_PHRASE",
+    "test:tests/test_em6_swear_phrases.py",
+    "kit/hooks/kit_owner_signal.py::_vents"
    ],
    "by": "m19-any-role-s-correction-is-logged-and-foun",
    "was": "rule:found-work-planned"
@@ -80,7 +84,7 @@
    "was": "rule:d6-no-new-step"
   },
   {
-   "ask": "log a lesson or read what the project keeps between sessions; EM5: a lesson or ledger row a hook, test or refusal enforces (any spec) prints 0 lines in resume, only a count; SW3: the stop hook's sweep closes a live rule, observation or fix fixed in code to the archive with its commit (a theme's one checked entry stays) and flags dead names, the unchecked and come-backs, saying only changes",
+   "ask": "log a lesson or read what the project keeps between sessions; EM5: a lesson or ledger row a hook, test or refusal enforces (any spec) prints 0 lines in resume, only a count; SW3: the stop hook's sweep closes a live rule, observation or fix fixed in code to the archive with its commit (a theme's one checked entry stays) and flags dead names, the unchecked and come-backs, saying only changes; EM6: that count line names the command that prints them, `kit.py lessons [--role R] --enforced` (lessons_enforced_cmd)",
    "read": [
     "kit/ledger.py",
     "kit/lessons.md",
@@ -93,7 +97,9 @@
     "kit/ledger.py::_nesting_gone",
     "scripts/kit.py::memory_sweep",
     "kit/hooks/kit_stop.py::memory_sweep",
-    "test:tests/test_sw3_memory_sweep.py"
+    "test:tests/test_sw3_memory_sweep.py",
+    "scripts/kit.py::lessons_enforced_cmd",
+    "test:tests/test_em6_swear_phrases.py::test_I5_the_count_line_names_the_enforced_flag"
    ],
    "by": "map6-the-map-is-one-whole-made-of-domain-modu"
   }

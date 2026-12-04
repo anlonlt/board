@@ -278,3 +278,11 @@ design_check: test:tests/test_cu1_one_pass.py::R18Measured
 design_breaks: sed -i 's/^TOOL_OUTPUT_FITS_CHARS = 30000/TOOL_OUTPUT_FITS_CHARS = 50000/' scripts/kit.py .kit/kit.py
 design_proved: 5a9393406868 origin/cu1
 created_at: 2026-12-04T12:35:39Z
+
+## O89 (observation, active): The owner corrected the session: "Your prompt follows; first commit it to docs/prompts/em6-the-swear-filter-keeps-the-sentence-whol."
+scope: project
+enforced_by: open
+theme: session-error
+quote: Your prompt follows; first commit it to docs/prompts/em6-the-swear-filter-keeps-the-sentence-whol.md on your branch (it could not be pushed to the board), then read it and do it. Never attach a repo: the real-project run on anlonlt/harmonize is the orchestrator's (done says pending until then). <prompt path="docs/prompts/em6-the-swear-filter-keeps-the-sentence-whol.md"> Board, part EM6: The swear filter keeps the sentence whole, and the lessons count line points where they are. Train `enforced-memory`. Your step's post: `em6-the-swear-filter-keeps-the-sentence-whol` (it exists already). Run `p
+source: session 2cfd92d0-02c8-51dd-8cf3-96ba9ecd2282 (session)
+created_at: 2026-12-04T12:45:19Z
