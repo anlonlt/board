@@ -430,8 +430,27 @@ def topic_clashes(entries):
     return [(t, ids) for t, ids in sorted(by.items()) if len(ids) > 1]
 
 
+# DY1 (the owner, 2026-12-04: "they use real data, but they don't actually work with real data"): a rule of his (kind
+# rule, his words in `quote`) enters the ledger only with what enforces it: a check, or the live step planned to write
+# one (`kit.py ledger observe ... --post <step>`, which records the design). R16, R17 and R18 entered with nothing and
+# turned two suites red on main the moment he spoke.
+OWNER_RULE_NO_CHECK = ("REFUSED: a rule of the owner's enters the ledger with its check: --enforced-by test:<file>[::<Class>], "
+                       "hook:<name>, code:<file>#<text> or refusal:<file>#<text>, or --post <the live step that will write it> "
+                       "(its design is recorded); `open` is not a check")
+
+
+def owner_rule_unchecked(kind, quote, enforced_by, planned=""):
+    """DY1: the refusal when an owner's rule (kind rule, his words in `quote`) would enter with no check and no planned
+    step, else ''."""
+    if str(kind or "").strip().lower() != "rule" or not str(quote or "").strip():
+        return ""
+    if check_specs(enforced_by) or str(planned or "").strip():
+        return ""
+    return OWNER_RULE_NO_CHECK
+
+
 def observe(memory_dir, summary, quote="", source="", scope="project", theme="", kind="observation",
-            enforced_by="", because="", rejected="", replaces="", entry_id=None, refines="", topic=""):
+            enforced_by="", because="", rejected="", replaces="", entry_id=None, refines="", topic="", planned=""):
     """Silently log an observation/rule/decision/lesson as active immediately (zero approval friction).
     A rule or decision that `refines` a live one, or a correction (the owner's words in `quote`, or a `topic`) that shares
     a live correction's topic (its `topic:`, else its theme), rewrites that one instead of adding a second (EM5). Returns {ok, entry, conflicts, path} (+ rewrote, archived)."""
@@ -455,11 +474,11 @@ def observe(memory_dir, summary, quote="", source="", scope="project", theme="",
                          "hook:<name>, code:<file>[#text], refusal:<file>#<text>)" % vague}
     with _locked(memory_dir):
         return _observe(memory_dir, summary, quote, source, scope, theme, kind, enforced_by, because, rejected,
-                        replaces, entry_id, refines=refines, topic=topic)
+                        replaces, entry_id, refines=refines, topic=topic, planned=planned)
 
 
 def _observe(memory_dir, summary, quote, source, scope, theme, kind, enforced_by, because, rejected, replaces, entry_id,
-             refines="", topic=""):
+             refines="", topic="", planned=""):
     entries = load_entries(memory_dir)
     refines = str(refines or "").strip()
     if refines or kind in RULE_KINDS:
@@ -479,12 +498,19 @@ def _observe(memory_dir, summary, quote, source, scope, theme, kind, enforced_by
             target = next((e for e in entries if t and e["status"] == "active" and e["kind"] in RULE_KINDS
                            and is_correction(e) and topic_of(e) == t), None)
         if target is not None:
+            why = owner_rule_unchecked(target["kind"], target.get("quote") or quote,
+                                       _merge_specs(target.get("enforced_by"), new.get("enforced_by")), planned)
+            if why:
+                return {"error": why}
             if entry_id and entry_id != target["id"]:
                 return {"error": "%s is the live rule on this topic: rewrite it (--refines %s), never a second one"
                                  % (target["id"], target["id"])}
             arch_id = _rewrite(memory_dir, entries, target, new)
             path = save_entries(memory_dir, entries)
             return {"ok": True, "entry": target, "rewrote": target["id"], "archived": arch_id, "conflicts": [], "path": path}
+    why = owner_rule_unchecked(kind, quote, enforced_by, planned)
+    if why:
+        return {"error": why}
     scopes = _norm_scopes(scope)
     conflicts = find_conflicts(entries, summary, scopes, theme=theme.strip().lower())
     prefix = {"observation": "O", "rule": "R", "decision": "D", "principle": "P", "lesson": "L", "fix": "F"}[kind]

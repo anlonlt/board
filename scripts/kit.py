@@ -11735,7 +11735,105 @@ def resume(m, db_path=None, alive=None, cli=None, session=None, now=None):
                    "TaskUpdate in_progress for each [~]. A step whose session is \"not running\" and not done: relaunch it with its "
                    "relaunch line (`kit.py launch <post> --continue`), within the device cap, without asking; only a step that "
                    "waits on the owner waits for his answer (CL17).")
-    return "\n".join(out) + "\n"
+    return resume_fit("\n".join(out) + "\n")
+
+
+# ---------------------------------------------------------------- DY1: resume fits its budget by itself
+# The owner, 2026-12-04: "they use real data, but they don't actually work with real data, otherwise it would dynamically
+# adjust always without turning red". LR1's bar stays where it is (never raised); as the board grows, resume folds its
+# least useful lines first, section by section, until it fits: a step's detail lines, then goals and history pointers,
+# then long lines cut short, then each item down to its id. An item (a step, a question, a red suite, a comment) is never
+# dropped: each open step and question stays named, so a board whose open items alone pass the bar prints them all.
+RESUME_BYTES = 20000                                  # LR1's bar (tests/test_lr1_lean_resume.py I3), R18
+RESUME_FOLD_NOTE = ("(folded to fit %d bytes: the details are a command away: `kit.py train <train>` a train whole, "
+                    "`kit.py post <post>` a step, `kit.py queue` the queue)")
+# least useful first; a section not named here comes before the last three
+_FOLD_ORDER = ("## This device", "## The owner's decisions", "## The queue", "## Attached board", "## Train ",
+               "## Open questions", "## Red on main", "## The owner's unanswered comments")
+_ITEM = re.compile(r"^(?:- |\d+\. |\[repo )")
+_ID_END = re.compile(r"^[^`]*`[^`]+`")
+
+
+def _fold_rank(head):
+    for i, p in enumerate(_FOLD_ORDER):
+        if head.startswith(p) or head.startswith("#" + p):
+            return i
+    return len(_FOLD_ORDER) - 3.5
+
+
+def _fold_item(line, width):
+    """An item line cut to `width` characters, never shorter than its first `code` span (the post id); width 0: the
+    line up to that id (and its status marker), or its first 60 characters when it names none."""
+    m = _ID_END.match(line)
+    keep = m.end() if m else min(len(line), 60)
+    if width and len(line) <= max(width, keep):
+        return line
+    cut = max(width, keep) if width else keep
+    return line[:cut].rstrip() + ("…" if cut < len(line) else "")
+
+
+def resume_fit(text, budget=None):
+    """DY1: `text` folded until it fits `budget` bytes (RESUME_BYTES), least useful lines first; items never dropped."""
+    budget = RESUME_BYTES if budget is None else int(budget)
+    size = lambda ls: len(("\n".join(ls) + "\n").encode("utf-8"))  # noqa: E731
+    lines = text.rstrip("\n").split("\n")
+    if size(lines) <= budget:
+        return text
+    note = RESUME_FOLD_NOTE % budget
+    room = budget - len(note.encode("utf-8")) - 2
+    # sections: [head index, end index) by "##"/"###" headings; the text before the first and after the last stays whole
+    heads = [i for i, ln in enumerate(lines) if ln.startswith("## ") or ln.startswith("### ")]
+    if not heads:
+        return text
+    tail = len(lines)
+    while tail > heads[-1] + 1 and not lines[tail - 1].startswith(("- ", "  ")) and not _ITEM.match(lines[tail - 1]):
+        tail -= 1                                      # the closing paragraph after the last section is kept as it is
+    spans = [(h, (heads[k + 1] if k + 1 < len(heads) else tail)) for k, h in enumerate(heads)]
+    order = sorted(range(len(spans)), key=lambda k: (_fold_rank(lines[spans[k][0]]), -k))
+    body = {k: lines[a + 1:b] for k, (a, b) in enumerate(spans)}
+
+    def stage_repeats(ls):                             # what a step's detail says twice: a second checkpoint, no checklist
+        out, seen = [], False
+        for ln in ls:
+            if not ln.startswith("  "):
+                seen = False
+            elif ln.startswith("  no checklist"):
+                continue
+            elif "checkpoint `" in ln:
+                if seen:
+                    continue
+                seen = True
+            out.append(ln)
+        return out
+
+    def stage_history(ls):                             # the done steps' pointer (`kit.py train <t>` gives it)
+        return [ln for ln in ls if not ln.startswith("- history (")]
+
+    def stage_detail(ls):                              # a step's indented detail lines
+        return [ln for ln in ls if not ln.startswith("  ")]
+
+    def stage_goals(ls):
+        return [ln for ln in ls if not ln.startswith("goal: ")]
+
+    def stage_cut(width):
+        return lambda ls: [_fold_item(ln, width) if _ITEM.match(ln) else
+                           (ln[:width].rstrip() + "…" if len(ln) > width else ln) for ln in ls]
+
+    def stage_ids(ls):
+        return [_fold_item(ln, 0) for ln in ls if _ITEM.match(ln) or not ln.strip()]
+
+    def whole():
+        out = lines[:spans[0][0]]
+        for k, (a, _) in enumerate(spans):
+            out += [lines[a]] + body[k]
+        return out + lines[tail:]
+
+    for stage in (stage_repeats, stage_history, stage_detail, stage_goals, stage_cut(140), stage_cut(90), stage_ids):
+        for k in order:
+            body[k] = stage(body[k])
+            if size(whole()) <= room:
+                return "\n".join(whole() + ["", note]) + "\n"
+    return "\n".join(whole() + ["", note]) + "\n"
 
 
 # ---------------------------------------------------------------- M5: a resume prints only what changed
@@ -12916,6 +13014,28 @@ def plan_design(theme, post="", train="", db_path=None, check="", breaks="", now
         res["step"] = made
     if res.get("ok"):
         res["state"] = "enforced" if proof else "pending: not handled until its check is recorded; %d h after, a stalled or complete step with no check reopens it" % led.DESIGN_GRACE_H
+    return res
+
+
+def observe_rule(led, mdir, summary, kind, a, now=None):
+    """`kit.py ledger observe|decide` (DY1): an owner's rule with no check enters only with `--post <step>`, a step live
+    on the board that will write its check; the same write records that design (`ledger design`'s pending state), so it
+    reopens by itself if the step stalls or completes with no check."""
+    post = str(getattr(a, "post", "") or "").strip()
+    planned = ""
+    if post and kind == "rule" and not led.check_specs(a.enforced_by):
+        import time as _time
+        phase = led.step_phase(design_steps(getattr(a, "db", None)).get(post) or None, _time.time() if now is None else now)
+        if phase != "live":
+            return {"error": "REFUSED: --post %s: that step is %s; a rule of the owner's is planned onto a live step "
+                             "(D6), or enters with its check (--enforced-by ...)" % (post, phase)}
+        planned = post
+    res = led.observe(mdir, summary, quote=a.quote, source=a.source, scope=a.scope or "project", theme=a.theme,
+                      kind=kind, enforced_by=a.enforced_by, because=a.because, rejected=a.rejected,
+                      replaces=a.replaces, refines=a.refines, topic=a.topic, planned=planned)
+    if planned and res.get("ok"):
+        e = res["entry"]
+        res["design"] = led.mark_designed(mdir, led._rule_theme(e), planned)
     return res
 
 
@@ -14699,9 +14819,7 @@ def main(argv=None):
         elif a.action in ("observe", "decide"):
             kind = "decision" if a.action == "decide" else a.kind
             summary = a.summary or a.target or ""
-            res = led.observe(mdir, summary, quote=a.quote, source=a.source, scope=a.scope or "project", theme=a.theme,
-                              kind=kind, enforced_by=a.enforced_by, because=a.because, rejected=a.rejected,
-                              replaces=a.replaces, refines=a.refines, topic=a.topic)
+            res = observe_rule(led, mdir, summary, kind, a)
         elif a.action == "fix":                          # M10: one fix, its kind
             res = led.record_fix(mdir, a.theme or a.kind if a.kind != "observation" else a.theme, a.summary or a.target or "", a.source, quote=a.quote)
         elif a.action == "kinds":

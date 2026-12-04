@@ -242,7 +242,7 @@ created_at: 2026-12-04T11:26:42Z
 
 ## R16 (rule, active): Orchestrator 5 wrote LG1's loop decision with a raw ArtifactData update instead of kit.py loop --decide (which needed one read first), and messaged the part to let the path through instead of making it a step
 scope: project
-enforced_by: open
+enforced_by: test:tests/test_lg1_loop_guard.py::I6PartStops.test_stress_I6_reporting_or_deciding_a_loop_never_counts_as_a_refusal; test:tests/test_lg1_loop_guard.py::I7Orchestrator
 theme: a broken guard is fixed, never worked around
 quote: So why are you skipping over the broken loop guard instead of fixing it ? Isn't it supposed to be a rule ? Why are you not listening to rules ?
 source: chat 2026-12-04
@@ -250,7 +250,7 @@ created_at: 2026-12-04T12:06:55Z
 
 ## R17 (rule, active): Orchestrator 5 asked the owner to choose (relaunch CL89, narrow a guard) while in auto mode
 scope: project
-enforced_by: open
+enforced_by: refusal:kit/board/post_gate.py#full_auto: apply the default and go on
 theme: the orchestrator never asks the owner what it can decide: it acts and reports
 quote: Why the fuck are you asking be the question??? Are you not on fucking auto mode ????
 source: chat 2026-12-04
@@ -258,7 +258,7 @@ created_at: 2026-12-04T12:15:30Z
 
 ## R18 (rule, active): resume's 20 KB bar was picked by LR1, not measured; resume needed trimming twice in one day
 scope: project
-enforced_by: open
+enforced_by: test:tests/test_dy1_growing_data.py::ResumeFits
 theme: a limit is measured, never guessed; what keeps needing repair is a bug
 quote: Then measure what size actually fits, don't guess. And sometimes that constantly needs a repair is a bug
 source: chat 2026-12-04
