@@ -258,7 +258,7 @@ created_at: 2026-12-04T12:15:30Z
 
 ## R18 (rule, active): resume's 20 KB bar was picked by LR1, not measured; resume needed trimming twice in one day
 scope: project
-enforced_by: test:tests/test_dy1_growing_data.py::ResumeFits
+enforced_by: test:tests/test_lr1_lean_resume.py::OnTheLiveBoard
 theme: a limit is measured, never guessed; what keeps needing repair is a bug
 quote: Then measure what size actually fits, don't guess. And sometimes that constantly needs a repair is a bug
 source: chat 2026-12-04

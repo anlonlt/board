@@ -174,7 +174,8 @@ class MemoryLedgerFlow(unittest.TestCase):
         self.assertEqual((self.mdir / "ledger.md").read_text(), before)
 
     def test_resume_prints_the_rule_not_its_evidence(self):
-        ledger.observe(str(self.mdir), "Keep it short", quote="why so long ?", source="c1", kind="rule")
+        ledger.observe(str(self.mdir), "Keep it short", quote="why so long ?", source="c1", kind="rule",
+                       planned="a-live-step")      # DY1: his rule enters with a check or a planned step
         ledger.observe(str(self.mdir), "A moved host is not a refusal", source=".story/lessons/a.md", kind="lesson")
         out = "\n".join(ledger.format_resume(str(self.mdir), "part"))
         self.assertIn("- **R1**: Keep it short\n", out + "\n")
