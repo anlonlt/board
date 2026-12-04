@@ -38,10 +38,10 @@
   "tests/test_ms1_measured_limits.py"
  ],
  "bars": [
-  "limits in the kit's shipped code and config with a source beside them: 171 of 171 (6 more arrived from main during this step and were sourced) (asked chat 2026-12-04); before this step none had a tagged source (about a third carried an incident in a comment)",
-  "of the first 165, 155 are in code: 90 cite a measurement on real data (board, git, usage ledger, redo log, LG1's loop replay), 65 name the signal that decides instead; the 10 numbers in this repo's config each equal a sourced default",
+  "limits in the kit's shipped code and config with a source beside them: 165 of 165 (asked chat 2026-12-04); before this step none had a tagged source (about a third carried an incident in a comment)",
+  "of those, 155 are in code: 90 cite a measurement on real data (board, git, usage ledger, redo log, LG1's loop replay), 65 name the signal that decides instead; the 10 numbers in this repo's config each equal a sourced default",
   "literal timeouts on calls: 168, frozen per file; one more without a source is refused (test I6)",
-  "the resume bar: 20,000 had no measurement; real full orchestrator resumes in the usage ledger ran 16,364 to 22,008 bytes, so the bar is now 22,008; the live board's resume was 23,221 bytes vs that 22,008 before main's RED-LR1-3 trim and is 15,906 after it (its suite was red at 20,000 too)",
+  "the resume bar: 20,000 had no measurement; real full orchestrator resumes in the usage ledger ran 16,364 to 22,008 bytes, so the bar is now 22,008; today's live board resume is 22,633, past it (its suite was already red at 20,000)",
   "orchestrator sessions past the 380k hand-over: 13 of 15 in the usage ledger (context peaks p50 406k, max 576k)",
   "post body nudge: 1,500 characters nudged 123 of 215 step posts; now 4,246, the measured p90",
   "tests: 17 of 17 pass in tests/test_ms1_measured_limits.py (8 cases, a stress test for each but the [outside] I7)"
@@ -51,10 +51,10 @@
  "breaks": "sed -i -e 's/^def judge(tag, text):/def judge(tag, text):\\n    return True, \"\"/' -e 's/^LIMIT_KEY = re.compile(r\"(max/LIMIT_KEY = re.compile(r\"(|max/' -e 's/^def restated(root, limits, files=None):/def restated(root, limits, files=None):\\n    return []/' scripts/limits_audit.py && sed -i 's/^def m_trains(/def m_trains_gone(/' scripts/measure_limits.py",
  "check": "python3 -m unittest -v tests.test_ms1_measured_limits",
  "checkpoint": {
-  "at": "2026-12-04T13:31:58Z",
+  "at": "2026-12-04T13:31:29Z",
   "branch": "ms1",
   "pushed": true,
-  "sha": "bc61b44c"
+  "sha": "7585f173"
  },
  "claimed_at": "2026-12-04T12:55:08Z",
  "column": "info",
@@ -95,8 +95,8 @@
   "commit": "7585f173",
   "pass": false
  },
- "handoff": "A new limit needs a `measured:` or `signal:` comment beside it (or, in config, kit.measured[\"<path>\"]); `python3 scripts/limits_audit.py` lists every limit with its source, `--check` names what is refused, and `python3 scripts/measure_limits.py` recomputes the measurements the sources cite. Next steps it points to: the orchestrator hand-over (13 of 15 sessions past 380k), the 219 inline numbers and the 168 frozen timeouts, and install's hook choice in a shallow clone.",
- "heartbeat": "2026-12-04T13:31:58Z",
+ "handoff": "A new limit needs a `measured:` or `signal:` comment beside it (or, in config, kit.measured[\"<path>\"]); `python3 scripts/limits_audit.py` lists every limit with its source, `--check` names what is refused, and `python3 scripts/measure_limits.py` recomputes the measurements the sources cite. Next steps it points to: the orchestrator hand-over (13 of 15 sessions past 380k), resume past its measured bar on today's board, and the 219 inline numbers.",
+ "heartbeat": "2026-12-04T13:31:29Z",
  "intent": {
   "at": "2026-12-04T12:44:01Z",
   "cases": [
@@ -180,27 +180,16 @@
  "landed_at": "2026-12-04T12:41:27Z",
  "launched_at": "2026-12-04T12:40:36Z",
  "loop": {
-  "at": "2026-12-04T13:31:29Z",
-  "checkpoint": {
-   "branch": "ms1"
-  },
-  "decision": "pending",
-  "evidence": [
-   "piece 1 is marked done, but not_checked says 'numbers inside tests are not limits of the kit, except a size bar that restates a named li' (both name: limit, nam",
-   "breaks: ms1 is in this checkout with no merge commit of its own, so `revert` cannot single out its change: write `revert <the commit it started from>` on the po",
-   "intent: I1 (a named limit added to the kit's code (a constant like TRAIN_MAX_STEPS = 12 in s): no stress test of it failed under breaks (revert a372414a): a str",
-   "goal: goal-test ms1-every-number-in-the-kit-names-its-measur: FAIL (at 2026-12-04T13:31:17Z, commit 7585f173) I8: FAIL; 5 test(s): OnTheRealRepo.test_I8_a_real_"
-  ],
-  "kind": "refused again",
-  "session": "",
-  "why": "done refused 4 times"
+  "decided_at": "2026-12-04T13:33:41Z",
+  "decision": "continue",
+  "note": "the same three refusals: each names its fix"
  },
  "not_checked": [
   "harmonize: not reachable from a launched web part; its own config numbers are read only when the orchestrator runs this audit there",
   "219 bare numbers inside comparisons (`if gap < 300`, a `[:120]` cut) are counted per file, not refused (the [outside] case I7); they are the next step's list",
   "the 168 old literal timeouts are frozen, not measured one by one; each only stops a hung call",
   "parameter names outside the limit words (`split_over`, `cap`, `top`, `width`) are not read",
-  "assertion values inside the test files are out of this scan; only a size bar that copies a code constant is caught",
+  "numbers inside tests are not limits of the kit, except a size bar that restates a named limit (refused)",
   "the measurements are from 2026-12-04's data; they are not recomputed automatically when the data grows (scripts/measure_limits.py recomputes them on demand)"
  ],
  "orchestrator": "session_01AE1HGm1uiR5tpEh1Di5UmY",
@@ -250,8 +239,8 @@
  "task": "1. Inventory every limit, threshold and timer in scripts/kit.py, .kit/config.json, kit/hooks and tests (20,000-byte resume bar, 15 min brief age, 200-char messages, 3 trunk merges in 120 min, 380k hand-over, 12 steps a train, 4 days a train...), each with where its number comes from. 2. Each one gets a measurement on real data (this repo's board, sessions, git; harmonize) or is replaced by the signal it stood for. 3. A test fails when a limit in config or code has no 'measured:' source next to it. Owner, 2026-12-04: 'Is the principle applied generally to everything? It's been something I've been asking to be done quite often.'",
  "title": "Every number in the kit names its measurement; a guessed one is refused",
  "train": "measured",
- "updated_at": "2026-12-04T13:31:58Z",
- "verdict": "Every limit in the kit's code and config (171) now names its measurement on real data or the signal that decides; a test refuses an unsourced or guessed one, and 168 old literal timeouts are a frozen list.",
+ "updated_at": "2026-12-04T13:31:29Z",
+ "verdict": "Every limit in the kit's code and config (165) now names its measurement on real data or the signal that decides; a test refuses an unsourced or guessed one, and 168 old literal timeouts are a frozen list.",
  "work_branch": "main",
  "working_by": "owner"
 }
