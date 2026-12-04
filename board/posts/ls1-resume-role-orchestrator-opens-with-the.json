@@ -1,0 +1,18 @@
+{
+ "body": "A new orchestrator's first resume must carry what it needs to take over, so its launch prompt is only the one command. Today: (1) resume --role orchestrator never prints the hand-over comment nor 'kit.py claim _orchestrator' and its write; orchestrator 4 got both only from its launch prompt. (2) web_takeover.py runs the orchestrator resume itself, so the session's own next 'resume --role orchestrator' printed 'nothing new since 09:03' (a delta against that run) and the agent had to use --full. Done when: on a session whose _orchestrator post names another session, resume --role orchestrator prints first the latest hand-over comment in full and the claim line (with the Artifact write it needs); and the first resume a session runs itself is whole, even after web_takeover ran one. Test both on a fixture board.",
+ "column": "info",
+ "created_at": "2026-12-04T09:23:41Z",
+ "from": "orchestrator",
+ "kind": "bug",
+ "part": "LS1",
+ "planned_by": "orchestrator",
+ "repo": "anlonlt/board",
+ "sources": [
+  "owner, 2026-12-04 chat with orchestrator 4"
+ ],
+ "status": "planned",
+ "task": "A new orchestrator's first resume must carry what it needs to take over, so its launch prompt is only the one command. Today: (1) resume --role orchestrator never prints the hand-over comment nor 'kit.py claim _orchestrator' and its write; orchestrator 4 got both only from its launch prompt. (2) web_takeover.py runs the orchestrator resume itself, so the session's own next 'resume --role orchestrator' printed 'nothing new since 09:03' (a delta against that run) and the agent had to use --full. Done when: on a session whose _orchestrator post names another session, resume --role orchestrator prints first the latest hand-over comment in full and the claim line (with the Artifact write it needs); and the first resume a session runs itself is whole, even after web_takeover ran one. Test both on a fixture board.",
+ "title": "resume --role orchestrator opens with the hand-over and the claim",
+ "train": "lean-start",
+ "work_branch": "main"
+}

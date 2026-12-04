@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T09:02:40Z",
+ "created_at": "2026-12-04T09:23:41Z",
  "rows": [
   {
    "at": 13,
@@ -334,8 +334,20 @@
    "train": "P-lean-resume"
   },
   {
-   "at": 4,
+   "at": 0,
    "key": "Q",
+   "name": "Lean start",
+   "note": "Next: resume --role orchestrator opens with the hand-over and the claim",
+   "post": "ls1-resume-role-orchestrator-opens-with-the",
+   "state": "ready",
+   "steps": [
+    "resume --role orchestrator opens with the hand-over and the claim"
+   ],
+   "train": "P-lean-start"
+  },
+  {
+   "at": 4,
+   "key": "R",
    "name": "Map",
    "note": "Next: An agy runner double-checks MAP2: keys, tables, a rerun, what was not proved",
    "post": "map2v-an-agy-runner-double-checks-map2-keys-ta",
@@ -353,7 +365,7 @@
   },
   {
    "at": 0,
-   "key": "R",
+   "key": "S",
    "name": "Platforms",
    "note": "Next: Antigravity Web resumes the board on main: R1's fix landed, platforms told apart by cap...",
    "post": "pl1-antigravity-web-resumes-the-board-on-mai",
@@ -365,7 +377,7 @@
   },
   {
    "at": 0,
-   "key": "S",
+   "key": "T",
    "name": "Review gate",
    "note": "Next: A part's end_session never merges onto main: its work lands after its review",
    "post": "rg1-a-part-s-end-session-never-merges-onto-m",
@@ -377,5 +389,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-04T09:02:40Z"
+ "updated_at": "2026-12-04T09:23:41Z"
 }
