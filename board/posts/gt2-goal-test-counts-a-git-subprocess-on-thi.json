@@ -15,7 +15,7 @@
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
  "runner": "claude-web",
- "session_id": "pending: create_session (board-gt2)",
+ "session_id": "session_01AE1HGgkZs4ZbCm8x5y5oeQ",
  "sources": [
   "a part's done refusal, 2026-12-04"
  ],
@@ -23,7 +23,7 @@
  "task": "1. goal-test refuses a case whose test reads this repo's real git through git subprocesses (clone --shared, cat-file): it does not count those as reading real data. Count a git subprocess run on ROOT (or a clone --shared of it) as reading this repo. 2. A test: a case that reads real git only through a subprocess passes; a fixture-only case still fails. The loop-guard step on branch lg2 waits on this to finish its done.",
  "title": "goal-test counts a git subprocess on this repo as reading real data",
  "train": "enforced-memory",
- "updated_at": "2026-12-04T12:46:34Z",
+ "updated_at": "2026-12-04T12:46:47Z",
  "work_branch": "main",
  "working_by": "owner"
 }
