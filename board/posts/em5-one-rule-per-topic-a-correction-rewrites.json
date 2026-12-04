@@ -37,6 +37,50 @@
   "bytes": 16147
  },
  "from": "orchestrator",
+ "goal_test": {
+  "at": "2026-12-04T12:28:57Z",
+  "cases": {
+   "I6": {
+    "fixtures": [
+     ".kit/manifest.json",
+     "a local server the test started (127.0.0.1:44509)"
+    ],
+    "pass": true,
+    "ran": 4,
+    "real": [
+     ".kit/board_data/board.db",
+     "AGENTS.md",
+     "README.md",
+     "docs/KIT-SCRIPTS.md",
+     "kit/AGENTS.template.md",
+     "kit/ORCHESTRATOR.template.md",
+     "kit/agents/kit-cards.md",
+     "kit/arena/orchestrator.template.md",
+     "kit/board/BOARD.template.md",
+     "kit/board/strings.en.json",
+     "kit/claude-cli/ORCHESTRATOR.template.md",
+     "kit/claude-cli/clerk.template.md",
+     "kit/claude-cli/consultant.template.md",
+     "kit/claude-cli/kit-cards.template.md",
+     "kit/claude-cli/orchestrator.template.md",
+     "kit/claude-cli/part.template.md",
+     "kit/claude-cli/takeover.template.md",
+     "kit/claude/BOARD.template.md",
+     "kit/claude/ORCHESTRATOR.template.md",
+     "kit/claude/SKILL.board.md"
+    ],
+    "tests": [
+     "I6NamedCommands.test_I6_guides_hooks_and_messages_name_only_commands_kit_has",
+     "I6Goal.test_I6_the_orchestrator_resume_on_this_repo",
+     "RoleWrites.test_I6_goal_the_real_lr1_post_and_acted_note_replayed_no_write_refused_twice_or_repeated",
+     "I6PartStops.test_I6_a_part_in_a_loop_is_stopped_until_it_reports"
+    ],
+    "tests_pass": true
+   }
+  },
+  "commit": "c5f89ecf",
+  "pass": true
+ },
  "handoff": "- EM3 (held, distillation by itself) should write through the same rewrite path (`observe` with a topic or --refines), never append a second rule on a topic.\n- A writer of a rule names its topic with `--topic` when the theme is too broad; `--refines <id>` when the wording differs from the rule it corrects.",
  "intent": {
   "at": "2026-12-04T07:54:41Z",
@@ -132,6 +176,14 @@
  "orchestrator_name": "session_01AE1HGm1uiR5tpEh1Di5UmY",
  "part": "EM5",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-12-04T12:29:01Z",
+  "branch": "em5",
+  "commit": "c5f89ecf",
+  "key": "e89535c7f38baca8",
+  "needs_real": true,
+  "sha": "c5f89ecf097c85bbb37a98f1f6c27d46b9e316fd"
+ },
  "relaunched": {
   "at": "2026-12-04T12:02:00Z",
   "from": "session_01AE1HGhjLxxTskzQcKi5fK2",
@@ -171,7 +223,7 @@
  "task": "Goal (the owner, 2026-12-04, chat: \"go ahead with the Gemini fixes\"): memory keeps one rule per topic and resume prints only what nothing enforces.\n\nSources (an outside review by Gemini, checked by orchestrator 3 against origin/main the same day):\n1. Rules accumulate instead of replacing. `.board/memory/ledger.md` has R5, D6, R11, R12 and R13 all `active` on one decision (who fixes a bug found in a step's work, and in which session); R12 reverses D6/R11, R13 patches R12, R5 says fix at once. Gemini: one topic = one canonical rule; a new correction rewrites the rule it refines and archives the old wording, instead of appending.\n2. Lessons the kit already enforces are still printed in resume (\"Lessons for the orchestrator\": K1, K2, K4, K5, K6, K8, K9; K9 is enforced by `kit.py done`). Gemini: a rule enforced by a hook, test or command refusal prints 0 lines in resume; area traps live in the map modules (MAP6, `.board/map/modules/`), read when a part touches that area; resume keeps only the few unenforced rules and open themes.\n3. Owner corrections logged as only a swear word: O83 \"fuck\", O84 \"fucking\", O85 \"fuck\" (status replaced). They carry no cause. Gemini: keep the mistake and its quote, skip a bare expletive.\n\nWhere to read: kit/ledger.py, scripts/kit.py (resume's memory sections, the lessons block, the correction logger), .board/memory/ledger.md, .board/memory/lessons/, the enforced-memory train (EM1, EM2, EM3 held), the memory train (M7, M8 replacing and forgetting, M19 corrections logged).\n",
  "title": "One rule per topic: a correction rewrites the rule it refines; enforced lessons leave resume; bare swear words are not logged",
  "train": "enforced-memory",
- "updated_at": "2026-12-04T12:28:40Z",
+ "updated_at": "2026-12-04T12:29:01Z",
  "verdict": "Done: one live rule per topic (a correction rewrites it), enforced lessons print 0 lines in resume, and bare swear words are no longer logged as corrections.",
  "work_branch": "reflect-all-platforms",
  "working_by": "owner"
