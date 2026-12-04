@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T11:49:13Z",
+ "created_at": "2026-12-04T11:56:26Z",
  "rows": [
   {
    "also": [],
@@ -340,7 +340,8 @@
     "RED-RESUME-ATTACHED-BOAR",
     "RED-LR1-LEAN-RESUME",
     "RED-EM2-LEDGER-CHECKS-2",
-    "RED-RESUME-ATTACHED-BOAR-2"
+    "RED-RESUME-ATTACHED-BOAR-2",
+    "RED-LR1-LEAN-RESUME-2"
    ],
    "parent": "",
    "part": "P-green-main",
@@ -2254,7 +2255,7 @@
    "post": "red-cl16-boa-red-on-main-tests-test-cl16-board-in-git-2",
    "prompt": "",
    "session": "session_01AE1HGky5YrBcEeEecadaJH",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2410,8 +2411,19 @@
    "session": "session_01AE1HGmGzKUdvCfRULFTVtU",
    "state": "running",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-LR1-LEAN-RESUME-2",
+   "post": "red-lr1-lean-red-on-main-tests-test-lr1-lean-resume-p-2",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T11:49:13Z"
+ "updated_at": "2026-12-04T11:56:26Z"
 }
