@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T11:14:34Z",
+ "created_at": "2026-12-04T11:15:02Z",
  "rows": [
   {
    "also": [],
@@ -118,22 +118,6 @@
    "parent": "",
    "part": "P-no-loops",
    "post": "q-nl1-may-the-kit-open-and-merge-a-pull-re",
-   "prompt": "",
-   "session": "",
-   "state": "you",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [
-    "SW1",
-    "SW2",
-    "SW3",
-    "q-two-autonomy-settings-do-nothing-wire-th"
-   ],
-   "parent": "",
-   "part": "P-no-sleeping-work",
-   "post": "q-two-autonomy-settings-do-nothing-wire-th",
    "prompt": "",
    "session": "",
    "state": "you",
@@ -387,6 +371,21 @@
    "prompt": "",
    "session": "",
    "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [
+    "SW1",
+    "SW2",
+    "SW3"
+   ],
+   "parent": "",
+   "part": "P-no-sleeping-work",
+   "post": "sw1-switched-behaviours-reach-every-text-hoo",
+   "prompt": "",
+   "session": "",
+   "state": "running",
    "store": []
   },
   {
@@ -2303,7 +2302,8 @@
    "parent": "P-autonomy",
    "part": "QU1",
    "post": "qu1-the-queue-orders-and-runs-steps-by-map-m",
-   "prompt": "",
+   "prompt": "docs/prompts/qu1-the-queue-orders-and-runs-steps-by-map-m.md",
+   "runner": "claude-web",
    "session": "session_01AE1HGjAaYhReW1ybgHowaC",
    "state": "running",
    "store": []
@@ -2317,17 +2317,6 @@
    "prompt": "",
    "session": "session_01AE1HGkH5jyD81Wu4oRHcxZ",
    "state": "running",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-no-sleeping-work",
-   "part": "q-two-autonomy-settings-do-nothing-wire-th",
-   "post": "q-two-autonomy-settings-do-nothing-wire-th",
-   "prompt": "",
-   "session": "",
-   "state": "you",
    "store": []
   },
   {
@@ -2365,5 +2354,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T11:14:34Z"
+ "updated_at": "2026-12-04T11:15:02Z"
 }
