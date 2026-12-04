@@ -1,6 +1,27 @@
 {
- "body": "Reading map_ab's early_check and the device queue; building kit.py batch (canary first, then threshold stop)",
+ "artifacts": [
+  ".board/map-added.json",
+  "BOARD-CARTE.md",
+  "install.py",
+  "kit/hook.py",
+  "kit/hooks/kit_guard.py",
+  "scripts/canary.py",
+  "scripts/kit.py",
+  "scripts/map_ab.py",
+  "scripts/run_all_tests.py",
+  "tests/test_cn1_canary.py",
+  "tests/test_map_ab.py"
+ ],
+ "bars": [
+  "A/B harness on this repo's own key with every session failing: 2 sessions spent of 12 planned (one per arm), then stopped (run 8 spent 144)",
+  "the test runner: 3 suites first (one per kind) of 120; a failing one holds the other 117 back",
+  "guard: 5 of 5 raw loop shapes refused (for, while, xargs, parallel, 4 at once with &), 5 of 5 harmless look-alikes let through",
+  "sub-agents: the 4th launch in one burst refused; after a canary burst, 10 of 10 let through"
+ ],
+ "body": "Every batch the kit starts now proves itself first: one item of each kind runs alone, is checked, and the batch stops right there with what it saw if one is wrong. The A/B trials and the test runs work this way already, and a session that tries a raw loop of agent sessions, or more than 3 sub-agents at once, is stopped and told to use the batch command.\n\n### What a batch does now\n1. **The canary.** The first item of each kind runs (one per arm, one per agent brief, one per kind of suite). Each is checked against the batch's own expectations: no error, the outputs it names are there, no flag raised. If one is wrong, the batch stops and prints every canary, what went wrong and a sample of what it touched.\n2. **The rest.** It runs on and stops again once at least 4 items have run and more than a quarter of them went wrong (a fifth for the A/B trials).\n\n```mermaid\nflowchart LR\n  A[batch of items] --> B[one per kind: the canary]\n  B -->|one wrong| S[STOPPED: what each canary did, a sample]\n  B -->|all sound| R[the rest]\n  R -->|errors or flags past the threshold after 4| T[STOPPED by the threshold]\n  R --> E[done]\n```\n\n### Where it runs\n- `kit.py batch run ITEMS.json`: any shell batch, a list of {id, kind, cmd, outputs}; `--flag REGEX` raises a flag on an output line.\n- The A/B harness (`map_ab run`): one trial per arm first; its old early check after 4 trials is replaced. A resumed run keeps the trials already done.\n- The test runner: one suite per kind (python, page, script) first, the rest held until they pass. Not under breaks, where every test must run.\n- The guard: a loop of `claude -p` or `agy -p` (for, while, until, xargs, parallel, or more than 3 in one command) is refused unless it goes through `kit.py batch`; a 4th Agent launch in one burst is refused unless a burst of 3 or fewer came back in the last two hours in that session.",
  "branch": "cn1",
+ "breaks": "revert",
+ "check": "python3 -m unittest -v tests/test_cn1_canary.py tests/test_map_ab.py tests/test_cl85_red_on_main.py",
  "checkpoint": {
   "at": "2026-12-04T02:08:59Z",
   "branch": "cn1",
@@ -16,6 +37,7 @@
   "bytes": 14963
  },
  "from": "orchestrator",
+ "handoff": "Any new batch (a harness, a launcher, a sweep) calls canary.run_batch(items, run_item, kind=...) or `kit.py batch run ITEMS.json`; the guard refuses the raw loop. The sub-agent rule lives in kit_guard.burst_refusal (BURST_MAX 3, a canary burst valid 2 hours).",
  "intent": {
   "at": "2026-12-04T01:40:11Z",
   "cases": [
@@ -82,6 +104,11 @@
   ],
   "why": "a kit rule; nothing open builds it"
  },
+ "not_checked": [
+  "a Python or Node script that loops over claude -p inside its own code (I6, outside): the guard reads the command line only",
+  "the sub-agent burst rule on agy's invoke_subagent was tested through the shared function, not in a live agy session",
+  "the real-project run on Harmonize (the guard is a hook): the orchestrator's, pending"
+ ],
  "orchestrator": "session_01AE1HGjUyLkL3kxmkpQWaJz",
  "orchestrator_device": "web",
  "orchestrator_name": "session_01AE1HGjUyLkL3kxmkpQWaJz",
@@ -127,7 +154,8 @@
  "task": "The owner (2026-12-02, after MAP2 run 8 wasted 144 sessions): \"That should come standard in board\". Every batch a session starts (fresh agent sessions, sub-agents, A/B trials, a test run over many suites) proves itself on its first items before it spends the rest.\n\n1. A kit command every batch goes through (`kit.py batch` or a module the harnesses import): it runs one item per kind first (one per arm, one per agent brief), checks each against the batch's own expectations (no error, outputs present where the batch says, no flag raised, a reviewer-visible sample of what each touched) and stops with what it saw; then it runs the rest, stopping again when errors or flags pass a threshold after the first N.\n2. The A/B harness (`scripts/map_ab.py`, its `early_check`) and the device test queue use it.\n3. A guard refuses a session that starts a loop of `claude -p` sessions or more than 3 sub-agents at once without the canary, naming the command to use.\n4. Tests: a batch whose first item is broken stops after it; a sound one runs to the end; the guard refuses the raw loop.\n",
  "title": "Every batch starts with a canary and stops itself when broken",
  "train": "canary",
- "updated_at": "2026-12-04T02:08:59Z",
+ "updated_at": "2026-12-04T02:31:35Z",
+ "verdict": "Yes: a broken batch now stops after one item per kind (2 sessions instead of a whole plan), a sound one runs to the end, and raw loops of agent sessions are refused.",
  "work_branch": "map2",
  "working_by": "owner"
 }
