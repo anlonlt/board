@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T12:46:34Z",
+ "created_at": "2026-12-04T12:46:49Z",
  "rows": [
   {
    "also": [],
@@ -27,7 +27,7 @@
    "post": "cl46-end-session-says-why-a-push-failed",
    "prompt": "",
    "session": "",
-   "state": "running",
+   "state": "idle",
    "store": []
   },
   {
@@ -2612,8 +2612,8 @@
    "part": "BD2",
    "post": "bd2-receive-seeds-a-fresh-server-from-the-re",
    "prompt": "",
-   "session": "session_01AE1HGguC2scq5m35DGCfQF",
-   "state": "running",
+   "session": "",
+   "state": "idle",
    "store": []
   },
   {
@@ -2622,13 +2622,12 @@
    "parent": "P-enforced-memory",
    "part": "GT2",
    "post": "gt2-goal-test-counts-a-git-subprocess-on-thi",
-   "prompt": "docs/prompts/gt2-goal-test-counts-a-git-subprocess-on-thi.md",
-   "runner": "claude-web",
+   "prompt": "",
    "session": "pending: create_session (board-gt2)",
    "state": "running",
    "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T12:46:34Z"
+ "updated_at": "2026-12-04T12:46:49Z"
 }
