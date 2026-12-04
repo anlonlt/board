@@ -13,10 +13,10 @@
  "breaks": "revert c939b9b9",
  "check": "python3 -I tests/test_gt2_goal_git_subprocess.py -v",
  "checkpoint": {
-  "at": "2026-12-04T12:56:24Z",
+  "at": "2026-12-04T12:58:10Z",
   "branch": "gt2",
   "pushed": true,
-  "sha": "18fc9f71"
+  "sha": "0d5108fa"
  },
  "column": "info",
  "created_at": "2026-12-04T12:46:08Z",
@@ -28,7 +28,7 @@
  },
  "from": "orchestrator",
  "handoff": "- LG2 (branch lg2): rerun `kit.py done` once GT2 is on the trunk; its I4 and I6 tests read git through `git -C ROOT cat-file` and `git clone --shared`, now counted\n- goal-test's real list now carries labels like `this repo through git (cat-file)` / `(log in a clone of it)` beside file paths",
- "heartbeat": "2026-12-04T12:56:24Z",
+ "heartbeat": "2026-12-04T12:58:10Z",
  "intent": {
   "at": "2026-12-04T12:48:13Z",
   "cases": [
@@ -143,7 +143,7 @@
  "task": "1. goal-test refuses a case whose test reads this repo's real git through git subprocesses (clone --shared, cat-file): it does not count those as reading real data. Count a git subprocess run on ROOT (or a clone --shared of it) as reading this repo. 2. A test: a case that reads real git only through a subprocess passes; a fixture-only case still fails. The loop-guard step on branch lg2 waits on this to finish its done.",
  "title": "goal-test counts a git subprocess on this repo as reading real data",
  "train": "enforced-memory",
- "updated_at": "2026-12-04T12:56:24Z",
+ "updated_at": "2026-12-04T12:58:10Z",
  "verdict": "Done: goal-test now counts git reading this repo, directly or in a clone of it, as real data; a fixture-only case and plumbing-only git still fail.",
  "work_branch": "main",
  "working_by": "owner"
