@@ -7159,6 +7159,9 @@ def goal_tests(it, root=ROOT, since=None, branch=""):
     if base:                                                     # its own new test files first: an older suite it edited
         new = {f for f in _git_run("diff", "--name-only", "--diff-filter=A", "%s..HEAD" % base, cwd=root).stdout.split() if f}
         new |= {f for f in _git_run("ls-files", "--others", "--exclude-standard", cwd=root).stdout.split() if f}
+        trunk = str((_kit_config().get("kit") or {}).get("main_branch") or "main")
+        on_trunk = set(_git_run("ls-tree", "-r", "--name-only", "origin/%s" % trunk, cwd=root).stdout.split())
+        new -= on_trunk                                          # MS1: a test file the trunk added came in by a merge
         if any(os.path.basename(f).startswith("test") and f.endswith(".py") for f in new):
             mine = new                                           # holds other steps' I<n> tests, never its goal case's
     for rel in _test_files(root):
