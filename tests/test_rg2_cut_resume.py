@@ -171,6 +171,22 @@ class RealRepo(unittest.TestCase):
                 except OSError:
                     pass
 
+    def test_stress_I6_installed_hook_a_failed_resume_and_an_unnamed_session_stay_refused(self):
+        if not os.path.isfile(INSTALLED):
+            self.skipTest("no installed .kit hook in this checkout")
+        sid = "rg2-stress-" + uuid.uuid4().hex[:8]
+        stamp = os.path.join(ROOT, ".kit", "run", "brief", sid)
+        try:
+            run(INSTALLED, post("python3 -I .kit/kit.py resume", sid, exit_code=3), ROOT)
+            self.assertEqual(run(INSTALLED, pre(CUTS[0], sid), ROOT).returncode, 2)
+            run(INSTALLED, post("python3 -I .kit/kit.py resume", None), ROOT)
+            self.assertEqual(run(INSTALLED, pre(CUTS[0], None), ROOT).returncode, 2)
+        finally:
+            try:
+                os.remove(stamp)
+            except OSError:
+                pass
+
 
 if __name__ == "__main__":
     unittest.main()
