@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T07:52:51Z",
+ "created_at": "2026-12-04T07:53:08Z",
  "rows": [
   {
    "also": [],
@@ -2118,12 +2118,13 @@
    "parent": "P-enforced-memory",
    "part": "EM5",
    "post": "em5-one-rule-per-topic-a-correction-rewrites",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
+   "prompt": "docs/prompts/em5-one-rule-per-topic-a-correction-rewrites.md",
+   "runner": "claude-web",
+   "session": "pending: create_session (board-em5)",
+   "state": "running",
    "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T07:52:51Z"
+ "updated_at": "2026-12-04T07:53:08Z"
 }
