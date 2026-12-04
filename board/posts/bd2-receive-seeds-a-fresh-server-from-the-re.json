@@ -12,12 +12,12 @@
  "bars": [
   "2 of 693 documents differ after seeding this repo's real mirror, exactly the two server-built cards (the cause of the conflict)",
   "14 of 14 tests pass with the fix; 13 of 14 fail without it (breaks: revert)",
-  "receive into a fresh server seeded from this repo's real mirror: received, 0 conflicts (was: Divergent record on the Where we are card, every time)",
-  "7 committed redo rows moved to the one spelling \"the part's session\" (0 left with \"the part s session\")"
+  "receive into a fresh server seeded from this repo's real mirror: 1 of 1 runs received, 0 conflicts (was: Divergent record on the Where we are card, every time)",
+  "7 of 7 committed redo rows moved to the one spelling \"the part's session\" (0 left with \"the part s session\")"
  ],
  "body": "Bringing the board in from git into a freshly started board server no longer fails on the Where we are and Trains cards: the server rebuilds those two cards itself, so they are now taken from git only when git's copy is newer and not empty. Redo rows keep their apostrophes and print no Python warning.\n\n### Why it failed\nThe board server rebuilds the Where we are card (_dashboard) and the Trains card (_trains) inside every post write. A server freshly seeded from git therefore never holds git's copy of them: with no receipt yet, receive saw the seeded card differ and stopped with \"Divergent record\"; with a receipt, the posts written earlier in receive's batch bumped the card's version past the one receive had pinned, and the server answered 409 batch_conflict on _dashboard, every time.\n\n### What changed\n- receive: the two derived cards are never a divergence. Git's copy is applied only when it is newer than the board's (BD1's rule) and never puts empty or placeholder rows over real ones (AGENTS.md rule 2); it is written after the posts and unpinned.\n- redo_kind: apostrophes inside words are kept (\"the part's session\", \"don't\"); quoted 'phrases' are still dropped; re.split takes maxsplit by name (no DeprecationWarning on Python 3.13).\n- The 7 committed redo rows with \"the part s session\" now read \"the part's session\", so one cause is counted under one name.\n\n### Note for the orchestrator\nThe post was marked landed at 516f0697 at launch, before any work: that stamp is wrong; the work is on branch bd2.",
  "branch": "bd2",
- "breaks": "revert",
+ "breaks": "revert 516f0697f83241ce14fef0a93ab30b4daa9a0da0",
  "check": "KIT_TEST=1 python3 -I tests/test_bd2_receive_cards.py -v",
  "checkpoint": {
   "at": "2026-12-04T12:58:33Z",
@@ -156,7 +156,7 @@
  "task": "1. kit.receive into a freshly started server holding harmonize's real board fails every time with 409 batch_conflict on _dashboard (seed_from_mirror works, warns 171 blobs missing). 2. Every redo call prints a DeprecationWarning (re.split maxsplit positional, kit.py ~5668, Python 3.13) and the redo kind loses its apostrophe ('the part s session').",
  "title": "receive seeds a fresh server from the real mirror without a 409, and redo prints no warnings",
  "train": "board-data",
- "updated_at": "2026-12-04T13:07:48Z",
+ "updated_at": "2026-12-04T13:08:16Z",
  "verdict": "Fixed: a fresh server seeded from this repo's real board (693 documents) now receives with no conflict, where it stopped on the Where we are card every time; redo kinds keep apostrophes, no warning.",
  "work_branch": "main",
  "working_by": "owner"
