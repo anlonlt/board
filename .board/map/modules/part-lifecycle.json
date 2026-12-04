@@ -114,6 +114,15 @@
     "scripts/kit.py::parse_intent"
    ],
    "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  },
+  {
+   "ask": "CL54: a step's task lives on its post; launch regenerates docs/prompts/<post>.md from it and commits it, doctor names a prompt that drifted from its post (task spacing never counts as drift)",
+   "read": [
+    "scripts/kit.py::sync_step_prompt",
+    "scripts/kit.py::prompt_drift",
+    "test:tests/test_cl54_prompt_from_post.py"
+   ],
+   "by": "red-cl54-pro-red-on-main-tests-test-cl54-prompt-from"
   }
  ],
  "pipes": [
@@ -190,6 +199,12 @@
    "cause": "done applied no break: a check that cannot fail proves nothing",
    "guard": "test:tests/test_intent_run.py",
    "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  },
+  {
+   "symptom": "test_cl54_prompt_from_post filed red on main while it passes on a clean main",
+   "cause": "the sighting came from a run on a branch (orch6), not a clean main checkout",
+   "guard": "test:tests/test_cl54_prompt_from_post.py::test_I4_goal_every_red_step_prompt_in_this_repo_matches_what_red_step_writes",
+   "by": "red-cl54-pro-red-on-main-tests-test-cl54-prompt-from"
   }
  ],
  "known_false": [
