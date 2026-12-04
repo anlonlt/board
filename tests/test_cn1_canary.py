@@ -12,7 +12,10 @@ from contextlib import redirect_stdout
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 sys.path.insert(0, os.path.join(ROOT, "kit", "hooks"))
-import canary  # noqa: E402
+try:
+    import canary  # noqa: E402
+except ImportError:  # the work undone (breaks): each test then fails on its own, by name
+    canary = None
 import kit_guard  # noqa: E402
 import map_ab  # noqa: E402
 import run_all_tests  # noqa: E402
