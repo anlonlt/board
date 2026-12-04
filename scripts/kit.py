@@ -5575,6 +5575,29 @@ def _revert_in(work, root, arg=None):
     return True, "reverted to %s (its tests kept)" % base[:12]
 
 
+def _head_sha(root=None):
+    r = _git_run("rev-parse", "HEAD", cwd=root or ROOT)
+    return r.stdout.strip() if r.returncode == 0 else ""
+
+
+def start_commit(p, root=ROOT):
+    """LG3: the commit a step started from, for `breaks: revert` on a branch with no merge commit of its own: the
+    `start_commit` its first session recorded (a relaunch never moves it), else the parent of its first commit since it
+    was launched; None when neither is an ancestor of HEAD other than HEAD itself (nothing of the step to revert)."""
+    head = _head_sha(root)
+    cands = [str(p.get("start_commit") or "").strip()]
+    since = min([x for x in (str(p.get("launched_at") or ""), str(p.get("started_at") or "")) if x] or [""])
+    if since:
+        cands.append(_since_base(root, since) or "")
+    for c in cands:
+        if not c:
+            continue
+        full = _git_run("rev-parse", "-q", "--verify", c + "^{commit}", cwd=root).stdout.strip()
+        if full and full != head and _git_run("merge-base", "--is-ancestor", full, "HEAD", cwd=root).returncode == 0:
+            return full
+    return None
+
+
 def prove_check(p, root=ROOT, timeout=900, runs=None, ref=None):
     """(errors, notes) of running a post's `check` and `breaks` in a throwaway copy of the work: `check` must pass,
     then, after `breaks` is applied, it must fail. A `manual: ...` check or breaks is left to the review. CL80: `check`
@@ -5608,9 +5631,16 @@ def prove_check(p, root=ROOT, timeout=900, runs=None, ref=None):
                                  % br)
                 elif REVERT.match(breaks or "") and not REVERT.match(breaks).group(1) \
                         and _git(root, "merge-base", "--is-ancestor", r, "HEAD").returncode == 0:
-                    err.append("breaks: %s is in this checkout with no merge commit of its own, so `revert` cannot "
-                               "single out its change: write `revert <the commit it started from>` on the post" % br)
-                    return err, notes
+                    # LG3: the kit knows where the step started (recorded at its start, else found from its start
+                    # time): breaks is filled with it, never asked of the part
+                    start = start_commit(p, root)
+                    if start:
+                        merged = start
+                        notes.append("breaks: revert %s, the commit %s started from (filled by the kit)" % (start[:12], br))
+                    else:
+                        err.append("breaks: %s is in this checkout with no merge commit of its own and the kit found no "
+                                   "commit it started from: write `revert <the commit it started from>` on the post" % br)
+                        return err, notes
         if ref:
             notes.append("check run on %s, not on this checkout" % ref)
         with throwaway_copy(root, ref=ref) as work:
@@ -5928,9 +5958,29 @@ def _session_tokens(root, sid):
     return 0
 
 
-LOOP_REFUSALS = 3          # LG1: one command refused this many times for one step, no pass between: a loop (19 of 56 redo episodes)
+LOOP_REFUSALS = 3          # LG1: refusals kept per run; LG3: never a loop by count alone (a new item each round is done working)
 LOOP_RELAUNCHES = 2        # LG1: a step launched again this many times within LOOP_RELAUNCH_HOURS
 LOOP_RELAUNCH_HOURS = 24
+
+
+def _refusal_item(text):
+    """LG3: one refusal item as the loop rules compare it: its numbers, hashes, versions and temp paths aside."""
+    t = re.sub(r"\s+", " ", str(text or "")).strip()
+    t = re.sub(r"/tmp/[\w./-]+", "<tmp>", t)
+    t = re.sub(r"\b[0-9a-f]{7,40}\b", "#", t)
+    return re.sub(r"\d+(?:[.:]\d+)*", "#", t)[:200]
+
+
+def _no_progress(sets):
+    """LG3: the last refusal (item set) repeats the one before with none of it fixed, or brings back an item an earlier
+    refusal of the run asked and the one before no longer did. Sets: oldest first, one per refusal, no pass between."""
+    if len(sets) < 2 or not sets[-1]:
+        return False
+    cur, prev = set(sets[-1]), set(sets[-2])
+    if prev and prev <= cur:
+        return True
+    gone = set().union(*[set(x) for x in sets[:-2]]) - prev if len(sets) > 2 else set()
+    return bool(cur & gone)
 
 
 def redo_refused(pid, cmd, errors, root=None, now=None, tokens=None):
@@ -5952,10 +6002,16 @@ def redo_refused(pid, cmd, errors, root=None, now=None, tokens=None):
                   "tokens_at": int(tokens if tokens is not None else redo_tokens(root))}
         st["refusals"] = int(st.get("refusals") or 0) + 1
         st["last_at"] = t
-        same = sorted(re.sub(r"\d+", "#", re.sub(r"\s+", " ", e))[:200] for e in errs)
-        again = st.get("last") == same               # NL1: the same refusal again (numbers aside): a loop
-        st["loop"] = again or st["refusals"] >= LOOP_REFUSALS   # LG1: refused LOOP_REFUSALS times, whatever the reasons
-        st["loop_kind"] = "same refusal" if again else "refused again" if st["loop"] else ""
+        same = sorted(dict.fromkeys(_refusal_item(e) for e in errs))
+        # NL1, LG3: a loop is a refusal back with nothing of the last one fixed, or an item back that this run's refusals
+        # had dropped (fixed, then broken again); refused for a new item each round is done working as designed (the
+        # owner, 2026-12-04: "why is every single session running into a loop?": 8 parts stopped for it in one day)
+        sets = [x for x in (st.get("sets") or ([st["last"]] if isinstance(st.get("last"), list) else [])) if isinstance(x, list)]
+        sets = sets + [same]
+        again = _no_progress(sets)
+        st["loop"] = again
+        st["loop_kind"] = "same refusal" if again else ""
+        st["sets"] = sets[-LOOP_REFUSALS - 3:]
         st.setdefault("texts", [])
         st["texts"] = (st["texts"] + [re.sub(r"\s+", " ", errs[0])[:160]])[-LOOP_REFUSALS - 1:]
         st["last"] = same
@@ -6404,8 +6460,10 @@ def form(pid, doing="", db_path=None):
     out = []
     if doing:
         prj = "%s-%s" % (_slug(_kit_config().get("project") or "project"), _slug(p.get("part") or pid, 24))
-        ok = _board_write("update", "posts", pid, {"session_id": whoami(prj), "status": "in progress", "body": doing, "started_at": _now_z(),
-                                                     "heartbeat": _now_z()})
+        fields = {"session_id": whoami(prj), "status": "in progress", "body": doing, "started_at": _now_z(), "heartbeat": _now_z()}
+        if not p.get("start_commit") and _head_sha():
+            fields["start_commit"] = _head_sha()     # LG3: where the step starts, for done's `breaks: revert`; never moved
+        ok = _board_write("update", "posts", pid, fields)
         out.append("post: in progress, yours" if ok else "post: NOT updated (is the board server running?)")
     pieces_file(pid, p)
     path, rel = form_path(pid), os.path.relpath(form_path(pid), ROOT)
@@ -7634,7 +7692,7 @@ def done(pid, db_path=None, root=None):
             err.insert(0, "LOOP (%s): done refused %s (%s). Stop here: do not run done again; run `python3 -I .kit/kit.py "
                           "loop %s` (the kind and the evidence go in your post, your branch is pushed, the orchestrator decides)" % (
                               st.get("loop_kind") or "same refusal",
-                              "the same way twice" if st.get("loop_kind") == "same refusal" else "%d times" % st["refusals"],
+                              "again with nothing of its last refusal fixed",
                               re.sub(r"\s+", " ", err[0])[:120], pid))
     else:
         rd = redo_passed(pid, "done", root=rroot, db_path=db_path)

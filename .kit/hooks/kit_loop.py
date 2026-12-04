@@ -6,9 +6,12 @@ same way twice) to every command. A loop is work that repeats without progress; 
 (`python3 -I scripts/loop_replay.py`, the LG1 post):
 
 - `same call`: the same call with the same input SAME_CALL times in a row (a poll, a retry).
-- `refused again`: a kit command refused KIT_REFUSALS times in a row, whatever the reasons (done's intent, then breaks...).
-- `same refusal`: the same refusal (its first line, numbers, hashes and versions aside): twice from a kit command
-  (`kit.py`, `end_session.py`, `web_takeover.py`, a board write), SAME_FAIL times from any other call with no edit between.
+- `refused again`: a kit command refused KIT_REFUSALS times in a row with nothing done between (a blind retry). Refused
+  for a new item each round, the part acting between, is done working as designed (LG3): never a loop.
+- `same refusal`: a kit command (`kit.py`, `end_session.py`, `web_takeover.py`) refused again with nothing of its last
+  refusal fixed, item by item (its `fix:` lines, numbers, hashes and versions aside), or with an item back that a refusal
+  of the same run had dropped (LG3); a board write the same way BOARD_SAME_REFUSAL times; SAME_FAIL times from any other
+  call with no edit between.
 - `cycle`: a few calls that go round CYCLE_REPS times without an edit in them (pull, merge, push refused; done, post, write
   refused; relaunch), whatever their inputs.
 - `trunk chase`: the trunk merged into the branch TRUNK_MERGES times within TRUNK_MINUTES (the merge loops of 11-27..12-04).
@@ -185,6 +188,33 @@ def failed_of(failed, out, cls=""):
     return bool(REFUSAL_RX.search(_first_line(t)))
 
 
+FIX_RX = re.compile(r"^\s*fix:\s*(.+)$", re.M)
+
+
+def items_of(out, sig=""):
+    """LG3: what a kit refusal asks, item by item (each `fix:` line, numbers, hashes and versions aside), so a refusal that
+    shrank (one item fixed) is told from the same one again; its first line alone when it names none. The LOOP line the
+    kit puts first is its verdict on the items, never one of them."""
+    its = [norm(m.group(1), 160) for m in FIX_RX.finditer(str(out or "")) if not m.group(1).lstrip().startswith("LOOP")]
+    its = list(dict.fromkeys(i for i in its if i))
+    return its or ([sig] if sig else [])
+
+
+def no_progress(sets):
+    """LG3: the newest refusal (the last item set) repeats what the one before asked, with none of it fixed, or brings back
+    an item an earlier refusal of the same run asked and a later one no longer did (fixed, then back). `sets`: oldest
+    first, one per refusal in a row. A refusal whose items are new, or that dropped one, is done working: never a loop."""
+    if len(sets) < 2:
+        return False
+    cur, prev = set(sets[-1]), set(sets[-2])
+    if not cur:
+        return False
+    if prev and prev <= cur:
+        return True
+    gone = set().union(*[set(s) for s in sets[:-2]]) - prev if len(sets) > 2 else set()
+    return bool(cur & gone)
+
+
 def record(tool, ti=None, out="", failed=False, t=None, cmd=None, path=None, key=None):
     """One call as the guard keeps it (the hook builds it from the payload, the replay from a trace line)."""
     cmd = cmd if cmd is not None else command_of(tool, ti)
@@ -196,8 +226,10 @@ def record(tool, ti=None, out="", failed=False, t=None, cmd=None, path=None, key
     fail = failed_of(failed, out, cls) and "kit:kit:loop" not in cls     # reporting or deciding a loop is never part of one
     if re.match(r"^Exit code \d+$", out1):
         out1 = ""                                # failed, but what it said is not known (a trace kept only that header)
+    sig = norm(out1) if fail else ""
     return {"t": float(t if t is not None else time.time()), "tool": str(tool or ""), "cls": cls, "key": key[:600],
-            "fail": fail, "sig": norm(out1) if fail else "", "cmd": (cmd or path)[:150], "out": out1}
+            "fail": fail, "sig": sig, "items": items_of(out, sig) if fail and is_kit(cls) else [],
+            "cmd": (cmd or path)[:150], "out": out1}
 
 
 # --- the rules ----------------------------------------------------------------------------------------------------
@@ -233,19 +265,33 @@ def detect(calls, merges=None, now=None):
             if not (c["fail"] and c["sig"] == last["sig"]):
                 break
             streak += 1
-        need = BOARD_SAME_REFUSAL if mc.startswith("board:") else KIT_SAME_REFUSAL
+        board = mc.startswith("board:")
         tries = 0                                                      # refused, whatever the reason, no pass between
         for c in reversed(mine):
             if not c["fail"]:
                 break
             tries += 1
-        if is_kit(mc) and streak < need and tries >= (BOARD_SAME_REFUSAL if mc.startswith("board:") else KIT_REFUSALS):
-            return {"kind": "refused again", "why": "%s refused %d times in a row, for changing reasons" % (mc, tries),
-                    "evidence": _evidence(mine[-tries:]), "sig": "again:%s:%d" % (mc, int(mine[-tries]["t"]))}
-        if is_kit(mc) and streak >= need:
+        run_ = mine[-tries:] if tries else []
+        # LG3: done refused for a new item each round, the part acting between, is done working as designed: the kit
+        # command is a loop only when its refusal comes back with nothing of it fixed (NL1's same refusal, item by item),
+        # or when it is refused KIT_REFUSALS times with nothing done between (a blind retry)
+        acted = False
+        if tries >= 2:
+            first = next((i for i, c in enumerate(recent) if c is run_[0]), 0)
+            acted = any(c["cls"] != "read" and main_cls(c["cls"]) != mc for c in recent[first:])
+        if is_kit(mc) and not board and tries >= KIT_SAME_REFUSAL and no_progress(
+                [c.get("items") or [c["sig"]] for c in run_]):
+            same = run_[-2:]
+            return {"kind": "same refusal", "why": "%s refused again with nothing of the last refusal fixed: %s" % (
+                        mc, (same[-1].get("out") or "")[:90]),
+                    "evidence": _evidence(same), "sig": "refusal:%s:%s" % (last["cls"], "|".join(sorted(last.get("items") or [last["sig"]])))}
+        if is_kit(mc) and board and streak >= BOARD_SAME_REFUSAL:
             same = mine[-streak:]
             return {"kind": "same refusal", "why": "%s refused the same way %d times" % (mc, len(same)),
                     "evidence": _evidence(same), "sig": "refusal:%s:%s" % (last["cls"], last["sig"])}
+        if is_kit(mc) and (board or not acted) and tries >= (BOARD_SAME_REFUSAL if board else KIT_REFUSALS):
+            return {"kind": "refused again", "why": "%s refused %d times in a row%s" % (mc, tries, "" if acted else " with nothing done between"),
+                    "evidence": _evidence(run_), "sig": "again:%s:%d" % (mc, int(run_[0]["t"]))}
         if not is_kit(mc) and len(same) >= SAME_FAIL:
             first = recent.index(same[-SAME_FAIL])
             between = recent[first:]
