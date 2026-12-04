@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T11:42:20Z",
+ "created_at": "2026-12-04T11:44:41Z",
  "rows": [
   {
    "at": 13,
@@ -256,11 +256,11 @@
    "train": "P-agy"
   },
   {
-   "at": 0,
+   "at": 1,
    "key": "L",
    "name": "Autonomy",
-   "note": "Next: The queue orders and runs steps by map modules, commands and shared ground",
-   "post": "qu1-the-queue-orders-and-runs-steps-by-map-m",
+   "note": "Next: Any loop is caught, measured on the real loops first: the part stops, pushes and hands the decision to the orchestrator",
+   "post": "lg1-any-loop-is-caught-measured-on-the-real",
    "state": "running",
    "steps": [
     "The queue orders and runs steps by map modules, commands and shared ground",
@@ -351,8 +351,8 @@
     "Every redo is logged with its cause and cost, a repeated cause becomes a step, and nobo...",
     "Red on main: tests/test_cl16_board_in_git.py",
     "Red on main: tests/test_lr1_lean_resume.py",
-    "Red on main: tests/test_resume_attached_boards.py",
-    "Red on main: tests/test_em2_ledger_checks.py"
+    "Red on main: tests/test_em2_ledger_checks.py",
+    "Red on main: tests/test_resume_attached_boards.py"
    ],
    "train": "P-green-main"
   },
@@ -425,5 +425,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-04T11:42:20Z"
+ "updated_at": "2026-12-04T11:44:41Z"
 }
