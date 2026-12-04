@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T08:27:42Z",
+ "created_at": "2026-12-04T08:55:18Z",
  "rows": [
   {
    "at": 13,
@@ -241,6 +241,18 @@
   {
    "at": 0,
    "key": "K",
+   "name": "Board writes",
+   "note": "Next: Each role writes only its own fields: a queue merged by a zero-token script, or field merges with an automatic retry",
+   "post": "bw1-each-role-writes-only-its-own-fields-a-q",
+   "state": "ready",
+   "steps": [
+    "Each role writes only its own fields: a queue merged by a zero-token script, or field m..."
+   ],
+   "train": "P-board-writes"
+  },
+  {
+   "at": 0,
+   "key": "L",
    "name": "Canary",
    "note": "Next: Every batch starts with a canary and stops itself when broken",
    "post": "cn1-every-batch-starts-with-a-canary-and-sto",
@@ -252,7 +264,7 @@
   },
   {
    "at": 6,
-   "key": "L",
+   "key": "M",
    "name": "Demo",
    "note": "Next: Try replying or tapping 👍",
    "post": "demo-todo",
@@ -270,7 +282,7 @@
   },
   {
    "at": 2,
-   "key": "M",
+   "key": "N",
    "name": "Enforced memory",
    "note": "Next: Distillation runs by itself: clustering at every session end, routing by a subagent when repeats appear",
    "post": "em3-distillation-runs-by-itself-at-every-ses",
@@ -288,7 +300,7 @@
   },
   {
    "at": 8,
-   "key": "N",
+   "key": "O",
    "name": "Green main",
    "note": "Next: Tests from partial fixes and suites over 10 minutes are deleted; the scoped run stays short",
    "post": "cl86-tests-from-partial-fixes-and-suites-over",
@@ -311,7 +323,7 @@
   },
   {
    "at": 0,
-   "key": "O",
+   "key": "P",
    "name": "Lean resume",
    "note": "Next: Resume is a bird's-eye view",
    "post": "lr1-resume-is-a-bird-s-eye-view-the-rest-is",
@@ -323,7 +335,7 @@
   },
   {
    "at": 4,
-   "key": "P",
+   "key": "Q",
    "name": "Map",
    "note": "Next: An agy runner double-checks MAP2: keys, tables, a rerun, what was not proved",
    "post": "map2v-an-agy-runner-double-checks-map2-keys-ta",
@@ -341,7 +353,7 @@
   },
   {
    "at": 0,
-   "key": "Q",
+   "key": "R",
    "name": "Platforms",
    "note": "Next: Antigravity Web resumes the board on main: R1's fix landed, platforms told apart by cap...",
    "post": "pl1-antigravity-web-resumes-the-board-on-mai",
@@ -353,7 +365,7 @@
   },
   {
    "at": 0,
-   "key": "R",
+   "key": "S",
    "name": "Review gate",
    "note": "Next: A part's end_session never merges onto main: its work lands after its review",
    "post": "rg1-a-part-s-end-session-never-merges-onto-m",
@@ -365,5 +377,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-04T08:27:42Z"
+ "updated_at": "2026-12-04T08:55:18Z"
 }

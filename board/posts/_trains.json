@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T08:27:47Z",
+ "created_at": "2026-12-04T08:55:18Z",
  "rows": [
   {
    "also": [],
@@ -226,6 +226,19 @@
    "prompt": "",
    "session": "",
    "state": "done",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [
+    "BW1"
+   ],
+   "parent": "",
+   "part": "P-board-writes",
+   "post": "bw1-each-role-writes-only-its-own-fields-a-q",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
    "store": []
   },
   {
@@ -2170,8 +2183,19 @@
    "session": "",
    "state": "held",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-board-writes",
+   "part": "BW1",
+   "post": "bw1-each-role-writes-only-its-own-fields-a-q",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T08:27:47Z"
+ "updated_at": "2026-12-04T08:55:18Z"
 }
