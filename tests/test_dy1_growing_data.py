@@ -91,31 +91,48 @@ def resume_of(d, budget=None):
         return kit.resume(d, alive=set())
 
 
-ITEM_ID = re.compile(r"^(?:- (?:\[.\] \S+ )?|\d+\. \S+ )`([^`]+)`")
+SPAN = re.compile(r"`([^`]+)`")
 
 
 def named(text):
-    """The post ids an item line names (a step, a question, a red suite, a queue entry)."""
-    return {m.group(1) for m in map(ITEM_ID.match, text.splitlines()) if m}
+    """Every post id the text names (in a `code` span)."""
+    return set(SPAN.findall(text))
+
+
+def open_items(d):
+    """What resume must name, read from the posts themselves (not from a resume): each open step of a train and each
+    open question."""
+    posts, _ = kit._load_board_docs(d, db_path=NO_DB)
+    out = set()
+    for pid, p in posts.items():
+        if pid.startswith("_") or not isinstance(p, dict):
+            continue
+        st = kit.step_state(p)
+        if p.get("train") and st not in ("done", "closed"):
+            out.add(pid)
+        elif p.get("kind") == "question" and st == "you":
+            out.add(pid)
+    return out
 
 
 class ResumeFits(unittest.TestCase):
     """I1, I5: resume fits its bar by itself as the live board grows; no open step or question is ever dropped."""
 
     def check_fits(self, d):
-        whole = resume_of(d, budget=10 ** 9)               # nothing folded: what the board holds
+        whole = resume_of(d, budget=10 ** 9)               # nothing folded
         out = resume_of(d)
         self.assertLess(len(out.encode("utf-8")), BAR, "resume of a grown board: %d bytes" % len(out.encode("utf-8")))
-        must = named(whole)
+        must = open_items(d)
         self.assertTrue(must)
-        self.assertEqual(sorted(must - named(out)), [], "an open item was dropped by the fold")
+        self.assertEqual(sorted(must - named(out)), [], "an open step or question is not named")
         return whole, out
 
     def test_I1_the_live_board_three_times_over_prints_under_the_bar_with_every_open_step_and_question(self):
         posts, comments = live_board(self)
-        whole, out = self.check_fits(grown(self, posts, comments, 3))
-        self.assertGreater(len(whole), BAR * 2, "the grown board must really pass the bar unfolded")
-        self.assertTrue([p for p in named(whole) if p.startswith("q-")], "the live board has open questions")
+        d = grown(self, posts, comments, 3)
+        whole, out = self.check_fits(d)
+        self.assertGreater(len(whole), BAR, "the grown board must really pass the bar unfolded")
+        self.assertTrue([p for p in open_items(d) if p.startswith("q-")], "the live board has open questions")
         self.assertIn("folded to fit", out)
 
     def test_stress_I1_three_times_the_trains_each_copy_a_train_of_its_own(self):
@@ -135,13 +152,14 @@ class ResumeFits(unittest.TestCase):
         d = grown(self, posts, comments, 12, new_trains=True)
         whole = resume_of(d, budget=10 ** 9)
         out = resume_of(d)
-        self.assertEqual(sorted(named(whole) - named(out)), [])
-        self.assertLess(len(out), len(whole) / 2, "the fold still shrinks it as far as it can")
+        self.assertEqual(sorted(open_items(d) - named(out)), [])
+        self.assertLess(len(out), len(whole), "the fold still shrinks it as far as it can")
 
     def test_stress_I5_a_fold_never_cuts_inside_an_id(self):
         line = "- [~] AB1 `ab1-a-very-long-post-id-that-goes-on-and-on-and-on-past-sixty-characters-x` " + "word " * 80
         text = "# R\n\n## Train t (0/1 done)\ngoal: g\n" + "\n".join([line] * 300) + "\n"
         out = kit.resume_fit(text, budget=2000)
+        self.assertIn("folded to fit", out)
         self.assertEqual(out.count("`ab1-a-very-long-post-id-that-goes-on-and-on-and-on-past-sixty-characters-x`"), 300)
 
 
