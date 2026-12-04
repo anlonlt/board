@@ -10398,7 +10398,7 @@ def _step_location_lines(pid, p, skip_wt=None):
     loc = _step_work_locations(pid, p)
     out = []
     for b in loc["branches"][:3]:
-        subj = _short(re.sub(r"^checkpoint\([^)]*\):\s*", "checkpoint: ", str(b["subject"] or "")), 72)   # RED-LR1: the
+        subj = _short(str(b["subject"] or "").replace("checkpoint(%s): " % pid, "checkpoint: ", 1), 72)   # RED-LR1: the
         ck = (" · last checkpoint `%s` (%s): %s" % (b["sha"], b["when"], subj)) if b["has_own"] else " · no commits ahead of trunk yet"
         #                                                                     step's id is already on the line above
         out.append("  branch `%s`%s" % (b["ref"], ck))
