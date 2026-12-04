@@ -16,10 +16,10 @@
  "breaks": "revert a745e506",
  "check": "python3 -m unittest -v tests.test_rg2_cut_resume tests.test_cl28_brief",
  "checkpoint": {
-  "at": "2026-12-04T12:37:44Z",
+  "at": "2026-12-04T12:46:58Z",
   "branch": "rg2",
   "pushed": true,
-  "sha": "3e2ec6f0"
+  "sha": "c5804d2a"
  },
  "column": "info",
  "created_at": "2026-12-04T12:17:12Z",
@@ -94,19 +94,18 @@
  "kind": "bug",
  "launched_at": "2026-12-04T12:27:03Z",
  "loop": {
-  "at": "2026-12-04T12:27:35Z",
+  "at": "2026-12-04T12:46:56Z",
   "checkpoint": {
-   "branch": "rg2"
+   "branch": "rg2",
+   "pushed": true
   },
-  "decided_at": "2026-12-04T12:29:35Z",
-  "decision": "continue",
+  "decision": "pending",
   "evidence": [
    "merge of the trunk at 11:45",
    "merge of the trunk at 11:56",
    "merge of the trunk at 12:07"
   ],
   "kind": "trunk chase",
-  "note": "",
   "session": "ad84fc66-d8bc-5ded-bdb7-49adfd613bed",
   "why": "the trunk merged into this branch 3 times in 22 min"
  },
@@ -131,7 +130,7 @@
  "task": "1. kit_brief_guard.py refuses a resume cut by head/tail/grep or a redirect for every role and every run; the owner, 2026-12-04: it was only for truncated resumes at the start of an orchestrator session or a hand-over, and it keeps getting in the way. Refuse only the session's first resume (no stamp yet) and resume --role orchestrator at a takeover; later resumes may be piped. Test both.",
  "title": "The cut-resume guard applies only to a session's first resume and hand-overs",
  "train": "lean-start",
- "updated_at": "2026-12-04T12:45:45Z",
+ "updated_at": "2026-12-04T12:46:58Z",
  "verdict": "Done: the cut-resume refusal now applies only to a session's first resume and to a takeover's first orchestrator resume; later resumes in the same session may be piped (asked chat 2026-12-04).",
  "work_branch": "main",
  "working_by": "owner"
