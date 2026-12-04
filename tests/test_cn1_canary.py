@@ -266,6 +266,30 @@ class TestI7RealKey(unittest.TestCase):
         self.assertEqual(len(n), 2)
         self.assertGreaterEqual(total, 12)                          # 2 spent instead of the whole plan
 
+    def test_stress_I7_a_resumed_real_plan_whose_one_arm_breaks_late_still_stops_at_its_canary(self):
+        d = tempfile.mkdtemp(prefix="cn1_real_")
+        self.addCleanup(shutil.rmtree, d, ignore_errors=True)
+        wd = map_ab.workdir_for
+        map_ab.workdir_for = lambda arm, src=ROOT: tempfile.mkdtemp(prefix="cn1_wd_")
+        self.addCleanup(setattr, map_ab, "workdir_for", wd)
+        map_ab.plan(d, key_path=map_ab.DEFAULT_KEY, seed=3)
+        first_q = _load(os.path.join(d, "plan.json"))["trials"][0]["question"]
+        n = []
+
+        def run(err_arm):
+            def r(prompt, cwd, model, max_turns, timeout):
+                arm = "nomap" if "Do not look for or build a map" in prompt else "map"
+                n.append(arm)
+                return {"answer": "ANSWER: x", "tokens": 1, "tool_calls": 1, "seconds": 0.1, "cost_usd": 0.0,
+                        "error": "is_error" if arm == err_arm else None, "touched": []}
+            return r
+        with redirect_stdout(io.StringIO()):
+            map_ab.run(d, runner=run(None), only={first_q})         # one question done, both arms sound
+            n.clear()
+            with self.assertRaisesRegex(map_ab.Aborted, "STOPPED at the canary"):
+                map_ab.run(d, runner=run("nomap"))                  # the no-map arm breaks now
+        self.assertEqual(sorted(n), ["map", "nomap"])               # the resumed run proves itself again first
+
 
 class TestKitBatchCommand(unittest.TestCase):
     def test_I1_kit_py_batch_run_stops_a_shell_batch_at_its_canary(self):
