@@ -106,18 +106,6 @@
    "to": "test:tests/test_launch.py",
    "kind": "proved-by",
    "check": "text:tests/test_launch.py::CL67: the Trains card"
-  },
-  {
-   "from": "scripts/kit.py::reconcile",
-   "to": "scripts/kit.py::newer_doc",
-   "kind": "decides-by",
-   "check": "test:tests/test_bd1_newer_by_updated_at.py"
-  },
-  {
-   "from": "scripts/kit.py::sync_db",
-   "to": "scripts/kit.py::changed_here",
-   "kind": "sends-only",
-   "check": "test:tests/test_bd1_newer_by_updated_at.py"
   }
  ],
  "traps": [
@@ -126,12 +114,6 @@
    "cause": "resume prints wall-clock ages (quiet N min, Nd Nh old); two reads seconds apart straddle a minute",
    "guard": "test:tests/test_cl16_board_in_git.py::Board.test_stress_I1_a_real_second_passes_on_the_boundary_and_the_reads_still_agree",
    "by": "red-cl16-boa-red-on-main-tests-test-cl16-board-in-git-2"
-  },
-  {
-   "symptom": "a step launched on one board is back to planned after other boards saved (QU1, 2026-12-04)",
-   "cause": "boards seeded before the launch committed their whole board, so the stale copy (no updated_at) got the newest commit; reconcile took git's copy when its commit was newer than this board's write",
-   "guard": "test:tests/test_bd1_newer_by_updated_at.py::Boards",
-   "by": "bd1-reconcile-and-save-never-put-back-an-old"
   }
  ],
  "known_false": []
