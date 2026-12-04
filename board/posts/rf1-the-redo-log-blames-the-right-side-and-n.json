@@ -19,13 +19,15 @@
   "checkpoint": {
    "branch": "rf1"
   },
-  "decision": "pending",
+  "decided_at": "2026-12-04T12:29:32Z",
+  "decision": "continue",
   "evidence": [
    "merge of the trunk at 11:45",
    "merge of the trunk at 11:56",
    "merge of the trunk at 12:07"
   ],
   "kind": "trunk chase",
+  "note": "",
   "session": "f18d7ef4-4dfc-5ce2-b982-62f9bd179472",
   "why": "the trunk merged into this branch 3 times in 22 min"
  },
