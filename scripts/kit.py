@@ -8715,7 +8715,7 @@ def after_missing(posts, task, part, after=(), title=""):
 
 
 def step_new(train, part, title, task="", parent=None, sources=(), model=None, review=True, db_path=None, cli=None,
-             board=None, keep_whole=None, keep_train=None, damage=None, after=(), kind=None, no_after=None):
+             board=None, keep_whole=None, keep_train=None, damage=None, after=(), kind=None, no_after=None, milestone=False):
     """A train step: its post (adopted when the train already has one for that part, never duplicated) and its
     generated prompt. Returns {post, adopted, prompt, prompt_written, launch} or {error}. On an attached board (CL25)
     also {board, artifact_write}: the post is a file under .kit/run/artifact/out/repos/<id>/posts/, sent by the one
@@ -8733,6 +8733,8 @@ def step_new(train, part, title, task="", parent=None, sources=(), model=None, r
         if _norm_train(p.get("train")) == _norm_train(train) and str(p.get("part") or "").strip().lower() == part.lower():
             if found is None or str(p.get("created_at") or "") > str(posts[found].get("created_at") or ""):
                 found = pid
+    if found and milestone and not att and posts[found].get("review_auto") is not True:
+        _board_write("update", "posts", found, {"review_auto": True})   # SW1: an existing step made a milestone
     if found:
         rel = "docs/prompts/%s.md" % found      # CL54: written from the post at launch
         res = {"post": found, "adopted": True, "prompt": rel, "prompt_written": False,
@@ -8775,6 +8777,8 @@ def step_new(train, part, title, task="", parent=None, sources=(), model=None, r
         doc["sources"] = list(sources)
     if review is False:
         doc["review_auto"] = False
+    elif milestone:                                # SW1: under kit.review.auto milestone (the default), it gets its review
+        doc["review_auto"] = True
     if damage:                                     # R6: what was lost or put at risk, and who found it
         doc["damage"] = str(damage)
     if after:
@@ -9963,12 +9967,31 @@ def launch_text(r):
     return "\n".join(lines) + "\n"
 
 
-def _step_needs_review(p, cfg=None):
-    """True when step `p` gets an automatic per-step review under kit.review.auto:
-    'all' = every step unless review_auto is False; 'milestone' = only steps with review_auto is True (batched
-    train cross-reviews still run every train_every steps); 'off' = none."""
+# SW1: the one default of kit.review.auto (install.py reads it from here; the guides say "milestone"). The code read
+# "all" in four places while install and every guide said "milestone": a config with no `auto` key got the opposite.
+REVIEW_AUTO_DEFAULT = "milestone"
+REVIEW_MODES = ("all", "milestone", "off")
+# SW1: every mode a .kit/config.json switch may take; tests/test_sw1_switches.py has a probe for each, so a mode added
+# here without the branch it selects being reached fails the suites.
+CONFIG_MODES = {
+    "review.auto": REVIEW_MODES,
+    "land": ("after_review", "at_done"),
+    "wip": ("auto", "push", "local", "off"),
+}
+
+
+def review_mode(cfg=None):
+    """kit.review.auto as the code acts on it: one of REVIEW_MODES; missing or unknown -> REVIEW_AUTO_DEFAULT."""
     rv = ((cfg or _kit_config()).get("kit") or {}).get("review") or {}
-    mode = str(rv.get("auto", "all")).strip().lower()
+    mode = str(rv.get("auto") or REVIEW_AUTO_DEFAULT).strip().lower()
+    return mode if mode in REVIEW_MODES else REVIEW_AUTO_DEFAULT
+
+
+def _step_needs_review(p, cfg=None):
+    """True when step `p` gets an automatic per-step review under kit.review.auto (review_mode):
+    'all' = every step unless review_auto is False; 'milestone' (the default) = only steps with review_auto is True,
+    a milestone step (`step new --milestone`; batched train cross-reviews still run every train_every steps); 'off' = none."""
+    mode = review_mode(cfg)
     if mode == "off":
         return False
     if mode == "milestone":
@@ -9981,7 +10004,7 @@ def lands_after_review():
     k = _kit_config().get("kit") or {}
     if k.get("land"):
         return k["land"] == "after_review"
-    return bool(k.get("trunk_push")) and str((k.get("review") or {}).get("auto", "all")) != "off"
+    return bool(k.get("trunk_push")) and review_mode() != "off"
 
 
 def landing_steps(posts, git=True):
@@ -10264,7 +10287,7 @@ def step_complete(pid, db_path=None, cli=None):
     if out["ok"] and lands_after_review() and not _step_needs_review(before):
         out["landed"] = _landing("land", pid)[1]
     rv = (_kit_config().get("kit") or {}).get("review") or {}
-    if str(rv.get("auto", "all")) == "off":
+    if review_mode() == "off":
         return out
     posts = _all_posts(db_path)
     p = posts.get(pid) or {}
@@ -10549,7 +10572,7 @@ def review_due(p):
     kit.review.since (install.py stamps it): a project's past is not reviewed again."""
     rv = (_kit_config().get("kit") or {}).get("review") or {}
     since = str(rv.get("since") or "")
-    return bool(since and str(rv.get("auto", "all")) != "off" and str(p.get("created_at") or "") >= since
+    return bool(since and review_mode() != "off" and str(p.get("created_at") or "") >= since
                 and step_state(p) == "done" and str(p.get("column") or "") not in ("done", "question", "todo")
                 and (p.get("session_id") or p.get("verdict")) and _step_needs_review(p)
                 and not (p.get("review") or p.get("review_id") or p.get("review_started")))
@@ -13931,6 +13954,8 @@ def main(argv=None):
     s.add_argument("--task", default=""); s.add_argument("--task-file"); s.add_argument("--parent")
     s.add_argument("--source", action="append", default=[]); s.add_argument("--model")
     s.add_argument("--no-review", action="store_true"); s.add_argument("--db", default=None)
+    s.add_argument("--milestone", action="store_true", help="SW1: a milestone step: its own review at completion under "
+                   "kit.review.auto milestone (the default); on an existing step, makes it one")
     s.add_argument("--keep-whole", default=None, help="why a step the split check flags must stay one part (recorded)")
     s.add_argument("--keep-train", default=None, help="why a step goes on a train the train check refuses (recorded)")
     s.add_argument("--damage", default=None, help="R6: what was lost or put at risk, and who found it (a review, a done, "
@@ -14235,7 +14260,7 @@ def main(argv=None):
                     task = fh.read()
             res = step_new(a.train, a.part, a.title or a.part, task=task, parent=a.parent, sources=a.source,
                            model=a.model, review=not a.no_review, db_path=a.db, cli=a.cli, board=a.board, keep_whole=a.keep_whole, keep_train=a.keep_train,
-                           damage=a.damage, after=a.after, kind=a.kind, no_after=a.no_after)
+                           damage=a.damage, after=a.after, kind=a.kind, no_after=a.no_after, milestone=a.milestone)
         elif a.action == "open":
             res = {"steps": step_open(a.db)}
         elif a.action == "find":

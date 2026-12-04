@@ -76,6 +76,14 @@ root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(p))))
 runpy.run_path(os.path.join(root, ".kit", "hooks", os.path.basename(p)), run_name="__main__")
 '''
 
+def _review_auto_default():
+    """SW1: kit.review.auto's one default lives in scripts/kit.py (REVIEW_AUTO_DEFAULT); install writes that value."""
+    m = re.search(r'^REVIEW_AUTO_DEFAULT = "(\w+)"', open(os.path.join(KIT, "scripts", "kit.py"), encoding="utf-8").read(), re.M)
+    if not m:
+        raise SystemExit("install: scripts/kit.py names no REVIEW_AUTO_DEFAULT")
+    return m.group(1)
+
+
 # Runtimes served by the local board server; `local` = agy + the Claude Code CLI in one install.
 LOCAL_RUNTIMES = ("local", "agy", "both", "arena", "generic")
 
@@ -91,9 +99,10 @@ DEFAULT_KIT = {
     # ~150k, so a lower limit spends half of each session getting going; past ~400k every turn re-reads too much), the
     # clerk at 80k (its takeover is a 1k prompt, and every wake re-reads its whole context: small is cheap).
     "orchestrator": {"context_limit_k": 380},
-    # Reviews: 'milestone' = batched train cross-review every train_every steps (individual review on demand or when
+    # Reviews (kit.py review_mode): 'milestone' (the default, scripts/kit.py REVIEW_AUTO_DEFAULT) = batched train
+    # cross-review every train_every steps, and a step of its own only when it is a milestone (`step new --milestone`,
     # review_auto: true); 'all' = every completed step + cross-review; 'off' = none.
-    "review": {"auto": "milestone", "train_every": 4},
+    "review": {"auto": _review_auto_default(), "train_every": 4},
     # Memory (M8): an entry nobody confirmed for longer than this goes to a review list on the board, never deleted.
     "memory": {"review_days": 90},
     # Above this a post body gets a nudge from `kit.py done` (never an error: the post is where the detail goes).
@@ -314,6 +323,8 @@ def load_config(t, a):
     # a step made from now on whose review never started is listed by resume; a project's past is not reviewed again
     import datetime
     k.setdefault("review", dict(DEFAULT_KIT["review"])).setdefault("since", datetime.date.today().isoformat())
+    k["review"].setdefault("auto", DEFAULT_KIT["review"]["auto"])      # SW1: a config with no `auto` gets the one default
+    k["review"].setdefault("train_every", DEFAULT_KIT["review"]["train_every"])
     k.setdefault("orchestrator", {}).setdefault("context_limit_k", DEFAULT_KIT["orchestrator"]["context_limit_k"])
     k.setdefault("clerk", {}).setdefault("context_limit_k", DEFAULT_KIT["clerk"]["context_limit_k"])
     for role, v in DEFAULT_KIT["roles"].items():
