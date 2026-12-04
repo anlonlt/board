@@ -432,7 +432,16 @@ class SaidOnce(unittest.TestCase):
             self.assertIn("- history (2 done): `python3 -I .kit/kit.py train %s --zoom" % t, text)
         self.assertEqual(text.count("before you act on that train"), 1, text)
 
-    def test_stress_I3_no_open_train_no_notes(self):
+    def test_stress_I3_twelve_trains_one_note_and_no_open_train_no_note(self):
+        posts = {}
+        for i in range(12):
+            t = "t%02d" % i
+            posts.update(steps(t, 4, open_last=1, prefix="T%02d" % i))
+        text = trains_text(posts, lambda pid, p, skip_wt=None: [])
+        hist = [ln for ln in text.splitlines() if ln.startswith("- history (")]
+        self.assertEqual(len(hist), 12)
+        self.assertFalse([ln for ln in hist if "not now" in ln or len(ln) > 90], hist)
+        self.assertEqual(text.count("not now"), 1)
         self.assertEqual(trains_text(steps("a", 3), lambda pid, p, skip_wt=None: []), "")
 
     def test_I4_a_held_reason_and_a_queue_line_are_cut_short(self):
