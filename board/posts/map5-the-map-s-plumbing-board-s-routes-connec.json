@@ -238,17 +238,12 @@
    "n": 4,
    "status": "done",
    "title": "Tests for each, in tests/test_map.py and tests/test_map_flow.py"
-  },
-  {
-   "n": 5,
-   "status": "open",
-   "title": "Redone 14 times for one cause, the orchestrator: stale board copy (106 min, 65990695 tokens): make it impossible here (a"
   }
  ],
  "task": "MAP2V (agy, 2026-12-02) and MAP2 left these in the map's plumbing.\n\n1. Board's own routes on the map: `kit.py map` finds 0 routes on board though `kit/board/board_server.py` serves dozens of `/_api/` routes; read its path branches so the join checks (dropped fields, writes with no auth, uncalled handlers) cover board itself.\n2. `.board/map-added.json` as connected pipes: each added thing names `from -> to` links with their check, not a flat file list; `done` refuses a thing with no link.\n3. `kit.py map flow <file> --flows` says NO FLOW for a file with subcommands (`scripts/kit.py`): it lists that file's commands instead.\n4. Tests for each, in tests/test_map.py and tests/test_map_flow.py.\n",
  "title": "The map's plumbing: board's routes, connected map-added, flow on a command file",
  "train": "map",
- "updated_at": "2026-12-04T01:49:34Z",
+ "updated_at": "2026-12-04T01:50:02Z",
  "verdict": "Done: board's 68 routes are on the map with their callers and guards, every added thing is a checked pipe that done refuses when unlinked, and --flows on a command file lists its commands.",
  "work_branch": "map2",
  "working_by": ""
