@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T12:12:49Z",
+ "created_at": "2026-12-04T12:14:52Z",
  "rows": [
   {
    "also": [],
@@ -251,7 +251,8 @@
    "children": [
     "QU1",
     "LG1",
-    "QU2"
+    "QU2",
+    "LG2"
    ],
    "parent": "",
    "part": "P-autonomy",
@@ -343,6 +344,7 @@
     "RED-EM2-LEDGER-CHECKS-2",
     "RED-RESUME-ATTACHED-BOAR-2",
     "RED-CL16-BOARD-IN-GIT-3",
+    "RED-EM2-LEDGER-CHECKS-3",
     "RED-G2F-CL89-REDO-BOARD"
    ],
    "parent": "",
@@ -408,6 +410,19 @@
    "prompt": "",
    "session": "",
    "state": "done",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [
+    "RF1"
+   ],
+   "parent": "",
+   "part": "P-redo-log",
+   "post": "rf1-the-redo-log-blames-the-right-side-and-n",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
    "store": []
   },
   {
@@ -1917,7 +1932,7 @@
    "post": "cl89-every-redo-is-logged-with-its-cause-and",
    "prompt": "",
    "session": "session_01AE1HGmGgiR1DJj2tDqXppC",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2280,7 +2295,7 @@
    "post": "sw1-switched-behaviours-reach-every-text-hoo",
    "prompt": "",
    "session": "session_01AE1HGiWFhUD5TTazsfEvxg",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2291,7 +2306,7 @@
    "post": "sw2-a-part-s-change-reaches-the-commands-ind",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   },
   {
@@ -2357,7 +2372,7 @@
    "post": "lg1-any-loop-is-caught-measured-on-the-real",
    "prompt": "",
    "session": "session_01AE1HGisiHSZybEtJDZ7BSp",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2429,6 +2444,17 @@
   {
    "also": [],
    "children": [],
+   "parent": "P-green-main",
+   "part": "RED-CL16-BOARD-IN-GIT-3",
+   "post": "red-cl16-boa-red-on-main-tests-test-cl16-board-in-git-3",
+   "prompt": "",
+   "session": "",
+   "state": "held",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
    "parent": "P-lean-start",
    "part": "RA1",
    "post": "ra1-resume-is-checked-against-git-and-the-pl",
@@ -2440,9 +2466,31 @@
   {
    "also": [],
    "children": [],
+   "parent": "P-autonomy",
+   "part": "LG2",
+   "post": "lg2-kit-py-loop-honours-board-url-and-the-tr",
+   "prompt": "",
+   "session": "",
+   "state": "held",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-redo-log",
+   "part": "RF1",
+   "post": "rf1-the-redo-log-blames-the-right-side-and-n",
+   "prompt": "",
+   "session": "",
+   "state": "held",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
    "parent": "P-green-main",
-   "part": "RED-CL16-BOARD-IN-GIT-3",
-   "post": "red-cl16-boa-red-on-main-tests-test-cl16-board-in-git-3",
+   "part": "RED-EM2-LEDGER-CHECKS-3",
+   "post": "red-em2-ledg-red-on-main-tests-test-em2-ledger-checks-3",
    "prompt": "",
    "session": "",
    "state": "idle",
@@ -2461,5 +2509,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T12:12:49Z"
+ "updated_at": "2026-12-04T12:14:52Z"
 }
