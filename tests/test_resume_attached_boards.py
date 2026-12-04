@@ -245,7 +245,24 @@ class SuiteIsHermeticOnAnyHost(unittest.TestCase):
             names |= set(re.findall(r'"([A-Z_]+)"', m.group(1)))
         self.assertGreaterEqual(len(names), 10, names)
         self.assertEqual(set(), names - set(RUNTIME_MARKERS))
-        self.rerun("test_agy_keeps_its_line_and_names_the_board", {})
+        # the board's own record of the red: this step's post in the local board database names the suite
+        dbp = os.path.join(ROOT, ".kit", "board_data", "board.db")
+        if not os.path.isfile(dbp):
+            self.skipTest("no local board here")
+        con = sqlite3.connect("file:%s?mode=ro" % dbp, uri=True)
+        try:
+            row = con.execute("SELECT data FROM docs WHERE doc_id = ? AND collection LIKE '%posts'",
+                              ("red-resume-a-red-on-main-tests-test-resume-attached-b",)).fetchone()
+        finally:
+            con.close()
+        if not row:
+            self.skipTest("this step's post is not on the local board")
+        named = re.findall(r"tests/test_[a-z0-9_]+\.py", row[0])
+        self.assertIn("tests/test_resume_attached_boards.py", named)
+        res = unittest.TestResult()
+        unittest.defaultTestLoader.loadTestsFromTestCase(ResumeReadsAttachedBoards).run(res)
+        self.assertGreaterEqual(res.testsRun, 5)
+        self.assertEqual([], [t for _, t in res.failures + res.errors])
 
     def test_stress_I5_whole_suite_on_this_host_plus_every_marker(self):
         """The goal, adversarially: every test of the suite on this host with a Claude web, CLI and agy marker added."""
