@@ -21,7 +21,8 @@
     "scripts/measure_limits.py",
     "tests/test_ms1_measured_limits.py",
     "tests/ms1_timeouts_baseline.json",
-    "scripts/canary.py"
+    "scripts/canary.py",
+    "tests/test_lf1_landed.py"
   ],
   "entries": [
     {
@@ -71,7 +72,8 @@
         "scripts/canary.py::render",
         "scripts/canary.py::run_batch",
         "scripts/canary.py::shell_runner",
-        "test:tests/test_cn1_canary.py"
+        "test:tests/test_cn1_canary.py",
+        "test:tests/test_lf1_landed.py"
       ],
       "by": "map6-the-map-is-one-whole-made-of-domain-modu"
     },
