@@ -8679,7 +8679,9 @@ def step_drop(pid, db_path=None, root=None):
         return {"post": pid, "ok": _board_write("update", "posts", pid, {
             "removed": True, "status": "dropped", "result": "Dropped: %s is green again on %s." % (
                 suite, _git(root or ROOT, "rev-parse", "--short", "HEAD", text=True).stdout.strip())})}
-    if str(p.get("status") or "") != "planned" or p.get("session_id"):
+    st = str(p.get("status") or "")
+    unstarted = st == "planned" or (st.startswith("held") and str(p.get("held_prev_status") or "") == "planned")
+    if not unstarted or p.get("session_id"):        # a held step that never ran is dropped like a planned one
         return {"post": pid, "ok": False, "why": "kept: a part already started it"}
     return {"post": pid, "ok": _board_write("update", "posts", pid, {"removed": True})}
 

@@ -34,6 +34,13 @@ class RedStepDrop(unittest.TestCase):
         self.assertIn("already started", kit.step_drop("r1")["why"])
         self.assertEqual(self.writes, [])
 
+    def test_a_held_step_that_never_ran_is_dropped(self):
+        """MAP3, 2026-12-04: held, then replaced by MAP6; drop refused it as started (its status was not "planned")."""
+        self.post.clear(); self.post.update({"status": "held: waits", "held_prev_status": "planned"})
+        self.assertTrue(kit.step_drop("r1")["ok"])
+        self.post.update({"held_prev_status": "in progress"})
+        self.assertIn("already started", kit.step_drop("r1")["why"])
+
 
 if __name__ == "__main__":
     unittest.main()
