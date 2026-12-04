@@ -7,13 +7,15 @@
   "tests/test_trains.py"
  ],
  "bars": [
-  "orchestrator resume `--full` on this container's board: 55,021 bytes before, 34,311 after (the 22,586 bytes of \"Found so far\" lists are gone)",
-  "trains that close by themselves on the live board: 12 of 16 open trains (7 of 7 flagged \"several goals\" on 12-04, plus 5 with every step done: agy, canary, demo, platforms, release)",
-  "intent tests: 12 of 12 pass (7 cases, a stress test for each of I1 to I5)"
+  "orchestrator resume on this container's board: 55,021 bytes before LR1, 33,668 after (the finished steps' lists, 22,586 bytes, are gone); measured with no board write",
+  "the train part of resume on the live git copy: 16,530 bytes, held under 20,000 by a test (the old finished-step lists there: 25,700 bytes)",
+  "part resume for M17: 18,698 bytes before, 15,602 after (its 4,821-byte history list is one line)",
+  "trains that close by themselves on the live board: 5 of 16 (agy, canary, demo, platforms, release: every step done); 0 of the 7 with open steps (board-data, green-main, map, memory, reviews, runners, takeover)",
+  "intent tests: 20 of 20 pass (10 cases, a stress test for each case from I1 to I10, except the [outside] I6)"
  ],
- "body": "The orchestrator's resume is now an overview: each train shows its goal, its count and its open steps, with one line saying where its history is. Trains close by themselves at the orchestrator's next resume, when every step is done or when they have grown into several goals, and resume tells the orchestrator to look things up on the board and in git before it answers or acts.\n\n### What changed\n- **Bird's-eye view.** Each train in the orchestrator's resume is: `## Train <t> (done/all)`, its goal, its open steps, and `- history (N done): python3 -I .kit/kit.py train <t> --zoom <current part> before you act on this train or answer about it, not now`. The finished steps' text no longer prints (it was 22.6 KB of 55 KB).\n- **Just in time.** A new block, \"Look it up just in time\", tells the orchestrator: before answering the owner, `kit.py search <his words>` then the train zoomed on the step; before launching, relaunching or reviewing a step, check git (`git log --oneline origin/main --grep <PART>`) and the board (`kit.py search <PART> review`), never start again what is started (CN1, GT1 and the second review of board-data on 12-04).\n- **Trains close by themselves.** At each orchestrator resume, a train closes when its goal is met (every step done, no review due) or when it is several goals (more than 12 steps, or open more than 4 days with steps open). Its open steps stay and stay listed; a new step on it is refused with the way to start a train. Resume says once which trains it closed and why; a closed train is never written again; a subordinate orchestrator (a local one leads) closes nothing.\n\n### Not covered (I6)\nA small young train whose goal is met but which keeps a forgotten planned step does not close: the kit cannot judge a goal met while a step is open. Resume still lists that step, so the orchestrator drops it.\n\n### On the live board\nTrains that would close at the next orchestrator resume: board-data, green-main, map, memory, reviews, runners, takeover (several goals) and agy, canary, demo, platforms, release (goal met).",
+ "body": "Resume is an overview for the orchestrator and for a part: each train is its goal, its count and its open steps, with one line saying where its history is. A train closes by itself only when every step is done, and the page you read now shows it. A step whose post or git says it landed can no longer be relaunched.\n\n### What changed (after the redirect)\n- **Overview, both roles.** The orchestrator's resume shows each train as `## Train <t> (done/all)`, its goal, its open steps and one history line (`kit.py train <t> --zoom <part>`). A part's resume shows `## Your train <t>`: goal, count, and where its findings are read when it builds on one.\n- **Only a finished train closes.** At the orchestrator's resume, a train whose every step is done closes, once, and resume prints the writes that put it on the page. A train past 12 steps or 4 days with open steps is named with what to do (drop or finish its steps, or close it by hand); it never closes by itself.\n- **Looked up, not trusted.** Resume asks the orchestrator to search the board and git before it answers or acts. `launch --continue` now refuses a step whose post says done, or whose landed commit git finds in the trunk with nothing newer on its branch.\n- **A size bar.** A test holds the train part of resume on the live board under 20 KB.\n\n### Not covered (I6)\nA small young train whose goal is met but which keeps a forgotten planned step does not close. Resume still lists that step, so the orchestrator drops it.\n\n### What went wrong in the first pass\nThe first version closed trains with open steps, and my own measurement run wrote those closes to this container's board copy, which then reached git. The redo reopened the 7 trains that still have open steps.",
  "branch": "lr1",
- "breaks": "revert f07084ad",
+ "breaks": "revert b9122fcf",
  "check": "python3 -m pytest -v tests/test_lr1_lean_resume.py tests/test_trains.py",
  "checkpoint": {
   "at": "2026-12-04T07:19:39Z",
@@ -48,7 +50,7 @@
   "commit": "b3670cb8",
   "pass": true
  },
- "handoff": "- `trains_autoclose(posts, now, write)` closes trains in resume_role (orchestrator, not subordinate); `train_close_reason` says why; `jit_lines()` is the look-it-up block; `_train_lines` prints a history line instead of `found_so_far` (the part's resume still has its \"Found so far on train\")\n- the live board gets its 12 train records from the orchestrator's next `resume --role orchestrator` (a part writes no other train's record)\n- the real-project run (resume touched) is the orchestrator's: on anlonlt/harmonize, `kit.py resume --role orchestrator --full` should show \"Trains closed by themselves\" and no \"Found so far\" block",
+ "handoff": "- `train_close_reason` (every step done) and `train_size_reason` (named in resume, never acted on); `trains_autoclose` runs in the orchestrator's resume (not a subordinate); `autoclose_artifact_lines` prints the page writes; `part_train_lines` replaces the part's \"Found so far\"; `nothing_to_continue` refuses a step whose post says done or whose landed commit git confirms\n- the real-project run (resume touched) is the orchestrator's: on anlonlt/harmonize, `kit.py resume --role orchestrator --full` and `--role part` show no \"Found so far\" list",
  "held": null,
  "held_prev_status": null,
  "intent": {
@@ -151,8 +153,9 @@
   "why": "CN1, GT1 and EM3 are named only as evidence of what went wrong; LR1 changes resume and train closing, not their code"
  },
  "not_checked": [
-  "on an Artifact board, a train record written to the local copy reaches the Artifact the way `trains close` records do (the save); not checked here",
-  "tests/test_landing.py I9 and two resume tests fail in this container only (its board copy; they pass on the same commit in a clean worktree)"
+  "the first LR1 run (07:16, when I measured) closed 12 trains on this container's board copy, and the save sent that copy to git; the page itself never had them. I reopened the 7 with open steps on the local copy, and the next save sends that to git. The 5 finished ones stay closed (their goal is met)",
+  "an Artifact write of a closed train record (`artifact post _train-<t>`) was checked to print its read-then-write calls, not made: no train closed during this redo",
+  "tests/test_landing.py I9 and one resume test fail in this container only (its board copy is stale); they pass on the same commit in a clean worktree"
  ],
  "orchestrator": "session_01AE1HGm6LcsAkcpmTQviMy6",
  "orchestrator_device": "web",
@@ -197,8 +200,8 @@
  "task": "Goal (the owner, 2026-12-04, in chat): resume is a bird's-eye view, and the orchestrator looks up what it needs just in time, like a board search, before it answers or acts. Trains close when their goal is met, so their history leaves resume.\n\nWhat happened (sources):\n- Resume printed 54 KB for orchestrator 3. 24 KB of that was the \"Found so far\" lists of finished steps on 9 trains. Measured on this container's `kit.py resume --role orchestrator --full`.\n- Resume flagged 7 trains as \"several goals / close it\" (board-data open 11 days, memory 19 steps against a limit of 12, runners, takeover, reviews, map, green-main). No orchestrator closed them: closing is manual (`kit.py trains close`), and resume only prints a hint.\n- The zoom design (overview of a train, then the current step and its neighbours) exists in `kit.py train --zoom` (scripts/kit.py train_context) and dates from commit 5607f6a7 (24 Nov, \"three depths\"). Resume never calls it.\n- The same day, orchestrator 3 acted on post fields it never looked up against git (CN1, GT1 relaunched; review CR-train-board-data-12 started a second time) instead of searching the board and git just in time.\n\nThe owner's design this must fit:\n- The orchestrator looks up the information it needs before answering anything (just in time, a board search), and starts parts with a goal.\n- The part reads the goal and the sources, files and information that gave birth to it, then writes the intent and the substeps before it starts.\n\nSources to read: scripts/kit.py (resume, train_context, trains_close, the \"Trains that are several goals\" block), .claude/skills/memory/SKILL.md, the memory and enforced-memory trains (M5 delta resume, EM3), this post's comments.\n",
  "title": "Resume is a bird's-eye view; the rest is looked up just in time; trains close by themselves",
  "train": "lean-resume",
- "updated_at": "2026-12-04T07:55:12Z",
- "verdict": "Yes: the full orchestrator resume drops from 55 KB to 34 KB, the 7 trains flagged on 12-04 and 5 finished ones close by themselves, and resume asks for a just-in-time lookup before acting.",
+ "updated_at": "2026-12-04T08:07:11Z",
+ "verdict": "Yes, after your redirect: the six findings are fixed. Resume is an overview, only finished trains close themselves and the page shows it, a landed step cannot be relaunched, and a test bounds the resume's size.",
  "work_branch": "orch3-session-01AE1HGm6",
  "working_by": "owner"
 }
