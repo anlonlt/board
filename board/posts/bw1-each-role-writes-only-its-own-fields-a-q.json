@@ -40,12 +40,12 @@
  },
  "from": "orchestrator",
  "goal_test": {
-  "at": "2026-12-04T09:51:09Z",
+  "at": "2026-12-04T10:13:07Z",
   "cases": {
    "I6": {
     "fixtures": [
      ".kit/manifest.json",
-     "a local server the test started (127.0.0.1:45195)"
+     "a local server the test started (127.0.0.1:33703)"
     ],
     "pass": true,
     "ran": 1,
@@ -59,7 +59,7 @@
     "why": "no test named test_I6_... (not a stress test) in the project's test files"
    }
   },
-  "commit": "302c2a6c",
+  "commit": "45b4ecd7",
   "pass": true
  },
  "handoff": "The orchestrator's real-project run (hooks and artifact touched): on Harmonize, `install.py --update` must add the PostToolUseFailure line for ArtifactData to .claude/settings.json; then a stale pinned write there is recorded in .kit/run/artifact/seen.json under refused with the version it is now at.",
@@ -164,12 +164,12 @@
  "part": "BW1",
  "planned_by": "orchestrator",
  "proof": {
-  "at": "2026-12-04T09:51:10Z",
+  "at": "2026-12-04T10:13:08Z",
   "branch": "bw1",
-  "commit": "302c2a6c",
-  "key": "77944e23518b288b",
+  "commit": "45b4ecd7",
+  "key": "0f0f06779b030bf8",
   "needs_real": true,
-  "sha": "302c2a6ced5d2a0c905ec542415c0fa3705b4c29"
+  "sha": "45b4ecd7f787760ce5ed9b3b8307123b9e8d0ec2"
  },
  "repo": "anlonlt/board",
  "runner": "claude-web",
@@ -201,7 +201,7 @@
  "task": "Goal (the owner, 2026-12-04, chat): no board write is ever refused or repeated because two roles wrote the same post. Decide, with measures, which of two designs does it, then build that one:\n- A. A queue: each role (part, review, orchestrator) sends only its own fields of the form; the orchestrator merges them into the post with a script that costs zero tokens (the final step: the review comment, the done, the final post edit).\n- B. No queue: (1) each session sends only the fields it changed, as an `update` merge; (2) a refused write is retried at once with the version the refusal names, with no re-read; (3) a session never sends a comment it did not write.\nSay which is better and possible, and why, before building.\n\nWhat happened (sources):\n- 2026-12-04 08:26, LR1's reviewer (session_01AE1HGmD4B7JKER2hHCqxqQ): its post write pinned to version 12 was refused (the post was at 14: LR1's own fix and the orchestrator's `acted` note had written it), and it tried to `set` the orchestrator's comment acted-cr-lr1-resume-is-a-bird-s-eye-view-the-r-082516, which already existed, with no version.\n- The ArtifactData tool refuses any write to an existing document without `if_version` (the tool's rule, not the kit's); `update` merges fields; a refusal names the current version.\n- `kit.py artifact post <id>` sends the whole post file (`.kit/run/artifact/out/posts/<id>.json`) and every changed comment of that post in this copy.\n- Earlier loops: NL1 and R14 (.board/memory/ledger.md: \"the loops came from the kit's own pins and re-checks\"), F51.\n- Git's own version: two pushes at once, the second is refused, merges, pushes again.\n\nWhere to read: scripts/kit.py (artifact_post, the seen.json versions, _owner_write), kit/claude/kit_artifact_sync.py and the PostToolUse hook that keeps versions, the no-loops train (NL1), the board-data train (CL72, CL91).\n",
  "title": "Each role writes only its own fields: a queue merged by a zero-token script, or field merges with an automatic retry",
  "train": "board-writes",
- "updated_at": "2026-12-04T10:12:43Z",
+ "updated_at": "2026-12-04T10:13:08Z",
  "verdict": "B is the better design and the possible one: a queue (A) cannot be merged at zero tokens on the web, delays what the owner sees and still races his own taps; B needed three fixes, now built and tested on LR1's real documents.",
  "work_branch": "main",
  "working_by": "owner"
