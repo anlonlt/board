@@ -1,6 +1,12 @@
 {
  "body": "Goal: `tests/test_em2_ledger_checks.py` fails on main at 965db236e, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "branch": "red-em2-ledger-checks-3",
+ "checkpoint": {
+  "at": "2026-12-04T12:26:15Z",
+  "branch": "red-em2-ledger-checks-3",
+  "pushed": false,
+  "sha": "3903d145"
+ },
  "column": "info",
  "created_at": "2026-12-04T12:12:42Z",
  "damage": "tests/test_em2_ledger_checks.py is red on main (found by a test run, CL85)",
@@ -9,6 +15,21 @@
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
  "kind": "bug",
  "launched_at": "2026-12-04T12:25:43Z",
+ "loop": {
+  "at": "2026-12-04T12:26:15Z",
+  "checkpoint": {
+   "branch": "red-em2-ledger-checks-3"
+  },
+  "decision": "pending",
+  "evidence": [
+   "merge of the trunk at 11:45",
+   "merge of the trunk at 11:56",
+   "merge of the trunk at 12:07"
+  ],
+  "kind": "trunk chase",
+  "session": "adae023c-d998-5c64-94d3-5dca6c4ac6a1",
+  "why": "the trunk merged into this branch 3 times in 22 min"
+ },
  "orchestrator": "session_01AE1HGm1uiR5tpEh1Di5UmY",
  "orchestrator_device": "web",
  "orchestrator_name": "session_01AE1HGm1uiR5tpEh1Di5UmY",
@@ -23,7 +44,7 @@
  "task": "Goal: `tests/test_em2_ledger_checks.py` fails on main at 965db236e, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_em2_ledger_checks.py",
  "train": "green-main",
- "updated_at": "2026-12-04T12:25:52Z",
+ "updated_at": "2026-12-04T12:26:15Z",
  "work_branch": "em5",
  "working_by": "owner"
 }
