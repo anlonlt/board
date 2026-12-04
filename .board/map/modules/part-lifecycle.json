@@ -26,6 +26,7 @@
   "tests/test_cl87_intent_gate.py",
   "tests/test_cl87_real_thing.py",
   "tests/test_g1_goal_real.py",
+  "tests/test_gt2_goal_git_subprocess.py",
   "tests/test_intent_first.py",
   "tests/test_intent_run.py",
   "tests/test_launch.py",
@@ -78,10 +79,12 @@
    "was": "rule:intent-gate-real-tests"
   },
   {
-   "ask": "G1: a step's intent has one [goal] case that tests his goal itself on real data; `kit.py goal-test <post>` runs that case's tests under an audit hook and records on the post what they read (real: a file the trunk had, the board's copies, the live board, another clone; fixtures: what the step added, temp files, what the test wrote, tests/ files); done refuses without it",
+   "ask": "G1: a step's intent has one [goal] case that tests his goal itself on real data; `kit.py goal-test <post>` runs that case's tests under an audit hook and records on the post what they read (real: a file the trunk had, the board's copies, the live board, another clone; fixtures: what the step added, temp files, what the test wrote, tests/ files); done refuses without it; GT2: a git process that reads this repo's content (cat-file, log...), in it or in a clone the test made of it, counts as real, plumbing and a temporary repo do not",
    "read": [
     "scripts/kit.py::goal_test",
-    "test:tests/test_g1_goal_real.py"
+    "test:tests/test_g1_goal_real.py",
+    "scripts/kit.py::git_reads",
+    "test:tests/test_gt2_goal_git_subprocess.py"
    ],
    "by": "g1-the-owner-s-goal-is-tested-on-real-data",
    "was": "rule:goal-case-on-real-data"
