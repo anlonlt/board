@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T18:56:08Z",
+ "created_at": "2026-12-04T18:56:44Z",
  "rows": [
   {
    "also": [],
@@ -117,20 +117,7 @@
     "RED-EM2-LEDGER-CHECKS-2",
     "RED-RESUME-ATTACHED-BOAR-2",
     "RED-LR1-LEAN-RESUME-3",
-    "q-resume-s-size-bar-keep-20-000-or-use-the",
-    "RED-CL16-BOARD-IN-GIT-5",
-    "RED-LS2-REDO-JIT",
-    "RED-RED-EM2-BEHIND-TRUNK-2",
-    "RED-CL64-WEB-LIVENESS-2",
-    "RED-CB1-CLAIM-BATCH-2",
-    "RED-EM2-LEDGER-CHECKS-4",
-    "RED-G2F-CL89-REDO-BOARD-2",
-    "RED-RED-EM2-BEHIND-TRUNK",
-    "RED-G2F-CL89-REDO-BOARD",
-    "RED-EM2-LEDGER-CHECKS-3",
-    "RED-CL64-WEB-LIVENESS",
-    "RED-CL16-BOARD-IN-GIT-4",
-    "RED-CB1-CLAIM-BATCH"
+    "q-resume-s-size-bar-keep-20-000-or-use-the"
    ],
    "parent": "",
    "part": "P-green-main",
@@ -507,7 +494,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D0",
-   "post": "demo-done",
+   "post": "demo-done-4",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -515,15 +502,13 @@
   },
   {
    "also": [],
-   "children": [
-    "R2"
-   ],
-   "parent": "P-runners",
+   "children": [],
+   "parent": "P-release",
    "part": "R1",
-   "post": "r1-antigravity-on-the-web-how-far-it-runs-t",
+   "post": "demo-done-3",
    "prompt": "",
-   "session": "6319c198-c54b-4220-bce1-3cde2b58cf98",
-   "state": "held",
+   "session": "",
+   "state": "done",
    "store": []
   },
   {
@@ -564,7 +549,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D2",
-   "post": "demo-info-2",
+   "post": "demo-todo-3",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -584,36 +569,34 @@
   {
    "also": [],
    "children": [],
-   "parent": "P-runners",
+   "parent": "R1",
    "part": "R2",
-   "post": "r2-gemini-tasks-how-far-it-runs-the-board-k",
+   "post": "demo-q-2",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "done",
    "store": []
   },
   {
    "also": [],
    "children": [],
-   "parent": "P-runners",
+   "parent": "R1",
    "part": "R2",
-   "post": "r2-gemini-tasks-how-far-it-runs-the-board-k",
+   "post": "demo-todo-2",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "done",
    "store": []
   },
   {
    "also": [],
-   "children": [
-    "R2"
-   ],
-   "parent": "P-runners",
+   "children": [],
+   "parent": "P-release",
    "part": "R1",
-   "post": "r1-antigravity-on-the-web-how-far-it-runs-t",
+   "post": "demo-info-1",
    "prompt": "",
-   "session": "6319c198-c54b-4220-bce1-3cde2b58cf98",
-   "state": "held",
+   "session": "",
+   "state": "done",
    "store": []
   },
   {
@@ -621,7 +604,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D1",
-   "post": "demo-todo",
+   "post": "demo-question",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -1747,10 +1730,10 @@
    "children": [],
    "parent": "P-runners",
    "part": "R9",
-   "post": "r9-a-test-run-too-long-for-this-computer-ru",
+   "post": "r9-a-new-step-is-compared-with-every-open-a",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   },
   {
@@ -2545,28 +2528,6 @@
   {
    "also": [],
    "children": [],
-   "parent": "P-green-main",
-   "part": "RED-EM2-LEDGER-CHECKS-3",
-   "post": "red-em2-ledg-red-on-main-tests-test-em2-ledger-checks-3",
-   "prompt": "",
-   "session": "session_01AE1HGjKruDoYHr8qnZaCsA",
-   "state": "running",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-green-main",
-   "part": "RED-G2F-CL89-REDO-BOARD",
-   "post": "red-g2f-cl89-red-on-main-tests-test-g2f-cl89-redo-boa",
-   "prompt": "",
-   "session": "session_01AE1HGkqTR6zFdsguMdYGf7",
-   "state": "running",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
    "parent": "P-lean-start",
    "part": "RG2",
    "post": "rg2-the-cut-resume-guard-applies-only-to-a-s",
@@ -2590,33 +2551,11 @@
    "also": [],
    "children": [],
    "parent": "P-green-main",
-   "part": "RED-RED-EM2-BEHIND-TRUNK",
-   "post": "red-red-em2-red-on-main-tests-test-red-em2-behind-tr",
-   "prompt": "",
-   "session": "",
-   "state": "held",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-green-main",
    "part": "RED-LR1-LEAN-RESUME-3",
    "post": "red-lr1-lean-red-on-main-tests-test-lr1-lean-resume-p-3",
    "prompt": "",
    "session": "session_01AE1HGkmkux2LDkeY6BbZUw",
    "state": "done",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-green-main",
-   "part": "RED-CL16-BOARD-IN-GIT-4",
-   "post": "red-cl16-boa-red-on-main-tests-test-cl16-board-in-git-4",
-   "prompt": "",
-   "session": "",
-   "state": "held",
    "store": []
   },
   {
@@ -2699,17 +2638,6 @@
   {
    "also": [],
    "children": [],
-   "parent": "P-green-main",
-   "part": "RED-CL64-WEB-LIVENESS",
-   "post": "red-cl64-web-red-on-main-tests-test-cl64-web-liveness",
-   "prompt": "",
-   "session": "session_01AE1HGgabq8g5LVNjwRxFzG",
-   "state": "running",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
    "parent": "P-lean-start",
    "part": "BG1",
    "post": "bg1-the-orchestrator-never-blocks-land-done",
@@ -2726,17 +2654,6 @@
    "post": "of1-the-orchestrator-s-commands-do-not-fail",
    "prompt": "",
    "session": "session_01AE1HGin9fcp9VsKbF9bFi2",
-   "state": "running",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-green-main",
-   "part": "RED-CB1-CLAIM-BATCH",
-   "post": "red-cb1-clai-red-on-main-tests-test-cb1-claim-batch-p",
-   "prompt": "",
-   "session": "session_01AE1HGjSD9SbopY3nNDLFeS",
    "state": "running",
    "store": []
   },
@@ -2805,85 +2722,8 @@
    "session": "session_01AE1HGiTaE83rjdE3PkDPNQ",
    "state": "done",
    "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-green-main",
-   "part": "RED-G2F-CL89-REDO-BOARD-2",
-   "post": "red-g2f-cl89-red-on-main-tests-test-g2f-cl89-redo-boa-2",
-   "prompt": "",
-   "session": "",
-   "state": "held",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-green-main",
-   "part": "RED-EM2-LEDGER-CHECKS-4",
-   "post": "red-em2-ledg-red-on-main-tests-test-em2-ledger-checks-4",
-   "prompt": "",
-   "session": "",
-   "state": "held",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-green-main",
-   "part": "RED-CB1-CLAIM-BATCH-2",
-   "post": "red-cb1-clai-red-on-main-tests-test-cb1-claim-batch-p-2",
-   "prompt": "",
-   "session": "",
-   "state": "held",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-green-main",
-   "part": "RED-CL16-BOARD-IN-GIT-5",
-   "post": "red-cl16-boa-red-on-main-tests-test-cl16-board-in-git-5",
-   "prompt": "",
-   "session": "",
-   "state": "held",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-green-main",
-   "part": "RED-CL64-WEB-LIVENESS-2",
-   "post": "red-cl64-web-red-on-main-tests-test-cl64-web-liveness-2",
-   "prompt": "",
-   "session": "",
-   "state": "held",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-green-main",
-   "part": "RED-RED-EM2-BEHIND-TRUNK-2",
-   "post": "red-red-em2-red-on-main-tests-test-red-em2-behind-tr-2",
-   "prompt": "",
-   "session": "",
-   "state": "held",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-green-main",
-   "part": "RED-LS2-REDO-JIT",
-   "post": "red-ls2-redo-red-on-main-tests-test-ls2-redo-jit-py",
-   "prompt": "",
-   "session": "",
-   "state": "held",
-   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T18:56:08Z"
+ "updated_at": "2026-12-04T18:56:44Z"
 }
