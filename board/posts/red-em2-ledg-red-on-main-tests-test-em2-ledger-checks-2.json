@@ -1,5 +1,5 @@
 {
- "body": "Goal: `tests/test_em2_ledger_checks.py` fails on main at d1b59439b, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
+ "body": "F99 has no check: giving the 'branch behind the trunk' theme one live checked entry",
  "branch": "red-em2-ledger-checks-2",
  "column": "info",
  "created_at": "2026-12-04T11:41:31Z",
@@ -32,11 +32,12 @@
  "repo": "anlonlt/board",
  "runner": "claude-web",
  "session_id": "session_01AE1HGgYsQAy2hUP7H7bLs5",
+ "started_at": "2026-12-04T11:50:12Z",
  "status": "in progress",
  "task": "Goal: `tests/test_em2_ledger_checks.py` fails on main at d1b59439b, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_em2_ledger_checks.py",
  "train": "green-main",
- "updated_at": "2026-12-04T11:49:05Z",
+ "updated_at": "2026-12-04T11:50:12Z",
  "work_branch": "main",
  "working_by": "owner"
 }
