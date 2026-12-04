@@ -1,13 +1,30 @@
 {
- "body": "reproduced the _dashboard divergence on this repo's real mirror; fixing receive for server-derived cards",
+ "artifacts": [
+  ".board/map/modules/board-store.json",
+  ".board/map/modules/memory.json",
+  ".board/memory/redo/_designed.jsonl",
+  ".board/memory/redo/cl16-the-board-travels-in-git-always-current.jsonl",
+  ".board/memory/redo/cl67-the-orchestrator-s-push-never-sends-the.jsonl",
+  ".board/memory/redo/cl81-a-part-is-refused-only-for-work-it-took.jsonl",
+  "scripts/kit.py",
+  "tests/test_bd2_receive_cards.py"
+ ],
+ "bars": [
+  "2 of 693 documents differ after seeding this repo's real mirror, exactly the two server-built cards (the cause of the conflict)",
+  "15 of 15 tests pass with the fix; 13 of 14 (before the 15th) fail without it (breaks: revert)",
+  "receive into a fresh server seeded from this repo's real mirror: 1 of 1 runs received, 0 conflicts (was: Divergent record on the Where we are card, every time)",
+  "7 of 7 committed redo rows moved to the one spelling \"the part's session\" (0 left with \"the part s session\")"
+ ],
+ "body": "Bringing the board in from git into a freshly started board server no longer fails on the Where we are and Trains cards: the server rebuilds those two cards itself, so they are now taken from git only when git's copy is newer and not empty. Redo rows keep their apostrophes and print no Python warning.\n\n### Why it failed\nThe board server rebuilds the Where we are card (_dashboard) and the Trains card (_trains) inside every post write. A server freshly seeded from git therefore never holds git's copy of them: with no receipt yet, receive saw the seeded card differ and stopped with \"Divergent record\"; with a receipt, the posts written earlier in receive's batch bumped the card's version past the one receive had pinned, and the server answered 409 batch_conflict on _dashboard, every time.\n\n### What changed\n- receive: the two derived cards are never a divergence. Git's copy is applied only when it is newer than the board's (BD1's rule) and never puts empty or placeholder rows over real ones (AGENTS.md rule 2); it is written after the posts and unpinned.\n- redo_kind: apostrophes inside words are kept (\"the part's session\", \"don't\"); quoted 'phrases' are still dropped; re.split takes maxsplit by name (no DeprecationWarning on Python 3.13).\n- The 7 committed redo rows with \"the part s session\" now read \"the part's session\", so one cause is counted under one name.\n\n### Note for the orchestrator\nThe post was marked landed at 516f0697 at launch, before any work: that stamp is wrong; the work is on branch bd2.",
  "branch": "bd2",
+ "breaks": "revert 516f0697f83241ce14fef0a93ab30b4daa9a0da0",
+ "check": "KIT_TEST=1 python3 -I tests/test_bd2_receive_cards.py -v",
  "checkpoint": {
-  "at": "2026-12-04T12:58:33Z",
+  "at": "2026-12-04T13:11:28Z",
   "branch": "bd2",
   "pushed": true,
-  "sha": "d1c1ef20"
+  "sha": "f3c848e9"
  },
- "claimed_at": "2026-12-04T12:55:08Z",
  "column": "info",
  "created_at": "2026-12-04T12:44:29Z",
  "differs": "BD2: builds on BD1, which made reconcile, saves and the seed keep the newer copy by updated_at; differs: it makes kit.receive seed a freshly started server from a real mirror without the 409 batch_conflict on _dashboard, and removes redo's DeprecationWarning and lost apostrophe.",
@@ -17,7 +34,28 @@
   "bytes": 14423
  },
  "from": "orchestrator",
- "heartbeat": "2026-12-04T12:58:33Z",
+ "goal_test": {
+  "at": "2026-12-04T13:11:13Z",
+  "cases": {
+   "I8": {
+    "fixtures": [
+     "a local server the test started (127.0.0.1:34311)"
+    ],
+    "pass": false,
+    "ran": 1,
+    "real": [],
+    "tests": [
+     "TestRealMirror.test_I8_receive_into_a_fresh_server_seeded_from_this_repo_s_real_mirror"
+    ],
+    "tests_pass": true,
+    "why": "its tests read no real data, only a local server the test started (127.0.0.1:34311): a goal test runs on the live board, this repo's own files, Harmonize or the French repo, never only a fixture the step built (it ran git -C /home/user/board rev-parse --verify --quiet origin/board-mirror; git -C /tmp/tmpnx1mquvf init -q --bare -b board-mirror /tmp/tmpnx1mquvf/remote.git: a test that reads the data in another process is not seen; read it in the test itself)"
+   }
+  },
+  "commit": "f3c848e9",
+  "pass": false
+ },
+ "handoff": "receive treats posts/_dashboard and posts/_trains as derived (kit.DERIVED_CARDS): git's copy is applied only when newer by updated_at and not empty or placeholder (kit._card_arrives), written after the posts and unpinned. Any other server-derived document added later belongs in DERIVED_CARDS. The orchestrator's harmonize run: seed a fresh server from harmonize's board-mirror, then kit.receive: expect \"received\".",
+ "heartbeat": "2026-12-04T13:11:28Z",
  "intent": {
   "at": "2026-12-04T12:48:25Z",
   "cases": [
@@ -100,16 +138,33 @@
  "landed": "516f0697f83241ce14fef0a93ab30b4daa9a0da0",
  "landed_at": "2026-12-04T12:46:30Z",
  "launched_at": "2026-12-04T12:45:45Z",
+ "loop": {
+  "at": "2026-12-04T13:11:26Z",
+  "checkpoint": {
+   "branch": "bd2",
+   "pushed": true
+  },
+  "decision": "pending",
+  "evidence": [
+   "breaks: bd2 is in this checkout with no merge commit of its own, so `revert` cannot single out its change: write `revert <the commit it started from>` on the po",
+   "intent: I8 (kit.receive into a fresh server seeded from this repo's real board-mirror (693 d): no stress test named stress_I8 ran in the post's check (a test co",
+   "goal: goal-test bd2-receive-seeds-a-fresh-server-from-the-re: FAIL (at 2026-12-04T13:11:13Z, commit f3c848e9) I8: FAIL; 1 test(s): TestRealMirror.test_I8_receiv"
+  ],
+  "kind": "refused again",
+  "session": "",
+  "why": "done refused 3 times"
+ },
+ "not_checked": [
+  "harmonize's own board: the orchestrator's real-project run (CL38), pending; this repo's real mirror was run instead",
+  "the seed's \"N blobs missing\" warning (I7, outside: files, not board documents)",
+  "tests/test_checklist_features.py failed once in a full run and passes alone and on the trunk: a random share token starting with '-' is read as an option by the CLI (pre-existing flake, not this change)"
+ ],
  "orchestrator": "session_01AE1HGm1uiR5tpEh1Di5UmY",
  "orchestrator_device": "web",
  "orchestrator_name": "session_01AE1HGm1uiR5tpEh1Di5UmY",
- "orchestrator_unreached": null,
  "part": "BD2",
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
- "review_orchestrator": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
- "review_orchestrator_device": "web",
- "review_orchestrator_name": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
  "runner": "claude-web",
  "session_id": "session_01AE1HGguC2scq5m35DGCfQF",
  "sources": [
@@ -120,24 +175,25 @@
  "subtasks": [
   {
    "n": 1,
-   "status": "doing",
+   "status": "done",
    "title": "receive skips or applies the derived cards (_dashboard, _trains) by date, never a 409 or Divergent"
   },
   {
    "n": 2,
-   "status": "doing",
+   "status": "done",
    "title": "redo_kind: no DeprecationWarning, apostrophes kept"
   },
   {
    "n": 3,
-   "status": "doing",
+   "status": "done",
    "title": "tests from the intent cases + real mirror run"
   }
  ],
  "task": "1. kit.receive into a freshly started server holding harmonize's real board fails every time with 409 batch_conflict on _dashboard (seed_from_mirror works, warns 171 blobs missing). 2. Every redo call prints a DeprecationWarning (re.split maxsplit positional, kit.py ~5668, Python 3.13) and the redo kind loses its apostrophe ('the part s session').",
  "title": "receive seeds a fresh server from the real mirror without a 409, and redo prints no warnings",
  "train": "board-data",
- "updated_at": "2026-12-04T12:58:33Z",
+ "updated_at": "2026-12-04T13:11:28Z",
+ "verdict": "Fixed: a fresh server seeded from this repo's real board (693 documents) now receives with no conflict, where it stopped on the Where we are card every time; redo kinds keep apostrophes, no warning.",
  "work_branch": "main",
  "working_by": "owner"
 }
