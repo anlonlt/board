@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T06:36:30Z",
+ "created_at": "2026-12-04T06:37:47Z",
  "rows": [
   {
    "at": 13,
@@ -216,7 +216,7 @@
   {
    "at": 0,
    "key": "I",
-   "name": "Orchestrator: open timers only (2026-11-27 09:15)",
+   "name": "Orchestrator: open timers only (2026-12-02 03:25)",
    "note": "",
    "post": "P-orchestrator",
    "state": "idle",
@@ -244,7 +244,7 @@
    "name": "Canary",
    "note": "Next: Every batch starts with a canary and stops itself when broken",
    "post": "cn1-every-batch-starts-with-a-canary-and-sto",
-   "state": "done",
+   "state": "running",
    "steps": [
     "Every batch starts with a canary and stops itself when broken"
    ],
@@ -338,5 +338,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-04T06:36:30Z"
+ "updated_at": "2026-12-04T06:37:47Z"
 }
