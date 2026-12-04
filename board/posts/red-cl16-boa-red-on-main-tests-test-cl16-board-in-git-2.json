@@ -1,10 +1,15 @@
 {
- "body": "Goal: `tests/test_cl16_board_in_git.py` fails on main at 08dffbc76, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
+ "body": "Reproducing the flaky I5 case of tests/test_cl16_board_in_git.py",
  "branch": "red-cl16-board-in-git-2",
  "column": "info",
  "created_at": "2026-12-04T09:53:49Z",
  "damage": "tests/test_cl16_board_in_git.py is red on main (found by a test run, CL85)",
  "differs": "None of them: CL16 is on another train; this step fixes its flaky I5 case (the real board through git), which failed 1 run in 3 on 2026-12-04.",
+ "first_resume": {
+  "alarms": [],
+  "at": "2026-12-04T11:07:30Z",
+  "bytes": 14177
+ },
  "from": "orchestrator",
  "held": {
   "at": "2026-12-04T10:15:03Z",
@@ -12,8 +17,64 @@
   "why": "Flaky, not red: I5 (the real board through git) failed 1 run in 3 today, passed in the full run at 08dffbc7. Waits for the owner's go to launch a part on the flake."
  },
  "held_prev_status": "planned",
+ "intent": {
+  "at": "2026-12-04T11:09:21Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the real board's resume from git equals the local one even when the two resumes straddle a clock minute (a stalled step's \"quiet N min\" ticks between them)"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a real difference between the two copies (a post's status or title that git lacks) still fails the comparison: the fix ignores only the wall clock, never content"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the comparison holds when the clock moves far between the two reads (an hour: \"Nd Nh old\" ages and thresholds like \"quiet 30 min\" cross)"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": "the test reads both after a final sync with no writer running; a live writer is CL16's own design question, not this flake",
+    "outside": true,
+    "text": "a resume that differs for a reason other than the clock (the server's auto-sync pushing a newer post between the two reads)"
+   },
+   {
+    "goal": true,
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the CL16 suite passes on main repeatedly, on this machine's real board, alone and in the full run"
+   }
+  ],
+  "found": [
+   "the goal came from CL85's run on 2026-12-04: I5 failed 1 run in 3 at 08dffbc7 and passed alone; here it passed 4 of 4 alone and 6 of 6 run six at a time, so it is not load but timing",
+   "test_I5 compares two resumes of the real board, run seconds apart, line for line; resume prints wall-clock ages (\"quiet 53 min\" on each stalled step, \"11d 3h old\" on each question, \"(28 min\" in a checklist), so a minute ticking over between the two reads changes one line and fails the test; I2's synthetic board has no stalled step, so only I5 flakes",
+   "a reviewer would ask that the fix not mask a real difference between the two copies (I2), and whether the same compare-two-resumes pattern exists elsewhere (test_I2 in the same file uses the same body(), fixed with it)"
+  ],
+  "goal": "\"tests/test_cl16_board_in_git.py fails on main ... Make it pass on main again ... Never skip, disable or delete it to get green\" (the orchestrator's words; CL16's goal: a fresh clone resumes the same trains from git as the machine with the live board)",
+  "real": "the live board's copy on this machine (.kit/board_data/board.db), which test_I5 snapshots",
+  "rules": [
+   "AGENTS.md: run the affected suites before committing and all of them with --all before a push or a merge, 0 failed",
+   "AGENTS.md: never overwrite a non-empty _dashboard with placeholder rows (not touched here)",
+   "the task: never skip, disable or delete the test to get green"
+  ],
+  "updated_at": "2026-12-04T11:09:21Z"
+ },
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
  "kind": "bug",
+ "landed": "f0f1995994b34d31dfbaec570e1f0f6f85bbb84e",
+ "landed_at": "2026-12-04T11:07:29Z",
  "launched_at": "2026-12-04T11:06:42Z",
  "orchestrator": "session_01AE1HGgpYErB55ah9WMB1fz",
  "orchestrator_device": "web",
@@ -25,11 +86,12 @@
  "repo": "anlonlt/board",
  "runner": "claude-web",
  "session_id": "session_01AE1HGky5YrBcEeEecadaJH",
+ "started_at": "2026-12-04T11:07:34Z",
  "status": "in progress",
  "task": "Goal: `tests/test_cl16_board_in_git.py` fails on main at 08dffbc76, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_cl16_board_in_git.py",
  "train": "green-main",
- "updated_at": "2026-12-04T11:06:56Z",
+ "updated_at": "2026-12-04T11:09:29Z",
  "work_branch": "bw1",
  "working_by": "owner"
 }
