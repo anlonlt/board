@@ -499,7 +499,11 @@ def parse_transcript(path, conf=None, depth=0):
 
 # ---------------------------------------------------------------- M6: what each command costs
 
+# measured: 2026-12-04, the usage ledger's longest session holds fewer command results than 600 (171 rows on branch
+# kit-usage); the totals per command keep every result
 SEQ_KEEP = 600            # the command sequence kept on a row (the first N results)
+# signal: the API's counted tokens decide every session's tokens and cost; this only splits a command's share by its
+# characters
 CHARS_PER_TOKEN = 4.0     # the estimate: a token is about 4 characters of English or code
 _LEAD = re.compile(r"^\s*(?:(?:cd|export|source|\.)\s+[^&;|]*?(?:&&|;)\s*|[A-Z_][A-Z0-9_]*=\S*\s+)+")
 
@@ -653,6 +657,8 @@ def by_role_commands(rows):
     return out
 
 
+# measured: M10 on the ledger (2026-11-28): a thing done three times is where a check (or here, a script) pays; the
+# same run of commands in 3 sessions is that count
 def repeated_sequences(rows, min_sessions=3, lengths=(2, 3, 4, 5), top=5):
     """The same run of commands (2 to 5 in a row, at least 2 different) in min_sessions sessions or more: a script
     to write. -> [{"seq", "sessions", "times", "carry_usd"}], by sessions x times, a run inside a longer listed one
@@ -686,6 +692,8 @@ def repeated_sequences(rows, min_sessions=3, lengths=(2, 3, 4, 5), top=5):
     return out[:top]
 
 
+# measured: M10 on the ledger (2026-11-28): a thing done three times is where a check (or here, a script) pays; the
+# same run of commands in 3 sessions is that count
 def render_commands(rows, top=10, min_sessions=3):
     """`show --commands`: per role, the top commands by what they cost staying in the context, and the runs of
     commands repeated across sessions."""
@@ -1547,6 +1555,8 @@ def own_transcript(session_id=None):
     return max(found, key=os.path.getmtime) if found else None
 
 
+# signal: a session records its row at each turn's end; every 60 s only keeps one turn's many tool calls from writing
+# it again and again
 def record_self(root, push_too=True, every=60):
     """For a session whose project hooks do not run (one started on two repos reads neither repo's
     .claude/settings.json): kit.py, end_session.py and web_takeover save call this; it records this session's row

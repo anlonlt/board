@@ -436,8 +436,27 @@ def topic_clashes(entries):
     return [(t, ids) for t, ids in sorted(by.items()) if len(ids) > 1]
 
 
+# DY1 (the owner, 2026-12-04: "they use real data, but they don't actually work with real data"): a rule of his (kind
+# rule, his words in `quote`) enters the ledger only with what enforces it: a check, or the live step planned to write
+# one (`kit.py ledger observe ... --post <step>`, which records the design). R16, R17 and R18 entered with nothing and
+# turned two suites red on main the moment he spoke.
+OWNER_RULE_NO_CHECK = ("REFUSED: a rule of the owner's enters the ledger with its check: --enforced-by test:<file>[::<Class>], "
+                       "hook:<name>, code:<file>#<text> or refusal:<file>#<text>, or --post <the live step that will write it> "
+                       "(its design is recorded); `open` is not a check")
+
+
+def owner_rule_unchecked(kind, quote, enforced_by, planned=""):
+    """DY1: the refusal when an owner's rule (kind rule, his words in `quote`) would enter with no check and no planned
+    step, else ''."""
+    if str(kind or "").strip().lower() != "rule" or not str(quote or "").strip():
+        return ""
+    if check_specs(enforced_by) or str(planned or "").strip():
+        return ""
+    return OWNER_RULE_NO_CHECK
+
+
 def observe(memory_dir, summary, quote="", source="", scope="project", theme="", kind="observation",
-            enforced_by="", because="", rejected="", replaces="", entry_id=None, refines="", topic=""):
+            enforced_by="", because="", rejected="", replaces="", entry_id=None, refines="", topic="", planned=""):
     """Silently log an observation/rule/decision/lesson as active immediately (zero approval friction).
     A rule or decision that `refines` a live one, or a correction (the owner's words in `quote`, or a `topic`) that shares
     a live correction's topic (its `topic:`, else its theme), rewrites that one instead of adding a second (EM5). Returns {ok, entry, conflicts, path} (+ rewrote, archived)."""
@@ -461,11 +480,11 @@ def observe(memory_dir, summary, quote="", source="", scope="project", theme="",
                          "hook:<name>, code:<file>[#text], refusal:<file>#<text>)" % vague}
     with _locked(memory_dir):
         return _observe(memory_dir, summary, quote, source, scope, theme, kind, enforced_by, because, rejected,
-                        replaces, entry_id, refines=refines, topic=topic)
+                        replaces, entry_id, refines=refines, topic=topic, planned=planned)
 
 
 def _observe(memory_dir, summary, quote, source, scope, theme, kind, enforced_by, because, rejected, replaces, entry_id,
-             refines="", topic=""):
+             refines="", topic="", planned=""):
     entries = load_entries(memory_dir)
     refines = str(refines or "").strip()
     if refines or kind in RULE_KINDS:
@@ -485,12 +504,19 @@ def _observe(memory_dir, summary, quote, source, scope, theme, kind, enforced_by
             target = next((e for e in entries if t and e["status"] == "active" and e["kind"] in RULE_KINDS
                            and is_correction(e) and topic_of(e) == t), None)
         if target is not None:
+            why = owner_rule_unchecked(target["kind"], target.get("quote") or quote,
+                                       _merge_specs(target.get("enforced_by"), new.get("enforced_by")), planned)
+            if why:
+                return {"error": why}
             if entry_id and entry_id != target["id"]:
                 return {"error": "%s is the live rule on this topic: rewrite it (--refines %s), never a second one"
                                  % (target["id"], target["id"])}
             arch_id = _rewrite(memory_dir, entries, target, new)
             path = save_entries(memory_dir, entries)
             return {"ok": True, "entry": target, "rewrote": target["id"], "archived": arch_id, "conflicts": [], "path": path}
+    why = owner_rule_unchecked(kind, quote, enforced_by, planned)
+    if why:
+        return {"error": why}
     scopes = _norm_scopes(scope)
     conflicts = find_conflicts(entries, summary, scopes, theme=theme.strip().lower())
     prefix = {"observation": "O", "rule": "R", "decision": "D", "principle": "P", "lesson": "L", "fix": "F"}[kind]
@@ -526,6 +552,8 @@ def _observe(memory_dir, summary, quote, source, scope, theme, kind, enforced_by
     return {"ok": True, "entry": entry, "conflicts": conflicts, "path": path}
 
 
+# measured: M10 on the ledger (2026-11-28): the kinds fixed three times each came back a fourth time when patched
+# again; 3 entries of one kind is where FIX_RAISE asks for a check, and a cluster is distilled at the same count
 def distil_candidates(memory_dir, min_cluster=3):
     """Find clusters of active, un-subsumed observations/rules ready to distil into a Principle.
 
@@ -693,6 +721,8 @@ def broke(memory_dir, eid, source):
         return {"ok": True, "id": eid, "broke": seen}
 
 
+# measured: M10 on the ledger (2026-11-28): the kinds fixed three times each came back a fourth time when patched
+# again; 3 entries of one kind is where FIX_RAISE asks for a check, and a cluster moves at the same count
 def moves(memory_dir, min_cluster=3):
     """What could go one step further, deterministic, no model: [{"move", "ids", "to", "why"}]."""
     entries = load_entries(memory_dir)
@@ -1541,6 +1571,8 @@ def _nesting_gone(src, path, name):
     return ""
 
 
+# signal: the call's own exit decides; the timeout only stops a call that hangs; a memory check is one test or less,
+# and a suite is stopped at 600 s
 def run_check(root, kind, target, run=True, timeout=600):
     """{status: ok|fail|gone|present, why}: `gone` when what it names no longer exists, `present` when a test exists
     but was not run (run=False)."""
@@ -1738,7 +1770,11 @@ def propose_check(root, title, text, files=()):
 
 
 # -- M10: a kind of bug fixed three times, a rule the owner says twice, a decision of his: each becomes a check
+# measured: M10 on the ledger (2026-11-28): the kinds fixed three times (merge loops, stale board copies) each came
+# back a fourth time when patched again; the third fix is where a check was missing
 FIX_RAISE = 3           # the third fix of one kind is a design question, never a fourth patch
+# measured: M10 on the ledger: the owner's rules said twice (R16, R17 on 2026-12-04, the trunk rule) had no check the
+# first time; the second statement is the evidence nothing enforces it
 RULE_RAISE = 2          # the owner's second statement of one rule: nothing enforces it
 FIX_TRAILER = re.compile(r"(?mi)^fix-kind\s*:\s*(.+?)\s*$")
 SAYS_FIX = re.compile(r"(?i)^(?:fix(?:es|ed)?\b|[\w-]+\s*:\s*fix(?:es|ed)?\b|.*\bfix(?:es|ed)?\s+(?:a|the)\s+(?:bug|regression|leak)\b)")
@@ -1814,6 +1850,8 @@ def _theme_checked(entries, th, root=None):
 #   pending   a design names a step and no check yet: the step is live, or the design is under 24 h old; not handled
 #   open      nothing, or a design on a stalled, complete or unknown step whose check never appeared in 24 h
 # The launch, land and Stop gates refuse an open theme; resume counts open entries by theme.
+# measured: 2026-12-04, a step session's wall time runs p50 0.7 h, p90 2.4 h (106 part sessions, usage ledger): a
+# design whose check has not appeared in 24 h was not being written
 DESIGN_GRACE_H = 24
 DONE_STATUSES = ("complete", "done", "closed", "landed", "answered")
 
@@ -2221,6 +2259,7 @@ _RUNTIME_DIRS = (".kit/run/", ".kit/attached/", ".kit/board_data/", "run/", "/tm
 def _ls_files(root):
     import subprocess
     try:
+        # signal: the call's own exit decides; the timeout only stops a `git ls-files` that hangs
         r = subprocess.run(["git", "-C", root, "ls-files", "-co", "--exclude-standard"], capture_output=True, text=True, timeout=20)
     except (OSError, subprocess.SubprocessError):
         r = None
@@ -2405,6 +2444,7 @@ def fixing_commit(root, spec):
         args = ["git", "-C", root, "log", "--format=%h %ad", "--date=short", "--reverse"]
         args += (["-S", needle.strip()] if needle.strip() else ["--diff-filter=A"]) + ["--"] + paths
         try:
+            # signal: the call's own exit decides; the timeout only stops a git command that hangs
             r = subprocess.run(args, capture_output=True, text=True, timeout=20)
         except (OSError, subprocess.SubprocessError):
             continue

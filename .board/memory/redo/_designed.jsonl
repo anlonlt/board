@@ -14,11 +14,15 @@
 {"at": "2026-12-04T10:14:36Z", "cause": "its own: verdict", "handed": true, "post": "bw1-each-role-writes-only-its-own-fields-a-q"}
 {"at": "2026-12-04T11:44:58Z", "cause": "its own: piece is marked done but not checked", "handed": true, "post": "sw1-switched-behaviours-reach-every-text-hoo"}
 {"at": "2026-12-04T11:26:52Z", "cause": "its own: check", "handed": true, "post": "red-resume-a-red-on-main-tests-test-resume-attached-b"}
+{"at": "2026-12-04T12:11:23Z", "cause": "another step: conflict with the trunk", "handed": true, "post": "bd1-reconcile-and-save-never-put-back-an-old"}
 {"at": "2026-12-04T12:04:58Z", "cause": "another step: conflict with the trunk", "handed": true, "post": "lg1-any-loop-is-caught-measured-on-the-real"}
 {"at": "2026-12-04T13:12:18Z", "cause": "its own: the trunk merged into this branch times", "handed": true, "post": "sw2-a-part-s-change-reaches-the-commands-ind"}
 {"at": "2026-12-04T13:12:18Z", "cause": "the kit: kit kit done refused times in a", "handed": true, "post": "sw2-a-part-s-change-reaches-the-commands-ind"}
 {"at": "2026-12-04T12:31:36Z", "cause": "its own: found work not planned", "handed": true, "post": "ls2-redo-counts-come-just-in-time-not-at-the"}
+{"at": "2026-12-04T13:08:06Z", "cause": "its own: the trunk merged into this branch times", "handed": true, "post": "rf1-the-redo-log-blames-the-right-side-and-n"}
 {"at": "2026-12-04T12:43:14Z", "cause": "its own: the trunk merged into this branch times", "handed": true, "post": "cl64-resume-sees-whether-a-web-part-is-alive"}
+{"at": "2026-12-04T13:05:02Z", "cause": "its own: done refused times", "handed": true, "post": "em6-the-swear-filter-keeps-the-sentence-whol"}
+{"at": "2026-12-04T13:18:46Z", "cause": "its own: goal", "handed": true, "post": "em6-the-swear-filter-keeps-the-sentence-whol"}
 {"at": "2026-12-04T13:19:03Z", "cause": "its own: done refused times", "handed": true, "post": "bd2-receive-seeds-a-fresh-server-from-the-re"}
 {"at": "2026-12-04T13:07:59Z", "cause": "its own: refused", "handed": true, "post": "sw2-a-part-s-change-reaches-the-commands-ind"}
 {"at": "2026-12-04T13:07:56Z", "cause": "the kit: kit kit done refused times in a", "handed": true, "post": "gt2-goal-test-counts-a-git-subprocess-on-thi"}
@@ -28,3 +32,6 @@
 {"at": "2026-12-04T18:07:11Z", "cause": "the kit: loop: same refusal", "linked": true, "post": "lg3-a-part-iterating-on-done-is-never-stoppe"}
 {"at": "2026-12-04T18:07:12Z", "cause": "its own: loop: trunk chase", "linked": true, "post": "lg2-kit-py-loop-honours-board-url-and-the-tr"}
 {"at": "2026-12-04T18:33:46Z", "cause": "its own: kit py done refused times", "handed": true, "post": "lg2-kit-py-loop-honours-board-url-and-the-tr"}
+{"at": "2026-12-04T17:53:42Z", "cause": "its own: loop: refused again", "handed": true, "post": "lg1-any-loop-is-caught-measured-on-the-real"}
+{"at": "2026-12-04T17:53:42Z", "cause": "its own: loop: trunk chase", "handed": true, "post": "cl64-resume-sees-whether-a-web-part-is-alive"}
+{"at": "2026-12-04T17:53:42Z", "cause": "the kit: loop: same refusal", "handed": true, "post": "sw2-a-part-s-change-reaches-the-commands-ind"}

@@ -92,7 +92,9 @@ class FixKinds(Tmp):
 
 class OwnerRules(Tmp):
     def rule(self, quote, theme, check="review"):
-        return led.observe(self.m, "Git is the one source", quote=quote, source="chat", theme=theme, kind="rule", enforced_by=check)
+        # DY1: his rule enters with a check or a planned step; the alarm is for one whose planned step wrote nothing yet
+        return led.observe(self.m, "Git is the one source", quote=quote, source="chat", theme=theme, kind="rule", enforced_by=check,
+                           planned="a-step-that-stalled")
 
     def test_said_once_plan_its_check_said_twice_said_first(self):
         self.rule("git is the one source", "git is the one source")

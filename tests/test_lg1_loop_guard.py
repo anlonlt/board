@@ -323,7 +323,8 @@ class I6PartStops(Temp):
         self.assertEqual(said[0], {})
         deny = self.hook(self.payload("PreToolUse", "Edit", {"file_path": "/x.py"}))
         self.assertEqual(deny["hookSpecificOutput"]["permissionDecision"], "deny")
-        loop_cmd = {"command": "python3 -I .kit/kit.py loop %s" % PID}
+        loop_cmd = {"command": 'python3 -I .kit/kit.py loop %s --kind "refused again"' % PID}   # OF1: as the line says
+        self.assertIn(loop_cmd["command"].split(".kit/", 1)[1], ctx)
         self.assertEqual(self.hook(self.payload("PreToolUse", "Bash", loop_cmd)), {})
         self.assertEqual(self.hook(self.payload("PreToolUse", "mcp__claude-code-remote__send_message", {"message": "Loop: check post"})), {})
         self.hook(self.payload("PostToolUse", "Bash", loop_cmd, resp={"stdout": "loop on %s: refused again" % PID}))

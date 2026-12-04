@@ -28,7 +28,11 @@
   "tests/data/lg1_labels.json",
   "tests/data/lg1_calls.json.gz",
   "tests/test_lg2_loop_board_url.py",
-  "tests/test_lg3_done_iterations.py"
+  "tests/test_lg3_done_iterations.py",
+  "kit/hooks/kit_brief_guard.py",
+  ".kit/hooks/kit_brief_guard.py",
+  "tests/test_rg2_cut_resume.py",
+  "tests/test_cl28_brief.py"
  ],
  "entries": [
   {
@@ -38,14 +42,6 @@
    ],
    "by": "m15-an-error-a-session-starts-from-is-said-a",
    "was": "startup-guard"
-  },
-  {
-   "ask": "M13: the one rule that makes a cached 'not the orchestrator' stale (takeover mark in new lines, 200 KB growth, the _orchestrator post naming another session), used by kit_orchestrator_guard (and through it kit_brief_guard, kit_cards_reminder) and kit_task_train",
-   "read": [
-    "test:tests/test_m13_one_role.py"
-   ],
-   "by": "m13-every-hook-reads-the-orchestrator-role-o",
-   "was": "hooks:one-role-reread"
   },
   {
    "ask": "G2F-CL72 + R16: the guard refuses, for every session but the owner (subagents too), an ArtifactData write that completes a step by hand (status complete/done, the Done lane, or proof) or sets a post's `loop` by hand (R16: kit.py loop --decide is the way), unless its document is a file the kit wrote under .kit/run/artifact/out",
@@ -84,6 +80,20 @@
     "test:tests/test_sw1_switches.py"
    ],
    "by": "sw1-switched-behaviours-reach-every-text-hoo"
+  },
+  {
+   "ask": "M13: the one rule that makes a cached 'not the orchestrator' stale (takeover mark in new lines, 200 KB growth, the _orchestrator post naming another session), used by kit_orchestrator_guard (and through it kit_brief_guard, kit_cards_reminder) and kit_task_train; RG2: kit_brief_guard refuses a resume cut by a pipe or redirect only for the session's first resume and a takeover's first --role orchestrator one",
+   "read": [
+    "test:tests/test_m13_one_role.py",
+    "kit/hooks/kit_brief_guard.py::cut_resume_refused",
+    "test:tests/test_rg2_cut_resume.py::test_I3_takeover_first_orchestrator_resume_is_read_whole",
+    "kit/hooks/kit_brief_guard.py::board_delta",
+    "kit/hooks/kit_brief_guard.py::kit_py",
+    "kit/hooks/kit_brief_guard.py::prompt_context",
+    "kit/hooks/kit_brief_guard.py::stamp"
+   ],
+   "by": "m13-every-hook-reads-the-orchestrator-role-o",
+   "was": "hooks:one-role-reread"
   }
  ],
  "pipes": [
@@ -94,22 +104,10 @@
    "check": "kit/end_session.py"
   },
   {
-   "from": "test:tests/test_m15_startup_errors.py",
-   "to": "test:tests/test_m15_startup_errors.py",
-   "kind": "proved-by",
-   "check": "test:tests/test_m15_startup_errors.py"
-  },
-  {
    "from": "kit/hooks/kit_pre_compact.py",
    "to": "test:tests/test_m13_one_role.py",
    "kind": "enforced-by",
    "check": "kit/hooks/kit_pre_compact.py"
-  },
-  {
-   "from": "test:tests/test_m13_one_role.py",
-   "to": "test:tests/test_m13_one_role.py",
-   "kind": "proved-by",
-   "check": "test:tests/test_m13_one_role.py"
   },
   {
    "from": "kit/hooks/kit_orchestrator_guard.py",
@@ -137,5 +135,17 @@
   }
  ],
  "traps": [],
- "known_false": []
+ "known_false": [],
+ "shared": {
+  "name": "hooks",
+  "files": [
+   "kit/hooks/*.py",
+   ".kit/hooks/*.py",
+   "kit/hook.py",
+   ".kit/hook.py",
+   "kit/user_hooks.py",
+   ".kit/user_hooks.py"
+  ],
+  "why": "every session of every role runs these hooks: two steps changing them at once break each other's sessions"
+ }
 }

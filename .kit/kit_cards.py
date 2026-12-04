@@ -82,6 +82,7 @@ def _first_paragraph(section):
     return paras[0] if paras else ""
 
 
+# signal: the card shows the step's title, cut at 120 characters; the post holds the whole of it
 def _step_summary(nxt, max_len=120):
     if len(nxt) <= max_len:
         return nxt

@@ -356,7 +356,8 @@ class I8Goal(unittest.TestCase):
         d, m = tmp_memory(self)
         shutil.copy(os.path.join(MEM, "ledger.md"), os.path.join(m, "ledger.md"))
         led.observe(m, "Every page is phone first", kind="decision", quote="phone first", because="the owner")
-        led.observe(m, "Never ask him to run a command", kind="rule", quote="never ask me to run anything")
+        led.observe(m, "Never ask him to run a command", kind="rule", quote="never ask me to run anything",
+                    planned="a-step-that-stalled")     # DY1: only a planned step lets his rule in with no check
         with mock.patch.object(kit, "_resolve_memory_dir", return_value=m):
             first, then = kit.alarm_lines()
         self.assertTrue(any("has no check" in l and "phone first" in l for l in then), then)

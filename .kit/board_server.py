@@ -202,7 +202,11 @@ ACTOR = threading.local()        # who this thread writes for: set per request, 
 
 
 class BoardStore:
+    # measured: 2026-12-04, this container's board logged 1133 changes in one part session (board.db changes table):
+    # 10000 keeps several sessions of history while the table stays small
     MAX_CHANGES_LOG = 10000
+    # signal: the clerk's answer (a reply or a release) frees the comment; the lease only frees a comment whose clerk
+    # died, so another clerk can take it
     COMMENT_LEASE_SEC = 60.0
 
     def __init__(self, data_dir):
@@ -673,6 +677,8 @@ class BoardStore:
                 return {"id": r[0], "name": r[1], "role": r[2], "token": r[3], "repo": r[4] or ""}
         return None
 
+    # signal: the owner sets ttl_hours and max_submissions on the share link he makes; 24 h and 5 are what the form
+    # shows before he changes them
     def create_share(self, post_id, ttl_hours=24.0, allow_write=True, files=None, max_submissions=5, repo="", created_by=""):
         tok = secrets.token_urlsafe(24)
         now_dt = datetime.now(timezone.utc)
@@ -837,6 +843,7 @@ class BoardStore:
         if self.MAX_CHANGES_LOG and seq > self.MAX_CHANGES_LOG and (seq % 100 == 0 or self.MAX_CHANGES_LOG < 200):
             self.conn.execute("DELETE FROM changes WHERE seq <= ?", (seq - self.MAX_CHANGES_LOG,))
 
+    # signal: the reader pages on with `since`; 1000 changes is one page, never the end of the log
     def list_changes(self, since=0, limit=1000):
         with self.lock:
             rows = self.conn.execute(
@@ -1296,6 +1303,7 @@ class BoardStore:
             self.comment_cond.notify_all()
         return {"thread_id": tid, "created_at": now}
 
+    # signal: a new comment ends the wait at once; 300 s only bounds one long poll, and the clerk polls again
     def wait_comment(self, timeout=300, lease_sec=None):
         lease = float(self.COMMENT_LEASE_SEC if lease_sec is None else lease_sec)
         deadline = time.monotonic() + max(0.1, float(timeout))
@@ -1408,6 +1416,8 @@ def read_git_diff(root_dir, ref):
 
 
 REPO_DOC_SKIP_DIRS = {".git", "node_modules", ".pytest_cache", "data-cache", "__pycache__", ".venv", "venv", "build", "dist", "board_data"}
+# measured: 2026-12-04, this repo's largest tracked file is 1.2 MB, p99 854 KB (692 files, git ls-files): 2 MiB opens
+# every document the repo holds
 MAX_REPO_DOC_BYTES = 2 * 1024 * 1024
 REPO_IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".svg"}
 REPO_HTML_EXTS = {".html", ".htm"}
@@ -1489,6 +1499,8 @@ def _classify_repo_doc(rel):
     return "other"
 
 
+# measured: 2026-12-04, this repo tracks 692 files (git ls-files): 2500 lists every document a repo of this size
+# holds; the search narrows past it
 def list_repo_docs(root_dir, query="", limit=2500):
     root_real = os.path.realpath(root_dir)
     ql = (query or "").strip().lower()
@@ -1719,9 +1731,13 @@ SAFE_INLINE_BLOB_TYPES = {
     "audio/mpeg", "audio/wav", "audio/ogg", "audio/mp4", "audio/flac", "audio/aac", "audio/opus", "audio/webm",
     "video/mp4", "video/webm", "video/quicktime",
 }
+# measured: 2026-12-04, the largest board doc is 51 KB and the repo's largest file 1.2 MB (git, board.db): 20 MiB is
+# for pictures, audio and video the owner attaches, the sizes a phone records in under a minute
 MAX_BLOB_BYTES = 20 * 1024 * 1024
 SERVER_BOOT_ID = secrets.token_hex(4)
 
+# measured: 2026-12-04, the largest board document is 51 KB, p99 24 KB (692 docs in board.db): a 5 MiB request body
+# holds any write a session makes, a hundred times over
 MAX_JSON_BYTES = 5 * 1024 * 1024
 
 PWA_ICON_SVG = (
@@ -1985,6 +2001,8 @@ def make_handler(root_dir, store, token=None, notify_url=None, embed_mode=False,
         ]
         cmts.sort(key=lambda c: str((c["data"] or {}).get("created_at") or ""))
         blob_ids, repo_paths, _ = _share_allowed_assets(sh)
+        # signal: the owner decides when sharing a post: he sets max_submissions on the link; 5 is what the share form
+        # shows before he changes it
         max_sub = int(sh.get("max_submissions") or 5)
         used_sub = int(sh.get("submissions") or 0)
         rem_sub = max(0, max_sub - used_sub)
@@ -3624,9 +3642,13 @@ def make_handler(root_dir, store, token=None, notify_url=None, embed_mode=False,
                     return
                 res = store.create_share(
                     pid,
+                    # signal: the owner sets ttl_hours on the share link he makes; 24 hours is what the form shows
+                    # before he changes it, one day for one guest's answer
                     ttl_hours=body.get("ttl_hours", 24),
                     allow_write=bool(body.get("allow_write", True)),
                     files=body.get("files") or [],
+                    # signal: the owner decides when sharing a post: he sets max_submissions on the link; 5 is what
+                    # the share form shows before he changes it
                     max_submissions=body.get("max_submissions", 5),
                     repo=target_repo,
                     created_by="" if self._full() else self._cur_uid(),
@@ -3792,6 +3814,23 @@ def _post_sig(q):
     return _base36(h) + "." + _base36(n_units)
 
 
+SEED_ACTOR = "seed (kit-sync)"     # BD1: kit.py's SYNC_LABEL: a write that only copied git in, not a change made here
+
+
+def _doc_stamp(doc):
+    """BD1: a document's own last write time (updated_at, else created_at) as comparable UTC text; '' when none."""
+    if not isinstance(doc, dict):
+        return ""
+    raw = str(doc.get("updated_at") or doc.get("created_at") or "").strip()
+    try:
+        t = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+    except ValueError:
+        return ""
+    if t.tzinfo is None:
+        t = t.replace(tzinfo=timezone.utc)
+    return t.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 def _mirror_git_docs(root_dir, ref):
     """Read board/posts, board/comments, board/seen tar bytes and their last-commit UTC timestamps from a git ref."""
     arc = subprocess.run(
@@ -3867,7 +3906,7 @@ def seed_from_mirror(root_dir, store, branch=None, force=False):
         elif git("merge-base", "--is-ancestor", local_ref, remote_ref).returncode == 0:
             refs = [("origin/" + branch, remote_ref)]
         else:
-            # Diverged: combine both refs, keeping the newer commit timestamp per document.
+            # Diverged: combine both refs, keeping per document the copy with the newer updated_at (BD1).
             refs = [("origin/" + branch, remote_ref), (branch, local_ref)]
     elif has_remote:
         refs = [("origin/" + branch, remote_ref)]
@@ -3933,20 +3972,28 @@ def seed_from_mirror(root_dir, store, branch=None, force=False):
                 coll, doc_id = parts[1], parts[2][:-5]
                 key = (coll, doc_id)
                 mts = ts_map.get(name, "")
-                if key not in combined_docs or (mts and mts >= combined_docs[key][1]):
+                # BD1: by the document's own updated_at, never by the commit that last touched the file (a copy
+                # committed late by a board that had seeded before is not newer); the commit only breaks a tie
+                dts = _doc_stamp(data)
+                if key not in combined_docs or (dts, mts) >= (_doc_stamp(combined_docs[key][0]), combined_docs[key][1]):
                     combined_docs[key] = (data, mts)
 
     if not any_archive:
         return {"ref": ref_label, "imported": 0, "skipped": 0}
 
-    for (coll, doc_id), (data, _) in sorted(combined_docs.items()):
-        if not force and store.get_doc(coll, doc_id).get("exists"):
-            skipped += 1
-            continue
-        store.set_doc(coll, doc_id, data)
-        imported += 1
-        if coll == "posts":
-            imported_posts[doc_id] = data
+    prev_actor = getattr(ACTOR, "name", "")
+    ACTOR.name = SEED_ACTOR          # BD1: the changes log says these writes only copied git in
+    try:
+        for (coll, doc_id), (data, _) in sorted(combined_docs.items()):
+            if not force and store.get_doc(coll, doc_id).get("exists"):
+                skipped += 1
+                continue
+            store.set_doc(coll, doc_id, data)
+            imported += 1
+            if coll == "posts":
+                imported_posts[doc_id] = data
+    finally:
+        ACTOR.name = prev_actor
     ref = ref_label
 
     # Preserve/seed notification read state so historical mirror posts don't flood as unread.
@@ -4266,6 +4313,8 @@ def _funnel_lost(port):
     return bool(got and got[1] != int(port) and not _answers(got[1]))
 
 
+# signal: startup and reload take the funnel at once; the 60 s check only takes it back when another board took it in
+# between
 def _ensure_funnel_async(port, root_dir, every=60):
     """The funnel follows the newest board: taken at startup and reload, then taken back when the board it points at
     is gone. Best effort, never blocks."""

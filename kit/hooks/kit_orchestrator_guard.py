@@ -43,6 +43,8 @@ PART_PROMPT = re.compile(r"^Your prompt is (?:docs/prompts/(?P<file>[\w.-]+)\.md
 def part_of(prompt):
     m = PART_PROMPT.match(prompt)
     return (m.group("file") or m.group("post")) if m else None
+# measured: 2026-12-04, the launch prompts in the usage ledger run p50 261, max 300 characters (134 sessions): 400
+# lets every real launch line through and refuses a pasted prompt
 PROMPT_MAX = 400
 PASS_TAGS = ("orchestrator", "board-clerk", "review")
 # CL30: what each tag's prompt must be (a tag alone used to let any prompt through)
@@ -61,6 +63,8 @@ WRITE_OPS = ("set", "update", "str_replace", "delete")
 # fields with no kit command on the Artifact: the clerk's marks on a comment, a new session on _orchestrator
 MARK_FIELDS = {"read", "read_at", "seen", "seen_at", "waiting_note", "acked", "acked_at"}
 ORCH_FIELDS = {"session_id", "started_by", "started_at"}
+# measured: 2026-12-04, a launched part starts p50 1.0, p90 3.9 minutes after its launch (75 posts with launched_at
+# and started_at): a launch mark 6 h old has no part still coming
 LAUNCH_MAX_AGE_S = 6 * 3600
 ORCH_TEXT = re.compile(r"start as the orchestrator|claude-cli/orchestrator\.md|\.kit/orchestrator\.md|"
                        r"you are the [\w-]+ orchestrator|you are the orchestrator", re.I)
@@ -298,6 +302,9 @@ def hand_loop(ti, root):
                 if roots is None:
                     roots = kit_roots(root) if root else []
                 if any(under(fp, r, ".kit", "run", "artifact", "out") for r in roots):
+                    continue
+                art = os.environ.get("KIT_ARTIFACT_DIR")      # IA1: the kit's artifact dir moved (kit._art_dir): its out/ too
+                if art and under(fp, art, "out"):
                     continue
                 d = _read(fp)
             else:

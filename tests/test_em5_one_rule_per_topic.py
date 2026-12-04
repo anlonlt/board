@@ -101,7 +101,8 @@ class I1OneRulePerTopic(unittest.TestCase):
             led.observe(m, s_, kind="rule", theme="report", entry_id="R%d" % i)
         self.assertEqual(len(live(m)), 3)
         self.assertTrue(led.check_ledger(m)["ok"], "exact rows of a field are not a clash")
-        r = led.observe(m, "Never a link in chat, said twice", kind="rule", theme="report", quote="no links in chat!")
+        r = led.observe(m, "Never a link in chat, said twice", kind="rule", theme="report", quote="no links in chat!",
+                      enforced_by="test:tests/a.py")  # DY1: his rule enters with its check
         self.assertNotIn("rewrote", r)
         r2 = led.observe(m, "Never a link in chat, nor a path", kind="rule", theme="report", quote="no paths either")
         self.assertEqual(r2.get("rewrote"), r["entry"]["id"], "the second correction rewrites the first one")

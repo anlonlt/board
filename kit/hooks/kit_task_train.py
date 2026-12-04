@@ -41,6 +41,7 @@ from kit_config import config, project_dir  # noqa: E402
 from kit_pre_compact import inspect_claude_transcript, role_marks, role_stale, session_role  # noqa: E402
 
 
+# signal: the call's own exit decides; the timeout only stops a call that hangs
 def kit(root, args, raw=False, timeout=60):
     """`kit.py step <args>` as JSON; raw=True runs `kit.py <args>` and returns (exit code, output), or None."""
     path = os.path.join(root, ".kit", "kit.py")

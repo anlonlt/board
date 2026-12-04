@@ -9,14 +9,24 @@
   "tests/test_cl51_computer_artifact.py",
   "tests/test_handoff.py",
   "tests/test_launch.py",
-  "tests/test_cl16_board_in_git.py"
+  "tests/test_cl16_board_in_git.py",
+  "kit/board/board_server.py",
+  ".kit/board_server.py",
+  "tests/test_bd1_newer_by_updated_at.py"
  ],
  "entries": [
   {
-   "ask": "CL79: the one rule for 'mine' (status, unsent, push): a change in the board's changes log whose actor carries this session's id; seeds, card rebuilds and other sessions never count",
+   "ask": "CL79: the one rule for 'mine' (status, unsent, push): a change in the board's changes log whose actor carries this session's id; seeds, card rebuilds and other sessions never count; BD1, its sibling for a save and a merge: a post goes back to an older copy (QU1 wiped 2026-12-04) -> newer by the post's own updated_at (newer_doc), and a save sends only what this board changed (changed_here; seeds, receives, reconciles are kit-sync)",
    "read": [
     "scripts/kit.py::change_is_mine",
-    "test:tests/test_handoff.py"
+    "test:tests/test_handoff.py",
+    "scripts/kit.py::newer_doc",
+    "scripts/kit.py::changed_here",
+    "scripts/kit.py::change_is_sync",
+    "scripts/kit.py::reconcile",
+    "scripts/kit.py::sync_db",
+    "kit/board/board_server.py::seed_from_mirror",
+    "test:tests/test_bd1_newer_by_updated_at.py"
    ],
    "by": "cl79-the-stop-check-counts-only-this-session",
    "was": "rule:change-is-mine"
@@ -102,5 +112,19 @@
    "by": "red-cl16-boa-red-on-main-tests-test-cl16-board-in-git-2"
   }
  ],
- "known_false": []
+ "known_false": [],
+ "shared": {
+  "name": "board data",
+  "files": [
+   "kit/board/board_server.py",
+   ".kit/board_server.py",
+   "kit/board/board_cli.py",
+   ".kit/board_cli.py",
+   "kit/board/gh_sync.py",
+   ".kit/gh_sync.py",
+   "kit/board/access.py",
+   ".kit/access.py"
+  ],
+  "why": "where every post and comment is stored and who may write it: two changes at once risk the owner's data"
+ }
 }

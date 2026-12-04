@@ -16,7 +16,11 @@
   "tests/test_cl85_red_on_main.py",
   "tests/test_resume_attached_boards.py",
   "tests/test_rm1_red_confirmed.py",
-  "tests/test_board_token.py"
+  "tests/test_board_token.py",
+  "scripts/limits_audit.py",
+  "scripts/measure_limits.py",
+  "tests/test_ms1_measured_limits.py",
+  "tests/ms1_timeouts_baseline.json"
  ],
  "entries": [
   {
@@ -53,15 +57,6 @@
    "was": "rule:test-board-never-on-8765"
   },
   {
-   "ask": "D5: every test run stops a suite past 600 s, reruns it alone, and fails it too long; a longer --max-seconds is capped",
-   "read": [
-    "scripts/run_all_tests.py::suite_limit",
-    "test:tests/test_em2_ledger_checks.py"
-   ],
-   "by": "em2-the-ledger-s-backlog-becomes-checks-dupl",
-   "was": "rule:suite-capped-ten-minutes"
-  },
-  {
    "ask": "which suites run for my change, and all of them before a push",
    "read": [
     "scripts/run_all_tests.py",
@@ -76,6 +71,44 @@
     "scripts/kit.py::_runtime_label"
    ],
    "by": "red-resume-a-red-on-main-tests-test-resume-attached-b"
+  },
+  {
+   "ask": "D5, MS1: every limit (a suite's 600 s included) names its measurement or signal beside it, a guess is refused; every test run stops a suite past 600 s, reruns it alone, and fails it too long; a longer --max-seconds is capped",
+   "read": [
+    "scripts/run_all_tests.py::suite_limit",
+    "test:tests/test_em2_ledger_checks.py",
+    "scripts/limits_audit.py::audit",
+    "scripts/measure_limits.py::measure",
+    "test:tests/test_ms1_measured_limits.py",
+    "scripts/limits_audit.py::baseline",
+    "scripts/limits_audit.py::judge",
+    "scripts/limits_audit.py::main",
+    "scripts/limits_audit.py::render",
+    "scripts/limits_audit.py::restated",
+    "scripts/limits_audit.py::scan_config",
+    "scripts/limits_audit.py::scan_source",
+    "scripts/limits_audit.py::shipped_files",
+    "scripts/limits_audit.py::source_at",
+    "scripts/measure_limits.py::board_docs",
+    "scripts/measure_limits.py::dist",
+    "scripts/measure_limits.py::m_board_gaps",
+    "scripts/measure_limits.py::m_bodies",
+    "scripts/measure_limits.py::m_context",
+    "scripts/measure_limits.py::m_messages",
+    "scripts/measure_limits.py::m_pieces",
+    "scripts/measure_limits.py::m_redo",
+    "scripts/measure_limits.py::m_resume",
+    "scripts/measure_limits.py::m_step_quiet",
+    "scripts/measure_limits.py::m_suites",
+    "scripts/measure_limits.py::m_trains",
+    "scripts/measure_limits.py::m_trunk_merges",
+    "scripts/measure_limits.py::main",
+    "scripts/measure_limits.py::q",
+    "scripts/measure_limits.py::redo_rows",
+    "scripts/measure_limits.py::usage_rows"
+   ],
+   "by": "em2-the-ledger-s-backlog-becomes-checks-dupl",
+   "was": "rule:suite-capped-ten-minutes"
   }
  ],
  "pipes": [

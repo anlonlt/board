@@ -40,6 +40,8 @@ import re
 import sys
 from datetime import datetime, timezone
 
+# measured: the Artifact refuses a database document over 256 KiB serialized (ArtifactData API limit, CL45); 240 KiB
+# leaves room for the version fields
 MAX_DOC = 240 * 1024          # an Artifact db document is at most 256 KiB once serialized
 
 

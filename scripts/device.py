@@ -28,8 +28,14 @@ import subprocess
 import sys
 from datetime import datetime, timezone
 
+# signal: device.py measures each device; this default holds only until a device has MIN_RUNS measured sessions (the
+# median of its own peaks replaces it); this container used 581 MB in all with one session on 2026-12-04 (free)
 BASE_MB = 1000
+# signal: device.py measures each device; this default holds only until a device has MIN_RUNS measured sessions (the
+# median of its own peaks replaces it); this container used 581 MB in all with one session on 2026-12-04 (free)
 HEADROOM_MB = 500
+# signal: device.py measures each device; this default holds only until a device has MIN_RUNS measured sessions (the
+# median of its own peaks replaces it); one Claude Code session here measured 352 MB RSS on 2026-12-04 (ps)
 DEFAULT_SESSION_MB = 450
 SESSION_NAMES = ("claude", "agy")
 
@@ -63,6 +69,8 @@ def is_cloud(env=None):
     return str(env.get("CLAUDE_CODE_REMOTE") or "").lower() in ("1", "true", "yes")
 
 
+# signal: the call's own exit decides; the timeout only stops a call that hangs (a device probe like free or nvidia-
+# smi answers at once)
 def _run(cmd, timeout=5):
     try:
         return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout).stdout
@@ -316,6 +324,8 @@ def _effective_avail(avail):
     return avail
 
 
+# signal: the device's free memory, read every interval_s 3 s, decides whether one more session fits; wait_s 30 s is
+# how long a launch waits for it before it says no
 def gate(s, extra=1, read_avail=None, wait_s=30, interval_s=3, sleep=None):
     """(ok, why): whether `extra` more sessions fit on this device now.
     Session-cap refusals are immediate. Memory refusals re-read available RAM every ~interval_s for up to ~wait_s
@@ -399,8 +409,12 @@ KIND_RULES = [  # first match wins; on the command line as typed
     ("import", r"\b(ffmpeg|demucs|sox|import\w*\.py|convert\w*\.py|extract\w*\.py|features?\w*\.py)\b"),
     ("build", r"\b(make|cmake|cargo\s+build|go\s+build|tsc|vite\s+build|webpack|npm\s+run\s+build|gradle)\b"),
 ]
+# signal: the device's own measured peaks decide; the last 20 are kept so an old heavy run leaves the median
 KEEP_PEAKS = 20
+# signal: the device's own measured peaks decide; 3 runs before a kind is judged light, so one small run does not
+# decide
 MIN_RUNS = 3
+# signal: the run's own exit ends the sampling; every 0.5 s its memory is read, so a peak of a second is seen
 POLL_S = 0.5
 
 

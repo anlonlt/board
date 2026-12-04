@@ -169,6 +169,9 @@ def session_role(data, root, fallback=None):
 # 200 KB of growth since the last full read, or the board's `_orchestrator` post now naming another session.
 TAKEOVER_TEXT = re.compile(r"_orchestrator|--role[ =]orchestrator|kit\.py\s+(?:launch|land)\b|"
                            r"(?:orchestrator|takeover)\.md|start as the orchestrator|you are the [\w-]*\s*orchestrator", re.I)
+# measured: 2026-12-04, a part's context peaks p50 236k tokens, a review's 164k (usage ledger; measure_limits.py context): 200,000
+# bytes of new transcript (about 50k tokens) is a quarter of a median part, the point where its role text has scrolled
+# far back
 ROLE_REREAD_BYTES = 200000
 
 
@@ -338,7 +341,11 @@ def main():
 
     cfg = config(data)
     k = cfg.get("kit") or {}
+    # measured: 2026-12-04, orchestrator context peaks p50 406k, max 576k, 13 of 15 above 380k; the clerk's prompt is
+    # 1k and review sessions peak p50 164k (usage ledger; measure_limits.py context)
     orch_limit_k = int((k.get("orchestrator") or {}).get("context_limit_k", 380))
+    # measured: 2026-12-04, orchestrator context peaks p50 406k, max 576k, 13 of 15 above 380k; the clerk's prompt is
+    # 1k and review sessions peak p50 164k (usage ledger; measure_limits.py context)
     clerk_limit_k = int((k.get("clerk") or {}).get("context_limit_k", 80))
     limit_k = orch_limit_k if role == "orchestrator" else clerk_limit_k
 

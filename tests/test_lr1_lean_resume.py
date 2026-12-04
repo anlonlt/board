@@ -281,7 +281,7 @@ class OnTheLiveBoard(unittest.TestCase):
         with mock.patch.object(kit, "_board_write", side_effect=AssertionError("a test never writes the board")):
             out = kit.resume(d, alive=set())
         self.assertGreater(old, 10000)                                     # what the finished steps' lists took
-        self.assertLess(len(out), 20000, "resume's trains and queue on the live board: %d bytes" % len(out))
+        self.assertLess(len(out), kit.RESUME_MAX_BYTES, "resume's trains and queue on the live board: %d bytes" % len(out))
 
     def test_stress_I7_live_board_twice_writes_nothing_more_and_no_finished_step_text_stays(self):
         d = tempfile.mkdtemp()
@@ -471,7 +471,7 @@ class SaidOnce(unittest.TestCase):
         d = live_copy(self)
         with mock.patch.object(kit, "_board_write", side_effect=AssertionError("a test never writes the board")):
             out = kit.resume(d, alive=set())
-        self.assertLess(len(out), 20000, len(out))
+        self.assertLess(len(out), kit.RESUME_MAX_BYTES, len(out))
         self.assertLessEqual(out.count("list_sessions says its session failed"), 1)
         self.assertNotIn("confirmed ended", out)
         self.assertEqual(out.count("before you act on that train"), 1)
@@ -488,7 +488,7 @@ class SaidOnce(unittest.TestCase):
                 mock.patch.object(kit, "_board_write", side_effect=AssertionError("a test never writes the board")):
             out = kit.resume(d, alive=set())
         self.assertIn("ZZ4", out)
-        self.assertLess(len(out), 20000 + 5 * 400, len(out))     # each new stalled step costs under 400 bytes
+        self.assertLess(len(out), kit.RESUME_MAX_BYTES + 5 * 400, len(out))     # each new stalled step costs under 400 bytes
 
 
 if __name__ == "__main__":

@@ -130,12 +130,12 @@ class OnTheLiveBoard(unittest.TestCase):
 
     def test_I5_goal_the_live_board_resume_is_under_the_bar(self):
         out = self.resume_with({})
-        self.assertLess(len(out), 20000, len(out))
+        self.assertLess(len(out), kit.RESUME_BYTES, len(out))
         self.assertIn("## Train ", out)
 
     def test_stress_I5_goal_twenty_more_trains_of_planned_steps_keep_it_under_the_bar(self):
         out = self.resume_with(board(20, 4, prefix="new-train-"))
-        self.assertLess(len(out), 20000, len(out))
+        self.assertLess(len(out), kit.RESUME_BYTES, len(out))
         self.assertIn("Other trains (", out)
 
 
