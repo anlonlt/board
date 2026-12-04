@@ -1,6 +1,12 @@
 {
  "body": "Reading reconcile, mirror-sync and sync-db to decide per post by updated_at",
  "branch": "bd1",
+ "checkpoint": {
+  "at": "2026-12-04T11:34:29Z",
+  "branch": "bd1",
+  "pushed": true,
+  "sha": "4a42b94e"
+ },
  "column": "info",
  "created_at": "2026-12-04T11:22:24Z",
  "differs": "CL51: it made a load keep the newer copy of every post; BD1 does the same for reconcile, mirror-sync and sync-db, which still judge by commit time and commit untouched stale posts (QU1 wiped 2026-12-04).",
@@ -105,7 +111,7 @@
  "task": "Found 2026-12-04 (orchestrator 4, from the board database's change log): QU1's launch (in progress, its session) was wiped back to its planned copy. Cause: the parts launched at 11:04-11:06 each seeded their own board from board-mirror while QU1 was still planned; their sync-db and reconcile then committed their whole board, so the stale planned QU1 got a fresh commit time (11:07, commits 1abc994b, 8294266b) though they never changed it; at 11:11:15 this board's server, its push refused, ran `kit.py reconcile`, which takes git's copy when the commit that last touched the file is newer than this board's write (kit.py reconcile, ~line 1305), not by the post's own updated_at, and took planned (board.db changes: QU1 v4). Fix: (1) reconcile, mirror-sync and every board merge decide per document by the document's own updated_at (then version), never by commit time; a copy with an older or missing updated_at never replaces a newer one; (2) sync-db and a save write to git only the documents this board changed since it seeded or last synced (a stale untouched copy is never committed); (3) a test replaying today's case: board A launches a step, board B seeded before it saves its whole board, A's server reconciles after a refused push, and the step stays in progress with its session; plus a stress case with 7 boards saving at once.\n",
  "title": "Reconcile and save never put back an older copy of a post: newer by updated_at, and only what this board changed",
  "train": "board-data",
- "updated_at": "2026-12-04T11:27:48Z",
+ "updated_at": "2026-12-04T11:34:29Z",
  "work_branch": "main",
  "working_by": "owner"
 }
