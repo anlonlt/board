@@ -50,10 +50,10 @@
  "breaks": "revert a372414a",
  "check": "python3 -m unittest -v tests.test_ms1_measured_limits",
  "checkpoint": {
-  "at": "2026-12-04T13:09:48Z",
+  "at": "2026-12-04T13:28:51Z",
   "branch": "ms1",
   "pushed": true,
-  "sha": "d7a20fa5"
+  "sha": "19200453"
  },
  "claimed_at": "2026-12-04T12:55:08Z",
  "column": "info",
@@ -65,7 +65,7 @@
  },
  "from": "orchestrator",
  "handoff": "A new limit needs a `measured:` or `signal:` comment beside it (or, in config, kit.measured[\"<path>\"]); `python3 scripts/limits_audit.py` lists every limit with its source, `--check` names what is refused, and `python3 scripts/measure_limits.py` recomputes the measurements the sources cite. Next steps it points to: the orchestrator hand-over (13 of 15 sessions past 380k), the 219 inline numbers and the 168 frozen timeouts, and install's hook choice in a shallow clone.",
- "heartbeat": "2026-12-04T13:27:51Z",
+ "heartbeat": "2026-12-04T13:28:51Z",
  "intent": {
   "at": "2026-12-04T12:44:01Z",
   "cases": [
@@ -148,6 +148,21 @@
  "landed": "a372414a9aad59e36aa47b93fc3408b55cbcd140",
  "landed_at": "2026-12-04T12:41:27Z",
  "launched_at": "2026-12-04T12:40:36Z",
+ "loop": {
+  "at": "2026-12-04T13:28:51Z",
+  "checkpoint": {
+   "branch": "ms1"
+  },
+  "decision": "pending",
+  "evidence": [
+   "piece 1 is marked done, but not_checked says 'numbers inside tests are not limits of the kit, except a size bar that restates a named li' (both name: limit, nam",
+   "breaks: ms1 is in this checkout with no merge commit of its own, so `revert` cannot single out its change: write `revert <the commit it started from>` on the po",
+   "intent: I1 (a named limit added to the kit's code (a constant like TRAIN_MAX_STEPS = 12 in s): no stress test of it failed under breaks (revert a372414a): a str"
+  ],
+  "kind": "refused again",
+  "session": "",
+  "why": "done refused 3 times"
+ },
  "not_checked": [
   "harmonize: not reachable from a launched web part; its own config numbers are read only when the orchestrator runs this audit there",
   "219 bare numbers inside comparisons (`if gap < 300`, a `[:120]` cut) are counted per file, not refused (the [outside] case I7); they are the next step's list",
@@ -203,7 +218,7 @@
  "task": "1. Inventory every limit, threshold and timer in scripts/kit.py, .kit/config.json, kit/hooks and tests (20,000-byte resume bar, 15 min brief age, 200-char messages, 3 trunk merges in 120 min, 380k hand-over, 12 steps a train, 4 days a train...), each with where its number comes from. 2. Each one gets a measurement on real data (this repo's board, sessions, git; harmonize) or is replaced by the signal it stood for. 3. A test fails when a limit in config or code has no 'measured:' source next to it. Owner, 2026-12-04: 'Is the principle applied generally to everything? It's been something I've been asking to be done quite often.'",
  "title": "Every number in the kit names its measurement; a guessed one is refused",
  "train": "measured",
- "updated_at": "2026-12-04T13:28:16Z",
+ "updated_at": "2026-12-04T13:28:51Z",
  "verdict": "Every limit in the kit's code and config (171) now names its measurement on real data or the signal that decides; a test refuses an unsourced or guessed one, and 168 old literal timeouts are a frozen list.",
  "work_branch": "main",
  "working_by": "owner"
