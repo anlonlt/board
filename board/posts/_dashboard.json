@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T11:04:39Z",
+ "created_at": "2026-12-04T11:05:52Z",
  "rows": [
   {
    "at": 13,
@@ -383,7 +383,7 @@
    "name": "No sleeping work",
    "note": "Next: Switched behaviours reach every text, hook and default; a config mode is proved reachable",
    "post": "sw1-switched-behaviours-reach-every-text-hoo",
-   "state": "ready",
+   "state": "running",
    "steps": [
     "Switched behaviours reach every text, hook and default; a config mode is proved reachable",
     "A part's change reaches the commands index, guides, capability matrix and map module, c...",
@@ -417,5 +417,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-04T11:04:39Z"
+ "updated_at": "2026-12-04T11:05:52Z"
 }
