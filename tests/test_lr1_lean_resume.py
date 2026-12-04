@@ -76,7 +76,7 @@ class TrainsCloseByThemselves(unittest.TestCase):
         self.assertEqual(sorted(t for t, _, _ in got), ["odd"])
         self.assertEqual([d for d, _ in w.calls], ["_train-odd"])
 
-    def test_I1_a_train_whose_step_is_under_review_without_a_verdict_stays_open(self):
+    def test_I11_a_train_whose_step_is_under_review_without_a_verdict_stays_open(self):
         # CR-lr1: LR1 itself, complete, its review started at 08:12 with no verdict: its train must not close
         posts = {"lr1-x": {"part": "LR1", "train": "lean-resume", "status": "complete", "column": "info",
                            "created_at": "2026-12-04T06:00:00Z", "review_started": "2026-12-04T08:12:46Z"}}
@@ -87,7 +87,7 @@ class TrainsCloseByThemselves(unittest.TestCase):
         posts["lr1-x"]["review"] = "continue"                                # judged: now its goal is met
         self.assertIn("goal met", kit.train_close_reason(posts, "lean-resume", now=NOW))
 
-    def test_stress_I1_a_redirect_a_review_id_alone_or_an_old_cr_marker_keeps_it_open(self):
+    def test_stress_I11_a_redirect_a_review_id_alone_or_an_old_cr_marker_keeps_it_open(self):
         base = {"part": "Z1", "train": "z", "status": "complete", "created_at": "2026-12-04T06:00:00Z"}
         for extra in ({"review": "redirect", "review_id": "CR-z"}, {"review_id": "CR-z"}, {"review": "CR-z1"},
                       {"review": "Redirect", "review_started": "x"}):
@@ -97,7 +97,7 @@ class TrainsCloseByThemselves(unittest.TestCase):
             posts = {"z1": dict(base, **extra)}
             self.assertIn("goal met", kit.train_close_reason(posts, "z", now=NOW), extra)
 
-    def test_I1_a_train_closed_by_itself_opens_again_when_its_review_redirects(self):
+    def test_I11_a_train_closed_by_itself_opens_again_when_its_review_redirects(self):
         posts = {"lr1-x": {"part": "LR1", "train": "lean-resume", "status": "complete", "created_at": "2026-12-04T06:00:00Z",
                            "review": "redirect", "review_id": "CR-lr1", "review_started": "2026-12-04T08:12:46Z"},
                  "_train-lean-resume": {"train": "lean-resume", "goal": "g", "status": "closed", "closed_by": "resume",
@@ -112,7 +112,7 @@ class TrainsCloseByThemselves(unittest.TestCase):
         self.assertEqual(kit.train_check(posts, "lean-resume"), "")       # a step can go on it again
         self.assertIn("reopened", "\n".join(kit.autoclose_lines(got)))
 
-    def test_stress_I1_a_train_closed_by_hand_stays_closed_and_a_reopened_one_is_not_rewritten(self):
+    def test_stress_I11_a_train_closed_by_hand_stays_closed_and_a_reopened_one_is_not_rewritten(self):
         posts = {"c1": {"part": "C1", "train": "cli", "status": "planned", "created_at": "2026-11-20T00:00:00Z"},
                  "_train-cli": {"train": "cli", "status": "closed", "why_closed": "its goal was met"}}
         w = Writer()
