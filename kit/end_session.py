@@ -90,6 +90,7 @@ def redo_push(code, why):
         return
     try:
         subprocess.run([sys.executable, "-I", lp, "redo-push", str(code)] + ([why] if why else []), cwd=ROOT,
+                       # signal: the call's own exit decides; the timeout only stops a `landing.py redo-push` that hangs
                        capture_output=True, text=True, timeout=60)
     except (OSError, subprocess.SubprocessError):
         pass

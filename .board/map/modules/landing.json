@@ -78,11 +78,15 @@
    "was": "rule:land-holds-pending-real-run"
   },
   {
-   "ask": "a reviewed step's branch onto the trunk",
+   "ask": "a reviewed step's branch onto the trunk; IA1: `kit.py integrated` says where each step stands against it (on it by the commit its post names and nothing newer on its branch, or superseded / missing with why), exit 1 naming any left out",
    "read": [
     "cmd:kit.py land",
     "kit/landing.py::land_all",
-    "kit/landing.py::land_message"
+    "kit/landing.py::land_message",
+    "cmd:kit.py integrated",
+    "scripts/kit.py::integration_state",
+    "scripts/kit.py::integrated_write",
+    "test:tests/test_ia1_integrated.py"
    ],
    "by": "map6-the-map-is-one-whole-made-of-domain-modu"
   },

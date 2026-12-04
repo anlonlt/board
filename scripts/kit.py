@@ -11952,6 +11952,63 @@ def reviewed(pid, verdict, review_id, commit=None):
 LANDED_ACTOR = "kit-landed"     # CL90: the label of the stamp a read command leaves: no session's id
 
 
+INTEGRATED_STATES = ("on the trunk", "superseded", "missing")
+
+
+def integration_state(p, ref="HEAD", root=None):
+    """IA1 (the owner, 2026-12-04: "I literally asked Orchestrator 7 or 6 to integrate all of them. Why are you leaving
+    parts out?"): where one step stands against `ref`, as {state, commit, why}. "on the trunk": the commit its post names
+    (`integrated.commit`, else `landed`) is in `ref`; "superseded" / "missing": said on its post with the reason
+    (`integrated.why`), never silently; "left out": none of these, the case this command exists to refuse."""
+    root = root or ROOT
+    it = p.get("integrated") if isinstance(p.get("integrated"), dict) else {}
+    st, why = str(it.get("state") or ""), str(it.get("why") or "").strip()
+    if st in ("superseded", "missing"):
+        return {"state": st if why else "left out", "commit": str(it.get("commit") or ""),
+                "why": why or "marked %s with no reason" % st}
+    c = str(it.get("commit") or p.get("landed") or "").strip()
+    br = str(p.get("branch") or "").strip()
+    if not it.get("commit") and br:                    # landed once, newer work on its branch since: not integrated
+        tip = _git_run("rev-parse", "-q", "--verify", "refs/remotes/origin/%s^{commit}" % br, cwd=root).stdout.strip()
+        if tip and _git_run("merge-base", "--is-ancestor", tip, ref, cwd=root).returncode != 0:
+            n = _git_run("rev-list", "--count", tip, "^" + ref, cwd=root).stdout.strip()
+            return {"state": "left out", "commit": c, "why": "branch %s has %s commit(s) not in %s" % (br, n or "?", ref)}
+    if c and _git_run("cat-file", "-e", c + "^{commit}", cwd=root).returncode == 0 and \
+            _git_run("merge-base", "--is-ancestor", c, ref, cwd=root).returncode == 0:
+        return {"state": "on the trunk", "commit": c, "why": why}
+    return {"state": "left out", "commit": c, "why": ("%s is not in %s" % (c[:9], ref)) if c else "no commit and no reason on its post"}
+
+
+def integration_report(pids, posts, ref="HEAD", root=None):
+    """[{post, part, state, commit, why}] for each of `pids` (a post not on the board is "left out")."""
+    out = []
+    for pid in pids:
+        p = posts.get(pid)
+        r = integration_state(p, ref, root) if p else {"state": "left out", "commit": "", "why": "no such post on the board"}
+        out.append(dict(r, post=pid, part=str((p or {}).get("part") or "")))
+    return out
+
+
+def integrated_write(pid, by, state, commit="", why="", ref="HEAD", db_path=None):
+    """IA1: an integration's word on a step's post: `integrated` {by, state, commit, why, at}. "on the trunk" needs a
+    commit that is in `ref`; "superseded" and "missing" need a reason. Returns (ok, text)."""
+    if state not in INTEGRATED_STATES:
+        return False, "state is one of: %s" % ", ".join(INTEGRATED_STATES)
+    p = _all_posts(db_path).get(pid) or _get_post(pid, db_path=db_path)
+    if not p:
+        return False, "%s: no such post on the board" % pid
+    if state == "on the trunk":
+        commit = commit or str(p.get("landed") or "")
+        if not commit or _git_run("merge-base", "--is-ancestor", commit, ref).returncode != 0:
+            return False, "%s: %s is not in %s: integrate it first, then mark it" % (pid, (commit or "no commit")[:9], ref)
+        commit = _git_run("rev-parse", commit).stdout.strip() or commit
+    elif not str(why or "").strip():
+        return False, "%s: a step marked %s says why (--why)" % (pid, state)
+    doc = {"integrated": {"by": by, "state": state, "commit": commit, "why": str(why or "").strip(), "at": _now_z()}}
+    ok = _board_write("update", "posts", pid, doc)
+    return ok, "%s: %s%s%s" % (pid, state, (" at " + commit[:9]) if commit else "", (" (%s)" % why) if why else "")
+
+
 def mark_landed(s):
     """CL71: a step found on the trunk is stamped landed. CL90: a read command (resume, landing) does it, so it is
     written under no session's id (LANDED_ACTOR): the changes log never makes the session that read the board own the
@@ -12842,6 +12899,7 @@ COMMANDS = [
     ("read the board", "kit.py guide [case]", "one case of the orchestrator's guide, when it comes up (resume lists them)"),
     ("ask him", "kit.py ask --title T --option A --option B --default A --deadline D [--needs N]", "one question post in his lane, whole; never a question in a thread"),
     ("launch and finish", "kit.py acted <review id> --how H", "M16: what you did with a review's finding (a message to its part, or dropped: why); the orchestrator's Stop counts it"),
+    ("launch and finish", "kit.py integrated <post>... [--state on the trunk|superseded|missing --commit SHA --why W --by P]", "IA1: where each step stands against the trunk (exit 1 naming any left out); with --state, said on its post: on the trunk with the commit that holds it, or superseded / missing with why"),
     ("launch and finish", "kit.py land <post>", "a reviewed step's branch onto the trunk, its check and every suite its changes touch run on the two together; never forced (CL85); held while its real-project run is pending unless the owner wrote `--anyway` under its post (G1); `land --all --said \"<his words>\"`: his \"merge everything\", each step landing without its real run named on the board first"),
     ("write the board", "kit.py red <suite> [--main SHA] | --list", "a suite red on main as one planned damage step (never a second while one is open); run_all_tests.py calls it on a red-on-main sighting (CL85)"),
     ("launch and finish", "kit.py reviewed <post> <continue|redirect|stop> --review-id <CR-...>",
@@ -13220,6 +13278,8 @@ def resume(m, db_path=None, alive=None, cli=None, session=None, now=None):
 # least useful lines first, section by section, until it fits: a step's detail lines, then goals and history pointers,
 # then long lines cut short, then each item down to its id. An item (a step, a question, a red suite, a comment) is never
 # dropped: each open step and question stays named, so a board whose open items alone pass the bar prints them all.
+# signal: LR1's bar (tests/test_lr1_lean_resume.py I3, R18): the fold aims under it, so the measured largest resume a
+# session worked from (RESUME_MAX_BYTES) is never reached as the board grows
 RESUME_BYTES = 20000                                  # LR1's bar (tests/test_lr1_lean_resume.py I3), R18
 RESUME_FOLD_NOTE = ("(folded to fit %d bytes: the details are a command away: `kit.py train <train>` a train whole, "
                     "`kit.py post <post>` a step, `kit.py queue` the queue)")
@@ -16042,6 +16102,10 @@ def main(argv=None):
     s = sp.add_parser("reviewed", help="a review's verdict, with the commit it read (CL71)"); s.add_argument("post")
     s.add_argument("verdict", choices=("continue", "redirect", "stop")); s.add_argument("--review-id", required=True)
     s.add_argument("--commit", default=None, help="the commit the review read (default: its branch's tip on origin)")
+    s = sp.add_parser("integrated", help="IA1: where each step stands against the trunk: on it, superseded or missing (with why)")
+    s.add_argument("posts", nargs="+"); s.add_argument("--by", default=""); s.add_argument("--ref", default="HEAD")
+    s.add_argument("--state", choices=INTEGRATED_STATES, default=None); s.add_argument("--commit", default="")
+    s.add_argument("--why", default=""); s.add_argument("--db", default=None)
     s = sp.add_parser("landing", help="JSON: which steps may reach the trunk"); s.add_argument("--post", default=None)
     s.add_argument("--branch", default=None); s.add_argument("--mark", default=None, help="landed at this commit"); s.add_argument("--db", default=None)
     s.add_argument("--all-anyway", dest="all_anyway", default=None, help="G1: the owner's \"merge everything\" (his words): "
@@ -16682,6 +16746,22 @@ def main(argv=None):
         rc, txt = _landing("save")
         print(txt)
         return rc
+    if a.cmd == "integrated":                            # IA1: no step left out, each said where it stands
+        if a.state:
+            rc = 0
+            for pid in a.posts:
+                ok, txt = integrated_write(pid, a.by, a.state, a.commit, a.why, a.ref, db_path=a.db)
+                print(txt)
+                rc = rc or (0 if ok else 1)
+            return rc
+        rows = integration_report(a.posts, _all_posts(a.db), a.ref)
+        for r in rows:
+            print("%-9s %-14s %s %s%s" % (r["part"] or "?", r["state"], (r["commit"] or "-")[:9], r["post"],
+                                          (" - " + r["why"]) if r["why"] else ""))
+        left = [r for r in rows if r["state"] == "left out"]
+        print("%d of %d steps on %s or said why; left out: %s" % (len(rows) - len(left), len(rows), a.ref,
+                                                                 ", ".join(r["post"] for r in left) or "none"))
+        return 1 if left else 0
     if a.cmd == "landing":
         if getattr(a, "all_anyway", None) is not None:      # G1: the owner's "merge everything", said on the board first
             got = [s for s in landing_steps(_all_posts(a.db)) if s.get("held_real_only")]
