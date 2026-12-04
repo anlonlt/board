@@ -217,7 +217,7 @@ class StartupErrors(unittest.TestCase):
             fh.write("x")
         git(self.d, "add", "f.txt"); git(self.d, "commit", "-qm", "work")
         rc, out = self.run_kit(script=".kit/end_session.py")
-        self.assertIn("cannot tell whether feature waits for a review", out)
+        self.assertIn("cannot tell whether feature is held", out)   # SW1: the hold, not only a review
         self.assertIn("cannot read the board", out)
 
     # I6: no false alarm ----------------------------------------------------------------------------------------------

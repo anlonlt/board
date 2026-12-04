@@ -365,5 +365,131 @@ class PartAndRelaunchAndPage(unittest.TestCase):
             self.assertIn("no write printed (no local board)", text)
 
 
+def stalled(pid, part, train, sha="", status="in progress", sess="session_web"):
+    """A web step whose session is gone, with its post's checkpoint."""
+    p = {"title": "step %s" % part, "part": part, "train": train, "status": status, "session_id": sess,
+         "created_at": "2026-12-04T01:00:00Z", "updated_at": "2026-12-04T01:00:00Z"}
+    if sha:
+        p["checkpoint"] = {"sha": sha, "branch": pid, "at": "2026-12-04T01:00:00Z", "pushed": True}
+    return p
+
+
+def branch_at(sha):
+    return lambda pid, p, skip_wt=None: ["  branch `origin/%s` · last checkpoint `%s` (2026-12-04 01:00): checkpoint: save" % (pid, sha)]
+
+
+def trains_text(posts, loc, alive=frozenset()):
+    with mock.patch.object(kit, "_step_location_lines", side_effect=loc), \
+            mock.patch.object(kit, "_launch_traces", return_value=None):
+        return "\n".join(kit._train_lines(posts, alive=set(alive))[0])
+
+
+class SaidOnce(unittest.TestCase):
+    """RED-LR1: the live board's resume grew past its 20,000-byte bar; what each step or train repeated is said once."""
+
+    def test_I1_a_checkpoint_that_is_the_branch_tip_is_shown_once(self):
+        posts = {"s1-a": stalled("s1-a", "S1", "a", sha="abc12345")}
+        text = trains_text(posts, branch_at("abc12345"))
+        self.assertEqual(text.count("abc12345"), 1, text)
+        self.assertIn("last checkpoint `abc12345` on `s1-a`", text)                   # the line that says pushed stays
+        self.assertIn("pushed", text)
+
+    def test_stress_I1_a_newer_branch_a_short_sha_and_a_running_session(self):
+        posts = {"s1-a": stalled("s1-a", "S1", "a", sha="abc12345")}
+        text = trains_text(posts, branch_at("fff00000"))                             # the branch moved on: both said
+        self.assertIn("fff00000", text)
+        self.assertIn("abc12345", text)
+        text = trains_text(posts, branch_at("abc1234"))                              # 7 against 8 characters: one
+        self.assertNotIn("branch `origin/s1-a`", text)
+        posts = {"s1-a": stalled("s1-a", "S1", "a", sha="abc12345", sess="11111111-2222-3333-4444-555555555555")}
+        text = trains_text(posts, branch_at("abc12345"), alive={"11111111-2222-3333-4444-555555555555"})
+        self.assertIn("branch `origin/s1-a`", text)                                  # running: no relaunch block,
+        self.assertNotIn("relaunch:", text)                                          # so the branch line stays
+
+    def test_I2_the_web_caveat_is_said_once_and_each_step_keeps_its_relaunch(self):
+        posts = {"s%d-a" % i: stalled("s%d-a" % i, "S%d" % i, "a", sha="abc%05d" % i) for i in range(1, 4)}
+        text = trains_text(posts, lambda pid, p, skip_wt=None: [])
+        self.assertEqual(text.count("get_session"), 1, text)
+        for i in range(1, 4):
+            self.assertIn("relaunch: `python3 -I .kit/kit.py launch s%d-a --continue`" % i, text)
+
+    def test_stress_I2_ten_stalled_steps_over_three_trains(self):
+        posts = {}
+        for i in range(10):
+            pid = "s%d-%s" % (i, "abc"[i % 3])
+            posts[pid] = stalled(pid, "S%d" % i, "abc"[i % 3])
+        text = trains_text(posts, lambda pid, p, skip_wt=None: [])
+        self.assertEqual(text.count("get_session"), 1)
+        self.assertEqual(text.count("relaunch: `"), 10)
+        self.assertNotIn("confirmed ended", text)
+
+    def test_I3_each_train_keeps_its_history_line_the_advice_is_said_once(self):
+        posts = {}
+        for t in ("a", "b", "c"):
+            posts.update(steps(t, 3, open_last=1, prefix=t.upper()))
+        text = trains_text(posts, lambda pid, p, skip_wt=None: [])
+        for t in ("a", "b", "c"):
+            self.assertIn("- history (2 done): `python3 -I .kit/kit.py train %s --zoom" % t, text)
+        self.assertEqual(text.count("before you act on that train"), 1, text)
+
+    def test_stress_I3_twelve_trains_one_note_and_no_open_train_no_note(self):
+        posts = {}
+        for i in range(12):
+            t = "t%02d" % i
+            posts.update(steps(t, 4, open_last=1, prefix="T%02d" % i))
+        text = trains_text(posts, lambda pid, p, skip_wt=None: [])
+        hist = [ln for ln in text.splitlines() if ln.startswith("- history (")]
+        self.assertEqual(len(hist), 12)
+        self.assertFalse([ln for ln in hist if "not now" in ln or len(ln) > 90], hist)
+        self.assertEqual(text.count("not now"), 1)
+        self.assertEqual(trains_text(steps("a", 3), lambda pid, p, skip_wt=None: []), "")
+
+    def test_I4_a_held_reason_and_a_queue_line_are_cut_short(self):
+        posts = steps("a", 1, open_last=1)
+        posts["a1-a"]["status"] = "held: " + "the owner said so " * 20
+        text = trains_text(posts, lambda pid, p, skip_wt=None: [])
+        line = [ln for ln in text.splitlines() if ln.startswith("- [h]")][0]
+        self.assertLess(len(line), 200, line)
+        long_ = ["1. A1 `a1` [running] " + "x" * 300, "2. B1 `b1` [held: why] " + "y" * 300,
+                 "3. C1 `c1` [waits: A1 first] " + "z" * 300, "(5 more)"]
+        with mock.patch.object(kit, "queue_lines", return_value=long_):
+            q = kit._resume_queue({})
+        self.assertTrue(all(len(ln) <= 120 for ln in q[2:]), q)
+        self.assertTrue(q[2].startswith("3. C1"), q)
+        self.assertIn("(1 running and 1 held, under their trains)", q)
+
+    def test_stress_I4_the_queue_command_keeps_the_whole_line(self):
+        rows = [{"place": 1, "part": "A1", "id": "a1", "running": False, "held": "", "can_start": True, "waits": [],
+                 "why": "w" * 300}]
+        with mock.patch.object(kit, "queue_rank", return_value=rows):
+            self.assertGreater(len(kit.queue_lines({})[0]), 300)
+            self.assertEqual(kit._resume_queue({})[2:], [kit._short(kit.queue_lines({})[0], 120)])
+        with mock.patch.object(kit, "queue_rank", return_value=[]):
+            self.assertEqual(kit._resume_queue({})[2:], ["No open step."])
+
+    def test_I6_goal_the_live_board_resume_is_under_the_bar_with_each_note_once(self):
+        d = live_copy(self)
+        with mock.patch.object(kit, "_board_write", side_effect=AssertionError("a test never writes the board")):
+            out = kit.resume(d, alive=set())
+        self.assertLess(len(out), 20000, len(out))
+        self.assertLessEqual(out.count("get_session says its session ended"), 1)
+        self.assertNotIn("confirmed ended", out)
+        self.assertEqual(out.count("before you act on that train"), 1)
+
+    def test_stress_I6_the_live_board_with_five_more_stalled_steps_stays_under_the_bar(self):
+        d = live_copy(self)
+        posts, _ = kit._load_board_docs(d)
+        extra = {"zz%d-green-main" % i: dict(stalled("zz%d" % i, "ZZ%d" % i, "green-main", sha="abc%05d" % i),
+                                             title="a red suite on main number %d, as the green-main train plans them" % i)
+                 for i in range(5)}
+        real = kit._load_board_docs
+        with mock.patch.object(kit, "_load_board_docs", side_effect=lambda *a, **k: (dict(real(*a, **k)[0], **extra),
+                                                                                      real(*a, **k)[1])), \
+                mock.patch.object(kit, "_board_write", side_effect=AssertionError("a test never writes the board")):
+            out = kit.resume(d, alive=set())
+        self.assertIn("ZZ4", out)
+        self.assertLess(len(out), 20000 + 5 * 400, len(out))     # each new stalled step costs under 400 bytes
+
+
 if __name__ == "__main__":
     unittest.main()

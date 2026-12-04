@@ -109,6 +109,12 @@
    "cause": "closing was manual (`kit.py trains close`) and resume printed each train's finished steps",
    "guard": "test:tests/test_lr1_lean_resume.py",
    "by": "lr1-resume-is-a-bird-s-eye-view-the-rest-is"
+  },
+  {
+   "symptom": "the live board's resume passed LR1's 20,000-byte bar again (23,561) with no code change: the board grew to 13 stalled steps",
+   "cause": "each stalled step repeated its checkpoint and the web relaunch caveat, each train the history advice, and the queue repeated running and held steps",
+   "guard": "test:tests/test_lr1_lean_resume.py::test_stress_I6_the_live_board_with_five_more_stalled_steps_stays_under_the_bar",
+   "by": "red-lr1-lean-red-on-main-tests-test-lr1-lean-resume-p"
   }
  ],
  "known_false": []

@@ -276,3 +276,10 @@ source: session 0d55ac92-b3c8-59a6-a866-f1e372782424 (orchestrator)
 because: EM2: one live entry per theme; kit_owner_signal no longer adds one on a checked theme
 replaced_by: F27
 created_at: 2026-12-03T22:52:45Z
+
+## F99 (fix, active): the trunk moved since you started and your check fails merged with it (exit 1): /how-to/capture-warnings.html =========================== short test summary info ============================ FAILED te
+scope: project
+enforced_by: open
+theme: branch behind the trunk
+source: red-lr1-lean-red-on-main-tests-test-lr1-lean-resume-p
+created_at: 2026-12-04T11:26:42Z

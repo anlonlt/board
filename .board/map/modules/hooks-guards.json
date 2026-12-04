@@ -16,6 +16,8 @@
   "tests/test_g2f_cl72_hand_completion.py",
   "tests/test_m13_one_role.py",
   "tests/test_m15_startup_errors.py",
+  "kit/hooks/kit_guard.py",
+  ".kit/hooks/kit_guard.py",
   "kit/hooks/kit_loop.py",
   ".kit/hooks/kit_loop.py",
   "kit/hooks/kit_activity.py",
@@ -67,6 +69,14 @@
     "kit/hooks/kit_say_it_once.py"
    ],
    "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  },
+  {
+   "ask": "the guard refuses the gestures that destroy work (rm -r outside /tmp, git clean, reset --hard, a force push, deleting a remote branch, never_add files); SW1: --no-verify and core.hooksPath are no longer refused (the kit's pre-push refuses nothing since 854a059d)",
+   "read": [
+    "kit/hooks/kit_guard.py::verdict",
+    "test:tests/test_sw1_switches.py"
+   ],
+   "by": "sw1-switched-behaviours-reach-every-text-hoo"
   },
   {
    "ask": "LG1: any loop is caught (the same call, the same refusal, a cycle whose inputs vary, a trunk chase, a kit command refused 3 times, a relaunch); the part stops, pushes and hands the decision to the orchestrator",

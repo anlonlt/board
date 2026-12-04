@@ -12,3 +12,5 @@
 {"at": "2026-12-04T01:50:17Z", "cause": "another step: branch carries another step", "handed": true, "post": "lw1-one-board-write-per-launch-and-per-new-s"}
 {"at": "2026-12-04T03:47:52Z", "cause": "its own: breaks", "handed": true, "post": "map6-the-map-is-one-whole-made-of-domain-modu"}
 {"at": "2026-12-04T10:14:36Z", "cause": "its own: verdict", "handed": true, "post": "bw1-each-role-writes-only-its-own-fields-a-q"}
+{"at": "2026-12-04T11:44:58Z", "cause": "its own: piece is marked done but not checked", "handed": true, "post": "sw1-switched-behaviours-reach-every-text-hoo"}
+{"at": "2026-12-04T11:26:52Z", "cause": "its own: check", "handed": true, "post": "red-resume-a-red-on-main-tests-test-resume-attached-b"}

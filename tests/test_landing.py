@@ -113,7 +113,7 @@ class AfterReview(Board):
         before = self.remote()
         r = self.run_("end_session.py")
         self.assertEqual(r.returncode, 0)
-        self.assertIn("waits for the review of s1", r.stdout)
+        self.assertIn("s1 is held: it is not complete yet", r.stdout)     # SW1: the real hold, not "its review"
         self.assertEqual(self.remote(), before)
         self.assertEqual(self.remote("s1"), self.g("rev-parse", "HEAD").stdout.strip())
 
@@ -816,12 +816,13 @@ class Told(unittest.TestCase):
             self.assertIn("kit.py land <POST_ID>", t, rel)
             self.assertRegex(t, r"kit\.py reviewed <POST_ID> <continue\|redirect\|stop> --review-id", rel)   # CL71: with its commit
 
-    def test_the_guard_refuses_ways_round(self):
+    def test_the_guard_no_longer_guards_a_dead_hook(self):
+        # SW1: the kit's pre-push refuses nothing since 854a059d, so going round it is not refused either
         kg = load("kg_l", "kit/hooks/kit_guard.py")
-        for c in ("git push --no-verify origin main", "git -c core.hooksPath=/dev/null push origin main", "git config core.hooksPath /dev/null"):
-            self.assertIsNotNone(kg.verdict(c.split()), c)
-        for c in ("git push origin main", "git config core.hooksPath", "git config user.name x"):
+        for c in ("git push --no-verify origin main", "git -c core.hooksPath=/dev/null push origin main", "git config core.hooksPath /dev/null",
+                  "git push origin main", "git config core.hooksPath", "git config user.name x"):
             self.assertIsNone(kg.verdict(c.split()), c)
+        self.assertIsNotNone(kg.verdict("git push --force origin main".split()))
 
     def test_wired_everywhere(self):
         hook = load("hook_l", "kit/hook.py")

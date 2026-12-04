@@ -76,6 +76,17 @@ root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(p))))
 runpy.run_path(os.path.join(root, ".kit", "hooks", os.path.basename(p)), run_name="__main__")
 '''
 
+REMOVED_AUTONOMY_KEYS = ("auto_consultant", "park_tangents")   # SW1: the owner's question, default "remove"
+
+
+def _review_auto_default():
+    """SW1: kit.review.auto's one default lives in scripts/kit.py (REVIEW_AUTO_DEFAULT); install writes that value."""
+    m = re.search(r'^REVIEW_AUTO_DEFAULT = "(\w+)"', open(os.path.join(KIT, "scripts", "kit.py"), encoding="utf-8").read(), re.M)
+    if not m:
+        raise SystemExit("install: scripts/kit.py names no REVIEW_AUTO_DEFAULT")
+    return m.group(1)
+
+
 # Runtimes served by the local board server; `local` = agy + the Claude Code CLI in one install.
 LOCAL_RUNTIMES = ("local", "agy", "both", "arena", "generic")
 
@@ -91,9 +102,10 @@ DEFAULT_KIT = {
     # ~150k, so a lower limit spends half of each session getting going; past ~400k every turn re-reads too much), the
     # clerk at 80k (its takeover is a 1k prompt, and every wake re-reads its whole context: small is cheap).
     "orchestrator": {"context_limit_k": 380},
-    # Reviews: 'milestone' = batched train cross-review every train_every steps (individual review on demand or when
+    # Reviews (kit.py review_mode): 'milestone' (the default, scripts/kit.py REVIEW_AUTO_DEFAULT) = batched train
+    # cross-review every train_every steps, and a step of its own only when it is a milestone (`step new --milestone`,
     # review_auto: true); 'all' = every completed step + cross-review; 'off' = none.
-    "review": {"auto": "milestone", "train_every": 4},
+    "review": {"auto": _review_auto_default(), "train_every": 4},
     # Memory (M8): an entry nobody confirmed for longer than this goes to a review list on the board, never deleted.
     "memory": {"review_days": 90},
     # Above this a post body gets a nudge from `kit.py done` (never an error: the post is where the detail goes).
@@ -106,12 +118,11 @@ DEFAULT_KIT = {
               "part": {"model": "inherit", "effort": "medium"},
               "consultant": {"model": "inherit", "effort": "high"},
               "cards": {"model": "flash", "effort": "low"}},
+    # SW1: auto_consultant and park_tangents were written here and read by nothing; gone (REMOVED_AUTONOMY_KEYS)
     "autonomy": {
         "level": "balanced",
-        "auto_consultant": True,
         "auto_defaults": False,
         "carry_on": False,
-        "park_tangents": True,
     },
     "scope": "single",
     "palette": None,
@@ -314,6 +325,12 @@ def load_config(t, a):
     # a step made from now on whose review never started is listed by resume; a project's past is not reviewed again
     import datetime
     k.setdefault("review", dict(DEFAULT_KIT["review"])).setdefault("since", datetime.date.today().isoformat())
+    k["review"].setdefault("auto", DEFAULT_KIT["review"]["auto"])      # SW1: a config with no `auto` gets the one default
+    k["review"].setdefault("train_every", DEFAULT_KIT["review"]["train_every"])
+    for key in REMOVED_AUTONOMY_KEYS:                  # SW1: keys no code reads: an update takes them out
+        if isinstance(k.get("autonomy"), dict) and k["autonomy"].pop(key, None) is not None:
+            print("REMOVED kit.autonomy.%s (no code read it: reviews start by themselves on a milestone step, and a side "
+                  "idea of the owner's becomes a planned step)" % key)
     k.setdefault("orchestrator", {}).setdefault("context_limit_k", DEFAULT_KIT["orchestrator"]["context_limit_k"])
     k.setdefault("clerk", {}).setdefault("context_limit_k", DEFAULT_KIT["clerk"]["context_limit_k"])
     for role, v in DEFAULT_KIT["roles"].items():
@@ -390,10 +407,8 @@ def load_config(t, a):
         lvl = a.autonomy
         k["autonomy"] = {
             "level": lvl,
-            "auto_consultant": lvl in ("full_auto", "balanced"),
             "auto_defaults": lvl == "full_auto",
             "carry_on": lvl == "full_auto",
-            "park_tangents": lvl in ("full_auto", "balanced"),
         }
     if getattr(a, "palette_json", None):
         try:
@@ -614,7 +629,7 @@ def render(text, c):
             "Continuous autonomous mode (`full_auto` — Step 0 anti-sprawl & auto-defaults active): "
             "every `question` post MUST include `default_option`; when a decision can proceed safely with its `default_option`, "
             "apply `default_option` and carry on continuously without stalling the train (note the applied default at the top of the post so the owner can override with one tap). "
-            "If the owner mentions a new side-idea or feature tangent, record it in `{{MEMORY_DIR}}/state/<new-workstream>.md` (P2/P3) instead of derailing the active P1 train."
+            "If the owner mentions a new side-idea or feature tangent, it becomes a planned step (TaskCreate {train, part}), never a detour from the train that runs."
         )
     elif auto_level == "gated":
         autonomy_rule = (
@@ -622,7 +637,7 @@ def render(text, c):
         )
     else:
         autonomy_rule = (
-            "Balanced autonomy (`balanced`): launch parallel parts on a 👍 on your proposal, auto-spawn the Consultant at route-setting Done milestones, and park new feature tangents in `{{MEMORY_DIR}}/state/` so active trains stay focused."
+            "Balanced autonomy (`balanced`): launch parallel parts on a 👍 on your proposal; a milestone step's review starts by itself at its Done; a new side-idea of the owner's becomes a planned step, so active trains stay focused."
         )
     vals = {"PROJECT": c["project"], "SLUG": slug(c["project"]),
             "RUNTIME": k.get("runtime") or "local",
