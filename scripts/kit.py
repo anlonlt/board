@@ -3570,11 +3570,15 @@ def loop_report(pid, kind="", why="", evidence=None, push=True, url=None, token=
     loop["checkpoint"] = {k: ck.get(k) for k in ("branch", "sha", "pushed") if ck.get(k) is not None}
     r = loop_write(pid, loop, url=url, token=token)
     try:
-        _redo_write({"step": pid, "redone": "loop", "fault": "the kit" if loop["kind"] in ("same refusal", "relaunch") else "its own",
-                     "kind": "loop: " + loop["kind"], "why": (loop["why"] + ": " + "; ".join(loop["evidence"][-2:]))[:240],
-                     "refusals": 0, "minutes": 0.0, "tokens": 0, "at": loop["at"]}, root) if not _redo_off(root) else None
+        if not _redo_off(root):
+            _redo_write({"step": pid, "redone": "loop", "fault": "the kit" if loop["kind"] in ("same refusal", "relaunch") else "its own",
+                         "kind": "loop: " + loop["kind"], "why": (loop["why"] + ": " + "; ".join(loop["evidence"][-2:]))[:240],
+                         "refusals": 0, "minutes": 0.0, "tokens": 0, "at": loop["at"]}, root)
+            loop_raised = redo_raise(root=root)       # DY1: a loop seen twice is a cause like any other: handed on (CL89)
+        else:
+            loop_raised = []
     except Exception:  # noqa: BLE001
-        pass
+        loop_raised = []
     for f in glob.glob(os.path.join(root or ROOT, ".kit", "run", "loop", "*.json")):   # the hook's stop is lifted: reported
         d = _read_json(f) or {}
         if d.get("stopped") and (d.get("found") or {}).get("post") == pid:
@@ -3583,6 +3587,8 @@ def loop_report(pid, kind="", why="", evidence=None, push=True, url=None, token=
     p = (r.get("data") or {}) if r.get("ok") else {}
     o = step_owner(p) if p else {}
     r.update({"loop": loop, "checkpoint": ck, "send": "Loop: check post %s" % pid, "to": (o or {}).get("address") or p.get("orchestrator")})
+    if loop_raised:
+        r["raised"] = loop_raised
     return r
 
 
@@ -6070,7 +6076,9 @@ def redo_classify(row):
     with the trunk) are counted under the right cause."""
     r = dict(row or {})
     why = str(r.get("why") or "").strip()
-    if why and r.get("redone") != "launch":
+    # a relaunch row and a loop row (DY1: LG1 names a loop's kind itself; read back from its evidence it became "its own:
+    # refused" or "the trunk merged ... times", a cause the goal test saw unhanded) keep the kind they were written with
+    if why and r.get("redone") not in ("launch", "loop"):
         r["fault"], r["kind"] = redo_fault(why), redo_kind(why)
     return r
 
