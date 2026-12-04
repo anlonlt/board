@@ -11965,6 +11965,10 @@ def _cap_trains(blocks):
         more = len(rest) - len(named)
         out.extend(["", "Other trains (%d): %s%s. Each: `python3 -I .kit/kit.py train <name>`; all: `python3 -I .kit/kit.py "
                     "trains list`." % (len(rest), ", ".join(named), (", and %d more" % more) if more > 0 else "")])
+    shown = "\n".join(out)                     # DY1: a capped step is still named, by its post id, in one line
+    hidden = [pid for _, _, _, open_steps in blocks for pid, _ in open_steps if "`%s`" % pid not in shown]
+    if hidden:
+        out.extend(["", "- open steps not shown above (%d): %s" % (len(hidden), " ".join("`%s`" % x for x in hidden))])
     if blocks:                                    # RED-LR1: what each train's lines share is said once, not per train
         out.extend(["", TRAIN_NOTES])
     return out
@@ -12684,7 +12688,6 @@ RESUME_FOLD_NOTE = ("(folded to fit %d bytes: the details are a command away: `k
 _FOLD_ORDER = ("## This device", "## The owner's decisions", "## The queue", "## Attached board", "## Train ",
                "## Open questions", "## Red on main", "## The owner's unanswered comments")
 _ITEM = re.compile(r"^(?:- |\d+\. |\[repo )")
-_ID_END = re.compile(r"^[^`]*`[^`]+`")
 
 
 def _fold_rank(head):
@@ -12695,14 +12698,20 @@ def _fold_rank(head):
 
 
 def _fold_item(line, width):
-    """An item line cut to `width` characters, never shorter than its first `code` span (the post id); width 0: the
-    line up to that id (and its status marker), or its first 60 characters when it names none."""
-    m = _ID_END.match(line)
-    keep = m.end() if m else min(len(line), 60)
-    if width and len(line) <= max(width, keep):
+    """An item line cut to `width` characters, never inside a `code` span (a post id) and never losing one: the spans
+    past the cut follow it. Width 0: the line up to its first span, then its other spans alone (no prose); its first
+    60 characters when it names none."""
+    spans = [m for m in re.finditer(r"`[^`]+`", line)]
+    if not spans:
+        cut = width or 60
+        return line if len(line) <= cut else line[:cut].rstrip() + "…"
+    if width and len(line) <= max(width, spans[0].end()):
         return line
-    cut = max(width, keep) if width else keep
-    return line[:cut].rstrip() + ("…" if cut < len(line) else "")
+    cut = max(width, spans[0].end()) if width else spans[0].end()
+    while any(m.start() < cut < m.end() for m in spans):
+        cut = next(m.end() for m in spans if m.start() < cut < m.end())
+    rest = [m.group(0) for m in spans if m.start() >= cut]
+    return line[:cut].rstrip() + ("…" if cut < len(line) else "") + ("".join(" " + x for x in rest))
 
 
 def resume_fit(text, budget=None):
