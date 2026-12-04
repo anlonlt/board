@@ -12,4 +12,4 @@ Goal: `tests/test_board_token.py` fails on main at a3f829575, seen by a test run
 (none named: the task is the orchestrator's; ask under your post if it is unclear)
 
 ## What this does differently
-RED-BOARD-TOKEN: tests/test_board_token.py is red on main now; no earlier green-main step touched this suite
+None of them: tests/test_board_token.py is a suite no earlier green-main step fixed; this step finds why it is red on main now
