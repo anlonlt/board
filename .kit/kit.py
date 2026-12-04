@@ -3270,8 +3270,10 @@ def running_posts(url=None, token=None):
         posts = {d["id"]: d.get("data") or {} for d in r.get("docs") or []}
     except Exception:  # noqa: BLE001 - no board server: its git copy
         posts = _all_posts()
+    # RED-CB1: a hold recorded in `held` (kit.py hold) counts even when the status was written back to "in progress"
+    # (the real board's red-board-to post, held then removed, still said "in progress")
     return sorted(pid for pid, p in (posts or {}).items() if isinstance(p, dict) and not str(pid).startswith("_")
-                  and not p.get("removed") and step_state(p) == "running")
+                  and not p.get("removed") and not step_hold(p) and step_state(p) == "running")
 
 
 def claim_many(pids, url=None, token=None):

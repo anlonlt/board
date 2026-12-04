@@ -140,12 +140,6 @@
    "cause": "the server dies without a word (killed); nothing started it again until a session spent a tool call on it",
    "guard": "test:tests/test_bw1_board_up.py::BoardUp",
    "by": "bw1-each-role-writes-only-its-own-fields-a-q"
-  },
-  {
-   "symptom": "claim --all-running takes a held or removed step, or the CB1 goal test turns red when the real board removes or holds a post whose status still says in progress",
-   "cause": "a hold recorded in `held` with the status written back to in progress was still running by step_state; the goal test's own expectation skipped neither removed nor held posts",
-   "guard": "test:tests/test_cb1_claim_batch.py::ClaimBatch",
-   "by": "red-cb1-clai-red-on-main-tests-test-cb1-claim-batch-p"
   }
  ],
  "known_false": [
