@@ -10,3 +10,6 @@ Repo anlonlt/board, branch `main`: `git clone -b main https://github.com/anlonlt
 
 ## What this step answers (the owner's words, or a review's)
 - comment `a part's done refusal, 2026-12-04`: read it with `python3 -I .kit/board_cli.py get comments a part's done refusal, 2026-12-04 --out-dir /tmp/src`
+
+## What this does differently
+GT2: builds on EM1, which closes a theme only on a check proved against real code; differs: it makes goal-test count a git subprocess on this repo (or a clone --shared of it) as reading real data, with a test that a fixture-only case still fails.
