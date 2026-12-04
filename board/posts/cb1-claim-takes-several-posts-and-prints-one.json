@@ -72,10 +72,10 @@
    {
     "goal": true,
     "id": "I6",
-    "manual": null,
+    "manual": "on the live board, a `created_at in [...]` query returned the post (version 2) and a 40-value list was refused with where_in_too_long; the review repeats that query from the post printed by `kit.py artifact post` with two ids",
     "not_covered": null,
     "outside": false,
-    "text": "the real board: the read this step prints is accepted by the live Artifact (an `in` filter on created_at, at most 30 values), checked by hand on this board. Tests named test_I1_... and test_stress_I1_..., run by the check."
+    "text": "the real board: the read this step prints is accepted by the live Artifact (an `in` filter on created_at, at most 30 values) Tests named test_I1_... and test_stress_I1_..., run by the check."
    }
   ],
   "found": [
@@ -88,7 +88,7 @@
    "AGENTS.md: never overwrite a non-empty `_dashboard` with empty rows (not touched by this step).",
    "prompt step 0: a platform-specific change names its PLATFORM_RULES row; this change is under the existing `artifact_steps` row (the Artifact is the web session's), no new platform check."
   ],
-  "updated_at": "2026-12-04T12:02:15Z"
+  "updated_at": "2026-12-04T12:25:56Z"
  },
  "kind": "feature",
  "landed": "433cfac26a8bb60c3609aba4a138f27092efb09d",
@@ -113,7 +113,7 @@
  "task": "1. kit.py claim accepts several posts (and --all-running) and prints ONE ArtifactData query/read for their versions and ONE batch write, never one call per post. 2. The same batching wherever the kit prints several Artifact writes in a row (artifact post <id>...). Owner, 2026-12-04 chat: 'is batch command not supposed to be done automatically?' (orchestrator 5 claiming 5 parts cost 5 reads + a hand-made batch). Done when: a test claims 5 posts and gets exactly 1 read and 1 batch call printed.",
  "title": "claim takes several posts and prints one batch: one read, one write",
  "train": "board-writes",
- "updated_at": "2026-12-04T12:24:57Z",
+ "updated_at": "2026-12-04T12:25:56Z",
  "verdict": "Yes: claiming 5 posts now prints exactly 1 read and 1 batch write (or just the batch when they were already read), and the same batching applies to sending several posts and to adopting trains.",
  "working_by": "owner"
 }
