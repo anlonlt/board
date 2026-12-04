@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T11:07:47Z",
+ "created_at": "2026-12-04T11:12:49Z",
  "rows": [
   {
    "also": [],
@@ -126,22 +126,6 @@
   {
    "also": [],
    "children": [
-    "SW1",
-    "SW2",
-    "SW3",
-    "q-two-autonomy-settings-do-nothing-wire-th"
-   ],
-   "parent": "",
-   "part": "P-no-sleeping-work",
-   "post": "q-two-autonomy-settings-do-nothing-wire-th",
-   "prompt": "",
-   "session": "",
-   "state": "you",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [
     "R1",
     "R0"
    ],
@@ -255,7 +239,7 @@
    "post": "qu1-the-queue-orders-and-runs-steps-by-map-m",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "running",
    "store": []
   },
   {
@@ -333,7 +317,8 @@
     "G2F-CL83",
     "G2F-CL89",
     "RED-CL16-BOARD-IN-GIT-2",
-    "RED-RESUME-ATTACHED-BOAR"
+    "RED-RESUME-ATTACHED-BOAR",
+    "RED-LR1-LEAN-RESUME"
    ],
    "parent": "",
    "part": "P-green-main",
@@ -384,6 +369,21 @@
    "prompt": "",
    "session": "",
    "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [
+    "SW1",
+    "SW2",
+    "SW3"
+   ],
+   "parent": "",
+   "part": "P-no-sleeping-work",
+   "post": "sw1-switched-behaviours-reach-every-text-hoo",
+   "prompt": "",
+   "session": "",
+   "state": "running",
    "store": []
   },
   {
@@ -2301,8 +2301,8 @@
    "part": "QU1",
    "post": "qu1-the-queue-orders-and-runs-steps-by-map-m",
    "prompt": "",
-   "session": "",
-   "state": "idle",
+   "session": "session_01AE1HGjAaYhReW1ybgHowaC",
+   "state": "running",
    "store": []
   },
   {
@@ -2319,15 +2319,15 @@
   {
    "also": [],
    "children": [],
-   "parent": "P-no-sleeping-work",
-   "part": "q-two-autonomy-settings-do-nothing-wire-th",
-   "post": "q-two-autonomy-settings-do-nothing-wire-th",
+   "parent": "P-green-main",
+   "part": "RED-LR1-LEAN-RESUME",
+   "post": "red-lr1-lean-red-on-main-tests-test-lr1-lean-resume-p",
    "prompt": "",
    "session": "",
-   "state": "you",
+   "state": "idle",
    "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T11:07:47Z"
+ "updated_at": "2026-12-04T11:12:49Z"
 }
