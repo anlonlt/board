@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from datetime import datetime, timezone
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import temp_cleanup  # noqa: E402,F401  CL52: the folders this file makes go at exit
@@ -278,6 +279,9 @@ class PostFormat(unittest.TestCase):
         old_root, old_env = self.kit.ROOT, os.environ.get("KIT_BOARD_URL")
         self.kit.ROOT = root
         os.environ["KIT_BOARD_URL"] = "http://127.0.0.1:9"
+        _need = mock.patch.object(self.kit, "_step_needs_review", return_value=True)   # RV1: a milestone step
+        _need.start()
+        self.addCleanup(_need.stop)
         try:
             # cli= says where it runs: the launcher is otherwise picked from the session that runs the suite (inside
             # agy it is agy; with no claude on PATH there is none), and this test is about the prompt.
@@ -288,7 +292,8 @@ class PostFormat(unittest.TestCase):
             self.assertNotIn("<POST_ID>", out)
             self.assertNotIn("<REVIEW_ID>", out)
             rc, out = self.kit.review(None, train="planner", dry_run=True, cli="claude")
-            self.assertIn("CROSS REVIEW of the whole train `planner` (1 steps complete)", out)
+            self.assertEqual(rc, 1)                                   # RV1: no train cross review
+            self.assertIn("NOT STARTED: no train cross-review", out)
             # started once: a prompt already written is not started again
             os.makedirs(os.path.join(root, ".kit", "run"))
             open(os.path.join(root, ".kit", "run", "CR-PL2-b.md"), "w").close()
