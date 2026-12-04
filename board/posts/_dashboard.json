@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T13:11:02Z",
+ "created_at": "2026-12-04T13:13:49Z",
  "rows": [
   {
    "at": 14,
@@ -118,7 +118,8 @@
     "Red on main: tests/test_cl16_board_in_git.py",
     "Resume's size bar: keep 20,000 or use the measured 30,000?",
     "Red on main: tests/test_cl64_web_liveness.py",
-    "Red on main: tests/test_cl54_prompt_from_post.py"
+    "Red on main: tests/test_cl54_prompt_from_post.py",
+    "Red on main: tests/test_board_token.py"
    ],
    "train": "P-green-main"
   },
@@ -469,5 +470,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-04T13:11:02Z"
+ "updated_at": "2026-12-04T13:13:49Z"
 }

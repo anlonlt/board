@@ -7,6 +7,7 @@
   "pushed": true,
   "sha": "d7a20fa5"
  },
+ "claimed_at": "2026-12-04T12:55:08Z",
  "column": "info",
  "created_at": "2026-12-04T12:40:30Z",
  "first_resume": {
@@ -100,9 +101,13 @@
  "orchestrator": "session_01AE1HGm1uiR5tpEh1Di5UmY",
  "orchestrator_device": "web",
  "orchestrator_name": "session_01AE1HGm1uiR5tpEh1Di5UmY",
+ "orchestrator_unreached": null,
  "part": "MS1",
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
+ "review_orchestrator": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
+ "review_orchestrator_device": "web",
+ "review_orchestrator_name": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
  "runner": "claude-web",
  "session_id": "session_01AE1HGkjtnjnrtMmL6KAoXa",
  "sources": [
