@@ -9,15 +9,16 @@
   "kit/web_takeover.py"
  ],
  "bars": [
-  "8 of 8 CL16 tests pass on cl16; 8 of 8 fail with main's code (7 failures, 1 error)",
+  "his goal on the real board: 198 of 198 posts of this machine's board reach origin/board-mirror, and a fresh clone resumes with the same output (1 of 1, test I5)",
+  "10 of 10 CL16 tests pass on cl16 (8 earlier, plus the [goal] case I5 and its stress variant)",
   "fresh clone with no local board: resume output equal to the source's (1 of 1)",
   "step change reaches origin/board-mirror: 2 of 2 paths (server auto-sync, kit mirror-sync)",
   "write with no server, then imported by a board server started later: 1 of 1",
   "run_all_tests.py --all: 113 passed, 0 failed of 115 suites (2 red on main, not this change's)"
  ],
- "body": "The board now follows every step change into git by itself, and a session with no local board (the web, another computer, after a crash) reads the same trains. The fix now lives on today's main instead of only in the installed copies; it reaches your computer after an update and a board restart.\n\n### What this relaunch did (2026-12-01)\nThe orchestrator's recheck (`cl16-recheck-20261201`) found 8 of 8 CL16 tests red on main, because cl16 was 466+ commits behind and never merged.\n- **Merged origin/main into cl16** (537 commits). Six files conflicted, all resolved keeping both sides:\n  - `scripts/kit.py` `sync_db`: CL16's per-database cursor (`db_seqs`, `kit_meta`) and its \"never write an older copy over git's newer one\" rule, plus main's `no_cards` (a subordinate web session never sends `_dashboard`/`_trains`).\n  - `_load_board_docs`: main's M15 line (a refused board.db read goes to `BOARD_ERRORS`), plus CL16's read (local board + git copy, newer wins, only for the project's own mirror, never with `--db` or `KIT_BOARD_GIT_READ=0`). It replaces main's CL44 git-objects fallback, which it covers (same tar reading, plus origin and the worktree).\n  - `kit/end_session.py`: the final board sync, then main's lease release.\n  - `kit/web_takeover.py save`: `kit.py mirror-sync --final` (per-post merge on a refused push, never forced), plus `--no-cards` when subordinate.\n- **mirror-sync knows the lease (CL82):** `mirror_sync_now` skips the cards by itself in a web session while a local leader's lease is fresh, so a background sync after a step change never overwrites the leader's cards. Also `kit.py mirror-sync --no-cards`.\n- **The CL71 test guard and a write with no server:** in a test run, `board_cli set` with no server answering was refused before it could fall back to the git copy. Now it is allowed only when that git copy is under a temp folder (a test's clone). The git push stays checked by the guard. This is the only behaviour change in the tests' path; the tests themselves did not need rewording.\n\n### Why the 11-22 posts never reached git\nThe delta cursor `db_seq` was kept in `board/sync.json` (in git) but counts the changes of one machine's board.db. Another board wrote a higher number, and from then on every sync here found \"no changes after N\", committed only the log and pushed it, reporting success. `commit()` ignored git's exit code and the server swallowed errors. Fix: a cursor per database (`db_seqs[id]`), failures logged as `[auto-sync] … FAILED at <stage>` then `recovered`, retries with backoff.\n\n### What the step delivers\n- `kit.py mirror-sync` after every `step new|start|complete|drop` and an OK `done`, debounced (at most one push a minute), in the background, never blocking. `end_session.py`, `handover.py` and `web_takeover.py save` run `--final`.\n- Both sides wrote: a refused push merges the git copy post by post (newer `updated_at` wins, nothing deleted), then pushes again, never forced.\n- Reads (`resume`, `train`, `board_cli get/list`) merge the local board with its git copy and say the source and its age. With no board.db, `origin/board-mirror` is fetched first.\n- No server: `board_cli set|update` and `kit.py step` write to the git copy, and a board server started later imports them (`kit.py reconcile` at start).\n\n### Tests\n`tests/test_cl16_board_in_git.py`, 8 tests on real repositories (a bare origin, a real board server).\n\n| test | proves |\n|---|---|\n| step change after another machine's cursor | the 11-22 case: a `step new` reaches origin/board-mirror |\n| failed sync said and retried | `FAILED at sync-db …`, then `recovered` with no new write |\n| refused commit | a commit a git hook refuses fails `kit.py sync --commit` |\n| kit path | `step new` / `step start` push with the server's auto-sync off |\n| fresh clone | no `.kit/board_data`, same `kit.py resume` output as the source |\n| write from the git side | `board_cli set` with no server reaches origin; a server started later shows it |\n| both sides wrote | the newer copy wins, one-side posts kept, both histories in git |\n| `resume --db` (CR-cl16) | never shows an owner comment that only origin/board-mirror holds |\n\n- On cl16 now: 8 of 8 pass.\n- On origin/main (0b56ca97) with this test file: 8 of 8 fail (7 failures, 1 error).\n- `run_all_tests.py --all` on cl16: 113 passed, 0 failed, 2 red on main (`test_cl54_prompt_from_post`, `test_install_present_runtimes`: each already a step on the board, not this change's).\n\n### Holds\nNever force-pushes board-mirror (no `-f` anywhere in mirror-sync), and no token goes in the mirror (sync writes only posts, comments, seen and sync.json).",
+ "body": "Your board now travels in git by itself: every step change reaches the board's git copy, and a clone with no local board (the web, another computer, after a crash) resumes the same trains. Tested on your real board too: all its posts made the trip.\n\nThe board now follows every step change into git by itself, and a session with no local board (the web, another computer, after a crash) reads the same trains. The fix now lives on today's main instead of only in the installed copies; it reaches your computer after an update and a board restart.\n\n### The [goal] case, on the real board (2026-12-04)\n`done` now asks for one case tested on real data. I5 takes this machine's real board (`.kit/board_data/board.db`, the live board's copy: 198 posts, 419 comments), snapshots it into a test clone, lets the board server sync it to a bare origin, then clones that origin with no local board: every real post is on `board-mirror` and `kit.py resume` prints the same thing on both sides. Merged origin/main first (4 conflicts: main's newer rule that an Artifact board still keeps git current, and done sending its own post, both taken).\n\n### What this relaunch did (2026-12-01)\nThe orchestrator's recheck (`cl16-recheck-20261201`) found 8 of 8 CL16 tests red on main, because cl16 was 466+ commits behind and never merged.\n- **Merged origin/main into cl16** (537 commits). Six files conflicted, all resolved keeping both sides:\n  - `scripts/kit.py` `sync_db`: CL16's per-database cursor (`db_seqs`, `kit_meta`) and its \"never write an older copy over git's newer one\" rule, plus main's `no_cards` (a subordinate web session never sends `_dashboard`/`_trains`).\n  - `_load_board_docs`: main's M15 line (a refused board.db read goes to `BOARD_ERRORS`), plus CL16's read (local board + git copy, newer wins, only for the project's own mirror, never with `--db` or `KIT_BOARD_GIT_READ=0`). It replaces main's CL44 git-objects fallback, which it covers (same tar reading, plus origin and the worktree).\n  - `kit/end_session.py`: the final board sync, then main's lease release.\n  - `kit/web_takeover.py save`: `kit.py mirror-sync --final` (per-post merge on a refused push, never forced), plus `--no-cards` when subordinate.\n- **mirror-sync knows the lease (CL82):** `mirror_sync_now` skips the cards by itself in a web session while a local leader's lease is fresh, so a background sync after a step change never overwrites the leader's cards. Also `kit.py mirror-sync --no-cards`.\n- **The CL71 test guard and a write with no server:** in a test run, `board_cli set` with no server answering was refused before it could fall back to the git copy. Now it is allowed only when that git copy is under a temp folder (a test's clone). The git push stays checked by the guard. This is the only behaviour change in the tests' path; the tests themselves did not need rewording.\n\n### Why the 11-22 posts never reached git\nThe delta cursor `db_seq` was kept in `board/sync.json` (in git) but counts the changes of one machine's board.db. Another board wrote a higher number, and from then on every sync here found \"no changes after N\", committed only the log and pushed it, reporting success. `commit()` ignored git's exit code and the server swallowed errors. Fix: a cursor per database (`db_seqs[id]`), failures logged as `[auto-sync] … FAILED at <stage>` then `recovered`, retries with backoff.\n\n### What the step delivers\n- `kit.py mirror-sync` after every `step new|start|complete|drop` and an OK `done`, debounced (at most one push a minute), in the background, never blocking. `end_session.py`, `handover.py` and `web_takeover.py save` run `--final`.\n- Both sides wrote: a refused push merges the git copy post by post (newer `updated_at` wins, nothing deleted), then pushes again, never forced.\n- Reads (`resume`, `train`, `board_cli get/list`) merge the local board with its git copy and say the source and its age. With no board.db, `origin/board-mirror` is fetched first.\n- No server: `board_cli set|update` and `kit.py step` write to the git copy, and a board server started later imports them (`kit.py reconcile` at start).\n\n### Tests\n`tests/test_cl16_board_in_git.py`, 10 tests on real repositories (a bare origin, a real board server).\n\n| test | proves |\n|---|---|\n| step change after another machine's cursor | the 11-22 case: a `step new` reaches origin/board-mirror |\n| failed sync said and retried | `FAILED at sync-db …`, then `recovered` with no new write |\n| refused commit | a commit a git hook refuses fails `kit.py sync --commit` |\n| kit path | `step new` / `step start` push with the server's auto-sync off |\n| fresh clone | no `.kit/board_data`, same `kit.py resume` output as the source |\n| write from the git side | `board_cli set` with no server reaches origin; a server started later shows it |\n| both sides wrote | the newer copy wins, one-side posts kept, both histories in git |\n| `resume --db` (CR-cl16) | never shows an owner comment that only origin/board-mirror holds |\n| I5 [goal], the real board | all 198 real posts reach origin/board-mirror; a fresh clone resumes the same |\n| I5 stress | after another machine's sync, a change to a real post still reaches origin; all 419 real comments are in git |\n\n- On cl16 now: 10 of 10 pass (2026-12-04, after merging origin/main).\n- On origin/main (0b56ca97) with this test file: 8 of 8 fail (7 failures, 1 error).\n- `run_all_tests.py --all` on cl16: 113 passed, 0 failed, 2 red on main (`test_cl54_prompt_from_post`, `test_install_present_runtimes`: each already a step on the board, not this change's).\n\n### Holds\nNever force-pushes board-mirror (no `-f` anywhere in mirror-sync), and no token goes in the mirror (sync writes only posts, comments, seen and sync.json).",
  "branch": "cl16",
- "breaks": "git checkout origin/main -- scripts/kit.py kit/board/board_server.py kit/board/board_cli.py kit/end_session.py kit/handover.py kit/web_takeover.py",
+ "breaks": "sed -i 's/^def mirror_push_allowed():$/def mirror_push_allowed():\\n    return False, \"planted fault\"/; s/    own_board = db_path is None and /    own_board = True or db_path is None and /' scripts/kit.py && sed -i 's/\\[auto-sync\\] %s FAILED at %s/[auto-sync] %s at %s/' kit/board/board_server.py",
  "check": "python3 -m unittest -v tests.test_cl16_board_in_git",
  "claimed_at": "2026-11-27T03:27:32Z",
  "column": "info",
@@ -29,6 +30,47 @@
   "bytes": 18158
  },
  "from": "orchestrator",
+ "goal_test": {
+  "at": "2026-12-04T02:27:17Z",
+  "cases": {
+   "I5": {
+    "fixtures": [
+     ".kit/manifest.json",
+     "a local server the test started (127.0.0.1:48919)"
+    ],
+    "pass": true,
+    "ran": 1,
+    "real": [
+     ".kit/BOARD.md",
+     ".kit/ORCHESTRATOR.md",
+     ".kit/archived.txt",
+     ".kit/board.html",
+     ".kit/board_data/board.db",
+     ".kit/claude-cli/ORCHESTRATOR.md",
+     ".kit/claude-cli/clerk.md",
+     ".kit/claude-cli/consultant.md",
+     ".kit/claude-cli/orchestrator.md",
+     ".kit/claude-cli/part.md",
+     ".kit/claude-cli/takeover.md",
+     ".kit/claude-web/orchestrator.md",
+     ".kit/claude-web/part.md",
+     ".kit/clerk.md",
+     ".kit/consultant.md",
+     ".kit/lessons.md",
+     ".kit/orchestrator.md",
+     ".kit/part.md",
+     ".kit/runner.md",
+     ".kit/strings.en.json"
+    ],
+    "tests": [
+     "Board.test_I5_goal_the_real_board_through_git_gives_a_fresh_clone_the_same_trains"
+    ],
+    "tests_pass": true
+   }
+  },
+  "commit": "1ed22e35",
+  "pass": true
+ },
  "handoff": "On each computer: install.py --update, then restart the board server; its log says [auto-sync] FAILED/recovered. Writes with no server land in board-mirror and are imported at the server's next start. Sync off: KIT_MIRROR_SYNC=0 or mirror.auto false in .kit/config.json. A web session under a local leader never sends the cards.",
  "intent": {
   "at": "2026-12-01T21:55:33Z",
@@ -88,12 +130,12 @@
  "part": "CL16",
  "planned_by": "orchestrator",
  "proof": {
-  "at": "2026-12-01T21:59:14Z",
+  "at": "2026-12-04T02:27:22Z",
   "branch": "cl16",
-  "commit": "1f606a8d",
-  "key": "8808fc1e6af34087",
+  "commit": "1ed22e35",
+  "key": "c70857f69be9f631",
   "needs_real": false,
-  "sha": "1f606a8dbaf8beb1b38ce00f64b63810b0c956a8"
+  "sha": "1ed22e35d41784ce2f046677c7cfee450ab3b1c1"
  },
  "relaunched": {
   "at": "2026-12-04T01:35:45Z",
@@ -133,16 +175,11 @@
    "n": 4,
    "status": "done",
    "title": "Mirror-side writes imported by server; tests; mirror .kit into kit; post + done"
-  },
-  {
-   "n": 5,
-   "status": "open",
-   "title": "Redone 14 times for one cause, the orchestrator: stale board copy (106 min, 65990695 tokens): make it impossible here (a"
   }
  ],
  "title": "The board travels in git, always current (mirror synced on every step)",
  "train": "board-data",
- "updated_at": "2026-12-04T01:50:17Z",
+ "updated_at": "2026-12-04T02:27:22Z",
  "verdict": "Fixed on today's main: step changes reach the board's git copy again (the cause was a per-machine sync counter kept in git), and a clone with no local board resumes the same board.",
  "working_by": "owner"
 }
