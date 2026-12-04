@@ -102,6 +102,7 @@
     "text": "on real data: this repo's real enforced lessons (the ones resume counts) all print under `kit.py lessons --role part --enforced`, and every live entry of the real ledger still passes the filter readable (no \"'s sake\", no lone \", it.\")"
    },
    {
+    "goal": true,
     "id": "I7",
     "manual": null,
     "not_covered": null,
@@ -116,13 +117,13 @@
    "a reviewer would ask whether EM5's own expectations still hold (test_stress_I4_the_real_o83_to_o85_messages): they run in my check unchanged",
    ".kit/kit.py and .kit/hooks/kit_owner_signal.py are tracked copies identical to scripts/kit.py and kit/hooks/: both get the same change"
   ],
-  "goal": "\"the filter turns \\\"for fuck's sake\\\" into \\\"for 's sake\\\"; the count line points at `kit.py lessons`, the command that hides them\" (EM5's real-project run on harmonize): a logged mistake reads as a clean sentence of his, and the line that hides enforced lessons names the command that shows them.",
+  "goal": "\"Every repeated problem and every rule of the owner ends as a check that runs and fails when it comes back\" (the train); for this step (the owner via orchestrator 6): \"from his words only the rule or fact is kept as a checkable entry and venting is dropped. Cleaning words isn't the goal.\" So a correction of his becomes one ledger entry whose summary is the instruction or the fact he states, a sentence a check can be written against; a sentence or clause that only vents or insults yields no entry; an oath around an instruction never leaves debris that would make the entry unreadable or uncheckable (EM5's run: \"for 's sake\", \"..., it.\").",
   "real": "this repo's real lessons and ledger (.board/memory) through the real `kit.py lessons`; the harmonize re-run is the orchestrator's (CL38)",
   "rules": [
    "AGENTS.md: run scripts/run_all_tests.py before committing, `--all` before push or merge, 0 failed",
    "AGENTS.md: docs/DESIGN-PRINCIPLES.md first for a UI change: none here (a hook and a CLI line)"
   ],
-  "updated_at": "2026-12-04T13:09:14Z"
+  "updated_at": "2026-12-04T13:17:57Z"
  },
  "kept_on_train": "a fix to EM5's own filter",
  "kind": "bug",
@@ -177,7 +178,7 @@
  "task": "1. kit_owner_signal's expletive strip turns \"for fuck's sake\" into \"for 's sake\" and \"damn it\" into \"..., it.\": strip whole expletive phrases, keep the rest readable. 2. The enforced-lessons count line says \"kit.py lessons lists them\" but is printed by kit.py lessons itself: name the flag or command that shows them.",
  "title": "The swear filter keeps the sentence whole, and the lessons count line points where they are",
  "train": "enforced-memory",
- "updated_at": "2026-12-04T13:17:10Z",
+ "updated_at": "2026-12-04T13:18:10Z",
  "verdict": "Oaths now go whole with what they hold, so a logged mistake reads as your sentence, and the line that hides checked lessons now names a command that really shows them.",
  "work_branch": "main",
  "working_by": "owner"
