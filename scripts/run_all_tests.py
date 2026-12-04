@@ -408,6 +408,8 @@ class MainCheck:
     other suite is running), in a clean worktree of origin/<trunk> fetched first, in a clean environment (main_env).
     A pass there is noted (`green`): the run closes an open red step for it (`kit.py red --green`)."""
 
+    # signal: the call's own exit decides; the timeout only stops a call that hangs; each suite is stopped at
+    # SUITE_LIMIT 600 s first
     def __init__(self, sha, env, work, root=REPO_ROOT, timeout=1800, times=2, fetch=None):
         self.sha, self.env, self.work, self.root, self.timeout, self.tree, self.seen = sha, env, work, root, timeout, None, {}
         self.times, self.fetch, self.green, self.runs = max(1, times), fetch, [], []
@@ -416,6 +418,7 @@ class MainCheck:
         if self.tree is None:
             if self.fetch:                                 # RM1: the trunk as origin has it now, not as last fetched
                 t = trunk_name(self.root)
+                # signal: git's own exit decides; the timeout only stops a git call that hangs on the network
                 _git(self.root, "fetch", "-q", "--no-tags", "origin", "+refs/heads/%s:refs/remotes/origin/%s" % (t, t), timeout=30)
                 self.sha = main_ref(self.root, self.fetch) or self.sha
             d = os.path.join(self.work, "main-tree")
@@ -506,6 +509,7 @@ def close_red(names, sha, out=print, kit=None):
         return None
     try:
         r = subprocess.run([sys.executable, "-I", kit, "red", "--green"] + sorted(set(names)) + ["--main", sha or ""],
+                           # signal: git's own exit decides; the timeout only stops a git call that hangs
                            capture_output=True, text=True, timeout=120, env={k: v for k, v in os.environ.items() if k != "KIT_TEST"})
         for line in (r.stdout or "").splitlines():
             if line.strip() and "closed" in line:
@@ -587,6 +591,7 @@ def save_memo(memo):
 NOTES_REF = "kit-tests"   # git notes: a full run's progress, on the commit it ran on (pushed: any session resumes it)
 
 
+# signal: the call's own exit decides; the timeout only stops a call that hangs
 def _git(root, *a, timeout=30):
     try:
         return subprocess.run(["git", "-C", root] + list(a), capture_output=True, text=True, timeout=timeout)
@@ -705,6 +710,8 @@ def leftovers(tmp, pgid):
 
 # D5 (the owner, 2026-11-29): "no test run takes 20 minutes ... any single suite over 10 min goes at once". Every run,
 # not only land's, stops a suite past SUITE_LIMIT, reruns it alone, and fails it "too long" if it is past it alone too.
+# measured: the owner's rule D5 (ledger, 2026-11-29) after a 20-minute test run; the full suite run on 2026-12-04
+# timed each suite (.kit/run/tests.json; measure_limits.py suites)
 SUITE_LIMIT = 600
 
 
@@ -866,6 +873,8 @@ SESSION_STATE = ("kit-orch-role-", "kit-handover-", "kit-memory-jit-", "kit-ledg
                  "kit-say-", "kit-stop-", "kit-post-", "kit-prompt-", "kit-queue-stop-", "kit-typing-")  # CL83: the hooks' marks of the session running the tests
 
 
+# signal: a test's temp file that is still there after its suite ended is the stray; 3 s only lets a closing process
+# finish deleting
 def stray_after(temp_root, temp_before, settle=3.0):
     """The new names in the temp folder that look like a test's and are still there after `settle` seconds: a file a
     live process holds for a moment (usage.py's kit-usage-index-*, made and removed by a push running beside the
@@ -1025,6 +1034,8 @@ def main(argv=None):
         print("resuming the full run on %s: %d suites already passed on it, %d to run (--fresh: all again)"
               % (commit[:9], len(resumed), len(todo)), flush=True)
     # what failed last time first (it tells soonest), then the long ones (the short ones fill the gaps)
+    # signal: a suite's last measured time orders the run; a suite never timed counts as the longest, so it starts
+    # first
     todo.sort(key=lambda x: (not (memo.get(x[0][0]) or {}).get("failed"), -float((memo.get(x[0][0]) or {}).get("seconds") or 999)))
     if a.list:
         for s, reason in todo:

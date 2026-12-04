@@ -173,6 +173,7 @@ class View:
         more = limit is not None and start + max(1, int(limit)) < n
         return {"docs": page, "next_cursor": str(start + max(1, int(limit))) if more else None, "total": n}
 
+    # signal: the reader pages on with `since`; 1000 changes is one page, never the end of the log
     def list_changes(self, since=0, limit=1000):
         res = self.store.list_changes(since=since, limit=limit)
         ok = []

@@ -215,6 +215,8 @@ class MCPServer:
             return ""
         try:
             with open(os.path.join(self.root, ".kit", "config.json"), encoding="utf-8") as fh:
+                # measured: 2026-12-04, the board changes inside 92 of 100 fifteen-minute stretches while people work
+                # (1093 timestamps; measure_limits.py board_gaps): a brief older than 15 minutes has most likely missed a change
                 cap = float(((json.load(fh).get("kit") or {}).get("brief") or {}).get("max_age_min", 15))
         except (OSError, ValueError, TypeError, AttributeError):
             cap = 15.0
@@ -419,6 +421,7 @@ class MCPServer:
                 cmd.append("--unblocked")
             return self._run_py(self.kit_py, cmd)
         if name == "board_search":
+            # signal: the caller sets the limit; 20 results is one screen of search hits when it does not
             cmd = ["search", str(args.get("query") or ""), "--limit", str(int(args.get("limit") or 20))]
             return self._run_py(self.kit_py, cmd)
         if name == "board_step_new":

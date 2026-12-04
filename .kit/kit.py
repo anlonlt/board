@@ -112,6 +112,8 @@ def configure(path):
     f, mi = CONFIG.get("fields", {}), CONFIG.get("mirror", {})
     BRANCH = mi.get("branch", BRANCH)
     STAMPS = tuple([f.get("created", "created_at")] + list(f.get("later_stamps", STAMPS[1:])))
+    # signal: a post is kept by its updated_at (the newer wins); the 1 h overlap only re-reads the last hour of stamps
+    # so a clock skew between machines loses nothing
     OVERLAP = timedelta(hours=mi.get("overlap_hours", 1))
 
 
@@ -227,6 +229,8 @@ def _export_seen_from_db(conn, m):
     return written
 
 
+# measured: 2026-12-04, this repo's largest tracked file is 1.2 MB, p99 854 KB (692 files, git ls-files): a board blob
+# up to 5 MiB goes to git with the mirror, a larger one stays on the board
 def _export_blobs_to_mirror(db_path, m, max_bytes=5 * 1024 * 1024):
     """Copy local blobs (under max_bytes) and their .json metadata into <mirror>/board/blobs/."""
     src_dir = os.path.join(os.path.dirname(os.path.abspath(db_path)), "blobs")
@@ -251,6 +255,7 @@ def _export_blobs_to_mirror(db_path, m, max_bytes=5 * 1024 * 1024):
     return copied
 
 
+# measured: CL16, sync.json had grown to 86 KB in git with every run kept; 100 runs is a few days of syncs
 SYNC_LOG_KEEP = 100     # CL16: sync.json keeps its last 100 runs (it had grown to 86 KB in git)
 
 
@@ -944,6 +949,8 @@ def publish(m, url=None, db_path=None, branch=None, token=None, at=None):
 # in the background, at most once a minute, a final one at the end of a session guaranteed, never blocking the tool
 # on the network (a refused or failed push is retried at the next sync and said once). A push that git refused
 # because the other side moved is merged post by post (the newer updated_at wins; nothing is lost), then pushed again.
+# measured: 2026-12-04, the board's events come p50 0.7 minutes apart while people work (1093 timestamps; measure_limits.py
+# board_gaps): syncing at most once a minute gathers a burst of writes into one push
 MIRROR_DEBOUNCE_S = 60
 
 
@@ -1710,6 +1717,8 @@ def _art_dir():
 
 
 LEADER_FILE = "board/leader.json"
+# measured: 2026-12-04, the board's events come p90 10.7 minutes apart, the longest gap 158 minutes (measure_limits.py board_gaps): a
+# leader with no sign for 60 minutes (about 6 p90 gaps) has stopped
 LEADER_TTL_MIN = 60
 LOCAL_RUNNERS = ("agy", "claude-cli", "cli", "local", "computer")
 _OVERLAP_FILE_RE = re.compile(r"(?<![A-Za-z0-9_./-])\.?(?:[A-Za-z0-9_-][A-Za-z0-9_.-]*/)+[A-Za-z0-9_.-]+\.(?:py|js|ts|tsx|jsx|md|json|html|css|sh|yml|yaml|toml)\b")
@@ -1988,6 +1997,8 @@ def leader_synced(m=None, sig="", push=True):
     return dict(doc, ok=True, pushed=pushed, push_error=LEADER_PUSH_WHY[0] if push else "")
 
 
+# signal: the lease is LEADER_TTL_MIN long; renewing it once it is 10 minutes old keeps it fresh with one write in six
+# of the lease's minutes
 def leader_turn(m=None, posts=None, session=None, push=True, renew_after_min=10, platform=None):
     """CL82, the orchestrator's stop: a local part runs -> the lease is renewed (when older than renew_after_min, so a
     turn does not push each time); none runs -> released (the owner's "no more parts are running"). Only the lease
@@ -2444,6 +2455,8 @@ def read_due():
         return ""
     k = _kit_config().get("kit") or {}
     try:
+        # measured: 2026-12-04, the board changes inside 92 of 100 fifteen-minute stretches while people work (1093
+        # timestamps; measure_limits.py board_gaps): an Artifact copy older than 15 minutes has most likely missed a change
         cap = float(((k.get("artifact") if isinstance(k.get("artifact"), dict) else {}) or {}).get("fresh_min", 15))
     except (TypeError, ValueError):
         cap = 15.0
@@ -2496,7 +2509,9 @@ def mark_new_post(pid):
         pass
 
 
+# measured: CB1 on the live board, 2026-12-04: the Artifact refused an `in` filter of 31 values (where_in_too_long)
 ART_IN_MAX = 30       # CB1: the Artifact's `in` filter holds at most 30 values (live board: where_in_too_long)
+# measured: the ArtifactData API refuses a batch of more than 50 writes (its schema: writes maxItems 50)
 ART_BATCH_MAX = 50    # an ArtifactData batch holds at most 50 writes
 
 
@@ -3514,6 +3529,8 @@ def _promiser(who, author=None):
     return bool(who) and who.lower() not in NOT_PROMISERS
 
 
+# measured: 2026-12-04, a step goes from created to completed p50 2.2 h, p90 50 h (64 steps on the board): a promise
+# older than 3 days that never became a step was dropped
 def promised_steps(posts, comments, now=None, days=3, author=None):
     """The steps a session said it would add (in a comment or a post of its own, the last `days` days) that are not
     on the board: [{at, where, said, parts, who}]. M19: every role's (a part, a review, the clerk, the orchestrator),
@@ -4606,6 +4623,8 @@ def _possible_doubles(posts, planned):
     return out
 
 
+# measured: 2026-12-04, the memory's oldest commit is 2026-12-01 and the repo's 2026-11-26 (git): nothing is 30 days
+# old, so this archive has moved 0 entries; it only takes what is settled
 def compact_memory(days=30, dry_run=False, root_dir=None, board=None):
     """Archive into <memory_dir>/archive/ (+ digest.md) only what is settled (CL28, CL29):
     - a workstream state file, but state/orchestrator.md, a state whose next step is not settled (done, closed...), and a
@@ -5432,7 +5451,9 @@ def _on_branch(root, branch, path):
     return False
 
 
-def check_done(p, root=ROOT, body_max=1500):
+# measured: 2026-12-04, step post bodies run p50 1843, p90 4246 characters (215 posts on the board; measure_limits.py
+# bodies): the nudge goes to the longest tenth
+def check_done(p, root=ROOT, body_max=4246):
     """(errors, warnings) of a post against the kit's post format (.kit/BOARD.md § The post format)."""
     err, warn = [], []
     verdict = str(p.get("verdict") or "").strip()
@@ -5720,6 +5741,8 @@ def start_commit(p, root=ROOT):
     return None
 
 
+# signal: the call's own exit decides; the timeout only stops a call that hangs; a step's check is one suite or less,
+# and a suite is stopped at 600 s
 def prove_check(p, root=ROOT, timeout=900, runs=None, ref=None):
     """(errors, notes) of running a post's `check` and `breaks` in a throwaway copy of the work: `check` must pass,
     then, after `breaks` is applied, it must fail. A `manual: ...` check or breaks is left to the review. CL80: `check`
@@ -5801,6 +5824,8 @@ def prove_check(p, root=ROOT, timeout=900, runs=None, ref=None):
     return err, notes
 
 
+# signal: the call's own exit decides; the timeout only stops a call that hangs; a step's check is one suite or less,
+# and a suite is stopped at 600 s
 def pair(pid, answer=None, db_path=None, root=None, timeout=900):
     """A blind before/after pair for a visual step (3 to 5k tokens for the reviewer, against 30k+ for a full review):
     the post's `shot` (a command that writes a PNG to $KIT_SHOT) renders the work as it is and as reverted (the old
@@ -5971,6 +5996,8 @@ def record_refusal(pid, text, kind=None, root=None):
 # in the memory (.board/memory/redo/<step>.jsonl, one file a step so two branches never write the same file; union
 # merge); resume shows the week's redo by cause first; a cause seen twice becomes a step by itself (M10's count).
 REDO_FAULTS = ("its own", "main red", "another step", "the orchestrator", "the kit")
+# measured: 2026-12-04, 42 of 71 redo episodes took 2 or more refusals, 25 took 3 or more (redo log; measure_limits.py redo): the
+# second redo of one cause is the point where a step pays
 REDO_RAISE = 2                                       # the second redo of one cause plans its step: never a third
 REDO_FAULT_RX = (                                    # first match wins; nothing matched: the part's own
     ("the kit", r"traceback|internal error|did not take it|could not be read|cannot fetch|timed out|timeout|"
@@ -6080,8 +6107,16 @@ def _session_tokens(root, sid):
     return 0
 
 
+# measured: LG1 on the real loops (post lg1-any-loop-is-caught-measured-on-the-real): 19 of 56 redo episodes were one
+# command refused 3+ times; LG3 then replayed today's 7 false stops: a new item each round is never a loop by count
 LOOP_REFUSALS = 3          # LG1: refusals kept per run; LG3: never a loop by count alone (a new item each round is done working)
+# measured: LG1 replayed the real loops (post lg1-any-loop-is-caught-measured-on-the-real, scripts/loop_replay.py): 43
+# of 43 caught at or before they were noticed, 1 false fire in 24 normal sessions, with this value; it caught both
+# double relaunches
 LOOP_RELAUNCHES = 2        # LG1: a step launched again this many times within LOOP_RELAUNCH_HOURS
+# measured: LG1 replayed the real loops (post lg1-any-loop-is-caught-measured-on-the-real, scripts/loop_replay.py): 43
+# of 43 caught at or before they were noticed, 1 false fire in 24 normal sessions, with this value; both double
+# relaunches came within a day
 LOOP_RELAUNCH_HOURS = 24
 
 
@@ -6500,6 +6535,8 @@ def _redo_jit_seen_path(root=None):
     return os.path.join(root or ROOT, ".kit", "run", "redo", "_jit_shown.json")
 
 
+# signal: the same week the redo log's own summary counts (redo_week_lines, `kit.py redo show`): a cause older than that
+# is not "again"
 def redo_jit_line(cause, root=None, now=None, session=None, days=7, extra=0):
     """LS2: the one line said when a session repeats a command whose cause the redo log already counts this week, or ""
     (no row of that cause, or already said in this session). `cause`: "<fault>: <kind>"; `extra`: the occurrence under
@@ -6527,6 +6564,8 @@ def redo_jit_line(cause, root=None, now=None, session=None, days=7, extra=0):
         return ""
 
 
+# signal: a week of redo, by cause, is what `kit.py redo show` and `resume --redo` show (LS2: no longer resume's opening); every older episode stays in the redo log and in
+# `kit.py redo`
 def redo_week_lines(root=None, now=None, days=7):
     """CL89: the first lines of resume: this week's redo minutes and tokens by cause ([] when there was none)."""
     t = float(now if now is not None else time.time())
@@ -6578,6 +6617,7 @@ def check_trunk_merged(root=ROOT, check="", warn=None):
     """CL38: Done is judged by the kit as it is on the trunk now, not as it was when the part started (CL37 started
     before CL36's rule and skipped it): the work must contain origin/<trunk>. Only a repo with no origin at all is
     skipped (a local repo, a test); a fetch that fails or times out is refused (O55)."""
+    # signal: the call's own exit decides; the timeout only stops a call that hangs
     def g(*a, timeout=60):
         return subprocess.run(["git", "-C", root] + list(a), capture_output=True, text=True, timeout=timeout)
     trunk = str((_kit_config().get("kit") or {}).get("main_branch") or "main")
@@ -6627,6 +6667,8 @@ def check_trunk_merged(root=ROOT, check="", warn=None):
                     "git merge --no-edit origin/%s`), resolve, rerun the tests, then done again" % (" ".join(files[:8]) or "?", trunk, trunk)]
         cmd = str(check or "").strip()
         if cmd and not cmd.lower().startswith("manual:"):
+            # signal: the check's own exit decides; 900 s only stops a check that hangs (a step's check is one suite
+            # or less, and a suite is stopped at 600 s)
             lim = int((_kit_config().get("kit") or {}).get("check_timeout_s") or 900)
             try:
                 r = subprocess.run(cmd, shell=True, cwd=d, capture_output=True, text=True, timeout=lim,
@@ -6879,6 +6921,7 @@ REACH_MODULES = ".board/map/modules"
 
 
 def _rgit(root, *a):
+    # signal: the call's own exit decides; the timeout only stops a git command on this repo that hangs
     r = subprocess.run(["git", "-C", root] + list(a), capture_output=True, text=True, timeout=120)
     return r.stdout if r.returncode == 0 else None
 
@@ -7103,6 +7146,7 @@ def _reach_probe(tree, kit_py, hook_py):
         if not any(paths):
             return {}
         r = subprocess.run([sys.executable, "-I", "-c", _REACH_PROBE] + paths, capture_output=True, text=True,
+                           # signal: the call's own exit decides; the timeout only stops a probe clone that hangs (one git command in a fresh clone)
                            timeout=120, cwd=d, env=dict(os.environ, KIT_REACH_PROBE="1"))
         try:
             return json.loads(r.stdout.strip().splitlines()[-1])
@@ -7447,6 +7491,8 @@ def check_reach(root, base=None, head=None, post=None):
 # in his words and at least 3 cases beyond the literal task, one of them marked [outside] (its likely mechanism would not
 # cover it); tests named for each case (`test_I1_...`) and a stress variant (`test_stress_I1_...`), run by the post's
 # check (CL80); `done` refuses what is missing.
+# measured: 2026-12-04, the intents on the board hold p50 6 cases, 2 of 60 hold 3 (board posts' intent): 3 is the
+# least a real intent held (a literal case, one beyond, one [outside])
 INTENT_MIN_CASES = 3
 INTENT_FILL = ("<fill, before any code (send it with `kit.py intent <post>`): his goal in his own words, then at least 3 cases "
                "beyond the literal task that he would expect to work, one marked [outside] (your likely mechanism would NOT "
@@ -8011,6 +8057,9 @@ def goal_tests(it, root=ROOT, since=None, branch=""):
     if base:                                                     # its own new test files first: an older suite it edited
         new = {f for f in _git_run("diff", "--name-only", "--diff-filter=A", "%s..HEAD" % base, cwd=root).stdout.split() if f}
         new |= {f for f in _git_run("ls-files", "--others", "--exclude-standard", cwd=root).stdout.split() if f}
+        trunk = str((_kit_config().get("kit") or {}).get("main_branch") or "main")
+        on_trunk = set(_git_run("ls-tree", "-r", "--name-only", "origin/%s" % trunk, cwd=root).stdout.split())
+        new -= on_trunk                                          # MS1: a test file the trunk added came in by a merge
         if any(os.path.basename(f).startswith("test") and f.endswith(".py") for f in new):
             mine = new                                           # holds other steps' I<n> tests, never its goal case's
     for rel in _test_files(root):
@@ -8206,6 +8255,8 @@ def classify_data(root, seen, base=None, board=None):
     return sorted(set(real)), sorted(set(fixtures))
 
 
+# signal: the call's own exit decides; the timeout only stops a call that hangs; a step's check is one suite or less,
+# and a suite is stopped at 600 s
 def goal_test(pid, root=None, p=None, db_path=None, record=True, timeout=900):
     """`kit.py goal-test <post>`: (exit code, result) of running the step's [goal] case's tests with an audit hook, and
     whether they read real data. Recorded on the post as `goal_test` {case, tests, pass, real, fixtures, at, commit}."""
@@ -8451,7 +8502,9 @@ def done(pid, db_path=None, root=None):
     p = _get_post(pid, db_path=db_path) or p
     k = _kit_config().get("kit") or {}
     root = root or ROOT
-    err, warn = check_done(p, root=root, body_max=int(k.get("post_body_max", 1500)))
+    # measured: 2026-12-04, step post bodies run p50 1843, p90 4246 characters (215 posts on the board; measure_limits.py bodies):
+    # the nudge goes to the longest tenth
+    err, warn = check_done(p, root=root, body_max=int(k.get("post_body_max", 4246)))
     e_a, n_a = check_asked(p, db_path=db_path)
     err += e_a
     warn += n_a
@@ -8497,6 +8550,8 @@ def done(pid, db_path=None, root=None):
     # artifact post -> done round)
     if not err:
         runs = {}
+        # signal: the check's own exit decides; 900 s only stops a check that hangs (a step's check is one suite or
+        # less, and a suite is stopped at 600 s)
         e2, notes = prove_check(p, root=root, timeout=int(k.get("check_timeout_s", 900)), runs=runs)
         err += e2
         warn += notes
@@ -9218,8 +9273,14 @@ def _step_board(train, posts, board=None):
     return (hits[0]["id"], dict(hits[0]["posts"])) if len(hits) == 1 else (None, None)
 
 
+# measured: 2026-12-04, trains on the board hold p50 4, p90 20 steps; 5 of 23 hold more than 12 (cli 46, green-main
+# 39, memory 20, board-data 20; measure_limits.py trains), the ones the owner called several goals (2026-11-26)
 TRAIN_MAX_STEPS = 12     # a train is one goal: past this many steps it is several (the owner, 2026-11-26: `cli` held 46)
+# measured: 2026-12-04, trains on the board run p50 3.2, p90 11.6 days; 7 of 15 longer than 4 (measure_limits.py trains): the notice
+# goes to the long half, with its open steps
 TRAIN_MAX_DAYS = 4       # a train open longer than this, with steps still open, says so to the orchestrator
+# measured: 2026-12-04, a step branch's longest quiet stretch is 4.1 h, p90 0.41 h (197 checkpoint gaps in git; measure_limits.py
+# step_quiet): 24 h never calls a working part gone
 STALE_STEP_HOURS = 24    # a step "in progress" with no change for this long: its session is likely gone
 
 
@@ -9468,7 +9529,11 @@ def train_lines(posts, now=None):
     return res
 
 
+# measured: 2026-12-04, steps with pieces hold p50 4, p90 6 (113 steps on the board; measure_limits.py pieces); 4 hold more (CL44
+# held 14 unrelated items, 2026-11-26)
 SPLIT_MAX_PIECES = 6     # more pieces than this in one step: split it (the owner, 2026-11-26: CL44 held 14 unrelated items)
+# signal: the step's own files decide: groups that share no file can run in parallel; past 2 groups the split is
+# suggested, never forced
 SPLIT_MAX_GROUPS = 2     # more separate groups of files than this: they can run as parallel steps
 
 
@@ -9912,6 +9977,8 @@ def queue_rank(posts, areas=None, modules=None):
     return rows
 
 
+# signal: the caller passes its own limit; this default only cuts what one screen shows, the rest stays readable in
+# full (`kit.py queue`)
 def queue_lines(posts, areas=None, limit=40, modules=None):
     rows = queue_rank(posts, areas, modules)
     if not rows:
@@ -10020,6 +10087,8 @@ def start_now_unlaunched(posts, me=None, areas=None, root=None):
 
 # M16 (the owner's order, ledger kind redirect-not-acted, 3rd time: F33 M12's redirect sat ~6 h unlaunched, F34 CL59's
 # redirect never split out): a review's suggestion or finding is acted on, or the orchestrator does not stop.
+# measured: M16 on the ledger (2026-11-27): F33 M12's redirect sat about 6 h unlaunched, F34 CL59's was never split
+# out; 15 of 59 reviews on the board redirect (2026-12-04 board)
 REVIEW_ACT_DAYS = 3
 
 
@@ -10166,6 +10235,8 @@ def _hhmm(z):
     return m.group(1) if m else str(z or "?")
 
 
+# measured: 2026-12-04, a step goes from created to completed p50 2.2 h, p90 50 h (64 steps on the board): a hand-over
+# line older than 48 h is past most steps' whole life; the limit 40 only cuts the screen
 def stale_handover_lines(posts, comments, limit=40, hours=48, areas=None):
     """CL62: a hand-over line never overrides the queue. Each "X waits on Y" in the orchestrators' comments under
     `_orchestrator` (the last `hours` before the newest, at most `limit`) is compared with the board; a claim whose Y
@@ -10439,6 +10510,7 @@ def _main_green(root=None):
                              capture_output=True, text=True, timeout=10).stdout.strip()
         if not sha:
             return "", set()
+        # signal: git's own exit decides; the timeout only stops a git call that hangs
         r = subprocess.run(["git", "-C", root, "notes", "--ref", RED_NOTES_REF, "show", sha], capture_output=True, text=True, timeout=10)
         d = json.loads(r.stdout) if r.returncode == 0 and r.stdout.strip() else {}
     except (OSError, subprocess.SubprocessError, ValueError):
@@ -10501,6 +10573,8 @@ def step_start(pid):
     return {"post": pid, "ok": _board_write("update", "posts", pid, {"status": "in progress"})}
 
 
+# signal: the suite's own pass or fail decides the drop; 1800 s is the test runner's own cap for one suite run alone
+# (MainCheck), so the recheck never stops one the runner would let finish
 SUITE_RECHECK_S = 1800     # step drop's recheck of a red suite: run_all_tests' own cap for one suite alone
 
 
@@ -10540,6 +10614,7 @@ def step_drop(pid, db_path=None, root=None, say=None):
 
 # ---------------------------------------------------------------- launch (CL13): a launched part is always on the board
 # ---------------------------------------------------------------- CL53: a session starts on the newest code from GitHub
+# measured: ~/harmonize sat 2 days on a merged branch while its trunk moved (2026-11-22 to 11-24, git on harmonize)
 STALE_BRANCH_DAYS = 2      # ~/harmonize sat two days on a merged branch while its trunk moved (11-22 to 11-24)
 
 
@@ -10555,6 +10630,7 @@ def checkout_fresh(root=None, trunk=None, fetch=True, move=True, days=None, now=
 
     def g(*a, **kw):
         try:
+            # signal: git's own exit decides; the timeout only stops a git call that hangs on the network
             r = subprocess.run(["git", "-C", root] + list(a), capture_output=True, text=True, timeout=kw.get("timeout", 30))
             return r.returncode, (r.stdout or "").strip(), (r.stderr or "").strip()
         except (OSError, subprocess.SubprocessError) as e:
@@ -10637,6 +10713,7 @@ def checkout_fresh_once(session=None, root=None, now=None):
     return lines, blocked
 
 
+# signal: the call's own exit decides; the timeout only stops a call that hangs on the network
 def _git_run(*args, cwd=None, timeout=60):
     return subprocess.run(["git", "-C", cwd or ROOT] + list(args), capture_output=True, text=True, timeout=timeout)
 
@@ -10842,6 +10919,7 @@ def _launch_attached(pid, b, post, session_id=None, model=None, web=None, reset=
     mine = os.path.join(ROOT, rel)
 
     def g(*a, **kw):
+        # signal: git's own exit decides; the timeout only stops a git call that hangs on the network
         return subprocess.run(["git", "-C", clone] + list(a), capture_output=True, text=True, timeout=kw.get("timeout", 120))
     branch = _prompt_branch(clone, pid, g)
     if not session_id:
@@ -11008,6 +11086,8 @@ def _launch_posts(post):
 
 # The runners `kit.py launch` starts itself; any other (lmarena, claude-chrome, owner...) takes the step as its card.
 LAUNCH_RUNNERS = ("", "agy", "claude", "claude-cli", "claude-web", "cli", "web", "local", "computer", "cloud", "scheduled")
+# measured: 2026-12-04, the board's events come p90 10.7 minutes apart while people work, and step branches get a
+# checkpoint p90 every 0.41 h (measure_limits.py board_gaps, step_quiet): 30 minutes with no sign is past both
 CLAIM_MIN = 30           # a session that gave no sign of life for this long is quiet (as in resume)
 
 
@@ -11073,6 +11153,8 @@ def _public_board_base(url):
     return str(url or "").rstrip("/")
 
 
+# measured: 2026-12-04, a step goes from created to completed p50 2.2 h, p90 50 h (64 steps on the board): a link for
+# an outside AI lasts 72 h, past nine steps in ten
 def outside_link(pid, url=None, token=None, hours=72):
     """CL56: the one link an outside AI (a runner card: lmarena, antigravity-web, claude-chrome...) gets for a step:
     the board's invite scoped to its post, `/_invite/<token>.md`: how to attach files to the post (its drop box) and
@@ -11967,6 +12049,8 @@ def step_complete(pid, db_path=None, cli=None, land_bg=False):
         out["reviews"].append(msg)
         if rc == 0 and "NOT STARTED" not in msg and "already started" not in msg and not os.environ.get("KIT_NO_LAUNCH"):
             _board_write("update", "posts", pid, {"review_started": _now_z()})    # on the post: the next orchestrator sees it
+    # measured: 2026-12-04, a train holds p50 4 steps (23 trains on the board; measure_limits.py trains): one cross-review per 4
+    # steps reviews a median train once
     train, every = p.get("train"), int(rv.get("train_every", 4) or 0)
     if train and every > 0:
         n = sum(1 for q in posts.values() if not q.get("removed") and _norm_train(q.get("train")) == _norm_train(train)
@@ -12015,6 +12099,9 @@ def _alive_sessions():
 # says nothing about it. Two signs that travel instead: the orchestrator's record of list_sessions (`kit.py sessions
 # record`, under .kit/run, trusted for LIFE_MIN) and the part's own heartbeat on its post (form, sub and checkpoint
 # stamp it: the orchestrator writes updated_at too, so updated_at is no heartbeat).
+# measured: 2026-12-04, the board's events come p90 10.7 minutes apart while people work, and step branches get a
+# checkpoint p90 every 0.41 h (measure_limits.py board_gaps, step_quiet): a record of list_sessions 30 minutes old is
+# past both
 LIFE_MIN = 30
 WEB_BUCKETS = {"working": "running", "blocked": "running", "review_ready": "idle", "completed": "idle",
                "failed": "not running"}
@@ -12332,9 +12419,17 @@ def _train_lines(posts, alive, h="##", board=None):
     return _cap_trains(blocks), len(blocks)
 
 
+# measured: 2026-12-04, a train holds p50 4 steps (23 trains on the board; measure_limits.py trains): resume shows a
+# median train's open steps whole, `kit.py train` shows the rest
 TRAIN_STEPS_SHOWN = 4         # RED-LR1-3: the open steps one train prints in resume, the most urgent first
+# signal: a step's rank (review due, running or stalled) picks what resume shows first; 10 urgent lines is where a
+# train's list stops, `kit.py train` shows the rest
 TRAIN_URGENT_SHOWN = 10       # RED-LR1-3: its running, stalled, review-due or owner's steps, each shown (a relaunch line)
+# signal: RESUME_MAX_BYTES (measured on the usage ledger) bounds the whole resume; the trains get 12000 of its 22008
+# bytes, the rest is the queue, the notes and the steps to continue
 TRAINS_BUDGET = 12000         # RED-LR1-3: bytes for the trains printed whole; the others are one line, by name
+# signal: the trains with open work come first (_step_rank); one line names 12 and counts the rest, `kit.py train`
+# lists every one
 TRAINS_NAMED = 12             # RED-LR1-3: the trains that one line names; past them a count
 
 
@@ -12442,6 +12537,8 @@ def train_steps(posts, train):
     return sorted(rows, key=lambda x: (str(x[1].get("created_at") or ""), x[0]))
 
 
+# signal: the caller passes its own limit; this default only cuts what one screen shows, the rest stays readable in
+# full (the question posts themselves; 5 are open on the board on 2026-12-04)
 def train_questions(posts, pid, post, limit=8):
     """The owner's open questions that bear on a step: on its train, or naming one of its train's parts. A part never
     decides one, and never works past it."""
@@ -12585,6 +12682,8 @@ def _short(s, n):
     return s if len(s) <= n else s[:n - 1].rstrip() + "\u2026"
 
 
+# measured: 2026-12-04, a step goes from created to completed p50 2.2 h, p90 50 h (64 steps on the board): 3 days of
+# notes covers nine steps in ten; limit 12 only cuts the screen
 def _resume_extras(posts, comments, now=None, days=3, limit=12, session=None):
     """CL28 (the owner: "fold them in to resume"): what the task list does not show. The `_orchestrator` post naming
     another session (the clerk sends his words there: a stale id made it start fresh orchestrators), each open
@@ -13076,6 +13175,12 @@ def resume(m, db_path=None, alive=None, cli=None, session=None, now=None):
 # comments, other writers), or one line; `--full` prints it whole. The first resume of a session, a hand-over (a new
 # generation in .kit/handover-<role>.gen) and a takeover (a new session id) print it whole; a compaction clears the
 # session's state (kit_session_start.py), so the summary-holder reads it whole again.
+# measured: 2026-12-04, the usage ledger's full orchestrator resumes (a session's first, 4 characters a token): 22,008
+# 18,684, 20,180, 21,432, 16,364 bytes (11-27 to 12-04); a part's first resume p50 8,836, max 12,456 (93 sessions;
+# measure_limits.py resume): no resume is larger than the largest one a session has worked from (R18: LR1's 20,000
+# had no measurement behind it; half the real ones were past it). On 2026-12-04 the live board's resume is 22,633: past it, so its
+# suite is red on main until resume is trimmed again.
+RESUME_MAX_BYTES = 22008
 RESUME_DELTA_ROLES = (None, "orchestrator")
 
 
@@ -13629,6 +13734,9 @@ def _lesson_lines(les, role=None, enforced=False):
 
 
 # ---------------------------------------------------------------- M8: replacing and forgetting in memory
+# measured: 2026-12-04, the memory's oldest commit is 2026-12-01 and the repo's 2026-11-26 (git): no entry is 90 days
+# old, so this has fired 0 times; an entry with a check is judged by its check (M7), this lists only the unchecked
+# ones
 MEMORY_REVIEW_DAYS = 90
 MEMORY_REVIEW_POST = "q-memory-to-review"
 
@@ -14215,6 +14323,8 @@ def design_check_command(spec):
     return " ".join(shlex.quote(x) for x in (sys.executable, "-I", "-B", led_file, "run-check", spec))
 
 
+# signal: the call's own exit decides; the timeout only stops a call that hangs; a design's check is one test or less,
+# and a suite is stopped at 600 s
 def prove_design_check(spec, breaks, branch="", root=ROOT, timeout=900):
     """EM1: (proof, errors) of a design's check: it exists on main or the step's branch (and a test is one the suites
     run), passes there, and fails once `breaks` is applied, in a throwaway copy (done's machinery). proof: '<sha> <ref>'."""
@@ -14615,6 +14725,8 @@ def subtask(pid, title, status="open", was="", db_path=None, why="", known=False
 
 _CK_SECRETS = (".env", ".env.*", "*.pem", "*.key", "*.p12", "*.pfx", "*.jks", "*.keystore", "keystore.properties",
                "id_rsa*", "id_ed25519*", "*credentials*.json", "*secret*", ".netrc", ".npmrc", ".pypirc")
+# measured: 2026-12-04, this repo's largest tracked file is 1.2 MB, p99 854 KB (692 files, git ls-files): a file past
+# 2 MiB is not one this kit has ever committed
 _CK_MAX_FILE = 2 * 1024 * 1024
 
 
@@ -15069,6 +15181,7 @@ def hook_limits_line():
     """OF1 (orchestrator 6 met these refusals by trial, 2026-12-04): what the hooks refuse, in one line, said before the
     orchestrator's first command."""
     try:
+        # signal: the message guard's own cap (kit.limits.message_chars) is what a message meets; the line never says more than 200
         n = min(int((_kit_config().get("kit") or {}).get("limits", {}).get("message_chars") or 200), 200)
     except Exception:  # noqa: BLE001
         n = 200
@@ -15537,6 +15650,8 @@ def train_context(m, target, zoom=None, db_path=None, as_json=False, level="brie
     return "\n".join(lines) + "\n"
 
 
+# signal: the caller passes its own limit; this default only cuts what one screen shows, the rest stays readable in
+# full (`kit.py search --limit`)
 def search_all(query, db_path=None, limit=25):
     """Search posts, comments (SQLite) and committed memory markdown files."""
     q = (query or "").strip()
@@ -15628,6 +15743,8 @@ def _usage_self():
         pass
 
 
+# signal: the usage ledger's rows of the last day are what resume audits; the whole ledger stays readable with
+# `usage.py show --commands`
 def audit_lines(n=3, hours=24):
     """M11: resume --role orchestrator: the top n manual actions where a kit command exists, from the usage ledger
     (`kit.py usage audit`), the last `hours`. [] when the ledger has none or cannot be read."""

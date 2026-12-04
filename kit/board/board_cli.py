@@ -189,6 +189,8 @@ def default_token():
     return None
 
 
+# signal: the call's own exit decides; the timeout only stops a call that hangs (a board request answers in under a
+# second when the server is up)
 def req(base, method, path, body=None, headers=None, timeout=60, token=None):
     if _TEST_GUARD:     # CL48: a test run writes only to a test's board, never to the real one
         _TEST_GUARD.check_board(base, method or ("POST" if body is not None else "GET"))

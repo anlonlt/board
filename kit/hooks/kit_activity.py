@@ -24,6 +24,8 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit_config import is_claude_payload, project_dir  # noqa: E402
 
+# signal: the activity line is written when a piece moves, the session says something or stops; every 15 seconds only
+# a still-working session's heartbeat is refreshed
 EVERY = 15
 
 

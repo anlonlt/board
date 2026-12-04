@@ -20,6 +20,8 @@ import time
 
 MARK = os.path.join(tempfile.gettempdir(), "kit-orchestrator-session")
 LAST = os.path.join(tempfile.gettempdir(), "kit-cards-reminder-last")
+# signal: the reminder fires on the orchestrator's own Done and launch; 120 seconds only keeps two of them in one turn
+# from reminding twice
 QUIET_S = 120
 REMINDER = ("CARDS: %s. Rebuild \"Where we are\" and the trains now: Agent tool, subagent_type \"kit-cards\", prompt "
             "\"rebuild the cards\" (.kit/orchestrator.md step 2); never list the posts yourself.")

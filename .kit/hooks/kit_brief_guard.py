@@ -48,7 +48,10 @@ BRIEF_CMD = re.compile(r"\bkit\.py\b[^\n;&|]*\bresume\b")
 CUT_RESUME = re.compile(r"\bkit\.py(?:\s+--?\S+)*\s+resume\b(?:[^\n;&|]|[12]?>&[12])*(?:\|\s*(?:head|tail|grep|egrep|sed|awk|cut|less|more)\b|>\s*/dev/null)")
 ORCH_RESUME = re.compile(r"\bkit\.py\b[^\n;&|]*\bresume\b[^\n;&|]*--role(?:\s+|=)orchestrator\b")
 ORCH_SUFFIX = ".orchestrator"
+# measured: 2026-12-04, the board changes inside 92 of 100 fifteen-minute stretches while people work (1093
+# timestamps; measure_limits.py board_gaps): a brief older than 15 minutes has most likely missed a change
 DEFAULT_MAX_AGE_MIN = 15
+# signal: the call's own exit decides; the timeout only stops a delta resume that hangs, under the hook's own 20 s
 DELTA_TIMEOUT_S = 18
 NOTHING_NEW = "Resume: nothing new since"
 CHANGED = "# Resume: what changed since"
