@@ -1,6 +1,12 @@
 {
- "body": "Goal: `tests/test_cl64_web_liveness.py` fails on main at c939b9b96, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
+ "body": "Run tests/test_cl64_web_liveness.py alone on main and find the commit that turned it red",
  "branch": "red-cl64-web-liveness",
+ "checkpoint": {
+  "at": "2026-12-04T13:17:36Z",
+  "branch": "red-cl64-web-liveness",
+  "pushed": true,
+  "sha": "8baf8ebd"
+ },
  "column": "info",
  "created_at": "2026-12-04T12:59:51Z",
  "damage": "tests/test_cl64_web_liveness.py is red on main (found by a test run, CL85)",
@@ -11,12 +17,66 @@
   "bytes": 15126
  },
  "from": "orchestrator",
+ "heartbeat": "2026-12-04T13:17:36Z",
  "held": {
   "at": "2026-12-04T13:05:00Z",
   "by": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
   "why": "CL64 owns this suite and just said Done; its done check is running now. Plus the web session limit is reached (CL93's start was refused)."
  },
  "held_prev_status": "planned",
+ "intent": {
+  "at": "2026-12-04T13:16:35Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a web part that wrote 0 minutes ago (it just made its post or checkpoint) counts as running, never as dead, in the live-board check"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a web part with no heartbeat and no checkpoint at all counts as dead once its session is recorded failed, and its line says so"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a part that wrote exactly LIFE_MIN minutes ago is past the window (dead), one minute under it is running"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": "the age is negative, which the rule treats as fresh; skew is not what turned main red",
+    "outside": true,
+    "text": "a heartbeat stamped in the future (clock skew between machines)"
+   },
+   {
+    "goal": true,
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the suite passes on the live board's git copy (origin/board-mirror) even while a part writes to it in the same minute"
+   }
+  ],
+  "found": [
+   "the failure is not a commit: test_I8 computes dead parts with `heartbeat_mins(p) or 99`, and a heartbeat of 0 minutes is falsy, so a part that wrote in the same minute counts as dead; it goes red whenever any web part writes to the board's git copy within a minute of the run (reproduced here: my own post, written 0 min ago, was the failing line)",
+   "the test re-derives the kit's liveness rule by hand; session_life holds the real rule (heartbeat not None and under LIFE_MIN), so the fix gives the kit one named function for it and both use it",
+   "no other `heartbeat_mins(...) or` pattern in scripts, tests, kit or .kit"
+  ],
+  "goal": "\"Main stays green: every suite passes on main\" — make tests/test_cl64_web_liveness.py pass on main again, find what turned it red, never skip it.",
+  "real": "the live board's git copy, origin/board-mirror, read by test_I8 in this container",
+  "rules": [
+   "AGENTS.md: run the affected suites before committing, all with --all before a push or merge",
+   "AGENTS.md: never skip, disable or delete the test (the task's words too)"
+  ],
+  "updated_at": "2026-12-04T13:16:35Z"
+ },
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
  "kind": "bug",
  "launched_at": "2026-12-04T13:15:13Z",
@@ -30,11 +90,12 @@
  "repo": "anlonlt/board",
  "runner": "claude-web",
  "session_id": "session_01AE1HGgabq8g5LVNjwRxFzG",
+ "started_at": "2026-12-04T13:16:07Z",
  "status": "in progress",
  "task": "Goal: `tests/test_cl64_web_liveness.py` fails on main at c939b9b96, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_cl64_web_liveness.py",
  "train": "green-main",
- "updated_at": "2026-12-04T13:16:04Z",
+ "updated_at": "2026-12-04T13:17:36Z",
  "work_branch": "main",
  "working_by": "owner"
 }
