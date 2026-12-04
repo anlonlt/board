@@ -6226,7 +6226,7 @@ _INTENT_CASE = re.compile(r"^[-*]\s*(I\d+)\s*((?:\[(?:outside|goal)\]\s*)*)\s*[:
 def parse_intent(text):
     """{goal, cases: [{id, text, outside, not_covered}], real, found} of a form's `## intent` (lenient: `done` judges it).
     `found`: the part's own findings before the intent (`- found: ...`, the owner 2026-12-04: reflect, do not only fill)."""
-    goal, real, cases, found = "", "", [], []
+    goal, real, cases, found, rules = "", "", [], [], []
     for line in str(text or "").splitlines():
         s = line.strip()
         m = _INTENT_CASE.match(s)
@@ -6246,9 +6246,11 @@ def parse_intent(text):
             real = s.split(":", 1)[1].strip()
         elif re.match(r"(?i)[-*]\s*found\s*:", s):
             found.append(s.split(":", 1)[1].strip())
+        elif re.match(r"(?i)[-*]\s*rules?\s*:", s):
+            rules.append(s.split(":", 1)[1].strip())
         elif cases and s and not s.startswith(("-", "*")):
             cases[-1]["text"] += " " + s                          # a case written over two lines
-    return {"goal": goal, "cases": cases, "real": real, "found": found}
+    return {"goal": goal, "cases": cases, "real": real, "found": found, "rules": rules}
 
 
 def stamp_intent(new, old):
@@ -6381,6 +6383,9 @@ def check_intent(p, root=ROOT, code_at=None):
                    "after launch and measured nothing): where the goal came from, your own measure of the problem, what a "
                    "reviewer would ask (the bar a test checks, open work your change could hide, a text rule that must be a "
                    "refusal in code, the same problem elsewhere); each finding a `- found: ...` line under `## intent`")
+    if not [x for x in (it.get("rules") or []) if str(x).strip()] and str(it.get("at") or "9") >= FOUND_SINCE:
+        err.append("intent: no `- rule:` line (prompt step 0): the project's rules that bear on this task (CLAUDE.md, "
+                   "AGENTS.md and what they name), one `- rule: <file>: <the rule>` line each, or `- rule: none: <why>`")
     ids = [c["id"] for c in cases]
     dup = sorted({i for i in ids if ids.count(i) > 1})
     if dup:
@@ -6972,6 +6977,42 @@ def merge_all_note(said, pids, db_path=None):
     return out
 
 
+# The owner, 2026-12-04: every step of the part prompt has a gate. Steps 1 (the train) and 1a (the map) are read
+# commands: running them leaves a mark for this session, and `kit.py intent` refuses until both marks are there.
+READ_STEPS = (("train", "step 1, the train so far: `python3 -I .kit/kit.py train <TRAIN>`"),
+              ("map", "step 1a, the way into the code: `python3 -I .kit/kit.py map` (or `map <domain>`)"))
+
+
+def _read_dir():
+    return os.environ.get("KIT_READ_DIR") or os.path.join(ROOT, ".kit", "run", "read")
+
+
+def mark_read(kind):
+    """Record that this session ran a read step of the part prompt (`train`, `map`). Never raises."""
+    try:
+        d = _read_dir()
+        os.makedirs(d, exist_ok=True)
+        with open(os.path.join(d, kind + ".json"), "w", encoding="utf-8") as fh:
+            json.dump({"session": whoami() or "", "at": _now_z()}, fh)
+    except Exception:  # noqa: BLE001 - a mark that cannot be written never stops the read itself
+        pass
+
+
+def unread_steps():
+    """The read steps (READ_STEPS) this session has not run: a mark missing, or left by another session."""
+    me, out = whoami() or "", []
+    for kind, how in READ_STEPS:
+        try:
+            with open(os.path.join(_read_dir(), kind + ".json"), encoding="utf-8") as fh:
+                who = str(json.load(fh).get("session") or "")
+        except (OSError, ValueError):
+            out.append(how)
+            continue
+        if me and who and who != me:
+            out.append(how + " (the mark here is another session's)")
+    return out
+
+
 def post_intent(pid, db_path=None):
     """`kit.py intent <post>`: the form's `## intent` onto the post now, before any code (`done` refuses an intent written after)."""
     path = form_path(pid)
@@ -6982,6 +7023,9 @@ def post_intent(pid, db_path=None):
     m = re.search(r"(?ms)^## intent[ \t]*\n(.*?)(?=^## \w+[ \t]*$|\Z)", text)
     if not m or _BLANK.search(m.group(1)) or not m.group(1).strip():
         return 1, "the form has no filled `## intent` yet: %s" % INTENT_FILL
+    unread = unread_steps()
+    if unread:
+        return 1, "intent refused: this session has not run %s. Read first, then send the intent again." % "; ".join(unread)
     p = _get_post(pid, db_path=db_path)
     if not p:
         return 1, "no post %s on the board" % pid
@@ -13900,6 +13944,7 @@ def main(argv=None):
             print("leader: none (single/web mode)")
         return 0
     if a.cmd == "map":
+        mark_read("map")
         return _map_cmd(a)
     if a.cmd == "whoami":
         print(whoami(a.name))
@@ -14408,6 +14453,7 @@ def main(argv=None):
             return 2
         return d.main((["--gate"] if a.gate else []) + (["--json"] if a.json else []))
     if a.cmd == "train":
+        mark_read("train")
         lv, only = ("full", a.full) if a.full else ("sections", a.sections) if a.sections is not None else ("brief", ())
         print(train_context(m, a.target, zoom=a.zoom, db_path=a.db, as_json=a.as_json, level=lv, only=only,
                             me=_own_step()[0] or None), end="")

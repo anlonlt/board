@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
@@ -37,6 +38,7 @@ def with_intent(p, text=R6_INTENT, at="2026-11-26T23:00:00Z"):
     it = kit.parse_intent(text)
     it["at"] = at
     it.setdefault("found", []) or it["found"].append("the fixture's own finding")   # an intent after FOUND_SINCE needs one
+    it.setdefault("rules", []) or it["rules"].append("AGENTS.md: run the tests")    # and one rule (prompt step 0)
     return dict(p, intent=it)
 
 
@@ -164,6 +166,37 @@ class Templates(unittest.TestCase):
         it["at"] = "2026-12-05T00:00:00Z"
         errs = kit.check_intent({"_id": "p", "intent": it}, code_at="")
         self.assertTrue(any("no `- found:` line" in e for e in errs), errs)
+
+    def test_gate_step0_an_intent_with_no_rule_line_is_refused(self):
+        """Step 0: an intent written from now on names the project's rules that bear on the task, or says none and why."""
+        it = kit.parse_intent("goal: g\n- found: f\n- I1: a\n- I2: b\n- I3 [outside]: c\nreal: none: x")
+        it["at"] = "2026-12-05T00:00:00Z"
+        self.assertTrue(any("no `- rule:` line" in e for e in kit.check_intent({"_id": "p", "intent": it}, code_at="")))
+        it2 = dict(it, rules=["AGENTS.md: run the tests before committing"])
+        self.assertFalse(any("rule:" in e for e in kit.check_intent({"_id": "p", "intent": it2}, code_at="")))
+        self.assertEqual(kit.parse_intent("- rule: none: no rule bears")["rules"], ["none: no rule bears"])
+
+    def test_gate_steps1_1a_intent_refused_until_train_and_map_were_read(self):
+        """Steps 1 and 1a: `kit.py intent` refuses until this session ran `train` and `map`; each read leaves its mark."""
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, {"KIT_READ_DIR": d}), \
+                mock.patch.object(kit, "whoami", return_value="session_me"):
+            self.assertEqual(len(kit.unread_steps()), 2)
+            kit.mark_read("train")
+            left = kit.unread_steps()
+            self.assertEqual(len(left), 1)
+            self.assertIn("map", left[0])
+            kit.mark_read("map")
+            self.assertEqual(kit.unread_steps(), [])
+
+    def test_stress_gate_another_sessions_marks_do_not_count(self):
+        """stress: marks left by an earlier session in the same checkout do not open the gate for this one."""
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, {"KIT_READ_DIR": d}):
+            with mock.patch.object(kit, "whoami", return_value="session_old"):
+                kit.mark_read("train"); kit.mark_read("map")
+            with mock.patch.object(kit, "whoami", return_value="session_new"):
+                left = kit.unread_steps()
+            self.assertEqual(len(left), 2)
+            self.assertTrue(all("another session" in x for x in left))
 
     def test_stress_reflect_found_lines_are_kept_and_are_not_cases(self):
         """stress: `- found:` lines land in the intent's `found`, never as a case, and a case after them still parses."""
