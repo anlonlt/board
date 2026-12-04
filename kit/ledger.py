@@ -2237,7 +2237,10 @@ def ref_index(root):
     code defines, the config keys the code reads."""
     files = _ls_files(root)
     kit_src = next((p for p in ("scripts/kit.py", ".kit/kit.py") if p in files or os.path.isfile(os.path.join(root, p))), "")
-    cmds = set(re.findall(r"add_parser\(\s*[\"']([a-z][a-z0-9_-]*)[\"']", _read(os.path.join(root, kit_src)) or "")) if kit_src else set()
+    ksrc = (_read(os.path.join(root, kit_src)) or "") if kit_src else ""
+    cmds = set(re.findall(r"add_parser\(\s*[\"']([a-z][a-z0-9_-]*)[\"']", ksrc))
+    # a command handed on before the parser (`usage`, CN1's `batch`): `argv[0] == "x"`, as kit.parser_commands_src reads it
+    cmds |= set(re.findall(r"argv\[0\]\s*==\s*[\"']([a-z][a-z0-9_-]*)[\"']", ksrc))
     names, quoted, named = set(), set(), set()
     for f in files:
         if not f.endswith((".py", ".js")) or "/vendor/" in f or f.startswith(("node_modules/", ".git/")):
