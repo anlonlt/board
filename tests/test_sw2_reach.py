@@ -88,6 +88,14 @@ def git(d, *a):
     return subprocess.run(["git", "-C", d] + list(a), capture_output=True, text=True, check=True).stdout
 
 
+def reach_fn(name="check_reach"):
+    """kit's function, or an assertion failure (not an error) when the work that adds it is reverted."""
+    fn = getattr(kit, name, None)
+    if fn is None:
+        raise AssertionError("kit.py has no %s: done does not check that a change reaches what states it" % name)
+    return fn
+
+
 class Fixture(unittest.TestCase):
     """A repo whose trunk `main` holds the kit's files; each test edits the working tree (the step's diff)."""
 
@@ -122,7 +130,7 @@ class Fixture(unittest.TestCase):
         git(self.d, "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", msg)
 
     def reach(self, post=None):
-        errs, _ = kit.check_reach(self.d, base="main", post=post)
+        errs, _ = reach_fn()(self.d, base="main", post=post)
         return errs
 
     def refused(self, errs, *words):
@@ -170,7 +178,7 @@ class I1Commands(Fixture):
         import test_sw1_switches as sw1  # noqa: E402
         live = sw1.parser_commands()
         with open(os.path.join(ROOT, "scripts", "kit.py")) as fh:
-            static = kit.parser_commands_src(fh.read())
+            static = reach_fn("parser_commands_src")(fh.read())
         self.assertEqual(set(static), set(live))
         for c, acts in live.items():
             self.assertEqual(sorted(static.get(c) or []), sorted(acts or []), c)
@@ -265,7 +273,7 @@ class I5Clean(Fixture):
 
     def test_stress_I5_no_change_and_no_trunk_refuse_nothing(self):
         self.assertEqual(self.reach(), [])
-        errs, notes = kit.check_reach(self.d, base="no-such-ref")
+        errs, notes = reach_fn()(self.d, base="no-such-ref")
         self.assertEqual(errs, [])
 
 
@@ -283,17 +291,16 @@ class I7Goal(unittest.TestCase):
     def test_I7_cl91_on_the_real_history_is_refused_naming_the_texts_it_left(self):
         if not have(CL91):
             self.fail("commit %s (CL91) is not reachable: `git fetch origin %s`" % (CL91[:8], CL91))
-        errs, _ = kit.check_reach(ROOT, base=CL91 + "^", head=CL91)
+        errs, _ = reach_fn()(ROOT, base=CL91 + "^", head=CL91)
         named = {e.split(":")[1].strip() for e in errs if e.startswith("commands:")}
         for f in ("README.md", "kit/hooks/kit_orchestrator_guard.py", "kit/claude/orchestrator.template.md"):
             self.assertIn(f, named, "\n".join(errs))
         self.assertTrue(any("kit.py artifact push" in e and "this step removed it" in e for e in errs))
 
     def test_stress_I7_this_branch_against_the_trunk_reaches_everything(self):
-        base = kit._step_base(ROOT)
-        if not base:
-            self.skipTest("no trunk here")
-        errs, _ = kit.check_reach(ROOT, base=base)
+        base = reach_fn("_step_base")(ROOT)
+        self.assertTrue(base, "no trunk to compare this branch with")
+        errs, _ = reach_fn()(ROOT, base=base)
         self.assertEqual(errs, [])
 
 

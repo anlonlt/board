@@ -373,7 +373,7 @@ import argparse  # noqa: E402
 
 TEXT_GLOBS = ("kit/**/*.md", "kit/**/*.py", "kit/**/*.json", "install.py", "README.md", "AGENTS.md", "scripts/kit.py",
               "scripts/step0_scan.py", "docs/KIT-SCRIPTS.md")
-WORDS = kit.REACH_WORDS
+WORDS = getattr(kit, "REACH_WORDS", set())
 
 
 def parser_commands():
@@ -404,7 +404,9 @@ def parser_commands():
 
 def missing_commands(text, cap):
     """SW2: the scan lives in kit.py (done runs it on a step's diff); the test reads every text with it."""
-    return [hit for _, hit in kit.named_missing_commands(text, cap)]
+    scan = getattr(kit, "named_missing_commands", None)
+    assert scan, "kit.py has no named_missing_commands (SW2)"
+    return [hit for _, hit in scan(text, cap)]
 
 
 class I6NamedCommands(unittest.TestCase):
