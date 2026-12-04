@@ -31,6 +31,25 @@
   "bytes": 14434
  },
  "from": "orchestrator",
+ "goal_test": {
+  "at": "2026-12-04T12:05:32Z",
+  "cases": {
+   "I4": {
+    "fixtures": [],
+    "pass": true,
+    "ran": 1,
+    "real": [
+     ".board/memory/ledger.md"
+    ],
+    "tests": [
+     "Goal.test_I4_the_real_ledger_passes_em2_again"
+    ],
+    "tests_pass": true
+   }
+  },
+  "commit": "fe0d0ad3",
+  "pass": true
+ },
  "handoff": "- DONE_COUNTED_KINDS in the kit lists the refusal kinds done counts; adding one there needs a live ledger entry of that theme naming its check (tests/test_red_em2_behind_trunk.py refuses it otherwise).\n- F99's title is still the raw refusal text; a ledger tidy-up could reword it (not needed for green).",
  "held": {
   "at": "2026-12-04T11:42:21Z",
@@ -91,6 +110,21 @@
  "landed": "68a1da9d5453237b65a4819e1fe946ac705ec485",
  "landed_at": "2026-12-04T11:49:04Z",
  "launched_at": "2026-12-04T11:48:10Z",
+ "loop": {
+  "at": "2026-12-04T12:06:01Z",
+  "checkpoint": {
+   "branch": "red-em2-ledger-checks-2"
+  },
+  "decision": "pending",
+  "evidence": [
+   "merge of the trunk at 11:45",
+   "merge of the trunk at 11:56",
+   "merge of the trunk at 12:05"
+  ],
+  "kind": "trunk chase",
+  "session": "466bca45-ded4-54cc-9693-c3967c35012e",
+  "why": "the trunk merged into this branch 3 times in 21 min"
+ },
  "not_checked": [
   "review redirects with a brand-new kind still add one open line by design (M10 counts a new kind until it has its check): case I3, outside"
  ],
@@ -100,6 +134,14 @@
  "orchestrator_unreached": null,
  "part": "RED-EM2-LEDGER-CHECKS-2",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-12-04T12:05:32Z",
+  "branch": "red-em2-ledger-checks-2",
+  "commit": "fe0d0ad3",
+  "key": "39bbf079c24fbe9f",
+  "needs_real": false,
+  "sha": "fe0d0ad326342caf27cd9e15187e176c7d59b77e"
+ },
  "red_main_commit": "d1b59439bcb19298376c9a2254bd9cfa8afd80bb",
  "red_on_main": "tests/test_em2_ledger_checks.py",
  "repo": "anlonlt/board",
