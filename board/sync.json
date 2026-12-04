@@ -1,5 +1,5 @@
 {
- "cursor": "2026-12-04T12:30:47Z",
+ "cursor": "2026-12-04T12:31:01Z",
  "db_seqs": {
   "06c69760070d4f5d96ce130b43d45ec5": 1012,
   "093ffaaa8d3646eeabd1d840bc8b0270": 1067,
@@ -10,7 +10,7 @@
   "2ae7a6ffe9e64ebd94cadef1081eb779": 1063,
   "328ac93b66fb43118b3bad3dbe2b5894": 1014,
   "35bc8dfef9714103b144654c402123bc": 929,
-  "37f281d8715c4aebbfa0ed2eddff7760": 1156,
+  "37f281d8715c4aebbfa0ed2eddff7760": 1190,
   "3eee818df8e246849b0ee7d90b20473c": 1095,
   "3f40189f20114b829cc8693a922f2231": 942,
   "44bd0910cf9345059269202086b1e0aa": 1113,
@@ -56,45 +56,6 @@
   "fe4c82416df7494e9a2d80ca580f2253": 1073
  },
  "log": [
-  {
-   "at": "2026-12-04T12:23:29Z",
-   "changed": 0,
-   "comments_read": 2,
-   "db": "eb7e0c6c",
-   "db_seq": 1232,
-   "full": false,
-   "new": 0,
-   "posts": 242,
-   "posts_removed": 0,
-   "posts_written": 2,
-   "removed": 0
-  },
-  {
-   "at": "2026-12-04T12:23:44Z",
-   "changed": 0,
-   "comments_read": 2,
-   "db": "eb7e0c6c",
-   "db_seq": 1234,
-   "full": false,
-   "new": 0,
-   "posts": 242,
-   "posts_removed": 0,
-   "posts_written": 2,
-   "removed": 0
-  },
-  {
-   "at": "2026-12-04T12:23:46Z",
-   "changed": 0,
-   "comments_read": 0,
-   "db": "eb7e0c6c",
-   "db_seq": 1234,
-   "full": false,
-   "new": 0,
-   "posts": 242,
-   "posts_removed": 0,
-   "posts_written": 0,
-   "removed": 0
-  },
   {
    "at": "2026-12-04T12:23:51Z",
    "changed": 0,
@@ -1310,11 +1271,48 @@
    "removed": 0
   },
   {
+   "at": "2026-12-04T12:30:38Z",
+   "changed": 0,
+   "comments_read": 3,
+   "db": "37f281d8",
+   "db_seq": 1164,
+   "full": false,
+   "new": 0,
+   "posts": 242,
+   "posts_removed": 0,
+   "posts_written": 3,
+   "removed": 0
+  },
+  {
+   "at": "2026-12-04T12:30:43Z",
+   "changed": 0,
+   "comments_read": 439,
+   "full": true,
+   "new": 0,
+   "posts": 245,
+   "posts_removed": 0,
+   "posts_written": 2,
+   "removed": 0
+  },
+  {
    "at": "2026-12-04T12:30:47Z",
    "changed": 0,
    "comments_read": 0,
    "db": "eb7e0c6c",
    "db_seq": 1330,
+   "full": false,
+   "new": 0,
+   "posts": 245,
+   "posts_removed": 0,
+   "posts_written": 0,
+   "removed": 0
+  },
+  {
+   "at": "2026-12-04T12:31:01Z",
+   "changed": 0,
+   "comments_read": 0,
+   "db": "37f281d8",
+   "db_seq": 1190,
    "full": false,
    "new": 0,
    "posts": 245,
