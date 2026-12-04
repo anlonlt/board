@@ -10676,21 +10676,26 @@ def _train_lines(posts, alive, h="##", board=None):
         t = str(p["train"]).strip()
         t = t[2:] if t.lower().startswith("p-") else t
         trains.setdefault(t, []).append((pid, p))
-    out = []
-    n_active = 0
+    blocks = []                                   # RED-LR1-3: (rank, train, lines, open steps): the cap picks from these
+    nat = lambda v: [int(x) if x.isdigit() else x for x in re.split(r"(\d+)", str(v).lower())]
     for t in sorted(trains):
-        nat = lambda v: [int(x) if x.isdigit() else x for x in re.split(r"(\d+)", str(v).lower())]
         steps = sorted(trains[t], key=lambda x: (str(x[1].get("created_at") or ""), nat(x[1].get("part") or x[0])))
         open_steps = [x for x in steps if step_state(x[1]) not in ("done", "closed") or review_due(x[1])]
         if not open_steps:
             continue
-        n_active += 1
+        out = []
         out.append("")
         out.append("%s Train %s (%d/%d done)" % (h, t, len(steps) - len(open_steps), len(steps)))
         rec = train_record(posts, t)
         if rec and str(rec.get("goal") or "").strip():
             out.append("goal: %s%s" % (_short(rec.get("goal"), 120), " · closed to new steps" if str(rec.get("status")) == "closed" else ""))
+        ranked = sorted(open_steps, key=lambda x: _step_rank(x[1]))
+        urgent = [x for x in ranked if _step_rank(x[1]) <= 2][:TRAIN_URGENT_SHOWN]
+        shown = urgent + [x for x in ranked if _step_rank(x[1]) > 2][:max(0, TRAIN_STEPS_SHOWN - len(urgent))]
+        keep = {pid for pid, _ in shown}
         for pid, p in steps:
+            if pid not in keep:
+                continue
             col = str(p.get("column") or "info").lower()
             st = str(p.get("status") or "").lower()
             if review_due(p):
@@ -10742,13 +10747,53 @@ def _train_lines(posts, alive, h="##", board=None):
                         out.extend(relaunch_lines(pid, p, posts, unknown=True))
                     elif sess not in alive:
                         out.extend(relaunch_lines(pid, p, posts))
+        if len(open_steps) > len(shown):          # RED-LR1-3: a train's size stops growing with its open steps
+            out.append("- %d more open step%s: `python3 -I .kit/kit.py train %s`"
+                       % (len(open_steps) - len(shown), "" if len(open_steps) - len(shown) == 1 else "s", t))
         n_done = len(steps) - len(open_steps)
         if n_done:                                # LR1: a bird's-eye view: the history is looked up when it is needed
             cur = next((x for x in open_steps if step_state(x[1]) == "running"), open_steps[0])
             out.append("- history (%d done): `python3 -I .kit/kit.py train %s --zoom %s`" % (n_done, t, cur[1].get("part") or cur[0]))
-    if n_active:                                  # RED-LR1: what each train's lines share is said once, not per train
+        blocks.append((min(_step_rank(p) for _, p in open_steps), t, out, open_steps))
+    return _cap_trains(blocks), len(blocks)
+
+
+TRAIN_STEPS_SHOWN = 4         # RED-LR1-3: the open steps one train prints in resume, the most urgent first
+TRAIN_URGENT_SHOWN = 10       # RED-LR1-3: its running, stalled, review-due or owner's steps, each shown (a relaunch line)
+TRAINS_BUDGET = 12000         # RED-LR1-3: bytes for the trains printed whole; the others are one line, by name
+TRAINS_NAMED = 12             # RED-LR1-3: the trains that one line names; past them a count
+
+
+def _step_rank(p):
+    """RED-LR1-3: which open steps a cap keeps first: a review due, then running or stalled (a relaunch line), the
+    owner's, planned, held last."""
+    if review_due(p):
+        return 0
+    return {"running": 1, "you": 2, "idle": 3, "held": 4}.get(step_state(p), 3)
+
+
+def _cap_trains(blocks):
+    """RED-LR1-3: resume's trains part stops growing with the number of trains: the most urgent trains whole (a running
+    or stalled step first), while they fit TRAINS_BUDGET (the first always), the others in one line naming
+    TRAINS_NAMED of them and counting the rest, each one `kit.py train <name>` away."""
+    blocks = sorted(blocks, key=lambda b: (b[0], b[1]))
+    out, used, rest = [], 0, []
+    for rank, t, lines, open_steps in blocks:
+        size = sum(len(x) + 1 for x in lines)
+        if not rest and (not out or used + size <= TRAINS_BUDGET):
+            out.extend(lines)
+            used += size
+        else:
+            rest.append((t, open_steps))
+    if rest:
+        named = ["%s (%d open%s)" % (t, len(o), ", %d running" % sum(1 for _, p in o if step_state(p) == "running")
+                                     if any(step_state(p) == "running" for _, p in o) else "") for t, o in rest[:TRAINS_NAMED]]
+        more = len(rest) - len(named)
+        out.extend(["", "Other trains (%d): %s%s. Each: `python3 -I .kit/kit.py train <name>`; all: `python3 -I .kit/kit.py "
+                    "trains list`." % (len(rest), ", ".join(named), (", and %d more" % more) if more > 0 else "")])
+    if blocks:                                    # RED-LR1: what each train's lines share is said once, not per train
         out.extend(["", TRAIN_NOTES])
-    return out, n_active
+    return out
 
 
 TRAIN_NOTES = ("Each train's history: look it up before you act on that train or answer about it, not now. A web step's "
