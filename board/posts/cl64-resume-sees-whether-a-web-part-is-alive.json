@@ -23,10 +23,10 @@
  "breaks": "revert c60b1db2",
  "check": "python3 -m unittest -v tests.test_cl64_web_liveness tests.test_lr1_lean_resume tests.test_platform_matrix tests.test_cl17_crash_continue",
  "checkpoint": {
-  "at": "2026-12-04T12:15:37Z",
+  "at": "2026-12-04T12:40:03Z",
   "branch": "cl64",
   "pushed": true,
-  "sha": "de870087"
+  "sha": "30e09215"
  },
  "column": "info",
  "created_at": "2026-11-27T03:30:28Z",
@@ -87,9 +87,9 @@
    {
     "id": "I7",
     "manual": null,
-    "not_covered": null,
+    "not_covered": "only the platform knows, and the kit cannot call list_sessions itself",
     "outside": true,
-    "text": "a web session that is alive but silent for 30 min with no record made: resume cannot know; it prints the check line (not covered: only the platform knows, and the kit cannot call list_sessions itself)."
+    "text": "a web session that is alive but silent for 30 min with no record made: resume cannot know; it prints the check line"
    },
    {
     "goal": true,
@@ -112,20 +112,20 @@
    "AGENTS.md: never overwrite a non-empty _dashboard (not touched here).",
    "prompt step 0: a change for one platform names its row in PLATFORM_RULES; the record and the heartbeat are read the same on every platform (a session_ id is the session's kind, not the reader's platform), so no new row; alive_check stays as it is."
   ],
-  "updated_at": "2026-12-04T12:05:55Z"
+  "updated_at": "2026-12-04T12:40:07Z"
  },
  "kind": "bug",
  "landed": "c60b1db29b5f9ef116b4c096d011561b995f906d",
  "landed_at": "2026-12-04T12:04:14Z",
  "launched_at": "2026-12-04T12:03:36Z",
  "loop": {
-  "at": "2026-12-04T12:15:35Z",
+  "at": "2026-12-04T12:40:01Z",
   "checkpoint": {
    "branch": "cl64",
    "pushed": true
   },
   "decided_at": "2026-12-04T12:23:30Z",
-  "decision": "continue",
+  "decision": "pending",
   "evidence": [
    "merge of the trunk at 11:30",
    "merge of the trunk at 11:50",
