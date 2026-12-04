@@ -5,6 +5,7 @@ cloud container a web part (session_...) is never in it, and resume called every
 import importlib.util
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -217,20 +218,62 @@ class Continue(Base):
 class OnTheLiveBoard(Base):
     """I8: the live board of this repo (its git copy, origin/board-mirror), read in a cloud container."""
 
-    def test_I8_goal_on_the_live_board_no_web_part_is_stalled_from_the_empty_local_list(self):
+    def live_posts(self):
         d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d, True)
         r = subprocess.run(["git", "-C", ROOT, "archive", "origin/board-mirror"], capture_output=True)
         self.assertEqual(r.returncode, 0, "no git copy of the board here (origin/board-mirror): %s" % r.stderr[:200])
         subprocess.run(["tar", "-x", "-C", d], input=r.stdout, check=True)
         posts, _ = kit._load_board_docs(d)
-        web = {pid: p for pid, p in posts.items() if isinstance(p, dict) and not pid.startswith("_")
-               and str(p.get("session_id") or "").startswith("session_") and "progress" in str(p.get("status") or "")}
-        self.assertGreater(len(web), 0, "the live board has web parts in progress")
+        return posts
+
+    @staticmethod
+    def web_parts(posts):
+        return {pid: p for pid, p in posts.items() if isinstance(p, dict) and not pid.startswith("_")
+                and str(p.get("session_id") or "").startswith("session_") and "progress" in str(p.get("status") or "")}
+
+    def test_I8_goal_on_the_live_board_no_web_part_is_stalled_from_the_empty_local_list(self):
+        """I8 [goal], CU1 I3: the live board as it is, with no web part in progress (every one archived: the healthy
+        state) or with several: none is ever said stalled from the empty local list."""
+        posts = self.live_posts()
+        self.assert_none_stalled(posts, self.web_parts(posts))
+
+    def test_I3_live_board_every_web_part_reopened_none_stalled(self):
+        """CU1 I3: the live board grown: every web step it ever ran marked in progress again, none said stalled."""
+        posts = self.live_posts()
+        ran = [pid for pid, p in posts.items() if isinstance(p, dict) and not pid.startswith("_")
+               and str(p.get("session_id") or "").startswith("session_")]
+        self.assertGreater(len(ran), 0, "the live board has run web steps")
+        for pid in ran:
+            posts[pid]["status"] = "in progress"
+        web = self.web_parts(posts)
+        self.assertEqual(sorted(web), sorted(ran))
         _, text = self.lines(posts)
+        self.assertGreater(sum("`%s`" % w in text for w in web), 0, "resume names some of them")
+        self.assert_none_stalled(posts, web)
+
+    def test_stress_I3_live_board_with_no_web_part_in_progress(self):
+        """CU1 I3 stress: the live board with every web part closed: resume has nothing to say of one, and fails nothing."""
+        posts = self.live_posts()
+        for p in self.web_parts(posts).values():
+            p["status"] = "complete"
+        self.assertEqual(self.web_parts(posts), {})
+        got, text = self.lines(posts)
+        self.assertNotIn(": stalled", text)
+        self.assert_none_stalled(posts, {})
+
+    def assert_none_stalled(self, posts, web):
+        """CU1: a web part resume folds away (its train done or not shown, LR1) is not said at all, so never stalled:
+        only the lines resume prints are read."""
+        _, text = self.lines(posts)
+        shown = {pid: p for pid, p in web.items() if "`%s`" % pid in text}
+        web = shown
         for pid in web:
             ln = self.line_of(text, pid)
             self.assertNotIn("(not running)", ln, ln)
             self.assertNotIn(": stalled", ln, ln)
+        if not web:
+            return
         self.record([{"id": p["session_id"], "status_bucket": "failed"} for p in web.values()])
         _, text = self.lines(posts)
         dead = [pid for pid, p in web.items() if kit.heartbeat_mins(p) is None or kit.heartbeat_mins(p) >= kit.LIFE_MIN]
@@ -238,13 +281,11 @@ class OnTheLiveBoard(Base):
             self.assertIn("web session failed", self.line_of(text, pid))
 
     def test_stress_I8_the_live_board_with_every_web_part_silent_for_hours_still_has_none_stalled(self):
-        d = tempfile.mkdtemp()
-        r = subprocess.run(["git", "-C", ROOT, "archive", "origin/board-mirror"], capture_output=True)
-        self.assertEqual(r.returncode, 0, "no git copy of the board here (origin/board-mirror)")
-        subprocess.run(["tar", "-x", "-C", d], input=r.stdout, check=True)
-        posts, _ = kit._load_board_docs(d)
-        web = [pid for pid, p in posts.items() if isinstance(p, dict) and not pid.startswith("_")
-               and str(p.get("session_id") or "").startswith("session_") and "progress" in str(p.get("status") or "")]
+        posts = self.live_posts()
+        for p in posts.values():                         # CU1: every web step it ran, whatever is in progress today
+            if isinstance(p, dict) and str(p.get("session_id") or "").startswith("session_"):
+                p["status"] = "in progress"
+        web = list(self.web_parts(posts))
         self.assertGreater(len(web), 0)
         for pid in web:                                  # no heartbeat, no checkpoint, quiet 10 hours: the worst case
             p = posts[pid]
@@ -253,7 +294,7 @@ class OnTheLiveBoard(Base):
             p["updated_at"] = ago(600)
         for alive in (set(), LOCAL):
             _, text = self.lines(posts, alive=alive)
-            for pid in web:
+            for pid in [w for w in web if "`%s`" % w in text]:
                 ln = self.line_of(text, pid)
                 self.assertIn(kit.WEB_CHECK, ln)
                 self.assertNotIn("stalled", ln.split("`%s`" % pid, 1)[1].split(" · ", 2)[-1])

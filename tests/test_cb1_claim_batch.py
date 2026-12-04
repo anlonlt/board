@@ -313,19 +313,48 @@ class ClaimBatch(Session):
         """I6 [goal] (asked orch5-owner-cb1-20261204): the real board's running steps (as the git copy has them),
         claimed with --all-running in a container that has not read them: 1 read, then 1 batch, every post written."""
         real = self.real_posts()
-        running = sorted(k for k, v in real.items() if kit.step_state(v) == "running")
-        self.assertGreaterEqual(len(running), 2, "the real board has several running steps")
+        self.claim_real_running(real)
+
+    def claim_real_running(self, real):
+        """CU1 I4: the running steps as running_posts reads them (a removed post is not one), whatever their number:
+        the board's data is never trimmed and no bar is raised (DY1)."""
+        running = sorted(k for k, v in real.items() if kit.step_state(v) == "running" and not v.get("removed"))
+        if not running:
+            self.assertEqual(kit.running_posts(self.url, TOKEN), [])
+            return
         self.put_real({k: real[k] for k in running})
         got = kit.running_posts(self.url, TOKEN)
         self.assertEqual(got, running)
         txt, calls = self.claim(got)
-        self.assertEqual([c["action"] for c in calls], ["query"] * -(-len({real[k].get("created_at") for k in running}) // 30), txt)
+        stamps = {real[k].get("created_at") for k in running if real[k].get("created_at")}
+        want = ["get"] if len(running) == 1 else sorted(["query"] * -(-len(stamps) // 30) + ["get"] * sum(
+            1 for k in running if not real[k].get("created_at")))     # one post: its own get (artifact_posts)
+        self.assertEqual(sorted(c["action"] for c in calls), want, txt[:300])
         self.assertEqual(self.run_calls(calls), [True] * len(calls))
         txt, calls2 = kit.artifact_posts(got, url=self.url, token=TOKEN)
-        self.assertEqual([c["action"] for c in calls2], ["batch"], txt)
-        self.assertEqual(self.run_calls(calls2), [True])
+        self.assertEqual([c["action"] for c in calls2], ["batch"] * -(-len(running) // 50) if len(running) > 1 else ["update"],
+                         txt[:300])
+        self.assertEqual(self.run_calls(calls2), [True] * len(calls2))
         for pid in running:
             self.assertEqual(self.live_post(pid)[1]["orchestrator"], "session_orch5")
+
+    def test_I4_real_board_with_every_post_running_or_removed(self):
+        """CU1 I4: the real board with every post reopened (the board grown), and with every running one removed."""
+        real = self.real_posts()
+        for v in real.values():
+            v["status"] = "in progress"
+            v.pop("removed", None)
+        self.claim_real_running(real)
+
+    def test_stress_I4_real_board_with_one_running_step_or_none(self):
+        """CU1 I4 stress: one running step, a removed one beside it; then none at all."""
+        real = self.real_posts()
+        ids = sorted(real)
+        for v in real.values():
+            v["status"] = "complete"
+        real[ids[0]]["status"] = "in progress"
+        real[ids[1]]["status"], real[ids[1]]["removed"] = "in progress", True
+        self.claim_real_running(real)
 
     def test_stress_I6_every_real_post_at_once_takes_reads_of_30_and_batches_of_50(self):
         """I6 stress: every post of the real board at once (far over 30 and 50): ceil(n/30) reads, ceil(n/50) batches,
