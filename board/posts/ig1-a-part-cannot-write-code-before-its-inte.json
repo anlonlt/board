@@ -4,6 +4,12 @@
  "created_at": "2026-12-04T13:22:41Z",
  "differs": "None of them: they check rules at done or in the ledger; IG1 blocks a part's first code edit until its intent exists",
  "from": "orchestrator",
+ "held": {
+  "at": "2026-12-04T13:23:37Z",
+  "by": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
+  "why": "Planned on the owner's word; queue place 56 behind the red suites, and jumping it was refused by the permission check. Launches the moment he says go first."
+ },
+ "held_prev_status": "planned",
  "not_after": {
   "steps": [
    "SW3"
