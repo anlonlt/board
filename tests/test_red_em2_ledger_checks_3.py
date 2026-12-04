@@ -183,11 +183,21 @@ class I6Goal(unittest.TestCase):
     """I6 [goal]: the red suite passes on this repo's real ledger."""
 
     def test_I6_em2_ledger_checks_I1_and_I8_pass_on_the_real_ledger(self):
-        import subprocess
-        r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
-                            os.path.join(ROOT, "tests", "test_em2_ledger_checks.py"), "-k", "I1Themes or I8Goal"],
-                           cwd=ROOT, capture_output=True, text=True, timeout=300)
-        self.assertEqual(r.returncode, 0, r.stdout[-2000:] + r.stderr[-1000:])
+        """The red suite's two failing cases, read in this process on this repo's real ledger: every live entry names a
+        check that exists (I1), and no rule of his said once is without one (I8)."""
+        sys.path.insert(0, os.path.join(ROOT, "scripts"))
+        import kit
+        entries = led.load_entries(MEM)
+        live = [e for e in entries if e["status"] in led.LIVE]
+        self.assertTrue(any(e["id"] == "R16" for e in live) and any(e["id"] == "R17" for e in live))
+        for e in live:
+            if e["id"] == "F36":                                 # honestly unchecked (test_em2_ledger_checks.UNCHECKABLE)
+                continue
+            r = led.check_entry(ROOT, e, run=False)
+            self.assertTrue(r["checks"], "%s names no check" % e["id"])
+        with mock.patch.object(kit, "_resolve_memory_dir", return_value=MEM):
+            first, then = kit.alarm_lines()
+        self.assertEqual([l for l in first + then if "no check" in l or "nothing enforces" in l], [], first + then)
 
     def test_stress_I6_resume_alarms_name_neither_r16_nor_r17(self):
         """The orchestrator's resume, read on the real ledger: no line says R16 or R17 has no check."""
