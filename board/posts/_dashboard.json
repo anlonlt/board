@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T12:34:38Z",
+ "created_at": "2026-12-04T12:41:11Z",
  "rows": [
   {
    "at": 13,
@@ -411,6 +411,18 @@
   {
    "at": 0,
    "key": "U",
+   "name": "Measured",
+   "note": "Next: Every number in the kit names its measurement; a guessed one is refused",
+   "post": "ms1-every-number-in-the-kit-names-its-measur",
+   "state": "running",
+   "steps": [
+    "Every number in the kit names its measurement; a guessed one is refused"
+   ],
+   "train": "P-measured"
+  },
+  {
+   "at": 0,
+   "key": "V",
    "name": "Platforms",
    "note": "Next: Antigravity Web resumes the board on main: R1's fix landed, platforms told apart by cap...",
    "post": "pl1-antigravity-web-resumes-the-board-on-mai",
@@ -422,7 +434,7 @@
   },
   {
    "at": 0,
-   "key": "V",
+   "key": "W",
    "name": "Redo log",
    "note": "Next: The redo log blames the right side and never goes silent",
    "post": "rf1-the-redo-log-blames-the-right-side-and-n",
@@ -435,7 +447,7 @@
   },
   {
    "at": 0,
-   "key": "W",
+   "key": "X",
    "name": "Review gate",
    "note": "Next: A part's end_session never merges onto main: its work lands after its review",
    "post": "rg1-a-part-s-end-session-never-merges-onto-m",
@@ -447,5 +459,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-04T12:34:38Z"
+ "updated_at": "2026-12-04T12:41:11Z"
 }
