@@ -1,6 +1,7 @@
 {
  "artifacts": [
   ".board/map/modules/orchestrator.json",
+  ".board/memory/ledger.md",
   "scripts/kit.py",
   "tests/test_lr1_lean_resume.py"
  ],
@@ -8,13 +9,13 @@
   "resume on the live board's git copy: 19,089 bytes of 20,000 (was 23,561, minus 19%)",
   "the red test: 34 of 34 pass in tests/test_lr1_lean_resume.py (was 1 failed of 16)",
   "with the fix reverted, 10 of 34 fail, among them every stress test but I3's",
-  "five more stalled steps on the live board cost under 400 bytes each (test_stress_I6)",
+  "five more stalled steps on the live board: under 400 bytes per step (test_stress_I6)",
   "all suites: 135 of 136 pass; the other, tests/test_resume_attached_boards.py, is red on main too and is RED-RESUME-ATTACHED-BOAR's step"
  ],
  "body": "The orchestrator's resume is back under its size limit on the live board: what each stalled step and each train used to repeat is now said once, and the queue no longer repeats steps already listed under their trains. Nothing was removed: every stalled step still has its own relaunch line, checklist and checkpoint.\n\n### Why it was red\nNo commit turned it red. `test_I3_size_bar` reads resume on the live board's git copy (origin/board-mirror), and the board grew: on 2026-12-04, 9 new steps and 2 trains were planned and 13 steps sat stalled, each printing 4 to 5 lines. Measured: 23,561 bytes, green-main 3,084, enforced-memory 2,582, the queue 2,462.\n\n### What is said once now\n- a stalled step's checkpoint: when its branch tip is the checkpoint the post names, the branch line is dropped (the post's line says branch, time and pushed)\n- the web caveat \"run it once get_session says its session ended\": once under the trains, not on each of 13 relaunch lines\n- the history advice \"look it up before you act on that train\": once, not on each of 11 trains\n- a held reason is cut at 70 characters, a title at 64, a train goal at 120, a branch commit subject at 72 (the checkpoint commit's repeated step id is dropped)\n- the queue in resume lists only steps that can start or wait, cut at 120 characters; running and held steps are counted on one line (they are under their trains); `kit.py queue` keeps everything\n\n### Tests (tests/test_lr1_lean_resume.py, class SaidOnce)\nOne test per case, I1 to I4 and I6, each with a stress variant; I6 runs on the live board's git copy.",
  "branch": "red-lr1-lean-resume",
- "breaks": "revert",
- "check": "python3 -m pytest -v tests/test_lr1_lean_resume.py tests/test_cl17_crash_continue.py tests/test_train_and_task_train.py",
+ "breaks": "revert b82aa751",
+ "check": "python3 -m pytest -v tests/test_lr1_lean_resume.py tests/test_cl17_crash_continue.py tests/test_cl44_agy_runtime.py::Bug11ResumeNamesWorkLocations",
  "checkpoint": {
   "at": "2026-12-04T11:18:36Z",
   "branch": "red-lr1-lean-resume",
@@ -118,7 +119,7 @@
  "task": "Goal: `tests/test_lr1_lean_resume.py` fails on main at c0ab89411, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_lr1_lean_resume.py",
  "train": "green-main",
- "updated_at": "2026-12-04T11:26:07Z",
+ "updated_at": "2026-12-04T11:27:03Z",
  "verdict": "Fixed: resume on the live board is now 19,089 bytes against the 20,000 limit (it was 23,561); no commit had broken it, the board grew, so the repeated text was cut and the test passes alone and with all suites.",
  "work_branch": "red-resume-attached-boar",
  "working_by": "owner"
