@@ -8,7 +8,10 @@
   "tests/test_cl30_kit_scripts.py",
   "tests/test_cl51_computer_artifact.py",
   "tests/test_handoff.py",
-  "tests/test_launch.py"
+  "tests/test_launch.py",
+  "kit/board/board_server.py",
+  ".kit/board_server.py",
+  "tests/test_bd1_newer_by_updated_at.py"
  ],
  "entries": [
   {
@@ -54,6 +57,20 @@
     "kit/board/board_server.py"
    ],
    "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  },
+  {
+   "ask": "BD1: a post went back to an older copy (QU1's launch wiped to planned) after a save, a reconcile or a seed: reconcile, mirror-sync, sync-db and the seed keep the copy with the newer updated_at (none counts as oldest), never the newer commit or write; a save sends only what this board changed (seeds, receives and reconciles are labelled kit-sync in the changes log)",
+   "read": [
+    "scripts/kit.py::newer_doc",
+    "scripts/kit.py::changed_here",
+    "scripts/kit.py::change_is_sync",
+    "scripts/kit.py::reconcile",
+    "scripts/kit.py::sync_db",
+    "kit/board/board_server.py::seed_from_mirror",
+    "test:tests/test_bd1_newer_by_updated_at.py"
+   ],
+   "by": "bd1-reconcile-and-save-never-put-back-an-old",
+   "was": "rule:newer-by-updated-at"
   }
  ],
  "pipes": [
@@ -80,8 +97,27 @@
    "to": "test:tests/test_launch.py",
    "kind": "proved-by",
    "check": "text:tests/test_launch.py::CL67: the Trains card"
+  },
+  {
+   "from": "scripts/kit.py::reconcile",
+   "to": "scripts/kit.py::newer_doc",
+   "kind": "decides-by",
+   "check": "test:tests/test_bd1_newer_by_updated_at.py"
+  },
+  {
+   "from": "scripts/kit.py::sync_db",
+   "to": "scripts/kit.py::changed_here",
+   "kind": "sends-only",
+   "check": "test:tests/test_bd1_newer_by_updated_at.py"
   }
  ],
- "traps": [],
+ "traps": [
+  {
+   "symptom": "a step launched on one board is back to planned after other boards saved (QU1, 2026-12-04)",
+   "cause": "boards seeded before the launch committed their whole board, so the stale copy (no updated_at) got the newest commit; reconcile took git's copy when its commit was newer than this board's write",
+   "guard": "test:tests/test_bd1_newer_by_updated_at.py::Boards",
+   "by": "bd1-reconcile-and-save-never-put-back-an-old"
+  }
+ ],
  "known_false": []
 }
