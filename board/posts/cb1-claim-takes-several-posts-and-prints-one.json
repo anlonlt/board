@@ -12,7 +12,7 @@
  "part": "CB1",
  "planned_by": "orchestrator",
  "runner": "claude-web",
- "session_id": "pending: create_session (board-cb1)",
+ "session_id": "session_01AE1HGiGqZN13Ywh39UW7Md",
  "sources": [
   "chat 2026-12-04"
  ],
@@ -20,6 +20,6 @@
  "task": "1. kit.py claim accepts several posts (and --all-running) and prints ONE ArtifactData query/read for their versions and ONE batch write, never one call per post. 2. The same batching wherever the kit prints several Artifact writes in a row (artifact post <id>...). Owner, 2026-12-04 chat: 'is batch command not supposed to be done automatically?' (orchestrator 5 claiming 5 parts cost 5 reads + a hand-made batch). Done when: a test claims 5 posts and gets exactly 1 read and 1 batch call printed.",
  "title": "claim takes several posts and prints one batch: one read, one write",
  "train": "board-writes",
- "updated_at": "2026-12-04T11:59:08Z",
+ "updated_at": "2026-12-04T11:59:20Z",
  "working_by": "owner"
 }
