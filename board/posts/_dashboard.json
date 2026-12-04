@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T12:54:24Z",
+ "created_at": "2026-12-04T12:55:07Z",
  "rows": [
   {
    "at": 14,
@@ -8,7 +8,7 @@
    "name": "Board data",
    "note": "Next: end_session says why a push failed",
    "post": "cl46-end-session-says-why-a-push-failed",
-   "state": "running",
+   "state": "ready",
    "steps": [
     "The board travels in git, always current (mirror synced on every step)",
     "A web session reconciles its Artifact with GitHub at its start",
@@ -465,5 +465,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-04T12:54:24Z"
+ "updated_at": "2026-12-04T12:55:07Z"
 }
