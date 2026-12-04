@@ -7693,7 +7693,7 @@ def trains_close(train, why="", db_path=None):
 
 def _step_open(q):
     st = str(q.get("status") or "").lower()
-    return not (st.startswith("complete") or st in ("done", "dropped", "removed") or str(q.get("column") or "") == "done"
+    return not (st.startswith("complete") or st in _CLOSED or st == "removed" or str(q.get("column") or "") == "done"
                 or st.startswith("checked"))
 
 
@@ -8480,7 +8480,7 @@ def _red_suite(p):
 
 
 def _open_step(p):
-    return not p.get("removed") and str(p.get("status") or "").lower() not in ("complete", "dropped", "done") and p.get("column") != "done"
+    return not p.get("removed") and str(p.get("status") or "").lower() not in _CLOSED and p.get("column") != "done"
 
 
 def red_steps(posts):
@@ -12090,7 +12090,7 @@ def split_lines(posts):
     for pid, p in sorted(posts.items()):
         if pid.startswith("_") or not isinstance(p, dict) or p.get("kept_whole") or p.get("removed"):
             continue
-        if str(p.get("status") or "").lower() in ("complete", "done", "dropped") or str(p.get("column") or "") == "done":
+        if str(p.get("status") or "").lower() in _CLOSED or str(p.get("column") or "") == "done":
             continue
         why = split_check(p.get("subtasks"))
         if why:
@@ -12984,7 +12984,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         for pid, p in sorted(posts.items()):
             if pid.startswith("_") or not isinstance(p, dict) or not p.get("session_id"):
                 continue
-            if str(p.get("status") or "").lower() in ("complete", "done", "dropped") or str(p.get("column") or "") == "done":
+            if str(p.get("status") or "").lower() in _CLOSED or str(p.get("column") or "") == "done":
                 continue
             out.append("- %s%s -> %s" % (pid, (" [repo %s]" % p["_board"]) if p.get("_board") else "", p["session_id"]))
         out += ["", "Watch: `python3 -I .kit/board_cli.py comments next --timeout 300` (run_in_background); forward the "
