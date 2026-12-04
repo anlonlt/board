@@ -18,13 +18,15 @@
   "checkpoint": {
    "branch": "red-g2f-cl89-redo-board"
   },
-  "decision": "pending",
+  "decided_at": "2026-12-04T12:29:07Z",
+  "decision": "continue",
   "evidence": [
    "merge of the trunk at 11:45",
    "merge of the trunk at 11:56",
    "merge of the trunk at 12:07"
   ],
   "kind": "trunk chase",
+  "note": "false trunk chase: main's own merges were counted; fixed on main at 93e7f9dd. Merge main once and carry on.",
   "session": "92d596a1-acd4-5f5f-ba0c-63ff77ab48aa",
   "why": "the trunk merged into this branch 3 times in 22 min"
  },
