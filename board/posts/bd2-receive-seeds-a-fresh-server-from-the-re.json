@@ -1,13 +1,30 @@
 {
+ "artifacts": [
+  ".board/map/modules/board-store.json",
+  ".board/map/modules/memory.json",
+  ".board/memory/redo/_designed.jsonl",
+  ".board/memory/redo/cl16-the-board-travels-in-git-always-current.jsonl",
+  ".board/memory/redo/cl67-the-orchestrator-s-push-never-sends-the.jsonl",
+  ".board/memory/redo/cl81-a-part-is-refused-only-for-work-it-took.jsonl",
+  "scripts/kit.py",
+  "tests/test_bd2_receive_cards.py"
+ ],
+ "bars": [
+  "2 of 693 documents differ after seeding this repo's real mirror, exactly the two server-built cards (the cause of the conflict)",
+  "15 of 15 tests pass with the fix; 13 of 14 (before the 15th) fail without it (breaks: revert)",
+  "receive into a fresh server seeded from this repo's real mirror: 1 of 1 runs received, 0 conflicts (was: Divergent record on the Where we are card, every time)",
+  "7 of 7 committed redo rows moved to the one spelling \"the part's session\" (0 left with \"the part s session\")"
+ ],
  "body": "reproduced the _dashboard divergence on this repo's real mirror; fixing receive for server-derived cards",
  "branch": "bd2",
+ "breaks": "revert 516f0697f83241ce14fef0a93ab30b4daa9a0da0",
+ "check": "KIT_TEST=1 python3 -I tests/test_bd2_receive_cards.py -v",
  "checkpoint": {
   "at": "2026-12-04T12:58:33Z",
   "branch": "bd2",
   "pushed": true,
   "sha": "d1c1ef20"
  },
- "claimed_at": "2026-12-04T12:55:08Z",
  "column": "info",
  "created_at": "2026-12-04T12:44:29Z",
  "differs": "BD2: builds on BD1, which made reconcile, saves and the seed keep the newer copy by updated_at; differs: it makes kit.receive seed a freshly started server from a real mirror without the 409 batch_conflict on _dashboard, and removes redo's DeprecationWarning and lost apostrophe.",
@@ -17,6 +34,27 @@
   "bytes": 14423
  },
  "from": "orchestrator",
+ "goal_test": {
+  "at": "2026-12-04T13:11:13Z",
+  "cases": {
+   "I8": {
+    "fixtures": [
+     "a local server the test started (127.0.0.1:34311)"
+    ],
+    "pass": false,
+    "ran": 1,
+    "real": [],
+    "tests": [
+     "TestRealMirror.test_I8_receive_into_a_fresh_server_seeded_from_this_repo_s_real_mirror"
+    ],
+    "tests_pass": true,
+    "why": "its tests read no real data, only a local server the test started (127.0.0.1:34311): a goal test runs on the live board, this repo's own files, Harmonize or the French repo, never only a fixture the step built (it ran git -C /home/user/board rev-parse --verify --quiet origin/board-mirror; git -C /tmp/tmpnx1mquvf init -q --bare -b board-mirror /tmp/tmpnx1mquvf/remote.git: a test that reads the data in another process is not seen; read it in the test itself)"
+   }
+  },
+  "commit": "f3c848e9",
+  "pass": false
+ },
+ "handoff": "receive treats posts/_dashboard and posts/_trains as derived (kit.DERIVED_CARDS): git's copy is applied only when newer by updated_at and not empty or placeholder (kit._card_arrives), written after the posts and unpinned. Any other server-derived document added later belongs in DERIVED_CARDS. The orchestrator's harmonize run: seed a fresh server from harmonize's board-mirror, then kit.receive: expect \"received\".",
  "heartbeat": "2026-12-04T12:58:33Z",
  "intent": {
   "at": "2026-12-04T12:48:25Z",
@@ -100,16 +138,22 @@
  "landed": "516f0697f83241ce14fef0a93ab30b4daa9a0da0",
  "landed_at": "2026-12-04T12:46:30Z",
  "launched_at": "2026-12-04T12:45:45Z",
+ "loop": {
+  "decided_at": "2026-12-04T13:11:56Z",
+  "decision": "continue",
+  "note": "each refusal is fixable: breaks = revert <start commit>; name stress_I8 in the check; make I8 pass on the real mirror"
+ },
+ "not_checked": [
+  "harmonize's own board: the orchestrator's real-project run (CL38), pending; this repo's real mirror was run instead",
+  "the seed's \"N blobs missing\" warning (I7, outside: files, not board documents)",
+  "tests/test_checklist_features.py failed once in a full run and passes alone and on the trunk: a random share token starting with '-' is read as an option by the CLI (pre-existing flake, not this change)"
+ ],
  "orchestrator": "session_01AE1HGm1uiR5tpEh1Di5UmY",
  "orchestrator_device": "web",
  "orchestrator_name": "session_01AE1HGm1uiR5tpEh1Di5UmY",
- "orchestrator_unreached": null,
  "part": "BD2",
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
- "review_orchestrator": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
- "review_orchestrator_device": "web",
- "review_orchestrator_name": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
  "runner": "claude-web",
  "session_id": "session_01AE1HGguC2scq5m35DGCfQF",
  "sources": [
@@ -120,17 +164,17 @@
  "subtasks": [
   {
    "n": 1,
-   "status": "doing",
+   "status": "done",
    "title": "receive skips or applies the derived cards (_dashboard, _trains) by date, never a 409 or Divergent"
   },
   {
    "n": 2,
-   "status": "doing",
+   "status": "done",
    "title": "redo_kind: no DeprecationWarning, apostrophes kept"
   },
   {
    "n": 3,
-   "status": "doing",
+   "status": "done",
    "title": "tests from the intent cases + real mirror run"
   }
  ],
@@ -138,6 +182,7 @@
  "title": "receive seeds a fresh server from the real mirror without a 409, and redo prints no warnings",
  "train": "board-data",
  "updated_at": "2026-12-04T12:58:33Z",
+ "verdict": "Fixed: a fresh server seeded from this repo's real board (693 documents) now receives with no conflict, where it stopped on the Where we are card every time; redo kinds keep apostrophes, no warning.",
  "work_branch": "main",
  "working_by": "owner"
 }
