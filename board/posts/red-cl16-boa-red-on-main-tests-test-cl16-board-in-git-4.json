@@ -16,11 +16,13 @@
  "planned_by": "orchestrator",
  "red_main_commit": "f153c1fa6b3bb8a944c92e4cc0a33b6789e9dc7e",
  "red_on_main": "tests/test_cl16_board_in_git.py",
+ "removed": true,
  "repo": "anlonlt/board",
- "status": "held: 4th false red for cl16 today (green on main each time); RM1 (session_01AE1HGm6dEANpsgotkXx4G5) fixes how reds are filed ",
+ "result": "Dropped: tests/test_cl16_board_in_git.py is green again on a3a6cf88.",
+ "status": "dropped",
  "task": "Goal: `tests/test_cl16_board_in_git.py` fails on main at f153c1fa6, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_cl16_board_in_git.py",
  "train": "green-main",
- "updated_at": "2026-12-04T12:34:22Z",
+ "updated_at": "2026-12-04T17:57:08Z",
  "work_branch": "red-g2f-cl89-redo-board"
 }

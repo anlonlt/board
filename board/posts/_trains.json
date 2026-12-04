@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T17:53:31Z",
+ "created_at": "2026-12-04T17:59:16Z",
  "rows": [
   {
    "also": [],
@@ -20,7 +20,8 @@
     "CL73",
     "G2F-CL72",
     "BD1",
-    "BD2"
+    "BD2",
+    "LF1"
    ],
    "parent": "",
    "part": "P-board-data",
@@ -115,13 +116,12 @@
     "RED-LR1-LEAN-RESUME",
     "RED-EM2-LEDGER-CHECKS-2",
     "RED-RESUME-ATTACHED-BOAR-2",
-    "RED-EM2-LEDGER-CHECKS-3",
-    "RED-G2F-CL89-REDO-BOARD",
-    "RED-RED-EM2-BEHIND-TRUNK",
     "RED-LR1-LEAN-RESUME-3",
-    "RED-CL16-BOARD-IN-GIT-4",
     "q-resume-s-size-bar-keep-20-000-or-use-the",
+    "RED-RED-EM2-BEHIND-TRUNK",
     "RED-CL64-WEB-LIVENESS",
+    "RED-G2F-CL89-REDO-BOARD",
+    "RED-EM2-LEDGER-CHECKS-3",
     "RED-CB1-CLAIM-BATCH"
    ],
    "parent": "",
@@ -270,7 +270,7 @@
    ],
    "parent": "",
    "part": "P-takeover",
-   "post": "cl64-resume-sees-whether-a-web-part-is-alive",
+   "post": "cl66-two-orchestrators-each-keep-their-addres",
    "prompt": "",
    "session": "",
    "state": "running",
@@ -431,6 +431,19 @@
   {
    "also": [],
    "children": [
+    "CU1"
+   ],
+   "parent": "",
+   "part": "P-one-pass",
+   "post": "cu1-one-pass-main-green-again-the-five-live",
+   "prompt": "",
+   "session": "",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [
     "PL1"
    ],
    "parent": "",
@@ -486,7 +499,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D0",
-   "post": "demo-done-4",
+   "post": "demo-done",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -494,13 +507,15 @@
   },
   {
    "also": [],
-   "children": [],
-   "parent": "P-release",
+   "children": [
+    "R2"
+   ],
+   "parent": "P-runners",
    "part": "R1",
-   "post": "demo-done-3",
+   "post": "r1-antigravity-on-the-web-how-far-it-runs-t",
    "prompt": "",
-   "session": "",
-   "state": "done",
+   "session": "6319c198-c54b-4220-bce1-3cde2b58cf98",
+   "state": "held",
    "store": []
   },
   {
@@ -541,7 +556,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D2",
-   "post": "demo-todo-3",
+   "post": "demo-info-2",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -561,34 +576,36 @@
   {
    "also": [],
    "children": [],
-   "parent": "R1",
+   "parent": "P-runners",
    "part": "R2",
-   "post": "demo-q-2",
+   "post": "r2-gemini-tasks-how-far-it-runs-the-board-k",
    "prompt": "",
    "session": "",
-   "state": "done",
+   "state": "held",
    "store": []
   },
   {
    "also": [],
    "children": [],
-   "parent": "R1",
+   "parent": "P-runners",
    "part": "R2",
-   "post": "demo-todo-2",
+   "post": "r2-gemini-tasks-how-far-it-runs-the-board-k",
    "prompt": "",
    "session": "",
-   "state": "done",
+   "state": "held",
    "store": []
   },
   {
    "also": [],
-   "children": [],
-   "parent": "P-release",
+   "children": [
+    "R2"
+   ],
+   "parent": "P-runners",
    "part": "R1",
-   "post": "demo-info-1",
+   "post": "r1-antigravity-on-the-web-how-far-it-runs-t",
    "prompt": "",
-   "session": "",
-   "state": "done",
+   "session": "6319c198-c54b-4220-bce1-3cde2b58cf98",
+   "state": "held",
    "store": []
   },
   {
@@ -596,7 +613,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D1",
-   "post": "demo-question",
+   "post": "demo-todo",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -1602,7 +1619,7 @@
    "post": "cl64-resume-sees-whether-a-web-part-is-alive",
    "prompt": "",
    "session": "session_01AE1HGi6vW819dFs8W34Bco",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -1722,10 +1739,10 @@
    "children": [],
    "parent": "P-runners",
    "part": "R9",
-   "post": "r9-a-new-step-is-compared-with-every-open-a",
+   "post": "r9-a-test-run-too-long-for-this-computer-ru",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "idle",
    "store": []
   },
   {
@@ -2580,18 +2597,7 @@
    "post": "red-lr1-lean-red-on-main-tests-test-lr1-lean-resume-p-3",
    "prompt": "",
    "session": "session_01AE1HGkmkux2LDkeY6BbZUw",
-   "state": "running",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-green-main",
-   "part": "RED-CL16-BOARD-IN-GIT-4",
-   "post": "red-cl16-boa-red-on-main-tests-test-cl16-board-in-git-4",
-   "prompt": "",
-   "session": "",
-   "state": "held",
+   "state": "done",
    "store": []
   },
   {
@@ -2758,8 +2764,30 @@
    "session": "",
    "state": "you",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-board-data",
+   "part": "LF1",
+   "post": "lf1-bd1-and-cn1-land-their-branches-take-mai",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-one-pass",
+   "part": "CU1",
+   "post": "cu1-one-pass-main-green-again-the-five-live",
+   "prompt": "",
+   "session": "session_01AE1HGiTaE83rjdE3PkDPNQ",
+   "state": "running",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T17:53:31Z"
+ "updated_at": "2026-12-04T17:59:16Z"
 }

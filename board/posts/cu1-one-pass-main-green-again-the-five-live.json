@@ -1,0 +1,93 @@
+{
+ "body": "The owner, 2026-12-04 (chat with orchestrator 6, comment orch6-one-pass-1342): one clean pass on every problem at once costs less than many small fix parts. This part replaces the five red-on-main steps below; work from main (origin/main), never from orch6.\n\nRed on main now (checked by orchestrator 7 on origin/main afdc8578, 17:55 UTC); every failing test reads the live board, ledger or redo log:\n1. tests/test_em2_ledger_checks.py: I1 (R16 names no check) and I8. The designs for R16, R17 (on this post's predecessor RED-EM2-LEDGER-CHECKS-3) and R18 (on DY1) are recorded with no check yet: write each check (a test that fails under a break) and record it with `kit.py ledger`.\n2. tests/test_red_em2_behind_trunk.py: I1, I4 and its stress test (same cause as 1: the real ledger fails EM2).\n3. tests/test_g2f_cl89_redo_board.py: I5 and its stress test: on the real redo log, 2 causes hit twice have no step (its own: loop: refused again x7; its own: loop: trunk chase x2), and refused board writes are filed as conflicts with the trunk. Fix the filing and give each cause its step (LG3 and LG2 cover them: link them).\n4. tests/test_cl64_web_liveness.py: I8 and its stress test on the live board (StopIteration: no web part found when every part is archived). A board with no running web part must pass.\n5. tests/test_cb1_claim_batch.py: I6 on the real board (the running list differs as steps open and close). The test must hold as the board's data grows (DY1's rule: no bar raised, no data trimmed).\n6. The intent gate (IG1's piece): date a step's intent from its first intent call, a refused one included (SW3: save-hook checkpoint 12:56:45 between a refused call and the accepted 12:57:15). Then SW3 (branch sw3, already merged onto main by its end_session) passes done.\n\nFinish: `python3 scripts/run_all_tests.py --all` shows 0 failed on main, then done.\n",
+ "branch": "cu1",
+ "column": "info",
+ "created_at": "2026-12-04T17:57:53Z",
+ "from": "orchestrator",
+ "kept_whole": "the owner, 2026-12-04: one clean pass on every problem at once costs less than many small fix parts (orch6-one-pass-1342)",
+ "kind": "bug",
+ "launched_at": "2026-12-04T17:59:02Z",
+ "launched_out_of_order": {
+  "at": "2026-12-04T17:59:02Z",
+  "was": "CU1 waits: CL86 goes first (shares run_all_tests.py)",
+  "why": "main is red on 5 suites; every part meets them; CU1 does not edit run_all_tests.py"
+ },
+ "not_after": {
+  "steps": [
+   "DY1",
+   "IG1",
+   "LG2",
+   "LG3",
+   "RED-EM2-LEDGER-CHECKS-3",
+   "SW3"
+  ],
+  "why": "folds the red steps and IG1's gate piece; their parts are archived"
+ },
+ "orchestrator": "session_01AE1HGk8DwxJjE5M23KmP6t",
+ "orchestrator_device": "web",
+ "orchestrator_name": "session_01AE1HGk8DwxJjE5M23KmP6t",
+ "part": "CU1",
+ "planned_by": "orchestrator",
+ "runner": "claude-web",
+ "session_id": "session_01AE1HGiTaE83rjdE3PkDPNQ",
+ "status": "in progress",
+ "subtasks": [
+  {
+   "files": [
+    "kit.py",
+    "tests/test_em2_ledger_checks.py"
+   ],
+   "from": "task",
+   "n": 1,
+   "status": "open",
+   "title": "tests/test_em2_ledger_checks.py: I1 (R16 names no check) and I8. The designs for R16, R17 (on this..."
+  },
+  {
+   "files": [
+    "tests/test_red_em2_behind_trunk.py"
+   ],
+   "from": "task",
+   "n": 2,
+   "status": "open",
+   "title": "tests/test_red_em2_behind_trunk.py: I1, I4 and its stress test (same cause as 1: the real ledger..."
+  },
+  {
+   "files": [
+    "tests/test_g2f_cl89_redo_board.py"
+   ],
+   "from": "task",
+   "n": 3,
+   "status": "open",
+   "title": "tests/test_g2f_cl89_redo_board.py: I5 and its stress test"
+  },
+  {
+   "files": [
+    "tests/test_cl64_web_liveness.py"
+   ],
+   "from": "task",
+   "n": 4,
+   "status": "open",
+   "title": "tests/test_cl64_web_liveness.py: I8 and its stress test on the live board (StopIteration"
+  },
+  {
+   "files": [
+    "tests/test_cb1_claim_batch.py"
+   ],
+   "from": "task",
+   "n": 5,
+   "status": "open",
+   "title": "tests/test_cb1_claim_batch.py: I6 on the real board (the running list differs as steps open and..."
+  },
+  {
+   "from": "task",
+   "n": 6,
+   "status": "open",
+   "title": "The intent gate (IG1's piece)"
+  }
+ ],
+ "task": "The owner, 2026-12-04 (chat with orchestrator 6, comment orch6-one-pass-1342): one clean pass on every problem at once costs less than many small fix parts. This part replaces the five red-on-main steps below; work from main (origin/main), never from orch6.\n\nRed on main now (checked by orchestrator 7 on origin/main afdc8578, 17:55 UTC); every failing test reads the live board, ledger or redo log:\n1. tests/test_em2_ledger_checks.py: I1 (R16 names no check) and I8. The designs for R16, R17 (on this post's predecessor RED-EM2-LEDGER-CHECKS-3) and R18 (on DY1) are recorded with no check yet: write each check (a test that fails under a break) and record it with `kit.py ledger`.\n2. tests/test_red_em2_behind_trunk.py: I1, I4 and its stress test (same cause as 1: the real ledger fails EM2).\n3. tests/test_g2f_cl89_redo_board.py: I5 and its stress test: on the real redo log, 2 causes hit twice have no step (its own: loop: refused again x7; its own: loop: trunk chase x2), and refused board writes are filed as conflicts with the trunk. Fix the filing and give each cause its step (LG3 and LG2 cover them: link them).\n4. tests/test_cl64_web_liveness.py: I8 and its stress test on the live board (StopIteration: no web part found when every part is archived). A board with no running web part must pass.\n5. tests/test_cb1_claim_batch.py: I6 on the real board (the running list differs as steps open and close). The test must hold as the board's data grows (DY1's rule: no bar raised, no data trimmed).\n6. The intent gate (IG1's piece): date a step's intent from its first intent call, a refused one included (SW3: save-hook checkpoint 12:56:45 between a refused call and the accepted 12:57:15). Then SW3 (branch sw3, already merged onto main by its end_session) passes done.\n\nFinish: `python3 scripts/run_all_tests.py --all` shows 0 failed on main, then done.\n",
+ "title": "One pass: main green again, the five live-data reds and the intent gate",
+ "train": "one-pass",
+ "updated_at": "2026-12-04T17:59:16Z",
+ "working_by": "owner"
+}
