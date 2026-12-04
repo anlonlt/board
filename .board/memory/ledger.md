@@ -247,3 +247,11 @@ theme: a broken guard is fixed, never worked around
 quote: So why are you skipping over the broken loop guard instead of fixing it ? Isn't it supposed to be a rule ? Why are you not listening to rules ?
 source: chat 2026-12-04
 created_at: 2026-12-04T12:06:55Z
+
+## R17 (rule, active): Orchestrator 5 asked the owner to choose (relaunch CL89, narrow a guard) while in auto mode
+scope: project
+enforced_by: open
+theme: the orchestrator never asks the owner what it can decide: it acts and reports
+quote: Why the fuck are you asking be the question??? Are you not on fucking auto mode ????
+source: chat 2026-12-04
+created_at: 2026-12-04T12:15:30Z
