@@ -111,5 +111,17 @@
   }
  ],
  "traps": [],
- "known_false": []
+ "known_false": [],
+ "shared": {
+  "name": "hooks",
+  "files": [
+   "kit/hooks/*.py",
+   ".kit/hooks/*.py",
+   "kit/hook.py",
+   ".kit/hook.py",
+   "kit/user_hooks.py",
+   ".kit/user_hooks.py"
+  ],
+  "why": "every session of every role runs these hooks: two steps changing them at once break each other's sessions"
+ }
 }

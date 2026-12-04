@@ -8252,8 +8252,144 @@ def _q_damage(text):
     return ""
 
 
-def step_facts(pid, q, areas=None):
-    """The facts the queue reads about one step: damage, bug, files, areas, the parts it says it comes after."""
+# QU1 (the owner, 2026-12-04, to orchestrator 4): the queue reads MAP6's domain modules, not only file names. A step
+# touches the anchors of a module its files or text name (a function, a command, a route; a whole file when it names no
+# function in it); two steps on one anchor, or one on a whole file and the other on a function of it, never run side by
+# side, and two on different anchors of one module do. Two steps naming one command never run at once. A module's
+# `shared` ground (hooks, landing, board data: `{"name", "files", "why"}`) serialises: a step on it runs alone.
+QUEUE_CMD = re.compile(r"(?<![\w/.-])((?:[\w-]+/)*([\w-]+\.py))\s+([a-z][a-z0-9-]{1,30})(?![\w.-])")
+QUEUE_IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+_QUEUE_MAP_CACHE = {}
+
+
+def queue_modules(root=None):
+    """{domain: module} from <root>/.board/map/modules/*.json (MAP6); a module that does not read is left out (the
+    queue then decides from files, as before). Cached on the files' mtimes."""
+    d = os.path.join(root or ROOT, ".board", "map", "modules")
+    try:
+        names = sorted(f for f in os.listdir(d) if f.endswith(".json"))
+    except OSError:
+        return {}
+    key = (d, tuple((n, os.path.getmtime(os.path.join(d, n))) for n in names))
+    if key in _QUEUE_MAP_CACHE:
+        return _QUEUE_MAP_CACHE[key]
+    out = {}
+    for n in names:
+        try:
+            with open(os.path.join(d, n), encoding="utf-8") as fh:
+                m = json.load(fh)
+        except (OSError, ValueError):
+            continue
+        if isinstance(m, dict):
+            out[n[:-5]] = m
+    _QUEUE_MAP_CACHE.clear()
+    _QUEUE_MAP_CACHE[key] = out
+    return out
+
+
+def _q_anchor(a):
+    """(kind, file basename or "", name or ""): `scripts/kit.py::queue_rank` -> ("code", "kit.py", "queue_rank");
+    `cmd:kit.py queue` -> ("cmd", "kit.py", "kit.py queue"); `route:/_api/x` -> ("route", "", "/_api/x"); a file or
+    test file alone -> ("file", basename, "")."""
+    a = str(a or "").strip()
+    m = re.match(r"^(cmd|route|test|text|probe|file):(?!:)\s*(.*)$", a)
+    kind, rest = (m.group(1), m.group(2).strip()) if m else ("file", a)
+    if kind == "probe":
+        return ("probe", "", "")
+    if kind == "cmd":
+        w = rest.split()
+        return ("cmd", os.path.basename(w[0]) if w else "", " ".join([os.path.basename(w[0])] + w[1:2]) if w else "")
+    if kind == "route":
+        return ("route", "", rest.split()[-1] if rest.split() else "")
+    f, _, name = rest.partition("::")
+    base = os.path.basename(f.strip())
+    if kind == "text" or not name.strip():
+        return ("file", base, "")
+    name = name.strip().split(".")[-1].split("(")[0].strip()
+    return ("code", base, name) if QUEUE_IDENT.fullmatch(name or "") else ("file", base, "")
+
+
+def _q_cmd_known(script, sub, root=None):
+    """Is `sub` a subcommand of `script` (its name in quotes in the script, as MAP6's cmd: anchors resolve)? Unknown
+    script: taken as said."""
+    root = root or ROOT
+    for home in ("scripts", "kit/board", "kit", ".kit", "."):
+        p = os.path.join(root, home, script)
+        if os.path.isfile(p):
+            try:
+                with open(p, encoding="utf-8", errors="replace") as fh:
+                    src = fh.read()
+            except OSError:
+                return True
+            return re.search(r"[\"']%s[\"']" % re.escape(sub), src) is not None
+    return True
+
+
+def _q_commands(q, root=None):
+    """The commands a step's text names (`kit.py queue`, `board_cli.py reply`), each checked against its script."""
+    out = set()
+    for m in QUEUE_CMD.finditer(_q_text(q)):
+        if _q_cmd_known(m.group(2), m.group(3), root):
+            out.add("%s %s" % (m.group(2), m.group(3)))
+    out.update(str(c).strip() for c in _as_list(q.get("commands")) if str(c).strip())
+    return out
+
+
+def _q_map(q, modules):
+    """What a step touches on the map: {"anchors": {(domain, kind, file, name)}, "files": {(domain, basename)},
+    "commands": {"kit.py queue"}, "shared": {name: domain}}. An anchor is named by its function or route in the text,
+    or by its command; a module's file the step names, with no function of it named, is touched whole."""
+    text = _q_text(q)
+    words = set(QUEUE_IDENT.findall(text))
+    paths = _q_paths(q)
+    bases = {os.path.basename(f) for f in paths}
+    cmds = _q_commands(q)
+    anchors, files, shared = set(), set(), {}
+    for dom, m in (modules or {}).items():
+        named_in = set()
+        entries = [e for e in m.get("entries") or [] if isinstance(e, dict)]
+        groups = [[str(x) for x in e.get("read")] for e in entries if isinstance(e.get("read"), list)]
+        groups += [[p.get(k) for k in ("from", "to", "check") if p.get(k)] for p in m.get("pipes") or [] if isinstance(p, dict)]
+        groups += [[t.get("guard")] for t in m.get("traps") or [] if isinstance(t, dict) and t.get("guard")]
+        for g in groups:
+            hit = []
+            for a in g:
+                kind, base, name = _q_anchor(a)
+                if kind == "code" and name in words and ("_" in name or len(name) >= 6 or base in bases):
+                    hit.append((dom, kind, base, name))
+                elif kind == "cmd" and name in cmds:
+                    hit.append((dom, kind, base, name))
+                elif kind == "route" and name and name in text:
+                    hit.append((dom, kind, base, name))
+            if any(h[1] == "code" for h in hit):    # a function of an entry that holds a command changes that command
+                for a in g:
+                    kind, base, name = _q_anchor(a)
+                    if kind == "cmd":
+                        cmds.add(name)
+            anchors.update(hit)
+            named_in.update(h[2] for h in hit if h[2])
+        globs = [g for g in m.get("files") or [] if isinstance(g, str)]
+        afiles = {_q_anchor(a)[1] for g in groups for a in g} - {""}
+        for f in paths:
+            b = os.path.basename(f)
+            if b in named_in:
+                continue
+            if b in afiles or any(fnmatch.fnmatch(f, g) or os.path.basename(g) == b for g in globs):
+                files.add((dom, b))
+        sh = m.get("shared")
+        for s_ in (sh if isinstance(sh, list) else [sh] if isinstance(sh, dict) else []):
+            if not isinstance(s_, dict) or not s_.get("name"):
+                continue
+            sg = [g for g in _as_list(s_.get("files")) if isinstance(g, str)]
+            if any(fnmatch.fnmatch(f, g) or fnmatch.fnmatch(os.path.basename(f), os.path.basename(g))
+                   for f in paths for g in sg):
+                shared[str(s_["name"])] = dom
+    return {"anchors": anchors, "files": files, "commands": cmds, "shared": shared}
+
+
+def step_facts(pid, q, areas=None, modules=None):
+    """The facts the queue reads about one step: damage, bug, files, areas, the parts it says it comes after, and (QU1)
+    what it touches on the map: module anchors, whole files of a module, commands, shared ground."""
     text = _q_lead(q)
     kind = str(q.get("kind") or "").lower()
     said = _q_damage(text) if kind != "feature" else ""
@@ -8262,31 +8398,66 @@ def step_facts(pid, q, areas=None):
     after = q.get("after") or q.get("blocked_by") or []
     after = [after] if isinstance(after, str) else list(after)
     st = str(q.get("status") or "").lower()
+    mp = _q_map(q, queue_modules() if modules is None else modules)
     return {"id": pid, "part": str(q.get("part") or pid), "damage": damage, "bug": bug, "files": _q_files(q),
             "areas": _q_areas(q, areas), "after": [str(x) for x in after], "created": str(q.get("created_at") or ""),
             "running": "progress" in st, "damage_why": str(q.get("damage") or said), "held": step_hold(q),
-            "blocks_all": QUEUE_BLOCKS_ALL.search(_q_text(q)) is not None}
+            "blocks_all": QUEUE_BLOCKS_ALL.search(_q_text(q)) is not None,
+            "anchors": mp["anchors"], "mfiles": mp["files"], "commands": mp["commands"], "shared": mp["shared"]}
+
+
+def _q_map_clash(a, b):
+    """What two steps share on the map, each said for `kit.py queue`: ["module orchestrator: kit.py::queue_rank",
+    "command kit.py queue", "the hooks ground (module hooks-guards: a step on it runs alone)"]."""
+    out = []
+    for nm in sorted(set(a.get("shared") or {}) | set(b.get("shared") or {})):
+        out.append("the %s ground (module %s: a step on it runs alone)" % (nm, (a.get("shared") or {}).get(nm) or (b.get("shared") or {}).get(nm)))
+    for c in sorted(set(a.get("commands") or ()) & set(b.get("commands") or ())):
+        out.append("command %s" % c)
+    seen = set()
+    aa, ba = a.get("anchors") or set(), b.get("anchors") or set()
+    af, bf = a.get("mfiles") or set(), b.get("mfiles") or set()
+    for x in sorted(aa & ba):
+        if x[1] == "cmd":
+            continue                                   # said once, as a command
+        k = (x[0], "%s::%s" % (x[2], x[3]) if x[1] == "code" else x[3])
+        seen.add(k)
+    for (dom, base) in sorted(af & bf):
+        seen.add((dom, base))
+    for one, other_a in ((af, ba), (bf, aa)):          # a whole file against a function of it
+        for (dom, base) in one:
+            for x in other_a:
+                if x[2] == base and x[1] == "code":
+                    seen.add((dom, "%s (%s::%s)" % (base, base, x[3])))
+    out += ["module %s: %s" % k for k in sorted(seen)]
+    return out
 
 
 def step_pair(a, b, qa, qb):
     """What two open steps are to each other, from facts: {first: id that must go first or None, why, shares: files,
-    areas: areas}. One waits on the other when it says so (after/blocked_by), names the other's part (it builds on it),
-    or is a feature on the files of the other's bug fix."""
+    areas: areas, map: module anchors, commands, shared ground}. One waits on the other when it says so
+    (after/blocked_by), names the other's part (it builds on it), or is a feature on the files of the other's bug fix."""
     first, why = None, ""
     a_on_b = b["part"] in a["after"] or b["id"] in a["after"] or _q_names(qa, b["part"])
     b_on_a = a["part"] in b["after"] or a["id"] in b["after"] or _q_names(qb, a["part"])
     if a_on_b and b_on_a:                     # each names the other: the older one is what the newer builds on
         a_on_b, b_on_a = a["created"] > b["created"], a["created"] <= b["created"]
-    shares = sorted(a["files"] & b["files"])
+    mp = _q_map_clash(a, b)
+    # QU1: a file both name is decided by the map when the map names a function of it for each (different anchors run
+    # side by side); otherwise the file itself is shared, as before
+    by_anchor = {x[2] for x in (a.get("anchors") or ()) if x[1] == "code"} & \
+                {x[2] for x in (b.get("anchors") or ()) if x[1] == "code"}
+    whole = {x[1] for x in (a.get("mfiles") or ())} | {x[1] for x in (b.get("mfiles") or ())}
+    shares = sorted(f for f in a["files"] & b["files"] if not (f in by_anchor and f not in whole))
     areas = sorted(a["areas"] & b["areas"])
     if b_on_a:
         first, why = a["id"], "%s builds on it (names %s)" % (b["part"], a["part"])
     elif a_on_b:
         first, why = b["id"], "%s builds on it (names %s)" % (a["part"], b["part"])
-    elif (shares or areas) and a["bug"] != b["bug"]:
+    elif (shares or areas or mp) and a["bug"] != b["bug"]:
         bug, feat = (a, b) if a["bug"] else (b, a)
-        first, why = bug["id"], "a bug in what %s builds (%s)" % (feat["part"], ", ".join(shares or areas)[:60])
-    return {"first": first, "why": why, "shares": shares, "areas": areas}
+        first, why = bug["id"], "a bug in what %s builds (%s)" % (feat["part"], ", ".join(shares or areas or mp)[:60])
+    return {"first": first, "why": why, "shares": shares, "areas": areas, "map": mp}
 
 
 def _q_is_step(q):
@@ -8295,13 +8466,14 @@ def _q_is_step(q):
         str(q.get("column") or "").lower() != "question"
 
 
-def queue_facts(posts, areas=None):
+def queue_facts(posts, areas=None, modules=None):
     """(open steps, their facts, the hub): a file or area most open steps name (more than half, 4 steps or more: kit.py
     here) is not shared by itself, as in the split check (different functions of one big file merge cleanly);
     `kit.queue.strict_files: true` in .kit/config.json counts it too."""
     open_ = {pid: q for pid, q in posts.items() if isinstance(q, dict) and not pid.startswith("_") and not q.get("removed")
              and str(q.get("train") or "").strip() and _step_open(q) and _q_is_step(q)}
-    f = {pid: step_facts(pid, q, areas) for pid, q in open_.items()}
+    modules = queue_modules() if modules is None else modules
+    f = {pid: step_facts(pid, q, areas, modules) for pid, q in open_.items()}
     strict = bool(((_kit_config().get("kit") or {}).get("queue") or {}).get("strict_files")) if os.path.isfile(
         os.path.join(ROOT, ".kit", "config.json")) else False
     count = {}
@@ -8312,13 +8484,14 @@ def queue_facts(posts, areas=None):
     for x in f.values():
         x["files"] -= hub
         x["areas"] -= {k[5:] for k in hub if k.startswith("area ")}
+        x["mfiles"] = {(d, b) for d, b in x["mfiles"] if b not in hub}     # QU1: a hub file whole is no clash either
     return open_, f, hub
 
 
-def queue_rank(posts, areas=None):
+def queue_rank(posts, areas=None, modules=None):
     """Every open train step, ranked: [{id, part, place, why, running, can_start, waits}] (place 1 is launched first).
     Re-ranked whole at each call: nothing is kept between two rankings."""
-    open_, f, _hub = queue_facts(posts, areas)
+    open_, f, _hub = queue_facts(posts, areas, modules)
     deps = {pid: {} for pid in open_}          # pid -> {id it waits on: why}
     clash = {pid: {} for pid in open_}         # pid -> {id it cannot run beside: files/areas}
     ids = sorted(open_)
@@ -8328,8 +8501,8 @@ def queue_rank(posts, areas=None):
             if p["first"]:
                 later = b if p["first"] == a else a
                 deps[later][p["first"]] = p["why"]
-            if p["shares"] or p["areas"]:
-                clash[a][b] = clash[b][a] = ", ".join(p["shares"] + ["area " + x for x in p["areas"]])
+            if p["shares"] or p["areas"] or p["map"]:
+                clash[a][b] = clash[b][a] = ", ".join(p["map"] + p["shares"] + ["area " + x for x in p["areas"]])
     waiters = {pid: set() for pid in open_}    # who waits on pid, directly or not
     for pid in open_:
         seen, todo = set(), list(deps[pid])
@@ -8381,8 +8554,8 @@ def queue_rank(posts, areas=None):
     return rows
 
 
-def queue_lines(posts, areas=None, limit=40):
-    rows = queue_rank(posts, areas)
+def queue_lines(posts, areas=None, limit=40, modules=None):
+    rows = queue_rank(posts, areas, modules)
     if not rows:
         return ["No open step."]
     out = []
@@ -8401,18 +8574,19 @@ def _resume_queue(posts):
         queue_lines(posts, limit=12)
 
 
-def queue_text(posts, areas=None):
-    hub = queue_facts(posts, areas)[2]
+def queue_text(posts, areas=None, modules=None):
+    hub = queue_facts(posts, areas, modules)[2]
     return "\n".join(["# The queue (every open step against every other: damage first, then what unblocks the most, "
-                      "then bugs before features, date only for a tie; launch from the top)"] + queue_lines(posts, areas)
+                      "then bugs before features, date only for a tie; launch from the top; a wait names the module anchor, "
+                      "command, shared ground or file it shares)"] + queue_lines(posts, areas, modules=modules)
                      + (["(Named by most open steps, not a clash by itself: %s; `kit.queue.strict_files` counts it.)"
                          % ", ".join(sorted(hub))] if hub else [])) + "\n"
 
 
-def order_problem(posts, pid, areas=None):
+def order_problem(posts, pid, areas=None, modules=None):
     """None, or why launching this step now is out of order: a step ranked before it could start now, it waits on an
     open step, or it shares files with a running one. The step to launch instead is named."""
-    rows = queue_rank(posts, areas)
+    rows = queue_rank(posts, areas, modules)
     me = next((r for r in rows if r["id"] == pid), None)
     if me is None or me["running"]:
         return None
@@ -8680,8 +8854,8 @@ def pause_messages(posts, new_pid, areas=None):
         if pid == new_pid or not fr["running"]:
             continue
         p = step_pair(fn, fr, q, r)
-        if p["first"] == new_pid or p["shares"] or p["areas"]:
-            why = p["why"] or "it shares %s" % ", ".join(p["shares"] + p["areas"])
+        if p["first"] == new_pid or p["shares"] or p["areas"] or p["map"]:
+            why = p["why"] or "it shares %s" % ", ".join(p["map"] + p["shares"] + p["areas"])
             out.append({"post": pid, "part": fr["part"], "session_id": str(r.get("session_id") or ""),
                         "message": "Pause at your next save point (commit and push your branch, update your post): %s repairs "
                                    "damage (%s) and %s. Continue when it is done; `kit.py queue` shows the order."

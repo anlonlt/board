@@ -99,5 +99,17 @@
   }
  ],
  "traps": [],
- "known_false": []
+ "known_false": [],
+ "shared": {
+  "name": "landing",
+  "files": [
+   "kit/landing.py",
+   ".kit/landing.py",
+   "kit/end_session.py",
+   ".kit/end_session.py",
+   "kit/append_merge.py",
+   ".kit/append_merge.py"
+  ],
+  "why": "how every branch reaches the trunk: one change at a time, or a landing lands the other half-done"
+ }
 }

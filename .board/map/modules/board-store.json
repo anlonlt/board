@@ -83,5 +83,19 @@
   }
  ],
  "traps": [],
- "known_false": []
+ "known_false": [],
+ "shared": {
+  "name": "board data",
+  "files": [
+   "kit/board/board_server.py",
+   ".kit/board_server.py",
+   "kit/board/board_cli.py",
+   ".kit/board_cli.py",
+   "kit/board/gh_sync.py",
+   ".kit/gh_sync.py",
+   "kit/board/access.py",
+   ".kit/access.py"
+  ],
+  "why": "where every post and comment is stored and who may write it: two changes at once risk the owner's data"
+ }
 }
