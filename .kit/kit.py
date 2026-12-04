@@ -5841,7 +5841,10 @@ def redo_relaunch(pid, post=None, why="", root=None, now=None, db_path=None):
                "tokens": _session_tokens(root, str(p.get("session_id") or "")), "at": _iso_at(t)}
         before = [r for r in redo_rows(root, since=t - LOOP_RELAUNCH_HOURS * 3600)
                   if r.get("step") == pid and r.get("redone") == "launch"]
+        again = any(r.get("step") == pid and r.get("redone") == "launch" for r in redo_rows(root, since=t - 7 * 86400))
         _redo_write(row, root)
+        if again:                                    # LS2: this step relaunched before: the cause's count, said now, once
+            row["jit"] = redo_jit_line(redo_cause(fault, row["kind"]), root=root, now=t)
         if len(before) + 1 >= LOOP_RELAUNCHES:      # LG1: relaunched again and again: the orchestrator decides, not a third launch
             row["loop"] = {"kind": "relaunch", "why": "%s launched again %d times in %d h" % (pid, len(before) + 1, LOOP_RELAUNCH_HOURS),
                            "evidence": ["%s %s" % (r.get("at"), r.get("why")) for r in before][-4:] + ["%s %s" % (row["at"], why)],
@@ -6041,6 +6044,11 @@ def redo_cli(a):
         else:
             print("\n".join(redo_week_lines(days=a.days)) or "No redo in the last %d day(s)." % a.days)
         return 0
+    if a.action == "jit":                            # LS2: a hook's repeat, said once with its cause's count and remedy
+        line = redo_jit_line(a.cause, session=a.session)
+        if line:
+            print(line)
+        return 0
     if a.action == "reclassify":
         print(json.dumps(redo_reclassify(), ensure_ascii=False))
         return 0
@@ -6057,6 +6065,62 @@ def redo_cli(a):
         r = redo_relaunch(pid, why=a.why, db_path=a.db)
     print(json.dumps(r or {"redo": None}, ensure_ascii=False))
     return 1 if (r or {}).get("error") else 0
+
+
+# LS2 (the owner, 2026-12-04: redo information "should be just in time, shown when a command or call is being repeated"):
+# resume no longer opens with the week's redo; the moment a session repeats a command the log already counts for that
+# cause (a relaunch of a step, a done refused again, a refused board write retried), that cause's count and remedy are
+# said there, once per session and cause. The week stays one command away: `kit.py redo show`, `kit.py resume --redo`.
+REDO_REMEDY = (                                      # the kind's words -> what to do instead of running it again
+    (r"^relaunch", "do not launch it a third time: read its post's checkpoint and pieces, then continue only what is "
+                   "left, or close it (`kit.py loop <step>` when it keeps dying)"),
+    (r"board write refused", "send it once with `kit.py artifact post <step>`: it pins to the version the refusal named; "
+                             "never resend the write by hand"),
+    (r"stale board copy", "make the board reads resume prints first, then run it once"),
+    (r"behind the trunk|conflict", "merge the trunk once (`git fetch origin main && git merge origin/main`), run the "
+                                   "tests, then run it once"),
+    (r"carries", "drop the other step's commits from your branch (CL78), then run it once"),
+    (r"^intent", "send `kit.py intent <step>` before the first code commit, then done"),
+    (r"pieces still open|piece is marked", "mark each piece with `kit.py sub <step> \"<piece>\" --status done`, then done"),
+    (r"^breaks", "make the break plant a fault the check sees (`breaks: revert` is the cheap one)"),
+)
+REDO_REMEDY_DEFAULT = "do what the refusal's fix lines say before running it again: never a third time for one cause"
+
+
+def redo_remedy(kind):
+    k = str(kind or "")
+    return next((r for rx, r in REDO_REMEDY if re.search(rx, k, re.I)), REDO_REMEDY_DEFAULT)
+
+
+def _redo_jit_seen_path(root=None):
+    return os.path.join(root or ROOT, ".kit", "run", "redo", "_jit_shown.json")
+
+
+def redo_jit_line(cause, root=None, now=None, session=None, days=7, extra=0):
+    """LS2: the one line said when a session repeats a command whose cause the redo log already counts this week, or ""
+    (no row of that cause, or already said in this session). `cause`: "<fault>: <kind>"; `extra`: the occurrence under
+    way, not yet a row. Marks the cause said for `session` (default: this session's id)."""
+    try:
+        t = float(now if now is not None else time.time())
+        c = next((x for x in redo_causes(root, since=t - days * 86400) if x["cause"] == cause), None)
+        if not c:
+            return ""
+        sid = str(session if session is not None else (os.environ.get("CLAUDE_SESSION_ID") or os.environ.get("KIT_SESSION_ID")
+                                                       or "")) or "-"
+        path = _redo_jit_seen_path(root)
+        seen = _read_json(path) or {}
+        said = seen.get(sid) or []
+        if cause in said:
+            return ""
+        seen[sid] = said + [cause]
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        write_doc(path, seen)
+        n = c["count"] + int(extra or 0)
+        return "REDO, again: %s is counted %d time(s) this week (%.0f min, %s tokens; %s)%s. Remedy: %s." % (
+            cause, n, c["minutes"], "{:,}".format(c["tokens"]), ", ".join(c["steps"][:3]),
+            "; handed to step %s" % c["design"] if c.get("design") else "", redo_remedy(c["kind"]))
+    except Exception:  # noqa: BLE001 - a line that cannot be made is never a failed command
+        return ""
 
 
 def redo_week_lines(root=None, now=None, days=7):
@@ -7308,6 +7372,10 @@ def done(pid, db_path=None, root=None):
             record_refusal(pid, e, root=root)
     if err:                                          # CL89: a refused done is remembered; the one that passes logs the redo
         st = redo_refused(pid, "done", err, root=rroot)
+        if st and int(st.get("refusals") or 0) >= 2:  # LS2: done refused again: the cause's count, said now, once
+            jl = redo_jit_line(redo_cause(st.get("fault") or "its own", st.get("kind") or "refused"), root=rroot, extra=1)
+            if jl:
+                err.insert(0, jl)
         if st and st.get("loop"):
             # NL1: the same refusal twice is a loop in the kit, never a third try: the part stops and reports it
             err.insert(0, "LOOP (%s): done refused %s (%s). Stop here: do not run done again; run `python3 -I .kit/kit.py "
@@ -9872,6 +9940,8 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
         rd = redo_relaunch(pid, post=post, why=why)       # CL89: a step launched again is a redo row, by itself
         if rd and not rd.get("error"):
             out["redo"] = {k: rd[k] for k in ("fault", "kind", "minutes", "tokens")}
+            if rd.get("jit"):                     # LS2: just in time, in what the orchestrator reads back
+                out["redo_now"] = rd["jit"]
             if rd.get("raised"):
                 out["redo"]["raised"] = rd["raised"]
             if rd.get("loop"):                    # LG1: said to the orchestrator that launches it, and on the post
@@ -10086,6 +10156,8 @@ def launch_text(r):
             lines.append("Its session tests on: %s; the part runs its real-project check in a scratch local clone or read-only (never push) before Done." % ", ".join(r["consumers"]))
         else:
             lines.append("Its session tests on: %s; dry run in a local clone (never push) goes in `real_project`." % ", ".join(r["consumers"]))
+    if r.get("redo_now"):                            # LS2: a step relaunched again: its cause's count and remedy, now
+        lines.append(r["redo_now"])
     if r.get("loop"):
         lines.append("LOOP (relaunch): %s. Decide before launching it again (wait, rebase after another lands, hand to the "
                      "owner, fix the kit): `python3 -I .kit/kit.py loop %s --decide <what> --note \"...\"`." % (r["loop"]["why"], r["post"]))
@@ -13455,7 +13527,8 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         stale = stale_handover_lines(posts, comments)
         if stale:                                     # CL62: before anything else, a hand-over never overrides the queue
             out += stale + [""]
-        out += redo_week_lines(now=now.timestamp() if hasattr(now, "timestamp") else now)   # CL89: the week's redo, first
+        # LS2: no redo block here any more (the owner, 2026-12-04: history a taking-over session cannot act on); a
+        # repeat of a counted cause is said just in time (redo_jit_line), the week by `resume --redo` or `redo show`
         try:
             ur = unacted_reviews(posts, comments, trunk_messages(), now=now)
         except Exception:  # noqa: BLE001 - a git or board hiccup never loses the resume
@@ -14091,6 +14164,8 @@ def main(argv=None):
     s.add_argument("--role", choices=list(ROLES), default=None, help="what that role needs, nothing else (CL32)")
     s.add_argument("--post", default=None, help="--role part|review: the step's post (default: this branch's)")
     s.add_argument("--full", action="store_true", help="the whole resume, not only what changed since this session's last one (M5)")
+    s.add_argument("--redo", action="store_true", help="LS2: first, this week's redo by cause (resume no longer opens with it; "
+                   "a repeat of a counted cause is said just in time)")
     s = sp.add_parser("lessons", help="the lessons a role needs (--role), or `check`: refuse untagged lessons and "
                       "lessons only a project doc holds")
     s.add_argument("action", nargs="?", choices=["list", "check", "replace", "keep", "review"], default="list")
@@ -14161,7 +14236,9 @@ def main(argv=None):
     s = sp.add_parser("redo", help="CL89: the redo log: show the rows by cause / refused|passed a command for a step (the "
                       "kit calls these itself: done, launch --continue; `sync` and `push` rows are older: CL91 removed artifact sync and the "
                       "pre-push hook refuses nothing since 854a059d) / relaunch / raise: hand each cause hit twice with no step on the board / reclassify: rows filed under an old kind")
-    s.add_argument("action", choices=["show", "refused", "passed", "relaunch", "raise", "reclassify"]); s.add_argument("--post", default="")
+    s.add_argument("action", choices=["show", "refused", "passed", "relaunch", "raise", "reclassify", "jit"]); s.add_argument("--post", default="")
+    s.add_argument("--cause", default="", help="jit: \"<fault>: <kind>\"; prints its line once a session, or nothing (LS2)")
+    s.add_argument("--session", default=None, help="jit: the session the line is said to")
     s.add_argument("--cmd", dest="redo_cmd", default="done", choices=["done", "sync", "push"]); s.add_argument("--why", default="")
     s.add_argument("--days", type=int, default=7); s.add_argument("--db", default=None); s.add_argument("--json", action="store_true")
     s = sp.add_parser("loop", help="LG1: a part stopped by a loop reports it (kind and evidence in its post, branch pushed, one line "
@@ -14730,6 +14807,8 @@ def main(argv=None):
                 print("(no board here: no local board and no git copy origin/%s%s)" % (BRANCH, "; " + _fetch_note if _fetch_note else ""))
         atexit.register(_say_source)
     if a.cmd == "resume":
+        if getattr(a, "redo", False):                 # LS2: the week's redo, only when asked
+            print("\n".join(redo_week_lines()) or "No redo in the last 7 day(s).\n")
         # the _orchestrator check is the orchestrator's (a part's own session is never named there)
         sess = a.session or (os.environ.get("CLAUDE_CODE_SESSION_ID") or os.environ.get("KIT_SESSION_ID")
                              if os.environ.get("KIT_ROLE") == "orchestrator" else None)

@@ -112,9 +112,38 @@ def main():
             except (OSError, ValueError):
                 seen = None
             say = refused_next(ti, seen) if err and seen else ""
+            if say and retried(ti, seen):             # LS2: a refused write retried and refused again: its cause, now
+                jit = redo_now(root, BOARD_WRITE_CAUSE, data.get("session_id"))
+                say = "%s\n%s" % (say, jit) if jit else say
             if say:
                 print(json.dumps({"hookSpecificOutput": {"hookEventName": ev, "additionalContext": say}}))
     return 0
+
+
+BOARD_WRITE_CAUSE = "another step: board write refused (a batch or pinned update met another writer)"  # kit.py's redo cause
+
+
+def retried(ti, seen):
+    """LS2: this write is a retry of one already refused (the same document refused twice or more)."""
+    key = "%s/%s" % (ti.get("collection"), ti.get("doc_id"))
+    return int((((seen or {}).get("refused") or {}).get(key) or {}).get("n") or 0) >= 2
+
+
+def redo_now(root, cause, session=None, timeout=20):
+    """LS2: the redo log's line for `cause`, said once a session (`kit.py redo jit`), or "" (none counted, said already,
+    no kit here). The kit owns the log and the once; a hook only asks."""
+    import subprocess
+    kit = os.path.join(root, ".kit", "kit.py")
+    if not os.path.isfile(kit):
+        return ""
+    a = [sys.executable, "-I", kit, "redo", "jit", "--cause", cause]
+    if session:
+        a += ["--session", str(session)]
+    try:
+        r = subprocess.run(a, cwd=root, capture_output=True, text=True, timeout=timeout)
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    return r.stdout.strip() if r.returncode == 0 else ""
 
 
 def refused_next(ti, seen):
