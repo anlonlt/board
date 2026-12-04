@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T08:06:41Z",
+ "created_at": "2026-12-04T08:07:15Z",
  "rows": [
   {
    "also": [],
@@ -289,7 +289,8 @@
     "CL92",
     "G2F-CL83",
     "G2F-CL89",
-    "RED-POST-GATE"
+    "RED-POST-GATE",
+    "RED-CL16-BOARD-IN-GIT"
    ],
    "parent": "",
    "part": "P-green-main",
@@ -2134,8 +2135,19 @@
    "session": "",
    "state": "idle",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-CL16-BOARD-IN-GIT",
+   "post": "red-cl16-boa-red-on-main-tests-test-cl16-board-in-git",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T08:06:41Z"
+ "updated_at": "2026-12-04T08:07:15Z"
 }
