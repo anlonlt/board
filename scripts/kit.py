@@ -3264,6 +3264,8 @@ def found_work(p, posts, ledger_ids=()):
     spans and quotes are not read; nor ids that are never steps (an intent case, a ledger entry, the post's own part)."""
     parts = {str(v.get("part")).strip().upper() for k, v in (posts or {}).items()
              if isinstance(v, dict) and not str(k).startswith("_") and not v.get("removed") and v.get("part")}
+    known = {str(v.get("part")).strip().upper() for k, v in (posts or {}).items()
+             if isinstance(v, dict) and not str(k).startswith("_") and v.get("part")}
     own = str((p or {}).get("part") or "").strip().upper()
     skip = {x.upper() for x in ledger_ids or ()} | ({own} if own else set())
     out = []
@@ -3278,7 +3280,9 @@ def found_work(p, posts, ledger_ids=()):
             ids = {x.upper() for x in PART_ID_RE.findall(plain)}
             if (ids - {own}) & parts:
                 continue                      # it names a planned step
-            unknown = sorted(x for x in ids - parts - skip if not NOT_STEP_ID_RE.match(x))
+            # a dropped or removed step is still a step: a line naming it is history, not unplanned work (2026-12-04:
+            # CL67 dropped as obsolete turned MAP2's handoff line about it into a false alarm)
+            unknown = sorted(x for x in ids - parts - known - skip if not NOT_STEP_ID_RE.match(x))
             m = FOUND_RE.search(NOTHING_TO_DO_RE.sub(" ", plain))
             if unknown:
                 why = "names %s, not a step on the board" % ", ".join(unknown[:3])

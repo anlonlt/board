@@ -142,6 +142,11 @@ class I2DoneRefuses(unittest.TestCase):
         fields = sorted(r["field"] for r in K.found_work(p, POSTS))
         self.assertEqual(fields, ["body", "body", "not_checked"])
 
+    def test_stress_I2_a_dropped_step_named_is_history_not_found_work(self):
+        """2026-12-04: CL67 dropped as obsolete (removed) turned a handoff line naming it into a false alarm."""
+        posts = dict(POSTS, **{"map4-x": {"part": "MAP4", "status": "dropped", "removed": True}})
+        self.assertEqual(K.found_work(post(body="- MAP4 takes the game's measure from here"), posts), [])
+
     def test_stress_I2_an_unknown_part_name_alone_is_found_work(self):
         p = post(body="- MAP4 takes the game's measure from here")         # no "next", no "should": a part not on the board
         rows = K.found_work(p, POSTS)
