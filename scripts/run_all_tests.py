@@ -633,6 +633,8 @@ def leftovers(tmp, pgid):
 
 # D5 (the owner, 2026-11-29): "no test run takes 20 minutes ... any single suite over 10 min goes at once". Every run,
 # not only land's, stops a suite past SUITE_LIMIT, reruns it alone, and fails it "too long" if it is past it alone too.
+# measured: the owner's rule D5 (ledger, 2026-11-29) after a 20-minute test run; the full suite run on 2026-12-04
+# timed each suite (.kit/run/tests.json; ML suites)
 SUITE_LIMIT = 600
 
 
@@ -938,6 +940,8 @@ def main(argv=None):
         print("resuming the full run on %s: %d suites already passed on it, %d to run (--fresh: all again)"
               % (commit[:9], len(resumed), len(todo)), flush=True)
     # what failed last time first (it tells soonest), then the long ones (the short ones fill the gaps)
+    # signal: a suite's last measured time orders the run; a suite never timed counts as the longest, so it starts
+    # first
     todo.sort(key=lambda x: (not (memo.get(x[0][0]) or {}).get("failed"), -float((memo.get(x[0][0]) or {}).get("seconds") or 999)))
     if a.list:
         for s, reason in todo:

@@ -1699,7 +1699,11 @@ def propose_check(root, title, text, files=()):
 
 
 # -- M10: a kind of bug fixed three times, a rule the owner says twice, a decision of his: each becomes a check
+# measured: M10 on the ledger (2026-11-28): the kinds fixed three times (merge loops, stale board copies) each came
+# back a fourth time when patched again; the third fix is where a check was missing
 FIX_RAISE = 3           # the third fix of one kind is a design question, never a fourth patch
+# measured: M10 on the ledger: the owner's rules said twice (R16, R17 on 2026-12-04, the trunk rule) had no check the
+# first time; the second statement is the evidence nothing enforces it
 RULE_RAISE = 2          # the owner's second statement of one rule: nothing enforces it
 FIX_TRAILER = re.compile(r"(?mi)^fix-kind\s*:\s*(.+?)\s*$")
 SAYS_FIX = re.compile(r"(?i)^(?:fix(?:es|ed)?\b|[\w-]+\s*:\s*fix(?:es|ed)?\b|.*\bfix(?:es|ed)?\s+(?:a|the)\s+(?:bug|regression|leak)\b)")
@@ -1775,6 +1779,8 @@ def _theme_checked(entries, th, root=None):
 #   pending   a design names a step and no check yet: the step is live, or the design is under 24 h old; not handled
 #   open      nothing, or a design on a stalled, complete or unknown step whose check never appeared in 24 h
 # The launch, land and Stop gates refuse an open theme; resume counts open entries by theme.
+# measured: 2026-12-04, a step session's wall time runs p50 0.7 h, p90 2.4 h (106 part sessions, usage ledger): a
+# design whose check has not appeared in 24 h was not being written
 DESIGN_GRACE_H = 24
 DONE_STATUSES = ("complete", "done", "closed", "landed", "answered")
 

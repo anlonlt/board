@@ -61,6 +61,8 @@ def correction_of(prompt):
 SWEAR = re.compile(r"\b(?:(?:a|an) (?=\w*(?:fuck|shit|bitch|cunt|dumb|stupid|idiot|moron|retard|puss|fag|ass)))?(?:the (?:fuck|hell)|fuck\w*|f\*+\w*|shit\w*|bullshit|wtf|bitch\w*|cunt\w*|dumb|stupid|idiot\w*|"
                    r"moron\w*|retard\w*|pussy|faggot\w*|damn\w*|ass(?:hole)?s?|crap|jesus|christ|omg|god ?damn\w*|"
                    r"like a|or what|literally)\b", re.I)
+# measured: 2026-12-04, 11 of the owner's 87 board comments hold fewer than 3 words (a yes, an ok): what is left of a
+# sentence after the swear words needs 3 words to be a request
 MIN_WORDS = 3
 
 

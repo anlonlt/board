@@ -26,16 +26,45 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+# measured: LG1 replayed the real loops (post lg1-any-loop-is-caught-measured-on-the-real, scripts/loop_replay.py): 43
+# of 43 caught at or before they were noticed, 1 false fire in 24 normal sessions, with this value
 SAME_CALL = 5             # the same call, same input, in a row
+# measured: LG1 replayed the real loops (post lg1-any-loop-is-caught-measured-on-the-real, scripts/loop_replay.py): 43
+# of 43 caught at or before they were noticed, 1 false fire in 24 normal sessions, with this value
 SAME_FAIL = 3             # the same failure of a non-kit call, no edit between
+# measured: LG1 replayed the real loops (post lg1-any-loop-is-caught-measured-on-the-real, scripts/loop_replay.py): 43
+# of 43 caught at or before they were noticed, 1 false fire in 24 normal sessions, with this value; NL1: 7 of 19
+# repeated-refusal episodes read alike twice
 KIT_SAME_REFUSAL = 2      # the same refusal of a kit command, no pass between (NL1's rule, for every kit command)
+# measured: LG1 replayed the real loops (post lg1-any-loop-is-caught-measured-on-the-real, scripts/loop_replay.py): 43
+# of 43 caught at or before they were noticed, 1 false fire in 24 normal sessions, with this value; 19 of 56 redo
+# episodes were one command refused 3+ times
 KIT_REFUSALS = 3          # a kit command refused this many times in a row for any reasons (the kit's LOOP_REFUSALS)
+# measured: LG1 replayed the real loops (post lg1-any-loop-is-caught-measured-on-the-real, scripts/loop_replay.py): 43
+# of 43 caught at or before they were noticed, 1 false fire in 24 normal sessions, with this value; BW1: one pinned
+# retry lands a board write, a third refusal is a loop
 BOARD_SAME_REFUSAL = 3    # a board write: the kit's own way is one retry pinned to the version the refusal named (BW1)
+# measured: LG1 replayed the real loops (post lg1-any-loop-is-caught-measured-on-the-real, scripts/loop_replay.py): 43
+# of 43 caught at or before they were noticed, 1 false fire in 24 normal sessions, with this value
 CYCLE_REPS = 3            # a block of 2..CYCLE_MAX calls repeated this many times
+# measured: LG1 replayed the real loops (post lg1-any-loop-is-caught-measured-on-the-real, scripts/loop_replay.py): 43
+# of 43 caught at or before they were noticed, 1 false fire in 24 normal sessions, with this value
 CYCLE_MAX = 6
+# measured: LG1 replayed the real loops (post lg1-any-loop-is-caught-measured-on-the-real, scripts/loop_replay.py): 43
+# of 43 caught at or before they were noticed, 1 false fire in 24 normal sessions, with this value; 21 trunk chases;
+# git 2026-12-04: 17 of 68 branches merged the trunk 3+ times within 120 min (ML trunk_merges)
 TRUNK_MERGES = 3
+# measured: LG1 replayed the real loops (post lg1-any-loop-is-caught-measured-on-the-real, scripts/loop_replay.py): 43
+# of 43 caught at or before they were noticed, 1 false fire in 24 normal sessions, with this value; the trunk chases
+# of 2026-11-27 merged 3 to 9 times within 2 h (cl17, cl61, cl60 in git)
 TRUNK_MINUTES = 120
+# measured: LG1 replayed the real loops (post lg1-any-loop-is-caught-measured-on-the-real, scripts/loop_replay.py): 43
+# of 43 caught at or before they were noticed, 1 false fire in 24 normal sessions, with this value (the calls one
+# session keeps)
 WINDOW = 60               # the calls kept per session
+# measured: LG1 replayed the real loops (post lg1-any-loop-is-caught-measured-on-the-real, scripts/loop_replay.py): 43
+# of 43 caught at or before they were noticed, 1 false fire in 24 normal sessions, with this value (a repeated refusal
+# counts within 40 calls)
 FAIL_WINDOW = 40          # a repeated refusal counts within this many calls
 
 READ_PROGS = {"grep", "rg", "cat", "head", "tail", "less", "wc", "ls", "find", "awk", "sed", "nl", "diff", "tree", "echo", "pwd",

@@ -48,7 +48,9 @@ DATA_WORDS = re.compile(r"(board|post|comment|git|commit|branch|ledger|usage|ses
                         r"repo|refus|measured on|machine|rss|token|resume|queue|review|memory|page)", re.I)
 GUESS_WORDS = re.compile(r"\b(guess\w*|arbitrar\w*|tbd|todo|fixme|placeholder|unmeasured|picked|for now|"
                          r"should be fine|seems? (fine|ok|right)|roughly|probably)\b", re.I)
+# signal: a source is judged by the data it names and the number it holds; 20 characters only refuses an empty tag
 MIN_SOURCE = 20
+NOT_LIMIT = re.compile(r"(SCHEMA|VERSION)$")   # a format's version number: it names a format, it limits nothing
 
 
 def judge(tag, text):
@@ -179,7 +181,7 @@ def scan_source(path, src):
             if not isinstance(n, (ast.Assign, ast.AnnAssign)) or n.value is None:
                 continue
             tg = n.targets[0] if isinstance(n, ast.Assign) else n.target
-            if not (isinstance(tg, ast.Name) and CONST_RX.match(tg.id)):
+            if not (isinstance(tg, ast.Name) and CONST_RX.match(tg.id)) or NOT_LIMIT.search(tg.id):
                 continue
             v = _num(n.value)
             if v is not None:

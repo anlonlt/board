@@ -34,6 +34,8 @@ BRIEF_CMD = re.compile(r"\bkit\.py\b[^\n;&|]*\bresume\b")
 # Resume is the whole brief: a resume cut by a pipe (head, tail, grep, sed, awk, cut) or redirected away is refused, for
 # every role.
 CUT_RESUME = re.compile(r"\bkit\.py(?:\s+--?\S+)*\s+resume\b(?:[^\n;&|]|[12]?>&[12])*(?:\|\s*(?:head|tail|grep|egrep|sed|awk|cut|less|more)\b|>\s*/dev/null)")
+# measured: 2026-12-04, the board changes inside 92 of 100 fifteen-minute stretches while people work (1093
+# timestamps; ML board_gaps): a brief older than 15 minutes has most likely missed a change
 DEFAULT_MAX_AGE_MIN = 15
 WAY = "python3 -I .kit/kit.py resume"
 
