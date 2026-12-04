@@ -173,6 +173,7 @@
   "checkpoint": {
    "branch": "cu1"
   },
+  "decided_at": "2026-12-04T18:37:00Z",
   "decision": "pending",
   "evidence": [
    "breaks: cu1 is in this checkout with no merge commit of its own, so `revert` cannot single out its change: write `revert <the commit it started from>` on the po",
@@ -180,6 +181,7 @@
    "intent: I7 (on this repo's real ledger, redo log and board copy, tests/test_em2_ledger_check): its test proves nothing (test_I7_goal_the_five_reds_pass_on_real_"
   ],
   "kind": "refused again",
+  "note": "orchestrator 7: three different refusals, each one fixable (revert line, the failing-before check, I7's test); continue once, then report the next refusal verbatim in your post",
   "session": "",
   "why": "done refused 3 times"
  },
