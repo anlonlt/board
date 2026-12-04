@@ -116,13 +116,15 @@
   "checkpoint": {
    "branch": "ls2"
   },
-  "decision": "pending",
+  "decided_at": "2026-12-04T12:23:30Z",
+  "decision": "continue",
   "evidence": [
    "1: found work not planned (the not_checked line) -> marked not a step",
    "2: breaks revert with no merge commit -> revert 6623de76",
    "3: check printed no test names (-q -v) -> pytest -v"
   ],
   "kind": "refused again",
+  "note": "false trunk chase: other branches' merges already on main were counted (fix on branch lg2, 89b89dc4); carry on",
   "session": "",
   "why": "done refused 3 times, each for a different cause of mine, each fixed: found work line, breaks needs a commit (revert 6623de76), check ran pytest -q with -v (no test names shown). The check is now pytest -v (25 tests pass, named); the next done should pass"
  },
