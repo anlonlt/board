@@ -112,14 +112,14 @@ with tempfile.TemporaryDirectory() as d:
     cid_act = "act-" + RUN
     act_call = {"hookEventName": "PostToolUse", "conversationId": cid_act,
                 "toolCall": {"name": "run_command", "args": {"CommandLine": "npm test"}}}
-    for _ in range(7):
-        rc_a, out_a, _ = run("kit_activity.py", act_call, proj)
-        check("activity: quiet before 8th repeat", rc_a == 0 and out_a == {}) if _ == 6 else None
-    rc_a8, out_a8, _ = run("kit_activity.py", act_call, proj)
-    rc_pi8, out_pi8, _ = run("kit_activity.py", {"hookEventName": "PostInvocation", "conversationId": cid_act}, proj)
-    rc_pi9, out_pi9, _ = run("kit_activity.py", {"hookEventName": "PostInvocation", "conversationId": cid_act}, proj)
-    check("activity: 8th repeat silent on PostToolUse and injected once on PostInvocation",
-          rc_a8 == 0 and out_a8 == {} and rc_pi8 == 0 and "8 times in a row" in injected_text(out_pi8) and rc_pi9 == 0 and out_pi9 == {})
+    for _ in range(4):                                       # LG1: the loop guard is kit_loop.py (5 identical calls in a row)
+        rc_a, out_a, _ = run("kit_loop.py", act_call, proj)
+        check("loop: quiet before the 5th repeat", rc_a == 0 and out_a == {}) if _ == 3 else None
+    rc_a8, out_a8, _ = run("kit_loop.py", act_call, proj)
+    rc_pi8, out_pi8, _ = run("kit_loop.py", {"hookEventName": "PostInvocation", "conversationId": cid_act}, proj)
+    rc_pi9, out_pi9, _ = run("kit_loop.py", {"hookEventName": "PostInvocation", "conversationId": cid_act}, proj)
+    check("loop: 5th repeat silent on PostToolUse and injected once on PostInvocation (agy)",
+          rc_a8 == 0 and out_a8 == {} and rc_pi8 == 0 and "5 times in a row" in injected_text(out_pi8) and rc_pi9 == 0 and out_pi9 == {})
 
     rc, out, _ = run("kit_board_typing.py", {
         "hookEventName": "PreInvocation", "conversationId": "t1-" + RUN,

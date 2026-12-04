@@ -14,6 +14,7 @@
   "tests/test_cl89_redo.py",
   "tests/test_em1_enforced_memory.py",
   "tests/test_em2_ledger_checks.py",
+  "tests/test_em5_one_rule_per_topic.py",
   "tests/test_m10_fix_kinds.py",
   "tests/test_m16_orchestrator_errors.py",
   "tests/test_m19_found_work.py"
@@ -37,18 +38,27 @@
    "was": "memory:design-gate"
   },
   {
-   "ask": "M19: the owner's corrections are logged for every role (part, review, clerk, orchestrator) with the role in the ledger entry (kit_owner_signal.py); done refuses a post whose handoff, not_checked or body names work to do that is not a planned step or marked `| not a step: <why>` (found_work); promised_steps reads every role's comments and posts",
+   "ask": "M19: the owner's corrections are logged for every role (part, review, clerk, orchestrator) with the role in the ledger entry (kit_owner_signal.py); done refuses a post whose handoff, not_checked or body names work to do that is not a planned step or marked `| not a step: <why>` (found_work); promised_steps reads every role's comments and posts; EM5: a message that is only swearing is not logged, a correction keeps the mistake without the swear words (mistake_of)",
    "read": [
-    "test:tests/test_m19_found_work.py"
+    "test:tests/test_m19_found_work.py",
+    "kit/hooks/kit_owner_signal.py::mistake_of",
+    "test:tests/test_em5_one_rule_per_topic.py::test_stress_I4_the_real_o83_to_o85_messages"
    ],
    "by": "m19-any-role-s-correction-is-logged-and-foun",
    "was": "rule:found-work-planned"
   },
   {
-   "ask": "EM2: each repeated theme of the memory ledger has one live entry naming its check; the rest are in the archive with their successor and reason; a refusal of a checked theme adds no new ledger line (record_refusal -> theme_checked)",
+   "ask": "EM2: each repeated theme of the memory ledger has one live entry naming its check; the rest are in the archive with their successor and reason; a refusal of a checked theme adds no new ledger line (record_refusal -> theme_checked); each refusal kind done counts (DONE_COUNTED_KINDS) has such an entry; EM5: one live rule per topic: a correction (his words in quote, or a topic:) on a topic that has a live one, or naming it with --refines, rewrites it in place (old wording archived as <id>.<n>, `said:` counts the times; a principle's exact rows stay apart), and a second correction of one role rewrites its error-theme entry; check_ledger refuses two live corrections on one topic",
    "read": [
     "scripts/kit.py::theme_checked",
-    "test:tests/test_em2_ledger_checks.py"
+    "test:tests/test_em2_ledger_checks.py",
+    "text:scripts/kit.py::DONE_COUNTED_KINDS",
+    "test:tests/test_red_em2_behind_trunk.py",
+    "kit/ledger.py::_rewrite",
+    "kit/ledger.py::topic_clashes",
+    "kit/hooks/kit_owner_signal.py::_live_on_theme",
+    "test:tests/test_em5_one_rule_per_topic.py::test_stress_I1_two_live_rules_on_one_topic_are_refused_by_the_check",
+    "test:tests/test_em5_one_rule_per_topic.py::test_I7_three_corrections_leave_one_live_entry_and_two_archived"
    ],
    "by": "em2-the-ledger-s-backlog-becomes-checks-dupl",
    "was": "rule:ledger-one-entry-per-theme"
@@ -63,10 +73,13 @@
    "was": "rule:d6-no-new-step"
   },
   {
-   "ask": "log a lesson or read what the project keeps between sessions",
+   "ask": "log a lesson or read what the project keeps between sessions; EM5: a lesson or ledger row a hook, test or refusal enforces (any spec) prints 0 lines in resume, only a count",
    "read": [
     "kit/ledger.py",
-    "kit/lessons.md"
+    "kit/lessons.md",
+    "scripts/kit.py::_lesson_lines",
+    "kit/ledger.py::is_hook_enforced",
+    "test:tests/test_em5_one_rule_per_topic.py::test_I3_an_enforced_lesson_prints_only_in_the_count"
    ],
    "by": "map6-the-map-is-one-whole-made-of-domain-modu"
   }
