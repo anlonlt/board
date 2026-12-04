@@ -15,6 +15,59 @@
   "bytes": 13603
  },
  "from": "orchestrator",
+ "intent": {
+  "at": "2026-12-04T12:30:31Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a session's first resume piped into tail, head or grep is refused, for a part as for an orchestrator, so the start of a session or a hand-over always reads the whole brief"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "once this session has a resume stamp, a later resume piped into tail, grep or redirected to /dev/null runs (the guard no longer gets in the way)"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a session that already resumed as a part and then takes over as orchestrator: its first `resume --role orchestrator` cut by a pipe is refused; once that one ran whole, its later orchestrator resumes may be piped"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a payload with no session id (an agy hook may send none) cannot tell a first resume from a later one, so a cut resume stays refused there"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": "the hook cannot see a reset; the pre-compact hook owns that case",
+    "outside": true,
+    "text": "a session whose context was reset (a compaction or /clear) keeps its id and its stamp, so a piped resume right after the reset runs although the context lost the brief"
+   },
+   {
+    "goal": true,
+    "id": "I6",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "on this repo's own hook with this session's real stamp directory, a later piped resume runs and a fresh session's is refused Tests named test_I1_... and test_stress_I1_..., run by the check"
+   }
+  ],
+  "found": [],
+  "goal": "\"it was only for truncated resumes at the start of an orchestrator session or a hand-over, and it keeps getting in the way. Refuse only the session's first resume (no stamp yet) and resume --role orchestrator at a takeover; later resumes may be piped.\"",
+  "real": "this repo's installed hook (.kit/hooks/kit_brief_guard.py) run on this container's .kit/run/brief with this session's id and with an unseen one",
+  "rules": [],
+  "updated_at": "2026-12-04T12:30:31Z"
+ },
  "kind": "bug",
  "launched_at": "2026-12-04T12:27:03Z",
  "loop": {
@@ -50,7 +103,7 @@
  "task": "1. kit_brief_guard.py refuses a resume cut by head/tail/grep or a redirect for every role and every run; the owner, 2026-12-04: it was only for truncated resumes at the start of an orchestrator session or a hand-over, and it keeps getting in the way. Refuse only the session's first resume (no stamp yet) and resume --role orchestrator at a takeover; later resumes may be piped. Test both.",
  "title": "The cut-resume guard applies only to a session's first resume and hand-overs",
  "train": "lean-start",
- "updated_at": "2026-12-04T12:30:08Z",
+ "updated_at": "2026-12-04T12:30:31Z",
  "work_branch": "main",
  "working_by": "owner"
 }
