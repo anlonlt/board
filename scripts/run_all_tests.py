@@ -31,7 +31,17 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import canary  # noqa: E402  CN1: every batch starts with a canary
+try:
+    import canary  # noqa: E402  CN1: every batch starts with a canary
+except ImportError:  # a copy of this script alone (a test's scratch repo): the canary's order, inline
+    class canary:  # noqa: N801
+        @staticmethod
+        def plan(items, kind):
+            seen, first, rest = set(), [], []
+            for it in items:
+                (rest if kind(it) in seen else first).append(it)
+                seen.add(kind(it))
+            return first, rest
 import tempfile
 import time
 
