@@ -1,0 +1,18 @@
+{
+ "body": "Measured today: Claude Code saves a command's output to a file past 30,000 characters (30,001 went to a file). The fix already keeps resume from growing with steps and trains: the live board's resume is 16,064 characters, and 20 more trains keep it under 20,000. Your relayed message said not to keep 20 KB; the step's task said never raise the limit. Which bar should the tests hold?\n\nAbout `red-lr1-lean-red-on-main-tests-test-lr1-lean-resume-p-3`.",
+ "column": "question",
+ "created_at": "2026-12-04T12:42:01Z",
+ "deadline": "2026-12-05T12:00:00Z",
+ "default_option": "A: keep 20,000 (room to spare under the 30,000 cut)",
+ "from": "orchestrator",
+ "kind": "question",
+ "needs": "direction",
+ "options": [
+  "A: keep 20,000 (room to spare under the 30,000 cut)",
+  "B: 28,000 (the measured 30,000 less room for a hook's lines)"
+ ],
+ "priority": 1,
+ "status": "open",
+ "title": "Resume's size bar: keep 20,000 or use the measured 30,000?",
+ "train": "green-main"
+}

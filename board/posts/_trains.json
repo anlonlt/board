@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T12:34:09Z",
+ "created_at": "2026-12-04T12:42:01Z",
  "rows": [
   {
    "also": [],
@@ -74,6 +74,39 @@
    "parent": "",
    "part": "P-cli",
    "post": "cl27-q-trains-view",
+   "prompt": "",
+   "session": "",
+   "state": "you",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [
+    "CL83",
+    "CL85",
+    "CL86",
+    "CL88",
+    "CL90",
+    "CL91",
+    "CL89",
+    "CL92",
+    "G2F-CL83",
+    "G2F-CL89",
+    "RED-CL16-BOARD-IN-GIT-2",
+    "RED-RESUME-ATTACHED-BOAR",
+    "RED-LR1-LEAN-RESUME",
+    "RED-EM2-LEDGER-CHECKS-2",
+    "RED-RESUME-ATTACHED-BOAR-2",
+    "RED-EM2-LEDGER-CHECKS-3",
+    "RED-G2F-CL89-REDO-BOARD",
+    "RED-RED-EM2-BEHIND-TRUNK",
+    "RED-LR1-LEAN-RESUME-3",
+    "RED-CL16-BOARD-IN-GIT-4",
+    "q-resume-s-size-bar-keep-20-000-or-use-the"
+   ],
+   "parent": "",
+   "part": "P-green-main",
+   "post": "q-resume-s-size-bar-keep-20-000-or-use-the",
    "prompt": "",
    "session": "",
    "state": "you",
@@ -320,38 +353,6 @@
    "parent": "",
    "part": "P-enforced-memory",
    "post": "em3-distillation-runs-by-itself-at-every-ses",
-   "prompt": "",
-   "session": "",
-   "state": "running",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [
-    "CL83",
-    "CL85",
-    "CL86",
-    "CL88",
-    "CL90",
-    "CL91",
-    "CL89",
-    "CL92",
-    "G2F-CL83",
-    "G2F-CL89",
-    "RED-CL16-BOARD-IN-GIT-2",
-    "RED-RESUME-ATTACHED-BOAR",
-    "RED-LR1-LEAN-RESUME",
-    "RED-EM2-LEDGER-CHECKS-2",
-    "RED-RESUME-ATTACHED-BOAR-2",
-    "RED-EM2-LEDGER-CHECKS-3",
-    "RED-G2F-CL89-REDO-BOARD",
-    "RED-RED-EM2-BEHIND-TRUNK",
-    "RED-LR1-LEAN-RESUME-3",
-    "RED-CL16-BOARD-IN-GIT-4"
-   ],
-   "parent": "",
-   "part": "P-green-main",
-   "post": "cl86-tests-from-partial-fixes-and-suites-over",
    "prompt": "",
    "session": "",
    "state": "running",
@@ -2507,7 +2508,7 @@
    "part": "RG2",
    "post": "rg2-the-cut-resume-guard-applies-only-to-a-s",
    "prompt": "",
-   "session": "session_01AE1HGiBfktjMRd5ub9CpAF",
+   "session": "pending: create_session (board-rg2)",
    "state": "running",
    "store": []
   },
@@ -2554,8 +2555,19 @@
    "session": "",
    "state": "idle",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "q-resume-s-size-bar-keep-20-000-or-use-the",
+   "post": "q-resume-s-size-bar-keep-20-000-or-use-the",
+   "prompt": "",
+   "session": "",
+   "state": "you",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T12:34:09Z"
+ "updated_at": "2026-12-04T12:42:01Z"
 }

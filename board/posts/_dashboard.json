@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T12:34:09Z",
+ "created_at": "2026-12-04T12:42:01Z",
  "rows": [
   {
    "at": 13,
@@ -88,8 +88,40 @@
    "train": "P-cli"
   },
   {
-   "at": 16,
+   "at": 14,
    "key": "C",
+   "name": "Green main",
+   "note": "Next: Resume's size bar: keep 20,000 or use the measured 30,000?",
+   "post": "q-resume-s-size-bar-keep-20-000-or-use-the",
+   "state": "you",
+   "steps": [
+    "Main green in one step: every suite red on main (cl71 Saves, resume_attached_boards, cl...",
+    "A suite red on main becomes a step at once, and land never turns main red",
+    "On a project whose kit hooks live outside .kit/hooks (Harmonize), artifact sync finds k...",
+    "Web sync reads the versions ArtifactData really returns: a pinned update to an existing...",
+    "The Artifact without the sync layer: plain ArtifactData calls, a light guard, each sess...",
+    "Every redo is logged with its cause and cost, a repeated cause becomes a step, and nobo...",
+    "A conflict only in the ledger or the map's added things is merged by the kit: no part r...",
+    "CL83 on its goal: a merge that conflicts in the kit's own files (.kit/kit.py) crashes t...",
+    "CL89 on its goal: a cause hit twice has no step on the board (made on a web part's loca...",
+    "Red on main: tests/test_cl16_board_in_git.py",
+    "Red on main: tests/test_resume_attached_boards.py",
+    "Red on main: tests/test_lr1_lean_resume.py",
+    "Red on main: tests/test_em2_ledger_checks.py",
+    "Red on main: tests/test_resume_attached_boards.py",
+    "Tests from partial fixes and suites over 10 minutes are deleted",
+    "Red on main: tests/test_em2_ledger_checks.py",
+    "Red on main: tests/test_g2f_cl89_redo_board.py",
+    "Red on main: tests/test_red_em2_behind_trunk.py",
+    "Red on main: tests/test_lr1_lean_resume.py",
+    "Red on main: tests/test_cl16_board_in_git.py",
+    "Resume's size bar: keep 20,000 or use the measured 30,000?"
+   ],
+   "train": "P-green-main"
+  },
+  {
+   "at": 16,
+   "key": "D",
    "name": "Memory",
    "note": "Next: Install draws the first map",
    "post": "m2-install-draws-the-first-map",
@@ -119,7 +151,7 @@
   },
   {
    "at": 1,
-   "key": "D",
+   "key": "E",
    "name": "No loops",
    "note": "Next: NL1: may the kit open and merge a pull request on GitHub for each land?",
    "post": "q-nl1-may-the-kit-open-and-merge-a-pull-re",
@@ -132,7 +164,7 @@
   },
   {
    "at": 1,
-   "key": "E",
+   "key": "F",
    "name": "No sleeping work",
    "note": "Next: Two autonomy settings do nothing: wire them or remove them?",
    "post": "q-two-autonomy-settings-do-nothing-wire-th",
@@ -147,7 +179,7 @@
   },
   {
    "at": 4,
-   "key": "F",
+   "key": "G",
    "name": "Release",
    "note": "Next: Benchmark: mirror reads 12× smaller",
    "post": "demo-info-1",
@@ -163,7 +195,7 @@
   },
   {
    "at": 8,
-   "key": "G",
+   "key": "H",
    "name": "Reviews",
    "note": "Next: CL77 done: attach anlonlt/harmonize so I can run its real-project check?",
    "post": "q-cl77-done-attach-anlonlt-harmonize-so-i",
@@ -186,7 +218,7 @@
   },
   {
    "at": 4,
-   "key": "H",
+   "key": "I",
    "name": "Runners",
    "note": "Next: Antigravity on the web: how far it runs the board kit, and its profile",
    "post": "r1-antigravity-on-the-web-how-far-it-runs-t",
@@ -209,7 +241,7 @@
   },
   {
    "at": 10,
-   "key": "I",
+   "key": "J",
    "name": "Takeover",
    "note": "Next: Resume sees whether a web part is alive: never 'stalled' from an empty local list",
    "post": "cl64-resume-sees-whether-a-web-part-is-alive",
@@ -232,7 +264,7 @@
   },
   {
    "at": 0,
-   "key": "J",
+   "key": "K",
    "name": "Orchestrator: open timers only (2026-12-02 03:25)",
    "note": "",
    "post": "P-orchestrator",
@@ -244,7 +276,7 @@
   },
   {
    "at": 1,
-   "key": "K",
+   "key": "L",
    "name": "Agy",
    "note": "Next: Point _launch_line() and kit/orchestrator.template.md at kit.py launch for agy",
    "post": "a2-point-launch-line-and-kit-orchestrator-t",
@@ -257,7 +289,7 @@
   },
   {
    "at": 1,
-   "key": "L",
+   "key": "M",
    "name": "Autonomy",
    "note": "Next: The queue orders and runs steps by map modules, commands and shared ground",
    "post": "qu1-the-queue-orders-and-runs-steps-by-map-m",
@@ -272,7 +304,7 @@
   },
   {
    "at": 1,
-   "key": "M",
+   "key": "N",
    "name": "Board writes",
    "note": "Next: Every Artifact write the kit prints has its db_write fallback",
    "post": "dw1-every-artifact-write-the-kit-prints-has",
@@ -286,7 +318,7 @@
   },
   {
    "at": 0,
-   "key": "N",
+   "key": "O",
    "name": "Canary",
    "note": "Next: Every batch starts with a canary and stops itself when broken",
    "post": "cn1-every-batch-starts-with-a-canary-and-sto",
@@ -298,7 +330,7 @@
   },
   {
    "at": 6,
-   "key": "O",
+   "key": "P",
    "name": "Demo",
    "note": "Next: Try replying or tapping 👍",
    "post": "demo-todo",
@@ -316,7 +348,7 @@
   },
   {
    "at": 2,
-   "key": "P",
+   "key": "Q",
    "name": "Enforced memory",
    "note": "Next: Distillation runs by itself: clustering at every session end, routing by a subagent when repeats appear",
    "post": "em3-distillation-runs-by-itself-at-every-ses",
@@ -331,37 +363,6 @@
     "One rule per topic: a correction rewrites the rule it refines"
    ],
    "train": "P-enforced-memory"
-  },
-  {
-   "at": 14,
-   "key": "Q",
-   "name": "Green main",
-   "note": "Next: Tests from partial fixes and suites over 10 minutes are deleted; the scoped run stays short",
-   "post": "cl86-tests-from-partial-fixes-and-suites-over",
-   "state": "running",
-   "steps": [
-    "Main green in one step: every suite red on main (cl71 Saves, resume_attached_boards, cl...",
-    "A suite red on main becomes a step at once, and land never turns main red",
-    "On a project whose kit hooks live outside .kit/hooks (Harmonize), artifact sync finds k...",
-    "Web sync reads the versions ArtifactData really returns: a pinned update to an existing...",
-    "The Artifact without the sync layer: plain ArtifactData calls, a light guard, each sess...",
-    "Every redo is logged with its cause and cost, a repeated cause becomes a step, and nobo...",
-    "A conflict only in the ledger or the map's added things is merged by the kit: no part r...",
-    "CL83 on its goal: a merge that conflicts in the kit's own files (.kit/kit.py) crashes t...",
-    "CL89 on its goal: a cause hit twice has no step on the board (made on a web part's loca...",
-    "Red on main: tests/test_cl16_board_in_git.py",
-    "Red on main: tests/test_resume_attached_boards.py",
-    "Red on main: tests/test_lr1_lean_resume.py",
-    "Red on main: tests/test_em2_ledger_checks.py",
-    "Red on main: tests/test_resume_attached_boards.py",
-    "Tests from partial fixes and suites over 10 minutes are deleted",
-    "Red on main: tests/test_em2_ledger_checks.py",
-    "Red on main: tests/test_g2f_cl89_redo_board.py",
-    "Red on main: tests/test_red_em2_behind_trunk.py",
-    "Red on main: tests/test_lr1_lean_resume.py",
-    "Red on main: tests/test_cl16_board_in_git.py"
-   ],
-   "train": "P-green-main"
   },
   {
    "at": 0,
@@ -447,5 +448,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-04T12:34:09Z"
+ "updated_at": "2026-12-04T12:42:01Z"
 }
