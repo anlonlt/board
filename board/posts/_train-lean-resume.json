@@ -1,0 +1,10 @@
+{
+ "column": "info",
+ "created_at": "2026-12-04T07:04:14Z",
+ "from": "orchestrator",
+ "goal": "Resume is a bird's-eye view; the orchestrator looks up the rest just in time; trains close when their goal is met",
+ "kind": "train",
+ "status": "open",
+ "title": "Train lean-resume",
+ "train": "lean-resume"
+}

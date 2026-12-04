@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T06:38:48Z",
+ "created_at": "2026-12-04T07:04:17Z",
  "rows": [
   {
    "also": [],
@@ -238,7 +238,7 @@
    "post": "cn1-every-batch-starts-with-a-canary-and-sto",
    "prompt": "",
    "session": "",
-   "state": "done",
+   "state": "running",
    "store": []
   },
   {
@@ -295,6 +295,19 @@
    "prompt": "",
    "session": "",
    "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [
+    "LR1"
+   ],
+   "parent": "",
+   "part": "P-lean-resume",
+   "post": "lr1-resume-is-a-bird-s-eye-view-the-rest-is",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
    "store": []
   },
   {
@@ -1930,7 +1943,7 @@
    "post": "cn1-every-batch-starts-with-a-canary-and-sto",
    "prompt": "",
    "session": "session_01AE1HGgkBnfXP2QeMt7YT3E",
-   "state": "done",
+   "state": "running",
    "store": []
   },
   {
@@ -2086,8 +2099,19 @@
    "session": "session_01AE1HGkDQVJNyjQEGAKBHiU",
    "state": "done",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-lean-resume",
+   "part": "LR1",
+   "post": "lr1-resume-is-a-bird-s-eye-view-the-rest-is",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T06:38:48Z"
+ "updated_at": "2026-12-04T07:04:17Z"
 }
