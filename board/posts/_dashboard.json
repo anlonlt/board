@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T10:51:49Z",
+ "created_at": "2026-12-04T11:04:23Z",
  "rows": [
   {
    "at": 13,
@@ -372,7 +372,8 @@
    "post": "sw1-switched-behaviours-reach-every-text-hoo",
    "state": "ready",
    "steps": [
-    "Switched behaviours reach every text, hook and default; a config mode is proved reachable"
+    "Switched behaviours reach every text, hook and default; a config mode is proved reachable",
+    "A part's change reaches the commands index, guides, capability matrix and map module, c..."
    ],
    "train": "P-no-sleeping-work"
   },
@@ -402,5 +403,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-04T10:51:49Z"
+ "updated_at": "2026-12-04T11:04:23Z"
 }
