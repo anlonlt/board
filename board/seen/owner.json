@@ -1033,6 +1033,11 @@
    "bt": "2026-12-01T20:39:18Z",
    "sig": "1gwyvie.24f"
   },
+  "bd1-reconcile-and-save-never-put-back-an-old": {
+   "at": "2026-12-04T11:23:36Z",
+   "bt": "2026-12-04T11:23:36Z",
+   "sig": "ybpbdg.14n"
+  },
   "board-cards-safety-tests": {
    "at": "2026-11-21T04:44:16.220Z",
    "sig": "1mr6idd.29g"
@@ -1632,6 +1637,11 @@
   "demo-viewer-later": {
    "at": "2026-11-22T12:00:40.661Z",
    "sig": "1nr3vj3.3v"
+  },
+  "dw1-every-artifact-write-the-kit-prints-has": {
+   "at": "2026-12-04T11:23:36Z",
+   "bt": "2026-12-04T11:23:36Z",
+   "sig": "bk42ay.o1"
   },
   "em1-a-memory-entry-is-closed-only-by-a-check": {
    "at": "2026-12-02T01:19:58Z",
