@@ -9,6 +9,7 @@
   "tests/test_cl51_computer_artifact.py",
   "tests/test_handoff.py",
   "tests/test_launch.py",
+  "tests/test_cl16_board_in_git.py",
   "kit/board/board_server.py",
   ".kit/board_server.py",
   "tests/test_bd1_newer_by_updated_at.py"
@@ -57,6 +58,15 @@
     "kit/board/board_server.py"
    ],
    "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  },
+  {
+   "ask": "the board travels in git: a fresh clone resumes the same trains from origin/board-mirror as the machine with the live board (CL16), compared on one clock",
+   "read": [
+    "cmd:kit.py mirror-sync",
+    "cmd:kit.py resume",
+    "test:tests/test_cl16_board_in_git.py::Board.test_I5_goal_the_real_board_through_git_gives_a_fresh_clone_the_same_trains"
+   ],
+   "by": "red-cl16-boa-red-on-main-tests-test-cl16-board-in-git-2"
   },
   {
    "ask": "BD1: a post went back to an older copy (QU1's launch wiped to planned) after a save, a reconcile or a seed: reconcile, mirror-sync, sync-db and the seed keep the copy with the newer updated_at (none counts as oldest), never the newer commit or write; a save sends only what this board changed (seeds, receives and reconciles are labelled kit-sync in the changes log)",
@@ -111,6 +121,12 @@
   }
  ],
  "traps": [
+  {
+   "symptom": "test_I5 of the CL16 suite fails about 1 run in 3: the two resumes differ by one line",
+   "cause": "resume prints wall-clock ages (quiet N min, Nd Nh old); two reads seconds apart straddle a minute",
+   "guard": "test:tests/test_cl16_board_in_git.py::Board.test_stress_I1_a_real_second_passes_on_the_boundary_and_the_reads_still_agree",
+   "by": "red-cl16-boa-red-on-main-tests-test-cl16-board-in-git-2"
+  },
   {
    "symptom": "a step launched on one board is back to planned after other boards saved (QU1, 2026-12-04)",
    "cause": "boards seeded before the launch committed their whole board, so the stale copy (no updated_at) got the newest commit; reconcile took git's copy when its commit was newer than this board's write",

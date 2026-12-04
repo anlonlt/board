@@ -186,7 +186,7 @@ class ResumeReadsAttachedBoards(unittest.TestCase):
                     a = old.resume(self.tmp, db_path=db, alive={"s1"}, cli=cli)
                     b = self.kit.resume(self.tmp, db_path=db, alive={"s1"}, cli=cli)
                 # the import line names the review-due steps since the task list is rebuilt with them too
-                b = b.replace(" ([r] too: its task completed starts its review)", "")
+                b = b.replace(" ([r] too: completing its task lands it, or starts its review on a milestone step)", "")
                 # CL17: a crashed step is relaunched with its relaunch line, not asked about
                 b = b.replace("relaunch it with its relaunch line (`kit.py launch <post> --continue`), within the device cap, "
                               "without asking; only a step that waits on the owner waits for his answer (CL17).",

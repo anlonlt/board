@@ -1,0 +1,1 @@
+{"at": "2026-12-04T11:30:31Z", "fault": "its own", "kind": "intent", "minutes": 1.0, "redone": "done", "refusals": 1, "step": "qu1-the-queue-orders-and-runs-steps-by-map-m", "tokens": 0, "why": "intent: written 2026-12-04T11:08:42Z, after the step's first code commit (2026-12-04T11:08:18+00:00): the intent comes first, before any code"}
