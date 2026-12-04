@@ -1,6 +1,12 @@
 {
- "body": "Orchestrator 6, 2026-12-04, hit about 15 failed commands in 25 minutes; the owner: \"you're hitting way too many command failures. That is a huge problem\". Causes, each to become a check:\n1. Board writes refused for a stale version (6 times): `kit.py artifact post` pins to the version of the local copy, while 18 parts write their posts every minute. Fix: the orchestrator's own changes to a part's post (loop decision, claim, hold) go as a narrow `update` of only its own fields (`loop`, `orchestrator*`, `status` when held), pinned to the version it just read in the same printed pair of calls, so a part's write in between never refuses it; or a field-level write that needs no pin. Test: a part writes between the read and the write, and the orchestrator's write still lands without overwriting the part's fields.\n2. `kit.py loop <post>` with no `--decide` recorded a new loop (4 false loops): a bare call is a read, recording needs `--kind`. Test: a bare call writes nothing.\n3. Hook refusals the orchestrator met by trial (a resume piped, a message over 200 characters, a get with no out_dir): resume's orchestrator start lists these limits in one line before the first command. Test: the line is there.\n",
+ "body": "reading kit.py artifact post and kit.py loop to scope the three fixes",
  "branch": "of1",
+ "checkpoint": {
+  "at": "2026-12-04T13:16:25Z",
+  "branch": "of1",
+  "pushed": true,
+  "sha": "023fe7ef"
+ },
  "column": "info",
  "created_at": "2026-12-04T13:10:01Z",
  "differs": "BW1: each role writes only its own fields, but the printed write still pins the whole doc to a stale local version; OF1 makes that write survive a part's write in between, and a bare loop call record nothing",
@@ -10,6 +16,69 @@
   "bytes": 15084
  },
  "from": "orchestrator",
+ "heartbeat": "2026-12-04T13:16:25Z",
+ "intent": {
+  "at": "2026-12-04T13:14:22Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the orchestrator decides a loop on a part's post after the part wrote it since the orchestrator's last read: the decision lands at the first try and every field the part wrote stays"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a claim of several running posts and a hold go the same way: one fresh read, one write of only the orchestrator's fields, none refused, the parts' fields untouched"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a bare `kit.py loop <post>` writes nothing, even where the hook found a loop for that post; the hook's stop line names `--kind`, and a bare call never lifts the stop"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the orchestrator's resume opens with the hooks' limits in one line, before its first command"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": "no pin-free write exists in ArtifactData; the retry is one more pair, tested",
+    "outside": true,
+    "text": "a part writes in the seconds between the printed read and the printed write: the write is refused once; the same pair again lands, still without touching the part's fields"
+   },
+   {
+    "goal": true,
+    "id": "I6",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a real post of the live board (LG1's, from the board's git copy, with its real loop and the part's real fields) replayed: the orchestrator's stale copy, a part's write after it, the decision lands at once and the part's fields stand Tests named test_I1_... to test_I6_... and test_stress_I1_... to test_stress_I4_..., run by the check"
+   }
+  ],
+  "found": [
+   "the source is orchestrator 6's 15 failed commands in 25 minutes (the task); in the code, every orchestrator write (loop --decide, claim, hold, hand-over) went through `_owner_write`, which printed `artifact post`: the post's whole delta since its base, pinned to the version the local copy last saw, minutes old while 18 parts write",
+   "the same stale pin sits in `launch`'s loop record and the hand-over's inherit; both now go the narrow way too",
+   "a bare `kit.py loop <post>` ran `loop_report`, and the hook's own stop line told parts to run it bare, so the fix must change the hook's line too, or stopped parts could never report",
+   "a reviewer would ask whether the part's fields survive (an `update` merges, so only the pin refused it) and whether the window between the read and the write is real: it is, and is I5"
+  ],
+  "goal": "\"you're hitting way too many command failures. That is a huge problem\" (the owner to orchestrator 6, 2026-12-04); the train's goal: \"No board write is refused or repeated because two roles wrote the same post\"",
+  "real": "LG1's real post from the board's git copy (origin/board-mirror), replayed in test_I6; the live board itself is the orchestrator's real-project run",
+  "rules": [
+   "AGENTS.md: run the tests before committing (`scripts/run_all_tests.py`), all of them with `--all` before a push",
+   "AGENTS.md: never overwrite a non-empty `_dashboard` with empty rows: this step does not touch it",
+   "AGENTS.md 0 (design principles): no UI change here"
+  ],
+  "updated_at": "2026-12-04T13:14:22Z"
+ },
  "launched_at": "2026-12-04T13:10:32Z",
  "orchestrator": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
  "orchestrator_device": "web",
@@ -19,6 +88,7 @@
  "repo": "anlonlt/board",
  "runner": "claude-web",
  "session_id": "session_01AE1HGin9fcp9VsKbF9bFi2",
+ "started_at": "2026-12-04T13:11:16Z",
  "status": "in progress",
  "subtasks": [
   {
@@ -49,7 +119,7 @@
  "task": "Orchestrator 6, 2026-12-04, hit about 15 failed commands in 25 minutes; the owner: \"you're hitting way too many command failures. That is a huge problem\". Causes, each to become a check:\n1. Board writes refused for a stale version (6 times): `kit.py artifact post` pins to the version of the local copy, while 18 parts write their posts every minute. Fix: the orchestrator's own changes to a part's post (loop decision, claim, hold) go as a narrow `update` of only its own fields (`loop`, `orchestrator*`, `status` when held), pinned to the version it just read in the same printed pair of calls, so a part's write in between never refuses it; or a field-level write that needs no pin. Test: a part writes between the read and the write, and the orchestrator's write still lands without overwriting the part's fields.\n2. `kit.py loop <post>` with no `--decide` recorded a new loop (4 false loops): a bare call is a read, recording needs `--kind`. Test: a bare call writes nothing.\n3. Hook refusals the orchestrator met by trial (a resume piped, a message over 200 characters, a get with no out_dir): resume's orchestrator start lists these limits in one line before the first command. Test: the line is there.\n",
  "title": "The orchestrator's commands do not fail: its writes never lose to a part's, a bare loop call records nothing",
  "train": "board-writes",
- "updated_at": "2026-12-04T13:11:12Z",
+ "updated_at": "2026-12-04T13:16:25Z",
  "work_branch": "orch6",
  "working_by": "owner"
 }
