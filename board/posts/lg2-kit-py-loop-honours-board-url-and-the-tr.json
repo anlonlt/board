@@ -1,11 +1,33 @@
 {
  "body": "1. kit.py loop started the board on :8766 though --board-url named another: use the given board. 2. The 'trunk merged 3 times' rule was never run on a real project (shallow clone): test it on a history with real trunk merges.",
+ "branch": "lg2",
+ "checkpoint": {
+  "at": "2026-12-04T12:27:33Z",
+  "branch": "lg2",
+  "pushed": false,
+  "sha": "072fb69c"
+ },
  "column": "info",
  "created_at": "2026-12-04T12:12:26Z",
  "from": "orchestrator",
  "held": null,
  "held_prev_status": null,
  "kind": "bug",
+ "loop": {
+  "at": "2026-12-04T12:27:33Z",
+  "checkpoint": {
+   "branch": "lg2"
+  },
+  "decision": "pending",
+  "evidence": [
+   "merge of the trunk at 11:45",
+   "merge of the trunk at 11:56",
+   "merge of the trunk at 12:07"
+  ],
+  "kind": "trunk chase",
+  "session": "c5409975-d88d-5dd6-8b2e-809f58e2a1dd",
+  "why": "the trunk merged into this branch 3 times in 22 min"
+ },
  "part": "LG2",
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
@@ -16,5 +38,6 @@
  "task": "1. kit.py loop started the board on :8766 though --board-url named another: use the given board. 2. The 'trunk merged 3 times' rule was never run on a real project (shallow clone): test it on a history with real trunk merges.",
  "title": "kit.py loop honours --board-url and the trunk-chase rule is tested on real history",
  "train": "autonomy",
+ "updated_at": "2026-12-04T12:27:33Z",
  "work_branch": "main"
 }
