@@ -42,9 +42,11 @@
    "was": "startup-guard"
   },
   {
-   "ask": "M13: the one rule that makes a cached 'not the orchestrator' stale (takeover mark in new lines, 200 KB growth, the _orchestrator post naming another session), used by kit_orchestrator_guard (and through it kit_brief_guard, kit_cards_reminder) and kit_task_train",
+   "ask": "M13: the one rule that makes a cached 'not the orchestrator' stale (takeover mark in new lines, 200 KB growth, the _orchestrator post naming another session), used by kit_orchestrator_guard (and through it kit_brief_guard, kit_cards_reminder) and kit_task_train; RG2: kit_brief_guard refuses a resume cut by a pipe or redirect only for the session's first resume and a takeover's first --role orchestrator one",
    "read": [
-    "test:tests/test_m13_one_role.py"
+    "test:tests/test_m13_one_role.py",
+    "kit/hooks/kit_brief_guard.py::cut_resume_refused",
+    "test:tests/test_rg2_cut_resume.py::test_I3_takeover_first_orchestrator_resume_is_read_whole"
    ],
    "by": "m13-every-hook-reads-the-orchestrator-role-o",
    "was": "hooks:one-role-reread"
@@ -81,14 +83,6 @@
     "test:tests/test_sw1_switches.py"
    ],
    "by": "sw1-switched-behaviours-reach-every-text-hoo"
-  },
-  {
-   "ask": "RG2: a `kit.py resume` cut by head/tail/grep or a redirect is refused only for the session's first resume (no stamp in .kit/run/brief, or no session id) and its first `resume --role orchestrator` (a takeover, stamp <session>.orchestrator); later resumes may be piped",
-   "read": [
-    "kit/hooks/kit_brief_guard.py::cut_resume_refused",
-    "test:tests/test_rg2_cut_resume.py::test_I3_takeover_first_orchestrator_resume_is_read_whole"
-   ],
-   "by": "rg2-the-cut-resume-guard-applies-only-to-a-s"
   }
  ],
  "pipes": [
@@ -141,12 +135,6 @@
    "check": "text:tests/test_em2_ledger_checks.py::Puis-je pousser"
   }
  ],
- "traps": [
-  {
-   "symptom": "every piped resume refused, even late in a session that already read the whole brief",
-   "cause": "the cut check ran before and without the per-session stamp",
-   "guard": "test:tests/test_rg2_cut_resume.py::test_I2_later_resume_may_be_piped"
-  }
- ],
+ "traps": [],
  "known_false": []
 }
