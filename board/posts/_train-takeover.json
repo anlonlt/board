@@ -1,13 +1,12 @@
 {
- "closed_at": "2026-12-04T12:03:10Z",
- "closed_by": "resume",
  "column": "info",
  "created_at": "2026-11-26T10:04:07Z",
  "from": "orchestrator",
  "goal": "A session that stops (limit, crash, reset) is continued from where it stopped, never redone",
  "kind": "train",
- "status": "closed",
+ "reopened_at": "2026-12-04T12:08:52Z",
+ "status": "open",
  "title": "Train takeover",
  "train": "takeover",
- "why_closed": "by itself: several goals: open 11.5 days (at most 4); its 2 open steps stay, a new goal starts its own train"
+ "why_reopened": "by itself: CL64, CL66 open or not judged"
 }
