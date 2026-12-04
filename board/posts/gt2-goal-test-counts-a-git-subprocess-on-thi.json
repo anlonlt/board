@@ -1,6 +1,12 @@
 {
  "body": "reading goal-test's classify_data and its probe, to count git subprocesses on this repo",
  "branch": "gt2",
+ "checkpoint": {
+  "at": "2026-12-04T12:51:22Z",
+  "branch": "gt2",
+  "pushed": true,
+  "sha": "18fc9f71"
+ },
  "column": "info",
  "created_at": "2026-12-04T12:46:08Z",
  "differs": "GT2: builds on EM1, which closes a theme only on a check proved against real code; differs: it makes goal-test count a git subprocess on this repo (or a clone --shared of it) as reading real data, with a test that a fixture-only case still fails.",
@@ -10,7 +16,7 @@
   "bytes": 14090
  },
  "from": "orchestrator",
- "heartbeat": "2026-12-04T12:47:50Z",
+ "heartbeat": "2026-12-04T12:51:22Z",
  "intent": {
   "at": "2026-12-04T12:48:13Z",
   "cases": [
@@ -90,10 +96,22 @@
  ],
  "started_at": "2026-12-04T12:47:50Z",
  "status": "in progress",
+ "subtasks": [
+  {
+   "n": 1,
+   "status": "doing",
+   "title": "1. goal-test counts git on this repo or a clone of it as real"
+  },
+  {
+   "n": 2,
+   "status": "doing",
+   "title": "2. tests: subprocess-only real case passes, fixture-only still fails"
+  }
+ ],
  "task": "1. goal-test refuses a case whose test reads this repo's real git through git subprocesses (clone --shared, cat-file): it does not count those as reading real data. Count a git subprocess run on ROOT (or a clone --shared of it) as reading this repo. 2. A test: a case that reads real git only through a subprocess passes; a fixture-only case still fails. The loop-guard step on branch lg2 waits on this to finish its done.",
  "title": "goal-test counts a git subprocess on this repo as reading real data",
  "train": "enforced-memory",
- "updated_at": "2026-12-04T12:48:39Z",
+ "updated_at": "2026-12-04T12:51:22Z",
  "work_branch": "main",
  "working_by": "owner"
 }
