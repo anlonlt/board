@@ -4,9 +4,16 @@
  "column": "info",
  "created_at": "2026-12-04T12:46:08Z",
  "differs": "GT2: builds on EM1, which closes a theme only on a check proved against real code; differs: it makes goal-test count a git subprocess on this repo (or a clone --shared of it) as reading real data, with a test that a fixture-only case still fails.",
+ "first_resume": {
+  "alarms": [],
+  "at": "2026-12-04T12:47:19Z",
+  "bytes": 14090
+ },
  "from": "orchestrator",
  "kept_on_train": "goal-test's own fix, after GT1",
  "kind": "bug",
+ "landed": "c939b9b96a471444e0932e91bc428b9dff696e57",
+ "landed_at": "2026-12-04T12:47:19Z",
  "launched_at": "2026-12-04T12:46:34Z",
  "orchestrator": "session_01AE1HGm1uiR5tpEh1Di5UmY",
  "orchestrator_device": "web",
@@ -23,7 +30,7 @@
  "task": "1. goal-test refuses a case whose test reads this repo's real git through git subprocesses (clone --shared, cat-file): it does not count those as reading real data. Count a git subprocess run on ROOT (or a clone --shared of it) as reading this repo. 2. A test: a case that reads real git only through a subprocess passes; a fixture-only case still fails. The loop-guard step on branch lg2 waits on this to finish its done.",
  "title": "goal-test counts a git subprocess on this repo as reading real data",
  "train": "enforced-memory",
- "updated_at": "2026-12-04T12:46:47Z",
+ "updated_at": "2026-12-04T12:47:19Z",
  "work_branch": "main",
  "working_by": "owner"
 }
