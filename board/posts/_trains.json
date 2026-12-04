@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T12:46:04Z",
+ "created_at": "2026-12-04T12:46:16Z",
  "rows": [
   {
    "also": [],
@@ -350,7 +350,8 @@
     "LW1",
     "GT1",
     "EM5",
-    "EM6"
+    "EM6",
+    "GT2"
    ],
    "parent": "",
    "part": "P-enforced-memory",
@@ -2337,7 +2338,7 @@
    "post": "sw3-memory-ledger-and-rules-that-name-what-a",
    "prompt": "docs/prompts/sw3-memory-ledger-and-rules-that-name-what-a.md",
    "runner": "claude-web",
-   "session": "pending: create_session (board-sw3)",
+   "session": "session_01AE1HGkcbVsxRAc8oEMLv5a",
    "state": "running",
    "store": []
   },
@@ -2615,8 +2616,19 @@
    "session": "session_01AE1HGguC2scq5m35DGCfQF",
    "state": "running",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-enforced-memory",
+   "part": "GT2",
+   "post": "gt2-goal-test-counts-a-git-subprocess-on-thi",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T12:46:04Z"
+ "updated_at": "2026-12-04T12:46:16Z"
 }
