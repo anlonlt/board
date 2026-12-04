@@ -103,5 +103,37 @@ class I3Bd1OnMain(unittest.TestCase):
         self.assertEqual(kit.newer_doc(bare, stamped), -1)
 
 
+
+class I5BothOnMain(unittest.TestCase):
+    """I5: main holds both steps after their lands (the full run, 162 of 162 suites green, is in the post's bars)."""
+
+    def git(self, *a):
+        return subprocess.run(["git", "-C", ROOT] + list(a), capture_output=True, text=True)
+
+    def test_I5_both_land_commits_are_in_this_tree(self):
+        if self.git("rev-parse", "HEAD").returncode != 0:
+            self.skipTest("not a git checkout")
+        for sha, step in (("5112fa576", "BD1"), ("27303099b", "CN1")):
+            r = self.git("merge-base", "--is-ancestor", sha, "HEAD")
+            self.assertEqual(r.returncode, 0, "%s's land %s is not in HEAD: %s" % (step, sha, r.stderr))
+
+    def test_stress_I5_no_merge_left_a_conflict_marker_and_the_map_resolves(self):
+        files = [f for f in self.git("ls-files").stdout.split("\n")
+                 if f.endswith((".py", ".json", ".md", ".js")) and not f.startswith(("docs/", "tests/data/"))]
+        marked = []
+        for f in files:
+            try:
+                with open(os.path.join(ROOT, f), encoding="utf-8", errors="replace") as fh:
+                    if any(l.startswith(("<<<<<<< ", ">>>>>>> ")) for l in fh):
+                        marked.append(f)
+            except OSError:
+                pass
+        self.assertEqual(marked, [])
+        r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "scripts", "kit.py"), "map", "--check",
+                            "test-runner", "hooks-guards", "map", "board-store"], capture_output=True, text=True,
+                           cwd=ROOT, timeout=300)
+        self.assertEqual(r.returncode, 0, r.stdout[-1500:] + r.stderr[-800:])
+        self.assertRegex(r.stdout, r"(\d+) of \1 anchors resolve")
+
 if __name__ == "__main__":
     unittest.main()
