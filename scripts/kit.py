@@ -8559,6 +8559,9 @@ def review(pid=None, train=None, dry_run=False, force=False, db_path=None, cli=N
     k = c.get("kit") or {}
     pl = _platform(cli)
     slug = _slug(c.get("project") or "project")
+    if train and not pid:   # the owner, 2026-12-04: milestone reviews are the only reviews; no train cross-review
+        return 1, ("NOT STARTED: no train cross-review (the owner, 2026-12-04: the milestone review is the only review); "
+                   "train %s" % train)
     if train and not pid:
         posts, _ = _load_board_docs(os.path.join(ROOT, "board-mirror-missing"), db_path=db_path)
         steps = sorted([(str(p.get("created_at") or ""), i) for i, p in posts.items()
@@ -8571,6 +8574,12 @@ def review(pid=None, train=None, dry_run=False, force=False, db_path=None, cli=N
                  "questions for the train as a whole; your comment goes under its latest post `%s`." % (train, done_n, pid))
     else:
         p = _get_post(pid, db_path=db_path) or {}
+        if not _step_needs_review(p, c):   # the owner, 2026-12-04: only a milestone step is reviewed, --force or not
+            return 1, ("NOT STARTED: %s is not a milestone step: only milestone steps get a review (the owner, "
+                       "2026-12-04)" % pid)
+        if p.get("review") and not dry_run:   # one review per step: a redirect is fixed and landed, never re-reviewed
+            return 1, ("NOT STARTED: %s was reviewed already (%s, %s): one review per step (the owner, 2026-12-04); "
+                       "fix what it asked, test it, land" % (pid, p.get("review"), p.get("review_id") or "?"))
         rid = "CR-%s" % pid
         part, project = str(p.get("part") or pid), str(p.get("train") or "")
         scope = ("The step `%s` (part %s, train `%s`) is complete: review it AND the question its train serves, not only "
