@@ -4,3 +4,4 @@
 {"at": "2026-12-01T23:49:21Z", "cause": "the kit: relaunch: the part s session ended before done", "post": "rd-relaunch-redo-twice-the-kit-relaunch-the-part-s-s"}
 {"at": "2026-12-02T03:14:10Z", "cause": "main red: branch behind the trunk", "handed": true, "post": "em1-a-memory-entry-is-closed-only-by-a-check"}
 {"at": "2026-12-03T00:36:25Z", "cause": "its own: map", "handed": true, "post": "nl1-every-merge-and-sync-loop-killed-at-its"}
+{"at": "2026-12-04T01:26:17Z", "cause": "its own: intent", "handed": true, "post": "cl81-a-part-is-refused-only-for-work-it-took"}
