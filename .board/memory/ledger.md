@@ -133,14 +133,6 @@ enforced_by: test:tests/test_done_runs_part_branch.py
 theme: done checks the wrong tree
 created_at: 2026-11-30T01:17:30Z
 
-## R5 (rule, active): A kit bug the orchestrator finds is fixed at once, never only logged and never planned as a step instead (R10: the '(or planned as a step)' let it ask)
-scope: project
-enforced_by: code:scripts/kit.py#def design_gate(; test:tests/test_m10_fix_kinds.py::FixKinds
-theme: found bugs are fixed, not logged
-quote: why are you logging a kit bug without automatically fixing it ? Wasn't this already a logged orchestrator mistake, only passively logging stuff ?
-source: chat 2026-11-30
-created_at: 2026-11-30T01:22:03Z
-
 ## R6 (rule, active): Everything is pushed, always, without asking; a session never asks the owner whether to push
 scope: project
 enforced_by: hook:kit_say_it_once.py; test:tests/test_asks_push_cases.py
@@ -191,13 +183,21 @@ theme: token waste
 source: session 555ffb9f-cf85-5c5a-befc-744d647f644d
 created_at: 2026-11-30T03:54:01Z
 
-## D6 (decision, active): A problem found in a step's work goes back to the session that has the most information about it (the step itself, or the one that found it), never to a new step
+## D6 (decision, active): A problem found in a step's work, a kit bug included, is fixed at once, never only logged and never planned as a new step: by the live session with the most information on it (the step's own, or the one that found it); if none is live, a fresh session on the step that owns it; never a dead conversation messaged, never two sessions paid for one fix
 scope: project
-enforced_by: test:tests/test_em2_ledger_checks.py::D6NoNewStep
+enforced_by: test:tests/test_em2_ledger_checks.py::D6NoNewStep; code:scripts/kit.py#def design_gate(; test:tests/test_m10_fix_kinds.py::FixKinds; test:tests/test_cl17_crash_continue.py::CrashedPartContinues.test_a_relaunched_part_continues_from_the_checkpoint; test:tests/test_cl17_crash_continue.py::CrashedPartContinues.test_a_running_part_is_not_relaunched
 theme: fix goes to the part that knows
+topic: who fixes a problem found in a step's work
 quote: A problem doesn't add a new part, you get the part with the most info to fix it ? Why the fuck am I repeating myself????
-source: the owner, 2026-12-01
+  | why are you logging a kit bug without automatically fixing it ? Wasn't this already a logged orchestrator mistake, only passively logging stuff ?
+  | Why are you doing it though ? Haven't we said it's the part with the most information on the subject that does it ?
+  | You dumb bitch. What the fuck are dead conversations being revived for ????
+  | Fucking hell, did you not think about the fucking tokens ????? Either current sessions with the most information for the fix or a new session, but never a dead session
+source: the owner: chat 2026-11-30 (R5), 2026-12-01 (D6), 2026-12-02 (R11, R12, R13); merged by EM5
+because: EM5: five live rules on one topic (R5, D6, R11, R12, R13: R12 reversed D6/R11, R13 patched R12) made one; one topic, one rule
+replaces: R13
 created_at: 2026-12-01T22:38:33Z
+rewritten_at: 2026-12-04T07:56:35Z
 
 ## F72 (fix, active): 94 of 99 ledger entries say enforced_by: review: almost no fix names the code it patched or the test that guards it, so neither the map nor a session can see where a past leak was (MAP2 placed them from the steps' commits)
 scope: project
@@ -206,30 +206,6 @@ theme: silent error
 source: the ledger (found by MAP2, 2026-12-01)
 design: map5-the-map-s-plumbing-board-s-routes-connec
 created_at: 2026-12-01T21:20:03Z
-
-## R11 (rule, active): The orchestrator fixed launch's double write itself after the owner said fix at once; D6 sends it to CL91's session (author of the code). Handed to CL91 with the draft commit fcad45ac on orch3. The two rules combine: at once, by the part that knows most.
-scope: project
-enforced_by: test:tests/test_em2_ledger_checks.py::D6NoNewStep
-theme: a problem goes back to the session with the most information, never a new step
-quote: Why are you doing it though ? Haven't we said it's the part with the most information on the subject that does it ?
-source: chat 2026-12-02
-created_at: 2026-12-02T02:37:55Z
-
-## R12 (rule, active): The orchestrator read D6 (back to the part that knows most) as messaging that part's finished session (CL91, CL92, G1, EM1). The owner: start a fresh session for the fix; a finished conversation is never messaged.
-scope: project
-enforced_by: test:tests/test_cl17_crash_continue.py::CrashedPartContinues.test_a_relaunched_part_continues_from_the_checkpoint
-theme: never revive a dead conversation: a fix goes to a fresh session on the step that owns it
-quote: You dumb bitch. What the fuck are dead conversations being revived for ????
-source: chat 2026-12-02
-created_at: 2026-12-02T02:43:43Z
-
-## R13 (rule, active): After the old sessions had fixed red-cl92 and goal-test, the orchestrator had started fresh sessions for the same fixes and then redirected them: duplicate context paid twice. Interrupted both; the orchestrator lands the existing fixes.
-scope: project
-enforced_by: test:tests/test_cl17_crash_continue.py::CrashedPartContinues.test_a_running_part_is_not_relaunched
-theme: a fix goes to the live session with the most information, else a new session; never a dead one, never both
-quote: Fucking hell, did you not think about the fucking tokens ????? Either current sessions with the most information for the fix or a new session, but never a dead session
-source: chat 2026-12-02
-created_at: 2026-12-02T02:47:04Z
 
 ## R14 (rule, active): Design for NL1: a part's write of its own post is a plain overwrite (no if_version, no 'differs from the Artifact' refusal); its branch is pushed as is; landing adds its commits onto main once. The loops came from the kit's own pins and re-checks, not from git.
 scope: project
@@ -246,33 +222,3 @@ theme: no merge loops
 quote: All merge loops must be killed killledd killleeddddd
 source: MAP2 (2026-12-02), the owner
 created_at: 2026-12-02T02:47:48Z
-
-## O83 (observation, replaced): The owner corrected the orchestrator: "fuck"
-scope: project
-enforced_by: open
-theme: orchestrator-error
-quote: How the fuck are you looping when you're the only session running ??????
-source: session 0d55ac92-b3c8-59a6-a866-f1e372782424 (orchestrator)
-because: EM2: the orchestrator looped on done (MAP5, run three times while changing done itself); the loop guard now stops it, and done/goal-test were fixed (b8401815..)
-replaced_by: F27
-created_at: 2026-12-03T22:21:27Z
-
-## O84 (observation, replaced): The owner corrected the orchestrator: "fucking"
-scope: project
-enforced_by: open
-theme: orchestrator-error
-quote: You fucking bitch. Fix it once. That is it. Stop fucking around like a pussy and fox the fucking thing once. Once. Are you a fucking faggot or what
-source: session 0d55ac92-b3c8-59a6-a866-f1e372782424 (orchestrator)
-because: EM2: the orchestrator looped on done (MAP5, run three times while changing done itself); the loop guard now stops it, and done/goal-test were fixed (b8401815..)
-replaced_by: F27
-created_at: 2026-12-03T22:22:27Z
-
-## O85 (observation, replaced): The owner corrected the orchestrator: "fuck"
-scope: project
-enforced_by: open
-theme: orchestrator-error
-quote: So then, cunt, how the fuck do you prevent yourself from being a retarded cunt again ???? How the fuck do you make you're you h'never fucking loop again???? You better give me a good answer or you're going to get killed. What is this one live entry per theme thing exactly?
-source: session 0d55ac92-b3c8-59a6-a866-f1e372782424 (orchestrator)
-because: EM2: one live entry per theme; kit_owner_signal no longer adds one on a checked theme
-replaced_by: F27
-created_at: 2026-12-03T22:52:45Z
