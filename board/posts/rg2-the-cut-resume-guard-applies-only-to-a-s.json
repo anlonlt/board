@@ -7,6 +7,7 @@
   "pushed": true,
   "sha": "3e2ec6f0"
  },
+ "claimed_at": "2026-12-04T12:55:07Z",
  "column": "info",
  "created_at": "2026-12-04T12:17:12Z",
  "first_resume": {
@@ -83,24 +84,28 @@
   "checkpoint": {
    "branch": "rg2"
   },
-  "decided_at": "2026-12-04T12:29:35Z",
-  "decision": "continue",
+  "decided_at": "2026-12-04T12:48:06Z",
+  "decision": "wait",
   "evidence": [
    "merge of the trunk at 11:45",
    "merge of the trunk at 11:56",
    "merge of the trunk at 12:07"
   ],
   "kind": "trunk chase",
-  "note": "",
+  "note": "wait for LS2/CL64 (resume files) to land, then one rebase",
   "session": "ad84fc66-d8bc-5ded-bdb7-49adfd613bed",
   "why": "the trunk merged into this branch 3 times in 22 min"
  },
- "orchestrator": "session_01AE1HGm1uiR5tpEh1Di5UmY",
+ "orchestrator": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
  "orchestrator_device": "web",
- "orchestrator_name": "session_01AE1HGm1uiR5tpEh1Di5UmY",
+ "orchestrator_name": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
+ "orchestrator_unreached": null,
  "part": "RG2",
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
+ "review_orchestrator": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
+ "review_orchestrator_device": "web",
+ "review_orchestrator_name": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
  "runner": "claude-web",
  "session_id": "session_01AE1HGiBfktjMRd5ub9CpAF",
  "sources": [
@@ -108,10 +113,17 @@
  ],
  "started_at": "2026-12-04T12:30:08Z",
  "status": "in progress",
+ "subtasks": [
+  {
+   "n": 1,
+   "status": "doing",
+   "title": "Blocked at done (refused 3x): stress tests for the still-refused cases I1, I3, I6 also pass on the reverted code, since "
+  }
+ ],
  "task": "1. kit_brief_guard.py refuses a resume cut by head/tail/grep or a redirect for every role and every run; the owner, 2026-12-04: it was only for truncated resumes at the start of an orchestrator session or a hand-over, and it keeps getting in the way. Refuse only the session's first resume (no stamp yet) and resume --role orchestrator at a takeover; later resumes may be piped. Test both.",
  "title": "The cut-resume guard applies only to a session's first resume and hand-overs",
  "train": "lean-start",
- "updated_at": "2026-12-04T12:37:44Z",
+ "updated_at": "2026-12-04T12:55:07Z",
  "work_branch": "main",
  "working_by": "owner"
 }
