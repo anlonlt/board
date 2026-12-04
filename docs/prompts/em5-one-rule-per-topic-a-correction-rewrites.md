@@ -17,3 +17,6 @@ Where to read: kit/ledger.py, scripts/kit.py (resume's memory sections, the less
 
 ## What this step answers (the owner's words, or a review's)
 (none named: the task is the orchestrator's; ask under your post if it is unclear)
+
+## What this does differently
+EM5: builds on EM1 and EM2 (themes closed by checks, the backlog merged); differs: they merged duplicates once, EM5 makes each new correction rewrite the one rule of its topic, takes lessons already enforced out of resume, and stops logging bare swear words
