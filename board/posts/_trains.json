@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T12:31:19Z",
+ "created_at": "2026-12-04T12:31:53Z",
  "rows": [
   {
    "also": [],
@@ -2467,8 +2467,8 @@
    "part": "LG2",
    "post": "lg2-kit-py-loop-honours-board-url-and-the-tr",
    "prompt": "",
-   "session": "",
-   "state": "idle",
+   "session": "session_01AE1HGjuhsHRQJU5wA8AhHA",
+   "state": "running",
    "store": []
   },
   {
@@ -2500,8 +2500,8 @@
    "part": "RED-G2F-CL89-REDO-BOARD",
    "post": "red-g2f-cl89-red-on-main-tests-test-g2f-cl89-redo-boa",
    "prompt": "",
-   "session": "",
-   "state": "idle",
+   "session": "session_01AE1HGkqTR6zFdsguMdYGf7",
+   "state": "running",
    "store": []
   },
   {
@@ -2545,7 +2545,7 @@
    "post": "red-red-em2-red-on-main-tests-test-red-em2-behind-tr",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   },
   {
@@ -2561,5 +2561,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T12:31:19Z"
+ "updated_at": "2026-12-04T12:31:53Z"
 }
