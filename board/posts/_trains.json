@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T12:27:11Z",
+ "created_at": "2026-12-04T12:27:14Z",
  "rows": [
   {
    "also": [],
@@ -2309,9 +2309,10 @@
    "parent": "P-no-sleeping-work",
    "part": "SW2",
    "post": "sw2-a-part-s-change-reaches-the-commands-ind",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
+   "prompt": "docs/prompts/sw2-a-part-s-change-reaches-the-commands-ind.md",
+   "runner": "claude-web",
+   "session": "pending: create_session (board-sw2)",
+   "state": "running",
    "store": []
   },
   {
@@ -2518,13 +2519,12 @@
    "parent": "P-lean-start",
    "part": "RG2",
    "post": "rg2-the-cut-resume-guard-applies-only-to-a-s",
-   "prompt": "docs/prompts/rg2-the-cut-resume-guard-applies-only-to-a-s.md",
-   "runner": "claude-web",
+   "prompt": "",
    "session": "session_01AE1HGiBfktjMRd5ub9CpAF",
    "state": "running",
    "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T12:27:12Z"
+ "updated_at": "2026-12-04T12:27:14Z"
 }
