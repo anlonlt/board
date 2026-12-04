@@ -520,6 +520,8 @@ def _observe(memory_dir, summary, quote, source, scope, theme, kind, enforced_by
     return {"ok": True, "entry": entry, "conflicts": conflicts, "path": path}
 
 
+# measured: M10 on the ledger (2026-11-28): the kinds fixed three times each came back a fourth time when patched
+# again; 3 entries of one kind is where FIX_RAISE asks for a check, and a cluster is distilled at the same count
 def distil_candidates(memory_dir, min_cluster=3):
     """Find clusters of active, un-subsumed observations/rules ready to distil into a Principle.
 
@@ -687,6 +689,8 @@ def broke(memory_dir, eid, source):
         return {"ok": True, "id": eid, "broke": seen}
 
 
+# measured: M10 on the ledger (2026-11-28): the kinds fixed three times each came back a fourth time when patched
+# again; 3 entries of one kind is where FIX_RAISE asks for a check, and a cluster moves at the same count
 def moves(memory_dir, min_cluster=3):
     """What could go one step further, deterministic, no model: [{"move", "ids", "to", "why"}]."""
     entries = load_entries(memory_dir)
@@ -1505,6 +1509,8 @@ def _test_cmd(root, path, name):
     return [_sys.executable, "-I", "-B", "-c", code, path, name or ""]   # -B: a break of the same size is never hidden by a stale .pyc
 
 
+# signal: the call's own exit decides; the timeout only stops a call that hangs; a memory check is one test or less,
+# and a suite is stopped at 600 s
 def run_check(root, kind, target, run=True, timeout=600):
     """{status: ok|fail|gone|present, why}: `gone` when what it names no longer exists, `present` when a test exists
     but was not run (run=False)."""

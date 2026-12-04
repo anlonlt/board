@@ -68,6 +68,7 @@ printf '%%s\\n' "$input" | python3 -I "$root/.kit/landing.py" pre-push "$@"
 """ % MARK
 
 
+# signal: the call's own exit decides; the timeout only stops a call that hangs on the network
 def git(*a, cwd=None, timeout=120, env=None, data=None):
     return subprocess.run(["git", "-C", cwd or ROOT] + list(a), capture_output=True, text=True, timeout=timeout,
                           input=data, env=dict(os.environ, **(env or {})))

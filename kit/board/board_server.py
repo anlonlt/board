@@ -677,6 +677,8 @@ class BoardStore:
                 return {"id": r[0], "name": r[1], "role": r[2], "token": r[3], "repo": r[4] or ""}
         return None
 
+    # signal: the owner sets ttl_hours and max_submissions on the share link he makes; 24 h and 5 are what the form
+    # shows before he changes them
     def create_share(self, post_id, ttl_hours=24.0, allow_write=True, files=None, max_submissions=5, repo="", created_by=""):
         tok = secrets.token_urlsafe(24)
         now_dt = datetime.now(timezone.utc)
@@ -841,6 +843,7 @@ class BoardStore:
         if self.MAX_CHANGES_LOG and seq > self.MAX_CHANGES_LOG and (seq % 100 == 0 or self.MAX_CHANGES_LOG < 200):
             self.conn.execute("DELETE FROM changes WHERE seq <= ?", (seq - self.MAX_CHANGES_LOG,))
 
+    # signal: the reader pages on with `since`; 1000 changes is one page, never the end of the log
     def list_changes(self, since=0, limit=1000):
         with self.lock:
             rows = self.conn.execute(
@@ -1300,6 +1303,7 @@ class BoardStore:
             self.comment_cond.notify_all()
         return {"thread_id": tid, "created_at": now}
 
+    # signal: a new comment ends the wait at once; 300 s only bounds one long poll, and the clerk polls again
     def wait_comment(self, timeout=300, lease_sec=None):
         lease = float(self.COMMENT_LEASE_SEC if lease_sec is None else lease_sec)
         deadline = time.monotonic() + max(0.1, float(timeout))
@@ -1495,6 +1499,8 @@ def _classify_repo_doc(rel):
     return "other"
 
 
+# measured: 2026-12-04, this repo tracks 692 files (git ls-files): 2500 lists every document a repo of this size
+# holds; the search narrows past it
 def list_repo_docs(root_dir, query="", limit=2500):
     root_real = os.path.realpath(root_dir)
     ql = (query or "").strip().lower()
@@ -4282,6 +4288,8 @@ def _funnel_lost(port):
     return bool(got and got[1] != int(port) and not _answers(got[1]))
 
 
+# signal: startup and reload take the funnel at once; the 60 s check only takes it back when another board took it in
+# between
 def _ensure_funnel_async(port, root_dir, every=60):
     """The funnel follows the newest board: taken at startup and reload, then taken back when the board it points at
     is gone. Best effort, never blocks."""

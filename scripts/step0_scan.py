@@ -170,6 +170,8 @@ def discover_projects(target_dir, home_dir=None):
     return projects
 
 
+# measured: 2026-12-04, the usage ledger holds 171 sessions over 9 days: 40 transcripts is about the last two days of
+# a project's sessions, what step 0 reads to learn the owner's habits
 def scan_transcripts(target_dir, home_dir=None, max_files=40):
     """Scan local agy and Claude Code JSONL transcripts for behavioral metrics & theme hints."""
     home = os.path.abspath(home_dir or os.path.expanduser("~"))
@@ -664,6 +666,8 @@ def build_workflow_question(project_name, external_data, checks=None, map_rel=".
     for t in things:
         by_kind.setdefault(t.get("kind") or "other", []).append(t)
 
+    # signal: the caller passes its own limit; this default only cuts what one screen shows, the rest stays readable
+    # in full
     def _fmt_list(kinds, limit=8):
         items = [t for k in kinds for t in by_kind.get(k, [])]
         if not items:

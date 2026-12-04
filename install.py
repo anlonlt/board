@@ -126,7 +126,7 @@ DEFAULT_KIT = {
     # Above this a post body gets a nudge from `kit.py done` (never an error: the post is where the detail goes).
     # measured: 2026-12-04, step post bodies run p50 1843, p90 4246 characters (215 posts on the board; measure_limits.py bodies):
     # the nudge goes to the longest tenth, not to most posts (1500 nudged 123 of 215)
-    "post_body_max": 1500,
+    "post_body_max": 4246,
     # measured: 2026-12-04, the board's events come p50 0.7, p90 10.7 minutes apart while people work (1093
     # timestamps; measure_limits.py board_gaps): the clerk forwards a comment after 5 minutes, inside the p90 gap;
     # orchestrator_idle_minutes 30 is about 3 p90 gaps with no sign of the orchestrator; the clerk's context_limit_k

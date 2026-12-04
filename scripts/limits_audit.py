@@ -261,6 +261,39 @@ def scan_config(cfg, limits, path=".kit/config.json"):
     return out
 
 
+COMPARES = ("assertLess", "assertLessEqual", "assertGreater", "assertGreaterEqual")
+RESTATE_MIN = 1000   # signal: a restated bar is found by its value matching a named limit; below 1000 values like 3 or 24 match by chance
+
+
+def restated(root, limits, files=None):
+    """A test that holds a size (`len(...)`) against a named limit's number instead of reading it from the code: the
+    bar would then live in two places (LR1's 20,000 lived only in two tests). -> [{file, line, name, value, ...}] refused."""
+    named = {}
+    for x in limits:
+        if x["kind"] in ("const", "leaf") and isinstance(x["value"], (int, float)) and x["value"] >= RESTATE_MIN:
+            named.setdefault(x["value"], x["name"])
+    out = []
+    if files is None:
+        d = os.path.join(root, "tests")
+        files = [os.path.join("tests", f) for f in sorted(os.listdir(d)) if f.endswith(".py")] if os.path.isdir(d) else []
+    for f in files:
+        try:
+            tree = ast.parse(open(os.path.join(root, f), encoding="utf-8").read())
+        except (OSError, SyntaxError, UnicodeDecodeError):
+            continue
+        for n in ast.walk(tree):
+            if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr in COMPARES:
+                two = n.args[:2]
+                sized = any(isinstance(a, ast.Call) and isinstance(a.func, ast.Name) and a.func.id == "len" for a in two)
+                for a in two:
+                    v = _num(a)
+                    if sized and v is not None and v in named:
+                        out.append({"file": f, "line": n.lineno, "kind": "restated", "name": named[v], "value": v,
+                                    "tag": None, "source": "", "ok": False,
+                                    "why": "a test restates %s's number: read it from the code" % named[v]})
+    return out
+
+
 def baseline(root=ROOT):
     try:
         return json.load(open(os.path.join(root, BASELINE)))
@@ -286,7 +319,7 @@ def audit(root=ROOT, files=None, config=None):
         except (OSError, ValueError):
             config = {}
     limits += scan_config(config, limits)
-    refused = [x for x in limits if not x["ok"]]
+    refused = [x for x in limits if not x["ok"]] + (restated(root, limits) if files is None else [])
     base = baseline(root)
     per = {}
     for t in timeouts:

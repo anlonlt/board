@@ -85,6 +85,8 @@ def funnel_target(status, port=None):
 _funnel = {"at": 0.0, "status": {}}
 
 
+# signal: the funnel's own status file says whether it runs; a status older than 60 s is read again rather than
+# trusted
 def funnel_status(max_age=60):
     if time.time() - _funnel["at"] > max_age:
         _funnel["at"] = time.time()

@@ -69,6 +69,8 @@ def is_cloud(env=None):
     return str(env.get("CLAUDE_CODE_REMOTE") or "").lower() in ("1", "true", "yes")
 
 
+# signal: the call's own exit decides; the timeout only stops a call that hangs (a device probe like free or nvidia-
+# smi answers at once)
 def _run(cmd, timeout=5):
     try:
         return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout).stdout
@@ -322,6 +324,8 @@ def _effective_avail(avail):
     return avail
 
 
+# signal: the device's free memory, read every interval_s 3 s, decides whether one more session fits; wait_s 30 s is
+# how long a launch waits for it before it says no
 def gate(s, extra=1, read_avail=None, wait_s=30, interval_s=3, sleep=None):
     """(ok, why): whether `extra` more sessions fit on this device now.
     Session-cap refusals are immediate. Memory refusals re-read available RAM every ~interval_s for up to ~wait_s

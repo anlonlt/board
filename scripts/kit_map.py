@@ -2463,6 +2463,7 @@ def _probe_age(c, today=None):
     return ((today or datetime.date.today()) - d).days
 
 
+# signal: the call's own exit decides; the timeout only stops a call that hangs (an external check is one probe)
 def _run_single_check(root, c, cache=None, home_dir=None, timeout=10):
     """Run one check dict: returns (status, detail) where status is pass|fail|probe_confirmed|probe_unconfirmed."""
     cache = {} if cache is None else cache
@@ -2505,6 +2506,7 @@ def _run_single_check(root, c, cache=None, home_dir=None, timeout=10):
     return "fail", "no runnable check"
 
 
+# signal: the call's own exit decides; the timeout only stops a call that hangs (an external check is one probe)
 def check_external(root, out=None, config_path=None, home_dir=None, network=True, timeout=10):
     """Run every external workflow check (discovered + .board/map-added.json) and return a structured report."""
     root = os.path.abspath(root)
@@ -2871,6 +2873,8 @@ def _through_barrel(facts, res, target, names, seen=None):
 
 # ── areas and features ─────────────────────────────────────────────────────────────────────────────────────────
 
+# measured: 2026-12-04, this repo's 692 files make 28 areas with 3, 38 with 1 (the 10 more are subfolders of 1 or 2
+# files, git ls-files): 3 keeps the areas a list of places
 def make_areas(files, split_over=30, min_sub=3):
     """An area is a top folder; a big one (over `split_over` files) is split into its subfolders, the small ones
     gathered as `<top>/*`. Files at the root form `(root)`."""
@@ -2901,6 +2905,8 @@ def area_of(areas_index, path):
     return areas_index.get(path)
 
 
+# signal: a feature is a word that crosses areas in the repo's own names; 4 files in 2 areas is the least that is a
+# crossing and not one folder
 def make_features(files, areas_index, min_files=4, min_areas=2, cap=10):
     """A feature is a word in folder or file names that crosses areas (`jeu`: app/jeu, app/api/jeu, lib/jeu.ts...)."""
     by_seg = {}

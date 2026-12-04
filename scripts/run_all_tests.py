@@ -388,6 +388,8 @@ class MainCheck:
     "red on main" (2026-11-29: five suites were red on main and every part that met one called it pre-existing and
     moved on). One throwaway worktree for the whole run, removed at the end."""
 
+    # signal: the call's own exit decides; the timeout only stops a call that hangs; each suite is stopped at
+    # SUITE_LIMIT 600 s first
     def __init__(self, sha, env, work, root=REPO_ROOT, timeout=1800):
         self.sha, self.env, self.work, self.root, self.timeout, self.tree, self.seen = sha, env, work, root, timeout, None, {}
 
@@ -515,6 +517,7 @@ def save_memo(memo):
 NOTES_REF = "kit-tests"   # git notes: a full run's progress, on the commit it ran on (pushed: any session resumes it)
 
 
+# signal: the call's own exit decides; the timeout only stops a call that hangs
 def _git(root, *a, timeout=30):
     try:
         return subprocess.run(["git", "-C", root] + list(a), capture_output=True, text=True, timeout=timeout)
@@ -781,6 +784,8 @@ SESSION_STATE = ("kit-orch-role-", "kit-handover-", "kit-memory-jit-", "kit-ledg
                  "kit-say-", "kit-stop-", "kit-post-", "kit-prompt-", "kit-queue-stop-", "kit-typing-")  # CL83: the hooks' marks of the session running the tests
 
 
+# signal: a test's temp file that is still there after its suite ended is the stray; 3 s only lets a closing process
+# finish deleting
 def stray_after(temp_root, temp_before, settle=3.0):
     """The new names in the temp folder that look like a test's and are still there after `settle` seconds: a file a
     live process holds for a moment (usage.py's kit-usage-index-*, made and removed by a push running beside the
