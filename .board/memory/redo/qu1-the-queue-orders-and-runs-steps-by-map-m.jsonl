@@ -1,0 +1,1 @@
+{"at": "2026-12-04T11:22:08Z", "fault": "its own", "kind": "breaks", "minutes": 1.4, "redone": "done", "refusals": 3, "step": "qu1-the-queue-orders-and-runs-steps-by-map-m", "tokens": 1179569, "why": "breaks: qu1 is in this checkout with no merge commit of its own, so `revert` cannot single out its change: write `revert <the commit it started from>` on the post"}
