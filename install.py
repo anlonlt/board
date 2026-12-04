@@ -114,7 +114,7 @@ DEFAULT_KIT = {
     "orchestrator": {"context_limit_k": 380},
     # Reviews (kit.py review_mode): 'milestone' (the default, scripts/kit.py REVIEW_AUTO_DEFAULT) = one review of a
     # milestone step (`step new --milestone`, review_auto: true), never two, no train cross-review (RV1); 'off' = none.
-    # the owner, 2026-12-04 (RV1): only milestone reviews, one per step: no train cross-review
+    # signal: 0 is off: the owner, 2026-12-04 (RV1), only milestone reviews, one per step, no train cross-review
     "review": {"auto": _review_auto_default(), "train_every": 0},
     # Memory (M8): an entry nobody confirmed for longer than this goes to a review list on the board, never deleted.
     # measured: 2026-12-04, the memory's oldest commit is 2026-12-01 and the repo's 2026-11-26 (git): no entry is 90

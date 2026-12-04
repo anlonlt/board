@@ -12202,7 +12202,7 @@ def step_complete(pid, db_path=None, cli=None, land_bg=False):
         out["reviews"].append(msg)
         if rc == 0 and "NOT STARTED" not in msg and "already started" not in msg and not os.environ.get("KIT_NO_LAUNCH"):
             _board_write("update", "posts", pid, {"review_started": _now_z()})    # on the post: the next orchestrator sees it
-    # the owner, 2026-12-04 (RV1): only milestone reviews, one per step: no train cross-review unless a config sets it
+    # signal: 0 is off: the owner, 2026-12-04 (RV1), only milestone reviews, one per step, no train cross-review
     train, every = p.get("train"), int(rv.get("train_every") or 0)
     if train and every > 0:
         n = sum(1 for q in posts.values() if not q.get("removed") and _norm_train(q.get("train")) == _norm_train(train)
