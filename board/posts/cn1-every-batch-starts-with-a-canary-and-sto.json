@@ -38,7 +38,7 @@
  },
  "from": "orchestrator",
  "goal_test": {
-  "at": "2026-12-04T19:44:36Z",
+  "at": "2026-12-04T21:22:38Z",
   "cases": {
    "I7": {
     "fixtures": [
@@ -101,7 +101,7 @@
     "why": "its tests did not pass: + [] : live ledger lines with no check |  | ---------------------------------------------------------------------- | Ran 8 tests in 9.027s |  | FAILED (failures=1)"
    }
   },
-  "commit": "f5b002938",
+  "commit": "8c07cc98e",
   "pass": true
  },
  "handoff": "Any new batch (a harness, a launcher, a sweep) calls canary.run_batch(items, run_item, kind=...) or `kit.py batch run ITEMS.json`; the guard refuses the raw loop. The sub-agent rule lives in kit_guard.burst_refusal (BURST_MAX 3, a canary burst valid 2 hours).",
@@ -201,13 +201,13 @@
  },
  "repo": "anlonlt/board",
  "review": "redirect",
- "review_commit": "ff0d741282849382ccb26b22db718379e082b849",
+ "review_commit": "8c07cc98e2e860adb0309e5766d93c4329c4da87",
  "review_id": "CR-cn1-every-batch-starts-with-a-canary-and-sto",
  "review_orchestrator": "session_01AE1HGghSLruzrJejLZXkp6",
  "review_orchestrator_device": "web",
  "review_orchestrator_name": "session_01AE1HGghSLruzrJejLZXkp6",
- "review_session": "session_01AE1HGgeCsxD6hDZUi9GKxB",
- "review_started": "2026-12-04T19:45:05Z",
+ "review_session": "session_01AE1HGj2PB7KnLzbX6JYfdq",
+ "review_started": "2026-12-04T21:23:05Z",
  "runner": "claude-web",
  "session_id": "session_01AE1HGgkBnfXP2QeMt7YT3E",
  "started_at": "2026-12-04T01:38:17Z",
@@ -247,7 +247,7 @@
  "task": "The owner (2026-12-02, after MAP2 run 8 wasted 144 sessions): \"That should come standard in board\". Every batch a session starts (fresh agent sessions, sub-agents, A/B trials, a test run over many suites) proves itself on its first items before it spends the rest.\n\n1. A kit command every batch goes through (`kit.py batch` or a module the harnesses import): it runs one item per kind first (one per arm, one per agent brief), checks each against the batch's own expectations (no error, outputs present where the batch says, no flag raised, a reviewer-visible sample of what each touched) and stops with what it saw; then it runs the rest, stopping again when errors or flags pass a threshold after the first N.\n2. The A/B harness (`scripts/map_ab.py`, its `early_check`) and the device test queue use it.\n3. A guard refuses a session that starts a loop of `claude -p` sessions or more than 3 sub-agents at once without the canary, naming the command to use.\n4. Tests: a batch whose first item is broken stops after it; a sound one runs to the end; the guard refuses the raw loop.\n",
  "title": "Every batch starts with a canary and stops itself when broken",
  "train": "canary",
- "updated_at": "2026-12-04T19:59:53Z",
+ "updated_at": "2026-12-04T21:23:05Z",
  "verdict": "Yes: a broken batch now stops after one item per kind (2 sessions instead of a whole plan), a sound one runs to the end, and raw loops of agent sessions are refused.",
  "work_branch": "map2",
  "working_by": ""
