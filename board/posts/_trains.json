@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T08:07:30Z",
+ "created_at": "2026-12-04T08:11:16Z",
  "rows": [
   {
    "also": [],
@@ -2133,7 +2133,7 @@
    "post": "red-post-gat-red-on-main-tests-test-post-gate-py",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   },
   {
@@ -2144,10 +2144,10 @@
    "post": "red-cl16-boa-red-on-main-tests-test-cl16-board-in-git",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T08:07:30Z"
+ "updated_at": "2026-12-04T08:11:16Z"
 }
