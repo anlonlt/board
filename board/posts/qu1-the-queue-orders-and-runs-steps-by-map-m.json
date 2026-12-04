@@ -1,5 +1,6 @@
 {
  "body": "Reading queue_facts/step_facts and the MAP6 modules to plan the new conflict model",
+ "branch": "qu1",
  "column": "info",
  "created_at": "2026-12-04T11:04:24Z",
  "first_resume": {
@@ -9,9 +10,14 @@
  },
  "from": "orchestrator",
  "kind": "feature",
+ "launched_at": "2026-12-04T11:06:00Z",
+ "orchestrator": "session_01AE1HGgpYErB55ah9WMB1fz",
+ "orchestrator_device": "web",
+ "orchestrator_name": "session_01AE1HGgpYErB55ah9WMB1fz",
  "part": "QU1",
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
+ "runner": "claude-web",
  "session_id": "session_01AE1HGjAaYhReW1ybgHowaC",
  "sources": [
   "owner, 2026-12-04 chat with orchestrator 4"
@@ -22,5 +28,6 @@
  "title": "The queue orders and runs steps by map modules, commands and shared ground",
  "train": "autonomy",
  "updated_at": "2026-12-04T11:07:03Z",
- "work_branch": "main"
+ "work_branch": "main",
+ "working_by": "owner"
 }
