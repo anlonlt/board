@@ -61,13 +61,31 @@
     "not_covered": "two clean runs on one device cannot tell a device gap from a real red",
     "outside": true,
     "text": "a suite red on main only because this device lacks something (a tool, a font) is red twice alone too and still files a step"
+   },
+   {
+    "goal": true,
+    "id": "I8",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "on this repo's real origin/main, a real suite failed on a branch is rechecked twice in a clean worktree and found green (no step), and the board's open red steps are each checked against origin/main's run record"
    }
   ],
-  "found": [],
+  "found": [
+   "the board shows the problem: tests/test_cl16_board_in_git.py filed 4 red steps today (red-cl16-... to -4); 2 were dropped by hand as \"green again\" within hours and 1 completed: a flake beside other suites, not a red main",
+   "MainCheck.red reruns the suite once, inside run()'s loop while the other suites keep running, in the run's env (only SESSION_VARS removed): neither twice, nor alone, nor clean",
+   "only 3 commits carry a full-run record (git notes kit-tests), none on origin/main now: closing at resume from full runs alone would almost never fire, so a green recheck on main and a run on main's own tree are recorded there too",
+   "step drop's recheck (_suite_green) runs up to 1800 s with its output captured and prints nothing first: it looks hung",
+   "what a reviewer would ask: does \"alone\" hold with -j above 1, and can a flake on main hide the branch's own break? A flake on main stays the branch's failure (it stops the run as before), never a pass"
+  ],
   "goal": "\"A red on main is confirmed on a clean main before it becomes a step, and closes itself when main is green.\" (task: a slow suite, cl16 ~85 s, flakes beside other suites in the part's env and files a red step; confirm twice, alone, on a clean origin/main worktree before record_red; an open red step whose suite passes on main closes itself; step drop's recheck says it is running the suite instead of looking hung)",
   "real": "this repo's origin/main: a real suite rechecked by MainCheck twice in a clean worktree; and the live board copy's open red steps checked against origin/main's run record",
-  "rules": [],
-  "updated_at": "2026-12-04T12:32:10Z"
+  "rules": [
+   "AGENTS.md: run the affected suites before committing, all of them with --all before a push or merge, 0 failed",
+   "AGENTS.md: never overwrite a non-empty _dashboard with empty rows (not touched by this step)",
+   "docs/DESIGN-PRINCIPLES.md: applies to UI changes: none here"
+  ],
+  "updated_at": "2026-12-04T12:32:48Z"
  },
  "kind": "bug",
  "landed": "95d9d06fafb2312b08a649493e6979ef5f3ba34e",
@@ -91,10 +109,17 @@
  ],
  "started_at": "2026-12-04T12:30:49Z",
  "status": "in progress",
+ "subtasks": [
+  {
+   "n": 1,
+   "status": "open",
+   "title": "1. confirm twice, alone, on a clean origin/main worktree"
+  }
+ ],
  "task": "1. run_all_tests MainCheck reruns a failing suite once, in the part's env, beside other suites: a slow suite (cl16, ~85 s) flakes and files a red step. Confirm twice, alone, on a clean origin/main worktree before record_red. 2. An open red step whose suite passes on main closes itself (at resume or the next main check). 3. step drop's recheck says it is running the suite (up to 1800 s) instead of looking hung.",
  "title": "A red on main is confirmed on a clean main before it becomes a step, and closes itself when main is green",
  "train": "redo-log",
- "updated_at": "2026-12-04T12:32:10Z",
+ "updated_at": "2026-12-04T12:32:51Z",
  "work_branch": "main",
  "working_by": "owner"
 }
