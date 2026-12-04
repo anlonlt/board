@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T18:52:52Z",
+ "created_at": "2026-12-04T18:52:57Z",
  "rows": [
   {
    "at": 14,
@@ -130,7 +130,6 @@
     "Red on main: tests/test_lr1_lean_resume.py",
     "Tests from partial fixes and suites over 10 minutes are deleted",
     "Resume's size bar: keep 20,000 or use the measured 30,000?",
-    "Red on main: tests/test_em2_ledger_checks.py",
     "Red on main: tests/test_cb1_claim_batch.py",
     "Red on main: tests/test_cl64_web_liveness.py",
     "Red on main: tests/test_red_em2_behind_trunk.py",
@@ -497,5 +496,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-04T18:52:52Z"
+ "updated_at": "2026-12-04T18:52:57Z"
 }
