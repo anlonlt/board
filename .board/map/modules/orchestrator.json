@@ -69,6 +69,20 @@
     "test:tests/test_lr1_lean_resume.py"
    ],
    "by": "lr1-resume-is-a-bird-s-eye-view-the-rest-is"
+  },
+  {
+   "ask": "QU1: the queue's order and what runs side by side, read from the map: a step's module anchors (two on one anchor wait, two on different anchors of one module run together), the commands it changes (never two at once), and the shared ground a module marks (`shared`: hooks, landing, board data), on which a step runs alone; `kit.py queue` names each wait's module, command or ground",
+   "read": [
+    "scripts/kit.py::step_facts",
+    "scripts/kit.py::queue_modules",
+    "scripts/kit.py::_q_map",
+    "scripts/kit.py::_q_map_clash",
+    "scripts/kit.py::step_pair",
+    "scripts/kit.py::queue_rank",
+    "cmd:kit.py queue",
+    "test:tests/test_qu1_queue_map.py"
+   ],
+   "by": "qu1-the-queue-orders-and-runs-steps-by-map-m"
   }
  ],
  "pipes": [
@@ -109,6 +123,12 @@
    "cause": "closing was manual (`kit.py trains close`) and resume printed each train's finished steps",
    "guard": "test:tests/test_lr1_lean_resume.py",
    "by": "lr1-resume-is-a-bird-s-eye-view-the-rest-is"
+  },
+  {
+   "symptom": "every step that names kit.py waits behind every other, or a step named on `*.py` shared ground runs alone for any Python file",
+   "cause": "a whole file most steps name (the hub) counted as a module clash, or a shared glob matched by its basename `*.py`",
+   "guard": "test:tests/test_qu1_queue_map.py::QueueMap.test_stress_I2_a_short_english_word_is_not_an_anchor",
+   "by": "qu1-the-queue-orders-and-runs-steps-by-map-m"
   }
  ],
  "known_false": []

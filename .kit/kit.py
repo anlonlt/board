@@ -8257,7 +8257,7 @@ def _q_damage(text):
 # function in it); two steps on one anchor, or one on a whole file and the other on a function of it, never run side by
 # side, and two on different anchors of one module do. Two steps naming one command never run at once. A module's
 # `shared` ground (hooks, landing, board data: `{"name", "files", "why"}`) serialises: a step on it runs alone.
-QUEUE_CMD = re.compile(r"(?<![\w/.-])((?:[\w-]+/)*([\w-]+\.py))\s+([a-z][a-z0-9-]{1,30})(?![\w.-])")
+QUEUE_CMD = re.compile(r"(?<![\w/.-])((?:[\w-]+/)*([\w-]+\.py))\s+([a-z][a-z0-9-]{1,30})(?![\w-]|\.\w)")
 QUEUE_IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 _QUEUE_MAP_CACHE = {}
 
@@ -8381,8 +8381,13 @@ def _q_map(q, modules):
             if not isinstance(s_, dict) or not s_.get("name"):
                 continue
             sg = [g for g in _as_list(s_.get("files")) if isinstance(g, str)]
-            if any(fnmatch.fnmatch(f, g) or fnmatch.fnmatch(os.path.basename(f), os.path.basename(g))
-                   for f in paths for g in sg):
+            # a path the step names on it (a bare file name only when the glob names that file, not `*.py`), or an
+            # anchor of this module the step names whose file is on it
+            on = any(fnmatch.fnmatch(f, g) or ("/" not in f and not re.search(r"[*?\[]", os.path.basename(g)) and
+                                                os.path.basename(f) == os.path.basename(g)) for f in paths for g in sg)
+            on = on or any(h[0] == dom and h[2] and any(fnmatch.fnmatch(h[2], os.path.basename(g)) for g in sg)
+                           for h in anchors)
+            if on:
                 shared[str(s_["name"])] = dom
     return {"anchors": anchors, "files": files, "commands": cmds, "shared": shared}
 
