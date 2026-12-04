@@ -1,6 +1,12 @@
 {
  "body": "Green on clean main and orch6 (5 runs, 12 in parallel); proving the free-port race in test_the_server_writes_it_and_removes_it",
  "branch": "red-board-token",
+ "checkpoint": {
+  "at": "2026-12-04T13:18:51Z",
+  "branch": "red-board-token",
+  "pushed": true,
+  "sha": "59fd607e"
+ },
  "column": "info",
  "created_at": "2026-12-04T13:13:10Z",
  "damage": "tests/test_board_token.py is red on main (found by a test run, CL85)",
@@ -11,7 +17,7 @@
   "bytes": 14737
  },
  "from": "orchestrator",
- "heartbeat": "2026-12-04T13:18:48Z",
+ "heartbeat": "2026-12-04T13:18:51Z",
  "held": {
   "at": "2026-12-04T13:13:29Z",
   "by": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
@@ -92,12 +98,17 @@
    "n": 2,
    "status": "done",
    "title": "Fix the test (server picks its port) + I1/I2 tests + map trap"
+  },
+  {
+   "n": 3,
+   "status": "doing",
+   "title": "Full test run --all, done, land"
   }
  ],
  "task": "Goal: `tests/test_board_token.py` fails on main at a3f829575, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_board_token.py",
  "train": "green-main",
- "updated_at": "2026-12-04T13:18:48Z",
+ "updated_at": "2026-12-04T13:18:51Z",
  "work_branch": "orch6",
  "working_by": "owner"
 }
