@@ -15,6 +15,7 @@
   "tests/fixtures/*",
   "tests/test_cl85_red_on_main.py",
   "tests/test_resume_attached_boards.py",
+  "tests/test_rm1_red_confirmed.py",
   "tests/test_board_token.py"
  ],
  "entries": [
@@ -27,10 +28,17 @@
    "was": "tests:fixtures"
   },
   {
-   "ask": "CL85: a failed suite is rerun alone on origin/<trunk>; red there too, the run goes on and `kit.py red` makes one planned damage step for it (never a second while one is open), listed first in the orchestrator's resume; land runs every suite the step's changes touch on the merged tree and refuses a red one, a suite over 10 minutes alone, a new suite from a redirected step, and flags a new suite that only repeats tests",
+   "ask": "CL85: a failed suite is rerun alone on origin/<trunk>; red there too, the run goes on and `kit.py red` makes one planned damage step for it (never a second while one is open), listed first in the orchestrator's resume; land runs every suite the step's changes touch on the merged tree and refuses a red one, a suite over 10 minutes alone, a new suite from a redirected step, and flags a new suite that only repeats tests; RM1: confirmed only when it fails twice on main, each rerun alone, in a clean fetched worktree and environment; an open red step closes itself once its suite passed on main (resume, or a run that saw it), and step drop says it is running the suite",
    "read": [
     "kit/landing.py::suites_gate",
-    "test:tests/test_cl85_red_on_main.py"
+    "test:tests/test_cl85_red_on_main.py",
+    "scripts/run_all_tests.py::MainCheck",
+    "scripts/run_all_tests.py::main_env",
+    "scripts/run_all_tests.py::note_green",
+    "scripts/run_all_tests.py::close_red",
+    "scripts/kit.py::red_close_green",
+    "scripts/kit.py::step_drop",
+    "test:tests/test_rm1_red_confirmed.py"
    ],
    "by": "cl85-a-suite-red-on-main-becomes-a-step-at-on",
    "was": "rule:red-on-main-is-a-step"
