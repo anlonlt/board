@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T12:45:20Z",
+ "created_at": "2026-12-04T12:45:39Z",
  "rows": [
   {
    "also": [],
@@ -2599,8 +2599,7 @@
    "parent": "P-enforced-memory",
    "part": "EM6",
    "post": "em6-the-swear-filter-keeps-the-sentence-whol",
-   "prompt": "docs/prompts/em6-the-swear-filter-keeps-the-sentence-whol.md",
-   "runner": "claude-web",
+   "prompt": "",
    "session": "session_01AE1HGkUCE8UyPtMLCTJh5Z",
    "state": "running",
    "store": []
@@ -2618,5 +2617,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T12:45:20Z"
+ "updated_at": "2026-12-04T12:45:39Z"
 }
