@@ -2707,8 +2707,7 @@
    "parent": "P-green-main",
    "part": "RED-CB1-CLAIM-BATCH",
    "post": "red-cb1-clai-red-on-main-tests-test-cb1-claim-batch-p",
-   "prompt": "docs/prompts/red-cb1-clai-red-on-main-tests-test-cb1-claim-batch-p.md",
-   "runner": "claude-web",
+   "prompt": "",
    "session": "session_01AE1HGjSD9SbopY3nNDLFeS",
    "state": "running",
    "store": []
@@ -2721,7 +2720,7 @@
    "post": "ig1-a-part-cannot-write-code-before-its-inte",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   }
  ],
