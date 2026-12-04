@@ -295,7 +295,8 @@ class Board(unittest.TestCase):
             return "\n".join(l for l in out.splitlines()
                              if not l.startswith("(board read from") and "MB free" not in l).strip()
         self.assertIn("(board read from its git copy origin/board-mirror", there.stdout)
-        self.assertIn("CL16", body(there.stdout))
+        # CU1: the board's trains, whichever resume shows today (CL16 is complete and folds away as the board grows)
+        self.assertRegex(body(there.stdout), r"(?m)^## Train ", "the fresh clone's resume shows the real board's trains")
         self.assertEqual(body(here.stdout), body(there.stdout))
 
     def test_stress_I5_the_real_board_after_another_machine_synced_still_carries_a_change_and_every_comment(self):
