@@ -78,21 +78,6 @@
     "test:tests/test_sw1_switches.py"
    ],
    "by": "sw1-switched-behaviours-reach-every-text-hoo"
-  },
-  {
-   "ask": "LG3: a part iterating on done (a new refusal item each round, acting between) is never stopped as a loop; only a refusal back with nothing of it fixed (item by item, or an item fixed then back) or a blind retry is; done fills a bare `breaks: revert` with the commit the step started from",
-   "read": [
-    "kit/hooks/kit_loop.py::detect",
-    "kit/hooks/kit_loop.py::items_of",
-    "kit/hooks/kit_loop.py::no_progress",
-    "scripts/kit.py::redo_refused",
-    "scripts/kit.py::_no_progress",
-    "scripts/kit.py::start_commit",
-    "scripts/kit.py::prove_check",
-    "test:tests/test_lg3_done_iterations.py"
-   ],
-   "by": "lg3-a-part-iterating-on-done-is-never-stoppe",
-   "was": "hooks:loop-done-iterations"
   }
  ],
  "pipes": [
@@ -145,12 +130,6 @@
    "check": "text:tests/test_em2_ledger_checks.py::Puis-je pousser"
   }
  ],
- "traps": [
-  {
-   "symptom": "a part stopped as a loop while it fixed a new done refusal each round, or done asking a web part for `revert <the commit it started from>`",
-   "cause": "the loop rules counted refusals whatever their items (or keyed on the output's first line); prove_check refused a bare revert on a branch with no merge commit",
-   "guard": "test:tests/test_lg3_done_iterations.py::I6RealBoard"
-  }
- ],
+ "traps": [],
  "known_false": []
 }
