@@ -95,6 +95,23 @@
  "landed": "3130af740e3e388c4cc8bf03172daef700188e89",
  "landed_at": "2026-12-04T12:34:13Z",
  "launched_at": "2026-12-04T12:33:33Z",
+ "loop": {
+  "at": "2026-12-04T13:05:56Z",
+  "checkpoint": {
+   "branch": "red-lr1-lean-resume-3"
+  },
+  "decided_at": "2026-12-04T13:06:36Z",
+  "decision": "rebase",
+  "evidence": [
+   "the trunk moved since you started and merging it conflicts in .kit/kit.py scripts/kit.py: merge it yourself (`git fetch origin main && git merge --no-edit origi",
+   "breaks: red-lr1-lean-resume-3 is in this checkout with no merge commit of its own, so `revert` cannot single out its change: write `revert <the commit it starte",
+   "intent: the check's output names no test, so no case is proved run: make check print each test (unittest -v, pytest -v, node --test; scripts/run_all_tests.py do"
+  ],
+  "kind": "refused again",
+  "note": "merge origin/main yourself (conflict in kit.py), breaks: revert <start commit>, name the test in the check output; then done",
+  "session": "",
+  "why": "done refused 3 times"
+ },
  "not_checked": [
   "the real project (Harmonize): resume changed, so the orchestrator runs that check (a web part never attaches a repo)",
   "tests/test_train_and_task_train.py::test_resume_lists_active_trains_and_live_sessions fails in this web container with and without this change (the Artifact board's READ FIRST gate of the container), not from this step"
