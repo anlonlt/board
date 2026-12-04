@@ -368,14 +368,15 @@
    "also": [],
    "children": [
     "LS1",
-    "LS2"
+    "LS2",
+    "RA1"
    ],
    "parent": "",
    "part": "P-lean-start",
    "post": "ls2-redo-counts-come-just-in-time-not-at-the",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "running",
    "store": []
   },
   {
@@ -1745,7 +1746,7 @@
    "post": "cl81-a-part-is-refused-only-for-work-it-took",
    "prompt": "",
    "session": "session_01AE1HGguUu5qB7HLJEBE8v4",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2199,7 +2200,7 @@
    "part": "EM5",
    "post": "em5-one-rule-per-topic-a-correction-rewrites",
    "prompt": "",
-   "session": "pending: create_session (board-em5)",
+   "session": "session_01AE1HGhEQvUaX2oozSFv55x",
    "state": "running",
    "store": []
   },
@@ -2243,8 +2244,8 @@
    "part": "LS2",
    "post": "ls2-redo-counts-come-just-in-time-not-at-the",
    "prompt": "",
-   "session": "",
-   "state": "idle",
+   "session": "session_01AE1HGgpr6GjWss4eNuikdw",
+   "state": "running",
    "store": []
   },
   {
@@ -2421,6 +2422,17 @@
    "prompt": "",
    "session": "session_01AE1HGiGqZN13Ywh39UW7Md",
    "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-lean-start",
+   "part": "RA1",
+   "post": "ra1-resume-is-checked-against-git-and-the-pl",
+   "prompt": "",
+   "session": "pending: create_session (board-ra1)",
+   "state": "held",
    "store": []
   }
  ],
