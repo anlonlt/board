@@ -4,7 +4,9 @@
  "from": "orchestrator",
  "goal": "A session that stops (limit, crash, reset) is continued from where it stopped, never redone",
  "kind": "train",
+ "reopened_at": "2026-12-04T12:08:52Z",
  "status": "open",
  "title": "Train takeover",
- "train": "takeover"
+ "train": "takeover",
+ "why_reopened": "by itself: CL64, CL66 open or not judged"
 }

@@ -4,7 +4,9 @@
  "from": "orchestrator",
  "goal": "Every step runs where it fits best: each platform's profile is known from a test, and the kit suggests the runner from the devices and platforms it remembers",
  "kind": "train",
+ "reopened_at": "2026-12-04T12:08:52Z",
  "status": "open",
  "title": "Train runners",
- "train": "runners"
+ "train": "runners",
+ "why_reopened": "by itself: R1, R2, R3, antigravity-macos-local open or not judged"
 }
