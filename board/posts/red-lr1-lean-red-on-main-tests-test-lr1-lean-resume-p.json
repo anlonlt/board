@@ -1,6 +1,12 @@
 {
- "body": "Goal: `tests/test_lr1_lean_resume.py` fails on main at c0ab89411, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
+ "body": "Running tests/test_lr1_lean_resume.py alone to see why it is red",
  "branch": "red-lr1-lean-resume",
+ "checkpoint": {
+  "at": "2026-12-04T11:18:36Z",
+  "branch": "red-lr1-lean-resume",
+  "pushed": true,
+  "sha": "60d04ad8"
+ },
  "column": "info",
  "created_at": "2026-12-04T11:10:47Z",
  "damage": "tests/test_lr1_lean_resume.py is red on main (found by a test run, CL85)",
@@ -11,6 +17,68 @@
   "bytes": 14165
  },
  "from": "orchestrator",
+ "intent": {
+  "at": "2026-12-04T11:15:49Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a stalled step whose branch tip is its post's checkpoint shows that checkpoint once, not as a branch line and again as a checkpoint line"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the web caveat (relaunch only once get_session says the session ended) is said once per resume, while each stalled step keeps its own relaunch command"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "each train still has its history line naming the zoom command, but the \"look it up before you act, not now\" advice is said once, not per train"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a held step's long reason and a long queue line are cut to a short line, the full text stays in the post and in `kit.py queue`"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": "each running step keeps its own lines (relaunch command, checklist), so resume grows with the open steps; the trims make each one cheaper, they do not cap the count",
+    "outside": true,
+    "text": "a board with many more running steps than today (say 40 stalled at once) still fits"
+   },
+   {
+    "goal": true,
+    "id": "I6",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "resume on the live board (its git copy, origin/board-mirror) is under 20,000 bytes"
+   }
+  ],
+  "found": [
+   "no commit turned it red: on the live board's git copy resume is 23,561 bytes against the 20,000 bar (21,104 when the orchestrator saw it), because the board grew: 13 stalled or in-progress steps now print 4 to 5 lines each",
+   "the measure per section: green-main 3,084, enforced-memory 2,582, the queue 2,462, runners 2,211; the repeated text is the web relaunch caveat (13 times, about 60 bytes each), a checkpoint printed twice (8 times), the history advice (11 times, about 75 bytes), held reasons up to 120 characters",
+   "a reviewer would ask whether trimming hides anything the orchestrator needs: each stalled step keeps its relaunch command, its checklist and one checkpoint line; nothing is dropped, only said once",
+   "the same growth will come back (I5): the bar is a test, the trims buy room, they do not cap it"
+  ],
+  "goal": "\"resume must stay under it as the board grows\" (LR1's lean-resume budget: 20,000 bytes on the live board)",
+  "real": "the live board's git copy (origin/board-mirror), read by test_I3_size_bar and the new test_I6 test",
+  "rules": [
+   "AGENTS.md: run the affected suites before committing and all of them with --all before a push",
+   "AGENTS.md: never overwrite a non-empty _dashboard (this change writes no board document)",
+   "AGENTS.md step 0 (design principles): not a UI change, the board page is untouched"
+  ],
+  "updated_at": "2026-12-04T11:15:49Z"
+ },
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
  "kind": "bug",
  "landed": "b82aa751c18796111e331e7c0098bebed72b665f",
@@ -26,11 +94,12 @@
  "repo": "anlonlt/board",
  "runner": "claude-web",
  "session_id": "session_01AE1HGgzVXDCaXSX8HTsjVM",
+ "started_at": "2026-12-04T11:14:20Z",
  "status": "in progress",
  "task": "Goal: `tests/test_lr1_lean_resume.py` fails on main at c0ab89411, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_lr1_lean_resume.py",
  "train": "green-main",
- "updated_at": "2026-12-04T11:14:17Z",
+ "updated_at": "2026-12-04T11:18:36Z",
  "work_branch": "red-resume-attached-boar",
  "working_by": "owner"
 }
