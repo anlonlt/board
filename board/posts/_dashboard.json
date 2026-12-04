@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T08:13:04Z",
+ "created_at": "2026-12-04T08:27:42Z",
  "rows": [
   {
    "at": 13,
@@ -350,8 +350,20 @@
     "Antigravity Web resumes the board on main: R1's fix landed, platforms told apart by cap..."
    ],
    "train": "P-platforms"
+  },
+  {
+   "at": 0,
+   "key": "R",
+   "name": "Review gate",
+   "note": "Next: A part's end_session never merges onto main: its work lands after its review",
+   "post": "rg1-a-part-s-end-session-never-merges-onto-m",
+   "state": "ready",
+   "steps": [
+    "A part's end_session never merges onto main: its work lands after its review"
+   ],
+   "train": "P-review-gate"
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-04T08:13:04Z"
+ "updated_at": "2026-12-04T08:27:42Z"
 }
