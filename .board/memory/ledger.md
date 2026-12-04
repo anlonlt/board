@@ -283,3 +283,11 @@ enforced_by: test:tests/test_cl38_add_repo.py::Branches.test_done_refuses_until_
 theme: branch behind the trunk
 source: red-lr1-lean-red-on-main-tests-test-lr1-lean-resume-p
 created_at: 2026-12-04T11:26:42Z
+
+## R16 (rule, active): Orchestrator 5 wrote LG1's loop decision with a raw ArtifactData update instead of kit.py loop --decide (which needed one read first), and messaged the part to let the path through instead of making it a step
+scope: project
+enforced_by: open
+theme: a broken guard is fixed, never worked around
+quote: So why are you skipping over the broken loop guard instead of fixing it ? Isn't it supposed to be a rule ? Why are you not listening to rules ?
+source: chat 2026-12-04
+created_at: 2026-12-04T12:06:55Z
