@@ -3442,8 +3442,9 @@ def loop_text(r):
     ck = r.get("checkpoint") or {}
     if ck:
         out.append("  branch %s at %s%s" % (ck.get("branch"), ck.get("sha"), ", pushed" if ck.get("pushed") else ", NOT pushed: " + str(ck.get("error") or ck.get("reason") or "")))
-    for c in r.get("post_calls") or []:
-        out.append("Make this call: " + (c if isinstance(c, str) else json.dumps(c, ensure_ascii=False)))
+    pc = r.get("post_calls") or []
+    for c in ([pc] if isinstance(pc, str) else pc):                   # artifact_post prints its calls as one text
+        out.append(c if isinstance(c, str) else "Make this call: " + json.dumps(c, ensure_ascii=False))
     if r.get("send"):
         out.append("Then send_message to the orchestrator%s: \"%s\" and end your turn." % (
             (" `%s`" % r["to"]) if r.get("to") else "", r["send"]))
