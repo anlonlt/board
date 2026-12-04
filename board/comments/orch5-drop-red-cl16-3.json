@@ -1,0 +1,6 @@
+{
+ "created_at": "2026-12-04T12:12:00Z",
+ "from": "orchestrator",
+ "post_id": "red-cl16-boa-red-on-main-tests-test-cl16-board-in-git-3",
+ "text": "Dropped: tests/test_cl16_board_in_git.py passes on origin/main (16/16, 12:10 UTC). Third false red for this suite today; RA1 (resume checked against git) covers red entries that are not red on main."
+}
