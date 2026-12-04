@@ -1,17 +1,76 @@
 {
- "body": "Goal: `tests/test_board_token.py` fails on main at a3f829575, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
+ "body": "Green on clean main and orch6 (5 runs, 12 in parallel); proving the free-port race in test_the_server_writes_it_and_removes_it",
  "branch": "red-board-token",
+ "checkpoint": {
+  "at": "2026-12-04T13:18:51Z",
+  "branch": "red-board-token",
+  "pushed": true,
+  "sha": "59fd607e"
+ },
  "column": "info",
  "created_at": "2026-12-04T13:13:10Z",
  "damage": "tests/test_board_token.py is red on main (found by a test run, CL85)",
  "differs": "None of them: tests/test_board_token.py is a suite no earlier green-main step fixed; this step finds why it is red on main now",
+ "first_resume": {
+  "alarms": [],
+  "at": "2026-12-04T13:15:25Z",
+  "bytes": 14737
+ },
  "from": "orchestrator",
+ "heartbeat": "2026-12-04T13:18:51Z",
  "held": {
   "at": "2026-12-04T13:13:29Z",
   "by": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
   "why": "Filed by orchestrator 6's own full run on branch orch6, not confirmed on a clean main (RM1's case); confirmed there before a launch."
  },
  "held_prev_status": "planned",
+ "intent": {
+  "at": "2026-12-04T13:17:31Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the served-token server test passes in a full parallel run, where other suites open and close local ports at the same moment (no port picked, released, then reused)"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "when the board server under test cannot start, the test fails at once and says why (the server's own error), not after a silent 10 s wait on a missing file"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": "no timing in them to fix; the full run covers them as they are",
+    "outside": true,
+    "text": "the other 16 cases of the suite stay green under a heavily loaded machine (they are not port- or clock-bound, so this step does not change them)"
+   },
+   {
+    "goal": true,
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "tests/test_board_token.py passes on this repo's main, alone and in the project's full test run"
+   }
+  ],
+  "found": [
+   "the post's own hold says it was filed by orchestrator 6's full run on branch orch6, not confirmed on a clean main (RM1's case)",
+   "measured here: green 3 of 3 alone at a3f82957, 5 of 5 on today's main (alone and through run_all_tests), 12 of 12 run at once on 4 cores, 9 of 9 with each kit env var a web session sets, 1 of 1 on orch6: no commit turned it red",
+   "the one place the suite can fail without a code fault: the served-token test picks a free port, closes it, then asks a new board server to bind it; another suite of a parallel run can take the port in that gap, the server exits, and the test waits 10 s then fails on a missing file with no reason given",
+   "a reviewer would ask: is the race real (proved by holding the port before the server starts) and does the same pick-close-reuse pattern sit in other suites (grep: same problem elsewhere is reported, not fixed here)"
+  ],
+  "goal": "\"Main stays green: every suite passes on main, and a failure any session finds there becomes a step at once\" (train green-main); this step: \"Make it pass on main again ... Never skip, disable or delete it to get green.\"",
+  "real": "this repo's main (clean worktree of origin/main), the suite alone and in `run_all_tests.py --all`",
+  "rules": [
+   "AGENTS.md: run the affected suites before committing, all of them with --all before a push or merge, 0 failed",
+   "tasks's own: never skip, disable or delete the test to get green"
+  ],
+  "updated_at": "2026-12-04T13:17:31Z"
+ },
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
  "kind": "bug",
  "launched_at": "2026-12-04T13:14:43Z",
@@ -22,14 +81,34 @@
  "planned_by": "orchestrator",
  "red_main_commit": "a3f829575cb6cddeb2f9d7f5e1dc72afd6c51447",
  "red_on_main": "tests/test_board_token.py",
+ "removed": true,
  "repo": "anlonlt/board",
+ "result": "Closed by itself: tests/test_board_token.py passed on main at 1b941f9b2 (RM1).",
  "runner": "claude-web",
  "session_id": "session_01AE1HGkKfn3Pn7Tg6kvFN4v",
+ "started_at": "2026-12-04T13:17:08Z",
  "status": "in progress",
+ "subtasks": [
+  {
+   "n": 1,
+   "status": "done",
+   "title": "Reproduce on clean main and orch6; prove the free-port race"
+  },
+  {
+   "n": 2,
+   "status": "done",
+   "title": "Fix the test (server picks its port) + I1/I2 tests + map trap"
+  },
+  {
+   "n": 3,
+   "status": "doing",
+   "title": "Full test run --all, done, land"
+  }
+ ],
  "task": "Goal: `tests/test_board_token.py` fails on main at a3f829575, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_board_token.py",
  "train": "green-main",
- "updated_at": "2026-12-04T13:14:55Z",
+ "updated_at": "2026-12-04T13:18:51Z",
  "work_branch": "orch6",
  "working_by": "owner"
 }
