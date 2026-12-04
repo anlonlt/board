@@ -86,7 +86,11 @@
    "read": [
     "test:tests/test_m13_one_role.py",
     "kit/hooks/kit_brief_guard.py::cut_resume_refused",
-    "test:tests/test_rg2_cut_resume.py::test_I3_takeover_first_orchestrator_resume_is_read_whole"
+    "test:tests/test_rg2_cut_resume.py::test_I3_takeover_first_orchestrator_resume_is_read_whole",
+    "kit/hooks/kit_brief_guard.py::board_delta",
+    "kit/hooks/kit_brief_guard.py::kit_py",
+    "kit/hooks/kit_brief_guard.py::prompt_context",
+    "kit/hooks/kit_brief_guard.py::stamp"
    ],
    "by": "m13-every-hook-reads-the-orchestrator-role-o",
    "was": "hooks:one-role-reread"

@@ -102,7 +102,8 @@
    "ask": "DY1: resume fits its 20,000-byte bar by itself as the board grows: it folds detail, history, goals, then cuts lines to their id; no open step or question is ever dropped",
    "read": [
     "scripts/kit.py::resume_fit",
-    "test:tests/test_dy1_growing_data.py::ResumeFits"
+    "test:tests/test_dy1_growing_data.py::ResumeFits",
+    "scripts/kit.py::unnamed_open_steps"
    ],
    "by": "dy1-features-hold-on-growing-real-data-resum"
   }
