@@ -15,7 +15,7 @@
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
  "runner": "claude-web",
- "session_id": "pending: create_session (board-lg2)",
+ "session_id": "session_01AE1HGjuhsHRQJU5wA8AhHA",
  "sources": [
   "real-project run of LG1 on anlonlt/harmonize, 2026-12-04"
  ],
@@ -23,7 +23,7 @@
  "task": "1. kit.py loop started the board on :8766 though --board-url named another: use the given board. 2. The 'trunk merged 3 times' rule was never run on a real project (shallow clone): test it on a history with real trunk merges.",
  "title": "kit.py loop honours --board-url and the trunk-chase rule is tested on real history",
  "train": "autonomy",
- "updated_at": "2026-12-04T12:26:39Z",
+ "updated_at": "2026-12-04T12:26:49Z",
  "work_branch": "main",
  "working_by": "owner"
 }
