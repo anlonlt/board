@@ -27,6 +27,25 @@
   "bytes": 14492
  },
  "from": "orchestrator",
+ "goal_test": {
+  "at": "2026-12-04T11:58:20Z",
+  "cases": {
+   "I5": {
+    "fixtures": [],
+    "pass": true,
+    "ran": 1,
+    "real": [
+     ".kit/board_data/board.db"
+    ],
+    "tests": [
+     "SuiteIsHermeticOnAnyHost.test_I5_agy_line_on_this_very_host"
+    ],
+    "tests_pass": true
+   }
+  },
+  "commit": "abc3ff44",
+  "pass": true
+ },
  "handoff": "- Orchestrator: nothing to merge. Run this suite on full history (`git fetch --unshallow`): on a web clone its control skips, which is how this red stayed hidden.",
  "intent": {
   "at": "2026-12-04T11:50:18Z",
@@ -95,6 +114,14 @@
  "orchestrator_name": "session_01AE1HGgpYErB55ah9WMB1fz",
  "part": "RED-RESUME-ATTACHED-BOAR-2",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-12-04T11:58:23Z",
+  "branch": "red-resume-attached-boar",
+  "commit": "abc3ff44",
+  "key": "a2868811a93e9c44",
+  "needs_real": false,
+  "sha": "abc3ff44fd71e8ec0e2ae26b209f89a4b71b3145"
+ },
  "red_main_commit": "d1b59439bcb19298376c9a2254bd9cfa8afd80bb",
  "red_on_main": "tests/test_resume_attached_boards.py",
  "repo": "anlonlt/board",
@@ -105,7 +132,7 @@
  "task": "Goal: `tests/test_resume_attached_boards.py` fails on main at d1b59439b, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_resume_attached_boards.py",
  "train": "green-main",
- "updated_at": "2026-12-04T11:57:53Z",
+ "updated_at": "2026-12-04T11:58:23Z",
  "verdict": "Already green on main (the lean-resume step's merge fixed it); this step adds only tests proving the comparison still fails on a stray resume line and survives a reworded trains note.",
  "work_branch": "bd1",
  "working_by": "owner"
