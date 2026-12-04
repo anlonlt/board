@@ -211,6 +211,24 @@ class OnTheLiveBoard(unittest.TestCase):
         self.assertNotIn("Found so far", text)
         self.assertIn("- history (", text)
 
+    def test_stress_I7_live_board_twice_writes_nothing_more_and_no_finished_step_text_stays(self):
+        d = tempfile.mkdtemp()
+        r = subprocess.run(["git", "-C", ROOT, "archive", "origin/board-mirror"], capture_output=True)
+        self.assertEqual(r.returncode, 0, "no git copy of the board here (origin/board-mirror)")
+        subprocess.run(["tar", "-x", "-C", d], input=r.stdout, check=True)
+        posts, _ = kit._load_board_docs(d)
+        live = dict(posts)
+        w = Writer()
+        first = kit.trains_autoclose(live, now=NOW, write=w)
+        self.assertEqual(len(w.calls), len(first))
+        self.assertEqual(kit.trains_autoclose(live, now=NOW, write=w), [])          # a second resume writes nothing
+        self.assertEqual(len(w.calls), len(first))
+        text = "\n".join(kit._train_lines(posts, alive=set())[0])
+        old = [ln for t in {kit._norm_train(q.get("train")) for k, q in posts.items() if isinstance(q, dict)
+                            and not k.startswith("_") and q.get("train")} for ln in kit.found_so_far(posts, t)]
+        self.assertGreater(sum(map(len, old)), 5000)                               # what the old resume printed
+        self.assertFalse([ln for ln in old if ln.startswith("- [x]") and ln in text])
+
 
 if __name__ == "__main__":
     unittest.main()
