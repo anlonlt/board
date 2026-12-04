@@ -102,12 +102,14 @@
    "pushed": true,
    "sha": "7b92adc8"
   },
-  "decision": "pending",
+  "decided_at": "2026-12-04T12:43:36Z",
+  "decision": "continue",
   "evidence": [
    "done 1: form unfilled (my fill script crashed); done 2: breaks needed a commit",
    "done 3: stress tests of I1/I3/I4/I6 pass under revert: they guard behaviour already right or already landed (89b89dc4 = main 93e7f9dd); only I2 is new. If continued: fold I1/I3 stress into the down-bo"
   ],
   "kind": "same refusal",
+  "note": "",
   "session": "c5409975-d88d-5dd6-8b2e-809f58e2a1dd",
   "why": "kit.py done refused 3 times"
  },
