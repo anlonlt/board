@@ -276,3 +276,10 @@ source: session 0d55ac92-b3c8-59a6-a866-f1e372782424 (orchestrator)
 because: EM2: one live entry per theme; kit_owner_signal no longer adds one on a checked theme
 replaced_by: F27
 created_at: 2026-12-03T22:52:45Z
+
+## F99 (fix, active): **redirect**: resume closes LR1's own train while LR1's review is still running. A redirect after that leaves the train closed as "goal met", and `step new` on it is refused. Fix: a step whose review
+scope: project
+enforced_by: open
+theme: review redirect
+source: lr1-resume-is-a-bird-s-eye-view-the-rest-is
+created_at: 2026-12-04T08:16:15Z
