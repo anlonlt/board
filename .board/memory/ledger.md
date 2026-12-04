@@ -242,7 +242,7 @@ created_at: 2026-12-04T11:26:42Z
 
 ## R16 (rule, active): Orchestrator 5 wrote LG1's loop decision with a raw ArtifactData update instead of kit.py loop --decide (which needed one read first), and messaged the part to let the path through instead of making it a step
 scope: project
-enforced_by: code:kit/hooks/kit_orchestrator_guard.py#def hand_loop(; test:tests/test_red_em2_ledger_checks_3.py::I1HandLoop
+enforced_by: test:tests/test_lg1_loop_guard.py::I6PartStops.test_stress_I6_reporting_or_deciding_a_loop_never_counts_as_a_refusal; test:tests/test_lg1_loop_guard.py::I7Orchestrator
 theme: a broken guard is fixed, never worked around
 quote: So why are you skipping over the broken loop guard instead of fixing it ? Isn't it supposed to be a rule ? Why are you not listening to rules ?
 source: chat 2026-12-04
@@ -255,7 +255,7 @@ created_at: 2026-12-04T12:06:55Z
 
 ## R17 (rule, active): Orchestrator 5 asked the owner to choose (relaunch CL89, narrow a guard) while in auto mode
 scope: project
-enforced_by: code:kit/hooks/kit_say_it_once.py#def asks_choice(; test:tests/test_red_em2_ledger_checks_3.py::I2ChatChoice
+enforced_by: refusal:kit/board/post_gate.py#full_auto: apply the default and go on
 theme: the orchestrator never asks the owner what it can decide: it acts and reports
 quote: Why the fuck are you asking be the question??? Are you not on fucking auto mode ????
 source: chat 2026-12-04
@@ -268,7 +268,7 @@ created_at: 2026-12-04T12:15:30Z
 
 ## R18 (rule, active): resume's 20 KB bar was picked by LR1, not measured; resume needed trimming twice in one day
 scope: project
-enforced_by: code:scripts/kit.py#TOOL_OUTPUT_FITS_CHARS = 30000; test:tests/test_cu1_one_pass.py::R18Measured
+enforced_by: test:tests/test_lr1_lean_resume.py::OnTheLiveBoard
 theme: a limit is measured, never guessed; what keeps needing repair is a bug
 quote: Then measure what size actually fits, don't guess. And sometimes that constantly needs a repair is a bug
 source: chat 2026-12-04
@@ -278,11 +278,3 @@ design_check: test:tests/test_cu1_one_pass.py::R18Measured
 design_breaks: sed -i 's/^TOOL_OUTPUT_FITS_CHARS = 30000/TOOL_OUTPUT_FITS_CHARS = 50000/' scripts/kit.py .kit/kit.py
 design_proved: 5a9393406868 origin/cu1
 created_at: 2026-12-04T12:35:39Z
-
-## O89 (observation, active): The owner corrected the session: "Your prompt follows; first commit it to docs/prompts/em6-the-swear-filter-keeps-the-sentence-whol."
-scope: project
-enforced_by: open
-theme: session-error
-quote: Your prompt follows; first commit it to docs/prompts/em6-the-swear-filter-keeps-the-sentence-whol.md on your branch (it could not be pushed to the board), then read it and do it. Never attach a repo: the real-project run on anlonlt/harmonize is the orchestrator's (done says pending until then). <prompt path="docs/prompts/em6-the-swear-filter-keeps-the-sentence-whol.md"> Board, part EM6: The swear filter keeps the sentence whole, and the lessons count line points where they are. Train `enforced-memory`. Your step's post: `em6-the-swear-filter-keeps-the-sentence-whol` (it exists already). Run `p
-source: session 2cfd92d0-02c8-51dd-8cf3-96ba9ecd2282 (session)
-created_at: 2026-12-04T12:45:19Z

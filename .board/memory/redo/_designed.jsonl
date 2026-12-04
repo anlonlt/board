@@ -30,3 +30,6 @@
 {"at": "2026-12-04T18:07:11Z", "cause": "the kit: loop: same refusal", "linked": true, "post": "lg3-a-part-iterating-on-done-is-never-stoppe"}
 {"at": "2026-12-04T18:07:12Z", "cause": "its own: loop: trunk chase", "linked": true, "post": "lg2-kit-py-loop-honours-board-url-and-the-tr"}
 {"at": "2026-12-04T18:33:46Z", "cause": "its own: kit py done refused times", "handed": true, "post": "lg2-kit-py-loop-honours-board-url-and-the-tr"}
+{"at": "2026-12-04T17:53:42Z", "cause": "its own: loop: refused again", "handed": true, "post": "lg1-any-loop-is-caught-measured-on-the-real"}
+{"at": "2026-12-04T17:53:42Z", "cause": "its own: loop: trunk chase", "handed": true, "post": "cl64-resume-sees-whether-a-web-part-is-alive"}
+{"at": "2026-12-04T17:53:42Z", "cause": "the kit: loop: same refusal", "handed": true, "post": "sw2-a-part-s-change-reaches-the-commands-ind"}

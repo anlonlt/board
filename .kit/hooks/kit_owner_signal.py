@@ -38,7 +38,7 @@ CORRECTION = re.compile("|".join((
 )), re.I)
 THANKS = re.compile(r"^\s*(?:thanks?|thank you|ok(?:ay)?|great|perfect|nice|good|go|yes|no|launch\b|do it)\b[\s.!]*$", re.I)
 NOT_HIS = ("Board comment from the owner", "[SYSTEM NOTIFICATION", "<task-notification>", "<cross-session", "<webhook-payload",
-           "<child-session-event", "Your prompt is ")
+           "<child-session-event", "Your prompt is ", "Your prompt follows")   # IA1: a web launch's inline prompt (O89)
 # a test run: a segment of the command that starts a runner (python, pytest, node, after env and timeout) on tests;
 # a file that only names a test (sed, git add, cat) is no run
 RUNNER = re.compile(r"^\s*(?:\w+=\S*\s+)*(?:timeout\s+\S+\s+)?((?:python3?|pytest|node)\b.*test.*)$", re.I)
