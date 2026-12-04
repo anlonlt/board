@@ -2422,25 +2422,15 @@ def mark_new_post(pid):
         pass
 
 
-def artifact_post(pid, url=None, token=None, again=False):
-    """CL91: the calls that write this session's own post (and the comments it made under it) to the Artifact, and
-    nothing else. (text, calls). The post: an `update` of the fields changed since its base, pinned to the version
-    the last read or write reply gave; none known: a `set` (a create; on an existing post it is refused, which reads
-    as below). A refused write: a `get` of that one document; after it, the same `update` pinned to the new version,
-    merged field by field; refused a second time: stop, with why."""
-    url = url or local_board_url()
-    if not artifact_url():
-        raise Conflict("no Artifact board in this repo's config: the local board is the board")
-    if not _ensure_local_board(url):
-        raise Conflict("no local board at %s (run `python3 -I .kit/web_takeover.py` first)" % url)
-    token = _resolve_board_token(token)
-    kc = _kc()
-    base_dir = _art_dir()
-    seen = kc.seen_read(base_dir)
-    _settle_sent(seen)
-    if _read_files():
-        artifact_ingest(url, token)                   # a re-read just made: merge it before anything is sent
-        seen = kc.seen_read(base_dir)
+ART_IN_MAX = 30       # CB1: the Artifact's `in` filter holds at most 30 values (live board: where_in_too_long)
+ART_BATCH_MAX = 50    # an ArtifactData batch holds at most 50 writes
+
+
+def _post_plan(pid, seen, url, token, again=False):
+    """CL91, one post: what `artifact post` sends for it. {"stop": text} (refused twice: nothing), {"read": call} (its
+    version is not known here, or a refusal named none: read that one document first), else {"calls": [...]} (its
+    pinned write, possibly none)."""
+    kc, base_dir = _kc(), _art_dir()
     board, pre = artifact_url(), _art_prefix()
     key = _art_full("posts", pid)
     ref = seen["refused"].get(key) or {}
@@ -2450,34 +2440,29 @@ def artifact_post(pid, url=None, token=None, again=False):
         write_doc(os.path.join(base_dir, kc.SEEN), seen)
     if ref and float(ref.get("at") or 0) > float(vrec.get("at") or 0):
         if int(ref.get("n") or 1) >= 2:
-            return ("REFUSED TWICE: post %s changed on the Artifact again after the re-read (%s). Nothing was sent. "
-                    "`python3 -I .kit/kit.py artifact post %s --again` re-reads it once more.\n" % (
-                        pid, ref.get("text") or "a newer version", pid)), []
+            return {"stop": "REFUSED TWICE: post %s changed on the Artifact again after the re-read (%s). Nothing was "
+                            "sent. `python3 -I .kit/kit.py artifact post %s --again` re-reads it once more.\n" % (
+                                pid, ref.get("text") or "a newer version", pid)}
         if ref.get("current"):
             # NL1 (the owner: a part overwrites its own post): the refusal named the version now on the Artifact; my
             # changed fields go as an update pinned to it, no re-read round (MAP2 pinned 9 while it was at 17)
             vrec = {"version": int(ref["current"]), "at": time.time()}
             seen["versions"][key] = vrec
             write_doc(os.path.join(base_dir, kc.SEEN), seen)
+    get = {"action": "get", "url": board, "collection": pre + "posts", "doc_id": pid, "out_dir": os.path.join(base_dir, "in")}
     if ref and float(ref.get("at") or 0) > float(vrec.get("at") or 0):
-        call = {"action": "get", "url": board, "collection": pre + "posts", "doc_id": pid,
-                "out_dir": os.path.join(base_dir, "in")}
-        return ("# Your write of post %s was refused (someone wrote it since): re-read that one document\n\n" % pid +
-                calls_text([call], "`python3 -I .kit/kit.py artifact post %s` again: it merges what it read and sends "
-                           "your changes pinned to its version (once)." % pid)), [call]
+        return {"read": get, "why": "refused"}
     absent = float((seen.get("absent") or {}).get(key) or 0)
+    asked = float((seen.get("asked") or {}).get(key) or 0)
+    if asked and float(seen.get("read_at") or 0) > asked:
+        absent = max(absent, float(seen["read_at"]))  # CB1: the shared read was made and did not bring this post
     if not vrec and not os.path.exists(_base_path("posts", pid)) and absent <= float(ref.get("at") or 0):
         # no version known here (a fresh container): read that one document first, never a blind write it refuses
-        call = {"action": "get", "url": board, "collection": pre + "posts", "doc_id": pid,
-                "out_dir": os.path.join(base_dir, "in")}
-        return ("# Post %s: its version on the Artifact is not known here yet: read that one document first\n\n" % pid +
-                calls_text([call], "`python3 -I .kit/kit.py artifact post %s` again (\"No document\" is fine: it is "
-                           "then created)." % pid)), [call]
+        return {"read": get, "why": "unknown"}
     d = _board_request(url, "doc/posts/%s" % urllib.parse.quote(pid, safe=""), token=token)
     if not d.get("exists"):
         raise Conflict("no post %s in the local copy" % pid)
     local = d.get("data") or {}
-    calls, files = [], []
     base = _read_json(_base_path("posts", pid))
     if isinstance(base, dict):
         delta = {k: v for k, v in local.items() if base.get(k, _MISSING) != v}
@@ -2485,26 +2470,33 @@ def artifact_post(pid, url=None, token=None, again=False):
     else:
         delta = None
     # NL1: after a refusal that named the version, only my own changed fields go, pinned to it: theirs stand (CL91 I2)
-    if delta is None or delta:
-        sent = _sent_path("posts", pid)
-        os.makedirs(os.path.dirname(sent), exist_ok=True)
-        write_doc(sent, local)
-        f = os.path.join(base_dir, "out", "posts", pid + ".json")
-        os.makedirs(os.path.dirname(f), exist_ok=True)
-        write_doc(f, local if delta is None else delta)
-        c = {"action": "set" if delta is None and not vrec else "update", "url": board, "collection": pre + "posts",
-             "doc_id": pid, "file_path": f}
-        if vrec.get("version"):
-            c["if_version"] = int(vrec["version"])
-            if delta is None:                          # read, never based here: send the fields as an update
-                c["action"] = "update"
-        calls.append(c)
-        files.append(f)
+    if delta is not None and not delta:
+        return {"calls": [], "local": local}
+    sent = _sent_path("posts", pid)
+    os.makedirs(os.path.dirname(sent), exist_ok=True)
+    write_doc(sent, local)
+    f = os.path.join(base_dir, "out", "posts", pid + ".json")
+    os.makedirs(os.path.dirname(f), exist_ok=True)
+    write_doc(f, local if delta is None else delta)
+    c = {"action": "set" if delta is None and not vrec else "update", "url": board, "collection": pre + "posts",
+         "doc_id": pid, "file_path": f}
+    if vrec.get("version"):
+        c["if_version"] = int(vrec["version"])
+        if delta is None:                              # read, never based here: send the fields as an update
+            c["action"] = "update"
+    return {"calls": [c], "local": local}
+
+
+def _comment_calls(pids, seen, url, token):
+    """CL91: the comments this session made under these posts since its first read, each a create (`set`)."""
+    board, pre, base_dir = artifact_url(), _art_prefix(), _art_dir()
     since = str(seen.get("since") or "")
     elsewhere = _elsewhere()
+    want = set(pids)
+    calls = []
     for row in (_board_request(url, "db/comments", token=token).get("docs") or []):
         cd, cid = row.get("data") or {}, str(row.get("id") or "")
-        if cd.get("post_id") != pid or os.path.exists(_base_path("comments", cid)) or \
+        if cd.get("post_id") not in want or os.path.exists(_base_path("comments", cid)) or \
                 os.path.exists(_sent_path("comments", cid)) or _art_full("comments", cid) in seen["versions"]:
             continue
         if cid in elsewhere or _art_full("comments", cid) in seen["refused"]:
@@ -2518,11 +2510,133 @@ def artifact_post(pid, url=None, token=None, again=False):
         os.makedirs(os.path.dirname(f), exist_ok=True)
         write_doc(f, cd)
         calls.append({"action": "set", "url": board, "collection": pre + "comments", "doc_id": cid, "file_path": f})
+    return calls
+
+
+def read_calls_for(posts):
+    """CB1: the fewest reads that bring these posts' versions: one `query` per 30 posts, filtered on their
+    `created_at` (the Artifact filters on a field, never on the document id; a post never changes its created_at),
+    and a `get` only for a post with no created_at. posts: [(pid, local fields or None)]."""
+    board, pre, out = artifact_url(), _art_prefix(), os.path.join(_art_dir(), "in")
+    stamps, gets = [], []
+    for pid, local in posts:
+        ca = str((local or {}).get("created_at") or "")
+        if ca and ca not in stamps:
+            stamps.append(ca)
+        elif not ca:
+            gets.append({"action": "get", "url": board, "collection": pre + "posts", "doc_id": pid, "out_dir": out})
+    reads = [{"action": "query", "url": board, "collection": pre + "posts",
+              "query": {"where": [["created_at", "in", stamps[i:i + ART_IN_MAX]]], "limit": 100}, "out_dir": out}
+             for i in range(0, len(stamps), ART_IN_MAX)]
+    return reads + gets
+
+
+def batch_calls(calls):
+    """CB1: several writes as the fewest `batch` calls (50 writes each); a single write stays as it is."""
+    if len(calls) <= 1:
+        return list(calls)
+    out = []
+    for i in range(0, len(calls), ART_BATCH_MAX):
+        part = calls[i:i + ART_BATCH_MAX]
+        if len(part) == 1:
+            out.append(part[0])
+            continue
+        writes = []
+        for c in part:
+            w = {"op": c["action"], "collection": c["collection"], "doc_id": c["doc_id"], "file_path": c["file_path"]}
+            if c.get("if_version"):
+                w["if_version"] = c["if_version"]
+            writes.append(w)
+        out.append({"action": "batch", "url": part[0]["url"], "writes": writes})
+    return out
+
+
+def artifact_post(pid, url=None, token=None, again=False):
+    """CL91: the calls that write this session's own post (and the comments it made under it) to the Artifact, and
+    nothing else. (text, calls). The post: an `update` of the fields changed since its base, pinned to the version
+    the last read or write reply gave; none known: a `set` (a create; on an existing post it is refused, which reads
+    as below). A refused write: a `get` of that one document; after it, the same `update` pinned to the new version,
+    merged field by field; refused a second time: stop, with why. Several posts: `artifact_posts`."""
+    return artifact_posts([pid], url=url, token=token, again=again)
+
+
+def artifact_posts(pids, url=None, token=None, again=False):
+    """CB1 (the owner, 2026-12-04: "is batch command not supposed to be done automatically?"): the writes of several
+    posts in ONE call: the posts whose version is not known here are read in one filtered `query` (30 a query), the
+    others' pinned updates and their new comments go in one `batch` (50 a batch). One post prints as before (CL91).
+    (text, calls)."""
+    pids = list(dict.fromkeys(p for p in pids if p))
+    url = url or local_board_url()
+    if not artifact_url():
+        raise Conflict("no Artifact board in this repo's config: the local board is the board")
+    if not _ensure_local_board(url):
+        raise Conflict("no local board at %s (run `python3 -I .kit/web_takeover.py` first)" % url)
+    token = _resolve_board_token(token)
+    kc, base_dir = _kc(), _art_dir()
+    seen = kc.seen_read(base_dir)
+    _settle_sent(seen)
+    if _read_files():
+        artifact_ingest(url, token)                   # a re-read just made: merge it before anything is sent
+        seen = kc.seen_read(base_dir)
+    stops, reads, calls, ready = [], [], [], []
+    for pid in pids:
+        plan = _post_plan(pid, seen, url, token, again=again)
+        if "stop" in plan:
+            stops.append(plan["stop"])
+        elif "read" in plan:
+            reads.append((pid, plan))
+        else:
+            calls.extend(plan["calls"])
+            ready.append(pid)
+    calls.extend(_comment_calls(ready, seen, url, token))
+    one = " ".join(pids)
+    if len(pids) == 1 and reads:                      # one post: its own `get`, as before
+        pid, plan = reads[0]
+        if plan["why"] == "refused":
+            head = "# Your write of post %s was refused (someone wrote it since): re-read that one document\n\n" % pid
+            then = ("`python3 -I .kit/kit.py artifact post %s` again: it merges what it read and sends your changes "
+                    "pinned to its version (once)." % pid)
+        else:
+            head = "# Post %s: its version on the Artifact is not known here yet: read that one document first\n\n" % pid
+            then = "`python3 -I .kit/kit.py artifact post %s` again (\"No document\" is fine: it is then created)." % pid
+        return head + calls_text([plan["read"]], then), [plan["read"]]
+    if len(pids) == 1 and stops:
+        return stops[0], []
+    out, sent = "".join(stops), []
+    if reads:
+        rc = read_calls_for([(pid, _local_doc(url, token, "posts", pid)) for pid, _ in reads])
+        again_ids = " ".join(pid for pid, _ in reads)
+        out += ("# Posts %s: their versions on the Artifact are not known here (or a write was refused): %d read for "
+                "the %d of them\n\n" % (again_ids, len(rc), len(reads)) +
+                calls_text(rc, "`python3 -I .kit/kit.py artifact post %s` again: it takes what the read saved and "
+                           "sends them in one batch (a post the read did not find is then created)." % again_ids))
+        for pid, _ in reads:                          # once a read is made after this, a post it did not bring is a create
+            seen.setdefault("asked", {})[_art_full("posts", pid)] = time.time()
+        write_doc(os.path.join(base_dir, kc.SEEN), seen)
+        sent += rc
     if not calls:
-        return "Post %s: the Artifact has every change of yours (nothing to send).\n" % pid, []
-    return ("# Your post %s to the Artifact: %d call(s), each exactly as printed\n\n" % (pid, len(calls)) +
-            calls_text(calls, "nothing (the hook reads the versions the replies name). A refused write: `python3 -I "
-                       ".kit/kit.py artifact post %s` re-reads that one document and retries once." % pid)), calls
+        if not reads and not stops:
+            return ("Post %s: the Artifact has every change of yours (nothing to send).\n" % one if len(pids) == 1 else
+                    "Posts %s: the Artifact has every change of yours (nothing to send).\n" % one), []
+        return out, sent
+    wc = batch_calls(calls)
+    if len(pids) == 1:
+        head = "# Your post %s to the Artifact: %d call(s), each exactly as printed\n\n" % (one, len(wc))
+    else:
+        head = "%s# Your posts %s to the Artifact: %d write(s) in %d call(s), each exactly as printed\n\n" % (
+            "\n" if out else "", " ".join(ready), len(calls), len(wc))
+    out += head + calls_text(wc, "nothing (the hook reads the versions the replies name). A refused write: `python3 -I "
+                                 ".kit/kit.py artifact post %s` re-reads %s and retries once." % (
+                                     " ".join(ready), "that one document" if len(ready) == 1 else "them in one read"))
+    return out, sent + wc
+
+
+def _local_doc(url, token, coll, did):
+    try:
+        d = _board_request(url, "doc/%s/%s" % (coll, urllib.parse.quote(did, safe="")), token=token)
+    except Exception:  # noqa: BLE001 - no created_at known: that post is read with a `get`
+        return None
+    return d.get("data") if d.get("exists") else None
 
 
 def launch_mark(pid, prompt, inline=None):
@@ -3120,7 +3234,7 @@ LAST_MESSAGE_LINE = ("- After that send (or `unreached`), your next and last cha
                      "before it, no summary; the post holds the result.")
 
 
-def _owner_write(pid, fields, url=None, token=None, drop=()):
+def _owner_write(pid, fields, url=None, token=None, drop=(), push=True):
     """Merge `fields` into a post of the local board (`drop`: written as null, which reads as absent); with an attached
     Artifact board on the web, the batch too."""
     url = url or local_board_url()
@@ -3132,7 +3246,7 @@ def _owner_write(pid, fields, url=None, token=None, drop=()):
     if data is None:
         return {"ok": False, "post": pid, "error": "no post %s on this board" % pid}
     out = {"ok": True, "post": pid, "data": data}
-    if artifact_here():
+    if push and artifact_here():
         try:
             out["post_calls"] = artifact_post(pid, url=url, token=token)[0]    # CL91: that post's own pinned write
         except Exception as e:
@@ -3143,22 +3257,61 @@ def _owner_write(pid, fields, url=None, token=None, drop=()):
 def claim(pid, url=None, token=None):
     """`kit.py claim <post>`: this orchestrator takes a step explicitly (CL49): writes its own address on the post (the
     part's and the review's owner) and says what to tell the part. Taking over the board alone claims nothing."""
+    return claim_many([pid], url=url, token=token)
+
+
+def running_posts(url=None, token=None):
+    """CB1: the board's running steps (in progress, not done, held or closed): the ids `claim --all-running` takes."""
+    try:
+        posts = _all_posts()
+    except Exception:  # noqa: BLE001 - no board here: nothing to claim
+        posts = {}
+    return sorted(pid for pid, p in (posts or {}).items() if isinstance(p, dict) and not str(pid).startswith("_")
+                  and not p.get("removed") and step_state(p) == "running")
+
+
+def claim_many(pids, url=None, token=None):
+    """CB1: `kit.py claim <post>... | --all-running`: each post written on the local board, then ONE Artifact read for
+    those whose version is not known here and ONE batch write for all of them (artifact_posts), never a call per
+    post. One post: the result `claim` always gave; several: {"ok", "posts": [results], "post_calls"}."""
+    pids = list(dict.fromkeys(p for p in pids if p))
     me = orchestrator_here()
     if not me:
-        return {"ok": False, "post": pid, "error": "no session id here (kit.py whoami prints none): a claim needs your address"}
-    fields = dict(me, claimed_at=_now_z(), review_orchestrator=me["orchestrator"],
-                  review_orchestrator_name=me["orchestrator_name"], review_orchestrator_device=me["orchestrator_device"])
-    if pid == "_orchestrator":
-        # the owner, 2026-12-04: a part whose post names no owner falls back to _orchestrator.session_id; a claim
-        # that left it on the retired orchestrator sent QU1's Done there
-        fields["session_id"] = me["orchestrator"]
-    r = _owner_write(pid, fields, url=url, token=token, drop=("orchestrator_unreached",))
-    if r.get("ok"):
-        sid = str(r["data"].get("session_id") or "")
-        r["tell"] = ("message the part%s: \"%s on %s claimed post %s: report to it from now on (`kit.py resume --role part` "
-                     "names it).\"" % ((" (session `%s`)" % sid) if sid and not sid.startswith("pending") else "",
-                                        me["orchestrator"], me["orchestrator_device"], pid))
-    return r
+        err = "no session id here (kit.py whoami prints none): a claim needs your address"
+        return {"ok": False, "post": " ".join(pids), "error": err}
+    if not pids:
+        return {"ok": False, "post": "", "error": "no post to claim (no running step on the board)"}
+    url = url or local_board_url()
+    token = _resolve_board_token(token)
+    rs = []
+    for pid in pids:
+        fields = dict(me, claimed_at=_now_z(), review_orchestrator=me["orchestrator"],
+                      review_orchestrator_name=me["orchestrator_name"], review_orchestrator_device=me["orchestrator_device"])
+        if pid == "_orchestrator":
+            # the owner, 2026-12-04: a part whose post names no owner falls back to _orchestrator.session_id; a claim
+            # that left it on the retired orchestrator sent QU1's Done there
+            fields["session_id"] = me["orchestrator"]
+        r = _owner_write(pid, fields, url=url, token=token, drop=("orchestrator_unreached",), push=False)
+        if r.get("ok"):
+            sid = str(r["data"].get("session_id") or "")
+            r["tell"] = ("message the part%s: \"%s on %s claimed post %s: report to it from now on (`kit.py resume --role "
+                         "part` names it).\"" % ((" (session `%s`)" % sid) if sid and not sid.startswith("pending") else "",
+                                                 me["orchestrator"], me["orchestrator_device"], pid))
+        rs.append(r)
+    done = [r["post"] for r in rs if r.get("ok")]
+    calls = ""
+    if done and artifact_here():
+        try:
+            calls = artifact_posts(done, url=url, token=token)[0]     # CB1: one read, one batch, for all of them
+        except Exception as e:  # noqa: BLE001 - written here; the post's own write is printed again by hand
+            for r in rs:
+                if r.get("ok"):
+                    r["push_error"] = str(e)
+    if len(pids) == 1:
+        if calls:
+            rs[0]["post_calls"] = calls
+        return rs[0]
+    return {"ok": all(r.get("ok") for r in rs), "post": " ".join(pids), "posts": rs, "post_calls": calls}
 
 
 def unreached(pid, why="", url=None, token=None):
@@ -3176,6 +3329,11 @@ def unreached(pid, why="", url=None, token=None):
 
 
 def owner_text(cmd, r):
+    if "posts" in r:                                  # CB1: several claimed at once, their writes printed once
+        out = [owner_text(cmd, dict(x, post_calls="")).rstrip() for x in r["posts"]]
+        if r.get("post_calls"):
+            out.append(r["post_calls"].rstrip())
+        return "\n".join(x for x in out if x) + "\n"
     if not r.get("ok"):
         return "Not %s: %s\n" % ("claimed" if cmd == "claim" else "written", r.get("error"))
     d = r["data"]
@@ -10920,7 +11078,7 @@ def adopt_trains(url=None, token=None, dry_run=False, db_path=None, m=None):
                 n += 1
     out = {"trains": plan, "written": n}
     if artifact_here():
-        out["push"] = "".join(artifact_post(pid, url=url, token=token)[0] for ids in plan.values() for pid in ids)
+        out["push"] = artifact_posts([pid for ids in plan.values() for pid in ids], url=url, token=token)[0]   # CB1
     return out
 
 
@@ -14019,8 +14177,10 @@ def main(argv=None):
     s.add_argument("--why", default="", help="CL89: why a step is launched again (its redo row's cause; none: the kit)")
     s.add_argument("--board-url", default=None); s.add_argument("--token", default=None); s.add_argument("--json", action="store_true")
     s.add_argument("--post-file", default=None, help=argparse.SUPPRESS)
-    s = sp.add_parser("claim", help="this orchestrator takes a step: its address on the post, the part and its review report to it (CL49)")
-    s.add_argument("post"); s.add_argument("--board-url", default=None); s.add_argument("--token", default=None)
+    s = sp.add_parser("claim", help="this orchestrator takes steps: its address on each post, their parts and reviews report to it "
+                      "(CL49); several posts or --all-running: one Artifact read and one batch write for all (CB1)")
+    s.add_argument("post", nargs="*"); s.add_argument("--all-running", action="store_true", help="every running step on the board")
+    s.add_argument("--board-url", default=None); s.add_argument("--token", default=None)
     s.add_argument("--json", action="store_true")
     s = sp.add_parser("acted", help="M16: what you did with a review's finding (a message to its part, or dropped: why); the Stop gate counts it")
     s.add_argument("review_id"); s.add_argument("--how", default=""); s.add_argument("--db", default=None)
@@ -14468,9 +14628,9 @@ def main(argv=None):
         try:
             if a.action == "post":
                 if not a.args:
-                    print("kit.py artifact post <post id> [--again]")
+                    print("kit.py artifact post <post id>... [--again]")
                     return 2
-                txt, _ = artifact_post(a.args[0], url=a.board_url, token=a.token, again=a.again)
+                txt, _ = artifact_posts(a.args, url=a.board_url, token=a.token, again=a.again)   # CB1: one batch
                 print(txt, end="")
                 return 1 if txt.startswith("REFUSED TWICE") else 0
             if a.action == "read":
@@ -14679,8 +14839,11 @@ def main(argv=None):
         print(adopt_text(r), end="")
         return 0
     if a.cmd in ("claim", "unreached"):
-        r = (claim(a.post, url=a.board_url, token=a.token) if a.cmd == "claim"
-             else unreached(a.post, why=a.why, url=a.board_url, token=a.token))
+        if a.cmd == "claim" and not a.post and not a.all_running:
+            print("kit.py claim <post>... | --all-running")
+            return 2
+        r = (claim_many(list(a.post) + (running_posts() if a.all_running else []), url=a.board_url, token=a.token)
+             if a.cmd == "claim" else unreached(a.post, why=a.why, url=a.board_url, token=a.token))
         print(json.dumps({k: v for k, v in r.items() if k != "data"}, ensure_ascii=False, indent=1) if a.json else owner_text(a.cmd, r), end="")
         if a.json:
             print()
