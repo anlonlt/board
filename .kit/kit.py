@@ -791,6 +791,29 @@ def _git_checked(m, *args):
     return r.stdout
 
 
+# BD2: the cards the board server rebuilds itself on every post write (board_server _materialize_cards_locked).
+# A seeded or running board's copy is never the git copy's, and a batch's own post writes bump their version.
+DERIVED_CARDS = ("_dashboard", "_trains")
+
+
+def _card_arrives(new, local):
+    """BD2: the git copy of a derived card replaces the board's only when it is newer by its own date and never puts
+    empty or placeholder rows over real ones (AGENTS.md rule 2)."""
+    if not isinstance(new, dict):
+        return False
+    if not isinstance(local, dict):
+        return True
+    if _doc_time(new) <= _doc_time(local):
+        return False
+    rows, have = new.get("rows") or [], local.get("rows") or []
+    if have and not rows:
+        return False
+    kc = _kit_cards_mod()
+    if have and kc is not None and sum(1 for r in rows if isinstance(r, dict) and kc.is_placeholder_row(r)) * 2 > len(rows):
+        return False
+    return True
+
+
 def receive(m, url=None, branch=None, token=None):
     """Fetch origin/<branch>, 3-way check changed board docs against running board server, apply atomically."""
     url = _resolve_board_url(url)
@@ -832,7 +855,7 @@ def receive(m, url=None, branch=None, token=None):
             raise ValueError("Not a board document: " + path)
         return obj
 
-    writes, new_here = [], []
+    writes, new_here, cards = [], [], []
     for path in filter(None, paths.split("\0")):
         if not path.endswith(".json"):
             continue
@@ -862,6 +885,10 @@ def receive(m, url=None, branch=None, token=None):
         local = d["data"] if d.get("exists") else None
         if new == local or new == old:
             continue
+        if coll == "posts" and doc_id in DERIVED_CARDS:
+            if new != local and _card_arrives(new, local):         # written last, unpinned: see `cards` below
+                cards.append({"op": "set", "collection": coll, "doc_id": doc_id, "data": new})
+            continue
         if new is None:
             raise Conflict("Hard deletion requires reconciliation: " + path)
         if local != old:
@@ -870,6 +897,9 @@ def receive(m, url=None, branch=None, token=None):
         if local is None:
             new_here.append(writes[-1])
 
+    # BD2: a derived card goes after the posts (each post write rebuilds it in the same batch) and unpinned (that
+    # rebuild bumps the version read above, the 409 batch_conflict on _dashboard a fresh server gave every time)
+    writes.extend(cards)
     count = len(writes)
     _mark_elsewhere([dict(w, new_here=True) for w in new_here])
     writes.append({"op": "set", "collection": "kit-receipts", "doc_id": receipt_key,
@@ -2123,12 +2153,26 @@ def board_up(who):
     return out
 
 
+def _same_board(a, b):
+    """Two board URLs name the same server (host and port; localhost and 127.0.0.1 alike)."""
+    def hp(u):
+        p = urllib.parse.urlparse(str(u or ""))
+        host = (p.hostname or "").lower()
+        return ("127.0.0.1" if host in ("localhost", "127.0.0.1", "::1") else host,
+                p.port or (443 if p.scheme == "https" else 80))
+    return hp(a) == hp(b)
+
+
 def _ensure_local_board(url):
     try:
         _board_request(url, "health")
         return True
     except Exception:
         pass
+    if not _same_board(url, local_board_url()):
+        # LG2 (Harmonize, 2026-12-04): a board named with --board-url that does not answer is not replaced by the
+        # config's own board, started on its own port: the caller says it cannot reach the board it named
+        return False
     wt = os.path.join(ROOT, ".kit", "web_takeover.py")
     if os.path.isfile(wt):
         spec = importlib.util.spec_from_file_location("kit_web_takeover", wt)
@@ -5834,11 +5878,11 @@ def redo_kind(text):
     if k:
         return k
     t = str(text or "").strip().splitlines()[0] if str(text or "").strip() else ""
-    t = re.sub(r"`[^`]*`|\([^)]*\)|\"[^\"]*\"|'[^']*'", " ", t)
-    t = re.split(r":\s", t, 1)[0]                     # the headline: what follows a colon is the detail of this one
+    t = re.sub(r"`[^`]*`|\([^)]*\)|\"[^\"]*\"|(?<!\w)'[^']*'(?!\w)", " ", t)   # BD2: an apostrophe is not a quote
+    t = re.split(r":\s", t, maxsplit=1)[0]           # the headline: what follows a colon is the detail of this one
     t = re.sub(r"\b(?:cl|m|r|d)-?\d+\w*\b|\b[\w.-]+/[\w./-]+|\b[0-9a-f]{7,}\b|\d+", " ", t, flags=re.I)
     t = re.sub(r"\b[a-z0-9]+(?:-[a-z0-9]+){3,}\b", " ", t, flags=re.I)        # a post id
-    return " ".join(re.findall(r"[a-z]+", t.lower())[:7]) or "refused"
+    return " ".join(re.findall(r"[a-z]+(?:'[a-z]+)*", t.lower())[:7]) or "refused"
 
 
 def redo_cause(fault, kind):
@@ -6011,7 +6055,10 @@ def redo_relaunch(pid, post=None, why="", root=None, now=None, db_path=None):
                "tokens": _session_tokens(root, str(p.get("session_id") or "")), "at": _iso_at(t)}
         before = [r for r in redo_rows(root, since=t - LOOP_RELAUNCH_HOURS * 3600)
                   if r.get("step") == pid and r.get("redone") == "launch"]
+        again = any(r.get("step") == pid and r.get("redone") == "launch" for r in redo_rows(root, since=t - 7 * 86400))
         _redo_write(row, root)
+        if again:                                    # LS2: this step relaunched before: the cause's count, said now, once
+            row["jit"] = redo_jit_line(redo_cause(fault, row["kind"]), root=root, now=t)
         if len(before) + 1 >= LOOP_RELAUNCHES:      # LG1: relaunched again and again: the orchestrator decides, not a third launch
             row["loop"] = {"kind": "relaunch", "why": "%s launched again %d times in %d h" % (pid, len(before) + 1, LOOP_RELAUNCH_HOURS),
                            "evidence": ["%s %s" % (r.get("at"), r.get("why")) for r in before][-4:] + ["%s %s" % (row["at"], why)],
@@ -6211,6 +6258,11 @@ def redo_cli(a):
         else:
             print("\n".join(redo_week_lines(days=a.days)) or "No redo in the last %d day(s)." % a.days)
         return 0
+    if a.action == "jit":                            # LS2: a hook's repeat, said once with its cause's count and remedy
+        line = redo_jit_line(a.cause, session=a.session)
+        if line:
+            print(line)
+        return 0
     if a.action == "reclassify":
         print(json.dumps(redo_reclassify(), ensure_ascii=False))
         return 0
@@ -6227,6 +6279,62 @@ def redo_cli(a):
         r = redo_relaunch(pid, why=a.why, db_path=a.db)
     print(json.dumps(r or {"redo": None}, ensure_ascii=False))
     return 1 if (r or {}).get("error") else 0
+
+
+# LS2 (the owner, 2026-12-04: redo information "should be just in time, shown when a command or call is being repeated"):
+# resume no longer opens with the week's redo; the moment a session repeats a command the log already counts for that
+# cause (a relaunch of a step, a done refused again, a refused board write retried), that cause's count and remedy are
+# said there, once per session and cause. The week stays one command away: `kit.py redo show`, `kit.py resume --redo`.
+REDO_REMEDY = (                                      # the kind's words -> what to do instead of running it again
+    (r"^relaunch", "do not launch it a third time: read its post's checkpoint and pieces, then continue only what is "
+                   "left, or close it (`kit.py loop <step>` when it keeps dying)"),
+    (r"board write refused", "send it once with `kit.py artifact post <step>`: it pins to the version the refusal named; "
+                             "never resend the write by hand"),
+    (r"stale board copy", "make the board reads resume prints first, then run it once"),
+    (r"behind the trunk|conflict", "merge the trunk once (`git fetch origin main && git merge origin/main`), run the "
+                                   "tests, then run it once"),
+    (r"carries", "drop the other step's commits from your branch (CL78), then run it once"),
+    (r"^intent", "send `kit.py intent <step>` before the first code commit, then done"),
+    (r"pieces still open|piece is marked", "mark each piece with `kit.py sub <step> \"<piece>\" --status done`, then done"),
+    (r"^breaks", "make the break plant a fault the check sees (`breaks: revert` is the cheap one)"),
+)
+REDO_REMEDY_DEFAULT = "do what the refusal's fix lines say before running it again: never a third time for one cause"
+
+
+def redo_remedy(kind):
+    k = str(kind or "")
+    return next((r for rx, r in REDO_REMEDY if re.search(rx, k, re.I)), REDO_REMEDY_DEFAULT)
+
+
+def _redo_jit_seen_path(root=None):
+    return os.path.join(root or ROOT, ".kit", "run", "redo", "_jit_shown.json")
+
+
+def redo_jit_line(cause, root=None, now=None, session=None, days=7, extra=0):
+    """LS2: the one line said when a session repeats a command whose cause the redo log already counts this week, or ""
+    (no row of that cause, or already said in this session). `cause`: "<fault>: <kind>"; `extra`: the occurrence under
+    way, not yet a row. Marks the cause said for `session` (default: this session's id)."""
+    try:
+        t = float(now if now is not None else time.time())
+        c = next((x for x in redo_causes(root, since=t - days * 86400) if x["cause"] == cause), None)
+        if not c:
+            return ""
+        sid = str(session if session is not None else (os.environ.get("CLAUDE_SESSION_ID") or os.environ.get("KIT_SESSION_ID")
+                                                       or "")) or "-"
+        path = _redo_jit_seen_path(root)
+        seen = _read_json(path) or {}
+        said = seen.get(sid) or []
+        if cause in said:
+            return ""
+        seen[sid] = said + [cause]
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        write_doc(path, seen)
+        n = c["count"] + int(extra or 0)
+        return "REDO, again: %s is counted %d time(s) this week (%.0f min, %s tokens; %s)%s. Remedy: %s." % (
+            cause, n, c["minutes"], "{:,}".format(c["tokens"]), ", ".join(c["steps"][:3]),
+            "; handed to step %s" % c["design"] if c.get("design") else "", redo_remedy(c["kind"]))
+    except Exception:  # noqa: BLE001 - a line that cannot be made is never a failed command
+        return ""
 
 
 def redo_week_lines(root=None, now=None, days=7):
@@ -6551,6 +6659,593 @@ def check_map(root):
     notes = ["map: " + n for n in notes]
     notes.append("map: checked in %.1f s%s" % (secs, "" if changed is not None else " (no trunk to compare with: changed files not checked)"))
     return errors, notes
+
+
+# ---------------------------------------------------------------- SW2: a part's change reaches what states or routes it
+# The owner, 2026-12-04 (train no-sleeping-work): "Nothing a step built sleeps: a change reaches every text, default,
+# flag and hook that states or feeds it." SW1 fixed the stale texts of the day (artifact push/pull named after CL91 had
+# removed them, four defaults of kit.review.auto); this stops new ones. `done` reads the step's diff against the trunk
+# and refuses, naming the file to update: (1) a kit.py command or action added and not in COMMANDS, or removed while a
+# guide, template, skill or hook message still names it; (2) a platform rule, profile or runtime hook table changed
+# without the capability matrix rows it feeds; (3) a new public function in a file a map module names, anchored by no
+# module (or a recorded `map: none: <why>`); (4) a kit config key added without its one default in install.py's
+# DEFAULT_KIT, a second literal default in the code, or a guide still naming a changed default or a removed mode.
+REACH_TEXT_GLOBS = ("kit/*.md", "kit/*.py", "kit/*.json", "kit/*.sh", "install.py", "README.md", "AGENTS.md",
+                    "CLAUDE.md", "docs/*.md", "scripts/*.py", ".claude/*.md")
+REACH_GUIDE_GLOBS = ("kit/*.md", "README.md", "AGENTS.md", "CLAUDE.md", "docs/*.md", ".claude/*.md")
+REACH_SKIP = ("docs/prompts/", "/vendor/", "docs/KIT-SCRIPTS.md")      # generated prompts; the scripts record keeps its history
+REACH_WORDS = {"the", "a", "an", "its", "for", "and", "or", "to", "on", "in", "is", "as", "with", "it", "that", "from",
+               "prints", "says", "again", "then", "when", "of", "this", "your", "his", "one", "each", "no", "not", "by",
+               "at", "be", "has", "runs", "run", "can", "itself", "only", "first", "now", "here", "after", "before",
+               "once", "if", "names", "found"}
+REACH_KIT_PY = ("scripts/kit.py", ".kit/kit.py")
+REACH_HOOK_PY = ("kit/hook.py", ".kit/hook.py")
+REACH_MATRIX = "tests/test_platform_matrix.py"         # EXPECTED_PLATFORM_RULES: the capability matrix, row by row
+REACH_PROFILES_TEST = "tests/test_pl1_capabilities.py"  # the capability profiles it pins
+REACH_DEFAULTS = "install.py"                           # DEFAULT_KIT: each kit config key's one default
+REACH_MODULES = ".board/map/modules"
+
+
+def _rgit(root, *a):
+    r = subprocess.run(["git", "-C", root] + list(a), capture_output=True, text=True, timeout=120)
+    return r.stdout if r.returncode == 0 else None
+
+
+def _step_base(root, head=None):
+    """The commit this step left the trunk at (merge-base of HEAD, or `head`, and the trunk); None when there is none."""
+    trunk = str((_kit_config().get("kit") or {}).get("main_branch") or "main")
+    for ref in ("origin/" + trunk, trunk):
+        b = _rgit(root, "merge-base", head or "HEAD", ref)
+        if b and b.strip():
+            return b.strip()
+    return None
+
+
+class _Tree:
+    """One side of the diff: a commit (`ref`) or, with ref None, the working tree as it is now."""
+
+    def __init__(self, root, ref):
+        self.root, self.ref, self._cache = root, ref, {}
+
+    def read(self, path):
+        if path not in self._cache:
+            if self.ref is None:
+                f = os.path.join(self.root, path)
+                try:
+                    with open(f, encoding="utf-8", errors="replace") as fh:
+                        self._cache[path] = fh.read()
+                except OSError:
+                    self._cache[path] = None
+            else:
+                self._cache[path] = _rgit(self.root, "show", "%s:%s" % (self.ref, path))
+        return self._cache[path]
+
+    def files(self):
+        if self.ref is None:
+            out = (_rgit(self.root, "ls-files") or "") + (_rgit(self.root, "ls-files", "--others", "--exclude-standard") or "")
+            return sorted({x for x in out.splitlines() if x and os.path.isfile(os.path.join(self.root, x))})
+        return sorted(x for x in (_rgit(self.root, "ls-tree", "-r", "--name-only", self.ref) or "").splitlines() if x)
+
+
+def _reach_match(path, globs):
+    return any(fnmatch.fnmatch(path, g) for g in globs) and not any(s in "/" + path for s in REACH_SKIP) \
+        and not os.path.basename(path).startswith("test_")
+
+
+def _reach_changed(root, base, head):
+    if head is None:
+        out = (_rgit(root, "diff", "--name-only", base) or "") + (_rgit(root, "ls-files", "--others", "--exclude-standard") or "")
+    else:
+        out = _rgit(root, "diff", "--name-only", base, head) or ""
+    return sorted({x for x in out.splitlines() if x})
+
+
+def parser_commands_src(src):
+    """{command: [its actions] or None} of a kit.py's argparse, read from its source (no import: the trunk's copy too).
+    An action is a positional `action` with choices, or a subcommand's own subparsers; `argv[0] == "x"` before the
+    parser (kit.py usage) counts as a command."""
+    import ast
+    try:
+        tree = ast.parse(src or "")
+    except SyntaxError:
+        return {}
+    nodes = sorted((n for n in ast.walk(tree) if isinstance(n, (ast.Assign, ast.Call, ast.Compare))),
+                   key=lambda n: (n.lineno, n.col_offset, 0 if isinstance(n, ast.Assign) else 1))
+    top, cmds, subs, cap = set(), {}, {}, {}
+
+    def meth(c, name):
+        return isinstance(c, ast.Call) and isinstance(c.func, ast.Attribute) and c.func.attr == name \
+            and isinstance(c.func.value, ast.Name)
+
+    def first_str(c):
+        return c.args[0].value if c.args and isinstance(c.args[0], ast.Constant) and isinstance(c.args[0].value, str) else None
+
+    for n in nodes:
+        if isinstance(n, ast.Assign) and len(n.targets) == 1 and isinstance(n.targets[0], ast.Name):
+            t, v = n.targets[0].id, n.value
+            if meth(v, "add_subparsers"):
+                if any(k.arg == "dest" and getattr(k.value, "value", None) == "cmd" for k in v.keywords):
+                    top.add(t)
+                elif v.func.value.id in cmds:
+                    subs[t] = cmds[v.func.value.id]
+            elif meth(v, "add_parser") and v.func.value.id in top and first_str(v):
+                cmds[t] = first_str(v)
+        elif isinstance(n, ast.Call):
+            if meth(n, "add_parser") and first_str(n):
+                owner = n.func.value.id
+                if owner in top:
+                    cap.setdefault(first_str(n), None)
+                elif owner in subs:
+                    cap[subs[owner]] = (cap.get(subs[owner]) or []) + [first_str(n)]
+            elif meth(n, "add_argument") and n.func.value.id in cmds and first_str(n) == "action":
+                for k in n.keywords:
+                    if k.arg == "choices" and isinstance(k.value, (ast.List, ast.Tuple)):
+                        cap[cmds[n.func.value.id]] = [e.value for e in k.value.elts if isinstance(e, ast.Constant)]
+        elif isinstance(n, ast.Compare) and isinstance(n.left, ast.Subscript) and len(n.comparators) == 1:
+            s, c = n.left.slice, n.comparators[0]
+            if isinstance(s, ast.Constant) and s.value == 0 and isinstance(c, ast.Constant) and isinstance(c.value, str) \
+                    and isinstance(n.left.value, ast.Name) and "argv" in n.left.value.id and re.match(r"^[a-z][\w-]*$", c.value):
+                cap.setdefault(c.value, None)
+    return cap
+
+
+def _literal_of(src, name):
+    """The literal assigned to module-level `name` in `src`, or None."""
+    import ast
+    try:
+        tree = ast.parse(src or "")
+    except SyntaxError:
+        return None
+    for n in tree.body:
+        if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == name for t in n.targets):
+            try:
+                return ast.literal_eval(n.value)
+            except ValueError:
+                return None
+    return None
+
+
+def named_missing_commands(text, cap):
+    """[(line number, "kit.py <command> [action]")] that `text` names and `cap` (parser_commands_src) does not have. A word
+    after `kit.py` counts only as typed (after `.kit/` or a backtick), never prose that mentions the file."""
+    out = []
+    for m in re.finditer(r"kit\.py ([a-z][\w-]*)(?: ([a-z][\w-]*))?", text or ""):
+        w, act = m.group(1), m.group(2)
+        if w in REACH_WORDS:
+            continue
+        line = text.count("\n", 0, m.start()) + 1
+        if w not in cap:
+            if text[max(0, m.start() - 5):m.start()] == ".kit/" or text[max(0, m.start() - 1):m.start()] == "`":
+                out.append((line, "kit.py " + w))
+            continue
+        if cap[w] and act and act not in cap[w] and act not in REACH_WORDS:
+            out.append((line, "kit.py %s %s" % (w, act)))
+    return out
+
+
+def _indexed(rows, cmd, act=None):
+    """`cmd` (and `act`) is in the COMMANDS index: a row's command names the word (as test_cl28_brief reads it)."""
+    for row in rows or []:
+        if not isinstance(row, (list, tuple)) or len(row) < 3:
+            continue
+        c, what = str(row[1]), str(row[2])
+        if re.search(r"\b%s\b" % re.escape(cmd), c) and (act is None or re.search(r"\b%s\b" % re.escape(act), c + " " + what)):
+            return True
+    return False
+
+
+def reach_commands(old, new, changed, kit_py):
+    """(1) A command or action added is in COMMANDS; one removed is named by no guide, template, skill or hook message;
+    a text this step changed names only commands kit.py has."""
+    errs = []
+    a_cap, b_cap = parser_commands_src(old.read(kit_py)), parser_commands_src(new.read(kit_py))
+    if not b_cap:
+        return errs
+    rows = _literal_of(new.read(kit_py), "COMMANDS") or []
+    if a_cap and a_cap != b_cap:
+        for c in sorted(set(b_cap) - set(a_cap)):
+            if not _indexed(rows, c):
+                errs.append("commands: `kit.py %s` is new in kit.py's parser and not in the COMMANDS index: add its row to "
+                            "COMMANDS in %s (`kit.py commands %s` must find it)" % (c, kit_py, c))
+        for c in sorted(set(b_cap) & set(a_cap)):
+            for act in sorted(set(b_cap[c] or []) - set(a_cap[c] or [])):
+                if not _indexed(rows, c, act):
+                    errs.append("commands: `kit.py %s %s` is a new action and its COMMANDS row does not name it: add `%s` "
+                                "to the `kit.py %s` row of COMMANDS in %s" % (c, act, act, c, kit_py))
+    gone = {"kit.py " + c for c in set(a_cap) - set(b_cap)}
+    gone |= {"kit.py %s %s" % (c, a) for c in set(a_cap) & set(b_cap) for a in set(a_cap[c] or []) - set(b_cap[c] or [])
+             if b_cap[c]}
+    for f in new.files():
+        if not _reach_match(f, REACH_TEXT_GLOBS):
+            continue
+        mine = f in changed
+        if not (gone or mine):
+            continue
+        for line, hit in sorted(set(named_missing_commands(new.read(f), b_cap))):
+            if hit in gone or (mine and f != kit_py):
+                errs.append("commands: %s:%d names `%s`, which kit.py no longer has%s: update %s" % (
+                    f, line, hit, " (this step removed it)" if hit in gone else "", f))
+    return errs
+
+
+_REACH_PROBE = r'''
+import importlib.util, json, sys
+def load(p, n):
+    s = importlib.util.spec_from_file_location(n, p); m = importlib.util.module_from_spec(s); s.loader.exec_module(m); return m
+out = {}
+if sys.argv[1]:
+    try:
+        k = load(sys.argv[1], "kit_reach_probe")
+        for n in ("PLATFORMS", "CAPABILITY_AXES", "PLATFORM_PROFILES", "PLATFORM_RULES", "CONFIG_MODES"):
+            out[n] = getattr(k, n, None)
+    except BaseException as e:
+        out["error"] = "kit.py: %s" % e
+if sys.argv[2]:
+    try:
+        h = load(sys.argv[2], "hook_reach_probe")
+        rts = list(getattr(h, "RUNTIMES", ()) or ())
+        out["RUNTIMES"] = rts
+        out["HOOK_ROWS"] = {rt: [repr(r) for r in h.rows(rt)] for rt in rts} if hasattr(h, "rows") else {}
+    except BaseException as e:
+        out["error"] = "hook.py: %s" % e
+print(json.dumps(out, default=repr))
+'''
+
+
+def _reach_probe(tree, kit_py, hook_py):
+    """What kit.py's platform tables and hook.py's table hold on one side, each loaded in a process of its own."""
+    d = tempfile.mkdtemp(prefix="kit-reach-")
+    try:
+        paths = []
+        for rel, name in ((kit_py, "kit.py"), (hook_py, "hook.py")):
+            src = tree.read(rel) if rel else None
+            if src is None:
+                paths.append("")
+                continue
+            sub = os.path.join(d, name.split(".")[0])
+            os.makedirs(sub)
+            p = os.path.join(sub, name)
+            with open(p, "w", encoding="utf-8") as fh:
+                fh.write(src)
+            paths.append(p)
+        if not any(paths):
+            return {}
+        r = subprocess.run([sys.executable, "-I", "-c", _REACH_PROBE] + paths, capture_output=True, text=True,
+                           timeout=120, cwd=d, env=dict(os.environ, KIT_REACH_PROBE="1"))
+        try:
+            return json.loads(r.stdout.strip().splitlines()[-1])
+        except (ValueError, IndexError):
+            return {"error": (r.stderr or "no output").strip()[-200:]}
+    finally:
+        shutil.rmtree(d, True)
+
+
+def _expected_rows(src):
+    """EXPECTED_PLATFORM_RULES of the matrix test: its module-level EXPECTED assignments run alone."""
+    import ast
+    try:
+        tree = ast.parse(src or "")
+    except SyntaxError:
+        return None
+    env = {}
+    for n in tree.body:
+        if isinstance(n, ast.Assign) and all(isinstance(t, ast.Name) and "EXPECTED" in t.id for t in n.targets):
+            try:
+                exec(compile(ast.Module(body=[n], type_ignores=[]), "<matrix>", "exec"), {}, env)   # noqa: S102
+            except Exception:                                    # noqa: BLE001
+                return None
+    return env.get("EXPECTED_PLATFORM_RULES")
+
+
+def _json_norm(x):
+    return json.loads(json.dumps(x, default=repr, sort_keys=True))
+
+
+def reach_platforms(old, new, changed, kit_py, hook_py, probes=None):
+    """(2) A platform's abilities changed (PLATFORM_RULES, PLATFORM_PROFILES, CAPABILITY_AXES, a runtime's hook table):
+    the capability matrix rows they feed follow. (errors, notes)"""
+    if not ({kit_py, hook_py} & set(changed)):
+        return [], []
+    a = (probes or {}).get("old") or _reach_probe(old, kit_py, hook_py)
+    b = (probes or {}).get("new") or _reach_probe(new, kit_py, hook_py)
+    if (probes is not None):
+        probes.update(old=a, new=b)
+    if a.get("error") or b.get("error"):
+        return [], ["capability matrix not compared: %s" % (a.get("error") or b.get("error"))]
+    errs = []
+    ra, rb = _json_norm(a.get("PLATFORM_RULES") or {}), _json_norm(b.get("PLATFORM_RULES") or {})
+    if ra != rb and rb:
+        exp = _expected_rows(new.read(REACH_MATRIX))
+        if exp is None:
+            errs.append("capability matrix: PLATFORM_RULES changed and %s has no EXPECTED_PLATFORM_RULES to follow it: "
+                        "add the rows there" % REACH_MATRIX)
+        else:
+            exp = _json_norm(exp)
+            for row in sorted(set(ra) | set(rb)):
+                if ra.get(row) == rb.get(row):
+                    continue
+                if row not in rb and row in exp:
+                    errs.append("capability matrix: PLATFORM_RULES['%s'] is gone from %s and %s still has its row: remove "
+                                "it from EXPECTED_PLATFORM_RULES" % (row, kit_py, REACH_MATRIX))
+                elif row in rb and exp.get(row) != rb[row]:
+                    diff = [pl for pl in sorted(rb[row]) if (exp.get(row) or {}).get(pl) != rb[row].get(pl)]
+                    errs.append("capability matrix: PLATFORM_RULES['%s'] changed in %s (%s) and its row in %s does not "
+                                "say so: update EXPECTED_PLATFORM_RULES['%s']" % (
+                                    row, kit_py, ", ".join(diff) or "new row", REACH_MATRIX, row))
+    pa, pb = _json_norm(a.get("PLATFORM_PROFILES") or {}), _json_norm(b.get("PLATFORM_PROFILES") or {})
+    xa, xb = a.get("CAPABILITY_AXES"), b.get("CAPABILITY_AXES")
+    if (pa != pb or xa != xb) and pb and REACH_PROFILES_TEST not in changed:
+        what = [pl for pl in sorted(set(pa) | set(pb)) if pa.get(pl) != pb.get(pl)]
+        errs.append("capability matrix: %s changed in %s (%s) and %s, which pins the profiles, did not: update it" % (
+            "CAPABILITY_AXES" if xa != xb else "PLATFORM_PROFILES", kit_py, ", ".join(what) or "axes", REACH_PROFILES_TEST))
+    ha, hb = (a.get("RUNTIMES"), a.get("HOOK_ROWS")), (b.get("RUNTIMES"), b.get("HOOK_ROWS"))
+    if ha != hb and hb[0] is not None and rb:
+        runtime_of = rb.get("hook_runtime") or {}
+        if set(hb[0]) != {v for v in runtime_of.values() if v}:
+            errs.append("capability matrix: %s's RUNTIMES (%s) and PLATFORM_RULES['hook_runtime'] in %s (%s) differ: "
+                        "update the row" % (hook_py, ", ".join(hb[0]), kit_py,
+                                            ", ".join(sorted({v for v in runtime_of.values() if v}))))
+        for pl, rt in sorted(runtime_of.items()):
+            if not rt or pl not in pb:
+                continue
+            has = bool((hb[1] or {}).get(rt))
+            if bool(pb[pl].get("hooks")) != has:
+                errs.append("capability matrix: runtime %s now has %s hooks in %s, and PLATFORM_PROFILES['%s']['hooks'] in "
+                            "%s still says %s: update the profile (and %s)" % (
+                                rt, "its" if has else "no", hook_py, pl, kit_py, pb[pl].get("hooks"), REACH_PROFILES_TEST))
+    return errs, []
+
+
+def _public_defs(src):
+    import ast
+    try:
+        tree = ast.parse(src or "")
+    except SyntaxError:
+        return set()
+    return {n.name for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+            and not n.name.startswith("_")}
+
+
+def _module_index(tree):
+    """{domain: (files it names, {(file, name)} it anchors)} of the map modules on one side."""
+    out = {}
+    for f in tree.files():
+        if not (f.startswith(REACH_MODULES + "/") and f.endswith(".json")):
+            continue
+        txt = tree.read(f) or ""
+        try:
+            files = set(json.loads(txt).get("files") or [])
+        except ValueError:
+            files = set()
+        anchors = set(re.findall(r"(?:text:|test:)?([\w./-]+\.\w+)::([A-Za-z_]\w*)", txt))
+        out[f] = (files | {x for x, _ in anchors}, anchors)
+    return out
+
+
+def reach_map(old, new, changed, said):
+    """(3) A new public function in a file a map module names is anchored by a module, or the step said `map: none: <why>`."""
+    if re.search(r"map:\s*none:\s*\w", said or ""):
+        return []
+    mods = _module_index(new)
+    if not mods:
+        return []
+    anchored = set().union(*(a for _, a in mods.values()))
+    errs = []
+    for f in changed:
+        if not f.endswith(".py") or "/tests/" in "/" + f or os.path.basename(f).startswith("test_"):
+            continue
+        doms = sorted(m for m, (files, _) in mods.items() if f in files)
+        if not doms or (f.startswith(".kit/") and any(
+                g != f and os.path.basename(g) == os.path.basename(f) and new.read(g) == new.read(f) for g in changed)):
+            continue                                             # an installed copy (.kit/kit.py) goes with its source
+        for name in sorted(_public_defs(new.read(f)) - _public_defs(old.read(f))):
+            if (f, name) not in anchored:
+                errs.append("map: %s gains %s(), anchored by no module: add `%s::%s` to an entry of %s, or record "
+                            "`map: none: <why>` in your post or a commit message" % (f, name, f, name, " or ".join(doms[:3])))
+    return errs
+
+
+def _flat(d, pre=()):
+    """{("a", "b"): value} of a nested dict; a dict is also its own key (so a read of `review` finds it)."""
+    out = {}
+    for k, v in (d or {}).items():
+        out[pre + (k,)] = v
+        if isinstance(v, dict):
+            out.update(_flat(v, pre + (k,)))
+    return out
+
+
+def _default_kit(src):
+    """DEFAULT_KIT of install.py as {path: literal or "<expr>"} (a value computed elsewhere, like REVIEW_AUTO_DEFAULT)."""
+    import ast
+    try:
+        tree = ast.parse(src or "")
+    except SyntaxError:
+        return None
+    for n in tree.body:
+        if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "DEFAULT_KIT" for t in n.targets):
+            def conv(v):
+                if isinstance(v, ast.Dict):
+                    return {getattr(k, "value", None): conv(x) for k, x in zip(v.keys, v.values)}
+                try:
+                    return ast.literal_eval(v)
+                except ValueError:
+                    return "<expr>"
+            return _flat(conv(n.value))
+    return None
+
+
+_NO_DEFAULT = object()
+
+
+def config_reads(src):
+    """[(path under `kit`, default literal or _NO_DEFAULT, line)] of a script's reads of the kit config: chains of
+    `.get("key")` (and `["key"]`) from `_kit_config()`, through `x or {}` and through a name assigned from one."""
+    import ast
+    try:
+        tree = ast.parse(src or "")
+    except SyntaxError:
+        return []
+    found = {}
+
+    def scope(body_nodes):
+        env = {}
+
+        def cfg(n):
+            if isinstance(n, ast.Call) and getattr(n.func, "id", getattr(n.func, "attr", None)) == "_kit_config":
+                return ()
+            if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "get" and n.args \
+                    and isinstance(n.args[0], ast.Constant) and isinstance(n.args[0].value, str):
+                b = cfg(n.func.value)
+                return None if b is None else b + (n.args[0].value,)
+            if isinstance(n, ast.Subscript) and isinstance(n.slice, ast.Constant) and isinstance(n.slice.value, str):
+                b = cfg(n.value)
+                return None if b is None else b + (n.slice.value,)
+            if isinstance(n, ast.BoolOp) and isinstance(n.op, ast.Or):
+                for v in n.values:
+                    p = cfg(v)
+                    if p is not None:
+                        return p
+            if isinstance(n, ast.Name):
+                return env.get(n.id)
+            return None
+
+        def lit(v):
+            try:
+                return ast.literal_eval(v)
+            except ValueError:
+                return _NO_DEFAULT
+
+        nodes = sorted((n for n in body_nodes if hasattr(n, "lineno")), key=lambda n: (n.lineno, n.col_offset))
+        for n in nodes:
+            if isinstance(n, ast.Assign) and len(n.targets) == 1 and isinstance(n.targets[0], ast.Name):
+                p = cfg(n.value)
+                if p is not None:
+                    env[n.targets[0].id] = p
+            if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "get":
+                p = cfg(n)
+                if p and p[0] == "kit" and len(p) > 1:
+                    key = (n.lineno, n.col_offset)
+                    dflt = lit(n.args[1]) if len(n.args) > 1 else _NO_DEFAULT
+                    if key not in found or found[key][1] is _NO_DEFAULT:
+                        found[key] = (p[1:], dflt, n.lineno)
+            if isinstance(n, ast.BoolOp) and isinstance(n.op, ast.Or) and len(n.values) == 2:
+                g, v = n.values
+                p = cfg(g) if isinstance(g, ast.Call) and len(g.args) == 1 else None   # `.get(k, 4) or 0` keeps its 4
+                d = lit(v) if isinstance(v, ast.Constant) else _NO_DEFAULT
+                if p and p[0] == "kit" and len(p) > 1 and d is not _NO_DEFAULT and d not in ({}, [], "", None):
+                    found[(g.lineno, g.col_offset)] = (p[1:], d, g.lineno)
+
+    funcs = [n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]
+    inner = set()
+    for f in funcs:
+        inner |= {id(x) for x in ast.walk(f)}
+        scope(list(ast.walk(f)))
+    scope([n for n in ast.walk(tree) if id(n) not in inner])
+    return sorted(found.values(), key=lambda r: r[2])
+
+
+def _reach_code_files(tree):
+    return [f for f in tree.files() if f.endswith(".py") and (f in (REACH_DEFAULTS,) + REACH_KIT_PY[:1] or f.startswith("kit/"))
+            and not os.path.basename(f).startswith("test_") and "/vendor/" not in f]
+
+
+def _val_token(v):
+    return v if isinstance(v, str) else json.dumps(v)
+
+
+def reach_config(old, new, changed, kit_probe=None):
+    """(4) A kit config key the step adds has its default in install.py DEFAULT_KIT (its one place) and no second literal
+    default in the code; a changed default or a removed mode is named by no guide."""
+    da, db = _default_kit(old.read(REACH_DEFAULTS)), _default_kit(new.read(REACH_DEFAULTS))
+    if db is None:
+        return []
+    da = da or {}
+    errs, touched = [], {}
+    code = _reach_code_files(new)
+    code_changed = [f for f in changed if f in set(code)]
+    reads_before = set()
+    for f in code_changed:
+        reads_before |= {p for p, _, _ in config_reads(old.read(f))}
+    for f in code_changed:
+        for path, _, line in config_reads(new.read(f)):
+            if path in reads_before or path in da or path in db or path in touched:
+                continue
+            if any(path[:i] in db and not isinstance(db[path[:i]], dict) for i in range(1, len(path))):
+                continue                                         # under a leaf DEFAULT_KIT holds whole (a list, a None)
+            touched[path] = "new"
+            errs.append("config: kit.%s is read (%s:%d) and has no default in %s DEFAULT_KIT: add it there, its one place" % (
+                ".".join(path), f, line, REACH_DEFAULTS))
+    for path in sorted(set(da) & set(db)):
+        if da[path] != db[path] and not isinstance(db[path], dict) and "<expr>" not in (da[path], db[path]):
+            touched[path] = ("default", da[path], db[path])
+    ma = ((kit_probe or {}).get("old") or {}).get("CONFIG_MODES") or {}
+    mb = ((kit_probe or {}).get("new") or {}).get("CONFIG_MODES") or {}
+    for key in sorted(set(ma) & set(mb)):
+        gone = [m for m in ma[key] if m not in mb[key]]
+        if gone:
+            touched[tuple(key.split("."))] = ("modes", gone, mb[key])
+    reads_now = {}
+    for f in (code if touched else []):                     # every read of a touched key, in every script
+        src = new.read(f) or ""
+        if not any('"%s"' % p[-1] in src for p in touched):
+            continue
+        for path, d, line in config_reads(src):
+            reads_now.setdefault(path, []).append((f, line, d))
+    for path, why in sorted(touched.items()):
+        want = db.get(path, _NO_DEFAULT)
+        lits = [(f, line, d) for f, line, d in reads_now.get(path, []) if d is not _NO_DEFAULT]
+        for f, line, d in lits:
+            if want not in (_NO_DEFAULT, "<expr>") and d != want:
+                errs.append("config: %s:%d holds a second default for kit.%s (%s; %s DEFAULT_KIT says %s): read it without "
+                            "a default of its own" % (f, line, ".".join(path), _val_token(d), REACH_DEFAULTS, _val_token(want)))
+        if want is _NO_DEFAULT and len({json.dumps(d, sort_keys=True) for _, _, d in lits}) > 1:
+            errs.append("config: kit.%s has %d different defaults in the code (%s): one, in %s DEFAULT_KIT" % (
+                ".".join(path), len(lits), ", ".join("%s:%d" % (f, l) for f, l, _ in lits[:4]), REACH_DEFAULTS))
+        if why == "new":
+            continue
+        stale = [_val_token(why[1])] if why[0] == "default" else [_val_token(m) for m in why[1]]
+        fresh = [_val_token(why[2])] if why[0] == "default" else [_val_token(m) for m in why[2]]
+        names = ["kit." + ".".join(path)] + ([".".join(path)] if len(path) > 1 else ['"%s":' % path[-1]])
+        for f in new.files():
+            if not _reach_match(f, REACH_GUIDE_GLOBS):
+                continue
+            for i, ln in enumerate((new.read(f) or "").splitlines(), 1):
+                if not any(n in ln for n in names):
+                    continue
+                for s in stale:
+                    if re.search(r"""["'`:= ]%s(?:["'`,.;) ]|$)""" % re.escape(s), ln) and not any(
+                            re.search(r"""["'`]%s["'`]""" % re.escape(x), ln) for x in fresh if why[0] == "default"):
+                        errs.append("config: %s:%d still names kit.%s %s `%s` (%s): update %s" % (
+                            f, i, ".".join(path), "default" if why[0] == "default" else "mode", s,
+                            "now `%s`" % fresh[0] if why[0] == "default" else "removed", f))
+                        break
+    return errs
+
+
+def check_reach(root, base=None, head=None, post=None):
+    """SW2: the four reach rules on the step's diff (base..head; head None = the working tree). (errors, notes)."""
+    base = base or _step_base(root)
+    if not base:
+        return [], ["reach: no trunk to compare with: commands, capability matrix, map module and config not checked"]
+    old, new = _Tree(root, base), _Tree(root, head)
+    changed = _reach_changed(root, base, head)
+    if not changed:
+        return [], []
+    kit_py = next((p for p in REACH_KIT_PY if new.read(p) is not None), None)
+    hook_py = next((p for p in REACH_HOOK_PY if new.read(p) is not None), None)
+    errs, notes, probes = [], [], {}
+    if kit_py:
+        errs += reach_commands(old, new, changed, kit_py)
+        e, n = reach_platforms(old, new, changed, kit_py, hook_py, probes)
+        errs += e
+        notes += n
+    said = "\n".join(str(v) for v in (post or {}).values() if isinstance(v, str)) + "\n" + (_rgit(root, "log", "--format=%B", "%s..%s" % (base, head or "HEAD")) or "")
+    errs += reach_map(old, new, changed, said)
+    if kit_py and kit_py in changed and not probes:
+        probes.update(old=_reach_probe(old, kit_py, None), new=_reach_probe(new, kit_py, None))
+    errs += reach_config(old, new, changed, probes)
+    return errs, notes
 
 
 # ---------------------------------------------------------------- CL76: intent first, tested from the intent
@@ -7029,7 +7724,7 @@ NOT_DATA_EXT = (".py", ".pyc", ".js", ".sh")                         # code: run
 _GOAL_PROBE = r'''
 import importlib.util, json, os, sys, unittest
 root, out, targets = sys.argv[1], sys.argv[2], sys.argv[3:]
-seen = {"read": set(), "wrote": set(), "net": set(), "procs": [], "code": set()}
+seen = {"read": set(), "wrote": set(), "net": set(), "procs": [], "code": set(), "git": []}
 def hook(ev, args):
     try:
         if ev == "open" and isinstance(args[0], (str, bytes)):
@@ -7047,6 +7742,10 @@ def hook(ev, args):
             seen["net"].add("%s:%s" % args[1][:2])
         elif ev == "subprocess.Popen":
             seen["procs"].append(" ".join(map(str, args[1] if isinstance(args[1], (list, tuple)) else [args[1]]))[:200])
+            argv = [os.fsdecode(a) if isinstance(a, bytes) else str(a) for a in args[1]] \
+                if isinstance(args[1], (list, tuple)) else [os.fsdecode(args[1]) if isinstance(args[1], bytes) else str(args[1])]
+            if len(seen["git"]) < 200:                           # GT2: each process with the directory it ran in
+                seen["git"].append({"argv": argv, "cwd": os.path.abspath(os.fsdecode(args[2])) if args[2] else os.getcwd()})
     except Exception:
         pass
 os.chdir(root)
@@ -7064,7 +7763,7 @@ res = unittest.TextTestRunner(verbosity=2).run(suite)
 code = {os.path.abspath(m.__file__) for m in list(sys.modules.values()) if getattr(m, "__file__", None)} | seen["code"]
 with open(out, "w") as fh:
     json.dump({"ok": res.wasSuccessful(), "run": res.testsRun, "read": sorted(seen["read"] - code - seen["wrote"]),
-               "wrote": sorted(seen["wrote"]), "net": sorted(seen["net"]), "procs": seen["procs"][:20]}, fh)
+               "wrote": sorted(seen["wrote"]), "net": sorted(seen["net"]), "procs": seen["procs"][:20], "git": seen["git"]}, fh)
 '''
 
 
@@ -7137,6 +7836,121 @@ def _board_addr():
     return {"%s:%s" % (h, u.port or 8765) for h in (host, "127.0.0.1", "localhost")} if u.scheme else set()
 
 
+# GT2 (2026-12-04): LG2's goal tests read this repo's history only through `git -C ROOT cat-file` and a `git clone --shared`
+# of it; the probe saw those as processes and goal-test refused the case. A git run on this repo, or on a clone made from
+# it in the same test, that reads its content is reading this repo. Plumbing (rev-parse, status, config, update-ref, init,
+# commit...) reads none of its data, and a git run on a temporary repo the test made stays a fixture.
+GIT_READS = ("cat-file", "show", "log", "diff", "ls-tree", "grep", "blame", "rev-list", "merge-base", "for-each-ref",
+             "describe", "archive", "shortlog", "whatchanged", "name-rev", "clone")
+_GIT_VALUE_OPTS = ("-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--config-env")
+
+
+def _git_call(argv, cwd):
+    """(subcommand, the directory it works in, its arguments after the subcommand) of a git process, or None when it is not
+    git. `argv` is a list or a shell string (shell=True: `sh -c "git ..."`, or the string itself)."""
+    import shlex
+    if len(argv) == 1 or (len(argv) >= 3 and os.path.basename(argv[0]) in ("sh", "bash", "dash", "zsh") and argv[1] == "-c"):
+        try:                                                     # a shell line: follow its `cd`s up to the first git
+            lex = shlex.shlex(argv[-1], posix=True, punctuation_chars=";&|")
+            lex.whitespace_split = True
+            toks = list(lex)
+        except ValueError:
+            return None
+        seg, segs = [], []
+        for t in toks + [";"]:
+            if t and set(t) <= set(";&|"):
+                segs.append(seg)
+                seg = []
+            else:
+                seg.append(t)
+        for seg in segs:
+            if len(seg) >= 2 and seg[0] == "cd":
+                cwd = os.path.join(cwd, seg[1])
+                continue
+            call = _git_call(seg, cwd) if len(seg) > 1 else None
+            if call:
+                return call
+        return None
+    while argv and "=" in argv[0] and not argv[0].startswith(("-", "/")) and os.path.basename(argv[0]) != "git":
+        argv = argv[1:]                                          # FOO=bar git ...: the environment, not the command
+    if not argv or os.path.basename(argv[0]) not in ("git", "git.exe"):
+        return None
+    d, i = cwd, 1
+    while i < len(argv) and argv[i].startswith("-"):
+        a = argv[i]
+        if a in _GIT_VALUE_OPTS and i + 1 < len(argv):
+            if a == "-C":
+                d = os.path.join(d, argv[i + 1])
+            elif a == "--git-dir":
+                d = os.path.dirname(os.path.join(d, argv[i + 1].rstrip("/"))) or d
+            i += 2
+            continue
+        if a.startswith("--git-dir="):
+            d = os.path.dirname(os.path.join(d, a.split("=", 1)[1].rstrip("/"))) or d
+        i += 1
+    if i >= len(argv):
+        return None
+    return argv[i], os.path.realpath(d), argv[i + 1:]
+
+
+def _within(path, top):
+    return path == top or path.startswith(top + os.sep)
+
+
+def git_reads(root, gits):
+    """GT2: what a test read of this repo (`root`) through git processes, as `real` labels. A git that reads content
+    (GIT_READS) counts when it runs in this repo, or in a clone the test made from this repo (a clone of a clone too);
+    plumbing, and any git on a repo the test built itself, count for nothing."""
+    root = os.path.realpath(root)
+    homes = [root]                                               # this repo: its checkout, and its git dir when that lives
+    cd = _git_run("rev-parse", "--path-format=absolute", "--git-common-dir", cwd=root).stdout.strip()  # elsewhere (a worktree)
+    if cd and not _within(os.path.realpath(cd), root):
+        homes.append(os.path.realpath(cd))
+    clones, real = [], []                                        # directories cloned from this repo, in the order they ran
+    for g in gits or []:
+        argv, cwd = g.get("argv") or [], g.get("cwd") or root
+        call = _git_call([str(a) for a in argv], cwd)
+        if not call:
+            continue
+        sub, d, rest = call
+        if sub == "clone":
+            vals = {"-o", "--origin", "-b", "--branch", "-u", "--upload-pack", "--reference", "--reference-if-able",
+                    "--separate-git-dir", "--depth", "--shallow-since", "--shallow-exclude", "-c", "--config", "-j", "--jobs",
+                    "--server-option", "--filter", "--template", "--bundle-uri"}
+            pos, skip = [], False
+            for k, a in enumerate(rest):
+                if skip:
+                    skip = False
+                    continue
+                if a in vals:
+                    skip = True
+                    continue
+                if a == "--":
+                    pos.extend(rest[k + 1:])
+                    break
+                if not a.startswith("-"):
+                    pos.append(a)
+            if not pos:
+                continue
+            src = pos[0][7:] if pos[0].startswith("file://") else pos[0]
+            if "://" in src or (":" in src.split("/", 1)[0] and not os.path.isabs(src)):
+                continue                                         # a remote URL: not this repo on disk
+            src = os.path.realpath(os.path.join(d, src))
+            dst = pos[1] if len(pos) > 1 else os.path.basename(src.rstrip("/"))[:-4] if src.endswith(".git") \
+                else os.path.basename(src.rstrip("/"))
+            if any(_within(src, h) for h in homes) or any(_within(src, c) for c in clones):
+                clones.append(os.path.realpath(os.path.join(d, dst)))
+                real.append("this repo through git (clone of it into %s)" % os.path.basename(clones[-1]))
+            continue
+        if sub not in GIT_READS:
+            continue
+        if any(_within(d, c) for c in clones):
+            real.append("this repo through git (%s in a clone of it)" % sub)
+        elif any(_within(d, h) for h in homes):
+            real.append("this repo through git (%s)" % sub)
+    return real
+
+
 def classify_data(root, seen, base=None, board=None):
     """(real, fixtures) of what a goal test read: real is a file the repo had before the step (`base`), the board's own
     copies (REAL_PLACES), a file of another clone (Harmonize, the French repo), or the live board's server; a fixture is
@@ -7179,6 +7993,7 @@ def classify_data(root, seen, base=None, board=None):
                 real.append(rp)                                  # a file of another clone: the real project
                 break
             d = os.path.dirname(d)
+    real.extend(git_reads(root, seen.get("git")))
     board = _board_addr() if board is None else board
     for a in seen.get("net") or []:
         host = a.rsplit(":", 1)[0]
@@ -7445,6 +8260,9 @@ def done(pid, db_path=None, root=None):
     e_m, n_m = check_map(root)                       # M3: the part's stretch of the map, and what it built on it
     err += e_m
     warn += n_m
+    e_r, n_r = check_reach(root, post=p)             # SW2: the change reaches the index, the texts, the matrix, the map, the defaults
+    err += e_r
+    warn += n_r
     strip = lambda d: {k: v for k, v in (d or {}).items() if k not in ("proof", "updated_at")}  # noqa: E731
     if not artifact_here():
         # CL51 / R5: on a platform without artifact_steps, the board is the local one and git carries it
@@ -7479,6 +8297,10 @@ def done(pid, db_path=None, root=None):
             record_refusal(pid, e, root=root)
     if err:                                          # CL89: a refused done is remembered; the one that passes logs the redo
         st = redo_refused(pid, "done", err, root=rroot)
+        if st and int(st.get("refusals") or 0) >= 2:  # LS2: done refused again: the cause's count, said now, once
+            jl = redo_jit_line(redo_cause(st.get("fault") or "its own", st.get("kind") or "refused"), root=rroot, extra=1)
+            if jl:
+                err.insert(0, jl)
         if st and st.get("loop"):
             # NL1: the same refusal twice is a loop in the kit, never a third try: the part stops and reports it
             err.insert(0, "LOOP (%s): done refused %s (%s). Stop here: do not run done again; run `python3 -I .kit/kit.py "
@@ -9197,12 +10019,58 @@ def red_step(suite, main="", train=None, db_path=None, posts=None):
     return dict(r, suite=suite)
 
 
-def red_main_lines(posts):
-    """CL85: the open red-on-main steps, for the top of the orchestrator's resume (before any train)."""
+RED_NOTES_REF = "kit-tests"      # run_all_tests.py's NOTES_REF: what passed on a commit (a full run, a recheck on main)
+
+
+def _main_green(root=None):
+    """RM1: (origin/<trunk>'s commit, the suites noted as passed on it), or ("", set()). Local only: no fetch."""
+    root = root or ROOT
+    trunk = str((_kit_config().get("kit") or {}).get("main_branch") or "main")
+    try:
+        sha = subprocess.run(["git", "-C", root, "rev-parse", "-q", "--verify", "origin/%s^{commit}" % trunk],
+                             capture_output=True, text=True, timeout=10).stdout.strip()
+        if not sha:
+            return "", set()
+        r = subprocess.run(["git", "-C", root, "notes", "--ref", RED_NOTES_REF, "show", sha], capture_output=True, text=True, timeout=10)
+        d = json.loads(r.stdout) if r.returncode == 0 and r.stdout.strip() else {}
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return "", set()
+    return sha, set((d.get("passed") or {}) if isinstance(d, dict) else {})
+
+
+def red_close_green(posts, suites=None, sha="", root=None):
+    """RM1: the open red-on-main steps whose suite passed on main close themselves (the owner, 2026-12-04: tests/
+    test_cl16_board_in_git.py filed four red steps in a day, and two were dropped by hand once green again).
+    `suites`: the ones seen passing on `sha`; None: what origin/<trunk>'s commit has noted as passed. Each closed post
+    is updated in `posts` too, so the rest of a resume reads it closed. Returns [(post id, suite)]."""
+    if suites is None:
+        sha, suites = _main_green(root)
+    suites, closed = set(suites or ()), []
+    for pid, suite, p in red_steps(posts):
+        if suite not in suites:
+            continue
+        fields = {"removed": True, "status": "dropped",
+                  "result": "Closed by itself: %s passed on main%s (RM1)." % (suite, (" at %s" % sha[:9]) if sha else "")}
+        if _board_write("update", "posts", pid, fields):
+            p.update(fields)
+            closed.append((pid, suite))
+    return closed
+
+
+def red_main_lines(posts, close=True):
+    """CL85: the open red-on-main steps, for the top of the orchestrator's resume (before any train). RM1: a step whose
+    suite has passed on main since closes itself first, said in one line."""
+    try:
+        closed = red_close_green(posts) if close else []
+    except Exception:  # noqa: BLE001  never lose the resume over it
+        closed = []
     rows = red_steps(posts)
-    if not rows:
+    if not rows and not closed:
         return []
     out = ["", "## Red on main (fix these first: every part meets them)"]
+    out += ["- closed by itself: `%s` %s passed on main" % (pid, suite) for pid, suite in closed]
+    if not rows:
+        return out
     for pid, suite, p in rows:
         st = str(p.get("status") or "planned")
         out.append("- `%s` %s: %s (%s)" % (pid, p.get("part") or pid, suite, st))
@@ -9225,6 +10093,9 @@ def step_start(pid):
     return {"post": pid, "ok": _board_write("update", "posts", pid, {"status": "in progress"})}
 
 
+SUITE_RECHECK_S = 1800     # step drop's recheck of a red suite: run_all_tests' own cap for one suite alone
+
+
 def _suite_green(suite, root=None):
     """True when run_all_tests says this one suite passes here (it reuses its record of suites that passed on these
     very files, so a green suite costs seconds)."""
@@ -9233,21 +10104,25 @@ def _suite_green(suite, root=None):
     if not name:
         return False
     r = subprocess.run([sys.executable, os.path.join(root, "scripts", "run_all_tests.py"), name], cwd=root,
-                       capture_output=True, text=True, timeout=1800)
+                       capture_output=True, text=True, timeout=SUITE_RECHECK_S)
     return r.returncode == 0 and " 0 failed" in (r.stdout or "")
 
 
-def step_drop(pid, db_path=None, root=None):
+def step_drop(pid, db_path=None, root=None, say=None):
     p = _all_posts(db_path).get(pid) or {}
     suite = str(p.get("red_on_main") or "").strip()
     if suite and str(p.get("status") or "").lower() not in _CLOSED:
         # the owner, 2026-12-04: an open post is read at every resume; a red-on-main step whose suite is green again
         # has nothing left to do, whoever started it
+        # RM1: the recheck can take as long as the suite (up to 1800 s): said first, so it does not look hung
+        head = _git(root or ROOT, "rev-parse", "--short", "HEAD", text=True).stdout.strip()
+        say = say or (lambda m: print(m, file=sys.stderr, flush=True))
+        say("step drop: rechecking %s: running it on %s here (up to %d s; it is working, not hung)..." % (
+            suite, head or "this checkout", SUITE_RECHECK_S))
         if not _suite_green(suite, root):
             return {"post": pid, "ok": False, "why": "kept: %s is not green here yet" % suite}
         return {"post": pid, "ok": _board_write("update", "posts", pid, {
-            "removed": True, "status": "dropped", "result": "Dropped: %s is green again on %s." % (
-                suite, _git(root or ROOT, "rev-parse", "--short", "HEAD", text=True).stdout.strip())})}
+            "removed": True, "status": "dropped", "result": "Dropped: %s is green again on %s." % (suite, head)})}
     st = str(p.get("status") or "")
     unstarted = st == "planned" or (st.startswith("held") and str(p.get("held_prev_status") or "") == "planned")
     if not unstarted or p.get("session_id"):        # a held step that never ran is dropped like a planned one
@@ -10052,6 +10927,8 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
         rd = redo_relaunch(pid, post=post, why=why)       # CL89: a step launched again is a redo row, by itself
         if rd and not rd.get("error"):
             out["redo"] = {k: rd[k] for k in ("fault", "kind", "minutes", "tokens")}
+            if rd.get("jit"):                     # LS2: just in time, in what the orchestrator reads back
+                out["redo_now"] = rd["jit"]
             if rd.get("raised"):
                 out["redo"]["raised"] = rd["raised"]
             if rd.get("loop"):                    # LG1: said to the orchestrator that launches it, and on the post
@@ -10266,6 +11143,8 @@ def launch_text(r):
             lines.append("Its session tests on: %s; the part runs its real-project check in a scratch local clone or read-only (never push) before Done." % ", ".join(r["consumers"]))
         else:
             lines.append("Its session tests on: %s; dry run in a local clone (never push) goes in `real_project`." % ", ".join(r["consumers"]))
+    if r.get("redo_now"):                            # LS2: a step relaunched again: its cause's count and remedy, now
+        lines.append(r["redo_now"])
     if r.get("loop"):
         lines.append("LOOP (relaunch): %s. Decide before launching it again (wait, rebase after another lands, hand to the "
                      "owner, fix the kit): `python3 -I .kit/kit.py loop %s --decide <what> --note \"...\"`." % (r["loop"]["why"], r["post"]))
@@ -10731,7 +11610,7 @@ def _alive_sessions():
 LIFE_MIN = 30
 WEB_BUCKETS = {"working": "running", "blocked": "running", "review_ready": "idle", "completed": "idle",
                "failed": "not running"}
-WEB_CHECK = "web session: check it with list_sessions"
+WEB_CHECK = "web: ask list_sessions"
 
 
 def web_sessions_path():
@@ -10821,7 +11700,7 @@ def session_life(p, alive, record=False, now=None):
         return "not running", "not running"
     hb = heartbeat_mins(p, now)
     if hb is not None and hb < LIFE_MIN:
-        return "running", "running: it wrote %d min ago" % hb
+        return "running", "wrote %d min ago" % hb
     if web:
         rec = web_record(now) if record is False else record
         row = ((rec or {}).get("sessions") or {}).get(sess)
@@ -10960,22 +11839,27 @@ def _train_lines(posts, alive, h="##", board=None):
         t = str(p["train"]).strip()
         t = t[2:] if t.lower().startswith("p-") else t
         trains.setdefault(t, []).append((pid, p))
-    out = []
-    n_active = 0
+    blocks = []                                   # RED-LR1-3: (rank, train, lines, open steps): the cap picks from these
+    nat = lambda v: [int(x) if x.isdigit() else x for x in re.split(r"(\d+)", str(v).lower())]
     wrec = web_record()                                   # CL64: list_sessions' record, read once
     for t in sorted(trains):
-        nat = lambda v: [int(x) if x.isdigit() else x for x in re.split(r"(\d+)", str(v).lower())]
         steps = sorted(trains[t], key=lambda x: (str(x[1].get("created_at") or ""), nat(x[1].get("part") or x[0])))
         open_steps = [x for x in steps if step_state(x[1]) not in ("done", "closed") or review_due(x[1])]
         if not open_steps:
             continue
-        n_active += 1
+        out = []
         out.append("")
         out.append("%s Train %s (%d/%d done)" % (h, t, len(steps) - len(open_steps), len(steps)))
         rec = train_record(posts, t)
         if rec and str(rec.get("goal") or "").strip():
             out.append("goal: %s%s" % (_short(rec.get("goal"), 120), " · closed to new steps" if str(rec.get("status")) == "closed" else ""))
+        ranked = sorted(open_steps, key=lambda x: _step_rank(x[1]))
+        urgent = [x for x in ranked if _step_rank(x[1]) <= 2][:TRAIN_URGENT_SHOWN]
+        shown = urgent + [x for x in ranked if _step_rank(x[1]) > 2][:max(0, TRAIN_STEPS_SHOWN - len(urgent))]
+        keep = {pid for pid, _ in shown}
         for pid, p in steps:
+            if pid not in keep:
+                continue
             col = str(p.get("column") or "info").lower()
             st = str(p.get("status") or "").lower()
             if review_due(p):
@@ -11008,6 +11892,8 @@ def _train_lines(posts, alive, h="##", board=None):
                     mins = min(mins, hb) if hb is not None else mins     # CL64: the part's own last write counts
                     if mins >= 30 and state == "not running":
                         quiet = " · quiet %d min: stalled" % mins
+                    elif mins >= 30 and state == "unknown":     # CL64: its life is asked first (the note under the trains)
+                        quiet = " · quiet %d min" % mins
                     elif mins >= 30:
                         quiet = " · quiet %d min: send it a save point (commit and push now)" % mins
             out.append("- %s %s `%s` %s%s%s%s" % (box, p.get("part") or pid, pid, _short(p.get("title"), 64),
@@ -11027,18 +11913,57 @@ def _train_lines(posts, alive, h="##", board=None):
                         out.extend(relaunch_lines(pid, p, posts))
                     elif state == "unknown":                     # a web session with no fresh record: ask the platform
                         out.extend(relaunch_lines(pid, p, posts, unknown=True))
+        if len(open_steps) > len(shown):          # RED-LR1-3: a train's size stops growing with its open steps
+            out.append("- %d more open step%s: `python3 -I .kit/kit.py train %s`"
+                       % (len(open_steps) - len(shown), "" if len(open_steps) - len(shown) == 1 else "s", t))
         n_done = len(steps) - len(open_steps)
         if n_done:                                # LR1: a bird's-eye view: the history is looked up when it is needed
             cur = next((x for x in open_steps if step_state(x[1]) == "running"), open_steps[0])
             out.append("- history (%d done): `python3 -I .kit/kit.py train %s --zoom %s`" % (n_done, t, cur[1].get("part") or cur[0]))
-    if n_active:                                  # RED-LR1: what each train's lines share is said once, not per train
+        blocks.append((min(_step_rank(p) for _, p in open_steps), t, out, open_steps))
+    return _cap_trains(blocks), len(blocks)
+
+
+TRAIN_STEPS_SHOWN = 4         # RED-LR1-3: the open steps one train prints in resume, the most urgent first
+TRAIN_URGENT_SHOWN = 10       # RED-LR1-3: its running, stalled, review-due or owner's steps, each shown (a relaunch line)
+TRAINS_BUDGET = 12000         # RED-LR1-3: bytes for the trains printed whole; the others are one line, by name
+TRAINS_NAMED = 12             # RED-LR1-3: the trains that one line names; past them a count
+
+
+def _step_rank(p):
+    """RED-LR1-3: which open steps a cap keeps first: a review due, then running or stalled (a relaunch line), the
+    owner's, planned, held last."""
+    if review_due(p):
+        return 0
+    return {"running": 1, "you": 2, "idle": 3, "held": 4}.get(step_state(p), 3)
+
+
+def _cap_trains(blocks):
+    """RED-LR1-3: resume's trains part stops growing with the number of trains: the most urgent trains whole (a running
+    or stalled step first), while they fit TRAINS_BUDGET (the first always), the others in one line naming
+    TRAINS_NAMED of them and counting the rest, each one `kit.py train <name>` away."""
+    blocks = sorted(blocks, key=lambda b: (b[0], b[1]))
+    out, used, rest = [], 0, []
+    for rank, t, lines, open_steps in blocks:
+        size = sum(len(x) + 1 for x in lines)
+        if not rest and (not out or used + size <= TRAINS_BUDGET):
+            out.extend(lines)
+            used += size
+        else:
+            rest.append((t, open_steps))
+    if rest:
+        named = ["%s (%d open%s)" % (t, len(o), ", %d running" % sum(1 for _, p in o if step_state(p) == "running")
+                                     if any(step_state(p) == "running" for _, p in o) else "") for t, o in rest[:TRAINS_NAMED]]
+        more = len(rest) - len(named)
+        out.extend(["", "Other trains (%d): %s%s. Each: `python3 -I .kit/kit.py train <name>`; all: `python3 -I .kit/kit.py "
+                    "trains list`." % (len(rest), ", ".join(named), (", and %d more" % more) if more > 0 else "")])
+    if blocks:                                    # RED-LR1: what each train's lines share is said once, not per train
         out.extend(["", TRAIN_NOTES])
-    return out, n_active
+    return out
 
 
 TRAIN_NOTES = ("Each train's history: look it up before you act on that train or answer about it, not now. A web step's "
-               "relaunch line: run it once list_sessions says its session failed (record it: `kit.py sessions record`, then resume shows "
-               "each web part by its bucket for 30 min).")
+               "relaunch line: run it once list_sessions says its session failed (`kit.py sessions record` it).")
 
 
 def _same_checkpoint(line, sha):
@@ -11374,7 +12299,7 @@ COMMANDS = [
     ("git copy", "kit.py landing | save | checkpoint", "which steps may reach the trunk; save work in progress to wip/<branch> or checkpoint on the step's branch (CL17)"),
     ("save the board", "kit.py keep", "the board here into git, committed and pushed (git is the record)"),
     ("read the board", "kit.py resume --role orchestrator|part|clerk|review [--post P]", "what that role needs and nothing else: a session starts from it alone (lessons, launch workflow, tests, how to report)"),
-    ("memory", "kit.py lessons [--role R] [--files F...] | lessons check [--ask]", "the lessons a role needs / refuse untagged ones, ones only a project doc holds, a \"be careful\" remedy, and run every entry's check (test:, hook:, code:, refusal:): flags one whose test is gone or fails or whose code no longer exists, lists the unchecked (M7); flags two live entries that contradict and a second claim of authority, and asks which wins (M8)"),
+    ("memory", "kit.py lessons [--role R] [--files F...] | lessons check [--ask]", "the lessons a role needs / refuse untagged ones, ones only a project doc holds, a \"be careful\" remedy, and run every entry's check (test:, hook:, code:, refusal:): flags one whose test is gone or fails or whose code no longer exists, lists the unchecked (M7); flags two live entries that contradict and a second claim of authority, and asks which wins (M8); SW3: closes a live rule, observation or fix whose check passes into the archive with the commit that fixed it, flags a dead file, function, command or config key named by the memory, the hooks, the guides or the workflow file, and an archived fix whose check fails again (the stop hook runs it too, printing only changes)"),
     ("memory", "kit.py lessons replace <wins> <goes> | lesson add ... --replaces <id> | ledger observe ... --replaces <id>", "an entry replaces another: the old one goes to the archive with a pointer to its successor"),
     ("memory", "kit.py lessons review [--post] [--days N] | lessons keep <id>", "entries unconfirmed for more than kit.memory.review_days, as a question post on the board (never deleted) / say one still holds"),
     ("memory", "kit.py lesson add <id> --roles R,.. --title T --text X [--files G,..] [--from \"doc id\"]", "a lesson into the memory, tagged with its roles"),
@@ -11415,7 +12340,7 @@ COMMANDS = [
     ("launch and finish", "kit.py capacity / device.py run -- <cmd>", "the device's session cap / run a heavy job when it fits in memory"),
     ("launch and finish", "kit.py intent <post>", "before any code: his goal and at least 3 cases beyond the literal task (one [outside]) from the form onto the post; done refuses a case with no test or no stress test"),
     ("launch and finish", "kit.py goal-test <post>", "G1: runs the [goal] case's tests and records on the post whether they read real data (the board, this repo, another clone), not a fixture the step built; done runs it"),
-    ("launch and finish", "kit.py done <post>", "check a step's post: format, artifacts, check passes, breaks makes it fail"),
+    ("launch and finish", "kit.py done <post>", "check a step's post: format, artifacts, check passes, breaks makes it fail; SW2: refuses a diff that does not reach what states it (a command in COMMANDS and the texts, a platform rule in the capability matrix, a new public function in its map module, a config key's one default in install.py and the guides), naming the file to update"),
     ("launch and finish", "kit.py review <post> | --train T", "start the review of a step or a train"),
     ("launch and finish", "kit.py pair <post>", "a blind before/after picture pair for a visual step"),
     ("launch and finish", "end_session.py", "commit check, push, merge onto the trunk when allowed"),
@@ -12121,6 +13046,22 @@ def memory_checks(run=False):
     if run:
         led.write_checks_cache(ROOT, res, {e["id"]: led.entry_check_value(e) or "" for e in ents})
     return res
+
+
+def memory_sweep(close=True):
+    """SW3: the sweep's lines (kit/ledger.py sweep): live rows fixed in code closed to the archive with their commit,
+    dead names in the memory, the hooks' and guides' rules and the workflow file, the unchecked, the come-backs. Never
+    the unchecked again here: `lessons check` lists those itself."""
+    led = _load_ledger_mod()
+    if led is None or not hasattr(led, "sweep"):
+        return []
+    md = _resolve_memory_dir()
+    if not os.path.isdir(md):
+        return []
+    res = led.sweep(md, ROOT, close=close)
+    res["unchecked"] = []
+    res["failing"] = []                          # `lessons check` says a failing check as REFUSED already
+    return led.sweep_lines(res)
 
 
 def alarm_lines():
@@ -13285,7 +14226,7 @@ def checkpoint(post=None, message=None, push=False, quiet=False, on_step_branch=
             done = _local_update(url or local_board_url(), _resolve_board_token(token), "posts", post, fields) is not None
         except Exception:
             done = False
-        if not done:
+        if not done and not url:       # LG2: a board named by the caller is the only one written, never the config's
             done = _board_write("update", "posts", post, fields)
         res = dict(res, stamped=ck if done else False)
     return res
@@ -13764,7 +14705,8 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         stale = stale_handover_lines(posts, comments)
         if stale:                                     # CL62: before anything else, a hand-over never overrides the queue
             out += stale + [""]
-        out += redo_week_lines(now=now.timestamp() if hasattr(now, "timestamp") else now)   # CL89: the week's redo, first
+        # LS2: no redo block here any more (the owner, 2026-12-04: history a taking-over session cannot act on); a
+        # repeat of a counted cause is said just in time (redo_jit_line), the week by `resume --redo` or `redo show`
         try:
             ur = unacted_reviews(posts, comments, trunk_messages(), now=now)
         except Exception:  # noqa: BLE001 - a git or board hiccup never loses the resume
@@ -14373,8 +15315,9 @@ def main(argv=None):
     s.add_argument("--all", action="store_true", help="G1: the owner's \"merge everything\": every step that may land, each "
                    "one without its real run named on the board first (needs --said)")
     s.add_argument("--said", default="", help="G1: his words that asked to merge everything")
-    s = sp.add_parser("red", help="CL85: a suite red on main as one planned damage step"); s.add_argument("suite", nargs="?", default="")
+    s = sp.add_parser("red", help="CL85: a suite red on main as one planned damage step"); s.add_argument("suite", nargs="*", default=[])
     s.add_argument("--main", default=""); s.add_argument("--train", default=None); s.add_argument("--list", action="store_true")
+    s.add_argument("--green", action="store_true", help="RM1: these suites passed on main (--main): their open red steps close")
     s.add_argument("--db", default=None)
     s = sp.add_parser("reviewed", help="a review's verdict, with the commit it read (CL71)"); s.add_argument("post")
     s.add_argument("verdict", choices=("continue", "redirect", "stop")); s.add_argument("--review-id", required=True)
@@ -14401,6 +15344,8 @@ def main(argv=None):
     s.add_argument("--role", choices=list(ROLES), default=None, help="what that role needs, nothing else (CL32)")
     s.add_argument("--post", default=None, help="--role part|review: the step's post (default: this branch's)")
     s.add_argument("--full", action="store_true", help="the whole resume, not only what changed since this session's last one (M5)")
+    s.add_argument("--redo", action="store_true", help="LS2: first, this week's redo by cause (resume no longer opens with it; "
+                   "a repeat of a counted cause is said just in time)")
     s = sp.add_parser("lessons", help="the lessons a role needs (--role), or `check`: refuse untagged lessons and "
                       "lessons only a project doc holds")
     s.add_argument("action", nargs="?", choices=["list", "check", "replace", "keep", "review"], default="list")
@@ -14475,7 +15420,9 @@ def main(argv=None):
     s = sp.add_parser("redo", help="CL89: the redo log: show the rows by cause / refused|passed a command for a step (the "
                       "kit calls these itself: done, launch --continue; `sync` and `push` rows are older: CL91 removed artifact sync and the "
                       "pre-push hook refuses nothing since 854a059d) / relaunch / raise: hand each cause hit twice with no step on the board / reclassify: rows filed under an old kind")
-    s.add_argument("action", choices=["show", "refused", "passed", "relaunch", "raise", "reclassify"]); s.add_argument("--post", default="")
+    s.add_argument("action", choices=["show", "refused", "passed", "relaunch", "raise", "reclassify", "jit"]); s.add_argument("--post", default="")
+    s.add_argument("--cause", default="", help="jit: \"<fault>: <kind>\"; prints its line once a session, or nothing (LS2)")
+    s.add_argument("--session", default=None, help="jit: the session the line is said to")
     s.add_argument("--cmd", dest="redo_cmd", default="done", choices=["done", "sync", "push"]); s.add_argument("--why", default="")
     s.add_argument("--days", type=int, default=7); s.add_argument("--db", default=None); s.add_argument("--json", action="store_true")
     s = sp.add_parser("loop", help="LG1: a part stopped by a loop reports it (kind and evidence in its post, branch pushed, one line "
@@ -14986,7 +15933,11 @@ def main(argv=None):
             rows = red_steps(_all_posts(a.db))
             print("\n".join("%s %s" % (pid, suite) for pid, suite, _ in rows) or "no suite red on main on the board")
             return 0
-        r = red_step(a.suite, a.main, a.train, db_path=a.db)
+        if a.green:
+            closed = red_close_green(_all_posts(a.db), a.suite, a.main)
+            print("\n".join("red on main: closed %s (%s passed on main)" % c for c in closed) or "red on main: no open step for these")
+            return 0
+        r = red_step(a.suite[0] if a.suite else "", a.main, a.train, db_path=a.db)
         if r.get("error"):
             print("red on main: step NOT recorded: %s" % r["error"])
             return 1
@@ -15060,6 +16011,8 @@ def main(argv=None):
                 print("(no board here: no local board and no git copy origin/%s%s)" % (BRANCH, "; " + _fetch_note if _fetch_note else ""))
         atexit.register(_say_source)
     if a.cmd == "resume":
+        if getattr(a, "redo", False):                 # LS2: the week's redo, only when asked
+            print("\n".join(redo_week_lines()) or "No redo in the last 7 day(s).\n")
         # the _orchestrator check is the orchestrator's (a part's own session is never named there)
         sess = a.session or (os.environ.get("CLAUDE_CODE_SESSION_ID") or os.environ.get("KIT_SESSION_ID")
                              if os.environ.get("KIT_ROLE") == "orchestrator" else None)
@@ -15093,6 +16046,9 @@ def main(argv=None):
             for r in res:
                 if r["status"] == "unchecked":
                     print("UNCHECKED: %s since %s: nothing runs it (add `check:` naming its test, hook, refusal or code)" % (r["id"], r["since"]))
+            sw = memory_sweep()                       # SW3: close what is fixed, flag dead names (the tests just ran)
+            for line in sw:
+                print(line)
             if res:
                 print(memory_line())
             if a.ask:
@@ -15104,7 +16060,7 @@ def main(argv=None):
                     print(json.dumps(ask("Memory: %d pair(s) disagree, which one wins?" % len(pairs), body,
                                          ["Leave both flagged", "I answer under the post"], "Leave both flagged", deadline,
                                          needs="direction", train="memory", priority=2), ensure_ascii=False))
-            return 1 if err or [l for l in odd if not l.startswith("REVIEW:")] else 0
+            return 1 if err or [l for l in odd if not l.startswith("REVIEW:")] or [l for l in sw if l.startswith(("DEAD", "COME BACK"))] else 0
         if a.action == "replace":
             if len(a.ids) != 2:
                 print(json.dumps({"error": "lessons replace <the one that wins> <the one that goes>"}))

@@ -74,20 +74,51 @@ def hook_written(root, data, dirty):
         mem = os.path.relpath(os.path.abspath(memory_dir(data)), os.path.abspath(root)).replace(os.sep, "/").rstrip("/")
     except (OSError, ValueError, TypeError):
         mem = ".board/memory"
-    own = (mem + "/ledger.md", mem + "/redo/")
+    own = (mem + "/ledger.md", mem + "/redo/", mem + "/archive/ledger.md")    # SW3: the sweep's closes move rows there
     out = []
     for line in dirty.splitlines():
         path = line.strip().split(None, 1)[-1].strip('"').split(" -> ")[-1]   # git() strips the first line's lead space
-        if path == own[0] or path.startswith(own[1]):
+        if path in (own[0], own[2]) or path.startswith(own[1]):
             continue
         out.append(line)
     return "\n".join(out)
 
 
-def _allow(claude):
+def _allow(claude, note=""):
     if not claude:
         print(json.dumps({"decision": "allow"}))
+    elif note:
+        print(json.dumps({"systemMessage": note}))
     return 0
+
+
+def memory_sweep(root, data):
+    """SW3 (the owner, 2026-12-04: "Memory that names something a part already fixed is noise that steers sessions
+    wrong."): at each stop, with no model call and no test run, the ledger's rows fixed in code go to the archive with
+    their commit, and what names a gone file, function, command or config key is flagged. -> only what changed since
+    the last stop ('' when nothing did). Never fails the stop."""
+    if os.environ.get("KIT_MEMORY_SWEEP") == "0":
+        return ""
+    try:
+        led = None
+        for d in (os.path.join(root, ".kit"), os.path.join(root, "kit")):
+            if os.path.isfile(os.path.join(d, "ledger.py")):
+                import importlib.util
+                spec = importlib.util.spec_from_file_location("kit_ledger_sweep", os.path.join(d, "ledger.py"))
+                led = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(led)
+                break
+        md = memory_dir(data)
+        if led is None or not hasattr(led, "sweep") or not os.path.isdir(md):
+            return ""
+        lines = led.sweep_report(root, led.sweep(md, root, close=True))
+    except Exception as e:                       # a broken sweep is said, never hidden, and never blocks the stop
+        return "Memory sweep could not run: %s" % e
+    if not lines:
+        return ""
+    more = len(lines) - 8
+    return "Memory sweep (SW3, `kit.py lessons check` for all of it):\n" + "\n".join(lines[:8]) + (
+        "\n... %d more" % more if more > 0 else "")
 
 
 def main():
@@ -102,10 +133,11 @@ def main():
     if term not in ("", "NO_TOOL_CALL") or in_setup(data):
         return _allow(claude)
     root = project_dir(data)
+    note = memory_sweep(root, data)
     try:
         rc, _ = git(root, "rev-parse", "--is-inside-work-tree")
         if rc:
-            return _allow(claude)
+            return _allow(claude, note)
         _, dirty = git(root, "status", "--porcelain", "--untracked-files=no")
         rc, ahead = git(root, "rev-list", "--count", "@{u}..HEAD")
         no_upstream_unpushed = ""
@@ -116,7 +148,7 @@ def main():
                 if urc == 0 and ucount not in ("", "0"):
                     no_upstream_unpushed = ucount
     except (OSError, subprocess.SubprocessError):
-        return _allow(claude)
+        return _allow(claude, note)
     why = []
     unpushed = (rc == 0 and ahead not in ("", "0")) or bool(no_upstream_unpushed)
     pushed, failed = (push(root) if unpushed else (False, ""))
@@ -132,12 +164,12 @@ def main():
             why.append("%s commits on branch with no upstream (not pushed)" % no_upstream_unpushed)
     if not why:
         if pushed and claude:
-            print(json.dumps({"systemMessage": "Pushed by the stop hook: %s" % pushed}))
+            print(json.dumps({"systemMessage": "Pushed by the stop hook: %s" % pushed + ("\n" + note if note else "")}))
             return 0
-        return _allow(claude)
+        return _allow(claude, note)
     reason = ("Before stopping: %s. Commit by name, then `python3 -I .kit/end_session.py` (it pushes, and merges onto the "
               "trunk when the owner allowed it); never ask the owner whether to push (CL89: everything is always pushed)."
-              % "; ".join(why))
+              % "; ".join(why)) + ("\n" + note if note else "")
     if claude and "conversationId" not in data and "session_id" not in data:
         print(reason, file=sys.stderr)
         return 2
@@ -149,7 +181,7 @@ def main():
     except OSError:
         seen = ""
     if seen == key:
-        return _allow(claude)
+        return _allow(claude, note)
     try:
         open(mark, "w", encoding="utf-8").write(key)
     except OSError:
