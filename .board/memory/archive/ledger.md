@@ -1732,3 +1732,30 @@ source: session 0d55ac92-b3c8-59a6-a866-f1e372782424 (orchestrator)
 because: EM2: one live entry per theme; kit_owner_signal no longer adds one on a checked theme
 replaced_by: F27
 created_at: 2026-12-03T22:52:45Z
+
+## O86.1 (observation, replaced): The owner corrected the part: "Why did you skip the intent found part?"
+scope: project
+enforced_by: open
+theme: part-error
+quote: Why did you skip the intent found part ?
+source: session 2dd17e2c-294c-5950-b14c-ae85c5cd8c13 (part)
+replaced_by: O86
+created_at: 2026-12-04T07:58:29Z
+
+## O87 (observation, replaced): The owner corrected the part: "Why did you rush?"
+scope: project
+enforced_by: open
+theme: part-error
+quote: Why did you rush ? What would make you not rush ? And what about the code ? Is there a part of the prompt that asks to evaluate what already exists ?
+source: session 2dd17e2c-294c-5950-b14c-ae85c5cd8c13 (part)
+replaced_by: O86
+created_at: 2026-12-04T08:00:23Z
+
+## O88 (observation, replaced): The owner corrected the part: "So why did you skip the map too?"
+scope: project
+enforced_by: open
+theme: part-error
+quote: So why did you skip the map too ? What percentage of the resume prompt did you actually follow ?
+source: session 2dd17e2c-294c-5950-b14c-ae85c5cd8c13 (part)
+replaced_by: O86
+created_at: 2026-12-04T08:01:55Z

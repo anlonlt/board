@@ -174,8 +174,8 @@ class I3EnforcedLeaveResume(unittest.TestCase):
                 self.assertNotIn("**%s**" % e["id"], res, "%s has a check and still prints" % e["id"])
 
 
-class I4Corrections(unittest.TestCase):
-    """I4: a bare expletive is not logged; a correction is logged with the mistake, swearing out, the quote kept."""
+class HookRoom(unittest.TestCase):
+    """A throwaway project the correction hook writes to."""
 
     def setUp(self):
         self.t = tempfile.TemporaryDirectory()
@@ -195,6 +195,11 @@ class I4Corrections(unittest.TestCase):
 
     def say(self, prompt, sid="p1"):
         return sig.on_prompt({"hook_event_name": "UserPromptSubmit", "prompt": prompt, "session_id": sid, "cwd": self.root})
+
+
+
+class I4Corrections(HookRoom):
+    """I4: a bare expletive is not logged; a correction is logged with the mistake, swearing out, the quote kept."""
 
     def test_I4_a_bare_expletive_is_not_logged(self):
         for i, p in enumerate(("fuck", "fucking", "wtf!!!", "You dumb bitch.", "fucking hell", "Are you a fucking idiot or what")):
@@ -230,6 +235,47 @@ class I4Corrections(unittest.TestCase):
             self.assertTrue(sig.mistake_of(e["summary"]) or e["summary"].strip() == "", "%s: %r" % (e["id"], e["summary"]))
         self.assertFalse(any(e["id"] in ("O83", "O84", "O85") for e in led.load_entries(MEM)), "O83..O85 are archived")
 
+
+
+class I7OneCorrectionEntryPerRole(HookRoom):
+    """I7: a second correction of one role rewrites that role's live correction entry instead of adding another (O86, O87
+    and O88 were three live entries on `part-error` within four minutes); the earlier wording goes to the archive."""
+
+    def archived(self):
+        return [e for e in led.load_archive(os.path.join(self.root, ".board", "memory")) if str(e.get("theme") or "").endswith("-error")]
+
+    def test_I7_three_corrections_leave_one_live_entry_and_two_archived(self):
+        for i, p in enumerate(("Why did you skip the intent found part?", "Why did you rush?",
+                               "So why did you skip the map too?")):
+            self.say(p, sid="s%d" % i)
+        es = self.entries()
+        self.assertEqual(len(es), 1, [e["id"] for e in es])
+        self.assertIn("skip the map too", es[0]["summary"])
+        old = self.archived()
+        self.assertEqual(sorted(e["id"] for e in old), ["%s.1" % es[0]["id"], "%s.2" % es[0]["id"]])
+        self.assertTrue(all(e["replaced_by"] == es[0]["id"] for e in old))
+        self.assertTrue(any("intent found part" in e["quote"] for e in old), "the first words stay in the archive")
+
+    def test_stress_I7_another_role_or_a_checked_theme_is_not_rewritten(self):
+        self.say("Why did you skip the map?", sid="a")
+        os.environ["KIT_ROLE"] = "orchestrator"
+        self.say("Why did you launch it twice?", sid="b")
+        self.assertEqual(sorted(e["theme"] for e in self.entries()), ["orchestrator-error", "part-error"])
+        m = os.path.join(self.root, ".board", "memory")
+        led.observe(m, "The orchestrator's errors are refusals", theme="orchestrator-error", kind="fix",
+                    enforced_by="test:tests/x.py")
+        self.say("Why did you launch it a third time?", sid="c")
+        orch = [e for e in self.entries() if e["theme"] == "orchestrator-error"]
+        self.assertEqual(sorted(e["kind"] for e in orch), ["fix", "observation"], "a checked theme: nothing added")
+        self.assertIn("launch it twice", next(e for e in orch if e["kind"] == "observation")["summary"])
+        self.assertEqual(self.archived(), [])
+
+    def test_stress_I7_the_real_ledger_has_one_live_entry_per_role_error_theme(self):
+        by = {}
+        for e in live(MEM):
+            if str(e.get("theme") or "").endswith("-error"):
+                by.setdefault(e["theme"], []).append(e["id"])
+        self.assertEqual({t: ids for t, ids in by.items() if len(ids) > 1}, {})
 
 class I6Goal(unittest.TestCase):
     """I6 [goal]: on this repo's memory, the orchestrator's resume prints no enforced lesson nor enforced rule, and the

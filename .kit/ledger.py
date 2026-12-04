@@ -209,6 +209,7 @@ def parse_ledger(text, source=""):
                 "design_proved": "",
                 "created_at": "",
                 "rewritten_at": "",
+                "said": "",
                 "_file": source,
             }
             entries.append(cur)
@@ -272,6 +273,8 @@ def render_ledger(entries):
             out.append("created_at: %s" % e["created_at"])
         if e.get("rewritten_at"):
             out.append("rewritten_at: %s" % e["rewritten_at"])
+        if e.get("said"):
+            out.append("said: %s" % e["said"])
         if e.get("confirmed_at"):
             out.append("confirmed_at: %s" % e["confirmed_at"])
         out.append("")
@@ -400,7 +403,16 @@ def _rewrite(memory_dir, entries, target, new):
     if new["kind"] == "decision":
         target["kind"] = "decision"
     target["rewritten_at"] = _now_iso()
+    target["said"] = str(said_count(target) + 1)      # EM1: a rule said again still counts as said again (raised)
     return old["id"]
+
+
+def said_count(entry):
+    """How many times this entry was said: 1, plus one for each rewrite by a correction (EM5 keeps one entry)."""
+    try:
+        return max(1, int(str(entry.get("said") or "1").strip()))
+    except ValueError:
+        return 1
 
 
 def topic_clashes(entries):
@@ -453,9 +465,9 @@ def _observe(memory_dir, summary, quote, source, scope, theme, kind, enforced_by
             target = next((e for e in entries if e["id"] == refines and e["status"] in LIVE), None)
             if target is None:
                 return {"error": "refines %s: no live entry has that id (`kit.py ledger show`)" % refines}
-            if target["kind"] not in RULE_KINDS:
-                return {"error": "refines %s: a %s; only a rule or a decision is rewritten (a principle: `ledger propose --refines`)"
-                                 % (refines, target["kind"])}
+            if target["kind"] not in RULE_KINDS and not (target["kind"] == kind == "observation"):
+                return {"error": "refines %s: a %s; only a rule or a decision is rewritten, or an observation by an observation "
+                                 "(a principle: `ledger propose --refines`)" % (refines, target["kind"])}
         else:
             t = topic_of(new)
             target = next((e for e in entries if t and e["status"] == "active" and e["kind"] in RULE_KINDS
@@ -1979,7 +1991,7 @@ def owner_rules(memory_dir, kit_root=None, steps=None, now=None, root=None):
             continue
         th = _rule_theme(e)
         d = by.setdefault(th, {"theme": th, "count": 0, "ids": [], "quotes": [], "check": "", "design": "", "summary": e["summary"]})
-        d["count"] += 1
+        d["count"] += said_count(e)
         d["ids"].append(e["id"])
         d["quotes"].append(_flat(e["quote"].splitlines()[0]))
         d["check"] = d["check"] or (e["enforced_by"] if _checked(e, root) else "")

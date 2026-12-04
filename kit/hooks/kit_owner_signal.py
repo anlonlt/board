@@ -117,16 +117,30 @@ def _ledger(data):
     return None
 
 
-def _observe(data, summary, quote, theme, role=""):
+def _observe(data, summary, quote, theme, role="", refines=""):
     led = _ledger(data)
     if led is None:
         return None
     try:
         src = "session %s" % (data.get("session_id") or "?") + (" (%s)" % role if role else "")
         return led.observe(memory_dir(data), summary, quote=quote, source=src,
-                           theme=theme, kind="observation")
+                           theme=theme, kind="observation", refines=refines)
     except Exception:  # noqa: BLE001
         return None
+
+
+def _live_on_theme(data, theme):
+    """EM5: the id of the live observation on this theme with no check (O86, O87 and O88 were three on `part-error`):
+    the next correction rewrites it, its old wording goes to the archive; "" when there is none."""
+    led = _ledger(data)
+    if led is None:
+        return ""
+    norm = lambda s: re.sub(r"(?<=[a-z]{3})s$", "", re.sub(r"[\s_-]+", " ", str(s or "").strip().lower()))  # noqa: E731
+    try:
+        return next((e["id"] for e in led.load_entries(memory_dir(data)) if e.get("status") == "active"
+                     and e.get("kind") == "observation" and norm(e.get("theme")) == norm(theme)), "")
+    except Exception:  # noqa: BLE001
+        return ""
 
 
 def _theme_checked(data, theme):
@@ -184,7 +198,7 @@ def on_prompt(data):
         # 2026-12-03 corrections O83, O84, O85 each turned test_em2_ledger_checks red
         r = None if _theme_checked(data, "%s-error" % role) else _observe(
             data, "The owner corrected the %s: \"%s\"" % (role, mistake[:160]), re.sub(r"\s+", " ", p).strip()[:600],
-            "%s-error" % role, role=role)
+            "%s-error" % role, role=role, refines=_live_on_theme(data, "%s-error" % role))
         s["seen"].append(h)
         entry = (r or {}).get("entry") if isinstance(r, dict) else None
     _save(data, s)
