@@ -117,7 +117,9 @@
  "loop": {
   "at": "2026-12-04T12:44:46Z",
   "checkpoint": {
-   "branch": "lg2"
+   "branch": "lg2",
+   "pushed": true,
+   "sha": "7b92adc8"
   },
   "decided_at": "2026-12-04T12:48:06Z",
   "decision": "wait",

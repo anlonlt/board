@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T13:09:34Z",
+ "created_at": "2026-12-04T13:13:49Z",
  "rows": [
   {
    "at": 14,
@@ -118,7 +118,8 @@
     "Red on main: tests/test_cl16_board_in_git.py",
     "Resume's size bar: keep 20,000 or use the measured 30,000?",
     "Red on main: tests/test_cl64_web_liveness.py",
-    "Red on main: tests/test_cl54_prompt_from_post.py"
+    "Red on main: tests/test_cl54_prompt_from_post.py",
+    "Red on main: tests/test_board_token.py"
    ],
    "train": "P-green-main"
   },
@@ -312,11 +313,12 @@
    "name": "Board writes",
    "note": "Next: Every Artifact write the kit prints has its db_write fallback",
    "post": "dw1-every-artifact-write-the-kit-prints-has",
-   "state": "ready",
+   "state": "running",
    "steps": [
     "Each role writes only its own fields: a queue merged by a zero-token script, or field m...",
     "claim takes several posts and prints one batch: one read, one write",
-    "Every Artifact write the kit prints has its db_write fallback"
+    "Every Artifact write the kit prints has its db_write fallback",
+    "The orchestrator's commands do not fail: its writes never lose to a part's, a bare loop..."
    ],
    "train": "P-board-writes"
   },
@@ -383,11 +385,11 @@
    "train": "P-lean-resume"
   },
   {
-   "at": 2,
+   "at": 1,
    "key": "S",
    "name": "Lean start",
-   "note": "Next: Resume is checked against git and the platform: what it says is true or it fails",
-   "post": "ra1-resume-is-checked-against-git-and-the-pl",
+   "note": "Next: Redo counts come just in time, not at the top of resume",
+   "post": "ls2-redo-counts-come-just-in-time-not-at-the",
    "state": "running",
    "steps": [
     "resume --role orchestrator opens with the hand-over and the claim",
@@ -468,5 +470,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-04T13:09:34Z"
+ "updated_at": "2026-12-04T13:13:49Z"
 }

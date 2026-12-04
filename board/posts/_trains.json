@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T13:09:34Z",
+ "created_at": "2026-12-04T13:13:49Z",
  "rows": [
   {
    "also": [],
@@ -105,7 +105,8 @@
     "RED-CL16-BOARD-IN-GIT-4",
     "q-resume-s-size-bar-keep-20-000-or-use-the",
     "RED-CL64-WEB-LIVENESS",
-    "RED-CL54-PROMPT-FROM-POS"
+    "RED-CL54-PROMPT-FROM-POS",
+    "RED-BOARD-TOKEN"
    ],
    "parent": "",
    "part": "P-green-main",
@@ -304,14 +305,15 @@
    "children": [
     "BW1",
     "DW1",
-    "CB1"
+    "CB1",
+    "OF1"
    ],
    "parent": "",
    "part": "P-board-writes",
    "post": "dw1-every-artifact-write-the-kit-prints-has",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "running",
    "store": []
   },
   {
@@ -389,7 +391,7 @@
    ],
    "parent": "",
    "part": "P-lean-start",
-   "post": "ra1-resume-is-checked-against-git-and-the-pl",
+   "post": "ls2-redo-counts-come-just-in-time-not-at-the",
    "prompt": "",
    "session": "",
    "state": "running",
@@ -2288,7 +2290,7 @@
    "post": "ls2-redo-counts-come-just-in-time-not-at-the",
    "prompt": "",
    "session": "session_01AE1HGgpr6GjWss4eNuikdw",
-   "state": "done",
+   "state": "running",
    "store": []
   },
   {
@@ -2673,7 +2675,7 @@
    "post": "red-cl54-pro-red-on-main-tests-test-cl54-prompt-from",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "idle",
    "store": []
   },
   {
@@ -2686,8 +2688,30 @@
    "session": "",
    "state": "idle",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-board-writes",
+   "part": "OF1",
+   "post": "of1-the-orchestrator-s-commands-do-not-fail",
+   "prompt": "",
+   "session": "session_01AE1HGin9fcp9VsKbF9bFi2",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-BOARD-TOKEN",
+   "post": "red-board-to-red-on-main-tests-test-board-token-py",
+   "prompt": "",
+   "session": "",
+   "state": "held",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T13:09:34Z"
+ "updated_at": "2026-12-04T13:13:49Z"
 }
