@@ -28,7 +28,7 @@
  "breaks": "revert b82aa751",
  "check": "python3 -m unittest -v tests/test_lg1_loop_guard.py",
  "checkpoint": {
-  "at": "2026-12-04T11:59:22Z",
+  "at": "2026-12-04T12:01:20Z",
   "branch": "lg1",
   "pushed": true,
   "sha": "d78a904e"
@@ -138,22 +138,19 @@
   "why": "Owner, 2026-12-04: start what runs concurrently toward autonomy; LG1 touches the activity hook and the redo log, not resume, the red step's ground."
  },
  "loop": {
-  "at": "2026-12-04T11:58:54Z",
+  "at": "2026-12-04T12:01:20Z",
   "checkpoint": {
-   "branch": "lg1",
-   "pushed": true
+   "branch": "lg1"
   },
-  "decided_at": "2026-12-04T12:00:58Z",
-  "decision": "continue",
+  "decision": "pending",
   "evidence": [
-   "piece 2 is marked done, but not_checked says \"the redo log's episodes count as caught at their third refusal by construction (the kit's \" (both name: count, loo",
-   "pieces still open: 2. Build one guard: hook kit_loop.py + kit's per-step refusal a. Finished: `python3 -I .kit/kit.py sub lg1-any-loop-is-caught-measured-on-the",
-   "breaks: lg1 is in this checkout with no merge commit of its own, so `revert` cannot single out its change: write `revert <the commit it started from>` on the po"
+   "11:49:15 timeout 1200 python3 -I .kit/kit.py done lg1-any-loop-is-caught-measured-on-the- -> NOT READY: fix: piece 2 is marked done, but not_checked says \"the redo",
+   "11:58:42 python3 -I .kit/kit.py sub lg1-any-loop-is-caught-measured-on-the-real 2 --statu -> NOT READY: fix: LOOP (refused again): done refused 3 times (breaks: lg",
+   "12:01:07 python3 -I .kit/kit.py loop lg1-any-loop-is-caught-measured-on-the-real --decide -> loop on lg1-any-loop-is-caught-measured-on-the-real: refused again (do"
   ],
   "kind": "refused again",
-  "note": "orch5: fix all 3 at once, then done",
-  "session": "",
-  "why": "done refused 3 times"
+  "session": "2c058a26-6b5e-598d-b881-db7cb0f2535a",
+  "why": "done refused 4 times; the 4th: under breaks the test file fails to import the reverted kit_loop, so no stress test runs (fix: import it guarded, each test fails on its own)"
  },
  "not_checked": [
   "the replay of transcripts sees only each result's first line (the agents that read them kept that); live, the hook reads the whole output and the exit code, so live it tells two refusals apart better than the replay does",
@@ -194,7 +191,7 @@
  "task": "Today there are two loop guards and neither was measured on real loops: the repeated-call breaker (kit/hooks/kit_activity.py, LOOP = 8 identical calls in a row, commit 309ba6ca, 11-25: one line to the session, nothing else) and NL1's done loop (done refused the same way twice: the part asks the orchestrator). First measure: collect the loops that actually happened (the redo log .board/memory/redo/, NL1/merge-loop comments and posts on the board, orchestrator stop comments such as orch3-map6-loop-stop-0352, git history of repeated merge-trunk/land commits, and past sessions' transcripts through list_events) and replay them against the old guards and the new one: say for each whether it would have fired and when. Then build one guard for any loop: the same call repeated, a cycle of calls whose inputs vary (pull, merge, push, retry; test reruns; a refused write retried; relaunches), the same refusal from any kit command. On detection the part stops, checkpoints and pushes its branch, and sends the orchestrator one line (\"Loop: check post <id>\") with the loop's kind and evidence in its post; the orchestrator decides from the kind, the other running sessions and what they touch (wait, rebase after another lands, hand to the owner, fix the kit). Bars: the new guard catches at least 90% of the measured real loops, at or before the point a person noticed; on 20 normal finished sessions it fires at most once; no model tokens in the detection.\n",
  "title": "Any loop is caught, measured on the real loops first: the part stops, pushes and hands the decision to the orchestrator",
  "train": "autonomy",
- "updated_at": "2026-12-04T12:00:58Z",
+ "updated_at": "2026-12-04T12:01:20Z",
  "verdict": "Measured first: the old guards caught 1 of 43 real loops; the new guard catches all 43 at or before they were noticed, and fired once across 24 normal finished sessions.",
  "work_branch": "main",
  "working_by": "owner"
