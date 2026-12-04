@@ -65,6 +65,7 @@
  },
  "from": "orchestrator",
  "handoff": "A new limit needs a `measured:` or `signal:` comment beside it (or, in config, kit.measured[\"<path>\"]); `python3 scripts/limits_audit.py` lists every limit with its source, `--check` names what is refused, and `python3 scripts/measure_limits.py` recomputes the measurements the sources cite. Next steps it points to: the orchestrator hand-over (13 of 15 sessions past 380k), resume past its measured bar on today's board, and the 219 inline numbers.",
+ "heartbeat": "2026-12-04T13:28:51Z",
  "intent": {
   "at": "2026-12-04T12:44:01Z",
   "cases": [
@@ -147,6 +148,11 @@
  "landed": "a372414a9aad59e36aa47b93fc3408b55cbcd140",
  "landed_at": "2026-12-04T12:41:27Z",
  "launched_at": "2026-12-04T12:40:36Z",
+ "loop": {
+  "decided_at": "2026-12-04T13:30:03Z",
+  "decision": "continue",
+  "note": "each refusal names its fix"
+ },
  "not_checked": [
   "harmonize: not reachable from a launched web part; its own config numbers are read only when the orchestrator runs this audit there",
   "219 bare numbers inside comparisons (`if gap < 300`, a `[:120]` cut) are counted per file, not refused (the [outside] case I7); they are the next step's list",
@@ -195,7 +201,7 @@
   },
   {
    "n": 5,
-   "status": "doing",
+   "status": "done",
    "title": "Map module, form, done"
   }
  ],
