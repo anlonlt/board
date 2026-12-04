@@ -15,6 +15,7 @@
   "tests/test_local_leader.py",
   "tests/test_lr1_lean_resume.py",
   "tests/test_m16_orchestrator_errors.py",
+  "tests/test_red_lr1_lean_resume_3.py",
   "tests/test_train_and_task_train.py",
   "tests/test_trains.py"
  ],
@@ -69,6 +70,16 @@
     "test:tests/test_lr1_lean_resume.py"
    ],
    "by": "lr1-resume-is-a-bird-s-eye-view-the-rest-is"
+  },
+  {
+   "ask": "RED-LR1-3: resume's trains part stops growing with steps and trains: each train prints its urgent steps (review due, running or stalled, the owner's; up to 10) and planned or held ones up to 4 in all, then 'N more open steps: kit.py train <t>'; trains whole while they fit TRAINS_BUDGET (running ones first), the others one 'Other trains' line naming 12 and counting the rest",
+   "read": [
+    "scripts/kit.py::_cap_trains",
+    "scripts/kit.py::_step_rank",
+    "scripts/kit.py::_train_lines",
+    "test:tests/test_red_lr1_lean_resume_3.py"
+   ],
+   "by": "red-lr1-lean-red-on-main-tests-test-lr1-lean-resume-p-3"
   }
  ],
  "pipes": [
@@ -115,6 +126,12 @@
    "cause": "each stalled step repeated its checkpoint and the web relaunch caveat, each train the history advice, and the queue repeated running and held steps",
    "guard": "test:tests/test_lr1_lean_resume.py::test_stress_I6_the_live_board_with_five_more_stalled_steps_stays_under_the_bar",
    "by": "red-lr1-lean-red-on-main-tests-test-lr1-lean-resume-p"
+  },
+  {
+   "symptom": "the live board's resume passed the 20,000-byte bar a third time (21,527) the same day it was trimmed to 19,089: 17 active trains, nothing bounded their number nor a train's open steps",
+   "cause": "resume printed every active train whole and every open step of each; trimming lines once only delays the next red",
+   "guard": "test:tests/test_red_lr1_lean_resume_3.py::test_stress_I5_goal_twenty_more_trains_of_planned_steps_keep_it_under_the_bar",
+   "by": "red-lr1-lean-red-on-main-tests-test-lr1-lean-resume-p-3"
   }
  ],
  "known_false": []

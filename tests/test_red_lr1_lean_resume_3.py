@@ -57,7 +57,9 @@ class TrainsStopGrowing(unittest.TestCase):
         big, n40 = trains_part(board(40, 6, running=2))
         self.assertEqual((n12, n40), (12, 40))
         self.assertLessEqual(len(big), kit.TRAINS_BUDGET + 1500, len(big))
-        self.assertLess(len(big) - len(small), 1500, (len(small), len(big)))
+        self.assertLess(len(big) - len(small), 2500, (len(small), len(big)))    # the budget's last train and one line
+        huge, _ = trains_part(board(80, 6, running=2))
+        self.assertLessEqual(abs(len(huge) - len(big)), 4, (len(big), len(huge)))  # 40 more trains: only a count changes
         self.assertIn("Other trains (", big)
         self.assertIn("kit.py trains list", big)
         self.assertIn("and %d more" % (40 - kit.TRAINS_NAMED - big.count("## Train ")), big)
