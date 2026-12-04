@@ -105,7 +105,7 @@ DEFAULT_KIT = {
     # Reviews (kit.py review_mode): 'milestone' (the default, scripts/kit.py REVIEW_AUTO_DEFAULT) = batched train
     # cross-review every train_every steps, and a step of its own only when it is a milestone (`step new --milestone`,
     # review_auto: true); 'all' = every completed step + cross-review; 'off' = none.
-    "review": {"auto": _review_auto_default(), "train_every": 4},
+    "review": {"auto": _review_auto_default(), "train_every": 0},
     # Memory (M8): an entry nobody confirmed for longer than this goes to a review list on the board, never deleted.
     "memory": {"review_days": 90},
     # Above this a post body gets a nudge from `kit.py done` (never an error: the post is where the detail goes).

@@ -74,7 +74,7 @@
   },
   "review": {
    "auto": "milestone",
-   "train_every": 4,
+   "train_every": 0,
    "since": "2026-11-24"
   },
   "post_body_max": 1500,
