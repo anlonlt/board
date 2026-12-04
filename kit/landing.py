@@ -1,16 +1,21 @@
 #!/usr/bin/env python3
-"""Work reaches the trunk after its review, and reaches git while it is being done. No agent has to remember either.
+"""Work reaches the trunk once its step is complete (a milestone step: once its review says `continue`), and reaches git
+while it is being done. No agent has to remember either.
 
-    landing.py land POST          merge a reviewed step's branch onto the trunk (the review runs it on `continue`)
+    landing.py land POST          merge a complete step's branch onto the trunk (`step complete` runs it; for a milestone
+                                  step, the review runs it on `continue`); it is held, with the reason said, while the
+                                  step is not complete, a milestone step's review has not said `continue`, or its
+                                  real-project run is pending
     landing.py save [--quiet]     a snapshot of the working tree on wip/<branch>; the tree, index and branch untouched
-    landing.py pre-push           git's own hook, any agent: the trunk takes no step that still waits for its review, and a
-                                  step's branch no other open step's work (CL78)
+    landing.py pre-push           git's own hook: refuses nothing since 854a059d (the owner, 2026-12-02: "kill the hook");
+                                  kept so a project's own hook (pre-push.local) still runs. Its old checks are unreached
     landing.py setup              that hook in this clone (a hook of the project's own keeps running, before it), and
                                   the merge driver of the files every part appends to (CL92, append_merge.py)
 
-Config (`kit` in .kit/config.json): `land`: "after_review" (the default where the kit may push the trunk and reviews run)
-or "at_done"; `wip`: "auto" (the default) or "push": pushed, public repos included, after the secret check (CL55), "local"
-(kept in this clone under refs/wip/) or "off", and `wip_minutes` (5); `pre_push`: false leaves git's hooks alone.
+Config (`kit` in .kit/config.json): `land`: "after_review" (the default where the kit may push the trunk and reviews run:
+held as above) or "at_done"; `wip`: "auto" (the default; "push" is the same) pushed, public repos included, after the
+secret check (CL55), "local" (kept in this clone under refs/wip/) or "off", and `wip_minutes` (5); `pre_push`: false
+leaves git's hooks alone.
 
 A part's save (`resume --role part` marks its branch, or KIT_POST) is CL44's checkpoint: a commit on its step's branch,
 pushed there; any other session's is a snapshot on wip/<branch>. Before anything leaves for GitHub, the lines it adds to

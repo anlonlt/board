@@ -15,7 +15,11 @@
   "tests/fixtures/harmonize-0d020ef/.claude/settings.json",
   "tests/fixtures/harmonize-0d020ef/install-update-output.txt",
   "tests/test_cl87_real_thing.py",
-  "tests/test_cl88_hooks_outside_kit.py"
+  "tests/test_cl88_hooks_outside_kit.py",
+  ".kit/config.json",
+  ".kit/step0_scan.py",
+  "scripts/step0_scan.py",
+  "tests/test_install_permissions.py"
  ],
  "entries": [
   {
@@ -66,6 +70,17 @@
     "install.py::append_merge_setup"
    ],
    "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  },
+  {
+   "ask": "kit.autonomy: level, auto_defaults, carry_on (what install and step 0 write); SW1: auto_consultant and park_tangents were written and read by nothing, so install no longer writes them and `--update` takes them out (the owner's question, default remove); kit.review.auto's missing key is added with the one default",
+   "read": [
+    "install.py::_review_auto_default",
+    "text:install.py::REMOVED_AUTONOMY_KEYS",
+    "scripts/step0_scan.py::evaluate_autonomy_and_sprawl",
+    "test:tests/test_install_permissions.py",
+    "test:tests/test_sw1_switches.py"
+   ],
+   "by": "sw1-switched-behaviours-reach-every-text-hoo"
   }
  ],
  "pipes": [

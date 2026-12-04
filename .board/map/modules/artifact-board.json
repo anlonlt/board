@@ -16,7 +16,9 @@
   "tests/test_bw1_role_writes.py",
   "kit/hooks/kit_board_up.py",
   ".kit/hooks/kit_board_up.py",
-  "tests/test_bw1_board_up.py"
+  "tests/test_bw1_board_up.py",
+  "kit/claude/kit_artifact_sync.py",
+  ".kit/kit_artifact_sync.py"
  ],
  "entries": [
   {
@@ -73,6 +75,14 @@
     "test:tests/test_bw1_board_up.py::BoardUp"
    ],
    "by": "bw1-each-role-writes-only-its-own-fields-a-q"
+  },
+  {
+   "ask": "the repo's documents and files into the Artifact for its viewers (kit_artifact_sync.py); its texts and the orchestrator guard's name only commands kit.py has (SW1: no artifact pull/push/load/status since CL91)",
+   "read": [
+    "kit/claude/kit_artifact_sync.py",
+    "test:tests/test_sw1_switches.py"
+   ],
+   "by": "sw1-switched-behaviours-reach-every-text-hoo"
   }
  ],
  "pipes": [
