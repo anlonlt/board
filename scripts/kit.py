@@ -6350,6 +6350,11 @@ def _iso_utc(s):
         return None
 
 
+# The owner, 2026-12-04: an intent first written from now on carries the part's own findings (`- found:`); older
+# intents are judged as they were written.
+FOUND_SINCE = "2026-12-04T08:00:00Z"
+
+
 def check_intent(p, root=ROOT, code_at=None):
     """CL76: errors for a post whose intent is missing, thin or written after the code. Whether each case is tested is
     judged from the check's run (intent_coverage, CL80). `code_at`: its first code commit's date (read from git when None)."""
@@ -6371,6 +6376,11 @@ def check_intent(p, root=ROOT, code_at=None):
                    "links it built and missed the plain case)")
     if not str(it.get("real") or "").strip():
         err.append("intent: no `real:` line (the real data case: the live board, the real project; or `none: <why>`)")
+    if not [x for x in (it.get("found") or []) if str(x).strip()] and str(it.get("at") or "9") >= FOUND_SINCE:
+        err.append("intent: no `- found:` line: reflect before the intent (the owner, 2026-12-04; EM5 wrote 6 cases a minute "
+                   "after launch and measured nothing): where the goal came from, your own measure of the problem, what a "
+                   "reviewer would ask (the bar a test checks, open work your change could hide, a text rule that must be a "
+                   "refusal in code, the same problem elsewhere); each finding a `- found: ...` line under `## intent`")
     ids = [c["id"] for c in cases]
     dup = sorted({i for i in ids if ids.count(i) > 1})
     if dup:

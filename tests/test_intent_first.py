@@ -36,6 +36,7 @@ def r6():
 def with_intent(p, text=R6_INTENT, at="2026-11-26T23:00:00Z"):
     it = kit.parse_intent(text)
     it["at"] = at
+    it.setdefault("found", []) or it["found"].append("the fixture's own finding")   # an intent after FOUND_SINCE needs one
     return dict(p, intent=it)
 
 
@@ -143,6 +144,26 @@ class Templates(unittest.TestCase):
             self.assertIn("measure the problem yourself", t, rel)
             self.assertIn("must instead be a refusal in code", t, rel)
             self.assertLess(t.index("Reflect before you write the intent"), t.index("Intent first, before any code"), rel)
+
+    def test_reflect_an_intent_with_no_found_line_is_refused(self):
+        """The owner, 2026-12-04: an intent written from now on with no `- found:` line is refused by intent and done;
+        one with a finding passes that check; an intent first written before the rule is judged as it was."""
+        base = {"goal": "g", "real": "none: x", "cases": [{"id": "I1", "text": "a"}, {"id": "I2", "text": "b"},
+                                                         {"id": "I3", "text": "c", "outside": True}]}
+        no = dict(base, at="2026-12-05T00:00:00Z")
+        errs = kit.check_intent({"_id": "p", "intent": no}, code_at="")
+        self.assertTrue(any("no `- found:` line" in e for e in errs), errs)
+        yes = dict(no, found=["resume is 55 KB, 22 KB of it history"])
+        self.assertFalse(any("found:" in e for e in kit.check_intent({"_id": "p", "intent": yes}, code_at="")))
+        old = dict(base, at="2026-12-01T00:00:00Z")
+        self.assertFalse(any("found:" in e for e in kit.check_intent({"_id": "p", "intent": old}, code_at="")))
+
+    def test_stress_reflect_blank_found_lines_do_not_count(self):
+        """stress: `- found:` with nothing after it, or only spaces, is no finding."""
+        it = kit.parse_intent("goal: g\n- found:   \n- I1: a\n- I2: b\n- I3 [outside]: c\nreal: none: x")
+        it["at"] = "2026-12-05T00:00:00Z"
+        errs = kit.check_intent({"_id": "p", "intent": it}, code_at="")
+        self.assertTrue(any("no `- found:` line" in e for e in errs), errs)
 
     def test_stress_reflect_found_lines_are_kept_and_are_not_cases(self):
         """stress: `- found:` lines land in the intent's `found`, never as a case, and a case after them still parses."""
