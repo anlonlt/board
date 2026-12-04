@@ -296,6 +296,13 @@ class I7Goal(unittest.TestCase):
         for f in ("README.md", "kit/hooks/kit_orchestrator_guard.py", "kit/claude/orchestrator.template.md"):
             self.assertIn(f, named, "\n".join(errs))
         self.assertTrue(any("kit.py artifact push" in e and "this step removed it" in e for e in errs))
+        # the repo as it is today, read here: the parser has no `artifact push` any more, and README (fixed by SW1)
+        # names none of the commands the refusals list
+        with open(os.path.join(ROOT, "scripts", "kit.py"), encoding="utf-8") as fh:
+            cap = reach_fn("parser_commands_src")(fh.read())
+        self.assertNotIn("push", cap["artifact"])
+        with open(os.path.join(ROOT, "README.md"), encoding="utf-8") as fh:
+            self.assertEqual(reach_fn("named_missing_commands")(fh.read(), cap), [])
 
     def test_stress_I7_this_branch_against_the_trunk_reaches_everything(self):
         base = reach_fn("_step_base")(ROOT)
