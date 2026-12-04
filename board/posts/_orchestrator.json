@@ -3,8 +3,8 @@
  "claimed_at": "2026-12-04T12:05:00Z",
  "column": "info",
  "created_at": "2026-11-20T02:50:36Z",
- "handed_over_at": "2026-12-04T06:25:00Z",
- "handed_over_by": "orchestrator resume (web), 2026-12-04",
+ "handed_over_at": "2026-12-04T11:49:00Z",
+ "handed_over_by": "orchestrator 4 (session_01AE1HGgpYErB55ah9WMB1fz)",
  "leads": "claude-code-web",
  "orchestrator": "session_01AE1HGm1uiR5tpEh1Di5UmY",
  "orchestrator_device": "web",
@@ -18,5 +18,5 @@
  "session_id": "session_01AE1HGm1uiR5tpEh1Di5UmY",
  "session_name": "",
  "title": "Ask the orchestrator",
- "updated_at": "2026-12-04T11:51:18Z"
+ "updated_at": "2026-12-04T12:05:00Z"
 }
