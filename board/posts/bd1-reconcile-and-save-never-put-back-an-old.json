@@ -21,6 +21,7 @@
   "pushed": true,
   "sha": "4a42b94e"
  },
+ "claimed_at": "2026-12-04T11:51:28Z",
  "column": "info",
  "created_at": "2026-12-04T11:22:24Z",
  "differs": "CL51: it made a load keep the newer copy of every post; BD1 does the same for reconcile, mirror-sync and sync-db, which still judge by commit time and commit untouched stale posts (QU1 wiped 2026-12-04).",
@@ -116,12 +117,16 @@
   "a machine with a clock behind (I6) is not covered: the stamp is the only order across machines",
   "the real-project run on Harmonize: the orchestrator's (this changes reconcile and the seed, which projects get on update)"
  ],
- "orchestrator": "session_01AE1HGgpYErB55ah9WMB1fz",
+ "orchestrator": "session_01AE1HGm1uiR5tpEh1Di5UmY",
  "orchestrator_device": "web",
- "orchestrator_name": "session_01AE1HGgpYErB55ah9WMB1fz",
+ "orchestrator_name": "session_01AE1HGm1uiR5tpEh1Di5UmY",
+ "orchestrator_unreached": null,
  "part": "BD1",
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
+ "review_orchestrator": "session_01AE1HGm1uiR5tpEh1Di5UmY",
+ "review_orchestrator_device": "web",
+ "review_orchestrator_name": "session_01AE1HGm1uiR5tpEh1Di5UmY",
  "runner": "claude-web",
  "session_id": "session_01AE1HGjPRDPxRacpcrkyUAC",
  "sources": [

@@ -7,6 +7,7 @@
   "pushed": true,
   "sha": "8151a615"
  },
+ "claimed_at": "2026-12-04T11:51:27Z",
  "column": "info",
  "created_at": "2026-12-04T11:12:59Z",
  "first_resume": {
@@ -109,12 +110,16 @@
   "was": "QU1 goes first (place 16, LG1 is 42): before QU2: QU2 builds on it (names QU1); launch `qu1-the-queue-orders-and-runs-steps-by-map-m`",
   "why": "Owner, 2026-12-04: start what runs concurrently toward autonomy; LG1 touches the activity hook and the redo log, not resume, the red step's ground."
  },
- "orchestrator": "session_01AE1HGgpYErB55ah9WMB1fz",
+ "orchestrator": "session_01AE1HGm1uiR5tpEh1Di5UmY",
  "orchestrator_device": "web",
- "orchestrator_name": "session_01AE1HGgpYErB55ah9WMB1fz",
+ "orchestrator_name": "session_01AE1HGm1uiR5tpEh1Di5UmY",
+ "orchestrator_unreached": null,
  "part": "LG1",
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
+ "review_orchestrator": "session_01AE1HGm1uiR5tpEh1Di5UmY",
+ "review_orchestrator_device": "web",
+ "review_orchestrator_name": "session_01AE1HGm1uiR5tpEh1Di5UmY",
  "runner": "claude-web",
  "session_id": "session_01AE1HGisiHSZybEtJDZ7BSp",
  "sources": [
