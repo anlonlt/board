@@ -1,6 +1,12 @@
 {
  "body": "Reproduce test_lr1_lean_resume red on main, then cap resume sections",
  "branch": "red-lr1-lean-resume-3",
+ "checkpoint": {
+  "at": "2026-12-04T12:40:00Z",
+  "branch": "red-lr1-lean-resume-3",
+  "pushed": true,
+  "sha": "f11d449c"
+ },
  "column": "info",
  "created_at": "2026-12-04T12:32:28Z",
  "damage": "tests/test_lr1_lean_resume.py is red on main (found by a test run, CL85)",
@@ -85,6 +91,6 @@
  "task": "Goal: `tests/test_lr1_lean_resume.py` fails on main at 072fb69c4, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_lr1_lean_resume.py",
  "train": "green-main",
- "updated_at": "2026-12-04T12:35:09Z",
+ "updated_at": "2026-12-04T12:40:00Z",
  "working_by": "owner"
 }
