@@ -1,18 +1,27 @@
 {
  "body": "1. kit_brief_guard.py refuses a resume cut by head/tail/grep or a redirect for every role and every run; the owner, 2026-12-04: it was only for truncated resumes at the start of an orchestrator session or a hand-over, and it keeps getting in the way. Refuse only the session's first resume (no stamp yet) and resume --role orchestrator at a takeover; later resumes may be piped. Test both.",
+ "branch": "rg2",
  "column": "info",
  "created_at": "2026-12-04T12:17:12Z",
  "from": "orchestrator",
  "kind": "bug",
+ "launched_at": "2026-12-04T12:27:03Z",
+ "orchestrator": "session_01AE1HGm1uiR5tpEh1Di5UmY",
+ "orchestrator_device": "web",
+ "orchestrator_name": "session_01AE1HGm1uiR5tpEh1Di5UmY",
  "part": "RG2",
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
+ "runner": "claude-web",
+ "session_id": "pending: create_session (board-rg2)",
  "sources": [
   "chat 2026-12-04"
  ],
- "status": "planned",
+ "status": "in progress",
  "task": "1. kit_brief_guard.py refuses a resume cut by head/tail/grep or a redirect for every role and every run; the owner, 2026-12-04: it was only for truncated resumes at the start of an orchestrator session or a hand-over, and it keeps getting in the way. Refuse only the session's first resume (no stamp yet) and resume --role orchestrator at a takeover; later resumes may be piped. Test both.",
  "title": "The cut-resume guard applies only to a session's first resume and hand-overs",
  "train": "lean-start",
- "work_branch": "main"
+ "updated_at": "2026-12-04T12:27:03Z",
+ "work_branch": "main",
+ "working_by": "owner"
 }
