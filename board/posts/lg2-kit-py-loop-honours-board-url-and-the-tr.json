@@ -49,6 +49,7 @@
   "pass": false
  },
  "handoff": "Any command that takes --board-url and goes through _ensure_local_board now refuses rather than starting the config's board when that board is down; the orchestrator's Harmonize rerun: `kit.py loop <post> --board-url <a scratch board> --no-push` with the copy's :8766 left down, and check that nothing listens on :8766 afterwards.",
+ "heartbeat": "2026-12-04T17:52:38Z",
  "held": null,
  "held_prev_status": null,
  "intent": {
@@ -114,8 +115,6 @@
   "updated_at": "2026-12-04T12:31:12Z"
  },
  "kind": "bug",
- "landed": "f245d301779eeef3e2e58a0e8082f341e36927b3",
- "landed_at": "2026-12-04T17:52:38Z",
  "loop": {
   "at": "2026-12-04T12:44:46Z",
   "checkpoint": {
@@ -159,6 +158,11 @@
    "n": 1,
    "status": "doing",
    "title": "done waits on GT2: goal-test must count a git subprocess on this repo as real data (I6); fix and tests are on lg2"
+  },
+  {
+   "n": 2,
+   "status": "doing",
+   "title": "stopped 13:45Z: fix + tests landed on main via end_session (f245d301); done not run yet: waits on GT2 (goal-test I6), th"
   }
  ],
  "task": "1. kit.py loop started the board on :8766 though --board-url named another: use the given board. 2. The 'trunk merged 3 times' rule was never run on a real project (shallow clone): test it on a history with real trunk merges.",
