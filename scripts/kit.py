@@ -7887,20 +7887,30 @@ def _age_h(ts, now):
 
 
 def train_close_reason(posts, train, now=None):
-    """LR1: why a train closes by itself ("" when it stays open): its goal is met (every step done, no review due), or
-    it is several goals (past TRAIN_MAX_STEPS, or open past TRAIN_MAX_DAYS with steps still open). A closed train
-    takes no new step; its open steps stay where they are and in resume. A train under its limits with one step still
-    open never closes by itself: the kit cannot judge its goal met while a step of it is open (intent I6)."""
+    """LR1: why a train closes by itself ("" when it stays open): its goal is met, every step done and no review due.
+    A train that still has an open step never closes by itself, whatever its size or age (the owner, 2026-12-04: closing
+    12 of 16, board-data with 2 steps open, was a gap): `train_lines` names it, the orchestrator decides."""
     t = _norm_train(train)
     rec = train_record(posts, t)
     if rec and str(rec.get("status")) == "closed":
         return ""
     steps = train_steps(posts, t)
-    if not steps:
+    if not steps or [q for _, q in steps if _step_open(q) or review_due(q)]:
         return ""
+    return "goal met: its %d step%s done" % (len(steps), "" if len(steps) == 1 else "s")
+
+
+def train_size_reason(posts, train, now=None):
+    """Why a train looks like several goals ("" when it does not): past TRAIN_MAX_STEPS, or open past TRAIN_MAX_DAYS
+    with steps still open. Said in resume, never acted on by itself."""
+    t = _norm_train(train)
+    rec = train_record(posts, t)
+    if rec and str(rec.get("status")) == "closed":
+        return ""
+    steps = train_steps(posts, t)
     opened = [q for _, q in steps if _step_open(q) or review_due(q)]
     if not opened:
-        return "goal met: its %d step%s done" % (len(steps), "" if len(steps) == 1 else "s")
+        return ""
     first = min((str(q.get("created_at") or "") for _, q in steps if q.get("created_at")), default="")
     days = (_age_h(first, now or _now_z()) or 0) / 24 if first else 0
     why = []
@@ -7908,14 +7918,11 @@ def train_close_reason(posts, train, now=None):
         why.append("%d steps (at most %d)" % (len(steps), TRAIN_MAX_STEPS))
     if days > TRAIN_MAX_DAYS:
         why.append("open %.1f days (at most %d)" % (days, TRAIN_MAX_DAYS))
-    if not why:
-        return ""
-    return "several goals: %s; its %d open step%s stay%s, a new goal starts its own train" % (
-        "; ".join(why), len(opened), "" if len(opened) == 1 else "s", "s" if len(opened) == 1 else "")
+    return ("; ".join(why) + "; %d open" % len(opened)) if why else ""
 
 
 def trains_autoclose(posts, now=None, write=None):
-    """LR1: close each train whose goal is met or that is several goals, by itself, at the orchestrator's resume (the
+    """LR1: close each train whose goal is met (every step done), by itself, at the orchestrator's resume (the
     owner, 2026-12-04: 7 trains were flagged "close it" and no orchestrator closed one). `write(doc_id, record)` -> bool
     writes the record (default: the board, as `trains close`); `posts` is updated in place so this resume already sees
     the trains closed. A closed train is never written again (one write per train). Returns [(train, why, written)]."""
@@ -7949,6 +7956,25 @@ def autoclose_lines(closed):
     return out
 
 
+def part_train_lines(posts, pid, p):
+    """LR1: a part's train, from above: its goal, how many steps are done, and where their findings are, read when the
+    part builds on one (the finished steps' text was 4.8 of 18.7 KB of M17's resume)."""
+    tr = _norm_train(p.get("train") or "")
+    if not tr:
+        return []
+    steps = train_steps(posts, tr)
+    done = [q.get("part") or i for i, q in steps if i != pid and step_state(q) == "done"]
+    rec = train_record(posts, tr) or {}
+    out = ["", "## Your train %s (%d of %d done)" % (tr, len(done), len(steps))]
+    if str(rec.get("goal") or "").strip():
+        out.append("- goal: %s" % _short(rec.get("goal"), 200))
+    if done:
+        out.append("- what they found, when you build on one: `python3 -I .kit/kit.py train %s --zoom %s` (two lines a "
+                   "step), `--sections <PART>` (its bars, check, scripts), `--full <PART>` (all of it); never redo one "
+                   "(done: %s)" % (tr, p.get("part") or pid, ", ".join(map(str, done[-12:]))))
+    return out
+
+
 def jit_lines():
     """LR1: resume is the bird's-eye view; what an answer or an act needs is looked up then, from the board and git (the
     owner, 2026-12-04: orchestrator 3 relaunched CN1 and GT1 and started a review twice from post fields it never
@@ -7961,18 +7987,41 @@ def jit_lines():
             "already?): never start again what git or the board shows started." % _trunk_ref()]
 
 
+def autoclose_artifact_lines(closed, post=None):
+    """LR1: on an Artifact board the records resume wrote are on the local copy only: the pinned write of each, so the
+    page the owner reads shows them closed (K4). `post(pid)` -> (text, calls) is `artifact_post` (injected in tests)."""
+    if not artifact_url():
+        return []
+    post = post or artifact_post
+    out = []
+    for t, _, ok in closed:
+        if not ok:
+            continue
+        try:
+            text, calls = post("_train-" + t)
+        except Exception as e:  # noqa: BLE001 - said, never hidden
+            out.append("- `_train-%s`: no write printed (%s): `python3 -I .kit/kit.py artifact post _train-%s`" % (t, e, t))
+            continue
+        got = [ln for ln in str(text).splitlines() if ln.startswith("- `ArtifactData`")]
+        out += got
+        if any('"action": "get"' in ln for ln in got):
+            out.append("  then `python3 -I .kit/kit.py artifact post _train-%s`: it prints the write pinned to what it read" % t)
+    return (["", "## Send the closed trains to the board page (each call as printed)"] + out) if out else []
+
+
 def train_lines(posts, now=None):
-    """For the orchestrator's resume: steps "in progress" nobody has touched. (Trains past their size or age close by
-    themselves since LR1: `trains_autoclose`; a train left open here is one the board refused to close.)"""
+    """For the orchestrator's resume: trains past their size or age (named, never closed by themselves: LR1), and steps
+    "in progress" nobody has touched."""
     now = now or _now_z()
     age_h = lambda ts: _age_h(ts, now)
     names = sorted({_norm_train(q.get("train")) for pid, q in posts.items() if isinstance(q, dict) and not pid.startswith("_")
                     and str(q.get("train") or "").strip()})
     out, stale = [], []
     for t in names:
-        why = train_close_reason(posts, t, now=now)
-        if why.startswith("several goals"):
-            out.append("- train `%s`: %s: the board refused to close it: `kit.py trains close %s --why ...`" % (t, why, t))
+        why = train_size_reason(posts, t, now=now)
+        if why:
+            out.append("- train `%s`: %s: drop or finish its open steps (it then closes by itself), or close it "
+                       "(`kit.py trains close %s --why ...`) and start one train per goal still open" % (t, why, t))
     for pid, q in sorted(posts.items()):
         if pid.startswith("_") or not isinstance(q, dict) or "progress" not in str(q.get("status") or "").lower():
             continue
@@ -9497,9 +9546,16 @@ def nothing_to_continue(post, branch, root=None):
     every test file its post names is gone from the trunk (its code was replaced). The history is fetched whole first:
     a shallow clone says a landed commit is not in the trunk (2026-12-04)."""
     root = root or ROOT
+    if step_state(post) == "done":                # LR1: the post says done; git is read below for what it says landed
+        return "its post says %s: it is finished (start a new step for what is left)" % (post.get("status") or "done")
     trunk = "origin/" + ((_kit_config().get("kit") or {}).get("main_branch") or "main")
     if _git(root, "rev-parse", "--is-shallow-repository", text=True).stdout.strip() == "true":
         _git(root, "fetch", "-q", "--unshallow", "origin")
+    for key in ("landed", "review_commit"):       # LR1: a commit the post names, looked up in git, not taken on trust
+        sha = str(post.get(key) or (post.get("proof") or {}).get("sha") or "").strip() if key == "landed" else str(post.get(key) or "").strip()
+        if re.fullmatch(r"[0-9a-f]{7,40}", sha) and _git(root, "merge-base", "--is-ancestor", sha, trunk).returncode == 0 \
+                and _git(root, "rev-list", "--count", "%s..%s" % (trunk, "origin/" + branch), text=True).stdout.strip() in ("", "0"):
+            return "its %s commit %s is in %s and its branch has nothing newer (landed)" % (key, sha[:8], trunk)
     for ref in ("origin/" + branch, branch):
         if branch and _git(root, "rev-parse", "--verify", "-q", ref + "^{commit}").returncode == 0:
             if _git(root, "merge-base", "--is-ancestor", ref, trunk).returncode == 0:
@@ -13086,8 +13142,11 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         if gl:
             out += ["", "## The record is git, and it is behind"] + ["- " + x for x in gl]
         if not (lrole == "subordinate" and ldr.get("active")):     # LR1: a subordinate writes no train record
-            out += autoclose_lines(trains_autoclose(posts, now=(zstamp(now) if hasattr(now, "timestamp") else now) or None,
-                                                    write=(lambda d, r: True) if db_path else None))
+            closed = trains_autoclose(posts, now=(zstamp(now) if hasattr(now, "timestamp") else now) or None,
+                                      write=(lambda d, r: True) if db_path else None)
+            out += autoclose_lines(closed)
+            if closed and not db_path:
+                out += autoclose_artifact_lines(closed)
         out += split_lines(posts) + train_lines(posts) + jit_lines()
         out += start_lines(posts, comments, session or whoami())
         out += inherit_lines(posts) + unreached_lines(posts) + promised_lines(posts, comments, now=now)
@@ -13177,10 +13236,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         out += owner_lines() + autonomy_lines()
         out += ["", "## Lessons that touch your files (%d files changed)" % len(files)] + _lesson_lines(lessons_for("part", files))
         out += _principle_lines("part", p.get("train"), files=files)
-        got = found_so_far(posts, p.get("train") or "", skip=pid, last=12) if p.get("train") else []
-        if got:
-            out += ["", "## Found so far on train %s (build on it, never redo it; `kit.py train %s --sections <PART>` for one step's "
-                    "bars, check and scripts, `--full <PART>` for all of it)" % (_norm_train(p["train"]), _norm_train(p["train"]))] + got
+        out += part_train_lines(posts, pid, p)
         qs = train_questions(posts, pid, p) if p.get("train") else []
         if qs:
             out += ["", "## Waiting on the owner, on this train (never decide one, never work past it)"] + qs
