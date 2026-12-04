@@ -38,7 +38,7 @@
  },
  "from": "orchestrator",
  "goal_test": {
-  "at": "2026-12-04T21:22:38Z",
+  "at": "2026-12-04T22:02:22Z",
   "cases": {
    "I7": {
     "fixtures": [
@@ -101,7 +101,7 @@
     "why": "its tests did not pass: + [] : live ledger lines with no check |  | ---------------------------------------------------------------------- | Ran 8 tests in 9.027s |  | FAILED (failures=1)"
    }
   },
-  "commit": "8c07cc98e",
+  "commit": "a3514962d",
   "pass": true
  },
  "handoff": "Any new batch (a harness, a launcher, a sweep) calls canary.run_batch(items, run_item, kind=...) or `kit.py batch run ITEMS.json`; the guard refuses the raw loop. The sub-agent rule lives in kit_guard.burst_refusal (BURST_MAX 3, a canary burst valid 2 hours).",
@@ -174,7 +174,9 @@
  "not_checked": [
   "a Python or Node script that loops over claude -p inside its own code (I6, outside): the guard reads the command line only",
   "the sub-agent burst rule on agy's invoke_subagent was tested through the shared function, not in a live agy session",
-  "the real-project run on Harmonize (the guard is a hook): the orchestrator's, pending"
+  "the real-project run on Harmonize (the guard is a hook): the orchestrator's, pending",
+  "the sub-agent burst rule's limit (reviews 1 and 3): any burst of up to 3 sub-agents in the last 2 hours counts as the canary for any later burst, with no link to the same brief and no check of what came back",
+  "a commands file fed to parallel or xargs (cat cmds.txt | parallel): undecidable from the command line, like I6"
  ],
  "orchestrator": "session_01AE1HGm6LcsAkcpmTQviMy6",
  "orchestrator_device": "web",
@@ -182,12 +184,12 @@
  "part": "CN1",
  "planned_by": "orchestrator",
  "proof": {
-  "at": "2026-12-04T19:44:45Z",
+  "at": "2026-12-04T22:02:31Z",
   "branch": "cn1",
-  "commit": "f5b002938",
-  "key": "a868f53487e9bdb9",
+  "commit": "a3514962d",
+  "key": "6361be7b0d482370",
   "needs_real": false,
-  "sha": "f5b002938c933fe809cfd4b0dd18fefab0d44c10"
+  "sha": "a3514962ded6b7b3e91a6e0b2b03f93881cc3502"
  },
  "real_project": {
   "command": "install.py <copy> --update from origin/cn1, then kit_guard.py (.agents/hooks/kit) fed a Bash PreToolUse: `git status` and `for i in 1 2 3 4 5; do claude -p \"task $i\" & done`",
@@ -201,13 +203,13 @@
  },
  "repo": "anlonlt/board",
  "review": "redirect",
- "review_commit": "8c07cc98e2e860adb0309e5766d93c4329c4da87",
+ "review_commit": "0ad588dc2cfa919d0f004296cc6623407d2597cf",
  "review_id": "CR-cn1-every-batch-starts-with-a-canary-and-sto-2",
  "review_orchestrator": "session_01AE1HGghSLruzrJejLZXkp6",
  "review_orchestrator_device": "web",
  "review_orchestrator_name": "session_01AE1HGghSLruzrJejLZXkp6",
- "review_session": "session_01AE1HGj2PB7KnLzbX6JYfdq",
- "review_started": "2026-12-04T21:23:05Z",
+ "review_session": "session_01AE1HGj173JZpXbEkGhSLg1",
+ "review_started": "2026-12-04T21:43:14Z",
  "runner": "claude-web",
  "session_id": "session_01AE1HGgkBnfXP2QeMt7YT3E",
  "started_at": "2026-12-04T01:38:17Z",
@@ -247,7 +249,7 @@
  "task": "The owner (2026-12-02, after MAP2 run 8 wasted 144 sessions): \"That should come standard in board\". Every batch a session starts (fresh agent sessions, sub-agents, A/B trials, a test run over many suites) proves itself on its first items before it spends the rest.\n\n1. A kit command every batch goes through (`kit.py batch` or a module the harnesses import): it runs one item per kind first (one per arm, one per agent brief), checks each against the batch's own expectations (no error, outputs present where the batch says, no flag raised, a reviewer-visible sample of what each touched) and stops with what it saw; then it runs the rest, stopping again when errors or flags pass a threshold after the first N.\n2. The A/B harness (`scripts/map_ab.py`, its `early_check`) and the device test queue use it.\n3. A guard refuses a session that starts a loop of `claude -p` sessions or more than 3 sub-agents at once without the canary, naming the command to use.\n4. Tests: a batch whose first item is broken stops after it; a sound one runs to the end; the guard refuses the raw loop.\n",
  "title": "Every batch starts with a canary and stops itself when broken",
  "train": "canary",
- "updated_at": "2026-12-04T21:30:49Z",
+ "updated_at": "2026-12-04T22:02:31Z",
  "verdict": "Yes: a broken batch now stops after one item per kind (2 sessions instead of a whole plan), a sound one runs to the end, and raw loops of agent sessions are refused.",
  "work_branch": "map2",
  "working_by": ""
