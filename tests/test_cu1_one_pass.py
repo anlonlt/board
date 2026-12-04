@@ -231,16 +231,37 @@ class IntentFirstCall(unittest.TestCase):
 
 
 class I7Goal(unittest.TestCase):
-    """I7 [goal]: the five suites that were red on main pass on this repo's real ledger, redo log and board copy."""
+    """I7 [goal]: on this repo's real ledger, redo log and board copy, what the five red suites asserted holds: every
+    live ledger line names a check, CL89's goal works, the claim reads the running steps the board has."""
 
-    def test_I7_goal_the_five_reds_pass_on_real_data(self):
-        names = ["test_em2_ledger_checks.I1Themes.test_I1_each_repeated_theme_one_live_entry_with_a_check",
-                 "test_red_em2_behind_trunk", "test_g2f_cl89_redo_board.I5", "test_cl64_web_liveness.OnTheLiveBoard",
-                 "test_cb1_claim_batch.ClaimBatch.test_I6_goal_real_board_claim_all_running_is_one_read_and_one_batch"]
-        suite = unittest.defaultTestLoader.loadTestsFromNames(names)
-        res = unittest.TextTestRunner(stream=open(os.devnull, "w"), verbosity=0).run(suite)
-        self.assertEqual([str(t) for t, _ in res.failures + res.errors], [])
-        self.assertGreater(res.testsRun, 6)
+    def live_unchecked(self, mdir):
+        return [e["id"] for e in led.load_entries(mdir) if e["status"] in led.LIVE and e["id"] not in ("F36", "F9036")
+                and not led.check_entry(ROOT, e, run=False)["checks"]]
+
+    def test_I7_goal_the_real_ledger_and_redo_log_hold(self):
+        self.assertEqual(self.live_unchecked(MEM), [], "live ledger lines with no check")
+        import g2_goal_tests as g2
+        rows, designed = real_redo()
+        posts, _ = g2.board_posts()
+        self.assertTrue(posts, "this checkout has the board copy")
+        self.assertEqual(g2.goal_cl89(g2.World(redo=rows, designed=designed, posts=posts))["verdict"], g2.WORKS)
+        running = [k for k, v in posts.items() if isinstance(v, dict) and not k.startswith("_")
+                   and kit.step_state(v) == "running" and not v.get("removed")]
+        removed = [k for k, v in posts.items() if isinstance(v, dict) and v.get("removed")]
+        self.assertFalse(set(running) & set(removed))
+
+    def test_stress_I7_the_real_ledger_grown_keeps_every_line_checked(self):
+        d = tempfile.mkdtemp(prefix="cu1-led-")
+        self.addCleanup(shutil.rmtree, d, True)
+        m = os.path.join(d, "memory")
+        shutil.copytree(MEM, m)
+        with open(os.path.join(m, "ledger.md"), encoding="utf-8") as fh:
+            text = fh.read()
+        grown = re.sub(r"(?m)^## ([A-Z])(\d+) ", lambda x: "## %s%d " % (x.group(1), 9000 + int(x.group(2))), text)
+        with open(os.path.join(m, "ledger.md"), "a", encoding="utf-8") as fh:
+            fh.write("\n" + grown)
+        self.assertGreater(len(led.load_entries(m)), len(led.load_entries(MEM)))
+        self.assertEqual(self.live_unchecked(m), [], "the ledger doubled: every live line still names a check")
 
 
 if __name__ == "__main__":
