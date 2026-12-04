@@ -22,6 +22,7 @@
   "pushed": true,
   "sha": "a5598b99"
  },
+ "claimed_at": "2026-12-04T12:55:07Z",
  "column": "info",
  "created_at": "2026-12-04T12:44:28Z",
  "differs": "EM6: builds on EM5, which stopped bare swear words from being lessons; differs: it fixes how the expletive strip mangles sentences (whole phrases go, the rest stays readable) and makes the lessons count line name the flag that shows them.",
@@ -99,30 +100,24 @@
  "kind": "bug",
  "launched_at": "2026-12-04T12:45:06Z",
  "loop": {
-  "at": "2026-12-04T13:02:09Z",
-  "checkpoint": {
-   "branch": "em6"
-  },
-  "decision": "pending",
-  "evidence": [
-   "verdict: he reads this first, and it names `--enforced`: say what that does for him in plain words, the name goes under a heading of the body",
-   "breaks: em6 is in this checkout with no merge commit of its own, so `revert` cannot single out its change: write `revert <the commit it started from>` on the po",
-   "intent: I4 (his French swearing (his first language): \"putain\", \"merde\", \"bordel\", \"bordel d): no stress test of it failed under breaks (revert 48d78ead): a str"
-  ],
-  "kind": "refused again",
-  "session": "",
-  "why": "done refused 3 times"
+  "decided_at": "2026-12-04T13:04:40Z",
+  "decision": "continue",
+  "note": "real refusals, each fixable: plain-words verdict; breaks = revert <start commit>; an I4 stress case that fails under breaks"
  },
  "not_checked": [
   "the harmonize re-run of the installed hook: the orchestrator's (CL38), real_project pending",
   "an oath not in the list (regional or new slang) still loses only its single swear word, as before | not a step: the list grows when one shows up in his words"
  ],
- "orchestrator": "session_01AE1HGm1uiR5tpEh1Di5UmY",
+ "orchestrator": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
  "orchestrator_device": "web",
- "orchestrator_name": "session_01AE1HGm1uiR5tpEh1Di5UmY",
+ "orchestrator_name": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
+ "orchestrator_unreached": null,
  "part": "EM6",
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
+ "review_orchestrator": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
+ "review_orchestrator_device": "web",
+ "review_orchestrator_name": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
  "runner": "claude-web",
  "session_id": "session_01AE1HGkUCE8UyPtMLCTJh5Z",
  "sources": [
