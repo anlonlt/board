@@ -88,8 +88,7 @@
     "kit/hooks/kit_brief_guard.py::cut_resume_refused",
     "test:tests/test_rg2_cut_resume.py::test_I3_takeover_first_orchestrator_resume_is_read_whole"
    ],
-   "by": "rg2-the-cut-resume-guard-applies-only-to-a-s",
-   "was": "hooks:cut-resume-first-only"
+   "by": "rg2-the-cut-resume-guard-applies-only-to-a-s"
   }
  ],
  "pipes": [
