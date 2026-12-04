@@ -1,26 +1,13 @@
 {
- "artifacts": [
-  ".board/map/modules/hooks-guards.json",
-  ".board/memory/redo/rg2-the-cut-resume-guard-applies-only-to-a-s.jsonl",
-  "kit/hooks/kit_brief_guard.py",
-  "tests/test_rg2_cut_resume.py"
- ],
- "bars": [
-  "7 of 7 cut forms refused on a session's first resume, for 3 of 3 roles (asked chat 2026-12-04)",
-  "4 of 4 cut forms allowed once the session has read its resume whole (asked chat 2026-12-04)",
-  "3 of 3 cut `--role orchestrator` forms refused at a takeover, then 7 of 7 allowed after a whole orchestrator resume",
-  "36 of 36 tests pass in the new suite and the earlier guard suite together; 137 suites pass with --all, 0 failed"
- ],
- "body": "A resume cut short (piped into tail, head or grep) is now refused only where you asked for it: the first resume of a session, and the first orchestrator resume of a takeover. After that, a session may cut its resume again, so the guard no longer gets in the way of later reads.\n\n### How it decides\n- PreToolUse on a shell command matching a cut resume (pipe into head, tail, grep, sed, awk, cut, less, more, or `> /dev/null`).\n- No stamp for this session, or no session id at all: refused (the session's first resume, or no way to tell).\n- `--role orchestrator` and no `<session>.orchestrator` stamp: refused (a takeover's first orchestrator resume).\n- Otherwise it runs.\n- PostToolUse of a resume that succeeded writes the session stamp; a whole `--role orchestrator` resume also writes the orchestrator stamp.\n\n### Cases\n- I1 first resume cut: refused, every role; stress: a failed resume, another session's stamp or a non-resume command never counts.\n- I2 later resume cut: runs; stress: whole resumes and other piped commands always pass.\n- I3 takeover: first `--role orchestrator` cut refused even after part resumes, then allowed; stress: the orchestrator stamp is per session and a failed run does not set it.\n- I4 no session id: stays refused (agy payloads too); with an id agy behaves like Claude Code.\n- I6 on this repo's installed hook and its own stamp directory.",
+ "body": "Narrowing the cut-resume guard to a session's first resume and an orchestrator takeover",
  "branch": "rg2",
- "breaks": "revert a745e506",
- "check": "python3 -m unittest -v tests.test_rg2_cut_resume tests.test_cl28_brief",
  "checkpoint": {
-  "at": "2026-12-04T12:46:58Z",
+  "at": "2026-12-04T12:37:44Z",
   "branch": "rg2",
   "pushed": true,
-  "sha": "c5804d2a"
+  "sha": "3e2ec6f0"
  },
+ "claimed_at": "2026-12-04T12:55:07Z",
  "column": "info",
  "created_at": "2026-12-04T12:17:12Z",
  "first_resume": {
@@ -29,7 +16,6 @@
   "bytes": 13603
  },
  "from": "orchestrator",
- "handoff": "The rule lives in `cut_resume_refused` (kit/hooks/kit_brief_guard.py): the stamps are .kit/run/brief/<session> and <session>.orchestrator, both written by the same hook's PostToolUse. The orchestrator still runs the harmonize dry run for real_project.",
  "intent": {
   "at": "2026-12-04T12:30:31Z",
   "cases": [
@@ -94,32 +80,32 @@
  "kind": "bug",
  "launched_at": "2026-12-04T12:27:03Z",
  "loop": {
-  "at": "2026-12-04T12:46:56Z",
+  "at": "2026-12-04T12:27:35Z",
   "checkpoint": {
-   "branch": "rg2",
-   "pushed": true
+   "branch": "rg2"
   },
-  "decision": "pending",
+  "decided_at": "2026-12-04T12:48:06Z",
+  "decision": "wait",
   "evidence": [
    "merge of the trunk at 11:45",
    "merge of the trunk at 11:56",
    "merge of the trunk at 12:07"
   ],
   "kind": "trunk chase",
+  "note": "wait for LS2/CL64 (resume files) to land, then one rebase",
   "session": "ad84fc66-d8bc-5ded-bdb7-49adfd613bed",
   "why": "the trunk merged into this branch 3 times in 22 min"
  },
- "not_checked": [
-  "a context reset (compaction, /clear) keeps the session id and stamp, so a piped resume right after it runs (I5, outside the hook's sight)",
-  "a command that only quotes `kit.py resume` (a heredoc) stamps the session as if it ran; pre-existing, not changed",
-  "the real-project dry run on anlonlt/harmonize: the orchestrator's (real_project pending)"
- ],
- "orchestrator": "session_01AE1HGm1uiR5tpEh1Di5UmY",
+ "orchestrator": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
  "orchestrator_device": "web",
- "orchestrator_name": "session_01AE1HGm1uiR5tpEh1Di5UmY",
+ "orchestrator_name": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
+ "orchestrator_unreached": null,
  "part": "RG2",
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
+ "review_orchestrator": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
+ "review_orchestrator_device": "web",
+ "review_orchestrator_name": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
  "runner": "claude-web",
  "session_id": "session_01AE1HGiBfktjMRd5ub9CpAF",
  "sources": [
@@ -137,8 +123,7 @@
  "task": "1. kit_brief_guard.py refuses a resume cut by head/tail/grep or a redirect for every role and every run; the owner, 2026-12-04: it was only for truncated resumes at the start of an orchestrator session or a hand-over, and it keeps getting in the way. Refuse only the session's first resume (no stamp yet) and resume --role orchestrator at a takeover; later resumes may be piped. Test both.",
  "title": "The cut-resume guard applies only to a session's first resume and hand-overs",
  "train": "lean-start",
- "updated_at": "2026-12-04T12:47:16Z",
- "verdict": "Done: the cut-resume refusal now applies only to a session's first resume and to a takeover's first orchestrator resume; later resumes in the same session may be piped (asked chat 2026-12-04).",
+ "updated_at": "2026-12-04T12:55:07Z",
  "work_branch": "main",
  "working_by": "owner"
 }
