@@ -1,6 +1,12 @@
 {
  "body": "Inventorying every limit, threshold and timer in kit.py, config, hooks and tests",
  "branch": "ms1",
+ "checkpoint": {
+  "at": "2026-12-04T12:57:13Z",
+  "branch": "ms1",
+  "pushed": true,
+  "sha": "c91a579a"
+ },
  "column": "info",
  "created_at": "2026-12-04T12:40:30Z",
  "first_resume": {
@@ -107,34 +113,34 @@
  "subtasks": [
   {
    "n": 1,
-   "status": "doing",
+   "status": "done",
    "title": "Inventory: every named limit, config number and timeout, with its source"
   },
   {
    "n": 2,
-   "status": "open",
+   "status": "done",
    "title": "Scanner and test: an unsourced or guessed limit is refused"
   },
   {
    "n": 3,
-   "status": "open",
+   "status": "done",
    "title": "Measure the headline limits on real data (board, git, usage ledger)"
   },
   {
    "n": 4,
-   "status": "open",
+   "status": "done",
    "title": "Source every remaining limit"
   },
   {
    "n": 5,
-   "status": "open",
+   "status": "doing",
    "title": "Map module, form, done"
   }
  ],
  "task": "1. Inventory every limit, threshold and timer in scripts/kit.py, .kit/config.json, kit/hooks and tests (20,000-byte resume bar, 15 min brief age, 200-char messages, 3 trunk merges in 120 min, 380k hand-over, 12 steps a train, 4 days a train...), each with where its number comes from. 2. Each one gets a measurement on real data (this repo's board, sessions, git; harmonize) or is replaced by the signal it stood for. 3. A test fails when a limit in config or code has no 'measured:' source next to it. Owner, 2026-12-04: 'Is the principle applied generally to everything? It's been something I've been asking to be done quite often.'",
  "title": "Every number in the kit names its measurement; a guessed one is refused",
  "train": "measured",
- "updated_at": "2026-12-04T12:44:17Z",
+ "updated_at": "2026-12-04T12:57:20Z",
  "work_branch": "main",
  "working_by": "owner"
 }
