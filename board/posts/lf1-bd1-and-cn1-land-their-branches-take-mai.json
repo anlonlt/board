@@ -11,7 +11,7 @@
  ],
  "body": "BD1 and CN1 are both on main now. On the way, three reviews of CN1 found ways around its loop guard; each was fixed with a test, and the guard now catches the usual fan-out shapes. Both behaviours of the test runner (canary first, and a failed suite rechecked on main) work together in one run.\n\n### Where it stands\n- BD1 landed at 5112fa576; CN1 landed at 27303099b.\n- BD1 is on main (land at 5112fa576, no review needed).\n- CN1: merged with main, then three review rounds fixed on cn1 (A/B rerun redoes failed canaries; the guard reads xargs/parallel/find -exec shell commands, option values by arity, -lc as -c, parallel's quoted and ::: commands). Its affected suites are green, its done says OK, and review 3's 25-shape script finds 0 misses.\n- RV1 removed the second-review block; cn1 took main again (map modules rebuilt from main's, CN1's anchors re-added, 156 of 156 resolve).\n- MS1 then refused 6 of CN1's numbers with no source. The A/B threshold and sample now cite the reviews' runs on this repo's key. The three burst numbers cite CN1's task rule as a signal, and say they are not yet measured on launch data (none exists yet).\n\n### Found on the way\n- Each land refusal writes an open fix line (F99, then F100) into the ledger, and an open line turns test_cu1_one_pass red: a refusal the procedure expects makes main red. I removed those lines (they record the conflicts this step resolves).\n- test_lg3_done_iterations needs the live board copy, so it fails in every land worktree and files a false \"red on main\" step each land; I closed two.",
  "branch": "cn1",
- "breaks": "sed -i 's/canaries - {r\\[0\\] for r in results}/set()/' scripts/run_all_tests.py",
+ "breaks": "sed -i 's/canaries - {r\\[0\\] for r in results}/set()/' scripts/run_all_tests.py && touch BOARD-CARTE.md && git add BOARD-CARTE.md && sed -i 's/    return (ta > tb) - (ta < tb)/    return 0/' scripts/kit.py && printf '<<<<<<< HEAD\\n' >> README.md",
  "check": "python3 -m unittest -v tests/test_lf1_landed.py",
  "checkpoint": {
   "at": "2026-12-04T19:45:14Z",
@@ -28,6 +28,25 @@
   "bytes": 14202
  },
  "from": "orchestrator",
+ "goal_test": {
+  "at": "2026-12-04T23:41:39Z",
+  "cases": {
+   "I5": {
+    "fixtures": [],
+    "pass": true,
+    "ran": 1,
+    "real": [
+     "this repo through git (merge-base)"
+    ],
+    "tests": [
+     "I5BothOnMain.test_I5_both_land_commits_are_in_this_tree"
+    ],
+    "tests_pass": true
+   }
+  },
+  "commit": "4c5da1e88",
+  "pass": true
+ },
  "handoff": "- Each land refusal writes an open fix line into the ledger (F99, F100), and an open line turns test_cu1_one_pass red: a refusal the procedure expects makes main red. It needs a step.\n- test_lg3_done_iterations needs the live board copy, so every land files a false \"red on main\" for it (closed 3 times today). It needs a step.\n- After CN1, the next step is the owner's own try: one real A/B run he starts.",
  "heartbeat": "2026-12-04T23:39:46Z",
  "intent": {
@@ -99,6 +118,14 @@
  "parent": "bd1-reconcile-and-save-never-put-back-an-old",
  "part": "LF1",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-12-04T23:41:40Z",
+  "branch": "lf1",
+  "commit": "4c5da1e88",
+  "key": "c893ce24243b2124",
+  "needs_real": false,
+  "sha": "4c5da1e88b241713dca696a888089b5ffab8010e"
+ },
  "runner": "claude-web",
  "session_id": "session_01AE1HGghSLruzrJejLZXkp6",
  "start_commit": "0218aeaccfaacfe187e4c5fd029574073f9762ac",
@@ -128,7 +155,7 @@
  "task": "BD1 (branch bd1) and CN1 (branch cn1) are complete but land refuses both: conflict with main. cn1: scripts/run_all_tests.py (CN1 canary_order vs the main-recheck pending loop now on main: keep both behaviours), .board/map-added.json and BOARD-CARTE.md (deleted on main: generated, keep deleted). bd1: .board/map/modules/*.json, install.py, scripts/kit.py, tests/test_cl39_web_multi.py, tests/test_install_present_runtimes.py, tests/test_unified_hooks.py.\n1. Merge origin/main into cn1, resolve, run the affected suites (run_all_tests.py), push cn1, then kit.py land cn1-every-batch-starts-with-a-canary-and-sto.\n2. The same for bd1, then kit.py land bd1-reconcile-and-save-never-put-back-an-old.",
  "title": "BD1 and CN1 land: their branches take main and land",
  "train": "board-data",
- "updated_at": "2026-12-04T23:40:36Z",
+ "updated_at": "2026-12-04T23:41:40Z",
  "verdict": "Both are on main: the board never puts back an older copy of a post, and every batch of agent sessions or tests starts with a canary; every suite passes (162 of 162).",
  "working_by": "owner"
 }
