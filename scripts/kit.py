@@ -5078,6 +5078,25 @@ def _part_ref(p, root=ROOT):
     return None
 
 
+def _copy_board_db(root, dst):
+    """The local board (.kit/board_data/board.db, not in git) copied into a throwaway copy, consistent under WAL: a goal
+    test on the real board reads it there too (2026-12-04: CL81's I9, run by done in a copy, skipped "no local
+    board here"). A copy, so a test that writes it never touches the real board."""
+    src = os.path.join(root, ".kit", "board_data", "board.db")
+    out = os.path.join(dst, ".kit", "board_data", "board.db")
+    if not os.path.isfile(src) or os.path.exists(out):
+        return
+    try:
+        import sqlite3
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        a, b = sqlite3.connect("file:%s?mode=ro" % src, uri=True), sqlite3.connect(out)
+        with b:
+            a.backup(b)
+        a.close(); b.close()
+    except (OSError, sqlite3.Error):
+        pass
+
+
 @contextlib.contextmanager
 def throwaway_copy(root=ROOT, ref=None):
     """A copy of the work as it stands (commits, uncommitted edits and new files): a detached git worktree when root
@@ -5108,6 +5127,7 @@ def throwaway_copy(root=ROOT, ref=None):
                     shutil.copy2(src, out, follow_symlinks=False)
         else:
             shutil.copytree(root, dst, symlinks=True, ignore=shutil.ignore_patterns(".git"))
+        _copy_board_db(root, dst)
         yield dst
     finally:
         if use_git:

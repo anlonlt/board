@@ -86,6 +86,17 @@ class DoneRunsPartBranch(unittest.TestCase):
         err, _ = kit.prove_check(p, root=self.r)
         self.assertTrue(err and "no merge commit of its own" in err[0], err)
 
+    def test_the_copy_holds_the_local_board_so_a_goal_test_reads_it(self):
+        """CL81's I9 skipped in done's copy: "no local board here"."""
+        import sqlite3
+        os.makedirs(os.path.join(self.r, ".kit", "board_data"))
+        c = sqlite3.connect(os.path.join(self.r, ".kit", "board_data", "board.db"))
+        c.execute("create table docs (doc_id text)"); c.execute("insert into docs values ('cl81')"); c.commit(); c.close()
+        with kit.throwaway_copy(self.r) as w:
+            c = sqlite3.connect(os.path.join(w, ".kit", "board_data", "board.db"))
+            self.assertEqual(c.execute("select doc_id from docs").fetchall(), [("cl81",)])
+            c.close()
+
 
 if __name__ == "__main__":
     unittest.main()
