@@ -3264,6 +3264,8 @@ def found_work(p, posts, ledger_ids=()):
     spans and quotes are not read; nor ids that are never steps (an intent case, a ledger entry, the post's own part)."""
     parts = {str(v.get("part")).strip().upper() for k, v in (posts or {}).items()
              if isinstance(v, dict) and not str(k).startswith("_") and not v.get("removed") and v.get("part")}
+    known = {str(v.get("part")).strip().upper() for k, v in (posts or {}).items()
+             if isinstance(v, dict) and not str(k).startswith("_") and v.get("part")}
     own = str((p or {}).get("part") or "").strip().upper()
     skip = {x.upper() for x in ledger_ids or ()} | ({own} if own else set())
     out = []
@@ -3278,7 +3280,9 @@ def found_work(p, posts, ledger_ids=()):
             ids = {x.upper() for x in PART_ID_RE.findall(plain)}
             if (ids - {own}) & parts:
                 continue                      # it names a planned step
-            unknown = sorted(x for x in ids - parts - skip if not NOT_STEP_ID_RE.match(x))
+            # a dropped or removed step is still a step: a line naming it is history, not unplanned work (2026-12-04:
+            # CL67 dropped as obsolete turned MAP2's handoff line about it into a false alarm)
+            unknown = sorted(x for x in ids - parts - known - skip if not NOT_STEP_ID_RE.match(x))
             m = FOUND_RE.search(NOTHING_TO_DO_RE.sub(" ", plain))
             if unknown:
                 why = "names %s, not a step on the board" % ", ".join(unknown[:3])
@@ -8525,8 +8529,29 @@ def step_start(pid):
     return {"post": pid, "ok": _board_write("update", "posts", pid, {"status": "in progress"})}
 
 
-def step_drop(pid, db_path=None):
+def _suite_green(suite, root=None):
+    """True when run_all_tests says this one suite passes here (it reuses its record of suites that passed on these
+    very files, so a green suite costs seconds)."""
+    root = root or ROOT
+    name = os.path.splitext(os.path.basename(str(suite or "")))[0]
+    if not name:
+        return False
+    r = subprocess.run([sys.executable, os.path.join(root, "scripts", "run_all_tests.py"), name], cwd=root,
+                       capture_output=True, text=True, timeout=1800)
+    return r.returncode == 0 and " 0 failed" in (r.stdout or "")
+
+
+def step_drop(pid, db_path=None, root=None):
     p = _all_posts(db_path).get(pid) or {}
+    suite = str(p.get("red_on_main") or "").strip()
+    if suite and str(p.get("status") or "").lower() not in _CLOSED:
+        # the owner, 2026-12-04: an open post is read at every resume; a red-on-main step whose suite is green again
+        # has nothing left to do, whoever started it
+        if not _suite_green(suite, root):
+            return {"post": pid, "ok": False, "why": "kept: %s is not green here yet" % suite}
+        return {"post": pid, "ok": _board_write("update", "posts", pid, {
+            "removed": True, "status": "dropped", "result": "Dropped: %s is green again on %s." % (
+                suite, _git(root or ROOT, "rev-parse", "--short", "HEAD", text=True).stdout.strip())})}
     if str(p.get("status") or "") != "planned" or p.get("session_id"):
         return {"post": pid, "ok": False, "why": "kept: a part already started it"}
     return {"post": pid, "ok": _board_write("update", "posts", pid, {"removed": True})}
