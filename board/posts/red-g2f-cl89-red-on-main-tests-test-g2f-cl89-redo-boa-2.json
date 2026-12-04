@@ -16,11 +16,13 @@
  "planned_by": "orchestrator",
  "red_main_commit": "afdc85785cb164c58f107b42a6d679c2fb09722e",
  "red_on_main": "tests/test_g2f_cl89_redo_board.py",
+ "removed": true,
  "repo": "anlonlt/board",
- "status": "held: CU1 fixes this suite and is landing now (complete 18:51, done OK on its branch); it was filed from a main without CU1's ",
+ "result": "Dropped: tests/test_g2f_cl89_redo_board.py is green again on 0218aeac.",
+ "status": "dropped",
  "task": "Goal: `tests/test_g2f_cl89_redo_board.py` fails on main at afdc85785, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_g2f_cl89_redo_board.py",
  "train": "green-main",
- "updated_at": "2026-12-04T18:03:22Z",
+ "updated_at": "2026-12-04T18:52:53Z",
  "work_branch": "lg3"
 }
