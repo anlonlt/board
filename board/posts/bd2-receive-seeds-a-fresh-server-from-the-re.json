@@ -1,5 +1,12 @@
 {
- "body": "1. kit.receive into a freshly started server holding harmonize's real board fails every time with 409 batch_conflict on _dashboard (seed_from_mirror works, warns 171 blobs missing). 2. Every redo call prints a DeprecationWarning (re.split maxsplit positional, kit.py ~5668, Python 3.13) and the redo kind loses its apostrophe ('the part s session').",
+ "body": "reproduced the _dashboard divergence on this repo's real mirror; fixing receive for server-derived cards",
+ "branch": "bd2",
+ "checkpoint": {
+  "at": "2026-12-04T12:58:33Z",
+  "branch": "bd2",
+  "pushed": true,
+  "sha": "d1c1ef20"
+ },
  "column": "info",
  "created_at": "2026-12-04T12:44:29Z",
  "differs": "BD2: builds on BD1, which made reconcile, saves and the seed keep the newer copy by updated_at; differs: it makes kit.receive seed a freshly started server from a real mirror without the 409 batch_conflict on _dashboard, and removes redo's DeprecationWarning and lost apostrophe.",
@@ -9,20 +16,123 @@
   "bytes": 14423
  },
  "from": "orchestrator",
+ "heartbeat": "2026-12-04T12:58:33Z",
+ "intent": {
+  "at": "2026-12-04T12:48:25Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "receive into a server freshly seeded from a mirror (the seed already rebuilt _dashboard and _trains) succeeds: no 409, no \"Divergent record\" on the cards"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a receive whose batch writes posts AND a newer _dashboard never 409s, even though each post write rebuilds the cards inside the same batch; the newer card arrives"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "an incoming card older than the board's own copy is not written over it (BD1: the newer copy wins)"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a non-empty _dashboard on the board is never replaced by an incoming empty or placeholder one (AGENTS rule 2)"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a real divergence on an ordinary post still stops receive with \"Divergent record\" (the fix stays to the derived cards)"
+   },
+   {
+    "id": "I6",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "redo_kind keeps the apostrophe (\"the part's session\", \"don't\") and raises no DeprecationWarning, even with warnings turned into errors"
+   },
+   {
+    "id": "I7",
+    "manual": null,
+    "not_covered": "blobs are files outside board/posts and comments; receive never carries them, a separate step",
+    "outside": true,
+    "text": "the \"N referenced blobs missing\" warning of the seed"
+   },
+   {
+    "goal": true,
+    "id": "I8",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "kit.receive into a fresh server seeded from this repo's real board-mirror (693 docs) applies with no conflict"
+   }
+  ],
+  "found": [
+   "the goal came from the orchestrator's real-project run of BD1 on harmonize (the task text is its record; no separate comment exists on the board)",
+   "measured here on this repo's own mirror: a server freshly seeded from origin/board-mirror (693 docs) already holds _dashboard at version 195 and a different _trains: the server rebuilds both cards on every post write (board_server _materialize_cards_locked), so receive sees \"Divergent record: board/posts/_dashboard.json\" with no receipt, and with one the batch's own post writes bump the card's version past the pin: the 409 batch_conflict harmonize saw",
+   "only 2 of 693 docs differ after the seed, exactly the two derived cards; every other doc is equal",
+   "redo_kind(\"the part's session ended\") gives \"the part s session ended\" and warns under Python 3.13; 7 committed redo rows carry the mangled kind, so the fix migrates them or a cause would count twice under two spellings",
+   "a reviewer would ask: does skipping the card hide a newer kit-cards rebuild from git (I2/I3: the newer copy by updated_at still arrives), and can an empty card overwrite a full one (I4)"
+  ],
+  "goal": "\"kit.receive into a freshly started server holding harmonize's real board fails every time with 409 batch_conflict on _dashboard ... Every redo call prints a DeprecationWarning ... and the redo kind loses its apostrophe ('the part s session').\"",
+  "real": "this repo's own origin/board-mirror (the real board: 252 posts, 441 comments); harmonize's run is the orchestrator's (CL38)",
+  "rules": [
+   "AGENTS.md: run the affected suites before committing, all of them with --all before a push",
+   "AGENTS.md: never overwrite a non-empty _dashboard with empty or placeholder rows (I4 enforces it in receive too)",
+   "docs/DESIGN-PRINCIPLES.md: none: no UI change"
+  ],
+  "updated_at": "2026-12-04T12:48:25Z"
+ },
  "kept_on_train": "a seeding bug found on the real harmonize board",
  "kind": "bug",
  "landed": "516f0697f83241ce14fef0a93ab30b4daa9a0da0",
  "landed_at": "2026-12-04T12:46:30Z",
+ "launched_at": "2026-12-04T12:45:45Z",
+ "orchestrator": "session_01AE1HGm1uiR5tpEh1Di5UmY",
+ "orchestrator_device": "web",
+ "orchestrator_name": "session_01AE1HGm1uiR5tpEh1Di5UmY",
  "part": "BD2",
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
+ "runner": "claude-web",
+ "session_id": "session_01AE1HGguC2scq5m35DGCfQF",
  "sources": [
   "real-project run of BD1 on harmonize, 2026-12-04"
  ],
- "status": "planned",
+ "started_at": "2026-12-04T12:48:06Z",
+ "status": "in progress",
+ "subtasks": [
+  {
+   "n": 1,
+   "status": "doing",
+   "title": "receive skips or applies the derived cards (_dashboard, _trains) by date, never a 409 or Divergent"
+  },
+  {
+   "n": 2,
+   "status": "doing",
+   "title": "redo_kind: no DeprecationWarning, apostrophes kept"
+  },
+  {
+   "n": 3,
+   "status": "doing",
+   "title": "tests from the intent cases + real mirror run"
+  }
+ ],
  "task": "1. kit.receive into a freshly started server holding harmonize's real board fails every time with 409 batch_conflict on _dashboard (seed_from_mirror works, warns 171 blobs missing). 2. Every redo call prints a DeprecationWarning (re.split maxsplit positional, kit.py ~5668, Python 3.13) and the redo kind loses its apostrophe ('the part s session').",
  "title": "receive seeds a fresh server from the real mirror without a 409, and redo prints no warnings",
  "train": "board-data",
- "updated_at": "2026-12-04T12:46:30Z",
- "work_branch": "main"
+ "updated_at": "2026-12-04T12:58:33Z",
+ "work_branch": "main",
+ "working_by": "owner"
 }

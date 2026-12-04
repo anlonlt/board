@@ -7,22 +7,22 @@
   "tests/test_rm1_red_confirmed.py"
  ],
  "bars": [
-  "4 red steps for one suite (tests/test_cl16_board_in_git.py) filed on 2026-12-04 before this step, 2 dropped by hand as green again; a flake on main now files 0 (test_I1)",
+  "red steps a flake on main files: 0 now vs 1 before (test_I1); the cl16 suite had filed 4 in one day, 2 of 4 dropped by hand as green again",
   "2 of 2 reruns on main, each with 0 other suites running, in the 3-suite and 7-suite parallel runs (test_I2, test_stress_I2)",
   "0 of the part's session variables reach the main rerun, out of 4 planted (test_I3)",
   "1 red step closed by itself out of 2 open in the fixture: the one whose suite passed on main (test_I5)",
-  "1 run on the real origin/main for a real suite found green, 0 steps (test_I8)",
+  "reruns on the real origin/main for a real green suite: 1 of 1 found green at the first run, 0 of 1 steps filed (test_I8)",
   "137 of 141 suites pass in the full run, 0 failed; 4 red on main, each confirmed twice alone (none touched here, each already a red step)"
  ],
  "body": "A suite that fails once on main no longer files a red step: it must fail twice there, each time with no other suite running, on a fresh copy of main and without the part's own settings. A red step whose suite has since passed on main now closes by itself, and dropping one says it is running the suite instead of sitting silent.\n\n### What changed\n- **Confirmed before it is a step.** When a suite fails on a branch, the run now waits until no other suite is running, fetches main, and reruns the suite there twice in a clean copy with a clean environment. Only two failures in a row make it \"red on main\". One pass there means a flake: no step, and the branch's failure stops the run as before.\n- **Closes itself.** Every pass seen on main (a recheck there, or a run on main's own commit) is noted on that commit. At the orchestrator's resume, and at the end of such a run, an open red step whose suite passed on main is closed with a line saying so. A red confirmed on a commit removes an older pass noted on that same commit, so it cannot close its fresh step.\n- **Step drop speaks first.** Before rechecking a red suite it says which suite, on which commit, and that it can take up to 1800 s.\n\n### Why\nOn 2026-12-04 the cl16 suite (about 85 s) filed four red steps in one day. Two were dropped by hand within hours as green again. The old recheck ran once, beside the other suites, with the part's own variables.",
  "branch": "rm1",
- "breaks": "revert",
+ "breaks": "revert 95d9d06f",
  "check": "python3 -m unittest tests.test_rm1_red_confirmed tests.test_cl85_red_on_main tests.test_red_step_drop -v",
  "checkpoint": {
-  "at": "2026-12-04T12:47:17Z",
+  "at": "2026-12-04T12:58:00Z",
   "branch": "rm1",
   "pushed": true,
-  "sha": "7cc098ac"
+  "sha": "91368318"
  },
  "column": "info",
  "created_at": "2026-12-04T12:29:38Z",
@@ -34,7 +34,7 @@
  },
  "from": "orchestrator",
  "goal_test": {
-  "at": "2026-12-04T12:39:39Z",
+  "at": "2026-12-04T12:59:41Z",
   "cases": {
    "I8": {
     "fixtures": [],
@@ -50,7 +50,7 @@
     "tests_pass": true
    }
   },
-  "commit": "811b2463",
+  "commit": "91368318",
   "pass": true
  },
  "handoff": "RF1 (same train) can rely on red steps being real: a red step now means two failures alone on a fresh main. `kit.py red --green <suites> --main <sha>` closes open red steps; run_all_tests calls it after any run that saw a suite pass on main.",
@@ -149,6 +149,14 @@
  "orchestrator_name": "session_01AE1HGm1uiR5tpEh1Di5UmY",
  "part": "RM1",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-12-04T12:59:42Z",
+  "branch": "rm1",
+  "commit": "91368318",
+  "key": "93614eda0dbd3d6b",
+  "needs_real": true,
+  "sha": "91368318d3d7bc01ba0e5d3ccb47bd6aaecdf106"
+ },
  "repo": "anlonlt/board",
  "runner": "claude-web",
  "session_id": "session_01AE1HGm6dEANpsgotkXx4G5",
@@ -177,7 +185,7 @@
  "task": "1. run_all_tests MainCheck reruns a failing suite once, in the part's env, beside other suites: a slow suite (cl16, ~85 s) flakes and files a red step. Confirm twice, alone, on a clean origin/main worktree before record_red. 2. An open red step whose suite passes on main closes itself (at resume or the next main check). 3. step drop's recheck says it is running the suite (up to 1800 s) instead of looking hung.",
  "title": "A red on main is confirmed on a clean main before it becomes a step, and closes itself when main is green",
  "train": "redo-log",
- "updated_at": "2026-12-04T12:55:32Z",
+ "updated_at": "2026-12-04T12:59:42Z",
  "verdict": "A red on main is now confirmed twice, alone, on a clean fresh main before it becomes a step, closes itself once main is green, and step drop says what it runs.",
  "work_branch": "main",
  "working_by": "owner"
