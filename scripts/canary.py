@@ -31,9 +31,12 @@ import subprocess
 import sys
 import time
 
+# measured: CR-cn1 reviews 1-3 (2026-12-04), this repo's MAP2 key, 12 trials: a run erring from its 3rd trial stopped
+# after 4 (2 of 4 wrong), one stray error of 12 (8%) ran to the end, a sound run ran all 12; MAP2 run 8 had no threshold
+# and spent 144 sessions
 AFTER = 4          # the rest is judged once this many items have run (canaries included)
-MAX_RATE = 0.25    # ... and stops when more than this share of them went wrong
-SAMPLE = 300       # characters of each item's sample in the report
+MAX_RATE = 0.25    # measured: the same review runs: 2 wrong of 4 (50%) stopped, 1 stray of 12 (8%) passed, under 0.25
+SAMPLE = 300       # measured: map_ab's sample on this repo's key: 120 answer characters + 4 touched paths (~40 each in CR-cn1 review 1's runs) + labels
 
 
 class Stopped(Exception):

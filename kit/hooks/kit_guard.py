@@ -273,9 +273,12 @@ def session_launches(command: str) -> int:
 LOOP_OPEN = {"for", "while", "until", "select"}
 FANOUT = {"xargs", "parallel"}
 LEAD = {"do", "then", "else", "{", "!"}
-BURST_S = 60          # sub-agent launches closer than this are one burst
-BURST_MAX = 3         # a burst of more than this needs a canary burst before it
-CANARY_TTL_S = 7200   # ... one that ended in the last two hours, in this session
+# signal: CN1's task (2026-12-02) decides what a burst is, "more than 3 sub-agents at once"; 60 s only groups launches
+# made in one turn (CR-cn1 review 1 reproduced it: 3 launches pass, a 4th inside 60 s is refused). Not yet measured on
+# sub-agent launch data: the usage ledger holds none (LF1, 2026-12-04)
+BURST_S = 60
+BURST_MAX = 3         # signal: CN1's task (2026-12-02), "more than 3 sub-agents at once" go through the canary first
+CANARY_TTL_S = 7200   # signal: a canary burst that ended in this session decides; 2 hours only bounds its age (CN1 not_checked)
 BATCH_HOW = ("python3 -I .kit/kit.py batch run ITEMS.json (one item per kind first, checked, then the rest, stopped when "
              "errors or flags pass the threshold); in Python: canary.run_batch(items, run_item, kind=...)")
 
