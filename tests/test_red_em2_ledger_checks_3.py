@@ -147,6 +147,16 @@ class I5QuestionPost(unittest.TestCase):
         self.assertIsNone(g.check_post("q-voice", dict(q, needs="taste"), None, FULL)[2])
         self.assertIsNotNone(g.check_post("q-voice", q, None, FULL)[2])
 
+    def test_stress_I5_the_chat_refusal_leads_to_the_question_post_way(self):
+        """A refused chat question must name the one legal way, and that way must pass the post gate for each need."""
+        sys.path.insert(0, os.path.join(ROOT, "kit", "board"))
+        import post_gate as g
+        why = verdict("Which voice do you prefer, A or B?", FULL)
+        self.assertIn("kit.py ask --needs", why)
+        q = {"column": "question", "title": "Which voice?", "default_option": "A", "options": ["A", "B"]}
+        for n in g.NEEDS:
+            self.assertIsNone(g.check_post("q-voice", dict(q, needs=n), None, FULL)[2], n)
+
 
 class I3LedgerNamesIt(unittest.TestCase):
     """I3: R16 and R17 each name a check that exists, on the real ledger."""
@@ -178,6 +188,14 @@ class I6Goal(unittest.TestCase):
                             os.path.join(ROOT, "tests", "test_em2_ledger_checks.py"), "-k", "I1Themes or I8Goal"],
                            cwd=ROOT, capture_output=True, text=True, timeout=300)
         self.assertEqual(r.returncode, 0, r.stdout[-2000:] + r.stderr[-1000:])
+
+    def test_stress_I6_resume_alarms_name_neither_r16_nor_r17(self):
+        """The orchestrator's resume, read on the real ledger: no line says R16 or R17 has no check."""
+        sys.path.insert(0, os.path.join(ROOT, "scripts"))
+        import kit
+        with mock.patch.object(kit, "_resolve_memory_dir", return_value=MEM):
+            first, then = kit.alarm_lines()
+        self.assertEqual([l for l in first + then if "(R16)" in l or "(R17)" in l], [], first + then)
 
 
 if __name__ == "__main__":
