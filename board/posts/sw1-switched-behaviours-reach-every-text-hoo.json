@@ -77,17 +77,29 @@
    {
     "goal": true,
     "id": "I9",
-    "manual": "the orchestrator's real-project run on harmonize (hooks touched)",
+    "manual": null,
     "not_covered": null,
     "outside": false,
-    "text": "on this repo's real config (review.auto milestone, trunk_push true), `resume` and end_session say the real hold of the live board's steps; the real guides and hook files name only commands kit.py has Tests named test_I1_... and test_stress_I1_..., run by the check."
+    "text": "on this repo's real files: its .kit/config.json review mode is the one the code resolves, its shipped guides, hooks and README name only `kit.py` commands and actions the parser has (today 15 hits: artifact pull/push/load/status in README, the orchestrator guard, kit_artifact_sync), and the live board's land lines label a complete non-milestone step \"complete\", not \"reviewed\" Tests named test_I1_... and test_stress_I1_..., run by the check."
    }
   ],
-  "found": [],
+  "found": [
+   "the goal comes from the owner's audit with orchestrator 4 (2026-12-04): changes that switched one function and left texts and defaults saying the old thing",
+   "measured: 4 reads of `review.auto` default to \"all\" (kit.py) while install.py and 6 guide lines say \"milestone\"; this repo's own config says milestone, so the code and the guides agree here only by luck of the config",
+   "measured: kit_task_train's `kit()` kills `step complete` at 60 s while `_landing` allows 2400 s: a land with the suites is cut and the orchestrator hears nothing about it",
+   "measured: a scan of kit/, scripts/, install.py, README and docs for `kit.py <cmd> <action>` finds 15 names the parser does not have (artifact pull, push, load, status); docs/KIT-SCRIPTS.md and docs/CL28.md are CL30/CL28 records, the rest are live texts",
+   "no way exists to make a step a milestone: `step new` has `--no-review` (review_auto false) but nothing sets review_auto true, so under the milestone default no step is ever reviewed alone",
+   "`wip: push` and `wip: auto` select the same branch in landing.save (only local and off differ): the check says so instead of inventing a difference",
+   "a reviewer would ask whether the guard still needs to refuse --no-verify: the kit's pre-push returns 0 since 854a059d, so the refusal guards nothing of the kit's; a project's own hook (pre-push.local) is the project's business"
+  ],
   "goal": "\"Nothing a step built sleeps: a change reaches every text, default, flag and hook that states or feeds it\" (train no-sleeping-work); this step: \"fix five places where a switch changed one function and left the rest stating or feeding the old behaviour, and add the check that stops it coming back\".",
   "real": "this repo's own .kit/config.json and guides (the check reads them), the live board's land lines; Harmonize's run is the orchestrator's (hooks touched)",
-  "rules": [],
-  "updated_at": "2026-12-04T11:09:57Z"
+  "rules": [
+   "AGENTS.md: run the suites the change affects before committing, all of them with --all before a push or merge, 0 failed",
+   "AGENTS.md: never overwrite a non-empty _dashboard with empty rows (not touched here)",
+   "AGENTS.md: docs/DESIGN-PRINCIPLES.md before a UI change: none here (no page change)"
+  ],
+  "updated_at": "2026-12-04T11:10:48Z"
  },
  "kind": "bug",
  "landed": "c0ab8941183baaf72e935f052274244a7d818df4",
@@ -141,7 +153,7 @@
  "task": "Fix five places where a switch changed one function and left the rest stating or feeding the old behaviour, and add the check that stops it coming back. (1) kit/hooks/kit_task_train.py: TaskUpdate completed calls step complete with a 60 s timeout (line ~51) while step complete now lands inline (suites up to 2400 s): run the land without killing it, and relay its result (landed / NOT LANDED and why) to the orchestrator; its docstring says 'its review'. (2) The pre-push review gate was removed (landing.py pre_push returns 0, 854a059d): kit_guard.py:207-211 still refuses --no-verify/core.hooksPath for it, landing.py's docstring describes it, end_session.py:168 tells a part it lands 'after its review' whatever the real hold, land_lines (kit.py ~10130) labels an unreviewed step 'reviewed': each says the real state. (3) The review default: code defaults to 'all' (kit.py ~9971, 10003, 10266, 10552), install.py:96 and the guides say 'milestone'; one default, one place; install --update adds a missing 'auto' key. (4) kit.autonomy.auto_consultant and park_tangents are written by install.py/step0_scan.py and read by nothing: wire them or remove them (ask the owner which, as a question post, with the default 'remove'). (5) CL91 leftovers: .kit/attached/<id> 'what artifact load put here' (kit.py ~11021), 'artifact sync, pre-push' in the commands index and redo help (kit.py ~10898, 13909), stale docstrings kit_orchestrator_guard.py:9-27, kit_artifact_sync.py:374; and EM2's ledger.py:1998 '--train <train>' (should be --post) and kind_key without theme_norm. The check: a test that, for every mode a .kit/config.json key may take, a fixture reaches the code branch that mode selects (milestone included: a step can be made a milestone), and that no guide or hook message names a command missing from `kit.py commands`. Tests per item.",
  "title": "Switched behaviours reach every text, hook and default; a config mode is proved reachable",
  "train": "no-sleeping-work",
- "updated_at": "2026-12-04T11:09:57Z",
+ "updated_at": "2026-12-04T11:10:49Z",
  "work_branch": "main",
  "working_by": "owner"
 }
