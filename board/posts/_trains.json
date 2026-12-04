@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T11:12:14Z",
+ "created_at": "2026-12-04T11:12:49Z",
  "rows": [
   {
    "also": [],
@@ -239,7 +239,7 @@
    "post": "qu1-the-queue-orders-and-runs-steps-by-map-m",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "running",
    "store": []
   },
   {
@@ -2301,8 +2301,8 @@
    "part": "QU1",
    "post": "qu1-the-queue-orders-and-runs-steps-by-map-m",
    "prompt": "",
-   "session": "",
-   "state": "idle",
+   "session": "session_01AE1HGjAaYhReW1ybgHowaC",
+   "state": "running",
    "store": []
   },
   {
@@ -2329,5 +2329,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T11:12:14Z"
+ "updated_at": "2026-12-04T11:12:49Z"
 }
