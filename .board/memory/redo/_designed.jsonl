@@ -17,5 +17,6 @@
 {"at": "2026-12-04T12:04:58Z", "cause": "another step: conflict with the trunk", "handed": true, "post": "lg1-any-loop-is-caught-measured-on-the-real"}
 {"at": "2026-12-04T12:43:14Z", "cause": "its own: the trunk merged into this branch times", "handed": true, "post": "cl64-resume-sees-whether-a-web-part-is-alive"}
 {"at": "2026-12-04T13:19:03Z", "cause": "its own: done refused times", "handed": true, "post": "bd2-receive-seeds-a-fresh-server-from-the-re"}
+{"at": "2026-12-04T13:07:59Z", "cause": "its own: refused", "handed": true, "post": "sw2-a-part-s-change-reaches-the-commands-ind"}
 {"at": "2026-12-04T13:07:56Z", "cause": "the kit: kit kit done refused times in a", "handed": true, "post": "gt2-goal-test-counts-a-git-subprocess-on-thi"}
 {"at": "2026-12-04T13:07:26Z", "cause": "its own: done refused times", "handed": true, "post": "red-lr1-lean-red-on-main-tests-test-lr1-lean-resume-p-3"}

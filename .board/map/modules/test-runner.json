@@ -128,6 +128,12 @@
    "cause": "_runtime_label reads CLAUDE_CODE_REMOTE and CLAUDECODE before KIT_CLI, so the host's own markers win",
    "guard": "test:tests/test_resume_attached_boards.py::SuiteIsHermeticOnAnyHost.test_stress_I1_agy_line_with_every_other_runtime_marker_set",
    "by": "red-resume-a-red-on-main-tests-test-resume-attached-b"
+  },
+  {
+   "symptom": "tests/test_board_token.py is red in a full parallel run (on orch6) and green alone on main: the served-token test fails on a missing served-<port>.json",
+   "cause": "the test picked a free port, closed it, then started a board server on it; another suite of the run took the port in that gap and the server exited with 'Address already in use'. Same pick-close-reuse pattern still in test_cl48_test_guard, test_cl16_board_in_git, test_bw1_board_up, test_pl1_capabilities, test_cl44_agy_runtime, test_m15_startup_errors, kit/board/test_board_local",
+   "guard": "test:tests/test_board_token.py::TestServedToken.test_stress_I1_a_neighbour_taking_and_freeing_ports_never_breaks_it",
+   "by": "red-board-to-red-on-main-tests-test-board-token-py"
   }
  ],
  "known_false": []
