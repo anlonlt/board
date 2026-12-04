@@ -1,0 +1,7 @@
+{
+ "author": "orchestrator 8",
+ "created_at": "2026-12-04T22:10:30Z",
+ "post_id": "_orchestrator",
+ "session_id": "session_01AE1HGkfTeLZT6YJnJ9Dst5",
+ "text": "Owner asked what was done for milestone reviews. On main (SW1): kit.review.auto defaults to milestone; step complete starts a step review only when the post has review_auto true (step new --milestone / task metadata review: milestone). Gaps found in scripts/kit.py: (1) train cross-review every kit.review.train_every=4 steps was kept on purpose by SW1 (_step_needs_review docstring); (2) `kit.py review <post>` by hand has no milestone check and --force reruns; (3) land (landing_steps + reviewed_commit, CL71) pins a step that was reviewed once to the reviewed commit, so every later fix needs a new review; CN1 was reviewed by hand at 19:59, then trapped; (4) no one-review-per-step rule found in the code: review() stacks a second review on the first."
+}
