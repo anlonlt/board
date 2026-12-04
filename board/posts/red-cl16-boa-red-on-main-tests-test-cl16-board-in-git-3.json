@@ -12,14 +12,16 @@
  "planned_by": "orchestrator",
  "red_main_commit": "433cfac26a8bb60c3609aba4a138f27092efb09d",
  "red_on_main": "tests/test_cl16_board_in_git.py",
+ "removed": true,
  "repo": "anlonlt/board",
+ "result": "Dropped: tests/test_cl16_board_in_git.py is green again on 4298e0a1.",
  "review_orchestrator": "session_01AE1HGm1uiR5tpEh1Di5UmY",
  "review_orchestrator_device": "web",
  "review_orchestrator_name": "session_01AE1HGm1uiR5tpEh1Di5UmY",
- "status": "planned",
+ "status": "dropped",
  "task": "Goal: `tests/test_cl16_board_in_git.py` fails on main at 433cfac26, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_cl16_board_in_git.py",
  "train": "green-main",
- "updated_at": "2026-12-04T12:12:19Z",
+ "updated_at": "2026-12-04T12:25:29Z",
  "work_branch": "red-resume-attached-boar"
 }
