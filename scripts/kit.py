@@ -3148,6 +3148,10 @@ def claim(pid, url=None, token=None):
         return {"ok": False, "post": pid, "error": "no session id here (kit.py whoami prints none): a claim needs your address"}
     fields = dict(me, claimed_at=_now_z(), review_orchestrator=me["orchestrator"],
                   review_orchestrator_name=me["orchestrator_name"], review_orchestrator_device=me["orchestrator_device"])
+    if pid == "_orchestrator":
+        # the owner, 2026-12-04: a part whose post names no owner falls back to _orchestrator.session_id; a claim
+        # that left it on the retired orchestrator sent QU1's Done there
+        fields["session_id"] = me["orchestrator"]
     r = _owner_write(pid, fields, url=url, token=token, drop=("orchestrator_unreached",))
     if r.get("ok"):
         sid = str(r["data"].get("session_id") or "")

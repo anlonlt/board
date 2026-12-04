@@ -344,3 +344,22 @@ class FirstCodeOnThePartsBranch(unittest.TestCase):
                          kit._iso_utc("2026-12-04T11:11:51Z"))
         # the old reading (main's HEAD) is what refused LS1 and QU1
         self.assertEqual(kit._iso_utc(kit.first_code_commit_at(self.d, p["started_at"])), kit._iso_utc("2026-12-04T11:08:18Z"))
+
+
+class ClaimTheOrchestratorPost(unittest.TestCase):
+    """The owner, 2026-12-04: QU1 sent its Done to the retired orchestrator: `claim _orchestrator` wrote the orchestrator
+    fields but left session_id, the address a part falls back to when its own post names no owner."""
+
+    def test_claim_of_the_orchestrator_post_moves_its_session_id(self):
+        me = {"orchestrator": "s-new", "orchestrator_name": "s-new", "orchestrator_device": "web"}
+        seen = {}
+        def write(pid, fields, **kw):
+            seen.update(fields)
+            return {"ok": False}
+        with mock.patch.object(kit, "orchestrator_here", return_value=me), mock.patch.object(kit, "_owner_write", write):
+            kit.claim("_orchestrator")
+        self.assertEqual(seen.get("session_id"), "s-new")
+        seen.clear()
+        with mock.patch.object(kit, "orchestrator_here", return_value=me), mock.patch.object(kit, "_owner_write", write):
+            kit.claim("some-step")
+        self.assertNotIn("session_id", seen)                 # a step's own session stays its part's
