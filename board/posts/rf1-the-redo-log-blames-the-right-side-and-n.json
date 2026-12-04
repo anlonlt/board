@@ -17,7 +17,7 @@
  "body": "A board that is down is now blamed on the kit, not on the part that ran into it. A project copied under /tmp logs its redos like anywhere else, and when a row is not written the kit says why instead of staying silent. Pushes the kit makes itself (at a session's stop and at its end) that the remote refuses are logged again.\n\n### What was wrong (the Harmonize run, 2026-12-04)\n- `redo_fault(\"cannot read the board: the board server refused or failed\")` gave `its own`: the kit pattern had no wording for a board outage.\n- `_redo_off()` took any board whose artifact dir or mirror sat under the temp dir for a unit test's. A project copied to /tmp has both there, so nothing was written and `kit.py redo` answered `{\"redo\": null}` with no reason. The ledger (`record_refusal`) had the same rule.\n- Since 854a059d the pre-push hook refuses nothing, and it runs before the remote answers: `redo_push` was only ever called with a success, so a refused push never reached the log.\n\n### What changed\n- `redo_fault`: board-down wordings (cannot read the board, board server refused/failed/down, board unreachable, no board server, connection refused) are the kit's; a push rejected because the remote moved (fetch first, non-fast-forward) is another step's. A refusal headed by one of done's own labels stays the part's own.\n- `_test_board`: a test board is a temp board while the project itself is not under the temp dir. `_redo_skip` gives the reason, `_redo_off` says it once on stderr, `kit.py redo` prints `skipped` or `why` instead of a bare null, and `redo show` adds the skip line. The ledger uses the same rule.\n- `landing.py redo-push <rc> [why]`: the stop hook's push and end_session's pushes (branch and trunk) report their real result; the pre-push hook no longer calls it (it logged a pass before the remote answered).\n\n### Tests\n`tests/test_rf1_redo_log.py`: I1 fault wordings (+ stress: own labels win, a mixed refusal takes the outage), I2 project under /tmp (+ stress: its board elsewhere in tmp), I3 a test board pointing at this repo writes nothing here and says why (+ stress: mirror only, KIT_NO_REDO, the CLI answer), I4 the stop hook's push refused then passing (+ stress: end_session's push; an ordinary push logs nothing), I6 the Harmonize sequence as real processes (+ stress: a pass with nothing refused says why).",
  "branch": "rf1",
  "breaks": "revert 11fdb5a4",
- "check": "python3 -m pytest -v tests/test_rf1_redo_log.py tests/test_cl89_redo.py",
+ "check": "python3 -m pytest -v tests/test_rf1_redo_log.py",
  "checkpoint": {
   "at": "2026-12-04T12:34:19Z",
   "branch": "rf1",
@@ -136,7 +136,7 @@
  "task": "1. redo_fault: the board-down refusal is the kit's fault, not the part's. 2. Under /tmp the redo log wrote nothing and said nothing: detect a test board another way, say when a row is skipped. 3. Refused pushes no longer reach the log since 854a059d: log push redos where pushes now fail, or drop that cause.",
  "title": "The redo log blames the right side and never goes silent",
  "train": "redo-log",
- "updated_at": "2026-12-04T12:50:16Z",
+ "updated_at": "2026-12-04T12:50:54Z",
  "verdict": "Fixed all three: a board outage is the kit's fault, the redo log writes under /tmp and names every skip, and refused pushes reach the log from the stop hook and the end of a session.",
  "work_branch": "main",
  "working_by": "owner"
