@@ -11,7 +11,7 @@
   "bytes": 14737
  },
  "from": "orchestrator",
- "heartbeat": "2026-12-04T13:17:08Z",
+ "heartbeat": "2026-12-04T13:18:48Z",
  "held": {
   "at": "2026-12-04T13:13:29Z",
   "by": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
@@ -82,10 +82,22 @@
  "session_id": "session_01AE1HGkKfn3Pn7Tg6kvFN4v",
  "started_at": "2026-12-04T13:17:08Z",
  "status": "in progress",
+ "subtasks": [
+  {
+   "n": 1,
+   "status": "done",
+   "title": "Reproduce on clean main and orch6; prove the free-port race"
+  },
+  {
+   "n": 2,
+   "status": "done",
+   "title": "Fix the test (server picks its port) + I1/I2 tests + map trap"
+  }
+ ],
  "task": "Goal: `tests/test_board_token.py` fails on main at a3f829575, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_board_token.py",
  "train": "green-main",
- "updated_at": "2026-12-04T13:17:37Z",
+ "updated_at": "2026-12-04T13:18:48Z",
  "work_branch": "orch6",
  "working_by": "owner"
 }
