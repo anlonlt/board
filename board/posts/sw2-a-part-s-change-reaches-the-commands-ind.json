@@ -4,6 +4,12 @@
  ],
  "body": "A part's change must reach everything that states or routes it, checked by done, not by memory. Today done only checks that the map's anchors in the modules a step touched still resolve. Add to done, on the step's diff against the trunk: (1) a command added, renamed or removed in kit.py's argparse is in the COMMANDS index (kit.py commands) and no guide, template, skill or hook message names a command that no longer exists; (2) a change to a platform's abilities (PLATFORM_RULES, CAPABILITY_AXES, a runtime's hooks or tools) updates the capability matrix rows it feeds; (3) a file whose functions a map module anchors, or a new public function in a module's domain, has the module updated (new anchor, or a recorded `map: none: <why>`); (4) a config key the diff adds or whose values it changes has its default in one place and the guides that name it updated. Each a refusal with the exact file to update. Tests: one fixture diff per rule that done refuses, and a clean diff it accepts. Build after SW1 (it fixes today's stale texts; this stops new ones).\n",
  "branch": "sw2",
+ "checkpoint": {
+  "at": "2026-12-04T12:27:46Z",
+  "branch": "sw2",
+  "pushed": false,
+  "sha": "072fb69c"
+ },
  "column": "info",
  "created_at": "2026-12-04T11:04:22Z",
  "from": "orchestrator",
@@ -11,6 +17,21 @@
  "held_prev_status": null,
  "kind": "feature",
  "launched_at": "2026-12-04T12:27:14Z",
+ "loop": {
+  "at": "2026-12-04T12:27:46Z",
+  "checkpoint": {
+   "branch": "sw2"
+  },
+  "decision": "pending",
+  "evidence": [
+   "merge of the trunk at 11:45",
+   "merge of the trunk at 11:56",
+   "merge of the trunk at 12:07"
+  ],
+  "kind": "trunk chase",
+  "session": "7fcbb4e3-86a2-525d-9958-f9e9cfeffc00",
+  "why": "the trunk merged into this branch 3 times in 22 min"
+ },
  "orchestrator": "session_01AE1HGm1uiR5tpEh1Di5UmY",
  "orchestrator_device": "web",
  "orchestrator_name": "session_01AE1HGm1uiR5tpEh1Di5UmY",
@@ -26,7 +47,7 @@
  "task": "A part's change must reach everything that states or routes it, checked by done, not by memory. Today done only checks that the map's anchors in the modules a step touched still resolve. Add to done, on the step's diff against the trunk: (1) a command added, renamed or removed in kit.py's argparse is in the COMMANDS index (kit.py commands) and no guide, template, skill or hook message names a command that no longer exists; (2) a change to a platform's abilities (PLATFORM_RULES, CAPABILITY_AXES, a runtime's hooks or tools) updates the capability matrix rows it feeds; (3) a file whose functions a map module anchors, or a new public function in a module's domain, has the module updated (new anchor, or a recorded `map: none: <why>`); (4) a config key the diff adds or whose values it changes has its default in one place and the guides that name it updated. Each a refusal with the exact file to update. Tests: one fixture diff per rule that done refuses, and a clean diff it accepts. Build after SW1 (it fixes today's stale texts; this stops new ones).\n",
  "title": "A part's change reaches the commands index, guides, capability matrix and map module, checked by done",
  "train": "no-sleeping-work",
- "updated_at": "2026-12-04T12:27:14Z",
+ "updated_at": "2026-12-04T12:27:46Z",
  "work_branch": "main",
  "working_by": "owner"
 }
