@@ -958,6 +958,11 @@
    "bt": "2026-12-01T20:39:18Z",
    "sig": "1hh4xva.o"
   },
+  "_train-integrate": {
+   "at": "2026-12-04T20:59:29Z",
+   "bt": "2026-12-04T20:59:29Z",
+   "sig": "4vx5zs.n"
+  },
   "_train-lean-resume": {
    "at": "2026-12-04T07:13:03Z",
    "bt": "2026-12-04T07:13:03Z",
@@ -1758,6 +1763,11 @@
    "bt": "2026-12-04T12:46:51Z",
    "sig": "cgo6qe.dt"
   },
+  "ia1-integrate-every-unfinished-part-onto-mai": {
+   "at": "2026-12-04T20:59:29Z",
+   "bt": "2026-12-04T20:59:29Z",
+   "sig": "jz81j4.2ff"
+  },
   "ig1-a-part-cannot-write-code-before-its-inte": {
    "at": "2026-12-04T13:23:41Z",
    "bt": "2026-12-04T13:23:41Z",
@@ -2189,6 +2199,16 @@
    "at": "2026-12-03T00:47:07Z",
    "bt": "2026-12-03T00:47:07Z",
    "sig": "8z2qmj.an"
+  },
+  "red-lg3-done-red-on-main-tests-test-lg3-done-iteratio": {
+   "at": "2026-12-04T20:57:02Z",
+   "bt": "2026-12-04T20:57:02Z",
+   "sig": "7sz7oc.bb"
+  },
+  "red-lg3-done-red-on-main-tests-test-lg3-done-iteratio-2": {
+   "at": "2026-12-04T20:57:02Z",
+   "bt": "2026-12-04T20:57:02Z",
+   "sig": "7sz7oc.bb"
   },
   "red-lr1-lean-red-on-main-tests-test-lr1-lean-resume-p": {
    "at": "2026-12-04T11:13:54Z",

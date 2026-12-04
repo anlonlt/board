@@ -1,0 +1,10 @@
+{
+ "column": "info",
+ "created_at": "2026-12-04T20:58:43Z",
+ "from": "orchestrator",
+ "goal": "Every step that was being done is on main, finished against its own post, with main green",
+ "kind": "train",
+ "status": "open",
+ "title": "Train integrate",
+ "train": "integrate"
+}
