@@ -61,7 +61,7 @@
  },
  "from": "orchestrator",
  "goal_test": {
-  "at": "2026-12-04T03:47:50Z",
+  "at": "2026-12-04T03:50:40Z",
   "cases": {
    "I8": {
     "fixtures": [
@@ -97,7 +97,7 @@
     "why": "its tests read no real data, only nothing at all: a goal test runs on the live board, this repo's own files, Harmonize or the French repo, never only a fixture the step built (it ran /usr/local/bin/python3 -I /home/user/board/scripts/kit.py map --root /home/user/board; /usr/local/bin/python3 -I /home/user/board/scripts/kit.py map --root /home/user/board --check: a test that reads the data in another process is not seen; read it in the test itself)"
    }
   },
-  "commit": "5746d48f",
+  "commit": "9fe34699",
   "pass": true
  },
  "handoff": "- `scripts/map_modules.py`: `Resolver(root).resolve(anchor)` -> {file, line, ok, why}; `check(root, domains)` -> (failures, counts); `touched(root, changed_paths)` -> domains; `covered(root, path)`; `render(root, domains)`\n- anchors: `file::name` (Python def/class/Class.method/CONSTANT, JS function/const), `file`, `cmd:<script> <sub> [--opt]`, `route:[METHOD ]/path`, `test:<file>[::name]`, `text:<file>::<words>`, `probe:<words>`\n- `kit.py map [domain...]` renders; `kit.py map --check [domain...]` checks by name; `kit.py map --build` the generated cards and join checks (unchanged); `kit.py map flow <point>` stays, without `--ask` and `--flows`\n- done: `kit_map.stretch` checks the modules `touched()` names (a module file changed, or a file one of its anchors or `files` names), and refuses a changed file no module names; no other gate\n- external things (`--add-external`, `--confirm`) now go into `.board/map/modules/<domain>.json` under `things` (default domain `external`)\n- next: the MAP2 A/B can compare no map vs the modules (the leak fixes MAP2V listed for map_ab.py are still open)",
@@ -185,12 +185,12 @@
  "part": "MAP6",
  "planned_by": "orchestrator",
  "proof": {
-  "at": "2026-12-04T03:47:52Z",
+  "at": "2026-12-04T03:50:42Z",
   "branch": "map6",
-  "commit": "5746d48f",
+  "commit": "9fe34699",
   "key": "b01ae00109822efa",
   "needs_real": true,
-  "sha": "5746d48fafbb8fa7cde101a4f3e07fe1d4446624"
+  "sha": "9fe3469926f2f520fe16d27d9ed8ab0b37904be7"
  },
  "repo": "anlonlt/board",
  "runner": "claude-web",
@@ -258,7 +258,7 @@
  "task": "The owner, 2026-12-04: the map stays one whole, but modular, so each part updates the map for what it worked on; it is code that hooks itself to the code by name, never a committed Markdown file whose line numbers go stale. Gemini's audit (comment map2v-agy-audit-20261202 on MAP2V) and its two guardrails, which the owner accepted: modules by stable domain, not one per part; semantic content, not a command dump.\n\n1. Modules: `.board/map/modules/<domain>.json`, 10 to 20 stable domains (e.g. part-lifecycle, board-store, comments-clerk, board-ui, install-config, test-runner, runners, memory, landing). Each holds: entries (an owner's symptom or request -> the anchors to read), pipes (from -> to, kind, a live check), traps (symptom -> cause -> the guard test), known-false (claims not to cite). Every anchor is a name, never a line number: `file::function`, `cmd:kit.py <sub>`, `route:/_api/...`, `test:<file>::<name>`.\n2. `kit.py map` resolves each anchor to its live file and line when read, and renders the whole map (under ~200 lines) on demand. The rendered view is never committed. `kit.py map --check <domain>` fails only when an anchor names something that no longer exists, never because lines moved.\n3. Fold the 46 pieces of `.board/map-added.json` into the domain modules (each piece in the domain it belongs to, its links as pipes), then remove `map-added.json` and its merge driver.\n4. Remove `BOARD-CARTE.md`, `scripts/carte_du_board.py`, `tests/test_carte_du_board.py`, and the bag-of-words flow scraper (`flows.json`, the `--flows`/`--ask` path of `kit_map.py`). Keep the cross-layer join checker (dropped fields, missing CSRF, never-read, uncalled routes) that found the French game's bugs. Guides that point to BOARD-CARTE.md or `map flow` point to `kit.py map`.\n5. A part that changes something a module names updates that module in its own commit. `done` adds one thing only: `kit.py map --check` on the modules the part's commits touched. No other gate is added to done.\n\nProof: moving lines in scripts/kit.py leaves every module's check green; renaming a function a module names makes that module's check fail and no other; two branches editing two different modules merge with no conflict.\n",
  "title": "The map is one whole made of domain modules that parts update, anchored by name, rendered on demand",
  "train": "map",
- "updated_at": "2026-12-04T03:50:18Z",
+ "updated_at": "2026-12-04T03:50:42Z",
  "verdict": "Done: 14 domain modules hold the map by name (385 of 385 names found live), it renders whole in 179 lines on demand, moved lines never fail it, a rename fails only the module that names it.",
  "work_branch": "ccr-f2605c3a-g6czv5",
  "working_by": "owner"
