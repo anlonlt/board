@@ -3,6 +3,12 @@
  "column": "info",
  "created_at": "2026-12-04T12:50:58Z",
  "from": "orchestrator",
+ "held": {
+  "at": "2026-12-04T12:57:37Z",
+  "by": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
+  "why": "session limit reached (CL93's start was refused for it); launches when running parts end"
+ },
+ "held_prev_status": "planned",
  "kind": "bug",
  "part": "LS3",
  "planned_by": "orchestrator",

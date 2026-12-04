@@ -1,32 +1,134 @@
 {
- "body": "Memory that names something a part already fixed is noise that steers sessions wrong. `kit.py lessons check` covers the memory entries (today: K5 fails its own check, test_launch AttachedBoardFromConfig; K3 has no check). Extend it to the ledger (.board/memory/ledger.md and archive), the rules the hooks and guides print, and the workflow file: an entry whose check passes because the problem is fixed in code is closed (moved to archive with the commit that fixed it); one that names a file, function, command or config key that no longer exists is flagged; one with no check is listed. Run it at session end (the stop hook, zero model tokens) and print only changes. Fix K5 (its test or the entry) and give K3 a check. Tests: a fixture ledger with a fixed entry, a dead reference and an unchecked one.\n",
+ "body": "Reading kit.py lessons check and the ledger to extend it",
  "branch": "sw3",
- "claimed_at": "2026-12-04T12:55:08Z",
+ "checkpoint": {
+  "at": "2026-12-04T12:58:02Z",
+  "branch": "sw3",
+  "pushed": true,
+  "sha": "557c5170"
+ },
  "column": "info",
  "created_at": "2026-12-04T11:04:23Z",
+ "first_resume": {
+  "alarms": [],
+  "at": "2026-12-04T12:46:45Z",
+  "bytes": 14478
+ },
  "from": "orchestrator",
+ "heartbeat": "2026-12-04T12:58:50Z",
+ "intent": {
+  "at": "2026-12-04T12:57:15Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a ledger rule or observation whose check passes (the problem is fixed in code) leaves the live ledger for the archive, stamped with the commit that brought its check, and resume and the file hints stop giving it"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "an entry (ledger row, lesson, rule a hook or guide prints, the workflow file) that names a file, a function, a kit.py command or a config key that no longer exists is flagged with the name and where it is, and nothing is moved"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "an entry with no check is listed as unchecked, once, and decisions, principles and the kit's lessons stay live even when their check passes (they are the design, not a fixed problem)"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the sweep runs in the stop hook with no model call, never runs a test there (it reads the last test results), and prints only what changed since the last sweep: a second stop with nothing new prints nothing"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": true,
+    "text": "a check that names a test method under the wrong class (K5) reads as a dead name, saying where the method is now, not as a failing test"
+   },
+   {
+    "id": "I6",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "an archived entry whose check fails again is flagged as come back, never silently left closed"
+   },
+   {
+    "goal": true,
+    "id": "I7",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "on this repo's own memory, hooks and guides: K5 and K3 pass their check, and the sweep's report names real closes and dead names without false alarms on templates, globs, placeholders or run-time files"
+   }
+  ],
+  "found": [
+   "`kit.py lessons check` already runs every lesson's and live ledger row's check (kit/ledger.py run_check, check_entry; scripts/kit.py memory_checks) and lists the unchecked; nothing closes a row whose check passes, nothing reads the archive, the hooks' printed rules or the workflow file",
+   "measured before any code: lessons check on this repo said 27 entries, 1 failing (K5), 4 unchecked (K3, R16, R17, R18); it took over 120 s because it runs every test, so the stop hook must never run one",
+   "K5's check named AttachedBoardFromConfig.test_web_launch_..., a method that moved to class Launch: run_check found both names somewhere in the file and the loader then errored, so it read as a failing test, not a dead name",
+   "EM2 keeps one live checked entry per theme (theme_checked, tests/test_red_em2_behind_trunk.py reads the real ledger): closing that holder would make every refusal of its kind a new fix line; so the holder stays, and on this repo's consolidated ledger every checked row is its theme's holder today (0 to close, the archive's closed rows start empty)",
+   "a reviewer would ask whether the sweep cries wolf: guides are installed into every project and name the project's own files (docs/<part>/pic.png): only the kit's own folders are checked there"
+  ],
+  "goal": "\"Memory that names something a part already fixed is noise that steers sessions wrong.\" Memory, ledger and rules that name what a part fixed are closed or flagged by themselves, at session end, at zero model tokens, printing only what changed.",
+  "real": "this repo's .board/memory/ledger.md and archive, kit/lessons.md, kit/hooks/*.py and the shipped guides (kit/*.template.md, kit/skills/*/SKILL.md)",
+  "rules": [
+   "AGENTS.md: run the tests (scripts/run_all_tests.py) before committing, all of them with --all before a push or merge, 0 failed",
+   "AGENTS.md: docs/DESIGN-PRINCIPLES.md before a UI change: not a UI change, does not apply",
+   "prompt step 0: a change for one platform names its PLATFORM_RULES row: the sweep runs on every runtime's stop (kit_stop.py is on web, cli and agy), no platform check added"
+  ],
+  "updated_at": "2026-12-04T12:57:15Z"
+ },
  "kind": "feature",
+ "landed": "e1ed33100375fb1819fecbad4e702efcbfc254ab",
+ "landed_at": "2026-12-04T12:46:45Z",
  "launched_at": "2026-12-04T12:46:04Z",
- "orchestrator": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
+ "orchestrator": "session_01AE1HGm1uiR5tpEh1Di5UmY",
  "orchestrator_device": "web",
- "orchestrator_name": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
- "orchestrator_unreached": null,
+ "orchestrator_name": "session_01AE1HGm1uiR5tpEh1Di5UmY",
  "part": "SW3",
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
- "review_orchestrator": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
- "review_orchestrator_device": "web",
- "review_orchestrator_name": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
  "runner": "claude-web",
  "session_id": "session_01AE1HGkcbVsxRAc8oEMLv5a",
  "sources": [
   "owner, 2026-12-04 chat with orchestrator 4"
  ],
+ "started_at": "2026-12-04T12:46:55Z",
  "status": "in progress",
+ "subtasks": [
+  {
+   "n": 1,
+   "status": "done",
+   "title": "Sweep in kit/ledger.py: close fixed rows, flag dead names, list unchecked, archive come-backs"
+  },
+  {
+   "n": 2,
+   "status": "done",
+   "title": "Fix K5, check for K3"
+  },
+  {
+   "n": 3,
+   "status": "done",
+   "title": "Wire into kit.py lessons check and the stop hook (only changes)"
+  },
+  {
+   "n": 4,
+   "status": "done",
+   "title": "Tests from the intent cases + map module"
+  }
+ ],
  "task": "Memory that names something a part already fixed is noise that steers sessions wrong. `kit.py lessons check` covers the memory entries (today: K5 fails its own check, test_launch AttachedBoardFromConfig; K3 has no check). Extend it to the ledger (.board/memory/ledger.md and archive), the rules the hooks and guides print, and the workflow file: an entry whose check passes because the problem is fixed in code is closed (moved to archive with the commit that fixed it); one that names a file, function, command or config key that no longer exists is flagged; one with no check is listed. Run it at session end (the stop hook, zero model tokens) and print only changes. Fix K5 (its test or the entry) and give K3 a check. Tests: a fixture ledger with a fixed entry, a dead reference and an unchecked one.\n",
  "title": "Memory, ledger and rules that name what a part fixed are closed or flagged by themselves",
  "train": "no-sleeping-work",
- "updated_at": "2026-12-04T12:55:08Z",
+ "updated_at": "2026-12-04T12:58:50Z",
  "work_branch": "main",
  "working_by": "owner"
 }

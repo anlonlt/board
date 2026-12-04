@@ -1,6 +1,7 @@
 {
  "artifacts": [
   ".board/map/modules/part-lifecycle.json",
+  ".board/memory/redo/gt2-goal-test-counts-a-git-subprocess-on-thi.jsonl",
   "scripts/kit.py",
   "tests/test_gt2_goal_git_subprocess.py"
  ],
@@ -8,15 +9,15 @@
   "11 of 11 GT2 tests pass; 6 of them fail with the fix taken out (revert), stress tests included",
   "65 of 65 map anchors of part-lifecycle resolve"
  ],
- "body": "A goal test that reads this repo's real history through git (in the repo, or in a shared clone of it) now counts as reading real data, so LG2's done is no longer refused for it. A test that only reads a repo it built itself is still refused, and git housekeeping on this repo (checking the current commit, status, settings) proves nothing.\n\n### What changed\n- The probe that runs a [goal] case's tests now records each process it starts with the directory it ran in (`git`), beside the old one-line `procs`.\n- classify_data adds `git_reads`: a git command that reads content (cat-file, show, log, diff, ls-tree, grep, blame, rev-list, merge-base, for-each-ref, describe, archive, shortlog, name-rev) counts when it runs in this repo (its working directory, `-C`, `--git-dir`), or in a clone the same test made from this repo (`--shared`, plain local, `file://`, a clone of that clone).\n- `_git_call` reads argv lists and shell strings alike (`sh -c \"cd X && LC_ALL=C /usr/bin/git show ...\"`), skips global options with values (`-c log.x=1` is not `log`).\n\n### What stays a fixture\n- git init + commit + cat-file in a temporary directory, and a shared clone of that temporary repo (even named like this repo).\n- plumbing on this repo: rev-parse, status, config, symbolic-ref, update-ref, help.\n\n### Tests (tests/test_gt2_goal_git_subprocess.py)\nEach case runs goal-test itself (its probe in another process) on a demo project with a trunk and a step branch: I1 (-C and cwd), stress I1 (shell string, absolute git, env prefix), I2 (clone --shared), stress I2 (file:// clone, then a clone of it), I3 and stress I3 (fixture repo, its shared clone), I4 and stress I4 (plumbing, option values), I6 [goal] (this repo's own history through a shared clone) and stress I6 (the real probe on this repo: real only through git, nothing real without its git processes).",
+ "body": "A goal test that reads this repo's real history through git (in the repo, or in a shared clone of it) now counts as reading real data, so LG2's done is no longer refused for it. A test that only reads a repo it built itself is still refused, and git housekeeping on this repo (checking the current commit, status, settings) proves nothing.\n\n### What changed\n- The probe that runs a [goal] case's tests now records each process it starts with the directory it ran in (`git`), beside the old one-line `procs`.\n- classify_data adds `git_reads`: a git command that reads content (cat-file, show, log, diff, ls-tree, grep, blame, rev-list, merge-base, for-each-ref, describe, archive, shortlog, name-rev) counts when it runs in this repo (its working directory, `-C`, `--git-dir`), or in a clone the same test made from this repo (`--shared`, plain local, `file://`, a clone of that clone).\n- `_git_call` reads argv lists and shell strings alike (`sh -c \"cd X && LC_ALL=C /usr/bin/git show ...\"`), skips global options with values (`-c log.x=1` is not `log`).\n\n### What stays a fixture\n- git init + commit + cat-file in a temporary directory, and a shared clone of that temporary repo (even named like this repo).\n- plumbing on this repo: rev-parse, status, config, symbolic-ref, update-ref, help.\n\n### Tests (tests/test_gt2_goal_git_subprocess.py)\nEach case runs goal-test itself (its probe in another process) on a demo project with a trunk and a step branch: I1 (-C and cwd), stress I1 (shell string, absolute git, env prefix), I2 (clone --shared), stress I2 (file:// clone, then a clone of it), I3 and stress I3 (fixture repo, its shared clone), I4 and stress I4 (plumbing, option values), I6 [goal] (this repo's own history through a shared clone) and stress I6 (the real probe on this repo: real only through git, nothing real without its git processes).\n\n### The loop, and its cause (fixed after it)\ndone refused three times; the last, because the check failed in done's own copy of the work, a detached git worktree. There `.git` is a file, so a shared clone of the checkout gets no objects and the I6 test's `git log` failed. The I6 test now clones this repo's git dir (`--git-common-dir`), and goal-test counts that git dir as this repo too. All 11 tests pass here and in a worktree copy made the way done makes it; done was not run again while the loop decision is pending.",
  "branch": "gt2",
  "breaks": "revert c939b9b9",
  "check": "python3 -I tests/test_gt2_goal_git_subprocess.py -v",
  "checkpoint": {
-  "at": "2026-12-04T12:56:24Z",
+  "at": "2026-12-04T13:02:12Z",
   "branch": "gt2",
   "pushed": true,
-  "sha": "18fc9f71"
+  "sha": "4d36087f"
  },
  "column": "info",
  "created_at": "2026-12-04T12:46:08Z",
@@ -28,7 +29,7 @@
  },
  "from": "orchestrator",
  "handoff": "- LG2 (branch lg2): rerun `kit.py done` once GT2 is on the trunk; its I4 and I6 tests read git through `git -C ROOT cat-file` and `git clone --shared`, now counted\n- goal-test's real list now carries labels like `this repo through git (cat-file)` / `(log in a clone of it)` beside file paths",
- "heartbeat": "2026-12-04T12:56:24Z",
+ "heartbeat": "2026-12-04T13:02:12Z",
  "intent": {
   "at": "2026-12-04T12:48:13Z",
   "cases": [
@@ -96,9 +97,10 @@
  "landed_at": "2026-12-04T12:47:19Z",
  "launched_at": "2026-12-04T12:46:34Z",
  "loop": {
-  "at": "2026-12-04T12:56:24Z",
+  "at": "2026-12-04T13:02:10Z",
   "checkpoint": {
-   "branch": "gt2"
+   "branch": "gt2",
+   "pushed": true
   },
   "decision": "pending",
   "evidence": [
@@ -143,7 +145,7 @@
  "task": "1. goal-test refuses a case whose test reads this repo's real git through git subprocesses (clone --shared, cat-file): it does not count those as reading real data. Count a git subprocess run on ROOT (or a clone --shared of it) as reading this repo. 2. A test: a case that reads real git only through a subprocess passes; a fixture-only case still fails. The loop-guard step on branch lg2 waits on this to finish its done.",
  "title": "goal-test counts a git subprocess on this repo as reading real data",
  "train": "enforced-memory",
- "updated_at": "2026-12-04T12:56:24Z",
+ "updated_at": "2026-12-04T13:02:12Z",
  "verdict": "Done: goal-test now counts git reading this repo, directly or in a clone of it, as real data; a fixture-only case and plumbing-only git still fail.",
  "work_branch": "main",
  "working_by": "owner"
