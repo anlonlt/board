@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T03:48:16Z",
+ "created_at": "2026-12-04T03:48:50Z",
  "rows": [
   {
    "also": [],
@@ -18,7 +18,8 @@
     "CL71",
     "CL72",
     "CL73",
-    "G2F-CL72"
+    "G2F-CL72",
+    "CL67"
    ],
    "parent": "",
    "part": "P-board-data",
@@ -107,20 +108,6 @@
    "prompt": "",
    "session": "",
    "state": "idle",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [
-    "NL1",
-    "q-nl1-may-the-kit-open-and-merge-a-pull-re"
-   ],
-   "parent": "",
-   "part": "P-no-loops",
-   "post": "q-nl1-may-the-kit-open-and-merge-a-pull-re",
-   "prompt": "",
-   "session": "",
-   "state": "you",
    "store": []
   },
   {
@@ -287,7 +274,19 @@
     "CL89",
     "CL92",
     "G2F-CL83",
-    "G2F-CL89"
+    "G2F-CL89",
+    "RED-TRAIN-AND-TASK-TRAIN",
+    "RED-PLATFORM-MATRIX",
+    "RED-MAP5-GOAL",
+    "RED-MAP",
+    "RED-MAP-DONE",
+    "RED-M19-FOUND-WORK",
+    "RED-M10-FIX-KINDS",
+    "RED-LANDING",
+    "RED-EM2-LEDGER-CHECKS",
+    "RED-CL92-APPEND-MERGE",
+    "RED-CL51-COMPUTER-ARTIFA",
+    "RED-CARTE-DU-BOARD"
    ],
    "parent": "",
    "part": "P-green-main",
@@ -311,6 +310,20 @@
    "prompt": "",
    "session": "",
    "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [
+    "NL1",
+    "q-nl1-may-the-kit-open-and-merge-a-pull-re"
+   ],
+   "parent": "",
+   "part": "P-no-loops",
+   "post": "q-nl1-may-the-kit-open-and-merge-a-pull-re",
+   "prompt": "",
+   "session": "",
+   "state": "you",
    "store": []
   },
   {
@@ -1469,6 +1482,17 @@
    "also": [],
    "children": [],
    "parent": "P-board-data",
+   "part": "CL67",
+   "post": "cl67-the-orchestrator-s-push-never-sends-the",
+   "prompt": "",
+   "session": "session_01AE1HGkb5xkT6KvbCbaF2kz",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-board-data",
    "part": "CL69",
    "post": "cl69-a-real-project-run-is-done-where-harmoni",
    "prompt": "",
@@ -1853,6 +1877,17 @@
   {
    "also": [],
    "children": [],
+   "parent": "P-green-main",
+   "part": "RED-TRAIN-AND-TASK-TRAIN",
+   "post": "red-train-an-red-on-main-tests-test-train-and-task-tr",
+   "prompt": "",
+   "session": "",
+   "state": "held",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
    "parent": "P-reviews",
    "part": "G1",
    "post": "g1-the-owner-s-goal-is-tested-on-real-data",
@@ -1990,7 +2025,7 @@
    "post": "map3-step-0-s-carte-states-each-situation-s-t",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "idle",
    "store": []
   },
   {
@@ -2051,6 +2086,28 @@
   {
    "also": [],
    "children": [],
+   "parent": "P-green-main",
+   "part": "RED-CL92-APPEND-MERGE",
+   "post": "red-cl92-app-red-on-main-tests-test-cl92-append-merge",
+   "prompt": "",
+   "session": "session_01AE1HGk8QMysSRaGweEiXKv",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-M10-FIX-KINDS",
+   "post": "red-m10-fix-red-on-main-tests-test-m10-fix-kinds-py",
+   "prompt": "",
+   "session": "session_01AE1HGgvDnvc9XBvf3x6FB8",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
    "parent": "P-enforced-memory",
    "part": "LW1",
    "post": "lw1-one-board-write-per-launch-and-per-new-s",
@@ -2084,12 +2141,100 @@
   {
    "also": [],
    "children": [],
-   "parent": "P-no-loops",
-   "part": "q-nl1-may-the-kit-open-and-merge-a-pull-re",
-   "post": "q-nl1-may-the-kit-open-and-merge-a-pull-re",
+   "parent": "P-green-main",
+   "part": "RED-M19-FOUND-WORK",
+   "post": "red-m19-foun-red-on-main-tests-test-m19-found-work-py",
    "prompt": "",
    "session": "",
-   "state": "you",
+   "state": "held",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-CARTE-DU-BOARD",
+   "post": "red-carte-du-red-on-main-tests-test-carte-du-board-py",
+   "prompt": "",
+   "session": "",
+   "state": "held",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-EM2-LEDGER-CHECKS",
+   "post": "red-em2-ledg-red-on-main-tests-test-em2-ledger-checks",
+   "prompt": "",
+   "session": "",
+   "state": "held",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-MAP",
+   "post": "red-map-red-on-main-tests-test-map-py",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-LANDING",
+   "post": "red-landing-red-on-main-tests-test-landing-py",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-MAP5-GOAL",
+   "post": "red-map5-goa-red-on-main-tests-test-map5-goal-py",
+   "prompt": "",
+   "session": "",
+   "state": "held",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-PLATFORM-MATRIX",
+   "post": "red-platform-red-on-main-tests-test-platform-matrix-p",
+   "prompt": "",
+   "session": "",
+   "state": "held",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-MAP-DONE",
+   "post": "red-map-done-red-on-main-tests-test-map-done-py",
+   "prompt": "",
+   "session": "",
+   "state": "held",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-CL51-COMPUTER-ARTIFA",
+   "post": "red-cl51-com-red-on-main-tests-test-cl51-computer-art",
+   "prompt": "",
+   "session": "",
+   "state": "held",
    "store": []
   },
   {
@@ -2102,8 +2247,19 @@
    "session": "session_01AE1HGkDQVJNyjQEGAKBHiU",
    "state": "running",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-no-loops",
+   "part": "q-nl1-may-the-kit-open-and-merge-a-pull-re",
+   "post": "q-nl1-may-the-kit-open-and-merge-a-pull-re",
+   "prompt": "",
+   "session": "",
+   "state": "you",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T03:48:16Z"
+ "updated_at": "2026-12-04T03:48:50Z"
 }
