@@ -2634,6 +2634,48 @@ def artifact_posts(pids, url=None, token=None, again=False):
     return out, sent + wc
 
 
+OF1_PIN = "<the version the read just above names for %s>"
+
+
+def artifact_fields(items):
+    """OF1 (orchestrator 6, 2026-12-04: 6 of its writes refused for a stale version while 18 parts wrote their posts):
+    the orchestrator's own fields on parts' posts (a loop decision, a claim, a hold) as ONE fresh read and, right after
+    it, ONE narrow `update` of only those fields, pinned to the version that read names. Never the post's other fields
+    (the part's stand), never the local copy's version (stale by minutes). items: [(pid, fields, drop)]. (text, calls)."""
+    board, pre, base_dir = artifact_url(), _art_prefix(), _art_dir()
+    if not board:
+        raise Conflict("no Artifact board in this repo's config: the local board is the board")
+    items = [(pid, dict(f or {}), tuple(d or ())) for pid, f, d in items if pid]
+    if not items:
+        return "", []
+    writes = []
+    for pid, fields, drop in items:
+        data = dict(fields, **{k: {"__delete__": True} for k in drop})
+        f = os.path.join(base_dir, "out", "fields", pid + ".json")
+        os.makedirs(os.path.dirname(f), exist_ok=True)
+        write_doc(f, data)
+        base = _read_json(_base_path("posts", pid))
+        if isinstance(base, dict):                    # landed: the base holds them, so `artifact post` never resends them
+            sent = {k: v for k, v in dict(base, **fields).items() if k not in drop}
+            os.makedirs(os.path.dirname(_sent_path("posts", pid)), exist_ok=True)
+            write_doc(_sent_path("posts", pid), sent)
+        writes.append({"action": "update", "url": board, "collection": pre + "posts", "doc_id": pid, "file_path": f,
+                       "if_version": OF1_PIN % pid})
+    out = os.path.join(base_dir, "in")
+    if len(items) == 1:
+        reads = [{"action": "get", "url": board, "collection": pre + "posts", "doc_id": items[0][0], "out_dir": out}]
+    else:
+        reads = read_calls_for([(pid, _read_json(_base_path("posts", pid)) or {}) for pid, _, _ in items])
+    wc = batch_calls(writes)
+    ids = " ".join(pid for pid, _, _ in items)
+    text = ("# Your fields on post%s %s to the Artifact (OF1: only yours, the part's stand): %d read, then at once %d "
+            "write(s)\n\n" % ("s" if len(items) > 1 else "", ids, len(reads), len(wc)) +
+            calls_text(reads + wc, "nothing. Make the write right after the read, putting in `if_version` the version "
+                       "that read names for that post (the only value you fill in). Refused (a part wrote in between): "
+                       "make the same read and write again."))
+    return text, reads + wc
+
+
 def _local_doc(url, token, coll, did):
     try:
         d = _board_request(url, "doc/%s/%s" % (coll, urllib.parse.quote(did, safe="")), token=token)
@@ -3237,9 +3279,10 @@ LAST_MESSAGE_LINE = ("- After that send (or `unreached`), your next and last cha
                      "before it, no summary; the post holds the result.")
 
 
-def _owner_write(pid, fields, url=None, token=None, drop=(), push=True):
+def _owner_write(pid, fields, url=None, token=None, drop=(), push=True, narrow=False):
     """Merge `fields` into a post of the local board (`drop`: written as null, which reads as absent); with an attached
-    Artifact board on the web, the batch too."""
+    Artifact board on the web, the batch too. `narrow` (OF1, the orchestrator's own fields on a part's post): only
+    these fields go, pinned to a read made just before (artifact_fields), never the whole post's delta."""
     url = url or local_board_url()
     token = _resolve_board_token(token)
     try:
@@ -3251,7 +3294,8 @@ def _owner_write(pid, fields, url=None, token=None, drop=(), push=True):
     out = {"ok": True, "post": pid, "data": data}
     if push and artifact_here():
         try:
-            out["post_calls"] = artifact_post(pid, url=url, token=token)[0]    # CL91: that post's own pinned write
+            out["post_calls"] = (artifact_fields([(pid, fields, drop)])[0] if narrow else
+                                 artifact_post(pid, url=url, token=token)[0])    # CL91: that post's own pinned write
         except Exception as e:
             out["push_error"] = str(e)
     return out
@@ -3299,6 +3343,7 @@ def claim_many(pids, url=None, token=None):
             # that left it on the retired orchestrator sent QU1's Done there
             fields["session_id"] = me["orchestrator"]
         r = _owner_write(pid, fields, url=url, token=token, drop=("orchestrator_unreached",), push=False)
+        r["fields"] = fields
         if r.get("ok"):
             sid = str(r["data"].get("session_id") or "")
             r["tell"] = ("message the part%s: \"%s on %s claimed post %s: report to it from now on (`kit.py resume --role "
@@ -3309,7 +3354,8 @@ def claim_many(pids, url=None, token=None):
     calls = ""
     if done and artifact_here():
         try:
-            calls = artifact_posts(done, url=url, token=token)[0]     # CB1: one read, one batch, for all of them
+            # CB1: one read, one batch, for all of them; OF1: only the claim's fields, pinned to that fresh read
+            calls = artifact_fields([(r["post"], r["fields"], ("orchestrator_unreached",)) for r in rs if r.get("ok")])[0]
         except Exception as e:  # noqa: BLE001 - written here; the post's own write is printed again by hand
             for r in rs:
                 if r.get("ok"):
@@ -3595,12 +3641,35 @@ def loop_decide(pid, decision, note="", url=None, token=None):
         cur = (d.get("data") or {}).get("loop") or {}
     except Exception:
         cur = {}
-    return loop_write(pid, dict(cur, decision=decision, note=str(note)[:300], decided_at=_now_z()), url=url, token=token)
+    return _owner_write(pid, {"loop": dict(cur, decision=decision, note=str(note)[:300], decided_at=_now_z())}, url=url,
+                        token=token, narrow=True)     # OF1: the orchestrator's field only, pinned to a fresh read
+
+
+def loop_read(pid, url=None, token=None, root=None):
+    """OF1 (orchestrator 6 recorded 4 false loops with a bare `kit.py loop <post>`): a call with neither --kind nor
+    --decide is a read. It prints the loop on the post and the one the hook found here, and writes nothing."""
+    try:
+        d = _board_request(url or local_board_url(), "doc/posts/" + urllib.parse.quote(pid, safe=""), token=_resolve_board_token(token))
+        cur = (d.get("data") or {}).get("loop") if d.get("exists") else None
+    except Exception:  # noqa: BLE001 - no board here: only what the hook found
+        cur = None
+    return {"ok": True, "post": pid, "read": True, "loop": cur if isinstance(cur, dict) else {},
+            "found": _loop_found(pid, root=root)}
 
 
 def loop_text(r):
     if not r.get("ok"):
         return "Not written: %s\n" % r.get("error")
+    if r.get("read"):                                  # OF1: a bare call wrote nothing
+        lp, f = r.get("loop") or {}, r.get("found") or {}
+        out = ["loop on %s: %s" % (r["post"], "%s (%s), decision %s" % (lp.get("kind"), lp.get("why"), lp.get("decision"))
+                                   if lp else "none recorded")]
+        if f.get("kind"):
+            out.append("  the hook found here: %s (%s)" % (f.get("kind"), f.get("why") or ""))
+        out.append("Nothing written (a bare call is a read). A part records its loop: `python3 -I .kit/kit.py loop %s --kind "
+                   "\"%s\"`; the orchestrator decides: `--decide wait|rebase|owner|fix-kit|continue`." % (
+                       r["post"], f.get("kind") or "<kind>"))
+        return "\n".join(out) + "\n"
     lp = r.get("loop") or (r.get("data") or {}).get("loop") or {}
     out = ["loop on %s: %s (%s), decision %s" % (r["post"], lp.get("kind"), lp.get("why"), lp.get("decision"))]
     out += ["  evidence: " + e for e in lp.get("evidence") or []]
@@ -3680,7 +3749,7 @@ def inherit_lines(posts, url=None, token=None):
                      review_orchestrator_device=me["orchestrator_device"])
         if not f:
             continue
-        r = _owner_write(pid, dict(f, inherited_from=old), url=url, token=token)
+        r = _owner_write(pid, dict(f, inherited_from=old), url=url, token=token, narrow=True)
         (took if r.get("ok") else failed).append(pid)
     if not failed:
         try:
@@ -8914,7 +8983,7 @@ def hold(pid, why="", release=False, url=None, token=None):
         return {"ok": False, "post": pid, "error": "no post %s on this board" % pid}
     if release:
         prev = str(p.get("held_prev_status") or "planned")
-        return _owner_write(pid, {"status": prev}, url=url, token=token, drop=("held", "held_prev_status"))
+        return _owner_write(pid, {"status": prev}, url=url, token=token, drop=("held", "held_prev_status"), narrow=True)
     why = re.sub(r"\s+", " ", str(why or "")).strip()
     if len(why) < 8:
         return {"ok": False, "post": pid, "error": "a hold needs its reason, in words the owner reads: --why \"...\""}
@@ -8923,7 +8992,7 @@ def hold(pid, why="", release=False, url=None, token=None):
               "status": "held: " + why[:120]}
     if not STEP_HELD.match(st):
         fields["held_prev_status"] = st
-    return _owner_write(pid, fields, url=url, token=token)
+    return _owner_write(pid, fields, url=url, token=token, narrow=True)
 
 
 HANDOVER_WAIT = re.compile(r"((?:[A-Z]{1,4}\d+[a-z]?)(?:\s*(?:,|and|&|\+)\s*(?:[A-Z]{1,4}\d+[a-z]?))*)\s+(?:still\s+)?"
@@ -10056,7 +10125,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
                 out["redo"]["raised"] = rd["raised"]
             if rd.get("loop"):                    # LG1: said to the orchestrator that launches it, and on the post
                 out["loop"] = rd["loop"]
-                loop_write(pid, dict(rd["loop"], decision="pending"))
+                _owner_write(pid, {"loop": dict(rd["loop"], decision="pending")}, narrow=True)   # OF1: the orchestrator's field
     if not session_id and not take and not cont:
         if _rule("leader_role", pl) == "subordinate":
             # Local-leader precedence (CL82: the leader_role row, not the launch mode): while a local orchestrator's
@@ -11410,7 +11479,7 @@ COMMANDS = [
     ("launch and finish", "kit.py launch <post>", "start a part: post in progress, Trains row running, then claude --bg or the create_session call"),
     ("launch and finish", "kit.py claim <post>", "take a step explicitly: your address on its post; its part and review report to you (CL49)"),
     ("launch and finish", "kit.py hold <post> --why W [--release]", "a start-now step not launched yet, with the reason the owner reads (on the post, in resume and the queue, CL62)"),
-    ("launch and finish", "kit.py loop <post> [--decide D]", "LG1: a part stopped by a loop reports it (kind, evidence, branch pushed, \"Loop: check post <id>\"); the orchestrator decides with --decide"),
+    ("launch and finish", "kit.py loop <post> --kind K | --decide D", "LG1: a part stopped by a loop reports it with --kind (kind, evidence, branch pushed, \"Loop: check post <id>\"); the orchestrator decides with --decide; a bare call only reads (OF1)"),
     ("launch and finish", "kit.py unreached <post> --why W", "a part (or review) could not reach its orchestrator: the post says so, every orchestrator's resume lists it"),
     ("launch and finish", "kit.py capacity / device.py run -- <cmd>", "the device's session cap / run a heavy job when it fits in memory"),
     ("launch and finish", "kit.py intent <post>", "before any code: his goal and at least 3 cases beyond the literal task (one [outside]) from the form onto the post; done refuses a case with no test or no stress test"),
@@ -13708,6 +13777,19 @@ def first_resume_lines(posts, n=3):
         for at, pid, p in rows for r in [p["first_resume"]]]
 
 
+def hook_limits_line():
+    """OF1 (orchestrator 6 met these refusals by trial, 2026-12-04): what the hooks refuse, in one line, said before the
+    orchestrator's first command."""
+    try:
+        n = min(int((_kit_config().get("kit") or {}).get("limits", {}).get("message_chars") or 200), 200)
+    except Exception:  # noqa: BLE001
+        n = 200
+    return ("Hook limits (each refused, never retried by trial): `kit.py resume` is read whole, never piped, cut or "
+            "redirected; a send_message is at most %d characters (a pointer to a post, no table or code block); an "
+            "ArtifactData get, list or query names an `out_dir`, and a list or query a `where` or a `limit`; "
+            "`kit.py loop <post>` alone only reads." % n)
+
+
 def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=None, now=None):
     """`kit.py resume --role R`: what that role needs and nothing else (CL32), so a session starts from this alone."""
     if role not in ROLES:
@@ -13723,6 +13805,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         pass
     out = []
     if role == "orchestrator":
+        out += [hook_limits_line(), ""]               # OF1: the hooks' limits, before any command is printed
         lrole = _rule("leader_role", cli)
         if lrole == "local" and _may_write_mirror(m):
             # CL82: every local orchestrator (CLI and agy alike, no template step) claims or renews the lease here
@@ -15147,7 +15230,8 @@ def main(argv=None):
         return 0 if r.get("ok") else 1
     if a.cmd == "loop":
         r = (loop_decide(a.post, a.decide, a.note, url=a.board_url, token=a.token) if a.decide else
-             loop_report(a.post, kind=a.kind, why=a.why, evidence=a.evidence or None, push=not a.no_push, url=a.board_url, token=a.token))
+             loop_report(a.post, kind=a.kind, why=a.why, evidence=a.evidence or None, push=not a.no_push, url=a.board_url, token=a.token)
+             if a.kind else loop_read(a.post, url=a.board_url, token=a.token))   # OF1: a bare call only reads
         print(json.dumps({k: v for k, v in r.items() if k != "data"}, ensure_ascii=False, indent=1, default=str) if a.json else loop_text(r), end="")
         if a.json:
             print()
