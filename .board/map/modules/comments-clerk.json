@@ -1,0 +1,46 @@
+{
+ "about": "the owner's comments reaching the right session: inbox, route, reply, the clerk's loop",
+ "files": [
+  "kit/claude-cli/clerk.template.md",
+  "kit/claude/clerk.template.md",
+  "kit/clerk/*"
+ ],
+ "entries": [
+  {
+   "ask": "the owner commented: which session gets it",
+   "read": [
+    "cmd:board_cli.py inbox",
+    "cmd:board_cli.py comments route",
+    "kit/board/board_cli.py::main"
+   ],
+   "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  },
+  {
+   "ask": "answer the owner in his thread",
+   "read": [
+    "cmd:board_cli.py reply"
+   ],
+   "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  },
+  {
+   "ask": "the clerk's loop: wait, route, mark seen, check pending",
+   "read": [
+    "cmd:board_cli.py comments next",
+    "kit/clerk/clerk_pending.py::run",
+    "kit/clerk/clerk_pending.py::answered"
+   ],
+   "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  }
+ ],
+ "pipes": [
+  {
+   "from": "kit/clerk/clerk.template.md",
+   "to": "kit/board/board_cli.py",
+   "kind": "runs",
+   "check": "cmd:board_cli.py comments next",
+   "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  }
+ ],
+ "traps": [],
+ "known_false": []
+}

@@ -1,0 +1,87 @@
+{
+ "about": "the board's posts and comments as stored: the local server, board_cli, who may write what",
+ "files": [
+  ".kit/hooks/kit_board_guard.py",
+  ".kit/kit.py",
+  "kit/hooks/kit_board_guard.py",
+  "scripts/kit.py",
+  "tests/test_cl30_kit_scripts.py",
+  "tests/test_cl51_computer_artifact.py",
+  "tests/test_handoff.py",
+  "tests/test_launch.py"
+ ],
+ "entries": [
+  {
+   "ask": "CL79: the one rule for 'mine' (status, unsent, push): a change in the board's changes log whose actor carries this session's id; seeds, card rebuilds and other sessions never count",
+   "read": [
+    "scripts/kit.py::change_is_mine",
+    "test:tests/test_handoff.py"
+   ],
+   "by": "cl79-the-stop-check-counts-only-this-session",
+   "was": "rule:change-is-mine"
+  },
+  {
+   "ask": "CL67, kept by CL91: no session sends posts/_dashboard or posts/_trains (kit-cards writes them, live); `kit.py artifact post <id>` writes that one post (and its own comments), launch included",
+   "read": [
+    "text:scripts/kit.py::CL67: the Trains card is the kit-cards rebuild's",
+    "test:tests/test_launch.py"
+   ],
+   "by": "cl67-the-orchestrator-s-push-never-sends-the",
+   "was": "rule:cards-never-pushed"
+  },
+  {
+   "ask": "read or write a post from a script",
+   "read": [
+    "cmd:board_cli.py get",
+    "cmd:board_cli.py update",
+    "kit/board/board_cli.py::main"
+   ],
+   "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  },
+  {
+   "ask": "a post write refused (a wrong target, a proof, an owner's comment)",
+   "read": [
+    "kit/board/post_gate.py::check_post",
+    "kit/board/post_gate.py::check_target",
+    "kit/board/post_gate.py::check_comment"
+   ],
+   "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  },
+  {
+   "ask": "the board server answers health and serves the page",
+   "read": [
+    "route:/_api/health",
+    "kit/board/board_server.py"
+   ],
+   "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  }
+ ],
+ "pipes": [
+  {
+   "from": "scripts/kit.py",
+   "to": "scripts/kit.py::change_is_mine",
+   "kind": "enforced-by",
+   "check": "scripts/kit.py::change_is_mine"
+  },
+  {
+   "from": "scripts/kit.py::change_is_mine",
+   "to": "test:tests/test_handoff.py",
+   "kind": "proved-by",
+   "check": "test:tests/test_handoff.py"
+  },
+  {
+   "from": "scripts/kit.py",
+   "to": "text:scripts/kit.py::CL67: the Trains card is the kit-cards rebuild's",
+   "kind": "enforced-by",
+   "check": "text:scripts/kit.py::CL67: the Trains card is the kit-cards rebuild's"
+  },
+  {
+   "from": "text:scripts/kit.py::CL67: the Trains card is the kit-cards rebuild's",
+   "to": "test:tests/test_launch.py",
+   "kind": "proved-by",
+   "check": "text:tests/test_launch.py::CL67: the Trains card"
+  }
+ ],
+ "traps": [],
+ "known_false": []
+}

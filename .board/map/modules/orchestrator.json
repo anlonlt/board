@@ -1,0 +1,82 @@
+{
+ "about": "the orchestrator's session: resume --role orchestrator, the lease, launching parts, its refused errors",
+ "files": [
+  "install.py",
+  "kit/board/board_cli.py",
+  "kit/board/post_gate.py",
+  "kit/end_session.py",
+  "kit/handover.py",
+  "kit/hook.py",
+  "kit/hooks/kit_orchestrator_guard.py",
+  "kit/hooks/kit_owner_signal.py",
+  "kit/hooks/kit_queue_stop.py",
+  "kit/web_takeover.py",
+  "scripts/kit.py",
+  "tests/test_local_leader.py",
+  "tests/test_m16_orchestrator_errors.py"
+ ],
+ "entries": [
+  {
+   "ask": "M16: the orchestrator's repeated errors are kit refusals: an update to a missing post or a second post for one step (F32/F45), step new naming an open step without --after (F27), a real_project overwritten without real_project_why (F28), a reply under another orchestrator's post (F29), a successor orchestrator without source_url (F31); resume lists steps promised and not added (F30/F44); the owner's corrections and waste go to the ledger (kit_owner_signal.py); the orchestrator's Stop (kit.py queue --gate) is refused while a review's finding has no step, no `kit.py acted` record and no trunk commit citing it, listed first in resume",
+   "read": [
+    "test:tests/test_m16_orchestrator_errors.py"
+   ],
+   "by": "m16-the-orchestrator-s-repeated-errors-becom",
+   "was": "rule:orchestrator-errors-refused"
+  },
+  {
+   "ask": "the local orchestrator leads (CL82): resume --role orchestrator claims or renews board/leader.json where leader_role is local; the orchestrator's stop renews or releases it, end_session releases its own; the web reads it through `kit.py leader state` (git only while a local part runs, one Artifact sync after)",
+   "read": [
+    "text:kit/end_session.py::\"leader\", \"release\", \"--mine\"",
+    "test:tests/test_local_leader.py"
+   ],
+   "by": "cl82-the-local-orchestrator-leads-cli-include",
+   "was": "lease:local-leader"
+  },
+  {
+   "ask": "where things stand, for the orchestrator",
+   "read": [
+    "scripts/kit.py::resume_role",
+    "cmd:kit.py resume"
+   ],
+   "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  },
+  {
+   "ask": "start a part on a step",
+   "read": [
+    "scripts/kit.py::launch",
+    "cmd:kit.py launch",
+    "scripts/kit.py::launch_text"
+   ],
+   "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  }
+ ],
+ "pipes": [
+  {
+   "from": "kit/board/post_gate.py",
+   "to": "test:tests/test_m16_orchestrator_errors.py",
+   "kind": "enforced-by",
+   "check": "kit/board/post_gate.py"
+  },
+  {
+   "from": "test:tests/test_m16_orchestrator_errors.py",
+   "to": "test:tests/test_m16_orchestrator_errors.py",
+   "kind": "proved-by",
+   "check": "test:tests/test_m16_orchestrator_errors.py"
+  },
+  {
+   "from": "kit/end_session.py",
+   "to": "text:kit/end_session.py::\"leader\", \"release\", \"--mine\"",
+   "kind": "releases",
+   "check": "text:kit/end_session.py::\"leader\", \"release\", \"--mine\""
+  },
+  {
+   "from": "text:kit/end_session.py::\"leader\", \"release\", \"--mine\"",
+   "to": "test:tests/test_local_leader.py",
+   "kind": "proved-by",
+   "check": "test:tests/test_local_leader.py"
+  }
+ ],
+ "traps": [],
+ "known_false": []
+}

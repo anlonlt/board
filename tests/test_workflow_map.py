@@ -247,10 +247,13 @@ class WorkflowMapAndStep0(unittest.TestCase):
         rc2, msg2 = kit_map.check(self.proj, out=out2, run_gens=False, home_dir=self.home)
         self.assertEqual(rc2, 0, msg2)
 
-        # Hand-editing .board/map-added.json to omit a check is caught by kit_map.check()
-        added_path = os.path.join(self.proj, kit_map.ADDED_REL)
+        # Hand-editing a module to add a thing with no check is caught by kit_map.check() (MAP6: modules, not map-added)
+        added_path = os.path.join(self.proj, kit_map.ADDED_REL, "external.json")
+        with open(added_path, encoding="utf-8") as fh:
+            mod = json.load(fh)
+        mod["things"].append({"id": "service:rogue", "kind": "external-service"})
         with open(added_path, "w", encoding="utf-8") as fh:
-            json.dump({"things": [{"id": "service:rogue", "kind": "external-service"}], "links": []}, fh)
+            json.dump(mod, fh)
         rc3, msg3 = kit_map.check(self.proj, out=out2, run_gens=False, home_dir=self.home)
         self.assertEqual(rc3, 1)
         self.assertIn("no check", msg3)
@@ -285,8 +288,8 @@ class WorkflowMapAndStep0(unittest.TestCase):
         self.assertTrue(os.path.isfile(os.path.join(wt_dir, ".git")))
         ext_wt = kit_map.scan_external(wt_dir, home_dir=self.home)
         self.assertIn("remote:origin", {t["id"] for t in ext_wt["things"]})
-        # Stress I2: corrupt .board/map-added.json causes check() and check_external() to fail cleanly
-        _write(self.proj, kit_map.ADDED_REL, "{not valid json")
+        # Stress I2: a corrupt domain module (MAP6: map-added.json folded into them) fails check() and check_external() cleanly
+        _write(self.proj, kit_map.ADDED_REL + "/external.json", "{not valid json")
         d, out = kit_map.build(self.proj, run_gens=False, home_dir=self.home)
         rc, msg = kit_map.check(self.proj, out=out, run_gens=False, home_dir=self.home)
         self.assertEqual(rc, 1)

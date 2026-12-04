@@ -1,0 +1,144 @@
+{
+ "about": "the committed memory: the ledger, lessons, themes enforced by checks, found work, redo causes",
+ "files": [
+  ".board/memory/archive/ledger.md",
+  ".board/memory/ledger.md",
+  ".kit/hooks/kit_owner_signal.py",
+  ".kit/kit.py",
+  ".kit/ledger.py",
+  "kit/hooks/kit_owner_signal.py",
+  "kit/ledger.py",
+  "kit/lessons.md",
+  "scripts/kit.py",
+  "scripts/ledger_em2_consolidate.py",
+  "tests/test_cl89_redo.py",
+  "tests/test_em1_enforced_memory.py",
+  "tests/test_em2_ledger_checks.py",
+  "tests/test_m10_fix_kinds.py",
+  "tests/test_m16_orchestrator_errors.py",
+  "tests/test_m19_found_work.py"
+ ],
+ "entries": [
+  {
+   "ask": "the kit's own lessons, shipped to every project as .kit/lessons.md",
+   "read": [
+    "text:install.py::rd(\"kit\", \"lessons.md\")"
+   ],
+   "by": "m3-done-keeps-the-map-each-part-checks-its",
+   "was": "lessons:kit"
+  },
+  {
+   "ask": "EM1: a theme of the ledger is enforced only by a check proved to fail under its break and still on main or the design step's branch; open themes stop launch, land and Stop; resume counts open entries by theme",
+   "read": [
+    "kit/ledger.py::theme_state",
+    "test:tests/test_em1_enforced_memory.py"
+   ],
+   "by": "em1-a-memory-entry-is-closed-only-by-a-check",
+   "was": "memory:design-gate"
+  },
+  {
+   "ask": "M19: the owner's corrections are logged for every role (part, review, clerk, orchestrator) with the role in the ledger entry (kit_owner_signal.py); done refuses a post whose handoff, not_checked or body names work to do that is not a planned step or marked `| not a step: <why>` (found_work); promised_steps reads every role's comments and posts",
+   "read": [
+    "test:tests/test_m19_found_work.py"
+   ],
+   "by": "m19-any-role-s-correction-is-logged-and-foun",
+   "was": "rule:found-work-planned"
+  },
+  {
+   "ask": "EM2: each repeated theme of the memory ledger has one live entry naming its check; the rest are in the archive with their successor and reason; a refusal of a checked theme adds no new ledger line (record_refusal -> theme_checked)",
+   "read": [
+    "scripts/kit.py::theme_checked",
+    "test:tests/test_em2_ledger_checks.py"
+   ],
+   "by": "em2-the-ledger-s-backlog-becomes-checks-dupl",
+   "was": "rule:ledger-one-entry-per-theme"
+  },
+  {
+   "ask": "D6 (the owner, 2026-12-01): a redo cause seen twice is handed to the step that hit it as a piece on its post, never a new step; `kit.py ledger design` needs --post",
+   "read": [
+    "text:scripts/kit.py::REFUSED (D6)",
+    "test:tests/test_em2_ledger_checks.py"
+   ],
+   "by": "em2-the-ledger-s-backlog-becomes-checks-dupl",
+   "was": "rule:d6-no-new-step"
+  },
+  {
+   "ask": "log a lesson or read what the project keeps between sessions",
+   "read": [
+    "kit/ledger.py",
+    "kit/lessons.md"
+   ],
+   "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  }
+ ],
+ "pipes": [
+  {
+   "from": "install.py",
+   "to": "text:install.py::rd(\"kit\", \"lessons.md\")",
+   "kind": "installs",
+   "check": "text:install.py::rd(\"kit\", \"lessons.md\")"
+  },
+  {
+   "from": "kit/ledger.py",
+   "to": "text:install.py::rd(\"kit\", \"lessons.md\")",
+   "kind": "reads",
+   "check": "text:kit/ledger.py::lessons.md"
+  },
+  {
+   "from": "kit/ledger.py",
+   "to": "kit/ledger.py::theme_state",
+   "kind": "enforced-by",
+   "check": "kit/ledger.py::theme_state"
+  },
+  {
+   "from": "kit/ledger.py::theme_state",
+   "to": "test:tests/test_em1_enforced_memory.py",
+   "kind": "proved-by",
+   "check": "text:tests/test_em1_enforced_memory.py::theme_state("
+  },
+  {
+   "from": "scripts/kit.py",
+   "to": "test:tests/test_m19_found_work.py",
+   "kind": "enforced-by",
+   "check": "scripts/kit.py::found_work"
+  },
+  {
+   "from": "kit/hooks/kit_owner_signal.py",
+   "to": "test:tests/test_m19_found_work.py",
+   "kind": "logs",
+   "check": "kit/hooks/kit_owner_signal.py"
+  },
+  {
+   "from": "test:tests/test_m19_found_work.py",
+   "to": "test:tests/test_m19_found_work.py",
+   "kind": "proved-by",
+   "check": "text:tests/test_m19_found_work.py::found_work("
+  },
+  {
+   "from": "scripts/kit.py",
+   "to": "scripts/kit.py::theme_checked",
+   "kind": "enforced-by",
+   "check": "scripts/kit.py::theme_checked"
+  },
+  {
+   "from": "scripts/kit.py::theme_checked",
+   "to": "test:tests/test_em2_ledger_checks.py",
+   "kind": "proved-by",
+   "check": "text:tests/test_em2_ledger_checks.py::record_refusal"
+  },
+  {
+   "from": "scripts/kit.py",
+   "to": "text:scripts/kit.py::REFUSED (D6)",
+   "kind": "enforced-by",
+   "check": "text:scripts/kit.py::REFUSED (D6)"
+  },
+  {
+   "from": "text:scripts/kit.py::REFUSED (D6)",
+   "to": "test:tests/test_em2_ledger_checks.py",
+   "kind": "proved-by",
+   "check": "text:tests/test_em2_ledger_checks.py::REFUSED (D6)"
+  }
+ ],
+ "traps": [],
+ "known_false": []
+}

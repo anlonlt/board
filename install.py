@@ -207,7 +207,7 @@ RETIRED = {".kit/agents/kit-cards.md": "the board server builds the cards; `kit.
 
 
 def append_merge_setup(t, mdir, dry, log):
-    """CL92: the files every part appends to (the memory ledger, the map's added things) merge by their driver, so a
+    """CL92: the file every part appends to (the memory ledger; MAP6 retired the map's added things) merges by its driver, so a
     part merging the trunk never stops on them: its lines in .gitattributes (committed with the project), its command in
     this clone's git config (each other clone gets it at its session start, `landing.py setup`)."""
     sys.path.insert(0, os.path.join(KIT, "kit"))
@@ -1364,6 +1364,7 @@ def main(argv=None):
     ins.put(".kit/end_session.py", rd("kit", "end_session.py"))
     ins.put(".kit/forks.py", rd("kit", "forks.py"))   # CL61: kit.py doctor names a project hook that shadows a kit hook
     ins.put(".kit/kit_map.py", rd("scripts", "kit_map.py"))   # M1: kit.py map, the project's map from its code
+    ins.put(".kit/map_modules.py", rd("scripts", "map_modules.py"))   # MAP6: the domain modules, anchored by name
     ins.put(".kit/test_guard.py", rd("kit", "test_guard.py"))  # CL48: a test run (KIT_TEST) writes only under a temp folder
     ins.put(".kit/usage.py", rd("scripts", "usage.py"))       # CL37: the usage ledger (kit.py usage)
     ins.put(".kit/kit_manifest.py", rd("kit", "kit_manifest.py"))  # CL71: the manifest, rebuilt where git has none

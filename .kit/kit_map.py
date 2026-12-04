@@ -20,6 +20,7 @@ installed in the project, nothing is written in it except the out folder.
 import ast
 import datetime
 import fnmatch
+import glob
 import hashlib
 import json
 import os
@@ -339,9 +340,11 @@ def read_ts(path, src):
             if re.search(r"(?:^|\n)\s*export\s+(?:async\s+)?(?:function\s+%s\b|const\s+%s\s*=)" % (mth, mth), s):
                 f["routes"].append({"method": mth, "path": rp})
     # calls to an API: a "/api/..." string, with its method and body when it sits in a fetch(...)
-    for m in re.finditer(r"""(["'`])(/api/[^"'`\s?#]*)""", s):
+    for m in re.finditer(r"""(["'`])(/_?api/[^"'`\s?#]*)""", s):
         url = m.group(2)
-        call = {"url": url, "line": _line(s, m.start()), "method": None, "body": None, "raw_at": m.start()}
+        call = {"url": url, "line": _line(s, m.start()), "method": None, "body": None, "raw_at": m.start(), "lit": url}
+        if url.endswith("/") and re.match(r"""[^"'`]*["'`]\s*\+""", s[m.end():m.end() + 80]):
+            call["url"] = url + "X"   # MAP5: "/_api/db/posts/" + id is a call to /_api/db/posts/[id]
         fm = s.rfind("fetch", max(0, m.start() - 60), m.start())
         if fm >= 0 and re.match(r"fetch\s*\(\s*$", s[fm:m.start()]):
             pe = _match(s, s.find("(", fm))
@@ -460,7 +463,137 @@ def read_py(path, src):
         elif isinstance(node, ast.If) and isinstance(node.test, ast.Compare) and \
                 isinstance(node.test.left, ast.Name) and node.test.left.id == "__name__":
             f["main"] = True
+    f["routes"].extend(_py_http_routes(tree))      # MAP5: http.server handlers (do_GET ... `if path == "/x"`)
+    if not f["routes"]:                            # a server's own path literals are not calls to it
+        f["calls"].extend(_py_api_calls(tree))
     return f
+
+
+# MAP5: a plain http.server project serves its routes from do_GET/do_POST/...: each `if path == "/x"`,
+# `path in ("/a", "/b")`, `path.startswith("/x/")` (and `.endswith("/y")` beside it) is one route.
+PY_HANDLER = re.compile(r"^do_(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)$")
+PY_AUTH_CALL = re.compile(r"auth|token|login|session|permission|role", re.I)
+API_URL = re.compile(r"^/_?api/[^\s\"'`]*$")
+API_IN = re.compile(r"^(?:https?://[^/\s]*)?(/_?api/.*)$", re.S)   # "/_api/x", "http://127.0.0.1:%d/_api/x"
+
+
+def _pathish(n):
+    """`path`, `req_path`, `self.path`, `parsed.path`: what holds the request's path."""
+    if isinstance(n, ast.Name):
+        return n.id == "path" or n.id.endswith("_path") or n.id.endswith("path") and len(n.id) <= 8
+    return isinstance(n, ast.Attribute) and n.attr == "path"
+
+
+def _strs(n):
+    if isinstance(n, ast.Constant) and isinstance(n.value, str):
+        return [n.value]
+    if isinstance(n, (ast.Tuple, ast.List, ast.Set)):
+        return [e.value for e in n.elts if isinstance(e, ast.Constant) and isinstance(e.value, str)]
+    return []
+
+
+def _branch_paths(test):
+    """The route paths one `if` test names, [] when it does not test the request's path."""
+    terms = test.values if isinstance(test, ast.BoolOp) and isinstance(test.op, ast.And) else [test]
+    exact, starts, ends = [], [], []
+    for t in terms:
+        if isinstance(t, ast.Compare) and len(t.ops) == 1 and _pathish(t.left):
+            if isinstance(t.ops[0], ast.Eq):
+                exact += _strs(t.comparators[0])[:1]
+            elif isinstance(t.ops[0], ast.In):
+                exact += _strs(t.comparators[0])
+        elif isinstance(t, ast.Call) and isinstance(t.func, ast.Attribute) and _pathish(t.func.value) and t.args:
+            if t.func.attr == "startswith":
+                starts += _strs(t.args[0])
+            elif t.func.attr == "endswith":
+                ends += _strs(t.args[0])
+    out = [x for x in exact if x.startswith("/")]
+    for a in [x for x in starts if x.startswith("/")]:
+        tails = [e for e in ends if e.startswith("/")]
+        if tails:
+            out += [a.rstrip("/") + "/[...mid]" + e for e in tails]
+        else:
+            out.append((a.rstrip("/") + "/[...rest]") if a.endswith("/") else a + "[...rest]")
+    return out
+
+
+def _py_http_routes(tree):
+    """[{method, path, handler, line, auth}] for each path branch of each do_<METHOD> handler. `handler` is the path
+    literal the code tests (the link's check: the file still holds it); `auth`: an auth call runs before the branch
+    in its handler, or inside the branch."""
+    out, seen = [], set()
+    for fn in ast.walk(tree):
+        if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)) or not PY_HANDLER.match(fn.name):
+            continue
+        method = PY_HANDLER.match(fn.name).group(1)
+
+        def auth_in(nodes):
+            for x in nodes:
+                for c in ast.walk(x):
+                    if isinstance(c, ast.Call):
+                        nm = c.func.attr if isinstance(c.func, ast.Attribute) else getattr(c.func, "id", "")
+                        if nm and PY_AUTH_CALL.search(nm):
+                            return True
+            return False
+        for br in ast.walk(fn):
+            if not isinstance(br, (ast.If, ast.IfExp)):
+                continue
+            paths = _branch_paths(br.test)
+            if not paths:
+                continue
+            before = [st for st in fn.body if st.lineno < br.lineno and not (isinstance(st, ast.If) and _branch_paths(st.test))]
+            body = br.body if isinstance(br.body, list) else [br.body]
+            auth = auth_in(before) or auth_in(body)
+            lit = [t for t in (br.test.values if isinstance(br.test, ast.BoolOp) else [br.test])]
+            for rp in paths:
+                if (method, rp) in seen:
+                    continue
+                seen.add((method, rp))
+                ev = rp.split("[", 1)[0].rstrip("/") or rp
+                for t in lit:   # the literal exactly as the code writes it
+                    for c in ast.walk(t):
+                        if isinstance(c, ast.Constant) and isinstance(c.value, str) and c.value.startswith("/") and \
+                                (c.value == rp or rp.startswith(c.value.rstrip("/"))):
+                            ev = c.value
+                            break
+                out.append({"method": method, "path": rp, "handler": ev, "line": br.lineno, "auth": auth})
+    return out
+
+
+def _py_api_calls(tree):
+    """[{url, line, method, body}] for each "/api/..." or "/_api/..." string a Python client sends: `call("GET",
+    "/_api/db/%s" % c)`, `base + "/_api/x/" + id`, f"/_api/x/{id}". The method is a verb argument of the call
+    around it, or its `method=` keyword; None when it names none (it then matches any)."""
+    parent = {}
+    for n in ast.walk(tree):
+        for ch in ast.iter_child_nodes(n):
+            parent[ch] = n
+    out = []
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Constant) and isinstance(n.value, str) and API_IN.match(n.value):
+            url, up, lit = API_IN.match(n.value).group(1), parent.get(n), n.value
+            if isinstance(up, ast.JoinedStr):
+                if up.values[0] is not n:
+                    continue
+                url = API_IN.match("".join(v.value if isinstance(v, ast.Constant) else "X" for v in up.values)).group(1)
+                n, up = up, parent.get(up)
+            url = re.sub(r"%[sdr]|\{[^}]*\}", "X", url.split("?", 1)[0].split("#", 1)[0])
+            if not API_URL.match(url):
+                continue
+            if isinstance(up, ast.BinOp) and isinstance(up.op, ast.Add) and up.left is n and url.endswith("/"):
+                url += "X"
+            while isinstance(up, (ast.BinOp, ast.JoinedStr)):
+                up = parent.get(up)
+            method = None
+            if isinstance(up, ast.Call):
+                for a in up.args:
+                    if isinstance(a, ast.Constant) and isinstance(a.value, str) and a.value.upper() in HTTP_METHODS and a.value.isupper():
+                        method = a.value
+                for kw in up.keywords:
+                    if kw.arg == "method" and isinstance(kw.value, ast.Constant) and isinstance(kw.value.value, str):
+                        method = kw.value.value.upper()
+            out.append({"url": url, "line": getattr(n, "lineno", 0), "method": method, "body": None, "lit": lit})
+    return out
 
 
 # ── readers: code is the first; others plug in with the same shape ─────────────────────────────────────────────
@@ -1214,7 +1347,8 @@ def folder_reader(root, all_files, cfg, taken=()):
 # ids, accounts/profiles, where secrets live — NEVER secret values) and a check (reachable, logged in, still exists, or
 # a browser probe with its last confirmed date).
 
-ADDED_REL = ".board/map-added.json"
+ADDED_REL = ".board/map/modules"   # MAP6: the domain modules (map-added.json folded into them)
+EXTERNAL_DOMAIN = "external"
 CONFIRM_DAYS = 14
 CHECK_KINDS = ("contains", "exists", "run", "probe")
 EXTERNAL_KINDS = ("runner", "external-cli", "browser-profile", "git-remote", "external-service", "external-datasource",
@@ -2116,17 +2250,72 @@ def workflow_reader(root, all_files, cfg, home_dir=None):
 
 # ── Added entries & live checks (M3-compatible .board/map-added.json + M9 external checks) ─────────────────────
 
+def _modules():
+    here = os.path.dirname(os.path.abspath(__file__))
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    import map_modules   # noqa: E402  (next to this file: scripts/ in the kit's repo, .kit/ in a project)
+    return map_modules
+
+
 def load_added(root):
-    """{"things": [...], "links": [...]} from <root>/.board/map-added.json ({} lists when there is none)."""
-    try:
-        with open(os.path.join(root, ADDED_REL), encoding="utf-8") as fh:
-            d = json.load(fh)
-    except FileNotFoundError:
-        d = {}
-    except (OSError, ValueError) as e:
-        return {"things": [], "links": [], "error": "%s does not read as JSON (%s)" % (ADDED_REL, e)}
-    return {"things": [t for t in (d.get("things") or []) if isinstance(t, dict)],
-            "links": [ln for ln in (d.get("links") or []) if isinstance(ln, dict)]}
+    """{"things": [...], "links": [...]}: the external things the domain modules hold (scanned services, browser probes,
+    each with its check and links), from <root>/.board/map/modules/*.json. MAP6: map-added.json is folded into them."""
+    mm = _modules()
+    things, errs = [], []
+    for name in mm.domains(root):
+        m, err = mm.load(root, name)
+        if err:
+            errs.append(err)
+            continue
+        things.extend(dict(t, domain=name) for t in (m.get("things") or []) if isinstance(t, dict))
+    out = load_added_from({"things": things})
+    if errs:
+        out["error"] = "; ".join(errs)
+    return out
+
+
+def load_added_from(d):
+    """load_added's shape from a map-added document already in memory."""
+    things = [t for t in (d.get("things") or []) if isinstance(t, dict)]
+    out = {"things": things, "links": [ln for ln in (d.get("links") or []) if isinstance(ln, dict)]}
+    for t in things:
+        for ln in t.get("links") or []:
+            if isinstance(ln, dict) and t.get("id"):
+                ln = dict(ln, of=t["id"])
+                if not ln.get("from") and ln.get("to") != t["id"]:
+                    ln["from"] = t["id"]
+                elif not ln.get("to") and ln.get("from") != t["id"]:
+                    ln["to"] = t["id"]
+                out["links"].append(ln)
+    return out
+
+
+def unlinked(added, root=None, known=None):
+    """MAP5: what `done` refuses in map-added.json: a thing no pipe joins to the rest of the map (no link from or to
+    it, or only to itself), and a link whose other end leads nowhere: a `file:` that is not there, or an id that is
+    neither an added thing nor one the map holds (`known`, when given)."""
+    errs = []
+    ids = {t.get("id") for t in added.get("things", []) if t.get("id")}
+    joined = set()
+    for ln in added.get("links", []):
+        a, b = ln.get("from"), ln.get("to")
+        if a and b and a != b:
+            joined.update({a, b})
+        for end in (a, b):
+            if not end or end in ids:
+                continue
+            if end.startswith("file:") and root is not None:
+                rel = end[5:]
+                if not (os.path.exists(os.path.join(root, rel)) or glob.glob(os.path.join(root, rel))):
+                    errs.append("%s leads nowhere: %s is not there (%s)" % (_entry_name(ln), rel, ADDED_REL))
+            elif not end.startswith("file:") and known is not None and end not in known:
+                errs.append("%s leads nowhere: `%s` is neither an added thing nor on the map (%s)" % (_entry_name(ln), end, ADDED_REL))
+    for t in added.get("things", []):   # one the map already holds (a scanned service, its date kept here) is joined
+        if t.get("id") and t["id"] not in joined and not (known and t["id"] in known):
+            errs.append("%s is on the map with no link: name where its water comes from or goes, in its `links` in %s "
+                        "([{\"from\" or \"to\": \"<a thing, or file:path>\", \"kind\": \"reads\", \"check\": {...}}])" % (t["id"], ADDED_REL))
+    return errs
 
 
 def _entry_name(e):
@@ -2157,7 +2346,7 @@ def validate_added(added):
     return errs
 
 
-def add_external_thing(root, thing, links=None):
+def add_external_thing(root, thing, links=None, need_link=True):
     """Add or update an external service/datasource in .board/map-added.json (enforcing M3's check rule & no secrets)."""
     root = os.path.abspath(root)
     if not isinstance(thing, dict) or not thing.get("id"):
@@ -2168,7 +2357,14 @@ def add_external_thing(root, thing, links=None):
     sec = _contains_secret_value(thing, thing["id"])
     if sec:
         raise ValueError(sec)
-    new_links = list(links or [])
+    new_links = []
+    for ln in links or []:   # MAP5: a link given with the thing has the thing at its missing end
+        ln = dict(ln) if isinstance(ln, dict) else {}
+        if not ln.get("from") and ln.get("to") != thing["id"]:
+            ln["from"] = thing["id"]
+        elif not ln.get("to") and ln.get("from") != thing["id"]:
+            ln["to"] = thing["id"]
+        new_links.append(ln)
     for ln in new_links:
         lc = ln.get("check") if isinstance(ln.get("check"), dict) else {}
         if not any(lc.get(k) for k in CHECK_KINDS) or ("contains" in lc and not lc.get("file")):
@@ -2187,12 +2383,41 @@ def add_external_thing(root, thing, links=None):
         links_list = [x for x in links_list if (x.get("from"), x.get("to"), x.get("kind")) != key]
         links_list.append(ln)
     out = {"things": things_list, "links": links_list}
-    p = os.path.join(root, ADDED_REL)
-    os.makedirs(os.path.dirname(p), exist_ok=True)
-    with open(p, "w", encoding="utf-8") as fh:
-        json.dump(out, fh, indent=2, ensure_ascii=False)
-        fh.write("\n")
+    for err in (unlinked(load_added_from(out), root) if need_link else []):    # MAP5: a thing comes in with its pipes
+        if thing["id"] in err or "leads nowhere" in err and any(_entry_name(x) in err for x in new_links + list(thing.get("links") or [])):
+            raise ValueError(err)
+    _save_thing(root, thing, new_links)
     return out
+
+
+def _save_thing(root, thing, new_links):
+    """Write one external thing into its domain module (`domain` on the thing, else `external`), its links with it."""
+    mm = _modules()
+    thing = dict(thing)
+    domain = thing.pop("domain", None) or EXTERNAL_DOMAIN
+    m, err = mm.load(root, domain)
+    if m is None:
+        m = {"about": "what the project reaches outside its code: services, remotes, data, pages only a browser sees",
+             "files": [], "entries": [], "pipes": [], "traps": [], "known_false": [], "things": []}
+    old = next((t for t in m.get("things") or [] if t.get("id") == thing["id"]), {})
+    links = [ln for ln in (old.get("links") or []) if (ln.get("from"), ln.get("to"), ln.get("kind")) not in
+             {(x.get("from"), x.get("to"), x.get("kind")) for x in new_links}]
+    for ln in new_links:
+        ln = {k: v for k, v in ln.items() if k != "of"}
+        if ln.get("from") == thing["id"]:
+            ln.pop("from")
+        elif ln.get("to") == thing["id"]:
+            ln.pop("to")
+        links.append(ln)
+    if links or thing.get("links"):
+        thing["links"] = links or thing.get("links")
+    m["things"] = [t for t in m.get("things") or [] if t.get("id") != thing["id"]] + [thing]
+    c = thing.get("check") or {}
+    read = ["probe:%s" % thing["id"]] if c.get("probe") or not c.get("file") else [c["file"]]
+    if not any(thing["id"] in str(e.get("ask")) for e in m.get("entries") or []):
+        m.setdefault("entries", []).append({"ask": "%s: %s" % (thing["id"], thing.get("name") or thing.get("for") or thing.get("kind")),
+                                            "read": read})
+    mm.save(root, domain, m)
 
 
 def confirm_probe(root, thing_id, confirmed_date=None, probe_text=None):
@@ -2217,7 +2442,7 @@ def confirm_probe(root, thing_id, confirmed_date=None, probe_text=None):
         chk = {"probe": probe_text or "Confirm %s in browser" % thing_id}
     chk["confirmed"] = when[:10]
     existing["check"] = chk
-    return add_external_thing(root, existing)
+    return add_external_thing(root, existing, need_link=False)   # a date, not a new thing
 
 
 def _probe_age(c, today=None):
@@ -2821,11 +3046,14 @@ def covers(root, paths, d=None, added=None):
     files = set((d or {}).get("files") or {})
     added = load_added(root) if added is None else added
     globs = [g for t in added.get("things", []) for g in (t.get("files") or [])]
+    mm = _modules()
+    mods, res = mm.load_all(root), mm.Resolver(root)
     cov, unc = [], []
     for p in sorted(set(paths)):
         if not p or _outside_map(p) or not os.path.exists(os.path.join(root, p)):
             continue
-        (cov if p in files or any(p == g or fnmatch.fnmatch(p, g) for g in globs) else unc).append(p)
+        on = p in files or any(p == g or fnmatch.fnmatch(p, g) for g in globs) or mm.covered(root, p, mods, res)
+        (cov if on else unc).append(p)
     return cov, unc
 
 
@@ -2846,10 +3074,23 @@ def stretch(root, paths, out=None, config_path=None, run_gens=True):
     for err in validate_added(added):
         if err not in errors:
             errors.append(err)
+    known = {t.get("id") for t in d.get("things") or [] if not t.get("added")}   # what the readers found (a scanned
+    # service whose date is kept in a module is one), not the things added by hand
+    for err in unlinked(added, root, known):          # MAP5: each external thing is a pipe, joined to the map
+        if err not in errors:
+            errors.append(err)
+    mm = _modules()                                   # MAP6: the one thing done adds: the modules this step touched
+    res = mm.Resolver(root)
+    doms = mm.touched(root, paths, res) if mm.domains(root) else []
+    if doms:
+        fails, cnt = mm.check(root, [x for x in doms if x in mm.domains(root)], res)
+        errors.extend("map module " + f for f in fails)
+        notes.append("modules touched: %s (%d of %d anchors resolve; `kit.py map --check %s`)" % (
+            ", ".join(doms), cnt["resolved"], cnt["anchors"], " ".join(doms)))
     _, unc = covers(root, paths, d, added)
     if unc:
-        errors.append("%d file(s) this step changed are not on the map: %s. Add what you built to %s, each thing "
-                      "with its files and its check" % (len(unc), ", ".join(unc[:8]) + (" ..." if len(unc) > 8 else ""), ADDED_REL))
+        errors.append("%d file(s) this step changed are not on the map: %s. Name each in the domain module it belongs to "
+                      "(%s/<domain>.json: its `files`, or an entry's anchors)" % (len(unc), ", ".join(unc[:8]) + (" ..." if len(unc) > 8 else ""), ADDED_REL))
     for name, probe, when in unconfirmed(added, _confirm_days(root, config_path)):
         notes.append("unconfirmed: %s (%s); a browser part does: %s" % (name, "last confirmed %s" % when if when else "never confirmed", probe))
     return errors, notes, round(time.time() - t0, 2)
@@ -3001,7 +3242,7 @@ def build(root, out=None, config_path=None, run_gens=True, home_dir=None):
         test_callers = sorted({c["file"] for c in callers if _is_test(c["file"])} | tests_of[r["file"]])
         things.append({"id": r["id"], "kind": "route", "method": r["method"], "path": r["path"], "file": r["file"]})
         for c in ui_callers:
-            link("file:" + c["file"], r["id"], "calls", c["file"], c["url"], c["line"])
+            link("file:" + c["file"], r["id"], "calls", c["file"], c.get("lit") or c["url"], c["line"])
         link(r["id"], "file:" + r["file"], "handled-by", r["file"],
              "function %s" % r["method"] if f["lang"] == "ts" else r.get("handler", r["path"]))
         # the schema the handler parses with: a local one, else one of that name in a file it imports
@@ -3093,7 +3334,16 @@ def build(root, out=None, config_path=None, run_gens=True, home_dir=None):
                               "text": "%s %s writes with no %s check (%s)" % (
                                   r["method"], r["path"], " and no ".join(m.upper() if m == "csrf" else m for m in missing),
                                   r["file"])})
-        if not ui_callers and r["path"] not in crons:
+        elif r["method"] in WRITE_METHODS and "auth" in r:   # MAP5: a Python handler's branch
+            guards = {"auth": bool(r["auth"])}
+            if re.search(cfg.get("public") or PUBLIC_RE, r["path"], re.I):
+                guards["auth"] = "public"
+            if not guards["auth"]:
+                flags.append({"kind": "no-auth", "thing": r["id"],
+                              "text": "%s %s writes with no auth check before or in its branch (%s:%d)" % (
+                                  r["method"], r["path"], r["file"], r.get("line") or 0)})
+        if not ui_callers and r["path"] not in crons and ("auth" not in r or (
+                r["method"] != "HEAD" and re.match(r"^/_?api/", r["path"]))):   # MAP5: a page or an asset is fetched by the browser
             flags.append({"kind": "uncalled", "thing": r["id"],
                           "text": "%s %s: nothing in the code calls it%s" % (r["method"], r["path"],
                                                                             " (only tests)" if test_callers else "")})
@@ -3483,19 +3733,11 @@ def check(root, out=None, config_path=None, run_gens=True, home_dir=None):
 # links in map.json both ways, run each link's check live against the files as they are now, and name the first link
 # whose check fails: the leak. The flags on the things the water passes come with it, so a known leak is never hidden.
 # ---------------------------------------------------------------------------------------------------------------------
-FLOW_STOP = set("""a an and are as at be by can do does for from how i in is it its me my of on or our that the their them
-this to was what when where which who why will with you your le la les un une des du de et est que qui quoi ou où dans
-sur pour par avec comment pourquoi quand""".split())
-FLOW_SCREEN = 40   # --ask prints at most one screen
 
 
 def _fold(text):
     import unicodedata
     return "".join(c for c in unicodedata.normalize("NFKD", text or "") if not unicodedata.combining(c)).lower()
-
-
-def _thing_words(t):
-    return _fold(" ".join(str(t.get(k) or "") for k in ("id", "name", "path", "file", "title", "doc")))
 
 
 def load_map(root, out=None, config_path=None, home_dir=None):
@@ -3563,26 +3805,6 @@ def nearest(d, point, n=5):
     return list(dict.fromkeys(keyed[c] for c in close))
 
 
-def ask_starts(d, question, n=3):
-    """The starting things for a question in plain words: those whose names hold the most of its words."""
-    words = [w for w in re.findall(r"[a-z0-9]+", _fold(question)) if len(w) >= 3 and w not in FLOW_STOP]
-    if not words:
-        return [], words
-    scored = []
-    for t in d.get("things") or []:
-        if not t.get("id") or t.get("kind") in ("section", "area", "feature"):
-            continue
-        toks = set(re.findall(r"[a-z0-9]+", _thing_words(t)))   # whole words of its names ("son" is not in "json")
-        hit = [w for w in words if w in toks or (len(w) >= 4 and any(k.startswith(w) for k in toks))]
-        if hit:
-            # more of the question's words, then a word that names the thing itself (its id), then the shorter id
-            idt = set(re.findall(r"[a-z0-9]+", _fold(t["id"])))
-            own = sum(1 for w in hit if w in idt)
-            scored.append((-len(set(hit)), -own, len(t["id"]), t["id"]))
-    scored.sort()
-    return [s[3] for s in scored[:n]], words
-
-
 def _bfs(starts, links, depth):
     """Walk order: (link, distance) for each link reached from the starts within `depth` hops, both directions."""
     adj = {}
@@ -3638,16 +3860,16 @@ def _path_to(starts, target, links, depth):
     return None
 
 
-def flow(root, point=None, to=None, depth=2, ask=None, out=None, config_path=None, home_dir=None, run=True, limit=None):
+def flow(root, point=None, to=None, depth=2, out=None, config_path=None, home_dir=None, run=True, limit=None,
+         memory=False):
     """Pour water at `point` (or at the things a question names): the things and links it reaches, each link's check
     run live, the first failing one named as the leak, and the flags on the things passed. Returns a dict."""
     root = os.path.abspath(root)
     d, built = load_map(root, out, config_path, home_dir)
     words = []
-    if ask:
-        starts, words = ask_starts(d, ask)
-    else:
-        starts = resolve_start(d, point)
+    mem = load_memory(root) if memory else None
+    ask = None   # MAP6: no question in plain words: the modules say where to start (`kit.py map`)
+    starts = resolve_start(d, point)
     res = {"root": root, "map_commit": d.get("commit"), "map_built_at": d.get("built_at"), "built_now": built,
            "point": point, "ask": ask, "words": words, "starts": starts, "to": to, "depth": depth,
            "things": [], "links": [], "flags": [], "leak": None, "unknown": None, "nearest": []}
@@ -3708,7 +3930,296 @@ def flow(root, point=None, to=None, depth=2, ask=None, out=None, config_path=Non
             if c and any(k in c for k in ("contains", "exists", "imports")):
                 row["still"] = run_check(root, c, cache, home_dir=home_dir) is None
             res["flags"].append(row)
+    if mem:
+        files = [x[5:] for x in reached if str(x).startswith("file:")]
+        near = set(x[5:] for x in starts if str(x).startswith("file:"))
+        for r in res["links"]:
+            if r["hop"] == 1:
+                near.update(str(y)[5:] for y in (r["from"], r["to"]) if str(y).startswith("file:"))
+        res["memory"] = memory_for(mem, words or re.findall(r"[a-z0-9]+", _fold(point or "")), files, near=near)
+        res["redo"] = mem.get("redo") or {}
     return res
+
+
+
+# ---------------------------------------------------------------- MAP2: what memory knows, on the map
+# The owner (2026-12-01): a trap is water stuck in a pipe or a leak where no water should come out. The map shows a
+# link that fails now; memory knows the joints that leaked before and are held by a patch, which way water must
+# flow (decisions, rules), which joints keep leaking (themes) and where work was done twice (redo log). This layer
+# puts them on the same walk: `kit.py map flow ... --memory`.
+MEMORY_DIRS = (".board/memory", ".story")
+MEM_SKIP = re.compile(r"^(\.board/|\.story/|docs/|\.kit/|\.claude/|\.agents/)|\.(md|json|jsonl|png|svg)$")
+PART_RE = re.compile(r"\b([A-Za-z]{1,4}\d{1,3}[a-z]?)\b")
+
+
+def _memory_dir(root):
+    for m in MEMORY_DIRS:
+        if os.path.isfile(os.path.join(root, m, "ledger.md")):
+            return os.path.join(root, m)
+    return None
+
+
+def read_ledger(path):
+    """The ledger's entries: id, kind, status, text and their fields (source, design, theme, quote, because...)."""
+    out, cur = [], None
+    for line in open(path, encoding="utf-8"):
+        m = re.match(r"^## ([A-Z]+\d+) \(([a-z]+)(?:, ([a-z]+))?\): (.*)$", line.rstrip("\n"))
+        if m:
+            cur = {"id": m.group(1), "kind": m.group(2), "status": m.group(3) or "", "text": m.group(4).strip()}
+            out.append(cur)
+            continue
+        f = re.match(r"^([a-z_]+): (.*)$", line.rstrip("\n"))
+        if cur is not None and f:
+            cur[f.group(1)] = f.group(2).strip()
+    return out
+
+
+def _part_ids(*vals):
+    ids = []
+    for v in vals:
+        for m in PART_RE.findall(v or ""):
+            u = m.upper()
+            if re.match(r"^(CL|M|R|MAP|O|A|BD|CR)\d", u) and u not in ids:
+                ids.append(u)
+    return ids
+
+
+def _commits_by_part(root):
+    """part id -> {file: commits} from the history: each commit's subject names its step (CL26, M16, map2...)."""
+    try:
+        out = subprocess.run(["git", "-C", root, "log", "--no-merges", "--format=%x00%s", "--name-only", "-5000"],
+                             capture_output=True, text=True, timeout=60).stdout
+    except Exception:
+        return {}
+    by = {}
+    for block in out.split("\x00")[1:]:
+        lines = [x for x in block.split("\n") if x.strip()]
+        if not lines:
+            continue
+        ids = _part_ids(lines[0])
+        if len(lines) - 1 > 25:
+            continue   # a bulk commit (an import, a mass rename) says nothing about one joint
+        for pid in ids:
+            d = by.setdefault(pid, {})
+            for f in lines[1:]:
+                d[f] = d.get(f, 0) + 1
+    return by
+
+
+def _board_posts(root):
+    """The board's step posts (title, part, verdict): what each step fixed or built. Read through the kit's own
+    board client; with no board, the step prompts in docs/prompts."""
+    posts = []
+    cli = os.path.join(root, ".kit", "board_cli.py")
+    if os.path.isfile(cli):
+        import tempfile
+        tmp = tempfile.mkdtemp(prefix="kit_map_posts_")
+        try:
+            subprocess.run([sys.executable, "-I", cli, "list", "posts", "--all", "--out-dir", tmp], cwd=root,
+                           capture_output=True, text=True, timeout=60)
+            pd = os.path.join(tmp, "posts")
+            for fn in sorted(os.listdir(pd)) if os.path.isdir(pd) else []:
+                try:
+                    d = json.load(open(os.path.join(pd, fn), encoding="utf-8"))
+                except (OSError, ValueError):
+                    continue
+                if d.get("part") and d.get("title"):
+                    posts.append({"part": str(d["part"]).upper(), "title": d["title"], "status": d.get("status", ""),
+                                  "verdict": (d.get("verdict") or "")[:240], "id": fn[:-5]})
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+    if not posts:
+        pdir = os.path.join(root, "docs", "prompts")
+        for fn in sorted(os.listdir(pdir)) if os.path.isdir(pdir) else []:
+            m = re.match(r"^([a-z]+\d+[a-z]?)-(.+)\.md$", fn)
+            if m:
+                posts.append({"part": m.group(1).upper(), "title": m.group(2).replace("-", " "), "status": "",
+                              "verdict": "", "id": fn[:-3]})
+    return posts
+
+
+def _funcs_by_part(root):
+    """part id -> {(file, function)}: the functions each step's commits changed (from the diff's hunk headers)."""
+    try:
+        out = subprocess.run(["git", "-C", root, "log", "--no-merges", "--format=%x00%s", "-U0", "-p", "-5000",
+                              "--", "*.py", "*.js", "*.html"], capture_output=True, text=True, timeout=120,
+                             errors="replace").stdout
+    except Exception:
+        return {}
+    by, ids, cur = {}, [], None
+    for line in out.split("\n"):
+        if line.startswith("\x00"):
+            ids, cur = _part_ids(line[1:]), None
+        elif line.startswith("+++ b/"):
+            cur = line[6:].strip()
+        elif line.startswith("+") and cur and ids and re.match(r"^\+\s*(def|function|class)\s", line):
+            f = re.match(r"^\+\s*(?:def|function|class)\s+([A-Za-z_$][\w$]*)", line)
+            if f:   # a function the step added is its own joint
+                for pid in ids:
+                    by.setdefault(pid, {})
+                    by[pid][(cur, f.group(1))] = by[pid].get((cur, f.group(1)), 0) + 2
+        elif line.startswith("@@") and cur and ids:
+            m = re.search(r"@@[^@]*@@\s*(.*)$", line)
+            ctx = m.group(1) if m else ""
+            f = re.search(r"\bdef\s+(\w+)|\bfunction\s+([A-Za-z_$][\w$]*)|\bclass\s+(\w+)", ctx)
+            if f:
+                name = f.group(1) or f.group(2) or f.group(3)
+                for pid in ids:
+                    by.setdefault(pid, {})
+                    by[pid][(cur, name)] = by[pid].get((cur, name), 0) + 1
+    return by
+
+
+def build_memory(root):
+    """The joints memory knows, each placed on files: fixes (patched joints), decisions and rules (the direction
+    water must flow), observations; with the guard tests, the theme's count and the redo log's count."""
+    md = _memory_dir(root)
+    if not md:
+        return {"joints": [], "themes": {}, "redo": {}}
+    entries = read_ledger(os.path.join(md, "ledger.md"))
+    by = _commits_by_part(root)
+    themes = {}
+    for e in entries:
+        t = (e.get("theme") or "").strip().lower().rstrip("s")
+        if t:
+            themes[t] = themes.get(t, 0) + 1
+    redo = {}
+    rdir = os.path.join(md, "redo")
+    if os.path.isdir(rdir):
+        for fn in os.listdir(rdir):
+            if fn.endswith(".jsonl") and not fn.startswith("_"):
+                for line in open(os.path.join(rdir, fn), encoding="utf-8"):
+                    try:
+                        r = json.loads(line)
+                    except ValueError:
+                        continue
+                    k = (r.get("kind") or "redo").lower()
+                    x = redo.setdefault(k, {"n": 0, "tokens": 0, "why": r.get("why", "")[:160]})
+                    x["n"] += 1
+                    x["tokens"] += int(r.get("tokens") or 0)
+    joints = []
+    for e in entries:
+        if e.get("status") not in ("", "active"):
+            continue
+        if "MAP2" in (e.get("source") or "").upper():
+            continue   # the map's own benchmark record: it names the benchmark's traps, never a project's
+        files = {}
+        for pid in _part_ids(e.get("source"), e.get("design")):
+            for f, n in by.get(pid, {}).items():
+                files[f] = files.get(f, 0) + n
+        if not files and e.get("design"):
+            # a design step named by its post id ("r5-every-rule..."): its part is the first word
+            for pid in _part_ids(e["design"].split("-")[0]):
+                for f, n in by.get(pid, {}).items():
+                    files[f] = files.get(f, 0) + n
+        ranked = sorted(files, key=lambda f: (-files[f], f))
+        code = [f for f in ranked if not MEM_SKIP.search(f) and os.path.exists(os.path.join(root, f))]
+        guard = [f for f in code if re.search(r"(^|/)test_[^/]*\.(py|js)$", f)][:4]
+        eb = e.get("enforced_by") or ""
+        if eb.startswith("test:"):
+            g = eb[5:].split("::")[0]
+            if g not in guard:
+                guard.insert(0, g)
+        theme = (e.get("theme") or "").strip().lower().rstrip("s")
+        joints.append({"id": e["id"], "kind": e["kind"], "text": e["text"], "theme": e.get("theme", ""),
+                       "theme_count": themes.get(theme, 0), "source": e.get("source", ""), "design": e.get("design", ""),
+                       "because": e.get("because", ""), "quote": e.get("quote", "")[:200],
+                       "files": [f for f in code if f not in guard][:6], "guard": guard,
+                       "enforced_by": eb or "review"})
+    for p in _board_posts(root):
+        if p["status"] in ("planned", "held") or p["part"].startswith("CR"):
+            continue   # a step that changed nothing yet, or a review
+        files = by.get(p["part"], {})
+        ranked = sorted(files, key=lambda f: (-files[f], f))
+        code = [f for f in ranked if not MEM_SKIP.search(f) and os.path.exists(os.path.join(root, f))]
+        if not code:
+            continue
+        guard = [f for f in code if re.search(r"(^|/)test_[^/]*\.(py|js)$", f)][:4]
+        joints.append({"id": p["part"], "kind": "step", "text": p["title"], "theme": "", "theme_count": 0,
+                       "source": p["id"], "design": "", "because": p["verdict"], "quote": "",
+                       "files": [f for f in code if f not in guard][:6], "guard": guard, "enforced_by": "step"})
+    fb = _funcs_by_part(root)
+    for j in joints:
+        pids = _part_ids(j.get("source"), j.get("design"), j["id"] if j["kind"] == "step" else "")
+        fs = {}
+        for pid in pids:
+            for k, n in fb.get(pid, {}).items():
+                if not MEM_SKIP.search(k[0]) and not re.search(r"(^|/)test_", k[0]):
+                    fs[k] = fs.get(k, 0) + n
+        j["funcs"] = ["%s::%s" % k for k in sorted(fs, key=lambda k: -fs[k])[:12]]
+    # a file in most joints (the kit's hub) says nothing about one joint: it does not place a joint on a walk
+    count = {}
+    for j in joints:
+        for f in set(j["files"]):
+            count[f] = count.get(f, 0) + 1
+    hubs = sorted(f for f, n in count.items() if n > max(8, len(joints) // 5))
+    return {"joints": joints, "themes": themes, "redo": redo, "hubs": hubs}
+
+
+def load_memory(root):
+    """The memory layer, cached in .board/map/memory.json until the ledger or HEAD changes."""
+    md = _memory_dir(root)
+    if not md:
+        return {"joints": [], "themes": {}, "redo": {}}
+    try:
+        head = subprocess.run(["git", "-C", root, "rev-parse", "HEAD"], capture_output=True, text=True, timeout=10).stdout.strip()
+    except Exception:
+        head = ""
+    stamp = "%s:%s" % (head, int(os.path.getmtime(os.path.join(md, "ledger.md"))))
+    cp = os.path.join(root, ".board", "map", "memory.json")
+    try:
+        c = json.load(open(cp, encoding="utf-8"))
+        if c.get("stamp") == stamp or not head:   # a copy with no git keeps the layer it was given
+            return c
+    except (OSError, ValueError):
+        pass
+    c = build_memory(root)
+    c["stamp"] = stamp
+    try:
+        os.makedirs(os.path.dirname(cp), exist_ok=True)
+        with open(cp, "w", encoding="utf-8") as f:
+            json.dump(c, f, indent=1)
+    except OSError:
+        pass
+    return c
+
+
+def memory_for(mem, words, files, n=8, near=()):
+    """The joints for this walk: those whose words the question holds (their files start the walk), then those
+    on the files the water passes. Decisions and rules come with what they decided."""
+    W = set(words or [])
+    hubs = set(mem.get("hubs") or []) - set(near or ())   # a hub right at the start is the start's own pipe
+    files = [f for f in (files or []) if f not in hubs]
+    scored = []
+    for j in mem.get("joints") or []:
+        toks = set(re.findall(r"[a-z0-9]+", _fold(" ".join([j["text"], j.get("theme", ""), j.get("quote", ""),
+                                                            " ".join(j["files"] + j["guard"])]))))
+        hit = len([w for w in W if w in toks or (len(w) >= 4 and any(k.startswith(w) for k in toks))])
+        on = len(set(j["files"] + j["guard"]) & set(files))
+        if hit >= 2 or on:
+            scored.append((-(hit * 2 + on), -j.get("theme_count", 0), j["id"], j))
+    scored.sort(key=lambda x: x[:3])
+    return [s[3] for s in scored[:n]]
+
+
+def render_memory(joints, mem):
+    L = []
+    tag = {"fix": "PATCHED", "decision": "DECIDED", "rule": "RULE", "observation": "SEEN", "step": "BUILT"}
+    for j in joints:
+        extra = []
+        if j.get("theme"):
+            extra.append("%s, %dx" % (j["theme"], j.get("theme_count", 0)))
+        if j.get("source"):
+            extra.append(j["source"])
+        L.append("%s %s (%s): %s" % (tag.get(j["kind"], j["kind"].upper()), j["id"], "; ".join(extra), j["text"]))
+        if j.get("because"):
+            L.append("    because: %s" % j["because"][:200])
+        if j["files"] or j["guard"]:
+            L.append("    at: %s%s" % (", ".join(j["files"][:4]) or "-", " | guard: " + ", ".join(j["guard"][:3]) if j["guard"] else " | guard: review only"))
+    for k, r in sorted((mem.get("redo") or {}).items(), key=lambda kv: -kv[1]["n"])[:2]:
+        if any(k in (j.get("theme") or "").lower() for j in joints):
+            L.append("REDONE %dx (%s, %s tokens): %s" % (r["n"], k, "{:,}".format(r["tokens"]), r["why"]))
+    return L
 
 
 def _short_check(c):
@@ -3728,13 +4239,13 @@ def _short_check(c):
 
 
 def render_flow(res, limit=None):
-    """The walk as text, the leak first when there is one; `limit` lines at most (one screen for --ask)."""
+    """The walk as text, the leak first when there is one; `limit` lines at most."""
     L = []
     if res["unknown"] is not None:
         L.append("NOT ON THE MAP: `%s`%s" % (res["unknown"], " (the words: %s)" % ", ".join(res["words"]) if res.get("ask") else ""))
         if res["nearest"]:
             L.append("nearest: " + ", ".join(res["nearest"]))
-        L.append("`kit.py map` rebuilds the map if it is new; `kit.py map flow --ask \"<words>\"` searches by name.")
+        L.append("`kit.py map --build` rebuilds the generated map if it is new; `kit.py map` says where to start for a request.")
         return "\n".join(L)
     n_ok = sum(1 for r in res["links"] if r["status"] == "ok")
     n_leak = sum(1 for r in res["links"] if r["status"] == "leak")
@@ -3744,10 +4255,10 @@ def render_flow(res, limit=None):
         ", %d probe" % sum(1 for r in res["links"] if r["status"] == "probe") if any(r["status"] == "probe" for r in res["links"]) else "",
         len(res["flags"]), res.get("map_commit") or "a folder", " (built now)" if res.get("built_now") else "")
     L.append(head)
-    if res.get("ask"):
-        L.append("asked: %s -> started at the things named by: %s" % (res["ask"], ", ".join(res["words"])))
     if res.get("no_path"):
         L.append("NO PATH: nothing links %s to %s" % (", ".join(res["starts"]), ", ".join(res.get("to_ids") or [])))
+    if res.get("memory"):
+        L.extend(render_memory(res["memory"], {"redo": res.get("redo")}))
     if res["leak"]:
         lk = res["leak"]
         L.append("LEAK: %s -%s%s-> %s: %s" % (lk["from"], lk["kind"], " " + lk["field"] if lk.get("field") else "",
@@ -3768,25 +4279,26 @@ def render_flow(res, limit=None):
 
 def flow_main(argv):
     import argparse
-    ap = argparse.ArgumentParser(prog="kit.py map flow", description="run water through the map from one point")
+    ap = argparse.ArgumentParser(prog="kit.py map flow", description="run water through the generated map from one point")
     ap.add_argument("point", nargs="?", default=None, help="a thing id, a file, or a route (POST /api/x)")
-    ap.add_argument("--ask", default=None, help="a question: start at the things whose names hold its words")
     ap.add_argument("--to", default=None, help="only the path from the point to this thing")
     ap.add_argument("--depth", type=int, default=None, help="hops from the point (default 2; 8 for --to)")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--no-run", action="store_true", help="do not run `run` checks (commands)")
     ap.add_argument("--root", default="."); ap.add_argument("--out", default=None); ap.add_argument("--config", default=None)
     ap.add_argument("--home", default=None)
+    ap.add_argument("--memory", action="store_true", help="MAP2: also what memory knows on this walk: patched joints, "
+                    "decisions and rules, recurring themes, redone work (from the ledger and the redo log)")
     a = ap.parse_args(argv)
-    if not a.point and not a.ask:
-        print("STOP: a starting point (a thing, a file, a route) or --ask \"<question>\"")
+    if not a.point:
+        print("STOP: a starting point (a thing, a file, a route). Where to start for a request: `kit.py map` (the modules)")
         return 2
-    res = flow(a.root, a.point, to=a.to, depth=a.depth or 2, ask=a.ask, out=a.out, config_path=a.config,
-               home_dir=a.home, run=not a.no_run)
+    res = flow(a.root, a.point, to=a.to, depth=a.depth or 2, out=a.out, config_path=a.config,
+               home_dir=a.home, run=not a.no_run, memory=a.memory)
     if a.json:
         print(json.dumps(res, indent=1, ensure_ascii=False, default=list))
     else:
-        print(render_flow(res, limit=FLOW_SCREEN if a.ask else None))
+        print(render_flow(res))
     if res["unknown"] is not None:
         return 2
     return 1 if res["leak"] else 0
@@ -3799,7 +4311,10 @@ def main(argv=None):
     ap.add_argument("--out", default=None, help="default <root>/.board/map")
     ap.add_argument("--config", default=None, help="a kit config holding `map` (default <root>/.kit/config.json)")
     ap.add_argument("--home", default=None, help="override home directory for browser/CLI/credential discovery")
-    ap.add_argument("--check", action="store_true", help="fail when the code changed since the map, or a link check fails")
+    ap.add_argument("domains", nargs="*", help="MAP6: render (or with --check, check) only these domain modules")
+    ap.add_argument("--check", action="store_true", help="the named domain modules (all, with no name): fail only when an "
+                    "anchor names what is no longer there; with no module in the project: the generated map is fresh")
+    ap.add_argument("--build", action="store_true", help="build the generated map (cards, joins, map.json) in --out")
     ap.add_argument("--check-external", action="store_true", help="run live checks on external services, remotes, CLIs and data sources")
     ap.add_argument("--no-network", action="store_true", help="skip network checks during --check-external")
     ap.add_argument("--write-workflow", action="store_true", help="write concise workflow.md (uncheckable headings only, pointing to the map)")
@@ -3853,10 +4368,28 @@ def main(argv=None):
             print("%s: %d of %d on the map%s" % (step, len(cov), len(cov) + len(unc), (" (not: %s)" % ", ".join(unc[:5])) if unc else ""))
         print("last %d steps: %d of %d changed files on the map" % (a.steps, tot_c, tot))
         return 0
+    mm = _modules()
+    has_modules = bool(mm.domains(a.root))
+    if a.domains and not has_modules:
+        print("STOP: no domain module in %s/ (a module is %s/<domain>.json)" % (ADDED_REL, ADDED_REL))
+        return 2
+    unknown = [x for x in a.domains if x not in mm.domains(a.root)]
+    if unknown:
+        print("STOP: no module %s; the domains: %s" % (", ".join(unknown), ", ".join(mm.domains(a.root))))
+        return 2
+    if a.check and has_modules and not a.build:   # MAP6: names, never lines: a moved line never fails it
+        fails, c = mm.check(a.root, a.domains or None)
+        for f in fails:
+            print("FAIL " + f)
+        print("%s: %d module(s), %d of %d anchors resolve" % ("STALE" if fails else "map fresh", c["modules"], c["resolved"], c["anchors"]))
+        return 1 if fails else 0
     if a.check:
         rc, msg = check(a.root, a.out, a.config, run_gens=not a.no_generators, home_dir=a.home)
         print(msg)
         return rc
+    if has_modules and not (a.build or a.out):    # MAP6: the whole map, rendered on demand, never committed
+        print(mm.render(a.root, a.domains or None))
+        return 0
     d, out = build(a.root, a.out, a.config, run_gens=not a.no_generators, home_dir=a.home)
     counts = {}
     for f in d["flags"]:

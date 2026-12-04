@@ -5955,7 +5955,7 @@ def check_trunk_merged(root=ROOT, check="", warn=None):
         if g("worktree", "add", "-q", "--detach", d, "HEAD").returncode:
             return ["the trunk moved since you started and no throwaway worktree could be made to merge it: merge it yourself "
                     "(`git fetch origin %s && git merge --no-edit origin/%s`), then done again" % (trunk, trunk)]
-        # CL92 (owner, 2026-11-30, M15): the files every part appends to (ledger, map-added) merge as land merges them,
+        # CL92 (owner, 2026-11-30, M15): the file every part appends to (the ledger; map-added retired by MAP6) merges as land merges them,
         # both sides' entries kept: a branch behind the trunk passes when that merge is clean; only a real conflict sends
         # the part back (each refusal used to add a ledger entry, so the next merge conflicted again)
         la = _landing_mod("_append_driver_args")
@@ -10632,8 +10632,8 @@ COMMANDS = [
     ("measure", "kit.py usage show --commands [--role R] [--transcripts GLOB] / compare ... --commands", "cost per command: each result's size and its carry (tokens x calls after it, cache read price), top commands per role, runs of commands repeated in 3+ sessions as script candidates (M6)"),
     ("measure", "kit.py redo show [--days N] | refused|passed --cmd done|sync|push --post P [--why W] | relaunch --post P --why W", "CL89: the redo log, written by the kit itself (done, artifact sync, pre-push, launch --continue): whose fault, minutes, tokens; a cause twice becomes a step"),
     ("measure", "kit.py usage record|show|push|import-ccr", "one session's usage row from its transcript (the Stop/SessionEnd hook does it, no model call) / the rows / onto the ledger branch kit-usage / rows from saved get_session records"),
-    ("read the code", "kit.py map flow <file|thing|route> [--to T] [--depth N] [--ask \"<question>\"] [--json]", "MAP1, the way into the code: run water through the map from one point: the things and links it reaches (both ways), each link's check run live, the first failing link named as the leak (exit 1), the flags on what it passes; --ask starts at the things a question names, in one screen; --to gives one path"),
-    ("read the code", "kit.py map [--root DIR] [--out DIR] [--config F] [--check]", "a map of any project generated from its code (M1): overview.md in one screen, a card per area and feature, joins.md (UI fields sent vs schema accepted, handler, tables, tests; dropped fields, write routes with no CSRF/auth, uncalled handlers, files over 1,500 lines), map.json things/links/flags; --check fails when the code changed or a link check fails"),
+    ("read the code", "kit.py map [<domain> ...] [--check [<domain> ...]]", "MAP6, the way into the code: the map is domain modules (.board/map/modules/<domain>.json: entries, the owner's request -> the anchors to read; pipes; traps; claims not to cite), every anchor a name resolved live to its file and line, the whole map rendered on demand (never committed); --check fails only when an anchor names what is no longer there; done checks the modules a step touched"),
+    ("read the code", "kit.py map --build [--root DIR] [--out DIR] [--config F] | --check-external | flow <file|thing|route> [--to T]", "the generated map of any project (M1): overview, a card per area, joins.md (UI fields sent vs schema accepted: dropped fields, write routes with no CSRF/auth, uncalled handlers, never-read fields), map.json; `map flow` walks its links from one point, each check run live, the first failing link named as the leak"),
     ("tests", "run_all_tests.py [--all] | --clean [--yes] [--older H]", "the kit's tests, each suite in its own temp folder that fails it if anything is left there (CL52) / the folders past test runs left in the temp folder: a dry run, --yes removes them"),
     ("index", "kit.py commands [word|all]", "the topics / the commands a word finds / every one"),
 ]
@@ -11887,7 +11887,7 @@ def principles_for(role, train=None):
 
 
 def _map_flow(rest):
-    """kit.py map flow <thing|file|route> [--to T] [--depth N] [--ask Q] [--json]: kit_map.flow_main, at this project."""
+    """kit.py map flow <thing|file|route> [--to T] [--depth N] [--json]: kit_map.flow_main, at this project."""
     here = os.path.dirname(os.path.abspath(__file__))
     if here not in sys.path:
         sys.path.insert(0, here)
@@ -11922,7 +11922,8 @@ def _map_cmd(a):
         if getattr(a, attr, False):
             argv.append(flag)
     argv += ["--steps", str(a.steps)] if getattr(a, "steps", 0) else []
-    return kit_map.main(argv)
+    argv += ["--build"] if getattr(a, "build", False) else []
+    return kit_map.main(argv + list(getattr(a, "domains", None) or []))
 
 
 def scan_fix_commits(since=None, root=ROOT):
@@ -13585,7 +13586,9 @@ def main(argv=None):
     s.add_argument("--replaces", default="", help="the lesson or ledger entry this one replaces: it goes to the archive")
     s.add_argument("--check", default="", help="what enforces it: test:<file>[::Class.test] | hook:<name> | code:<file>[#text] | "
                    "refusal:<file>#<text> (`;` between several); without it the lesson is unchecked and a check is proposed")
-    s = sp.add_parser("map", help="a map of the project from its code: overview, area cards, joins, map.json (--check / --check-external)")
+    s = sp.add_parser("map", help="the map: its domain modules, each anchor resolved live (`<domain>` for one; --check [domain]: "
+                      "fails only on a name no longer there); --build: the generated cards and join checks")
+    s.add_argument("domains", nargs="*"); s.add_argument("--build", action="store_true")
     s.add_argument("--root", default=None); s.add_argument("--out", default=None); s.add_argument("--config", dest="map_config", default=None)
     s.add_argument("--home", default=None); s.add_argument("--memory-dir", default=None)
     s.add_argument("--check", action="store_true"); s.add_argument("--check-external", action="store_true")

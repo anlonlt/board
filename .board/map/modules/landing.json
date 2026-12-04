@@ -1,0 +1,103 @@
+{
+ "about": "a reviewed step reaching the trunk: land, its suites gate, the real-project hold, reviews, the redo log",
+ "files": [
+  ".board/memory/redo/_designed.jsonl",
+  ".gitattributes",
+  ".kit/hooks/kit_say_it_once.py",
+  ".kit/hooks/kit_stop.py",
+  ".kit/hooks/test_hooks.py",
+  ".kit/kit.py",
+  ".kit/landing.py",
+  "kit/hooks/kit_say_it_once.py",
+  "kit/hooks/kit_stop.py",
+  "kit/hooks/test_hooks.py",
+  "kit/landing.py",
+  "scripts/kit.py",
+  "scripts/review/g2/full_main.e586499ba9ed.log",
+  "scripts/review/g2_goal_tests.py",
+  "tests/test_cl89_redo.py",
+  "tests/test_em2_ledger_checks.py",
+  "tests/test_g1_goal_real.py",
+  "tests/test_g2_goal_review.py",
+  "tests/test_g2f_cl89_redo_board.py",
+  "tests/test_landing.py"
+ ],
+ "entries": [
+  {
+   "ask": "CL89: each redo (done, artifact sync or a push run again after a refusal, a step relaunched) is one row in .board/memory/redo/<step>.jsonl with whose fault, minutes and tokens; resume shows the week's redo by cause first; a cause seen twice becomes a step; the stop hook pushes committed work itself and a message asking the owner whether to push is refused; G2F-CL89: a cause counts as handed only to a post of the board that is not held or dropped, refused board writes are their own kind (`redo raise`, `redo reclassify`)",
+   "read": [
+    "test:tests/test_cl89_redo.py",
+    "test:tests/test_g2f_cl89_redo_board.py"
+   ],
+   "by": "cl89-every-redo-is-logged-with-its-cause-and",
+   "was": "rule:redo-logged"
+  },
+  {
+   "ask": "G2: nine landed steps (CL67, CL72, CL83, CL85, CL88, CL89, CL90, CL91, CL92) re-tested by the owner's goal on real data (live board copy, origin/main's redo log and suites, real merges in a scratch clone, the real installer, this session's transcript); one fix step per failing goal (G2F-<step>)",
+   "read": [
+    "scripts/review/g2_goal_tests.py::GOALS",
+    "test:tests/test_g2_goal_review.py"
+   ],
+   "by": "g2-re-test-by-goal-board-data-and-green-mai",
+   "was": "review:g2-goal-tests"
+  },
+  {
+   "ask": "G1: land holds a step whose real-project run is pending (real_project says pending, or its done said it needs one and none is written) unless the owner wrote --anyway under its post; `kit.py land --all --said \"<his words>\"` (his merge everything) names each such step on the board first, then lands; a landing without a real run is recorded on the post (landed_without_real)",
+   "read": [
+    "kit/landing.py::land_all",
+    "test:tests/test_landing.py"
+   ],
+   "by": "g1-the-owner-s-goal-is-tested-on-real-data",
+   "was": "rule:land-holds-pending-real-run"
+  },
+  {
+   "ask": "a reviewed step's branch onto the trunk",
+   "read": [
+    "cmd:kit.py land",
+    "kit/landing.py::land_all",
+    "kit/landing.py::land_message"
+   ],
+   "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  }
+ ],
+ "pipes": [
+  {
+   "from": "kit/landing.py",
+   "to": "test:tests/test_cl89_redo.py",
+   "kind": "enforced-by",
+   "check": "kit/landing.py"
+  },
+  {
+   "from": "test:tests/test_cl89_redo.py",
+   "to": "test:tests/test_cl89_redo.py",
+   "kind": "proved-by",
+   "check": "test:tests/test_cl89_redo.py"
+  },
+  {
+   "from": "test:tests/test_cl89_redo.py",
+   "to": "test:tests/test_g2f_cl89_redo_board.py",
+   "kind": "proved-by",
+   "check": "test:tests/test_g2f_cl89_redo_board.py"
+  },
+  {
+   "from": "scripts/review/g2_goal_tests.py::GOALS",
+   "to": "test:tests/test_g2_goal_review.py",
+   "kind": "proved-by",
+   "check": "text:tests/test_g2_goal_review.py::g2_goal_tests"
+  },
+  {
+   "from": "kit/landing.py",
+   "to": "kit/landing.py::land_all",
+   "kind": "enforced-by",
+   "check": "kit/landing.py::land_all"
+  },
+  {
+   "from": "kit/landing.py::land_all",
+   "to": "test:tests/test_landing.py",
+   "kind": "proved-by",
+   "check": "test:tests/test_landing.py"
+  }
+ ],
+ "traps": [],
+ "known_false": []
+}

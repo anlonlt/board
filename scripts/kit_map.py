@@ -1347,7 +1347,8 @@ def folder_reader(root, all_files, cfg, taken=()):
 # ids, accounts/profiles, where secrets live — NEVER secret values) and a check (reachable, logged in, still exists, or
 # a browser probe with its last confirmed date).
 
-ADDED_REL = ".board/map-added.json"
+ADDED_REL = ".board/map/modules"   # MAP6: the domain modules (map-added.json folded into them)
+EXTERNAL_DOMAIN = "external"
 CONFIRM_DAYS = 14
 CHECK_KINDS = ("contains", "exists", "run", "probe")
 EXTERNAL_KINDS = ("runner", "external-cli", "browser-profile", "git-remote", "external-service", "external-datasource",
@@ -2249,16 +2250,29 @@ def workflow_reader(root, all_files, cfg, home_dir=None):
 
 # ── Added entries & live checks (M3-compatible .board/map-added.json + M9 external checks) ─────────────────────
 
+def _modules():
+    here = os.path.dirname(os.path.abspath(__file__))
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    import map_modules   # noqa: E402  (next to this file: scripts/ in the kit's repo, .kit/ in a project)
+    return map_modules
+
+
 def load_added(root):
-    """{"things": [...], "links": [...]} from <root>/.board/map-added.json ({} lists when there is none)."""
-    try:
-        with open(os.path.join(root, ADDED_REL), encoding="utf-8") as fh:
-            d = json.load(fh)
-    except FileNotFoundError:
-        d = {}
-    except (OSError, ValueError) as e:
-        return {"things": [], "links": [], "error": "%s does not read as JSON (%s)" % (ADDED_REL, e)}
-    return load_added_from(d)   # MAP5: a thing's own `links` ({"to": id} or {"from": id}) are pipes from or to it
+    """{"things": [...], "links": [...]}: the external things the domain modules hold (scanned services, browser probes,
+    each with its check and links), from <root>/.board/map/modules/*.json. MAP6: map-added.json is folded into them."""
+    mm = _modules()
+    things, errs = [], []
+    for name in mm.domains(root):
+        m, err = mm.load(root, name)
+        if err:
+            errs.append(err)
+            continue
+        things.extend(dict(t, domain=name) for t in (m.get("things") or []) if isinstance(t, dict))
+    out = load_added_from({"things": things})
+    if errs:
+        out["error"] = "; ".join(errs)
+    return out
 
 
 def load_added_from(d):
@@ -2372,12 +2386,38 @@ def add_external_thing(root, thing, links=None, need_link=True):
     for err in (unlinked(load_added_from(out), root) if need_link else []):    # MAP5: a thing comes in with its pipes
         if thing["id"] in err or "leads nowhere" in err and any(_entry_name(x) in err for x in new_links + list(thing.get("links") or [])):
             raise ValueError(err)
-    p = os.path.join(root, ADDED_REL)
-    os.makedirs(os.path.dirname(p), exist_ok=True)
-    with open(p, "w", encoding="utf-8") as fh:
-        json.dump(out, fh, indent=2, ensure_ascii=False)
-        fh.write("\n")
+    _save_thing(root, thing, new_links)
     return out
+
+
+def _save_thing(root, thing, new_links):
+    """Write one external thing into its domain module (`domain` on the thing, else `external`), its links with it."""
+    mm = _modules()
+    thing = dict(thing)
+    domain = thing.pop("domain", None) or EXTERNAL_DOMAIN
+    m, err = mm.load(root, domain)
+    if m is None:
+        m = {"about": "what the project reaches outside its code: services, remotes, data, pages only a browser sees",
+             "files": [], "entries": [], "pipes": [], "traps": [], "known_false": [], "things": []}
+    old = next((t for t in m.get("things") or [] if t.get("id") == thing["id"]), {})
+    links = [ln for ln in (old.get("links") or []) if (ln.get("from"), ln.get("to"), ln.get("kind")) not in
+             {(x.get("from"), x.get("to"), x.get("kind")) for x in new_links}]
+    for ln in new_links:
+        ln = {k: v for k, v in ln.items() if k != "of"}
+        if ln.get("from") == thing["id"]:
+            ln.pop("from")
+        elif ln.get("to") == thing["id"]:
+            ln.pop("to")
+        links.append(ln)
+    if links or thing.get("links"):
+        thing["links"] = links or thing.get("links")
+    m["things"] = [t for t in m.get("things") or [] if t.get("id") != thing["id"]] + [thing]
+    c = thing.get("check") or {}
+    read = ["probe:%s" % thing["id"]] if c.get("probe") or not c.get("file") else [c["file"]]
+    if not any(thing["id"] in str(e.get("ask")) for e in m.get("entries") or []):
+        m.setdefault("entries", []).append({"ask": "%s: %s" % (thing["id"], thing.get("name") or thing.get("for") or thing.get("kind")),
+                                            "read": read})
+    mm.save(root, domain, m)
 
 
 def confirm_probe(root, thing_id, confirmed_date=None, probe_text=None):
@@ -3006,11 +3046,14 @@ def covers(root, paths, d=None, added=None):
     files = set((d or {}).get("files") or {})
     added = load_added(root) if added is None else added
     globs = [g for t in added.get("things", []) for g in (t.get("files") or [])]
+    mm = _modules()
+    mods, res = mm.load_all(root), mm.Resolver(root)
     cov, unc = [], []
     for p in sorted(set(paths)):
         if not p or _outside_map(p) or not os.path.exists(os.path.join(root, p)):
             continue
-        (cov if p in files or any(p == g or fnmatch.fnmatch(p, g) for g in globs) else unc).append(p)
+        on = p in files or any(p == g or fnmatch.fnmatch(p, g) for g in globs) or mm.covered(root, p, mods, res)
+        (cov if on else unc).append(p)
     return cov, unc
 
 
@@ -3032,18 +3075,22 @@ def stretch(root, paths, out=None, config_path=None, run_gens=True):
         if err not in errors:
             errors.append(err)
     known = {t.get("id") for t in d.get("things") or [] if not t.get("added")}   # what the readers found (a scanned
-    # service whose date is kept in map-added is one), not the things added by hand
-    try:
-        known |= {e["id"] for e in load_flows(root).get("entries") or []}
-    except Exception:  # noqa: BLE001 - the flows are a bonus: an id they would name is then unknown
-        pass
-    for err in unlinked(added, root, known):          # MAP5: each added thing is a pipe, joined to the map
+    # service whose date is kept in a module is one), not the things added by hand
+    for err in unlinked(added, root, known):          # MAP5: each external thing is a pipe, joined to the map
         if err not in errors:
             errors.append(err)
+    mm = _modules()                                   # MAP6: the one thing done adds: the modules this step touched
+    res = mm.Resolver(root)
+    doms = mm.touched(root, paths, res) if mm.domains(root) else []
+    if doms:
+        fails, cnt = mm.check(root, [x for x in doms if x in mm.domains(root)], res)
+        errors.extend("map module " + f for f in fails)
+        notes.append("modules touched: %s (%d of %d anchors resolve; `kit.py map --check %s`)" % (
+            ", ".join(doms), cnt["resolved"], cnt["anchors"], " ".join(doms)))
     _, unc = covers(root, paths, d, added)
     if unc:
-        errors.append("%d file(s) this step changed are not on the map: %s. Add what you built to %s, each thing "
-                      "with its files and its check" % (len(unc), ", ".join(unc[:8]) + (" ..." if len(unc) > 8 else ""), ADDED_REL))
+        errors.append("%d file(s) this step changed are not on the map: %s. Name each in the domain module it belongs to "
+                      "(%s/<domain>.json: its `files`, or an entry's anchors)" % (len(unc), ", ".join(unc[:8]) + (" ..." if len(unc) > 8 else ""), ADDED_REL))
     for name, probe, when in unconfirmed(added, _confirm_days(root, config_path)):
         notes.append("unconfirmed: %s (%s); a browser part does: %s" % (name, "last confirmed %s" % when if when else "never confirmed", probe))
     return errors, notes, round(time.time() - t0, 2)
@@ -3686,19 +3733,11 @@ def check(root, out=None, config_path=None, run_gens=True, home_dir=None):
 # links in map.json both ways, run each link's check live against the files as they are now, and name the first link
 # whose check fails: the leak. The flags on the things the water passes come with it, so a known leak is never hidden.
 # ---------------------------------------------------------------------------------------------------------------------
-FLOW_STOP = set("""a an and are as at be by can do does for from how i in is it its me my of on or our that the their them
-this to was what when where which who why will with you your le la les un une des du de et est que qui quoi ou où dans
-sur pour par avec comment pourquoi quand""".split())
-FLOW_SCREEN = 40   # --ask prints at most one screen
 
 
 def _fold(text):
     import unicodedata
     return "".join(c for c in unicodedata.normalize("NFKD", text or "") if not unicodedata.combining(c)).lower()
-
-
-def _thing_words(t):
-    return _fold(" ".join(str(t.get(k) or "") for k in ("id", "name", "path", "file", "title", "doc")))
 
 
 def load_map(root, out=None, config_path=None, home_dir=None):
@@ -3766,26 +3805,6 @@ def nearest(d, point, n=5):
     return list(dict.fromkeys(keyed[c] for c in close))
 
 
-def ask_starts(d, question, n=3):
-    """The starting things for a question in plain words: those whose names hold the most of its words."""
-    words = [w for w in re.findall(r"[a-z0-9]+", _fold(question)) if len(w) >= 3 and w not in FLOW_STOP]
-    if not words:
-        return [], words
-    scored = []
-    for t in d.get("things") or []:
-        if not t.get("id") or t.get("kind") in ("section", "area", "feature"):
-            continue
-        toks = set(re.findall(r"[a-z0-9]+", _thing_words(t)))   # whole words of its names ("son" is not in "json")
-        hit = [w for w in words if w in toks or (len(w) >= 4 and any(k.startswith(w) for k in toks))]
-        if hit:
-            # more of the question's words, then a word that names the thing itself (its id), then the shorter id
-            idt = set(re.findall(r"[a-z0-9]+", _fold(t["id"])))
-            own = sum(1 for w in hit if w in idt)
-            scored.append((-len(set(hit)), -own, len(t["id"]), t["id"]))
-    scored.sort()
-    return [s[3] for s in scored[:n]], words
-
-
 def _bfs(starts, links, depth):
     """Walk order: (link, distance) for each link reached from the starts within `depth` hops, both directions."""
     adj = {}
@@ -3841,7 +3860,7 @@ def _path_to(starts, target, links, depth):
     return None
 
 
-def flow(root, point=None, to=None, depth=2, ask=None, out=None, config_path=None, home_dir=None, run=True, limit=None,
+def flow(root, point=None, to=None, depth=2, out=None, config_path=None, home_dir=None, run=True, limit=None,
          memory=False):
     """Pour water at `point` (or at the things a question names): the things and links it reaches, each link's check
     run live, the first failing one named as the leak, and the flags on the things passed. Returns a dict."""
@@ -3849,16 +3868,8 @@ def flow(root, point=None, to=None, depth=2, ask=None, out=None, config_path=Non
     d, built = load_map(root, out, config_path, home_dir)
     words = []
     mem = load_memory(root) if memory else None
-    if ask:
-        starts, words = ask_starts(d, ask)
-        if mem:   # the joints a question's words name start the walk at their files too
-            ids = {t.get("id") for t in d.get("things") or []}
-            for j in memory_for(mem, words, [], n=3):
-                for f in j["files"][:2]:
-                    if "file:" + f in ids and "file:" + f not in starts:
-                        starts.append("file:" + f)
-    else:
-        starts = resolve_start(d, point)
+    ask = None   # MAP6: no question in plain words: the modules say where to start (`kit.py map`)
+    starts = resolve_start(d, point)
     res = {"root": root, "map_commit": d.get("commit"), "map_built_at": d.get("built_at"), "built_now": built,
            "point": point, "ask": ask, "words": words, "starts": starts, "to": to, "depth": depth,
            "things": [], "links": [], "flags": [], "leak": None, "unknown": None, "nearest": []}
@@ -4211,584 +4222,6 @@ def render_memory(joints, mem):
     return L
 
 
-# ---------------------------------------------------------------- MAP2: the map as real flows
-# The owner's analogy (2026-12-01): pour water at one point (a command, a route, a tap on the page) and follow the
-# pipe it travels to where it lands (a file, a table, a git push, a request), stuck or leaking. Not the
-# neighbourhood of a file: the path. Entry points: CLI subcommands (argparse + their dispatch branch), HTTP routes
-# (the branch that tests the path), page functions that call a route. Pipes: calls, followed across modules.
-# Where the water lands: files written, commands run, routes called, board documents written, env read.
-FLOW_SKIP = re.compile(r"(^|/)(tests?/|test_[^/]*$|\.kit/|\.agents/|vendor/|node_modules/|\.git/|docs/)|map_ab")
-SINK_CALLS = {"_board_write": "board", "board_write": "board"}
-
-
-VALVE_RE = re.compile(r"\b(is taken|refus\w*|STOP\b|not allowed|cannot|must first|first:|blocked|held\b|is behind|"
-                      r"stale|conflict|already|not on the board|pass --|--take|--force|--anyway)", re.I)
-
-
-def _valve_text(x):
-    """A string the code says when it stops the water (a refusal and how to pass it), or None."""
-    if not isinstance(x, str) or len(x) < 18 or len(x) > 600 or "\n" in x[:60]:
-        return None
-    if not VALVE_RE.search(x) or not re.search(r"[a-z]{3,} [a-z]{2,}", x):
-        return None
-    return re.sub(r"\s+", " ", x).strip()[:170]
-
-
-class _PyFlow(ast.NodeVisitor):
-    def __init__(self, rel, src):
-        self.rel, self.src = rel, src
-        self.funcs = {}        # name -> {line, doc, calls:[(mod_alias|None, name)], sinks:[str], routes:[str]}
-        self.imports = {}      # alias -> module name
-        self.parsers = {}      # cli name -> help
-        self.flags = []        # (flag, help) of add_argument
-        self.pvar = {}         # variable -> subcommand it holds (s = sp.add_parser("launch"))
-        self.pwords = {}       # subcommand -> its flags and their help
-        self.main_guard = False
-        self.branches = []     # (const, [calls], line, func)
-        self.cur = None
-
-    def visit_Import(self, n):
-        for a in n.names:
-            self.imports[a.asname or a.name.split(".")[0]] = a.name.split(".")[-1]
-
-    def visit_ImportFrom(self, n):
-        for a in n.names:
-            self.imports[a.asname or a.name] = (n.module or "").split(".")[-1] + ":" + a.name
-
-    def visit_FunctionDef(self, n):
-        prev = self.cur
-        self.cur = n.name
-        doc = (ast.get_docstring(n) or "").strip().split("\n")[0][:160]
-        self.funcs.setdefault(n.name, {"line": n.lineno, "doc": doc, "calls": [], "sinks": [], "routes": [], "valves": []})
-        self.generic_visit(n)
-        self.cur = prev
-    visit_AsyncFunctionDef = visit_FunctionDef
-
-    def _f(self):
-        return self.funcs.setdefault(self.cur or "<module>", {"line": 0, "doc": "", "calls": [], "sinks": [], "routes": [], "valves": []})
-
-    def visit_Expr(self, n):
-        if isinstance(n.value, ast.Constant) and isinstance(n.value.value, str):
-            return   # a docstring or a bare string: what the code says about itself, not what it says when it stops
-        self.generic_visit(n)
-
-    def visit_Constant(self, n):
-        if self.cur:
-            v = _valve_text(n.value)
-            if v:
-                fv = self._f().setdefault("valves", [])
-                if v not in fv and len(fv) < 12:
-                    fv.append(v)
-
-    @staticmethod
-    def _consts(node):
-        return [c.value for c in ast.walk(node) if isinstance(c, ast.Constant) and isinstance(c.value, str)]
-
-    def visit_Assign(self, n):
-        v = n.value
-        if isinstance(v, ast.Call) and isinstance(v.func, ast.Attribute) and v.func.attr == "add_parser" and v.args \
-                and isinstance(v.args[0], ast.Constant) and isinstance(v.args[0].value, str):
-            for t in n.targets:
-                if isinstance(t, ast.Name):
-                    self.pvar[t.id] = v.args[0].value
-        self.generic_visit(n)
-
-    def visit_If(self, n):
-        if self.cur is None and isinstance(n.test, ast.Compare) and any(
-                isinstance(c, ast.Constant) and c.value == "__main__" for c in ast.walk(n.test)):
-            self.main_guard = True
-        consts = []
-        for c in ast.walk(n.test):
-            if isinstance(c, ast.Constant) and isinstance(c.value, str):
-                consts.append(c.value)
-        if consts:
-            calls = []
-            for st in n.body:
-                for c in ast.walk(st):
-                    if isinstance(c, ast.Call):
-                        nm = self._callname(c)
-                        if nm:
-                            calls.append(nm)
-            for k in consts:
-                self.branches.append((k, calls, n.lineno, self.cur))
-        self.generic_visit(n)
-
-    @staticmethod
-    def _callname(c):
-        f = c.func
-        if isinstance(f, ast.Name):
-            return (None, f.id)
-        if isinstance(f, ast.Attribute):
-            base = f.value.id if isinstance(f.value, ast.Name) else None
-            return (base, f.attr)
-        return None
-
-    def visit_Call(self, c):
-        nm = self._callname(c)
-        f = self._f()
-        if nm:
-            f["calls"].append(nm)
-            base, name = nm
-            args = [a.value for a in c.args if isinstance(a, ast.Constant) and isinstance(a.value, str)]
-            if name == "add_argument" and args and args[0].startswith("--"):
-                hl = [k.value.value for k in c.keywords if k.arg == "help" and isinstance(k.value, ast.Constant)]
-                self.flags.append((args[0], (str(hl[0]) if hl else "")[:120]))
-                if base in self.pvar:
-                    self.pwords.setdefault(self.pvar[base], []).append("%s %s" % (args[0], (str(hl[0]) if hl else "")[:200]))
-            if name == "add_parser" and args:
-                hl = [k.value.value for k in c.keywords if k.arg in ("help", "description") and isinstance(k.value, ast.Constant)]
-                self.parsers[args[0]] = (hl[0] if hl else "")[:160]
-            if name in SINK_CALLS and len(args) >= 2:
-                f["sinks"].append("writes board %s (%s)" % (args[1], args[0]))
-            elif name == "open" and len(c.args) >= 2 and isinstance(c.args[1], ast.Constant) and str(c.args[1].value)[:1] in "wa":
-                where = [x for x in self._consts(c.args[0]) if "/" in x or "." in x]
-                f["sinks"].append("writes file %s" % (where[0] if where else "(a path)"))
-            elif name in ("run", "check_output", "check_call", "Popen", "call") and base == "subprocess" and c.args:
-                words = [x for x in self._consts(c.args[0])][:4]
-                if words:
-                    f["sinks"].append("runs `%s`" % " ".join(w for w in words if len(w) < 40))
-            elif name in ("get", "getenv") and base in ("environ", "os") and args:
-                f["sinks"].append("reads env %s" % args[0])
-            elif name in ("replace", "rename") and base == "os":
-                f["sinks"].append("replaces a file")
-        for x in self._consts(c):
-            if re.match(r"^/_?api/[\w/.-]+", x):
-                f["routes"].append(re.match(r"^/_?api/[\w/.-]*", x).group(0))
-        self.generic_visit(c)
-
-
-JS_FUNC = re.compile(r"(?:function\s+([A-Za-z_$][\w$]*)\s*\(|([A-Za-z_$][\w$]*)\s*[:=]\s*function\s*\(|(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*\([^)]*\)\s*=>)")
-
-
-def _js_funcs(rel, text):
-    """Functions of a JS/HTML file by brace matching: name -> {line, calls, sinks, routes}."""
-    out = {}
-    for m in JS_FUNC.finditer(text):
-        name = m.group(1) or m.group(2) or m.group(3)
-        i = text.find("{", m.end())
-        if i < 0 or i - m.end() > 200:
-            continue
-        depth, j = 0, i
-        while j < len(text):
-            ch = text[j]
-            if ch == "{":
-                depth += 1
-            elif ch == "}":
-                depth -= 1
-                if depth == 0:
-                    break
-            j += 1
-        body = text[i:j]
-        if len(body) > 20000:
-            body = body[:20000]
-        f = out.setdefault(name, {"line": text.count("\n", 0, m.start()) + 1, "doc": "", "calls": [], "sinks": [], "routes": [], "valves": []})
-        f["calls"] = [(None, c) for c in set(re.findall(r"\b([A-Za-z_$][\w$]*)\s*\(", body)) if c != name]
-        f["routes"] = sorted(set(re.findall(r"""["'`](/_?api/[\w/.-]*)""", body)))
-        for k in set(re.findall(r"""localStorage\.setItem\(\s*["'`]([^"'`]+)""", body)):
-            f["sinks"].append("writes localStorage %s" % k)
-        for k in set(re.findall(r"""\.doc\(\s*["'`]([^"'`]+)""", body)):
-            f["sinks"].append("writes db %s" % k)
-        for k in set(re.findall(r"""method\s*:\s*["'](POST|PUT|PATCH|DELETE)""", body)):
-            f["sinks"].append("sends %s" % k)
-    return out
-
-
-def build_flows(root):
-    """Every function's pipes (calls), where water lands in it (sinks) and the routes it calls; the entry points:
-    CLI subcommands, HTTP routes, and page functions that call a route."""
-    files = {}
-    for dp, dns, fns in os.walk(root):
-        dns[:] = [d for d in dns if not d.startswith(".") or d in (".claude",)]
-        for fn in fns:
-            full = os.path.join(dp, fn)
-            rel = os.path.relpath(full, root).replace(os.sep, "/")
-            if FLOW_SKIP.search(rel) or not fn.endswith((".py", ".js", ".html")):
-                continue
-            try:
-                text = open(full, encoding="utf-8", errors="replace").read()
-            except OSError:
-                continue
-            if fn.endswith(".py"):
-                try:
-                    v = _PyFlow(rel, text)
-                    v.visit(ast.parse(text))
-                except (SyntaxError, ValueError):
-                    continue
-                try:
-                    mdoc = (ast.get_docstring(ast.parse(text)) or "").strip().split("\n")[0][:200]
-                except (SyntaxError, ValueError):
-                    mdoc = ""
-                files[rel] = {"lang": "py", "funcs": v.funcs, "imports": v.imports, "parsers": v.parsers,
-                              "branches": v.branches, "main": v.main_guard, "doc": mdoc, "flags": v.flags,
-                              "pwords": v.pwords}
-            else:
-                files[rel] = {"lang": "js", "funcs": _js_funcs(rel, text), "imports": {}, "parsers": {}, "branches": []}
-    mod_file = {}
-    for rel in files:
-        if rel.endswith(".py"):
-            mod_file.setdefault(os.path.basename(rel)[:-3], rel)
-    js_names = {}
-    for rel, f in files.items():
-        if f["lang"] == "js":
-            for n in f["funcs"]:
-                js_names.setdefault(n, rel)
-    nodes = {}
-
-    def resolve(rel, call):
-        base, name = call
-        f = files[rel]
-        if f["lang"] == "js":
-            if name in f["funcs"]:
-                return "%s::%s" % (rel, name)
-            if name in js_names:
-                return "%s::%s" % (js_names[name], name)
-            return None
-        if base is None:
-            if name in f["funcs"]:
-                return "%s::%s" % (rel, name)
-            imp = f["imports"].get(name)
-            if imp and ":" in imp:
-                m, n = imp.split(":", 1)
-                tf = mod_file.get(m)
-                if tf and n in files[tf]["funcs"]:
-                    return "%s::%s" % (tf, n)
-            return None
-        if base == "self" and name in f["funcs"]:
-            return "%s::%s" % (rel, name)
-        m = f["imports"].get(base, base)
-        tf = mod_file.get(m.split(":")[0]) if m else None
-        if tf and name in files[tf]["funcs"]:
-            return "%s::%s" % (tf, name)
-        return None
-
-    for rel, f in files.items():
-        for name, fn in f["funcs"].items():
-            calls = []
-            for c in fn["calls"]:
-                r = resolve(rel, c)
-                if r and r not in calls and r != "%s::%s" % (rel, name):
-                    calls.append(r)
-            nodes["%s::%s" % (rel, name)] = {"file": rel, "name": name, "line": fn["line"], "doc": fn["doc"],
-                                             "calls": calls, "sinks": sorted(set(fn["sinks"])),
-                                             "routes": sorted(set(fn["routes"])), "valves": fn.get("valves", [])}
-    entries = []
-    for rel, f in files.items():
-        if f["parsers"]:
-            agg = {}
-            for const, calls, line, func in f["branches"]:
-                if const in f["parsers"]:
-                    tgt = [r for r in (resolve(rel, c) for c in calls) if r]
-                    a = agg.setdefault(const, {"line": line, "to": []})
-                    # the branch that does the command (its own function) goes first; gates shared by several after
-                    own = [t for t in tgt if t.split("::")[-1].lstrip("_").replace("_cmd", "") in (const.replace("-", "_"),)]
-                    for t in reversed(own):
-                        if t in a["to"]:
-                            a["to"].remove(t)
-                        a["to"].insert(0, t)
-                    for t in tgt:
-                        if t not in a["to"]:
-                            a["to"].append(t)
-                    if own:
-                        a["line"] = line
-            for const, a in agg.items():
-                if a["to"]:
-                    entries.append({"id": "cli:%s %s" % (os.path.basename(rel), const), "kind": "cli",
-                                    "help": f["parsers"][const], "words": " ".join(f.get("pwords", {}).get(const, []))[:3000],
-                                    "file": rel, "line": a["line"], "to": a["to"][:8]})
-        for const, calls, line, func in f["branches"]:
-            if re.match(r"^/_?api/[\w/.-]*$", const) or (const.startswith("/_") and len(const) > 2 and " " not in const):
-                tgt = [r for r in (resolve(rel, c) for c in calls) if r]
-                entries.append({"id": "route:%s" % const, "kind": "route", "help": "", "file": rel, "line": line,
-                                "to": tgt[:6], "handler": "%s::%s" % (rel, func) if func else None})
-    # a script run on its own (`python3 install.py --update`) is an entry: its doc and its flags say what it does
-    for rel, f in files.items():
-        if f.get("main") and "main" in f["funcs"] and not f["parsers"]:   # a file with subcommands: they are its entries
-            fl_txt = " ".join("%s %s" % (a, h) for a, h in f.get("flags", [])[:40])
-            entries.append({"id": "script:%s" % rel, "kind": "script", "help": f.get("doc", ""), "words": fl_txt,
-                            "file": rel, "line": f["funcs"]["main"]["line"], "to": ["%s::main" % rel]})
-    # page functions that call a route are entries too (a tap starts there)
-    for nid, n in nodes.items():
-        if n["file"].endswith((".js", ".html")) and n["routes"]:
-            entries.append({"id": "page:%s" % n["name"], "kind": "page", "help": "", "file": n["file"],
-                            "line": n["line"], "to": [nid]})
-    return {"nodes": nodes, "entries": entries}
-
-
-GUIDE_GLOBS = ("AGENTS.md", "CLAUDE.md", "README.md", "kit/*.md", "kit/*/*.md", ".claude/skills/*/SKILL.md",
-               "docs/*.md")
-
-
-def guide_words(root, entries):
-    """What the project's own guides say each entry is for: every guide line that names a command, a script or a
-    route adds its words to that entry (a task in plain words, "keep me updated", meets `kit.py sub` there)."""
-    import glob as _g
-    pats = []
-    for e in entries:
-        k, i = e["kind"], e["id"].split(":", 1)[1]
-        if k == "cli":
-            tool, sub = i.split(" ", 1)
-            pats.append((e, re.compile(r"%s\s+%s\b" % (re.escape(tool), re.escape(sub)))))
-        elif k == "script":
-            pats.append((e, re.compile(r"(?<![\w/])%s\b" % re.escape(os.path.basename(i)))))
-        elif k == "route" and len(i) > 6:
-            pats.append((e, re.compile(re.escape(i) + r"\b")))
-    add = {}
-    seen = set()
-    for g in GUIDE_GLOBS:
-        for path in sorted(_g.glob(os.path.join(root, g))):
-            if path in seen:
-                continue
-            seen.add(path)
-            try:
-                text = open(path, encoding="utf-8", errors="replace").read()
-            except OSError:
-                continue
-            for line in text.split("\n"):
-                if len(line) < 12:
-                    continue
-                hits = [e for e, rx in pats if rx.search(line)]
-                if 0 < len(hits) <= 3:   # a line naming many commands is a list, not what one is for
-                    for e in hits:
-                        add.setdefault(e["id"], []).append(line[:400])
-    for e in entries:
-        if e["id"] in add:
-            e["guide"] = " ".join(add[e["id"]])[:6000]
-    return entries
-
-
-def load_flows(root):
-    try:
-        head = subprocess.run(["git", "-C", root, "rev-parse", "HEAD"], capture_output=True, text=True, timeout=10).stdout.strip()
-    except Exception:
-        head = ""
-    cp = os.path.join(root, ".board", "map", "flows.json")
-    try:
-        c = json.load(open(cp, encoding="utf-8"))
-        if c.get("stamp") == head or not head:
-            return c
-    except (OSError, ValueError):
-        pass
-    c = build_flows(root)
-    guide_words(root, c["entries"])
-    c["stamp"] = head
-    try:
-        os.makedirs(os.path.dirname(cp), exist_ok=True)
-        with open(cp, "w", encoding="utf-8") as f:
-            json.dump(c, f)
-    except OSError:
-        pass
-    return c
-
-
-def _route_entry(fl, route):
-    best = None
-    for e in fl["entries"]:
-        if e["kind"] == "route":
-            r = e["id"][6:]
-            if route == r or (route.startswith(r) and r.endswith("/")):
-                if best is None or len(r) > len(best["id"]):
-                    best = e
-    return best
-
-
-def _patch_index(mem):
-    """function -> the joints that patched it; a function nearly every step touched (a main, a dispatcher) is a hub:
-    its patches say nothing about one flow."""
-    idx = {}
-    for j in (mem or {}).get("joints") or []:
-        for f in j.get("funcs") or []:
-            idx.setdefault(f, []).append(j)
-    return {f: js for f, js in idx.items() if len(js) <= 6}
-
-
-def trace(fl, start_ids, depth=6, limit=24, patches=None):
-    """The pipe from an entry: the calls that lead to where water lands (sinks, routes), pruned to those paths."""
-    nodes = fl["nodes"]
-    memo = {}
-
-    def lands(nid, d, seen):
-        if nid in memo:
-            return memo[nid]
-        n = nodes.get(nid)
-        if not n or d > depth or nid in seen:
-            return False
-        seen = seen | {nid}
-        hit = bool(n["sinks"] or n["routes"] or (patches and nid in patches))
-        for c in n["calls"]:
-            if lands(c, d + 1, seen):
-                hit = True
-        memo[nid] = hit
-        return hit
-
-    lines, shown, told = [], set(), set()
-
-    def walk(nid, d, seen):
-        if len(lines) >= limit or nid in seen or d > depth:
-            return
-        n = nodes.get(nid)
-        if not n:
-            return
-        seen = seen | {nid}
-        if nid in shown:
-            lines.append("%s%s() (above)" % ("  " * d, n["name"]))
-            return
-        shown.add(nid)
-        land = []
-        land += n["sinks"][:3]
-        for r in n["routes"][:2]:
-            e = _route_entry(fl, r)
-            land.append("calls %s%s" % (r, " -> %s" % (e["to"][0].split("::")[-1] + "()") if e and e["to"] else ""))
-        lines.append("%s%s() %s:%d%s" % ("  " * d, n["name"], n["file"], n["line"],
-                                          ("  => " + "; ".join(land)) if land else ""))
-        for j in [j for j in (patches or {}).get(nid, []) if j["id"] not in told][:2]:
-            told.add(j["id"])
-            lines.append("%s  ! PATCHED %s: %s%s" % ("  " * d, j["id"], j["text"][:110],
-                         " | guard: " + ", ".join(j["guard"][:2]) if j.get("guard") else ""))
-        dry = [nodes[c]["name"] + "()" for c in n["calls"] if c in nodes and not lands(c, d + 1, seen)]
-        if dry and d <= 1 and len(lines) < limit:
-            # pipes that shape the water without landing it themselves (a value kept, a rule applied)
-            lines.append("%s· also: %s" % ("  " * (d + 1), ", ".join(dry[:14]) + (" ..." if len(dry) > 14 else "")))
-        for c in n["calls"]:
-            if lands(c, d + 1, seen):
-                walk(c, d + 1, seen)
-
-    for s in start_ids:
-        walk(s, 0, frozenset())
-    return lines
-
-
-def ask_flows(fl, question, n=3):
-    """The entry points a task names: its words in the command or route, its help, and the first line of the docs
-    of the functions its water passes."""
-    words = [w for w in re.findall(r"[a-z0-9]+", _fold(question)) if len(w) >= 3 and w not in FLOW_STOP]
-    nodes = fl["nodes"]
-    scored = []
-    # a word most entries hold (the project's own name) tells nothing about which one: weigh by rarity
-    owns = [set(re.findall(r"[a-z0-9]+", _fold(e["id"] + " " + e.get("help", "") + " " + e.get("words", ""))))
-            for e in fl["entries"]]
-    guides = [set(re.findall(r"[a-z0-9]+", _fold(e.get("guide", "")))) for e in fl["entries"]]
-    N = max(len(owns), 1)
-    import math
-    idf = {w: math.log((N + 1) / (1 + sum(1 for o in owns if w in o))) for w in words}
-    gidf = {w: math.log((N + 1) / (1 + sum(1 for o in guides if w in o))) for w in words}
-    for e, own, gd in zip(fl["entries"], owns, guides):
-        near = set()
-        for t in e["to"][:3]:
-            nd = nodes.get(t) or {}
-            near |= set(re.findall(r"[a-z0-9]+", _fold(nd.get("name", "").replace("_", " ") + " " + nd.get("doc", ""))))
-        hit_own = [w for w in words if w in own or (len(w) >= 4 and any(k.startswith(w) for k in own))]
-        hit_near = [w for w in words if w in near or (len(w) >= 4 and any(k.startswith(w) for k in near))]
-        hit_g = [w for w in words if w in gd]
-        sc = sum(3 * idf[w] for w in set(hit_own)) + sum(idf[w] for w in set(hit_near) - set(hit_own)) \
-            + sum(2 * gidf[w] for w in set(hit_g) - set(hit_own))
-        if sc:
-            scored.append((-round(sc, 3), {"cli": 0, "script": 1, "route": 2, "page": 3}.get(e["kind"], 4), e["id"], e))
-    scored.sort(key=lambda x: x[:3])
-    out, ids = [], set()
-    for sc in scored:
-        if sc[3]["id"] not in ids:
-            ids.add(sc[3]["id"]); out.append(sc[3])
-    return out[:n], words
-
-
-def file_flows(fl, root, point, n=200):
-    """MAP5: `map flow --flows <file>`: the file's entry points (its commands, its routes, its page actions), each with
-    its help (or the first line of the function it runs), so the next call names one; a file with none lists its
-    functions that land water. None when `point` is not a file of the project."""
-    rel = point
-    if os.path.isabs(rel):
-        rel = os.path.relpath(rel, root)
-    rel = os.path.normpath(rel).replace(os.sep, "/")
-    if not os.path.isfile(os.path.join(root, rel)):
-        return None
-    nodes = fl["nodes"]
-
-    def say(e):
-        h = e.get("help") or ""
-        if not h:
-            w = re.sub(r"\W", "_", e["id"].split(":", 1)[-1].split()[-1]).lower()
-            ts = e.get("to") or ([e["handler"]] if e.get("handler") else [])
-            named = [t for t in ts if w and w in ((nodes.get(t) or {}).get("name") or "").lower()]
-            for t in named + ts:
-                h = (nodes.get(t) or {}).get("doc") or ""
-                if h:
-                    break
-        return re.sub(r"\s+", " ", h).strip()[:110]
-    es = sorted([e for e in fl["entries"] if e.get("file") == rel], key=lambda e: (e["kind"] != "cli", e["kind"], e["id"]))
-    L = []
-    if es:
-        kinds = {"cli": "COMMANDS", "script": "SCRIPT", "route": "ROUTES", "page": "PAGE ACTIONS"}
-        for k in ("cli", "script", "route", "page"):
-            ks = [e for e in es if e["kind"] == k]
-            if not ks:
-                continue
-            L.append("%s in %s (%d): `map flow --flows <one>` follows it" % (kinds[k], rel, len(ks)))
-            L.extend("  %s%s" % (e["id"].split(":", 1)[-1], (": " + say(e)) if say(e) else "") for e in ks[:n])
-            if len(ks) > n:
-                L.append("  ... %d more" % (len(ks) - n))
-        return L
-    fns = sorted([(nd["line"], nd["name"], nd.get("doc") or "") for nid, nd in nodes.items()
-                  if nd.get("file") == rel and (nd.get("sinks") or nd.get("routes"))])
-    if fns:
-        L.append("FUNCTIONS in %s that land water (%d; no command or route of its own): `map flow --flows <name>` follows one" % (rel, len(fns)))
-        L.extend("  %s()%s" % (nm, (": " + d[:100]) if d else "") for _, nm, d in fns[:n])
-        return L
-    return ["NO FLOW: %s holds no command, route or page action, and none of its functions writes, runs or calls out "
-            "(`map flow %s` walks its links instead)" % (rel, rel)]
-
-
-def flow_valves(fl, start_ids, depth=6, n=8):
-    """Every valve on a flow, nearest first: where the code stops the water and says how to pass. A part that
-    continues a step meets `launch`'s 'is taken ... --take' here, however deep the call."""
-    nodes, out, seen = fl["nodes"], [], set()
-    frontier = [(s, 0) for s in start_ids]
-    while frontier:
-        nid, d = frontier.pop(0)
-        if nid in seen or d > depth:
-            continue
-        seen.add(nid)
-        nd = nodes.get(nid)
-        if not nd:
-            continue
-        for v in nd.get("valves") or []:
-            out.append((d, nd["name"], nd["file"], nd["line"], v))
-        frontier.extend((c, d + 1) for c in nd["calls"])
-    out.sort(key=lambda x: (x[0] > 1, 0 if "--" in x[4] else 1, x[0]))
-    return out[:n]
-
-
-def render_flows(fl, entries, words, mem=None, limit=34):
-    L = []
-    files = []
-    patches = _patch_index(mem) if mem else None
-    others = entries[2:]
-    entries = entries[:2]
-    for e in entries:
-        L.append("FLOW %s%s  (%s:%d)" % (e["id"], (": " + e["help"]) if e.get("help") else "", e["file"], e["line"]))
-        for d, nm, f, ln, v in flow_valves(fl, e["to"] or ([e["handler"]] if e.get("handler") else []), n=6):
-            L.append("  VALVE %s() %s:%d: \"%s\"" % (nm, f, ln, v))
-        tl = trace(fl, e["to"] or ([e["handler"]] if e.get("handler") else []), limit=max(6, (limit - 5) // max(len(entries), 1)),
-                   patches=patches)
-        L.extend("  " + x for x in tl)
-        for x in tl:
-            m = re.search(r" ([\w./-]+\.(?:py|js|html)):\d+", x)
-            if m and m.group(1) not in files:
-                files.append(m.group(1))
-    if mem:
-        shown = set(re.findall(r"PATCHED (\w+):", "\n".join(L)))
-        rest = [j for j in memory_for(mem, words, files, n=6, near=set(files[:3])) if j["id"] not in shown][:3]
-        L.extend(x for x in render_memory(rest, mem) if not x.startswith("    because"))
-    if limit and len(L) > limit:   # the trace is cut, never a flow's head or its valves
-        keep = [x for x in L if x.startswith(("FLOW ", "  VALVE "))]
-        rest = [x for x in L if not x.startswith(("FLOW ", "  VALVE "))]
-        L = [x for x in L if x in keep or x in rest[:max(limit - len(keep), 0)]]
-    if others:
-        # the stations near the task: the model picks the right one and asks for its flow
-        L.append("OTHER ENTRIES the words name (`map flow --flows <entry> --memory` for one):")
-        L.extend("  %s%s" % (e["id"], (": " + e["help"][:90]) if e.get("help") else "") for e in others[:8])
-    return L
-
-
 def _short_check(c):
     if not c:
         return "no check"
@@ -4806,13 +4239,13 @@ def _short_check(c):
 
 
 def render_flow(res, limit=None):
-    """The walk as text, the leak first when there is one; `limit` lines at most (one screen for --ask)."""
+    """The walk as text, the leak first when there is one; `limit` lines at most."""
     L = []
     if res["unknown"] is not None:
         L.append("NOT ON THE MAP: `%s`%s" % (res["unknown"], " (the words: %s)" % ", ".join(res["words"]) if res.get("ask") else ""))
         if res["nearest"]:
             L.append("nearest: " + ", ".join(res["nearest"]))
-        L.append("`kit.py map` rebuilds the map if it is new; `kit.py map flow --ask \"<words>\"` searches by name.")
+        L.append("`kit.py map --build` rebuilds the generated map if it is new; `kit.py map` says where to start for a request.")
         return "\n".join(L)
     n_ok = sum(1 for r in res["links"] if r["status"] == "ok")
     n_leak = sum(1 for r in res["links"] if r["status"] == "leak")
@@ -4822,8 +4255,6 @@ def render_flow(res, limit=None):
         ", %d probe" % sum(1 for r in res["links"] if r["status"] == "probe") if any(r["status"] == "probe" for r in res["links"]) else "",
         len(res["flags"]), res.get("map_commit") or "a folder", " (built now)" if res.get("built_now") else "")
     L.append(head)
-    if res.get("ask"):
-        L.append("asked: %s -> started at the things named by: %s" % (res["ask"], ", ".join(res["words"])))
     if res.get("no_path"):
         L.append("NO PATH: nothing links %s to %s" % (", ".join(res["starts"]), ", ".join(res.get("to_ids") or [])))
     if res.get("memory"):
@@ -4848,9 +4279,8 @@ def render_flow(res, limit=None):
 
 def flow_main(argv):
     import argparse
-    ap = argparse.ArgumentParser(prog="kit.py map flow", description="run water through the map from one point")
+    ap = argparse.ArgumentParser(prog="kit.py map flow", description="run water through the generated map from one point")
     ap.add_argument("point", nargs="?", default=None, help="a thing id, a file, or a route (POST /api/x)")
-    ap.add_argument("--ask", default=None, help="a question: start at the things whose names hold its words")
     ap.add_argument("--to", default=None, help="only the path from the point to this thing")
     ap.add_argument("--depth", type=int, default=None, help="hops from the point (default 2; 8 for --to)")
     ap.add_argument("--json", action="store_true")
@@ -4859,39 +4289,16 @@ def flow_main(argv):
     ap.add_argument("--home", default=None)
     ap.add_argument("--memory", action="store_true", help="MAP2: also what memory knows on this walk: patched joints, "
                     "decisions and rules, recurring themes, redone work (from the ledger and the redo log)")
-    ap.add_argument("--flows", action="store_true", help="MAP2: the map as flows: the entry points (commands, routes, "
-                    "page actions) a point or a question names, each followed through its calls to where it lands")
     a = ap.parse_args(argv)
-    if a.flows and (a.ask or a.point):
-        root = os.path.abspath(a.root)
-        fl = load_flows(root)
-        if a.ask:
-            es, words = ask_flows(fl, a.ask, n=10)
-        else:
-            es = [e for e in fl["entries"] if a.point in (e["id"], e["id"].split(":", 1)[-1])] or \
-                 [{"id": "fn:" + nid, "kind": "fn", "help": "", "file": n["file"], "line": n["line"], "to": [nid]}
-                  for nid, n in fl["nodes"].items() if n["name"] == a.point or nid == a.point][:2]
-            words = re.findall(r"[a-z0-9]+", _fold(a.point))
-        if not a.ask and (not es or len([e for e in fl["entries"] if e.get("file") == os.path.normpath(a.point)]) > 1):
-            listed = file_flows(fl, root, a.point)     # MAP5: a file names its commands, not a flow of its own
-            if listed is not None:
-                print("\n".join(listed))
-                return 0 if listed and not listed[0].startswith("NO FLOW") else 2
-        if not es:
-            print("NO FLOW: nothing the words name (commands: %s ...)" % ", ".join(
-                e["id"] for e in fl["entries"] if e["kind"] == "cli")[:300])
-            return 2
-        print("\n".join(render_flows(fl, es, words, load_memory(root) if a.memory else None)))
-        return 0
-    if not a.point and not a.ask:
-        print("STOP: a starting point (a thing, a file, a route) or --ask \"<question>\"")
+    if not a.point:
+        print("STOP: a starting point (a thing, a file, a route). Where to start for a request: `kit.py map` (the modules)")
         return 2
-    res = flow(a.root, a.point, to=a.to, depth=a.depth or 2, ask=a.ask, out=a.out, config_path=a.config,
+    res = flow(a.root, a.point, to=a.to, depth=a.depth or 2, out=a.out, config_path=a.config,
                home_dir=a.home, run=not a.no_run, memory=a.memory)
     if a.json:
         print(json.dumps(res, indent=1, ensure_ascii=False, default=list))
     else:
-        print(render_flow(res, limit=FLOW_SCREEN if a.ask else None))
+        print(render_flow(res))
     if res["unknown"] is not None:
         return 2
     return 1 if res["leak"] else 0
@@ -4904,7 +4311,10 @@ def main(argv=None):
     ap.add_argument("--out", default=None, help="default <root>/.board/map")
     ap.add_argument("--config", default=None, help="a kit config holding `map` (default <root>/.kit/config.json)")
     ap.add_argument("--home", default=None, help="override home directory for browser/CLI/credential discovery")
-    ap.add_argument("--check", action="store_true", help="fail when the code changed since the map, or a link check fails")
+    ap.add_argument("domains", nargs="*", help="MAP6: render (or with --check, check) only these domain modules")
+    ap.add_argument("--check", action="store_true", help="the named domain modules (all, with no name): fail only when an "
+                    "anchor names what is no longer there; with no module in the project: the generated map is fresh")
+    ap.add_argument("--build", action="store_true", help="build the generated map (cards, joins, map.json) in --out")
     ap.add_argument("--check-external", action="store_true", help="run live checks on external services, remotes, CLIs and data sources")
     ap.add_argument("--no-network", action="store_true", help="skip network checks during --check-external")
     ap.add_argument("--write-workflow", action="store_true", help="write concise workflow.md (uncheckable headings only, pointing to the map)")
@@ -4958,10 +4368,28 @@ def main(argv=None):
             print("%s: %d of %d on the map%s" % (step, len(cov), len(cov) + len(unc), (" (not: %s)" % ", ".join(unc[:5])) if unc else ""))
         print("last %d steps: %d of %d changed files on the map" % (a.steps, tot_c, tot))
         return 0
+    mm = _modules()
+    has_modules = bool(mm.domains(a.root))
+    if a.domains and not has_modules:
+        print("STOP: no domain module in %s/ (a module is %s/<domain>.json)" % (ADDED_REL, ADDED_REL))
+        return 2
+    unknown = [x for x in a.domains if x not in mm.domains(a.root)]
+    if unknown:
+        print("STOP: no module %s; the domains: %s" % (", ".join(unknown), ", ".join(mm.domains(a.root))))
+        return 2
+    if a.check and has_modules and not a.build:   # MAP6: names, never lines: a moved line never fails it
+        fails, c = mm.check(a.root, a.domains or None)
+        for f in fails:
+            print("FAIL " + f)
+        print("%s: %d module(s), %d of %d anchors resolve" % ("STALE" if fails else "map fresh", c["modules"], c["resolved"], c["anchors"]))
+        return 1 if fails else 0
     if a.check:
         rc, msg = check(a.root, a.out, a.config, run_gens=not a.no_generators, home_dir=a.home)
         print(msg)
         return rc
+    if has_modules and not (a.build or a.out):    # MAP6: the whole map, rendered on demand, never committed
+        print(mm.render(a.root, a.domains or None))
+        return 0
     d, out = build(a.root, a.out, a.config, run_gens=not a.no_generators, home_dir=a.home)
     counts = {}
     for f in d["flags"]:

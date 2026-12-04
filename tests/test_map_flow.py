@@ -40,6 +40,15 @@ def kit(root, *args):
     return r.returncode, r.stdout + r.stderr
 
 
+def put_module(root, things):
+    """MAP6: external things (and their links) live in a domain module, no longer in map-added.json."""
+    d = os.path.join(root, ".board", "map", "modules")
+    os.makedirs(d, exist_ok=True)
+    with open(os.path.join(d, "external.json"), "w", encoding="utf-8") as fh:
+        json.dump({"about": "outside the code", "entries": [{"ask": "x", "read": ["probe:x"]}], "pipes": [], "traps": [],
+                   "known_false": [], "things": things}, fh)
+
+
 class Flow(unittest.TestCase):
     def setUp(self):
         self.root = make(TS_FILES, git=False)
@@ -98,27 +107,20 @@ class Flow(unittest.TestCase):
         res = kit_map.flow(self.root, ROUTE, to=TABLE)
         self.assertEqual(res["leak"]["kind"], "touches")
 
-    # I3: a question in plain words finds its starting things by name, accents ignored, in one screen
-    def test_I3_ask_starts_at_the_named_things_and_fits_one_screen(self):
-        res = kit_map.flow(self.root, ask="where does the ronde screen send its action")
-        self.assertIn("file:" + SCREEN, res["starts"])
-        self.assertIn(ROUTE, self.reached(res))
+    # I3 (MAP6): no question in plain words any more: the bag-of-words search started at the wrong flow (MAP2V); the
+    # domain modules say where to start, and `map flow` walks from a point it is given
+    def test_I3_ask_is_gone_the_modules_say_where_to_start(self):
         rc, out = kit(self.root, "--ask", "where does the ronde screen send its action")
-        self.assertEqual(rc, 0, out)
-        self.assertLessEqual(len(out.strip().splitlines()), kit_map.FLOW_SCREEN, out)
-        self.assertIn("feuilles", out)
+        self.assertEqual(rc, 2, out)
+        self.assertFalse(hasattr(kit_map, "ask_starts"))
+        rc, out = kit(self.root)
+        self.assertEqual(rc, 2, out)
+        self.assertIn("kit.py map", out)
 
-    def test_stress_I3_ask_with_accents_capitals_and_words_hidden_inside_other_names(self):
-        res = kit_map.flow(self.root, ask="Où la RONDE envoie-t-elle son ACTION ?")
-        self.assertIn("file:" + SCREEN, res["starts"])
-        self.assertNotIn("file:tsconfig.json", res["starts"])   # "son" is inside "json", not one of its words
-        big = make(dict(TS_FILES, **{"lib/extra%d.ts" % i: "export const action%d = %d;\n" % (i, i) for i in range(60)}), git=False)
-        try:
-            kit_map.build(big, run_gens=False)
-            rc, out = kit(big, "--ask", "action ronde partie schema", "--depth", "3")
-            self.assertLessEqual(len(out.strip().splitlines()), kit_map.FLOW_SCREEN, out)
-        finally:
-            shutil.rmtree(big, ignore_errors=True)
+    def test_stress_I3_a_point_still_walks_and_a_question_is_refused(self):
+        res = kit_map.flow(self.root, SCREEN)
+        self.assertIn(ROUTE, self.reached(res))
+        self.assertRaises(TypeError, kit_map.flow, self.root, ask="Où la RONDE envoie-t-elle son ACTION ?")
 
     # I4: --to gives only the path between two points
     def test_I4_to_gives_only_the_path_from_the_screen_to_the_table(self):
@@ -156,8 +158,8 @@ class Flow(unittest.TestCase):
         self.assertIn("NOT ON THE MAP", out)
         self.assertIn("file:" + SCREEN, out)
 
-    def test_stress_I6_a_question_of_only_small_words_and_no_map_yet(self):
-        res = kit_map.flow(self.root, ask="what is it and how")
+    def test_stress_I6_a_point_of_only_small_words_and_no_map_yet(self):
+        res = kit_map.flow(self.root, "what is it and how")
         self.assertIsNotNone(res["unknown"])
         shutil.rmtree(os.path.join(self.root, ".board"))   # no map: flow builds it first
         res = kit_map.flow(self.root, SCREEN)
@@ -166,22 +168,19 @@ class Flow(unittest.TestCase):
 
     # I7 [outside]: a link drawn in by hand that only a browser sees is a probe, never run nor called a leak
     def test_I7_an_added_browser_probe_is_shown_but_never_a_leak(self):
-        added = {"things": [{"id": "page:ronde", "kind": "page", "name": "the round page",
-                             "check": {"probe": "open /jeu and see the round"}}],
-                 "links": [{"from": "file:" + SCREEN, "to": "page:ronde", "kind": "renders",
-                            "check": {"probe": "the round screen shows on /jeu"}}]}
-        with open(os.path.join(self.root, ".board", "map-added.json"), "w", encoding="utf-8") as fh:
-            json.dump(added, fh)
+        put_module(self.root, [{"id": "page:ronde", "kind": "page", "name": "the round page",
+                                "check": {"probe": "open /jeu and see the round"},
+                                "links": [{"from": "file:" + SCREEN, "kind": "renders",
+                                           "check": {"probe": "the round screen shows on /jeu"}}]}])
         res = kit_map.flow(self.root, SCREEN, depth=1)
         probes = [r for r in res["links"] if r["status"] == "probe"]
         self.assertTrue(any(r["to"] == "page:ronde" for r in probes), res["links"])
         self.assertIsNone(res["leak"])
 
     def test_stress_I7_an_added_link_whose_real_check_fails_is_a_leak(self):
-        added = {"things": [], "links": [{"from": "file:" + SCREEN, "to": TABLE, "kind": "reads",
-                                          "check": {"file": SCREEN, "contains": "colonneDisparue"}}]}
-        with open(os.path.join(self.root, ".board", "map-added.json"), "w", encoding="utf-8") as fh:
-            json.dump(added, fh)
+        put_module(self.root, [{"id": "screen-reads", "kind": "rule", "check": {"exists": [SCREEN]},
+                                "links": [{"from": "file:" + SCREEN, "to": TABLE, "kind": "reads",
+                                           "check": {"file": SCREEN, "contains": "colonneDisparue"}}]}])
         res = kit_map.flow(self.root, SCREEN, depth=1)
         self.assertEqual((res["leak"]["kind"], res["leak"]["to"]), ("reads", TABLE))
 
@@ -192,99 +191,6 @@ class Flow(unittest.TestCase):
         self.assertTrue(all("check" in r and "status" in r for r in d["links"]))
         self.assertIn(TABLE, {t["id"] for t in d["things"]})
 
-
-
-# ── MAP5: `map flow --flows <file>` on a file with subcommands lists them ─────────────────────────────────────
-
-CLI_FILES = {
-    "tool.py": '''"""A tool with subcommands."""
-import argparse
-import subprocess
-
-
-def add_item(name):
-    """Add one item to the list file."""
-    with open("items.txt", "a") as fh:
-        fh.write(name)
-
-
-def remove_item(name):
-    subprocess.run(["rm", name])
-
-
-def main():
-    ap = argparse.ArgumentParser()
-    sp = ap.add_subparsers(dest="cmd")
-    a = sp.add_parser("add", help="add an item to the list")
-    a.add_argument("name")
-    r = sp.add_parser("remove")
-    r.add_argument("name")
-    args = ap.parse_args()
-    if args.cmd == "add":
-        add_item(args.name)
-    elif args.cmd == "remove":
-        remove_item(args.name)
-
-
-if __name__ == "__main__":
-    main()
-''',
-    "store.py": '''"""Saves things."""
-
-
-def save(x):
-    """Write x to disk."""
-    with open("x.txt", "w") as fh:
-        fh.write(x)
-''',
-    "pure.py": '''"""Pure helpers."""
-
-
-def double(x):
-    return 2 * x
-''',
-}
-
-
-class FlowsOnAFile(unittest.TestCase):
-    """MAP5 I5: `--flows <file>` names the file's commands (with their help) instead of NO FLOW."""
-
-    @classmethod
-    def setUpClass(cls):
-        cls.root = make(CLI_FILES, git=False)
-
-    @classmethod
-    def tearDownClass(cls):
-        shutil.rmtree(cls.root, ignore_errors=True)
-
-    def test_I5_a_file_with_subcommands_lists_them_with_their_help(self):
-        rc, out = kit(self.root, "tool.py", "--flows")
-        self.assertEqual(rc, 0, out)
-        self.assertNotIn("NO FLOW", out)
-        self.assertIn("COMMANDS in tool.py (2)", out)
-        self.assertIn("tool.py add: add an item to the list", out)
-        self.assertIn("tool.py remove", out)
-        rc, out = kit(self.root, "tool.py add", "--flows")        # the next call names one: its flow
-        self.assertEqual(rc, 0, out)
-        self.assertIn("FLOW cli:tool.py add", out)
-        self.assertIn("add_item()", out)
-
-    def test_stress_I5_any_spelling_of_the_path_and_a_file_with_no_command(self):
-        for spelling in ("./tool.py", os.path.join(self.root, "tool.py")):
-            rc, out = kit(self.root, spelling, "--flows")
-            self.assertEqual(rc, 0, out)
-            self.assertIn("COMMANDS in tool.py (2)", out)
-        rc, out = kit(self.root, "store.py", "--flows")           # no command: the functions that land water
-        self.assertEqual(rc, 0, out)
-        self.assertIn("FUNCTIONS in store.py that land water (1", out)
-        self.assertIn("save(): Write x to disk.", out)
-        rc, out = kit(self.root, "pure.py", "--flows")            # nothing at all: said, with what to do instead
-        self.assertEqual(rc, 2, out)
-        self.assertIn("NO FLOW: pure.py holds no command", out)
-        self.assertIn("`map flow pure.py`", out)
-        rc, out = kit(self.root, "nothing-here", "--flows")       # not a file: the words search, as before
-        self.assertEqual(rc, 2, out)
-        self.assertIn("NO FLOW: nothing the words name", out)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,93 @@
+{
+ "about": "the board as a claude.ai Artifact: plain ArtifactData reads and writes, the guard hooks that pin them",
+ "files": [
+  ".kit/hooks/kit_board_guard.py",
+  ".kit/hooks/kit_config.py",
+  ".kit/hooks/kit_orchestrator_guard.py",
+  ".kit/kit.py",
+  ".kit/web_takeover.py",
+  "kit/hooks/kit_board_guard.py",
+  "kit/hooks/kit_config.py",
+  "kit/hooks/kit_orchestrator_guard.py",
+  "kit/web_takeover.py",
+  "scripts/kit.py",
+  "tests/test_cl90_structured_versions.py",
+  "tests/test_cl91_no_sync_layer.py"
+ ],
+ "entries": [
+  {
+   "ask": "the board as a claude.ai Artifact: only a browser sees the page and who it is shared with",
+   "read": [
+    "probe:Open the Artifact board named in .kit/config.json (kit.artifact): the trains and this step's post show; Share says private (only the owner)"
+   ],
+   "by": "m3-done-keeps-the-map-each-part-checks-its",
+   "was": "page:artifact-board",
+   "confirmed": null
+  },
+  {
+   "ask": "CL90: the hook reads the versions of the real ArtifactData reply objects (reads, batches, committed false) and resume's landed stamp belongs to no session",
+   "read": [
+    "kit/hooks/kit_config.py::_batch_outcome"
+   ],
+   "by": "cl90-web-sync-reads-the-versions-artifactdata",
+   "was": "tests:cl90-structured-versions"
+  },
+  {
+   "ask": "CL91 (the owner's design): no pull/load/reconcile/sync/pins/printed-call ledger; a board read goes to files and is bounded (the one guard rule), a session writes its own post with one update pinned to the version its last reply named, a refusal re-reads that one document and retries once",
+   "read": [
+    "kit/hooks/kit_config.py::read_refusal",
+    "test:tests/test_cl91_no_sync_layer.py"
+   ],
+   "by": "cl91-the-artifact-without-the-sync-layer-plai",
+   "was": "rule:artifact-without-sync-layer"
+  },
+  {
+   "ask": "send my post to the Artifact board",
+   "read": [
+    "scripts/kit.py::artifact_post",
+    "cmd:kit.py artifact post"
+   ],
+   "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  }
+ ],
+ "pipes": [
+  {
+   "from": "scripts/kit.py",
+   "to": "probe:Open the Artifact board named in .kit/config.json (kit.artifact): the trains and this step's post show; Share says private (only the owner)",
+   "kind": "writes",
+   "check": "scripts/kit.py::artifact_post"
+  },
+  {
+   "from": "kit/hooks/kit_config.py::_batch_outcome",
+   "to": "kit/hooks/kit_config.py",
+   "kind": "proves",
+   "check": "kit/hooks/kit_config.py::_batch_outcome"
+  },
+  {
+   "from": "kit/hooks/kit_config.py",
+   "to": "kit/hooks/kit_config.py::read_refusal",
+   "kind": "enforced-by",
+   "check": "kit/hooks/kit_config.py::read_refusal"
+  },
+  {
+   "from": "kit/hooks/kit_orchestrator_guard.py",
+   "to": "kit/hooks/kit_config.py::read_refusal",
+   "kind": "enforced-by",
+   "check": "text:kit/hooks/kit_orchestrator_guard.py::read_refusal("
+  },
+  {
+   "from": "kit/hooks/kit_config.py::read_refusal",
+   "to": "test:tests/test_cl91_no_sync_layer.py",
+   "kind": "proved-by",
+   "check": "test:tests/test_cl91_no_sync_layer.py"
+  }
+ ],
+ "traps": [],
+ "known_false": [
+  {
+   "claim": "kit.py artifact pull / reconcile keeps the Artifact in sync",
+   "why": "CL91 removed the sync layer: plain filtered ArtifactData reads and one pinned update per post",
+   "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  }
+ ]
+}
