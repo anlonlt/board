@@ -21,6 +21,7 @@
   "pushed": false,
   "sha": "072fb69c"
  },
+ "claimed_at": "2026-12-04T12:55:07Z",
  "column": "info",
  "created_at": "2026-12-04T12:14:52Z",
  "damage": "tests/test_g2f_cl89_redo_board.py is red on main (found by a test run, CL85)",
@@ -146,6 +147,10 @@
  "not_checked": [
   "the real-project run (the orchestrator's, pending); a loop reported on another device before this lands writes its row unhanded until the next redo runs the raise"
  ],
+ "orchestrator": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
+ "orchestrator_device": "web",
+ "orchestrator_name": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
+ "orchestrator_unreached": null,
  "part": "RED-G2F-CL89-REDO-BOARD",
  "planned_by": "orchestrator",
  "proof": {
@@ -159,13 +164,16 @@
  "red_main_commit": "965db236e9d48b9ea9421dfecd3702815747697d",
  "red_on_main": "tests/test_g2f_cl89_redo_board.py",
  "repo": "anlonlt/board",
+ "review_orchestrator": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
+ "review_orchestrator_device": "web",
+ "review_orchestrator_name": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
  "session_id": "session_01AE1HGkqTR6zFdsguMdYGf7",
  "started_at": "2026-12-04T12:30:00Z",
  "status": "in progress",
  "task": "Goal: `tests/test_g2f_cl89_redo_board.py` fails on main at 965db236e, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_g2f_cl89_redo_board.py",
  "train": "green-main",
- "updated_at": "2026-12-04T12:47:09Z",
+ "updated_at": "2026-12-04T12:55:07Z",
  "verdict": "Green again: loop reports now count toward \"a cause seen twice gets a step\", and LG1 holds the one cause that was missing.",
  "work_branch": "em5"
 }
