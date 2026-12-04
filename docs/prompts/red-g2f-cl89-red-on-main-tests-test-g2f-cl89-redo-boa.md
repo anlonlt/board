@@ -10,3 +10,6 @@ Goal: `tests/test_g2f_cl89_redo_board.py` fails on main at 965db236e, seen by a 
 
 ## What this step answers (the owner's words, or a review's)
 (none named: the task is the orchestrator's; ask under your post if it is unclear)
+
+## What this does differently
+RED-G2F-CL89: builds on G2F-CL89; differs: at 4298e0a1 the real redo log has a cause hit twice (loop: refused again x2) with no step on the live board, so I5 says does not; this fixes that case, not the 8 causes G2F-CL89 covered.
