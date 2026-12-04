@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T11:20:54Z",
+ "created_at": "2026-12-04T11:22:53Z",
  "rows": [
   {
    "also": [],
@@ -18,7 +18,8 @@
     "CL71",
     "CL72",
     "CL73",
-    "G2F-CL72"
+    "G2F-CL72",
+    "BD1"
    ],
    "parent": "",
    "part": "P-board-data",
@@ -263,7 +264,8 @@
   {
    "also": [],
    "children": [
-    "BW1"
+    "BW1",
+    "DW1"
    ],
    "parent": "",
    "part": "P-board-writes",
@@ -2362,8 +2364,30 @@
    "session": "",
    "state": "idle",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-board-writes",
+   "part": "DW1",
+   "post": "dw1-every-artifact-write-the-kit-prints-has",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-board-data",
+   "part": "BD1",
+   "post": "bd1-reconcile-and-save-never-put-back-an-old",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T11:20:54Z"
+ "updated_at": "2026-12-04T11:22:53Z"
 }
