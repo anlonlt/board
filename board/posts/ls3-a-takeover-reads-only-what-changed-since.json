@@ -1,0 +1,18 @@
+{
+ "body": "1. At a takeover, resume printed an Artifact query for every post since 2000-01-01 (no last-read time in a fresh container) and the new orchestrator read the whole board (1000 posts and every comment). Filter from the hand-over's time (the last orch*-handover comment or _orchestrator.handed_over_at), and from the git copy's newest updated_at for the rest. 2. Measure: the bytes and calls a takeover read costs before and after, on this repo's live board.",
+ "column": "info",
+ "created_at": "2026-12-04T12:50:58Z",
+ "from": "orchestrator",
+ "kind": "bug",
+ "part": "LS3",
+ "planned_by": "orchestrator",
+ "repo": "anlonlt/board",
+ "sources": [
+  "orchestrator 6's takeover, 2026-12-04"
+ ],
+ "status": "planned",
+ "task": "1. At a takeover, resume printed an Artifact query for every post since 2000-01-01 (no last-read time in a fresh container) and the new orchestrator read the whole board (1000 posts and every comment). Filter from the hand-over's time (the last orch*-handover comment or _orchestrator.handed_over_at), and from the git copy's newest updated_at for the rest. 2. Measure: the bytes and calls a takeover read costs before and after, on this repo's live board.",
+ "title": "A takeover reads only what changed since the last hand-over, not the whole board",
+ "train": "lean-start",
+ "work_branch": "main"
+}
