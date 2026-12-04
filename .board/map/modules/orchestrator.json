@@ -16,7 +16,8 @@
   "tests/test_lr1_lean_resume.py",
   "tests/test_m16_orchestrator_errors.py",
   "tests/test_train_and_task_train.py",
-  "tests/test_trains.py"
+  "tests/test_trains.py",
+  "tests/test_cl64_web_liveness.py"
  ],
  "entries": [
   {
@@ -37,10 +38,18 @@
    "was": "lease:local-leader"
   },
   {
-   "ask": "where things stand, for the orchestrator",
+   "ask": "where things stand, for the orchestrator; whether each part runs (CL64: a web part is never \"not running\" from this container's claude agents: the list_sessions record from `kit.py sessions record` and the part's own heartbeat decide)",
    "read": [
     "scripts/kit.py::resume_role",
-    "cmd:kit.py resume"
+    "cmd:kit.py resume",
+    "scripts/kit.py::session_life",
+    "scripts/kit.py::sessions_record",
+    "scripts/kit.py::web_record",
+    "scripts/kit.py::heartbeat_mins",
+    "scripts/kit.py::_train_lines",
+    "scripts/kit.py::step_holder",
+    "cmd:kit.py sessions",
+    "test:tests/test_cl64_web_liveness.py"
    ],
    "by": "map6-the-map-is-one-whole-made-of-domain-modu"
   },

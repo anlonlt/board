@@ -2422,25 +2422,15 @@ def mark_new_post(pid):
         pass
 
 
-def artifact_post(pid, url=None, token=None, again=False):
-    """CL91: the calls that write this session's own post (and the comments it made under it) to the Artifact, and
-    nothing else. (text, calls). The post: an `update` of the fields changed since its base, pinned to the version
-    the last read or write reply gave; none known: a `set` (a create; on an existing post it is refused, which reads
-    as below). A refused write: a `get` of that one document; after it, the same `update` pinned to the new version,
-    merged field by field; refused a second time: stop, with why."""
-    url = url or local_board_url()
-    if not artifact_url():
-        raise Conflict("no Artifact board in this repo's config: the local board is the board")
-    if not _ensure_local_board(url):
-        raise Conflict("no local board at %s (run `python3 -I .kit/web_takeover.py` first)" % url)
-    token = _resolve_board_token(token)
-    kc = _kc()
-    base_dir = _art_dir()
-    seen = kc.seen_read(base_dir)
-    _settle_sent(seen)
-    if _read_files():
-        artifact_ingest(url, token)                   # a re-read just made: merge it before anything is sent
-        seen = kc.seen_read(base_dir)
+ART_IN_MAX = 30       # CB1: the Artifact's `in` filter holds at most 30 values (live board: where_in_too_long)
+ART_BATCH_MAX = 50    # an ArtifactData batch holds at most 50 writes
+
+
+def _post_plan(pid, seen, url, token, again=False):
+    """CL91, one post: what `artifact post` sends for it. {"stop": text} (refused twice: nothing), {"read": call} (its
+    version is not known here, or a refusal named none: read that one document first), else {"calls": [...]} (its
+    pinned write, possibly none)."""
+    kc, base_dir = _kc(), _art_dir()
     board, pre = artifact_url(), _art_prefix()
     key = _art_full("posts", pid)
     ref = seen["refused"].get(key) or {}
@@ -2450,34 +2440,29 @@ def artifact_post(pid, url=None, token=None, again=False):
         write_doc(os.path.join(base_dir, kc.SEEN), seen)
     if ref and float(ref.get("at") or 0) > float(vrec.get("at") or 0):
         if int(ref.get("n") or 1) >= 2:
-            return ("REFUSED TWICE: post %s changed on the Artifact again after the re-read (%s). Nothing was sent. "
-                    "`python3 -I .kit/kit.py artifact post %s --again` re-reads it once more.\n" % (
-                        pid, ref.get("text") or "a newer version", pid)), []
+            return {"stop": "REFUSED TWICE: post %s changed on the Artifact again after the re-read (%s). Nothing was "
+                            "sent. `python3 -I .kit/kit.py artifact post %s --again` re-reads it once more.\n" % (
+                                pid, ref.get("text") or "a newer version", pid)}
         if ref.get("current"):
             # NL1 (the owner: a part overwrites its own post): the refusal named the version now on the Artifact; my
             # changed fields go as an update pinned to it, no re-read round (MAP2 pinned 9 while it was at 17)
             vrec = {"version": int(ref["current"]), "at": time.time()}
             seen["versions"][key] = vrec
             write_doc(os.path.join(base_dir, kc.SEEN), seen)
+    get = {"action": "get", "url": board, "collection": pre + "posts", "doc_id": pid, "out_dir": os.path.join(base_dir, "in")}
     if ref and float(ref.get("at") or 0) > float(vrec.get("at") or 0):
-        call = {"action": "get", "url": board, "collection": pre + "posts", "doc_id": pid,
-                "out_dir": os.path.join(base_dir, "in")}
-        return ("# Your write of post %s was refused (someone wrote it since): re-read that one document\n\n" % pid +
-                calls_text([call], "`python3 -I .kit/kit.py artifact post %s` again: it merges what it read and sends "
-                           "your changes pinned to its version (once)." % pid)), [call]
+        return {"read": get, "why": "refused"}
     absent = float((seen.get("absent") or {}).get(key) or 0)
+    asked = float((seen.get("asked") or {}).get(key) or 0)
+    if asked and float(seen.get("read_at") or 0) > asked:
+        absent = max(absent, float(seen["read_at"]))  # CB1: the shared read was made and did not bring this post
     if not vrec and not os.path.exists(_base_path("posts", pid)) and absent <= float(ref.get("at") or 0):
         # no version known here (a fresh container): read that one document first, never a blind write it refuses
-        call = {"action": "get", "url": board, "collection": pre + "posts", "doc_id": pid,
-                "out_dir": os.path.join(base_dir, "in")}
-        return ("# Post %s: its version on the Artifact is not known here yet: read that one document first\n\n" % pid +
-                calls_text([call], "`python3 -I .kit/kit.py artifact post %s` again (\"No document\" is fine: it is "
-                           "then created)." % pid)), [call]
+        return {"read": get, "why": "unknown"}
     d = _board_request(url, "doc/posts/%s" % urllib.parse.quote(pid, safe=""), token=token)
     if not d.get("exists"):
         raise Conflict("no post %s in the local copy" % pid)
     local = d.get("data") or {}
-    calls, files = [], []
     base = _read_json(_base_path("posts", pid))
     if isinstance(base, dict):
         delta = {k: v for k, v in local.items() if base.get(k, _MISSING) != v}
@@ -2485,26 +2470,33 @@ def artifact_post(pid, url=None, token=None, again=False):
     else:
         delta = None
     # NL1: after a refusal that named the version, only my own changed fields go, pinned to it: theirs stand (CL91 I2)
-    if delta is None or delta:
-        sent = _sent_path("posts", pid)
-        os.makedirs(os.path.dirname(sent), exist_ok=True)
-        write_doc(sent, local)
-        f = os.path.join(base_dir, "out", "posts", pid + ".json")
-        os.makedirs(os.path.dirname(f), exist_ok=True)
-        write_doc(f, local if delta is None else delta)
-        c = {"action": "set" if delta is None and not vrec else "update", "url": board, "collection": pre + "posts",
-             "doc_id": pid, "file_path": f}
-        if vrec.get("version"):
-            c["if_version"] = int(vrec["version"])
-            if delta is None:                          # read, never based here: send the fields as an update
-                c["action"] = "update"
-        calls.append(c)
-        files.append(f)
+    if delta is not None and not delta:
+        return {"calls": [], "local": local}
+    sent = _sent_path("posts", pid)
+    os.makedirs(os.path.dirname(sent), exist_ok=True)
+    write_doc(sent, local)
+    f = os.path.join(base_dir, "out", "posts", pid + ".json")
+    os.makedirs(os.path.dirname(f), exist_ok=True)
+    write_doc(f, local if delta is None else delta)
+    c = {"action": "set" if delta is None and not vrec else "update", "url": board, "collection": pre + "posts",
+         "doc_id": pid, "file_path": f}
+    if vrec.get("version"):
+        c["if_version"] = int(vrec["version"])
+        if delta is None:                              # read, never based here: send the fields as an update
+            c["action"] = "update"
+    return {"calls": [c], "local": local}
+
+
+def _comment_calls(pids, seen, url, token):
+    """CL91: the comments this session made under these posts since its first read, each a create (`set`)."""
+    board, pre, base_dir = artifact_url(), _art_prefix(), _art_dir()
     since = str(seen.get("since") or "")
     elsewhere = _elsewhere()
+    want = set(pids)
+    calls = []
     for row in (_board_request(url, "db/comments", token=token).get("docs") or []):
         cd, cid = row.get("data") or {}, str(row.get("id") or "")
-        if cd.get("post_id") != pid or os.path.exists(_base_path("comments", cid)) or \
+        if cd.get("post_id") not in want or os.path.exists(_base_path("comments", cid)) or \
                 os.path.exists(_sent_path("comments", cid)) or _art_full("comments", cid) in seen["versions"]:
             continue
         if cid in elsewhere or _art_full("comments", cid) in seen["refused"]:
@@ -2518,11 +2510,136 @@ def artifact_post(pid, url=None, token=None, again=False):
         os.makedirs(os.path.dirname(f), exist_ok=True)
         write_doc(f, cd)
         calls.append({"action": "set", "url": board, "collection": pre + "comments", "doc_id": cid, "file_path": f})
+    return calls
+
+
+def read_calls_for(posts):
+    """CB1: the fewest reads that bring these posts' versions: one `query` per 30 posts, filtered on their
+    `created_at` (the Artifact filters on a field, never on the document id; a post never changes its created_at),
+    and a `get` only for a post with no created_at. posts: [(pid, local fields or None)]."""
+    board, pre, out = artifact_url(), _art_prefix(), os.path.join(_art_dir(), "in")
+    stamps, gets = [], []
+    for pid, local in posts:
+        ca = str((local or {}).get("created_at") or "")
+        if ca and ca not in stamps:
+            stamps.append(ca)
+        elif not ca:
+            gets.append({"action": "get", "url": board, "collection": pre + "posts", "doc_id": pid, "out_dir": out})
+    reads = [{"action": "query", "url": board, "collection": pre + "posts",
+              "query": {"where": [["created_at", "in", stamps[i:i + ART_IN_MAX]]], "limit": 100}, "out_dir": out}
+             for i in range(0, len(stamps), ART_IN_MAX)]
+    return reads + gets
+
+
+def batch_calls(calls):
+    """CB1: several writes as the fewest `batch` calls (50 writes each); a single write stays as it is."""
+    if len(calls) <= 1:
+        return list(calls)
+    out = []
+    for i in range(0, len(calls), ART_BATCH_MAX):
+        part = calls[i:i + ART_BATCH_MAX]
+        if len(part) == 1:
+            out.append(part[0])
+            continue
+        writes = []
+        for c in part:
+            w = {"op": c["action"], "collection": c["collection"], "doc_id": c["doc_id"], "file_path": c["file_path"]}
+            if c.get("if_version"):
+                w["if_version"] = c["if_version"]
+            writes.append(w)
+        out.append({"action": "batch", "url": part[0]["url"], "writes": writes})
+    return out
+
+
+def artifact_post(pid, url=None, token=None, again=False):
+    """CL91: the calls that write this session's own post (and the comments it made under it) to the Artifact, and
+    nothing else. (text, calls). The post: an `update` of the fields changed since its base, pinned to the version
+    the last read or write reply gave; none known: a `set` (a create; on an existing post it is refused, which reads
+    as below). A refused write: a `get` of that one document; after it, the same `update` pinned to the new version,
+    merged field by field; refused a second time: stop, with why. Several posts: `artifact_posts`."""
+    return artifact_posts([pid], url=url, token=token, again=again)
+
+
+def artifact_posts(pids, url=None, token=None, again=False):
+    """CB1 (the owner, 2026-12-04: "is batch command not supposed to be done automatically?"): the writes of several
+    posts in ONE call: the posts whose version is not known here are read in one filtered `query` (30 a query), the
+    others' pinned updates go in one `batch` (50 a batch); a comment made here under them stays its own create (a
+    refused one never blocks the posts). One post prints as before (CL91). (text, calls)."""
+    pids = list(dict.fromkeys(p for p in pids if p))
+    url = url or local_board_url()
+    if not artifact_url():
+        raise Conflict("no Artifact board in this repo's config: the local board is the board")
+    if not _ensure_local_board(url):
+        raise Conflict("no local board at %s (run `python3 -I .kit/web_takeover.py` first)" % url)
+    token = _resolve_board_token(token)
+    kc, base_dir = _kc(), _art_dir()
+    seen = kc.seen_read(base_dir)
+    _settle_sent(seen)
+    if _read_files():
+        artifact_ingest(url, token)                   # a re-read just made: merge it before anything is sent
+        seen = kc.seen_read(base_dir)
+    stops, reads, calls, ready = [], [], [], []
+    for pid in pids:
+        plan = _post_plan(pid, seen, url, token, again=again)
+        if "stop" in plan:
+            stops.append(plan["stop"])
+        elif "read" in plan:
+            reads.append((pid, plan))
+        else:
+            calls.extend(plan["calls"])
+            ready.append(pid)
+    calls.extend(_comment_calls(ready, seen, url, token))
+    one = " ".join(pids)
+    if len(pids) == 1 and reads:                      # one post: its own `get`, as before
+        pid, plan = reads[0]
+        if plan["why"] == "refused":
+            head = "# Your write of post %s was refused (someone wrote it since): re-read that one document\n\n" % pid
+            then = ("`python3 -I .kit/kit.py artifact post %s` again: it merges what it read and sends your changes "
+                    "pinned to its version (once)." % pid)
+        else:
+            head = "# Post %s: its version on the Artifact is not known here yet: read that one document first\n\n" % pid
+            then = "`python3 -I .kit/kit.py artifact post %s` again (\"No document\" is fine: it is then created)." % pid
+        return head + calls_text([plan["read"]], then), [plan["read"]]
+    if len(pids) == 1 and stops:
+        return stops[0], []
+    out, sent = "".join(stops), []
+    if reads:
+        rc = read_calls_for([(pid, _local_doc(url, token, "posts", pid)) for pid, _ in reads])
+        again_ids = " ".join(pid for pid, _ in reads)
+        out += ("# Posts %s: their versions on the Artifact are not known here (or a write was refused): %d read for "
+                "the %d of them\n\n" % (again_ids, len(rc), len(reads)) +
+                calls_text(rc, "`python3 -I .kit/kit.py artifact post %s` again: it takes what the read saved and "
+                           "sends them in one batch (a post the read did not find is then created)." % again_ids))
+        for pid, _ in reads:                          # once a read is made after this, a post it did not bring is a create
+            seen.setdefault("asked", {})[_art_full("posts", pid)] = time.time()
+        write_doc(os.path.join(base_dir, kc.SEEN), seen)
+        sent += rc
     if not calls:
-        return "Post %s: the Artifact has every change of yours (nothing to send).\n" % pid, []
-    return ("# Your post %s to the Artifact: %d call(s), each exactly as printed\n\n" % (pid, len(calls)) +
-            calls_text(calls, "nothing (the hook reads the versions the replies name). A refused write: `python3 -I "
-                       ".kit/kit.py artifact post %s` re-reads that one document and retries once." % pid)), calls
+        if not reads and not stops:
+            return ("Post %s: the Artifact has every change of yours (nothing to send).\n" % one if len(pids) == 1 else
+                    "Posts %s: the Artifact has every change of yours (nothing to send).\n" % one), []
+        return out, sent
+    # the posts' pinned writes in one batch; each new comment stays its own create: a comment already there is refused
+    # alone (BW1: never sent again) and never blocks the posts' all-or-nothing batch
+    wc = batch_calls([c for c in calls if not c["collection"].endswith("comments")]) + \
+        [c for c in calls if c["collection"].endswith("comments")]
+    if len(pids) == 1:
+        head = "# Your post %s to the Artifact: %d call(s), each exactly as printed\n\n" % (one, len(wc))
+    else:
+        head = "%s# Your posts %s to the Artifact: %d write(s) in %d call(s), each exactly as printed\n\n" % (
+            "\n" if out else "", " ".join(ready), len(calls), len(wc))
+    out += head + calls_text(wc, "nothing (the hook reads the versions the replies name). A refused write: `python3 -I "
+                                 ".kit/kit.py artifact post %s` re-reads %s and retries once." % (
+                                     " ".join(ready), "that one document" if len(ready) == 1 else "them in one read"))
+    return out, sent + wc
+
+
+def _local_doc(url, token, coll, did):
+    try:
+        d = _board_request(url, "doc/%s/%s" % (coll, urllib.parse.quote(did, safe="")), token=token)
+    except Exception:  # noqa: BLE001 - no created_at known: that post is read with a `get`
+        return None
+    return d.get("data") if d.get("exists") else None
 
 
 def launch_mark(pid, prompt, inline=None):
@@ -3120,7 +3237,7 @@ LAST_MESSAGE_LINE = ("- After that send (or `unreached`), your next and last cha
                      "before it, no summary; the post holds the result.")
 
 
-def _owner_write(pid, fields, url=None, token=None, drop=()):
+def _owner_write(pid, fields, url=None, token=None, drop=(), push=True):
     """Merge `fields` into a post of the local board (`drop`: written as null, which reads as absent); with an attached
     Artifact board on the web, the batch too."""
     url = url or local_board_url()
@@ -3132,7 +3249,7 @@ def _owner_write(pid, fields, url=None, token=None, drop=()):
     if data is None:
         return {"ok": False, "post": pid, "error": "no post %s on this board" % pid}
     out = {"ok": True, "post": pid, "data": data}
-    if artifact_here():
+    if push and artifact_here():
         try:
             out["post_calls"] = artifact_post(pid, url=url, token=token)[0]    # CL91: that post's own pinned write
         except Exception as e:
@@ -3143,22 +3260,65 @@ def _owner_write(pid, fields, url=None, token=None, drop=()):
 def claim(pid, url=None, token=None):
     """`kit.py claim <post>`: this orchestrator takes a step explicitly (CL49): writes its own address on the post (the
     part's and the review's owner) and says what to tell the part. Taking over the board alone claims nothing."""
+    return claim_many([pid], url=url, token=token)
+
+
+def running_posts(url=None, token=None):
+    """CB1: the board's running steps (in progress, not done, held or closed): the ids `claim --all-running` takes."""
+    try:                                              # the board this claim writes (the local server)
+        r = _board_request(url or local_board_url(), "db/posts?limit=5000", token=_resolve_board_token(token))
+        posts = {d["id"]: d.get("data") or {} for d in r.get("docs") or []}
+    except Exception:  # noqa: BLE001 - no board server: its git copy
+        posts = _all_posts()
+    return sorted(pid for pid, p in (posts or {}).items() if isinstance(p, dict) and not str(pid).startswith("_")
+                  and not p.get("removed") and step_state(p) == "running")
+
+
+def claim_many(pids, url=None, token=None):
+    """CB1: `kit.py claim <post>... | --all-running`: each post written on the local board, then ONE Artifact read for
+    those whose version is not known here and ONE batch write for all of them (artifact_posts), never a call per
+    post. One post: the result `claim` always gave; several: {"ok", "posts": [results], "post_calls"}."""
+    pids = list(dict.fromkeys(p for p in pids if p))
     me = orchestrator_here()
     if not me:
-        return {"ok": False, "post": pid, "error": "no session id here (kit.py whoami prints none): a claim needs your address"}
-    fields = dict(me, claimed_at=_now_z(), review_orchestrator=me["orchestrator"],
-                  review_orchestrator_name=me["orchestrator_name"], review_orchestrator_device=me["orchestrator_device"])
-    if pid == "_orchestrator":
-        # the owner, 2026-12-04: a part whose post names no owner falls back to _orchestrator.session_id; a claim
-        # that left it on the retired orchestrator sent QU1's Done there
-        fields["session_id"] = me["orchestrator"]
-    r = _owner_write(pid, fields, url=url, token=token, drop=("orchestrator_unreached",))
-    if r.get("ok"):
-        sid = str(r["data"].get("session_id") or "")
-        r["tell"] = ("message the part%s: \"%s on %s claimed post %s: report to it from now on (`kit.py resume --role part` "
-                     "names it).\"" % ((" (session `%s`)" % sid) if sid and not sid.startswith("pending") else "",
-                                        me["orchestrator"], me["orchestrator_device"], pid))
-    return r
+        err = "no session id here (kit.py whoami prints none): a claim needs your address"
+        return {"ok": False, "post": " ".join(pids), "error": err}
+    if not pids:
+        return {"ok": False, "post": "", "error": "no post to claim (no running step on the board)"}
+    url = url or local_board_url()
+    token = _resolve_board_token(token)
+    rs = []
+    for pid in pids:
+        # CB1 (found on the real board): stamped, so a read made after it (a fresh container) never undoes it: with the
+        # same updated_at as the Artifact's copy, keep_newer took theirs and the claim was lost, and so was its write
+        now = _now_z()
+        fields = dict(me, claimed_at=now, updated_at=now, review_orchestrator=me["orchestrator"],
+                      review_orchestrator_name=me["orchestrator_name"], review_orchestrator_device=me["orchestrator_device"])
+        if pid == "_orchestrator":
+            # the owner, 2026-12-04: a part whose post names no owner falls back to _orchestrator.session_id; a claim
+            # that left it on the retired orchestrator sent QU1's Done there
+            fields["session_id"] = me["orchestrator"]
+        r = _owner_write(pid, fields, url=url, token=token, drop=("orchestrator_unreached",), push=False)
+        if r.get("ok"):
+            sid = str(r["data"].get("session_id") or "")
+            r["tell"] = ("message the part%s: \"%s on %s claimed post %s: report to it from now on (`kit.py resume --role "
+                         "part` names it).\"" % ((" (session `%s`)" % sid) if sid and not sid.startswith("pending") else "",
+                                                 me["orchestrator"], me["orchestrator_device"], pid))
+        rs.append(r)
+    done = [r["post"] for r in rs if r.get("ok")]
+    calls = ""
+    if done and artifact_here():
+        try:
+            calls = artifact_posts(done, url=url, token=token)[0]     # CB1: one read, one batch, for all of them
+        except Exception as e:  # noqa: BLE001 - written here; the post's own write is printed again by hand
+            for r in rs:
+                if r.get("ok"):
+                    r["push_error"] = str(e)
+    if len(pids) == 1:
+        if calls:
+            rs[0]["post_calls"] = calls
+        return rs[0]
+    return {"ok": all(r.get("ok") for r in rs), "post": " ".join(pids), "posts": rs, "post_calls": calls}
 
 
 def unreached(pid, why="", url=None, token=None):
@@ -3176,6 +3336,11 @@ def unreached(pid, why="", url=None, token=None):
 
 
 def owner_text(cmd, r):
+    if "posts" in r:                                  # CB1: several claimed at once, their writes printed once
+        out = [owner_text(cmd, dict(x, post_calls="")).rstrip() for x in r["posts"]]
+        if r.get("post_calls"):
+            out.append(r["post_calls"].rstrip())
+        return "\n".join(x for x in out if x) + "\n"
     if not r.get("ok"):
         return "Not %s: %s\n" % ("claimed" if cmd == "claim" else "written", r.get("error"))
     d = r["data"]
@@ -6209,7 +6374,8 @@ def form(pid, doing="", db_path=None):
     out = []
     if doing:
         prj = "%s-%s" % (_slug(_kit_config().get("project") or "project"), _slug(p.get("part") or pid, 24))
-        ok = _board_write("update", "posts", pid, {"session_id": whoami(prj), "status": "in progress", "body": doing, "started_at": _now_z()})
+        ok = _board_write("update", "posts", pid, {"session_id": whoami(prj), "status": "in progress", "body": doing, "started_at": _now_z(),
+                                                     "heartbeat": _now_z()})
         out.append("post: in progress, yours" if ok else "post: NOT updated (is the board server running?)")
     pieces_file(pid, p)
     path, rel = form_path(pid), os.path.relpath(form_path(pid), ROOT)
@@ -9720,11 +9886,16 @@ def step_holder(pid, p, me=None, people=(), alive=None, saved=None, session=None
                 % (m, pid)) if m is not None and m < 10 else ""
     if alive is not None and sess in alive:
         return "session %s is running on this computer" % sess
+    state, life = session_life(p, alive)                  # CL64: its heartbeat, or the web record of list_sessions
+    if state in ("running", "idle"):
+        return "session %s is on it (%s)" % (sess, life)
+    if state == "not running" and sess.startswith("session_") and (saved is None or saved >= CLAIM_MIN):
+        return ""                            # list_sessions says it failed: continue it or start again
     if saved is None or saved >= CLAIM_MIN:
         if alive is not None and not sess.startswith("session_") and _launch_traces(pid, p):
             return ""                        # it started on this computer and no longer runs: continue or start again
     seen = "no sign of life dated" if quiet is None else "last sign of life %d min ago" % quiet
-    return "session %s is on it (%s)%s" % (sess, seen, ": check it with get_session" if sess.startswith("session_") else "")
+    return "session %s is on it (%s)%s" % (sess, seen, ": check it with list_sessions" if sess.startswith("session_") else "")
 
 
 def _continue_worktree(branch, base):
@@ -9917,6 +10088,10 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
         old = str(post.get("session_id") or "")
         if old and old in (alive or ()):
             return dict(out, ok=False, error="%s's session %s still runs: nothing to continue" % (pid, old))
+        state, life = session_life(post, alive) if old else ("", "")
+        if state in ("running", "idle") and not anyway:   # CL64: a live web part is not relaunched
+            return dict(out, ok=False, error="%s's session %s is alive (%s): nothing to continue; message it instead"
+                                             % (pid, old, life))
         wait = waits_on_owner(pid, post)
         if wait:
             return dict(out, ok=False, error="%s waits on the owner (%s): answer that, then continue it" % (pid, wait))
@@ -10601,6 +10776,115 @@ def _alive_sessions():
     return alive
 
 
+# CL64: whether a part's session is alive, the same answer for resume, the claim guard and launch --continue.
+# `claude agents` lists the sessions of THIS machine: a web part (session_...) is never in it, so on the web that list
+# says nothing about it. Two signs that travel instead: the orchestrator's record of list_sessions (`kit.py sessions
+# record`, under .kit/run, trusted for LIFE_MIN) and the part's own heartbeat on its post (form, sub and checkpoint
+# stamp it: the orchestrator writes updated_at too, so updated_at is no heartbeat).
+LIFE_MIN = 30
+WEB_BUCKETS = {"working": "running", "blocked": "running", "review_ready": "idle", "completed": "idle",
+               "failed": "not running"}
+WEB_CHECK = "web session: check it with list_sessions"
+
+
+def web_sessions_path():
+    return os.path.join(ROOT, ".kit", "run", "web-sessions.json")
+
+
+def sessions_record(text, now=None):
+    """`kit.py sessions record`: list_sessions' JSON as it printed it ({sessions: [...]} or a bare list; each row's id
+    under id or session_id, its status_bucket) -> (rc, message). A paste with no usable row writes nothing."""
+    try:
+        doc = json.loads(text or "")
+    except ValueError as e:
+        return 1, "sessions record: not JSON (%s): nothing written; paste list_sessions' result as it printed it" % e
+    rows = doc.get("sessions", doc.get("data")) if isinstance(doc, dict) else doc
+    if not isinstance(rows, list):
+        return 1, "sessions record: no list of sessions in it (a `sessions` list, or a bare list): nothing written"
+    got, bad = {}, 0
+    for r in rows:
+        sid = str((r or {}).get("id") or (r or {}).get("session_id") or "") if isinstance(r, dict) else ""
+        bucket = str(r.get("status_bucket") or "").strip().lower() if isinstance(r, dict) else ""
+        if not sid.startswith("session_") or bucket not in WEB_BUCKETS:
+            bad += 1
+            continue
+        got[sid] = {"bucket": bucket, "title": str(r.get("title") or "")[:80], "updated_at": str(r.get("updated_at") or "")}
+    if not got:
+        return 1, "sessions record: %d row(s), none with a session_ id and a status_bucket (%s): nothing written" % (
+            bad, "/".join(WEB_BUCKETS))
+    rec = {"at": now or _now_z(), "sessions": got}
+    path = web_sessions_path()
+    try:
+        with open(path, encoding="utf-8") as fh:
+            old = json.load(fh)
+        if _mins_since_at(old.get("at"), rec["at"]) is not None and _mins_since_at(old.get("at"), rec["at"]) < LIFE_MIN:
+            for k, v in (old.get("sessions") or {}).items():        # a second page of the same listing adds to it
+                got.setdefault(k, v)
+    except (OSError, ValueError, AttributeError):
+        pass
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path + ".tmp", "w", encoding="utf-8") as fh:
+        json.dump(rec, fh, ensure_ascii=False, indent=1)
+    os.replace(path + ".tmp", path)
+    n = {}
+    for v in got.values():
+        n[v["bucket"]] = n.get(v["bucket"], 0) + 1
+    return 0, "sessions record: %d web session(s) at %s UTC (%s)%s; resume trusts it for %d min" % (
+        len(got), rec["at"][11:16], ", ".join("%d %s" % (c, b) for b, c in sorted(n.items())),
+        (", %d row(s) skipped" % bad) if bad else "", LIFE_MIN)
+
+
+def _mins_since_at(stamp, now_z):
+    a, b = _utc(str(stamp or "")), _utc(str(now_z or ""))
+    if not a or not b:
+        return None
+    f = "%Y-%m-%dT%H:%M:%SZ"
+    return max(0, int((datetime.strptime(b, f) - datetime.strptime(a, f)).total_seconds() // 60))
+
+
+def web_record(now=None):
+    """The list_sessions record when it is under LIFE_MIN old, else None."""
+    try:
+        with open(web_sessions_path(), encoding="utf-8") as fh:
+            rec = json.load(fh)
+    except (OSError, ValueError):
+        return None
+    age = _mins_since_at(rec.get("at"), now or _now_z()) if isinstance(rec, dict) else None
+    return rec if age is not None and age < LIFE_MIN and isinstance(rec.get("sessions"), dict) else None
+
+
+def heartbeat_mins(p, now=None):
+    """Minutes since the part itself last wrote (its heartbeat, its checkpoint), None: never."""
+    ck = p.get("checkpoint") if isinstance(p.get("checkpoint"), dict) else {}
+    ms = [_mins_since_at(t, now or _now_z()) for t in (p.get("heartbeat"), ck.get("at")) if t]
+    ms = [m for m in ms if m is not None]
+    return min(ms) if ms else None
+
+
+def session_life(p, alive, record=False, now=None):
+    """(state, label) of the post's session: state running | idle | not running | unknown. `record`: the web record
+    (False: read it here). `claude agents` decides for a local id when it answered (a part crashed just after its
+    checkpoint is dead: CL17); where it cannot speak (a session_ id, or no list at all: agy, a cloud VM) a heartbeat
+    under LIFE_MIN is running, on any platform; a session_ id is never 'not running' from `claude agents` alone."""
+    sess = str(p.get("session_id") or "").strip()
+    web = sess.startswith(("session_", "pending"))
+    if alive is not None and sess in alive:
+        return "running", "running"
+    if alive is not None and not web:                     # a local id claude agents answered for: it decides (CL17)
+        return "not running", "not running"
+    hb = heartbeat_mins(p, now)
+    if hb is not None and hb < LIFE_MIN:
+        return "running", "running: it wrote %d min ago" % hb
+    if web:
+        rec = web_record(now) if record is False else record
+        row = ((rec or {}).get("sessions") or {}).get(sess)
+        if row:
+            return WEB_BUCKETS.get(row.get("bucket"), "unknown"), "web session %s at %s UTC" % (
+                row.get("bucket"), str(rec.get("at") or "")[11:16])
+        return "unknown", WEB_CHECK
+    return "unknown", "unknown"
+
+
 def _step_work_locations(pid, p):
     """CL44 (item 11): find where a step's work actually lives: matching local/remote branches, last checkpoint commit,
     and any worktree (including agy subagent worktrees) holding uncommitted changes for this step."""
@@ -10731,6 +11015,7 @@ def _train_lines(posts, alive, h="##", board=None):
         trains.setdefault(t, []).append((pid, p))
     out = []
     n_active = 0
+    wrec = web_record()                                   # CL64: list_sessions' record, read once
     for t in sorted(trains):
         nat = lambda v: [int(x) if x.isdigit() else x for x in re.split(r"(\d+)", str(v).lower())]
         steps = sorted(trains[t], key=lambda x: (str(x[1].get("created_at") or ""), nat(x[1].get("part") or x[0])))
@@ -10754,16 +11039,15 @@ def _train_lines(posts, alive, h="##", board=None):
                 continue                                 # what it found is under "Found so far"
             box = step_box(p)
             sess = str(p.get("session_id") or "")
+            state = "unknown"
             if sess:
-                life = "unknown" if alive is None else ("running" if sess in alive else "not running")
-                if life == "unknown" and sess.startswith(("session_", "pending")):
-                    life = "web session: check it with get_session"
+                state, life = session_life(p, alive, record=wrec)          # CL64: never 'not running' for a web part
                 who = " · session %s (%s)" % (sess, life)
             else:
                 who = " · planned, not launched" if st == "planned" else ""
-            if board is None and st in ("planned", "in progress") and not (sess and alive is not None and sess in alive):
+            if board is None and st in ("planned", "in progress") and state not in ("running", "idle"):
                 traces = _launch_traces(pid, p)
-                if traces and not (sess.startswith(("session_", "pending")) and alive is None):
+                if traces and (state == "not running" or not sess.startswith(("session_", "pending"))):
                     who = " · launched, died (%s; no live session)%s" % (", ".join(traces["found"]), (
                         ": uncommitted in %s: %s" % (traces["worktree"], ", ".join(traces["dirty"][:8]))
                         if traces.get("dirty") else ""))
@@ -10773,7 +11057,9 @@ def _train_lines(posts, alive, h="##", board=None):
                 if last:
                     mins = int((datetime.now(timezone.utc) - datetime.strptime(last, "%Y-%m-%dT%H:%M:%SZ")
                                 .replace(tzinfo=timezone.utc)).total_seconds() // 60)
-                    if mins >= 30 and "(not running)" in who:
+                    hb = heartbeat_mins(p)
+                    mins = min(mins, hb) if hb is not None else mins     # CL64: the part's own last write counts
+                    if mins >= 30 and state == "not running":
                         quiet = " · quiet %d min: stalled" % mins
                     elif mins >= 30:
                         quiet = " · quiet %d min: send it a save point (commit and push now)" % mins
@@ -10785,16 +11071,15 @@ def _train_lines(posts, alive, h="##", board=None):
                 loc = _step_location_lines(pid, p)
                 ck = p.get("checkpoint") if isinstance(p.get("checkpoint"), dict) else {}
                 ck_sha = str(ck.get("sha") or "")
-                relaunch = "progress" in st and sess and not sess.startswith("pending") and (
-                    alive is None or sess.startswith("session_") or sess not in alive)
+                relaunch = "progress" in st and sess and not sess.startswith("pending") and state not in ("running", "idle")
                 if relaunch and ck_sha:                  # RED-LR1: the branch tip is the post's checkpoint: said once
                     loc = [ln for ln in loc if not _same_checkpoint(ln, ck_sha)]
                 out.extend(loc)
                 if "progress" in st and sess and not sess.startswith("pending"):
-                    if alive is None or sess.startswith("session_"):        # a web session: only get_session knows
-                        out.extend(relaunch_lines(pid, p, posts, unknown=True))
-                    elif sess not in alive:
+                    if state == "not running":
                         out.extend(relaunch_lines(pid, p, posts))
+                    elif state == "unknown":                     # a web session with no fresh record: ask the platform
+                        out.extend(relaunch_lines(pid, p, posts, unknown=True))
         n_done = len(steps) - len(open_steps)
         if n_done:                                # LR1: a bird's-eye view: the history is looked up when it is needed
             cur = next((x for x in open_steps if step_state(x[1]) == "running"), open_steps[0])
@@ -10805,7 +11090,8 @@ def _train_lines(posts, alive, h="##", board=None):
 
 
 TRAIN_NOTES = ("Each train's history: look it up before you act on that train or answer about it, not now. A web step's "
-               "relaunch line: run it once get_session says its session ended.")
+               "relaunch line: run it once list_sessions says its session failed (record it: `kit.py sessions record`, then resume shows "
+               "each web part by its bucket for 30 min).")
 
 
 def _same_checkpoint(line, sha):
@@ -11106,7 +11392,7 @@ def adopt_trains(url=None, token=None, dry_run=False, db_path=None, m=None):
                 n += 1
     out = {"trains": plan, "written": n}
     if artifact_here():
-        out["push"] = "".join(artifact_post(pid, url=url, token=token)[0] for ids in plan.values() for pid in ids)
+        out["push"] = artifact_posts([pid for ids in plan.values() for pid in ids], url=url, token=token)[0]   # CB1
     return out
 
 
@@ -11156,6 +11442,7 @@ COMMANDS = [
     ("launch and finish", "kit.py link <post> [--hours H]", "the one link an outside AI (a runner card, LMArena, another account's app) gets for a post: its invite, scoped to the post: attach files to it (its drop box) and write its result, first (CL56)"),
     ("read the board", "kit.py sections", "which ## sections the owner opens and folds"),
     ("read the board", "kit.py report / doctor [--fix]", "the board's size, columns, oldest question, missing files / full install, hook parity, conflict & sync health"),
+    ("sessions", "kit.py sessions record [--file F] / show", "CL64: list_sessions' JSON (as it printed it) kept 30 min under .kit/run, so resume shows each web part by its status_bucket instead of 'not running'; show: the record"),
     ("sessions", "kit.py permission-mode", "the mode the kit starts Claude Code sessions in: every check off once he accepted it, else auto"),
     ("read the board", "kit.py portfolio", "every project of this owner and where each stands"),
     ("write the board", "kit.py sub <post> <number>... | \"<piece>\" [--status doing|done|drop] [--why \"...\"]", "a step's pieces by number (the task's numbered lines) or title, lines on its post; done refuses an open one; a piece the task names drops only with --why"),
@@ -13001,7 +13288,8 @@ def subtask(pid, title, status="open", was="", db_path=None, why="", known=False
             return {"error": "%s has 30 pieces: a step that needs more is several steps" % pid}
         else:
             rows.append({"n": max([x["n"] for x in rows] + [0]) + 1, "title": t, "status": status})
-    if rows != _as_list(p.get("subtasks")) and not _board_write("update", "posts", pid, {"subtasks": rows}):
+    beat = {"heartbeat": _now_z()} if status in ("doing", "done") else {}   # CL64: the part marks its own pieces
+    if rows != _as_list(p.get("subtasks")) and not _board_write("update", "posts", pid, dict({"subtasks": rows}, **beat)):
         return {"error": "the board did not take it (is the board server running?)"}
     res = {"post": pid, "done": sum(x["status"] == "done" for x in rows), "of": len([x for x in rows if x["status"] != "dropped"])}
     # CL44 (item 10): auto-checkpoint on the step's own branch when a piece is finished so progress is committed in git.
@@ -13037,7 +13325,7 @@ def checkpoint(post=None, message=None, push=False, quiet=False, on_step_branch=
         if pushed is None and not res.get("committed"):          # a clean tree: is this commit on origin already?
             pushed = _git_run("branch", "-r", "--contains", "HEAD", "--list", "origin/" + res["branch"]).stdout.strip() != ""
         ck = {"branch": res["branch"], "sha": sha, "at": _now_z(), "pushed": bool(pushed)}
-        fields = {"checkpoint": ck, "branch": res["branch"], "updated_at": ck["at"]}
+        fields = {"checkpoint": ck, "branch": res["branch"], "updated_at": ck["at"], "heartbeat": ck["at"]}
         try:
             done = _local_update(url or local_board_url(), _resolve_board_token(token), "posts", post, fields) is not None
         except Exception:
@@ -14218,8 +14506,10 @@ def main(argv=None):
     s.add_argument("--why", default="", help="CL89: why a step is launched again (its redo row's cause; none: the kit)")
     s.add_argument("--board-url", default=None); s.add_argument("--token", default=None); s.add_argument("--json", action="store_true")
     s.add_argument("--post-file", default=None, help=argparse.SUPPRESS)
-    s = sp.add_parser("claim", help="this orchestrator takes a step: its address on the post, the part and its review report to it (CL49)")
-    s.add_argument("post"); s.add_argument("--board-url", default=None); s.add_argument("--token", default=None)
+    s = sp.add_parser("claim", help="this orchestrator takes steps: its address on each post, their parts and reviews report to it "
+                      "(CL49); several posts or --all-running: one Artifact read and one batch write for all (CB1)")
+    s.add_argument("post", nargs="*"); s.add_argument("--all-running", action="store_true", help="every running step on the board")
+    s.add_argument("--board-url", default=None); s.add_argument("--token", default=None)
     s.add_argument("--json", action="store_true")
     s = sp.add_parser("acted", help="M16: what you did with a review's finding (a message to its part, or dropped: why); the Stop gate counts it")
     s.add_argument("review_id"); s.add_argument("--how", default=""); s.add_argument("--db", default=None)
@@ -14242,6 +14532,9 @@ def main(argv=None):
     s.add_argument("post"); s.add_argument("--why", default=""); s.add_argument("--board-url", default=None)
     s.add_argument("--token", default=None); s.add_argument("--json", action="store_true")
     sp.add_parser("permission-mode", help="the permission mode the kit starts Claude Code sessions in")
+    s = sp.add_parser("sessions", help="CL64: `record` list_sessions' JSON (a file, or stdin) so resume shows each web "
+                      "part by its status_bucket for 30 min; `show` the record")
+    s.add_argument("action", choices=["record", "show"]); s.add_argument("--file", default=None)
     s = sp.add_parser("sub", help="a step's pieces, lines on its post: by number or title"); s.add_argument("post"); s.add_argument("title", nargs="+")
     s.add_argument("--why", default="", help="why a piece the task names is dropped"); s.add_argument("--known", action="store_true", help=argparse.SUPPRESS)
     s.add_argument("--status", default="open"); s.add_argument("--was", default="", help="its title until now"); s.add_argument("--db", default=None)
@@ -14597,6 +14890,19 @@ def main(argv=None):
     if a.cmd == "sections":
         print(sections(db_path=a.db))
         return 0
+    if a.cmd == "sessions":
+        if a.action == "show":
+            rec = web_record()
+            print(json.dumps(rec, indent=1) if rec else "no list_sessions record under %d min old: %s" % (LIFE_MIN, WEB_CHECK))
+            return 0
+        try:
+            text = open(a.file, encoding="utf-8").read() if a.file else sys.stdin.read()
+        except OSError as e:
+            print("sessions record: cannot read %s (%s): nothing written" % (a.file, e))
+            return 1
+        rc, msg = sessions_record(text)
+        print(msg)
+        return rc
     if a.cmd == "permission-mode":
         print(permission_mode())
         return 0
@@ -14673,9 +14979,9 @@ def main(argv=None):
         try:
             if a.action == "post":
                 if not a.args:
-                    print("kit.py artifact post <post id> [--again]")
+                    print("kit.py artifact post <post id>... [--again]")
                     return 2
-                txt, _ = artifact_post(a.args[0], url=a.board_url, token=a.token, again=a.again)
+                txt, _ = artifact_posts(a.args, url=a.board_url, token=a.token, again=a.again)   # CB1: one batch
                 print(txt, end="")
                 return 1 if txt.startswith("REFUSED TWICE") else 0
             if a.action == "read":
@@ -14888,8 +15194,11 @@ def main(argv=None):
         print(adopt_text(r), end="")
         return 0
     if a.cmd in ("claim", "unreached"):
-        r = (claim(a.post, url=a.board_url, token=a.token) if a.cmd == "claim"
-             else unreached(a.post, why=a.why, url=a.board_url, token=a.token))
+        if a.cmd == "claim" and not a.post and not a.all_running:
+            print("kit.py claim <post>... | --all-running")
+            return 2
+        r = (claim_many(list(a.post) + (running_posts(a.board_url, a.token) if a.all_running else []), url=a.board_url, token=a.token)
+             if a.cmd == "claim" else unreached(a.post, why=a.why, url=a.board_url, token=a.token))
         print(json.dumps({k: v for k, v in r.items() if k != "data"}, ensure_ascii=False, indent=1) if a.json else owner_text(a.cmd, r), end="")
         if a.json:
             print()
