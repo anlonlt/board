@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T09:23:46Z",
+ "created_at": "2026-12-04T09:42:59Z",
  "rows": [
   {
    "at": 13,
@@ -316,7 +316,6 @@
     "CL89 on its goal: a cause hit twice has no step on the board (made on a web part's loca...",
     "Tests from partial fixes and suites over 10 minutes are deleted",
     "Every redo is logged with its cause and cost, a repeated cause becomes a step, and nobo...",
-    "Red on main: tests/test_post_gate.py",
     "Red on main: tests/test_cl16_board_in_git.py"
    ],
    "train": "P-green-main"
@@ -390,5 +389,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-04T09:23:46Z"
+ "updated_at": "2026-12-04T09:42:59Z"
 }
