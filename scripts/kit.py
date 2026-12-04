@@ -5974,13 +5974,12 @@ def record_refusal(pid, text, kind=None, root=None):
         return None
     try:
         # Never let a unit test (temp root or temp artifact/mirror dir) pollute the real repo's .board/memory/ledger.md
-        tmp = os.path.realpath(tempfile.gettempdir())
         if root is not None and os.path.realpath(root) != os.path.realpath(ROOT):
             mdir = os.path.join(root, ".board", "memory")
             if not os.path.isdir(mdir):
                 return None
         else:
-            if os.path.realpath(_art_dir()).startswith(tmp + os.sep) or os.path.realpath(_mirror_path()).startswith(tmp + os.sep):
+            if _test_board():                        # RF1: the same rule as the redo log's
                 return None
             mdir = _resolve_memory_dir()
         led = _load_ledger_mod()
@@ -6005,10 +6004,14 @@ REDO_FAULTS = ("its own", "main red", "another step", "the orchestrator", "the k
 REDO_RAISE = 2                                       # the second redo of one cause plans its step: never a third
 REDO_FAULT_RX = (                                    # first match wins; nothing matched: the part's own
     ("the kit", r"traceback|internal error|did not take it|could not be read|cannot fetch|timed out|timeout|"
-                r"no runtime|kit bug|not found: .*\.py"),
+                r"no runtime|kit bug|not found: .*\.py|"
+                # RF1: the board down or unreadable is the kit's, never the part's (Harmonize, 2026-12-04)
+                r"cannot read the board|board server (?:refused|failed|is down|did not answer|not running)|"
+                r"board (?:is )?(?:down|unreachable|not reachable)|no board (?:server|at)|connection refused"),
     ("main red", r"fails merged|main is red|trunk is red|red on (?:the )?(?:main|trunk)|fails on (?:the )?(?:main|trunk)|"
                  r"suite .*red"),
     ("another step", r"carries (?:another )?step|carries step|conflict|trunk moved|merge it first|not reviewed yet|"
+                     r"remote contains work|fetch first|non-fast-forward|"
                      r"a document changed there|holds step"),
     ("the orchestrator", r"no post \S+ on (?:the|this) board|post .* not on the board|held:|is taken|not launched|"
                          r"no prompt|prompt .*not committed|waits on the owner|from the orchestrator"),
@@ -6058,18 +6061,45 @@ def redo_cause(fault, kind):
     return "%s: %s" % (fault, kind)
 
 
-def _redo_off(root):
-    """True where no row may be written: a unit test's temp board pointing at this repo (never pollute its memory)."""
-    if os.environ.get("KIT_NO_LEDGER") or os.environ.get("KIT_NO_REDO"):
-        return True
+def _test_board(root=None):
+    """RF1: why a row written here would land in this repo's memory from a unit test's temp board, else ''. A test board
+    is a temp board (artifact dir or mirror under the temp dir) while the project itself is NOT under it: a real project
+    copied under /tmp (Harmonize's CL89 run) has its board there too and is logged like anywhere else."""
     if root is not None and os.path.realpath(root) != os.path.realpath(ROOT):
-        return False
+        return ""
     tmp = os.path.realpath(tempfile.gettempdir())
+
+    def under(p):
+        return os.path.realpath(p).startswith(tmp + os.sep)
     try:
-        return (os.path.realpath(_art_dir()).startswith(tmp + os.sep)
-                or os.path.realpath(_mirror_path()).startswith(tmp + os.sep))
+        if under(ROOT):
+            return ""
+        for name, p in (("artifact dir", _art_dir()), ("mirror", _mirror_path())):
+            if under(p):
+                return "a test board (its %s %s is a temp dir, this project %s is not)" % (name, p, ROOT)
     except Exception:  # noqa: BLE001
-        return False
+        return ""
+    return ""
+
+
+def _redo_skip(root=None):
+    """RF1: why no redo row may be written here ('' when it may): an env switch or a unit test's temp board."""
+    for k in ("KIT_NO_LEDGER", "KIT_NO_REDO"):
+        if os.environ.get(k):
+            return "%s is set" % k
+    return _test_board(root)
+
+
+_REDO_SAID = set()
+
+
+def _redo_off(root=None):
+    """True where no row may be written; said once on stderr with its reason (RF1: never silent)."""
+    why = _redo_skip(root)
+    if why and why not in _REDO_SAID:
+        _REDO_SAID.add(why)
+        print("redo: no row written: %s" % why, file=sys.stderr)
+    return bool(why)
 
 
 def _redo_dir(root=None):
@@ -6483,7 +6513,10 @@ def redo_cli(a):
         if a.json:
             print(json.dumps(cs, ensure_ascii=False, indent=1))
         else:
+            skip = _redo_skip()
             print("\n".join(redo_week_lines(days=a.days)) or "No redo in the last %d day(s)." % a.days)
+            if skip:
+                print("(no row is written here: %s)" % skip)
         return 0
     if a.action == "jit":                            # LS2: a hook's repeat, said once with its cause's count and remedy
         line = redo_jit_line(a.cause, session=a.session)
@@ -6508,8 +6541,12 @@ def redo_cli(a):
         r = redo_passed(pid, a.redo_cmd, db_path=a.db)
     else:
         r = redo_relaunch(pid, why=a.why, db_path=a.db)
-    print(json.dumps(r or {"redo": None}, ensure_ascii=False))
-    return 1 if (r or {}).get("error") else 0
+    if not r:                                         # RF1: a row not written says why, never a bare null
+        skip = _redo_skip()
+        r = {"redo": None, "skipped": skip} if skip else {"redo": None, "why": (
+            "nothing refused before for %s %s" % (pid, a.redo_cmd) if a.action == "passed" else "no step")}
+    print(json.dumps(r, ensure_ascii=False))
+    return 1 if r.get("error") else 0
 
 
 # LS2 (the owner, 2026-12-04: redo information "should be just in time, shown when a command or call is being repeated"):
@@ -12873,7 +12910,7 @@ COMMANDS = [
     ("setup", "kit_import.py / step0_scan.py", "a person's state from their chats / a project's step 0 profile"),
     ("measure", "kit.py usage compare --before <kit commit|date> --after <...> [--role part|orchestrator|clerk|review]", "tokens, cost, turns, tool calls, board bytes per role, median and total with n, before vs after a kit change (CL37)"),
     ("measure", "kit.py usage show --commands [--role R] [--transcripts GLOB] / compare ... --commands", "cost per command: each result's size and its carry (tokens x calls after it, cache read price), top commands per role, runs of commands repeated in 3+ sessions as script candidates (M6)"),
-    ("measure", "kit.py redo show [--days N] | refused|passed --cmd done --post P [--why W] | relaunch --post P --why W | link --cause C --post P", "CL89: the redo log, written by the kit itself (done, launch --continue; its sync and push rows are from before CL91 and the pre-push hook's end): whose fault, minutes, tokens; a cause twice becomes a step; CU1: `link` names the step that covers a cause"),
+    ("measure", "kit.py redo show [--days N] | refused|passed --cmd done --post P [--why W] | relaunch --post P --why W | link --cause C --post P", "CL89: the redo log, written by the kit itself (done, launch --continue, the stop hook's and end_session's pushes (RF1); its sync rows are from before CL91; a row not written says why): whose fault, minutes, tokens; a cause twice becomes a step; CU1: `link` names the step that covers a cause"),
     ("measure", "kit.py usage record|show|push|import-ccr", "one session's usage row from its transcript (the Stop/SessionEnd hook does it, no model call) / the rows / onto the ledger branch kit-usage / rows from saved get_session records"),
     ("read the code", "kit.py map [<domain> ...] [--check [<domain> ...]]", "MAP6, the way into the code: the map is domain modules (.board/map/modules/<domain>.json: entries, the owner's request -> the anchors to read; pipes; traps; claims not to cite), every anchor a name resolved live to its file and line, the whole map rendered on demand (never committed); --check fails only when an anchor names what is no longer there; done checks the modules a step touched"),
     ("read the code", "kit.py map --build [--root DIR] [--out DIR] [--config F] | --check-external | flow <file|thing|route> [--to T]", "the generated map of any project (M1): overview, a card per area, joins.md (UI fields sent vs schema accepted: dropped fields, write routes with no CSRF/auth, uncalled handlers, never-read fields), map.json; `map flow` walks its links from one point, each check run live, the first failing link named as the leak"),

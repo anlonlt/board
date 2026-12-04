@@ -22,11 +22,12 @@
   "tests/test_g2f_cl89_redo_board.py",
   "tests/test_landing.py",
   "tests/test_sw1_switches.py",
-  "tests/test_cu1_one_pass.py"
+  "tests/test_cu1_one_pass.py",
+  "tests/test_rf1_redo_log.py"
  ],
  "entries": [
   {
-   "ask": "CL89: each redo (done, artifact sync or a push run again after a refusal, a step relaunched) is one row in .board/memory/redo/<step>.jsonl with whose fault, minutes and tokens; the week's redo by cause on demand (LS2 took it off the top of resume); a cause seen twice becomes a step; the stop hook pushes committed work itself and a message asking the owner whether to push is refused; G2F-CL89: a cause counts as handed only to a post of the board that is not held or dropped, refused board writes are their own kind (`redo raise`, `redo reclassify`); LS2: a counted cause repeated (a relaunch again, a done refused again, a refused board write retried) says its count and remedy then, once a session; LG3: a refused done is a loop only when its refusal comes back with nothing of it fixed (item by item) or an item fixed then back, never for a new item each round; a bare `breaks: revert` is filled with the commit the step started from; CU1/DY1: a loop row keeps its loop cause, a loop reported twice is handed to a step like any other (loop_report raises), `redo link` names the step covering a cause",
+   "ask": "CL89: each redo (done, artifact sync or a push run again after a refusal, a step relaunched) is one row in .board/memory/redo/<step>.jsonl with whose fault, minutes and tokens; the week's redo by cause on demand (LS2 took it off the top of resume); a cause seen twice becomes a step; the stop hook pushes committed work itself and a message asking the owner whether to push is refused; RF1: a board outage is the kit's fault, a project under /tmp logs (only a temp board of a project outside the temp dir is a test's) and every skip is said, the kit's own pushes (stop hook, end_session) report their real result via `landing.py redo-push`; G2F-CL89: a cause counts as handed only to a post of the board that is not held or dropped, refused board writes are their own kind (`redo raise`, `redo reclassify`); LS2: a counted cause repeated (a relaunch again, a done refused again, a refused board write retried) says its count and remedy then, once a session; LG3: a refused done is a loop only when its refusal comes back with nothing of it fixed (item by item) or an item fixed then back, never for a new item each round; a bare `breaks: revert` is filled with the commit the step started from; CU1/DY1: a loop row keeps its loop cause, a loop reported twice is handed to a step like any other (loop_report raises), `redo link` names the step covering a cause",
    "read": [
     "test:tests/test_cl89_redo.py",
     "test:tests/test_g2f_cl89_redo_board.py",
@@ -50,7 +51,10 @@
     "test:tests/test_cu1_one_pass.py::I2LoopCauses",
     "scripts/kit.py::redo_classify",
     "scripts/kit.py::loop_report",
-    "test:tests/test_dy1_growing_data.py::LoopCauses"
+    "test:tests/test_dy1_growing_data.py::LoopCauses",
+    "scripts/kit.py::_redo_skip",
+    "kit/landing.py::redo_push",
+    "test:tests/test_rf1_redo_log.py"
    ],
    "by": "cl89-every-redo-is-logged-with-its-cause-and",
    "was": "rule:redo-logged"
