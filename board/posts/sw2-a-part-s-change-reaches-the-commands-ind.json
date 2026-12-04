@@ -21,10 +21,10 @@
  "breaks": "revert 2df114e7",
  "check": "python3 -m unittest -v tests.test_sw2_reach tests.test_sw1_switches",
  "checkpoint": {
-  "at": "2026-12-04T12:57:22Z",
+  "at": "2026-12-04T13:01:00Z",
   "branch": "sw2",
   "pushed": true,
-  "sha": "121482e9"
+  "sha": "d5b42718"
  },
  "column": "info",
  "created_at": "2026-12-04T11:04:22Z",
@@ -106,19 +106,19 @@
  "kind": "feature",
  "launched_at": "2026-12-04T12:27:14Z",
  "loop": {
-  "at": "2026-12-04T12:57:22Z",
+  "at": "2026-12-04T13:01:00Z",
   "checkpoint": {
    "branch": "sw2"
   },
   "decision": "pending",
   "evidence": [
-   "merge of the trunk at 11:45",
-   "merge of the trunk at 11:56",
-   "merge of the trunk at 12:07"
+   "12:55:35 sed -i 's/^- the full suites: run once.*$/- the full suites: affected ones 0 fai -> /home/user/board/.kit/kit.py:5673: DeprecationWarning: 'maxsplit' is p",
+   "12:57:17 b=$(git rev-parse --short 2df114e7^) && echo $b && sed -i \"/^## breaks$/{n;s/^re -> 324fdc78",
+   "13:00:53 timeout 1500 python3 -I .kit/kit.py done sw2-a-part-s-change-reaches-the-command -> NOT READY: fix: LOOP (refused again): done refused 4 times (check: sti"
   ],
-  "kind": "trunk chase",
+  "kind": "refused again",
   "session": "7fcbb4e3-86a2-525d-9958-f9e9cfeffc00",
-  "why": "the trunk merged into this branch 3 times in 22 min"
+  "why": "kit:kit:done refused 3 times in a row, for changing reasons"
  },
  "not_checked": [
   "a command named in prose without `kit.py` before it, and a config key read through a helper that takes the key as a variable (I6, outside)",
@@ -169,7 +169,7 @@
  "task": "A part's change must reach everything that states or routes it, checked by done, not by memory. Today done only checks that the map's anchors in the modules a step touched still resolve. Add to done, on the step's diff against the trunk: (1) a command added, renamed or removed in kit.py's argparse is in the COMMANDS index (kit.py commands) and no guide, template, skill or hook message names a command that no longer exists; (2) a change to a platform's abilities (PLATFORM_RULES, CAPABILITY_AXES, a runtime's hooks or tools) updates the capability matrix rows it feeds; (3) a file whose functions a map module anchors, or a new public function in a module's domain, has the module updated (new anchor, or a recorded `map: none: <why>`); (4) a config key the diff adds or whose values it changes has its default in one place and the guides that name it updated. Each a refusal with the exact file to update. Tests: one fixture diff per rule that done refuses, and a clean diff it accepts. Build after SW1 (it fixes today's stale texts; this stops new ones).\n",
  "title": "A part's change reaches the commands index, guides, capability matrix and map module, checked by done",
  "train": "no-sleeping-work",
- "updated_at": "2026-12-04T12:59:44Z",
+ "updated_at": "2026-12-04T13:01:00Z",
  "verdict": "Done now reads each step's diff against the trunk and refuses a change that leaves a command, a platform row, a new function or a config default unstated where it should be, naming the file to update.",
  "work_branch": "main",
  "working_by": "owner"
