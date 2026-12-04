@@ -5382,8 +5382,16 @@ REFUSAL_KINDS = (                                    # CL78 (M10): what a refusa
 )
 
 
+BOARD_WRITE_REFUSED = "board write refused (a batch or pinned update met another writer)"   # G2F-CL89: never "conflict with the trunk"
+_BOARD_WRITE_RX = r"batch was refused|a document changed there|write was refused|refused write"
+
+
 def refusal_kind(text):
     t = str(text or "")
+    if re.search(_BOARD_WRITE_RX, t, re.I):          # a refused board write is not a git conflict
+        return BOARD_WRITE_REFUSED
+    if re.search(r"not on the board yet|local copy differs", t, re.I):
+        return "stale board copy"
     if re.search(r"carries step|carries another step", t, re.I):
         return "branch carries another step"
     if "conflict" in t.lower():
@@ -5461,9 +5469,23 @@ REDO_FAULT_RX = (                                    # first match wins; nothing
 )
 
 
+# G2F-CL89: a refusal whose headline is one of done's own labels is the part's own, whatever its detail quotes (a
+# piece's text naming a conflict made "pieces still open" a conflict with the trunk); a known kind names its fault.
+_REDO_OWN_LABEL = re.compile(r"^\s*(pieces still open|intent|breaks|check|map|bars|lead|verdict|artifacts|format|asked)"
+                             r"(?=:\s)", re.I)
+REDO_KIND_FAULT = {BOARD_WRITE_REFUSED: "another step", "stale board copy": "the orchestrator"}
+
+
 def redo_fault(text):
     """CL89: whose fault a refusal is, from its text alone (no model call): one of REDO_FAULTS."""
     t = str(text or "")
+    if _REDO_OWN_LABEL.match(t):
+        return "its own"
+    if re.search(REDO_FAULT_RX[0][1], t, re.I):
+        return "the kit"
+    k = refusal_kind(t)
+    if k in REDO_KIND_FAULT:
+        return REDO_KIND_FAULT[k]
     for fault, rx in REDO_FAULT_RX:
         if re.search(rx, t, re.I):
             return fault
@@ -5472,6 +5494,9 @@ def redo_fault(text):
 
 def redo_kind(text):
     """The refusal's kind, stable across steps: refusal_kind's name, else its first words without ids, paths and numbers."""
+    m = _REDO_OWN_LABEL.match(str(text or ""))
+    if m:
+        return m.group(1).lower()
     k = refusal_kind(text)
     if k:
         return k
@@ -5691,11 +5716,69 @@ def _redo_designed(root=None):
     return out
 
 
-def redo_causes(root=None, since=None):
-    """[{cause, fault, kind, count, minutes, tokens, steps, design}] most costly first."""
+def redo_classify(row):
+    """G2F-CL89: the row's fault and kind as the kit names them now, from its own `why` (a refusal row); a relaunch row
+    and a row with no text keep theirs. Rows logged before a kind was split (a refused board write filed as a conflict
+    with the trunk) are counted under the right cause."""
+    r = dict(row or {})
+    why = str(r.get("why") or "").strip()
+    if why and r.get("redone") != "launch":
+        r["fault"], r["kind"] = redo_fault(why), redo_kind(why)
+    return r
+
+
+def redo_reclassify(root=None):
+    """Rewrite every redo file with its rows classified as redo_classify says: -> {file: rows changed}."""
+    out = {}
+    for p in sorted(glob.glob(os.path.join(_redo_dir(root), "*.jsonl"))):
+        if os.path.basename(p).startswith("_"):
+            continue
+        with open(p, encoding="utf-8") as fh:
+            lines = fh.read().splitlines()
+        new, n = [], 0
+        for line in lines:
+            try:
+                r = json.loads(line)
+            except ValueError:
+                new.append(line)
+                continue
+            c = redo_classify(r) if isinstance(r, dict) else r
+            if c != r:
+                n += 1
+                line = json.dumps(c, ensure_ascii=False, sort_keys=True)
+            new.append(line)
+        if n:
+            with open(p, "w", encoding="utf-8") as fh:
+                fh.write("\n".join(new) + "\n")
+            out[os.path.basename(p)] = n
+    return out
+
+
+def _redo_on_board(post, db_path=None, open_only=False):
+    """True when `post` is a post of the board that can carry the cause: not one made only on a lost local copy, not
+    held or dropped (rd-relaunch-... was held for D6: no one works on it). `open_only`: nor finished (landed, merged)."""
+    if not post:
+        return False
+    try:
+        p = _get_post(post, db_path=db_path)
+    except Exception:  # noqa: BLE001
+        return False
+    if not p:
+        return False
+    st = str(p.get("status") or "").strip().lower() if isinstance(p, dict) else ""
+    if re.match(r"(held|dropped|superseded|abandoned)\b", st):
+        return False
+    return not (open_only and st.split(":")[0].strip() in _CLOSED)
+
+
+def redo_causes(root=None, since=None, db_path=None, board=False):
+    """[{cause, fault, kind, count, minutes, tokens, steps, design}] most costly first. `board`: a design whose step is
+    not on the board is dropped (G2F-CL89: four causes pointed at rd-* steps made on a web part's local copy only)."""
     by = {}
     designed = _redo_designed(root)
-    for r in redo_rows(root, since=since):
+    if board:
+        designed = {c: p for c, p in designed.items() if _redo_on_board(p, db_path)}
+    for r in map(redo_classify, redo_rows(root, since=since)):
         c = redo_cause(r.get("fault") or "its own", r.get("kind") or "refused")
         d = by.setdefault(c, {"cause": c, "fault": r.get("fault") or "its own", "kind": r.get("kind") or "refused",
                               "count": 0, "minutes": 0.0, "tokens": 0, "steps": [], "design": designed.get(c, "")})
@@ -5704,6 +5787,9 @@ def redo_causes(root=None, since=None):
         d["tokens"] += int(r.get("tokens") or 0)
         if r.get("step") and r["step"] not in d["steps"]:
             d["steps"].append(r["step"])
+        for n in re.findall(r"\b[a-z0-9]+(?:-[a-z0-9]+){3,}\b", str(r.get("why") or "")):
+            if n not in d.setdefault("named", []) and n not in d["steps"]:
+                d["named"].append(n)               # the steps its refusals name (a merge branch's: the step it carries)
     return sorted(by.values(), key=lambda d: (-d["minutes"], -d["tokens"], d["cause"]))
 
 
@@ -5721,12 +5807,17 @@ def redo_raise(root=None, db_path=None, train=""):
     _designed.jsonl with that step. `train` is kept for callers and unused: no step is made.
     -> [{cause, post, handed: True} | {cause, error}]."""
     out = []
-    for c in redo_causes(root):
+    for c in redo_causes(root, db_path=db_path, board=True):
         if c["count"] < REDO_RAISE or c["design"]:
             continue
-        target = (c["steps"] or [""])[-1]
-        if not target or target == "board":
-            out.append({"cause": c["cause"], "error": "no step hit it by name: nobody to hand it to (D6: never a new step)"})
+        # the last step that hit it AND is on the board (a branch name or a lost local post is nobody to hand it to)
+        # an open step first (it can still act on the piece), else the last one that hit it
+        cand = [s for s in list(reversed(c["steps"])) + list(reversed(c.get("named") or [])) if s != "board"]
+        target = next((s for s in cand if _redo_on_board(s, db_path, open_only=True)), "") or \
+            next((s for s in cand if _redo_on_board(s, db_path)), "")
+        if not target:
+            out.append({"cause": c["cause"], "error": "no step on the board hit it by name: nobody to hand it to "
+                                                      "(D6: never a new step)"})
             continue
         piece = ("Redone %d times for one cause, %s: %s (%.0f min, %d tokens): make it impossible here (a check before the "
                  "work starts, a kit fix), never a third redo" % (c["count"], c["fault"], c["kind"], c["minutes"], c["tokens"]))
@@ -5741,7 +5832,13 @@ def redo_raise(root=None, db_path=None, train=""):
         os.makedirs(d, exist_ok=True)
         with open(os.path.join(d, "_designed.jsonl"), "a", encoding="utf-8") as fh:
             fh.write(json.dumps({"cause": c["cause"], "post": target, "handed": True, "at": _now_z()}, sort_keys=True) + "\n")
-        out.append({"cause": c["cause"], "post": target, "handed": True})
+        hand = {"cause": c["cause"], "post": target, "handed": True}
+        try:
+            if artifact_here():                    # G2F-CL89: a piece on the local copy only is not on the board
+                hand["send"] = "python3 -I .kit/kit.py artifact post %s" % target
+        except Exception:  # noqa: BLE001
+            pass
+        out.append(hand)
     return out
 
 
@@ -5766,6 +5863,13 @@ def redo_cli(a):
         else:
             print("\n".join(redo_week_lines(days=a.days)) or "No redo in the last %d day(s)." % a.days)
         return 0
+    if a.action == "reclassify":
+        print(json.dumps(redo_reclassify(), ensure_ascii=False))
+        return 0
+    if a.action == "raise":
+        r = redo_raise(db_path=a.db)
+        print(json.dumps(r, ensure_ascii=False))
+        return 1 if any(x.get("error") for x in r) else 0
     pid = _redo_post_for(a.post, db_path=a.db)
     if a.action == "refused":
         r = redo_refused(pid, a.redo_cmd, [a.why or "%s refused" % a.redo_cmd])
@@ -6971,7 +7075,10 @@ def done(pid, db_path=None, root=None):
         if rd and not rd.get("error"):
             warn.append("redo logged: done again after %d refusal(s), %s: %s (%.0f min, %d tokens)%s" % (
                 rd["refusals"], rd["fault"], rd["kind"], rd["minutes"], rd["tokens"], "".join(
-                    "; handed to %s, the step that hit it (D6: never a new step)" % x["post"] if x.get("post")
+                    "; handed to %s, the step that hit it (D6: never a new step)%s" % (
+                        x["post"], "; on the board copy only until its post is sent: `%s` (that step's session or the orchestrator: a part sends " \
+                        "only its own post)" % x["send"] if x.get("send") else "")
+                    if x.get("post")
                     else "; not handed: %s" % x.get("error")
                     for x in rd.get("raised") or [])))
     lines = (["NOT READY: %s" % pid] if err else ["OK: %s follows the post format" % pid])
@@ -13526,8 +13633,8 @@ def main(argv=None):
     s.add_argument("post"); s.add_argument("--why", default=""); s.add_argument("--release", action="store_true")
     s.add_argument("--board-url", default=None); s.add_argument("--token", default=None)
     s = sp.add_parser("redo", help="CL89: the redo log: show the rows by cause / refused|passed a command for a step (the "
-                      "kit calls these itself: done, artifact sync, the pre-push hook) / relaunch")
-    s.add_argument("action", choices=["show", "refused", "passed", "relaunch"]); s.add_argument("--post", default="")
+                      "kit calls these itself: done, artifact sync, the pre-push hook) / relaunch / raise: hand each cause hit twice with no step on the board / reclassify: rows filed under an old kind")
+    s.add_argument("action", choices=["show", "refused", "passed", "relaunch", "raise", "reclassify"]); s.add_argument("--post", default="")
     s.add_argument("--cmd", dest="redo_cmd", default="done", choices=["done", "sync", "push"]); s.add_argument("--why", default="")
     s.add_argument("--days", type=int, default=7); s.add_argument("--db", default=None); s.add_argument("--json", action="store_true")
     s = sp.add_parser("unreached", help="a part's report did not reach its orchestrator: its post says so, every resume lists it (CL49)")

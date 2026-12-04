@@ -726,7 +726,7 @@
     {
       "id": "rule:redo-logged",
       "kind": "rule",
-      "for": "CL89: each redo (done, artifact sync or a push run again after a refusal, a step relaunched) is one row in .board/memory/redo/<step>.jsonl with whose fault, minutes and tokens; resume shows the week's redo by cause first; a cause seen twice becomes a step; the stop hook pushes committed work itself and a message asking the owner whether to push is refused",
+      "for": "CL89: each redo (done, artifact sync or a push run again after a refusal, a step relaunched) is one row in .board/memory/redo/<step>.jsonl with whose fault, minutes and tokens; resume shows the week's redo by cause first; a cause seen twice becomes a step; the stop hook pushes committed work itself and a message asking the owner whether to push is refused; G2F-CL89: a cause counts as handed only to a post of the board that is not held or dropped, refused board writes are their own kind (`redo raise`, `redo reclassify`)",
       "files": [
         "scripts/kit.py",
         ".kit/kit.py",
@@ -739,7 +739,10 @@
         "kit/hooks/test_hooks.py",
         ".kit/hooks/test_hooks.py",
         "tests/test_cl89_redo.py",
-        ".gitattributes"
+        ".gitattributes",
+        "tests/test_g2f_cl89_redo_board.py",
+        "tests/test_em2_ledger_checks.py",
+        ".board/memory/redo/_designed.jsonl"
       ],
       "check": {
         "run": "python3 -m unittest tests.test_cl89_redo"
@@ -759,6 +762,13 @@
           "kind": "proved-by",
           "check": {
             "run": "python3 -m unittest tests.test_cl89_redo"
+          }
+        },
+        {
+          "to": "file:tests/test_g2f_cl89_redo_board.py",
+          "kind": "proved-by",
+          "check": {
+            "run": "python3 -m unittest tests.test_g2f_cl89_redo_board"
           }
         }
       ]

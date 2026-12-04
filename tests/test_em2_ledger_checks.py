@@ -189,13 +189,16 @@ class D6NoNewStep(unittest.TestCase):
         d, _ = tmp_memory(self)
         self.rows(d, ["step-a", "step-b"])
         handed = []
+        # G2F-CL89: the step it goes to is a post of the board (a lost local post is nobody to hand it to)
         with mock.patch.object(kit, "step_new", side_effect=AssertionError("D6: a new step was made")), \
+                mock.patch.object(kit, "_get_post", side_effect=lambda p, **k: {"status": "in progress"}), \
                 mock.patch.object(kit, "subtask", side_effect=lambda pid, t, s="open", **k: handed.append((pid, t)) or {"post": pid}):
             out = kit.redo_raise(root=d)
         self.assertEqual([(o["post"], o.get("handed")) for o in out], [("step-b", True)])
         self.assertEqual(handed[0][0], "step-b")
         self.assertIn("never a third redo", handed[0][1])
-        with mock.patch.object(kit, "subtask", side_effect=AssertionError("handed twice")):
+        with mock.patch.object(kit, "subtask", side_effect=AssertionError("handed twice")), \
+                mock.patch.object(kit, "_get_post", side_effect=lambda p, **k: {"status": "in progress"}):
             self.assertEqual(kit.redo_raise(root=d), [], "once handed, never again")
 
     def test_stress_I4_no_step_named_ledger_design_without_post_and_the_alarm_wording(self):

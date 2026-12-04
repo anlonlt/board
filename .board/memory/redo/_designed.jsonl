@@ -5,3 +5,8 @@
 {"at": "2026-12-02T03:14:10Z", "cause": "main red: branch behind the trunk", "handed": true, "post": "em1-a-memory-entry-is-closed-only-by-a-check"}
 {"at": "2026-12-03T00:36:25Z", "cause": "its own: map", "handed": true, "post": "nl1-every-merge-and-sync-loop-killed-at-its"}
 {"at": "2026-12-04T01:26:17Z", "cause": "its own: intent", "handed": true, "post": "cl81-a-part-is-refused-only-for-work-it-took"}
+{"at": "2026-12-04T01:50:17Z", "cause": "the kit: relaunch: the part s session ended before done", "handed": true, "post": "cl81-a-part-is-refused-only-for-work-it-took"}
+{"at": "2026-12-04T01:50:17Z", "cause": "the orchestrator: stale board copy", "handed": true, "post": "cl16-the-board-travels-in-git-always-current"}
+{"at": "2026-12-04T01:50:17Z", "cause": "its own: pieces still open", "handed": true, "post": "em1-a-memory-entry-is-closed-only-by-a-check"}
+{"at": "2026-12-04T01:50:17Z", "cause": "another step: board write refused (a batch or pinned update met another writer)", "handed": true, "post": "cl89-every-redo-is-logged-with-its-cause-and"}
+{"at": "2026-12-04T01:50:17Z", "cause": "another step: branch carries another step", "handed": true, "post": "lw1-one-board-write-per-launch-and-per-new-s"}
