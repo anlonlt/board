@@ -2395,8 +2395,9 @@
    "parent": "P-green-main",
    "part": "RED-EM2-LEDGER-CHECKS-2",
    "post": "red-em2-ledg-red-on-main-tests-test-em2-ledger-checks-2",
-   "prompt": "",
-   "session": "pending: create_session (board-red-em2-ledger-checks-2)",
+   "prompt": "docs/prompts/red-em2-ledg-red-on-main-tests-test-em2-ledger-checks-2.md",
+   "runner": "claude-web",
+   "session": "session_01AE1HGgYsQAy2hUP7H7bLs5",
    "state": "running",
    "store": []
   },
@@ -2406,8 +2407,7 @@
    "parent": "P-green-main",
    "part": "RED-RESUME-ATTACHED-BOAR-2",
    "post": "red-resume-a-red-on-main-tests-test-resume-attached-b-2",
-   "prompt": "docs/prompts/red-resume-a-red-on-main-tests-test-resume-attached-b-2.md",
-   "runner": "claude-web",
+   "prompt": "",
    "session": "session_01AE1HGmGzKUdvCfRULFTVtU",
    "state": "running",
    "store": []
