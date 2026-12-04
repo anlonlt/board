@@ -95,10 +95,19 @@ class I2(Base):
         self.assertIn("REDO, again: main red: branch behind the trunk is counted 2 time(s)", txt)
         self.assertIn("Remedy: merge the trunk once", txt)
 
-    def test_stress_I2_a_cause_never_counted_says_nothing_however_often(self):
-        refusal = ["the post's verdict is empty: one plain sentence"]
+    def test_stress_I2_refused_three_times_says_it_once_and_never_for_an_uncounted_cause(self):
+        t = time.time()
+        self.log([{"step": "earlier", "redone": "done", "fault": "its own", "kind": "the post s verdict is empty", "why": "", "minutes": 5,
+                   "tokens": 50, "at": kit._iso_at(t - 3600)}])
+        said = []
         for _ in range(3):
-            rc, txt = self.done(refusal)
+            rc, txt = self.done(["the post's verdict is empty: one plain sentence"])
+            self.assertEqual(rc, 1)
+            said.append("REDO, again: its own: the post s verdict is empty" in txt)
+        self.assertEqual(said, [False, True, False], "said on the repeat, once")
+        rc, txt = self.done([])
+        for _ in range(3):
+            rc, txt = self.done(["the post's lead is empty: say what changed"])
             self.assertNotIn("REDO, again", txt)
 
 
