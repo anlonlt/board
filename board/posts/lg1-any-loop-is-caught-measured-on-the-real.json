@@ -226,6 +226,13 @@
   "needs_real": true,
   "sha": "5e8db5e228134930531d855fd7d2a01ef3f81ed4"
  },
+ "real_project": {
+  "at": "2026-12-04T12:15:00Z",
+  "by": "orchestrator helper (subagent)",
+  "command": "cp -a harmonize /tmp/harm-lg1 (0d020ef); install.py /tmp/harm-lg1 --update (main 965db236, LG1 landed); then 3x the real `python3 -I .kit/kit.py done <post>` in the copy, each call fed to the installed .claude/hooks/kit/kit_loop.py as Claude Code's PostToolUse payload (session without post, then with KIT_POST=h1-real-step), a PreToolUse Edit after; then `kit.py loop h1-real-step --no-push` against a scratch board of the copy",
+  "output": "no post: call 1 exit 4 STOP: `kit.py done` cannot start here ... cannot read the board -> hook silent\n         call 2 same -> LOOP (same refusal): kit:kit:done refused the same way 2 times: it is not getting anywhere. Change the approach, or stop and say what blocks you.\n         call 3 same -> silent (said once); next Edit allowed\nKIT_POST=h1-real-step: call 2 -> LOOP (same refusal): kit:kit:done refused the same way 2 times. Stop here, do not retry: run `python3 -I .kit/kit.py loop h1-real-step` ...\n  next Edit, PreToolUse: deny: Stopped by a loop (same refusal: kit:kit:done refused the same way 2 times). Report it first: `python3 -I .kit/kit.py loop h1-real-step`, then end your turn\nkit.py loop h1-real-step --no-push: loop on h1-real-step: same refusal (kit:kit:done refused the same way 2 times), decision pending; evidence: 2 calls; branch h1 at 61715e4, NOT pushed; post.loop = {kind, why, evidence, checkpoint, decision: pending}\ntrunk_merges() on Harmonize's git: 0 (shallow clone: the trunk-chase rule not exercised)\nVerdict: works on Harmonize (same-refusal kind; part stop and PreToolUse deny live). Side effect seen: kit.py loop auto-started the copy's board on :8766 (its config's board_url) although --board-url pointed elsewhere.",
+  "project": "anlonlt/harmonize"
+ },
  "repo": "anlonlt/board",
  "review_orchestrator": "session_01AE1HGm1uiR5tpEh1Di5UmY",
  "review_orchestrator_device": "web",
@@ -257,7 +264,7 @@
  "task": "Today there are two loop guards and neither was measured on real loops: the repeated-call breaker (kit/hooks/kit_activity.py, LOOP = 8 identical calls in a row, commit 309ba6ca, 11-25: one line to the session, nothing else) and NL1's done loop (done refused the same way twice: the part asks the orchestrator). First measure: collect the loops that actually happened (the redo log .board/memory/redo/, NL1/merge-loop comments and posts on the board, orchestrator stop comments such as orch3-map6-loop-stop-0352, git history of repeated merge-trunk/land commits, and past sessions' transcripts through list_events) and replay them against the old guards and the new one: say for each whether it would have fired and when. Then build one guard for any loop: the same call repeated, a cycle of calls whose inputs vary (pull, merge, push, retry; test reruns; a refused write retried; relaunches), the same refusal from any kit command. On detection the part stops, checkpoints and pushes its branch, and sends the orchestrator one line (\"Loop: check post <id>\") with the loop's kind and evidence in its post; the orchestrator decides from the kind, the other running sessions and what they touch (wait, rebase after another lands, hand to the owner, fix the kit). Bars: the new guard catches at least 90% of the measured real loops, at or before the point a person noticed; on 20 normal finished sessions it fires at most once; no model tokens in the detection.\n",
  "title": "Any loop is caught, measured on the real loops first: the part stops, pushes and hands the decision to the orchestrator",
  "train": "autonomy",
- "updated_at": "2026-12-04T12:04:58Z",
+ "updated_at": "2026-12-04T12:10:31Z",
  "verdict": "Measured first: the old guards caught 1 of 43 real loops; the new guard catches all 43 at or before they were noticed, and fired once across 24 normal finished sessions.",
  "work_branch": "main",
  "working_by": "owner"
