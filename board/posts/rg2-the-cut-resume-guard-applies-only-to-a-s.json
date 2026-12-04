@@ -2,10 +2,10 @@
  "body": "Narrowing the cut-resume guard to a session's first resume and an orchestrator takeover",
  "branch": "rg2",
  "checkpoint": {
-  "at": "2026-12-04T12:27:35Z",
+  "at": "2026-12-04T12:37:44Z",
   "branch": "rg2",
-  "pushed": false,
-  "sha": "072fb69c"
+  "pushed": true,
+  "sha": "3e2ec6f0"
  },
  "column": "info",
  "created_at": "2026-12-04T12:17:12Z",
@@ -111,7 +111,7 @@
  "task": "1. kit_brief_guard.py refuses a resume cut by head/tail/grep or a redirect for every role and every run; the owner, 2026-12-04: it was only for truncated resumes at the start of an orchestrator session or a hand-over, and it keeps getting in the way. Refuse only the session's first resume (no stamp yet) and resume --role orchestrator at a takeover; later resumes may be piped. Test both.",
  "title": "The cut-resume guard applies only to a session's first resume and hand-overs",
  "train": "lean-start",
- "updated_at": "2026-12-04T12:32:02Z",
+ "updated_at": "2026-12-04T12:37:44Z",
  "work_branch": "main",
  "working_by": "owner"
 }
