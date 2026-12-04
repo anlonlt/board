@@ -3,6 +3,7 @@
  "column": "info",
  "created_at": "2026-12-04T13:13:10Z",
  "damage": "tests/test_board_token.py is red on main (found by a test run, CL85)",
+ "differs": "None of them: tests/test_board_token.py is a suite no earlier green-main step fixed; this step finds why it is red on main now",
  "from": "orchestrator",
  "held": {
   "at": "2026-12-04T13:13:29Z",
@@ -21,6 +22,6 @@
  "task": "Goal: `tests/test_board_token.py` fails on main at a3f829575, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_board_token.py",
  "train": "green-main",
- "updated_at": "2026-12-04T13:13:11Z",
+ "updated_at": "2026-12-04T13:14:39Z",
  "work_branch": "orch6"
 }
