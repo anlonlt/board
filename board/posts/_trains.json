@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T13:29:07Z",
+ "created_at": "2026-12-04T13:36:54Z",
  "rows": [
   {
    "also": [],
@@ -28,6 +28,23 @@
    "prompt": "",
    "session": "",
    "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [
+    "BW1",
+    "DW1",
+    "CB1",
+    "OF1",
+    "q-of1-is-built-and-tested-may-it-move-to-a"
+   ],
+   "parent": "",
+   "part": "P-board-writes",
+   "post": "q-of1-is-built-and-tested-may-it-move-to-a",
+   "prompt": "",
+   "session": "",
+   "state": "you",
    "store": []
   },
   {
@@ -105,7 +122,6 @@
     "RED-CL16-BOARD-IN-GIT-4",
     "q-resume-s-size-bar-keep-20-000-or-use-the",
     "RED-CL64-WEB-LIVENESS",
-    "RED-CL54-PROMPT-FROM-POS",
     "RED-CB1-CLAIM-BATCH"
    ],
    "parent": "",
@@ -295,22 +311,6 @@
    "parent": "",
    "part": "P-autonomy",
    "post": "qu1-the-queue-orders-and-runs-steps-by-map-m",
-   "prompt": "",
-   "session": "",
-   "state": "running",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [
-    "BW1",
-    "DW1",
-    "CB1",
-    "OF1"
-   ],
-   "parent": "",
-   "part": "P-board-writes",
-   "post": "dw1-every-artifact-write-the-kit-prints-has",
    "prompt": "",
    "session": "",
    "state": "running",
@@ -2684,17 +2684,6 @@
   {
    "also": [],
    "children": [],
-   "parent": "P-green-main",
-   "part": "RED-CL54-PROMPT-FROM-POS",
-   "post": "red-cl54-pro-red-on-main-tests-test-cl54-prompt-from",
-   "prompt": "",
-   "session": "session_01AE1HGkCYehqFi3UjQt9uWA",
-   "state": "running",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
    "parent": "P-lean-start",
    "part": "BG1",
    "post": "bg1-the-orchestrator-never-blocks-land-done",
@@ -2746,8 +2735,19 @@
    "session": "session_01AE1HGhkHXeo3iPJsnW3gxH",
    "state": "running",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-board-writes",
+   "part": "q-of1-is-built-and-tested-may-it-move-to-a",
+   "post": "q-of1-is-built-and-tested-may-it-move-to-a",
+   "prompt": "",
+   "session": "",
+   "state": "you",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T13:29:07Z"
+ "updated_at": "2026-12-04T13:36:54Z"
 }

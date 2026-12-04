@@ -1,6 +1,27 @@
 {
- "body": "Run tests/test_cl64_web_liveness.py alone on main and find the commit that turned it red",
+ "artifacts": [
+  ".board/map/modules/orchestrator.json",
+  ".board/memory/redo/_designed.jsonl",
+  ".board/memory/redo/cl64-resume-sees-whether-a-web-part-is-alive.jsonl",
+  ".board/memory/redo/gt2-goal-test-counts-a-git-subprocess-on-thi.jsonl",
+  ".board/memory/redo/red-em2-ledg-red-on-main-tests-test-em2-ledger-checks-3.jsonl",
+  ".board/memory/redo/rf1-the-redo-log-blames-the-right-side-and-n.jsonl",
+  ".board/memory/redo/sw2-a-part-s-change-reaches-the-commands-ind.jsonl",
+  "kit/hooks/kit_loop.py",
+  "scripts/kit.py",
+  "tests/test_cl64_web_liveness.py",
+  "tests/test_lg1_loop_guard.py"
+ ],
+ "bars": [
+  "tests/test_cl64_web_liveness.py alone after merging main: 22 of 22 pass (on main before: 1 failure, the folded-step line; at c939b9b96: 1 failure, the 0-minute heartbeat)",
+  "with the lean-resume suites (test_lr1_lean_resume, test_red_lr1_lean_resume_3): 65 of 65 pass",
+  "all suites (--all): 142 passed, 0 failed; 4 red on main already, each with its own step (g2f-cl89, em2, red-em2-behind-trunk, cb1)",
+  "live board git copy: 0 web parts wrongly counted dead when every one writes in the run's minute (test_stress_I5)"
+ ],
+ "body": "The liveness test went red on main for two reasons, neither a kit bug. It called a web part dead when that part had written in the same minute as the run, and, once resume began folding a train's extra steps into one line, it looked for lines resume no longer prints. Both are fixed in the test, and the \"has it written lately\" rule is now one named piece of the kit that resume and the tests share.\n\n### Why it was red\n1. At c939b9b96 the live-board test listed parts expected to show \"web session failed\" with `heartbeat_mins(p) or 99`: a part that wrote this minute has 0 minutes, read as false, so it was expected dead while its line (correctly) said it was running. It fails only when a web part writes to board-mirror within a minute of the run, so no commit turned it red. Main fixed this line too (e26e1d2d) while I worked; I kept one shared rule instead of a second copy.\n2. On current main, RED-LR1-3 made resume print at most 4 open steps a train and fold the rest into \"N more open steps\". The stress test, with every web part silent for 10 hours, looked up a line for each web part and found none for the folded ones (StopIteration on cl64's own post). The test now checks every part resume shows, and requires at least one shown.\n### Fix\n- `heartbeat_fresh(p)` in scripts/kit.py: heartbeat not None and under LIFE_MIN; session_life uses it, and the tests use it.\n- tests: FreshHeartbeat I1, I2, I3, I5 with stress variants; `shown()` helper for folded steps.\n- map: heartbeat_fresh anchor in the orchestrator module (no trap: the whole map is capped under 200 lines and sits at 199).",
  "branch": "red-cl64-web-liveness",
+ "breaks": "revert",
+ "check": "python3 -m pytest -q tests/test_cl64_web_liveness.py",
  "checkpoint": {
   "at": "2026-12-04T13:23:02Z",
   "branch": "red-cl64-web-liveness",
@@ -17,6 +38,7 @@
   "bytes": 15126
  },
  "from": "orchestrator",
+ "handoff": "- Orchestrator: land it. Liveness by heartbeat is `heartbeat_fresh` in the kit; never test a minutes count with `or` (0 is falsy).",
  "heartbeat": "2026-12-04T13:23:02Z",
  "held": {
   "at": "2026-12-04T13:05:00Z",
@@ -80,6 +102,9 @@
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
  "kind": "bug",
  "launched_at": "2026-12-04T13:15:13Z",
+ "not_checked": [
+  "a heartbeat stamped in the future (clock skew): treated as fresh, as before (I4, not covered)"
+ ],
  "orchestrator": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
  "orchestrator_device": "web",
  "orchestrator_name": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
@@ -95,7 +120,8 @@
  "task": "Goal: `tests/test_cl64_web_liveness.py` fails on main at c939b9b96, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_cl64_web_liveness.py",
  "train": "green-main",
- "updated_at": "2026-12-04T13:23:02Z",
+ "updated_at": "2026-12-04T13:36:32Z",
+ "verdict": "Green on main again: a part that wrote 0 minutes ago now counts as alive everywhere, and the test checks only the steps resume actually shows.",
  "work_branch": "main",
  "working_by": "owner"
 }
