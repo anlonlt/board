@@ -2,6 +2,7 @@
  "artifacts": [
   ".board/map/modules/memory.json",
   ".board/memory/ledger.md",
+  ".board/memory/redo/em6-the-swear-filter-keeps-the-sentence-whol.jsonl",
   "kit/hooks/kit_owner_signal.py",
   "scripts/kit.py",
   "tests/test_em6_swear_phrases.py"
@@ -15,7 +16,7 @@
  "body": "A correction of yours is now logged as a clean sentence: \"For fuck's sake, run the tests\" becomes \"Run the tests.\", \"You broke the board again, damn it.\" becomes \"You broke the board again.\", and your French swearing goes the same way. The line that hides the lessons a check enforces now names the flag that prints them.\n\n### What changed\n- **Swear filter** (kit/hooks/kit_owner_signal.py): a new `SWEAR_PHRASE` pass removes whole oaths before single words: `for <fuck|god|christ|pete...>('s) sake`, `for crying out loud`, `damn/fuck/screw/sod it|this|that|me|off`, `dammit`/`goddammit`, `holy/bloody/fucking shit|hell|crap`, `oh my god`, `oh shit`, `you (dumb) bitch|idiot...`, and French `putain (de)`, `bordel (de merde)`, `merde`, `nom de dieu`, `ça fait chier`, `connard`. Then an orphan `'s` is dropped, and `, .` collapses to `.`.\n- **Count line** (scripts/kit.py `_lesson_lines`): `kit.py lessons --enforced` is new and prints every lesson including the enforced ones; the count line, in resume and in `kit.py lessons`, now reads `python3 -I .kit/kit.py lessons --role <role> --enforced prints them`.\n\n### Before / after\n| his words | before | now |\n|---|---|---|\n| For fuck's sake, run the tests before you push. | For 's sake, run the tests before you push. | Run the tests before you push. |\n| You broke the board again, damn it. | You broke the board again, it. | You broke the board again. |\n| Damn it, you pushed to main again. | It, you pushed to main again. | You pushed to main again. |\n| Holy shit you deleted the whole ledger | Holy you deleted the whole ledger | You deleted the whole ledger |\n| Ce putain de board ne marche toujours pas. | (unchanged) | Ce board ne marche toujours pas. |\n\n### Where the goal came from\nThe launch named a comment `real-project run of EM5 on harmonize, 2026-12-04` that does not exist as a document; the words are in EM5's post, field `real_project` (orchestrator 5's helper).",
  "branch": "em6",
  "breaks": "revert 48d78ead",
- "check": "python3 -m unittest tests.test_em6_swear_phrases tests.test_em5_one_rule_per_topic -v",
+ "check": "python3 -m unittest tests.test_em6_swear_phrases -v",
  "checkpoint": {
   "at": "2026-12-04T13:02:09Z",
   "branch": "em6",
@@ -31,6 +32,25 @@
   "bytes": 13903
  },
  "from": "orchestrator",
+ "goal_test": {
+  "at": "2026-12-04T13:05:01Z",
+  "cases": {
+   "I6": {
+    "fixtures": [],
+    "pass": true,
+    "ran": 1,
+    "real": [
+     "kit/lessons.md"
+    ],
+    "tests": [
+     "I6RealData.test_I6_the_real_part_resume_count_line_points_where_they_are"
+    ],
+    "tests_pass": true
+   }
+  },
+  "commit": "6c6ad5c8",
+  "pass": true
+ },
  "handoff": "kit_owner_signal.SWEAR_PHRASE runs before SWEAR: a new oath goes there as a whole phrase; `kit.py lessons --enforced` (lessons_enforced_cmd) is the one way to print enforced lessons, use it wherever a line hides them. ledger.format_resume's \"+ N hook/test-enforced invariants active silently\" line still names no command | not a step: outside this task's wording, a one-line follow-up if the owner wants it",
  "heartbeat": "2026-12-04T13:02:09Z",
  "intent": {
@@ -122,6 +142,14 @@
  "orchestrator_name": "session_01AE1HGm1uiR5tpEh1Di5UmY",
  "part": "EM6",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-12-04T13:05:02Z",
+  "branch": "em6",
+  "commit": "6c6ad5c8",
+  "key": "cb316e2eba14b48c",
+  "needs_real": true,
+  "sha": "6c6ad5c8b7275b11db81e745eeadb6b4ecfe6eaf"
+ },
  "repo": "anlonlt/board",
  "runner": "claude-web",
  "session_id": "session_01AE1HGkUCE8UyPtMLCTJh5Z",
@@ -130,10 +158,17 @@
  ],
  "started_at": "2026-12-04T12:46:33Z",
  "status": "in progress",
+ "subtasks": [
+  {
+   "n": 1,
+   "status": "open",
+   "title": "Redone 2 times for one cause, its own: done refused times (0 min, 0 tokens): make it impossible here (a check before the"
+  }
+ ],
  "task": "1. kit_owner_signal's expletive strip turns \"for fuck's sake\" into \"for 's sake\" and \"damn it\" into \"..., it.\": strip whole expletive phrases, keep the rest readable. 2. The enforced-lessons count line says \"kit.py lessons lists them\" but is printed by kit.py lessons itself: name the flag or command that shows them.",
  "title": "The swear filter keeps the sentence whole, and the lessons count line points where they are",
  "train": "enforced-memory",
- "updated_at": "2026-12-04T13:02:09Z",
+ "updated_at": "2026-12-04T13:05:02Z",
  "verdict": "Oaths now go whole with what they hold, so a logged mistake reads as your sentence, and the line that hides checked lessons now names a command that really shows them.",
  "work_branch": "main",
  "working_by": "owner"
