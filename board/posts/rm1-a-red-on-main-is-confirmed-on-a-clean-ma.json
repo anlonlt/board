@@ -4,8 +4,15 @@
  "column": "info",
  "created_at": "2026-12-04T12:29:38Z",
  "damage": "2026-12-04: three false 'red on main' steps for test_cl16 (green on main every time) cost relaunches and orchestrator time",
+ "first_resume": {
+  "alarms": [],
+  "at": "2026-12-04T12:30:44Z",
+  "bytes": 13381
+ },
  "from": "orchestrator",
  "kind": "bug",
+ "landed": "95d9d06fafb2312b08a649493e6979ef5f3ba34e",
+ "landed_at": "2026-12-04T12:30:44Z",
  "launched_at": "2026-12-04T12:29:56Z",
  "launched_out_of_order": {
   "at": "2026-12-04T12:29:56Z",
@@ -27,7 +34,7 @@
  "task": "1. run_all_tests MainCheck reruns a failing suite once, in the part's env, beside other suites: a slow suite (cl16, ~85 s) flakes and files a red step. Confirm twice, alone, on a clean origin/main worktree before record_red. 2. An open red step whose suite passes on main closes itself (at resume or the next main check). 3. step drop's recheck says it is running the suite (up to 1800 s) instead of looking hung.",
  "title": "A red on main is confirmed on a clean main before it becomes a step, and closes itself when main is green",
  "train": "redo-log",
- "updated_at": "2026-12-04T12:30:07Z",
+ "updated_at": "2026-12-04T12:30:44Z",
  "work_branch": "main",
  "working_by": "owner"
 }

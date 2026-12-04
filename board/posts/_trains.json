@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T12:30:41Z",
+ "created_at": "2026-12-04T12:30:45Z",
  "rows": [
   {
    "also": [],
@@ -2529,7 +2529,7 @@
    "post": "red-cl16-boa-red-on-main-tests-test-cl16-board-in-git-4",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   },
   {
@@ -2545,5 +2545,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T12:30:41Z"
+ "updated_at": "2026-12-04T12:30:45Z"
 }
