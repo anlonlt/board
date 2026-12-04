@@ -10,9 +10,9 @@
   "5 claims: 2 of 10 calls (1 read + 1 batch, vs up to 5 reads + 5 writes before) (asked orch5-owner-cb1-20261204)",
   "5 claims of posts already read: 1 call, the batch",
   "31 unknown posts: 2 reads (30 + 1, the live board refuses an `in` list over 30); 51 writes: 1 batch of 50 + 1 update",
-  "12 of 12 CB1 tests pass; 0 failed across the suites"
+  "14 of 14 CB1 tests pass, 2 of them on the real board (8 running steps: 1 read + 1 batch)"
  ],
- "body": "Claiming several steps now costs one board read and one board write, whatever their number: the orchestrator names them all (or says all running) and gets a single read for the posts it has not seen and a single batched write. Sending several posts of your own works the same way; one post alone is sent exactly as before.\n\n### What changed\n- `kit.py claim <post>... | --all-running`: each post is written on the local board, then ONE `artifact post` for all of them. `--all-running` takes the board's running steps (in progress; not done, held, closed or planned).\n- `kit.py artifact post a b c`: the posts whose version is not known here (a fresh container, or a refused write) are read in ONE `query` filtered on their `created_at` (the Artifact cannot filter on the document id: `__name__ in` matched nothing on the live board); the others' pinned updates go in ONE `batch`. After the read, the same command sends the batch; a post the read did not bring becomes a create, never a blind write before the read is made.\n- adopt-trains (many posts in a row) uses the same single batch.\n- One post: byte-for-byte the old output (its `get` or its one pinned `update`).\n- A comment made here stays its own create after the batch: in an all-or-nothing batch, one comment already on the Artifact would block every post.\n- The reply hook: a refused batch marks each post in it refused, so the next `artifact post` re-reads them in one read and retries pinned (twice refused: stops with why, as for one post).\n\n### Limits found on the live board\n- `in` holds at most 30 values (where_in_too_long): 31 posts take 2 reads.\n- a batch holds at most 50 writes: 51 take a batch and one update.\n\n### Cases (tests/test_cb1_claim_batch.py)\n- I1: 5 known posts, 1 batch; fresh container, 1 read then 1 batch; stress: mixed known/unknown/new posts sharing a created_at; a read printed but skipped is asked again, never a blind create.\n- I2: --all-running takes only running steps; stress: none running, refused with why, no call.\n- I3: several ids, 1 batch; one id, the old single update; stress: a comment already there is refused alone while the batch lands.\n- I4: 31 unknown, 2 reads; stress: exactly 30 and 51.\n- I5: a refused batch writes nothing, then 1 read, 1 batch, their field kept; stress: refused again after the re-read stops.",
+ "body": "Claiming several steps now costs one board read and one board write, whatever their number: the orchestrator names them all (or says all running) and gets a single read for the posts it has not seen and a single batched write. Sending several posts of your own works the same way; one post alone is sent exactly as before.\n\n### What changed\n- `kit.py claim <post>... | --all-running`: each post is written on the local board, then ONE `artifact post` for all of them. `--all-running` takes the board's running steps (in progress; not done, held, closed or planned).\n- `kit.py artifact post a b c`: the posts whose version is not known here (a fresh container, or a refused write) are read in ONE `query` filtered on their `created_at` (the Artifact cannot filter on the document id: `__name__ in` matched nothing on the live board); the others' pinned updates go in ONE `batch`. After the read, the same command sends the batch; a post the read did not bring becomes a create, never a blind write before the read is made.\n- adopt-trains (many posts in a row) uses the same single batch.\n- One post: byte-for-byte the old output (its `get` or its one pinned `update`).\n- A comment made here stays its own create after the batch: in an all-or-nothing batch, one comment already on the Artifact would block every post.\n- The reply hook: a refused batch marks each post in it refused, so the next `artifact post` re-reads them in one read and retries pinned (twice refused: stops with why, as for one post).\n\n### Found on the real board: a claim lost after a read\n- `claim` never stamped `updated_at`: in a container that had not read the post, the read made after the claim found the Artifact's copy with the same `updated_at`, took it, and the claim was undone here and never sent (the real post bd1 showed it). A claim now stamps `updated_at`, as `launch` does. This was there before the batch too (one post, one `get`).\n\n### Limits found on the live board\n- `in` holds at most 30 values (where_in_too_long): 31 posts take 2 reads.\n- a batch holds at most 50 writes: 51 take a batch and one update.\n\n### Cases (tests/test_cb1_claim_batch.py)\n- I1: 5 known posts, 1 batch; fresh container, 1 read then 1 batch; stress: mixed known/unknown/new posts sharing a created_at; a read printed but skipped is asked again, never a blind create.\n- I2: --all-running takes only running steps; stress: none running, refused with why, no call.\n- I3: several ids, 1 batch; one id, the old single update; stress: a comment already there is refused alone while the batch lands.\n- I4: 31 unknown, 2 reads; stress: exactly 30 and 51.\n- I5: a refused batch writes nothing, then 1 read, 1 batch, their field kept; stress: refused again after the re-read stops.",
  "branch": "cb1",
  "breaks": "revert 433cfac2",
  "check": "python3 -m unittest tests.test_cb1_claim_batch tests.test_cl91_no_sync_layer tests.test_bw1_role_writes tests.test_cl49_orchestrator_owner -v",
@@ -72,10 +72,10 @@
    {
     "goal": true,
     "id": "I6",
-    "manual": "on the live board, a `created_at in [...]` query returned the post (version 2) and a 40-value list was refused with where_in_too_long; the review repeats that query from the post printed by `kit.py artifact post` with two ids",
+    "manual": null,
     "not_covered": null,
     "outside": false,
-    "text": "the real board: the read this step prints is accepted by the live Artifact (an `in` filter on created_at, at most 30 values) Tests named test_I1_... and test_stress_I1_..., run by the check."
+    "text": "the real board: its running steps (8, from its git copy) claimed with --all-running in a container that has not read them: 1 read then 1 batch, every post written; and all its posts at once: reads of 30 and batches of 50. The `created_at in` read itself was also run on the live Artifact (accepted; a 40-value list refused there: where_in_too_long). Tests named test_I1_... and test_stress_I1_..., run by the check."
    }
   ],
   "found": [
@@ -88,7 +88,7 @@
    "AGENTS.md: never overwrite a non-empty `_dashboard` with empty rows (not touched by this step).",
    "prompt step 0: a platform-specific change names its PLATFORM_RULES row; this change is under the existing `artifact_steps` row (the Artifact is the web session's), no new platform check."
   ],
-  "updated_at": "2026-12-04T12:25:56Z"
+  "updated_at": "2026-12-04T12:29:49Z"
  },
  "kind": "feature",
  "landed": "433cfac26a8bb60c3609aba4a138f27092efb09d",
@@ -113,7 +113,7 @@
  "task": "1. kit.py claim accepts several posts (and --all-running) and prints ONE ArtifactData query/read for their versions and ONE batch write, never one call per post. 2. The same batching wherever the kit prints several Artifact writes in a row (artifact post <id>...). Owner, 2026-12-04 chat: 'is batch command not supposed to be done automatically?' (orchestrator 5 claiming 5 parts cost 5 reads + a hand-made batch). Done when: a test claims 5 posts and gets exactly 1 read and 1 batch call printed.",
  "title": "claim takes several posts and prints one batch: one read, one write",
  "train": "board-writes",
- "updated_at": "2026-12-04T12:25:56Z",
+ "updated_at": "2026-12-04T12:29:49Z",
  "verdict": "Yes: claiming 5 posts now prints exactly 1 read and 1 batch write (or just the batch when they were already read), and the same batching applies to sending several posts and to adopting trains.",
  "working_by": "owner"
 }
