@@ -17,16 +17,15 @@
   "time done takes for these rules on this repo: about 5 s vs 0 s before"
  ],
  "body": "When a step adds, renames or removes a command, changes what a platform can do, adds a function, or changes a setting's default, done now refuses until the index, the guides, the capability table, the map and the one default all say the same, and it names the file to fix. Replayed on the real CL91 change, it would have stopped the 13 guides and hooks that still named the removed artifact commands.\n\n### What done refuses now\n1. **Commands**: a command or action new in kit.py's parser with no COMMANDS row naming it (scripts/kit.py COMMANDS); one removed while any guide, template, skill, doc or hook message still names it (that file and line); a text the step wrote naming a command kit.py does not have.\n2. **Capability matrix**: a PLATFORM_RULES row whose value changed, even through a profile it is computed from, while tests/test_platform_matrix.py EXPECTED_PLATFORM_RULES still says the old value; a PLATFORM_PROFILES or CAPABILITY_AXES change without tests/test_pl1_capabilities.py; kit/hook.py's RUNTIMES differing from the hook_runtime row, or a runtime gaining or losing all its hooks while its profile says the opposite.\n3. **Map module**: a new public function or class in a file a module names, anchored by no module: add it to the module named, or record `map: none: <why>`.\n4. **Config**: a `kit.*` key newly read with no default in install.py DEFAULT_KIT; for a touched key (new, default changed, a mode removed from CONFIG_MODES) a second literal default in the code; a guide line naming the key with its old default or a removed mode.\n\n### How\nEach side of the diff is read as it is (the trunk's merge-base and the working tree, or two commits): the parser and COMMANDS from source, the platform tables loaded in a process of their own, the config reads followed through `x or {}` and through names assigned from the config.\n\n### Real data\nCL91's commit 0ac01d8a against its parent: 30 refusals in 13 files, the same texts SW1 then had to fix by hand. This branch against the trunk: none.",
- "branch": "orch6",
+ "branch": "sw2",
  "breaks": "revert 324fdc78",
  "check": "python3 -m unittest -v tests.test_sw2_reach tests.test_sw1_switches",
  "checkpoint": {
-  "at": "2026-12-04T12:59:14Z",
-  "branch": "orch6",
+  "at": "2026-12-04T12:57:22Z",
+  "branch": "sw2",
   "pushed": true,
-  "sha": "5e4996e7"
+  "sha": "121482e9"
  },
- "claimed_at": "2026-12-04T12:55:08Z",
  "column": "info",
  "created_at": "2026-12-04T11:04:22Z",
  "first_resume": {
@@ -36,7 +35,6 @@
  },
  "from": "orchestrator",
  "handoff": "- `kit.check_reach(root, base=None, head=None, post=None)` -> (errors, notes): the four rules on base..head (head None: the working tree); done calls it after check_map\n- `kit.named_missing_commands(text, cap)` and `kit.parser_commands_src(src)` are the one scan of commands; tests/test_sw1_switches.py reads texts with them\n- a step adding a public function to a file a module names: anchor it, or write `map: none: <why>` in the post or a commit message\n- a new `kit.*` config key: its default goes in install.py DEFAULT_KIT",
- "heartbeat": "2026-12-04T12:59:14Z",
  "held": null,
  "held_prev_status": null,
  "intent": {
@@ -108,19 +106,19 @@
  "kind": "feature",
  "launched_at": "2026-12-04T12:27:14Z",
  "loop": {
-  "at": "2026-12-04T12:59:12Z",
+  "at": "2026-12-04T12:57:22Z",
   "checkpoint": {
-   "branch": "orch6",
-   "pushed": true,
-   "sha": "5e4996e7"
+   "branch": "sw2"
   },
-  "decided_at": "2026-12-04T12:59:27Z",
-  "decision": "continue",
-  "evidence": [],
-  "kind": "same refusal",
-  "note": "orch6: cause fixed or evidence stale (trunk merges 11:45-12:07 only); run done once",
-  "session": "",
-  "why": ""
+  "decision": "pending",
+  "evidence": [
+   "merge of the trunk at 11:45",
+   "merge of the trunk at 11:56",
+   "merge of the trunk at 12:07"
+  ],
+  "kind": "trunk chase",
+  "session": "7fcbb4e3-86a2-525d-9958-f9e9cfeffc00",
+  "why": "the trunk merged into this branch 3 times in 22 min"
  },
  "not_checked": [
   "a command named in prose without `kit.py` before it, and a config key read through a helper that takes the key as a variable (I6, outside)",
@@ -128,16 +126,12 @@
   "a runtime's tool list per hook line: only whether a runtime has hooks at all is tied to its profile",
   "the full suites: affected ones 0 failed; 4 red on main are not this change's (em2 ledger checks, lr1 lean resume, g2f cl89, red-em2 behind trunk)"
  ],
- "orchestrator": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
+ "orchestrator": "session_01AE1HGm1uiR5tpEh1Di5UmY",
  "orchestrator_device": "web",
- "orchestrator_name": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
- "orchestrator_unreached": null,
+ "orchestrator_name": "session_01AE1HGm1uiR5tpEh1Di5UmY",
  "part": "SW2",
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
- "review_orchestrator": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
- "review_orchestrator_device": "web",
- "review_orchestrator_name": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
  "runner": "claude-web",
  "session_id": "session_01AE1HGixXWRJMvxTB3hgXfM",
  "sources": [
@@ -175,7 +169,7 @@
  "task": "A part's change must reach everything that states or routes it, checked by done, not by memory. Today done only checks that the map's anchors in the modules a step touched still resolve. Add to done, on the step's diff against the trunk: (1) a command added, renamed or removed in kit.py's argparse is in the COMMANDS index (kit.py commands) and no guide, template, skill or hook message names a command that no longer exists; (2) a change to a platform's abilities (PLATFORM_RULES, CAPABILITY_AXES, a runtime's hooks or tools) updates the capability matrix rows it feeds; (3) a file whose functions a map module anchors, or a new public function in a module's domain, has the module updated (new anchor, or a recorded `map: none: <why>`); (4) a config key the diff adds or whose values it changes has its default in one place and the guides that name it updated. Each a refusal with the exact file to update. Tests: one fixture diff per rule that done refuses, and a clean diff it accepts. Build after SW1 (it fixes today's stale texts; this stops new ones).\n",
  "title": "A part's change reaches the commands index, guides, capability matrix and map module, checked by done",
  "train": "no-sleeping-work",
- "updated_at": "2026-12-04T12:59:14Z",
+ "updated_at": "2026-12-04T12:57:22Z",
  "verdict": "Done now reads each step's diff against the trunk and refuses a change that leaves a command, a platform row, a new function or a config default unstated where it should be, naming the file to update.",
  "work_branch": "main",
  "working_by": "owner"
