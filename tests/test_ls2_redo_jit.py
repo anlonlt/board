@@ -137,12 +137,16 @@ class I3(Base):
         third = self.hook(self.d, env)
         self.assertNotIn("REDO, again", third)
 
-    def test_stress_I3_retry_with_nothing_counted_adds_nothing(self):
+    def test_stress_I3_retry_with_nothing_counted_adds_nothing_until_it_is_counted(self):
         env = self.setup_root(counted=False)
         self.hook(self.d, env)
         out = self.hook(self.d, env)
         self.assertIn("BOARD: post cl99-step was refused twice", out)
         self.assertNotIn("REDO, again", out)
+        self.log([{"step": "earlier", "redone": "sync", "fault": "another step", "kind": kit.BOARD_WRITE_REFUSED,
+                   "why": "", "minutes": 4, "tokens": 40, "at": kit._iso_at(time.time() - 3600)}])
+        self.assertIn("is counted 1 time(s)", self.hook(self.d, env), "counted now: the next retry says it")
+        self.assertNotIn("REDO, again", self.hook(self.d, env))
 
 
 class I4(Base):
@@ -221,18 +225,16 @@ class I6(Base):
         self.assertEqual(row["raised"], [{"cause": "c", "post": "p"}])
         self.assertTrue(row.get("jit"))
 
-    def test_stress_I6_raise_hands_a_twice_seen_cause_to_its_step(self):
-        self.no_raise.stop()
-        made = []
+    def test_stress_I6_a_handed_cause_still_said_with_the_step_it_went_to(self):
+        """The cause was handed to a step already (D6): a repeat still says its count, and names that step."""
         t = time.time()
-        self.log([{"step": "cl99-x", "redone": "done", "fault": "its own", "kind": "intent", "why": "", "minutes": 1,
-                   "tokens": 1, "at": kit._iso_at(t - 60 * i)} for i in (1, 2)])
-        with mock.patch.object(kit, "_redo_on_board", return_value=True), \
-                mock.patch.object(kit, "subtask", side_effect=lambda pid, txt, s="open", **k: made.append(pid) or {"post": pid}):
-            out = kit.redo_raise(root=self.d)
-        self.no_raise.start()
-        self.assertEqual(made, ["cl99-x"])
-        self.assertTrue(out and out[0].get("handed"))
+        d = os.path.join(self.d, ".board", "memory", "redo")
+        os.makedirs(d, exist_ok=True)
+        with open(os.path.join(d, "_designed.jsonl"), "w") as fh:
+            fh.write(json.dumps({"cause": RELAUNCH_CAUSE, "post": "cl81-fixer", "handed": True}) + "\n")
+        self.relaunch("cl99-h", t)
+        row = self.relaunch("cl99-h", t + 60)
+        self.assertIn("handed to step cl81-fixer", row.get("jit") or "", row)
 
 
 class I8(unittest.TestCase):
