@@ -299,6 +299,9 @@ def hand_loop(ti, root):
                     roots = kit_roots(root) if root else []
                 if any(under(fp, r, ".kit", "run", "artifact", "out") for r in roots):
                     continue
+                art = os.environ.get("KIT_ARTIFACT_DIR")      # IA1: the kit's artifact dir moved (kit._art_dir): its out/ too
+                if art and under(fp, art, "out"):
+                    continue
                 d = _read(fp)
             else:
                 d = w.get("data")

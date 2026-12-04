@@ -18,7 +18,8 @@
   ".kit/hooks/kit_board_up.py",
   "tests/test_bw1_board_up.py",
   "kit/claude/kit_artifact_sync.py",
-  ".kit/kit_artifact_sync.py"
+  ".kit/kit_artifact_sync.py",
+  "tests/test_of1_orchestrator_writes.py"
  ],
  "entries": [
   {
@@ -61,13 +62,25 @@
    "by": "map6-the-map-is-one-whole-made-of-domain-modu"
   },
   {
-   "ask": "BW1: a board write refused because another role wrote the post is retried once, pinned to the version the refusal names, with no re-read; a session never sends a comment it did not write (one that came through git, or one already refused)",
+   "ask": "BW1: a board write refused because another role wrote the post is retried once, pinned to the version the refusal names, with no re-read; a session never sends a comment it did not write (one that came through git, or one already refused); OF1: the orchestrator's own fields (loop decision, claim, hold) go as one fresh read and a narrow update pinned to it, a bare `kit.py loop` only reads, its resume opens with the hooks' limits",
    "read": [
     "kit/hooks/kit_board_guard.py::refused_next",
     "scripts/kit.py::_elsewhere",
     "scripts/kit.py::_mark_elsewhere",
     "scripts/kit.py::artifact_post",
-    "test:tests/test_bw1_role_writes.py::RoleWrites"
+    "test:tests/test_bw1_role_writes.py::RoleWrites",
+    "scripts/kit.py::artifact_fields",
+    "scripts/kit.py::_owner_write",
+    "scripts/kit.py::loop_decide",
+    "scripts/kit.py::hold",
+    "scripts/kit.py::claim_many",
+    "test:tests/test_of1_orchestrator_writes.py::OrchestratorWrites",
+    "scripts/kit.py::loop_read",
+    "cmd:kit.py loop",
+    "kit/hooks/kit_loop.py::stop_line",
+    "scripts/kit.py::hook_limits_line",
+    "test:tests/test_of1_orchestrator_writes.py::BareLoop",
+    "test:tests/test_of1_orchestrator_writes.py::LimitsLine"
    ],
    "by": "bw1-each-role-writes-only-its-own-fields-a-q"
   },

@@ -16,7 +16,7 @@ same way twice) to every command. A loop is work that repeats without progress; 
   refused; relaunch), whatever their inputs.
 - `trunk chase`: the trunk merged into the branch TRUNK_MERGES times within TRUNK_MINUTES (the merge loops of 11-27..12-04).
 
-On a part's session (its post known) a loop stops the part: the line tells it to run `kit.py loop <post>` (the kind and the
+On a part's session (its post known) a loop stops the part: the line tells it to run `kit.py loop <post> --kind <kind>` (the kind and the
 evidence go in its post, its branch is checkpointed and pushed, and it sends the orchestrator "Loop: check post <id>"), and
 until it has, every other call is refused (PreToolUse) except reading and those steps. Any other session gets the line only.
 """
@@ -451,9 +451,9 @@ def _resp_failed(data, ev):
 
 
 def stop_line(post, det):
-    return ("LOOP (%s): %s. Stop here, do not retry: run `python3 -I .kit/kit.py loop %s` (it writes the kind and the evidence in "
+    return ("LOOP (%s): %s. Stop here, do not retry: run `python3 -I .kit/kit.py loop %s --kind \"%s\"` (it writes the kind and the evidence in "
             "your post, checkpoints and pushes your branch, and prints the one line for the orchestrator), make the calls it "
-            "prints, and end your turn." % (det["kind"], det["why"], post))
+            "prints, and end your turn." % (det["kind"], det["why"], post, det["kind"]))
 
 
 def say_line(det):
@@ -493,7 +493,8 @@ def on_post(root, data, ev, claude=True):
             msg = say_line(det)
         if not claude:
             st["pending"] = msg
-    if st.get("stopped") and rec["cls"].startswith("kit:kit:loop") and not rec["fail"]:
+    if st.get("stopped") and rec["cls"].startswith("kit:kit:loop") and not rec["fail"] and \
+            re.search(r"--(?:kind|decide)\b", rec.get("cmd") or ""):    # OF1: a bare `kit.py loop` reads, reports nothing
         st["stopped"] = False                         # reported: the part may go on once the orchestrator answers
     _save(path, st)
     return msg
@@ -513,8 +514,8 @@ def on_pre(root, data):
                                              or classify(name, ti) == "read"):
         return ""
     f = st.get("found") or {}
-    return ("Stopped by a loop (%s: %s). Report it first: `python3 -I .kit/kit.py loop %s`, then end your turn; the orchestrator "
-            "decides what comes next." % (f.get("kind"), f.get("why"), f.get("post") or "<post>"))
+    return ("Stopped by a loop (%s: %s). Report it first: `python3 -I .kit/kit.py loop %s --kind \"%s\"`, then end your turn; the "
+            "orchestrator decides what comes next." % (f.get("kind"), f.get("why"), f.get("post") or "<post>", f.get("kind")))
 
 
 def main():
