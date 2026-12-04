@@ -2123,12 +2123,26 @@ def board_up(who):
     return out
 
 
+def _same_board(a, b):
+    """Two board URLs name the same server (host and port; localhost and 127.0.0.1 alike)."""
+    def hp(u):
+        p = urllib.parse.urlparse(str(u or ""))
+        host = (p.hostname or "").lower()
+        return ("127.0.0.1" if host in ("localhost", "127.0.0.1", "::1") else host,
+                p.port or (443 if p.scheme == "https" else 80))
+    return hp(a) == hp(b)
+
+
 def _ensure_local_board(url):
     try:
         _board_request(url, "health")
         return True
     except Exception:
         pass
+    if not _same_board(url, local_board_url()):
+        # LG2 (Harmonize, 2026-12-04): a board named with --board-url that does not answer is not replaced by the
+        # config's own board, started on its own port: the caller says it cannot reach the board it named
+        return False
     wt = os.path.join(ROOT, ".kit", "web_takeover.py")
     if os.path.isfile(wt):
         spec = importlib.util.spec_from_file_location("kit_web_takeover", wt)
@@ -12989,7 +13003,7 @@ def checkpoint(post=None, message=None, push=False, quiet=False, on_step_branch=
             done = _local_update(url or local_board_url(), _resolve_board_token(token), "posts", post, fields) is not None
         except Exception:
             done = False
-        if not done:
+        if not done and not url:       # LG2: a board named by the caller is the only one written, never the config's
             done = _board_write("update", "posts", post, fields)
         res = dict(res, stamped=ck if done else False)
     return res
