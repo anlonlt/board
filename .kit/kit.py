@@ -5438,6 +5438,11 @@ REFUSAL_KINDS = (                                    # CL78 (M10): what a refusa
 )
 
 
+# The kinds of a `done` refusal that are counted by themselves. RED-EM2-LEDGER-CHECKS-2: each must have one live ledger
+# entry naming its check (theme_checked), or every such refusal adds an open line and turns EM2 red on main (F84, F99).
+DONE_COUNTED_KINDS = ("branch carries another step", "branch behind the trunk", "conflict with the trunk", "stale board copy")
+
+
 BOARD_WRITE_REFUSED = "board write refused (a batch or pinned update met another writer)"   # G2F-CL89: never "conflict with the trunk"
 _BOARD_WRITE_RX = r"batch was refused|a document changed there|write was refused|refused write"
 
@@ -7184,7 +7189,7 @@ def done(pid, db_path=None, root=None):
                                                            "needs_real": bool(pending_real)}}, env={"KIT_GATE": "done"}):
             warn.append("proof: the board did not take it (is the board server running?): the step cannot be completed without it")
     for e in err:                                    # CL78 (M10): each kind of refusal is counted, by itself
-        if refusal_kind(e) in ("branch carries another step", "branch behind the trunk", "conflict with the trunk", "stale board copy"):
+        if refusal_kind(e) in DONE_COUNTED_KINDS:
             record_refusal(pid, e, root=root)
     if err:                                          # CL89: a refused done is remembered; the one that passes logs the redo
         st = redo_refused(pid, "done", err, root=rroot)

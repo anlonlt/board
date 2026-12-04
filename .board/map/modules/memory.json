@@ -69,6 +69,15 @@
     "kit/lessons.md"
    ],
    "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  },
+  {
+   "ask": "a refusal kind that done counts (DONE_COUNTED_KINDS) has one live ledger entry naming its check, so a refusal never turns EM2 red on main",
+   "read": [
+    "text:scripts/kit.py::DONE_COUNTED_KINDS",
+    "scripts/kit.py::record_refusal",
+    "test:tests/test_red_em2_behind_trunk.py"
+   ],
+   "by": "red-em2-ledg-red-on-main-tests-test-em2-ledger-checks-2"
   }
  ],
  "pipes": [
@@ -139,6 +148,12 @@
    "check": "text:tests/test_em2_ledger_checks.py::REFUSED (D6)"
   }
  ],
- "traps": [],
+ "traps": [
+  {
+   "symptom": "tests/test_em2_ledger_checks.py red on main: a live fix entry names no check (F84, F99, theme branch behind the trunk)",
+   "cause": "done counts a refusal by its kind (DONE_COUNTED_KINDS); record_refusal writes an open ledger line when no live entry of that theme names a check (theme_checked)",
+   "guard": "test:tests/test_red_em2_behind_trunk.py"
+  }
+ ],
  "known_false": []
 }
