@@ -22,7 +22,7 @@
  "check": "python3 -m unittest -v tests.test_cl16_board_in_git",
  "claimed_at": "2026-11-27T03:27:32Z",
  "column": "info",
- "completed_at": "2026-11-27T03:01:12Z",
+ "completed_at": "2026-12-04T06:28:51Z",
  "created_at": "2026-11-22T23:17:04Z",
  "first_resume": {
   "alarms": [],
@@ -159,7 +159,7 @@
  },
  "restored_from": "board-mirror 5d7db0d: an artifact load at 2026-11-26T20:23Z (CL44's part, on this computer) overwrote it with an older Artifact copy; fields only that copy had are kept",
  "review": "redirect",
- "review_commit": "76cd5fbda7626b59a07fc385583470168f0ed0c0",
+ "review_commit": "877c8a6a8c9617380c4fe35c847fa82a166b3b00",
  "review_id": "CR-cl16-the-board-travels-in-git-always-current",
  "review_orchestrator": "session_01AE1HGjVN9PG3jzbVAonQ71",
  "review_orchestrator_device": "web",
@@ -169,7 +169,7 @@
  "runner": "claude-web",
  "session_id": "session_01AE1HGi4JVKpb3tF5666yUT",
  "stalled_why": "session board-cl16 has had no process since 2026-11-27 (checked 2026-11-29); continue it from branch cl16 (checklist 4/4)",
- "status": "in progress",
+ "status": "complete",
  "subtasks": [
   {
    "n": 1,
@@ -194,7 +194,7 @@
  ],
  "title": "The board travels in git, always current (mirror synced on every step)",
  "train": "board-data",
- "updated_at": "2026-12-04T06:28:28Z",
+ "updated_at": "2026-12-04T06:28:51Z",
  "verdict": "Fixed on today's main: step changes reach the board's git copy again (the cause was a per-machine sync counter kept in git), and a clone with no local board resumes the same board.",
- "working_by": "owner"
+ "working_by": ""
 }
