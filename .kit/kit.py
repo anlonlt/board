@@ -3289,7 +3289,10 @@ def claim_many(pids, url=None, token=None):
     token = _resolve_board_token(token)
     rs = []
     for pid in pids:
-        fields = dict(me, claimed_at=_now_z(), review_orchestrator=me["orchestrator"],
+        # CB1 (found on the real board): stamped, so a read made after it (a fresh container) never undoes it: with the
+        # same updated_at as the Artifact's copy, keep_newer took theirs and the claim was lost, and so was its write
+        now = _now_z()
+        fields = dict(me, claimed_at=now, updated_at=now, review_orchestrator=me["orchestrator"],
                       review_orchestrator_name=me["orchestrator_name"], review_orchestrator_device=me["orchestrator_device"])
         if pid == "_orchestrator":
             # the owner, 2026-12-04: a part whose post names no owner falls back to _orchestrator.session_id; a claim

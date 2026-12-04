@@ -10,6 +10,7 @@ PostToolUse record (kit_config.seen_record) for every call the kit prints.
 
 Run via: python3 -m unittest tests.test_cb1_claim_batch -v
 """
+import argparse
 import json
 import os
 import sys
@@ -295,6 +296,56 @@ class ClaimBatch(Session):
         txt, calls = kit.artifact_posts(ids, url=self.url, token=TOKEN)
         self.assertIn("REFUSED TWICE: post %s" % ids[1], txt)
         self.assertNotIn(ids[1], json.dumps(calls))
+
+    # ---- I6: his goal on the real board (this repo's board, from its git copy)
+    def real_posts(self):
+        posts, _ = kit._load_board_docs(kit.mirror_dir(argparse.Namespace(mirror=None)))
+        posts = {k: v for k, v in (posts or {}).items() if isinstance(v, dict) and not k.startswith("_")}
+        self.assertTrue(posts, "this repo's board copy (board-mirror) is here")
+        return posts
+
+    def put_real(self, posts):
+        for pid, d in posts.items():
+            self.live.write(PRE + "posts", pid, dict(d))
+            self.local("posts", pid, dict(d))
+
+    def test_I6_goal_real_board_claim_all_running_is_one_read_and_one_batch(self):
+        """I6 [goal] (asked orch5-owner-cb1-20261204): the real board's running steps (as the git copy has them),
+        claimed with --all-running in a container that has not read them: 1 read, then 1 batch, every post written."""
+        real = self.real_posts()
+        running = sorted(k for k, v in real.items() if kit.step_state(v) == "running")
+        self.assertGreaterEqual(len(running), 2, "the real board has several running steps")
+        self.put_real({k: real[k] for k in running})
+        got = kit.running_posts(self.url, TOKEN)
+        self.assertEqual(got, running)
+        txt, calls = self.claim(got)
+        self.assertEqual([c["action"] for c in calls], ["query"] * -(-len({real[k].get("created_at") for k in running}) // 30), txt)
+        self.assertEqual(self.run_calls(calls), [True] * len(calls))
+        txt, calls2 = kit.artifact_posts(got, url=self.url, token=TOKEN)
+        self.assertEqual([c["action"] for c in calls2], ["batch"], txt)
+        self.assertEqual(self.run_calls(calls2), [True])
+        for pid in running:
+            self.assertEqual(self.live_post(pid)[1]["orchestrator"], "session_orch5")
+
+    def test_stress_I6_every_real_post_at_once_takes_reads_of_30_and_batches_of_50(self):
+        """I6 stress: every post of the real board at once (far over 30 and 50): ceil(n/30) reads, ceil(n/50) batches,
+        never one call per post; the live board's `in` limit is never exceeded."""
+        real = self.real_posts()
+        ids = sorted(real)
+        self.put_real(real)
+        txt, calls = kit.artifact_posts(ids, url=self.url, token=TOKEN)
+        stamps = {real[k].get("created_at") for k in ids if real[k].get("created_at")}
+        nostamp = [k for k in ids if not real[k].get("created_at")]
+        self.assertEqual(sum(c["action"] == "query" for c in calls), -(-len(stamps) // 30), txt[:500])
+        self.assertEqual(sum(c["action"] == "get" for c in calls), len(nostamp))
+        self.assertEqual(self.run_calls(calls), [True] * len(calls))
+        for pid in ids:
+            self.local("posts", pid, dict(self.local_get("posts", pid), lead="claimed", updated_at="2026-12-05T00:00:00Z"))
+        txt, calls = kit.artifact_posts(ids, url=self.url, token=TOKEN)
+        self.assertEqual([c["action"] for c in calls], ["batch"] * (len(ids) // 50) + (["update"] if len(ids) % 50 == 1 else
+                         ["batch"] if len(ids) % 50 else []), txt[:500])
+        self.assertEqual(self.run_calls(calls), [True] * len(calls))
+        self.assertTrue(all(self.live_post(p)[1]["lead"] == "claimed" for p in ids))
 
 
 if __name__ == "__main__":
