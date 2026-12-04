@@ -998,6 +998,11 @@
    "bt": "2026-12-02T02:19:40Z",
    "sig": "jiih0n.n"
   },
+  "_train-real-data": {
+   "at": "2026-12-04T13:28:09Z",
+   "bt": "2026-12-04T13:28:09Z",
+   "sig": "tmi9ak.n"
+  },
   "_train-redo-log": {
    "at": "2026-12-04T12:25:52Z",
    "bt": "2026-12-04T12:25:52Z",
@@ -1673,6 +1678,11 @@
    "bt": "2026-12-04T11:23:36Z",
    "sig": "bk42ay.o1"
   },
+  "dy1-features-hold-on-growing-real-data-resum": {
+   "at": "2026-12-04T13:28:09Z",
+   "bt": "2026-12-04T13:28:09Z",
+   "sig": "xypp3d.13m"
+  },
   "em1-a-memory-entry-is-closed-only-by-a-check": {
    "at": "2026-12-02T01:19:58Z",
    "bt": "2026-12-02T01:19:58Z",
@@ -1737,6 +1747,11 @@
    "at": "2026-12-04T12:46:51Z",
    "bt": "2026-12-04T12:46:51Z",
    "sig": "cgo6qe.dt"
+  },
+  "ig1-a-part-cannot-write-code-before-its-inte": {
+   "at": "2026-12-04T13:23:41Z",
+   "bt": "2026-12-04T13:23:41Z",
+   "sig": "1pbt5g5.p4"
   },
   "lg1-any-loop-is-caught-measured-on-the-real": {
    "at": "2026-12-04T11:13:54Z",
@@ -2049,6 +2064,11 @@
    "at": "2026-12-03T00:47:07Z",
    "bt": "2026-12-03T00:47:07Z",
    "sig": "1nf3bxn.b1"
+  },
+  "red-cb1-clai-red-on-main-tests-test-cb1-claim-batch-p": {
+   "at": "2026-12-04T13:23:41Z",
+   "bt": "2026-12-04T13:23:41Z",
+   "sig": "ctxdco.b3"
   },
   "red-cl16-boa-red-on-main-tests-test-cl16-board-in-git": {
    "at": "2026-12-04T08:12:59Z",
