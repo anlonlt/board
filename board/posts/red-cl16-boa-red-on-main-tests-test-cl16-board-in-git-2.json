@@ -1,5 +1,5 @@
 {
- "body": "Goal: `tests/test_cl16_board_in_git.py` fails on main at 08dffbc76, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
+ "body": "Reproducing the flaky I5 case of tests/test_cl16_board_in_git.py",
  "branch": "red-cl16-board-in-git-2",
  "column": "info",
  "created_at": "2026-12-04T09:53:49Z",
@@ -32,11 +32,12 @@
  "repo": "anlonlt/board",
  "runner": "claude-web",
  "session_id": "session_01AE1HGky5YrBcEeEecadaJH",
+ "started_at": "2026-12-04T11:07:34Z",
  "status": "in progress",
  "task": "Goal: `tests/test_cl16_board_in_git.py` fails on main at 08dffbc76, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_cl16_board_in_git.py",
  "train": "green-main",
- "updated_at": "2026-12-04T11:07:30Z",
+ "updated_at": "2026-12-04T11:07:34Z",
  "work_branch": "bw1",
  "working_by": "owner"
 }
