@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T08:55:18Z",
+ "created_at": "2026-12-04T08:55:36Z",
  "rows": [
   {
    "also": [],
@@ -238,7 +238,7 @@
    "post": "bw1-each-role-writes-only-its-own-fields-a-q",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "running",
    "store": []
   },
   {
@@ -2190,12 +2190,13 @@
    "parent": "P-board-writes",
    "part": "BW1",
    "post": "bw1-each-role-writes-only-its-own-fields-a-q",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
+   "prompt": "docs/prompts/bw1-each-role-writes-only-its-own-fields-a-q.md",
+   "runner": "claude-web",
+   "session": "session_01AE1HGjyS74QrmuqoUXzzZ5",
+   "state": "running",
    "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T08:55:18Z"
+ "updated_at": "2026-12-04T08:55:36Z"
 }
