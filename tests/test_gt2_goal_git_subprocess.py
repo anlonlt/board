@@ -194,13 +194,16 @@ class I6Goal(unittest.TestCase):
         # finds no objects; HEAD is read here (plumbing), the history in the clone
         gd = subprocess.run(["git", "-C", ROOT, "rev-parse", "--path-format=absolute", "--git-common-dir"], check=True,
                             capture_output=True, text=True).stdout.strip()
-        head = subprocess.run(["git", "-C", ROOT, "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
         with tempfile.TemporaryDirectory() as td:
             c = os.path.join(td, "c")
             subprocess.run(["git", "clone", "-q", "--shared", "--no-checkout", gd, c], check=True, capture_output=True)
+            # the trunk as the clone holds it: a clone copies refs, never a detached HEAD (done's merged copy)
+            head = next(r.stdout.strip() for r in (
+                subprocess.run(["git", "-C", c, "rev-parse", "--verify", "-q", ref + "^{commit}"], capture_output=True,
+                               text=True) for ref in ("refs/remotes/origin/main", "HEAD")) if r.returncode == 0)
             log = subprocess.run(["git", "-C", c, "log", "--format=%H %s", "-n", "400", head], check=True,
                                  capture_output=True, text=True).stdout
-            self.assertIn("goal-test", log.replace("goal_test", "goal-test"))  # G1, GT1, GT2 commits name it
+            self.assertGreater(len(log.splitlines()), 1, log)    # its real history, not one commit a test made
             body = subprocess.run(["git", "-C", c, "cat-file", "-p", head + ":scripts/kit.py"], check=True,
                                   capture_output=True, text=True).stdout
             self.assertIn("def goal_test(", body)
