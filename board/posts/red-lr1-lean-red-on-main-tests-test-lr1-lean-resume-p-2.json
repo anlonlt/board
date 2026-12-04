@@ -10,11 +10,13 @@
  "planned_by": "orchestrator",
  "red_main_commit": "68a1da9d5453237b65a4819e1fe946ac705ec485",
  "red_on_main": "tests/test_lr1_lean_resume.py",
+ "removed": true,
  "repo": "anlonlt/board",
- "status": "planned",
+ "result": "Dropped: tests/test_lr1_lean_resume.py is green again on d4e31ece.",
+ "status": "dropped",
  "task": "Goal: `tests/test_lr1_lean_resume.py` fails on main at 68a1da9d5, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_lr1_lean_resume.py",
  "train": "green-main",
- "updated_at": "2026-12-04T11:56:21Z",
+ "updated_at": "2026-12-04T12:01:31Z",
  "work_branch": "red-em2-ledger-checks-2"
 }
