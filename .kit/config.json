@@ -106,10 +106,8 @@
   },
   "autonomy": {
    "level": "full_auto",
-   "auto_consultant": true,
    "auto_defaults": true,
-   "carry_on": true,
-   "park_tangents": true
+   "carry_on": true
   },
   "scope": "single",
   "palette": null,

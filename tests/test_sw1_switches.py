@@ -198,12 +198,33 @@ class I3OneDefault(unittest.TestCase):
         p = os.path.join(t, ".kit", "config.json")
         c = json.loads(read(p))
         self.assertEqual(c["kit"]["review"]["auto"], kit.REVIEW_AUTO_DEFAULT)
+        self.assertNotIn("auto_consultant", c["kit"]["autonomy"])       # item 4: keys read by nothing are not written
+        self.assertNotIn("park_tangents", c["kit"]["autonomy"])
         c["kit"]["review"] = {"train_every": 3, "since": "2026-01-01"}
-        json.dump(c, open(p, "w"))
+        c["kit"]["autonomy"].update(auto_consultant=True, park_tangents=False)
+        with open(p, "w") as fh:
+            json.dump(c, fh)
         r = run("--update")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        rv = json.loads(read(p))["kit"]["review"]
-        self.assertEqual(rv, {"train_every": 3, "since": "2026-01-01", "auto": "milestone"}, "added, the rest kept")
+        k = json.loads(read(p))["kit"]
+        self.assertEqual(k["review"], {"train_every": 3, "since": "2026-01-01", "auto": "milestone"}, "added, the rest kept")
+        self.assertEqual(sorted(k["autonomy"]), ["auto_defaults", "carry_on", "level"])
+        self.assertIn("REMOVED kit.autonomy.auto_consultant", r.stdout)
+
+    def test_stress_I3_no_code_writes_a_key_nothing_reads(self):
+        # item 4 (the owner's question, default "remove"): auto_consultant and park_tangents are gone from every writer
+        for rel in ("install.py", "scripts/step0_scan.py", ".kit/step0_scan.py", ".kit/config.json", "config/example.json"):
+            path = os.path.join(ROOT, rel)
+            if os.path.isfile(path):
+                text = read(path)
+                for key in ("auto_consultant", "park_tangents"):
+                    self.assertFalse(re.search(r'"%s"\s*:' % key, text), "%s writes %s" % (rel, key))
+        ins = load("sw1_install_keys", "install.py")
+        self.assertEqual(set(ins.DEFAULT_KIT["autonomy"]), {"level", "auto_defaults", "carry_on"})
+        for gone in ("park new feature tangents", "state/<new-workstream>", "auto-spawn the Consultant", "Auto-spawn Consultant",
+                     "Auto-Consultant"):
+            for rel in ("install.py", "scripts/step0_scan.py"):
+                self.assertNotIn(gone, read(os.path.join(ROOT, rel)), "%s still says %r" % (rel, gone))
 
     def test_stress_I3_no_review_read_names_a_default_of_its_own(self):
         hits = []

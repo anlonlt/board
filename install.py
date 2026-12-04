@@ -76,6 +76,9 @@ root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(p))))
 runpy.run_path(os.path.join(root, ".kit", "hooks", os.path.basename(p)), run_name="__main__")
 '''
 
+REMOVED_AUTONOMY_KEYS = ("auto_consultant", "park_tangents")   # SW1: the owner's question, default "remove"
+
+
 def _review_auto_default():
     """SW1: kit.review.auto's one default lives in scripts/kit.py (REVIEW_AUTO_DEFAULT); install writes that value."""
     m = re.search(r'^REVIEW_AUTO_DEFAULT = "(\w+)"', open(os.path.join(KIT, "scripts", "kit.py"), encoding="utf-8").read(), re.M)
@@ -115,12 +118,11 @@ DEFAULT_KIT = {
               "part": {"model": "inherit", "effort": "medium"},
               "consultant": {"model": "inherit", "effort": "high"},
               "cards": {"model": "flash", "effort": "low"}},
+    # SW1: auto_consultant and park_tangents were written here and read by nothing; gone (REMOVED_AUTONOMY_KEYS)
     "autonomy": {
         "level": "balanced",
-        "auto_consultant": True,
         "auto_defaults": False,
         "carry_on": False,
-        "park_tangents": True,
     },
     "scope": "single",
     "palette": None,
@@ -325,6 +327,10 @@ def load_config(t, a):
     k.setdefault("review", dict(DEFAULT_KIT["review"])).setdefault("since", datetime.date.today().isoformat())
     k["review"].setdefault("auto", DEFAULT_KIT["review"]["auto"])      # SW1: a config with no `auto` gets the one default
     k["review"].setdefault("train_every", DEFAULT_KIT["review"]["train_every"])
+    for key in REMOVED_AUTONOMY_KEYS:                  # SW1: keys no code reads: an update takes them out
+        if isinstance(k.get("autonomy"), dict) and k["autonomy"].pop(key, None) is not None:
+            print("REMOVED kit.autonomy.%s (no code read it: reviews start by themselves on a milestone step, and a side "
+                  "idea of the owner's becomes a planned step)" % key)
     k.setdefault("orchestrator", {}).setdefault("context_limit_k", DEFAULT_KIT["orchestrator"]["context_limit_k"])
     k.setdefault("clerk", {}).setdefault("context_limit_k", DEFAULT_KIT["clerk"]["context_limit_k"])
     for role, v in DEFAULT_KIT["roles"].items():
@@ -401,10 +407,8 @@ def load_config(t, a):
         lvl = a.autonomy
         k["autonomy"] = {
             "level": lvl,
-            "auto_consultant": lvl in ("full_auto", "balanced"),
             "auto_defaults": lvl == "full_auto",
             "carry_on": lvl == "full_auto",
-            "park_tangents": lvl in ("full_auto", "balanced"),
         }
     if getattr(a, "palette_json", None):
         try:
@@ -625,7 +629,7 @@ def render(text, c):
             "Continuous autonomous mode (`full_auto` — Step 0 anti-sprawl & auto-defaults active): "
             "every `question` post MUST include `default_option`; when a decision can proceed safely with its `default_option`, "
             "apply `default_option` and carry on continuously without stalling the train (note the applied default at the top of the post so the owner can override with one tap). "
-            "If the owner mentions a new side-idea or feature tangent, record it in `{{MEMORY_DIR}}/state/<new-workstream>.md` (P2/P3) instead of derailing the active P1 train."
+            "If the owner mentions a new side-idea or feature tangent, it becomes a planned step (TaskCreate {train, part}), never a detour from the train that runs."
         )
     elif auto_level == "gated":
         autonomy_rule = (
@@ -633,7 +637,7 @@ def render(text, c):
         )
     else:
         autonomy_rule = (
-            "Balanced autonomy (`balanced`): launch parallel parts on a 👍 on your proposal, auto-spawn the Consultant at route-setting Done milestones, and park new feature tangents in `{{MEMORY_DIR}}/state/` so active trains stay focused."
+            "Balanced autonomy (`balanced`): launch parallel parts on a 👍 on your proposal; a milestone step's review starts by itself at its Done; a new side-idea of the owner's becomes a planned step, so active trains stay focused."
         )
     vals = {"PROJECT": c["project"], "SLUG": slug(c["project"]),
             "RUNTIME": k.get("runtime") or "local",
