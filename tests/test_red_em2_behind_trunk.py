@@ -102,6 +102,17 @@ class Goal(unittest.TestCase):
             unittest.defaultTestLoader.loadTestsFromTestCase(em2t.I1Themes))
         self.assertTrue(res.wasSuccessful(), [str(f[1]).strip().splitlines()[-1] for f in res.failures + res.errors])
 
+    def test_stress_I4_after_many_refusals_of_every_counted_kind_the_ledger_still_passes_em2(self):
+        d, m = copy_of_real_memory(self)
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("KIT_NO_LEDGER", None)
+            for i in range(3):
+                for t in (F99, "the post is not on the board yet: its local copy differs",
+                          "your branch carries another step: cl1"):
+                    kit.record_refusal("stress-%d" % i, t, root=d)
+        bad = [e["id"] for e in live(m) if e["id"] != "F36" and not led.check_specs(e.get("enforced_by"))]
+        self.assertEqual(bad, [], "live entries with no check after the refusals")
+
 
 if __name__ == "__main__":
     unittest.main()
