@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T12:39:26Z",
+ "created_at": "2026-12-04T12:47:02Z",
  "rows": [
   {
    "also": [],
@@ -19,14 +19,15 @@
     "CL72",
     "CL73",
     "G2F-CL72",
-    "BD1"
+    "BD1",
+    "BD2"
    ],
    "parent": "",
    "part": "P-board-data",
    "post": "cl46-end-session-says-why-a-push-failed",
    "prompt": "",
    "session": "",
-   "state": "running",
+   "state": "idle",
    "store": []
   },
   {
@@ -74,6 +75,39 @@
    "parent": "",
    "part": "P-cli",
    "post": "cl27-q-trains-view",
+   "prompt": "",
+   "session": "",
+   "state": "you",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [
+    "CL83",
+    "CL85",
+    "CL86",
+    "CL88",
+    "CL90",
+    "CL91",
+    "CL89",
+    "CL92",
+    "G2F-CL83",
+    "G2F-CL89",
+    "RED-CL16-BOARD-IN-GIT-2",
+    "RED-RESUME-ATTACHED-BOAR",
+    "RED-LR1-LEAN-RESUME",
+    "RED-EM2-LEDGER-CHECKS-2",
+    "RED-RESUME-ATTACHED-BOAR-2",
+    "RED-EM2-LEDGER-CHECKS-3",
+    "RED-G2F-CL89-REDO-BOARD",
+    "RED-RED-EM2-BEHIND-TRUNK",
+    "RED-LR1-LEAN-RESUME-3",
+    "RED-CL16-BOARD-IN-GIT-4",
+    "q-resume-s-size-bar-keep-20-000-or-use-the"
+   ],
+   "parent": "",
+   "part": "P-green-main",
+   "post": "q-resume-s-size-bar-keep-20-000-or-use-the",
    "prompt": "",
    "session": "",
    "state": "you",
@@ -274,7 +308,7 @@
    "post": "dw1-every-artifact-write-the-kit-prints-has",
    "prompt": "",
    "session": "",
-   "state": "running",
+   "state": "idle",
    "store": []
   },
   {
@@ -315,43 +349,13 @@
     "EM4",
     "LW1",
     "GT1",
-    "EM5"
+    "EM5",
+    "EM6",
+    "GT2"
    ],
    "parent": "",
    "part": "P-enforced-memory",
    "post": "em3-distillation-runs-by-itself-at-every-ses",
-   "prompt": "",
-   "session": "",
-   "state": "running",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [
-    "CL83",
-    "CL85",
-    "CL86",
-    "CL88",
-    "CL90",
-    "CL91",
-    "CL89",
-    "CL92",
-    "G2F-CL83",
-    "G2F-CL89",
-    "RED-CL16-BOARD-IN-GIT-2",
-    "RED-RESUME-ATTACHED-BOAR",
-    "RED-LR1-LEAN-RESUME",
-    "RED-EM2-LEDGER-CHECKS-2",
-    "RED-RESUME-ATTACHED-BOAR-2",
-    "RED-EM2-LEDGER-CHECKS-3",
-    "RED-G2F-CL89-REDO-BOARD",
-    "RED-RED-EM2-BEHIND-TRUNK",
-    "RED-LR1-LEAN-RESUME-3",
-    "RED-CL16-BOARD-IN-GIT-4"
-   ],
-   "parent": "",
-   "part": "P-green-main",
-   "post": "cl86-tests-from-partial-fixes-and-suites-over",
    "prompt": "",
    "session": "",
    "state": "running",
@@ -400,6 +404,19 @@
    "prompt": "",
    "session": "",
    "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [
+    "MS1"
+   ],
+   "parent": "",
+   "part": "P-measured",
+   "post": "ms1-every-number-in-the-kit-names-its-measur",
+   "prompt": "",
+   "session": "",
+   "state": "running",
    "store": []
   },
   {
@@ -2222,7 +2239,7 @@
    "post": "em5-one-rule-per-topic-a-correction-rewrites",
    "prompt": "",
    "session": "session_01AE1HGhEQvUaX2oozSFv55x",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2320,8 +2337,8 @@
    "part": "SW3",
    "post": "sw3-memory-ledger-and-rules-that-name-what-a",
    "prompt": "",
-   "session": "",
-   "state": "idle",
+   "session": "session_01AE1HGkcbVsxRAc8oEMLv5a",
+   "state": "running",
    "store": []
   },
   {
@@ -2409,7 +2426,7 @@
    "post": "bd1-reconcile-and-save-never-put-back-an-old",
    "prompt": "",
    "session": "session_01AE1HGjPRDPxRacpcrkyUAC",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2442,7 +2459,7 @@
    "post": "cb1-claim-takes-several-posts-and-prints-one",
    "prompt": "",
    "session": "session_01AE1HGiGqZN13Ywh39UW7Md",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2507,7 +2524,7 @@
    "part": "RG2",
    "post": "rg2-the-cut-resume-guard-applies-only-to-a-s",
    "prompt": "",
-   "session": "pending: create_session (board-rg2)",
+   "session": "session_01AE1HGiBfktjMRd5ub9CpAF",
    "state": "running",
    "store": []
   },
@@ -2552,10 +2569,65 @@
    "post": "red-cl16-boa-red-on-main-tests-test-cl16-board-in-git-4",
    "prompt": "",
    "session": "",
+   "state": "held",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-measured",
+   "part": "MS1",
+   "post": "ms1-every-number-in-the-kit-names-its-measur",
+   "prompt": "",
+   "session": "session_01AE1HGkjtnjnrtMmL6KAoXa",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "q-resume-s-size-bar-keep-20-000-or-use-the",
+   "post": "q-resume-s-size-bar-keep-20-000-or-use-the",
+   "prompt": "",
+   "session": "",
+   "state": "you",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-enforced-memory",
+   "part": "EM6",
+   "post": "em6-the-swear-filter-keeps-the-sentence-whol",
+   "prompt": "",
+   "session": "session_01AE1HGkUCE8UyPtMLCTJh5Z",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-board-data",
+   "part": "BD2",
+   "post": "bd2-receive-seeds-a-fresh-server-from-the-re",
+   "prompt": "",
+   "session": "",
    "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-enforced-memory",
+   "part": "GT2",
+   "post": "gt2-goal-test-counts-a-git-subprocess-on-thi",
+   "prompt": "",
+   "session": "session_01AE1HGgkZs4ZbCm8x5y5oeQ",
+   "state": "running",
    "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T12:39:26Z"
+ "updated_at": "2026-12-04T12:47:02Z"
 }
