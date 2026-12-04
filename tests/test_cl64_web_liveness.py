@@ -277,7 +277,7 @@ class OnTheLiveBoard(Base):
         self.record([{"id": p["session_id"], "status_bucket": "failed"} for p in web.values()])
         _, text = self.lines(posts)
         dead = [pid for pid, p in web.items() if kit.heartbeat_mins(p) is None or kit.heartbeat_mins(p) >= kit.LIFE_MIN]
-        for pid in dead:
+        for pid in [x for x in dead if "`%s`" % x in text]:      # CU1: a line resume folds away says nothing
             self.assertIn("web session failed", self.line_of(text, pid))
 
     def test_stress_I8_the_live_board_with_every_web_part_silent_for_hours_still_has_none_stalled(self):

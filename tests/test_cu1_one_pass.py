@@ -70,6 +70,12 @@ class R18Measured(unittest.TestCase):
         self.assertEqual(over, [], "a resume bar over what a session can read in one call")
 
 
+    def test_stress_I1_R18_its_break_line_is_not_read_as_a_command(self):
+        """R18's design break ends in `.kit/kit.py`; the memory sweep read the next line's field as `kit.py design_proved`."""
+        self.assertEqual(led._CMD_RX.findall("scripts/kit.py .kit/kit.py\ndesign_proved: 5a93 origin/cu1"), [])
+        self.assertEqual(led._CMD_RX.findall("run `kit.py resume` then kit.py\tdone"), ["resume", "done"])
+
+
 class R16R17Recorded(unittest.TestCase):
     """I1: R16, R17 and R18 each name a check that exists on this branch (the ledger, not only the code)."""
 

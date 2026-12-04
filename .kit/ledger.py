@@ -2209,7 +2209,7 @@ CLOSE_KINDS = ("observation", "rule", "fix")
 REF_EXT = ("py", "md", "js", "json", "html", "sh", "txt", "yml", "yaml", "toml", "css", "jsonl")
 _PATH_RX = re.compile(r"(?<![\w/.~$<{-])((?:\.?[A-Za-z0-9_][\w.-]*/)+[\w.-]+\.(?:%s))(?![\w/-])" % "|".join(REF_EXT))
 _ANCHOR_RX = re.compile(r"((?:\.?[\w.-]+/)*[\w.-]+\.(?:py|js))::([A-Za-z_][\w.]*)")
-_CMD_RX = re.compile(r"(?:^|[\s(/`])kit\.py\s+([a-z][a-z0-9_-]*)")
+_CMD_RX = re.compile(r"(?:^|[\s(/`])kit\.py[ \t]+([a-z][a-z0-9_-]*)")
 _FUNC_RX = re.compile(r"^([A-Za-z_][\w]*_[\w]*)\(\)$")
 _PROSE = frozenset("and or is the to in on of from with itself script file reads writes runs does did has had was "
                    "itself's then as at by for if it its not now so this that".split())
