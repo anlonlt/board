@@ -86,8 +86,8 @@
    "pushed": true,
    "sha": "956d6717"
   },
-  "decided_at": "2026-12-04T12:48:06Z",
-  "decision": "pending",
+  "decided_at": "2026-12-04T12:56:26Z",
+  "decision": "wait",
   "evidence": [
    "12:49:18 bash /tmp/claude-0/s/359547441723/scratchpad/next.sh",
    "12:49:22 bash /tmp/claude-0/s/359547441723/scratchpad/next.sh",
@@ -96,7 +96,7 @@
    "12:49:34 bash /tmp/claude-0/s/359547441723/scratchpad/next.sh"
   ],
   "kind": "same call",
-  "note": "wait for LS2/CL64 (resume files) to land, then one rebase",
+  "note": "stop polling next.sh: commit+push, then wait for LS2/CL64 to land; one rebase, then done",
   "session": "ad84fc66-d8bc-5ded-bdb7-49adfd613bed",
   "why": "the same Bash call, same input, 5 times in a row"
  },
