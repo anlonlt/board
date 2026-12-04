@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T03:48:50Z",
+ "created_at": "2026-12-04T05:32:45Z",
  "rows": [
   {
    "also": [],
@@ -309,7 +309,7 @@
    "post": "map2v-an-agy-runner-double-checks-map2-keys-ta",
    "prompt": "",
    "session": "",
-   "state": "running",
+   "state": "idle",
    "store": []
   },
   {
@@ -2245,7 +2245,7 @@
    "post": "map6-the-map-is-one-whole-made-of-domain-modu",
    "prompt": "",
    "session": "session_01AE1HGkDQVJNyjQEGAKBHiU",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2261,5 +2261,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T03:48:50Z"
+ "updated_at": "2026-12-04T05:32:45Z"
 }
