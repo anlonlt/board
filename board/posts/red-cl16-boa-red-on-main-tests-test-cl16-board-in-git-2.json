@@ -22,6 +22,47 @@
   "bytes": 14177
  },
  "from": "orchestrator",
+ "goal_test": {
+  "at": "2026-12-04T11:29:42Z",
+  "cases": {
+   "I5": {
+    "fixtures": [
+     ".kit/manifest.json",
+     "a local server the test started (127.0.0.1:52275)"
+    ],
+    "pass": true,
+    "ran": 1,
+    "real": [
+     ".kit/BOARD.md",
+     ".kit/ORCHESTRATOR.md",
+     ".kit/archived.txt",
+     ".kit/board.html",
+     ".kit/board_data/board.db",
+     ".kit/claude-cli/ORCHESTRATOR.md",
+     ".kit/claude-cli/clerk.md",
+     ".kit/claude-cli/consultant.md",
+     ".kit/claude-cli/orchestrator.md",
+     ".kit/claude-cli/part.md",
+     ".kit/claude-cli/takeover.md",
+     ".kit/claude-web/orchestrator.md",
+     ".kit/claude-web/part.md",
+     ".kit/clerk.md",
+     ".kit/consultant.md",
+     ".kit/lessons.md",
+     ".kit/orchestrator.md",
+     ".kit/part.md",
+     ".kit/runner.md",
+     ".kit/strings.en.json"
+    ],
+    "tests": [
+     "Board.test_I5_goal_the_real_board_through_git_gives_a_fresh_clone_the_same_trains"
+    ],
+    "tests_pass": true
+   }
+  },
+  "commit": "f07106ea",
+  "pass": true
+ },
  "handoff": "- The suite's resume comparisons go through `resume_at(t)` in tests/test_cl16_board_in_git.py (a frozen clock for kit.py); any other test comparing two resume outputs should use the same instant.\n- Real project: nothing of compact, install, resume, hooks or artifact changed: only the test and the board-store map module.",
  "held": {
   "at": "2026-12-04T10:15:03Z",
@@ -97,6 +138,14 @@
  "orchestrator_name": "session_01AE1HGgpYErB55ah9WMB1fz",
  "part": "RED-CL16-BOARD-IN-GIT-2",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-12-04T11:29:50Z",
+  "branch": "red-cl16-board-in-git-2",
+  "commit": "f07106ea",
+  "key": "10b53145aae51ec0",
+  "needs_real": false,
+  "sha": "f07106eab20ed2925afd5e821b4321ee0201be39"
+ },
  "red_main_commit": "08dffbc7697100e41a8cf2d86c2a2b554257e774",
  "red_on_main": "tests/test_cl16_board_in_git.py",
  "repo": "anlonlt/board",
@@ -107,7 +156,7 @@
  "task": "Goal: `tests/test_cl16_board_in_git.py` fails on main at 08dffbc76, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_cl16_board_in_git.py",
  "train": "green-main",
- "updated_at": "2026-12-04T11:25:46Z",
+ "updated_at": "2026-12-04T11:29:50Z",
  "verdict": "Fixed: the CL16 failure was the test comparing two summaries a few seconds apart that print minute ages; both now read one clock, and a real difference between the copies still fails.",
  "work_branch": "bw1",
  "working_by": "owner"
