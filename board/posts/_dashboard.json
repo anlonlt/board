@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T13:13:49Z",
+ "created_at": "2026-12-04T13:15:08Z",
  "rows": [
   {
    "at": 14,
@@ -385,11 +385,11 @@
    "train": "P-lean-resume"
   },
   {
-   "at": 1,
+   "at": 2,
    "key": "S",
    "name": "Lean start",
-   "note": "Next: Redo counts come just in time, not at the top of resume",
-   "post": "ls2-redo-counts-come-just-in-time-not-at-the",
+   "note": "Next: Resume is checked against git and the platform: what it says is true or it fails",
+   "post": "ra1-resume-is-checked-against-git-and-the-pl",
    "state": "running",
    "steps": [
     "resume --role orchestrator opens with the hand-over and the claim",
@@ -470,5 +470,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-04T13:13:49Z"
+ "updated_at": "2026-12-04T13:15:08Z"
 }
