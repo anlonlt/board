@@ -2,7 +2,7 @@
 """CN1 review 3: feed the branch's guard hook (kit/hooks/kit_guard.py) a Bash PreToolUse, as a session would,
 with shapes neither the task nor the two earlier reviews named. Usage: this.py <checkout of cn1>.
 Prints each miss; exit 1 when one shape is judged wrongly."""
-import json, os, subprocess, sys, tempfile
+import json, os, shutil, subprocess, sys, tempfile
 
 REFUSE = [
     "seq 4 | parallel -j4 'claude -p {}'",                    # parallel's usual quoted command
@@ -47,12 +47,15 @@ def main():
     hook = os.path.join(root, "kit/hooks/kit_guard.py")
     proj = tempfile.mkdtemp(prefix="cr3_guard_")
     misses = 0
-    for want, cmds in ((True, REFUSE), (False, ALLOW)):
-        for c in cmds:
-            got = verdict(hook, c, proj)
-            ok = got == want
-            misses += not ok
-            print("%s %-8s %s" % ("ok  " if ok else "MISS", "refused" if got else "allowed", c))
+    try:
+        for want, cmds in ((True, REFUSE), (False, ALLOW)):
+            for c in cmds:
+                got = verdict(hook, c, proj)
+                ok = got == want
+                misses += not ok
+                print("%s %-8s %s" % ("ok  " if ok else "MISS", "refused" if got else "allowed", c))
+    finally:
+        shutil.rmtree(proj, ignore_errors=True)        # LF1: a test runs it; it leaves nothing behind
     print("%d misses of %d" % (misses, len(REFUSE) + len(ALLOW)))
     return 1 if misses else 0
 
