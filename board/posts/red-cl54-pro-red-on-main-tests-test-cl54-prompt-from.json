@@ -24,12 +24,12 @@
  "red_on_main": "tests/test_cl54_prompt_from_post.py",
  "repo": "anlonlt/board",
  "runner": "claude-web",
- "session_id": "pending: create_session (board-red-cl54-prompt-from-pos)",
+ "session_id": "session_01AE1HGkCYehqFi3UjQt9uWA",
  "status": "in progress",
  "task": "Goal: `tests/test_cl54_prompt_from_post.py` fails on main at a3f829575, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_cl54_prompt_from_post.py",
  "train": "green-main",
- "updated_at": "2026-12-04T13:15:09Z",
+ "updated_at": "2026-12-04T13:15:29Z",
  "work_branch": "orch6",
  "working_by": "owner"
 }
