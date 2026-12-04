@@ -10,3 +10,6 @@ A part cannot write code before its intent is on its post. A PreToolUse hook (pa
 
 ## What this step answers (the owner's words, or a review's)
 (none named: the task is the orchestrator's; ask under your post if it is unclear)
+
+## What this does differently
+None of them: they check rules at done or in the ledger; IG1 blocks a part's first code edit until its intent exists
