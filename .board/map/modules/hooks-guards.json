@@ -78,23 +78,17 @@
       "by": "map6-the-map-is-one-whole-made-of-domain-modu"
     },
     {
-      "ask": "the guard refuses the gestures that destroy work (rm -r outside /tmp, git clean, reset --hard, a force push, deleting a remote branch, never_add files); SW1: --no-verify and core.hooksPath are no longer refused (the kit's pre-push refuses nothing since 854a059d)",
+      "ask": "the guard refuses the gestures that destroy work (rm -r outside /tmp, git clean, reset --hard, a force push, deleting a remote branch, never_add files); SW1: --no-verify and core.hooksPath are no longer refused (the kit's pre-push refuses nothing since 854a059d); CN1: a burst of agents or a batch of launches before a canary passed",
       "read": [
         "kit/hooks/kit_guard.py::verdict",
-        "test:tests/test_sw1_switches.py"
-      ],
-      "by": "sw1-switched-behaviours-reach-every-text-hoo"
-    },
-    {
-      "ask": "a burst of agents or a batch of launches is refused until a canary passed",
-      "read": [
+        "test:tests/test_sw1_switches.py",
         "kit/hooks/kit_guard.py::batch_refusal",
         "kit/hooks/kit_guard.py::burst_refusal",
         "kit/hooks/kit_guard.py::canary_message",
         "kit/hooks/kit_guard.py::agent_launch_count",
         "test:tests/test_cn1_canary.py"
       ],
-      "by": "cn1-every-batch-starts-with-a-canary-and-sto"
+      "by": "sw1-switched-behaviours-reach-every-text-hoo"
     }
   ],
   "pipes": [

@@ -63,24 +63,10 @@
       "was": "rule:suite-capped-ten-minutes"
     },
     {
-      "ask": "which suites run for my change, and all of them before a push",
+      "ask": "which suites run for my change, and all of them before a push; CN1: one canary per kind first, the rest once it passes",
       "read": [
         "scripts/run_all_tests.py",
-        "scripts/run_all_tests.py::suite_limit"
-      ],
-      "by": "map6-the-map-is-one-whole-made-of-domain-modu"
-    },
-    {
-      "ask": "resume reads attached boards; the suite that checks it on any host",
-      "read": [
-        "test:tests/test_resume_attached_boards.py::ResumeReadsAttachedBoards.test_agy_keeps_its_line_and_names_the_board",
-        "scripts/kit.py::_runtime_label"
-      ],
-      "by": "red-resume-a-red-on-main-tests-test-resume-attached-b"
-    },
-    {
-      "ask": "a test batch starts with one canary per kind; the rest wait until it passes (and a red one is still rechecked on main)",
-      "read": [
+        "scripts/run_all_tests.py::suite_limit",
         "scripts/run_all_tests.py::canary_order",
         "scripts/run_all_tests.py::suite_kind",
         "scripts/canary.py::Stopped",
@@ -92,7 +78,15 @@
         "scripts/canary.py::shell_runner",
         "test:tests/test_cn1_canary.py"
       ],
-      "by": "cn1-every-batch-starts-with-a-canary-and-sto"
+      "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+    },
+    {
+      "ask": "resume reads attached boards; the suite that checks it on any host",
+      "read": [
+        "test:tests/test_resume_attached_boards.py::ResumeReadsAttachedBoards.test_agy_keeps_its_line_and_names_the_board",
+        "scripts/kit.py::_runtime_label"
+      ],
+      "by": "red-resume-a-red-on-main-tests-test-resume-attached-b"
     }
   ],
   "pipes": [
