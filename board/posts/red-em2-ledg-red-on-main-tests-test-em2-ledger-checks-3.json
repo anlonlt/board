@@ -2,10 +2,10 @@
  "body": "Give the owner's rules R16 and R17 a real check (a guard that refuses the broken behaviour), so main's ledger test is green",
  "branch": "red-em2-ledger-checks-3",
  "checkpoint": {
-  "at": "2026-12-04T12:56:59Z",
+  "at": "2026-12-04T12:26:15Z",
   "branch": "red-em2-ledger-checks-3",
-  "pushed": true,
-  "sha": "76387c65"
+  "pushed": false,
+  "sha": "3903d145"
  },
  "claimed_at": "2026-12-04T12:55:07Z",
  "column": "info",
@@ -83,19 +83,21 @@
  "kind": "bug",
  "launched_at": "2026-12-04T12:25:43Z",
  "loop": {
-  "at": "2026-12-04T12:56:59Z",
+  "at": "2026-12-04T12:26:15Z",
   "checkpoint": {
    "branch": "red-em2-ledger-checks-3"
   },
-  "decision": "pending",
+  "decided_at": "2026-12-04T12:26:44Z",
+  "decision": "continue",
   "evidence": [
-   "12:43:26 python3 -I .kit/kit.py done red-em2-ledg-red-on-main-tests-test-em2-ledger-check -> rc=1",
-   "12:45:59 sed -i '/^## breaks$/{n;s/^revert$/revert a04ad0f0/}' .kit/run/form/red-em2-ledg -> ## breaks",
-   "12:56:53 python3 -I .kit/kit.py done red-em2-ledg-red-on-main-tests-test-em2-ledger-check -> rc=1"
+   "merge of the trunk at 11:45",
+   "merge of the trunk at 11:56",
+   "merge of the trunk at 12:07"
   ],
-  "kind": "refused again",
+  "kind": "trunk chase",
+  "note": "false trunk chase (main's own merges counted); the fix lands on main now",
   "session": "adae023c-d998-5c64-94d3-5dca6c4ac6a1",
-  "why": "done reads verdict/bars/check as missing although the form has them: the board server restarted at 12:56 and the form is marked sent (12:43); done refused 4 times"
+  "why": "the trunk merged into this branch 3 times in 22 min"
  },
  "orchestrator": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
  "orchestrator_device": "web",
@@ -116,7 +118,7 @@
  "task": "Goal: `tests/test_em2_ledger_checks.py` fails on main at 965db236e, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_em2_ledger_checks.py",
  "train": "green-main",
- "updated_at": "2026-12-04T12:56:59Z",
+ "updated_at": "2026-12-04T12:55:07Z",
  "work_branch": "em5",
  "working_by": "owner"
 }
