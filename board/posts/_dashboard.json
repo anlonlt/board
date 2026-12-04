@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T12:27:13Z",
+ "created_at": "2026-12-04T12:27:21Z",
  "rows": [
   {
    "at": 13,
@@ -424,7 +424,7 @@
    "name": "Redo log",
    "note": "Next: The redo log blames the right side and never goes silent",
    "post": "rf1-the-redo-log-blames-the-right-side-and-n",
-   "state": "running",
+   "state": "ready",
    "steps": [
     "The redo log blames the right side and never goes silent"
    ],
@@ -444,5 +444,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-04T12:27:13Z"
+ "updated_at": "2026-12-04T12:27:21Z"
 }
