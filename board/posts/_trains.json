@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T13:15:43Z",
+ "created_at": "2026-12-04T13:18:08Z",
  "rows": [
   {
    "also": [],
@@ -391,7 +391,7 @@
    ],
    "parent": "",
    "part": "P-lean-start",
-   "post": "ra1-resume-is-checked-against-git-and-the-pl",
+   "post": "ls2-redo-counts-come-just-in-time-not-at-the",
    "prompt": "",
    "session": "",
    "state": "running",
@@ -471,7 +471,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D0",
-   "post": "demo-done",
+   "post": "demo-done-4",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -479,15 +479,13 @@
   },
   {
    "also": [],
-   "children": [
-    "R2"
-   ],
-   "parent": "P-runners",
+   "children": [],
+   "parent": "P-release",
    "part": "R1",
-   "post": "r1-antigravity-on-the-web-how-far-it-runs-t",
+   "post": "demo-done-3",
    "prompt": "",
-   "session": "6319c198-c54b-4220-bce1-3cde2b58cf98",
-   "state": "held",
+   "session": "",
+   "state": "done",
    "store": []
   },
   {
@@ -528,7 +526,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D2",
-   "post": "demo-info-2",
+   "post": "demo-todo-3",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -548,36 +546,34 @@
   {
    "also": [],
    "children": [],
-   "parent": "P-runners",
+   "parent": "R1",
    "part": "R2",
-   "post": "r2-gemini-tasks-how-far-it-runs-the-board-k",
+   "post": "demo-q-2",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "done",
    "store": []
   },
   {
    "also": [],
    "children": [],
-   "parent": "P-runners",
+   "parent": "R1",
    "part": "R2",
-   "post": "r2-gemini-tasks-how-far-it-runs-the-board-k",
+   "post": "demo-todo-2",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "done",
    "store": []
   },
   {
    "also": [],
-   "children": [
-    "R2"
-   ],
-   "parent": "P-runners",
+   "children": [],
+   "parent": "P-release",
    "part": "R1",
-   "post": "r1-antigravity-on-the-web-how-far-it-runs-t",
+   "post": "demo-info-1",
    "prompt": "",
-   "session": "6319c198-c54b-4220-bce1-3cde2b58cf98",
-   "state": "held",
+   "session": "",
+   "state": "done",
    "store": []
   },
   {
@@ -585,7 +581,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D1",
-   "post": "demo-todo",
+   "post": "demo-question",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -1711,10 +1707,10 @@
    "children": [],
    "parent": "P-runners",
    "part": "R9",
-   "post": "r9-a-test-run-too-long-for-this-computer-ru",
+   "post": "r9-a-new-step-is-compared-with-every-open-a",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   },
   {
@@ -2294,7 +2290,7 @@
    "post": "ls2-redo-counts-come-just-in-time-not-at-the",
    "prompt": "",
    "session": "session_01AE1HGgpr6GjWss4eNuikdw",
-   "state": "done",
+   "state": "running",
    "store": []
   },
   {
@@ -2667,8 +2663,8 @@
    "part": "RED-CL64-WEB-LIVENESS",
    "post": "red-cl64-web-red-on-main-tests-test-cl64-web-liveness",
    "prompt": "",
-   "session": "",
-   "state": "held",
+   "session": "session_01AE1HGgabq8g5LVNjwRxFzG",
+   "state": "running",
    "store": []
   },
   {
@@ -2678,8 +2674,8 @@
    "part": "RED-CL54-PROMPT-FROM-POS",
    "post": "red-cl54-pro-red-on-main-tests-test-cl54-prompt-from",
    "prompt": "",
-   "session": "",
-   "state": "idle",
+   "session": "session_01AE1HGkCYehqFi3UjQt9uWA",
+   "state": "running",
    "store": []
   },
   {
@@ -2717,5 +2713,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T13:15:43Z"
+ "updated_at": "2026-12-04T13:18:08Z"
 }
