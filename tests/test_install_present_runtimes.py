@@ -128,7 +128,7 @@ class PresentRuntimes(unittest.TestCase):
         self.assertEqual(s["permissions"], {"allow": ["Bash(git status)", "mcp__claude-code-remote__add_repo"]})
         self.assertEqual(s["hooks"]["Stop"][0], mine["hooks"]["Stop"][0])         # the project's own Stop kept, first
         cmds = [h["command"] for ev in s["hooks"].values() for g in ev for h in g["hooks"]]
-        self.assertEqual(sum("kit_brief_guard.py" in c for c in cmds), 2, cmds)
+        self.assertEqual(sum("kit_brief_guard.py" in c for c in cmds), 3, cmds)   # RG2: + its UserPromptSubmit line
         self.assertEqual(sum("kit_board_guard.py" in c for c in cmds), 3, cmds)   # CL30's new hook: Post Bash, Stop; BW1: PostToolUseFailure
         self.assertEqual(sum("kit_usage.py" in c for c in cmds), 2, cmds)         # CL37: Stop and SessionEnd
         self.assertEqual(sum("/hooks/kit/" in c for c in cmds), 22, cmds)  # LG1: kit_loop.py (PreToolUse, PostToolUse, PostToolUseFailure)  # BW1: + the board guard on PostToolUseFailure, the board-up check  # M16: kit_owner_signal.py (UserPromptSubmit, PostToolUse)  # + what a part does now (PreToolUse, PostToolUse, Stop, CL62 queue Stop) + CL38's message guard, the JIT memory (PreToolUse), CL60's "·" line (PostToolUse)  # no other kit hook added

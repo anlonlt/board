@@ -90,10 +90,10 @@ class InstallMultiRepo(unittest.TestCase):
     def test_user_hooks_33_idempotent_user_lines_kept(self):
         r = self.uh("install")
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertIn("41 hooks", r.stdout)   # LG1: + kit_loop.py PreToolUse, PostToolUse, PostToolUseFailure; M16: kit_owner_signal.py on UserPromptSubmit and PostToolUse; BW1: PostToolUseFailure
+        self.assertIn("42 hooks", r.stdout)   # RG2: + kit_brief_guard.py UserPromptSubmit; LG1: + kit_loop.py PreToolUse, PostToolUse, PostToolUseFailure; M16: kit_owner_signal.py on UserPromptSubmit and PostToolUse; BW1: PostToolUseFailure
         first = self.user.read_bytes()
         s = json.loads(first)
-        self.assertEqual(n_hooks(s), 41 + 1)
+        self.assertEqual(n_hooks(s), 42 + 1)
         self.assertEqual(s["model"], "opus")
         self.assertIn("echo mine", json.dumps(s))
         r = self.uh("install")
