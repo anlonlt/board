@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T11:11:15Z",
+ "created_at": "2026-12-04T11:13:00Z",
  "rows": [
   {
    "also": [],
@@ -232,7 +232,8 @@
   {
    "also": [],
    "children": [
-    "QU1"
+    "QU1",
+    "LG1"
    ],
    "parent": "",
    "part": "P-autonomy",
@@ -2326,8 +2327,19 @@
    "session": "",
    "state": "idle",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-autonomy",
+   "part": "LG1",
+   "post": "lg1-any-loop-is-caught-measured-on-the-real",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T11:11:15Z"
+ "updated_at": "2026-12-04T11:13:00Z"
 }

@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T11:11:15Z",
+ "created_at": "2026-12-04T11:13:00Z",
  "rows": [
   {
    "at": 13,
@@ -247,7 +247,8 @@
    "post": "qu1-the-queue-orders-and-runs-steps-by-map-m",
    "state": "ready",
    "steps": [
-    "The queue orders and runs steps by map modules, commands and shared ground"
+    "The queue orders and runs steps by map modules, commands and shared ground",
+    "Any loop is caught, measured on the real loops first: the part stops, pushes and hands..."
    ],
    "train": "P-autonomy"
   },
@@ -418,5 +419,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-04T11:11:15Z"
+ "updated_at": "2026-12-04T11:13:00Z"
 }
