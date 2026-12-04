@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T10:38:17Z",
+ "created_at": "2026-12-04T10:51:49Z",
  "rows": [
   {
    "at": 13,
@@ -367,6 +367,18 @@
   {
    "at": 0,
    "key": "S",
+   "name": "No sleeping work",
+   "note": "Next: Switched behaviours reach every text, hook and default; a config mode is proved reachable",
+   "post": "sw1-switched-behaviours-reach-every-text-hoo",
+   "state": "ready",
+   "steps": [
+    "Switched behaviours reach every text, hook and default; a config mode is proved reachable"
+   ],
+   "train": "P-no-sleeping-work"
+  },
+  {
+   "at": 0,
+   "key": "T",
    "name": "Platforms",
    "note": "Next: Antigravity Web resumes the board on main: R1's fix landed, platforms told apart by cap...",
    "post": "pl1-antigravity-web-resumes-the-board-on-mai",
@@ -378,7 +390,7 @@
   },
   {
    "at": 0,
-   "key": "T",
+   "key": "U",
    "name": "Review gate",
    "note": "Next: A part's end_session never merges onto main: its work lands after its review",
    "post": "rg1-a-part-s-end-session-never-merges-onto-m",
@@ -390,5 +402,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-04T10:38:17Z"
+ "updated_at": "2026-12-04T10:51:49Z"
 }

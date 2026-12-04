@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T10:47:12Z",
+ "created_at": "2026-12-04T10:51:49Z",
  "rows": [
   {
    "also": [],
@@ -303,9 +303,7 @@
     "CL92",
     "G2F-CL83",
     "G2F-CL89",
-    "RED-CL16-BOARD-IN-GIT-2",
-    "RED-POST-GATE",
-    "RED-CL16-BOARD-IN-GIT"
+    "RED-CL16-BOARD-IN-GIT-2"
    ],
    "parent": "",
    "part": "P-green-main",
@@ -361,6 +359,19 @@
   {
    "also": [],
    "children": [
+    "SW1"
+   ],
+   "parent": "",
+   "part": "P-no-sleeping-work",
+   "post": "sw1-switched-behaviours-reach-every-text-hoo",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [
     "PL1"
    ],
    "parent": "",
@@ -389,7 +400,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D0",
-   "post": "demo-done",
+   "post": "demo-done-4",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -397,15 +408,13 @@
   },
   {
    "also": [],
-   "children": [
-    "R2"
-   ],
-   "parent": "P-runners",
+   "children": [],
+   "parent": "P-release",
    "part": "R1",
-   "post": "r1-antigravity-on-the-web-how-far-it-runs-t",
+   "post": "demo-done-3",
    "prompt": "",
-   "session": "6319c198-c54b-4220-bce1-3cde2b58cf98",
-   "state": "held",
+   "session": "",
+   "state": "done",
    "store": []
   },
   {
@@ -446,7 +455,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D2",
-   "post": "demo-info-2",
+   "post": "demo-todo-3",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -466,36 +475,34 @@
   {
    "also": [],
    "children": [],
-   "parent": "P-runners",
+   "parent": "R1",
    "part": "R2",
-   "post": "r2-gemini-tasks-how-far-it-runs-the-board-k",
+   "post": "demo-q-2",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "done",
    "store": []
   },
   {
    "also": [],
    "children": [],
-   "parent": "P-runners",
+   "parent": "R1",
    "part": "R2",
-   "post": "r2-gemini-tasks-how-far-it-runs-the-board-k",
+   "post": "demo-todo-2",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "done",
    "store": []
   },
   {
    "also": [],
-   "children": [
-    "R2"
-   ],
-   "parent": "P-runners",
+   "children": [],
+   "parent": "P-release",
    "part": "R1",
-   "post": "r1-antigravity-on-the-web-how-far-it-runs-t",
+   "post": "demo-info-1",
    "prompt": "",
-   "session": "6319c198-c54b-4220-bce1-3cde2b58cf98",
-   "state": "held",
+   "session": "",
+   "state": "done",
    "store": []
   },
   {
@@ -503,7 +510,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D1",
-   "post": "demo-todo",
+   "post": "demo-question",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -1629,10 +1636,10 @@
    "children": [],
    "parent": "P-runners",
    "part": "R9",
-   "post": "r9-a-test-run-too-long-for-this-computer-ru",
+   "post": "r9-a-new-step-is-compared-with-every-open-a",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   },
   {
@@ -2174,28 +2181,6 @@
   {
    "also": [],
    "children": [],
-   "parent": "P-green-main",
-   "part": "RED-POST-GATE",
-   "post": "red-post-gat-red-on-main-tests-test-post-gate-py",
-   "prompt": "",
-   "session": "",
-   "state": "held",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-green-main",
-   "part": "RED-CL16-BOARD-IN-GIT",
-   "post": "red-cl16-boa-red-on-main-tests-test-cl16-board-in-git",
-   "prompt": "",
-   "session": "",
-   "state": "held",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
    "parent": "P-review-gate",
    "part": "RG1",
    "post": "rg1-a-part-s-end-session-never-merges-onto-m",
@@ -2258,8 +2243,19 @@
    "session": "",
    "state": "held",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-no-sleeping-work",
+   "part": "SW1",
+   "post": "sw1-switched-behaviours-reach-every-text-hoo",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T10:47:12Z"
+ "updated_at": "2026-12-04T10:51:49Z"
 }
