@@ -22,10 +22,12 @@
    "was": "rule:change-is-mine"
   },
   {
-   "ask": "CL67, kept by CL91: no session sends posts/_dashboard or posts/_trains (kit-cards writes them, live); `kit.py artifact post <id>` writes that one post (and its own comments), launch included",
+   "ask": "CL67, kept by CL91: no session sends posts/_dashboard or posts/_trains (kit-cards writes them, live); `kit.py artifact post <id>` writes that one post (and its own comments), launch included; BD2: the server rebuilds both cards on every post write, so kit.receive applies git's card only when newer and not empty, after the posts, unpinned (else 409 batch_conflict on _dashboard)",
    "read": [
     "text:scripts/kit.py::CL67: the Trains card is the kit-cards rebuild's",
-    "test:tests/test_launch.py"
+    "test:tests/test_launch.py",
+    "scripts/kit.py::_card_arrives",
+    "test:tests/test_bd2_receive_cards.py"
    ],
    "by": "cl67-the-orchestrator-s-push-never-sends-the",
    "was": "rule:cards-never-pushed"

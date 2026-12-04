@@ -17,7 +17,11 @@
   "tests/test_em5_one_rule_per_topic.py",
   "tests/test_m10_fix_kinds.py",
   "tests/test_m16_orchestrator_errors.py",
-  "tests/test_m19_found_work.py"
+  "tests/test_m19_found_work.py",
+  "tests/test_sw3_memory_sweep.py",
+  "kit/hooks/kit_stop.py",
+  ".kit/hooks/kit_stop.py",
+  ".kit/lessons.md"
  ],
  "entries": [
   {
@@ -64,22 +68,30 @@
    "was": "rule:ledger-one-entry-per-theme"
   },
   {
-   "ask": "D6 (the owner, 2026-12-01): a redo cause seen twice is handed to the step that hit it as a piece on its post, never a new step; `kit.py ledger design` needs --post",
+   "ask": "D6 (the owner, 2026-12-01): a redo cause seen twice is handed to the step that hit it as a piece on its post, never a new step; `kit.py ledger design` needs --post; BD2: redo_kind keeps apostrophes (the part's session), no DeprecationWarning",
    "read": [
     "text:scripts/kit.py::REFUSED (D6)",
-    "test:tests/test_em2_ledger_checks.py"
+    "test:tests/test_em2_ledger_checks.py",
+    "scripts/kit.py::redo_kind"
    ],
    "by": "em2-the-ledger-s-backlog-becomes-checks-dupl",
    "was": "rule:d6-no-new-step"
   },
   {
-   "ask": "log a lesson or read what the project keeps between sessions; EM5: a lesson or ledger row a hook, test or refusal enforces (any spec) prints 0 lines in resume, only a count",
+   "ask": "log a lesson or read what the project keeps between sessions; EM5: a lesson or ledger row a hook, test or refusal enforces (any spec) prints 0 lines in resume, only a count; SW3: the stop hook's sweep closes a live rule, observation or fix fixed in code to the archive with its commit (a theme's one checked entry stays) and flags dead names, the unchecked and come-backs, saying only changes",
    "read": [
     "kit/ledger.py",
     "kit/lessons.md",
     "scripts/kit.py::_lesson_lines",
     "kit/ledger.py::is_hook_enforced",
-    "test:tests/test_em5_one_rule_per_topic.py::test_I3_an_enforced_lesson_prints_only_in_the_count"
+    "test:tests/test_em5_one_rule_per_topic.py::test_I3_an_enforced_lesson_prints_only_in_the_count",
+    "kit/ledger.py::sweep",
+    "kit/ledger.py::dead_refs",
+    "kit/ledger.py::sweep_report",
+    "kit/ledger.py::_nesting_gone",
+    "scripts/kit.py::memory_sweep",
+    "kit/hooks/kit_stop.py::memory_sweep",
+    "test:tests/test_sw3_memory_sweep.py"
    ],
    "by": "map6-the-map-is-one-whole-made-of-domain-modu"
   }

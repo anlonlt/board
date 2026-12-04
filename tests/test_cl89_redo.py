@@ -141,7 +141,7 @@ class I1(Root):
 
 
 class I2(Root):
-    """I2: the orchestrator's resume opens with the week's redo minutes and tokens per cause."""
+    """I2: the week's redo minutes and tokens per cause (`resume --redo`, `redo show`; LS2 took it off the top of resume)."""
 
     def write(self, rows):
         d = os.path.join(self.d, ".board", "memory", "redo")
@@ -162,25 +162,16 @@ class I2(Root):
         self.assertTrue(lines[1].startswith("- main red: k1"), lines)
         self.assertIn("the kit: k2", lines[2])
 
-    def test_stress_I2_older_than_a_week_left_out_and_resume_puts_it_first(self):
+    def test_stress_I2_older_than_a_week_left_out_and_resume_no_longer_opens_with_it(self):
+        """LS2 (the owner, 2026-12-04) changed where the week is said: not at the top of resume any more (history a taking-
+        over session cannot act on), but just in time when a counted cause repeats (tests/test_ls2_redo_jit.py), and on
+        demand (`resume --redo`, `redo show`)."""
         now = time.time()
         self.write([{"step": "old", "redone": "done", "fault": "the kit", "kind": "ancient", "minutes": 999, "tokens": 9,
                      "at": kit._iso_at(now - 9 * 86400)}])
         self.assertEqual(kit.redo_week_lines(self.d, now=now), [])
-        with mock.patch.object(kit, "redo_week_lines", return_value=["## First: redo this week (1 redo(s))", "- x", ""]), \
-                mock.patch.object(kit, "alarm_lines", return_value=(["- a fix kind"], [])), \
-                mock.patch.object(kit, "resume", return_value="# Resume\n"), \
-                mock.patch.object(kit, "_load_board_docs", return_value=({}, {})):
-            try:
-                out = kit.resume_role(None, "orchestrator", db_path=os.path.join(self.d, "none.db"))
-            except Exception:  # noqa: BLE001 - the rest of resume reads more of the board; the head is what is tested
-                out = ""
-        if out:
-            self.assertLess(out.index("redo this week"), out.index("what keeps coming back"))
-        else:
-            import inspect
-            src = inspect.getsource(kit.resume_role)
-            self.assertLess(src.index("redo_week_lines"), src.index("alarm_lines()"))
+        import inspect
+        self.assertNotIn("redo_week_lines(", inspect.getsource(kit.resume_role))
 
 
 class I3(Root):

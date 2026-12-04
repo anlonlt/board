@@ -791,6 +791,29 @@ def _git_checked(m, *args):
     return r.stdout
 
 
+# BD2: the cards the board server rebuilds itself on every post write (board_server _materialize_cards_locked).
+# A seeded or running board's copy is never the git copy's, and a batch's own post writes bump their version.
+DERIVED_CARDS = ("_dashboard", "_trains")
+
+
+def _card_arrives(new, local):
+    """BD2: the git copy of a derived card replaces the board's only when it is newer by its own date and never puts
+    empty or placeholder rows over real ones (AGENTS.md rule 2)."""
+    if not isinstance(new, dict):
+        return False
+    if not isinstance(local, dict):
+        return True
+    if _doc_time(new) <= _doc_time(local):
+        return False
+    rows, have = new.get("rows") or [], local.get("rows") or []
+    if have and not rows:
+        return False
+    kc = _kit_cards_mod()
+    if have and kc is not None and sum(1 for r in rows if isinstance(r, dict) and kc.is_placeholder_row(r)) * 2 > len(rows):
+        return False
+    return True
+
+
 def receive(m, url=None, branch=None, token=None):
     """Fetch origin/<branch>, 3-way check changed board docs against running board server, apply atomically."""
     url = _resolve_board_url(url)
@@ -832,7 +855,7 @@ def receive(m, url=None, branch=None, token=None):
             raise ValueError("Not a board document: " + path)
         return obj
 
-    writes, new_here = [], []
+    writes, new_here, cards = [], [], []
     for path in filter(None, paths.split("\0")):
         if not path.endswith(".json"):
             continue
@@ -862,6 +885,10 @@ def receive(m, url=None, branch=None, token=None):
         local = d["data"] if d.get("exists") else None
         if new == local or new == old:
             continue
+        if coll == "posts" and doc_id in DERIVED_CARDS:
+            if new != local and _card_arrives(new, local):         # written last, unpinned: see `cards` below
+                cards.append({"op": "set", "collection": coll, "doc_id": doc_id, "data": new})
+            continue
         if new is None:
             raise Conflict("Hard deletion requires reconciliation: " + path)
         if local != old:
@@ -870,6 +897,9 @@ def receive(m, url=None, branch=None, token=None):
         if local is None:
             new_here.append(writes[-1])
 
+    # BD2: a derived card goes after the posts (each post write rebuilds it in the same batch) and unpinned (that
+    # rebuild bumps the version read above, the 409 batch_conflict on _dashboard a fresh server gave every time)
+    writes.extend(cards)
     count = len(writes)
     _mark_elsewhere([dict(w, new_here=True) for w in new_here])
     writes.append({"op": "set", "collection": "kit-receipts", "doc_id": receipt_key,
@@ -2123,12 +2153,26 @@ def board_up(who):
     return out
 
 
+def _same_board(a, b):
+    """Two board URLs name the same server (host and port; localhost and 127.0.0.1 alike)."""
+    def hp(u):
+        p = urllib.parse.urlparse(str(u or ""))
+        host = (p.hostname or "").lower()
+        return ("127.0.0.1" if host in ("localhost", "127.0.0.1", "::1") else host,
+                p.port or (443 if p.scheme == "https" else 80))
+    return hp(a) == hp(b)
+
+
 def _ensure_local_board(url):
     try:
         _board_request(url, "health")
         return True
     except Exception:
         pass
+    if not _same_board(url, local_board_url()):
+        # LG2 (Harmonize, 2026-12-04): a board named with --board-url that does not answer is not replaced by the
+        # config's own board, started on its own port: the caller says it cannot reach the board it named
+        return False
     wt = os.path.join(ROOT, ".kit", "web_takeover.py")
     if os.path.isfile(wt):
         spec = importlib.util.spec_from_file_location("kit_web_takeover", wt)
@@ -5834,11 +5878,11 @@ def redo_kind(text):
     if k:
         return k
     t = str(text or "").strip().splitlines()[0] if str(text or "").strip() else ""
-    t = re.sub(r"`[^`]*`|\([^)]*\)|\"[^\"]*\"|'[^']*'", " ", t)
-    t = re.split(r":\s", t, 1)[0]                     # the headline: what follows a colon is the detail of this one
+    t = re.sub(r"`[^`]*`|\([^)]*\)|\"[^\"]*\"|(?<!\w)'[^']*'(?!\w)", " ", t)   # BD2: an apostrophe is not a quote
+    t = re.split(r":\s", t, maxsplit=1)[0]           # the headline: what follows a colon is the detail of this one
     t = re.sub(r"\b(?:cl|m|r|d)-?\d+\w*\b|\b[\w.-]+/[\w./-]+|\b[0-9a-f]{7,}\b|\d+", " ", t, flags=re.I)
     t = re.sub(r"\b[a-z0-9]+(?:-[a-z0-9]+){3,}\b", " ", t, flags=re.I)        # a post id
-    return " ".join(re.findall(r"[a-z]+", t.lower())[:7]) or "refused"
+    return " ".join(re.findall(r"[a-z]+(?:'[a-z]+)*", t.lower())[:7]) or "refused"
 
 
 def redo_cause(fault, kind):
@@ -6011,7 +6055,10 @@ def redo_relaunch(pid, post=None, why="", root=None, now=None, db_path=None):
                "tokens": _session_tokens(root, str(p.get("session_id") or "")), "at": _iso_at(t)}
         before = [r for r in redo_rows(root, since=t - LOOP_RELAUNCH_HOURS * 3600)
                   if r.get("step") == pid and r.get("redone") == "launch"]
+        again = any(r.get("step") == pid and r.get("redone") == "launch" for r in redo_rows(root, since=t - 7 * 86400))
         _redo_write(row, root)
+        if again:                                    # LS2: this step relaunched before: the cause's count, said now, once
+            row["jit"] = redo_jit_line(redo_cause(fault, row["kind"]), root=root, now=t)
         if len(before) + 1 >= LOOP_RELAUNCHES:      # LG1: relaunched again and again: the orchestrator decides, not a third launch
             row["loop"] = {"kind": "relaunch", "why": "%s launched again %d times in %d h" % (pid, len(before) + 1, LOOP_RELAUNCH_HOURS),
                            "evidence": ["%s %s" % (r.get("at"), r.get("why")) for r in before][-4:] + ["%s %s" % (row["at"], why)],
@@ -6211,6 +6258,11 @@ def redo_cli(a):
         else:
             print("\n".join(redo_week_lines(days=a.days)) or "No redo in the last %d day(s)." % a.days)
         return 0
+    if a.action == "jit":                            # LS2: a hook's repeat, said once with its cause's count and remedy
+        line = redo_jit_line(a.cause, session=a.session)
+        if line:
+            print(line)
+        return 0
     if a.action == "reclassify":
         print(json.dumps(redo_reclassify(), ensure_ascii=False))
         return 0
@@ -6227,6 +6279,62 @@ def redo_cli(a):
         r = redo_relaunch(pid, why=a.why, db_path=a.db)
     print(json.dumps(r or {"redo": None}, ensure_ascii=False))
     return 1 if (r or {}).get("error") else 0
+
+
+# LS2 (the owner, 2026-12-04: redo information "should be just in time, shown when a command or call is being repeated"):
+# resume no longer opens with the week's redo; the moment a session repeats a command the log already counts for that
+# cause (a relaunch of a step, a done refused again, a refused board write retried), that cause's count and remedy are
+# said there, once per session and cause. The week stays one command away: `kit.py redo show`, `kit.py resume --redo`.
+REDO_REMEDY = (                                      # the kind's words -> what to do instead of running it again
+    (r"^relaunch", "do not launch it a third time: read its post's checkpoint and pieces, then continue only what is "
+                   "left, or close it (`kit.py loop <step>` when it keeps dying)"),
+    (r"board write refused", "send it once with `kit.py artifact post <step>`: it pins to the version the refusal named; "
+                             "never resend the write by hand"),
+    (r"stale board copy", "make the board reads resume prints first, then run it once"),
+    (r"behind the trunk|conflict", "merge the trunk once (`git fetch origin main && git merge origin/main`), run the "
+                                   "tests, then run it once"),
+    (r"carries", "drop the other step's commits from your branch (CL78), then run it once"),
+    (r"^intent", "send `kit.py intent <step>` before the first code commit, then done"),
+    (r"pieces still open|piece is marked", "mark each piece with `kit.py sub <step> \"<piece>\" --status done`, then done"),
+    (r"^breaks", "make the break plant a fault the check sees (`breaks: revert` is the cheap one)"),
+)
+REDO_REMEDY_DEFAULT = "do what the refusal's fix lines say before running it again: never a third time for one cause"
+
+
+def redo_remedy(kind):
+    k = str(kind or "")
+    return next((r for rx, r in REDO_REMEDY if re.search(rx, k, re.I)), REDO_REMEDY_DEFAULT)
+
+
+def _redo_jit_seen_path(root=None):
+    return os.path.join(root or ROOT, ".kit", "run", "redo", "_jit_shown.json")
+
+
+def redo_jit_line(cause, root=None, now=None, session=None, days=7, extra=0):
+    """LS2: the one line said when a session repeats a command whose cause the redo log already counts this week, or ""
+    (no row of that cause, or already said in this session). `cause`: "<fault>: <kind>"; `extra`: the occurrence under
+    way, not yet a row. Marks the cause said for `session` (default: this session's id)."""
+    try:
+        t = float(now if now is not None else time.time())
+        c = next((x for x in redo_causes(root, since=t - days * 86400) if x["cause"] == cause), None)
+        if not c:
+            return ""
+        sid = str(session if session is not None else (os.environ.get("CLAUDE_SESSION_ID") or os.environ.get("KIT_SESSION_ID")
+                                                       or "")) or "-"
+        path = _redo_jit_seen_path(root)
+        seen = _read_json(path) or {}
+        said = seen.get(sid) or []
+        if cause in said:
+            return ""
+        seen[sid] = said + [cause]
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        write_doc(path, seen)
+        n = c["count"] + int(extra or 0)
+        return "REDO, again: %s is counted %d time(s) this week (%.0f min, %s tokens; %s)%s. Remedy: %s." % (
+            cause, n, c["minutes"], "{:,}".format(c["tokens"]), ", ".join(c["steps"][:3]),
+            "; handed to step %s" % c["design"] if c.get("design") else "", redo_remedy(c["kind"]))
+    except Exception:  # noqa: BLE001 - a line that cannot be made is never a failed command
+        return ""
 
 
 def redo_week_lines(root=None, now=None, days=7):
@@ -8189,6 +8297,10 @@ def done(pid, db_path=None, root=None):
             record_refusal(pid, e, root=root)
     if err:                                          # CL89: a refused done is remembered; the one that passes logs the redo
         st = redo_refused(pid, "done", err, root=rroot)
+        if st and int(st.get("refusals") or 0) >= 2:  # LS2: done refused again: the cause's count, said now, once
+            jl = redo_jit_line(redo_cause(st.get("fault") or "its own", st.get("kind") or "refused"), root=rroot, extra=1)
+            if jl:
+                err.insert(0, jl)
         if st and st.get("loop"):
             # NL1: the same refusal twice is a loop in the kit, never a third try: the part stops and reports it
             err.insert(0, "LOOP (%s): done refused %s (%s). Stop here: do not run done again; run `python3 -I .kit/kit.py "
@@ -10815,6 +10927,8 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
         rd = redo_relaunch(pid, post=post, why=why)       # CL89: a step launched again is a redo row, by itself
         if rd and not rd.get("error"):
             out["redo"] = {k: rd[k] for k in ("fault", "kind", "minutes", "tokens")}
+            if rd.get("jit"):                     # LS2: just in time, in what the orchestrator reads back
+                out["redo_now"] = rd["jit"]
             if rd.get("raised"):
                 out["redo"]["raised"] = rd["raised"]
             if rd.get("loop"):                    # LG1: said to the orchestrator that launches it, and on the post
@@ -11029,6 +11143,8 @@ def launch_text(r):
             lines.append("Its session tests on: %s; the part runs its real-project check in a scratch local clone or read-only (never push) before Done." % ", ".join(r["consumers"]))
         else:
             lines.append("Its session tests on: %s; dry run in a local clone (never push) goes in `real_project`." % ", ".join(r["consumers"]))
+    if r.get("redo_now"):                            # LS2: a step relaunched again: its cause's count and remedy, now
+        lines.append(r["redo_now"])
     if r.get("loop"):
         lines.append("LOOP (relaunch): %s. Decide before launching it again (wait, rebase after another lands, hand to the "
                      "owner, fix the kit): `python3 -I .kit/kit.py loop %s --decide <what> --note \"...\"`." % (r["loop"]["why"], r["post"]))
@@ -12183,7 +12299,7 @@ COMMANDS = [
     ("git copy", "kit.py landing | save | checkpoint", "which steps may reach the trunk; save work in progress to wip/<branch> or checkpoint on the step's branch (CL17)"),
     ("save the board", "kit.py keep", "the board here into git, committed and pushed (git is the record)"),
     ("read the board", "kit.py resume --role orchestrator|part|clerk|review [--post P]", "what that role needs and nothing else: a session starts from it alone (lessons, launch workflow, tests, how to report)"),
-    ("memory", "kit.py lessons [--role R] [--files F...] | lessons check [--ask]", "the lessons a role needs / refuse untagged ones, ones only a project doc holds, a \"be careful\" remedy, and run every entry's check (test:, hook:, code:, refusal:): flags one whose test is gone or fails or whose code no longer exists, lists the unchecked (M7); flags two live entries that contradict and a second claim of authority, and asks which wins (M8)"),
+    ("memory", "kit.py lessons [--role R] [--files F...] | lessons check [--ask]", "the lessons a role needs / refuse untagged ones, ones only a project doc holds, a \"be careful\" remedy, and run every entry's check (test:, hook:, code:, refusal:): flags one whose test is gone or fails or whose code no longer exists, lists the unchecked (M7); flags two live entries that contradict and a second claim of authority, and asks which wins (M8); SW3: closes a live rule, observation or fix whose check passes into the archive with the commit that fixed it, flags a dead file, function, command or config key named by the memory, the hooks, the guides or the workflow file, and an archived fix whose check fails again (the stop hook runs it too, printing only changes)"),
     ("memory", "kit.py lessons replace <wins> <goes> | lesson add ... --replaces <id> | ledger observe ... --replaces <id>", "an entry replaces another: the old one goes to the archive with a pointer to its successor"),
     ("memory", "kit.py lessons review [--post] [--days N] | lessons keep <id>", "entries unconfirmed for more than kit.memory.review_days, as a question post on the board (never deleted) / say one still holds"),
     ("memory", "kit.py lesson add <id> --roles R,.. --title T --text X [--files G,..] [--from \"doc id\"]", "a lesson into the memory, tagged with its roles"),
@@ -12930,6 +13046,22 @@ def memory_checks(run=False):
     if run:
         led.write_checks_cache(ROOT, res, {e["id"]: led.entry_check_value(e) or "" for e in ents})
     return res
+
+
+def memory_sweep(close=True):
+    """SW3: the sweep's lines (kit/ledger.py sweep): live rows fixed in code closed to the archive with their commit,
+    dead names in the memory, the hooks' and guides' rules and the workflow file, the unchecked, the come-backs. Never
+    the unchecked again here: `lessons check` lists those itself."""
+    led = _load_ledger_mod()
+    if led is None or not hasattr(led, "sweep"):
+        return []
+    md = _resolve_memory_dir()
+    if not os.path.isdir(md):
+        return []
+    res = led.sweep(md, ROOT, close=close)
+    res["unchecked"] = []
+    res["failing"] = []                          # `lessons check` says a failing check as REFUSED already
+    return led.sweep_lines(res)
 
 
 def alarm_lines():
@@ -14086,7 +14218,7 @@ def checkpoint(post=None, message=None, push=False, quiet=False, on_step_branch=
             done = _local_update(url or local_board_url(), _resolve_board_token(token), "posts", post, fields) is not None
         except Exception:
             done = False
-        if not done:
+        if not done and not url:       # LG2: a board named by the caller is the only one written, never the config's
             done = _board_write("update", "posts", post, fields)
         res = dict(res, stamped=ck if done else False)
     return res
@@ -14565,7 +14697,8 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         stale = stale_handover_lines(posts, comments)
         if stale:                                     # CL62: before anything else, a hand-over never overrides the queue
             out += stale + [""]
-        out += redo_week_lines(now=now.timestamp() if hasattr(now, "timestamp") else now)   # CL89: the week's redo, first
+        # LS2: no redo block here any more (the owner, 2026-12-04: history a taking-over session cannot act on); a
+        # repeat of a counted cause is said just in time (redo_jit_line), the week by `resume --redo` or `redo show`
         try:
             ur = unacted_reviews(posts, comments, trunk_messages(), now=now)
         except Exception:  # noqa: BLE001 - a git or board hiccup never loses the resume
@@ -15203,6 +15336,8 @@ def main(argv=None):
     s.add_argument("--role", choices=list(ROLES), default=None, help="what that role needs, nothing else (CL32)")
     s.add_argument("--post", default=None, help="--role part|review: the step's post (default: this branch's)")
     s.add_argument("--full", action="store_true", help="the whole resume, not only what changed since this session's last one (M5)")
+    s.add_argument("--redo", action="store_true", help="LS2: first, this week's redo by cause (resume no longer opens with it; "
+                   "a repeat of a counted cause is said just in time)")
     s = sp.add_parser("lessons", help="the lessons a role needs (--role), or `check`: refuse untagged lessons and "
                       "lessons only a project doc holds")
     s.add_argument("action", nargs="?", choices=["list", "check", "replace", "keep", "review"], default="list")
@@ -15275,7 +15410,9 @@ def main(argv=None):
     s = sp.add_parser("redo", help="CL89: the redo log: show the rows by cause / refused|passed a command for a step (the "
                       "kit calls these itself: done, launch --continue; `sync` and `push` rows are older: CL91 removed artifact sync and the "
                       "pre-push hook refuses nothing since 854a059d) / relaunch / raise: hand each cause hit twice with no step on the board / reclassify: rows filed under an old kind")
-    s.add_argument("action", choices=["show", "refused", "passed", "relaunch", "raise", "reclassify"]); s.add_argument("--post", default="")
+    s.add_argument("action", choices=["show", "refused", "passed", "relaunch", "raise", "reclassify", "jit"]); s.add_argument("--post", default="")
+    s.add_argument("--cause", default="", help="jit: \"<fault>: <kind>\"; prints its line once a session, or nothing (LS2)")
+    s.add_argument("--session", default=None, help="jit: the session the line is said to")
     s.add_argument("--cmd", dest="redo_cmd", default="done", choices=["done", "sync", "push"]); s.add_argument("--why", default="")
     s.add_argument("--days", type=int, default=7); s.add_argument("--db", default=None); s.add_argument("--json", action="store_true")
     s = sp.add_parser("loop", help="LG1: a part stopped by a loop reports it (kind and evidence in its post, branch pushed, one line "
@@ -15864,6 +16001,8 @@ def main(argv=None):
                 print("(no board here: no local board and no git copy origin/%s%s)" % (BRANCH, "; " + _fetch_note if _fetch_note else ""))
         atexit.register(_say_source)
     if a.cmd == "resume":
+        if getattr(a, "redo", False):                 # LS2: the week's redo, only when asked
+            print("\n".join(redo_week_lines()) or "No redo in the last 7 day(s).\n")
         # the _orchestrator check is the orchestrator's (a part's own session is never named there)
         sess = a.session or (os.environ.get("CLAUDE_CODE_SESSION_ID") or os.environ.get("KIT_SESSION_ID")
                              if os.environ.get("KIT_ROLE") == "orchestrator" else None)
@@ -15897,6 +16036,9 @@ def main(argv=None):
             for r in res:
                 if r["status"] == "unchecked":
                     print("UNCHECKED: %s since %s: nothing runs it (add `check:` naming its test, hook, refusal or code)" % (r["id"], r["since"]))
+            sw = memory_sweep()                       # SW3: close what is fixed, flag dead names (the tests just ran)
+            for line in sw:
+                print(line)
             if res:
                 print(memory_line())
             if a.ask:
@@ -15908,7 +16050,7 @@ def main(argv=None):
                     print(json.dumps(ask("Memory: %d pair(s) disagree, which one wins?" % len(pairs), body,
                                          ["Leave both flagged", "I answer under the post"], "Leave both flagged", deadline,
                                          needs="direction", train="memory", priority=2), ensure_ascii=False))
-            return 1 if err or [l for l in odd if not l.startswith("REVIEW:")] else 0
+            return 1 if err or [l for l in odd if not l.startswith("REVIEW:")] or [l for l in sw if l.startswith(("DEAD", "COME BACK"))] else 0
         if a.action == "replace":
             if len(a.ids) != 2:
                 print(json.dumps({"error": "lessons replace <the one that wins> <the one that goes>"}))
