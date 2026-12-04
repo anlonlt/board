@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T19:45:22Z",
+ "created_at": "2026-12-04T19:53:16Z",
  "rows": [
   {
    "also": [],
@@ -117,7 +117,8 @@
     "RED-EM2-LEDGER-CHECKS-2",
     "RED-RESUME-ATTACHED-BOAR-2",
     "RED-LR1-LEAN-RESUME-3",
-    "q-resume-s-size-bar-keep-20-000-or-use-the"
+    "q-resume-s-size-bar-keep-20-000-or-use-the",
+    "RED-LG3-DONE-ITERATIONS"
    ],
    "parent": "",
    "part": "P-green-main",
@@ -2722,8 +2723,19 @@
    "session": "session_01AE1HGiTaE83rjdE3PkDPNQ",
    "state": "done",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-LG3-DONE-ITERATIONS",
+   "post": "red-lg3-done-red-on-main-tests-test-lg3-done-iteratio",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T19:45:22Z"
+ "updated_at": "2026-12-04T19:53:16Z"
 }
