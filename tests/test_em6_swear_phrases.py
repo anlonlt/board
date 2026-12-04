@@ -224,6 +224,30 @@ class I7Hook(unittest.TestCase):
                     os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
 
 
+class I7EntryIsTheRule(unittest.TestCase):
+    """I7 [goal]: what reaches the ledger is the rule or fact alone, a sentence a check can be written against."""
+
+    def test_stress_I7_the_ledger_entry_is_the_rule_not_the_vent(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as root:
+            os.makedirs(os.path.join(root, ".kit")); os.makedirs(os.path.join(root, ".board", "memory"))
+            old = {k: os.environ.get(k) for k in ("KIT_ROLE", "KIT_SIGNAL_DIR", "HARMONIZE_ROLE")}
+            try:
+                os.environ.pop("HARMONIZE_ROLE", None)
+                os.environ["KIT_SIGNAL_DIR"] = root
+                os.environ["KIT_ROLE"] = "part"
+                sig.on_prompt({"hook_event_name": "UserPromptSubmit", "session_id": "r1", "cwd": root,
+                               "prompt": "Why the fuck are you so slow? For fuck's sake, push after every piece, damn it."})
+                es = [e for e in led.load_entries(os.path.join(root, ".board", "memory")) if str(e.get("theme") or "").endswith("-error")]
+                self.assertEqual(len(es), 1, es)
+                self.assertIn('"Push after every piece."', es[0]["summary"])
+                for w in ("slow", "fuck", "sake", "damn", ", it"):
+                    self.assertNotIn(w, es[0]["summary"].lower())
+            finally:
+                for k, v in old.items():
+                    os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
+
+
 class I6RealData(unittest.TestCase):
     """I6 [goal]: this repo's real lessons and ledger."""
 
