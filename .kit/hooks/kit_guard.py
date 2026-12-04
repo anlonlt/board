@@ -280,32 +280,83 @@ BATCH_HOW = ("python3 -I .kit/kit.py batch run ITEMS.json (one item per kind fir
              "errors or flags pass the threshold); in Python: canary.run_batch(items, run_item, kind=...)")
 
 
+SHELLS = {"bash", "sh", "zsh", "dash"}
+FIND_EXEC = {"-exec", "-execdir", "-ok", "-okdir"}
+PYTHONS = re.compile(r"^python(\d+(\.\d+)?)?$")
+
+
+def _base(word: str) -> str:
+    return word.rsplit("/", 1)[-1]
+
+
 def _headless(words: list[str]) -> bool:
-    """True when these words start a headless agent session: `claude -p|--print`, `agy -p|--print|--prompt`."""
+    """True when these words start a headless agent session: `claude -p|--print`, `agy -p|--print|--prompt`, also
+    through `npx|bunx [...]claude-code`."""
     w = list(words)
     while w and w[0] in LEAD:
         w = w[1:]
     w = strip_prefix(w)
-    while w and w[0].rsplit("/", 1)[-1] in FANOUT | {"timeout", "nice", "stdbuf"}:
-        lead, w = w[0].rsplit("/", 1)[-1], w[1:]
+    while w and _base(w[0]) in FANOUT | {"timeout", "nice", "stdbuf"}:
+        lead, w = _base(w[0]), w[1:]
         while w and w[0].startswith("-"):
             w = w[1:]
         if lead == "timeout" and w and re.match(r"^\d+[smhd]?$", w[0]):
             w = w[1:]
+    if w and _base(w[0]) in ("npx", "bunx", "pnpx"):
+        w = [x for x in w[1:] if not x.startswith("-") or x in ("-p", "--print", "--prompt")]
+        if w and "claude-code" in w[0]:
+            w = ["claude"] + w[1:]
     if not w:
         return False
-    exe, rest = w[0].rsplit("/", 1)[-1], set(w[1:])
+    exe, rest = _base(w[0]), set(w[1:])
     return (exe == "claude" and bool({"-p", "--print"} & rest)) or (exe == "agy" and bool({"-p", "--print", "--prompt"} & rest))
 
 
 def _through_batch(seg: list[str]) -> bool:
-    return any(x.endswith("canary.py") for x in seg) or any(
-        x.endswith("kit.py") and i + 1 < len(seg) and seg[i + 1] == "batch" for i, x in enumerate(seg))
+    """The command this segment RUNS is `kit.py batch` or canary.py (after env, wrappers, python and its options); a
+    word that only mentions them (a prompt, an echo) waives nothing (CN1 review)."""
+    w = list(seg)
+    while w and w[0] in LEAD:
+        w = w[1:]
+    w = strip_prefix(w)
+    if w and PYTHONS.match(_base(w[0])):
+        w = w[1:]
+        while w and w[0].startswith("-"):
+            w = w[1:]
+    if not w:
+        return False
+    return _base(w[0]) == "canary.py" or (_base(w[0]) == "kit.py" and len(w) > 1 and w[1] == "batch")
 
 
-def batch_refusal(command: str) -> str | None:
-    """A shell loop (for/while/until, xargs, parallel) of `claude -p` sessions, or more than 3 in one command, without
-    `kit.py batch`: the reason, else None. A command that goes through kit.py batch is never refused."""
+def _inner_commands(seg: list[str]):
+    """(text or words, under_fanout) for each command this segment hands to another: `sh|bash -c '<cmd>'` anywhere
+    in it (after xargs, parallel or find -exec too), `eval ...`, and the words of `find ... -exec <cmd> ;`."""
+    fan = False
+    for i, x in enumerate(seg):
+        b = _base(x)
+        if b in FANOUT or x in FIND_EXEC:
+            fan = True
+        if b in SHELLS and "-c" in seg[i + 1:]:
+            j = seg.index("-c", i + 1)
+            if j + 1 < len(seg):
+                yield seg[j + 1], fan
+        if x in FIND_EXEC:
+            words = []
+            for y in seg[i + 1:]:
+                if y in (";", "\\;", "+"):
+                    break
+                words.append(y)
+            yield words, True
+    w = strip_prefix([x for x in seg if x not in LEAD])
+    if w and w[0] == "eval" and len(w) > 1:
+        yield " ".join(w[1:]), False
+
+
+def batch_refusal(command: str, looped: bool = False) -> str | None:
+    """A shell loop (for/while/until, xargs, parallel, find -exec) of `claude -p` sessions, or more than 3 in one
+    command, without `kit.py batch`: the reason, else None. Only a segment that runs kit.py batch or canary.py is
+    waived; a loop inside `sh -c`, `eval` or a fan-out's command is looked into. `looped`: this text is itself run
+    once per item (the command of xargs, parallel or find -exec)."""
     segs = []
     for seg in segments(command):          # shlex keeps a run of operators as one word (`);`): split there too
         cur = []
@@ -318,10 +369,10 @@ def batch_refusal(command: str) -> str | None:
                 cur.append(t)
         if cur:
             segs.append(cur)
-    if any(_through_batch(s) for s in segs):
-        return None
-    depth, launches, looped = 0, 0, 0
+    depth, launches, loops = (1 if looped else 0), 0, 0
     for seg in segs:
+        if _through_batch(seg):
+            continue
         w = list(seg)
         while w and w[0] in LEAD:
             w = w[1:]
@@ -329,18 +380,20 @@ def batch_refusal(command: str) -> str | None:
             depth += 1
         if w and w[0] == "done":
             depth = max(0, depth - 1)
-        inner = strip_prefix(w)
-        if inner and inner[0].rsplit("/", 1)[-1] in ("bash", "sh", "zsh") and "-c" in inner:
-            i = inner.index("-c")
-            if i + 1 < len(inner):
-                r = batch_refusal(inner[i + 1])
-                if r:
-                    return r
+        for inner, fan in _inner_commands(seg):
+            if isinstance(inner, list):
+                if _headless(inner):
+                    loops += 1
+                continue
+            r = batch_refusal(inner, looped=bool(fan or depth))
+            if r:
+                return r
         if _headless(seg):
             launches += 1
-            fan = any(x.rsplit("/", 1)[-1] in FANOUT for x in seg[:seg.index(next(t for t in seg if t.rsplit("/", 1)[-1] in ("claude", "agy")))])
-            looped += bool(depth or fan)
-    if looped:
+            lead = seg[:seg.index(next((t for t in seg if _base(t) in ("claude", "agy") or "claude-code" in t), seg[-1]))]
+            fan = any(_base(x) in FANOUT or x in FIND_EXEC for x in lead)
+            loops += bool(depth or fan)
+    if loops:
         return "a loop of headless agent sessions (claude -p / agy -p) without the canary"
     if launches > BURST_MAX:
         return "%d headless agent sessions in one command without the canary" % launches

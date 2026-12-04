@@ -391,6 +391,19 @@ def reflag(out):
     return changed
 
 
+def trial_done(out, trial, log):
+    """CN1 review: a trial counts as done only when its saved answer has no error and the run log does not flag it
+    contaminated; an errored or flagged one (a canary that stopped the batch) is redone by the next run."""
+    path = os.path.join(out, "answers", trial + ".json")
+    if not os.path.exists(path):
+        return False
+    try:
+        ans = _read(path)
+    except (OSError, ValueError):
+        return False
+    return not (ans or {}).get("error") and not (log.get(trial) or {}).get("contaminated")
+
+
 def run(out, model="haiku", max_turns=30, timeout=900, only=None, runner=run_one, stop_early=True):
     pl = _read(os.path.join(out, "plan.json"))
     sealed = _read(os.path.join(out, "seal.json"))
@@ -403,7 +416,7 @@ def run(out, model="haiku", max_turns=30, timeout=900, only=None, runner=run_one
     log_path = os.path.join(out, "runlog.json")
     log = _read(log_path) if os.path.exists(log_path) else {}
     todo = [t for t in pl["trials"] if not (only and t["question"] not in only)
-            and not os.path.exists(os.path.join(out, "answers", t["trial"] + ".json"))]   # a resumed run: done trials stay done
+            and not trial_done(out, t["trial"], log)]   # a resumed run: done trials stay done, failed ones are redone
 
     def arm_of(t):
         return arms[sealed["seal"][t["question"]][t["label"]]]

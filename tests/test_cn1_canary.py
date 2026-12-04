@@ -140,11 +140,47 @@ class TestI3MapAB(unittest.TestCase):
             with self.assertRaises(map_ab.Aborted):
                 map_ab.run(d, runner=self.fake(touched_for="nomap", calls=calls))
             self.assertEqual(sorted(calls), ["map", "nomap"], seed)   # never two trials of the same arm first
-            # resumed with a sound runner: the two done trials stay done, the other ten run
+            # resumed with a sound runner: the sound canary stays done, the flagged one is redone, the other ten run
             calls = []
             map_ab.run(d, runner=self.fake(calls=calls))
-            self.assertEqual(len(calls), 10, seed)
+            self.assertEqual(len(calls), 11, seed)
             self.assertEqual(len(os.listdir(os.path.join(d, "answers"))), 12)
+            self.assertEqual(self.bad_answers(d), [], seed)
+
+    def bad_answers(self, d):
+        log = _load(os.path.join(d, "runlog.json"))
+        bad = []
+        for f in sorted(os.listdir(os.path.join(d, "answers"))):
+            a, t = _load(os.path.join(d, "answers", f)), f[:-5]
+            if a.get("error") or (log.get(t) or {}).get("contaminated"):
+                bad.append(t)
+        return bad
+
+    def test_I3_a_rerun_after_a_canary_stop_redoes_the_failed_canaries(self):
+        # CN1 review, miss 1: the stop says "fix it, run again"; the rerun must not keep the canaries' broken answers
+        self.assertTrue(os.path.exists(os.path.join(ROOT, "scripts", "map_ab_key.json")))   # the real key
+        map_ab.plan(self.d, seed=8)
+        with self.assertRaises(map_ab.Aborted):
+            map_ab.run(self.d, runner=self.fake(error_for="nomap"))
+        calls = []
+        map_ab.run(self.d, runner=self.fake(calls=calls))
+        self.assertEqual(len(calls), 11)                              # the errored canary again, then the ten
+        self.assertEqual(self.bad_answers(self.d), [])
+        self.assertEqual(len(os.listdir(os.path.join(self.d, "answers"))), 12)
+
+    def test_stress_I3_a_rerun_redoes_errored_and_flagged_trials_never_sound_ones(self):
+        map_ab.plan(self.d, seed=3)
+        calls = []
+        with self.assertRaises(map_ab.Aborted):                      # every call errs: both canaries are bad
+            map_ab.run(self.d, runner=self.fake(error_for="map", touched_for="nomap", calls=calls))
+        self.assertEqual(len(calls), 2)
+        calls = []
+        map_ab.run(self.d, runner=self.fake(calls=calls))
+        self.assertEqual(len(calls), 12)                              # both redone, nothing counted as done
+        self.assertEqual(self.bad_answers(self.d), [])
+        calls = []
+        map_ab.run(self.d, runner=self.fake(calls=calls))            # a third run: all sound, nothing redone
+        self.assertEqual(calls, [])
 
 
 class TestI4TestRunner(unittest.TestCase):
@@ -209,6 +245,32 @@ class TestI5Guard(unittest.TestCase):
         self.assertIsNone(kit_guard.batch_refusal('for f in *.py; do echo $f; done; claude -p x'))
         self.assertIsNone(kit_guard.batch_refusal('git commit -m "for i in x; do claude -p y; done"'))
         self.assertIsNone(kit_guard.batch_refusal("for i in 1 2; do claude --version; done"))
+
+    def test_I5_xargs_sh_c_and_find_exec_loops_are_refused(self):
+        # CN1 review, miss 2: the usual fan-outs that need a substitution, through a shell or find
+        for c in ["seq 5 | xargs -P4 -n1 sh -c 'claude -p \"task $0\"'",
+                  "ls briefs | xargs -I{} bash -c 'claude -p \"$(cat briefs/{})\"'",
+                  "ls briefs | xargs -I {} /bin/bash -c 'timeout 600 claude --print < briefs/{}'",
+                  "cat qs | parallel -j4 sh -c 'claude -p {}'",
+                  "find briefs -name '*.md' -exec claude -p {} \\;",
+                  "find briefs -type f -execdir sh -c 'claude -p \"$1\"' _ {} +",
+                  "eval 'for i in 1 2 3; do claude -p hi; done'",
+                  "for i in 1 2; do npx -y @anthropic-ai/claude-code -p hi; done"]:
+            self.assertTrue(kit_guard.batch_refusal(c), c)
+
+    def test_stress_I5_only_the_command_run_waives_a_word_in_a_prompt_never_does(self):
+        for c in ['for i in 1 2 3 4 5; do claude -p "read canary.py"; done',
+                  'echo kit.py batch; for i in 1 2; do claude -p x; done',
+                  'for i in 1 2; do claude -p "use kit.py batch run" ; done',
+                  "seq 3 | xargs -n1 sh -c 'claude -p \"see scripts/canary.py\"'"]:
+            self.assertTrue(kit_guard.batch_refusal(c), c)
+        for c in ["python3 -I .kit/kit.py batch run items.json",
+                  "KIT_X=1 python3 scripts/canary.py run items.json",
+                  "./.kit/kit.py batch run items.json --after 2",
+                  "sh -c 'claude -p one'",                                   # one session, not a loop
+                  "find . -name '*.py' -exec grep -l 'claude -p' {} \\;",   # find of files that mention it
+                  "seq 3 | xargs -n1 sh -c 'echo $0'"]:
+            self.assertIsNone(kit_guard.batch_refusal(c), c)
 
     def test_I5_a_fourth_sub_agent_in_one_burst_is_refused_without_a_canary(self):
         d = tempfile.mkdtemp(prefix="cn1_burst_")
