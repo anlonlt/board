@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T07:04:20Z",
+ "created_at": "2026-12-04T07:04:34Z",
  "rows": [
   {
    "also": [],
@@ -2108,10 +2108,10 @@
    "post": "lr1-resume-is-a-bird-s-eye-view-the-rest-is",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T07:04:20Z"
+ "updated_at": "2026-12-04T07:04:34Z"
 }
