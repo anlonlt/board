@@ -943,6 +943,11 @@
    "bt": "2026-12-01T20:39:18Z",
    "sig": "1hh4xva.o"
   },
+  "_train-lean-resume": {
+   "at": "2026-12-04T07:13:03Z",
+   "bt": "2026-12-04T07:13:03Z",
+   "sig": "14vcfrt.p"
+  },
   "_train-map": {
    "at": "2026-12-01T20:39:18Z",
    "bt": "2026-12-01T20:39:18Z",
@@ -1637,6 +1642,11 @@
    "at": "2026-12-02T02:45:03Z",
    "bt": "2026-12-02T02:45:03Z",
    "sig": "t35qtt.gd"
+  },
+  "lr1-resume-is-a-bird-s-eye-view-the-rest-is": {
+   "at": "2026-12-04T07:13:03Z",
+   "bt": "2026-12-04T07:13:03Z",
+   "sig": "k8d4dp.1eh"
   },
   "lw1-one-board-write-per-launch-and-per-new-s": {
    "at": "2026-12-02T02:45:03Z",
