@@ -105,13 +105,15 @@
    "branch": "cl64",
    "pushed": true
   },
-  "decision": "pending",
+  "decided_at": "2026-12-04T12:23:30Z",
+  "decision": "continue",
   "evidence": [
    "merge of the trunk at 11:30",
    "merge of the trunk at 11:50",
    "merge of the trunk at 12:15"
   ],
   "kind": "trunk chase",
+  "note": "false trunk chase: other branches' merges already on main were counted (fix on branch lg2, 89b89dc4); carry on",
   "session": "7314a096-a6a7-5514-97cd-ad4c9fc9d097",
   "why": "the trunk merged into this branch 3 times in 45 min"
  },
