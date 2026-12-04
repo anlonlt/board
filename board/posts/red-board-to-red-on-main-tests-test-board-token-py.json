@@ -1,23 +1,16 @@
 {
  "artifacts": [
   ".board/map/modules/test-runner.json",
-  ".board/memory/redo/_designed.jsonl",
-  ".board/memory/redo/cl64-resume-sees-whether-a-web-part-is-alive.jsonl",
-  ".board/memory/redo/gt2-goal-test-counts-a-git-subprocess-on-thi.jsonl",
-  ".board/memory/redo/red-em2-ledg-red-on-main-tests-test-em2-ledger-checks-3.jsonl",
-  ".board/memory/redo/rf1-the-redo-log-blames-the-right-side-and-n.jsonl",
-  ".board/memory/redo/sw2-a-part-s-change-reaches-the-commands-ind.jsonl",
-  "kit/hooks/kit_loop.py",
-  "tests/test_board_token.py",
-  "tests/test_lg1_loop_guard.py"
+  "tests/test_board_token.py"
  ],
  "bars": [
   "0 red in 7 separate runs on a clean tree before the fix (3 alone at a3f82957, 2 alone on today's main, 1 through the test runner, 1 on orch6), plus 0 of 12 copies run at once on 4 cores and 0 of 9 env variants: no failing commit",
   "1 of 1 reproduction of the race: the port taken between pick and bind, the server exits in 0.1 s with Address already in use and writes no record",
-  "20 of 20 tests pass in the suite after the fix (was 17; 3 added, 1 renamed)",
+  "21 of 21 tests pass in the suite after the fix (was 17; 4 added, 1 renamed)",
+  "139 of 145 suites pass in the full parallel run (--all, 518 s); the 5 red are already red on main with their own steps, the 6th (map size bar) was this change's map trap and is fixed",
   "4 of 20 fail with the planted fault (the server writes no record), both I1 tests among them"
  ],
- "body": "No commit broke the board token suite: it passes on a clean main. It went red once in a full parallel run because one of its tests borrowed a network port that another suite could grab first. That test now lets the board server choose its own port, and if the server cannot start it says why at once.\n\n### What was measured\nThe task said red on main at a3f829575. The post's own hold says it was filed by orchestrator 6's full run on orch6, not confirmed on a clean main. On a clean worktree the suite passed every time: at a3f82957, on today's main, on orch6, 12 copies at once on 4 cores, and with each kit variable a web session sets.\n\n### The cause\n`test_the_server_writes_it_and_removes_it` bound port 0, read the port, closed the socket, then started a board server on that port. In a full run, the other suites start servers too; one can take that port in the gap. Holding the port reproduced it: the server exits with Address already in use, writes no served record, and the test waited 10 s then failed on a missing file without the reason.\n\n### The fix (test only)\nThe server is started with --port 0 and picks a free port itself; the test reads it from the server's \"listening on\" line (printed after the record is written). A server that exits first fails the test at once with its own stderr. No product code changed.\n\n### Tests\n- test_I1_the_server_writes_it_and_removes_it: the old case, race-free\n- test_stress_I1_a_neighbour_taking_and_freeing_ports_never_breaks_it: three servers in a row while a thread binds and frees 20 ports in a loop\n- test_I2_a_server_that_cannot_start_fails_at_once_with_its_reason: the port held: fails under 9 s with Address already in use\n- test_stress_I2_a_port_only_bound_not_listening_is_reported_too",
+ "body": "Green on clean main and orch6 (5 runs, 12 in parallel); proving the free-port race in test_the_server_writes_it_and_removes_it",
  "branch": "red-board-token",
  "breaks": "python3 -c \"p='kit/board/board_token.py';s=open(p).read();open(p,'w').write(s.replace('def write_served(port, token, root, env=None):\\n','def write_served(port, token, root, env=None):\\n    return None\\n',1))\"",
  "check": "python3 -m pytest -v -p no:cacheprovider tests/test_board_token.py",
@@ -37,7 +30,7 @@
   "bytes": 14737
  },
  "from": "orchestrator",
- "handoff": "- Orchestrator: land it. The branch was cut from orch6 and carries orchestrator 6's own loop-guard commit (011fa3b1, kit/hooks/kit_loop.py and tests/test_lg1_loop_guard.py) and its redo rows; nothing of another part's step.\n- The same pick a free port, close it, reuse it pattern sits in tests/test_cl48_test_guard.py, tests/test_cl16_board_in_git.py, tests/test_bw1_board_up.py, tests/test_pl1_capabilities.py, tests/test_cl44_agy_runtime.py, tests/test_m15_startup_errors.py and kit/board/test_board_local.py: each can go red the same way in a full run; the fix is the same (--port 0 and read the listening line). A planned step if one of them turns up red.\n- The map's test-runner module lists tests/test_board_token.py; no trap added: the whole map is at its 199-of-200-line bar (test_map6_modules), so the cause stays in this post.",
+ "handoff": "- Orchestrator, blocked on you: the launch branch red-board-token was cut from orch6, so it carries RED-G2F-CL89's unlanded commits and done refuses it (CL78). The fix is one commit on today's main (b40cc0560, local here, also sent to you as a patch in the Done message); the kit guard refuses the force push that would replace the remote branch. Ways: allow that one force push of red-board-token, or apply the patch on a fresh branch from main (git am) and land that.\n- The same pick a free port, close it, reuse it pattern sits in tests/test_cl48_test_guard.py, tests/test_cl16_board_in_git.py, tests/test_bw1_board_up.py, tests/test_pl1_capabilities.py, tests/test_cl44_agy_runtime.py, tests/test_m15_startup_errors.py and kit/board/test_board_local.py: each can go red the same way in a full run; the fix is the same (--port 0 and read the listening line). A planned step if one of them turns up red.\n- The map's test-runner module lists tests/test_board_token.py; no trap added: the whole map is at its 199-of-200-line bar (test_map6_modules), so the cause stays in this post.",
  "heartbeat": "2026-12-04T13:18:51Z",
  "held": {
   "at": "2026-12-04T13:13:29Z",
@@ -72,7 +65,7 @@
    {
     "goal": true,
     "id": "I4",
-    "manual": "the review reruns the suite on a clean origin/main worktree, alone and with run_all_tests.py --all",
+    "manual": null,
     "not_covered": null,
     "outside": false,
     "text": "tests/test_board_token.py passes on this repo's main, alone and in the project's full test run"
@@ -90,11 +83,28 @@
    "AGENTS.md: run the affected suites before committing, all of them with --all before a push or merge, 0 failed",
    "tasks's own: never skip, disable or delete the test to get green"
   ],
-  "updated_at": "2026-12-04T13:28:49Z"
+  "updated_at": "2026-12-04T13:17:31Z"
  },
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
  "kind": "bug",
  "launched_at": "2026-12-04T13:14:43Z",
+ "loop": {
+  "at": "2026-12-04T13:31:22Z",
+  "checkpoint": {
+   "branch": "red-board-token",
+   "pushed": false
+  },
+  "decision": "pending",
+  "evidence": [
+   "intent: written 2026-12-04T13:17:31Z, after the step's first code commit (2026-12-04T13:02:36+00:00): the intent comes first, before any code",
+   "REFUSED: branch red-board-token carries step RED-G2F-CL89-REDO-BOARD's unlanded work (`red-g2f-cl89-red-on-main-tests-test-g2f-cl89-redo-boa`, branch orch6: 3 o",
+   "REFUSED: branch red-board-token carries step RED-G2F-CL89-REDO-BOARD's unlanded work (`red-g2f-cl89-red-on-main-tests-test-g2f-cl89-redo-boa`, branch orch6: 3 o",
+   "REFUSED: branch red-board-token carries step RED-G2F-CL89-REDO-BOARD's unlanded work (`red-g2f-cl89-red-on-main-tests-test-g2f-cl89-redo-boa`, branch orch6: 3 o"
+  ],
+  "kind": "same refusal",
+  "session": "",
+  "why": "done refused 4 times"
+ },
  "not_checked": [
   "the original failure output of orchestrator 6's run: the post kept no log, so the race is the only failure mode found, not proved to be the one that happened",
   "the same pick-close-reuse pattern in 7 other suites (listed in handoff): reported, not changed"
@@ -133,7 +143,7 @@
  "task": "Goal: `tests/test_board_token.py` fails on main at a3f829575, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_board_token.py",
  "train": "green-main",
- "updated_at": "2026-12-04T13:28:49Z",
+ "updated_at": "2026-12-04T13:18:51Z",
  "verdict": "Fixed in the test: the served-token check no longer races other suites for a port, so it stays green in a full parallel run and reports a failed server start at once with its reason.",
  "work_branch": "orch6",
  "working_by": "owner"
