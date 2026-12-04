@@ -285,10 +285,23 @@ def detect(calls, merges=None, now=None):
 
 
 def trunk_merges(root, minutes=TRUNK_MINUTES):
-    """The times the trunk was merged into HEAD's branch in the last `minutes` (git, no network)."""
+    """The times the trunk was merged into HEAD's branch in the last `minutes` (git, no network).
+
+    Only merges that are not on the trunk itself count: another branch's "Merge origin/main into X" that landed on main
+    comes back with main's history at the next merge, and is not this branch going round (CL64's false stop, 2026-12-04)."""
+    rng = []
+    for ref in ("origin/main", "origin/master", "origin/trunk", "main", "master", "trunk"):
+        try:
+            ok = subprocess.run(["git", "-C", root, "rev-parse", "--verify", "-q", ref + "^{commit}"],
+                                capture_output=True, text=True, timeout=5).returncode == 0
+        except (OSError, subprocess.SubprocessError):
+            ok = False
+        if ok:
+            rng = [ref + "..HEAD"]
+            break
     try:
         r = subprocess.run(["git", "-C", root, "log", "--merges", "--first-parent", "--since=%d.minutes" % (minutes + 5),
-                            "--format=%ct %s"], capture_output=True, text=True, timeout=5)
+                            "--format=%ct %s"] + rng, capture_output=True, text=True, timeout=5)
     except (OSError, subprocess.SubprocessError):
         return []
     out = []
