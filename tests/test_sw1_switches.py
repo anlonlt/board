@@ -37,6 +37,11 @@ def load(name, rel):
 led = load("sw1_ledger", "kit/ledger.py")
 
 
+def read(path):
+    with open(path, encoding="utf-8", errors="replace") as fh:
+        return fh.read()
+
+
 def cfg(**k):
     return {"kit": k}
 
@@ -90,10 +95,10 @@ class I1TaskHookLands(unittest.TestCase):
             self.assertLess(time.monotonic() - t0, 1.5, "the start does not wait for the land")
         self.assertEqual(res, {"file": os.path.join(".kit", "run", "land", "s9.json")})
         path = os.path.join(root, res["file"])
-        self.assertEqual(json.load(open(path))["state"], "running")
+        self.assertEqual(json.loads(read(path))["state"], "running")
         self.assertEqual(ktt.land_relay(root), [], "nothing said while it runs")
         for _ in range(100):
-            if json.load(open(path)).get("state") == "done":
+            if json.loads(read(path)).get("state") == "done":
                 break
             time.sleep(0.1)
         got = ktt.land_relay(root)
@@ -134,7 +139,7 @@ class I2RealHold(unittest.TestCase):
     def test_I2_a_branch_held_because_its_step_is_not_complete_says_so(self):
         held = self.end_session([{"post": "s1", "held": True, "why": "it is not complete yet (status in progress)"}])
         self.assertEqual(held, ("s1", "it is not complete yet (status in progress)"))
-        src = open(os.path.join(ROOT, "kit", "end_session.py")).read()
+        src = read(os.path.join(ROOT, "kit", "end_session.py"))
         self.assertNotIn("waits for the review of", src)
         self.assertIn("is held: %s", src)
         # land_lines: a complete step with no review needed is complete, not "reviewed"
@@ -162,9 +167,9 @@ class I2RealHold(unittest.TestCase):
         la = load("sw1_la", "kit/landing.py")
         self.assertEqual(la.pre_push(["refs/heads/main abc refs/heads/main def"]), (0, ""))
         for rel in ("kit/hooks/kit_guard.py", "kit/landing.py"):
-            self.assertNotIn("keeps unreviewed work off the trunk", open(os.path.join(ROOT, rel)).read(), rel)
+            self.assertNotIn("keeps unreviewed work off the trunk", read(os.path.join(ROOT, rel)), rel)
         self.assertIn("refuses nothing since 854a059d", la.__doc__)
-        self.assertNotIn("it lands after its review)", open(os.path.join(ROOT, "scripts", "kit.py")).read())
+        self.assertNotIn("it lands after its review)", read(os.path.join(ROOT, "scripts", "kit.py")))
 
 
 # ------------------------------------------------------------------ I3: one review default, in one place
@@ -177,7 +182,7 @@ class I3OneDefault(unittest.TestCase):
             self.assertEqual(kit.review_mode(), "milestone")
             self.assertFalse(kit._step_needs_review(dict(STEP)))
             self.assertTrue(kit._step_needs_review(dict(STEP, review_auto=True)))
-        ins = open(os.path.join(ROOT, "install.py")).read()
+        ins = read(os.path.join(ROOT, "install.py"))
         self.assertIn('"review": {"auto": _review_auto_default()', ins)
         self.assertEqual(kit.REVIEW_AUTO_DEFAULT, "milestone")
 
@@ -191,13 +196,13 @@ class I3OneDefault(unittest.TestCase):
         r = run("--quick", "--project", "Proj", "--runtime", "agy")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         p = os.path.join(t, ".kit", "config.json")
-        c = json.load(open(p))
+        c = json.loads(read(p))
         self.assertEqual(c["kit"]["review"]["auto"], kit.REVIEW_AUTO_DEFAULT)
         c["kit"]["review"] = {"train_every": 3, "since": "2026-01-01"}
         json.dump(c, open(p, "w"))
         r = run("--update")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        rv = json.load(open(p))["kit"]["review"]
+        rv = json.loads(read(p))["kit"]["review"]
         self.assertEqual(rv, {"train_every": 3, "since": "2026-01-01", "auto": "milestone"}, "added, the rest kept")
 
     def test_stress_I3_no_review_read_names_a_default_of_its_own(self):
@@ -222,7 +227,7 @@ class I4Milestone(unittest.TestCase):
                 mock.patch.object(kit, "_board_write", side_effect=lambda *a, **k: written.append(a) or True), \
                 mock.patch.object(kit, "_step_board", return_value=(None, None)):
             try:
-                kit.step_new("tr", "M1", "a milestone", task="do it", milestone=True)
+                kit.step_new("tr", "M1", "a milestone", task="do it", milestone=True, keep_train="a test train")
             except Exception:  # noqa: BLE001 (what follows the write needs a board; the write is what is tested)
                 pass
         sets = [a for a in written if a[0] == "set" and a[1] == "posts"]
@@ -275,7 +280,7 @@ def _probe_land(mode):
     p = dict(STEP, status="in progress")
     with mock.patch.object(kit, "_kit_config", return_value=c), mock.patch.object(kit, "real_run_pending", return_value=False):
         s = kit.landing_steps({"s1": p}, git=False)
-    return (kit.lands_after_review.__wrapped__(c) if hasattr(kit.lands_after_review, "__wrapped__") else _lands(c), s[0]["held"])
+    return (_lands(c), s[0]["held"])
 
 
 def _lands(c):
@@ -385,9 +390,8 @@ def missing_commands(text, cap):
         if w in WORDS:
             continue
         if w not in cap:
-            if re.match(r"(?:python3 -I )?\.kit/kit\.py|`kit\.py", text[max(0, m.start() - 14):m.start() + 7].lstrip()[-21:]) \
-                    or text[max(0, m.start() - 1):m.start()] in ("/", "`"):
-                out.append("kit.py " + w)
+            if text[max(0, m.start() - 5):m.start()] == ".kit/" or text[max(0, m.start() - 1):m.start()] == "`":
+                out.append("kit.py " + w)             # a command as typed, never prose that mentions the file
             continue
         if cap[w] and act and act not in cap[w] and act not in WORDS:
             out.append("kit.py %s %s" % (w, act))
@@ -403,7 +407,7 @@ class I6NamedCommands(unittest.TestCase):
             for f in sorted(glob.glob(os.path.join(ROOT, pat), recursive=True)):
                 if "/vendor/" in f or os.path.basename(f).startswith("test_"):
                     continue
-                text = open(f, encoding="utf-8", errors="replace").read()
+                text = read(f)
                 if f.endswith("KIT-SCRIPTS.md"):
                     text = text.split("\n", 3)[2]              # the record keeps its history; its head says today's commands
                 for hit in missing_commands(text, cap):
@@ -418,7 +422,6 @@ class I6NamedCommands(unittest.TestCase):
         for t in ("`kit.py artifact post <id>`", "`python3 -I .kit/kit.py usage audit --since x`", "the kit.py the clone has",
                   "`kit.py step complete --land-bg`", "`kit.py redo show`"):
             self.assertEqual(missing_commands(t, cap), [], t)
-        self.assertIn("land-bg", " ".join(open(os.path.join(ROOT, "scripts", "kit.py")).read().split("--land-bg")[0:2]) + "land-bg")
 
 
 # ------------------------------------------------------------------ I8: one spelling per theme
@@ -428,7 +431,7 @@ class I8Themes(unittest.TestCase):
                      ("conflict_with_the_trunk", "conflict with the trunk")):
             self.assertEqual(led.kind_key(a), led.kind_key(b), (a, b))
         self.assertEqual(kit.theme_norm("Stale-board-copies"), led.kind_key("stale board copy"))
-        src = open(os.path.join(ROOT, "kit", "ledger.py")).read()
+        src = read(os.path.join(ROOT, "kit", "ledger.py"))
         self.assertNotIn('--train <train>`', src, "D6: a kind goes back to a step: --post")
         self.assertIn('ledger design \\"%s\\" --post <step>', src)
 
@@ -442,26 +445,28 @@ class I8Themes(unittest.TestCase):
         kinds = led.fix_kinds(m, kit_root=d, steps={}, root=d)
         self.assertEqual([(k["kind"], k["count"]) for k in kinds], [("stale board copy", 3)])
         self.assertTrue(kinds[0]["raised"])
-        line = led.first_lines(m, kit_root=d, steps={}, root=d)[0] if hasattr(led, "first_lines") else None
-        if line is not None:
-            self.assertNotIn("--train", " ".join(line))
+        first, _ = led.alarm_lines(m, kit_root=d, steps={}, root=d)
+        said = " ".join(first)
+        self.assertIn("stale board copy", said)
+        self.assertIn('--post <step>', said)
+        self.assertNotIn("--train", said)
 
 
 # ------------------------------------------------------------------ I9 [goal]: this repo's own config, texts and board
 class I9Goal(unittest.TestCase):
     def test_I9_the_real_config_texts_and_board_say_the_real_state(self):
-        real = json.load(open(os.path.join(ROOT, ".kit", "config.json")))
+        real = json.loads(read(os.path.join(ROOT, ".kit", "config.json")))
         named = ((real.get("kit") or {}).get("review") or {}).get("auto")
         with mock.patch.object(kit, "_kit_config", return_value=real):
             self.assertEqual(kit.review_mode(), named or kit.REVIEW_AUTO_DEFAULT)
         self.assertIn(kit.review_mode(real), kit.REVIEW_MODES)
         # the real guides name the default the code has
-        for rel in ("kit/claude/orchestrator.template.md", "kit/orchestrator.template.md"):
-            self.assertIn('kit.review.auto: "%s"' % kit.REVIEW_AUTO_DEFAULT, open(os.path.join(ROOT, rel)).read(), rel)
+        for rel in ("kit/claude-cli/orchestrator.template.md", "kit/orchestrator.template.md"):
+            self.assertIn('kit.review.auto: "%s"' % kit.REVIEW_AUTO_DEFAULT, read(os.path.join(ROOT, rel)), rel)
         # the real board's steps that may land: none is called reviewed unless a review said continue
         posts = {}
         for f in glob.glob(os.path.join(ROOT, ".kit", "run", "artifact", "base", "posts", "*.json")):
-            d = json.load(open(f))
+            d = json.loads(read(f))
             posts[os.path.basename(f)[:-5]] = d.get("data", d)
         with mock.patch.object(kit, "_kit_config", return_value=real):
             for pid, p in posts.items():
@@ -476,7 +481,7 @@ class I9Goal(unittest.TestCase):
                           ("kit/hooks/kit_guard.py", ".kit/hooks/kit_guard.py")):
             a, b = os.path.join(ROOT, src), os.path.join(ROOT, inst)
             if os.path.isfile(b):
-                self.assertEqual(open(a).read(), open(b).read(), "%s differs from %s" % (inst, src))
+                self.assertEqual(read(a), read(b), "%s differs from %s" % (inst, src))
 
 
 if __name__ == "__main__":
