@@ -304,3 +304,62 @@ class DoneRefuses(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FirstCodeOnThePartsBranch(unittest.TestCase):
+    """The owner, 2026-12-04: LS1 and QU1 were refused 'intent after the first code commit' for 4205a12a, another step's
+    commit on main, because done ran from the orchestrator's main and read main's history since the launch."""
+
+    def git(self, *a, env=None):
+        return subprocess.run(["git", "-C", self.d] + list(a), capture_output=True, text=True, check=True,
+                              env=dict(os.environ, **(env or {})))
+
+    def commit(self, path, at):
+        with open(os.path.join(self.d, path), "w") as fh:
+            fh.write(at)
+        self.git("add", path)
+        self.git("commit", "-q", "-m", path, env={"GIT_COMMITTER_DATE": at, "GIT_AUTHOR_DATE": at})
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.d = self.tmp.name
+        self.git("init", "-q", "-b", "main")
+        self.git("config", "user.email", "t@t")
+        self.git("config", "user.name", "t")
+        self.commit("base.py", "2026-12-04T11:00:00Z")
+        self.git("branch", "ls1")
+        self.commit("other_step.py", "2026-12-04T11:08:18Z")         # another step lands on main after the launch
+        self.git("checkout", "-q", "ls1")
+        self.commit("ls1.py", "2026-12-04T11:11:51Z")                # the part's own first code, after its intent
+        self.git("checkout", "-q", "main")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_from_main_the_parts_own_first_commit_counts(self):
+        p = {"_id": "ls1-x", "branch": "ls1", "started_at": "2026-12-04T11:05:00Z"}
+        self.assertEqual(kit._part_ref(p, self.d), "ls1")
+        head = kit._part_ref(p, self.d)
+        self.assertEqual(kit._iso_utc(kit.first_code_commit_at(self.d, p["started_at"], head=head)),
+                         kit._iso_utc("2026-12-04T11:11:51Z"))
+        # the old reading (main's HEAD) is what refused LS1 and QU1
+        self.assertEqual(kit._iso_utc(kit.first_code_commit_at(self.d, p["started_at"])), kit._iso_utc("2026-12-04T11:08:18Z"))
+
+
+class ClaimTheOrchestratorPost(unittest.TestCase):
+    """The owner, 2026-12-04: QU1 sent its Done to the retired orchestrator: `claim _orchestrator` wrote the orchestrator
+    fields but left session_id, the address a part falls back to when its own post names no owner."""
+
+    def test_claim_of_the_orchestrator_post_moves_its_session_id(self):
+        me = {"orchestrator": "s-new", "orchestrator_name": "s-new", "orchestrator_device": "web"}
+        seen = {}
+        def write(pid, fields, **kw):
+            seen.update(fields)
+            return {"ok": False}
+        with mock.patch.object(kit, "orchestrator_here", return_value=me), mock.patch.object(kit, "_owner_write", write):
+            kit.claim("_orchestrator")
+        self.assertEqual(seen.get("session_id"), "s-new")
+        seen.clear()
+        with mock.patch.object(kit, "orchestrator_here", return_value=me), mock.patch.object(kit, "_owner_write", write):
+            kit.claim("some-step")
+        self.assertNotIn("session_id", seen)                 # a step's own session stays its part's

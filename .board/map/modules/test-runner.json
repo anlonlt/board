@@ -13,7 +13,8 @@
   "scripts/kit.py",
   "scripts/run_all_tests.py",
   "tests/fixtures/*",
-  "tests/test_cl85_red_on_main.py"
+  "tests/test_cl85_red_on_main.py",
+  "tests/test_resume_attached_boards.py"
  ],
  "entries": [
   {
@@ -58,6 +59,14 @@
     "scripts/run_all_tests.py::suite_limit"
    ],
    "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  },
+  {
+   "ask": "resume reads attached boards; the suite that checks it on any host",
+   "read": [
+    "test:tests/test_resume_attached_boards.py::ResumeReadsAttachedBoards.test_agy_keeps_its_line_and_names_the_board",
+    "scripts/kit.py::_runtime_label"
+   ],
+   "by": "red-resume-a-red-on-main-tests-test-resume-attached-b"
   }
  ],
  "pipes": [
@@ -104,6 +113,13 @@
    "check": "text:tests/test_em2_ledger_checks.py::suite_limit"
   }
  ],
- "traps": [],
+ "traps": [
+  {
+   "symptom": "a suite that forces a platform with KIT_CLI is red on the trunk run (a Claude Code web session) and green on a bare machine",
+   "cause": "_runtime_label reads CLAUDE_CODE_REMOTE and CLAUDECODE before KIT_CLI, so the host's own markers win",
+   "guard": "test:tests/test_resume_attached_boards.py::SuiteIsHermeticOnAnyHost.test_stress_I1_agy_line_with_every_other_runtime_marker_set",
+   "by": "red-resume-a-red-on-main-tests-test-resume-attached-b"
+  }
+ ],
  "known_false": []
 }

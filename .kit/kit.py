@@ -3148,6 +3148,10 @@ def claim(pid, url=None, token=None):
         return {"ok": False, "post": pid, "error": "no session id here (kit.py whoami prints none): a claim needs your address"}
     fields = dict(me, claimed_at=_now_z(), review_orchestrator=me["orchestrator"],
                   review_orchestrator_name=me["orchestrator_name"], review_orchestrator_device=me["orchestrator_device"])
+    if pid == "_orchestrator":
+        # the owner, 2026-12-04: a part whose post names no owner falls back to _orchestrator.session_id; a claim
+        # that left it on the retired orchestrator sent QU1's Done there
+        fields["session_id"] = me["orchestrator"]
     r = _owner_write(pid, fields, url=url, token=token, drop=("orchestrator_unreached",))
     if r.get("ok"):
         sid = str(r["data"].get("session_id") or "")
@@ -6368,25 +6372,27 @@ def is_test_file(rel):
     return not rel.startswith(_NOT_CODE) and bool(_TEST_NAME.search(rel))
 
 
-def first_code_commit_at(root, since=None):
-    """When this step first committed code (not docs/, .kit/, .board/): the oldest of its own commits, or None."""
+def first_code_commit_at(root, since=None, head="HEAD"):
+    """When this step first committed code (not docs/, .kit/, .board/): the oldest of its own commits, or None.
+    `head`: the part's branch when done runs from another checkout (the orchestrator's trunk), so the trunk's own
+    commits since the launch are never counted as the step's (the owner, 2026-12-04: LS1 and QU1 refused for 4205a12a)."""
     base = _step_base(root) or _since_base(root, since)
     if not base:
         return None
-    r = _git_run("log", "--first-parent", "--no-merges", "--format=%cI", "%s..HEAD" % base, "--", ".",
+    r = _git_run("log", "--first-parent", "--no-merges", "--format=%cI", "%s..%s" % (base, head), "--", ".",
                  *[":!%s" % d.rstrip("/") for d in _NOT_CODE], cwd=root)
     dates = [d.strip() for d in (r.stdout or "").splitlines() if d.strip()]
     return dates[-1] if dates else None
 
 
-def _code_predates_intent_rule(root, since=None, marker="def check_intent("):
+def _code_predates_intent_rule(root, since=None, marker="def check_intent(", head="HEAD"):
     """True when this step's first code commit landed before CL76 existed in the repo's kit (so a mid-flight step that
     backfills intent and tests is not permanently blocked by a retroactive timestamp check). `marker`: the rule's own
     function (G1: `def goal_test(`), so a later rule is judged the same way."""
     base = _step_base(root) or _since_base(root, since)
     if not base:
         return False
-    r = _git_run("log", "--first-parent", "--no-merges", "--format=%H", "%s..HEAD" % base, "--", ".",
+    r = _git_run("log", "--first-parent", "--no-merges", "--format=%H", "%s..%s" % (base, head), "--", ".",
                  *[":!%s" % d.rstrip("/") for d in _NOT_CODE], cwd=root)
     shas = [s.strip() for s in (r.stdout or "").splitlines() if s.strip()]
     if not shas:
@@ -6445,9 +6451,10 @@ def check_intent(p, root=ROOT, code_at=None):
     if dup:
         err.append("intent: case id(s) used twice: %s" % ", ".join(dup))
     since = p.get("started_at") or p.get("launched_at")
-    first = code_at if code_at is not None else first_code_commit_at(root, since)
+    head = (_part_ref(p, root) or "HEAD") if code_at is None else "HEAD"
+    first = code_at if code_at is not None else first_code_commit_at(root, since, head=head)
     at, fc = _iso_utc(it.get("at")), _iso_utc(first)
-    if at and fc and fc < at and not (code_at is None and _code_predates_intent_rule(root, since)):
+    if at and fc and fc < at and not (code_at is None and _code_predates_intent_rule(root, since, head=head)):
         err.append("intent: written %s, after the step's first code commit (%s): the intent comes first, before any code" % (
             it.get("at"), first))
     if cases and all(c.get("not_covered") for c in cases):
@@ -8399,8 +8406,18 @@ def queue_lines(posts, areas=None, limit=40):
 
 def _resume_queue(posts):
     """R6, the orchestrator's resume: launch from the top; every new step re-ranks it."""
-    return ["", "## The queue (launch from the top; `kit.py queue` for all of it, a launch out of order is refused)"] + \
-        queue_lines(posts, limit=12)
+    rows = queue_lines(posts, limit=10 ** 6)
+    if rows == ["No open step."]:
+        return ["", "## The queue", "No open step."]
+    running = [ln for ln in rows if " [running] " in ln]     # RED-LR1: a running or held step is already under its
+    held = [ln for ln in rows if " [held: " in ln]           # train, and neither is launched from here
+    rest = [ln for ln in rows if ln not in running and ln not in held and not re.match(r"\(\d+ more\)$", ln)]
+    out = [_short(ln, 120) for ln in rest[:12]]               # the whole line is in `kit.py queue`
+    tail = [("%d more" % (len(rest) - 12)) if len(rest) > 12 else "",
+            ("%d running and %d held, under their trains" % (len(running), len(held))) if running or held else ""]
+    if any(tail):
+        out.append("(%s)" % "; ".join(x for x in tail if x))
+    return ["", "## The queue (launch from the top; `kit.py queue` for all of it, a launch out of order is refused)"] + out
 
 
 def queue_text(posts, areas=None):
@@ -9616,13 +9633,13 @@ def relaunch_lines(pid, p, posts=None, unknown=False):
         out.append("  last checkpoint `%s` on `%s` (%s, %s)" % (ck["sha"], ck.get("branch") or p.get("branch") or "?",
                    str(ck.get("at") or "")[:16].replace("T", " "), "pushed" if ck.get("pushed") else "NOT pushed"))
     cl = checklist_text(p)
-    out.append("  " + (cl or "no checklist on its post (no pieces): the relaunched part reads its branch's commits"))
+    out.append("  " + (cl or "no checklist: its branch's commits say where it is"))
     wait = waits_on_owner(pid, p, posts)
     if wait:
         out.append("  waits on the owner (%s): do not relaunch; his answer first" % wait)
         return out
-    out.append("  relaunch%s: `python3 -I .kit/kit.py launch %s --continue`" % (
-        " (once its session is confirmed ended: get_session on the web)" if unknown else "", pid))
+    out.append("  relaunch: `python3 -I .kit/kit.py launch %s --continue`" % pid)   # RED-LR1: the web caveat is said
+    #                                                       once, under the trains (TRAIN_NOTES), not under each step
     tr = _transcript_of(str(p.get("session_id") or ""))
     if tr:
         out.append("  or here, same machine, its transcript still exists: `claude --resume %s`" % p["session_id"])
@@ -10470,7 +10487,9 @@ def _step_location_lines(pid, p, skip_wt=None):
     loc = _step_work_locations(pid, p)
     out = []
     for b in loc["branches"][:3]:
-        ck = (" · last checkpoint `%s` (%s): %s" % (b["sha"], b["when"], b["subject"])) if b["has_own"] else " · no commits ahead of trunk yet"
+        subj = _short(str(b["subject"] or "").replace("checkpoint(%s): " % pid, "checkpoint: ", 1), 72)   # RED-LR1: the
+        ck = (" · last checkpoint `%s` (%s): %s" % (b["sha"], b["when"], subj)) if b["has_own"] else " · no commits ahead of trunk yet"
+        #                                                                     step's id is already on the line above
         out.append("  branch `%s`%s" % (b["ref"], ck))
     abs_skip = os.path.abspath(skip_wt) if skip_wt else None
     for w in loc["worktrees"]:
@@ -10537,7 +10556,7 @@ def _train_lines(posts, alive, h="##", board=None):
         out.append("%s Train %s (%d/%d done)" % (h, t, len(steps) - len(open_steps), len(steps)))
         rec = train_record(posts, t)
         if rec and str(rec.get("goal") or "").strip():
-            out.append("goal: %s%s" % (_short(rec.get("goal"), 160), " · closed to new steps" if str(rec.get("status")) == "closed" else ""))
+            out.append("goal: %s%s" % (_short(rec.get("goal"), 120), " · closed to new steps" if str(rec.get("status")) == "closed" else ""))
         for pid, p in steps:
             col = str(p.get("column") or "info").lower()
             st = str(p.get("status") or "").lower()
@@ -10569,15 +10588,22 @@ def _train_lines(posts, alive, h="##", board=None):
                     mins = int((datetime.now(timezone.utc) - datetime.strptime(last, "%Y-%m-%dT%H:%M:%SZ")
                                 .replace(tzinfo=timezone.utc)).total_seconds() // 60)
                     if mins >= 30 and "(not running)" in who:
-                        quiet = " · quiet %d min, not running: stalled (continue it from its branch)" % mins
+                        quiet = " · quiet %d min: stalled" % mins
                     elif mins >= 30:
                         quiet = " · quiet %d min: send it a save point (commit and push now)" % mins
-            out.append("- %s %s `%s` %s%s%s%s" % (box, p.get("part") or pid, pid, str(p.get("title") or "")[:80],
-                                                  (" · " + st) if st and st != "planned" else "", who, quiet))
+            out.append("- %s %s `%s` %s%s%s%s" % (box, p.get("part") or pid, pid, _short(p.get("title"), 64),
+                                                  (" · " + _short(st, 70)) if st and st != "planned" else "", who, quiet))
             if board is not None:
                 out.extend(_attached_step_detail(board, pid, p, "running" not in who or "not running" in who))
             elif st in ("planned", "in progress") or "progress" in st:
-                out.extend(_step_location_lines(pid, p))
+                loc = _step_location_lines(pid, p)
+                ck = p.get("checkpoint") if isinstance(p.get("checkpoint"), dict) else {}
+                ck_sha = str(ck.get("sha") or "")
+                relaunch = "progress" in st and sess and not sess.startswith("pending") and (
+                    alive is None or sess.startswith("session_") or sess not in alive)
+                if relaunch and ck_sha:                  # RED-LR1: the branch tip is the post's checkpoint: said once
+                    loc = [ln for ln in loc if not _same_checkpoint(ln, ck_sha)]
+                out.extend(loc)
                 if "progress" in st and sess and not sess.startswith("pending"):
                     if alive is None or sess.startswith("session_"):        # a web session: only get_session knows
                         out.extend(relaunch_lines(pid, p, posts, unknown=True))
@@ -10586,9 +10612,20 @@ def _train_lines(posts, alive, h="##", board=None):
         n_done = len(steps) - len(open_steps)
         if n_done:                                # LR1: a bird's-eye view: the history is looked up when it is needed
             cur = next((x for x in open_steps if step_state(x[1]) == "running"), open_steps[0])
-            out.append("- history (%d done): `python3 -I .kit/kit.py train %s --zoom %s` before you act on this train "
-                       "or answer about it, not now" % (n_done, t, cur[1].get("part") or cur[0]))
+            out.append("- history (%d done): `python3 -I .kit/kit.py train %s --zoom %s`" % (n_done, t, cur[1].get("part") or cur[0]))
+    if n_active:                                  # RED-LR1: what each train's lines share is said once, not per train
+        out.extend(["", TRAIN_NOTES])
     return out, n_active
+
+
+TRAIN_NOTES = ("Each train's history: look it up before you act on that train or answer about it, not now. A web step's "
+               "relaunch line: run it once get_session says its session ended.")
+
+
+def _same_checkpoint(line, sha):
+    """RED-LR1: a branch line whose last checkpoint is this commit (either sha a prefix of the other)."""
+    m = re.match(r"\s*branch `[^`]+` · last checkpoint `([0-9a-f]+)`", line)
+    return bool(m) and bool(sha) and (m.group(1).startswith(sha) or sha.startswith(m.group(1)))
 
 
 # ---------------------------------------------------------------- step states (CL28)
