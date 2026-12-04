@@ -3410,6 +3410,11 @@ def loop_report(pid, kind="", why="", evidence=None, push=True, url=None, token=
                      "refusals": 0, "minutes": 0.0, "tokens": 0, "at": loop["at"]}, root) if not _redo_off(root) else None
     except Exception:  # noqa: BLE001
         pass
+    raised = []
+    try:   # RED-G2F-CL89: a loop's row counts like any redo: a cause seen twice is handed (redo_passed/relaunch do the same)
+        raised = redo_raise(root=root) if not _redo_off(root) else []
+    except Exception as e:  # noqa: BLE001
+        raised = [{"error": str(e)}]
     for f in glob.glob(os.path.join(root or ROOT, ".kit", "run", "loop", "*.json")):   # the hook's stop is lifted: reported
         d = _read_json(f) or {}
         if d.get("stopped") and (d.get("found") or {}).get("post") == pid:
@@ -3417,7 +3422,7 @@ def loop_report(pid, kind="", why="", evidence=None, push=True, url=None, token=
             write_doc(f, d)
     p = (r.get("data") or {}) if r.get("ok") else {}
     o = step_owner(p) if p else {}
-    r.update({"loop": loop, "checkpoint": ck, "send": "Loop: check post %s" % pid, "to": (o or {}).get("address") or p.get("orchestrator")})
+    r.update({"loop": loop, "checkpoint": ck, "raised": raised, "send": "Loop: check post %s" % pid, "to": (o or {}).get("address") or p.get("orchestrator")})
     return r
 
 
@@ -3442,6 +3447,10 @@ def loop_text(r):
     ck = r.get("checkpoint") or {}
     if ck:
         out.append("  branch %s at %s%s" % (ck.get("branch"), ck.get("sha"), ", pushed" if ck.get("pushed") else ", NOT pushed: " + str(ck.get("error") or ck.get("reason") or "")))
+    for h in r.get("raised") or []:                                    # RED-G2F-CL89: a cause seen twice, handed
+        out.append("  cause seen twice: %s -> %s" % (h.get("cause") or "?", h.get("post") or "NOT handed: " + str(h.get("error"))))
+        if h.get("send"):
+            out.append("  that piece reaches the board with: %s (and the call it prints)" % h["send"])
     pc = r.get("post_calls") or []
     for c in ([pc] if isinstance(pc, str) else pc):                   # artifact_post prints its calls as one text
         out.append(c if isinstance(c, str) else "Make this call: " + json.dumps(c, ensure_ascii=False))
@@ -5901,11 +5910,11 @@ def _redo_designed(root=None):
 
 def redo_classify(row):
     """G2F-CL89: the row's fault and kind as the kit names them now, from its own `why` (a refusal row); a relaunch row
-    and a row with no text keep theirs. Rows logged before a kind was split (a refused board write filed as a conflict
+    a loop row (`kit.py loop`, its kind "loop: ..." set by LG1) and a row with no text keep theirs. Rows logged before a kind was split (a refused board write filed as a conflict
     with the trunk) are counted under the right cause."""
     r = dict(row or {})
     why = str(r.get("why") or "").strip()
-    if why and r.get("redone") != "launch":
+    if why and r.get("redone") not in ("launch", "loop"):   # RED-G2F-CL89: a loop's why quotes its refusals, not its kind
         r["fault"], r["kind"] = redo_fault(why), redo_kind(why)
     return r
 

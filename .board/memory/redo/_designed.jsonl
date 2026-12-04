@@ -15,3 +15,4 @@
 {"at": "2026-12-04T11:44:58Z", "cause": "its own: piece is marked done but not checked", "handed": true, "post": "sw1-switched-behaviours-reach-every-text-hoo"}
 {"at": "2026-12-04T11:26:52Z", "cause": "its own: check", "handed": true, "post": "red-resume-a-red-on-main-tests-test-resume-attached-b"}
 {"at": "2026-12-04T12:04:58Z", "cause": "another step: conflict with the trunk", "handed": true, "post": "lg1-any-loop-is-caught-measured-on-the-real"}
+{"at": "2026-12-04T12:31:33Z", "cause": "its own: loop: refused again", "handed": true, "post": "lg1-any-loop-is-caught-measured-on-the-real"}
