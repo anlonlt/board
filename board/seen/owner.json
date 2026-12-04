@@ -1688,6 +1688,11 @@
    "bt": "2026-12-02T02:45:03Z",
    "sig": "t35qtt.gd"
   },
+  "lg1-any-loop-is-caught-measured-on-the-real": {
+   "at": "2026-12-04T11:13:54Z",
+   "bt": "2026-12-04T11:13:54Z",
+   "sig": "12p5gah.181"
+  },
   "lr1-resume-is-a-bird-s-eye-view-the-rest-is": {
    "at": "2026-12-04T07:13:03Z",
    "bt": "2026-12-04T07:13:03Z",
@@ -1868,6 +1873,11 @@
    "bt": "2026-12-03T00:47:07Z",
    "sig": "169ukwj.i7"
   },
+  "q-two-autonomy-settings-do-nothing-wire-th": {
+   "at": "2026-12-04T11:13:54Z",
+   "bt": "2026-12-04T11:13:54Z",
+   "sig": "zz7kul.j1"
+  },
   "q-two-orchestrators-which-one-runs-the-boa": {
    "at": "2026-11-27T02:55:37.750Z",
    "sig": "16svh7x.ez",
@@ -1877,6 +1887,11 @@
    "at": "2026-12-04T11:05:52Z",
    "bt": "2026-12-04T11:05:52Z",
    "sig": "6iehw4.pm"
+  },
+  "qu2-shared-registries-can-never-conflict-and": {
+   "at": "2026-12-04T11:13:54Z",
+   "bt": "2026-12-04T11:13:54Z",
+   "sig": "12dimdk.ya"
   },
   "r1-antigravity-on-the-web-how-far-it-antigravity-app--ed2a38": {
    "at": "2026-11-27T04:39:41.341Z",
@@ -1984,6 +1999,11 @@
    "at": "2026-12-03T00:47:07Z",
    "bt": "2026-12-03T00:47:07Z",
    "sig": "8z2qmj.an"
+  },
+  "red-lr1-lean-red-on-main-tests-test-lr1-lean-resume-p": {
+   "at": "2026-12-04T11:13:54Z",
+   "bt": "2026-12-04T11:13:54Z",
+   "sig": "1s8oqum.b3"
   },
   "red-m10-fix-red-on-main-tests-test-m10-fix-kinds-py": {
    "at": "2026-12-02T02:44:22Z",

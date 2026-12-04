@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T11:12:49Z",
+ "created_at": "2026-12-04T11:20:30Z",
  "rows": [
   {
    "at": 13,
@@ -130,8 +130,23 @@
    "train": "P-no-loops"
   },
   {
-   "at": 4,
+   "at": 0,
    "key": "E",
+   "name": "No sleeping work",
+   "note": "Next: Two autonomy settings do nothing: wire them or remove them?",
+   "post": "q-two-autonomy-settings-do-nothing-wire-th",
+   "state": "you",
+   "steps": [
+    "Switched behaviours reach every text, hook and default; a config mode is proved reachable",
+    "A part's change reaches the commands index, guides, capability matrix and map module, c...",
+    "Memory, ledger and rules that name what a part fixed are closed or flagged by themselves",
+    "Two autonomy settings do nothing: wire them or remove them?"
+   ],
+   "train": "P-no-sleeping-work"
+  },
+  {
+   "at": 4,
+   "key": "F",
    "name": "Release",
    "note": "Next: Benchmark: mirror reads 12× smaller",
    "post": "demo-info-1",
@@ -147,7 +162,7 @@
   },
   {
    "at": 7,
-   "key": "F",
+   "key": "G",
    "name": "Reviews",
    "note": "Next: CL77 done: attach anlonlt/harmonize so I can run its real-project check?",
    "post": "q-cl77-done-attach-anlonlt-harmonize-so-i",
@@ -170,7 +185,7 @@
   },
   {
    "at": 4,
-   "key": "G",
+   "key": "H",
    "name": "Runners",
    "note": "Next: Antigravity on the web: how far it runs the board kit, and its profile",
    "post": "r1-antigravity-on-the-web-how-far-it-runs-t",
@@ -193,7 +208,7 @@
   },
   {
    "at": 10,
-   "key": "H",
+   "key": "I",
    "name": "Takeover",
    "note": "Next: Resume sees whether a web part is alive: never 'stalled' from an empty local list",
    "post": "cl64-resume-sees-whether-a-web-part-is-alive",
@@ -216,7 +231,7 @@
   },
   {
    "at": 0,
-   "key": "I",
+   "key": "J",
    "name": "Orchestrator: open timers only (2026-12-02 03:25)",
    "note": "",
    "post": "P-orchestrator",
@@ -228,7 +243,7 @@
   },
   {
    "at": 1,
-   "key": "J",
+   "key": "K",
    "name": "Agy",
    "note": "Next: Point _launch_line() and kit/orchestrator.template.md at kit.py launch for agy",
    "post": "a2-point-launch-line-and-kit-orchestrator-t",
@@ -241,19 +256,21 @@
   },
   {
    "at": 0,
-   "key": "K",
+   "key": "L",
    "name": "Autonomy",
    "note": "Next: The queue orders and runs steps by map modules, commands and shared ground",
    "post": "qu1-the-queue-orders-and-runs-steps-by-map-m",
    "state": "running",
    "steps": [
-    "The queue orders and runs steps by map modules, commands and shared ground"
+    "The queue orders and runs steps by map modules, commands and shared ground",
+    "Any loop is caught, measured on the real loops first: the part stops, pushes and hands...",
+    "Shared registries can never conflict, and a new one a part adds is caught before it can"
    ],
    "train": "P-autonomy"
   },
   {
    "at": 0,
-   "key": "L",
+   "key": "M",
    "name": "Board writes",
    "note": "Next: Each role writes only its own fields: a queue merged by a zero-token script, or field merges with an automatic retry",
    "post": "bw1-each-role-writes-only-its-own-fields-a-q",
@@ -265,7 +282,7 @@
   },
   {
    "at": 0,
-   "key": "M",
+   "key": "N",
    "name": "Canary",
    "note": "Next: Every batch starts with a canary and stops itself when broken",
    "post": "cn1-every-batch-starts-with-a-canary-and-sto",
@@ -277,7 +294,7 @@
   },
   {
    "at": 6,
-   "key": "N",
+   "key": "O",
    "name": "Demo",
    "note": "Next: Try replying or tapping 👍",
    "post": "demo-todo",
@@ -295,7 +312,7 @@
   },
   {
    "at": 2,
-   "key": "O",
+   "key": "P",
    "name": "Enforced memory",
    "note": "Next: Distillation runs by itself: clustering at every session end, routing by a subagent when repeats appear",
    "post": "em3-distillation-runs-by-itself-at-every-ses",
@@ -313,7 +330,7 @@
   },
   {
    "at": 8,
-   "key": "P",
+   "key": "Q",
    "name": "Green main",
    "note": "Next: Tests from partial fixes and suites over 10 minutes are deleted; the scoped run stays short",
    "post": "cl86-tests-from-partial-fixes-and-suites-over",
@@ -337,7 +354,7 @@
   },
   {
    "at": 0,
-   "key": "Q",
+   "key": "R",
    "name": "Lean resume",
    "note": "Next: Resume is a bird's-eye view",
    "post": "lr1-resume-is-a-bird-s-eye-view-the-rest-is",
@@ -349,7 +366,7 @@
   },
   {
    "at": 0,
-   "key": "R",
+   "key": "S",
    "name": "Lean start",
    "note": "Next: resume --role orchestrator opens with the hand-over and the claim",
    "post": "ls1-resume-role-orchestrator-opens-with-the",
@@ -362,7 +379,7 @@
   },
   {
    "at": 4,
-   "key": "S",
+   "key": "T",
    "name": "Map",
    "note": "Next: An agy runner double-checks MAP2: keys, tables, a rerun, what was not proved",
    "post": "map2v-an-agy-runner-double-checks-map2-keys-ta",
@@ -377,20 +394,6 @@
     "The French game's surveyed carte, measured on the owner's own requests"
    ],
    "train": "P-map"
-  },
-  {
-   "at": 0,
-   "key": "T",
-   "name": "No sleeping work",
-   "note": "Next: Switched behaviours reach every text, hook and default; a config mode is proved reachable",
-   "post": "sw1-switched-behaviours-reach-every-text-hoo",
-   "state": "running",
-   "steps": [
-    "Switched behaviours reach every text, hook and default; a config mode is proved reachable",
-    "A part's change reaches the commands index, guides, capability matrix and map module, c...",
-    "Memory, ledger and rules that name what a part fixed are closed or flagged by themselves"
-   ],
-   "train": "P-no-sleeping-work"
   },
   {
    "at": 0,
@@ -418,5 +421,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-04T11:12:49Z"
+ "updated_at": "2026-12-04T11:20:30Z"
 }
