@@ -1,5 +1,5 @@
 {
- "body": "1. run_all_tests MainCheck reruns a failing suite once, in the part's env, beside other suites: a slow suite (cl16, ~85 s) flakes and files a red step. Confirm twice, alone, on a clean origin/main worktree before record_red. 2. An open red step whose suite passes on main closes itself (at resume or the next main check). 3. step drop's recheck says it is running the suite (up to 1800 s) instead of looking hung.",
+ "body": "reading MainCheck and record_red in run_all_tests",
  "branch": "rm1",
  "column": "info",
  "created_at": "2026-12-04T12:29:38Z",
@@ -30,11 +30,12 @@
  "sources": [
   "queue helper report 2026-12-04"
  ],
+ "started_at": "2026-12-04T12:30:49Z",
  "status": "in progress",
  "task": "1. run_all_tests MainCheck reruns a failing suite once, in the part's env, beside other suites: a slow suite (cl16, ~85 s) flakes and files a red step. Confirm twice, alone, on a clean origin/main worktree before record_red. 2. An open red step whose suite passes on main closes itself (at resume or the next main check). 3. step drop's recheck says it is running the suite (up to 1800 s) instead of looking hung.",
  "title": "A red on main is confirmed on a clean main before it becomes a step, and closes itself when main is green",
  "train": "redo-log",
- "updated_at": "2026-12-04T12:30:44Z",
+ "updated_at": "2026-12-04T12:30:49Z",
  "work_branch": "main",
  "working_by": "owner"
 }
