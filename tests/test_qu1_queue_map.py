@@ -13,6 +13,7 @@ On fixture modules and a fixture board (no real board is written):
 Run via: python3 -m unittest discover -s tests -p test_qu1_queue_map.py
 """
 import importlib.util
+import json
 import os
 import subprocess
 import sys
@@ -202,6 +203,14 @@ class QueueMap(unittest.TestCase):
         }
         self.assertIn("command kit.py done", "; ".join(self.rows(posts, modules={})["B1"]["waits"]))
 
+    def test_stress_I6_a_command_in_backticks_or_before_punctuation_still_counts(self):
+        posts = {
+            "a": step("A1", "One", "(see `kit.py done`), then stop.", status="in progress", files=["a.txt"]),
+            "b": step("B1", "Two", "What kit.py done's output says; kit.py done.", created="2026-12-04T11:00:00Z",
+                      files=["b.txt"]),
+        }
+        self.assertIn("command kit.py done", "; ".join(self.rows(posts, modules={})["B1"]["waits"]))
+
     # I7 ---------------------------------------------------------------------------------------------------------------
     def test_I7_no_module_or_a_broken_one_leaves_the_queue_on_files(self):
         with tempfile.TemporaryDirectory() as d:
@@ -233,22 +242,47 @@ class QueueMap(unittest.TestCase):
         self.assertIn("the ui ground", "; ".join(r["B1"]["waits"]))
 
     # I8 [goal] --------------------------------------------------------------------------------------------------------
+    def real_posts(self):
+        """The live board as it travels in git (the board-mirror branch), read only."""
+        ref = None
+        for r in ("origin/board-mirror", "board-mirror"):
+            if subprocess.run(["git", "rev-parse", "--verify", "-q", r], cwd=str(ROOT), capture_output=True).returncode == 0:
+                ref = r
+                break
+        if ref is None:
+            self.skipTest("no board-mirror branch here")
+        names = subprocess.run(["git", "ls-tree", "--name-only", ref, "board/posts/"], cwd=str(ROOT),
+                               capture_output=True, text=True).stdout.split()
+        posts = {}
+        for n in names:
+            try:
+                posts[os.path.basename(n)[:-5]] = json.loads(subprocess.run(
+                    ["git", "show", "%s:%s" % (ref, n)], cwd=str(ROOT), capture_output=True, text=True).stdout)
+            except ValueError:
+                continue
+        return posts
+
     def test_I8_real_modules_and_board_rank_with_waits_naming_the_map(self):
         mods = self.kit.queue_modules(str(ROOT))
         self.assertGreaterEqual(len(mods), 10)
-        self.assertTrue(any(isinstance(m.get("shared"), dict) and m["shared"].get("name") == "hooks" for m in mods.values()))
-        # the real hook files are on the hooks ground, the real landing on landing
         f = self.kit.step_facts("x", step("X1", "x", "x", files=["kit/hooks/kit_stop.py", "kit/landing.py"]), {}, mods)
         self.assertEqual(sorted(f["shared"]), ["hooks", "landing"])
-        try:
-            out = subprocess.run([sys.executable, "-I", str(ROOT / "scripts" / "kit.py"), "queue"], cwd=str(ROOT),
-                                 capture_output=True, text=True, timeout=120)
-        except (OSError, subprocess.SubprocessError) as e:
-            self.skipTest("kit.py queue did not run here: %s" % e)
-        self.assertNotIn("Traceback", out.stderr)
-        if out.returncode != 0 or "waits:" not in out.stdout:
-            self.skipTest("no board with waiting steps here")
-        self.assertRegex(out.stdout, r"waits: [^\]]*(module [\w-]+: |command [\w.]+ \w|the [\w ]+ ground)")
+        posts = self.real_posts()
+        rows = self.kit.queue_rank(posts, areas={}, modules=mods)
+        self.assertGreaterEqual(len(rows), 5)
+        waits = "; ".join("; ".join(r["waits"]) for r in rows)
+        self.assertRegex(waits, r"module [\w-]+: |command [\w.]+ \w|the [\w ]+ ground")
+
+    def test_stress_I8_a_hook_step_added_to_the_real_board_holds_every_other_start(self):
+        mods = self.kit.queue_modules(str(ROOT))
+        posts = self.real_posts()
+        before = [r for r in self.kit.queue_rank(posts, areas={}, modules=mods) if r["can_start"]]
+        posts["zz-hook"] = step("ZZ9", "A hook change", "The Stop hook says why.", status="in progress",
+                                files=["kit/hooks/kit_stop.py"])
+        after = {r["id"]: r for r in self.kit.queue_rank(posts, areas={}, modules=mods)}
+        for r in before:
+            self.assertFalse(after[r["id"]]["can_start"], r["id"])
+            self.assertIn("ZZ9 runs (shares the hooks ground", "; ".join(after[r["id"]]["waits"]))
 
 
 if __name__ == "__main__":
