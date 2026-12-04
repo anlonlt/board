@@ -1,11 +1,38 @@
 {
- "body": "Reproducing the five live-data reds on main before fixing them",
- "branch": "orch7",
+ "artifacts": [
+  ".board/map/modules/hooks-guards.json",
+  ".board/map/modules/landing.json",
+  ".board/map/modules/memory.json",
+  ".board/map/modules/part-lifecycle.json",
+  ".board/memory/ledger.md",
+  ".board/memory/redo/_designed.jsonl",
+  "kit/hooks/kit_orchestrator_guard.py",
+  "kit/hooks/kit_say_it_once.py",
+  "kit/ledger.py",
+  "scripts/kit.py",
+  "tests/test_cb1_claim_batch.py",
+  "tests/test_cl16_board_in_git.py",
+  "tests/test_cl64_web_liveness.py",
+  "tests/test_cu1_one_pass.py",
+  "tests/test_ls2_redo_jit.py",
+  "tests/test_red_em2_ledger_checks_3.py"
+ ],
+ "bars": [
+  "5 of 5 suites that were red on main pass on the real data (were 0 of 5 at afdc8578)",
+  "3 of 3 of his rules from today name a check proved to fail under a break (were 0 of 3)",
+  "3 of 3 loop causes hit twice on the real redo log have their step (were 0 of 3: refused again x13, trunk chase x6, same refusal x8)",
+  "30,000 characters: the measured size a session reads inline (29,991 came back whole; 39,900 came back as a 2,000-character preview); the resume bar of 20,000 is under it",
+  "19 of 20 web parts in progress on the live board are named by resume, none said stalled; with all 127 web steps reopened, 27 named, none stalled"
+ ],
+ "body": "The five tests that were red on main pass again, on the real board, ledger and redo log, and they no longer turn red when the board changes (no web part running, steps opened or closed). Your rules of today each have a check now: a hand-written loop decision and a question asking you to choose under auto mode are refused, and the resume size limit is the measured one: about 30,000 characters is what a session reads in one go. A step that tried to send its intent before writing code is now dated from that first try, so SW3 passes.\n\n### What was red and why\n| suite | cause | fix |\n|---|---|---|\n| em2 ledger checks I1, I8; red-em2 behind trunk I1, I4 | R16, R17, R18 said `enforced_by: open`; R16/R17's guards were on the dropped branch red-em2-ledger-checks-3 only | guards adopted in a commit of this step; R18 got a measured cap and a test; each proved with `kit.py ledger design` |\n| g2f-cl89 I5 | redo_classify re-read a loop row's quoted refusal into another kind, so the loop causes were never handed on | loop rows keep their cause; loop_report raises; `kit.py redo link` linked the 3 causes to LG3 and LG2 |\n| cl64 I8 | the test required a web part in progress: false when all are archived | the test reads the lines resume prints, with none, as is, and with every web step reopened |\n| cb1 I6 | counted a removed post as running and required 2 running | it counts what running_posts counts, for any number, one or none |\n\n### Intent gate\n`kit.py intent` writes `intent_first_call` on the post at its first call that carries a filled intent, refused or not; check_intent dates the intent from the earliest of that and `intent.at`. A call with an empty form dates nothing.",
+ "branch": "cu1",
+ "breaks": "revert afdc8578",
+ "check": "python3 -m pytest -v -p no:cacheprovider tests/test_cu1_one_pass.py tests/test_cl64_web_liveness.py tests/test_cb1_claim_batch.py tests/test_g2f_cl89_redo_board.py tests/test_em2_ledger_checks.py tests/test_red_em2_behind_trunk.py tests/test_red_em2_ledger_checks_3.py",
  "checkpoint": {
-  "at": "2026-12-04T18:36:28Z",
-  "branch": "orch7",
+  "at": "2026-12-04T18:36:08Z",
+  "branch": "cu1",
   "pushed": true,
-  "sha": "e16585fe"
+  "sha": "e59a6cf31"
  },
  "column": "info",
  "created_at": "2026-12-04T17:57:53Z",
@@ -15,7 +42,48 @@
   "bytes": 15092
  },
  "from": "orchestrator",
- "heartbeat": "2026-12-04T18:36:28Z",
+ "goal_test": {
+  "at": "2026-12-04T18:38:21Z",
+  "cases": {
+   "I7": {
+    "fixtures": [
+     ".board/memory/redo/cu1-one-pass-main-green-again-the-five-live.jsonl"
+    ],
+    "pass": true,
+    "ran": 1,
+    "real": [
+     ".board/memory/ledger.md",
+     ".board/memory/redo/_designed.jsonl",
+     ".board/memory/redo/bd2-receive-seeds-a-fresh-server-from-the-re.jsonl",
+     ".board/memory/redo/board.jsonl",
+     ".board/memory/redo/bw1-each-role-writes-only-its-own-fields-a-q.jsonl",
+     ".board/memory/redo/cb1-claim-takes-several-posts-and-prints-one.jsonl",
+     ".board/memory/redo/cl16-the-board-travels-in-git-always-current.jsonl",
+     ".board/memory/redo/cl64-resume-sees-whether-a-web-part-is-alive.jsonl",
+     ".board/memory/redo/cl67-the-orchestrator-s-push-never-sends-the.jsonl",
+     ".board/memory/redo/cl81-a-part-is-refused-only-for-work-it-took.jsonl",
+     ".board/memory/redo/cl85-a-suite-red-on-main-becomes-a-step-at-on.jsonl",
+     ".board/memory/redo/cl88-on-a-project-whose-kit-hooks-live-outsid.jsonl",
+     ".board/memory/redo/cl89-every-redo-is-logged-with-its-cause-and.jsonl",
+     ".board/memory/redo/cl91-the-artifact-without-the-sync-layer-plai.jsonl",
+     ".board/memory/redo/cl92-a-conflict-only-in-the-ledger-or-the-map.jsonl",
+     ".board/memory/redo/cn1-every-batch-starts-with-a-canary-and-sto.jsonl",
+     ".board/memory/redo/em1-a-memory-entry-is-closed-only-by-a-check.jsonl",
+     ".board/memory/redo/em5-one-rule-per-topic-a-correction-rewrites.jsonl",
+     ".board/memory/redo/g1-the-owner-s-goal-is-tested-on-real-data.jsonl",
+     ".board/memory/redo/g2-re-test-by-goal-board-data-and-green-mai.jsonl"
+    ],
+    "tests": [
+     "I7Goal.test_I7_goal_the_real_ledger_and_redo_log_hold"
+    ],
+    "tests_pass": true
+   }
+  },
+  "commit": "aae860da8",
+  "pass": true
+ },
+ "handoff": "- Orchestrator: land cu1; RED-EM2-LEDGER-CHECKS-3's guards (hand_loop, asks_choice) are in it, so that branch need not land. Run the Harmonize dry run for the hook change.\n- SW3: run its done again: its post now has `intent_first_call` (12:56:45), and check_intent dates the intent from it.\n- LG3 now carries \"its own: loop: refused again\" and \"the kit: loop: same refusal\"; LG2 carries \"its own: loop: trunk chase\" (`kit.py redo link`).\n- DY1 overlaps on R18 and the loop rows: what it still owns is resume folding itself under the bar on a grown board, and the ledger refusing an owner rule written with no check.",
+ "heartbeat": "2026-12-04T18:36:08Z",
  "intent": {
   "at": "2026-12-04T18:03:35Z",
   "cases": [
@@ -98,15 +166,19 @@
   "why": "main is red on 5 suites; every part meets them; CU1 does not edit run_all_tests.py"
  },
  "loop": {
-  "at": "2026-12-04T18:36:28Z",
+  "at": "2026-12-04T18:36:08Z",
   "checkpoint": {
-   "branch": "orch7"
+   "branch": "cu1"
   },
   "decision": "pending",
-  "evidence": [],
-  "kind": "same refusal",
+  "evidence": [
+   "breaks: cu1 is in this checkout with no merge commit of its own, so `revert` cannot single out its change: write `revert <the commit it started from>` on the po",
+   "check: fails before breaks (exit 1) in a copy of the work: tests/test_red_em2_ledger_checks_3.py::I6Goal::test_I6_em2_ledger_checks_I1_and_I8_pass_on_the_real_l",
+   "intent: I7 (on this repo's real ledger, redo log and board copy, tests/test_em2_ledger_check): its test proves nothing (test_I7_goal_the_five_reds_pass_on_real_"
+  ],
+  "kind": "refused again",
   "session": "",
-  "why": ""
+  "why": "done refused 3 times"
  },
  "not_after": {
   "steps": [
@@ -119,11 +191,24 @@
   ],
   "why": "folds the red steps and IG1's gate piece; their parts are archived"
  },
+ "not_checked": [
+  "the exact time of SW3's refused first intent call was never recorded; its post carries the save hook's 12:56:45 as an upper bound, from the usage ledger's order (intent call #42 before the first Write #64)",
+  "R17's chat check reads English and French phrasings; a choice asked in other words still passes",
+  "the Harmonize dry run for the hook change is the orchestrator's"
+ ],
  "orchestrator": "session_01AE1HGk8DwxJjE5M23KmP6t",
  "orchestrator_device": "web",
  "orchestrator_name": "session_01AE1HGk8DwxJjE5M23KmP6t",
  "part": "CU1",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-12-04T18:38:22Z",
+  "branch": "cu1",
+  "commit": "aae860da8",
+  "key": "df180b236b877843",
+  "needs_real": true,
+  "sha": "aae860da8438f067c26f79160c717f5ca96b3075"
+ },
  "runner": "claude-web",
  "session_id": "session_01AE1HGiTaE83rjdE3PkDPNQ",
  "started_at": "2026-12-04T18:00:00Z",
@@ -185,6 +270,7 @@
  "task": "The owner, 2026-12-04 (chat with orchestrator 6, comment orch6-one-pass-1342): one clean pass on every problem at once costs less than many small fix parts. This part replaces the five red-on-main steps below; work from main (origin/main), never from orch6.\n\nRed on main now (checked by orchestrator 7 on origin/main afdc8578, 17:55 UTC); every failing test reads the live board, ledger or redo log:\n1. tests/test_em2_ledger_checks.py: I1 (R16 names no check) and I8. The designs for R16, R17 (on this post's predecessor RED-EM2-LEDGER-CHECKS-3) and R18 (on DY1) are recorded with no check yet: write each check (a test that fails under a break) and record it with `kit.py ledger`.\n2. tests/test_red_em2_behind_trunk.py: I1, I4 and its stress test (same cause as 1: the real ledger fails EM2).\n3. tests/test_g2f_cl89_redo_board.py: I5 and its stress test: on the real redo log, 2 causes hit twice have no step (its own: loop: refused again x7; its own: loop: trunk chase x2), and refused board writes are filed as conflicts with the trunk. Fix the filing and give each cause its step (LG3 and LG2 cover them: link them).\n4. tests/test_cl64_web_liveness.py: I8 and its stress test on the live board (StopIteration: no web part found when every part is archived). A board with no running web part must pass.\n5. tests/test_cb1_claim_batch.py: I6 on the real board (the running list differs as steps open and close). The test must hold as the board's data grows (DY1's rule: no bar raised, no data trimmed).\n6. The intent gate (IG1's piece): date a step's intent from its first intent call, a refused one included (SW3: save-hook checkpoint 12:56:45 between a refused call and the accepted 12:57:15). Then SW3 (branch sw3, already merged onto main by its end_session) passes done.\n\nFinish: `python3 scripts/run_all_tests.py --all` shows 0 failed on main, then done.\n",
  "title": "One pass: main green again, the five live-data reds and the intent gate",
  "train": "one-pass",
- "updated_at": "2026-12-04T18:36:28Z",
+ "updated_at": "2026-12-04T18:38:22Z",
+ "verdict": "Main is green on the five live-data reds: each fix holds as the board, ledger and redo log grow, R16 to R18 are enforced by checks proved to fail under a break, and the intent gate dates a step from its first intent call.",
  "working_by": "owner"
 }
