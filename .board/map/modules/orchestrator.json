@@ -4,6 +4,7 @@
   "install.py",
   "kit/board/board_cli.py",
   "kit/board/post_gate.py",
+  "kit/claude/orchestrator.template.md",
   "kit/end_session.py",
   "kit/handover.py",
   "kit/hook.py",
@@ -14,6 +15,7 @@
   "scripts/kit.py",
   "tests/test_local_leader.py",
   "tests/test_lr1_lean_resume.py",
+  "tests/test_ls1_takeover_resume.py",
   "tests/test_m16_orchestrator_errors.py",
   "tests/test_train_and_task_train.py",
   "tests/test_trains.py"
@@ -69,6 +71,19 @@
     "test:tests/test_lr1_lean_resume.py"
    ],
    "by": "lr1-resume-is-a-bird-s-eye-view-the-rest-is"
+  },
+  {
+   "ask": "LS1: a new orchestrator's first resume carries the take-over: resume --role orchestrator opens with the latest hand-over comment under _orchestrator in full and `kit.py claim _orchestrator` (which writes session_id and prints the Artifact write); the session's first own resume is whole even after web_takeover.py ran one",
+   "read": [
+    "scripts/kit.py::takeover_lines",
+    "scripts/kit.py::latest_handover",
+    "scripts/kit.py::board_orchestrator",
+    "scripts/kit.py::claim",
+    "scripts/kit.py::resume_delta",
+    "text:kit/web_takeover.py::KIT_RESUME_NO_SNAPSHOT",
+    "test:tests/test_ls1_takeover_resume.py"
+   ],
+   "by": "ls1-resume-role-orchestrator-opens-with-the"
   }
  ],
  "pipes": [
@@ -101,6 +116,18 @@
    "to": "scripts/kit.py::_board_write",
    "kind": "writes",
    "check": "test:tests/test_lr1_lean_resume.py"
+  },
+  {
+   "from": "scripts/kit.py::takeover_lines",
+   "to": "scripts/kit.py::claim",
+   "kind": "prints",
+   "check": "test:tests/test_ls1_takeover_resume.py"
+  },
+  {
+   "from": "kit/web_takeover.py",
+   "to": "scripts/kit.py::resume_delta",
+   "kind": "runs-without-snapshot",
+   "check": "test:tests/test_ls1_takeover_resume.py"
   }
  ],
  "traps": [
@@ -109,6 +136,12 @@
    "cause": "closing was manual (`kit.py trains close`) and resume printed each train's finished steps",
    "guard": "test:tests/test_lr1_lean_resume.py",
    "by": "lr1-resume-is-a-bird-s-eye-view-the-rest-is"
+  },
+  {
+   "symptom": "a taking-over orchestrator's own first `resume --role orchestrator` printed \"nothing new since 09:03\"; its claim of _orchestrator left session_id on the session it replaced, so parts and the clerk still reported there",
+   "cause": "web_takeover.py's role-less resume saved the delta base in the same file as --role orchestrator; claim() wrote only the owner fields, never session_id",
+   "guard": "test:tests/test_ls1_takeover_resume.py",
+   "by": "ls1-resume-role-orchestrator-opens-with-the"
   }
  ],
  "known_false": []
