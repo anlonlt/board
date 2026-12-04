@@ -1,6 +1,32 @@
 {
- "body": "reading kit.py artifact post and kit.py loop to scope the three fixes",
+ "artifacts": [
+  ".board/map/modules/artifact-board.json",
+  ".board/memory/redo/_designed.jsonl",
+  ".board/memory/redo/cl64-resume-sees-whether-a-web-part-is-alive.jsonl",
+  ".board/memory/redo/gt2-goal-test-counts-a-git-subprocess-on-thi.jsonl",
+  ".board/memory/redo/red-em2-ledg-red-on-main-tests-test-em2-ledger-checks-3.jsonl",
+  ".board/memory/redo/rf1-the-redo-log-blames-the-right-side-and-n.jsonl",
+  ".board/memory/redo/sw2-a-part-s-change-reaches-the-commands-ind.jsonl",
+  "kit/hooks/kit_loop.py",
+  "scripts/kit.py",
+  "tests/test_cb1_claim_batch.py",
+  "tests/test_cl62_start_now_stop.py",
+  "tests/test_lg1_loop_guard.py",
+  "tests/test_of1_orchestrator_writes.py"
+ ],
+ "bars": [
+  "orchestrator loop decision after a part wrote its post twice since the orchestrator's read: lands at the first try, 1 of 1 (the same race through the old whole-post write: refused, 1 of 1)",
+  "fields the orchestrator's write carries: only its own (1 of 1 for a decision, 3 of 3 for a hold); the part's fields standing after it: 3 of 3",
+  "claim of 3 running posts, each written by its part since: 1 read and 1 batch, 3 of 3 land, 0 refused",
+  "a part writing in the seconds between the read and the write: refused once, the same pair again lands (1 retry)",
+  "LG1's real post from the board's git copy, 12 part writes after the orchestrator's read: the decision lands at the first try; intent, bars, body, verdict and real_project unchanged, 5 of 5",
+  "bare `kit.py loop <post>`: 0 writes in 2 of 2 cases (with and without a loop found by the hook); `--kind` still records, 1 of 1",
+  "the orchestrator's resume: the limits line is line 1, before its first command, naming 3 of 3 refusals met (resume cut, a message over 200 characters, a read with no out_dir) and the bare loop"
+ ],
+ "body": "The orchestrator's own changes to a part's post (a loop decision, a claim, a hold, a hand-over) no longer fail because a part wrote the post in the meantime: each is now one fresh read followed at once by a write of only its own fields, so the part's work is never touched. Asking about a loop no longer records a false one, and the orchestrator's start lists the hooks' limits in one line, so it stops learning them by trial.\n\n### What changed\n- `_owner_write` takes `narrow`: the orchestrator's writes (loop `--decide`, `claim`, `hold` and its release, the hand-over's inherit, launch's loop record) print `artifact_fields`: one `get` (several posts: BW1's one `query`) and right after it one `update` (several: one `batch`) of only those fields, its `if_version` the version that read names. Never the post's whole delta, never the local copy's version.\n- `kit.py loop <post>` with neither `--kind` nor `--decide` is `loop_read`: it prints the loop on the post and the one the hook found, and writes nothing. The loop hook's stop line and its PreToolUse refusal name `--kind \"<kind>\"`, and only a call with `--kind` or `--decide` lifts the stop.\n- `resume --role orchestrator` opens with `hook_limits_line`: resume read whole, a message at most 200 characters (from `kit.limits.message_chars`, never over the hook's ceiling), a board read names an `out_dir` (and a list or query a `where` or `limit`), a bare loop call only reads.\n\n### CB1's claim tests, changed\nA claim of posts this container had read used to print one batch pinned to the local copy's versions, with no read: that stale pin is what refused orchestrator 6. It now prints the read and the batch, always (CB1's own fresh-container case already did): `tests/test_cb1_claim_batch.py` fills each pin from the read just before it, and its refusal cases now race a write between that read and the batch. A landed field write joins the local base (`_settle_fields`), so `artifact post` never sends it again (\"nothing to send\" still holds).\n\n### Why a read just before the write, and not a write with no pin\nArtifactData refuses every write to an existing document that carries no `if_version`, `str_replace` and `batch` included, so there is no pin-free write. An `update` merges only the fields it carries, so the part's fields were never at risk: only the stale pin refused it. Pinning to a read made a second before leaves only the gap between two consecutive calls (I5), and its retry is the same pair.",
  "branch": "of1",
+ "breaks": "revert",
+ "check": "python3 -m unittest tests.test_of1_orchestrator_writes -v",
  "checkpoint": {
   "at": "2026-12-04T13:16:25Z",
   "branch": "of1",
@@ -16,6 +42,7 @@
   "bytes": 15084
  },
  "from": "orchestrator",
+ "handoff": "The orchestrator's real-project run: on the live board, `kit.py loop <post> --decide ...` (or `claim`, `hold`) prints a get then an update whose `if_version` it fills from that get's reply; both land, and the part's fields stay. A part stopped by the loop hook now runs `kit.py loop <post> --kind \"<kind>\"` (the hook's line says so); a bare call only reads.",
  "heartbeat": "2026-12-04T13:20:44Z",
  "intent": {
   "at": "2026-12-04T13:14:22Z",
@@ -80,6 +107,10 @@
   "updated_at": "2026-12-04T13:14:22Z"
  },
  "launched_at": "2026-12-04T13:10:32Z",
+ "not_checked": [
+  "the live Artifact from an orchestrator session: this part writes only its own post; the orchestrator's real-project run (it decides, claims or holds on the live board) checks it",
+  "the delta resume (a second resume in one session) does not repeat the limits line: only the start has it"
+ ],
  "orchestrator": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
  "orchestrator_device": "web",
  "orchestrator_name": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
@@ -119,7 +150,8 @@
  "task": "Orchestrator 6, 2026-12-04, hit about 15 failed commands in 25 minutes; the owner: \"you're hitting way too many command failures. That is a huge problem\". Causes, each to become a check:\n1. Board writes refused for a stale version (6 times): `kit.py artifact post` pins to the version of the local copy, while 18 parts write their posts every minute. Fix: the orchestrator's own changes to a part's post (loop decision, claim, hold) go as a narrow `update` of only its own fields (`loop`, `orchestrator*`, `status` when held), pinned to the version it just read in the same printed pair of calls, so a part's write in between never refuses it; or a field-level write that needs no pin. Test: a part writes between the read and the write, and the orchestrator's write still lands without overwriting the part's fields.\n2. `kit.py loop <post>` with no `--decide` recorded a new loop (4 false loops): a bare call is a read, recording needs `--kind`. Test: a bare call writes nothing.\n3. Hook refusals the orchestrator met by trial (a resume piped, a message over 200 characters, a get with no out_dir): resume's orchestrator start lists these limits in one line before the first command. Test: the line is there.\n",
  "title": "The orchestrator's commands do not fail: its writes never lose to a part's, a bare loop call records nothing",
  "train": "board-writes",
- "updated_at": "2026-12-04T13:20:44Z",
+ "updated_at": "2026-12-04T13:35:57Z",
+ "verdict": "Done: the orchestrator's writes on parts' posts land at the first try even after a part wrote, a bare loop call writes nothing, and its resume opens with the hooks' limits.",
  "work_branch": "orch6",
  "working_by": "owner"
 }
