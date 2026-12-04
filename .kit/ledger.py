@@ -1592,11 +1592,14 @@ SAYS_FIX = re.compile(r"(?i)^(?:fix(?:es|ed)?\b|[\w-]+\s*:\s*fix(?:es|ed)?\b|.*\
 
 def kind_key(kind):
     """The theme a kind is counted under, one spelling per theme (SW1: the rule kit.py's theme_norm had, so a refusal and
-    the ledger count one theme the same way): lower case, hyphens and underscores as spaces, single spaces, each word's
-    plural dropped ('platform leaks' = 'platform leak', 'Stale-board-copies' = 'stale board copy')."""
+    the ledger count one theme the same way): lower case, hyphens and underscores as spaces, single spaces, the last
+    word's plural dropped ('platform leaks' = 'platform leak', 'Stale-board-copies' = 'stale board copy'; 'two copies
+    out of sync' stays as it is)."""
     words = re.sub(r"[\s_-]+", " ", str(kind or "").strip().lower()).strip(" .:;").split()
-    return " ".join(re.sub(r"ies$", "y", re.sub(r"ie$", "y", w)) if len(w) > 4 else w for w in
-                    (re.sub(r"(?<=[a-z]{3})s$", "", w) for w in words))
+    if words:
+        w = re.sub(r"(?<=[a-z]{3})s$", "", words[-1])
+        words[-1] = re.sub(r"ies$", "y", re.sub(r"ie$", "y", w)) if len(w) > 4 else w
+    return " ".join(words)
 
 
 def record_fix(memory_dir, kind, summary, source, quote="", scope="project"):
