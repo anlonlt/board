@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T13:35:00Z",
+ "created_at": "2026-12-04T13:36:54Z",
  "rows": [
   {
    "also": [],
@@ -28,6 +28,23 @@
    "prompt": "",
    "session": "",
    "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [
+    "BW1",
+    "DW1",
+    "CB1",
+    "OF1",
+    "q-of1-is-built-and-tested-may-it-move-to-a"
+   ],
+   "parent": "",
+   "part": "P-board-writes",
+   "post": "q-of1-is-built-and-tested-may-it-move-to-a",
+   "prompt": "",
+   "session": "",
+   "state": "you",
    "store": []
   },
   {
@@ -150,8 +167,7 @@
    "also": [],
    "children": [
     "NL1",
-    "q-nl1-may-the-kit-open-and-merge-a-pull-re",
-    "LG3"
+    "q-nl1-may-the-kit-open-and-merge-a-pull-re"
    ],
    "parent": "",
    "part": "P-no-loops",
@@ -295,22 +311,6 @@
    "parent": "",
    "part": "P-autonomy",
    "post": "qu1-the-queue-orders-and-runs-steps-by-map-m",
-   "prompt": "",
-   "session": "",
-   "state": "running",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [
-    "BW1",
-    "DW1",
-    "CB1",
-    "OF1"
-   ],
-   "parent": "",
-   "part": "P-board-writes",
-   "post": "dw1-every-artifact-write-the-kit-prints-has",
    "prompt": "",
    "session": "",
    "state": "running",
@@ -2739,15 +2739,15 @@
   {
    "also": [],
    "children": [],
-   "parent": "P-no-loops",
-   "part": "LG3",
-   "post": "lg3-a-part-iterating-on-done-is-never-stoppe",
+   "parent": "P-board-writes",
+   "part": "q-of1-is-built-and-tested-may-it-move-to-a",
+   "post": "q-of1-is-built-and-tested-may-it-move-to-a",
    "prompt": "",
-   "session": "session_01AE1HGktAP5x3G7C7UAkjjG",
-   "state": "running",
+   "session": "",
+   "state": "you",
    "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T13:35:00Z"
+ "updated_at": "2026-12-04T13:36:54Z"
 }
