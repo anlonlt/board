@@ -21,10 +21,10 @@
  "breaks": "revert",
  "check": "python3 -m unittest -v tests.test_sw3_memory_sweep",
  "checkpoint": {
-  "at": "2026-12-04T12:58:02Z",
+  "at": "2026-12-04T13:16:02Z",
   "branch": "sw3",
   "pushed": true,
-  "sha": "557c5170"
+  "sha": "dde84403"
  },
  "column": "info",
  "created_at": "2026-12-04T11:04:23Z",
@@ -35,7 +35,7 @@
  },
  "from": "orchestrator",
  "handoff": "- kit/ledger.py `sweep(memory_dir, root, close)` -> {closed, dead, unchecked, back, failing}; `sweep_lines` / `sweep_report` (only new lines, state in .kit/run/memory-sweep.json); `dead_refs(ref_index(root), text)` for any other text\n- a closed row: status `closed`, `closed_by: <hash> <date> (<check>)`, `closed_at`, in the archive; EM2's theme holder is never closed\n- R16, R17 and R18 stay unchecked until a step gives each a check; once their check passes and another row holds the theme, the next stop closes them\n- KIT_MEMORY_SWEEP=0 turns the stop's sweep off",
- "heartbeat": "2026-12-04T12:58:50Z",
+ "heartbeat": "2026-12-04T13:16:02Z",
  "intent": {
   "at": "2026-12-04T12:57:15Z",
   "cases": [
@@ -110,6 +110,20 @@
  "landed": "e1ed33100375fb1819fecbad4e702efcbfc254ab",
  "landed_at": "2026-12-04T12:46:45Z",
  "launched_at": "2026-12-04T12:46:04Z",
+ "loop": {
+  "at": "2026-12-04T13:16:02Z",
+  "checkpoint": {
+   "branch": "sw3"
+  },
+  "decision": "pending",
+  "evidence": [
+   "13:15:25 timeout 1200 python3 -I .kit/kit.py done sw3-memory-ledger-and-rules-that-name-w -> NOT READY: fix: intent: written 2026-12-04T12:57:15Z, after the step's",
+   "13:15:58 timeout 1200 python3 -I .kit/kit.py done sw3-memory-ledger-and-rules-that-name-w -> NOT READY: fix: intent: written 2026-12-04T12:57:15Z, after the step's"
+  ],
+  "kind": "same refusal",
+  "session": "c3b50d12-640d-5785-aa05-a62a4366d159",
+  "why": "kit:kit:done refused the same way 2 times"
+ },
  "not_checked": [
   "the real-project run on anlonlt/harmonize is the orchestrator's (the change touches a hook)"
  ],
@@ -151,7 +165,7 @@
  "task": "Memory that names something a part already fixed is noise that steers sessions wrong. `kit.py lessons check` covers the memory entries (today: K5 fails its own check, test_launch AttachedBoardFromConfig; K3 has no check). Extend it to the ledger (.board/memory/ledger.md and archive), the rules the hooks and guides print, and the workflow file: an entry whose check passes because the problem is fixed in code is closed (moved to archive with the commit that fixed it); one that names a file, function, command or config key that no longer exists is flagged; one with no check is listed. Run it at session end (the stop hook, zero model tokens) and print only changes. Fix K5 (its test or the entry) and give K3 a check. Tests: a fixture ledger with a fixed entry, a dead reference and an unchecked one.\n",
  "title": "Memory, ledger and rules that name what a part fixed are closed or flagged by themselves",
  "train": "no-sleeping-work",
- "updated_at": "2026-12-04T13:15:44Z",
+ "updated_at": "2026-12-04T13:16:02Z",
  "verdict": "Done: the stop hook sweeps the memory with no model call, closing fixed rows and flagging dead names and unchecked entries once; K5 and K3 now pass their checks and this repo shows no dead name.",
  "work_branch": "main",
  "working_by": "owner"
