@@ -381,6 +381,23 @@ def _inner_commands(seg: list[str]):
                     break
                 words.append(y)
             yield words, True
+    for i, x in enumerate(seg):            # GNU parallel runs its command, or its ::: arguments, through a shell
+        if _base(x) != "parallel":
+            continue
+        rest = seg[i + 1:]
+        while rest and rest[0].startswith("-") and rest[0] != "--":
+            opt, rest = rest[0], rest[1:]
+            if opt in VALUE_OPTS["parallel"] and rest:
+                rest = rest[1:]
+        if rest and rest[0] == "--":
+            rest = rest[1:]
+        if rest and rest[0] == ":::":          # no command: each argument is one
+            for a in rest[1:]:
+                if a in (":::", "::::", ":::+"):
+                    break
+                yield a, True
+        elif rest and " " in rest[0]:          # a quoted command: 'claude -p {}'
+            yield rest[0], True
     w = strip_prefix([x for x in seg if x not in LEAD])
     if w and w[0] == "eval" and len(w) > 1:
         yield " ".join(w[1:]), False

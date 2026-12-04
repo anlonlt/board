@@ -313,6 +313,29 @@ class TestI5Guard(unittest.TestCase):
                   "bash -lc 'claude -p once'", "seq 3 | xargs -n 1 sh -c 'echo $0'"]:
             self.assertIsNone(kit_guard.batch_refusal(c), c)
 
+    def test_I5_parallel_s_quoted_command_and_command_arguments_are_refused(self):
+        # CN1 review 3: GNU parallel runs its quoted command, or its ::: arguments when it has no command, in a shell
+        for c in ["seq 4 | parallel -j4 'claude -p {}'",
+                  "parallel -j 4 \"claude -p {}\" ::: a b c d",
+                  "parallel ::: 'claude -p a' 'claude -p b' 'claude -p c' 'claude -p d'"]:
+            self.assertTrue(kit_guard.batch_refusal(c), c)
+        self.assertIsNone(kit_guard.batch_refusal("parallel -j 4 gzip ::: a b"))
+
+    def test_I5_the_review_3_shapes_script_finds_no_miss_on_this_checkout(self):
+        script = os.path.join(ROOT, "scripts", "review", "CR-cn1-every-batch-starts-with-a-canary-and-sto-3-guard-shapes.py")
+        r = subprocess.run([sys.executable, "-I", script, ROOT], capture_output=True, text=True, timeout=120)
+        self.assertEqual(r.returncode, 0, r.stdout[-2000:] + r.stderr[-1000:])
+        self.assertIn("0 misses of 25", r.stdout)
+
+    def test_stress_I5_parallel_with_options_separators_and_harmless_quoted_commands(self):
+        for c in ["parallel --jobs 4 -k -- 'timeout 600 claude --print {}' ::: a b",
+                  "parallel -j2 ::: 'echo hi' 'claude -p x'",
+                  "ls | parallel 'agy -p \"$(cat {})\"'"]:
+            self.assertTrue(kit_guard.batch_refusal(c), c)
+        for c in ["parallel 'gzip -9 {}' ::: a b", "parallel ::: 'echo a' 'echo b'",
+                  "echo \"parallel 'claude -p {}'\"", "parallel -j 4 wc -l ::: 'claude -p' notes"]:
+            self.assertIsNone(kit_guard.batch_refusal(c), c)
+
     def test_I5_a_fourth_sub_agent_in_one_burst_is_refused_without_a_canary(self):
         d = tempfile.mkdtemp(prefix="cn1_burst_")
         self.addCleanup(shutil.rmtree, d, ignore_errors=True)
