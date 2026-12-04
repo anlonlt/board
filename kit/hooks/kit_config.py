@@ -125,14 +125,65 @@ def read_refusal(ti):
     if act not in ("get", "list", "query") or not board_call(ti):
         return None
     q = ti.get("query") if isinstance(ti.get("query"), dict) else {}
+    mcp = mcp_input(ti)
+    if mcp is not None:
+        # the harness gives an MCP data call (db_get/db_list/db_query) to hooks as ArtifactData, its own input under
+        # `mcp_call`: that tool has no `out_dir` (the reply hook saves its documents to files instead, save_mcp_docs)
+        q = mcp
     miss = []
-    if not str(ti.get("out_dir") or "").strip():
+    if mcp is None and not str(ti.get("out_dir") or "").strip():
         miss.append("no `out_dir`")
     if act in ("list", "query") and not q.get("where") and not q.get("limit") and not q.get("cursor"):
         miss.append("no `where` nor `limit`")
     if not miss:
         return None
     return "a %s of %s with %s" % (act, ti.get("collection"), " and ".join(miss))
+
+
+def mcp_input(ti):
+    """The MCP tool's own input when the harness wrapped an MCP data call as ArtifactData (`mcp_call`), else None."""
+    m = ti.get("mcp_call") if isinstance(ti, dict) else None
+    return (m.get("tool_input") or {}) if isinstance(m, dict) else None
+
+
+def _mcp_docs(text):
+    """[{id, version, data}] of the documents an MCP db_get/db_list/db_query reply returns, one JSON object a line."""
+    out, cand = [], []
+    try:                                              # the reply as one object: {"docs": [...]} (seen 2026-12-04)
+        whole = json.loads(str(text or "").strip())
+        cand = list(whole.get("docs") or []) if isinstance(whole, dict) else []
+    except ValueError:
+        pass
+    for line in str(text or "").splitlines():          # or one JSON object a line, as the tool's description says
+        line = line.strip()
+        if line.startswith("{"):
+            try:
+                cand.append(json.loads(line))
+            except ValueError:
+                pass
+    for d in cand:
+        if isinstance(d, dict) and d.get("id") and isinstance(d.get("version"), int) and isinstance(d.get("data"), dict):
+            out.append({"id": str(d["id"]), "version": d["version"], "data": d["data"]})
+    return out
+
+
+def save_mcp_docs(base, ti, text):
+    """[(doc_id, version, path)]: the documents of an MCP data read, saved where ArtifactData's `out_dir` puts them
+    (base/in/<collection>/<id>.json, {id, version, data}), so `kit.py artifact read` loads them the same way."""
+    coll = str(ti.get("collection") or (mcp_input(ti) or {}).get("collection") or "").strip("/")
+    if not coll or ".." in coll.split("/"):
+        return []
+    d = os.path.join(base, "in", *coll.split("/"))
+    out = []
+    for doc in _mcp_docs(text):
+        if "/" in doc["id"] or doc["id"] in (".", ".."):
+            continue
+        os.makedirs(d, exist_ok=True)
+        path = os.path.join(d, doc["id"] + ".json")
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(doc, fh, ensure_ascii=False, indent=1)
+        out.append((doc["id"], str(doc["version"]), path))
+    return out
 
 
 SEEN = "seen.json"
@@ -234,8 +285,9 @@ def seen_record(base, ti, resp, error=False):
         d["read_at"] = _time.time()                   # CL91: a board read was made (an empty answer is fresh too)
     if act in ("get", "list", "query"):
         saved = set()
-        for did, ver, path in _saved_files(resp) or _SAVED.findall(text):
-            out = _real(ti.get("out_dir"))
+        mcp_saved = save_mcp_docs(base, ti, text) if mcp_input(ti) is not None and not error else []
+        for did, ver, path in mcp_saved or _saved_files(resp) or _SAVED.findall(text):
+            out = _real(ti.get("out_dir") or (os.path.join(base, "in") if mcp_saved else ""))
             rel = os.path.relpath(_real(path), out) if out else ""
             coll = os.path.dirname(rel).replace(os.sep, "/") if rel and not rel.startswith("..") else str(
                 ti.get("collection") or "")

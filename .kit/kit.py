@@ -2337,8 +2337,27 @@ def read_due():
 stale_copy = read_due
 
 
+def mcp_query_of(c):
+    """The same read as the MCP tool `db_query` takes it (a session with no ArtifactData tool; its reply hook saves the
+    documents where out_dir would, kit_config.save_mcp_docs), or None for any call but a query."""
+    if c.get("action") != "query":
+        return None
+    q = c.get("query") if isinstance(c.get("query"), dict) else {}
+    m = {"slug": c.get("url"), "collection": c.get("collection")}
+    if q.get("where"):
+        m["where"] = [{"field": w[0], "op": w[1], "value": w[2]} for w in q["where"] if isinstance(w, (list, tuple)) and len(w) == 3]
+    if q.get("limit"):
+        m["limit"] = q["limit"]
+    return m
+
+
 def calls_text(calls, then):
-    lines = ["- `ArtifactData` %s" % json.dumps(c, ensure_ascii=False) for c in calls]
+    lines = []
+    for c in calls:
+        lines.append("- `ArtifactData` %s" % json.dumps(c, ensure_ascii=False))
+        m = mcp_query_of(c)
+        if m:
+            lines.append("  no ArtifactData tool here: `mcp__claude-artifacts__db_query` %s" % json.dumps(m, ensure_ascii=False))
     return "\n".join(lines) + "\n\nThen: %s\n" % then
 
 
