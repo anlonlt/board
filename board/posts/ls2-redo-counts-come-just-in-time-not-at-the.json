@@ -96,6 +96,11 @@
   "updated_at": "2026-12-04T12:07:50Z"
  },
  "kind": "feature",
+ "loop": {
+  "decided_at": "2026-12-04T12:23:04Z",
+  "decision": "continue",
+  "note": "false trunk chase: merges of other branches landed on main were counted (fixed on branch lg2, 89b89dc4); carry on"
+ },
  "part": "LS2",
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
