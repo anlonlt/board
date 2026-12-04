@@ -39,13 +39,14 @@
    "was": "memory:design-gate"
   },
   {
-   "ask": "M19: the owner's corrections are logged for every role (part, review, clerk, orchestrator) with the role in the ledger entry (kit_owner_signal.py); done refuses a post whose handoff, not_checked or body names work to do that is not a planned step or marked `| not a step: <why>` (found_work); promised_steps reads every role's comments and posts; EM5: a message that is only swearing is not logged, a correction keeps the mistake without the swear words (mistake_of); EM6: an oath goes whole with what it holds (\"for fuck's sake\", \"damn it\", \"holy shit\", \"oh my god\", his French ones: SWEAR_PHRASE), so the sentence left reads as his",
+   "ask": "M19: the owner's corrections are logged for every role (part, review, clerk, orchestrator) with the role in the ledger entry (kit_owner_signal.py); done refuses a post whose handoff, not_checked or body names work to do that is not a planned step or marked `| not a step: <why>` (found_work); promised_steps reads every role's comments and posts; EM5: a message that is only swearing is not logged, a correction keeps the mistake without the swear words (mistake_of); EM6: an oath goes whole with what it holds (\"for fuck's sake\", \"damn it\", \"holy shit\", \"oh my god\", his French ones: SWEAR_PHRASE), so the sentence left reads as his; EM6 I7: a sentence or clause that only vents (\"why the fuck are you so slow\": VENT_WORDS, _vents) is never logged, only instructions or facts",
    "read": [
     "test:tests/test_m19_found_work.py",
     "kit/hooks/kit_owner_signal.py::mistake_of",
     "test:tests/test_em5_one_rule_per_topic.py::test_stress_I4_the_real_o83_to_o85_messages",
     "text:kit/hooks/kit_owner_signal.py::SWEAR_PHRASE",
-    "test:tests/test_em6_swear_phrases.py"
+    "test:tests/test_em6_swear_phrases.py",
+    "kit/hooks/kit_owner_signal.py::_vents"
    ],
    "by": "m19-any-role-s-correction-is-logged-and-foun",
    "was": "rule:found-work-planned"

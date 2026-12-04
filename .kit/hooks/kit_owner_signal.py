@@ -77,6 +77,27 @@ SWEAR_PHRASE = re.compile(
     r"[çc]a (?:me )?fait chier|fait chier|putain\w*|bordel|merde\w*|connard\w*|connasse\w*|abruti\w*"
     r")(?![\w'’])", re.I)
 MIN_WORDS = 3
+# EM6 I7 (the owner, via orchestrator 6, 2026-12-04: "an insult or frustration-only sentence (\"why the fuck are you so
+# slow\") is never logged as a rule. Only instructions or facts are"): a sentence made only of these words says how he
+# feels, not what to do or what is so; it is skipped, and the next sentence that says something is the one kept
+VENT_WORDS = frozenset((
+    "you", "a", "an", "are", "what", "or", "i", "me", "it", "so", "then",
+    "why", "how", "is", "was", "were", "be", "being", "am", "i'm", "you're", "your", "what's", "this", "that", "the", "of",
+    "with", "at", "all", "just", "such", "really", "always", "still", "again", "today", "ever", "now", "yet", "even", "too",
+    "very", "completely", "totally", "absolutely", "seriously", "honestly", "man", "come", "on", "do", "does", "don't",
+    "doesn't", "never", "learn", "get", "time", "every", "wrong", "slow", "slowly", "useless", "lazy", "bad", "terrible",
+    "awful", "annoying", "hopeless", "pathetic", "careless", "sloppy", "clueless", "incompetent", "ridiculous",
+    "unbelievable", "insane", "joke", "kidding", "serious", "tired", "sick", "fed", "up", "frustrating", "exhausting",
+    "useless", "worthless", "unreliable", "dense", "thick", "hard", "difficult", "impossible", "work", "with", "anything",
+    "can't", "cannot", "believe", "god", "please", "oh", "ugh", "wow", "here", "we", "go", "same", "thing", "shit", "fuck"))
+
+LINKS = frozenset(("so", "then", "and", "but", "ok", "okay", "well", "now", "also"))
+
+
+def _vents(clause):
+    """EM6 I7: a clause made only of VENT_WORDS, with at least one that is not a mere link ("so then," stays)."""
+    ws = [w.lower().replace("’", "'") for w in re.findall(r"[A-Za-z][A-Za-z'’-]*", clause)]
+    return bool(ws) and all(w in VENT_WORDS for w in ws) and not all(w in LINKS for w in ws)
 
 
 def mistake_of(prompt):
@@ -90,9 +111,16 @@ def mistake_of(prompt):
         clean = re.sub(r",(?:\s*,)+", ",", clean).strip(" ,;:-")
         clean = re.sub(r"[,;:]+\s*([?!.])", r"\1", clean)          # EM6: "again, damn it." is "again.", never "again,."
         clean = re.sub(r"([?!.])[?!.]+", r"\1", clean)
+        # EM6 I7: a clause that only vents ("You're hopeless, run the tests") goes, the instruction stays
+        parts = re.split(r"(?<=[,;:])\s+", clean)
+        keep = [c for c in parts if not _vents(c)]
+        if keep and len(keep) < len(parts):
+            clean = " ".join(keep).strip(" ,;:-")
+            clean = re.sub(r"[,;:]+\s*$", "", clean)
+            if parts[-1] not in keep and re.search(r"[?!.]$", parts[-1]) and not re.search(r"[?!.]$", clean):
+                clean += parts[-1][-1]
         words = re.findall(r"[A-Za-z][A-Za-z'’-]*", clean)
-        if len(words) >= MIN_WORDS and not all(w.lower() in ("you", "a", "an", "are", "what", "or", "i", "me", "it", "so", "then")
-                                               for w in words):
+        if len(words) >= MIN_WORDS and not all(w.lower().replace("’", "'") in VENT_WORDS for w in words):
             return clean[:1].upper() + clean[1:]
     return ""
 

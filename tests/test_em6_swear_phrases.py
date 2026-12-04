@@ -181,6 +181,49 @@ class I5CountLineNamesTheFlag(unittest.TestCase):
             self.assertEqual(len([x for x in les]), len([l for l in full.splitlines() if l.startswith("- **")]), role)
 
 
+class I7VentingIsNeverARule(unittest.TestCase):
+    """I7 (the owner, via orchestrator 6): an insult or frustration-only sentence is never logged as a rule; only
+    instructions or facts are."""
+
+    VENTS = ("why the fuck are you so slow", "Why are you so fucking useless today?", "What the fuck is wrong with you?",
+             "I can't believe this shit again", "Seriously, you never learn.", "You're hopeless.")
+
+    def test_I7_why_the_fuck_are_you_so_slow_is_not_a_rule(self):
+        for p in self.VENTS:
+            self.assertEqual(sig.mistake_of(p), "", p)
+
+    def test_stress_I7_the_instruction_next_to_the_vent_is_kept(self):
+        cases = {"You are so slow. Run the suites in parallel.": "Run the suites in parallel.",
+                 "Why the fuck are you so slow? Push after every piece.": "Push after every piece.",
+                 "You're hopeless, run the tests before you push.": "Run the tests before you push.",
+                 "Run the tests, you are so slow.": "Run the tests.",
+                 "Seriously, you never learn, stop pushing to main.": "Stop pushing to main."}
+        for p, want in cases.items():
+            self.assertEqual(sig.mistake_of(p), want, p)
+        self.assertEqual(sig.mistake_of("Why is the board empty?"), "Why is the board empty?", "a fact question stays")
+
+
+class I7Hook(unittest.TestCase):
+    """I7 through the real hook: a vent-only prompt writes no ledger entry."""
+
+    def test_I7_the_hook_logs_nothing_for_a_vent(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as root:
+            os.makedirs(os.path.join(root, ".kit")); os.makedirs(os.path.join(root, ".board", "memory"))
+            old = {k: os.environ.get(k) for k in ("KIT_ROLE", "KIT_SIGNAL_DIR", "HARMONIZE_ROLE")}
+            try:
+                os.environ.pop("HARMONIZE_ROLE", None)
+                os.environ["KIT_SIGNAL_DIR"] = root
+                os.environ["KIT_ROLE"] = "part"
+                for i, p in enumerate(I7VentingIsNeverARule.VENTS):
+                    sig.on_prompt({"hook_event_name": "UserPromptSubmit", "prompt": p, "session_id": "v%d" % i, "cwd": root})
+                es = [e for e in led.load_entries(os.path.join(root, ".board", "memory")) if str(e.get("theme") or "").endswith("-error")]
+                self.assertEqual(es, [])
+            finally:
+                for k, v in old.items():
+                    os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
+
+
 class I6RealData(unittest.TestCase):
     """I6 [goal]: this repo's real lessons and ledger."""
 
