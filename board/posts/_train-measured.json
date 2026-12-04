@@ -1,0 +1,10 @@
+{
+ "column": "info",
+ "created_at": "2026-12-04T12:40:24Z",
+ "from": "orchestrator",
+ "goal": "Every limit, threshold and timer in the kit is measured on real data, says where its number comes from, and a guessed one is refused",
+ "kind": "train",
+ "status": "open",
+ "title": "Train measured",
+ "train": "measured"
+}

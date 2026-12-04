@@ -1,13 +1,81 @@
 {
- "body": "Goal: `tests/test_lr1_lean_resume.py` fails on main at 072fb69c4, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
+ "body": "Reproduce test_lr1_lean_resume red on main, then cap resume sections",
  "branch": "red-lr1-lean-resume-3",
+ "checkpoint": {
+  "at": "2026-12-04T12:40:00Z",
+  "branch": "red-lr1-lean-resume-3",
+  "pushed": true,
+  "sha": "f11d449c"
+ },
  "column": "info",
  "created_at": "2026-12-04T12:32:28Z",
  "damage": "tests/test_lr1_lean_resume.py is red on main (found by a test run, CL85)",
  "differs": "RED-LR1-LEAN-RESUME-3: builds on RED-LR1-LEAN-RESUME, which trimmed resume to 19,089 bytes; differs: the board grew again to 21,194 the same day, so trimming once is not a fix: resume's size must stop growing with the number of steps and trains (cap each section, the rest behind a command), never raise the limit",
+ "first_resume": {
+  "alarms": [],
+  "at": "2026-12-04T12:34:14Z",
+  "bytes": 14398
+ },
  "from": "orchestrator",
+ "intent": {
+  "at": "2026-12-04T12:35:00Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a board with 40 active trains prints a trains part no bigger than one with 12: the trains past the cap are one count line naming `kit.py trains list`"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "one train with 30 open steps prints at most a fixed number of them, then one line with how many more and `kit.py train <train>` to see them"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a stalled in-progress step (its relaunch line) is never the one hidden behind a cap: running and stalled steps come before planned and held ones, and trains with running steps before trains of only planned steps"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": "those sections are his words to answer, already capped elsewhere or not this step's growth",
+    "outside": true,
+    "text": "the owner's unanswered comments and the open questions grow with what he writes, not with steps or trains"
+   },
+   {
+    "goal": true,
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "on the live board (origin/board-mirror) the whole resume is under 20,000 bytes, and stays under it when the board gets 20 more trains of planned steps"
+   }
+  ],
+  "found": [
+   "the goal came from RED-LR1-LEAN-RESUME (trimmed to 19,089) going red again at 21,194 then 21,527 the same day: no commit broke it, the board grew",
+   "my own measure on the live copy: 17 active trains, their sections take 17,800 of 21,527 bytes; the largest are green-main (2,359), enforced-memory (1,967), runners (1,779); each train costs 300 to 2,400 bytes and nothing bounds their number",
+   "a reviewer would ask whether a cap hides a stalled step that needs a relaunch (open work hidden): the cap orders running and stalled first, and the hidden count names the command that shows them",
+   "the same growth elsewhere: the part's own \"Your train\" lines and the attached boards' trains go through the same function, so the cap reaches them too"
+  ],
+  "goal": "\"trimming once is not a fix: resume's size must stop growing with the number of steps and trains (cap each section, the rest behind a command), never raise the limit\"",
+  "real": "the live board, its git copy origin/board-mirror (17 trains, 21,527 bytes before)",
+  "rules": [
+   "AGENTS.md: run the affected suites before committing, all of them with --all before a push or merge",
+   "AGENTS.md: never overwrite a non-empty _dashboard with empty rows (not touched here)",
+   "the task: never skip, disable or delete the test, never raise the limit"
+  ],
+  "updated_at": "2026-12-04T12:35:00Z"
+ },
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
  "kind": "bug",
+ "landed": "3130af740e3e388c4cc8bf03172daef700188e89",
+ "landed_at": "2026-12-04T12:34:13Z",
  "launched_at": "2026-12-04T12:33:33Z",
  "orchestrator": "session_01AE1HGm1uiR5tpEh1Di5UmY",
  "orchestrator_device": "web",
@@ -18,10 +86,11 @@
  "red_on_main": "tests/test_lr1_lean_resume.py",
  "runner": "claude-web",
  "session_id": "session_01AE1HGkmkux2LDkeY6BbZUw",
+ "started_at": "2026-12-04T12:34:16Z",
  "status": "in progress",
  "task": "Goal: `tests/test_lr1_lean_resume.py` fails on main at 072fb69c4, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_lr1_lean_resume.py",
  "train": "green-main",
- "updated_at": "2026-12-04T12:33:43Z",
+ "updated_at": "2026-12-04T12:40:00Z",
  "working_by": "owner"
 }
