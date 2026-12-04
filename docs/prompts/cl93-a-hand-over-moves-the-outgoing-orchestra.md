@@ -10,3 +10,6 @@ Repo anlonlt/board, branch `main`: `git clone -b main https://github.com/anlonlt
 
 ## What this step answers (the owner's words, or a review's)
 - comment `chat 2026-12-04`: read it with `python3 -I .kit/board_cli.py get comments chat 2026-12-04 --out-dir /tmp/src`
+
+## What this does differently
+CL49: claim moves one post by hand; CL93 makes the hand-over itself move every running part of the outgoing orchestrator to its successor, so no part keeps reporting to a dead orchestrator
