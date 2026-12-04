@@ -14,7 +14,11 @@
   "scripts/run_all_tests.py",
   "tests/fixtures/*",
   "tests/test_cl85_red_on_main.py",
-  "tests/test_resume_attached_boards.py"
+  "tests/test_resume_attached_boards.py",
+  "scripts/limits_audit.py",
+  "scripts/measure_limits.py",
+  "tests/test_ms1_measured_limits.py",
+  "tests/ms1_timeouts_baseline.json"
  ],
  "entries": [
   {
@@ -67,6 +71,31 @@
     "scripts/kit.py::_runtime_label"
    ],
    "by": "red-resume-a-red-on-main-tests-test-resume-attached-b"
+  },
+  {
+   "ask": "where does this limit's number come from; is every limit, threshold and timer in the kit measured (a guessed one is refused)",
+   "read": [
+    "scripts/limits_audit.py::audit",
+    "scripts/limits_audit.py::judge",
+    "test:tests/test_ms1_measured_limits.py"
+   ],
+   "by": "ms1-every-number-in-the-kit-names-its-measur"
+  },
+  {
+   "ask": "recompute the measurements the kit's limits cite (board, git, usage ledger, redo log, suite timings)",
+   "read": [
+    "scripts/measure_limits.py::measure",
+    "scripts/limits_audit.py::restated"
+   ],
+   "by": "ms1-every-number-in-the-kit-names-its-measur"
+  },
+  {
+   "ask": "how big may resume get; the resume size bar",
+   "read": [
+    "text:scripts/kit.py::RESUME_MAX_BYTES = ",
+    "test:tests/test_lr1_lean_resume.py"
+   ],
+   "by": "ms1-every-number-in-the-kit-names-its-measur"
   }
  ],
  "pipes": [
@@ -111,6 +140,18 @@
    "to": "test:tests/test_em2_ledger_checks.py",
    "kind": "proved-by",
    "check": "text:tests/test_em2_ledger_checks.py::suite_limit"
+  },
+  {
+   "from": "scripts/limits_audit.py",
+   "to": "test:tests/test_ms1_measured_limits.py",
+   "kind": "proved-by",
+   "check": "text:tests/test_ms1_measured_limits.py::import limits_audit"
+  },
+  {
+   "from": "scripts/limits_audit.py",
+   "to": "text:tests/ms1_timeouts_baseline.json::scripts/kit.py",
+   "kind": "reads",
+   "check": "text:scripts/limits_audit.py::ms1_timeouts_baseline.json"
   }
  ],
  "traps": [
@@ -119,6 +160,12 @@
    "cause": "_runtime_label reads CLAUDE_CODE_REMOTE and CLAUDECODE before KIT_CLI, so the host's own markers win",
    "guard": "test:tests/test_resume_attached_boards.py::SuiteIsHermeticOnAnyHost.test_stress_I1_agy_line_with_every_other_runtime_marker_set",
    "by": "red-resume-a-red-on-main-tests-test-resume-attached-b"
+  },
+  {
+   "symptom": "a new limit (a constant, a config fallback, a parameter default, a literal timeout) fails tests/test_ms1_measured_limits.py I8",
+   "cause": "it has no `measured:` or `signal:` comment beside it, or the source names no data and no number, or says guess/picked/TBD",
+   "guard": "test:tests/test_ms1_measured_limits.py::I8Goal.test_I8_goal_every_named_limit_and_config_number_of_the_kit_has_a_source",
+   "by": "ms1-every-number-in-the-kit-names-its-measur"
   }
  ],
  "known_false": []

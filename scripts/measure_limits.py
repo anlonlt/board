@@ -85,7 +85,9 @@ def usage_rows(root=ROOT):
 def redo_rows(root=ROOT):
     out = []
     for f in glob.glob(os.path.join(root, ".board", "memory", "redo", "*.jsonl")):
-        for ln in open(f, encoding="utf-8"):
+        with open(f, encoding="utf-8") as fh:
+            lines = fh.read().splitlines()
+        for ln in lines:
             try:
                 d = json.loads(ln)
             except ValueError:
@@ -236,7 +238,8 @@ def m_redo(rows):
 
 def m_suites(root=ROOT):
     try:
-        memo = json.load(open(os.path.join(root, ".kit", "run", "tests.json")))
+        with open(os.path.join(root, ".kit", "run", "tests.json"), encoding="utf-8") as fh:
+            memo = json.load(fh)
     except (OSError, ValueError):
         memo = {}
     xs = [float(v.get("seconds")) for v in memo.values() if isinstance(v, dict) and v.get("seconds") is not None]

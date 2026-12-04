@@ -40,9 +40,11 @@ class Root:
         for f, body in files.items():
             p = os.path.join(self.d, f)
             os.makedirs(os.path.dirname(p), exist_ok=True)
-            open(p, "w").write(textwrap.dedent(body))
+            with open(p, "w") as fh:
+                fh.write(textwrap.dedent(body))
         os.makedirs(os.path.join(self.d, "tests"), exist_ok=True)
-        json.dump(baseline or {}, open(os.path.join(self.d, la.BASELINE), "w"))
+        with open(os.path.join(self.d, la.BASELINE), "w") as fh:
+            json.dump(baseline or {}, fh)
         self.files = list(files)
         self.config = config if config is not None else {}
 
@@ -205,7 +207,8 @@ class I5ResumeBar(unittest.TestCase):
         self.assertEqual(len(bar), 1, "scripts/kit.py names RESUME_MAX_BYTES")
         self.assertTrue(bar[0]["ok"] and bar[0]["tag"] == "measured", bar[0])
         self.assertIn("usage ledger", bar[0]["source"])
-        lr1 = open(os.path.join(ROOT, "tests", "test_lr1_lean_resume.py")).read()
+        with open(os.path.join(ROOT, "tests", "test_lr1_lean_resume.py")) as fh:
+            lr1 = fh.read()
         self.assertGreaterEqual(lr1.count("kit.RESUME_MAX_BYTES"), 3)
         self.assertNotRegex(lr1, r"assertLess\(len\(out\), 20000")
 
@@ -215,7 +218,8 @@ class I5ResumeBar(unittest.TestCase):
         d = tempfile.mkdtemp(prefix="ms1-")
         try:
             os.makedirs(os.path.join(d, "tests"))
-            open(os.path.join(d, "tests", "test_x.py"), "w").write(textwrap.dedent('''
+            with open(os.path.join(d, "tests", "test_x.py"), "w") as fh:
+                fh.write(textwrap.dedent('''
                 class T:
                     def test(self):
                         self.assertLess(len(out), 22008)

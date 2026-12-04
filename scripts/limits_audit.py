@@ -54,6 +54,11 @@ MIN_SOURCE = 20
 NOT_LIMIT = re.compile(r"(SCHEMA|VERSION)$")   # a format's version number: it names a format, it limits nothing
 
 
+def _read(path):
+    with open(path, encoding="utf-8") as fh:
+        return fh.read()
+
+
 def judge(tag, text):
     """(ok, why) for one source: `measured:` names data and a number; `signal:` names what decides; no guess."""
     t = " ".join(str(text or "").split())
@@ -278,7 +283,7 @@ def restated(root, limits, files=None):
         files = [os.path.join("tests", f) for f in sorted(os.listdir(d)) if f.endswith(".py")] if os.path.isdir(d) else []
     for f in files:
         try:
-            tree = ast.parse(open(os.path.join(root, f), encoding="utf-8").read())
+            tree = ast.parse(_read(os.path.join(root, f)))
         except (OSError, SyntaxError, UnicodeDecodeError):
             continue
         for n in ast.walk(tree):
@@ -296,7 +301,7 @@ def restated(root, limits, files=None):
 
 def baseline(root=ROOT):
     try:
-        return json.load(open(os.path.join(root, BASELINE)))
+        return json.loads(_read(os.path.join(root, BASELINE)))
     except (OSError, ValueError):
         return {}
 
@@ -306,7 +311,7 @@ def audit(root=ROOT, files=None, config=None):
     limits, timeouts, inline = [], [], {}
     for f in (files if files is not None else shipped_files(root)):
         try:
-            src = open(os.path.join(root, f), encoding="utf-8").read()
+            src = _read(os.path.join(root, f))
             a, b, c = scan_source(f, src)
         except (OSError, SyntaxError, UnicodeDecodeError):
             continue
@@ -315,7 +320,7 @@ def audit(root=ROOT, files=None, config=None):
         inline[f] = c
     if config is None:
         try:
-            config = json.load(open(os.path.join(root, ".kit", "config.json")))
+            config = json.loads(_read(os.path.join(root, ".kit", "config.json")))
         except (OSError, ValueError):
             config = {}
     limits += scan_config(config, limits)
@@ -374,7 +379,8 @@ def main(argv=None):
             print("REFUSED %s:%s %s %s = %s: %s" % (x["file"], x["line"], x["kind"], x["name"], x["value"], x["why"]))
         print("%d limits, %d refused" % (len(rep["limits"]), len(rep["refused"])))
     elif "--freeze-timeouts" in a:
-        json.dump(rep["unsourced_timeouts"], open(os.path.join(root, BASELINE), "w"), indent=1, sort_keys=True)
+        with open(os.path.join(root, BASELINE), "w") as fh:
+            json.dump(rep["unsourced_timeouts"], fh, indent=1, sort_keys=True)
         print("froze %d unsourced timeouts in %s" % (sum(rep["unsourced_timeouts"].values()), BASELINE))
     else:
         print(render(rep))
