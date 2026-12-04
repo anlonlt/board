@@ -6366,25 +6366,27 @@ def is_test_file(rel):
     return not rel.startswith(_NOT_CODE) and bool(_TEST_NAME.search(rel))
 
 
-def first_code_commit_at(root, since=None):
-    """When this step first committed code (not docs/, .kit/, .board/): the oldest of its own commits, or None."""
+def first_code_commit_at(root, since=None, head="HEAD"):
+    """When this step first committed code (not docs/, .kit/, .board/): the oldest of its own commits, or None.
+    `head`: the part's branch when done runs from another checkout (the orchestrator's trunk), so the trunk's own
+    commits since the launch are never counted as the step's (the owner, 2026-12-04: LS1 and QU1 refused for 4205a12a)."""
     base = _step_base(root) or _since_base(root, since)
     if not base:
         return None
-    r = _git_run("log", "--first-parent", "--no-merges", "--format=%cI", "%s..HEAD" % base, "--", ".",
+    r = _git_run("log", "--first-parent", "--no-merges", "--format=%cI", "%s..%s" % (base, head), "--", ".",
                  *[":!%s" % d.rstrip("/") for d in _NOT_CODE], cwd=root)
     dates = [d.strip() for d in (r.stdout or "").splitlines() if d.strip()]
     return dates[-1] if dates else None
 
 
-def _code_predates_intent_rule(root, since=None, marker="def check_intent("):
+def _code_predates_intent_rule(root, since=None, marker="def check_intent(", head="HEAD"):
     """True when this step's first code commit landed before CL76 existed in the repo's kit (so a mid-flight step that
     backfills intent and tests is not permanently blocked by a retroactive timestamp check). `marker`: the rule's own
     function (G1: `def goal_test(`), so a later rule is judged the same way."""
     base = _step_base(root) or _since_base(root, since)
     if not base:
         return False
-    r = _git_run("log", "--first-parent", "--no-merges", "--format=%H", "%s..HEAD" % base, "--", ".",
+    r = _git_run("log", "--first-parent", "--no-merges", "--format=%H", "%s..%s" % (base, head), "--", ".",
                  *[":!%s" % d.rstrip("/") for d in _NOT_CODE], cwd=root)
     shas = [s.strip() for s in (r.stdout or "").splitlines() if s.strip()]
     if not shas:
@@ -6443,9 +6445,10 @@ def check_intent(p, root=ROOT, code_at=None):
     if dup:
         err.append("intent: case id(s) used twice: %s" % ", ".join(dup))
     since = p.get("started_at") or p.get("launched_at")
-    first = code_at if code_at is not None else first_code_commit_at(root, since)
+    head = (_part_ref(p, root) or "HEAD") if code_at is None else "HEAD"
+    first = code_at if code_at is not None else first_code_commit_at(root, since, head=head)
     at, fc = _iso_utc(it.get("at")), _iso_utc(first)
-    if at and fc and fc < at and not (code_at is None and _code_predates_intent_rule(root, since)):
+    if at and fc and fc < at and not (code_at is None and _code_predates_intent_rule(root, since, head=head)):
         err.append("intent: written %s, after the step's first code commit (%s): the intent comes first, before any code" % (
             it.get("at"), first))
     if cases and all(c.get("not_covered") for c in cases):
