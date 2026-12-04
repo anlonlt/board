@@ -62,10 +62,18 @@
     "text": "on this repo's own hook with this session's real stamp directory, a later piped resume runs and a fresh session's is refused Tests named test_I1_... and test_stress_I1_..., run by the check"
    }
   ],
-  "found": [],
+  "found": [
+   "the guard came from orchestrator 4 piping its resume into tail and losing the steps to continue; the stamp it needs already exists per session (.kit/run/brief/<session>, written by the same hook after each resume), so \"first resume\" is \"no stamp for this session yet\"",
+   "measured in this very session: my first `kit.py resume ... | head` was refused, and so would every later one have been, though the whole brief was already read",
+   "a reviewer would ask whether a takeover mid-session (a part that becomes orchestrator) keeps the protection: it does, through a second stamp `<session>.orchestrator` set only by a whole `resume --role orchestrator`",
+   "the same text-matching weakness elsewhere: a command that only quotes `kit.py resume` in a heredoc stamps the session (BRIEF_CMD, pre-existing, not changed here)"
+  ],
   "goal": "\"it was only for truncated resumes at the start of an orchestrator session or a hand-over, and it keeps getting in the way. Refuse only the session's first resume (no stamp yet) and resume --role orchestrator at a takeover; later resumes may be piped.\"",
   "real": "this repo's installed hook (.kit/hooks/kit_brief_guard.py) run on this container's .kit/run/brief with this session's id and with an unseen one",
-  "rules": [],
+  "rules": [
+   "AGENTS.md: run the affected suites before committing and all of them with --all before a push or merge (0 failed)",
+   "AGENTS.md: read docs/DESIGN-PRINCIPLES.md before a UI change: none here, a hook only"
+  ],
   "updated_at": "2026-12-04T12:30:31Z"
  },
  "kind": "bug",
@@ -103,7 +111,7 @@
  "task": "1. kit_brief_guard.py refuses a resume cut by head/tail/grep or a redirect for every role and every run; the owner, 2026-12-04: it was only for truncated resumes at the start of an orchestrator session or a hand-over, and it keeps getting in the way. Refuse only the session's first resume (no stamp yet) and resume --role orchestrator at a takeover; later resumes may be piped. Test both.",
  "title": "The cut-resume guard applies only to a session's first resume and hand-overs",
  "train": "lean-start",
- "updated_at": "2026-12-04T12:30:31Z",
+ "updated_at": "2026-12-04T12:32:02Z",
  "work_branch": "main",
  "working_by": "owner"
 }
