@@ -14,6 +14,7 @@
   "a push refused by the remote then passing: 1 push row from the stop hook and 1 from the end of session (was 0: unreachable since the pre-push hook stopped refusing)",
   "10 of 10 tests of this step pass; the full suite: see body"
  ],
+ "blocked": null,
  "body": "Reading the redo log code: fault table, the /tmp skip, the push path",
  "branch": "rf1",
  "breaks": "revert 11fdb5a4",
@@ -176,7 +177,7 @@
  "task": "1. redo_fault: the board-down refusal is the kit's fault, not the part's. 2. Under /tmp the redo log wrote nothing and said nothing: detect a test board another way, say when a row is skipped. 3. Refused pushes no longer reach the log since 854a059d: log push redos where pushes now fail, or drop that cause.",
  "title": "The redo log blames the right side and never goes silent",
  "train": "redo-log",
- "updated_at": "2026-12-04T13:08:06Z",
+ "updated_at": "2026-12-04T13:08:13Z",
  "verdict": "Fixed all three: a board outage is the kit's fault, the redo log writes under /tmp and names every skip, and refused pushes reach the log from the stop hook and the end of a session.",
  "work_branch": "main",
  "working_by": "owner"
