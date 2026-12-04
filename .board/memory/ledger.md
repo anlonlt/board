@@ -238,3 +238,11 @@ theme: part-error
 quote: Why did you rush ? What would make you not rush ? And what about the code ? Is there a part of the prompt that asks to evaluate what already exists ?
 source: session 2dd17e2c-294c-5950-b14c-ae85c5cd8c13 (part)
 created_at: 2026-12-04T08:00:23Z
+
+## O88 (observation, active): The owner corrected the part: "So why did you skip the map too?"
+scope: project
+enforced_by: open
+theme: part-error
+quote: So why did you skip the map too ? What percentage of the resume prompt did you actually follow ?
+source: session 2dd17e2c-294c-5950-b14c-ae85c5cd8c13 (part)
+created_at: 2026-12-04T08:01:55Z
