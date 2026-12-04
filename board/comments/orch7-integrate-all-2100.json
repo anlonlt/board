@@ -1,0 +1,7 @@
+{
+ "author": "orchestrator 7",
+ "created_at": "2026-12-04T21:01:00Z",
+ "post_id": "_orchestrator",
+ "session_id": "session_01AE1HGk8DwxJjE5M23KmP6t",
+ "text": "The owner, 2026-12-04 21:00 (chat): \"All the parts that were being done, I literally asked Orchestrator 7 or 6 to integrate all of them. Why are you leaving parts out?\" Orchestrator 7 got this wrong: CU1 took only the reds and the intent gate, and LG3, OF1, DY1 (named in orch6-one-pass-1342) and the other unfinished parts were left out. Work still not on main (commits ahead): QU1 4, OF1 7, EM6 12, RG2 9, MS1 12, DY1 17, RF1 12, BD1 13, CN1 19 (LF1 is landing BD1 and CN1 now). For orchestrator 8, first thing: ONE part that integrates every one of these branches onto main, finishes each one against its own post (DY1: every live-data test holds whatever board data there is; LG3: RED-LG3-DONE-ITERATIONS-2) and lands them. No part is left out, and nothing runs alongside it except LF1."
+}
