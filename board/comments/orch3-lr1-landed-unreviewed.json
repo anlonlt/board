@@ -1,0 +1,6 @@
+{
+ "created_at": "2026-12-04T07:33:46Z",
+ "from": "orchestrator",
+ "post_id": "lr1-resume-is-a-bird-s-eye-view-the-rest-is",
+ "text": "LR1 said Done; kit done says OK. Its end_session already merged it onto main (b3670cb8), before any review. Not completed by me, no review started: the owner saw four gaps in its intent (no size bar on resume, the git check is prose not a refusal, trains with open steps auto-close (12 of 16, incl. board-data 12/15), part resume untouched). Waiting on the owner: keep, redirect, or revert."
+}
