@@ -30,6 +30,47 @@
   "bytes": 18158
  },
  "from": "orchestrator",
+ "goal_test": {
+  "at": "2026-12-04T02:27:17Z",
+  "cases": {
+   "I5": {
+    "fixtures": [
+     ".kit/manifest.json",
+     "a local server the test started (127.0.0.1:48919)"
+    ],
+    "pass": true,
+    "ran": 1,
+    "real": [
+     ".kit/BOARD.md",
+     ".kit/ORCHESTRATOR.md",
+     ".kit/archived.txt",
+     ".kit/board.html",
+     ".kit/board_data/board.db",
+     ".kit/claude-cli/ORCHESTRATOR.md",
+     ".kit/claude-cli/clerk.md",
+     ".kit/claude-cli/consultant.md",
+     ".kit/claude-cli/orchestrator.md",
+     ".kit/claude-cli/part.md",
+     ".kit/claude-cli/takeover.md",
+     ".kit/claude-web/orchestrator.md",
+     ".kit/claude-web/part.md",
+     ".kit/clerk.md",
+     ".kit/consultant.md",
+     ".kit/lessons.md",
+     ".kit/orchestrator.md",
+     ".kit/part.md",
+     ".kit/runner.md",
+     ".kit/strings.en.json"
+    ],
+    "tests": [
+     "Board.test_I5_goal_the_real_board_through_git_gives_a_fresh_clone_the_same_trains"
+    ],
+    "tests_pass": true
+   }
+  },
+  "commit": "1ed22e35",
+  "pass": true
+ },
  "handoff": "On each computer: install.py --update, then restart the board server; its log says [auto-sync] FAILED/recovered. Writes with no server land in board-mirror and are imported at the server's next start. Sync off: KIT_MIRROR_SYNC=0 or mirror.auto false in .kit/config.json. A web session under a local leader never sends the cards.",
  "intent": {
   "at": "2026-12-01T21:55:33Z",
@@ -89,12 +130,12 @@
  "part": "CL16",
  "planned_by": "orchestrator",
  "proof": {
-  "at": "2026-12-01T21:59:14Z",
+  "at": "2026-12-04T02:27:22Z",
   "branch": "cl16",
-  "commit": "1f606a8d",
-  "key": "8808fc1e6af34087",
+  "commit": "1ed22e35",
+  "key": "c70857f69be9f631",
   "needs_real": false,
-  "sha": "1f606a8dbaf8beb1b38ce00f64b63810b0c956a8"
+  "sha": "1ed22e35d41784ce2f046677c7cfee450ab3b1c1"
  },
  "relaunched": {
   "at": "2026-12-04T01:35:45Z",
@@ -138,7 +179,7 @@
  ],
  "title": "The board travels in git, always current (mirror synced on every step)",
  "train": "board-data",
- "updated_at": "2026-12-04T02:24:22Z",
+ "updated_at": "2026-12-04T02:27:22Z",
  "verdict": "Fixed on today's main: step changes reach the board's git copy again (the cause was a per-machine sync counter kept in git), and a clone with no local board resumes the same board.",
  "working_by": "owner"
 }
