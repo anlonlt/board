@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T12:44:28Z",
+ "created_at": "2026-12-04T12:44:31Z",
  "rows": [
   {
    "also": [],
@@ -19,7 +19,8 @@
     "CL72",
     "CL73",
     "G2F-CL72",
-    "BD1"
+    "BD1",
+    "BD2"
    ],
    "parent": "",
    "part": "P-board-data",
@@ -274,7 +275,7 @@
    "post": "dw1-every-artifact-write-the-kit-prints-has",
    "prompt": "",
    "session": "",
-   "state": "running",
+   "state": "idle",
    "store": []
   },
   {
@@ -2456,7 +2457,7 @@
    "post": "cb1-claim-takes-several-posts-and-prints-one",
    "prompt": "",
    "session": "session_01AE1HGiGqZN13Ywh39UW7Md",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2590,8 +2591,19 @@
    "session": "",
    "state": "idle",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-board-data",
+   "part": "BD2",
+   "post": "bd2-receive-seeds-a-fresh-server-from-the-re",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T12:44:28Z"
+ "updated_at": "2026-12-04T12:44:31Z"
 }
