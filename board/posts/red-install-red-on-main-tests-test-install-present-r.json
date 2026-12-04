@@ -1,0 +1,20 @@
+{
+ "body": "Goal: `tests/test_install_present_runtimes.py` fails on main at 670e21867, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
+ "column": "info",
+ "created_at": "2026-12-04T01:43:02Z",
+ "damage": "tests/test_install_present_runtimes.py is red on main (found by a test run, CL85)",
+ "from": "orchestrator",
+ "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
+ "kind": "bug",
+ "part": "RED-INSTALL-PRESENT-RUNT",
+ "planned_by": "orchestrator",
+ "red_main_commit": "670e218671e7ce37eeb9d4ebe38d02ec0b653f49",
+ "red_on_main": "tests/test_install_present_runtimes.py",
+ "repo": "anlonlt/board",
+ "status": "planned",
+ "task": "Goal: `tests/test_install_present_runtimes.py` fails on main at 670e21867, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
+ "title": "Red on main: tests/test_install_present_runtimes.py",
+ "train": "green-main",
+ "updated_at": "2026-12-04T01:43:03Z",
+ "work_branch": "cl16"
+}
