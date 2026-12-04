@@ -128,8 +128,11 @@
  "loop": {
   "at": "2026-12-04T13:11:07Z",
   "checkpoint": {
-   "branch": "sw2"
+   "branch": "sw2",
+   "pushed": true,
+   "sha": "5e4996e7"
   },
+  "decided_at": "2026-12-04T13:06:35Z",
   "decision": "pending",
   "evidence": [
    "12:55:35 sed -i 's/^- the full suites: run once.*$/- the full suites: affected ones 0 fai -> /home/user/board/.kit/kit.py:5673: DeprecationWarning: 'maxsplit' is p",
@@ -137,6 +140,7 @@
    "13:00:53 timeout 1500 python3 -I .kit/kit.py done sw2-a-part-s-change-reaches-the-command -> NOT READY: fix: LOOP (refused again): done refused 4 times (check: sti"
   ],
   "kind": "refused again",
+  "note": "each refusal was a different real one; run done once",
   "session": "7fcbb4e3-86a2-525d-9958-f9e9cfeffc00",
   "why": "kit:kit:done refused 3 times in a row, for changing reasons"
  },
