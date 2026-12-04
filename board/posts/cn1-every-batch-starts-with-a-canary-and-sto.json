@@ -30,6 +30,7 @@
   "sha": "e907518c"
  },
  "column": "info",
+ "completed_at": "2026-12-04T02:54:20Z",
  "created_at": "2026-12-02T01:07:08Z",
  "damage": "MAP2 run 8: 144 Haiku sessions measured nothing; the owner, 2026-12-02",
  "first_resume": {
@@ -39,7 +40,7 @@
  },
  "from": "orchestrator",
  "goal_test": {
-  "at": "2026-12-04T02:41:02Z",
+  "at": "2026-12-04T02:53:38Z",
   "cases": {
    "I7": {
     "fixtures": [],
@@ -54,7 +55,7 @@
     "tests_pass": true
    }
   },
-  "commit": "2866e204",
+  "commit": "6bdf051e",
   "pass": true
  },
  "handoff": "Any new batch (a harness, a launcher, a sweep) calls canary.run_batch(items, run_item, kind=...) or `kit.py batch run ITEMS.json`; the guard refuses the raw loop. The sub-agent rule lives in kit_guard.burst_refusal (BURST_MAX 3, a canary burst valid 2 hours).",
@@ -135,18 +136,24 @@
  "part": "CN1",
  "planned_by": "orchestrator",
  "proof": {
-  "at": "2026-12-04T02:41:02Z",
-  "branch": "cn1",
-  "commit": "2866e204",
+  "at": "2026-12-04T02:53:38Z",
+  "branch": "",
+  "commit": "6bdf051e",
   "key": "66d8ece14ab9ede1",
   "needs_real": true,
-  "sha": "2866e204e2af6c2d221821e4184543c58673cf72"
+  "sha": "6bdf051eece4bcbe903bd19ef074904d024198fc"
+ },
+ "real_project": {
+  "command": "install.py <copy> --update from origin/cn1, then kit_guard.py (.agents/hooks/kit) fed a Bash PreToolUse: `git status` and `for i in 1 2 3 4 5; do claude -p \"task $i\" & done`",
+  "output": "git status: exit 0. The claude -p loop: exit 2, NOT STARTED: a loop of headless agent sessions (claude -p / agy -p) without the canary.",
+  "project": "anlonlt/harmonize (scratch copy of 0d020ef, nothing pushed)"
  },
  "repo": "anlonlt/board",
+ "review_commit": "6bdf051eece4bcbe903bd19ef074904d024198fc",
  "runner": "claude-web",
  "session_id": "session_01AE1HGgWGt5LpukHtCLvPDU",
  "started_at": "2026-12-04T01:38:17Z",
- "status": "in progress",
+ "status": "complete",
  "subtasks": [
   {
    "files": [
@@ -182,8 +189,8 @@
  "task": "The owner (2026-12-02, after MAP2 run 8 wasted 144 sessions): \"That should come standard in board\". Every batch a session starts (fresh agent sessions, sub-agents, A/B trials, a test run over many suites) proves itself on its first items before it spends the rest.\n\n1. A kit command every batch goes through (`kit.py batch` or a module the harnesses import): it runs one item per kind first (one per arm, one per agent brief), checks each against the batch's own expectations (no error, outputs present where the batch says, no flag raised, a reviewer-visible sample of what each touched) and stops with what it saw; then it runs the rest, stopping again when errors or flags pass a threshold after the first N.\n2. The A/B harness (`scripts/map_ab.py`, its `early_check`) and the device test queue use it.\n3. A guard refuses a session that starts a loop of `claude -p` sessions or more than 3 sub-agents at once without the canary, naming the command to use.\n4. Tests: a batch whose first item is broken stops after it; a sound one runs to the end; the guard refuses the raw loop.\n",
  "title": "Every batch starts with a canary and stops itself when broken",
  "train": "canary",
- "updated_at": "2026-12-04T02:41:02Z",
+ "updated_at": "2026-12-04T02:54:20Z",
  "verdict": "Yes: a broken batch now stops after one item per kind (2 sessions instead of a whole plan), a sound one runs to the end, and raw loops of agent sessions are refused.",
  "work_branch": "map2",
- "working_by": "owner"
+ "working_by": ""
 }
