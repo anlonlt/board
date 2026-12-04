@@ -64,10 +64,19 @@
     "text": "the rule on real history, this repo's own merges of 2026-12-04 (sw1, lg1, red-*): the false stop this session hit (3 counted) reads 0 at its real commit"
    }
   ],
-  "found": [],
+  "found": [
+   "the goal came from LG1's real_project on Harmonize (orchestrator helper, 12:15Z): loop auto-started :8766, and trunk_merges() read 0 there only because the clone was shallow",
+   "measured on this repo's real commits (window 600 min): the old rule counts 8 trunk merges at 072fb69c (this session's start, which merged the trunk 0 times) and 7 at bb3c8084 (lg1, really 2); the rule on lg2 (89b89dc4) counts 0 and 2. This session was itself stopped by the old rule at 12:27Z (3 counted, 0 real)",
+   "the --board-url leak is _ensure_local_board: a named board that does not answer makes it start the config's board (web_takeover.start_board, its own port), and checkpoint's stamp then falls back to board_cli on the config's board; the same helper serves artifact_post and artifact_ingest, so every command with --board-url had the leak",
+   "a reviewer would ask that a down --board-url is a clear refusal, not a silent write elsewhere (tested, I2), and that the installed .kit copies match their sources (kit.py, hooks/kit_loop.py)"
+  ],
   "goal": "\"kit.py loop started the board on :8766 though --board-url named another: use the given board. The 'trunk merged 3 times' rule was never run on a real project (shallow clone): test it on a history with real trunk merges.\" Train autonomy: \"loops ... caught and fixed by themselves, the owner asked only for decisions\".",
   "real": "this repo's own git history (real trunk merges of 2026-12-04; the clone is shallow at depth 50 but holds them); Harmonize's real-project rerun is the orchestrator's (a launched web part never attaches a repo)",
-  "rules": [],
+  "rules": [
+   "AGENTS.md: run scripts/run_all_tests.py before committing, --all before a push or merge, 0 failed",
+   "AGENTS.md: never overwrite a non-empty _dashboard (untouched here)",
+   "prompt step 0: a change for one platform names its PLATFORM_RULES row (none here: the fix holds on every platform)"
+  ],
   "updated_at": "2026-12-04T12:31:12Z"
  },
  "kind": "bug",
@@ -100,6 +109,6 @@
  "task": "1. kit.py loop started the board on :8766 though --board-url named another: use the given board. 2. The 'trunk merged 3 times' rule was never run on a real project (shallow clone): test it on a history with real trunk merges.",
  "title": "kit.py loop honours --board-url and the trunk-chase rule is tested on real history",
  "train": "autonomy",
- "updated_at": "2026-12-04T12:31:12Z",
+ "updated_at": "2026-12-04T12:31:31Z",
  "work_branch": "main"
 }
