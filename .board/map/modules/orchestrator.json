@@ -106,12 +106,6 @@
    "check": "kit/board/post_gate.py"
   },
   {
-   "from": "test:tests/test_m16_orchestrator_errors.py",
-   "to": "test:tests/test_m16_orchestrator_errors.py",
-   "kind": "proved-by",
-   "check": "test:tests/test_m16_orchestrator_errors.py"
-  },
-  {
    "from": "kit/end_session.py",
    "to": "text:kit/end_session.py::\"leader\", \"release\", \"--mine\"",
    "kind": "releases",

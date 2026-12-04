@@ -100,22 +100,10 @@
    "check": "kit/end_session.py"
   },
   {
-   "from": "test:tests/test_m15_startup_errors.py",
-   "to": "test:tests/test_m15_startup_errors.py",
-   "kind": "proved-by",
-   "check": "test:tests/test_m15_startup_errors.py"
-  },
-  {
    "from": "kit/hooks/kit_pre_compact.py",
    "to": "test:tests/test_m13_one_role.py",
    "kind": "enforced-by",
    "check": "kit/hooks/kit_pre_compact.py"
-  },
-  {
-   "from": "test:tests/test_m13_one_role.py",
-   "to": "test:tests/test_m13_one_role.py",
-   "kind": "proved-by",
-   "check": "test:tests/test_m13_one_role.py"
   },
   {
    "from": "kit/hooks/kit_orchestrator_guard.py",

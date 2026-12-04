@@ -110,12 +110,6 @@
   },
   {
    "from": "test:tests/test_cl89_redo.py",
-   "to": "test:tests/test_cl89_redo.py",
-   "kind": "proved-by",
-   "check": "test:tests/test_cl89_redo.py"
-  },
-  {
-   "from": "test:tests/test_cl89_redo.py",
    "to": "test:tests/test_g2f_cl89_redo_board.py",
    "kind": "proved-by",
    "check": "test:tests/test_g2f_cl89_redo_board.py"

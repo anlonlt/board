@@ -142,12 +142,6 @@
    "check": "kit/hooks/kit_owner_signal.py"
   },
   {
-   "from": "test:tests/test_m19_found_work.py",
-   "to": "test:tests/test_m19_found_work.py",
-   "kind": "proved-by",
-   "check": "text:tests/test_m19_found_work.py::found_work("
-  },
-  {
    "from": "scripts/kit.py",
    "to": "scripts/kit.py::theme_checked",
    "kind": "enforced-by",
