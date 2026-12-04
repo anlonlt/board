@@ -102,6 +102,9 @@ class PresentRuntimes(unittest.TestCase):
                                  "kit/hooks/kit_brief_guard.py"], capture_output=True, text=True).stdout.strip()
         if not before:
             self.skipTest("no git history of kit/hooks/kit_brief_guard.py here")
+        # a shallow clone shows its boundary commit as the hook's "add": what install reads is the baseline commit
+        if subprocess.run(["git", "-C", str(ROOT), "cat-file", "-e", "911718f^{commit}"], capture_output=True).returncode:
+            self.skipTest("the kit's HOOKS_BASELINE commit is not in this (shallow) clone")
         man_p = self.t / ".kit" / "manifest.json"
         man = json.loads(man_p.read_text())
         # Harmonize's case: last updated from a kit that already had the hook, which went to .agents/hooks/kit/ only

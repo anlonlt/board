@@ -160,6 +160,11 @@ def artifact_board():
 
 def start_board():
     p = port()
+    if getattr(_TEST_GUARD, "check_port", None):      # EM2: a test's board never takes the real board's port
+        try:
+            _TEST_GUARD.check_port(p)
+        except SystemExit as e:
+            return "Board: DID NOT START (%s)." % e.code
     if healthy(p):
         return "Board: already running on port %d." % p
     os.makedirs(os.path.join(KIT, "board_data"), exist_ok=True)
@@ -288,6 +293,9 @@ def cmd_save(quiet=False):
         print("save: THE BOARD IS NOT ON GITHUB (origin/%s): %s\nIts changes are committed in %s; the next save or "
               "sync retries. If this web session may only push its own branch, tell the owner: the board cannot leave "
               "this session." % (mirror_branch(), line, mirror_path()))
+        return 1
+    if "not pushed" in line:                           # PL1: a refused push is never called "in git"
+        print("save: THE BOARD IS NOT ON GITHUB (origin/%s): %s" % (mirror_branch(), line.split(": ", 1)[-1]))
         return 1
     if not quiet or "pushed" not in line:
         print("save: the board is in git (origin/%s): %s" % (mirror_branch(), line.split(": ", 1)[-1]))

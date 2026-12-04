@@ -1,3 +1,6 @@
 .board/memory/redo/*.jsonl merge=union
 .board/memory/ledger.md merge=kit-append
 .board/map-added.json merge=kit-append
+.kit/**/*.py merge=kit-copy
+.claude/hooks/kit/*.py merge=kit-copy
+.agents/hooks/kit/*.py merge=kit-copy

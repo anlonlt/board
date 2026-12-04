@@ -53,6 +53,39 @@ class DoneRunsPartBranch(unittest.TestCase):
         git(self.r, "checkout", "-q", "cl99")
         self.assertIsNone(kit._part_ref(self.post("cl99"), root=self.r))
 
+    def test_a_merged_branch_is_checked_on_the_trunk_with_its_later_fixes(self):
+        """MAP5, 2026-12-03: origin/map5, merged and 83 commits behind main, failed a test main had fixed since."""
+        git(self.r, "merge", "-q", "--no-edit", "cl99")
+        open(os.path.join(self.r, "later.txt"), "w").write("trunk fix")
+        git(self.r, "add", "later.txt")
+        git(self.r, "commit", "-q", "-m", "trunk fix after the merge")
+        self.assertIsNone(kit._part_ref(self.post("cl99"), root=self.r))
+        p = dict(self.post("cl99"), check="test -f fix.txt && test -f later.txt", breaks="rm later.txt")
+        err, _ = kit.prove_check(p, root=self.r)
+        self.assertEqual(err, [], err)
+
+    def test_a_merged_branch_breaks_by_reverting_only_its_own_merge(self):
+        """`breaks: revert` on a merged step undoes what its merge brought (fix.txt), not the trunk's later commits."""
+        git(self.r, "merge", "-q", "--no-ff", "--no-edit", "cl99")
+        open(os.path.join(self.r, "later.txt"), "w").write("trunk fix")
+        git(self.r, "add", "later.txt")
+        git(self.r, "commit", "-q", "-m", "trunk fix after the merge")
+        p = dict(self.post("cl99"), check="test -f fix.txt", breaks="revert")
+        err, notes = kit.prove_check(p, root=self.r)
+        self.assertEqual(err, [], err)
+        self.assertTrue(any("merged into it" in n for n in notes), notes)
+        p2 = dict(p, check="test -f later.txt")  # the trunk's own later file survives the revert: check keeps passing
+        err2, _ = kit.prove_check(p2, root=self.r)
+        self.assertTrue(any("still passes after breaks" in e for e in err2), err2)
+
+    def test_a_branch_merged_without_its_own_merge_commit_says_so(self):
+        """MAP5: a fast-forwarded branch leaves `revert` nothing to single out: refused with what to write, never a
+        revert that undoes nothing."""
+        git(self.r, "merge", "-q", "--ff-only", "cl99")
+        p = dict(self.post("cl99"), breaks="revert")
+        err, _ = kit.prove_check(p, root=self.r)
+        self.assertTrue(err and "no merge commit of its own" in err[0], err)
+
 
 if __name__ == "__main__":
     unittest.main()

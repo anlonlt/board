@@ -20,7 +20,8 @@ SCRIPTS = ("kit/board/board_cli.py", "kit/board/post_gate.py", "kit/board/board_
 
 
 class Repo(unittest.TestCase):
-    conf = {"trunk_push": True, "main_branch": "main", "wip": "push", "review": {"auto": "all", "train_every": 0}}
+    # G1: a demo of landing, not of his goal: its steps' goal case is tested by tests/test_g1_goal_real.py
+    conf = {"trunk_push": True, "main_branch": "main", "wip": "push", "review": {"auto": "all", "train_every": 0}, "goal_case": "off"}
 
     def setUp(self):
         self.t = tempfile.mkdtemp()
@@ -262,39 +263,35 @@ class PrePush(Board):
     def to_main(self, *a):
         return self.g("push", *(a or ("origin", "HEAD:main")))
 
-    def test_unreviewed_work_is_refused_whoever_pushes(self):
+    # The owner, 2026-12-02: "Fucking kill the hook, make sure it dies": pre-push never refuses (reviews are at
+    # milestones only). Each case the old gate refused now passes, with nothing said about review or other steps.
+    def test_unreviewed_work_passes_whoever_pushes(self):
         r = self.to_main()
-        self.assertNotEqual(r.returncode, 0)
-        self.assertIn("not complete yet", r.stderr)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertNotIn("not complete yet", r.stderr)
         self.complete()
+        self.put("more.txt", "m\n")
         r = self.to_main()
-        self.assertIn("holds step S1 (s1), which is not reviewed yet", r.stderr)
-        self.assertFalse(self.has("new.txt"))
-        self.assertEqual(self.g("push", "origin", "s1").returncode, 0)           # its branch: always
-        self.patch(review="continue")
-        self.assertEqual(self.to_main().returncode, 0)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertNotIn("not reviewed yet", r.stderr)
+        self.assertTrue(self.has("new.txt"))
 
-    def test_other_work_and_a_trunk_that_holds_it_already_pass(self):
+    def test_other_work_and_a_trunk_that_holds_it_pass(self):
         self.complete("redirect")
         self.g("checkout", "-q", "main")
         self.put("card.txt", "c\n")
         self.assertEqual(self.g("push", "origin", "main").returncode, 0)
         self.g("merge", "-q", "--no-edit", "s1")
-        self.assertNotEqual(self.g("push", "origin", "main").returncode, 0)
+        self.assertEqual(self.g("push", "origin", "main").returncode, 0)
 
-    def test_the_trunk_is_never_deleted_or_rewound(self):
-        r = self.g("push", "origin", ":main")
-        self.assertIn("deletes main", r.stderr)
-        self.g("checkout", "-q", "main")
-        self.g("commit", "-q", "--amend", "-m", "other")
-        self.assertIn("rewrites main", self.g("push", "--force", "origin", "main").stderr)
+    def test_the_hook_itself_says_nothing_and_exits_0(self):
+        r = self.run_("landing.py", "pre-push", data="refs/heads/main %s refs/heads/main %s\n" % ("0" * 40, "0" * 40))
+        self.assertEqual((r.returncode, r.stdout.strip(), r.stderr.strip()), (0, "", ""))
 
     def test_a_board_that_cannot_be_read_blocks_nobody(self):
         self.complete()
         os.remove(os.path.join(self.d, ".kit", "kit.py"))
-        r = self.to_main()
-        self.assertEqual(r.returncode, 0)
-        self.assertIn("cannot be read", r.stderr)
+        self.assertEqual(self.to_main().returncode, 0)
 
     def test_a_hook_of_the_projects_own_runs_first(self):
         p = os.path.join(self.d, ".git", "hooks", "pre-push")
@@ -529,6 +526,79 @@ class Carried(Repo):
         self.assertEqual([(x["post"], x["n"]) for x in f], [("pb", 1)])
 
 
+class CarriedOnRealHistory(unittest.TestCase):
+    """CL81's [goal] case (I9), on real data: the board's own post for CL81 (its landed commit and branch) and this repo's
+    real history. B is the real commit that merged CL81's branch (its Land merge); the trunk is what main was just before
+    it. A (cl81) is never refused for its own work that B took; a branch that merged cl81 while it was open is."""
+    POST = "cl81-a-part-is-refused-only-for-work-it-took"
+
+    def setUp(self):
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import kit as K
+        post = (K._all_posts() or {}).get(self.POST)
+        if not isinstance(post, dict):
+            self.skipTest("no board here, or CL81's post is not on it (no local copy, no board server)")
+        self.a = str(post.get("landed") or (post.get("proof") or {}).get("sha") or "")
+        self.branch = str(post.get("branch") or "")
+        self.assertTrue(self.a and self.branch, "the board's CL81 post names its landed commit and branch")
+
+        def git(*a, d=str(ROOT)):
+            return subprocess.run(["git", "-C", d] + list(a), capture_output=True, text=True)
+        if git("cat-file", "-t", self.a).stdout.strip() != "commit":
+            self.skipTest("CL81's commit is not in this clone (shallow)")
+        self.land = ""
+        for ln in git("rev-list", "--merges", "--parents", "HEAD").stdout.splitlines():
+            ps = ln.split()
+            if len(ps) >= 3 and ps[2] == self.a:
+                self.land, self.trunk = ps[0], ps[1]
+                break
+        if not self.land:
+            self.skipTest("CL81's land merge is not in this clone")
+        self.t = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.t, True)
+        self.d = os.path.join(self.t, "r")
+        subprocess.run(["git", "clone", "-q", "--shared", "--no-checkout", str(ROOT), self.d], capture_output=True, check=True)
+        os.makedirs(os.path.join(self.d, ".kit"))
+        Path(self.d, ".kit", "config.json").write_text(json.dumps({"kit": {"main_branch": "main"}}))
+        self.git = lambda *a: git(*a, d=self.d)
+        self.ref("main", self.trunk)                     # the trunk as it was before CL81 landed
+        self.ref(self.branch, self.a)                    # A: CL81's real branch, as proved
+        self.ref("b", self.land)                         # B: the real commit that merged A
+
+    def ref(self, br, sha):
+        self.assertEqual(self.git("update-ref", "refs/remotes/origin/" + br, sha).returncode, 0)
+
+    def la(self):
+        import importlib.util
+        old = os.environ.get("KIT_LANDING_ROOT")
+        os.environ["KIT_LANDING_ROOT"] = self.d
+        try:
+            spec = importlib.util.spec_from_file_location("landing_real_%d" % id(self), str(ROOT / "kit" / "landing.py"))
+            m = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(m)
+        finally:
+            if old is None:
+                os.environ.pop("KIT_LANDING_ROOT", None)
+            else:
+                os.environ["KIT_LANDING_ROOT"] = old
+        return m
+
+    def got(self):
+        return [{"post": self.POST, "part": "CL81", "branch": self.branch}, {"post": "pb", "part": "B", "branch": "b"}]
+
+    # I9 [goal]: on the real history, CL81 itself is not refused for its own work that B merged
+    def test_I9_real_cl81_is_not_refused_for_its_own_work_b_merged(self):
+        la = self.la()
+        self.assertGreater(len(self.git("rev-list", self.a, "^origin/main").stdout.split()), 0, "CL81 had work above the trunk")
+        self.assertEqual(la.carried(self.a, self.branch, self.POST, self.got(), skip_branches=(self.branch,)), [])
+
+    def test_stress_I9_real_b_merging_open_cl81_is_refused_naming_it(self):
+        la = self.la()
+        f = la.carried(self.land, "b", "pb", self.got(), skip_branches=("b",))
+        self.assertEqual([x["post"] for x in f], [self.POST])
+        self.assertEqual(f[0]["merge"], self.land)
+
+
 class PrePushCarried(Board):
     """CL81 through git's own hook and the board: the same function refuses what was taken, passes what is its own."""
 
@@ -540,21 +610,21 @@ class PrePushCarried(Board):
         self.assertEqual(self.g("push", "-q", "-u", "origin", "s2").returncode, 0)
         self.post("s2", dict(STEP, status="in progress", branch="s2"))
 
-    def test_I1_prepush_refuses_a_merge_of_an_open_step(self):
+    def test_I1_prepush_passes_a_merge_of_an_open_step(self):
+        """Pre-push never refuses (the owner, 2026-12-02); `land` still refuses carried work (Carried, above)."""
         self.g("checkout", "-q", "s1")
         self.g("merge", "-q", "--no-edit", "s2")
         r = self.g("push", "origin", "s1")
-        self.assertNotEqual(r.returncode, 0)
-        self.assertIn("carries step", r.stderr)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertNotIn("carries step", r.stderr)
 
-    def test_I4_prepush_passes_after_the_other_step_merged_it(self):
-        self.g("merge", "-q", "--no-edit", "s1")             # s2 takes s1: s2 is the one refused
-        self.assertIn("carries step", self.g("push", "origin", "s2").stderr)
-        self.assertEqual(self.g("push", "--no-verify", "origin", "s2").returncode, 0)
+    def test_I4_prepush_passes_either_side_of_a_merge(self):
+        self.g("merge", "-q", "--no-edit", "s1")
+        r = self.g("push", "origin", "s2")
+        self.assertEqual(r.returncode, 0, r.stderr)
         self.g("checkout", "-q", "s1")
         self.put("more.txt", "more\n")
-        r = self.g("push", "origin", "s1")
-        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.g("push", "origin", "s1").returncode, 0)
 
 
 class Save(Repo):

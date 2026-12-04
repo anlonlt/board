@@ -1,0 +1,1 @@
+{"at": "2026-12-02T01:47:39Z", "fault": "its own", "kind": "breaks", "minutes": 46.5, "redone": "done", "refusals": 3, "step": "cl88-on-a-project-whose-kit-hooks-live-outsid", "tokens": 25962383, "why": "breaks: revert has nothing to revert (no change but tests since f652cee70ebd): commit the step on its branch, or write `revert <base>`"}

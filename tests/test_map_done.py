@@ -94,7 +94,8 @@ class TestWhatTheStepChangedIsOnTheMap(StepRepo):
         err, _, _ = self.stretch()
         self.assertTrue(any("not on the map: templates/part.md" in e for e in err), err)
         self.added([{"id": "guide:part", "kind": "guide", "files": ["templates/*.md"],
-                     "check": {"file": "templates/part.md", "contains": "Confirm your stretch"}}])
+                     "check": {"file": "templates/part.md", "contains": "Confirm your stretch"},
+                     "links": [{"to": "file:app/cli.py", "kind": "guides", "check": {"file": "templates/part.md", "contains": "stretch"}}]}])
         err, _, _ = self.stretch()
         self.assertEqual(err, [])
 
@@ -116,7 +117,8 @@ class TestWhatTheStepChangedIsOnTheMap(StepRepo):
 class TestOnlyABrowserSeesIt(StepRepo):
     def probe(self, confirmed):
         return {"id": "page:settings", "kind": "page", "files": [],
-                "check": {"probe": "Open Settings > Sharing: only the owner", "confirmed": confirmed}}
+                "check": {"probe": "Open Settings > Sharing: only the owner", "confirmed": confirmed},
+                "links": [{"from": "file:app/cli.py", "kind": "serves", "check": {"file": "app/cli.py", "contains": "run"}}]}
 
     def test_never_confirmed_or_too_old_is_unconfirmed_never_fine(self):
         old = (datetime.date.today() - datetime.timedelta(days=30)).isoformat()

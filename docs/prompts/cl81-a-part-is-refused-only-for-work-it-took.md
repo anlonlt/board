@@ -3,7 +3,7 @@ Board, part CL81: A part is refused only for work it took from another step, nev
 Run `python3 -I .kit/kit.py resume --role part --post cl81-a-part-is-refused-only-for-work-it-took`: it prints this and how a part works here. If it fails or prints STOP, do not start: do what it says.
 
 ## Where to work
-Repo anlonlt/board, branch `orch-2026-11-29`: `git clone -b orch-2026-11-29 https://github.com/anlonlt/board && cd board` (already cloned: `git fetch origin orch-2026-11-29 && git checkout orch-2026-11-29`).
+Repo anlonlt/board, branch `cl81`: `git clone -b cl81 https://github.com/anlonlt/board && cd board` (already cloned: `git fetch origin cl81 && git checkout cl81`).
 
 ## The task
 Context: repo anlonlt/board, base origin/main (0c13c93b or newer; fetch first), the part's own branch from the launch. Runs on: local Claude Code CLI on the owner's Chromebook (2.7 GB, no swap). The rule changes pre-push and `kit.py done` on every platform (computer CLI, agy, Claude Code web). Done is measured by the fixture cases below, each seen fail under its break.

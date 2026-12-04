@@ -631,6 +631,20 @@ def leftovers(tmp, pgid):
     return left, swept
 
 
+# D5 (the owner, 2026-11-29): "no test run takes 20 minutes ... any single suite over 10 min goes at once". Every run,
+# not only land's, stops a suite past SUITE_LIMIT, reruns it alone, and fails it "too long" if it is past it alone too.
+SUITE_LIMIT = 600
+
+
+def suite_limit(given=0):
+    """The seconds a suite may take: `--max-seconds` when it is lower, never more than SUITE_LIMIT (D5)."""
+    try:
+        g = float(given or 0)
+    except (TypeError, ValueError):
+        g = 0
+    return min(g, SUITE_LIMIT) if g > 0 else SUITE_LIMIT
+
+
 def run(todo, memo, files, jobs, keep_going, env, out=print, listen=True, on_done=None, work=None, main=None, max_s=None,
         on_red=None):
     """(results, stopped): the suites run, at most `jobs` at once; the first failure stops the others. `on_done(name,
@@ -865,6 +879,7 @@ def main(argv=None):
     ap.add_argument("--main", default="", help="CL85: where a failed suite is rerun alone (default origin/<trunk>; 'none': not rerun)")
     ap.add_argument("--max-seconds", type=float, default=0, help="CL85: a suite over this, alone too, fails as too long")
     a = ap.parse_args(argv)
+    a.max_seconds = suite_limit(a.max_seconds)          # D5: never past 10 min, whatever is asked
     a.keep_going = a.keep_going or bool(os.environ.get("KIT_TESTS_VERBOSE"))   # CL80: every suite runs under breaks
     t0, memo, files, todo, same = time.monotonic(), load_memo(), Files(), [], []
     # A full run is a task like any other: its progress is on the commit (git notes), so a run stopped anywhere is

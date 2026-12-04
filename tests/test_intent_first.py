@@ -23,6 +23,7 @@ R6_INTENT = """goal: "every new step is measured against every open one" (owner,
 - I1: a step that names another (after, waits on) is ranked behind it
 - I2: two steps touching the same files never run together
 - I3 [outside]: two steps on the same subject that name nothing in common (M14, then CL75) are seen as overlapping
+- I9 [goal]: the live board's open steps, ranked against each other (G1: his goal on real data)
 real: the live board's open steps, ranked
 """
 def r6():

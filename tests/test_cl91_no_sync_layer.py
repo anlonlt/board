@@ -204,6 +204,17 @@ class NoSyncLayer(Session):
                          [("set", PID, None), ("set", "reply-1", None)])
         self.assertNotIn(PRE + "comments/old-c", self.live.docs)
 
+    def test_a_post_made_here_goes_as_a_create_with_no_read_first(self):
+        """The owner, 2026-12-02: a step planned in this container (step new marks it) costs one write, not a read
+        and a write; a clash with a post already on the Artifact is refused there and re-read, never overwritten."""
+        self.read()
+        self.local("posts", PID, dict(POST, updated_at="2026-11-30T05:00:00Z"))
+        kit.mark_new_post(PID)
+        txt, ok, calls = self.post()
+        self.assertEqual(ok, [True], txt)
+        self.assertEqual([(c["action"], c["doc_id"], c.get("if_version")) for c in calls], [("set", PID, None)])
+        self.assertEqual(len(self.live.docs[PRE + "posts/" + PID][1]) > 0, True)
+
     def test_stress_I1_a_leftover_file_is_no_read_and_an_empty_answer_is(self):
         """I1 stress (found on the real run, 2026-11-30): a file the old layer left in the read folder (kit_docs/_index)
         never counts as a read of the board; a read the session made that matched nothing does."""
@@ -224,15 +235,12 @@ class NoSyncLayer(Session):
                         merge=True)                                                  # the other session: v2
         txt, ok, _ = self.post()
         self.assertEqual(ok, [False], txt)                                           # refused: pinned to v1
-        txt, ok, calls = self.post()
-        self.assertEqual([c["action"] for c in calls], ["get"], txt)                 # the re-read, that one document
-        self.assertEqual(calls[0]["doc_id"], PID)
+        # NL1: the refusal named v2: the retry goes pinned to it at once, no re-read round
         txt, ok, calls = self.post()
         self.assertEqual(ok, [True], txt)
-        self.assertEqual(calls[0]["if_version"], 2)
+        self.assertEqual((calls[0]["action"], calls[0]["if_version"]), ("update", 2))
         v, live = self.live.docs[PRE + "posts/" + PID]
         self.assertEqual((v, live["lead"], live["review_orchestrator"]), (3, "mine", "orch-2"))
-        self.assertEqual(self.local_get("posts", PID)["review_orchestrator"], "orch-2")
 
     def test_stress_I2_their_field_is_never_erased_by_my_older_copy(self):
         """I2 stress: they changed a field I never touched AND removed another; my retry sends only my own field, so
@@ -240,8 +248,8 @@ class NoSyncLayer(Session):
         self.started(dict(POST, note="to be removed", owner_field="old"))
         self.local("posts", PID, dict(self.local_get("posts", PID), lead="mine", updated_at="2026-11-30T04:00:00Z"))
         self.live.write(PRE + "posts", PID, {"owner_field": "new", "note": {"__delete__": True}}, merge=True)
-        self.post(), self.post()
-        txt, ok, calls = self.post()
+        self.post()
+        txt, ok, calls = self.post()                                                 # NL1: pinned at once
         self.assertEqual(ok, [True], txt)
         sent = json.loads(Path(calls[0]["file_path"]).read_text())
         self.assertNotIn("owner_field", sent)
@@ -254,17 +262,16 @@ class NoSyncLayer(Session):
         self.started(POST)
         self.local("posts", PID, dict(self.local_get("posts", PID), lead="mine", updated_at="2026-11-30T04:00:00Z"))
         self.live.write(PRE + "posts", PID, {"x": 1}, merge=True)
-        self.post(), self.post()                                                     # refused, re-read
+        self.post()                                                                  # refused at v2
         self.live.write(PRE + "posts", PID, {"x": 2}, merge=True)                    # they write again in between
-        txt, ok, _ = self.post()
+        txt, ok, _ = self.post()                                                     # NL1: pinned to v2 at once: refused
         self.assertEqual(ok, [False])
         txt, ok, calls = self.post()
         self.assertTrue(txt.startswith("REFUSED TWICE"), txt)
         self.assertEqual(calls, [])
         self.assertIn("--again", txt)
-        txt, ok, calls = self.post(again=True)
-        self.assertEqual([c["action"] for c in calls], ["get"])
-        txt, ok, calls = self.post()
+        txt, ok, calls = self.post(again=True)                                       # NL1: pinned to the version named
+        self.assertEqual([c["action"] for c in calls], ["update"])
         self.assertEqual(ok, [True], txt)
         self.assertEqual(self.live.docs[PRE + "posts/" + PID][1]["x"], 2)
 

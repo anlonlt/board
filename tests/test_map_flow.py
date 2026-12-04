@@ -6,6 +6,7 @@ the `partie` table through lib/jeu.ts. Each test is named for the intent case it
 """
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -190,6 +191,100 @@ class Flow(unittest.TestCase):
         d = json.loads(out)
         self.assertTrue(all("check" in r and "status" in r for r in d["links"]))
         self.assertIn(TABLE, {t["id"] for t in d["things"]})
+
+
+
+# ── MAP5: `map flow --flows <file>` on a file with subcommands lists them ─────────────────────────────────────
+
+CLI_FILES = {
+    "tool.py": '''"""A tool with subcommands."""
+import argparse
+import subprocess
+
+
+def add_item(name):
+    """Add one item to the list file."""
+    with open("items.txt", "a") as fh:
+        fh.write(name)
+
+
+def remove_item(name):
+    subprocess.run(["rm", name])
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    sp = ap.add_subparsers(dest="cmd")
+    a = sp.add_parser("add", help="add an item to the list")
+    a.add_argument("name")
+    r = sp.add_parser("remove")
+    r.add_argument("name")
+    args = ap.parse_args()
+    if args.cmd == "add":
+        add_item(args.name)
+    elif args.cmd == "remove":
+        remove_item(args.name)
+
+
+if __name__ == "__main__":
+    main()
+''',
+    "store.py": '''"""Saves things."""
+
+
+def save(x):
+    """Write x to disk."""
+    with open("x.txt", "w") as fh:
+        fh.write(x)
+''',
+    "pure.py": '''"""Pure helpers."""
+
+
+def double(x):
+    return 2 * x
+''',
+}
+
+
+class FlowsOnAFile(unittest.TestCase):
+    """MAP5 I5: `--flows <file>` names the file's commands (with their help) instead of NO FLOW."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.root = make(CLI_FILES, git=False)
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.root, ignore_errors=True)
+
+    def test_I5_a_file_with_subcommands_lists_them_with_their_help(self):
+        rc, out = kit(self.root, "tool.py", "--flows")
+        self.assertEqual(rc, 0, out)
+        self.assertNotIn("NO FLOW", out)
+        self.assertIn("COMMANDS in tool.py (2)", out)
+        self.assertIn("tool.py add: add an item to the list", out)
+        self.assertIn("tool.py remove", out)
+        rc, out = kit(self.root, "tool.py add", "--flows")        # the next call names one: its flow
+        self.assertEqual(rc, 0, out)
+        self.assertIn("FLOW cli:tool.py add", out)
+        self.assertIn("add_item()", out)
+
+    def test_stress_I5_any_spelling_of_the_path_and_a_file_with_no_command(self):
+        for spelling in ("./tool.py", os.path.join(self.root, "tool.py")):
+            rc, out = kit(self.root, spelling, "--flows")
+            self.assertEqual(rc, 0, out)
+            self.assertIn("COMMANDS in tool.py (2)", out)
+        rc, out = kit(self.root, "store.py", "--flows")           # no command: the functions that land water
+        self.assertEqual(rc, 0, out)
+        self.assertIn("FUNCTIONS in store.py that land water (1", out)
+        self.assertIn("save(): Write x to disk.", out)
+        rc, out = kit(self.root, "pure.py", "--flows")            # nothing at all: said, with what to do instead
+        self.assertEqual(rc, 2, out)
+        self.assertIn("NO FLOW: pure.py holds no command", out)
+        self.assertIn("`map flow pure.py`", out)
+        rc, out = kit(self.root, "nothing-here", "--flows")       # not a file: the words search, as before
+        self.assertEqual(rc, 2, out)
+        self.assertIn("NO FLOW: nothing the words name", out)
 
 
 if __name__ == "__main__":

@@ -144,6 +144,23 @@ def check_board(base_url, method="POST"):
     _BOARDS_OK.add(base)
 
 
+# EM2 (ledger: "a test's board server leaked onto port 8765, seen from an m15 suite run"): the real board listens on
+# 8765. A board a test starts (web_takeover.start_board from kit.py's _ensure_local_board, or board_server.py itself)
+# is detached and outlives the test: on 8765 it squats the real board's port, or answers for it.
+REAL_BOARD_PORT = 8765
+
+
+def check_port(port):
+    """Raises Refused when this is a test run and `port` is the real board's (8765): a test's board takes a free port."""
+    try:
+        p = int(port)
+    except (TypeError, ValueError):
+        return
+    if active() and p == REAL_BOARD_PORT:
+        raise Refused("KIT_TEST: REFUSED: a test run starts a board on the real board's port %d: give the test its own "
+                      "board_url port (a free one) or KIT_BOARD_PORT" % p)
+
+
 _REAL_POPEN = subprocess.Popen
 
 

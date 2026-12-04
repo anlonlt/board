@@ -53,6 +53,7 @@ def kit_for_done(post, d):
     kit.check_his_words = lambda pid, p, db_path=None: ([], [])
     kit.check_done = lambda p, root=None, body_max=1500: ([], [])
     kit.check_intent = lambda p, root=None: []        # CL76: its own tests (test_intent_first)
+    kit.goal_test = lambda pid, **kw: (0, {"pass": True, "cases": {}})   # G1: its own tests (test_g1_goal_real)
     kit.plain_notes = lambda p: []
     kit.check_real_project = lambda p, root=None: []
     kit.check_trunk_merged = lambda *a, **kw: []
@@ -105,14 +106,15 @@ class DoneOnAComputer(unittest.TestCase):
             self.assertIn("not in the board's git copy", out)
             self.assertNotIn("Artifact", out.split("NOT READY")[1].split("note:")[0])
 
-    def test_web_done_still_asks_for_the_push(self):
+    def test_web_done_never_refuses_for_the_board_copy(self):
+        """NL1 (the owner, 2026-12-02: "All merge loops must be killed"): on the web, done no longer refuses with
+        "not on the board yet"; `kit.py done` prints the post's own write after it (tests/test_nl1_no_loops.py::Posts)."""
         post = {"title": "x", "status": "complete", "verdict": "v"}
         with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, WEB):
             kit = kit_for_done(post, d)
             rc, out = kit.done("p1")
-            self.assertEqual(rc, 1)
-            self.assertIn("not on the board yet", out)
-            self.assertIn("artifact post p1", out)                 # CL91: the post's own pinned write
+            self.assertNotIn("not on the board yet", out)
+            self.assertNotIn("artifact post p1", out.split("Next:")[0])
 
 
 class NoArtifactStepOnAComputer(unittest.TestCase):

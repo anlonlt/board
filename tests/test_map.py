@@ -413,5 +413,255 @@ class TheRealCase(unittest.TestCase):
         self.assertEqual(before, after, "the map wrote in ~/french")
 
 
+# ── MAP5: a plain http.server project's routes, and map-added.json as connected pipes ──────────────────────────
+
+HTTP_FILES = {
+    "server.py": '''"""A tiny board server: GET /_api/health, the items, a page."""
+import http.server
+import urllib.parse
+
+HELP = "POST /_api/orphan is documented here, which is not a call"
+
+
+class Handler(http.server.BaseHTTPRequestHandler):
+    def _require_auth(self):
+        return True
+
+    def _match_token(self, t):
+        return t == "s"
+
+    def do_GET(self):
+        path = urllib.parse.urlsplit(self.path).path
+        if path == "/_api/health":
+            return self.ok()
+        if path.startswith("/_api/items/"):
+            return self.ok()
+        if path in ("/", "/index.html"):
+            return self.page()
+        if path != "/_api/not-a-route":
+            pass
+        if "/_api/also-not" in path:
+            pass
+
+    def do_HEAD(self):
+        req_path = self.path
+        if req_path == "/_api/health":
+            return self.ok()
+
+    def do_POST(self):
+        parsed = urllib.parse.urlsplit(self.path)
+        path = parsed.path
+        if path == "/_api/open":
+            return self.write()
+        if path == "/_api/unlock":
+            if not self._match_token("x"):
+                return
+            return self.write()
+        if path == "/_api/early":
+            self._require_auth()
+            return self.write()
+        if path == "/_api/after-early":
+            return self.write()
+        if self._require_auth() is None:
+            return
+        if path == "/_api/items":
+            return self.write()
+        if path.startswith("/_api/items/") and path.endswith("/done"):
+            return self.write()
+        if path == "/_api/orphan":
+            return self.write()
+        if path == "/_api/tested":
+            return self.write()
+''',
+    "client.py": '''"""A client of the board."""
+import urllib.request
+
+
+def call(method, path, body=None):
+    return urllib.request.urlopen("http://127.0.0.1:8765" + path)
+
+
+def main(i, port):
+    call("GET", "/_api/items/%s" % i)
+    call("POST", "/_api/items", {"title": "x"})
+    call("POST", "/_api/items/%s/done" % i)
+    call("POST", "/_api/open")
+    call("POST", "/_api/unlock")
+    call("POST", "/_api/early")
+    call("POST", "/_api/after-early")
+    urllib.request.urlopen("http://127.0.0.1:%d/_api/health" % port)
+''',
+    "page.js": '''/* The page. */
+export function show(id) { return fetch("/_api/items/" + id); }
+''',
+    "tests/test_server.py": '''import client
+def test_tested():
+    client.call("POST", "/_api/tested")
+''',
+}
+
+
+def _routes(d):
+    return {j["route"]: j for j in d["joins"]}
+
+
+class HttpServerRoutes(unittest.TestCase):
+    """MAP5 I1-I3: a do_GET/do_POST server's path branches are routes; the join checks cover them."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.root = make(HTTP_FILES)
+        cls.out = tempfile.mkdtemp(prefix="kitmap-http-")
+        cls.d, _ = kit_map.build(cls.root, cls.out, run_gens=False)
+        cls.j = _routes(cls.d)
+        cls.flags = [f["text"] for f in cls.d["flags"]]
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.root, ignore_errors=True)
+        shutil.rmtree(cls.out, ignore_errors=True)
+
+    def calls(self, route):
+        return {ln["from"] for ln in self.d["links"] if ln["to"] == route and ln["kind"] == "calls"}
+
+    # I1: each branch is a route with its method and handler file; the client and the page that call it are linked
+    def test_I1_path_branches_are_routes_called_by_client_and_page(self):
+        for r in ("route:GET /_api/health", "route:HEAD /_api/health", "route:GET /_api/items/[...rest]",
+                  "route:POST /_api/items", "route:POST /_api/items/[...mid]/done", "route:GET /"):
+            self.assertIn(r, self.j, sorted(self.j))
+            self.assertEqual(self.j[r]["handler"], "server.py")
+        self.assertEqual(self.calls("route:GET /_api/items/[...rest]"), {"file:client.py", "file:page.js"})
+        self.assertEqual(self.calls("route:POST /_api/items/[...mid]/done"), {"file:client.py"})
+        self.assertIn("file:client.py", self.calls("route:GET /_api/health"))   # "http://127.0.0.1:%d/_api/health"
+        rc, msg = kit_map.check(self.root, self.out, run_gens=False)
+        self.assertEqual(rc, 0, msg)                                             # every calls/handled-by check holds
+
+    def test_stress_I1_negated_or_contains_tests_are_not_routes_and_the_server_never_calls_itself(self):
+        self.assertFalse([r for r in self.j if "not-a-route" in r or "also-not" in r], sorted(self.j))
+        self.assertNotIn("file:server.py", self.calls("route:POST /_api/orphan"))   # its own help text
+        self.assertEqual(self.calls("route:POST /_api/items"), {"file:client.py"})  # exact, not the prefix route
+
+    # I2: a write before the handler's auth call is flagged; after it, or with an auth call in its branch, it is not
+    def test_I2_a_write_before_the_auth_call_is_flagged(self):
+        self.assertEqual(self.j["route:POST /_api/open"]["guards"], {"auth": False})
+        self.assertTrue(any("POST /_api/open writes with no auth" in t for t in self.flags), self.flags)
+        for ok in ("route:POST /_api/items", "route:POST /_api/unlock", "route:POST /_api/early"):
+            self.assertEqual(self.j[ok]["guards"], {"auth": True}, ok)
+        self.assertFalse([t for t in self.flags if "GET /_api/health" in t and "auth" in t])   # a read is not a write
+
+    def test_stress_I2_an_auth_call_inside_another_routes_branch_covers_only_that_route(self):
+        self.assertEqual(self.j["route:POST /_api/after-early"]["guards"], {"auth": False})
+        self.assertTrue(any("POST /_api/after-early writes with no auth" in t for t in self.flags), self.flags)
+
+    # I3: nothing calls it -> uncalled; called by a Python client -> not flagged
+    def test_I3_uncalled_route_flagged_client_called_route_not(self):
+        self.assertTrue(any(t.startswith("POST /_api/orphan: nothing in the code calls it") for t in self.flags), self.flags)
+        for called in ("POST /_api/items:", "POST /_api/unlock:", "GET /_api/health:"):
+            self.assertFalse([t for t in self.flags if t.startswith(called) and "nothing" in t], called)
+
+    def test_stress_I3_tests_only_is_said_and_pages_and_head_twins_are_not_uncalled(self):
+        self.assertTrue(any(t.startswith("POST /_api/tested: nothing in the code calls it (only tests)") for t in self.flags), self.flags)
+        for quiet in ("GET /:", "GET /index.html:", "HEAD /_api/health:"):
+            self.assertFalse([t for t in self.flags if t.startswith(quiet)], quiet)
+
+    # I6 [outside]: a route served from a table lookup has no path literal in a branch: not on the map
+    def test_I6_outside_a_dispatch_table_is_not_read(self):
+        root = make({"srv.py": '''import http.server
+ROUTES = {"/_api/table": lambda h: None}
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        ROUTES[self.path](self)
+'''}, git=False)
+        out = tempfile.mkdtemp(prefix="kitmap-i6-")
+        try:
+            d, _ = kit_map.build(root, out, run_gens=False)
+            self.assertEqual(d["joins"], [])
+        finally:
+            shutil.rmtree(root, ignore_errors=True)
+            shutil.rmtree(out, ignore_errors=True)
+
+
+class AddedAsPipes(unittest.TestCase):
+    """MAP5 I4: map-added.json's things are joined to the map by links; done (stretch) refuses one with none."""
+
+    def setUp(self):
+        self.root = make({"app/core.py": '"""The core."""\ndef run():\n    return 1\n', "docs/guide.md": "Run app/core.py\n"})
+
+    def tearDown(self):
+        shutil.rmtree(self.root, ignore_errors=True)
+
+    def added(self, things, links=()):
+        p = os.path.join(self.root, kit_map.ADDED_REL)
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p, "w", encoding="utf-8") as fh:
+            json.dump({"things": things, "links": list(links)}, fh)
+
+    def errs(self):
+        return kit_map.stretch(self.root, [], run_gens=False)[0]
+
+    GUIDE = {"id": "doc:guide", "kind": "doc", "files": ["docs/guide.md"], "check": {"file": "docs/guide.md", "contains": "Run"}}
+
+    def test_I4_a_thing_with_no_link_is_refused_inner_and_top_links_both_join_it(self):
+        self.added([dict(self.GUIDE)])
+        self.assertTrue(any("doc:guide is on the map with no link" in e for e in self.errs()), self.errs())
+        self.added([dict(self.GUIDE, links=[{"to": "file:app/core.py", "kind": "names",
+                                             "check": {"file": "docs/guide.md", "contains": "app/core.py"}}])])
+        self.assertEqual(self.errs(), [])
+        a = kit_map.load_added(self.root)
+        self.assertEqual([(ln["from"], ln["to"]) for ln in a["links"]], [("doc:guide", "file:app/core.py")])
+        self.added([dict(self.GUIDE)], [{"from": "file:app/core.py", "to": "doc:guide", "kind": "named-by",
+                                         "check": {"file": "docs/guide.md", "contains": "app/core.py"}}])
+        self.assertEqual(self.errs(), [])
+        d = json.load(open(os.path.join(self.root, ".board", "map", "map.json"), encoding="utf-8"))
+        self.assertIn(("file:app/core.py", "doc:guide"), {(ln["from"], ln["to"]) for ln in d["links"]})   # on the map
+
+    def test_stress_I4_a_link_to_itself_to_a_missing_file_or_to_nothing_known_leads_nowhere(self):
+        chk = {"file": "docs/guide.md", "contains": "Run"}
+        self.added([dict(self.GUIDE, links=[{"to": "doc:guide", "kind": "is", "check": chk}])])
+        self.assertTrue(any("doc:guide is on the map with no link" in e for e in self.errs()), self.errs())
+        self.added([dict(self.GUIDE, links=[{"to": "file:app/gone.py", "kind": "names", "check": chk}])])
+        self.assertTrue(any("leads nowhere: app/gone.py is not there" in e for e in self.errs()), self.errs())
+        self.added([dict(self.GUIDE, links=[{"to": "cli:app.py nope", "kind": "runs", "check": chk}])])
+        self.assertTrue(any("leads nowhere: `cli:app.py nope`" in e for e in self.errs()), self.errs())
+        with self.assertRaises(ValueError):   # --add-external refuses it too
+            kit_map.add_external_thing(self.root, {"id": "svc:x", "kind": "external-service", "check": {"probe": "open x"}})
+        kit_map.add_external_thing(self.root, {"id": "svc:x", "kind": "external-service", "check": {"probe": "open x"}},
+                                   links=[{"from": "file:app/core.py", "kind": "calls", "check": {"file": "app/core.py", "contains": "run"}}])
+
+    def test_stress_I4_a_things_links_survive_a_merge_where_the_other_side_added_a_thing(self):
+        sys.path.insert(0, os.path.join(ROOT, "kit"))
+        import append_merge
+        base = {"things": [dict(self.GUIDE)], "links": []}
+        ours = {"things": [dict(self.GUIDE, links=[{"to": "file:app/core.py", "kind": "names",
+                                                    "check": {"file": "docs/guide.md", "contains": "app/core.py"}}])], "links": []}
+        theirs = {"things": [dict(self.GUIDE), {"id": "rule:new", "kind": "rule", "check": {"exists": ["app"]}}], "links": []}
+        for a, b in ((ours, theirs), (theirs, ours)):          # whichever side merges the other
+            out = json.loads(append_merge.merge_map(json.dumps(base), json.dumps(a), json.dumps(b)))
+            g = next(t for t in out["things"] if t["id"] == "doc:guide")
+            self.assertEqual(len(g.get("links") or []), 1, out)
+            self.assertIn("rule:new", [t["id"] for t in out["things"]])
+        gone = {"things": [{k: v for k, v in ours["things"][0].items() if k != "links"}], "links": []}   # a side that removes them
+        out = json.loads(append_merge.merge_map(json.dumps(ours), json.dumps(ours), json.dumps(gone)))
+        self.assertNotIn("links", out["things"][0])
+
+
+class Map5OnThisRepo(unittest.TestCase):
+    """MAP5 I7 [goal], on this repo: board's routes on the map, every added thing a connected pipe that holds."""
+
+    def test_stress_I7_goal_real_added_file_keeps_every_link_across_a_merge_of_a_flat_main(self):
+        """The real map-added.json merged with a main that never had links (and added a thing): no link lost."""
+        sys.path.insert(0, os.path.join(ROOT, "kit"))
+        import append_merge
+        with open(os.path.join(ROOT, kit_map.ADDED_REL), encoding="utf-8") as fh:
+            ours = json.load(fh)
+        flat = {"about": ours.get("about"), "links": ours.get("links") or [],
+                "things": [{k: v for k, v in t.items() if k != "links"} for t in ours["things"]]}
+        main = dict(flat, things=flat["things"] + [{"id": "rule:from-main", "kind": "rule", "check": {"exists": ["kit"]}}])
+        out = json.loads(append_merge.merge_map(json.dumps(flat), json.dumps(ours), json.dumps(main)))
+        n = sum(1 for t in out["things"] if t.get("links"))
+        self.assertEqual(n, len(ours["things"]), n)
+        self.assertIn("rule:from-main", [t["id"] for t in out["things"]])
+
+
 if __name__ == "__main__":
     unittest.main()

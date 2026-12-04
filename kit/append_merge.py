@@ -33,6 +33,33 @@ DRIVER_CMD = ('f=.kit/append_merge.py; if [ -f "$f" ]; then python3 -I "$f" %O %
               'else git merge-file -L ours -L base -L theirs %A %O %B; fi')
 
 
+# G2F-CL83: the kit's own Python files (copies install writes; in the kit's repo, copies of scripts/ and kit/). A merge
+# that leaves markers in one of them makes it unreadable to Python, so `kit.py checkpoint` could not even start to name
+# the conflict. Their driver merges as git does; on a conflict it keeps the incoming copy (it still runs: when a part
+# merges the trunk, that is the trunk's, with every landed fix) and exits 1, so git still lists the file as unmerged
+# and the save names it. Self-contained: it reads no kit file, so it works when the working tree holds an older kit.
+COPY_DRIVER = "kit-copy"
+COPY_CMD = 'git merge-file -L ours -L base -L theirs %A %O %B || { cp %B %A; exit 1; }'
+COPY_PATTERNS = (".kit/**/*.py", ".claude/hooks/kit/*.py", ".agents/hooks/kit/*.py")
+INFO_OPEN, INFO_CLOSE = "# kit: begin (append_merge.py setup)", "# kit: end"
+
+
+def copy_attr_lines():
+    """The attribute lines that route the kit's own Python files to the kit-copy driver."""
+    return ["%s merge=%s" % (p, COPY_DRIVER) for p in COPY_PATTERNS]
+
+
+def is_copy(path):
+    """True for a path the kit-copy driver keeps runnable (the kit's own Python files)."""
+    p = str(path or "").replace(os.sep, "/")
+    while p.startswith("./"):
+        p = p[2:]
+    if not p.endswith(".py"):
+        return False
+    return p.startswith(".kit/") or any(p.startswith(d) and "/" not in p[len(d):]
+                                         for d in (".claude/hooks/kit/", ".agents/hooks/kit/"))
+
+
 def kind_of(path, memory_rel=None):
     """'ledger', 'map' or None: which append file `path` (relative to the repository) is."""
     p = str(path or "").replace(os.sep, "/")
@@ -63,13 +90,23 @@ def _three(b, o, t, both):
     return both(o, t)
 
 
+_MISS = object()   # a key a side does not have (in a base that has the entry: a real value, so a field one side adds is kept)
+
+
 def _fields(b, o, t, both):
-    """A dict merged key by key (a key missing on a side is None there)."""
+    """A dict merged key by key. MAP5: a key the base entry lacks and only one side adds is that side's (the other
+    side's absence was not a change); it used to fall to `both`, the incoming side, and lose map-added's links."""
+    has_b = b is not None
     b = b or {}
     out = {}
     for k in list(o) + [k for k in t if k not in o]:
-        v = _three(b.get(k), o.get(k), t.get(k), both)
-        if v is not None:
+        bv = b.get(k, _MISS) if has_b else None
+        ov, tv = o.get(k, _MISS), t.get(k, _MISS)
+        if bv is not None and _MISS in (ov, tv) and not (ov is _MISS and tv is _MISS):
+            v = _three(bv, ov, tv, lambda x, y: y if x is _MISS else x)   # one side added it, or changed what the other deleted
+        else:
+            v = _three(bv if bv is not _MISS else None, None if ov is _MISS else ov, None if tv is _MISS else tv, both)
+        if v is not None and v is not _MISS:
             out[k] = v
     return out
 
@@ -225,14 +262,48 @@ def setup(root, memory_rel=None, attributes=True):
         return "merge driver: NOT SET: %s" % (r.stderr.strip() or "not a git checkout")
     subprocess.run(["git", "-C", root, "config", "merge.%s.name" % DRIVER, "board kit: the ledger and the map's added things, both sides kept"],
                    capture_output=True)
+    subprocess.run(["git", "-C", root, "config", "merge.%s.driver" % COPY_DRIVER, COPY_CMD], capture_output=True)
+    subprocess.run(["git", "-C", root, "config", "merge.%s.name" % COPY_DRIVER,
+                    "board kit: its own files stay runnable in a conflict (the incoming copy kept, still unmerged)"],
+                   capture_output=True)
+    info_attributes(root)
     if attributes:
         p = os.path.join(root, ".gitattributes")
         have = _read(p)
-        add = [ln for ln in attr_lines(memory_rel) if ln not in have.splitlines()]
+        add = [ln for ln in attr_lines(memory_rel) + copy_attr_lines() if ln not in have.splitlines()]
         if add:
             with open(p, "a", encoding="utf-8", newline="\n") as fh:
                 fh.write(("" if not have or have.endswith("\n") else "\n") + "\n".join(add) + "\n")
     return "merge driver: set"
+
+
+def info_attributes(root):
+    """G2F-CL83: the kit-copy lines in this clone's own attributes (.git/info/attributes). Git reads .gitattributes from
+    the branch being merged INTO, so a branch made before the line was committed would not route its kit files to the
+    driver; the clone's own file applies to every branch. A block between two marker lines, rewritten in place."""
+    r = subprocess.run(["git", "-C", root, "rev-parse", "--git-path", "info/attributes"], capture_output=True, text=True)
+    rel = r.stdout.strip() if r.returncode == 0 else ""
+    if not rel:
+        return ""
+    p = rel if os.path.isabs(rel) else os.path.join(root, rel)
+    have = _read(p)
+    keep, inside = [], False
+    for ln in have.splitlines():
+        if ln == INFO_OPEN:
+            inside = True
+        elif ln == INFO_CLOSE and inside:
+            inside = False
+        elif not inside:
+            keep.append(ln)
+    text = "\n".join(keep + [INFO_OPEN] + copy_attr_lines() + [INFO_CLOSE]) + "\n"
+    if text != have:
+        try:
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, "w", encoding="utf-8", newline="\n") as fh:
+                fh.write(text)
+        except OSError:
+            return ""
+    return p
 
 
 if __name__ == "__main__":

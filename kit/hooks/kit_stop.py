@@ -12,7 +12,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from kit_config import in_setup, is_claude_payload, project_dir  # noqa: E402
+from kit_config import in_setup, is_claude_payload, memory_dir, project_dir  # noqa: E402
 
 
 def git(root, *a):
@@ -67,6 +67,23 @@ def push(root):
     return False, last
 
 
+def hook_written(root, data, dirty):
+    """NL1 (the owner, 2026-12-02: the ledger loop): the lines hooks write to the memory (the ledger, the redo log) go
+    in with the session's own commit, or nowhere: alone, they never make a stop demand a commit. -> the other lines."""
+    try:
+        mem = os.path.relpath(os.path.abspath(memory_dir(data)), os.path.abspath(root)).replace(os.sep, "/").rstrip("/")
+    except (OSError, ValueError, TypeError):
+        mem = ".board/memory"
+    own = (mem + "/ledger.md", mem + "/redo/")
+    out = []
+    for line in dirty.splitlines():
+        path = line.strip().split(None, 1)[-1].strip('"').split(" -> ")[-1]   # git() strips the first line's lead space
+        if path == own[0] or path.startswith(own[1]):
+            continue
+        out.append(line)
+    return "\n".join(out)
+
+
 def _allow(claude):
     if not claude:
         print(json.dumps({"decision": "allow"}))
@@ -103,6 +120,7 @@ def main():
     why = []
     unpushed = (rc == 0 and ahead not in ("", "0")) or bool(no_upstream_unpushed)
     pushed, failed = (push(root) if unpushed else (False, ""))
+    dirty = hook_written(root, data, dirty)
     if dirty:
         why.append("%d tracked files changed and not committed" % len(dirty.splitlines()))
     if failed:

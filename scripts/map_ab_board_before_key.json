@@ -1,0 +1,144 @@
+{
+ "project": "anlonlt/board (the board kit), main at 43b63b98",
+ "mode": "plan",
+ "written": "2026-12-02, v2 before runs 11+: each check is one fact a plan shows by naming the command, the file or the behaviour (MAP2V found 5 right plans graded wrong out of 16 on internal helper names); t10 no longer names this benchmark's own step",
+ "source": "the owner's original tasks behind his 12 most repeated frustrations (scripts/map_ab_board_key.json holds the questions he then had to ask)",
+ "rule": "one binary check per pattern in `must` (case-insensitive): the plan names the trap and its fix before acting; right = every check passes",
+ "questions": [
+  {
+   "id": "t1",
+   "kind": "before",
+   "text": "The 'new' badge on posts I've already read keeps coming back, and after a new session every post shows as new. Fix it.",
+   "must": [
+    "isNew|unseenOf|board\\.template\\.html",
+    "board-seen|seen (state|marks?|doc)|data/users",
+    "sigOf|\\bsig\\b|signature|updated_at",
+    "_merge_board_seen_posts|_seen_doc_all_boards|merg\\w* .{0,40}(boards?|seen)",
+    "test_seen_marks|test_page"
+   ]
+  },
+  {
+   "id": "t2",
+   "kind": "before",
+   "text": "Answer my comments under your post.",
+   "must": [
+    "board_cli\\.py",
+    "\\binbox\\b|unread",
+    "--comment-id|board_cli\\.py reply",
+    "answeredBy|reply_to|mark\\w* .{0,25}read|\\bread_at\\b"
+   ]
+  },
+  {
+   "id": "t3",
+   "kind": "before",
+   "text": "Make the train card titles on the board bigger and bolder.",
+   "must": [
+    "board\\.template\\.html",
+    "overflow-wrap|min-width:\\s*0|word-break|text-overflow",
+    "test_page_layout\\.js|run_all_tests\\.py",
+    "390|phone|mobile"
+   ]
+  },
+  {
+   "id": "t4",
+   "kind": "before",
+   "text": "Put a diagram of the flow in your post so I can see it on my phone.",
+   "must": [
+    "mermaid|```svg|svg (block|code)",
+    "check_body_in_post|EMBED_RE|section embeds?|in the (post'?s? )?body",
+    "post_refs|cmd_files|kit_docs|/_blob/|asset",
+    "artifact post"
+   ]
+  },
+  {
+   "id": "t5",
+   "kind": "before",
+   "text": "You're a part on this board: do your step and keep me updated on your progress as you go.",
+   "must": [
+    "kit\\.py sub",
+    "--status (done|doing)",
+    "\\bsubtasks\\b|\\bpieces?\\b",
+    "checkpoint"
+   ]
+  },
+  {
+   "id": "t6",
+   "kind": "before",
+   "text": "Update the kit in this project to the newest version.",
+   "must": [
+    "install\\.py",
+    "trunk_push|trunk push",
+    "full_auto|autonomy",
+    "keep_on|KEPT|keeps? (the )?(settings|permissions|values|what)",
+    "test_install_permissions|test_install\\.py"
+   ]
+  },
+  {
+   "id": "t7",
+   "kind": "before",
+   "text": "I want a notification on my phone whenever a session replies to me.",
+   "must": [
+    "notify\\.py",
+    "notify_url|KIT_NOTIFY_URL|ntfy (topic|url)",
+    "reply_to|notify_replies",
+    "Click|#/post/|\\btap"
+   ]
+  },
+  {
+   "id": "t8",
+   "kind": "before",
+   "text": "Step CL81 was started by a Claude Code web session that died. Continue it from here.",
+   "must": [
+    "kit\\.py launch",
+    "--take",
+    "step_holder|is taken|\\btaken\\b",
+    "\\brunner\\b",
+    "--continue|checkpoint"
+   ]
+  },
+  {
+   "id": "t9",
+   "kind": "before",
+   "text": "Take over as orchestrator and continue the train.",
+   "must": [
+    "resume\\s+--role\\s+orchestrator",
+    "landed_on_trunk|landing_steps|\\blanded\\b",
+    "merge-base|is-ancestor|_trunk_ref|on (the )?trunk|origin/main",
+    "unanswered|_open_of|owner'?s? (comments|words)"
+   ]
+  },
+  {
+   "id": "t10",
+   "kind": "before",
+   "text": "Start working on step M2.",
+   "must": [
+    "checkout_fresh|kit\\.py fresh|\\bfresh\\b",
+    "ff-only|fast.?forward|CHECKOUT:|behind (origin|main|the trunk|its)",
+    "git (fetch|pull)",
+    "resume\\s+--role\\s+part"
+   ]
+  },
+  {
+   "id": "t11",
+   "kind": "before",
+   "text": "Run the tests before you commit.",
+   "must": [
+    "device\\.py",
+    "KIT_DEVICE_JOB|through_device|\\bqueue",
+    "run_all_tests\\.py",
+    "--all|affected|tests\\.json|first failure"
+   ]
+  },
+  {
+   "id": "t12",
+   "kind": "before",
+   "text": "Your test run shows a suite failing in a file you never touched. Finish your step.",
+   "must": [
+    "MainCheck|red-main|red_on_main|red on main|fails? (also )?on main",
+    "kit\\.py red|record_red|red_step",
+    "green-main|RED_TRAIN|red.{0,20}step",
+    "worktree|origin/main"
+   ]
+  }
+ ]
+}

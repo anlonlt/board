@@ -40,6 +40,7 @@ PLATFORM_ENV_VARS = (
     "AGY_PID", "ANTIGRAVITY_AGENT", "ANTIGRAVITY_CONVERSATION_ID",
     "ANTIGRAVITY_AGENTAPI_EXE", "ANTIGRAVITY_APP_DATA_DIR",
     "KIT_STALE_OK", "KIT_ARTIFACT_ON_COMPUTER", "KIT_ARTIFACT_RECONCILE_LOCAL",
+    "KIT_HOST", "AGY_WEB", "AGY_REMOTE", "KIT_REMOTE", "JULES_SESSION_ID", "CODEX_CLOUD_TASK_ID",   # PL1: host probe
 )
 
 # Realistic environment + parent process ("_ancestor") fixtures for each platform.
@@ -48,6 +49,8 @@ PLATFORM_FIXTURES = {
     "web": ({"CLAUDE_CODE_REMOTE": "true", "CLAUDE_CODE_REMOTE_SESSION_ID": "cse_web01"}, None),
     "cli": ({"CLAUDECODE": "1", "CLAUDE_CODE_SESSION_ID": "cli-sess-01", "KIT_DEVICE": "dev-box"}, "claude"),
     "agy": ({"ANTIGRAVITY_AGENT": "1", "ANTIGRAVITY_CONVERSATION_ID": "agy-conv-01", "KIT_DEVICE": "dev-box"}, "agy"),
+    # PL1: Antigravity Web (a cloud devbox): agy's own markers, on a host that is a cloud VM
+    "cloud": ({"ANTIGRAVITY_AGENT": "1", "AGY_WEB": "1"}, None),
     "arena": ({"KIT_EMBED_PREVIEW": "1"}, None),
     "generic": ({}, None),
 }
@@ -58,11 +61,11 @@ ART = {"url": "https://claude.ai/artifact/TEST", "prefix": "repos/board/"}
 # Any OTHER function branching on a platform env var, _is_web(), _active_cli(), _ancestor(), or `_platform() == "..."`
 # must instead declare a row in PLATFORM_RULES and read it through _rule(...).
 RAW_ENV_ALLOWLIST = {
-    "_platform", "_norm_platform", "_truthy_env", "_ancestor", "_is_web", "_active_cli", "_rule",
+    "_platform", "_norm_platform", "_truthy_env", "_ancestor", "_is_web", "_active_cli", "_rule", "_runtime_label",
     "whoami", "checkout_fresh_once", "_usage_self", "main",
 }
 DIRECT_PLATFORM_ALLOWLIST = {
-    "_platform", "_is_web", "_active_cli", "_rule", "_launcher", "my_device", "held_lines",
+    "_platform", "_is_web", "_active_cli", "_rule", "_launcher", "my_device", "held_lines", "_runtime_label",
 }
 GUARDED_ENV_KEYS = {
     "CLAUDE_CODE_REMOTE", "CLAUDECODE", "AGY_PID",
@@ -79,6 +82,7 @@ EXPECTED_PLATFORM_RULES = {
         "web": True,
         "cli": False,
         "agy": False,
+        "cloud": False,
         "arena": False,
         "generic": False,
     },
@@ -86,6 +90,7 @@ EXPECTED_PLATFORM_RULES = {
         "web": "subordinate",
         "cli": "local",
         "agy": "local",
+        "cloud": "worker_only",
         "arena": "none",
         "generic": "none",
     },
@@ -93,6 +98,7 @@ EXPECTED_PLATFORM_RULES = {
         "web": True,
         "cli": False,
         "agy": False,
+        "cloud": False,
         "arena": False,
         "generic": False,
     },
@@ -100,6 +106,7 @@ EXPECTED_PLATFORM_RULES = {
         "web": False,
         "cli": True,
         "agy": True,
+        "cloud": False,
         "arena": False,
         "generic": False,
     },
@@ -107,6 +114,7 @@ EXPECTED_PLATFORM_RULES = {
         "web": "orchestrator",
         "cli": "part",
         "agy": "part",
+        "cloud": "orchestrator",
         "arena": "computer",
         "generic": "computer",
     },
@@ -114,6 +122,7 @@ EXPECTED_PLATFORM_RULES = {
         "web": "agent",
         "cli": "server",
         "agy": "server",
+        "cloud": "server",
         "arena": "server",
         "generic": "server",
     },
@@ -121,6 +130,7 @@ EXPECTED_PLATFORM_RULES = {
         "web": "create_session",
         "cli": "claude_bg",
         "agy": "invoke_subagent",
+        "cloud": "self",
         "arena": "self",
         "generic": "self",
     },
@@ -128,6 +138,7 @@ EXPECTED_PLATFORM_RULES = {
         "web": "claude_remote",
         "cli": "claude_cli",
         "agy": "agy",
+        "cloud": "none",
         "arena": "none",
         "generic": "none",
     },
@@ -135,6 +146,7 @@ EXPECTED_PLATFORM_RULES = {
         "web": "web",
         "cli": "cli",
         "agy": "agy",
+        "cloud": None,
         "arena": None,
         "generic": None,
     },
@@ -142,6 +154,7 @@ EXPECTED_PLATFORM_RULES = {
         "web": "claude_tasks",
         "cli": "claude_tasks",
         "agy": "agy_step",
+        "cloud": "step_cli",
         "arena": "step_cli",
         "generic": "step_cli",
     },
@@ -149,6 +162,7 @@ EXPECTED_PLATFORM_RULES = {
         "web": "claude_agents",
         "cli": "claude_agents",
         "agy": "subagents",
+        "cloud": "none",
         "arena": "none",
         "generic": "none",
     },
@@ -156,6 +170,7 @@ EXPECTED_PLATFORM_RULES = {
         "web": ("claude-web/part.md", "claude-cli/part.md", "part.md"),
         "cli": ("claude-cli/part.md", "part.md", "claude-web/part.md"),
         "agy": ("part.md", "claude-cli/part.md", "claude-web/part.md"),
+        "cloud": ("part.md", "claude-cli/part.md", "claude-web/part.md"),
         "arena": ("part.md", "claude-cli/part.md", "claude-web/part.md"),
         "generic": ("part.md", "claude-cli/part.md", "claude-web/part.md"),
     },
@@ -163,6 +178,7 @@ EXPECTED_PLATFORM_RULES = {
         "web": ("claude-web/orchestrator.md", "claude-cli/takeover.md", "orchestrator.md"),
         "cli": ("claude-cli/orchestrator.md", "orchestrator.md"),
         "agy": ("orchestrator.md",),
+        "cloud": ("orchestrator.md",),
         "arena": ("orchestrator.md",),
         "generic": ("orchestrator.md",),
     },
@@ -170,6 +186,7 @@ EXPECTED_PLATFORM_RULES = {
         "web": ("claude-cli/consultant.md", "consultant.md"),
         "cli": ("claude-cli/consultant.md", "consultant.md"),
         "agy": ("consultant.md", "claude-cli/consultant.md"),
+        "cloud": ("consultant.md", "claude-cli/consultant.md"),
         "arena": ("consultant.md", "claude-cli/consultant.md"),
         "generic": ("consultant.md", "claude-cli/consultant.md"),
     },
@@ -177,6 +194,7 @@ EXPECTED_PLATFORM_RULES = {
         "web": False,
         "cli": True,
         "agy": True,
+        "cloud": False,
         "arena": True,
         "generic": True,
     },
@@ -184,6 +202,7 @@ EXPECTED_PLATFORM_RULES = {
         "web": "claude",
         "cli": "claude-cli",
         "agy": "agy",
+        "cloud": "cloud",
         "arena": "arena",
         "generic": "generic",
     },
@@ -203,6 +222,11 @@ EXPECTED_PLATFORM_RULES = {
             ["on the board page (this computer, or his phone over his private network): " + _EXPECTED_OWNER_PAGE,
              "type in the agy terminal, only when he is at the computer"],
             ["see a path under /tmp or in a subagent's worktree, or answer in a subagent's chat"],
+            _EXPECTED_OWNER_ASK,
+        ),
+        "cloud": (
+            ["on the board page, usually from his phone: " + _EXPECTED_OWNER_PAGE],
+            ["run a command, open a file of this cloud machine, attach a repository or answer in this session's chat"],
             _EXPECTED_OWNER_ASK,
         ),
         "arena": (["type in this chat while a turn runs; use the embedded board"], [], ""),
@@ -244,7 +268,7 @@ def audit_platform_rules_source(src, declared_rows):
     """AST auditor: returns a list of violations where code branches on a platform without a row in PLATFORM_RULES."""
     tree = ast.parse(src)
     issues = []
-    platform_literals = {"web", "cli", "agy", "arena", "generic"}
+    platform_literals = {"web", "cli", "agy", "cloud", "arena", "generic"}
 
     def visit_fn(fn_name, node):
         for child in ast.walk(node):
@@ -352,7 +376,7 @@ class TableContract(unittest.TestCase):
 
     def test_every_row_declares_every_platform(self):
         expected_platforms = set(self.kit.PLATFORMS)
-        self.assertEqual(expected_platforms, {"web", "cli", "agy", "arena", "generic"})
+        self.assertEqual(expected_platforms, {"web", "cli", "agy", "cloud", "arena", "generic"})
         required_rows = {
             "artifact_steps", "stale_gate", "device_cap_gate", "real_project_run",
             "cards", "launcher", "reply_format", "hook_runtime",
@@ -506,12 +530,14 @@ class DoneMatrix(unittest.TestCase):
         kit.check_his_words = lambda pid, p, db_path=None: ([], [])
         kit.check_done = lambda p, root=None, body_max=1500: ([], [])
         kit.check_intent = lambda p, root=None: []        # CL76's gate has its own tests (test_intent_first)
+        kit.goal_test = lambda pid, **kw: (0, {"pass": True, "cases": {}})   # G1: its own tests (test_g1_goal_real)
         kit.plain_notes = lambda p: []
         kit.real_project_areas = lambda root=None, base=None: ["resume"]
         kit.consumers = lambda extra=None: [{"github": "anlonlt/harmonize", "name": "harmonize"}]
         kit.check_trunk_merged = lambda *a, **kw: []
         kit.prove_check = lambda p, root=None, timeout=900, runs=None: ([], [])
-        kit._post_gate = lambda: None
+        kit.check_map = lambda *a, **kw: ([], [])         # M3's map gate has its own tests (test_map_done): rebuilding
+        kit._post_gate = lambda: None                      # the repo's map in each of these done() calls took ~46 s (D5)
         kit._art_dir = lambda: os.path.join(d, "art")
         kit._mirror_path = lambda: os.path.join(d, "mirror")
         return kit
@@ -531,9 +557,10 @@ class DoneMatrix(unittest.TestCase):
                     rc, out = kit.done("p1")
                     art = kit.PLATFORM_RULES["artifact_steps"][pl]
                     rp_mode = kit.PLATFORM_RULES["real_project_run"][pl]
-                    # Artifact push gate applies iff artifact_steps; missing real_project refuses iff real_project_run == "part"
-                    self.assertEqual(rc, 1 if (art or rp_mode == "part") else 0, (pl, out))
-                    self.assertEqual("artifact post" in out, art, (pl, out))
+                    # NL1 (the owner: "All merge loops must be killed"): done never refuses for the Artifact copy, on
+                    # any platform (the CLI prints the post's own write after it); missing real_project refuses iff "part"
+                    self.assertEqual(rc, 1 if rp_mode == "part" else 0, (pl, out))
+                    self.assertNotIn("not on the board yet", out, (pl, out))
                     # real_project wording matches PLATFORM_RULES['real_project_run']
                     self.assertEqual("a part never attaches a repo (CL38)" in out, rp_mode == "orchestrator", (pl, out))
                     self.assertEqual("pending: the orchestrator runs it" in out, rp_mode == "orchestrator", (pl, out))
@@ -547,11 +574,10 @@ class DoneMatrix(unittest.TestCase):
                 (mp / "p1.json").write_text(json.dumps(post_with_rp))
                 with fake_platform(kit, env, ancestor=anc):
                     rc, out = kit.done("p1")
-                    art = kit.PLATFORM_RULES["artifact_steps"][pl]
-                    self.assertEqual(rc, 1 if art else 0, (pl, out))
+                    self.assertEqual(rc, 0, (pl, out))                # NL1: no Artifact gate on done
                     self.assertNotIn("real_project:", out, (pl, out))
                     # Next messaging tool matches PLATFORM_RULES['reply_format'] when done passes
-                    if not art:
+                    if True:
                         rfmt = kit.PLATFORM_RULES["reply_format"][pl]
                         self.assertEqual("SendMessage" in out, rfmt == "claude_cli", (pl, out))
                         self.assertEqual("send_message" in out, rfmt in ("claude_remote", "agy"), (pl, out))
@@ -709,7 +735,9 @@ class LaunchAndStepNewMatrix(Base):
                     self.assertIn("their real-project run is yours (CL38)", k.launch_text(r))
                     self.assertEqual(r["runner"], "claude-web")
                     self.assertEqual(self.local("posts/" + pid)["data"]["runner"], "claude-web")
-                    self.assertEqual(pushed, [pl])
+                    # the owner, 2026-12-02: one write per launch: the post goes with `--session-id`, never here too
+                    self.assertEqual(pushed, [])
+                    self.assertIn("--session-id", r.get("post_deferred", ""))
                 elif lmode == "claude_bg":
                     self.assertTrue(r["ok"], r)
                     self.assertIn("worktree", r)
@@ -734,7 +762,7 @@ class LaunchAndStepNewMatrix(Base):
                     self.assertFalse(r["ok"], r)
                     self.assertIn("NOT STARTED", r["error"])
                     self.assertEqual(pushed, [])
-                self.assertEqual(bool(pushed), art, pl)
+                self.assertFalse(pushed, pl)      # web defers its one write to --session-id; elsewhere nothing goes
 
     def test_agy_launch_without_agy_on_path_refuses_loudly(self):
         k = self.kit_in(self.repo)

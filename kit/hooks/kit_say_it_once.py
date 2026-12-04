@@ -188,7 +188,8 @@ ASK_PUSH_RE = re.compile(
     r"(?:\b(?:should|shall|can|may|do)\s+(?:i|we)|\bwant\s+me\s+to|\bfor\s+me\s+to|\bok(?:ay)?\s+(?:if\s+i|to)|\bready\s+to)"
     r"\s+(?:go\s+ahead\s+and\s+)?" + _VERB + r"[^?]{0,80}\?"
     r"|^\s*" + _VERB + r"[^?]{0,40}\?"
-    r"|\bje\s+" + _VERB_FR + r"[^?]{0,80}\?"
+    r"|\b(?:je|on)\s+(?:peux\s+|peut\s+|vais\s+|dois\s+)?(?:l[ea]\s+|les\s+|l')?" + _VERB_FR + r"[^?]{0,80}\?"
+    r"|\b(?:puis-je|peut-on|est-ce\s+que\s+(?:je|j'|on))\s*(?:peux\s+|peut\s+|dois\s+)?(?:l[ea]\s+|les\s+|l')?" + _VERB_FR + r"[^?]{0,80}\?"
     r"|\b(?:dois-je|veux-tu\s+que\s+je|voulez-vous\s+que\s+je|tu\s+veux\s+que\s+je)\s+(?:\S+\s+){0,3}?" + _VERB_FR + r"[^?]{0,80}\?",
     re.I)
 
