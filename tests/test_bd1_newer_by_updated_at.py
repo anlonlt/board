@@ -122,19 +122,22 @@ class Boards(unittest.TestCase):
         self.assertEqual(a.get("posts/" + QU1)["data"]["status"], "complete")
         self.assertEqual(on_origin(self.remote, "posts/" + QU1)["status"], "complete")
 
-    def test_stress_I2_an_untouched_newer_copy_is_not_sent_but_a_touched_one_is(self):
+    def test_stress_I2_an_untouched_copy_is_not_sent_but_a_touched_one_is(self):
         a = self.board("A")
         a.write("posts/P", {"title": "base", "updated_at": "2026-12-04T10:00:00Z"})
         a.write("posts/Q", {"title": "base", "updated_at": "2026-12-04T10:00:00Z"})
         a.publish()
-        b = self.board("B")
-        self.update(b, "posts/Q", {"title": "B's edit"})             # touched here: stamped now
+        self.update(a, "posts/P", {"title": "A's edit"})              # stamped, not in git yet
+        time.sleep(1.1)
+        b = self.board("B")                                           # seeds P's old copy, after A's edit
+        self.save(a)
+        git(b.mirror, "pull", "-q", "--ff-only", "origin", "board-mirror")
+        self.update(b, "posts/Q", {"title": "B's edit"})              # touched here: stamped now
         self.save(b)
         self.assertEqual(on_origin(self.remote, "posts/Q")["title"], "B's edit")
-        self.assertEqual(on_origin(self.remote, "posts/P")["title"], "base")
-        msgs = git(self.root, "-C", str(self.remote), "log", "--format=%s", "board-mirror").splitlines()
+        self.assertEqual(on_origin(self.remote, "posts/P")["title"], "A's edit")
         changed = git(self.root, "-C", str(self.remote), "show", "--name-only", "--format=", "board-mirror").split()
-        self.assertNotIn("board/posts/P.json", changed, msgs)
+        self.assertNotIn("board/posts/P.json", changed)
 
     # ------------------------------------------------------------------ I3: a missing updated_at never wins
     def test_I3_a_copy_without_updated_at_never_replaces_one_with_it(self):
@@ -170,9 +173,12 @@ class Boards(unittest.TestCase):
         for i in range(1, 7):
             a.write("posts/P%d" % i, {"title": "base %d" % i, "updated_at": "2026-12-04T10:00:00Z"})
         a.publish()
-        boards = [a] + [self.board("B%d" % i) for i in range(1, 7)]   # all seeded before the launch
         self.update(a, "posts/S", {"status": "in progress", "session_id": "s-launch"})
         time.sleep(1.1)
+        boards = [a] + [self.board("B%d" % i) for i in range(1, 7)]   # seeded after the launch, before it is in git
+        self.save(a)
+        for r in boards[1:]:
+            git(r.mirror, "pull", "-q", "--ff-only", "origin", "board-mirror")
         for i, r in enumerate(boards[1:], 1):
             self.update(r, "posts/P%d" % i, {"title": "board %d's change" % i})
         errors = []
@@ -204,6 +210,10 @@ class Boards(unittest.TestCase):
 
     def test_stress_I4_after_seven_saves_every_board_holds_every_change(self):
         boards = self.seven()
+        log = git(self.root, "-C", str(self.remote), "log", "--format=%H", "board-mirror", "--", "board/posts/S.json").split()
+        seen = [json.loads(git(self.root, "-C", str(self.remote), "show", "%s:board/posts/S.json" % h)) for h in log]
+        last = max(i for i, d in enumerate(seen) if d.get("status") == "in progress")
+        self.assertEqual([d["status"] for d in seen[:last + 1]], ["in progress"] * (last + 1))   # never put back
         for r in boards:
             self.reconcile(r)
             for i in range(1, 7):
