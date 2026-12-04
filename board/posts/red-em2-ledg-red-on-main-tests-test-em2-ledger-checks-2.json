@@ -1,11 +1,16 @@
 {
- "body": "Goal: `tests/test_em2_ledger_checks.py` fails on main at d1b59439b, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
+ "body": "F99 has no check: giving the 'branch behind the trunk' theme one live checked entry",
  "branch": "red-em2-ledger-checks-2",
- "claimed_at": "2026-12-04T11:51:27Z",
+ "claimed_at": "2026-12-04T11:51:50Z",
  "column": "info",
  "created_at": "2026-12-04T11:41:31Z",
  "damage": "tests/test_em2_ledger_checks.py is red on main (found by a test run, CL85)",
  "differs": "None of them: RED-LR1's merge (7f1878c3) made this suite red on main (its resume line; ledger F99 with no check) and RED-LR1 completed without fixing it.",
+ "first_resume": {
+  "alarms": [],
+  "at": "2026-12-04T11:49:05Z",
+  "bytes": 14434
+ },
  "from": "orchestrator",
  "held": {
   "at": "2026-12-04T11:42:21Z",
@@ -13,12 +18,62 @@
   "why": "Caused by RED-LR1's merge (7f1878c3, its resume line and ledger F99); handed back to RED-LR1's session, which fixes it on main (D6: a problem goes to the step that has it)."
  },
  "held_prev_status": "planned",
+ "intent": {
+  "at": "2026-12-04T11:50:43Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the next time done refuses a part whose branch is behind the trunk, the ledger gains no new unchecked line: the refusal is the check of its theme working"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "every kind of refusal done counts by itself (branch carries another step, branch behind the trunk, conflict with the trunk, stale board copy) has exactly one live ledger entry that names a check, in the real ledger"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": "M10 wants a new kind counted until it gets its check; only the kinds done counts are guarded",
+    "outside": true,
+    "text": "a review redirect whose kind no theme covers still writes one open ledger line"
+   },
+   {
+    "goal": true,
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the real ledger of this repo passes EM2 again: tests/test_em2_ledger_checks.py green alone and with the suites the fix touches"
+   }
+  ],
+  "found": [
+   "the red case is test_I1_each_repeated_theme_one_live_entry_with_a_check: live entry F99 has enforced_by open; 7f1878c3 (RED-LR1's done) wrote it",
+   "the cause is in the code, not the test: done's refusal \"the trunk moved ... fails merged\" is kind \"branch behind the trunk\"; record_refusal adds a line unless theme_checked finds a live checked entry of that theme, and none exists (F84, the same theme, was archived by EM2 into F47, which is theme \"conflict with the trunk\")",
+   "the same problem will recur on every behind-the-trunk refusal (F84 on 2026-12-02, F99 on 2026-12-04, 3 redo rows), so archiving F99 alone would turn main red again at the next one",
+   "the check of that theme exists already: check_trunk_merged (tests/test_cl38_add_repo.py::Branches::test_done_refuses_until_the_trunk_is_merged, tests/test_nl1_no_loops.py::Trunk); the ledger just did not name it"
+  ],
+  "goal": "\"Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong) ... Never skip, disable or delete it to get green.\"",
+  "real": "this repo's own ledger (.board/memory/ledger.md), read by the tests, never a fixture",
+  "rules": [
+   "AGENTS.md: run the tests before committing (scripts/run_all_tests.py, the affected suites; all of them with --all before a push or merge), 0 failed",
+   "AGENTS.md: never overwrite a non-empty _dashboard with empty rows (not touched here)",
+   "task: never skip, disable or delete the red suite to get green"
+  ],
+  "updated_at": "2026-12-04T11:50:43Z"
+ },
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
  "kind": "bug",
+ "landed": "68a1da9d5453237b65a4819e1fe946ac705ec485",
+ "landed_at": "2026-12-04T11:49:04Z",
  "launched_at": "2026-12-04T11:48:10Z",
- "orchestrator": "session_01AE1HGm1uiR5tpEh1Di5UmY",
+ "orchestrator": "session_01AE1HGgpYErB55ah9WMB1fz",
  "orchestrator_device": "web",
- "orchestrator_name": "session_01AE1HGm1uiR5tpEh1Di5UmY",
+ "orchestrator_name": "session_01AE1HGgpYErB55ah9WMB1fz",
  "orchestrator_unreached": null,
  "part": "RED-EM2-LEDGER-CHECKS-2",
  "planned_by": "orchestrator",
@@ -30,11 +85,12 @@
  "review_orchestrator_name": "session_01AE1HGm1uiR5tpEh1Di5UmY",
  "runner": "claude-web",
  "session_id": "session_01AE1HGgYsQAy2hUP7H7bLs5",
+ "started_at": "2026-12-04T11:50:12Z",
  "status": "in progress",
  "task": "Goal: `tests/test_em2_ledger_checks.py` fails on main at d1b59439b, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_em2_ledger_checks.py",
  "train": "green-main",
- "updated_at": "2026-12-04T11:48:27Z",
+ "updated_at": "2026-12-04T11:50:50Z",
  "work_branch": "main",
  "working_by": "owner"
 }

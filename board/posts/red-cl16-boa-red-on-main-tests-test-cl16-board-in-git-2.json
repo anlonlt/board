@@ -134,9 +134,9 @@
   "the failing run of 2026-12-04 itself: its output was not kept, so the cause is inferred from resume's output and reproduced by placing the reads on a minute boundary, not from that run's log",
   "a live writer between the two reads (I4, outside): the suite reads both after a final sync"
  ],
- "orchestrator": "session_01AE1HGm1uiR5tpEh1Di5UmY",
+ "orchestrator": "session_01AE1HGgpYErB55ah9WMB1fz",
  "orchestrator_device": "web",
- "orchestrator_name": "session_01AE1HGm1uiR5tpEh1Di5UmY",
+ "orchestrator_name": "session_01AE1HGgpYErB55ah9WMB1fz",
  "orchestrator_unreached": null,
  "part": "RED-CL16-BOARD-IN-GIT-2",
  "planned_by": "orchestrator",

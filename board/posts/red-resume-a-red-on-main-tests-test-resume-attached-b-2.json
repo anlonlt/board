@@ -1,5 +1,5 @@
 {
- "body": "Goal: `tests/test_resume_attached_boards.py` fails on main at d1b59439b, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
+ "body": "Found it: RED-LR1's TRAIN_NOTES line breaks the byte-for-byte control, only visible with full git history",
  "branch": "red-resume-attached-boar",
  "claimed_at": "2026-12-04T11:51:27Z",
  "column": "info",
@@ -12,14 +12,68 @@
   "bytes": 14492
  },
  "from": "orchestrator",
+ "intent": {
+  "at": "2026-12-04T11:50:18Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "with full git history (the commit the control compares against present), the byte-for-byte control passes on main"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the control still catches a real change to the host's resume output: a stray line added to resume fails it"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a later rewording of the shared trains note does not turn the control red again"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": "it needs the old commit, a test must not fetch from the network",
+    "outside": true,
+    "text": "on a shallow clone (every web session) the control cannot run and is skipped, which is how this red hid"
+   },
+   {
+    "goal": true,
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the suite passes on this repo's real main history (unshallowed clone), alone and inside the full test run"
+   }
+  ],
+  "found": [
+   "the suite passes 12 + 1 skipped on a web clone: the failing test is the byte-for-byte control, which skips when commit 327aee3 is missing (shallow clone); after `git fetch --unshallow` it fails on main with exactly one extra paragraph, the shared trains note RED-LR1 added to resume (TRAIN_NOTES, first in 60d04ad8, merged by 7f1878c3)",
+   "the extra line is intended behaviour (LR1's lean resume says once what each train's lines share), so the test is what is wrong; the control already strips each later intended resume line the same way (CL17, A2, review-due wording)",
+   "a reviewer would ask whether stripping it hollows the control: a stress test plants a stray resume line and the control must still fail",
+   "the same blind spot elsewhere: any web run of this suite skips the control, so the next resume wording change will hide the same way (I4, outside)"
+  ],
+  "goal": "\"Main stays green: every suite passes on main\" (train green-main); the task: make tests/test_resume_attached_boards.py pass on main again without skipping it",
+  "real": "this repo, clone unshallowed so the old commit is there",
+  "rules": [
+   "AGENTS.md: run the tests before committing (scripts/run_all_tests.py, 0 failed), all of them with --all before push or merge",
+   "task: never skip, disable or delete the test to get green"
+  ],
+  "updated_at": "2026-12-04T11:50:18Z"
+ },
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
  "kind": "bug",
  "landed": "cfcc538fc0344317ac2562bc7281c6ec7bf1d80a",
  "landed_at": "2026-12-04T11:48:58Z",
  "launched_at": "2026-12-04T11:48:05Z",
- "orchestrator": "session_01AE1HGm1uiR5tpEh1Di5UmY",
+ "orchestrator": "session_01AE1HGgpYErB55ah9WMB1fz",
  "orchestrator_device": "web",
- "orchestrator_name": "session_01AE1HGm1uiR5tpEh1Di5UmY",
+ "orchestrator_name": "session_01AE1HGgpYErB55ah9WMB1fz",
  "orchestrator_unreached": null,
  "part": "RED-RESUME-ATTACHED-BOAR-2",
  "planned_by": "orchestrator",
@@ -31,11 +85,12 @@
  "review_orchestrator_name": "session_01AE1HGm1uiR5tpEh1Di5UmY",
  "runner": "claude-web",
  "session_id": "session_01AE1HGmGzKUdvCfRULFTVtU",
+ "started_at": "2026-12-04T11:49:50Z",
  "status": "in progress",
  "task": "Goal: `tests/test_resume_attached_boards.py` fails on main at d1b59439b, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_resume_attached_boards.py",
  "train": "green-main",
- "updated_at": "2026-12-04T11:48:59Z",
+ "updated_at": "2026-12-04T11:50:26Z",
  "work_branch": "bd1",
  "working_by": "owner"
 }
