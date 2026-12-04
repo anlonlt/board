@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T11:58:48Z",
+ "created_at": "2026-12-04T12:00:11Z",
  "rows": [
   {
    "at": 13,
@@ -278,7 +278,8 @@
    "state": "running",
    "steps": [
     "Each role writes only its own fields: a queue merged by a zero-token script, or field m...",
-    "Every Artifact write the kit prints has its db_write fallback"
+    "Every Artifact write the kit prints has its db_write fallback",
+    "claim takes several posts and prints one batch: one read, one write"
    ],
    "train": "P-board-writes"
   },
@@ -426,5 +427,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-04T11:58:48Z"
+ "updated_at": "2026-12-04T12:00:11Z"
 }
