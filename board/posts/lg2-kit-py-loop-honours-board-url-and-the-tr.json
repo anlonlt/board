@@ -114,6 +114,8 @@
   "updated_at": "2026-12-04T12:31:12Z"
  },
  "kind": "bug",
+ "landed": "f245d301779eeef3e2e58a0e8082f341e36927b3",
+ "landed_at": "2026-12-04T17:52:38Z",
  "loop": {
   "at": "2026-12-04T12:44:46Z",
   "checkpoint": {
@@ -162,7 +164,7 @@
  "task": "1. kit.py loop started the board on :8766 though --board-url named another: use the given board. 2. The 'trunk merged 3 times' rule was never run on a real project (shallow clone): test it on a history with real trunk merges.",
  "title": "kit.py loop honours --board-url and the trunk-chase rule is tested on real history",
  "train": "autonomy",
- "updated_at": "2026-12-04T12:55:07Z",
+ "updated_at": "2026-12-04T17:52:38Z",
  "verdict": "Done: loop writes only the named board and refuses when it is down; the trunk-chase rule, run on today's real merges, counts lg1's 2 real trunk merges (was 7) and this session's 0 (was 8).",
  "work_branch": "main"
 }
