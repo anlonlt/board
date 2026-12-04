@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T11:23:52Z",
+ "created_at": "2026-12-04T11:28:39Z",
  "rows": [
   {
    "also": [],
@@ -338,7 +338,8 @@
     "G2F-CL89",
     "RED-CL16-BOARD-IN-GIT-2",
     "RED-RESUME-ATTACHED-BOAR",
-    "RED-LR1-LEAN-RESUME"
+    "RED-LR1-LEAN-RESUME",
+    "RED-PL1-CAPABILITIES"
    ],
    "parent": "",
    "part": "P-green-main",
@@ -2318,7 +2319,7 @@
    "post": "red-resume-a-red-on-main-tests-test-resume-attached-b",
    "prompt": "",
    "session": "session_01AE1HGkH5jyD81Wu4oRHcxZ",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2386,8 +2387,19 @@
    "session": "session_01AE1HGjPRDPxRacpcrkyUAC",
    "state": "running",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-PL1-CAPABILITIES",
+   "post": "red-pl1-capa-red-on-main-tests-test-pl1-capabilities",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T11:23:52Z"
+ "updated_at": "2026-12-04T11:28:39Z"
 }
