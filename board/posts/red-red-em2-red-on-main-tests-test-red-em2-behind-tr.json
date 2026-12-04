@@ -4,6 +4,12 @@
  "created_at": "2026-12-04T12:23:04Z",
  "damage": "tests/test_red_em2_behind_trunk.py is red on main (found by a test run, CL85)",
  "from": "orchestrator",
+ "held": {
+  "at": "2026-12-04T12:28:37Z",
+  "by": "session_01AE1HGm1uiR5tpEh1Di5UmY",
+  "why": "red on origin/main 072fb69c, same cause as RED-EM2-LEDGER-CHECKS-3 (owner rules R16/R17 have no ledger check); that part (session_01AE1HGjKruDoYHr8qnZaCsA) fixes both; drop when its fix lands"
+ },
+ "held_prev_status": "planned",
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
  "kind": "bug",
  "part": "RED-RED-EM2-BEHIND-TRUNK",

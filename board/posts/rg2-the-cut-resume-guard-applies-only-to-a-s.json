@@ -17,13 +17,15 @@
   "checkpoint": {
    "branch": "rg2"
   },
-  "decision": "pending",
+  "decided_at": "2026-12-04T12:29:35Z",
+  "decision": "continue",
   "evidence": [
    "merge of the trunk at 11:45",
    "merge of the trunk at 11:56",
    "merge of the trunk at 12:07"
   ],
   "kind": "trunk chase",
+  "note": "",
   "session": "ad84fc66-d8bc-5ded-bdb7-49adfd613bed",
   "why": "the trunk merged into this branch 3 times in 22 min"
  },
