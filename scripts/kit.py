@@ -3617,6 +3617,8 @@ def loop_report(pid, kind="", why="", evidence=None, push=True, url=None, token=
         _redo_write({"step": pid, "redone": "loop", "fault": "the kit" if loop["kind"] in ("same refusal", "relaunch") else "its own",
                      "kind": "loop: " + loop["kind"], "why": (loop["why"] + ": " + "; ".join(loop["evidence"][-2:]))[:240],
                      "refusals": 0, "minutes": 0.0, "tokens": 0, "at": loop["at"]}, root) if not _redo_off(root) else None
+        if not _redo_off(root):
+            redo_raise(root=root)          # CU1: a loop cause hit twice is handed on like any redo cause (CL89)
     except Exception:  # noqa: BLE001
         pass
     for f in glob.glob(os.path.join(root or ROOT, ".kit", "run", "loop", "*.json")):   # the hook's stop is lifted: reported
@@ -6117,7 +6119,9 @@ def redo_classify(row):
     with the trunk) are counted under the right cause."""
     r = dict(row or {})
     why = str(r.get("why") or "").strip()
-    if why and r.get("redone") != "launch":
+    # CU1: a loop row's cause is the loop guard's kind (`loop: <kind>`), written by loop_report; its `why` quotes the
+    # refusal that looped, so re-reading it filed the loop under that refusal and CL89's goal never saw it handed on
+    if why and r.get("redone") not in ("launch", "loop"):
         r["fault"], r["kind"] = redo_fault(why), redo_kind(why)
     return r
 
@@ -6237,6 +6241,24 @@ def redo_raise(root=None, db_path=None, train=""):
     return out
 
 
+def redo_link(cause, post, root=None, db_path=None):
+    """CU1: `kit.py redo link --cause "<fault>: <kind>" --post P`: the step that covers a cause the log counts (its
+    design), marked in _designed.jsonl. Refused for a cause the log does not count or a post not on the board (held,
+    dropped, or made on a lost local copy). -> {cause, post, linked} | {error}."""
+    cause, post = str(cause or "").strip(), str(post or "").strip()
+    known = {c["cause"]: c for c in redo_causes(root, db_path=db_path)}
+    if cause not in known:
+        return {"error": "no redo row has the cause %r (`kit.py redo show --json` lists them)" % cause}
+    if not _redo_on_board(post, db_path):
+        return {"error": "post %r is not a live post of the board (held, dropped, or only on a local copy)" % post}
+    d = _redo_dir(root)
+    os.makedirs(d, exist_ok=True)
+    row = {"cause": cause, "post": post, "linked": True, "at": _now_z()}
+    with open(os.path.join(d, "_designed.jsonl"), "a", encoding="utf-8") as fh:
+        fh.write(json.dumps(row, sort_keys=True) + "\n")
+    return row
+
+
 def _redo_post_for(post, db_path=None):
     """The step a branch name or post id means: a post id as given; a branch, the post whose branch it is."""
     post = str(post or "").strip()
@@ -6266,6 +6288,10 @@ def redo_cli(a):
     if a.action == "reclassify":
         print(json.dumps(redo_reclassify(), ensure_ascii=False))
         return 0
+    if a.action == "link":
+        r = redo_link(a.cause, a.post, db_path=a.db)
+        print(json.dumps(r, ensure_ascii=False))
+        return 1 if r.get("error") else 0
     if a.action == "raise":
         r = redo_raise(db_path=a.db)
         print(json.dumps(r, ensure_ascii=False))
@@ -7297,6 +7323,14 @@ def parse_intent(text):
     return {"goal": goal, "cases": cases, "real": real, "found": found, "rules": rules}
 
 
+# R18 (the owner, 2026-12-04: "Then measure what size actually fits, don't guess"): what a session can read in one
+# call. measured: CU1, 2026-12-04, this repo's web session (Claude Code's Bash tool): 29,991 characters of output came
+# back inline whole; 39,900 came back as a 2,000-character preview and a file the session must Read in parts.
+# The tool's documented default cap (BASH_MAX_OUTPUT_LENGTH) is 30,000 characters. A resume bar over it is refused
+# (tests/test_cu1_one_pass.py::R18Measured).
+TOOL_OUTPUT_FITS_CHARS = 30000
+
+
 def stamp_intent(new, old):
     """The intent with its dates: `at` is when an intent was first on the post (kept across edits), `updated_at` the last change."""
     old = old if isinstance(old, dict) else {}
@@ -7439,10 +7473,10 @@ def check_intent(p, root=ROOT, code_at=None):
     since = p.get("started_at") or p.get("launched_at")
     head = (_part_ref(p, root) or "HEAD") if code_at is None else "HEAD"
     first = code_at if code_at is not None else first_code_commit_at(root, since, head=head)
-    at, fc = _iso_utc(it.get("at")), _iso_utc(first)
+    at, fc = intent_dated(p), _iso_utc(first)
     if at and fc and fc < at and not (code_at is None and _code_predates_intent_rule(root, since, head=head)):
         err.append("intent: written %s, after the step's first code commit (%s): the intent comes first, before any code" % (
-            it.get("at"), first))
+            at.strftime("%Y-%m-%dT%H:%M:%SZ"), first))
     if cases and all(c.get("not_covered") for c in cases):
         err.append("intent: every case is `not covered`: the plan covers none of what he meant; test at least one")
     goals = [c for c in cases if c.get("goal")]
@@ -8185,6 +8219,29 @@ def unread_steps():
     return out
 
 
+def _intent_first_call(pid, p):
+    """CU1 (IG1's piece; SW3, 2026-12-04: its first `kit.py intent` was refused for train and map unread, the save hook
+    then checkpointed code at 12:56:45, the accepted call came at 12:57:15 and done refused the step): the time of the
+    step's first intent call that carried a filled intent, written once on the post as `intent_first_call`."""
+    have = str(p.get("intent_first_call") or "")
+    if have:
+        return have
+    now = _now_z()
+    try:
+        _board_write("update", "posts", pid, {"intent_first_call": now})
+    except Exception:  # noqa: BLE001 - the accepted call still dates it
+        pass
+    p["intent_first_call"] = now
+    return now
+
+
+def intent_dated(p):
+    """When the step's intent counts from: its first intent call (CU1: a refused one included), else its `at`."""
+    it = p.get("intent") if isinstance(p.get("intent"), dict) else {}
+    ts = [t for t in (_iso_utc(p.get("intent_first_call")), _iso_utc(it.get("at"))) if t]
+    return min(ts) if ts else None
+
+
 def post_intent(pid, db_path=None):
     """`kit.py intent <post>`: the form's `## intent` onto the post now, before any code (`done` refuses an intent written after)."""
     path = form_path(pid)
@@ -8195,12 +8252,14 @@ def post_intent(pid, db_path=None):
     m = re.search(r"(?ms)^## intent[ \t]*\n(.*?)(?=^## \w+[ \t]*$|\Z)", text)
     if not m or _BLANK.search(m.group(1)) or not m.group(1).strip():
         return 1, "the form has no filled `## intent` yet: %s" % INTENT_FILL
-    unread = unread_steps()
-    if unread:
-        return 1, "intent refused: this session has not run %s. Read first, then send the intent again." % "; ".join(unread)
     p = _get_post(pid, db_path=db_path)
     if not p:
         return 1, "no post %s on the board" % pid
+    first = _intent_first_call(pid, p)              # CU1: the first call with a filled intent dates it, refused or not
+    unread = unread_steps()
+    if unread:
+        return 1, ("intent refused: this session has not run %s. Read first, then send the intent again (this call is "
+                   "kept as the intent's first call, %s)." % ("; ".join(unread), first))
     it = stamp_intent(parse_intent(m.group(1)), p.get("intent"))
     bad = check_intent(dict(p, _id=pid, intent=it), code_at="")
     if not _board_write("update", "posts", pid, {"intent": it}):
@@ -15410,8 +15469,8 @@ def main(argv=None):
     s = sp.add_parser("redo", help="CL89: the redo log: show the rows by cause / refused|passed a command for a step (the "
                       "kit calls these itself: done, launch --continue; `sync` and `push` rows are older: CL91 removed artifact sync and the "
                       "pre-push hook refuses nothing since 854a059d) / relaunch / raise: hand each cause hit twice with no step on the board / reclassify: rows filed under an old kind")
-    s.add_argument("action", choices=["show", "refused", "passed", "relaunch", "raise", "reclassify", "jit"]); s.add_argument("--post", default="")
-    s.add_argument("--cause", default="", help="jit: \"<fault>: <kind>\"; prints its line once a session, or nothing (LS2)")
+    s.add_argument("action", choices=["show", "refused", "passed", "relaunch", "raise", "reclassify", "jit", "link"]); s.add_argument("--post", default="")
+    s.add_argument("--cause", default="", help="jit: \"<fault>: <kind>\"; prints its line once a session, or nothing (LS2); link: the cause a step covers (CU1)")
     s.add_argument("--session", default=None, help="jit: the session the line is said to")
     s.add_argument("--cmd", dest="redo_cmd", default="done", choices=["done", "sync", "push"]); s.add_argument("--why", default="")
     s.add_argument("--days", type=int, default=7); s.add_argument("--db", default=None); s.add_argument("--json", action="store_true")
