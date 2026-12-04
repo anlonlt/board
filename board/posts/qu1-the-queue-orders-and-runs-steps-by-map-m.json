@@ -82,6 +82,13 @@
   "pass": true
  },
  "handoff": "- a module marks shared ground with `\"shared\": {\"name\", \"files\", \"why\"}` (hooks-guards, landing, board-store have one now); `kit.py queue` and launch's order check read it at once\n- `queue_rank(posts, areas, modules)` takes fixture modules; without them it reads `.board/map/modules/` (cached on mtimes)\n- a command is counted from any `script.py sub` the text says (checked against the script), so a step that only says \"then run kit.py done\" waits on a step changing done (I6, outside)",
+ "integrated": {
+  "at": "2026-12-04T21:33:16Z",
+  "by": "ia1-integrate-every-unfinished-part-onto-mai",
+  "commit": "e5414e171f231b5871ec08597b057d9b915f1799",
+  "state": "on the trunk",
+  "why": "squashed from its branch into IA1, with its check and the suites it touches green there"
+ },
  "intent": {
   "at": "2026-12-04T11:08:42Z",
   "cases": [
@@ -210,7 +217,7 @@
  "task": "The queue orders and parallelises steps from the files their text names and the old map's areas (queue_facts, step_facts, config map.areas), not from MAP6's domain modules (.board/map/modules/<domain>.json) or the commands a step changes. Make step_facts read: the MAP6 modules whose anchors the step's files or text name (two open steps in one module run one after the other unless their anchors differ), the commands it adds or changes (two steps editing one command's code never run at once), and the shared ground the map marks (pipes, traps: hooks, landing, board data) which serialises. The concurrency cap per device stays. `kit.py queue` shows for each wait the module, command or pipe it shares. Tests: fixture modules where two steps on one anchor wait, two on different modules run together, and a hook-touching step runs alone.\n",
  "title": "The queue orders and runs steps by map modules, commands and shared ground",
  "train": "autonomy",
- "updated_at": "2026-12-04T17:52:23Z",
+ "updated_at": "2026-12-04T21:33:16Z",
  "verdict": "Done: the queue orders and parallelises steps by the map's module anchors, the commands they change and the marked shared ground (hooks, landing, board data), and every wait names what it shares.",
  "work_branch": "main",
  "working_by": "owner"

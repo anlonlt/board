@@ -77,6 +77,13 @@
  },
  "handoff": "receive treats posts/_dashboard and posts/_trains as derived (kit.DERIVED_CARDS): git's copy is applied only when newer by updated_at and not empty or placeholder (kit._card_arrives), written after the posts and unpinned. Any other server-derived document added later belongs in DERIVED_CARDS. The orchestrator's harmonize run: seed a fresh server from harmonize's board-mirror, then kit.receive: expect \"received\".",
  "heartbeat": "2026-12-04T12:58:33Z",
+ "integrated": {
+  "at": "2026-12-04T21:33:18Z",
+  "by": "ia1-integrate-every-unfinished-part-onto-mai",
+  "commit": "516f0697f83241ce14fef0a93ab30b4daa9a0da0",
+  "state": "on the trunk",
+  "why": "0 commits ahead of main: its work was already there; its check passes on main"
+ },
  "intent": {
   "at": "2026-12-04T12:48:25Z",
   "cases": [
@@ -228,7 +235,7 @@
  "task": "1. kit.receive into a freshly started server holding harmonize's real board fails every time with 409 batch_conflict on _dashboard (seed_from_mirror works, warns 171 blobs missing). 2. Every redo call prints a DeprecationWarning (re.split maxsplit positional, kit.py ~5668, Python 3.13) and the redo kind loses its apostrophe ('the part s session').",
  "title": "receive seeds a fresh server from the real mirror without a 409, and redo prints no warnings",
  "train": "board-data",
- "updated_at": "2026-12-04T13:40:53Z",
+ "updated_at": "2026-12-04T21:33:18Z",
  "verdict": "Fixed: a fresh server seeded from this repo's real board (693 documents) now receives with no conflict, where it stopped on the Where we are card every time; redo kinds keep apostrophes, no warning.",
  "work_branch": "main",
  "working_by": "owner"
