@@ -10,3 +10,6 @@ Goal: `tests/test_resume_attached_boards.py` fails on main at 2014679a, seen by 
 
 ## What this step answers (the owner's words, or a review's)
 (none named: the task is the orchestrator's; ask under your post if it is unclear)
+
+## What this does differently
+CL85: builds on its red-on-main step; this one repairs one suite, tests/test_resume_attached_boards.py, red at 2014679a and at 08dffbc7 (the agy resume line missing), none of the found steps touched it.
