@@ -779,6 +779,20 @@ SESSION_STATE = ("kit-orch-role-", "kit-handover-", "kit-memory-jit-", "kit-ledg
                  "kit-say-", "kit-stop-", "kit-post-", "kit-prompt-", "kit-queue-stop-", "kit-typing-")  # CL83: the hooks' marks of the session running the tests
 
 
+def stray_after(temp_root, temp_before, settle=3.0):
+    """The new names in the temp folder that look like a test's and are still there after `settle` seconds: a file a
+    live process holds for a moment (usage.py's kit-usage-index-*, made and removed by a push running beside the
+    suites) is not left behind (2026-12-04: CN1 reran done three times over one such name)."""
+    def look():
+        return {n for n in set(os.listdir(temp_root)) - temp_before if (n.startswith(TEST_PREFIXES) or BARE_TMP.match(n)
+                or re.match(r"^(?:kit|cl\d)", n)) and not n.startswith(SESSION_STATE)}
+    first = look()
+    if first and settle:
+        time.sleep(settle)
+        first &= look()
+    return sorted(first)
+
+
 def newest(path):
     """The latest mtime of a folder and of what it holds directly (a live run writes its logs one level down)."""
     t = os.lstat(path).st_mtime
@@ -1002,8 +1016,7 @@ def main(argv=None):
     changed = bin_changes(before, bin_snapshot(real_bin))
     if changed:
         print("[FAIL] files written to %s by the suites: %s" % (real_bin, ", ".join(changed)))
-    strayed = sorted(n for n in set(os.listdir(temp_root)) - temp_before if (n.startswith(TEST_PREFIXES) or BARE_TMP.match(n)
-                     or re.match(r"^(?:kit|cl\d)", n)) and not n.startswith(SESSION_STATE))
+    strayed = stray_after(temp_root, temp_before)
     if strayed:
         print("[FAIL] left in %s past the suites' own temp folders: %s" % (temp_root, ", ".join(strayed[:8])))
         changed = changed + strayed
