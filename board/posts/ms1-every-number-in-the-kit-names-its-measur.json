@@ -180,9 +180,22 @@
  "landed_at": "2026-12-04T12:41:27Z",
  "launched_at": "2026-12-04T12:40:36Z",
  "loop": {
+  "at": "2026-12-04T13:31:29Z",
+  "checkpoint": {
+   "branch": "ms1"
+  },
   "decided_at": "2026-12-04T13:33:41Z",
   "decision": "continue",
-  "note": "the same three refusals: each names its fix"
+  "evidence": [
+   "piece 1 is marked done, but not_checked says 'numbers inside tests are not limits of the kit, except a size bar that restates a named li' (both name: limit, nam",
+   "breaks: ms1 is in this checkout with no merge commit of its own, so `revert` cannot single out its change: write `revert <the commit it started from>` on the po",
+   "intent: I1 (a named limit added to the kit's code (a constant like TRAIN_MAX_STEPS = 12 in s): no stress test of it failed under breaks (revert a372414a): a str",
+   "goal: goal-test ms1-every-number-in-the-kit-names-its-measur: FAIL (at 2026-12-04T13:31:17Z, commit 7585f173) I8: FAIL; 5 test(s): OnTheRealRepo.test_I8_a_real_"
+  ],
+  "kind": "refused again",
+  "note": "the same three refusals: each names its fix",
+  "session": "",
+  "why": "done refused 4 times"
  },
  "not_checked": [
   "harmonize: not reachable from a launched web part; its own config numbers are read only when the orchestrator runs this audit there",
