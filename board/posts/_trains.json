@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T12:43:01Z",
+ "created_at": "2026-12-04T12:57:11Z",
  "rows": [
   {
    "also": [],
@@ -19,7 +19,8 @@
     "CL72",
     "CL73",
     "G2F-CL72",
-    "BD1"
+    "BD1",
+    "BD2"
    ],
    "parent": "",
    "part": "P-board-data",
@@ -102,7 +103,8 @@
     "RED-RED-EM2-BEHIND-TRUNK",
     "RED-LR1-LEAN-RESUME-3",
     "RED-CL16-BOARD-IN-GIT-4",
-    "q-resume-s-size-bar-keep-20-000-or-use-the"
+    "q-resume-s-size-bar-keep-20-000-or-use-the",
+    "RED-PL1-CAPABILITIES"
    ],
    "parent": "",
    "part": "P-green-main",
@@ -244,7 +246,8 @@
     "CL62",
     "CL64",
     "CL66",
-    "CL82"
+    "CL82",
+    "CL93"
    ],
    "parent": "",
    "part": "P-takeover",
@@ -307,7 +310,7 @@
    "post": "dw1-every-artifact-write-the-kit-prints-has",
    "prompt": "",
    "session": "",
-   "state": "running",
+   "state": "idle",
    "store": []
   },
   {
@@ -348,7 +351,9 @@
     "EM4",
     "LW1",
     "GT1",
-    "EM5"
+    "EM5",
+    "EM6",
+    "GT2"
    ],
    "parent": "",
    "part": "P-enforced-memory",
@@ -377,7 +382,8 @@
     "LS1",
     "LS2",
     "RA1",
-    "RG2"
+    "RG2",
+    "LS3"
    ],
    "parent": "",
    "part": "P-lean-start",
@@ -461,7 +467,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D0",
-   "post": "demo-done-4",
+   "post": "demo-done",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -469,13 +475,15 @@
   },
   {
    "also": [],
-   "children": [],
-   "parent": "P-release",
+   "children": [
+    "R2"
+   ],
+   "parent": "P-runners",
    "part": "R1",
-   "post": "demo-done-3",
+   "post": "r1-antigravity-on-the-web-how-far-it-runs-t",
    "prompt": "",
-   "session": "",
-   "state": "done",
+   "session": "6319c198-c54b-4220-bce1-3cde2b58cf98",
+   "state": "held",
    "store": []
   },
   {
@@ -516,7 +524,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D2",
-   "post": "demo-todo-3",
+   "post": "demo-info-2",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -536,34 +544,36 @@
   {
    "also": [],
    "children": [],
-   "parent": "R1",
+   "parent": "P-runners",
    "part": "R2",
-   "post": "demo-q-2",
+   "post": "r2-gemini-tasks-how-far-it-runs-the-board-k",
    "prompt": "",
    "session": "",
-   "state": "done",
+   "state": "held",
    "store": []
   },
   {
    "also": [],
    "children": [],
-   "parent": "R1",
+   "parent": "P-runners",
    "part": "R2",
-   "post": "demo-todo-2",
+   "post": "r2-gemini-tasks-how-far-it-runs-the-board-k",
    "prompt": "",
    "session": "",
-   "state": "done",
+   "state": "held",
    "store": []
   },
   {
    "also": [],
-   "children": [],
-   "parent": "P-release",
+   "children": [
+    "R2"
+   ],
+   "parent": "P-runners",
    "part": "R1",
-   "post": "demo-info-1",
+   "post": "r1-antigravity-on-the-web-how-far-it-runs-t",
    "prompt": "",
-   "session": "",
-   "state": "done",
+   "session": "6319c198-c54b-4220-bce1-3cde2b58cf98",
+   "state": "held",
    "store": []
   },
   {
@@ -571,7 +581,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D1",
-   "post": "demo-question",
+   "post": "demo-todo",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -1697,10 +1707,10 @@
    "children": [],
    "parent": "P-runners",
    "part": "R9",
-   "post": "r9-a-new-step-is-compared-with-every-open-a",
+   "post": "r9-a-test-run-too-long-for-this-computer-ru",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "idle",
    "store": []
   },
   {
@@ -2236,7 +2246,7 @@
    "post": "em5-one-rule-per-topic-a-correction-rewrites",
    "prompt": "",
    "session": "session_01AE1HGhEQvUaX2oozSFv55x",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2334,8 +2344,8 @@
    "part": "SW3",
    "post": "sw3-memory-ledger-and-rules-that-name-what-a",
    "prompt": "",
-   "session": "",
-   "state": "idle",
+   "session": "session_01AE1HGkcbVsxRAc8oEMLv5a",
+   "state": "running",
    "store": []
   },
   {
@@ -2423,7 +2433,7 @@
    "post": "bd1-reconcile-and-save-never-put-back-an-old",
    "prompt": "",
    "session": "session_01AE1HGjPRDPxRacpcrkyUAC",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2456,7 +2466,7 @@
    "post": "cb1-claim-takes-several-posts-and-prints-one",
    "prompt": "",
    "session": "session_01AE1HGiGqZN13Ywh39UW7Md",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2590,8 +2600,74 @@
    "session": "",
    "state": "you",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-enforced-memory",
+   "part": "EM6",
+   "post": "em6-the-swear-filter-keeps-the-sentence-whol",
+   "prompt": "",
+   "session": "session_01AE1HGkUCE8UyPtMLCTJh5Z",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-board-data",
+   "part": "BD2",
+   "post": "bd2-receive-seeds-a-fresh-server-from-the-re",
+   "prompt": "",
+   "session": "session_01AE1HGguC2scq5m35DGCfQF",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-enforced-memory",
+   "part": "GT2",
+   "post": "gt2-goal-test-counts-a-git-subprocess-on-thi",
+   "prompt": "",
+   "session": "session_01AE1HGgkZs4ZbCm8x5y5oeQ",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-lean-start",
+   "part": "LS3",
+   "post": "ls3-a-takeover-reads-only-what-changed-since",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-takeover",
+   "part": "CL93",
+   "post": "cl93-a-hand-over-moves-the-outgoing-orchestra",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-PL1-CAPABILITIES",
+   "post": "red-pl1-capa-red-on-main-tests-test-pl1-capabilities",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T12:43:01Z"
+ "updated_at": "2026-12-04T12:57:11Z"
 }

@@ -113,13 +113,15 @@
   "checkpoint": {
    "branch": "red-resume-attached-boar"
   },
-  "decision": "pending",
+  "decided_at": "2026-12-04T12:48:07Z",
+  "decision": "continue",
   "evidence": [
    "merge of the trunk at 11:45",
    "merge of the trunk at 11:56",
    "merge of the trunk at 12:07"
   ],
   "kind": "trunk chase",
+  "note": "step complete; loop stale",
   "session": "671d2107-2180-54ea-a02d-c2c9f8c59e2f",
   "why": "the trunk merged into this branch 3 times in 22 min"
  },

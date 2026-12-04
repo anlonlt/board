@@ -1,12 +1,7 @@
 {
  "body": "Reproduce test_lr1_lean_resume red on main, then cap resume sections",
  "branch": "red-lr1-lean-resume-3",
- "checkpoint": {
-  "at": "2026-12-04T12:40:00Z",
-  "branch": "red-lr1-lean-resume-3",
-  "pushed": true,
-  "sha": "f11d449c"
- },
+ "claimed_at": "2026-12-04T12:55:07Z",
  "column": "info",
  "created_at": "2026-12-04T12:32:28Z",
  "damage": "tests/test_lr1_lean_resume.py is red on main (found by a test run, CL85)",
@@ -77,13 +72,17 @@
  "landed": "3130af740e3e388c4cc8bf03172daef700188e89",
  "landed_at": "2026-12-04T12:34:13Z",
  "launched_at": "2026-12-04T12:33:33Z",
- "orchestrator": "session_01AE1HGm1uiR5tpEh1Di5UmY",
+ "orchestrator": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
  "orchestrator_device": "web",
- "orchestrator_name": "session_01AE1HGm1uiR5tpEh1Di5UmY",
+ "orchestrator_name": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
+ "orchestrator_unreached": null,
  "part": "RED-LR1-LEAN-RESUME-3",
  "planned_by": "orchestrator",
  "red_main_commit": "072fb69c4e97a3d4a8766cea74f6656026de8b6d",
  "red_on_main": "tests/test_lr1_lean_resume.py",
+ "review_orchestrator": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
+ "review_orchestrator_device": "web",
+ "review_orchestrator_name": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
  "runner": "claude-web",
  "session_id": "session_01AE1HGkmkux2LDkeY6BbZUw",
  "started_at": "2026-12-04T12:34:16Z",
@@ -91,6 +90,6 @@
  "task": "Goal: `tests/test_lr1_lean_resume.py` fails on main at 072fb69c4, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_lr1_lean_resume.py",
  "train": "green-main",
- "updated_at": "2026-12-04T12:40:00Z",
+ "updated_at": "2026-12-04T12:55:07Z",
  "working_by": "owner"
 }
