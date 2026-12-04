@@ -19,10 +19,10 @@
  "breaks": "revert 11fdb5a4",
  "check": "python3 -m pytest -v tests/test_rf1_redo_log.py",
  "checkpoint": {
-  "at": "2026-12-04T12:34:19Z",
+  "at": "2026-12-04T12:51:50Z",
   "branch": "rf1",
   "pushed": true,
-  "sha": "2f5c8e33"
+  "sha": "148ccca8"
  },
  "column": "info",
  "created_at": "2026-12-04T12:12:35Z",
@@ -100,19 +100,18 @@
  "kind": "bug",
  "launched_at": "2026-12-04T12:26:51Z",
  "loop": {
-  "at": "2026-12-04T12:27:22Z",
+  "at": "2026-12-04T12:51:48Z",
   "checkpoint": {
-   "branch": "rf1"
+   "branch": "rf1",
+   "pushed": true
   },
-  "decided_at": "2026-12-04T12:29:32Z",
-  "decision": "continue",
+  "decision": "pending",
   "evidence": [
    "merge of the trunk at 11:45",
    "merge of the trunk at 11:56",
    "merge of the trunk at 12:07"
   ],
   "kind": "trunk chase",
-  "note": "",
   "session": "f18d7ef4-4dfc-5ce2-b982-62f9bd179472",
   "why": "the trunk merged into this branch 3 times in 22 min"
  },
@@ -136,7 +135,7 @@
  "task": "1. redo_fault: the board-down refusal is the kit's fault, not the part's. 2. Under /tmp the redo log wrote nothing and said nothing: detect a test board another way, say when a row is skipped. 3. Refused pushes no longer reach the log since 854a059d: log push redos where pushes now fail, or drop that cause.",
  "title": "The redo log blames the right side and never goes silent",
  "train": "redo-log",
- "updated_at": "2026-12-04T12:50:54Z",
+ "updated_at": "2026-12-04T12:51:50Z",
  "verdict": "Fixed all three: a board outage is the kit's fault, the redo log writes under /tmp and names every skip, and refused pushes reach the log from the stop hook and the end of a session.",
  "work_branch": "main",
  "working_by": "owner"
