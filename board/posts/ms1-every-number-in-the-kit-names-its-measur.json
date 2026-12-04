@@ -9,6 +9,84 @@
   "bytes": 13625
  },
  "from": "orchestrator",
+ "intent": {
+  "at": "2026-12-04T12:44:01Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a named limit added to the kit's code (a constant like TRAIN_MAX_STEPS = 12 in scripts/kit.py, a hook, the board server, install.py) with no `measured:` or `signal:` source beside it makes the test fail, naming file, line and name"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a number in .kit/config.json is a limit too: one equal to the kit's sourced default passes, one a project changed (message_chars 200 -> 350) fails until config says where it was measured (`kit.measured`)"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a limit hidden in a config read's fallback (`.get(\"wait_minutes\", 5)`, `.get(\"check_timeout_s\") or 900`) counts like a constant: unsourced, it fails"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a guess dressed as a source is refused: `# measured: guess`, `# measured: TBD`, a source that names no data or no number, or says picked/arbitrary"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the resume size bar (20,000 bytes, today only a number inside two tests) becomes a named, measured limit in the code, and the tests read it from there instead of restating it"
+   },
+   {
+    "id": "I6",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a new literal `timeout=` on a subprocess or HTTP call with no source is refused; the timeouts already there are a frozen, counted list the inventory shows, never a silent pass"
+   },
+   {
+    "id": "I7",
+    "manual": null,
+    "not_covered": "the scanner reads named limits, config reads and timeouts; inline comparisons are counted in the inventory as the next step's list, not refused",
+    "outside": true,
+    "text": "a bare number inside an expression (`if gap < 300`, a `[:120]` cut, `s < 7200`) is not named, so the scanner does not see it"
+   },
+   {
+    "goal": true,
+    "id": "I8",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "on this repo today every named limit and config number of the kit has a source (0 unsourced), the inventory prints each one with it, and the headline ones (resume size, brief age, message length, trunk merges, hand-over, train steps and days) are recomputed from the real board, git and usage ledger by a script"
+   }
+  ],
+  "found": [
+   "the goal comes from the owner's chat of 2026-12-04 and memory R18 (resume's 20 KB bar was picked by LR1, not measured; resume was trimmed twice in one day)",
+   "my own count today: 75 module-level numeric constants in the kit's source, 22 numeric fallbacks in config reads, 10 numbers in .kit/config.json, 176 literal timeouts; about a third of the constants already carry an incident or a count in a comment (LOOP_REFUSALS: 19 of 56 redo episodes), the rest carry none or a reason without data",
+   "the resume bar is not in the code at all: it is `assertLess(len(out), 20000)` in tests/test_lr1_lean_resume.py, twice",
+   "a reviewer would ask whether `measured:` can be written as a ritual over a guess: the test must refuse a source that names no data and no number, and words like guess, arbitrary, TBD",
+   "the same problem elsewhere: the installed copies in .kit/ are byte copies of scripts/ and kit/ (the manifest test keeps them equal), so scanning the sources covers them; numbers in tests are not limits of the kit except where a test restates a code limit"
+  ],
+  "goal": "\"Every limit, threshold and timer in the kit is measured on real data, says where its number comes from, and a guessed one is refused\" — \"Is the principle applied generally to everything? It's been something I've been asking to be done quite often.\"",
+  "real": "this repo's board (182 posts, 432 comments read from the Artifact today), its git history and the usage ledger (branch kit-usage, 168 sessions); harmonize: not reachable from a launched web part (the orchestrator's)",
+  "rules": [
+   "AGENTS.md: run the affected suites before each commit and all of them with --all before a push or merge, 0 failed",
+   "AGENTS.md: never overwrite a non-empty _dashboard (not touched here)",
+   "docs/DESIGN-PRINCIPLES.md: only for UI changes; this step changes no UI",
+   "prompt step 0: a change for one platform names its PLATFORM_RULES row; this step is platform-neutral"
+  ],
+  "updated_at": "2026-12-04T12:44:01Z"
+ },
  "kind": "bug",
  "landed": "a372414a9aad59e36aa47b93fc3408b55cbcd140",
  "landed_at": "2026-12-04T12:41:27Z",
@@ -29,7 +107,7 @@
  "task": "1. Inventory every limit, threshold and timer in scripts/kit.py, .kit/config.json, kit/hooks and tests (20,000-byte resume bar, 15 min brief age, 200-char messages, 3 trunk merges in 120 min, 380k hand-over, 12 steps a train, 4 days a train...), each with where its number comes from. 2. Each one gets a measurement on real data (this repo's board, sessions, git; harmonize) or is replaced by the signal it stood for. 3. A test fails when a limit in config or code has no 'measured:' source next to it. Owner, 2026-12-04: 'Is the principle applied generally to everything? It's been something I've been asking to be done quite often.'",
  "title": "Every number in the kit names its measurement; a guessed one is refused",
  "train": "measured",
- "updated_at": "2026-12-04T12:41:33Z",
+ "updated_at": "2026-12-04T12:44:11Z",
  "work_branch": "main",
  "working_by": "owner"
 }
