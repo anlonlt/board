@@ -6,6 +6,7 @@ same way twice) to every command. A loop is work that repeats without progress; 
 (`python3 -I scripts/loop_replay.py`, the LG1 post):
 
 - `same call`: the same call with the same input SAME_CALL times in a row (a poll, a retry).
+- `refused again`: a kit command refused KIT_REFUSALS times in a row, whatever the reasons (done's intent, then breaks...).
 - `same refusal`: the same refusal (its first line, numbers, hashes and versions aside): twice from a kit command
   (`kit.py`, `end_session.py`, `web_takeover.py`, a board write), SAME_FAIL times from any other call with no edit between.
 - `cycle`: a few calls that go round CYCLE_REPS times without an edit in them (pull, merge, push refused; done, post, write
@@ -28,6 +29,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 SAME_CALL = 5             # the same call, same input, in a row
 SAME_FAIL = 3             # the same failure of a non-kit call, no edit between
 KIT_SAME_REFUSAL = 2      # the same refusal of a kit command, no pass between (NL1's rule, for every kit command)
+KIT_REFUSALS = 3          # a kit command refused this many times in a row for any reasons (the kit's LOOP_REFUSALS)
 BOARD_SAME_REFUSAL = 3    # a board write: the kit's own way is one retry pinned to the version the refusal named (BW1)
 CYCLE_REPS = 3            # a block of 2..CYCLE_MAX calls repeated this many times
 CYCLE_MAX = 6
@@ -158,12 +160,29 @@ def classify(tool, ti=None, cmd=None, path=None):
     return tool or "?"
 
 
+def main_cls(cls):
+    """The command a compound call is about: its last kit or board step, else the whole of it."""
+    ks = [c for c in cls.split("+") if c.startswith(("kit:", "board:"))]
+    return ks[-1] if ks else cls
+
+
 def is_kit(cls):
     return any(c.startswith(("kit:", "board:")) for c in cls.split("+"))
 
 
-def failed_of(failed, out):
-    return bool(failed) or bool(re.match(r"^Exit code [1-9]", str(out or ""))) or bool(REFUSAL_RX.search(str(out or "")))
+KIT_REFUSED_RX = re.compile(r"^\s*(?:NOT READY|REFUSED|NOT RUN|LOOP \(|LOOP:|Not launched|Not written|Not claimed|"
+                            r"intent refused|[\w ]+ refused:|PreToolUse:\S+ hook error)", re.M)
+
+
+def failed_of(failed, out, cls=""):
+    """Failed: a non-zero exit (Claude Code: PostToolUseFailure, or the "Exit code N" header), a kit command's own refusal
+    line anywhere in its output (`kit.py done | tail` exits 0), or for any other call a refusal word on its first line."""
+    t = str(out or "")
+    if failed or re.match(r"^\s*Exit code [1-9]", t):
+        return True
+    if is_kit(cls):
+        return bool(KIT_REFUSED_RX.search(t))
+    return bool(REFUSAL_RX.search(_first_line(t)))
 
 
 def record(tool, ti=None, out="", failed=False, t=None, cmd=None, path=None, key=None):
@@ -174,7 +193,7 @@ def record(tool, ti=None, out="", failed=False, t=None, cmd=None, path=None, key
     if key is None:
         key = "%s:%s" % (tool, json.dumps(ti, sort_keys=True, ensure_ascii=False)[:4000] if isinstance(ti, dict) else cmd or path)
     out1 = _first_line(out)
-    fail = failed_of(failed, out1)
+    fail = failed_of(failed, out, cls)
     if re.match(r"^Exit code \d+$", out1):
         out1 = ""                                # failed, but what it said is not known (a trace kept only that header)
     return {"t": float(t if t is not None else time.time()), "tool": str(tool or ""), "cls": cls, "key": key[:600],
@@ -206,19 +225,28 @@ def detect(calls, merges=None, now=None):
     # same refusal
     if last["fail"] and last["sig"] and last["cls"] != "read":
         recent = calls[-FAIL_WINDOW:]
-        same = [c for c in recent if c["fail"] and c["sig"] == last["sig"] and c["cls"] == last["cls"]]
-        mine = [c for c in recent if c["cls"] == last["cls"]]          # this command's own runs: a pass between ends it
+        mc = main_cls(last["cls"])
+        same = [c for c in recent if c["fail"] and c["sig"] == last["sig"] and main_cls(c["cls"]) == mc]
+        mine = [c for c in recent if main_cls(c["cls"]) == mc]          # this command's own runs: a pass between ends it
         streak = 0
         for c in reversed(mine):
             if not (c["fail"] and c["sig"] == last["sig"]):
                 break
             streak += 1
-        need = BOARD_SAME_REFUSAL if last["cls"].startswith("board:") else KIT_SAME_REFUSAL
-        if is_kit(last["cls"]) and streak >= need:
+        need = BOARD_SAME_REFUSAL if mc.startswith("board:") else KIT_SAME_REFUSAL
+        tries = 0                                                      # refused, whatever the reason, no pass between
+        for c in reversed(mine):
+            if not c["fail"]:
+                break
+            tries += 1
+        if is_kit(mc) and streak < need and tries >= (BOARD_SAME_REFUSAL if mc.startswith("board:") else KIT_REFUSALS):
+            return {"kind": "refused again", "why": "%s refused %d times in a row, for changing reasons" % (mc, tries),
+                    "evidence": _evidence(mine[-tries:]), "sig": "again:%s:%d" % (mc, int(mine[-tries]["t"]))}
+        if is_kit(mc) and streak >= need:
             same = mine[-streak:]
-            return {"kind": "same refusal", "why": "%s refused the same way %d times" % (last["cls"], len(same)),
+            return {"kind": "same refusal", "why": "%s refused the same way %d times" % (mc, len(same)),
                     "evidence": _evidence(same), "sig": "refusal:%s:%s" % (last["cls"], last["sig"])}
-        if not is_kit(last["cls"]) and len(same) >= SAME_FAIL:
+        if not is_kit(mc) and len(same) >= SAME_FAIL:
             first = recent.index(same[-SAME_FAIL])
             between = recent[first:]
             if not any("edit:" in c["cls"] for c in between):

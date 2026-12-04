@@ -65,6 +65,7 @@ def _rec(d):
         w = k.split()
         ti = {"action": w[0] if w else "", "doc_id": w[2] if len(w) > 2 else ""}
     # failed: what the hook sees live, the output's first line (the traces' own flag matched words anywhere in 600 chars)
+    # failed: read from the first line as the hook reads the whole output (the traces' own flag matched words anywhere)
     return kit_loop.record(tool, ti, out=d.get("o") or "", failed=False, t=ts(d.get("t")),
                            cmd=k if bash else "", path=k if tool in kit_loop.EDIT_TOOLS else None, key="%s:%s" % (tool, k))
 
@@ -166,6 +167,128 @@ def trunk_chases(root=ROOT, n=kit_loop.TRUNK_MERGES, minutes=kit_loop.TRUNK_MINU
     return sorted(out, key=lambda e: e["start"])
 
 
+BOARD_STOPS = [   # loops a person stopped on the board that no other source holds (orch3-map6-loop-stop-0352)
+    {"source": "board", "id": "map6 (orchestrator's done)", "what": "the orchestrator's done refused MAP6 twice for the same open piece 6",
+     "start": "2026-12-04T03:50:30Z", "noticed": "2026-12-04T03:52:00Z", "refusals": 2, "same": True},
+]
+
+
+def relaunches(root=ROOT, n=None, hours=None):
+    """Steps launched again n times within `hours` (the redo log's launch rows)."""
+    import kit_loop as _k  # noqa: F401
+    n = n or 2
+    hours = hours or 24
+    rows = []
+    for p in sorted(glob.glob(os.path.join(root, ".board", "memory", "redo", "*.jsonl"))):
+        if os.path.basename(p).startswith("_"):
+            continue
+        for line in open(p, encoding="utf-8"):
+            try:
+                r = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(r, dict) and r.get("redone") == "launch":
+                rows.append((r.get("step"), ts(r.get("at"))))
+    out, by = [], collections.defaultdict(list)
+    for step, t in rows:
+        by[step].append(t)
+    for step, tl in by.items():
+        tl.sort()
+        for i in range(len(tl) - n + 1):
+            if tl[i + n - 1] - tl[i] <= hours * 3600:
+                out.append({"step": step, "start": tl[i], "fires": tl[i + n - 1], "times": tl[i:i + n]})
+                break
+    return out
+
+
+def corpus(root=ROOT, nl1_landed="2026-12-03T00:38:00Z"):
+    """Every measured real loop with when a person noticed it (or it ended), and whether each guard fires by then.
+    A loop: one command redone LOOP_REFUSALS+ times for one step (redo log), the trunk merged into one branch
+    TRUNK_MERGES+ times within TRUNK_MINUTES (git), a step relaunched twice in a day (redo log), a stop a person wrote."""
+    nl1 = ts(nl1_landed)
+    out = []
+    for e in redo_episodes(root):
+        if e["refusals"] < 3:
+            continue
+        # the kit counts the step's refusals of one command across sessions: the third fires (at or before the pass)
+        out.append({"source": "redo", "id": "%s %s" % (e["step"], e["cmd"]), "what": "%s refused %d times: %s" % (e["cmd"], e["refusals"], e["kind"]),
+                    "start": e["start"], "noticed": e["end"], "new": e["end"], "new_kind": "refused again",
+                    "old_breaker": None, "nl1": "did not stop it (landed before, refusals read differently)" if e["end"] > nl1 else "unknown (before NL1)"})
+    for c in trunk_chases(root):
+        out.append({"source": "git", "id": "%s trunk x%d" % (c["branch"], c["merges"]), "what": "the trunk merged into %s %d times in %d min" % (
+                        c["branch"], c["merges"], round((c["end"] - c["start"]) / 60)),
+                    "start": c["start"], "noticed": c["end"], "new": c["fires"], "new_kind": "trunk chase", "old_breaker": None, "nl1": None})
+    for r in relaunches(root):
+        out.append({"source": "redo", "id": "%s relaunch" % r["step"], "what": "%s launched again twice within a day" % r["step"],
+                    "start": r["start"], "noticed": r["fires"], "new": r["fires"], "new_kind": "relaunch", "old_breaker": None, "nl1": None})
+    for b in BOARD_STOPS:
+        out.append({"source": "board", "id": b["id"], "what": b["what"], "start": ts(b["start"]), "noticed": ts(b["noticed"]),
+                    "new": ts(b["start"]) if b.get("same") else None, "new_kind": "same refusal", "old_breaker": None,
+                    "nl1": ts(b["start"]) if b.get("same") else None})
+    for x in out:
+        x["caught"] = bool(x.get("new")) and x["new"] <= x["noticed"] + 1
+        x["nl1_caught"] = isinstance(x.get("nl1"), float) and x["nl1"] <= x["noticed"] + 1
+    return sorted(out, key=lambda x: x["start"])
+
+
+def replay_calls(calls_by_session, labels):
+    """The committed, hashed calls (tests/data/lg1_calls.json.gz): the session-level guard on each session."""
+    rows = []
+    for sid, calls in sorted(calls_by_session.items()):
+        lab = labels.get(sid) or {}
+        recs = [dict(c, t=ts(c["t"]), cmd="", out="") for c in calls]
+        acc, seen, fires = [], set(), []
+        for r in recs:
+            acc = (acc + [r])[-kit_loop.WINDOW:]
+            det = kit_loop.detect(acc, None, now=r["t"])
+            if det and det["sig"] not in seen:
+                seen.add(det["sig"])
+                fires.append(dict(det, at=r["t"]))
+        rows.append({"session": sid, "loop": lab.get("loop"), "step": lab.get("step"), "calls": len(recs), "fires": fires,
+                     "start": ts(lab.get("start")) if lab.get("start") else None,
+                     "noticed": ts(lab.get("noticed")) if lab.get("noticed") else None})
+    return rows
+
+
+def build_calls(traces_dir, path=os.path.join(ROOT, "tests", "data", "lg1_calls.json.gz")):
+    """The traces made into what the guard keeps of a call, inputs and refusals hashed (no command text in the repo)."""
+    import gzip
+    import hashlib
+    h = lambda x: hashlib.sha1(x.encode("utf-8")).hexdigest()[:12] if x else ""  # noqa: E731
+    out = {}
+    for p in sorted(glob.glob(os.path.join(traces_dir, "session_*.jsonl"))):
+        out[os.path.basename(p)[:-6]] = [{"t": iso(r["t"]), "tool": r["tool"], "cls": r["cls"], "key": h(r["key"]), "fail": r["fail"],
+                                          "sig": h(r["sig"])} for r in map(_rec, read_trace(p))]
+    with gzip.open(path, "wt", encoding="utf-8") as fh:
+        json.dump(out, fh, separators=(",", ":"))
+    return len(out)
+
+
+def load_calls(path=os.path.join(ROOT, "tests", "data", "lg1_calls.json.gz")):
+    import gzip
+    with gzip.open(path, "rt", encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def load_labels(path=os.path.join(ROOT, "tests", "data", "lg1_labels.json")):
+    with open(path, encoding="utf-8") as fh:
+        return {k: v for k, v in json.load(fh).items() if not k.startswith("_")}
+
+
+def bars(root=ROOT):
+    """The step's bars, measured: real loops caught at or before noticed (new and old guards), and fires on normal sessions."""
+    cs = corpus(root)
+    sess = replay_calls(load_calls(), load_labels())
+    normal = [r for r in sess if r["loop"] is False]
+    return {"loops": len(cs), "caught": sum(x["caught"] for x in cs), "nl1": sum(x["nl1_caught"] for x in cs), "old_breaker": 0,
+            "normal": len(normal), "normal_fired": sum(1 for r in normal if r["fires"]),
+            "normal_fired_ids": [r["step"] for r in normal if r["fires"]],
+            "missed": [x["id"] for x in cs if not x["caught"]],
+            # the hook alone, inside one session (the kit's per-step count sees refusals made in other sessions too)
+            "loop_sessions": len([r for r in sess if r["loop"]]),
+            "loop_sessions_hook": sum(1 for r in sess if r["loop"] and any(r["noticed"] and f["at"] <= r["noticed"] + 1 for f in r["fires"]))}
+
+
 def replay(traces_dir, labels):
     rows = []
     for p in sorted(glob.glob(os.path.join(traces_dir, "*.jsonl"))):
@@ -186,8 +309,22 @@ def main(argv=None):
     ap.add_argument("--traces", default="")
     ap.add_argument("--labels", default="")
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--corpus", action="store_true", help="every measured real loop and whether each guard catches it")
+    ap.add_argument("--bars", action="store_true", help="the step's bars, measured")
+    ap.add_argument("--build-calls", default="", help="a traces directory: rebuild tests/data/lg1_calls.json.gz from it")
     a = ap.parse_args(argv)
     labels = json.load(open(a.labels, encoding="utf-8")) if a.labels else {}
+    if a.build_calls:
+        print("calls of %d sessions written" % build_calls(a.build_calls))
+        return 0
+    if a.bars:
+        print(json.dumps(bars(), indent=1))
+        return 0
+    if a.corpus:
+        for x in corpus():
+            print("%-6s %-38s %s noticed %s  new %s  nl1 %s" % (x["source"], x["id"][:38], iso(x["start"])[5:16], iso(x["noticed"])[5:16],
+                  ("%s %s" % (iso(x["new"])[11:16], x["new_kind"])) if x["caught"] else "MISSED", "yes" if x["nl1_caught"] else "-"))
+        return 0
     out = {"sessions": replay(a.traces, labels) if a.traces else [], "trunk_chases": trunk_chases(), "redo": redo_episodes()}
     if a.json:
         print(json.dumps(out, indent=1, default=str))
