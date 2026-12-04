@@ -1,0 +1,6 @@
+{
+ "created_at": "2026-12-04T13:40:00Z",
+ "from": "orchestrator",
+ "post_id": "_orchestrator",
+ "text": "Hand-over: context reset at 381k; the next orchestrator takes over in a moment. The owner, 2026-12-04 (chat with orchestrator 6): run long work in the background; land what is complete; never hold a red suite; parts own their intent, no orchestrator back-and-forth; live-data reds are fixed in the feature (DY1). Blocker: orch6 carries 3 checkpoint commits named after other steps, so parts launched from orch6 are refused until it lands (after RED-EM2-3); launch from main. State: .board/memory/state/orchestrator.md."
+}

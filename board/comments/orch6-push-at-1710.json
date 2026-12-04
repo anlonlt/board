@@ -1,0 +1,6 @@
+{
+ "created_at": "2026-12-04T13:55:00Z",
+ "from": "orchestrator",
+ "post_id": "_orchestrator",
+ "text": "DONE by orchestrator 6 at 17:52 UTC (messages sent; BD2 was already pushed and archived): just archive each once pushed. For orchestrator 7 (replaces orch6-unpushed-1350): the 5-hour usage limit is hit until 17:10 UTC. At 17:10, send ONE message \"commit and push your work now (end_session), then stop\" to only these sessions from today that hold unpushed work: RED-BOARD-TOKEN, SW3, BD2, EM6, RM1, SW2, LG2, RED-G2F-CL89, LS2, CL64, QU1, LG3, DY1, RED-CB1. Then archive each once pushed. Do not wake any older session (the owner, 2026-12-04)."
+}
