@@ -1,14 +1,14 @@
 {
  "column": "info",
- "created_at": "2026-12-04T06:38:31Z",
+ "created_at": "2026-12-04T12:57:18Z",
  "rows": [
   {
-   "at": 13,
+   "at": 14,
    "key": "A",
    "name": "Board data",
    "note": "Next: end_session says why a push failed",
    "post": "cl46-end-session-says-why-a-push-failed",
-   "state": "ready",
+   "state": "running",
    "steps": [
     "The board travels in git, always current (mirror synced on every step)",
     "A web session reconciles its Artifact with GitHub at its start",
@@ -23,8 +23,10 @@
     "The stop check counts only what this session changed: never 361 old copies of other posts",
     "The stop check counts only this session's own writes (actor), never another's or a reseed",
     "CL72 on its goal: a hand-written write that completes another session's step passes the...",
+    "Reconcile and save never put back an older copy of a post: newer by updated_at, and onl...",
     "end_session says why a push failed",
-    "A real-project run is done where Harmonize already is: the computer orchestrator, never..."
+    "A real-project run is done where Harmonize already is: the computer orchestrator, never...",
+    "receive seeds a fresh server from the real mirror without a 409, and redo prints no war..."
    ],
    "train": "P-board-data"
   },
@@ -87,8 +89,40 @@
    "train": "P-cli"
   },
   {
-   "at": 16,
+   "at": 14,
    "key": "C",
+   "name": "Green main",
+   "note": "Next: Resume's size bar: keep 20,000 or use the measured 30,000?",
+   "post": "q-resume-s-size-bar-keep-20-000-or-use-the",
+   "state": "you",
+   "steps": [
+    "Main green in one step: every suite red on main (cl71 Saves, resume_attached_boards, cl...",
+    "A suite red on main becomes a step at once, and land never turns main red",
+    "On a project whose kit hooks live outside .kit/hooks (Harmonize), artifact sync finds k...",
+    "Web sync reads the versions ArtifactData really returns: a pinned update to an existing...",
+    "The Artifact without the sync layer: plain ArtifactData calls, a light guard, each sess...",
+    "Every redo is logged with its cause and cost, a repeated cause becomes a step, and nobo...",
+    "A conflict only in the ledger or the map's added things is merged by the kit: no part r...",
+    "CL83 on its goal: a merge that conflicts in the kit's own files (.kit/kit.py) crashes t...",
+    "CL89 on its goal: a cause hit twice has no step on the board (made on a web part's loca...",
+    "Red on main: tests/test_cl16_board_in_git.py",
+    "Red on main: tests/test_resume_attached_boards.py",
+    "Red on main: tests/test_lr1_lean_resume.py",
+    "Red on main: tests/test_em2_ledger_checks.py",
+    "Red on main: tests/test_resume_attached_boards.py",
+    "Tests from partial fixes and suites over 10 minutes are deleted",
+    "Red on main: tests/test_em2_ledger_checks.py",
+    "Red on main: tests/test_g2f_cl89_redo_board.py",
+    "Red on main: tests/test_red_em2_behind_trunk.py",
+    "Red on main: tests/test_lr1_lean_resume.py",
+    "Red on main: tests/test_cl16_board_in_git.py",
+    "Resume's size bar: keep 20,000 or use the measured 30,000?"
+   ],
+   "train": "P-green-main"
+  },
+  {
+   "at": 16,
+   "key": "D",
    "name": "Memory",
    "note": "Next: Install draws the first map",
    "post": "m2-install-draws-the-first-map",
@@ -118,7 +152,7 @@
   },
   {
    "at": 1,
-   "key": "D",
+   "key": "E",
    "name": "No loops",
    "note": "Next: NL1: may the kit open and merge a pull request on GitHub for each land?",
    "post": "q-nl1-may-the-kit-open-and-merge-a-pull-re",
@@ -130,8 +164,23 @@
    "train": "P-no-loops"
   },
   {
+   "at": 1,
+   "key": "F",
+   "name": "No sleeping work",
+   "note": "Next: Two autonomy settings do nothing: wire them or remove them?",
+   "post": "q-two-autonomy-settings-do-nothing-wire-th",
+   "state": "you",
+   "steps": [
+    "Switched behaviours reach every text, hook and default; a config mode is proved reachable",
+    "A part's change reaches the commands index, guides, capability matrix and map module, c...",
+    "Memory, ledger and rules that name what a part fixed are closed or flagged by themselves",
+    "Two autonomy settings do nothing: wire them or remove them?"
+   ],
+   "train": "P-no-sleeping-work"
+  },
+  {
    "at": 4,
-   "key": "E",
+   "key": "G",
    "name": "Release",
    "note": "Next: Benchmark: mirror reads 12× smaller",
    "post": "demo-info-1",
@@ -146,8 +195,8 @@
    "train": "P-release"
   },
   {
-   "at": 7,
-   "key": "F",
+   "at": 8,
+   "key": "H",
    "name": "Reviews",
    "note": "Next: CL77 done: attach anlonlt/harmonize so I can run its real-project check?",
    "post": "q-cl77-done-attach-anlonlt-harmonize-so-i",
@@ -157,19 +206,20 @@
     "A part reads its task once: the launch prompt names only resume, no repeated task text,...",
     "A part's branch holds only its own work and main: a push or done that carries another u...",
     "Intent cases count only when a named test runs in the post's check and a stress test fa...",
+    "A part is refused only for work it took from another step, never for its own",
     "CL77 on the real thing: Harmonize's hooks folded or kept, the next part's first resume...",
     "The owner's goal is tested on real data before done, and land refuses a pending real run",
     "Re-test by goal: board-data and green-main steps (9) on the live board and git",
     "A part starts its own review at Done",
     "Review only what a test cannot judge: no review when done passes, unless the step touch...",
-    "A part is refused only for work it took from another step, never for its own",
-    "CL77 done: attach anlonlt/harmonize so I can run its real-project check?"
+    "CL77 done: attach anlonlt/harmonize so I can run its real-project check?",
+    "A step's intent decides its review: manual case, train close, shared ground or no real..."
    ],
    "train": "P-reviews"
   },
   {
    "at": 4,
-   "key": "G",
+   "key": "I",
    "name": "Runners",
    "note": "Next: Antigravity on the web: how far it runs the board kit, and its profile",
    "post": "r1-antigravity-on-the-web-how-far-it-runs-t",
@@ -192,11 +242,11 @@
   },
   {
    "at": 10,
-   "key": "H",
+   "key": "J",
    "name": "Takeover",
    "note": "Next: Resume sees whether a web part is alive: never 'stalled' from an empty local list",
    "post": "cl64-resume-sees-whether-a-web-part-is-alive",
-   "state": "ready",
+   "state": "running",
    "steps": [
     "A crashed part is continued from its last checkpoint",
     "A part reports to the orchestrator that started it, unless another claimed it",
@@ -209,13 +259,14 @@
     "The orchestrator cannot end a turn with a start-now step not launched or held",
     "The local orchestrator leads, CLI included: the lease is claimed and renewed by resume,...",
     "Resume sees whether a web part is alive: never 'stalled' from an empty local list",
-    "Two orchestrators each keep their address: a takeover never replaces the other one's"
+    "Two orchestrators each keep their address: a takeover never replaces the other one's",
+    "A hand-over moves the outgoing orchestrator's parts to its successor"
    ],
    "train": "P-takeover"
   },
   {
    "at": 0,
-   "key": "I",
+   "key": "K",
    "name": "Orchestrator: open timers only (2026-12-02 03:25)",
    "note": "",
    "post": "P-orchestrator",
@@ -227,7 +278,7 @@
   },
   {
    "at": 1,
-   "key": "J",
+   "key": "L",
    "name": "Agy",
    "note": "Next: Point _launch_line() and kit/orchestrator.template.md at kit.py launch for agy",
    "post": "a2-point-launch-line-and-kit-orchestrator-t",
@@ -239,8 +290,37 @@
    "train": "P-agy"
   },
   {
+   "at": 1,
+   "key": "M",
+   "name": "Autonomy",
+   "note": "Next: The queue orders and runs steps by map modules, commands and shared ground",
+   "post": "qu1-the-queue-orders-and-runs-steps-by-map-m",
+   "state": "running",
+   "steps": [
+    "Any loop is caught, measured on the real loops first: the part stops, pushes and hands...",
+    "The queue orders and runs steps by map modules, commands and shared ground",
+    "Shared registries can never conflict, and a new one a part adds is caught before it can",
+    "kit.py loop honours --board-url and the trunk-chase rule is tested on real history"
+   ],
+   "train": "P-autonomy"
+  },
+  {
+   "at": 2,
+   "key": "N",
+   "name": "Board writes",
+   "note": "Next: Every Artifact write the kit prints has its db_write fallback",
+   "post": "dw1-every-artifact-write-the-kit-prints-has",
+   "state": "ready",
+   "steps": [
+    "Each role writes only its own fields: a queue merged by a zero-token script, or field m...",
+    "claim takes several posts and prints one batch: one read, one write",
+    "Every Artifact write the kit prints has its db_write fallback"
+   ],
+   "train": "P-board-writes"
+  },
+  {
    "at": 0,
-   "key": "K",
+   "key": "O",
    "name": "Canary",
    "note": "Next: Every batch starts with a canary and stops itself when broken",
    "post": "cn1-every-batch-starts-with-a-canary-and-sto",
@@ -252,7 +332,7 @@
   },
   {
    "at": 6,
-   "key": "L",
+   "key": "P",
    "name": "Demo",
    "note": "Next: Try replying or tapping 👍",
    "post": "demo-todo",
@@ -269,8 +349,8 @@
    "train": "P-demo"
   },
   {
-   "at": 2,
-   "key": "M",
+   "at": 3,
+   "key": "Q",
    "name": "Enforced memory",
    "note": "Next: Distillation runs by itself: clustering at every session end, routing by a subagent when repeats appear",
    "post": "em3-distillation-runs-by-itself-at-every-ses",
@@ -278,37 +358,47 @@
    "steps": [
     "The ledger's backlog becomes checks: duplicates merged, the owner's rules enforced, the...",
     "A memory entry is closed only by a check that runs and fails when the problem returns",
+    "One rule per topic: a correction rewrites the rule it refines",
     "Distillation runs by itself: clustering at every session end, routing by a subagent whe...",
     "A question's default is the owner's predicted choice, learnt from memory",
     "One board write per launch and per new step",
-    "goal-test finds a case's tests when they exist (EM1's I8 missed)"
+    "goal-test finds a case's tests when they exist (EM1's I8 missed)",
+    "The swear filter keeps the sentence whole, and the lessons count line points where they...",
+    "goal-test counts a git subprocess on this repo as reading real data"
    ],
    "train": "P-enforced-memory"
   },
   {
-   "at": 8,
-   "key": "N",
-   "name": "Green main",
-   "note": "Next: Tests from partial fixes and suites over 10 minutes are deleted; the scoped run stays short",
-   "post": "cl86-tests-from-partial-fixes-and-suites-over",
+   "at": 0,
+   "key": "R",
+   "name": "Lean resume",
+   "note": "Next: Resume is a bird's-eye view",
+   "post": "lr1-resume-is-a-bird-s-eye-view-the-rest-is",
+   "state": "done",
+   "steps": [
+    "Resume is a bird's-eye view"
+   ],
+   "train": "P-lean-resume"
+  },
+  {
+   "at": 1,
+   "key": "S",
+   "name": "Lean start",
+   "note": "Next: Redo counts come just in time, not at the top of resume",
+   "post": "ls2-redo-counts-come-just-in-time-not-at-the",
    "state": "running",
    "steps": [
-    "Main green in one step: every suite red on main (cl71 Saves, resume_attached_boards, cl...",
-    "A suite red on main becomes a step at once, and land never turns main red",
-    "On a project whose kit hooks live outside .kit/hooks (Harmonize), artifact sync finds k...",
-    "Web sync reads the versions ArtifactData really returns: a pinned update to an existing...",
-    "The Artifact without the sync layer: plain ArtifactData calls, a light guard, each sess...",
-    "A conflict only in the ledger or the map's added things is merged by the kit: no part r...",
-    "CL83 on its goal: a merge that conflicts in the kit's own files (.kit/kit.py) crashes t...",
-    "CL89 on its goal: a cause hit twice has no step on the board (made on a web part's loca...",
-    "Tests from partial fixes and suites over 10 minutes are deleted",
-    "Every redo is logged with its cause and cost, a repeated cause becomes a step, and nobo..."
+    "resume --role orchestrator opens with the hand-over and the claim",
+    "Redo counts come just in time, not at the top of resume",
+    "Resume is checked against git and the platform: what it says is true or it fails",
+    "The cut-resume guard applies only to a session's first resume and hand-overs",
+    "A takeover reads only what changed since the last hand-over, not the whole board"
    ],
-   "train": "P-green-main"
+   "train": "P-lean-start"
   },
   {
    "at": 4,
-   "key": "O",
+   "key": "T",
    "name": "Map",
    "note": "Next: An agy runner double-checks MAP2: keys, tables, a rerun, what was not proved",
    "post": "map2v-an-agy-runner-double-checks-map2-keys-ta",
@@ -326,7 +416,19 @@
   },
   {
    "at": 0,
-   "key": "P",
+   "key": "U",
+   "name": "Measured",
+   "note": "Next: Every number in the kit names its measurement; a guessed one is refused",
+   "post": "ms1-every-number-in-the-kit-names-its-measur",
+   "state": "running",
+   "steps": [
+    "Every number in the kit names its measurement; a guessed one is refused"
+   ],
+   "train": "P-measured"
+  },
+  {
+   "at": 0,
+   "key": "V",
    "name": "Platforms",
    "note": "Next: Antigravity Web resumes the board on main: R1's fix landed, platforms told apart by cap...",
    "post": "pl1-antigravity-web-resumes-the-board-on-mai",
@@ -335,8 +437,33 @@
     "Antigravity Web resumes the board on main: R1's fix landed, platforms told apart by cap..."
    ],
    "train": "P-platforms"
+  },
+  {
+   "at": 0,
+   "key": "W",
+   "name": "Redo log",
+   "note": "Next: The redo log blames the right side and never goes silent",
+   "post": "rf1-the-redo-log-blames-the-right-side-and-n",
+   "state": "running",
+   "steps": [
+    "The redo log blames the right side and never goes silent",
+    "A red on main is confirmed on a clean main before it becomes a step, and closes itself..."
+   ],
+   "train": "P-redo-log"
+  },
+  {
+   "at": 0,
+   "key": "X",
+   "name": "Review gate",
+   "note": "Next: A part's end_session never merges onto main: its work lands after its review",
+   "post": "rg1-a-part-s-end-session-never-merges-onto-m",
+   "state": "ready",
+   "steps": [
+    "A part's end_session never merges onto main: its work lands after its review"
+   ],
+   "train": "P-review-gate"
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-04T06:38:31Z"
+ "updated_at": "2026-12-04T12:57:18Z"
 }

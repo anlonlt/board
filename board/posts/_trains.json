@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T06:38:48Z",
+ "created_at": "2026-12-04T12:57:18Z",
  "rows": [
   {
    "also": [],
@@ -18,14 +18,16 @@
     "CL71",
     "CL72",
     "CL73",
-    "G2F-CL72"
+    "G2F-CL72",
+    "BD1",
+    "BD2"
    ],
    "parent": "",
    "part": "P-board-data",
    "post": "cl46-end-session-says-why-a-push-failed",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "running",
    "store": []
   },
   {
@@ -81,6 +83,40 @@
   {
    "also": [],
    "children": [
+    "CL83",
+    "CL85",
+    "CL86",
+    "CL88",
+    "CL90",
+    "CL91",
+    "CL89",
+    "CL92",
+    "G2F-CL83",
+    "G2F-CL89",
+    "RED-CL16-BOARD-IN-GIT-2",
+    "RED-RESUME-ATTACHED-BOAR",
+    "RED-LR1-LEAN-RESUME",
+    "RED-EM2-LEDGER-CHECKS-2",
+    "RED-RESUME-ATTACHED-BOAR-2",
+    "RED-EM2-LEDGER-CHECKS-3",
+    "RED-G2F-CL89-REDO-BOARD",
+    "RED-RED-EM2-BEHIND-TRUNK",
+    "RED-LR1-LEAN-RESUME-3",
+    "RED-CL16-BOARD-IN-GIT-4",
+    "q-resume-s-size-bar-keep-20-000-or-use-the",
+    "RED-PL1-CAPABILITIES"
+   ],
+   "parent": "",
+   "part": "P-green-main",
+   "post": "q-resume-s-size-bar-keep-20-000-or-use-the",
+   "prompt": "",
+   "session": "",
+   "state": "you",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [
     "M1",
     "M2",
     "M4",
@@ -126,6 +162,22 @@
   {
    "also": [],
    "children": [
+    "SW1",
+    "SW2",
+    "SW3",
+    "q-two-autonomy-settings-do-nothing-wire-th"
+   ],
+   "parent": "",
+   "part": "P-no-sleeping-work",
+   "post": "q-two-autonomy-settings-do-nothing-wire-th",
+   "prompt": "",
+   "session": "",
+   "state": "you",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [
     "R1",
     "R0"
    ],
@@ -148,7 +200,8 @@
     "q-cl77-done-attach-anlonlt-harmonize-so-i",
     "CL87",
     "G1",
-    "G2"
+    "G2",
+    "RV1"
    ],
    "parent": "",
    "part": "P-reviews",
@@ -193,14 +246,15 @@
     "CL62",
     "CL64",
     "CL66",
-    "CL82"
+    "CL82",
+    "CL93"
    ],
    "parent": "",
    "part": "P-takeover",
    "post": "cl64-resume-sees-whether-a-web-part-is-alive",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "running",
    "store": []
   },
   {
@@ -226,6 +280,37 @@
    "prompt": "",
    "session": "",
    "state": "done",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [
+    "QU1",
+    "LG1",
+    "QU2",
+    "LG2"
+   ],
+   "parent": "",
+   "part": "P-autonomy",
+   "post": "qu1-the-queue-orders-and-runs-steps-by-map-m",
+   "prompt": "",
+   "session": "",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [
+    "BW1",
+    "DW1",
+    "CB1"
+   ],
+   "parent": "",
+   "part": "P-board-writes",
+   "post": "dw1-every-artifact-write-the-kit-prints-has",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
    "store": []
   },
   {
@@ -265,7 +350,10 @@
     "EM1",
     "EM4",
     "LW1",
-    "GT1"
+    "GT1",
+    "EM5",
+    "EM6",
+    "GT2"
    ],
    "parent": "",
    "part": "P-enforced-memory",
@@ -278,20 +366,28 @@
   {
    "also": [],
    "children": [
-    "CL83",
-    "CL85",
-    "CL86",
-    "CL88",
-    "CL90",
-    "CL91",
-    "CL89",
-    "CL92",
-    "G2F-CL83",
-    "G2F-CL89"
+    "LR1"
    ],
    "parent": "",
-   "part": "P-green-main",
-   "post": "cl86-tests-from-partial-fixes-and-suites-over",
+   "part": "P-lean-resume",
+   "post": "lr1-resume-is-a-bird-s-eye-view-the-rest-is",
+   "prompt": "",
+   "session": "",
+   "state": "done",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [
+    "LS1",
+    "LS2",
+    "RA1",
+    "RG2",
+    "LS3"
+   ],
+   "parent": "",
+   "part": "P-lean-start",
+   "post": "ls2-redo-counts-come-just-in-time-not-at-the",
    "prompt": "",
    "session": "",
    "state": "running",
@@ -316,6 +412,19 @@
   {
    "also": [],
    "children": [
+    "MS1"
+   ],
+   "parent": "",
+   "part": "P-measured",
+   "post": "ms1-every-number-in-the-kit-names-its-measur",
+   "prompt": "",
+   "session": "",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [
     "PL1"
    ],
    "parent": "",
@@ -328,10 +437,37 @@
   },
   {
    "also": [],
+   "children": [
+    "RF1",
+    "RM1"
+   ],
+   "parent": "",
+   "part": "P-redo-log",
+   "post": "rf1-the-redo-log-blames-the-right-side-and-n",
+   "prompt": "",
+   "session": "",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [
+    "RG1"
+   ],
+   "parent": "",
+   "part": "P-review-gate",
+   "post": "rg1-a-part-s-end-session-never-merges-onto-m",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
    "children": [],
    "parent": "P-demo",
    "part": "D0",
-   "post": "demo-done-4",
+   "post": "demo-done",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -339,13 +475,15 @@
   },
   {
    "also": [],
-   "children": [],
-   "parent": "P-release",
+   "children": [
+    "R2"
+   ],
+   "parent": "P-runners",
    "part": "R1",
-   "post": "demo-done-3",
+   "post": "r1-antigravity-on-the-web-how-far-it-runs-t",
    "prompt": "",
-   "session": "",
-   "state": "done",
+   "session": "6319c198-c54b-4220-bce1-3cde2b58cf98",
+   "state": "held",
    "store": []
   },
   {
@@ -386,7 +524,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D2",
-   "post": "demo-todo-3",
+   "post": "demo-info-2",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -406,34 +544,36 @@
   {
    "also": [],
    "children": [],
-   "parent": "R1",
+   "parent": "P-runners",
    "part": "R2",
-   "post": "demo-q-2",
+   "post": "r2-gemini-tasks-how-far-it-runs-the-board-k",
    "prompt": "",
    "session": "",
-   "state": "done",
+   "state": "held",
    "store": []
   },
   {
    "also": [],
    "children": [],
-   "parent": "R1",
+   "parent": "P-runners",
    "part": "R2",
-   "post": "demo-todo-2",
+   "post": "r2-gemini-tasks-how-far-it-runs-the-board-k",
    "prompt": "",
    "session": "",
-   "state": "done",
+   "state": "held",
    "store": []
   },
   {
    "also": [],
-   "children": [],
-   "parent": "P-release",
+   "children": [
+    "R2"
+   ],
+   "parent": "P-runners",
    "part": "R1",
-   "post": "demo-info-1",
+   "post": "r1-antigravity-on-the-web-how-far-it-runs-t",
    "prompt": "",
-   "session": "",
-   "state": "done",
+   "session": "6319c198-c54b-4220-bce1-3cde2b58cf98",
+   "state": "held",
    "store": []
   },
   {
@@ -441,7 +581,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D1",
-   "post": "demo-question",
+   "post": "demo-todo",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -1446,8 +1586,8 @@
    "part": "CL64",
    "post": "cl64-resume-sees-whether-a-web-part-is-alive",
    "prompt": "",
-   "session": "",
-   "state": "idle",
+   "session": "session_01AE1HGi6vW819dFs8W34Bco",
+   "state": "running",
    "store": []
   },
   {
@@ -1567,10 +1707,10 @@
    "children": [],
    "parent": "P-runners",
    "part": "R9",
-   "post": "r9-a-new-step-is-compared-with-every-open-a",
+   "post": "r9-a-test-run-too-long-for-this-computer-ru",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "idle",
    "store": []
   },
   {
@@ -1651,7 +1791,7 @@
    "post": "cl81-a-part-is-refused-only-for-work-it-took",
    "prompt": "",
    "session": "session_01AE1HGguUu5qB7HLJEBE8v4",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -1820,7 +1960,7 @@
    "post": "cl89-every-redo-is-logged-with-its-cause-and",
    "prompt": "",
    "session": "session_01AE1HGmGgiR1DJj2tDqXppC",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2086,8 +2226,448 @@
    "session": "session_01AE1HGkDQVJNyjQEGAKBHiU",
    "state": "done",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-lean-resume",
+   "part": "LR1",
+   "post": "lr1-resume-is-a-bird-s-eye-view-the-rest-is",
+   "prompt": "",
+   "session": "session_01AE1HGkwucK5GSA1cacnj99",
+   "state": "done",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-enforced-memory",
+   "part": "EM5",
+   "post": "em5-one-rule-per-topic-a-correction-rewrites",
+   "prompt": "",
+   "session": "session_01AE1HGhEQvUaX2oozSFv55x",
+   "state": "done",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-review-gate",
+   "part": "RG1",
+   "post": "rg1-a-part-s-end-session-never-merges-onto-m",
+   "prompt": "",
+   "session": "",
+   "state": "held",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-board-writes",
+   "part": "BW1",
+   "post": "bw1-each-role-writes-only-its-own-fields-a-q",
+   "prompt": "",
+   "session": "session_01AE1HGjyS74QrmuqoUXzzZ5",
+   "state": "done",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-lean-start",
+   "part": "LS1",
+   "post": "ls1-resume-role-orchestrator-opens-with-the",
+   "prompt": "",
+   "session": "session_01AE1HGkw31rxjSavGyMz5nh",
+   "state": "done",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-lean-start",
+   "part": "LS2",
+   "post": "ls2-redo-counts-come-just-in-time-not-at-the",
+   "prompt": "",
+   "session": "session_01AE1HGgpr6GjWss4eNuikdw",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-CL16-BOARD-IN-GIT-2",
+   "post": "red-cl16-boa-red-on-main-tests-test-cl16-board-in-git-2",
+   "prompt": "",
+   "session": "session_01AE1HGky5YrBcEeEecadaJH",
+   "state": "done",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-reviews",
+   "part": "RV1",
+   "post": "rv1-a-step-s-intent-decides-its-review-manua",
+   "prompt": "",
+   "session": "",
+   "state": "held",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-no-sleeping-work",
+   "part": "SW1",
+   "post": "sw1-switched-behaviours-reach-every-text-hoo",
+   "prompt": "",
+   "session": "session_01AE1HGiWFhUD5TTazsfEvxg",
+   "state": "done",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-no-sleeping-work",
+   "part": "SW2",
+   "post": "sw2-a-part-s-change-reaches-the-commands-ind",
+   "prompt": "",
+   "session": "session_01AE1HGixXWRJMvxTB3hgXfM",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-no-sleeping-work",
+   "part": "SW3",
+   "post": "sw3-memory-ledger-and-rules-that-name-what-a",
+   "prompt": "",
+   "session": "session_01AE1HGkcbVsxRAc8oEMLv5a",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-autonomy",
+   "part": "QU1",
+   "post": "qu1-the-queue-orders-and-runs-steps-by-map-m",
+   "prompt": "",
+   "session": "session_01AE1HGjAaYhReW1ybgHowaC",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-RESUME-ATTACHED-BOAR",
+   "post": "red-resume-a-red-on-main-tests-test-resume-attached-b",
+   "prompt": "",
+   "session": "session_01AE1HGkH5jyD81Wu4oRHcxZ",
+   "state": "done",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-no-sleeping-work",
+   "part": "q-two-autonomy-settings-do-nothing-wire-th",
+   "post": "q-two-autonomy-settings-do-nothing-wire-th",
+   "prompt": "",
+   "session": "",
+   "state": "you",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-LR1-LEAN-RESUME",
+   "post": "red-lr1-lean-red-on-main-tests-test-lr1-lean-resume-p",
+   "prompt": "",
+   "session": "session_01AE1HGgzVXDCaXSX8HTsjVM",
+   "state": "done",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-autonomy",
+   "part": "LG1",
+   "post": "lg1-any-loop-is-caught-measured-on-the-real",
+   "prompt": "",
+   "session": "session_01AE1HGisiHSZybEtJDZ7BSp",
+   "state": "done",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-autonomy",
+   "part": "QU2",
+   "post": "qu2-shared-registries-can-never-conflict-and",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-board-writes",
+   "part": "DW1",
+   "post": "dw1-every-artifact-write-the-kit-prints-has",
+   "prompt": "",
+   "session": "",
+   "state": "held",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-board-data",
+   "part": "BD1",
+   "post": "bd1-reconcile-and-save-never-put-back-an-old",
+   "prompt": "",
+   "session": "session_01AE1HGjPRDPxRacpcrkyUAC",
+   "state": "done",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-EM2-LEDGER-CHECKS-2",
+   "post": "red-em2-ledg-red-on-main-tests-test-em2-ledger-checks-2",
+   "prompt": "",
+   "session": "session_01AE1HGgYsQAy2hUP7H7bLs5",
+   "state": "done",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-RESUME-ATTACHED-BOAR-2",
+   "post": "red-resume-a-red-on-main-tests-test-resume-attached-b-2",
+   "prompt": "",
+   "session": "session_01AE1HGmGzKUdvCfRULFTVtU",
+   "state": "done",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-board-writes",
+   "part": "CB1",
+   "post": "cb1-claim-takes-several-posts-and-prints-one",
+   "prompt": "",
+   "session": "session_01AE1HGiGqZN13Ywh39UW7Md",
+   "state": "done",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-lean-start",
+   "part": "RA1",
+   "post": "ra1-resume-is-checked-against-git-and-the-pl",
+   "prompt": "",
+   "session": "pending: create_session (board-ra1)",
+   "state": "held",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-autonomy",
+   "part": "LG2",
+   "post": "lg2-kit-py-loop-honours-board-url-and-the-tr",
+   "prompt": "",
+   "session": "session_01AE1HGjuhsHRQJU5wA8AhHA",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-redo-log",
+   "part": "RF1",
+   "post": "rf1-the-redo-log-blames-the-right-side-and-n",
+   "prompt": "",
+   "session": "session_01AE1HGgt8HEciuPQysB56wE",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-EM2-LEDGER-CHECKS-3",
+   "post": "red-em2-ledg-red-on-main-tests-test-em2-ledger-checks-3",
+   "prompt": "",
+   "session": "session_01AE1HGjKruDoYHr8qnZaCsA",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-G2F-CL89-REDO-BOARD",
+   "post": "red-g2f-cl89-red-on-main-tests-test-g2f-cl89-redo-boa",
+   "prompt": "",
+   "session": "session_01AE1HGkqTR6zFdsguMdYGf7",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-lean-start",
+   "part": "RG2",
+   "post": "rg2-the-cut-resume-guard-applies-only-to-a-s",
+   "prompt": "",
+   "session": "session_01AE1HGiBfktjMRd5ub9CpAF",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-redo-log",
+   "part": "RM1",
+   "post": "rm1-a-red-on-main-is-confirmed-on-a-clean-ma",
+   "prompt": "",
+   "session": "session_01AE1HGm6dEANpsgotkXx4G5",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-RED-EM2-BEHIND-TRUNK",
+   "post": "red-red-em2-red-on-main-tests-test-red-em2-behind-tr",
+   "prompt": "",
+   "session": "",
+   "state": "held",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-LR1-LEAN-RESUME-3",
+   "post": "red-lr1-lean-red-on-main-tests-test-lr1-lean-resume-p-3",
+   "prompt": "",
+   "session": "session_01AE1HGkmkux2LDkeY6BbZUw",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-CL16-BOARD-IN-GIT-4",
+   "post": "red-cl16-boa-red-on-main-tests-test-cl16-board-in-git-4",
+   "prompt": "",
+   "session": "",
+   "state": "held",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-measured",
+   "part": "MS1",
+   "post": "ms1-every-number-in-the-kit-names-its-measur",
+   "prompt": "",
+   "session": "session_01AE1HGkjtnjnrtMmL6KAoXa",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "q-resume-s-size-bar-keep-20-000-or-use-the",
+   "post": "q-resume-s-size-bar-keep-20-000-or-use-the",
+   "prompt": "",
+   "session": "",
+   "state": "you",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-enforced-memory",
+   "part": "EM6",
+   "post": "em6-the-swear-filter-keeps-the-sentence-whol",
+   "prompt": "",
+   "session": "session_01AE1HGkUCE8UyPtMLCTJh5Z",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-board-data",
+   "part": "BD2",
+   "post": "bd2-receive-seeds-a-fresh-server-from-the-re",
+   "prompt": "",
+   "session": "session_01AE1HGguC2scq5m35DGCfQF",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-enforced-memory",
+   "part": "GT2",
+   "post": "gt2-goal-test-counts-a-git-subprocess-on-thi",
+   "prompt": "",
+   "session": "session_01AE1HGgkZs4ZbCm8x5y5oeQ",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-lean-start",
+   "part": "LS3",
+   "post": "ls3-a-takeover-reads-only-what-changed-since",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-takeover",
+   "part": "CL93",
+   "post": "cl93-a-hand-over-moves-the-outgoing-orchestra",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-PL1-CAPABILITIES",
+   "post": "red-pl1-capa-red-on-main-tests-test-pl1-capabilities",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T06:38:48Z"
+ "updated_at": "2026-12-04T12:57:18Z"
 }

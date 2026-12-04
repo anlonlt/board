@@ -4,7 +4,9 @@
  "from": "orchestrator",
  "goal": "Any session understands any project quickly: a map generated from the code and checked, its joins included, and work repeated across sessions becomes a script",
  "kind": "train",
+ "reopened_at": "2026-12-04T12:08:52Z",
  "status": "open",
  "title": "Train memory",
- "train": "memory"
+ "train": "memory",
+ "why_reopened": "by itself: M2, M9, M12, M17 open or not judged"
 }

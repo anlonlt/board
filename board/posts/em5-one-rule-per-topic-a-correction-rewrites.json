@@ -1,0 +1,237 @@
+{
+ "artifacts": [
+  ".board/map/modules/memory.json",
+  ".board/memory/archive/ledger.md",
+  ".board/memory/ledger.md",
+  "kit/hooks/kit_owner_signal.py",
+  "kit/ledger.py",
+  "scripts/kit.py",
+  "tests/test_em2_ledger_checks.py",
+  "tests/test_em5_one_rule_per_topic.py",
+  "tests/test_m16_orchestrator_errors.py"
+ ],
+ "bars": [
+  "live rules on who fixes a step's bug: 1 of 5 left (D6), vs 5 before (R5, D6, R11, R12, R13); the four others archived with D6 as successor",
+  "lessons printed whole in the orchestrator's resume: 0 of 7 enforced (K1, K2, K4, K5, K6, K8, K9), one count line instead",
+  "live ledger entries that are only a swear word: 0 of 30, vs 3 before (O83, O84, O85, archived)",
+  "live correction entries on this step's own part-error theme: 1 of 3 left (O86), vs 3 before (O86, O87, O88)",
+  "the ledger check: 0 errors of 30 live entries",
+  "EM5 tests: 19 of 19 pass (7 cases, each with a stress variant)"
+ ],
+ "body": "Memory now keeps one rule per topic: a new correction rewrites the rule it refines (and a second correction of a part or the orchestrator rewrites its one live entry) and the old wording goes to the archive, so the five rules on who fixes a step's bug are one. Resume no longer prints the lessons and rules a test or hook already enforces, only a count. A message that is only swearing is no longer logged; a correction with swearing in it keeps your point without the swear words.\n\n### What changed\n- **One rule per topic.** Writing a correction (a rule or decision with his words, or a named `topic:`) whose topic (its `topic:` line, else its theme) already has a live correction rewrites it in place: it keeps its id, takes the new wording, merges the checks, counts the times said (`said:`, so a rule he repeats still raises, EM1), and the old wording goes to the archive as `<id>.<n>`. A principle's exact rows (no quote, no topic) still gather on one theme, as M7/M8 designed. `kit.py ledger observe ... --refines <id>` names the rule when the wording sits under another theme. The ledger check refuses two live rules on one topic.\n- **The real ledger.** R5, R11, R12 and R13 merged into D6, whose wording now says all of it: fixed at once, by the live session with the most information, else a fresh session on the owning step; never a dead conversation messaged, never two sessions for one fix. The four are in the archive with D6 as successor.\n- **Resume.** A lesson or ledger row enforced by a hook, a test or a refusal (any of its specs, not only the first) prints 0 lines: one count line names them. A lesson whose check is missing or failing still prints.\n- **One correction entry per role.** A second correction of the part or the orchestrator on its error theme rewrites the live entry (O86, O87 and O88 were three in four minutes; now one, O86, naming the checks that answer them: the intent's `found:` refusal and the map check of `done`).\n- **Corrections.** The correction hook keeps the first sentence that still says something once swear words are out; a message that is only swearing or an insult is not logged. The full quote is kept as before.\n\n### Found before the code\nSee the intent's `found` lines: M8's `--replaces` existed but needed the writer to name the old rule; resume already hid `hook:`/`test:` rows by their first spec only; the lessons had no filter; the hook logged the keyword it matched.\n\n### Answer to the owner's corrections on this step (O86, O87, O88)\nThe first session filled the intent without its `found` lines, did not read what already existed before coding, and left the map module untouched. This session wrote the findings (above, from reading M8's replace, the resume filter and the M19 hook on main) and added EM5's entries, pipes and traps to the memory module; the map check resolves all 60 anchors.",
+ "branch": "em5",
+ "breaks": "revert 965db236",
+ "check": "python3 -m unittest tests.test_em5_one_rule_per_topic -v",
+ "checkpoint": {
+  "at": "2026-12-04T12:18:33Z",
+  "branch": "em5",
+  "pushed": true,
+  "sha": "9751f8ca"
+ },
+ "column": "info",
+ "completed_at": "2026-12-04T12:44:27Z",
+ "created_at": "2026-12-04T07:52:51Z",
+ "differs": "EM5: builds on EM1 and EM2 (themes closed by checks, the backlog merged); differs: they merged duplicates once, EM5 makes each new correction rewrite the one rule of its topic, takes lessons already enforced out of resume, and stops logging bare swear words",
+ "first_resume": {
+  "alarms": [],
+  "at": "2026-12-04T07:53:44Z",
+  "bytes": 16147
+ },
+ "from": "orchestrator",
+ "goal_test": {
+  "at": "2026-12-04T12:28:57Z",
+  "cases": {
+   "I6": {
+    "fixtures": [
+     ".kit/manifest.json",
+     "a local server the test started (127.0.0.1:44509)"
+    ],
+    "pass": true,
+    "ran": 4,
+    "real": [
+     ".kit/board_data/board.db",
+     "AGENTS.md",
+     "README.md",
+     "docs/KIT-SCRIPTS.md",
+     "kit/AGENTS.template.md",
+     "kit/ORCHESTRATOR.template.md",
+     "kit/agents/kit-cards.md",
+     "kit/arena/orchestrator.template.md",
+     "kit/board/BOARD.template.md",
+     "kit/board/strings.en.json",
+     "kit/claude-cli/ORCHESTRATOR.template.md",
+     "kit/claude-cli/clerk.template.md",
+     "kit/claude-cli/consultant.template.md",
+     "kit/claude-cli/kit-cards.template.md",
+     "kit/claude-cli/orchestrator.template.md",
+     "kit/claude-cli/part.template.md",
+     "kit/claude-cli/takeover.template.md",
+     "kit/claude/BOARD.template.md",
+     "kit/claude/ORCHESTRATOR.template.md",
+     "kit/claude/SKILL.board.md"
+    ],
+    "tests": [
+     "I6NamedCommands.test_I6_guides_hooks_and_messages_name_only_commands_kit_has",
+     "I6Goal.test_I6_the_orchestrator_resume_on_this_repo",
+     "RoleWrites.test_I6_goal_the_real_lr1_post_and_acted_note_replayed_no_write_refused_twice_or_repeated",
+     "I6PartStops.test_I6_a_part_in_a_loop_is_stopped_until_it_reports"
+    ],
+    "tests_pass": true
+   }
+  },
+  "commit": "c5f89ecf",
+  "pass": true
+ },
+ "handoff": "- EM3 (held, distillation by itself) should write through the same rewrite path (`observe` with a topic or --refines), never append a second rule on a topic.\n- A writer of a rule names its topic with `--topic` when the theme is too broad; `--refines <id>` when the wording differs from the rule it corrects.",
+ "intent": {
+  "at": "2026-12-04T07:54:41Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a new correction (a rule or decision with his words or a named topic) on a topic that already has a live correction (same theme or topic, or named with --refines) rewrites that rule in place: one live entry keeps its id, the old wording goes to the archive; the ledger check refuses two live rules on one topic"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the live ledger today holds one rule for \"who fixes a problem found in a step's work\" (R5, D6, R11, R12, R13 merged into one, the others archived pointing to it), and the ledger check passes on it"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "an entry or a lesson whose check is a hook, test, refusal or code (even a second spec, like R5's `code:...; test:...`) prints 0 lines in resume, for the orchestrator and for a part; only a count line says they exist; a lesson whose check fails or is unchecked still prints"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "an owner message that is only swearing (\"fuck\", \"wtf!!!\", \"you dumb bitch\") is not logged; a correction with swearing in it is logged with the mistake in his words, swear words taken out of the summary, the full quote kept"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": "telling two differently-worded topics apart needs judgment; the hook covers same theme, --refines covers the writer naming it, and the check catches same theme/topic afterwards",
+    "outside": true,
+    "text": "two rules on one topic written with different themes and no --refines (how R11..R13 were written) are not caught by the theme match"
+   },
+   {
+    "goal": true,
+    "id": "I6",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "on this repo's real memory (.board/memory/ledger.md and kit/lessons.md), the orchestrator's resume prints no enforced lesson and no enforced rule, the ledger has one live rule on the fix-who topic, and O83..O85 are out of the live ledger Tests in tests/test_em5_one_rule_per_topic.py: test_I1_..., test_stress_I1_..., etc., run by the check"
+   },
+   {
+    "id": "I7",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a second correction of one role (the part, the orchestrator) on its error theme rewrites the live correction entry instead of adding another (O86, O87, O88 were three within four minutes); the earlier words go to the archive; a theme a check already covers adds nothing"
+   }
+  ],
+  "found": [
+   "M8's `ledger observe --replaces` already archives a rule, but only when the writer names the old one; R11, R12 and R13 were written without it, so five live rules stood on one decision. EM5 makes the topic match do it by itself and adds `--refines` for a rule worded under another theme.",
+   "resume already hid ledger rows whose check starts `hook:` or `test:` (the count line), but only the first spec: R5 (`code:...; test:...`) still printed; and the kit's lessons (`_lesson_lines`) had no filter at all: K1..K9 printed whole although `done`, hooks and tests enforce them.",
+   "`find_conflicts` only reports a clash, it never rewrites; `check_ledger` had no per-topic rule.",
+   "the correction hook (M19) logged the matched keyword itself as the summary, so a message that was only swearing became O83 \"fuck\"; the full quote was already kept.",
+   "EM2 merged the backlog once by hand (`scripts/ledger_em2_consolidate.py`); nothing stopped the next correction from appending again. EM5 is that stop.",
+   "the principle/field flow (M7, test_fields) gathers several exact rules on one theme on purpose before a principle subsumes them; a theme match on every rule would merge them, so the automatic rewrite applies to corrections only (his words in `quote`, or a `topic`)",
+   "after this step's first checkpoint the owner's three corrections of it became O86, O87, O88 on `part-error`: the same accumulation, for observations; EM2's one-entry-per-theme test went red on it",
+   "main has since added the refusal of an intent with no `found:` line (762cb756), which answers O86; done already refuses a changed file no map module names, which answers O88"
+  ],
+  "goal": "\"memory keeps one rule per topic and resume prints only what nothing enforces\" (\"go ahead with the Gemini fixes\")",
+  "real": "this repo's .board/memory/ledger.md and kit/lessons.md, read by `kit.py resume --role orchestrator`",
+  "rules": [],
+  "updated_at": "2026-12-04T12:14:17Z"
+ },
+ "kind": "bug",
+ "landed": "b9122fcfefcba01c26a5e762a9032bfe63aca542",
+ "landed_at": "2026-12-04T07:53:44Z",
+ "launched_at": "2026-12-04T12:02:00Z",
+ "launched_out_of_order": {
+  "at": "2026-12-04T07:53:08Z",
+  "was": "EM5 waits: CL81 runs (shares ledger.md)",
+  "why": "the owner, 2026-12-04 chat: go ahead with the Gemini fixes"
+ },
+ "not_after": {
+  "steps": [
+   "EM3"
+  ],
+  "why": "EM3 (held) runs distillation by itself; EM5 changes what distillation and resume do with a rule, and can land first"
+ },
+ "not_checked": [
+  "two EM2 tests stay red on main and here: R16 (written on main at 12:06 today) names no check; a red-on-main step exists for that suite | not a step: already on the board as the red-on-main step for test_em2_ledger_checks",
+  "the real-project dry run on anlonlt/harmonize (this touches resume and a hook): the orchestrator's to run, `real_project` pending",
+  "I5 [outside]: two rules on one topic written under different themes with no --refines are not merged by the hook; the ledger check catches them only when the theme or topic matches"
+ ],
+ "orchestrator": "session_01AE1HGm1uiR5tpEh1Di5UmY",
+ "orchestrator_device": "web",
+ "orchestrator_name": "session_01AE1HGm1uiR5tpEh1Di5UmY",
+ "part": "EM5",
+ "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-12-04T12:29:01Z",
+  "branch": "em5",
+  "commit": "c5f89ecf",
+  "key": "e89535c7f38baca8",
+  "needs_real": true,
+  "sha": "c5f89ecf097c85bbb37a98f1f6c27d46b9e316fd"
+ },
+ "real_project": {
+  "command": "copy of harmonize at 0d020ef with the kit from main 95d9d06f: 5 real owner prompts fed to the installed kit_owner_signal.py hook, then `kit.py ledger check`, then `kit.py lessons` (compared with the pre-EM5 kit 965db236)",
+  "output": "bare swear-only prompts not logged; first correction created O1 with the expletive stripped; the next rewrote O1 in place (said: 2), old wording archived in .story/archive/ledger.md as O1.1; ledger check ok; lessons 9 lines -> 2 (8 enforced lessons now one count line). Bugs: the filter turns \"for fuck's sake\" into \"for 's sake\"; the count line points at `kit.py lessons`, the command that hides them. (run by orchestrator 5's helper, 2026-12-04)",
+  "project": "anlonlt/harmonize"
+ },
+ "relaunched": {
+  "at": "2026-12-04T12:02:00Z",
+  "from": "session_01AE1HGhjLxxTskzQcKi5fK2",
+  "n": 1
+ },
+ "repo": "anlonlt/board",
+ "review_commit": "f153c1fa6b3bb8a944c92e4cc0a33b6789e9dc7e",
+ "runner": "claude-web",
+ "session_id": "session_01AE1HGhEQvUaX2oozSFv55x",
+ "started_at": "2026-12-04T07:53:47Z",
+ "status": "complete",
+ "subtasks": [
+  {
+   "files": [
+    ".board/memory/ledger.md"
+   ],
+   "from": "task",
+   "n": 1,
+   "status": "done",
+   "title": "Rules accumulate instead of replacing"
+  },
+  {
+   "files": [
+    "kit.py"
+   ],
+   "from": "task",
+   "n": 2,
+   "status": "done",
+   "title": "Lessons the kit already enforces are still printed in resume (\"Lessons for the orchestrator\""
+  },
+  {
+   "from": "task",
+   "n": 3,
+   "status": "done",
+   "title": "Owner corrections logged as only a swear word"
+  }
+ ],
+ "task": "Goal (the owner, 2026-12-04, chat: \"go ahead with the Gemini fixes\"): memory keeps one rule per topic and resume prints only what nothing enforces.\n\nSources (an outside review by Gemini, checked by orchestrator 3 against origin/main the same day):\n1. Rules accumulate instead of replacing. `.board/memory/ledger.md` has R5, D6, R11, R12 and R13 all `active` on one decision (who fixes a bug found in a step's work, and in which session); R12 reverses D6/R11, R13 patches R12, R5 says fix at once. Gemini: one topic = one canonical rule; a new correction rewrites the rule it refines and archives the old wording, instead of appending.\n2. Lessons the kit already enforces are still printed in resume (\"Lessons for the orchestrator\": K1, K2, K4, K5, K6, K8, K9; K9 is enforced by `kit.py done`). Gemini: a rule enforced by a hook, test or command refusal prints 0 lines in resume; area traps live in the map modules (MAP6, `.board/map/modules/`), read when a part touches that area; resume keeps only the few unenforced rules and open themes.\n3. Owner corrections logged as only a swear word: O83 \"fuck\", O84 \"fucking\", O85 \"fuck\" (status replaced). They carry no cause. Gemini: keep the mistake and its quote, skip a bare expletive.\n\nWhere to read: kit/ledger.py, scripts/kit.py (resume's memory sections, the lessons block, the correction logger), .board/memory/ledger.md, .board/memory/lessons/, the enforced-memory train (EM1, EM2, EM3 held), the memory train (M7, M8 replacing and forgetting, M19 corrections logged).\n",
+ "title": "One rule per topic: a correction rewrites the rule it refines; enforced lessons leave resume; bare swear words are not logged",
+ "train": "enforced-memory",
+ "updated_at": "2026-12-04T12:44:28Z",
+ "verdict": "Done: one live rule per topic (a correction rewrites it), enforced lessons print 0 lines in resume, and bare swear words are no longer logged as corrections.",
+ "work_branch": "reflect-all-platforms",
+ "working_by": ""
+}

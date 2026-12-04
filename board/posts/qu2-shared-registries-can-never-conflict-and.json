@@ -1,0 +1,21 @@
+{
+ "after": [
+  "QU1"
+ ],
+ "body": "Shared registries merge as plain text today and can conflict when two steps add an entry at the same spot: the commands list (COMMANDS in kit.py), the capability matrix (PLATFORM_RULES, CAPABILITY_AXES), .kit/config.json, the guides, and the two hand-kept copies .kit/kit.py and scripts/kit.py; only the redo logs (union), the ledger (kit-append) and the map's added entries (CL92) are safe. Make every registry conflict-free by design: one entry per file or a merge driver that merges entries as a set; scripts/kit.py generated from .kit/kit.py (or one removed), never edited by hand. And predict: done and the queue detect a new shared registry a part adds (a list or table that open steps would both append to) and refuse it until it is conflict-free the same way, and two open steps editing the same region of one file are serialised before they run (QU1 orders by modules; this predicts the merge). Tests: a simulation where two branches each add a command, a capability row, a config key and a guide line at once and both land with no conflict; a fixture where a part adds a new registry and done refuses it until it has its driver.\n",
+ "column": "info",
+ "created_at": "2026-12-04T11:13:00Z",
+ "from": "orchestrator",
+ "kind": "feature",
+ "part": "QU2",
+ "planned_by": "orchestrator",
+ "repo": "anlonlt/board",
+ "sources": [
+  "owner, 2026-12-04 chat with orchestrator 4"
+ ],
+ "status": "planned",
+ "task": "Shared registries merge as plain text today and can conflict when two steps add an entry at the same spot: the commands list (COMMANDS in kit.py), the capability matrix (PLATFORM_RULES, CAPABILITY_AXES), .kit/config.json, the guides, and the two hand-kept copies .kit/kit.py and scripts/kit.py; only the redo logs (union), the ledger (kit-append) and the map's added entries (CL92) are safe. Make every registry conflict-free by design: one entry per file or a merge driver that merges entries as a set; scripts/kit.py generated from .kit/kit.py (or one removed), never edited by hand. And predict: done and the queue detect a new shared registry a part adds (a list or table that open steps would both append to) and refuse it until it is conflict-free the same way, and two open steps editing the same region of one file are serialised before they run (QU1 orders by modules; this predicts the merge). Tests: a simulation where two branches each add a command, a capability row, a config key and a guide line at once and both land with no conflict; a fixture where a part adds a new registry and done refuses it until it has its driver.\n",
+ "title": "Shared registries can never conflict, and a new one a part adds is caught before it can",
+ "train": "autonomy",
+ "work_branch": "main"
+}

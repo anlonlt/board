@@ -1,0 +1,10 @@
+{
+ "column": "info",
+ "created_at": "2026-12-04T08:27:42Z",
+ "from": "orchestrator",
+ "goal": "A part's work reaches main only after its review says continue",
+ "kind": "train",
+ "status": "open",
+ "title": "Train review-gate",
+ "train": "review-gate"
+}

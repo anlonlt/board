@@ -1,0 +1,18 @@
+{
+ "body": "Install and step 0 write kit.autonomy.auto_consultant (start a review by itself) and kit.autonomy.park_tangents (turn your side ideas into planned steps) into every project's config, but no code reads either: switching them off changes nothing today. Reviews already start by themselves at done (CL74), and your side ideas already become planned steps (a standing rule). Remove: the two keys go from install, step 0 and the config, and an update deletes them. Wire: each key gets a real switch and a test (off = no automatic review / side ideas wait in chat).\n\nAbout `sw1-switched-behaviours-reach-every-text-hoo`.",
+ "column": "question",
+ "created_at": "2026-12-04T11:07:47Z",
+ "deadline": "2026-12-04T15:00:00Z",
+ "default_option": "Remove them",
+ "from": "orchestrator",
+ "kind": "question",
+ "needs": "direction",
+ "options": [
+  "Remove them",
+  "Wire them"
+ ],
+ "priority": 1,
+ "status": "open",
+ "title": "Two autonomy settings do nothing: wire them or remove them?",
+ "train": "no-sleeping-work"
+}

@@ -1,0 +1,24 @@
+{
+ "body": "Replace the every-4-steps cross review and the hand-set review_auto with a rule decided in the intent, before the code. The intent gets a line `review: yes|no - <why>`; done overrules a no (and sets review_auto) when: (1) a case is `| manual:` (only a review can judge it); (2) the step is the last open step of its train (the train's goal is checked once, at its close); (3) the step's changed files touch shared ground on the map (hooks, landing/merge, board data, settings); (4) its `real:` line is `none` (it cannot test on real data). Evidence (comment orch4-reviews-worth-0925, 11-27): of 43 reviews 8 redirected; rule keeps CL16 (board data), M12 (hooks), CL36 (manual), and with (4) CL60 and CL37 (never worked on the real project); CL39 and CL59 are now caught by code (red on main, CL78). Remove kit.review.train_every's cross review. Update every text that describes when a review runs (guides under kit/ and .kit/, resume, step complete) in the same change. Tests: one per trigger and one no-review case, on a fixture board; a stress case where the intent says no and a trigger forces yes.",
+ "column": "info",
+ "created_at": "2026-12-04T10:38:17Z",
+ "from": "orchestrator",
+ "held": {
+  "at": "2026-12-04T10:47:12Z",
+  "by": "session_01AE1HGgpYErB55ah9WMB1fz",
+  "why": "Planned 2026-12-04 on the owner's word; launches on his go (standing rule)."
+ },
+ "held_prev_status": "planned",
+ "kind": "feature",
+ "part": "RV1",
+ "planned_by": "orchestrator",
+ "repo": "anlonlt/board",
+ "sources": [
+  "owner, 2026-12-04 chat with orchestrator 4"
+ ],
+ "status": "held: Planned 2026-12-04 on the owner's word; launches on his go (standing rule).",
+ "task": "Replace the every-4-steps cross review and the hand-set review_auto with a rule decided in the intent, before the code. The intent gets a line `review: yes|no - <why>`; done overrules a no (and sets review_auto) when: (1) a case is `| manual:` (only a review can judge it); (2) the step is the last open step of its train (the train's goal is checked once, at its close); (3) the step's changed files touch shared ground on the map (hooks, landing/merge, board data, settings); (4) its `real:` line is `none` (it cannot test on real data). Evidence (comment orch4-reviews-worth-0925, 11-27): of 43 reviews 8 redirected; rule keeps CL16 (board data), M12 (hooks), CL36 (manual), and with (4) CL60 and CL37 (never worked on the real project); CL39 and CL59 are now caught by code (red on main, CL78). Remove kit.review.train_every's cross review. Update every text that describes when a review runs (guides under kit/ and .kit/, resume, step complete) in the same change. Tests: one per trigger and one no-review case, on a fixture board; a stress case where the intent says no and a trigger forces yes.",
+ "title": "A step's intent decides its review: manual case, train close, shared ground or no real data",
+ "train": "reviews",
+ "work_branch": "main"
+}

@@ -918,10 +918,20 @@
    "bt": "2026-12-01T20:39:18Z",
    "sig": "8exadw.h"
   },
+  "_train-autonomy": {
+   "at": "2026-12-04T11:05:52Z",
+   "bt": "2026-12-04T11:05:52Z",
+   "sig": "1tlilgx.m"
+  },
   "_train-board-data": {
    "at": "2026-12-01T20:39:18Z",
    "bt": "2026-12-01T20:39:18Z",
    "sig": "14ypfm4.o"
+  },
+  "_train-board-writes": {
+   "at": "2026-12-04T08:55:37Z",
+   "bt": "2026-12-04T08:55:37Z",
+   "sig": "13xfbhu.q"
   },
   "_train-canary": {
    "at": "2026-12-02T01:19:58Z",
@@ -933,6 +943,11 @@
    "bt": "2026-12-01T20:39:18Z",
    "sig": "m9kmel.h"
   },
+  "_train-demo": {
+   "at": "2026-12-04T07:53:18Z",
+   "bt": "2026-12-04T07:53:18Z",
+   "sig": "1hdlgp4.i"
+  },
   "_train-enforced-memory": {
    "at": "2026-12-02T01:19:58Z",
    "bt": "2026-12-02T01:19:58Z",
@@ -943,10 +958,25 @@
    "bt": "2026-12-01T20:39:18Z",
    "sig": "1hh4xva.o"
   },
+  "_train-lean-resume": {
+   "at": "2026-12-04T07:13:03Z",
+   "bt": "2026-12-04T07:13:03Z",
+   "sig": "14vcfrt.p"
+  },
+  "_train-lean-start": {
+   "at": "2026-12-04T11:05:52Z",
+   "bt": "2026-12-04T11:05:52Z",
+   "sig": "11zf940.o"
+  },
   "_train-map": {
    "at": "2026-12-01T20:39:18Z",
    "bt": "2026-12-01T20:39:18Z",
    "sig": "1w7sw2f.h"
+  },
+  "_train-measured": {
+   "at": "2026-12-04T12:45:32Z",
+   "bt": "2026-12-04T12:45:32Z",
+   "sig": "b78j93.m"
   },
   "_train-memory": {
    "at": "2026-12-01T20:39:18Z",
@@ -958,10 +988,30 @@
    "bt": "2026-12-03T00:47:07Z",
    "sig": "qdwbe0.m"
   },
+  "_train-no-sleeping-work": {
+   "at": "2026-12-04T11:05:52Z",
+   "bt": "2026-12-04T11:05:52Z",
+   "sig": "anh9j8.u"
+  },
   "_train-platforms": {
    "at": "2026-12-02T02:19:40Z",
    "bt": "2026-12-02T02:19:40Z",
    "sig": "jiih0n.n"
+  },
+  "_train-redo-log": {
+   "at": "2026-12-04T12:25:52Z",
+   "bt": "2026-12-04T12:25:52Z",
+   "sig": "mnt7we.m"
+  },
+  "_train-release": {
+   "at": "2026-12-04T07:53:18Z",
+   "bt": "2026-12-04T07:53:18Z",
+   "sig": "b1er7m.l"
+  },
+  "_train-review-gate": {
+   "at": "2026-12-04T08:55:37Z",
+   "bt": "2026-12-04T08:55:37Z",
+   "sig": "1jhhotn.p"
   },
   "_train-reviews": {
    "at": "2026-12-01T20:39:18Z",
@@ -993,6 +1043,16 @@
    "bt": "2026-12-01T20:39:18Z",
    "sig": "1gwyvie.24f"
   },
+  "bd1-reconcile-and-save-never-put-back-an-old": {
+   "at": "2026-12-04T11:23:36Z",
+   "bt": "2026-12-04T11:23:36Z",
+   "sig": "ybpbdg.14n"
+  },
+  "bd2-receive-seeds-a-fresh-server-from-the-re": {
+   "at": "2026-12-04T12:45:32Z",
+   "bt": "2026-12-04T12:45:32Z",
+   "sig": "118l4mx.ch"
+  },
   "board-cards-safety-tests": {
    "at": "2026-11-21T04:44:16.220Z",
    "sig": "1mr6idd.29g"
@@ -1017,6 +1077,16 @@
   "board-runtime-welcomes": {
    "at": "2026-11-20T20:39:00.000Z",
    "sig": "1akefze.2lt"
+  },
+  "bw1-each-role-writes-only-its-own-fields-a-q": {
+   "at": "2026-12-04T08:55:37Z",
+   "bt": "2026-12-04T08:55:37Z",
+   "sig": "sftjdz.1j9"
+  },
+  "cb1-claim-takes-several-posts-and-prints-one": {
+   "at": "2026-12-04T11:59:31Z",
+   "bt": "2026-12-04T11:59:31Z",
+   "sig": "1ftvy9f.fw"
   },
   "cl1-cli-agnostic-install": {
    "at": "2026-11-22T23:49:07Z",
@@ -1588,6 +1658,11 @@
    "at": "2026-11-22T12:00:40.661Z",
    "sig": "1nr3vj3.3v"
   },
+  "dw1-every-artifact-write-the-kit-prints-has": {
+   "at": "2026-12-04T11:23:36Z",
+   "bt": "2026-12-04T11:23:36Z",
+   "sig": "bk42ay.o1"
+  },
   "em1-a-memory-entry-is-closed-only-by-a-check": {
    "at": "2026-12-02T01:19:58Z",
    "bt": "2026-12-02T01:19:58Z",
@@ -1607,6 +1682,16 @@
    "at": "2026-12-02T01:59:45Z",
    "bt": "2026-12-02T01:59:45Z",
    "sig": "834dsz.1jt"
+  },
+  "em5-one-rule-per-topic-a-correction-rewrites": {
+   "at": "2026-12-04T07:53:18Z",
+   "bt": "2026-12-04T07:53:18Z",
+   "sig": "1951wdg.19y"
+  },
+  "em6-the-swear-filter-keeps-the-sentence-whol": {
+   "at": "2026-12-04T12:45:32Z",
+   "bt": "2026-12-04T12:45:32Z",
+   "sig": "1vjcv2d.bk"
   },
   "g1-the-owner-s-goal-is-tested-on-real-data": {
    "at": "2026-12-01T21:31:37Z",
@@ -1637,6 +1722,36 @@
    "at": "2026-12-02T02:45:03Z",
    "bt": "2026-12-02T02:45:03Z",
    "sig": "t35qtt.gd"
+  },
+  "gt2-goal-test-counts-a-git-subprocess-on-thi": {
+   "at": "2026-12-04T12:46:51Z",
+   "bt": "2026-12-04T12:46:51Z",
+   "sig": "cgo6qe.dt"
+  },
+  "lg1-any-loop-is-caught-measured-on-the-real": {
+   "at": "2026-12-04T11:13:54Z",
+   "bt": "2026-12-04T11:13:54Z",
+   "sig": "12p5gah.181"
+  },
+  "lg2-kit-py-loop-honours-board-url-and-the-tr": {
+   "at": "2026-12-04T12:25:52Z",
+   "bt": "2026-12-04T12:25:52Z",
+   "sig": "1irjsxg.8r"
+  },
+  "lr1-resume-is-a-bird-s-eye-view-the-rest-is": {
+   "at": "2026-12-04T07:13:03Z",
+   "bt": "2026-12-04T07:13:03Z",
+   "sig": "k8d4dp.1eh"
+  },
+  "ls1-resume-role-orchestrator-opens-with-the": {
+   "at": "2026-12-04T11:05:52Z",
+   "bt": "2026-12-04T11:05:52Z",
+   "sig": "12qf5aj.or"
+  },
+  "ls2-redo-counts-come-just-in-time-not-at-the": {
+   "at": "2026-12-04T11:05:52Z",
+   "bt": "2026-12-04T11:05:52Z",
+   "sig": "c7avru.ns"
   },
   "lw1-one-board-write-per-launch-and-per-new-s": {
    "at": "2026-12-02T02:45:03Z",
@@ -1778,6 +1893,11 @@
    "bt": "2026-12-04T03:24:57Z",
    "sig": "1082jew.1sk"
   },
+  "ms1-every-number-in-the-kit-names-its-measur": {
+   "at": "2026-12-04T12:45:32Z",
+   "bt": "2026-12-04T12:45:32Z",
+   "sig": "luapr2.4f"
+  },
   "nl1-every-merge-and-sync-loop-killed-at-its": {
    "at": "2026-12-03T00:47:07Z",
    "bt": "2026-12-03T00:47:07Z",
@@ -1803,10 +1923,30 @@
    "bt": "2026-12-03T00:47:07Z",
    "sig": "169ukwj.i7"
   },
+  "q-resume-s-size-bar-keep-20-000-or-use-the": {
+   "at": "2026-12-04T12:45:32Z",
+   "bt": "2026-12-04T12:45:32Z",
+   "sig": "sm1y08.eg"
+  },
+  "q-two-autonomy-settings-do-nothing-wire-th": {
+   "at": "2026-12-04T11:13:54Z",
+   "bt": "2026-12-04T11:13:54Z",
+   "sig": "zz7kul.j1"
+  },
   "q-two-orchestrators-which-one-runs-the-boa": {
    "at": "2026-11-27T02:55:37.750Z",
    "sig": "16svh7x.ez",
    "v": []
+  },
+  "qu1-the-queue-orders-and-runs-steps-by-map-m": {
+   "at": "2026-12-04T11:05:52Z",
+   "bt": "2026-12-04T11:05:52Z",
+   "sig": "6iehw4.pm"
+  },
+  "qu2-shared-registries-can-never-conflict-and": {
+   "at": "2026-12-04T11:13:54Z",
+   "bt": "2026-12-04T11:13:54Z",
+   "sig": "12dimdk.ya"
   },
   "r1-antigravity-on-the-web-how-far-it-antigravity-app--ed2a38": {
    "at": "2026-11-27T04:39:41.341Z",
@@ -1870,6 +2010,11 @@
    "bt": "2026-12-01T20:39:18Z",
    "sig": "5341c7.13v"
   },
+  "ra1-resume-is-checked-against-git-and-the-pl": {
+   "at": "2026-12-04T12:25:52Z",
+   "bt": "2026-12-04T12:25:52Z",
+   "sig": "12iz5fy.fn"
+  },
   "rd-relaunch-redo-twice-the-kit-relaunch-the-part-s-s": {
    "at": "2026-12-02T01:19:58Z",
    "bt": "2026-12-02T01:19:58Z",
@@ -1879,6 +2024,26 @@
    "at": "2026-12-03T00:47:07Z",
    "bt": "2026-12-03T00:47:07Z",
    "sig": "1nf3bxn.b1"
+  },
+  "red-cl16-boa-red-on-main-tests-test-cl16-board-in-git": {
+   "at": "2026-12-04T08:12:59Z",
+   "bt": "2026-12-04T08:12:59Z",
+   "sig": "19xkdbc.b7"
+  },
+  "red-cl16-boa-red-on-main-tests-test-cl16-board-in-git-2": {
+   "at": "2026-12-04T11:05:52Z",
+   "bt": "2026-12-04T11:05:52Z",
+   "sig": "1a80osn.b7"
+  },
+  "red-cl16-boa-red-on-main-tests-test-cl16-board-in-git-3": {
+   "at": "2026-12-04T12:25:52Z",
+   "bt": "2026-12-04T12:25:52Z",
+   "sig": "69yt5o.b7"
+  },
+  "red-cl16-boa-red-on-main-tests-test-cl16-board-in-git-4": {
+   "at": "2026-12-04T12:30:08Z",
+   "bt": "2026-12-04T12:30:08Z",
+   "sig": "1bduv8i.b7"
   },
   "red-cl51-com-red-on-main-tests-test-cl51-computer-art": {
    "at": "2026-12-03T00:47:07Z",
@@ -1895,6 +2060,21 @@
    "bt": "2026-12-03T00:47:07Z",
    "sig": "m34o4r.b7"
   },
+  "red-em2-ledg-red-on-main-tests-test-em2-ledger-checks-2": {
+   "at": "2026-12-04T11:48:17Z",
+   "bt": "2026-12-04T11:48:17Z",
+   "sig": "g12moc.b7"
+  },
+  "red-em2-ledg-red-on-main-tests-test-em2-ledger-checks-3": {
+   "at": "2026-12-04T12:25:52Z",
+   "bt": "2026-12-04T12:25:52Z",
+   "sig": "1lrjtr9.b7"
+  },
+  "red-g2f-cl89-red-on-main-tests-test-g2f-cl89-redo-boa": {
+   "at": "2026-12-04T12:25:52Z",
+   "bt": "2026-12-04T12:25:52Z",
+   "sig": "o4cfmt.bb"
+  },
   "red-install-red-on-main-tests-test-install-present-r": {
    "at": "2026-12-04T01:46:44Z",
    "bt": "2026-12-04T01:46:44Z",
@@ -1904,6 +2084,21 @@
    "at": "2026-12-03T00:47:07Z",
    "bt": "2026-12-03T00:47:07Z",
    "sig": "8z2qmj.an"
+  },
+  "red-lr1-lean-red-on-main-tests-test-lr1-lean-resume-p": {
+   "at": "2026-12-04T11:13:54Z",
+   "bt": "2026-12-04T11:13:54Z",
+   "sig": "1s8oqum.b3"
+  },
+  "red-lr1-lean-red-on-main-tests-test-lr1-lean-resume-p-2": {
+   "at": "2026-12-04T11:59:31Z",
+   "bt": "2026-12-04T11:59:31Z",
+   "sig": "olm1a0.b3"
+  },
+  "red-lr1-lean-red-on-main-tests-test-lr1-lean-resume-p-3": {
+   "at": "2026-12-04T12:33:45Z",
+   "bt": "2026-12-04T12:33:45Z",
+   "sig": "dn5izm.b3"
   },
   "red-m10-fix-red-on-main-tests-test-m10-fix-kinds-py": {
    "at": "2026-12-02T02:44:22Z",
@@ -1930,15 +2125,80 @@
    "bt": "2026-12-03T00:47:07Z",
    "sig": "jmkjt7.ar"
   },
+  "red-pl1-capa-red-on-main-tests-test-pl1-capabilities": {
+   "at": "2026-12-04T11:48:17Z",
+   "bt": "2026-12-04T11:48:17Z",
+   "sig": "1sm064m.b5"
+  },
   "red-platform-red-on-main-tests-test-platform-matrix-p": {
    "at": "2026-12-03T00:47:07Z",
    "bt": "2026-12-03T00:47:07Z",
    "sig": "1w5tsy3.b3"
   },
+  "red-post-gat-red-on-main-tests-test-post-gate-py": {
+   "at": "2026-12-04T08:12:59Z",
+   "bt": "2026-12-04T08:12:59Z",
+   "sig": "14krizs.ar"
+  },
+  "red-red-em2-red-on-main-tests-test-red-em2-behind-tr": {
+   "at": "2026-12-04T12:25:52Z",
+   "bt": "2026-12-04T12:25:52Z",
+   "sig": "no0ku1.bd"
+  },
+  "red-resume-a-red-on-main-tests-test-resume-attached-b": {
+   "at": "2026-12-04T11:05:52Z",
+   "bt": "2026-12-04T11:05:52Z",
+   "sig": "y6htqt.bg"
+  },
+  "red-resume-a-red-on-main-tests-test-resume-attached-b-2": {
+   "at": "2026-12-04T11:48:17Z",
+   "bt": "2026-12-04T11:48:17Z",
+   "sig": "1b7th70.bh"
+  },
   "red-train-an-red-on-main-tests-test-train-and-task-tr": {
    "at": "2026-12-01T21:31:37Z",
    "bt": "2026-12-01T21:31:37Z",
    "sig": "211tlm.bd"
+  },
+  "rf1-the-redo-log-blames-the-right-side-and-n": {
+   "at": "2026-12-04T12:25:52Z",
+   "bt": "2026-12-04T12:25:52Z",
+   "sig": "hx4kcf.ac"
+  },
+  "rg1-a-part-s-end-session-never-merges-onto-m": {
+   "at": "2026-12-04T08:55:37Z",
+   "bt": "2026-12-04T08:55:37Z",
+   "sig": "g4jqt7.rs"
+  },
+  "rg2-the-cut-resume-guard-applies-only-to-a-s": {
+   "at": "2026-12-04T12:25:52Z",
+   "bt": "2026-12-04T12:25:52Z",
+   "sig": "1qmv8q2.d5"
+  },
+  "rm1-a-red-on-main-is-confirmed-on-a-clean-ma": {
+   "at": "2026-12-04T12:30:08Z",
+   "bt": "2026-12-04T12:30:08Z",
+   "sig": "qc81sm.em"
+  },
+  "rv1-a-step-s-intent-decides-its-review-manua": {
+   "at": "2026-12-04T11:05:52Z",
+   "bt": "2026-12-04T11:05:52Z",
+   "sig": "1bcnscb.xc"
+  },
+  "sw1-switched-behaviours-reach-every-text-hoo": {
+   "at": "2026-12-04T11:05:52Z",
+   "bt": "2026-12-04T11:05:52Z",
+   "sig": "6t0pul.1hx"
+  },
+  "sw2-a-part-s-change-reaches-the-commands-ind": {
+   "at": "2026-12-04T11:05:52Z",
+   "bt": "2026-12-04T11:05:52Z",
+   "sig": "t4x37s.wh"
+  },
+  "sw3-memory-ledger-and-rules-that-name-what-a": {
+   "at": "2026-12-04T11:05:52Z",
+   "bt": "2026-12-04T11:05:52Z",
+   "sig": "mps3lp.p1"
   },
   "test-image": {
    "at": "2026-11-20T03:08:38Z",
