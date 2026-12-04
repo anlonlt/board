@@ -30,7 +30,8 @@
   "tests/test_intent_first.py",
   "tests/test_intent_run.py",
   "tests/test_launch.py",
-  "tests/test_post_gate.py"
+  "tests/test_post_gate.py",
+  "tests/test_sw2_reach.py"
  ],
  "entries": [
   {
@@ -89,11 +90,21 @@
    "was": "rule:goal-case-on-real-data"
   },
   {
-   "ask": "a part finishes: what done checks and refuses",
+   "ask": "a part finishes: what done checks and refuses (SW2: a diff that does not reach the commands index and texts, the capability matrix, its map module, a config key's one default)",
    "read": [
     "scripts/kit.py::done",
     "cmd:kit.py done",
-    "scripts/kit.py::check_map"
+    "scripts/kit.py::check_map",
+    "scripts/kit.py::check_reach",
+    "scripts/kit.py::reach_commands",
+    "scripts/kit.py::parser_commands_src",
+    "scripts/kit.py::named_missing_commands",
+    "scripts/kit.py::reach_platforms",
+    "scripts/kit.py::reach_map",
+    "scripts/kit.py::reach_config",
+    "scripts/kit.py::config_reads",
+    "text:scripts/kit.py::check_reach(root, post=p)",
+    "test:tests/test_sw2_reach.py"
    ],
    "by": "map6-the-map-is-one-whole-made-of-domain-modu"
   },
