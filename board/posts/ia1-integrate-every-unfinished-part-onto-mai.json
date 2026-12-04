@@ -99,6 +99,58 @@
   "bytes": 15242
  },
  "from": "orchestrator",
+ "goal_test": {
+  "at": "2026-12-04T22:20:35Z",
+  "cases": {
+   "I6": {
+    "fixtures": [
+     ".board/memory/redo/bd1-reconcile-and-save-never-put-back-an-old.jsonl",
+     ".board/memory/redo/em6-the-swear-filter-keeps-the-sentence-whol.jsonl",
+     ".board/memory/redo/ms1-every-number-in-the-kit-names-its-measur.jsonl",
+     ".board/memory/redo/rg2-the-cut-resume-guard-applies-only-to-a-s.jsonl",
+     ".kit/manifest.json",
+     "a local server the test started (127.0.0.1:45279)"
+    ],
+    "pass": true,
+    "ran": 8,
+    "real": [
+     ".board/memory/redo/_designed.jsonl",
+     ".board/memory/redo/bd2-receive-seeds-a-fresh-server-from-the-re.jsonl",
+     ".board/memory/redo/board.jsonl",
+     ".board/memory/redo/bw1-each-role-writes-only-its-own-fields-a-q.jsonl",
+     ".board/memory/redo/cb1-claim-takes-several-posts-and-prints-one.jsonl",
+     ".board/memory/redo/cl16-the-board-travels-in-git-always-current.jsonl",
+     ".board/memory/redo/cl64-resume-sees-whether-a-web-part-is-alive.jsonl",
+     ".board/memory/redo/cl67-the-orchestrator-s-push-never-sends-the.jsonl",
+     ".board/memory/redo/cl81-a-part-is-refused-only-for-work-it-took.jsonl",
+     ".board/memory/redo/cl85-a-suite-red-on-main-becomes-a-step-at-on.jsonl",
+     ".board/memory/redo/cl88-on-a-project-whose-kit-hooks-live-outsid.jsonl",
+     ".board/memory/redo/cl89-every-redo-is-logged-with-its-cause-and.jsonl",
+     ".board/memory/redo/cl91-the-artifact-without-the-sync-layer-plai.jsonl",
+     ".board/memory/redo/cl92-a-conflict-only-in-the-ledger-or-the-map.jsonl",
+     ".board/memory/redo/cn1-every-batch-starts-with-a-canary-and-sto.jsonl",
+     ".board/memory/redo/cu1-one-pass-main-green-again-the-five-live.jsonl",
+     ".board/memory/redo/em1-a-memory-entry-is-closed-only-by-a-check.jsonl",
+     ".board/memory/redo/em5-one-rule-per-topic-a-correction-rewrites.jsonl",
+     ".board/memory/redo/g1-the-owner-s-goal-is-tested-on-real-data.jsonl",
+     ".board/memory/redo/g2-re-test-by-goal-board-data-and-green-mai.jsonl"
+    ],
+    "tests": [
+     "I6Goal.test_I6_goal_no_listed_step_is_left_out_on_the_live_board",
+     "OrchestratorWrites.test_I6_goal_real_lg1_post_replayed",
+     "LoopCauses.test_I6_goal_cl89_works_on_the_real_log_and_on_it_doubled",
+     "I6.test_I6_harmonize_dry_run_shape_logs_one_row_blamed_on_the_kit",
+     "I6RealData.test_I6_the_real_part_resume_count_line_points_where_they_are",
+     "RealRepo.test_I6_installed_hook_on_this_repo",
+     "QueueMap.test_I6_a_command_named_as_an_instruction_counts_as_changed",
+     "I6Timeouts.test_I6_one_more_literal_timeout_than_the_frozen_count_is_refused"
+    ],
+    "tests_pass": true
+   }
+  },
+  "commit": "bf9bc5c21",
+  "pass": true
+ },
  "handoff": "`kit.py integrated <posts>` says where any list of steps stands against the trunk (exit 1 naming one left out); each listed post carries `integrated` {by, state, commit, why}. CL93 needs a fresh launch. The real-project runs that are still pending stay the orchestrator's.",
  "heartbeat": "2026-12-04T22:16:28Z",
  "intent": {
@@ -208,6 +260,14 @@
  "orchestrator_name": "session_01AE1HGkfTeLZT6YJnJ9Dst5",
  "part": "IA1",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-12-04T22:20:37Z",
+  "branch": "ia1",
+  "commit": "bf9bc5c21",
+  "key": "53123da1c94f57c7",
+  "needs_real": true,
+  "sha": "bf9bc5c211a14b86fee67345f373487599ab38c1"
+ },
  "runner": "claude-web",
  "session_id": "session_01AE1HGh7t2VLTHJa3eSe9Gs",
  "start_commit": "76e5012dd0ad68c39649abe3b598afc234a9c3c3",
@@ -313,7 +373,7 @@
  "task": "The owner, 2026-12-04 21:00: \"All the parts that were being done, I literally asked Orchestrator 7 or 6 to integrate all of them. Why are you leaving parts out?\" This step is that integration, in one pass, by one part. Nothing else runs alongside it except LF1 (which lands BD1 and CN1: leave those two branches to it, but take main after LF1 lands them).\n\n## What done means\nEvery step below is finished against its own post (its intent cases pass, its checklist is done) and its work is on origin/main; `python3 scripts/run_all_tests.py --all` reports 0 failed on main afterwards; each step's post is complete. No step is left out: one that turns out to be already on main, superseded or impossible is marked so on its post with the reason (the commit that holds it, or why), never skipped silently.\n\n## The steps, with their branch and commits ahead of origin/main (2026-12-04 21:05)\n- RED-LG3-DONE-ITERATIONS-2 (red on main: tests/test_lg3_done_iterations.py): fix first, every other suite meets it.\n- LG3 `lg3-a-part-iterating-on-done-is-never-stoppe` (branch lg3, 0 ahead)\n- QU1 `qu1-the-queue-orders-and-runs-steps-by-map-m` (qu1, 4)\n- OF1 `of1-the-orchestrator-s-commands-do-not-fail` (of1, 7; its question q-of1-... is answered by this step: it lands on main)\n- EM6 `em6-the-swear-filter-keeps-the-sentence-whol` (em6, 12; its real_project run is written on its post)\n- RG2 `rg2-the-cut-resume-guard-applies-only-to-a-s` (rg2, 9)\n- MS1 `ms1-every-number-in-the-kit-names-its-measur` (ms1, 12)\n- DY1 `dy1-features-hold-on-growing-real-data-resum` (dy1, 17): every live-data test holds whatever board data there is\n- RF1 `rf1-the-redo-log-blames-the-right-side-and-n` (rf1, 12; its real_project run written on its post)\n- LG2 `lg2-kit-py-loop-honours-board-url-and-the-tr` (lg2, 0)\n- BD2 `bd2-receive-seeds-a-fresh-server-from-the-re` (bd2, 0)\n- LW1 `lw1-one-board-write-per-launch-and-per-new-s` (lw1, 331: an old branch; take only the draft its post names, never merge the branch whole)\n- GT1 `gt1-goal-test-finds-a-case-s-tests-when-they` (gt1, 0)\n- GT2 `gt2-goal-test-counts-a-git-subprocess-on-thi` (gt2, 0; its last checkpoint is on orch6)\n- LS2 `ls2-redo-counts-come-just-in-time-not-at-the` (ls2, 0)\n- SW2 `sw2-a-part-s-change-reaches-the-commands-ind` (sw2, 0; its loop decision is yours: fix the kit gap)\n- SW3 `sw3-memory-ledger-and-rules-that-name-what-a` (sw3, 0), with the owner's answer of 12-04 11:40 on q-two-autonomy-settings-do-nothing-wire-th: \"Remove them\"\n- CL93 `cl93-a-hand-over-moves-the-outgoing-orchestra` and CL59 `cl59-a-part-pushes-only-its-own-post-a-pull-n`: branches not on origin; find their work (git log --all --grep) or mark why not.\n\n## How\nOne branch `ia1` from origin/main. Take each step in the order above: merge or cherry-pick its branch, finish what its post still asks, run the affected suites, commit with the PART in the message, push ia1, tick its line in your post's checklist. Land onto main through the kit (`kit.py land`) after each few steps so main is never far behind. Report progress in your post only.\n",
  "title": "Integrate every unfinished part onto main, each finished against its post",
  "train": "integrate",
- "updated_at": "2026-12-04T22:16:29Z",
+ "updated_at": "2026-12-04T22:20:37Z",
  "verdict": "Done: 18 of 19 listed steps are on the trunk, each post says so with the commit that holds it; CL93 had no work anywhere and is marked missing so it gets relaunched, not dropped.",
  "working_by": "owner"
 }
