@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T13:35:00Z",
+ "created_at": "2026-12-04T13:35:42Z",
  "rows": [
   {
    "also": [],
@@ -105,7 +105,8 @@
     "RED-CL16-BOARD-IN-GIT-4",
     "q-resume-s-size-bar-keep-20-000-or-use-the",
     "RED-CL64-WEB-LIVENESS",
-    "RED-CB1-CLAIM-BATCH"
+    "RED-CB1-CLAIM-BATCH",
+    "RED-CL54-PROMPT-FROM-POS"
    ],
    "parent": "",
    "part": "P-green-main",
@@ -485,7 +486,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D0",
-   "post": "demo-done-4",
+   "post": "demo-done",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -493,13 +494,15 @@
   },
   {
    "also": [],
-   "children": [],
-   "parent": "P-release",
+   "children": [
+    "R2"
+   ],
+   "parent": "P-runners",
    "part": "R1",
-   "post": "demo-done-3",
+   "post": "r1-antigravity-on-the-web-how-far-it-runs-t",
    "prompt": "",
-   "session": "",
-   "state": "done",
+   "session": "6319c198-c54b-4220-bce1-3cde2b58cf98",
+   "state": "held",
    "store": []
   },
   {
@@ -540,7 +543,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D2",
-   "post": "demo-todo-3",
+   "post": "demo-info-2",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -560,34 +563,36 @@
   {
    "also": [],
    "children": [],
-   "parent": "R1",
+   "parent": "P-runners",
    "part": "R2",
-   "post": "demo-q-2",
+   "post": "r2-gemini-tasks-how-far-it-runs-the-board-k",
    "prompt": "",
    "session": "",
-   "state": "done",
+   "state": "held",
    "store": []
   },
   {
    "also": [],
    "children": [],
-   "parent": "R1",
+   "parent": "P-runners",
    "part": "R2",
-   "post": "demo-todo-2",
+   "post": "r2-gemini-tasks-how-far-it-runs-the-board-k",
    "prompt": "",
    "session": "",
-   "state": "done",
+   "state": "held",
    "store": []
   },
   {
    "also": [],
-   "children": [],
-   "parent": "P-release",
+   "children": [
+    "R2"
+   ],
+   "parent": "P-runners",
    "part": "R1",
-   "post": "demo-info-1",
+   "post": "r1-antigravity-on-the-web-how-far-it-runs-t",
    "prompt": "",
-   "session": "",
-   "state": "done",
+   "session": "6319c198-c54b-4220-bce1-3cde2b58cf98",
+   "state": "held",
    "store": []
   },
   {
@@ -595,7 +600,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D1",
-   "post": "demo-question",
+   "post": "demo-todo",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -1721,10 +1726,10 @@
    "children": [],
    "parent": "P-runners",
    "part": "R9",
-   "post": "r9-a-new-step-is-compared-with-every-open-a",
+   "post": "r9-a-test-run-too-long-for-this-computer-ru",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "idle",
    "store": []
   },
   {
@@ -2684,6 +2689,17 @@
   {
    "also": [],
    "children": [],
+   "parent": "P-green-main",
+   "part": "RED-CL54-PROMPT-FROM-POS",
+   "post": "red-cl54-pro-red-on-main-tests-test-cl54-prompt-from",
+   "prompt": "",
+   "session": "session_01AE1HGkCYehqFi3UjQt9uWA",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
    "parent": "P-lean-start",
    "part": "BG1",
    "post": "bg1-the-orchestrator-never-blocks-land-done",
@@ -2749,5 +2765,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T13:35:00Z"
+ "updated_at": "2026-12-04T13:35:42Z"
 }
