@@ -6,12 +6,18 @@
  "column": "info",
  "created_at": "2026-12-02T01:55:56Z",
  "from": "orchestrator",
+ "held": {
+  "at": "2026-12-04T02:56:58Z",
+  "by": "session_01AE1HGjUyLkL3kxmkpQWaJz",
+  "why": "Waits on the owner's answer on the map's direction (incremental pieces, Gemini's points), like MAP4 and MAP2V."
+ },
+ "held_prev_status": "planned",
  "kept_whole": "one survey, its run on board and its measure",
  "parent": "MAP2",
  "part": "MAP3",
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
- "status": "planned",
+ "status": "held: Waits on the owner's answer on the map's direction (incremental pieces, Gemini's points), like MAP4 and MAP2V.",
  "subtasks": [
   {
    "files": [
