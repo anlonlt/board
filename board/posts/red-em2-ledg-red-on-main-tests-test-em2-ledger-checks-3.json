@@ -124,9 +124,11 @@
    "pushed": true,
    "sha": "9affb484"
   },
-  "decision": "pending",
+  "decided_at": "2026-12-04T12:59:26Z",
+  "decision": "continue",
   "evidence": [],
   "kind": "same refusal",
+  "note": "orch6: cause fixed or evidence stale (trunk merges 11:45-12:07 only); run done once",
   "session": "",
   "why": ""
  },
