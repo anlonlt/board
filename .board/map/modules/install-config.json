@@ -1,0 +1,117 @@
+{
+ "about": "install.py and the config: what lands in a project, kit copies, forks, generated files kept out of git",
+ "files": [
+  ".gitignore",
+  ".kit/forks.py",
+  "config/example.json",
+  "install.py",
+  "kit/forks.py",
+  "kit/kit_manifest.py",
+  "kit/up",
+  "tests/fixtures/harmonize-0d020ef/.claude/hooks/pre-compact.sh",
+  "tests/fixtures/harmonize-0d020ef/.claude/hooks/say_it_once.py",
+  "tests/fixtures/harmonize-0d020ef/.claude/hooks/session-start.sh",
+  "tests/fixtures/harmonize-0d020ef/.claude/hooks/stop.sh",
+  "tests/fixtures/harmonize-0d020ef/.claude/settings.json",
+  "tests/fixtures/harmonize-0d020ef/install-update-output.txt",
+  "tests/test_cl87_real_thing.py",
+  "tests/test_cl88_hooks_outside_kit.py"
+ ],
+ "entries": [
+  {
+   "ask": "./.kit/up, the launcher a project runs",
+   "read": [
+    "text:install.py::rd(\"kit\", \"up\")"
+   ],
+   "by": "m3-done-keeps-the-map-each-part-checks-its",
+   "was": "launcher:up"
+  },
+  {
+   "ask": "the config install starts from",
+   "read": [
+    "text:install.py::\"config\", \"example.json\""
+   ],
+   "by": "m3-done-keeps-the-map-each-part-checks-its",
+   "was": "config:example"
+  },
+  {
+   "ask": "CL71: the generated manifest and the Artifact's files map are not in git (ignored; install untracks them; readers rebuild them)",
+   "read": [
+    "text:.gitignore::.kit/manifest.json"
+   ],
+   "by": "cl71-no-merge-friction-generated-files-are-no",
+   "was": "git:generated-out-of-git"
+  },
+  {
+   "ask": "CL87: a say-it-once, stop or session-start hook of a project is folded at install --update when it adds nothing to the kit's hook (no command or code of its own, every sentence already the kit's), else refused with what differs; every update prints how many forks were folded, kept on purpose and left unfolded and unkept; install --keep-fork PATH=WHY keeps one on purpose (Harmonize's four, at 0d020ef, in tests/fixtures)",
+   "read": [
+    "kit/forks.py::fold_plain",
+    "test:tests/test_cl87_real_thing.py"
+   ],
+   "by": "cl87-cl77-on-the-real-thing-harmonize-s-hooks",
+   "was": "rule:forks-fold-plain"
+  },
+  {
+   "ask": "CL88: kit.py finds kit_config.py where install put the hooks (.agents/hooks/kit, .claude/hooks/kit, the manifest's path), so artifact sync runs on Harmonize's layout",
+   "read": [
+    "scripts/kit.py::_kc_candidates"
+   ],
+   "by": "cl88-on-a-project-whose-kit-hooks-live-outsid",
+   "was": "tests:cl88-hooks-outside-kit"
+  },
+  {
+   "ask": "install or update the kit in a project",
+   "read": [
+    "install.py",
+    "install.py::append_merge_setup"
+   ],
+   "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  }
+ ],
+ "pipes": [
+  {
+   "from": "install.py",
+   "to": "text:install.py::rd(\"kit\", \"up\")",
+   "kind": "installs",
+   "check": "text:install.py::rd(\"kit\", \"up\")"
+  },
+  {
+   "from": "install.py",
+   "to": "text:install.py::\"config\", \"example.json\"",
+   "kind": "copies",
+   "check": "text:install.py::\"config\", \"example.json\""
+  },
+  {
+   "from": "kit/kit_manifest.py",
+   "to": "text:.gitignore::.kit/manifest.json",
+   "kind": "writes",
+   "check": "text:kit/kit_manifest.py::manifest.json"
+  },
+  {
+   "from": "install.py",
+   "to": "text:.gitignore::.kit/manifest.json",
+   "kind": "runs",
+   "check": "text:install.py::kit_manifest"
+  },
+  {
+   "from": "kit/forks.py",
+   "to": "kit/forks.py::fold_plain",
+   "kind": "enforced-by",
+   "check": "kit/forks.py::fold_plain"
+  },
+  {
+   "from": "kit/forks.py::fold_plain",
+   "to": "test:tests/test_cl87_real_thing.py",
+   "kind": "proved-by",
+   "check": "text:tests/test_cl87_real_thing.py::fold_plain("
+  },
+  {
+   "from": "scripts/kit.py::_kc_candidates",
+   "to": "scripts/kit.py",
+   "kind": "proves",
+   "check": "text:tests/test_cl88_hooks_outside_kit.py::_kc_candidates("
+  }
+ ],
+ "traps": [],
+ "known_false": []
+}

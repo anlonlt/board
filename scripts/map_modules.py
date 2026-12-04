@@ -320,7 +320,9 @@ class Resolver:
             r["file"], r["line"], r["ok"] = hit[0], hit[1], True
             return r
         rel, _, name = rest.partition("::")
-        rel = rel.strip().lstrip("./") if not rel.startswith("../") else rel
+        rel = rel.strip()
+        while rel.startswith("./"):
+            rel = rel[2:]
         name = name.strip()
         if not rel:
             r["why"] = "no file named"
@@ -480,7 +482,14 @@ def render(root, only=None, res=None, width=200):
         total["anchors"] += 1
         if not r["ok"]:
             total["missing"] += 1
-        return "%s (%s)" % (anchor, _at(r)) if r["kind"] != "probe" else anchor
+        if r["kind"] == "probe":
+            return anchor
+        if not r["ok"]:
+            return "%s [%s]" % (anchor, _at(r))
+        body = re.sub(r"^(file|test|text):", "", str(anchor))
+        if body.split("::")[0].strip() == r["file"]:     # the file is in the anchor: only its line is new
+            return anchor if r["line"] == 1 and "::" not in body else "%s @%s" % (anchor, r["line"])
+        return "%s @%s" % (anchor, _at(r))
 
     for name in names:
         m, err = load(root, name)

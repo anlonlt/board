@@ -1,0 +1,199 @@
+{
+ "about": "a step from launch to done: its prompt, resume, form, intent, pieces, checkpoints, done's gates",
+ "files": [
+  ".kit/claude-cli/part.md",
+  ".kit/claude-web/part.md",
+  ".kit/hooks/kit_board_guard.py",
+  ".kit/hooks/kit_orchestrator_guard.py",
+  ".kit/hooks/kit_say_it_once.py",
+  ".kit/hooks/kit_task_train.py",
+  ".kit/kit.py",
+  ".kit/part.md",
+  ".kit/usage.py",
+  "docs/prompts/*.md",
+  "kit/claude-cli/part.template.md",
+  "kit/claude/ORCHESTRATOR.template.md",
+  "kit/claude/part.template.md",
+  "kit/hooks/kit_board_guard.py",
+  "kit/hooks/kit_orchestrator_guard.py",
+  "kit/hooks/kit_say_it_once.py",
+  "kit/hooks/kit_task_train.py",
+  "kit/part.template.md",
+  "scripts/kit.py",
+  "scripts/run_all_tests.py",
+  "scripts/usage.py",
+  "tests/test_cl77_task_once.py",
+  "tests/test_cl87_intent_gate.py",
+  "tests/test_cl87_real_thing.py",
+  "tests/test_g1_goal_real.py",
+  "tests/test_intent_first.py",
+  "tests/test_intent_run.py",
+  "tests/test_launch.py",
+  "tests/test_post_gate.py"
+ ],
+ "entries": [
+  {
+   "ask": "each step's prompt, written by the orchestrator, read by its part",
+   "read": [
+    "text:scripts/kit.py::\"docs/prompts/\""
+   ],
+   "by": "m3-done-keeps-the-map-each-part-checks-its",
+   "was": "prompts"
+  },
+  {
+   "ask": "CL80: done counts an intent case only when a test named for it (test_I1_..., test_stress_I1_...) ran in the post's check and passed, and a stress test failed under breaks; `revert` keeps the step's tests",
+   "read": [
+    "scripts/kit.py::intent_coverage",
+    "test:tests/test_intent_run.py"
+   ],
+   "by": "cl80-intent-cases-count-only-when-a-named-tes",
+   "was": "gate:intent-tests-ran"
+  },
+  {
+   "ask": "CL77: a part's launch line names only `kit.py resume --role part --post <post>` (PART_LAUNCH, read by every hook in both forms); resume prints each task line once (task pieces as numbers); train skips the reader's own step; a fresh launch's own session id and new branch raise no warning",
+   "read": [
+    "scripts/kit.py::my_session_ids",
+    "test:tests/test_cl77_task_once.py"
+   ],
+   "by": "cl77-a-part-reads-its-task-once-the-launch-pr",
+   "was": "rule:part-reads-task-once"
+  },
+  {
+   "ask": "CL87: resume --role part reads one branch (step_branch: the step's own, else the one it was planned from) and one commit count (step_commits, against origin/<trunk>); a part's first resume records its bytes and false alarms on its post (first_resume), listed in the orchestrator's resume",
+   "read": [
+    "scripts/kit.py::step_commits",
+    "test:tests/test_cl87_real_thing.py"
+   ],
+   "by": "cl87-cl77-on-the-real-thing-harmonize-s-hooks",
+   "was": "rule:step-branch-one-source"
+  },
+  {
+   "ask": "CL87 (owner's order, CR-train-reviews-4): done's intent gate refuses a test that touches nothing of the project (only constants, builtins, the standard library, its own file) and wants each case's own stress test failing under breaks",
+   "read": [
+    "scripts/kit.py::_touches_project",
+    "test:tests/test_cl87_intent_gate.py"
+   ],
+   "by": "cl87-cl77-on-the-real-thing-harmonize-s-hooks",
+   "was": "rule:intent-gate-real-tests"
+  },
+  {
+   "ask": "G1: a step's intent has one [goal] case that tests his goal itself on real data; `kit.py goal-test <post>` runs that case's tests under an audit hook and records on the post what they read (real: a file the trunk had, the board's copies, the live board, another clone; fixtures: what the step added, temp files, what the test wrote, tests/ files); done refuses without it",
+   "read": [
+    "scripts/kit.py::goal_test",
+    "test:tests/test_g1_goal_real.py"
+   ],
+   "by": "g1-the-owner-s-goal-is-tested-on-real-data",
+   "was": "rule:goal-case-on-real-data"
+  },
+  {
+   "ask": "a part finishes: what done checks and refuses",
+   "read": [
+    "scripts/kit.py::done",
+    "cmd:kit.py done",
+    "scripts/kit.py::check_map"
+   ],
+   "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  },
+  {
+   "ask": "a crashed part must be continued from where it stopped",
+   "read": [
+    "scripts/kit.py::checkpoint",
+    "cmd:kit.py checkpoint",
+    "cmd:kit.py resume"
+   ],
+   "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  },
+  {
+   "ask": "a step's result file, filled as the part goes",
+   "read": [
+    "scripts/kit.py::form",
+    "cmd:kit.py form",
+    "scripts/kit.py::parse_intent"
+   ],
+   "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  }
+ ],
+ "pipes": [
+  {
+   "from": "scripts/kit.py",
+   "to": "text:scripts/kit.py::\"docs/prompts/\"",
+   "kind": "writes",
+   "check": "text:scripts/kit.py::\"docs/prompts/\""
+  },
+  {
+   "from": "scripts/kit.py",
+   "to": "scripts/kit.py::intent_coverage",
+   "kind": "enforced-by",
+   "check": "scripts/kit.py::intent_coverage"
+  },
+  {
+   "from": "scripts/kit.py::intent_coverage",
+   "to": "test:tests/test_intent_run.py",
+   "kind": "proved-by",
+   "check": "text:tests/test_intent_run.py::intent_coverage("
+  },
+  {
+   "from": "scripts/kit.py",
+   "to": "scripts/kit.py::my_session_ids",
+   "kind": "enforced-by",
+   "check": "scripts/kit.py::my_session_ids"
+  },
+  {
+   "from": "scripts/kit.py::my_session_ids",
+   "to": "test:tests/test_cl77_task_once.py",
+   "kind": "proved-by",
+   "check": "test:tests/test_cl77_task_once.py"
+  },
+  {
+   "from": "scripts/kit.py",
+   "to": "scripts/kit.py::step_commits",
+   "kind": "enforced-by",
+   "check": "scripts/kit.py::step_commits"
+  },
+  {
+   "from": "scripts/kit.py::step_commits",
+   "to": "test:tests/test_cl87_real_thing.py",
+   "kind": "proved-by",
+   "check": "test:tests/test_cl87_real_thing.py"
+  },
+  {
+   "from": "scripts/kit.py",
+   "to": "scripts/kit.py::_touches_project",
+   "kind": "enforced-by",
+   "check": "scripts/kit.py::_touches_project"
+  },
+  {
+   "from": "scripts/kit.py::_touches_project",
+   "to": "test:tests/test_cl87_intent_gate.py",
+   "kind": "proved-by",
+   "check": "text:tests/test_cl87_intent_gate.py::intent_coverage("
+  },
+  {
+   "from": "scripts/kit.py",
+   "to": "scripts/kit.py::goal_test",
+   "kind": "enforced-by",
+   "check": "scripts/kit.py::goal_test"
+  },
+  {
+   "from": "scripts/kit.py::goal_test",
+   "to": "test:tests/test_g1_goal_real.py",
+   "kind": "proved-by",
+   "check": "text:tests/test_g1_goal_real.py::goal_test("
+  }
+ ],
+ "traps": [
+  {
+   "symptom": "a check that passes whatever the code does",
+   "cause": "done applied no break: a check that cannot fail proves nothing",
+   "guard": "test:tests/test_intent_run.py",
+   "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  }
+ ],
+ "known_false": [
+  {
+   "claim": "a part may write its result in docs/<STEP>.md",
+   "why": "the result lives in its post body (K9); done refuses a body made of section embeds",
+   "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  }
+ ]
+}
