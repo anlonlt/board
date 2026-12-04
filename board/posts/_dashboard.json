@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T11:05:56Z",
+ "created_at": "2026-12-04T11:06:00Z",
  "rows": [
   {
    "at": 13,
@@ -245,7 +245,7 @@
    "name": "Autonomy",
    "note": "Next: The queue orders and runs steps by map modules, commands and shared ground",
    "post": "qu1-the-queue-orders-and-runs-steps-by-map-m",
-   "state": "ready",
+   "state": "running",
    "steps": [
     "The queue orders and runs steps by map modules, commands and shared ground"
    ],
@@ -417,5 +417,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-04T11:05:56Z"
+ "updated_at": "2026-12-04T11:06:00Z"
 }

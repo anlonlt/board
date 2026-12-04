@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T11:05:56Z",
+ "created_at": "2026-12-04T11:06:00Z",
  "rows": [
   {
    "also": [],
@@ -239,7 +239,7 @@
    "post": "qu1-the-queue-orders-and-runs-steps-by-map-m",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "running",
    "store": []
   },
   {
@@ -2222,8 +2222,7 @@
    "parent": "P-lean-start",
    "part": "LS1",
    "post": "ls1-resume-role-orchestrator-opens-with-the",
-   "prompt": "docs/prompts/ls1-resume-role-orchestrator-opens-with-the.md",
-   "runner": "claude-web",
+   "prompt": "",
    "session": "pending: create_session (board-ls1)",
    "state": "running",
    "store": []
@@ -2300,9 +2299,10 @@
    "parent": "P-autonomy",
    "part": "QU1",
    "post": "qu1-the-queue-orders-and-runs-steps-by-map-m",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
+   "prompt": "docs/prompts/qu1-the-queue-orders-and-runs-steps-by-map-m.md",
+   "runner": "claude-web",
+   "session": "pending: create_session (board-qu1)",
+   "state": "running",
    "store": []
   },
   {
@@ -2318,5 +2318,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T11:05:56Z"
+ "updated_at": "2026-12-04T11:06:00Z"
 }
