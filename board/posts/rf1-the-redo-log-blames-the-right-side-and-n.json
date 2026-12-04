@@ -9,6 +9,11 @@
  },
  "column": "info",
  "created_at": "2026-12-04T12:12:35Z",
+ "first_resume": {
+  "alarms": [],
+  "at": "2026-12-04T12:29:54Z",
+  "bytes": 13110
+ },
  "from": "orchestrator",
  "held": null,
  "held_prev_status": null,
@@ -46,7 +51,7 @@
  "task": "1. redo_fault: the board-down refusal is the kit's fault, not the part's. 2. Under /tmp the redo log wrote nothing and said nothing: detect a test board another way, say when a row is skipped. 3. Refused pushes no longer reach the log since 854a059d: log push redos where pushes now fail, or drop that cause.",
  "title": "The redo log blames the right side and never goes silent",
  "train": "redo-log",
- "updated_at": "2026-12-04T12:27:22Z",
+ "updated_at": "2026-12-04T12:29:54Z",
  "work_branch": "main",
  "working_by": "owner"
 }
