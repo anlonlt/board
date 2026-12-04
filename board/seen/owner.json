@@ -918,6 +918,11 @@
    "bt": "2026-12-01T20:39:18Z",
    "sig": "8exadw.h"
   },
+  "_train-autonomy": {
+   "at": "2026-12-04T11:05:52Z",
+   "bt": "2026-12-04T11:05:52Z",
+   "sig": "1tlilgx.m"
+  },
   "_train-board-data": {
    "at": "2026-12-01T20:39:18Z",
    "bt": "2026-12-01T20:39:18Z",
@@ -958,6 +963,11 @@
    "bt": "2026-12-04T07:13:03Z",
    "sig": "14vcfrt.p"
   },
+  "_train-lean-start": {
+   "at": "2026-12-04T11:05:52Z",
+   "bt": "2026-12-04T11:05:52Z",
+   "sig": "11zf940.o"
+  },
   "_train-map": {
    "at": "2026-12-01T20:39:18Z",
    "bt": "2026-12-01T20:39:18Z",
@@ -972,6 +982,11 @@
    "at": "2026-12-03T00:47:07Z",
    "bt": "2026-12-03T00:47:07Z",
    "sig": "qdwbe0.m"
+  },
+  "_train-no-sleeping-work": {
+   "at": "2026-12-04T11:05:52Z",
+   "bt": "2026-12-04T11:05:52Z",
+   "sig": "anh9j8.u"
   },
   "_train-platforms": {
    "at": "2026-12-02T02:19:40Z",
@@ -1678,6 +1693,16 @@
    "bt": "2026-12-04T07:13:03Z",
    "sig": "k8d4dp.1eh"
   },
+  "ls1-resume-role-orchestrator-opens-with-the": {
+   "at": "2026-12-04T11:05:52Z",
+   "bt": "2026-12-04T11:05:52Z",
+   "sig": "12qf5aj.or"
+  },
+  "ls2-redo-counts-come-just-in-time-not-at-the": {
+   "at": "2026-12-04T11:05:52Z",
+   "bt": "2026-12-04T11:05:52Z",
+   "sig": "c7avru.ns"
+  },
   "lw1-one-board-write-per-launch-and-per-new-s": {
    "at": "2026-12-02T02:45:03Z",
    "bt": "2026-12-02T02:45:03Z",
@@ -1848,6 +1873,11 @@
    "sig": "16svh7x.ez",
    "v": []
   },
+  "qu1-the-queue-orders-and-runs-steps-by-map-m": {
+   "at": "2026-12-04T11:05:52Z",
+   "bt": "2026-12-04T11:05:52Z",
+   "sig": "6iehw4.pm"
+  },
   "r1-antigravity-on-the-web-how-far-it-antigravity-app--ed2a38": {
    "at": "2026-11-27T04:39:41.341Z",
    "sig": "kbe8qc.2sf",
@@ -1925,6 +1955,11 @@
    "bt": "2026-12-04T08:12:59Z",
    "sig": "19xkdbc.b7"
   },
+  "red-cl16-boa-red-on-main-tests-test-cl16-board-in-git-2": {
+   "at": "2026-12-04T11:05:52Z",
+   "bt": "2026-12-04T11:05:52Z",
+   "sig": "1a80osn.b7"
+  },
   "red-cl51-com-red-on-main-tests-test-cl51-computer-art": {
    "at": "2026-12-03T00:47:07Z",
    "bt": "2026-12-03T00:47:07Z",
@@ -1985,6 +2020,11 @@
    "bt": "2026-12-04T08:12:59Z",
    "sig": "14krizs.ar"
   },
+  "red-resume-a-red-on-main-tests-test-resume-attached-b": {
+   "at": "2026-12-04T11:05:52Z",
+   "bt": "2026-12-04T11:05:52Z",
+   "sig": "y6htqt.bg"
+  },
   "red-train-an-red-on-main-tests-test-train-and-task-tr": {
    "at": "2026-12-01T21:31:37Z",
    "bt": "2026-12-01T21:31:37Z",
@@ -1994,6 +2034,26 @@
    "at": "2026-12-04T08:55:37Z",
    "bt": "2026-12-04T08:55:37Z",
    "sig": "g4jqt7.rs"
+  },
+  "rv1-a-step-s-intent-decides-its-review-manua": {
+   "at": "2026-12-04T11:05:52Z",
+   "bt": "2026-12-04T11:05:52Z",
+   "sig": "1bcnscb.xc"
+  },
+  "sw1-switched-behaviours-reach-every-text-hoo": {
+   "at": "2026-12-04T11:05:52Z",
+   "bt": "2026-12-04T11:05:52Z",
+   "sig": "6t0pul.1hx"
+  },
+  "sw2-a-part-s-change-reaches-the-commands-ind": {
+   "at": "2026-12-04T11:05:52Z",
+   "bt": "2026-12-04T11:05:52Z",
+   "sig": "t4x37s.wh"
+  },
+  "sw3-memory-ledger-and-rules-that-name-what-a": {
+   "at": "2026-12-04T11:05:52Z",
+   "bt": "2026-12-04T11:05:52Z",
+   "sig": "mps3lp.p1"
   },
   "test-image": {
    "at": "2026-11-20T03:08:38Z",

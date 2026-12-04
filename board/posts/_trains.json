@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T11:06:56Z",
+ "created_at": "2026-12-04T11:07:03Z",
  "rows": [
   {
    "also": [],
@@ -351,7 +351,7 @@
    "post": "ls1-resume-role-orchestrator-opens-with-the",
    "prompt": "",
    "session": "",
-   "state": "running",
+   "state": "idle",
    "store": []
   },
   {
@@ -2223,8 +2223,8 @@
    "part": "LS1",
    "post": "ls1-resume-role-orchestrator-opens-with-the",
    "prompt": "",
-   "session": "session_01AE1HGkw31rxjSavGyMz5nh",
-   "state": "running",
+   "session": "",
+   "state": "held",
    "store": []
   },
   {
@@ -2244,10 +2244,9 @@
    "parent": "P-green-main",
    "part": "RED-CL16-BOARD-IN-GIT-2",
    "post": "red-cl16-boa-red-on-main-tests-test-cl16-board-in-git-2",
-   "prompt": "docs/prompts/red-cl16-boa-red-on-main-tests-test-cl16-board-in-git-2.md",
-   "runner": "claude-web",
-   "session": "session_01AE1HGky5YrBcEeEecadaJH",
-   "state": "running",
+   "prompt": "",
+   "session": "",
+   "state": "held",
    "store": []
   },
   {
@@ -2268,7 +2267,7 @@
    "part": "SW1",
    "post": "sw1-switched-behaviours-reach-every-text-hoo",
    "prompt": "",
-   "session": "session_01AE1HGiWFhUD5TTazsfEvxg",
+   "session": "pending: create_session (board-sw1)",
    "state": "running",
    "store": []
   },
@@ -2318,5 +2317,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T11:06:56Z"
+ "updated_at": "2026-12-04T11:07:03Z"
 }
