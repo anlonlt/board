@@ -1,0 +1,96 @@
+{
+ "about": "git around the kit: the merge drivers, checkpoints, a conflict named by the save",
+ "files": [
+  ".gitattributes",
+  ".kit/append_merge.py",
+  ".kit/landing.py",
+  "kit/append_merge.py",
+  "kit/landing.py",
+  "scripts/kit.py",
+  "scripts/review/g2_goal_tests.py",
+  "tests/test_cl83_conflict_named.py",
+  "tests/test_cl92_append_merge.py",
+  "tests/test_g2f_cl83_kit_copy_merge.py"
+ ],
+ "entries": [
+  {
+   "ask": "CL83: while a merge, rebase or cherry-pick is stopped, the save hook and the checkpoint commit nothing and name each file that still holds conflict markers",
+   "read": [
+    "test:tests/test_cl83_conflict_named.py"
+   ],
+   "by": "cl83-the-save-names-a-conflict-marked-file-ev",
+   "was": "save:conflict-named"
+  },
+  {
+   "ask": "CL92: the files every part appends to (memory ledger, map-added things) merge keeping both sides' entries: land's own merge and git's merge driver (merge=kit-append) in a part's merge of the trunk",
+   "read": [
+    "text:kit/landing.py::_append_driver_args"
+   ],
+   "by": "cl92-a-conflict-only-in-the-ledger-or-the-map",
+   "was": "append-merge"
+  },
+  {
+   "ask": "G2F-CL83: the kit's own Python files (.kit/**/*.py and the kit hook folders) merge through the kit-copy driver: a clean merge as git does; on a conflict the incoming copy is kept (no markers, so the kit still runs) and the file stays unmerged, so the save names it. The session start writes the driver and the clone's own attributes (.git/info/attributes) so branches made before the rule get it too",
+   "read": [
+    "kit/append_merge.py::COPY_DRIVER",
+    "test:tests/test_g2f_cl83_kit_copy_merge.py"
+   ],
+   "by": "g2f-cl83-cl83-on-its-goal-a-merge-that-conflicts",
+   "was": "rule:kit-copy-merge"
+  },
+  {
+   "ask": "save work in progress on the step's branch, never the trunk",
+   "read": [
+    "scripts/kit.py::checkpoint",
+    "kit/end_session.py::main"
+   ],
+   "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  }
+ ],
+ "pipes": [
+  {
+   "from": "kit/landing.py",
+   "to": "test:tests/test_cl83_conflict_named.py",
+   "kind": "enforced-by",
+   "check": "kit/landing.py"
+  },
+  {
+   "from": "test:tests/test_cl83_conflict_named.py",
+   "to": "test:tests/test_cl83_conflict_named.py",
+   "kind": "proved-by",
+   "check": "test:tests/test_cl83_conflict_named.py"
+  },
+  {
+   "from": "kit/landing.py",
+   "to": "text:kit/landing.py::_append_driver_args",
+   "kind": "registers",
+   "check": "text:kit/landing.py::_append_driver_args"
+  },
+  {
+   "from": ".gitattributes",
+   "to": "text:kit/landing.py::_append_driver_args",
+   "kind": "routes-merges-to",
+   "check": "text:.gitattributes::merge="
+  },
+  {
+   "from": "kit/append_merge.py",
+   "to": "kit/append_merge.py::COPY_DRIVER",
+   "kind": "enforced-by",
+   "check": "kit/append_merge.py::COPY_DRIVER"
+  },
+  {
+   "from": "kit/append_merge.py::COPY_DRIVER",
+   "to": "test:tests/test_g2f_cl83_kit_copy_merge.py",
+   "kind": "proved-by",
+   "check": "test:tests/test_g2f_cl83_kit_copy_merge.py"
+  }
+ ],
+ "traps": [],
+ "known_false": [
+  {
+   "claim": ".board/map-added.json merges through the kit-append driver",
+   "why": "MAP6 removed map-added.json and its driver: each domain is its own module file, two modules merge as two files",
+   "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  }
+ ]
+}

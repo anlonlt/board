@@ -371,8 +371,8 @@ def cmd_diffs(a):
 
 # ---------------------------------------------------------------- files a post names (CL10, the owner 2026-11-23)
 # "All the pictures don't show up here": every file a post or comment names that the board's viewers open is put in
-# the Artifact when the post is written (`kit.py artifact push` prints these steps; `files` alone does the same for
-# posts written with ArtifactData). Limits measured on the Artifact's asset store (2026-11-23): 20 MiB a file (SVG
+# the Artifact when the post is written (`files` plans these steps for posts written with ArtifactData; `kit.py artifact
+# push`, which printed them before, went with CL91). Limits measured on the Artifact's asset store (2026-11-23): 20 MiB a file (SVG
 # 2 MiB), up to 25 files a call (a text file in a call of its own); the store's total shows in `Artifact` `list`
 # `scope: "assets"` (a store-full refusal comes from the upload call itself); accepted types
 # png jpg jpeg gif webp svg mp4 webm pdf docx xlsx woff woff2 ttf otf csv md markdown json txt ts css js mjs cjs.

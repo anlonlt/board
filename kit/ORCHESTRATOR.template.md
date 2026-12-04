@@ -8,7 +8,7 @@ Your prompt is one command, `python3 -I .kit/kit.py resume --role orchestrator` 
 ## 2. A part
 - Plan a step with `python3 -I .kit/kit.py step new --train <project id> --part <PART> --title "<title>" --task "<goal, bars, holds>"` (the task is written once, on the post) and launch it with `python3 -I .kit/kit.py launch <post id>` (pass `--continue` to resume or `--take` from another runner): it generates and commits `docs/prompts/<post id>.md` from the post, checks the device cap, prepares or adopts the branch, marks `runner: "agy"`, and prints the `invoke_subagent` call to make (`TypeName="self"`, `Model="{{PART_MODEL}}"`, `Workspace="share"`). Its result lives in its post; it ends with `python3 -I .kit/end_session.py` and sends you `Done. Check post <id>.` via `send_message`.
 - Role models from `.kit/config.json` (`kit.roles`): orchestrator `{{ORCH_MODEL}}`, clerk `{{CLERK_MODEL}}`, part `{{PART_MODEL}}`, consultant `{{CONSULTANT_MODEL}}`, cards `{{CARDS_MODEL}}`.
-- At a Done the review checks the work (it reruns, you do not); act on its verdict, then one comment under the post: what it means for the owner.
+- At a milestone Done its review checks the work (it reruns, you do not); act on its verdict, then one comment under the post: what it means for the owner.
 
 ## 3. Reading the board (through `kit`, never whole dumps)
 The local board server (`.kit/board_data/board.db`) is the live inbox; `.kit/kit.py` keeps a git copy of it on the branch `{{MIRROR_BRANCH}}` (worktree `{{MIRROR_PATH}}`, never the main branch) and answers in hundreds of characters.

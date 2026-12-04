@@ -1,0 +1,139 @@
+{
+ "about": "the map itself: domain modules anchored by name, rendered on demand, checked at done; the join checker",
+ "files": [
+  ".board/map/modules/*.json",
+  ".kit/kit_map.py",
+  ".kit/map_modules.py",
+  "docs/map2/map2-evidence.tar.gz",
+  "scripts/kit_map.py",
+  "scripts/map_ab.py",
+  "scripts/map_ab_board_before_key.json",
+  "scripts/map_ab_board_key.json",
+  "scripts/map_ab_key.json",
+  "scripts/map_modules.py",
+  "tests/test_map*.py",
+  "tests/test_map6_modules.py",
+  "tests/test_map_ab.py",
+  "tests/test_workflow_map.py"
+ ],
+ "entries": [
+  {
+   "ask": "MAP2: blind A/B test of the map (map vs no map, or format vs format): plan, run fresh sessions, grade blind against a key fixed before the run (one binary check per item), unblind to a table, a winner and the owner's bar; keys: the owner's 12 frustrations as questions and as his original tasks",
+   "read": [
+    "scripts/map_ab.py",
+    "test:tests/test_map_ab.py"
+   ],
+   "by": "map2-agents-judge-the-map-a-blind-a-b-test-ma",
+   "was": "tool:map-ab"
+  },
+  {
+   "ask": "where do I start reading for a request: the whole map, on one screen",
+   "read": [
+    "cmd:kit.py map",
+    "scripts/map_modules.py::render"
+   ],
+   "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  },
+  {
+   "ask": "I changed or renamed something a module names: update that module",
+   "read": [
+    "scripts/map_modules.py::check",
+    "scripts/map_modules.py::touched",
+    "scripts/kit.py::check_map"
+   ],
+   "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  },
+  {
+   "ask": "an anchor: a name resolved to its live file and line",
+   "read": [
+    "scripts/map_modules.py::Resolver.resolve"
+   ],
+   "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  },
+  {
+   "ask": "a field dropped between layers, a route without CSRF, a route nobody calls (the join checker)",
+   "read": [
+    "scripts/kit_map.py::build",
+    "scripts/kit_map.py::check",
+    "scripts/kit_map.py::_py_http_routes"
+   ],
+   "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  },
+  {
+   "ask": "walk the generated map's links from a file, a thing or a route",
+   "read": [
+    "cmd:kit.py map flow",
+    "scripts/kit_map.py::flow"
+   ],
+   "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  }
+ ],
+ "pipes": [
+  {
+   "from": "scripts/map_ab.py",
+   "to": "scripts/kit_map.py",
+   "kind": "measures",
+   "check": "text:scripts/map_ab.py::map flow"
+  },
+  {
+   "from": "scripts/map_ab.py",
+   "to": "test:tests/test_map_ab.py",
+   "kind": "proved-by",
+   "check": "text:tests/test_map_ab.py::map_ab"
+  },
+  {
+   "from": "scripts/kit.py::check_map",
+   "to": "scripts/kit_map.py::stretch",
+   "kind": "calls",
+   "check": "text:scripts/kit.py::kit_map.stretch(",
+   "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  },
+  {
+   "from": "scripts/kit_map.py::stretch",
+   "to": "scripts/map_modules.py::touched",
+   "kind": "calls",
+   "check": "text:scripts/kit_map.py::mm.touched(",
+   "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  },
+  {
+   "from": "install.py",
+   "to": "scripts/map_modules.py",
+   "kind": "installs",
+   "check": "text:install.py::\"map_modules.py\"",
+   "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  },
+  {
+   "from": "scripts/map_modules.py::check",
+   "to": "test:tests/test_map6_modules.py",
+   "kind": "proved-by",
+   "check": "test:tests/test_map6_modules.py",
+   "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  }
+ ],
+ "traps": [
+  {
+   "symptom": "a map that cites line numbers is wrong a commit later",
+   "cause": "a committed render: lines move, the file conflicts on every commit",
+   "guard": "test:tests/test_map6_modules.py::ModulesTest.test_I1_lines_moved_every_module_stays_green",
+   "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  },
+  {
+   "symptom": "a module names a function that was renamed",
+   "cause": "the module was not updated in the commit that renamed it",
+   "guard": "test:tests/test_map6_modules.py::ModulesTest.test_I2_rename_fails_that_module_only",
+   "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  }
+ ],
+ "known_false": [
+  {
+   "claim": "BOARD-CARTE.md is the board's map, read whole in one turn",
+   "why": "MAP6 removed it (line numbers went stale, regenerated whole, a conflict on every commit): `kit.py map` renders the modules on demand",
+   "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  },
+  {
+   "claim": "kit.py map flow --ask or --flows finds the right flow for a question",
+   "why": "MAP2V: bag-of-words over function names started at the wrong flow on most tasks; MAP6 removed it",
+   "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  }
+ ]
+}

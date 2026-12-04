@@ -1,0 +1,1 @@
+{"at": "2026-12-04T11:45:52Z", "fault": "its own", "kind": "intent", "minutes": 17.9, "redone": "done", "refusals": 1, "step": "ls1-resume-role-orchestrator-opens-with-the", "tokens": 29142227, "why": "intent: written 2026-12-04T11:08:54Z, after the step's first code commit (2026-12-04T11:08:18+00:00): the intent comes first, before any code"}

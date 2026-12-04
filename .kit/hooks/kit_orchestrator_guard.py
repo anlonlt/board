@@ -1,39 +1,25 @@
 #!/usr/bin/env python3
-"""Claude Code PreToolUse (ArtifactData, create_session): the orchestrator works the board through the kit.
+"""Claude Code PreToolUse (ArtifactData, create_session): every session works the board through the kit.
 
-Orchestrators 48 to 50 read the board by raw queries, wrote step posts by hand and launched parts with inline
-prompts, although the kit scripts all of it for a fraction of the tokens (the owner, 2026-11-23: "we've literally
-taken the time to script everything for token efficiency"). Rules in a guide were skipped; this hook refuses, for
-the orchestrator only, the three gestures that bypass the kit, and says the kit's way:
-  - a `list` or broad `query` of posts or comments (also an attached board's repos/<id>/...), except the kit's own
-    pull (each call `kit.py artifact pull` printed, whole, once, in the last 30 minutes, M11) and a targeted lookup;
-    while a batch of `kit.py artifact push` is out (not recorded sent), only `get` of the documents it names passes (a `where`, limit <= 5): use
-    `kit.py artifact pull` / `load`, then `kit.py resume`, `post <id>`, `open`, `since <time>`;
-  - a `set` of a step post (not a `_` card, not `_orchestrator`): plan it with TaskCreate {train, part}: the
-    task-train hook writes the post and its prompt; a batch from `kit.py artifact push` (.kit/run/artifact/out) passes;
-  - `create_session` with an inline prompt: a part's prompt starts with `Your prompt is printed by `python3 -I .kit/kit.py resume --role part --post <id>`` (CL77; the old `Your prompt is docs/prompts/<id>.md` still passes) and
-    stays short (<= 400 characters; a long prompt that merely names a path is still an inline prompt); only a tag
-    lets another launch through (`orchestrator` a successor, `board-clerk` the clerk, `review` a review): the title
-    is never read for this (CL24); and its `source_url` is the step's repo (CL26: its post on an attached board in
-    the local copy names it; else a known clone holding the prompt file), so the part can push its work.
-CL91 replaces the read and write rules below (kept for their history; CL72's printed-call ledger is gone): one board
-rule holds every role, a read goes to files (`out_dir`) and a list or query is bounded (a `where` or a `limit`),
-kit_config.read_refusal; writes are not policed (each is pinned to the version its last reply gave). The audit
-(usage.py) counts by the same rule.
-CL30 (Harmonize docs/KIT-SCRIPTS.md § Gaps, the owner's yes on o52-q-close-gaps-1022): the board rules hold EVERY
-session, parts, the clerk and reviews too, not only the orchestrator:
-  - a raw `list` / broad `query` of posts or comments: as above, for everyone;
-  - a hand write of a post or a comment (`set`, `update`, `str_replace`, `delete`, or in a `batch`) where the kit
-    has the command: `board_cli.py update/set/reply` on the local copy, then `kit.py artifact push` and its batch
-    (a batch whose writes come from .kit/run/artifact/out passes). What has no kit form passes: other collections
-    (`typing`, `kit_artifacts`...), the clerk's marks on a comment (`read`, `read_at`, `waiting_note`...) and the
-    orchestrator's new session on `_orchestrator` (`session_id`, `started_by`, `started_at`).
-and the orchestrator's launches are checked whatever their tag: a successor (`orchestrator`) names the kit's
-orchestrator guide, a clerk (`board-clerk`) and a review (`review`) start `Your prompt is <the kit's file>`; a part
-starts only after `kit.py launch <post>` (it leaves .kit/run/launch/<post>.json, the post in progress and its Trains
-row running). The owner's own sessions: KIT_ROLE=owner. The orchestrator's subagents are exempt by design: they exist
-to keep a dump (a full list, a card rebuild) out of the orchestrator's context, so the hook lets them read and write
-the board raw. Exit 2 with the reason on stderr.
+Orchestrators 48 to 50 read the board by raw queries, wrote step posts by hand and launched parts with inline prompts,
+although the kit scripts all of it for a fraction of the tokens (the owner, 2026-11-23: "we've literally taken the
+time to script everything for token efficiency"). What this hook refuses today (SW1: the rules CL91 replaced are gone
+from this text; their history is in git):
+  - every session, one board rule (CL91, kit_config.read_refusal): a read of posts or comments goes to files
+    (`out_dir`), and a `list` or `query` is bounded (a `where` or a `limit`); targeted reads and writes pass (each write
+    is pinned to the version its last reply gave). The audit (usage.py) counts by the same rule;
+  - every session but the owner (subagents too): a step completed by hand (G2F-CL72, hand_completion): a write to a
+    step post carrying status complete/done, the Done lane or `proof`, unless its document is a file the kit wrote
+    (.kit/run/artifact/out);
+  - the orchestrator's subagents are exempt by design from the read rule (they exist to keep a dump out of its
+    context, so they may read raw, CL24); what they write
+    under the owner's eyes is gated like anyone's (subagent_verdict: an unknown lane, a completion without proof);
+  - the orchestrator's launches (`create_session`): a part starts with `Your prompt is printed by `python3 -I
+    .kit/kit.py resume --role part --post <id>`` (CL77; the older `Your prompt is docs/prompts/<id>.md` still passes),
+    at most 400 characters, only after `kit.py launch <post>` (its mark .kit/run/launch/<post>.json), from the step's
+    repo (CL26); a tagged launch (`orchestrator`, `board-clerk`, `review`) only with the kit's prompt for its tag, and a
+    successor orchestrator with its `source_url` (F31). The title is never read for this (CL24).
+The owner's own sessions: KIT_ROLE=owner. Exit 2 with the reason on stderr.
 """
 import glob
 import importlib.util
@@ -200,8 +186,8 @@ def _read(path):
 
 
 def known_repos(root):
-    """{owner/name: local clone or None}: this repo, the config's portfolio and the Artifact's kit_repos/_index (as
-    `kit.py artifact pull` saved it), with a clone next to this repo when there is one."""
+    """{owner/name: local clone or None}: this repo, the config's portfolio and the Artifact's kit_repos/_index (as an
+    ArtifactData read saved it in the local copy's in/ folder, CL91), with a clone next to this repo when there is one."""
     cfg = _read(os.path.join(root, ".kit", "config.json")) or {}
     k = cfg.get("kit") or {}
     own = gh_repo(k.get("github") or cfg.get("github"))
@@ -279,7 +265,49 @@ def board_verdict(ti, root=None, orch=False):
     why = kc.read_refusal(ti)
     if why:
         return "%s: %s." % (why, kc.READ_WAY)
-    return hand_completion(ti, root)
+    return hand_completion(ti, root) or hand_loop(ti, root)
+
+
+LOOP_WAY = ("a loop's report and decision go only through the kit: `python3 -I .kit/kit.py loop <post>` (the part) and "
+            "`python3 -I .kit/kit.py loop <post> --decide wait|rebase|owner|fix-kit|continue` (the orchestrator), then the call "
+            "`kit.py artifact post <post>` prints. A guard of the kit that misfires is fixed in the kit, never worked around (R16)")
+
+
+def hand_loop(ti, root):
+    """R16 (the owner, 2026-12-04: "why are you skipping over the broken loop guard instead of fixing it?"): why this
+    ArtifactData write sets a post's `loop` (LG1's report or decision) by hand, or None. Every write op counts (set, update,
+    str_replace, batch); a document the kit wrote (.kit/run/artifact/out of this repo or an attached board's clone) and
+    a `_` card pass. The way is `kit.py loop`, never a raw write."""
+    act = str(ti.get("action") or "")
+    if act not in ("set", "update", "str_replace", "batch"):
+        return None
+    roots = None
+    for w in (ti.get("writes") if act == "batch" else [dict(ti, op=act)]) or []:
+        if not isinstance(w, dict):
+            continue
+        m = BOARD_COLL.match(str(w.get("collection") or ""))
+        did = str(w.get("doc_id") or "")
+        if not m or m.group(2) != "posts" or not did or did.startswith("_"):
+            continue
+        op = str(w.get("op") or w.get("action") or "")
+        if op == "str_replace":
+            hit = str(w.get("field") or "").strip() == "loop"
+        elif op in ("set", "update"):
+            fp = str(w.get("file_path") or "")
+            if fp:
+                if roots is None:
+                    roots = kit_roots(root) if root else []
+                if any(under(fp, r, ".kit", "run", "artifact", "out") for r in roots):
+                    continue
+                d = _read(fp)
+            else:
+                d = w.get("data")
+            hit = isinstance(d, dict) and "loop" in d
+        else:
+            continue
+        if hit:
+            return "%s/%s: a hand-written `loop` on a post: %s" % (w.get("collection"), did, LOOP_WAY)
+    return None
 
 
 DONE_STATUS = ("complete", "completed", "done")
@@ -485,7 +513,7 @@ def main():
     if data.get("agent_id") or data.get("agent_type") or "/subagents/" in str(data.get("transcript_path") or ""):
         ti, root = data.get("tool_input") or {}, project_dir(data)
         owner = (os.environ.get("KIT_ROLE") or "") == "owner"
-        why = ((None if owner else hand_completion(ti, root, attached_files_pass=True)) or subagent_verdict(ti, root)) \
+        why = ((None if owner else (hand_completion(ti, root, attached_files_pass=True) or hand_loop(ti, root))) or subagent_verdict(ti, root)) \
             if data.get("tool_name") == "ArtifactData" else None
         if why:
             print("REFUSED: " + why, file=sys.stderr)

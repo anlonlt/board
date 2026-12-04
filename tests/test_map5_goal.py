@@ -1,5 +1,5 @@
-"""MAP5 I7 [goal], on this repo: board's own routes on the map, every map-added thing a connected pipe whose check
-holds, and `kit.py map flow scripts/kit.py --flows` listing kit.py's commands (the stress variants are in test_map.py)."""
+"""MAP5 I7 [goal], on this repo: board's own routes on the map, and (MAP6, which folded map-added.json into the domain
+modules and removed the --flows scraper) every module's pipe resolving by name, kit.py's commands named as `cmd:` anchors."""
 import os
 import re
 import shutil
@@ -32,26 +32,26 @@ class Map5Goal(unittest.TestCase):
             self.assertIn("file:kit/board/shim.js", {"file:" + c.rsplit(":", 1)[0] for c in j["route:GET /_api/me"]["callers"]})
         finally:
             shutil.rmtree(out, ignore_errors=True)
-        added = kit_map.load_added(ROOT)
-        self.assertGreater(len(added["things"]), 30)
-        self.assertEqual(kit_map.unlinked(added, ROOT, {t["id"] for t in d["things"] if not t.get("added")}), [])
-        cache = {}
-        for ln in added["links"]:
-            if not ln["check"].get("probe"):
-                self.assertIsNone(kit_map.run_check(ROOT, ln["check"], cache), (ln["from"], ln["to"]))
+        import map_modules as mm
+        mods = mm.load_all(ROOT)
+        pipes = [p for m in mods.values() for p in m["pipes"]]
+        self.assertGreater(len(pipes), 60, "the old map-added links, as pipes")
+        res = mm.Resolver(ROOT)
+        for p in pipes:
+            for end in ("from", "to", "check"):
+                if p.get(end):
+                    r = res.resolve(p[end])
+                    self.assertTrue(r["ok"], "%s: %s" % (p[end], r["why"]))
 
-    def test_I7_goal_kit_py_lists_its_commands(self):
+    def test_I7_goal_kit_py_commands_named_on_the_map(self):
+        import map_modules as mm
+        cmds = {a for m in mm.load_all(ROOT).values() for _, a in mm.anchors_of(m) if a.startswith("cmd:kit.py ")}
+        for c in ("cmd:kit.py done", "cmd:kit.py resume", "cmd:kit.py checkpoint", "cmd:kit.py land", "cmd:kit.py map"):
+            self.assertIn(c, cmds)
+            self.assertTrue(mm.resolve(ROOT, c)["ok"], c)
         r = subprocess.run([sys.executable, "-I", KIT, "map", "flow", "scripts/kit.py", "--flows"], cwd=ROOT,
                            capture_output=True, text=True, timeout=300)
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertNotIn("NO FLOW", r.stdout)
-        m = re.search(r"COMMANDS in scripts/kit.py \((\d+)\)", r.stdout)
-        self.assertTrue(m and int(m.group(1)) >= 40, r.stdout[:400])
-        for cmd in ("kit.py checkpoint:", "kit.py ask:"):
-            self.assertIn(cmd, r.stdout)
-        r = subprocess.run([sys.executable, "-I", KIT, "map", "flow", "kit/board/board_server.py", "--flows"], cwd=ROOT,
-                           capture_output=True, text=True, timeout=300)
-        self.assertIn("ROUTES in kit/board/board_server.py", r.stdout)
+        self.assertEqual(r.returncode, 2, "the --flows scraper is gone (MAP6)")
 
 
 if __name__ == "__main__":

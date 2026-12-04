@@ -1,0 +1,134 @@
+{
+ "about": "the orchestrator's session: resume --role orchestrator, the lease, launching parts, its refused errors",
+ "files": [
+  "install.py",
+  "kit/board/board_cli.py",
+  "kit/board/post_gate.py",
+  "kit/end_session.py",
+  "kit/handover.py",
+  "kit/hook.py",
+  "kit/hooks/kit_orchestrator_guard.py",
+  "kit/hooks/kit_owner_signal.py",
+  "kit/hooks/kit_queue_stop.py",
+  "kit/web_takeover.py",
+  "scripts/kit.py",
+  "tests/test_local_leader.py",
+  "tests/test_lr1_lean_resume.py",
+  "tests/test_m16_orchestrator_errors.py",
+  "tests/test_red_lr1_lean_resume_3.py",
+  "tests/test_train_and_task_train.py",
+  "tests/test_trains.py",
+  "tests/test_cl64_web_liveness.py"
+ ],
+ "entries": [
+  {
+   "ask": "M16: the orchestrator's repeated errors are kit refusals: an update to a missing post or a second post for one step (F32/F45), step new naming an open step without --after (F27), a real_project overwritten without real_project_why (F28), a reply under another orchestrator's post (F29), a successor orchestrator without source_url (F31); resume lists steps promised and not added (F30/F44); the owner's corrections and waste go to the ledger (kit_owner_signal.py); the orchestrator's Stop (kit.py queue --gate) is refused while a review's finding has no step, no `kit.py acted` record and no trunk commit citing it, listed first in resume",
+   "read": [
+    "test:tests/test_m16_orchestrator_errors.py"
+   ],
+   "by": "m16-the-orchestrator-s-repeated-errors-becom",
+   "was": "rule:orchestrator-errors-refused"
+  },
+  {
+   "ask": "the local orchestrator leads (CL82): resume --role orchestrator claims or renews board/leader.json where leader_role is local; the orchestrator's stop renews or releases it, end_session releases its own; the web reads it through `kit.py leader state` (git only while a local part runs, one Artifact sync after)",
+   "read": [
+    "text:kit/end_session.py::\"leader\", \"release\", \"--mine\"",
+    "test:tests/test_local_leader.py"
+   ],
+   "by": "cl82-the-local-orchestrator-leads-cli-include",
+   "was": "lease:local-leader"
+  },
+  {
+   "ask": "where things stand, for the orchestrator; whether each part runs (CL64: a web part is never \"not running\" from this container's claude agents: the list_sessions record from `kit.py sessions record` and the part's own heartbeat decide)",
+   "read": [
+    "scripts/kit.py::resume_role",
+    "cmd:kit.py resume",
+    "scripts/kit.py::session_life",
+    "scripts/kit.py::sessions_record",
+    "scripts/kit.py::web_record",
+    "scripts/kit.py::heartbeat_mins",
+    "scripts/kit.py::_train_lines",
+    "scripts/kit.py::step_holder",
+    "cmd:kit.py sessions",
+    "test:tests/test_cl64_web_liveness.py"
+   ],
+   "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  },
+  {
+   "ask": "start a part on a step",
+   "read": [
+    "scripts/kit.py::launch",
+    "cmd:kit.py launch",
+    "scripts/kit.py::launch_text"
+   ],
+   "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  },
+  {
+   "ask": "LR1: resume is a bird's-eye view for the orchestrator and the part (each train: goal, count, open steps, one line pointing to `kit.py train <t> --zoom <part>`; no finished steps' text), the orchestrator looks things up just in time before it answers or acts, a step whose post or git says landed is not continued (refused in code), and a train closes by itself only when every step is done, its record sent to the Artifact page; a train past 12 steps or 4 days with open steps is named, never closed by itself; a step done but under review with no verdict, or redirected, keeps its train open, and a train the kit closed by itself opens again when one of its steps does (CR-lr1); its trains part has a ceiling: a few steps per train (running ones first), trains whole within a byte budget, the rest one line (RED-LR1-3)",
+   "read": [
+    "scripts/kit.py::train_close_reason",
+    "scripts/kit.py::review_unjudged",
+    "scripts/kit.py::train_size_reason",
+    "scripts/kit.py::trains_autoclose",
+    "scripts/kit.py::autoclose_lines",
+    "scripts/kit.py::autoclose_artifact_lines",
+    "scripts/kit.py::part_train_lines",
+    "scripts/kit.py::jit_lines",
+    "scripts/kit.py::nothing_to_continue",
+    "scripts/kit.py::_train_lines",
+    "test:tests/test_lr1_lean_resume.py",
+    "scripts/kit.py::_cap_trains",
+    "scripts/kit.py::_step_rank",
+    "test:tests/test_red_lr1_lean_resume_3.py"
+   ],
+   "by": "lr1-resume-is-a-bird-s-eye-view-the-rest-is"
+  }
+ ],
+ "pipes": [
+  {
+   "from": "kit/board/post_gate.py",
+   "to": "test:tests/test_m16_orchestrator_errors.py",
+   "kind": "enforced-by",
+   "check": "kit/board/post_gate.py"
+  },
+  {
+   "from": "test:tests/test_m16_orchestrator_errors.py",
+   "to": "test:tests/test_m16_orchestrator_errors.py",
+   "kind": "proved-by",
+   "check": "test:tests/test_m16_orchestrator_errors.py"
+  },
+  {
+   "from": "kit/end_session.py",
+   "to": "text:kit/end_session.py::\"leader\", \"release\", \"--mine\"",
+   "kind": "releases",
+   "check": "text:kit/end_session.py::\"leader\", \"release\", \"--mine\""
+  },
+  {
+   "from": "text:kit/end_session.py::\"leader\", \"release\", \"--mine\"",
+   "to": "test:tests/test_local_leader.py",
+   "kind": "proved-by",
+   "check": "test:tests/test_local_leader.py"
+  },
+  {
+   "from": "scripts/kit.py::trains_autoclose",
+   "to": "scripts/kit.py::_board_write",
+   "kind": "writes",
+   "check": "test:tests/test_lr1_lean_resume.py"
+  }
+ ],
+ "traps": [
+  {
+   "symptom": "trains flagged \"several goals / close it\" for days and never closed; the full resume grew past 50 KB of finished steps; then (first LR1) 12 of 16 trains closed with steps still open",
+   "cause": "closing was manual (`kit.py trains close`) and resume printed each train's finished steps",
+   "guard": "test:tests/test_lr1_lean_resume.py",
+   "by": "lr1-resume-is-a-bird-s-eye-view-the-rest-is"
+  },
+  {
+   "symptom": "the live board's resume passed LR1's 20,000-byte bar again (23,561) with no code change: the board grew to 13 stalled steps",
+   "cause": "each stalled step repeated its checkpoint and the web relaunch caveat, each train the history advice, and the queue repeated running and held steps; then (21,527, RED-LR1-3) nothing bounded the number of trains or a train's open steps: now capped, guard test:tests/test_red_lr1_lean_resume_3.py",
+   "guard": "test:tests/test_lr1_lean_resume.py::test_stress_I6_the_live_board_with_five_more_stalled_steps_stays_under_the_bar",
+   "by": "red-lr1-lean-red-on-main-tests-test-lr1-lean-resume-p"
+  }
+ ],
+ "known_false": []
+}

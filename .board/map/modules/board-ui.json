@@ -1,0 +1,56 @@
+{
+ "about": "the board's page: template, strings, what the owner sees on his phone",
+ "files": [
+  "kit/board/board.template.html",
+  "kit/board/strings.en.json"
+ ],
+ "entries": [
+  {
+   "ask": "the board's page and its English strings",
+   "read": [
+    "text:kit/board/strings.py::strings.en.json"
+   ],
+   "by": "m3-done-keeps-the-map-each-part-checks-its",
+   "was": "board:page"
+  },
+  {
+   "ask": "text on the page runs off the screen or is cut on a phone",
+   "read": [
+    "kit/board/board.template.html",
+    "kit/board/test_page_layout.js"
+   ],
+   "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  },
+  {
+   "ask": "a word on the page in the owner's language",
+   "read": [
+    "kit/board/strings.en.json",
+    "kit/board/strings.py"
+   ],
+   "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  }
+ ],
+ "pipes": [
+  {
+   "from": "install.py",
+   "to": "text:kit/board/strings.py::strings.en.json",
+   "kind": "renders",
+   "check": "text:install.py::rd(\"kit\", \"board\", \"board.template.html\")"
+  },
+  {
+   "from": "text:kit/board/strings.py::strings.en.json",
+   "to": "kit/board/shim.js",
+   "kind": "drawn-by",
+   "check": "text:kit/board/board.template.html::(shim.js)"
+  }
+ ],
+ "traps": [
+  {
+   "symptom": "a page change looks fine on desktop and breaks on the phone",
+   "cause": "no phone-width run",
+   "guard": "kit/board/test_page_ux.js",
+   "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  }
+ ],
+ "known_false": []
+}

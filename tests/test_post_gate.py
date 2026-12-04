@@ -235,9 +235,11 @@ class Live(unittest.TestCase):
                "body": "### How\n## not a field\nIt's `calc.py`, d'accord."}
         for k, v in say.items():
             text = re.sub(r"(?ms)^## %s\n.*?(?=^## \w+$|\Z)" % k, lambda m: "## %s\n%s\n\n" % (k, v), text, count=1)
-        text = re.sub(r"(?ms)^## intent\n.*?(?=^## \w+$|\Z)", lambda m: "## intent\ngoal: \"vite\"\n- I1: a | manual: 2+2 shows 4\n- I2: b | manual: 2-2 shows 0\n- I3 [outside]: c | manual: a word shows an error\nreal: none: demo\n\n", text, count=1)
+        text = re.sub(r"(?ms)^## intent\n.*?(?=^## \w+$|\Z)", lambda m: "## intent\ngoal: \"vite\"\n- I1: a | manual: 2+2 shows 4\n- I2: b | manual: 2-2 shows 0\n- I3 [outside]: c | manual: a word shows an error\nreal: none: demo\n- found: the sums asked come from his1\n- rule: none: a demo project\n\n", text, count=1)
         f.write_text(text)
-        self.assertEqual(self.run_("kit.py", "intent", "f1").returncode, 0)                          # CL76: his intent, before the code
+        for _k in ("train", "map"):                                                                  # steps 1 and 1a were read (the intent gate)
+            _m = self.d / ".kit" / "run" / "read"; _m.mkdir(parents=True, exist_ok=True); (_m / (_k + ".json")).write_text('{"session": ""}')
+        _ri = self.run_("kit.py", "intent", "f1"); self.assertEqual(_ri.returncode, 0, _ri.stdout + _ri.stderr)  # CL76: his intent, before the code
         (self.d / "calc.py").write_text((self.d / "calc.py").read_text() + "# touched\n")
         (self.d / "test_f1.py").write_text(DEMO_TEST)                                                # the step's own test of his cases
         subprocess.run(["git", "-C", str(self.d), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", "c"], check=True)
@@ -366,14 +368,9 @@ class Live(unittest.TestCase):
         self.assertFalse((self.d / "src" / ".kit").exists())                                       # a shell gone into src/ is still this project
         call({"hook_event_name": "Stop"})
         seen({"state": "stopped", "actions": 4, "what": "Writing c.md"})                            # no description: plain words from the command
-        # the loop breaker: the same call 8 times in a row, said once on the 8th, in any session; a different call starts again
-        same = {"hook_event_name": "PostToolUse", "tool_name": "Bash", "session_id": "o1", "tool_input": {"command": "npm test"}}
+        # the loop breaker moved to kit_loop.py (LG1, tests/test_lg1_loop_guard.py): the activity hook says nothing of loops now
         for i in range(1, 10):
-            call(same, role="orchestrator", says="8 times in a row" if i == 8 else "")
-        call(dict(same, tool_input={"command": "npm run lint"}), role="orchestrator")
-        for i in range(1, 9):
-            call(same, says="8 times in a row" if i == 8 else "")
-        seen({"loop": 8})
+            call({"hook_event_name": "PostToolUse", "tool_name": "Bash", "session_id": "o1", "tool_input": {"command": "npm test"}}, role="orchestrator")
         # before a call: what it starts shows while it runs (a long test run)
         call({"hook_event_name": "PreToolUse", "tool_name": "Bash", "session_id": "p2", "tool_input": {"command": "pytest -q"}})
         seen({"what": "Running the tests"})
@@ -461,23 +458,8 @@ class Live(unittest.TestCase):
         # 5. Stop writes immediately
         call({"hookEventName": "Stop", "terminationReason": "NO_TOOL_CALL", "fullyIdle": True})
         seen({"state": "stopped", "actions": 4, "what": "Writing c.md"})
-        # 6. Loop breaker on agy: 8 identical calls -> PostToolUse records & writes loop:8 (stdout empty); PostInvocation injects once
-        same = {"hookEventName": "PostToolUse", "conversationId": "agy-o1", "transcriptPath": "",
-                "toolCall": {"id": "c", "name": "run_command", "args": {"CommandLine": "npm test", "WaitMsBeforeAsync": 5000}}}
-        post_inv = {"hookEventName": "PostInvocation", "conversationId": "agy-o1", "transcriptPath": ""}
-        for i in range(1, 10):
-            call(same, role="orchestrator")
-            call(post_inv, role="orchestrator", says="8 times in a row" if i == 8 else "")
-        call(post_inv, role="orchestrator")                                                        # already consumed: silent
-        # Different call resets; part session writes loop:8 on the board and delivers once even if 8th & 9th run before PostInvocation
-        call(dict(same, toolCall={"id": "d", "name": "run_command", "args": {"CommandLine": "npm run lint"}}), role="orchestrator")
-        part_same = {"hookEventName": "PostToolUse", "conversationId": "agy-p2", "transcriptPath": str(tf_cli),
-                     "toolCall": {"id": "c", "name": "run_command", "args": {"CommandLine": "npm test"}}}
-        for i in range(1, 10):
-            call(part_same)
-        seen({"loop": 8})
-        call({"hookEventName": "PostInvocation", "conversationId": "agy-p2", "transcriptPath": str(tf_cli)}, says="8 times in a row")
-        call({"hookEventName": "PostInvocation", "conversationId": "agy-p2", "transcriptPath": str(tf_cli)})
+        # 6. The loop breaker on agy moved to kit_loop.py (LG1): kit_activity stays silent on PostInvocation
+        call({"hookEventName": "PostInvocation", "conversationId": "agy-o1", "transcriptPath": ""}, role="orchestrator")
         # 7. PreToolUse shows what starts before it finishes (discovered via lastUserInput when no transcript file exists)
         call({"hookEventName": "PreToolUse", "conversationId": "agy-p3", "transcriptPath": "",
               "lastUserInput": "Your prompt is docs/prompts/%s.md: go" % pid,

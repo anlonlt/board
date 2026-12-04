@@ -106,6 +106,19 @@ class Guard(unittest.TestCase):
         self.assertIn("kit.py resume", r.stderr)
         self.assertIn("never", r.stderr)
 
+    def test_a_resume_cut_by_a_pipe_is_refused_for_every_role(self):
+        for cmd in ("python3 -I .kit/kit.py resume 2>&1 | tail -40", "python3 -I .kit/kit.py resume --role orchestrator | head -150",
+                    "cd x && python3 -I .kit/kit.py resume --full 2>&1 | grep -i cl81", "python3 -I .kit/kit.py resume > /dev/null"):
+            for role in ("orchestrator", "part", None):
+                r = hook({"hook_event_name": "PreToolUse", "session_id": "s-orch", "tool_name": "Bash", "tool_input": {"command": cmd}},
+                         self.proj, role=role)
+                self.assertEqual(r.returncode, 2, (cmd, role, r.stderr))
+                self.assertIn("read whole", r.stderr)
+        for cmd in ("python3 -I .kit/kit.py resume --role orchestrator", "python3 -I .kit/kit.py resume 2>&1",
+                    "python3 -I .kit/kit.py train cli | head -5", "python3 -I .kit/kit.py launch red-resume-a-red 2>&1 | tail -20", "python3 -I .kit/kit.py resume; git log | tail -3"):
+            r = hook({"hook_event_name": "PreToolUse", "session_id": "s-orch", "tool_name": "Bash", "tool_input": {"command": cmd}}, self.proj)
+            self.assertEqual(r.returncode, 0, (cmd, r.stderr))
+
     def test_reply_after_a_brief_passes(self):
         self.assertEqual(hook(BRIEF_RAN, self.proj).returncode, 0)
         r = hook(REPLY, self.proj)
@@ -285,8 +298,9 @@ class AdoptOnAnArtifactBoard(unittest.TestCase):
         kit._resolve_board_token = lambda t=None: "t"
         kit._local_update = lambda url, token, coll, did, fields: posts[did].update(fields) or posts[did]
         kit.artifact_here = lambda: kit.attached_board()
-        # CL91: each adopted post gets its own pinned write (`artifact post`), no batch of the whole board
-        kit.artifact_post = lambda pid, url=None, token=None, again=False: (pushed.append(pid) or "post %s\n" % pid, [])
+        # CL91: the adopted posts' own pinned writes, never the whole board; CB1: all of them in one `artifact post`
+        kit.artifact_posts = lambda pids, url=None, token=None, again=False: (
+            pushed.extend(pids) or "".join("post %s\n" % p for p in pids), [])
         r = kit.adopt_trains(url="http://127.0.0.1:8766")
         self.assertEqual(started, ["http://127.0.0.1:8766"])
         self.assertIn("HL6-retrain-all", pushed)

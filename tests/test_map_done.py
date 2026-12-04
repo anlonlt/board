@@ -47,7 +47,18 @@ class StepRepo(unittest.TestCase):
         shutil.rmtree(self.d, ignore_errors=True)
 
     def added(self, things=(), links=()):
-        write(self.d, kit_map.ADDED_REL, json.dumps({"things": list(things), "links": list(links)}))
+        """MAP6: external things live in a domain module (map-added.json is folded into the modules); a link is
+        carried by the thing at one of its ends, else by a carrier thing."""
+        things = [dict(t) for t in things]
+        for ln in links:
+            host = next((t for t in things if t["id"] in (ln.get("from"), ln.get("to"))), None)
+            if host is None:
+                host = {"id": "carrier", "kind": "rule", "check": {"exists": ["app/core.py"]}}
+                things.append(host)
+            host.setdefault("links", []).append(dict(ln))
+        write(self.d, kit_map.ADDED_REL + "/external.json", json.dumps({
+            "about": "outside the code", "entries": [{"ask": "x", "read": ["probe:x"]}], "pipes": [], "traps": [],
+            "known_false": [], "things": things}))
 
     def changed(self):
         sys.path.insert(0, os.path.join(ROOT, "scripts"))
@@ -152,16 +163,12 @@ class TestTheGuidesAndTheBar(unittest.TestCase):
             with open(os.path.join(ROOT, rel), encoding="utf-8") as fh:
                 text = fh.read()
             self.assertIn("Confirm your stretch of the map", text, rel)
-            self.assertIn("Add what you built with its check", text, rel)
+            self.assertIn("Update the module of what you changed", text, rel)       # MAP6
 
-    def test_the_kits_own_added_entries_all_have_a_check_that_holds(self):
-        added = kit_map.load_added(ROOT)
-        self.assertGreater(len(added["things"]), 5)
-        self.assertEqual(kit_map.unchecked(added), [])
-        for t in added["things"]:
-            c = t["check"]
-            if not c.get("probe"):
-                self.assertIsNone(kit_map.run_check(ROOT, c), t["id"])
+    def test_the_kits_own_modules_all_resolve(self):
+        import map_modules as mm                     # MAP6: the old added entries are module entries now
+        self.assertGreaterEqual(len(mm.domains(ROOT)), 10)
+        self.assertEqual(mm.check(ROOT)[0], [])
 
     def test_map_steps_counts_the_last_steps_changed_files(self):
         out = tempfile.mkdtemp(prefix="m3-map-")

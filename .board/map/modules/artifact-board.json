@@ -1,0 +1,152 @@
+{
+ "about": "the board as a claude.ai Artifact: plain ArtifactData reads and writes, the guard hooks that pin them",
+ "files": [
+  ".kit/hooks/kit_board_guard.py",
+  ".kit/hooks/kit_config.py",
+  ".kit/hooks/kit_orchestrator_guard.py",
+  ".kit/kit.py",
+  ".kit/web_takeover.py",
+  "kit/hooks/kit_board_guard.py",
+  "kit/hooks/kit_config.py",
+  "kit/hooks/kit_orchestrator_guard.py",
+  "kit/web_takeover.py",
+  "scripts/kit.py",
+  "tests/test_cl90_structured_versions.py",
+  "tests/test_cl91_no_sync_layer.py",
+  "tests/test_bw1_role_writes.py",
+  "kit/hooks/kit_board_up.py",
+  ".kit/hooks/kit_board_up.py",
+  "tests/test_bw1_board_up.py",
+  "kit/claude/kit_artifact_sync.py",
+  ".kit/kit_artifact_sync.py"
+ ],
+ "entries": [
+  {
+   "ask": "the board as a claude.ai Artifact: only a browser sees the page and who it is shared with",
+   "read": [
+    "probe:Open the Artifact board named in .kit/config.json (kit.artifact): the trains and this step's post show; Share says private (only the owner)"
+   ],
+   "by": "m3-done-keeps-the-map-each-part-checks-its",
+   "was": "page:artifact-board",
+   "confirmed": null
+  },
+  {
+   "ask": "CL90: the hook reads the versions of the real ArtifactData reply objects (reads, batches, committed false) and resume's landed stamp belongs to no session",
+   "read": [
+    "kit/hooks/kit_config.py::_batch_outcome"
+   ],
+   "by": "cl90-web-sync-reads-the-versions-artifactdata",
+   "was": "tests:cl90-structured-versions"
+  },
+  {
+   "ask": "CL91 (the owner's design): no pull/load/reconcile/sync/pins/printed-call ledger; a board read goes to files and is bounded (the one guard rule), a session writes its own post with one update pinned to the version its last reply named, a refusal re-reads that one document and retries once",
+   "read": [
+    "kit/hooks/kit_config.py::read_refusal",
+    "test:tests/test_cl91_no_sync_layer.py"
+   ],
+   "by": "cl91-the-artifact-without-the-sync-layer-plai",
+   "was": "rule:artifact-without-sync-layer"
+  },
+  {
+   "ask": "send my post to the Artifact board; several posts, or claim several / --all-running (CB1): one read (created_at in, 30 a query) and one pinned batch (50), comments their own creates",
+   "read": [
+    "scripts/kit.py::artifact_post",
+    "cmd:kit.py artifact post",
+    "scripts/kit.py::artifact_posts",
+    "scripts/kit.py::claim_many",
+    "scripts/kit.py::running_posts",
+    "cmd:kit.py claim",
+    "test:tests/test_cb1_claim_batch.py::ClaimBatch"
+   ],
+   "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  },
+  {
+   "ask": "BW1: a board write refused because another role wrote the post is retried once, pinned to the version the refusal names, with no re-read; a session never sends a comment it did not write (one that came through git, or one already refused)",
+   "read": [
+    "kit/hooks/kit_board_guard.py::refused_next",
+    "scripts/kit.py::_elsewhere",
+    "scripts/kit.py::_mark_elsewhere",
+    "scripts/kit.py::artifact_post",
+    "test:tests/test_bw1_role_writes.py::RoleWrites"
+   ],
+   "by": "bw1-each-role-writes-only-its-own-fields-a-q"
+  },
+  {
+   "ask": "BW1 (the owner): the local board server is kept up by a zero-token check before every prompt and every kit command, started again when it stopped, the stop logged with the process that is gone",
+   "read": [
+    "kit/web_takeover.py::ensure_up",
+    "kit/hooks/kit_board_up.py::main",
+    "scripts/kit.py::board_up",
+    "test:tests/test_bw1_board_up.py::BoardUp"
+   ],
+   "by": "bw1-each-role-writes-only-its-own-fields-a-q"
+  },
+  {
+   "ask": "the repo's documents and files into the Artifact for its viewers (kit_artifact_sync.py); its texts and the orchestrator guard's name only commands kit.py has (SW1: no artifact pull/push/load/status since CL91)",
+   "read": [
+    "kit/claude/kit_artifact_sync.py",
+    "test:tests/test_sw1_switches.py"
+   ],
+   "by": "sw1-switched-behaviours-reach-every-text-hoo"
+  }
+ ],
+ "pipes": [
+  {
+   "from": "scripts/kit.py",
+   "to": "probe:Open the Artifact board named in .kit/config.json (kit.artifact): the trains and this step's post show; Share says private (only the owner)",
+   "kind": "writes",
+   "check": "scripts/kit.py::artifact_post"
+  },
+  {
+   "from": "kit/hooks/kit_config.py::_batch_outcome",
+   "to": "kit/hooks/kit_config.py",
+   "kind": "proves",
+   "check": "kit/hooks/kit_config.py::_batch_outcome"
+  },
+  {
+   "from": "kit/hooks/kit_config.py",
+   "to": "kit/hooks/kit_config.py::read_refusal",
+   "kind": "enforced-by",
+   "check": "kit/hooks/kit_config.py::read_refusal"
+  },
+  {
+   "from": "kit/hooks/kit_orchestrator_guard.py",
+   "to": "kit/hooks/kit_config.py::read_refusal",
+   "kind": "enforced-by",
+   "check": "text:kit/hooks/kit_orchestrator_guard.py::read_refusal("
+  },
+  {
+   "from": "kit/hooks/kit_config.py::read_refusal",
+   "to": "test:tests/test_cl91_no_sync_layer.py",
+   "kind": "proved-by",
+   "check": "test:tests/test_cl91_no_sync_layer.py"
+  }
+ ],
+ "traps": [
+  {
+   "symptom": "a refused board write is sent again with the same stale version, over and over (LR1's reviewer pinned 12, the post at 14)",
+   "cause": "a refusal is a tool error: Claude Code runs PostToolUseFailure, not PostToolUse, so seen.json never learned it; and the live text 'no longer at version 12 ... now at version 14' was parsed as 12",
+   "guard": "test:tests/test_bw1_role_writes.py::RoleWrites",
+   "by": "bw1-each-role-writes-only-its-own-fields-a-q"
+  },
+  {
+   "symptom": "a session sends another role's comment as its own create (no version) and it is refused",
+   "cause": "a comment the board server took from git (reconcile every 15 s) had no read base and was newer than the first read",
+   "guard": "test:tests/test_bw1_role_writes.py::RoleWrites",
+   "by": "bw1-each-role-writes-only-its-own-fields-a-q"
+  },
+  {
+   "symptom": "a kit command fails because the board server stopped (12-04: three times in the orchestrator's session, no line of its own in the log)",
+   "cause": "the server dies without a word (killed); nothing started it again until a session spent a tool call on it",
+   "guard": "test:tests/test_bw1_board_up.py::BoardUp",
+   "by": "bw1-each-role-writes-only-its-own-fields-a-q"
+  }
+ ],
+ "known_false": [
+  {
+   "claim": "kit.py artifact pull / reconcile keeps the Artifact in sync",
+   "why": "CL91 removed the sync layer: plain filtered ArtifactData reads and one pinned update per post",
+   "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  }
+ ]
+}

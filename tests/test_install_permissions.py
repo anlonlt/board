@@ -96,8 +96,10 @@ class Permissions(unittest.TestCase):
                                "carry_on": True, "park_tangents": True})
         r = install(self.t, "--update", "--autonomy", "gated")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        for key in ("auto_consultant", "auto_defaults", "carry_on", "park_tangents"):
+        for key in ("auto_defaults", "carry_on"):
             self.assertIs(self.kit()["autonomy"][key], True, key)
+        for key in ("auto_consultant", "park_tangents"):      # SW1: read by nothing, so an update takes them out
+            self.assertNotIn(key, self.kit()["autonomy"], key)
 
     def test_update_keeps_permission_mode_and_any_owner_boolean(self):
         self.first()

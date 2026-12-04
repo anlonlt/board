@@ -8,8 +8,12 @@ A thin adapter over `kit.py step` (the same commands an agy orchestrator runs by
                                              docs/prompts/<post id>.md; the hook answers with the launch command
   TaskUpdate in_progress                  -> `kit.py step start` when the device has a free session slot
                                              (`kit.py capacity --gate`, CL15); else the step stays planned
-  TaskUpdate completed                    -> `kit.py step complete`: status complete (the owner moves it to Done), its
-                                             review, and every kit.review.train_every steps a cross review of the train
+  TaskUpdate completed                    -> `kit.py step complete --land-bg`: status complete (the owner moves it to
+                                             Done); a milestone step's review starts (kit.review.auto, `step new
+                                             --milestone`), any other lands in a process of its own (the suites can take
+                                             40 min; this hook is cut at 130 s), and every kit.review.train_every steps
+                                             a cross review. The land's result (landed / NOT LANDED and why) is relayed
+                                             to the orchestrator by the next call of this hook (SW1) of the train
   TaskUpdate deleted                      -> `kit.py step drop` (only while no part started it)
   TaskCompleted (Claude Code's own event) -> a task this hook has no record of (its record died with a container, or
                                              another session made it) finds its step again by its subject, "<PART> ..."
@@ -17,7 +21,7 @@ A thin adapter over `kit.py step` (the same commands an agy orchestrator runs by
 The record (task id -> post) is kept under .kit/run, per task list, not in /tmp.
 
 Metadata keys: train, part (required for a step), board (an attached board's id: the step goes on its train, CL25), parent, sources (the owner's or a review's comment ids the step
-answers), model, review (false: no review). A task without train and part stays the orchestrator's own. Other sessions
+answers), model, review (false: no review; true or "milestone": a milestone step, its own review at completion). A task without train and part stays the orchestrator's own. Other sessions
 (the clerk, reviews) are ignored: KIT_ROLE, else the transcript's first prompt. Never blocks the tool.
 
 A part (KIT_ROLE=part, or a first prompt that names docs/prompts/<post>.md): each task is one piece of its step, a line on its
@@ -30,25 +34,26 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit_config import config, project_dir  # noqa: E402
 from kit_pre_compact import inspect_claude_transcript, role_marks, role_stale, session_role  # noqa: E402
 
 
-def kit(root, args, raw=False):
+def kit(root, args, raw=False, timeout=60):
     """`kit.py step <args>` as JSON; raw=True runs `kit.py <args>` and returns (exit code, output), or None."""
     path = os.path.join(root, ".kit", "kit.py")
     if not os.path.isfile(path):
         return None if raw else {"error": "no .kit/kit.py"}
     if raw:
         try:
-            r = subprocess.run([sys.executable, "-I", path] + args, capture_output=True, text=True, timeout=60, cwd=root)
+            r = subprocess.run([sys.executable, "-I", path] + args, capture_output=True, text=True, timeout=timeout, cwd=root)
             return r.returncode, (r.stdout + r.stderr).strip()
         except (OSError, subprocess.SubprocessError):
             return None
     try:
-        r = subprocess.run([sys.executable, "-I", path, "step"] + args, capture_output=True, text=True, timeout=60, cwd=root)
+        r = subprocess.run([sys.executable, "-I", path, "step"] + args, capture_output=True, text=True, timeout=timeout, cwd=root)
         return json.loads(r.stdout.strip().splitlines()[-1]) if r.stdout.strip() else {"error": r.stderr.strip()[-200:]}
     except (OSError, ValueError, subprocess.SubprocessError) as e:
         return {"error": str(e)}
@@ -84,6 +89,8 @@ def on_create(root, st, ti, tr):
         args += ["--model", str(meta["model"])]
     if meta.get("review") is False:
         args.append("--no-review")
+    elif meta.get("review") is True or str(meta.get("review") or "").lower() == "milestone":
+        args.append("--milestone")                 # SW1: a milestone step gets its own review under kit.review.auto milestone
     if meta.get("board"):                      # CL25: an attached board's train (repos/<id>/ in the Artifact)
         args += ["--board", str(meta["board"])]
     res = kit(root, args)
@@ -129,6 +136,43 @@ def on_completed_event(root, st, data):
     return None if res.get("ok") is True else res.get("why") or "%s: nothing could say it is proved (`python3 -I .kit/kit.py step gate %s` gave no answer)" % (pid, pid)
 
 
+def land_relay(root):
+    """SW1: the lands `step complete --land-bg` started that have finished and were not said yet, one line each
+    ("Land of <post>: landed ..." or "Land of <post>: NOT LANDED: why"); each is marked said."""
+    d = os.path.join(root, ".kit", "run", "land")
+    out = []
+    try:
+        names = sorted(os.listdir(d))
+    except OSError:
+        return out
+    for fn in names:
+        if not fn.endswith(".json"):
+            continue
+        path = os.path.join(d, fn)
+        try:
+            with open(path, encoding="utf-8") as fh:
+                doc = json.load(fh)
+        except (OSError, ValueError):
+            continue
+        if doc.get("state") != "done" or doc.get("relayed_at"):
+            continue
+        text = str(doc.get("text") or "").strip().splitlines()
+        last = next((x for x in reversed(text) if x.strip()), "") if text else ""
+        if doc.get("rc") == 0:
+            out.append("Land of %s: landed (%s)." % (doc.get("post"), last[:300] or "on the trunk"))
+        else:
+            why = next((x for x in text if "NOT LANDED" in x), last)
+            out.append("Land of %s: NOT LANDED: %s. Fix what it names, then `python3 -I .kit/kit.py land %s`." % (
+                doc.get("post"), why.split("NOT LANDED:", 1)[-1].strip()[:400] or "no reason given", doc.get("post")))
+        doc["relayed_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        try:
+            with open(path, "w", encoding="utf-8") as fh:
+                json.dump(doc, fh)
+        except OSError:
+            pass
+    return out
+
+
 def on_prompt(root, st):
     if st.get("asked", 0) >= 2:
         return None
@@ -159,12 +203,23 @@ def on_update(root, st, ti):
         res = kit(root, ["start", pid])
         return "Post %s: status in progress." % pid if res.get("ok") else None
     if status == "completed":
-        res = kit(root, ["complete", pid])
+        # SW1: the land is not run here (the suites take up to 40 min, this hook 130 s): `--land-bg` starts it in a
+        # process of its own; 110 s covers the fetch and a review's prompt, under the hook's own limit
+        res = kit(root, ["complete", pid, "--land-bg"], timeout=110)
         if not res.get("ok"):
-            return ("Post %s NOT complete: %s. TaskUpdate it back to in_progress." % (pid, res["why"])) if res.get("why") else None
+            return ("Post %s NOT complete: %s. TaskUpdate it back to in_progress." % (pid, res.get("why") or res.get("error"))
+                    if (res.get("why") or res.get("error")) else None)
         rv = " ".join(res.get("reviews") or [])
-        return "Post %s: status complete (the owner moves it to Done).%s" % (
-            pid, (" " + rv + " Its verdict comes to you as \"Review of %s: ...\"." % pid) if rv else "")
+        land = ""
+        if (res.get("landing") or {}).get("error"):
+            land = " NOT LANDED: %s." % res["landing"]["error"]
+        elif res.get("landing"):
+            land = (" Its land runs in a process of its own (the suites can take 40 min): its result, landed or NOT LANDED "
+                    "and why, comes to you with your next message or task call.")
+        elif res.get("landed"):
+            land = " " + res["landed"]
+        return "Post %s: status complete (the owner moves it to Done).%s%s" % (
+            pid, land, (" " + rv + " Its verdict comes to you as \"Review of %s: ...\"." % pid) if rv else "")
     if status == "deleted":
         res = kit(root, ["drop", pid])
         return "Post %s: %s." % (pid, "removed" if res.get("ok") else res.get("why") or "kept")
@@ -491,6 +546,10 @@ def main():
                 msg = on_prompt(root, st)
             else:
                 msg = on_create(root, st, ti, data.get("tool_response")) if name == "TaskCreate" else on_update(root, st, ti)
+            if event != "TaskCompleted":
+                landed = land_relay(root)                    # SW1: a land that ended since: said once, on any call
+                if landed:
+                    msg = " ".join([msg] + landed) if msg else " ".join(landed)
         try:
             with open(path, "w", encoding="utf-8") as fh:
                 json.dump(st, fh)

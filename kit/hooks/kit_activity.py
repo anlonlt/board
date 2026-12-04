@@ -3,9 +3,7 @@
 Works on Claude Code (CLI and web) and agy. On a computer the page reads it from the local board within seconds; on the web (CL41)
 the hook writes the same document to the container's local copy only (CL91: a session writes its own post to the Artifact,
 `kit.py artifact post`; the activity line is not mirrored there any more; a hook cannot call ArtifactData).
-And, in every session, a loop breaker: the same call with the same input 8 times in a row is said once to the session (and shown on
-the step). On Claude Code it is returned as PostToolUse additionalContext; on agy, PostToolUse records it and PostInvocation injects
-it via injectSteps (agy ignores injectSteps on PostToolUse). That line is the only thing it ever says; nothing is refused.
+The loop breaker that lived here (8 identical calls in a row) is kit_loop.py now (LG1): one guard for any loop.
 
 No model call. At most one write every 15 seconds (and one when a turn ends, a piece changes, or a loop is detected) of
 activity/<post> on the board: {at, actions, what, state, pieces}. `what` is the call starting (before it) or done (after), in the
@@ -27,7 +25,6 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit_config import is_claude_payload, project_dir  # noqa: E402
 
 EVERY = 15
-LOOP = 8                                       # the same call this many times in a row: said once, and on the board
 
 
 KIT_WORDS = {"form": "Filling in its result", "done": "Checking its result", "resume": "Reading its task", "sub": "Ticking a piece",
@@ -137,9 +134,9 @@ def main():
     claude = is_claude_payload(data)
     ev = str(data.get("hook_event_name") or data.get("hookEventName") or "")
     if ev == "PostInvocation":
-        return _say_agy(_pop_pending(root, data))
+        return 0
     name, ti = _tool_and_input(data)
-    said = loop_check(root, data, ev, name, ti, claude)         # every session: silent unless the same call repeats
+    said = ""
     # CL44: an agy part subagent inherits KIT_ROLE=orchestrator from `kit/up`; let part_post() check its own prompt.
     if role not in (("", "part") if claude else ("", "part", "orchestrator")):
         return _say(said, claude)
@@ -195,8 +192,6 @@ def main():
         st["written"] = now
         doc = {"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now)), "actions": st["actions"], "what": st.get("what") or "",
                "state": "stopped" if stop else "working", "pieces": st.get("pieces") or []}
-        if said:
-            doc["loop"] = LOOP
         cli = os.path.join(root, ".kit", "board_cli.py")
         if os.path.isfile(cli):
             try:
@@ -209,58 +204,9 @@ def main():
     return _say(said, claude)
 
 
-def _loop_path(root, data):
-    return os.path.join(root, ".kit", "run", "activity", "loop-%s.json" % _sid(data))
-
-
-def loop_check(root, data, ev, name, ti, claude=True):
-    """The same tool with the same input LOOP times in a row (after each call): one line to the session, once per run of them."""
-    if ev != "PostToolUse" or not name:
-        return ""
-    path = _loop_path(root, data)
-    try:
-        with open(path, encoding="utf-8") as fh:
-            lp = json.load(fh)
-    except (OSError, ValueError):
-        lp = {}
-    key = call_key(name, ti)
-    n = lp.get("n", 0) + 1 if lp.get("key") == key else 1
-    msg = ""
-    if n == LOOP:
-        msg = ("The same %s call, with the same input, %d times in a row: it is not getting anywhere. Change the approach, or stop and say "
-               "in your post what blocks you." % (name, LOOP))
-    new_lp = {"key": key, "n": n}
-    if msg and not claude:
-        new_lp["pending"] = msg                                 # agy ignores injectSteps on PostToolUse; PostInvocation delivers it
-    elif not claude and lp.get("key") == key and lp.get("pending"):
-        new_lp["pending"] = lp["pending"]
-    _save(path, new_lp)
-    return msg
-
-
-def _pop_pending(root, data):
-    """Consume a pending agy loop-breaker message recorded by PostToolUse, so PostInvocation injects it once."""
-    path = _loop_path(root, data)
-    try:
-        with open(path, encoding="utf-8") as fh:
-            lp = json.load(fh)
-    except (OSError, ValueError):
-        return ""
-    msg = str(lp.pop("pending", "") or "")
-    if msg:
-        _save(path, lp)
-    return msg
-
-
 def _say(text, claude=True):
     if text and claude:
         print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": text}}))
-    return 0
-
-
-def _say_agy(text):
-    if text:
-        print(json.dumps({"injectSteps": [{"systemMessage": {"systemMessage": text}}]}, ensure_ascii=False))
     return 0
 
 

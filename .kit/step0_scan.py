@@ -408,7 +408,7 @@ def evaluate_autonomy_and_sprawl(projects, transcript_stats):
         rec_level = "balanced"
         why = (
             "Measured %.1f tool calls/turn across %d sessions with manageable backlog (%d awaiting items). "
-            "Auto-Consultant reviews route-setting milestones while waiting for your 1-tap 👍 on new workstreams."
+            "A milestone step's review starts by itself while new workstreams wait for your 1-tap 👍."
             % (tools_per_turn, transcript_stats.get("sessions_scanned", 0), total_awaits)
         )
     else:
@@ -420,26 +420,22 @@ def evaluate_autonomy_and_sprawl(projects, transcript_stats):
             "id": "full_auto",
             "name": "Continuous Autonomous + Auto-Defaults",
             "recommended": rec_level == "full_auto",
-            "summary": "Auto-spawn Consultant, act on continue/redirect automatically, apply default_option & carry on when questions wait, park side-tangents into memory.",
+            "summary": "Act on a review's continue/redirect automatically, apply default_option & carry on when questions wait; a side idea becomes a planned step.",
             "config": {
                 "level": "full_auto",
-                "auto_consultant": True,
                 "auto_defaults": True,
                 "carry_on": True,
-                "park_tangents": True,
             },
         },
         {
             "id": "balanced",
             "name": "Balanced Orchestration (1-Tap 👍 + Consultant)",
             "recommended": rec_level == "balanced",
-            "summary": "Auto-spawn Consultant at route-setting Done; launch parallel parts on a 1-tap 👍; wait on question cards.",
+            "summary": "A milestone step's review starts by itself at its Done; launch parallel parts on a 1-tap 👍; wait on question cards.",
             "config": {
                 "level": "balanced",
-                "auto_consultant": True,
                 "auto_defaults": False,
                 "carry_on": False,
-                "park_tangents": True,
             },
         },
         {
@@ -449,10 +445,8 @@ def evaluate_autonomy_and_sprawl(projects, transcript_stats):
             "summary": "Require explicit owner confirmation before launching parts, applying choices, or merging branches.",
             "config": {
                 "level": "gated",
-                "auto_consultant": False,
                 "auto_defaults": False,
                 "carry_on": False,
-                "park_tangents": False,
             },
         },
     ]

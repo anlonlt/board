@@ -1,0 +1,134 @@
+{
+ "about": "run_all_tests.py: the suites a change affects, caps, red on main, the test board guard",
+ "files": [
+  ".kit/board_server.py",
+  ".kit/kit.py",
+  ".kit/landing.py",
+  ".kit/test_guard.py",
+  ".kit/web_takeover.py",
+  "kit/board/board_server.py",
+  "kit/landing.py",
+  "kit/test_guard.py",
+  "kit/web_takeover.py",
+  "scripts/kit.py",
+  "scripts/run_all_tests.py",
+  "tests/fixtures/*",
+  "tests/test_cl85_red_on_main.py",
+  "tests/test_resume_attached_boards.py",
+  "tests/test_rm1_red_confirmed.py",
+  "tests/test_board_token.py"
+ ],
+ "entries": [
+  {
+   "ask": "fixtures the tests read",
+   "read": [
+    "text:tests/test_cl33_compact_posts.py::cl33_awaits.md"
+   ],
+   "by": "m3-done-keeps-the-map-each-part-checks-its",
+   "was": "tests:fixtures"
+  },
+  {
+   "ask": "CL85: a failed suite is rerun alone on origin/<trunk>; red there too, the run goes on and `kit.py red` makes one planned damage step for it (never a second while one is open), listed first in the orchestrator's resume; land runs every suite the step's changes touch on the merged tree and refuses a red one, a suite over 10 minutes alone, a new suite from a redirected step, and flags a new suite that only repeats tests; RM1: confirmed only when it fails twice on main, each rerun alone, in a clean fetched worktree and environment; an open red step closes itself once its suite passed on main (resume, or a run that saw it), and step drop says it is running the suite",
+   "read": [
+    "kit/landing.py::suites_gate",
+    "test:tests/test_cl85_red_on_main.py",
+    "scripts/run_all_tests.py::MainCheck",
+    "scripts/run_all_tests.py::main_env",
+    "scripts/run_all_tests.py::note_green",
+    "scripts/run_all_tests.py::close_red",
+    "scripts/kit.py::red_close_green",
+    "scripts/kit.py::step_drop",
+    "test:tests/test_rm1_red_confirmed.py"
+   ],
+   "by": "cl85-a-suite-red-on-main-becomes-a-step-at-on",
+   "was": "rule:red-on-main-is-a-step"
+  },
+  {
+   "ask": "EM2: in a test run (KIT_TEST) a board server, or web_takeover's start_board, refuses the real board's port 8765 before binding (test_guard.check_port)",
+   "read": [
+    "test:kit/test_guard.py::check_port",
+    "test:tests/test_em2_ledger_checks.py"
+   ],
+   "by": "em2-the-ledger-s-backlog-becomes-checks-dupl",
+   "was": "rule:test-board-never-on-8765"
+  },
+  {
+   "ask": "D5: every test run stops a suite past 600 s, reruns it alone, and fails it too long; a longer --max-seconds is capped",
+   "read": [
+    "scripts/run_all_tests.py::suite_limit",
+    "test:tests/test_em2_ledger_checks.py"
+   ],
+   "by": "em2-the-ledger-s-backlog-becomes-checks-dupl",
+   "was": "rule:suite-capped-ten-minutes"
+  },
+  {
+   "ask": "which suites run for my change, and all of them before a push",
+   "read": [
+    "scripts/run_all_tests.py",
+    "scripts/run_all_tests.py::suite_limit"
+   ],
+   "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  },
+  {
+   "ask": "resume reads attached boards; the suite that checks it on any host",
+   "read": [
+    "test:tests/test_resume_attached_boards.py::ResumeReadsAttachedBoards.test_agy_keeps_its_line_and_names_the_board",
+    "scripts/kit.py::_runtime_label"
+   ],
+   "by": "red-resume-a-red-on-main-tests-test-resume-attached-b"
+  }
+ ],
+ "pipes": [
+  {
+   "from": "tests/test_cl33_compact_posts.py",
+   "to": "text:tests/test_cl33_compact_posts.py::cl33_awaits.md",
+   "kind": "reads",
+   "check": "text:tests/test_cl33_compact_posts.py::cl33_awaits.md"
+  },
+  {
+   "from": "kit/landing.py",
+   "to": "kit/landing.py::suites_gate",
+   "kind": "enforced-by",
+   "check": "kit/landing.py::suites_gate"
+  },
+  {
+   "from": "kit/landing.py::suites_gate",
+   "to": "test:tests/test_cl85_red_on_main.py",
+   "kind": "proved-by",
+   "check": "text:tests/test_cl85_red_on_main.py::suites_gate("
+  },
+  {
+   "from": "kit/web_takeover.py",
+   "to": "test:kit/test_guard.py::check_port",
+   "kind": "enforced-by",
+   "check": "text:kit/web_takeover.py::check_port("
+  },
+  {
+   "from": "test:kit/test_guard.py::check_port",
+   "to": "test:tests/test_em2_ledger_checks.py",
+   "kind": "proved-by",
+   "check": "text:tests/test_em2_ledger_checks.py::check_port"
+  },
+  {
+   "from": "scripts/run_all_tests.py",
+   "to": "scripts/run_all_tests.py::suite_limit",
+   "kind": "enforced-by",
+   "check": "scripts/run_all_tests.py::suite_limit"
+  },
+  {
+   "from": "scripts/run_all_tests.py::suite_limit",
+   "to": "test:tests/test_em2_ledger_checks.py",
+   "kind": "proved-by",
+   "check": "text:tests/test_em2_ledger_checks.py::suite_limit"
+  }
+ ],
+ "traps": [
+  {
+   "symptom": "a suite that forces a platform with KIT_CLI is red on the trunk run (a Claude Code web session) and green on a bare machine",
+   "cause": "_runtime_label reads CLAUDE_CODE_REMOTE and CLAUDECODE before KIT_CLI, so the host's own markers win",
+   "guard": "test:tests/test_resume_attached_boards.py::SuiteIsHermeticOnAnyHost.test_stress_I1_agy_line_with_every_other_runtime_marker_set",
+   "by": "red-resume-a-red-on-main-tests-test-resume-attached-b"
+  }
+ ],
+ "known_false": []
+}

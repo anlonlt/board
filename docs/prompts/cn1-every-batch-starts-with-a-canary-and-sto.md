@@ -3,7 +3,7 @@ Board, part CN1: Every batch starts with a canary and stops itself when broken. 
 Run `python3 -I .kit/kit.py resume --role part --post cn1-every-batch-starts-with-a-canary-and-sto`: it prints this and how a part works here. If it fails or prints STOP, do not start: do what it says.
 
 ## Where to work
-Repo anlonlt/board, branch `map2`: `git clone -b map2 https://github.com/anlonlt/board && cd board` (already cloned: `git fetch origin map2 && git checkout map2`).
+Repo anlonlt/board, branch `cn1`: `git clone -b cn1 https://github.com/anlonlt/board && cd board` (already cloned: `git fetch origin cn1 && git checkout cn1`).
 
 ## The task
 The owner (2026-12-02, after MAP2 run 8 wasted 144 sessions): "That should come standard in board". Every batch a session starts (fresh agent sessions, sub-agents, A/B trials, a test run over many suites) proves itself on its first items before it spends the rest.

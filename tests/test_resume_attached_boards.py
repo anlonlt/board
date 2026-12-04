@@ -56,6 +56,16 @@ ATT_COMMENTS = {"4hrxp33h6wg7sng04f5k": {"post_id": "CL9-checks", "from": "owner
                                          "created_at": "2026-11-23T01:40:00Z"}}
 
 
+# Every variable _runtime_label / _probe_host reads ahead of KIT_CLI (mirrors tests/test_platform_matrix.py).
+RUNTIME_MARKERS = (
+    "KIT_PLATFORM", "KIT_EMBED_PREVIEW", "LMARENA", "ARENA_SANDBOX",
+    "CLAUDE_CODE_REMOTE", "CLAUDE_CODE_REMOTE_SESSION_ID",
+    "CLAUDECODE", "CLAUDE_CODE_SESSION_ID", "CLAUDE_PID", "CLAUDE_PROJECT_DIR",
+    "AGY_PID", "ANTIGRAVITY_AGENT", "ANTIGRAVITY_CONVERSATION_ID",
+    "KIT_HOST", "AGY_WEB", "AGY_REMOTE", "KIT_REMOTE", "JULES_SESSION_ID", "CODEX_CLOUD_TASK_ID",
+)
+
+
 class ResumeReadsAttachedBoards(unittest.TestCase):
     def setUp(self):
         self.kit = load("kit_cl20", os.path.join(ROOT, "scripts", "kit.py"))
@@ -67,6 +77,14 @@ class ResumeReadsAttachedBoards(unittest.TestCase):
         self.env = mock.patch.dict(os.environ, {"KIT_ARTIFACT_DIR": self.art, "KIT_CLI": "claude"})
         self.env.start()
         self.addCleanup(self.env.stop)
+        # hermetic platform: the runtime's own fingerprint (a Claude Code web or CLI session running these tests, an agy
+        # parent) outranks KIT_CLI in _runtime_label, so the host's markers are removed and the ancestor probe is off;
+        # KIT_CLI is then what says where each test runs, on any machine.
+        for k in RUNTIME_MARKERS:
+            os.environ.pop(k, None)
+        anc = mock.patch.object(self.kit, "_ancestor", return_value=False)
+        anc.start()
+        self.addCleanup(anc.stop)
         # hermetic: attached clones are looked for next to ROOT; a real `board` clone beside the checkout must not count
         self.host_root = os.path.join(self.tmp, "host")
         os.makedirs(self.host_root)
@@ -133,6 +151,49 @@ class ResumeReadsAttachedBoards(unittest.TestCase):
 
     def test_control_no_attached_board_byte_for_byte(self):
         """No attached board: the output is the one the kit printed before CL20, byte for byte."""
+        self._control()
+
+    def test_I1_full_history_control_passes_on_main(self):
+        """RED-RESUME-ATTACHED-BOAR-2 I1/I5: with 327aee3 in the clone, the control passes on main (it skips on every
+        shallow web clone, which hid RED-LR1's trains note turning it red)."""
+        self._control()
+
+    def test_I2_control_still_catches_a_stray_resume_line(self):
+        """I2: stripping the intended later lines does not hollow the control: a stray line in resume still fails it."""
+        real = self.kit.resume
+        self.addCleanup(setattr, self.kit, "resume", real)
+        self.kit.resume = lambda *a, **k: real(*a, **k) + "\nstray line nobody asked for"
+        with self.assertRaises(AssertionError):
+            self._control()
+
+    def test_I3_reworded_trains_note_keeps_the_control_green(self):
+        """I3: the note is stripped by its constant, so a later rewording of TRAIN_NOTES does not redden it again."""
+        self.addCleanup(setattr, self.kit, "TRAIN_NOTES", self.kit.TRAIN_NOTES)
+        self.kit.TRAIN_NOTES = "Trains: one shared note, said once."
+        self._control()
+
+    def test_stress_I1_trains_note_with_regex_and_newline_characters(self):
+        """stress I1: a note made of regex metacharacters and an inner newline is still stripped exactly, nothing more."""
+        self.addCleanup(setattr, self.kit, "TRAIN_NOTES", self.kit.TRAIN_NOTES)
+        self.kit.TRAIN_NOTES = "(.*)+ [x]? ^$ \\1\n- [ ] P9 `P9-z` fake step line"
+        self._control()
+
+    def test_stress_I2_a_stray_line_glued_to_the_note_is_still_caught(self):
+        """stress I2: green as is, and a stray line put right after the note (where the strip works) still fails it."""
+        self._control()
+        real = self.kit.resume
+        self.addCleanup(setattr, self.kit, "resume", real)
+        self.kit.resume = lambda *a, **k: real(*a, **k).replace(self.kit.TRAIN_NOTES, self.kit.TRAIN_NOTES + " stray")
+        with self.assertRaises(AssertionError):
+            self._control()
+
+    def test_stress_I3_a_one_character_trains_note_is_stripped_alone(self):
+        """stress I3: a note of one dot, a string found all over resume, is stripped only as its own paragraph."""
+        self.addCleanup(setattr, self.kit, "TRAIN_NOTES", self.kit.TRAIN_NOTES)
+        self.kit.TRAIN_NOTES = "."
+        self._control()
+
+    def _control(self):
         try:
             src = subprocess.run(["git", "-C", ROOT, "show", "%s:scripts/kit.py" % BASE], capture_output=True,
                                  text=True, check=True).stdout
@@ -168,7 +229,7 @@ class ResumeReadsAttachedBoards(unittest.TestCase):
                     a = old.resume(self.tmp, db_path=db, alive={"s1"}, cli=cli)
                     b = self.kit.resume(self.tmp, db_path=db, alive={"s1"}, cli=cli)
                 # the import line names the review-due steps since the task list is rebuilt with them too
-                b = b.replace(" ([r] too: its task completed starts its review)", "")
+                b = b.replace(" ([r] too: completing its task lands it, or starts its review on a milestone step)", "")
                 # CL17: a crashed step is relaunched with its relaunch line, not asked about
                 b = b.replace("relaunch it with its relaunch line (`kit.py launch <post> --continue`), within the device cap, "
                               "without asking; only a step that waits on the owner waits for his answer (CL17).",
@@ -176,7 +237,94 @@ class ResumeReadsAttachedBoards(unittest.TestCase):
                 # A2: agy continues a step with the one launch command, not a bare invoke_subagent
                 b = b.replace("`python3 -I .kit/kit.py launch <post> --continue` (or `--take` from another runner)",
                               "`invoke_subagent(..., Workspace=\"share\")`")
+                # RED-LR1: what every train's lines share is said once, under the trains
+                b = b.replace("\n\n" + self.kit.TRAIN_NOTES, "")
                 self.assertEqual(a, b, cli)
+
+
+class SuiteIsHermeticOnAnyHost(unittest.TestCase):
+    """RED-RESUME-ATTACHED-BOAR: the suite gives the same answer inside a Claude Code web or CLI session (the trunk run's
+    host) as on a bare machine: each case reruns a suite test under that host's markers."""
+
+    WEB = {"CLAUDE_CODE_REMOTE": "true", "CLAUDE_CODE_REMOTE_SESSION_ID": "cse_trunk_run"}
+    CLI = {"CLAUDECODE": "1", "CLAUDE_CODE_SESSION_ID": "cli-sess", "CLAUDE_PID": "99", "CLAUDE_PROJECT_DIR": "/tmp"}
+
+    def rerun(self, name, env):
+        with mock.patch.dict(os.environ, env):
+            res = unittest.TestResult()
+            ResumeReadsAttachedBoards(name).run(res)
+        self.assertEqual(res.testsRun, 1)
+        self.assertEqual([], [t for _, t in res.failures + res.errors], name)
+
+    def test_I1_agy_line_on_a_claude_web_host(self):
+        self.rerun("test_agy_keeps_its_line_and_names_the_board", self.WEB)
+
+    def test_stress_I1_agy_line_with_every_other_runtime_marker_set(self):
+        env = dict(self.WEB, **self.CLI)
+        env.update({"KIT_PLATFORM": "web", "AGY_PID": "1", "KIT_EMBED_PREVIEW": "1", "AGY_WEB": "1",
+                    "JULES_SESSION_ID": "j1", "KIT_HOST": "cloud_vm"})
+        self.rerun("test_agy_keeps_its_line_and_names_the_board", env)
+
+    def test_I2_agy_line_on_a_claude_cli_host(self):
+        self.rerun("test_agy_keeps_its_line_and_names_the_board", self.CLI)
+
+    def test_stress_I2_cli_host_with_a_leaked_platform_override(self):
+        self.rerun("test_agy_keeps_its_line_and_names_the_board", dict(self.CLI, KIT_PLATFORM="generic"))
+
+    def test_I3_claude_mode_keeps_its_task_list_line_on_a_web_host(self):
+        self.rerun("test_artifact_mode_local_copy", self.WEB)
+
+    def test_stress_I3_claude_mode_on_an_agy_web_devbox(self):
+        self.rerun("test_artifact_mode_local_copy", {"ANTIGRAVITY_AGENT": "1", "AGY_WEB": "1", "KIT_PLATFORM": "cloud"})
+
+    def test_I5_agy_line_on_this_very_host(self):
+        """The goal on the real host and the repo's own kit: whatever session runs this suite (the trunk run is a Claude
+        Code web one) passes, and every marker scripts/kit.py reads ahead of KIT_CLI is one this suite clears."""
+        import re
+        src = open(os.path.join(ROOT, "scripts", "kit.py"), encoding="utf-8").read()
+        body = src[src.index("def _runtime_label("):]
+        body = body[:body.index('os.environ.get("KIT_CLI")')]
+        names = set(re.findall(r'(?:_truthy_env|os\.environ\.get)\("([A-Z_]+)"\)', body))
+        for tup in ("_CLOUD_ENV_FLAGS", "_CLOUD_ENV_IDS"):
+            m = re.search(r"^%s = \(([^)]*)\)" % tup, src, re.M)
+            names |= set(re.findall(r'"([A-Z_]+)"', m.group(1)))
+        self.assertGreaterEqual(len(names), 10, names)
+        self.assertEqual(set(), names - set(RUNTIME_MARKERS))
+        # the board's own record of the red: this step's post in the local board database names the suite
+        dbp = os.path.join(ROOT, ".kit", "board_data", "board.db")
+        if not os.path.isfile(dbp):
+            self.skipTest("no local board here")
+        row = None
+        # read-only, and when the copy has no writable WAL side files (a clean copy of the branch), as an immutable file
+        for mode in ("mode=ro", "mode=ro&immutable=1"):
+            try:
+                con = sqlite3.connect("file:%s?%s" % (dbp, mode), uri=True)
+                try:
+                    row = con.execute("SELECT data FROM docs WHERE doc_id = ? AND collection LIKE '%posts'",
+                                      ("red-resume-a-red-on-main-tests-test-resume-attached-b",)).fetchone()
+                finally:
+                    con.close()
+                break
+            except sqlite3.Error:
+                continue
+        if not row:
+            self.skipTest("this step's post is not on the local board")
+        named = re.findall(r"tests/test_[a-z0-9_]+\.py", row[0])
+        self.assertIn("tests/test_resume_attached_boards.py", named)
+        res = unittest.TestResult()
+        unittest.defaultTestLoader.loadTestsFromTestCase(ResumeReadsAttachedBoards).run(res)
+        self.assertGreaterEqual(res.testsRun, 5)
+        self.assertEqual([], [t for _, t in res.failures + res.errors])
+
+    def test_stress_I5_whole_suite_on_this_host_plus_every_marker(self):
+        """The goal, adversarially: every test of the suite on this host with a Claude web, CLI and agy marker added."""
+        env = dict(self.WEB, **self.CLI)
+        env.update({"AGY_PID": "1", "ANTIGRAVITY_AGENT": "1"})
+        with mock.patch.dict(os.environ, env):
+            res = unittest.TestResult()
+            unittest.defaultTestLoader.loadTestsFromTestCase(ResumeReadsAttachedBoards).run(res)
+        self.assertGreaterEqual(res.testsRun, 5)
+        self.assertEqual([], [t for _, t in res.failures + res.errors])
 
 
 if __name__ == "__main__":

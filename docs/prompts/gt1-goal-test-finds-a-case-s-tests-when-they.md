@@ -3,7 +3,7 @@ Board, part GT1: goal-test finds a case's tests when they exist (EM1's I8 missed
 Run `python3 -I .kit/kit.py resume --role part --post gt1-goal-test-finds-a-case-s-tests-when-they`: it prints this and how a part works here. If it fails or prints STOP, do not start: do what it says.
 
 ## Where to work
-Repo anlonlt/board, branch `orch3`: `git clone -b orch3 https://github.com/anlonlt/board && cd board` (already cloned: `git fetch origin orch3 && git checkout orch3`).
+Repo anlonlt/board, branch `gt1`: `git clone -b gt1 https://github.com/anlonlt/board && cd board` (already cloned: `git fetch origin gt1 && git checkout gt1`).
 
 ## The task
 Goal: `kit.py goal-test` finds a [goal] case's tests when they exist.

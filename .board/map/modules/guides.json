@@ -1,0 +1,123 @@
+{
+ "about": "what each role reads first: the role guides, skills, step 0, the kit's docs",
+ "files": [
+  "AGENTS.md",
+  "LICENSE",
+  "README.md",
+  "docs/*.example",
+  "docs/*.json",
+  "docs/*.jsonl",
+  "docs/*.md",
+  "docs/assets/*",
+  "docs/assets/*/*",
+  "docs/cl*/*",
+  "docs/posts/*",
+  "kit/*.template.md",
+  "kit/*/*.template.md",
+  "kit/agents/*.md",
+  "kit/claude-cli/part.template.md",
+  "kit/claude/SKILL.board.md",
+  "kit/claude/kit-cards.md",
+  "kit/claude/part.template.md",
+  "kit/part.template.md",
+  "kit/skills/*/SKILL.md",
+  "step0/*.md",
+  "survey/README.md"
+ ],
+ "entries": [
+  {
+   "ask": "what a part reads first; says: confirm your stretch, add what you built with its check",
+   "read": [
+    "text:kit/part.template.md::Confirm your stretch of the map"
+   ],
+   "by": "m3-done-keeps-the-map-each-part-checks-its",
+   "was": "guides:part"
+  },
+  {
+   "ask": "the other roles' guides (orchestrator, review, clerk, runner, takeover, kit-cards), installed by install.py",
+   "read": [
+    "text:install.py::\"part.template.md\""
+   ],
+   "by": "m3-done-keeps-the-map-each-part-checks-its",
+   "was": "guides:roles"
+  },
+  {
+   "ask": "the board, memory and story skills, installed under .claude/skills and .agents/skills",
+   "read": [
+    "text:install.py::\"skills\", \"memory\", \"SKILL.md\""
+   ],
+   "by": "m3-done-keeps-the-map-each-part-checks-its",
+   "was": "skills"
+  },
+  {
+   "ask": "the kit's design principles, goals, script index, what not to break, step notes",
+   "read": [
+    "text:AGENTS.md::docs/DESIGN-PRINCIPLES.md"
+   ],
+   "by": "m3-done-keeps-the-map-each-part-checks-its",
+   "was": "docs:kit"
+  },
+  {
+   "ask": "pictures and captures that steps' posts point to",
+   "read": [
+    "docs/assets"
+   ],
+   "by": "m3-done-keeps-the-map-each-part-checks-its",
+   "was": "docs:evidence"
+  },
+  {
+   "ask": "the step 0 survey a project runs before install",
+   "read": [
+    "text:install.py::step0/survey-code.md"
+   ],
+   "by": "m3-done-keeps-the-map-each-part-checks-its",
+   "was": "step0"
+  }
+ ],
+ "pipes": [
+  {
+   "from": "install.py",
+   "to": "text:kit/part.template.md::Confirm your stretch of the map",
+   "kind": "installs",
+   "check": "text:install.py::\"part.template.md\""
+  },
+  {
+   "from": "scripts/kit.py",
+   "to": "text:kit/part.template.md::Confirm your stretch of the map",
+   "kind": "prints",
+   "check": "text:scripts/kit.py::part.md"
+  },
+  {
+   "from": "install.py",
+   "to": "text:install.py::\"part.template.md\"",
+   "kind": "installs",
+   "check": "text:install.py::\"part.template.md\""
+  },
+  {
+   "from": "install.py",
+   "to": "text:install.py::\"skills\", \"memory\", \"SKILL.md\"",
+   "kind": "installs",
+   "check": "text:install.py::\"skills\", \"memory\", \"SKILL.md\""
+  },
+  {
+   "from": "install.py",
+   "to": "text:AGENTS.md::docs/DESIGN-PRINCIPLES.md",
+   "kind": "names",
+   "check": "text:install.py::AGENTS.md"
+  },
+  {
+   "from": "README.md",
+   "to": "docs/assets",
+   "kind": "shows",
+   "check": "text:README.md::docs/assets/"
+  },
+  {
+   "from": "install.py",
+   "to": "text:install.py::step0/survey-code.md",
+   "kind": "installs",
+   "check": "text:install.py::step0/survey-code.md"
+  }
+ ],
+ "traps": [],
+ "known_false": []
+}

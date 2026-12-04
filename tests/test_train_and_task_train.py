@@ -178,14 +178,15 @@ class TrainDepths(unittest.TestCase):
         self.assertEqual(sum(s["box"] == "[x]" for s in steps), 14)
 
     def test_resume_carries_what_was_found(self):
+        # LR1: the orchestrator's resume is a bird's-eye view: no finished step's text, one line pointing to it
         out = self.kit.resume(self.tmp, db_path=self.db, alive=set())
-        self.assertIn("### Found so far", out)
-        self.assertIn("found number 14", out)
-        self.assertNotIn("found number 6", out)
-        self.assertIn("(6 earlier: `python3 -I .kit/kit.py train b --brief`)", out)
+        self.assertNotIn("Found so far", out)
+        self.assertNotIn("found number 14", out)
+        self.assertIn("- history (14 done): `python3 -I .kit/kit.py train b --zoom B15`", out)
         part = self.kit.resume_role(self.tmp, "part", post="b15", db_path=self.db)
-        self.assertIn("## Found so far on train b", part)
-        self.assertIn("found number 3", part)
+        self.assertIn("## Your train b (14 of 15 done)", part)          # LR1: the part's train from above too
+        self.assertIn("`python3 -I .kit/kit.py train b --zoom B15`", part)
+        self.assertNotIn("found number 3", part)
 
     def test_a_part_sees_what_waits_on_the_owner_on_its_train(self):
         q = {"column": "question", "status": "open"}

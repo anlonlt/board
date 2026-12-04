@@ -100,16 +100,72 @@ def main():
     ti = data.get("tool_input") or {}
     if ev == "PostToolUse" and name.endswith("create_session"):
         on_create_session(root, ti, data.get("tool_response"))
-    elif ev == "PostToolUse" and name == "ArtifactData":
+    elif ev in ("PostToolUse", "PostToolUseFailure") and name == "ArtifactData":
         # CL72: the versions and the batch outcome this reply names, read here so no session copies a number by hand
         resp = data.get("tool_response")
         err = isinstance(resp, dict) and bool(resp.get("is_error") or resp.get("isError"))
+        if ev == "PostToolUseFailure":               # BW1: a refused write arrives only here, its text in "error"
+            resp, err = data.get("error") if data.get("error") is not None else resp, True
         if kc.board_call(ti):
             try:
-                kc.seen_record(art_dir(root), ti, resp, error=err)
+                seen = kc.seen_record(art_dir(root), ti, resp, error=err)
             except (OSError, ValueError):
-                pass
+                seen = None
+            say = refused_next(ti, seen) if err and seen else ""
+            if say and retried(ti, seen):             # LS2: a refused write retried and refused again: its cause, now
+                jit = redo_now(root, BOARD_WRITE_CAUSE, data.get("session_id"))
+                say = "%s\n%s" % (say, jit) if jit else say
+            if say:
+                print(json.dumps({"hookSpecificOutput": {"hookEventName": ev, "additionalContext": say}}))
     return 0
+
+
+BOARD_WRITE_CAUSE = "another step: board write refused (a batch or pinned update met another writer)"  # kit.py's redo cause
+
+
+def retried(ti, seen):
+    """LS2: this write is a retry of one already refused (the same document refused twice or more)."""
+    key = "%s/%s" % (ti.get("collection"), ti.get("doc_id"))
+    return int((((seen or {}).get("refused") or {}).get(key) or {}).get("n") or 0) >= 2
+
+
+def redo_now(root, cause, session=None, timeout=20):
+    """LS2: the redo log's line for `cause`, said once a session (`kit.py redo jit`), or "" (none counted, said already,
+    no kit here). The kit owns the log and the once; a hook only asks."""
+    import subprocess
+    kit = os.path.join(root, ".kit", "kit.py")
+    if not os.path.isfile(kit):
+        return ""
+    a = [sys.executable, "-I", kit, "redo", "jit", "--cause", cause]
+    if session:
+        a += ["--session", str(session)]
+    try:
+        r = subprocess.run(a, cwd=root, capture_output=True, text=True, timeout=timeout)
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    return r.stdout.strip() if r.returncode == 0 else ""
+
+
+def refused_next(ti, seen):
+    """BW1: what the session does after a refused board write, said once: its own post goes again at once, pinned to the
+    version the refusal named (no re-read); a comment is never sent again (it is there already, or not this session's)."""
+    act, coll, did = str(ti.get("action") or ""), str(ti.get("collection") or ""), str(ti.get("doc_id") or "")
+    if act not in ("set", "update", "str_replace") or not did:
+        return ""
+    rec = ((seen or {}).get("refused") or {}).get("%s/%s" % (coll, did)) or {}
+    if coll.endswith("/comments"):
+        return ("BOARD: the Artifact refused comment %s (it is there already): the kit never sends it again; do not "
+                "retry it by hand." % did)
+    if not coll.endswith("/posts"):
+        return ""
+    if int(rec.get("n") or 0) >= 2:
+        return ("BOARD: post %s was refused twice; `python3 -I .kit/kit.py artifact post %s --again` re-reads it once "
+                "more." % (did, did))
+    cur = rec.get("current")
+    return ("BOARD: post %s was written by another session (%s): run `python3 -I .kit/kit.py artifact post %s` now: it "
+            "sends only your changed fields, %s, with no re-read." % (
+                did, "now at version %s" % cur if cur else "its version not named", did,
+                "pinned to version %s" % cur if cur else "after one read of that document"))
 
 
 if __name__ == "__main__":
