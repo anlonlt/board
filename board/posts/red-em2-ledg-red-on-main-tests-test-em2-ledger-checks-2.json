@@ -1,6 +1,19 @@
 {
- "body": "F99 has no check: giving the 'branch behind the trunk' theme one live checked entry",
+ "artifacts": [
+  ".board/map/modules/memory.json",
+  "scripts/kit.py",
+  "tests/test_red_em2_behind_trunk.py"
+ ],
+ "bars": [
+  "22 of 22 tests pass in the EM2 suite and the new guard suite on main merged (17 of 17 EM2 alone on main 433cfac2)",
+  "4 of 4 refusal kinds that done counts have exactly one live checked entry",
+  "0 ledger lines added by 12 behind-the-trunk refusals on a copy of the real ledger",
+  "2 of 5 new tests fail when the kit change is reverted (the rest read the ledger, which is main's)"
+ ],
+ "body": "The ledger check is green on main: RED-LR1 already gave the unchecked line (F99) its check while I worked, and I kept that fix. I added one guard so it cannot come back: each kind of refusal that done counts must have a live ledger entry naming its check, or a test fails before it reaches main.\n\n### Cause\n- 7f1878c3 (RED-LR1's done, redo row) appended F99 to the ledger with no check, theme branch behind the trunk.\n- done counts refusals of four kinds by themselves; record_refusal skips the ledger only when a live entry of that theme names a check. EM2 had archived the previous entry of this theme (F84) into F47, whose theme is conflict with the trunk, so this theme had none and each such refusal wrote an open line (F84 on 2026-12-02, F99 on 2026-12-04).\n\n### What landed\n- RED-LR1 (433cfac2) set F99's check to the done trunk-merge test while this step ran; this branch keeps main's ledger as it is (a second entry of my own was dropped at the merge).\n- Kit: the four counted kinds are one named constant, DONE_COUNTED_KINDS.\n- Guard: tests/test_red_em2_behind_trunk.py. I1: the F99 refusal on a copy of the real ledger adds no line; stress: four wordings across twelve steps add none, and with the theme's entry archived the refusal is logged again. I2: each counted kind has one live entry naming a check that exists; stress: other spellings find the same entry. I4: EM2's I1 cases pass on the real ledger.\n- The red suite itself was not touched.",
  "branch": "red-em2-ledger-checks-2",
+ "breaks": "revert 68a1da9d",
+ "check": "python3 -m unittest tests.test_red_em2_behind_trunk tests.test_em2_ledger_checks -v",
  "checkpoint": {
   "at": "2026-12-04T11:52:07Z",
   "branch": "red-em2-ledger-checks-2",
@@ -17,6 +30,7 @@
   "bytes": 14434
  },
  "from": "orchestrator",
+ "handoff": "- DONE_COUNTED_KINDS in the kit lists the refusal kinds done counts; adding one there needs a live ledger entry of that theme naming its check (tests/test_red_em2_behind_trunk.py refuses it otherwise).\n- F99's title is still the raw refusal text; a ledger tidy-up could reword it (not needed for green).",
  "held": {
   "at": "2026-12-04T11:42:21Z",
   "by": "session_01AE1HGgpYErB55ah9WMB1fz",
@@ -76,6 +90,9 @@
  "landed": "68a1da9d5453237b65a4819e1fe946ac705ec485",
  "landed_at": "2026-12-04T11:49:04Z",
  "launched_at": "2026-12-04T11:48:10Z",
+ "not_checked": [
+  "review redirects with a brand-new kind still add one open line by design (M10 counts a new kind until it has its check): case I3, outside"
+ ],
  "orchestrator": "session_01AE1HGgpYErB55ah9WMB1fz",
  "orchestrator_device": "web",
  "orchestrator_name": "session_01AE1HGgpYErB55ah9WMB1fz",
@@ -91,7 +108,8 @@
  "task": "Goal: `tests/test_em2_ledger_checks.py` fails on main at d1b59439b, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_em2_ledger_checks.py",
  "train": "green-main",
- "updated_at": "2026-12-04T11:52:07Z",
+ "updated_at": "2026-12-04T12:04:50Z",
+ "verdict": "Green on main: F99 was a branch-behind-the-trunk refusal logged with no check (RED-LR1 fixed it in place); a new guard test now holds every refusal kind done counts to a checked ledger entry.",
  "work_branch": "main",
  "working_by": "owner"
 }
