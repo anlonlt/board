@@ -5,7 +5,7 @@
  "damage": "tests/test_cl16_board_in_git.py is red on main (found by a test run, CL85)",
  "from": "orchestrator",
  "held": {
-  "at": "2026-12-04T18:31:07Z",
+  "at": "2026-12-04T18:31:16Z",
   "by": "session_01AE1HGk8DwxJjE5M23KmP6t",
   "why": "folded into CU1 (one pass, the owner 2026-12-04, orch6-one-pass-1342): CU1 is running every suite on main and finishes only at 0 failed"
  },
