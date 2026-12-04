@@ -73,10 +73,26 @@ def push(*a):
     for i in range(5):
         r = git("push", *a)
         if r.returncode == 0:
+            redo_push(0, "")
             return True
         time.sleep(2 ** i)
-    print((r.stderr or r.stdout).strip()[-300:])
+    why = (r.stderr or r.stdout).strip()[-300:]
+    print(why)
+    redo_push(1, why or "push refused")
     return False
+
+
+def redo_push(code, why):
+    """RF1: the redo log hears the push's real result (`landing.py redo-push`): a refused push remembered, the push
+    that passes next written as one row. Best effort: never changes the end of the session."""
+    lp = os.path.join(ROOT, ".kit", "landing.py")
+    if not os.path.isfile(lp):
+        return
+    try:
+        subprocess.run([sys.executable, "-I", lp, "redo-push", str(code)] + ([why] if why else []), cwd=ROOT,
+                       capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        pass
 
 
 def waits_for_review(branch):
@@ -188,7 +204,12 @@ def main(argv=None):
                 return 1
             if branch != trunk and not push("origin", branch):
                 return 1
-        if git("push", "origin", "HEAD:" + trunk).returncode == 0:
+        tp = git("push", "origin", "HEAD:" + trunk)
+        if tp.returncode:                             # RF1: a refused trunk push is a redo too
+            redo_push(1, (tp.stderr or tp.stdout).strip()[-300:] or "push to %s refused" % trunk)
+        else:
+            redo_push(0, "")
+        if tp.returncode == 0:
             print("end-session: %s is at %s" % (trunk, git("rev-parse", "--short", "HEAD").stdout.strip()))
             if branch != trunk and branch not in KEEP and not k.get("keep_branches"):
                 # CL38 (the owner's Like, o54-branches-0225): the branch is on the trunk now, every commit of it;

@@ -60,11 +60,26 @@ def push(root):
             last = str(e)
             continue
         if r.returncode == 0:
+            redo_push(root, 0, "")
             return "branch %s to origin" % br, ""
         last = " ".join((r.stderr or r.stdout or "").strip().split())[-300:] or "git push failed"
         if "rejected" in last or "pre-push" in last:
             break                                        # a refusal, not the network: retrying changes nothing
+    redo_push(root, 1, last)
     return False, last
+
+
+def redo_push(root, code, why):
+    """RF1: the redo log hears the push's real result (`landing.py redo-push`): refused, remembered; passed after a
+    refusal, one row. Best effort, never changes the hook's verdict."""
+    lp = os.path.join(root, ".kit", "landing.py")
+    if not os.path.isfile(lp):
+        return
+    try:
+        subprocess.run([sys.executable, "-I", lp, "redo-push", str(code)] + ([why] if why else []), cwd=root,
+                       capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        pass
 
 
 def hook_written(root, data, dirty):

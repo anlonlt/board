@@ -947,7 +947,8 @@ def redo_push(rc, txt, root=None):
     kit = os.path.join(root, ".kit", "kit.py")
     if not os.path.isfile(kit) or os.environ.get("KIT_NO_REDO"):
         return None
-    step = recorded_step(root) or out("rev-parse", "--abbrev-ref", "HEAD") or "board"
+    step = recorded_step(root) or (subprocess.run(["git", "-C", root, "rev-parse", "--abbrev-ref", "HEAD"],
+                                                  capture_output=True, text=True).stdout.strip()) or "board"
     if rc == 0 and not glob.glob(os.path.join(root, ".kit", "run", "redo", "*.push.json")):
         return None                                    # nothing refused before: no kit call on an ordinary push
     a = [sys.executable, "-I", kit, "redo", "refused" if rc else "passed", "--cmd", "push", "--post", step]
@@ -1017,8 +1018,17 @@ def main(argv=None):
         rc, txt = pre_push(sys.stdin.read().splitlines())
         if txt:
             print(txt, file=sys.stderr)
-        redo_push(rc, txt)
+        # RF1: no redo call here: pre-push runs before the remote answers (and refuses nothing since 854a059d); the
+        # kit's own pushes (the stop hook's, end_session's) call `redo-push` with the push's real result
         return rc
+    elif cmd == "redo-push" and len(a) > 1:
+        # RF1: `landing.py redo-push <git's exit code> [git's words]`: a refused push remembered, the next one passing logged
+        try:
+            code = int(a[1])
+        except ValueError:
+            code = 1
+        redo_push(code, " ".join(a[2:]) or ("push refused" if code else ""))
+        return 0
     elif cmd == "setup":
         rc, txt = setup()
     elif cmd == "wip" and len(a) > 1:
