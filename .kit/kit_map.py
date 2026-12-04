@@ -30,8 +30,14 @@ import subprocess
 import sys
 import time
 
+# signal: `kit.py map <domain>` renders any domain whole on demand; the overview stops at 60 lines so its first read
+# fits one screen
 MAX_OVERVIEW = 60          # lines: one screen
+# measured: 2026-12-04, 15 of 333 code files here are longer than 1500 lines (git ls-files *.py *.js *.html; p90 589):
+# those are read in parts
 BIG_FILE = 1500            # lines: a file too big to read whole
+# measured: 2026-12-04, tracked files past 400,000 bytes here: the minified pdf.worker (1.09 MB) and scripts/kit.py
+# (854 KB) (git ls-files): the one hand-written file past it is kit.py
 MAX_PARSE = 400_000        # characters: above, a bundle or minified file, counted but not parsed
 PY_EXT = (".py",)
 TS_EXT = (".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs")
@@ -629,6 +635,8 @@ TEXT_EXT = (".txt", ".rst", ".org", ".html", ".htm", ".csv", ".tsv", ".json", ".
 SCRIPT_EXT = (".py", ".r", ".jl", ".m", ".sh", ".ipynb", ".do", ".sas")
 DATA_EXT = (".csv", ".tsv", ".xlsx", ".xls", ".parquet", ".json", ".rds", ".rdata", ".dta", ".sav", ".feather", ".h5")
 IMG_EXT = (".png", ".jpg", ".jpeg", ".svg", ".pdf", ".eps", ".gif", ".tif", ".tiff", ".webp")
+# measured: 2026-12-04, this repo's largest tracked file is 1.2 MB, p99 854 KB (692 files, git ls-files): a data file
+# past 20 MiB is counted, never opened whole
 BIG_BYTES = 20 * 1024 * 1024   # a binary or data file this size is too big to open whole
 PERSONAL_PATH_RE = re.compile(r"(?i)([a-z]:\\\\?users\\\\?[^\\\"]+|/users/[^/\"]+|/home/[^/\"]+|\\\\?desktop\\\\?|"
                               r"\\\\?downloads\\\\?|onedrive\s*-\s*personal|my documents|\\\\?documents\\\\)")
@@ -1349,6 +1357,8 @@ def folder_reader(root, all_files, cfg, taken=()):
 
 ADDED_REL = ".board/map/modules"   # MAP6: the domain modules (map-added.json folded into them)
 EXTERNAL_DOMAIN = "external"
+# signal: a module's anchors are checked live at every `map --check` and done; CONFIRM_DAYS 14 only lists an entry no
+# step has confirmed in two weeks of steps
 CONFIRM_DAYS = 14
 CHECK_KINDS = ("contains", "exists", "run", "probe")
 EXTERNAL_KINDS = ("runner", "external-cli", "browser-profile", "git-remote", "external-service", "external-datasource",
@@ -2958,6 +2968,7 @@ def run_generators(root, out, gens, facts, areas_index):
         t0 = time.time()
         try:
             r = subprocess.run(g["run"], shell=True, cwd=root, capture_output=True, text=True,
+                               # signal: the reader's own exit decides; the timeout only stops a reader that hangs
                                timeout=int(g.get("timeout", 300)))
             rc, text = r.returncode, (r.stdout + ("\n" + r.stderr if r.stderr.strip() else ""))
         except (OSError, subprocess.SubprocessError) as e:

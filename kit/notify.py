@@ -30,7 +30,7 @@ TEXT = {"en": {"todo": "To do", "question": "Waiting on you", "post": "A post ne
                "orchestrator_msg": "Un message dans Demander à l'orchestrateur.", "artifact": "Tableau Claude", "local": "Tableau local"}}
 COLS = ("todo", "question")
 # measured: 2026-12-04, the board's events come p90 10.7 minutes apart while people work, the longest gap 158 minutes
-# (1093 timestamps; ML board_gaps): a notice older than an hour is about an earlier stretch of work
+# (1093 timestamps; measure_limits.py board_gaps): a notice older than an hour is about an earlier stretch of work
 FRESH_S = 3600
 
 

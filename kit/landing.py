@@ -237,7 +237,7 @@ def land_message(s, pid):
 # ---------------------------------------------------------------- CL85: land never turns the trunk red
 SUITE_FILE = re.compile(r"(?:^|/)test_[^/]*\.(?:py|js)$")
 # measured: the owner's rule D5 (ledger, 2026-11-29) after a 20-minute test run; the full suite run on 2026-12-04
-# timed each suite (scripts/run_all_tests.py writes .kit/run/tests.json; ML suites)
+# timed each suite (scripts/run_all_tests.py writes .kit/run/tests.json; measure_limits.py suites)
 SUITE_MAX_S = 600                       # the owner's rule (ledger, 2026-11-29): a suite over 10 minutes alone is refused
 
 

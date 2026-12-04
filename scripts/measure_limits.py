@@ -47,6 +47,7 @@ def dist(xs, nd=1):
 
 
 def _git(*a, root=ROOT):
+    # signal: git's own exit decides; the timeout only stops a git read that hangs
     return subprocess.run(["git"] + list(a), cwd=root, capture_output=True, text=True, timeout=120).stdout
 
 

@@ -216,7 +216,7 @@ class MCPServer:
         try:
             with open(os.path.join(self.root, ".kit", "config.json"), encoding="utf-8") as fh:
                 # measured: 2026-12-04, the board changes inside 92 of 100 fifteen-minute stretches while people work
-                # (1093 timestamps; ML board_gaps): a brief older than 15 minutes has most likely missed a change
+                # (1093 timestamps; measure_limits.py board_gaps): a brief older than 15 minutes has most likely missed a change
                 cap = float(((json.load(fh).get("kit") or {}).get("brief") or {}).get("max_age_min", 15))
         except (OSError, ValueError, TypeError, AttributeError):
             cap = 15.0

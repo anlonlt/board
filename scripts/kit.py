@@ -917,7 +917,7 @@ def publish(m, url=None, db_path=None, branch=None, token=None, at=None):
 # in the background, at most once a minute, a final one at the end of a session guaranteed, never blocking the tool
 # on the network (a refused or failed push is retried at the next sync and said once). A push that git refused
 # because the other side moved is merged post by post (the newer updated_at wins; nothing is lost), then pushed again.
-# measured: 2026-12-04, the board's events come p50 0.7 minutes apart while people work (1093 timestamps; ML
+# measured: 2026-12-04, the board's events come p50 0.7 minutes apart while people work (1093 timestamps; measure_limits.py
 # board_gaps): syncing at most once a minute gathers a burst of writes into one push
 MIRROR_DEBOUNCE_S = 60
 
@@ -1685,7 +1685,7 @@ def _art_dir():
 
 
 LEADER_FILE = "board/leader.json"
-# measured: 2026-12-04, the board's events come p90 10.7 minutes apart, the longest gap 158 minutes (ML board_gaps): a
+# measured: 2026-12-04, the board's events come p90 10.7 minutes apart, the longest gap 158 minutes (measure_limits.py board_gaps): a
 # leader with no sign for 60 minutes (about 6 p90 gaps) has stopped
 LEADER_TTL_MIN = 60
 LOCAL_RUNNERS = ("agy", "claude-cli", "cli", "local", "computer")
@@ -2378,7 +2378,7 @@ def read_due():
     k = _kit_config().get("kit") or {}
     try:
         # measured: 2026-12-04, the board changes inside 92 of 100 fifteen-minute stretches while people work (1093
-        # timestamps; ML board_gaps): an Artifact copy older than 15 minutes has most likely missed a change
+        # timestamps; measure_limits.py board_gaps): an Artifact copy older than 15 minutes has most likely missed a change
         cap = float(((k.get("artifact") if isinstance(k.get("artifact"), dict) else {}) or {}).get("fresh_min", 15))
     except (TypeError, ValueError):
         cap = 15.0
@@ -5800,7 +5800,7 @@ def record_refusal(pid, text, kind=None, root=None):
 # in the memory (.board/memory/redo/<step>.jsonl, one file a step so two branches never write the same file; union
 # merge); resume shows the week's redo by cause first; a cause seen twice becomes a step by itself (M10's count).
 REDO_FAULTS = ("its own", "main red", "another step", "the orchestrator", "the kit")
-# measured: 2026-12-04, 42 of 71 redo episodes took 2 or more refusals, 25 took 3 or more (redo log; ML redo): the
+# measured: 2026-12-04, 42 of 71 redo episodes took 2 or more refusals, 25 took 3 or more (redo log; measure_limits.py redo): the
 # second redo of one cause is the point where a step pays
 REDO_RAISE = 2                                       # the second redo of one cause plans its step: never a third
 REDO_FAULT_RX = (                                    # first match wins; nothing matched: the part's own
@@ -7436,7 +7436,7 @@ def done(pid, db_path=None, root=None):
     p = _get_post(pid, db_path=db_path) or p
     k = _kit_config().get("kit") or {}
     root = root or ROOT
-    # measured: 2026-12-04, step post bodies run p50 1843, p90 4246 characters (215 posts on the board; ML bodies):
+    # measured: 2026-12-04, step post bodies run p50 1843, p90 4246 characters (215 posts on the board; measure_limits.py bodies):
     # the nudge goes to the longest tenth
     err, warn = check_done(p, root=root, body_max=int(k.get("post_body_max", 1500)))
     e_a, n_a = check_asked(p, db_path=db_path)
@@ -8201,14 +8201,12 @@ def _step_board(train, posts, board=None):
 
 
 # measured: 2026-12-04, trains on the board hold p50 4, p90 20 steps; 5 of 23 hold more than 12 (cli 46, green-main
-# 39, memory 20, board-data 20; ML trains), the ones the owner called several goals (2026-11-26); TRAIN_MAX_DAYS 4:
-# trains run p50 3.2 days, 7 of 15 longer; STALE_STEP_HOURS 24: a step branch's longest quiet stretch is 4.1 h (197
-# checkpoint gaps, ML step_quiet), so a working part is never called gone
+# 39, memory 20, board-data 20; measure_limits.py trains), the ones the owner called several goals (2026-11-26)
 TRAIN_MAX_STEPS = 12     # a train is one goal: past this many steps it is several (the owner, 2026-11-26: `cli` held 46)
-# measured: 2026-12-04, trains on the board run p50 3.2, p90 11.6 days; 7 of 15 longer than 4 (ML trains): the notice
+# measured: 2026-12-04, trains on the board run p50 3.2, p90 11.6 days; 7 of 15 longer than 4 (measure_limits.py trains): the notice
 # goes to the long half, with its open steps
 TRAIN_MAX_DAYS = 4       # a train open longer than this, with steps still open, says so to the orchestrator
-# measured: 2026-12-04, a step branch's longest quiet stretch is 4.1 h, p90 0.41 h (197 checkpoint gaps in git; ML
+# measured: 2026-12-04, a step branch's longest quiet stretch is 4.1 h, p90 0.41 h (197 checkpoint gaps in git; measure_limits.py
 # step_quiet): 24 h never calls a working part gone
 STALE_STEP_HOURS = 24    # a step "in progress" with no change for this long: its session is likely gone
 
@@ -8458,7 +8456,7 @@ def train_lines(posts, now=None):
     return res
 
 
-# measured: 2026-12-04, steps with pieces hold p50 4, p90 6 (113 steps on the board; ML pieces); 4 hold more (CL44
+# measured: 2026-12-04, steps with pieces hold p50 4, p90 6 (113 steps on the board; measure_limits.py pieces); 4 hold more (CL44
 # held 14 unrelated items, 2026-11-26)
 SPLIT_MAX_PIECES = 6     # more pieces than this in one step: split it (the owner, 2026-11-26: CL44 held 14 unrelated items)
 # signal: the step's own files decide: groups that share no file can run in parallel; past 2 groups the split is
@@ -9772,7 +9770,7 @@ def _launch_posts(post):
 # The runners `kit.py launch` starts itself; any other (lmarena, claude-chrome, owner...) takes the step as its card.
 LAUNCH_RUNNERS = ("", "agy", "claude", "claude-cli", "claude-web", "cli", "web", "local", "computer", "cloud", "scheduled")
 # measured: 2026-12-04, the board's events come p90 10.7 minutes apart while people work, and step branches get a
-# checkpoint p90 every 0.41 h (ML board_gaps, step_quiet): 30 minutes with no sign is past both
+# checkpoint p90 every 0.41 h (measure_limits.py board_gaps, step_quiet): 30 minutes with no sign is past both
 CLAIM_MIN = 30           # a session that gave no sign of life for this long is quiet (as in resume)
 
 
@@ -10719,7 +10717,7 @@ def step_complete(pid, db_path=None, cli=None, land_bg=False):
         out["reviews"].append(msg)
         if rc == 0 and "NOT STARTED" not in msg and "already started" not in msg and not os.environ.get("KIT_NO_LAUNCH"):
             _board_write("update", "posts", pid, {"review_started": _now_z()})    # on the post: the next orchestrator sees it
-    # measured: 2026-12-04, a train holds p50 4 steps (23 trains on the board; ML trains): one cross-review per 4
+    # measured: 2026-12-04, a train holds p50 4 steps (23 trains on the board; measure_limits.py trains): one cross-review per 4
     # steps reviews a median train once
     train, every = p.get("train"), int(rv.get("train_every", 4) or 0)
     if train and every > 0:
@@ -11672,6 +11670,12 @@ def resume(m, db_path=None, alive=None, cli=None, session=None, now=None):
 # comments, other writers), or one line; `--full` prints it whole. The first resume of a session, a hand-over (a new
 # generation in .kit/handover-<role>.gen) and a takeover (a new session id) print it whole; a compaction clears the
 # session's state (kit_session_start.py), so the summary-holder reads it whole again.
+# measured: 2026-12-04, the usage ledger's full orchestrator resumes (a session's first, 4 characters a token): 22,008
+# 18,684, 20,180, 21,432, 16,364 bytes (11-27 to 12-04); a part's first resume p50 8,836, max 12,456 (93 sessions;
+# measure_limits.py resume): no resume is larger than the largest one a session has worked from (R18: LR1's 20,000
+# had no measurement behind it; half the real ones were past it). On 2026-12-04 the live board's resume is 22,633: past it, so its
+# suite is red on main until resume is trimmed again.
+RESUME_MAX_BYTES = 22008
 RESUME_DELTA_ROLES = (None, "orchestrator")
 
 

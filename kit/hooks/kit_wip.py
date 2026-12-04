@@ -48,7 +48,7 @@ def main():
             if age is None:                      # the first call starts the clock
                 os.makedirs(os.path.dirname(stamp), exist_ok=True)
                 open(stamp, "w").close()
-            # measured: 2026-12-04, step branches get a checkpoint p50 every 0.08 h, p90 0.41 h (197 gaps in git; ML
+            # measured: 2026-12-04, step branches get a checkpoint p50 every 0.08 h, p90 0.41 h (197 gaps in git; measure_limits.py
             # step_quiet): a save every 5 minutes loses at most one median stretch of work
             if stop or (age is not None and age >= 60 * float(k.get("wip_minutes") or 5)):
                 os.utime(stamp, None)

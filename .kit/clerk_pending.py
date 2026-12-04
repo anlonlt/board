@@ -36,6 +36,8 @@ if os.path.exists(_cfg):
         _c = json.load(_fh)
     OWNER = _c.get("fields", {}).get("owner", OWNER)
     CLERK_NAME = _c.get("fields", {}).get("clerk", CLERK_NAME)
+    # measured: 2026-12-04, the board's events come p50 0.7, p90 10.7 minutes apart while people work (1093
+    # timestamps; measure_limits.py board_gaps): a comment waits 5 minutes for its session before the clerk forwards it
     WAIT = timedelta(minutes=_c.get("kit", {}).get("clerk", {}).get("wait_minutes", 5))
 
 

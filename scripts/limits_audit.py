@@ -12,6 +12,7 @@ What counts as a limit (each kind has its test in tests/test_ms1_measured_limits
   const     a named number: an UPPER_CASE name set to a number (or arithmetic of numbers), at module or class level
   leaf      a number inside an UPPER_CASE dict whose key reads like a limit (DEFAULT_KIT's context_limit_k: 380)
   fallback  a config read's numeric fallback: `.get("wait_minutes", 5)`, `.get("check_timeout_s") or 900`
+  param     a function's numeric default for a limit-named parameter: `def check_done(p, body_max=1500)`
   config    a number in .kit/config.json: sourced when it equals a sourced default of the same key, or when
             kit.measured["<dotted path>"] says where it was measured
   timeout   a literal `timeout=N` on a call: the ones already there are a frozen count per file
@@ -72,27 +73,18 @@ def judge(tag, text):
 
 
 def shipped_files(root=ROOT):
-    """The kit's code: every source file the install copies (it has a byte-equal copy under .kit/ .claude/ .agents/),
+    """The kit's code: every source file under scripts/ or kit/ the install copies (a file of that name is installed
+    under .kit/ .claude/ .agents/),
     plus install.py and the test runner. Tests are not limits of the kit."""
     fs = subprocess.run(["git", "ls-files", "*.py"], cwd=root, capture_output=True, text=True).stdout.split()
     if not fs:      # a copy with no git (a test fixture): every .py under it
         fs = [os.path.relpath(os.path.join(d, f), root) for d, _, n in os.walk(root) for f in n if f.endswith(".py")]
-    blobs = {}
-    for f in fs:
-        if f.startswith(INSTALLED):
-            try:
-                blobs[open(os.path.join(root, f), "rb").read()] = f
-            except OSError:
-                pass
+    names = {os.path.basename(f) for f in fs if f.startswith(INSTALLED)}
     out = []
     for f in fs:
         if f.startswith(INSTALLED) or f.startswith("tests/") or os.path.basename(f).startswith("test_"):
             continue
-        try:
-            body = open(os.path.join(root, f), "rb").read()
-        except OSError:
-            continue
-        if f in EXTRA or body in blobs:
+        if f in EXTRA or (f.startswith(("scripts/", "kit/")) and os.path.basename(f) in names):
             out.append(f)
     return sorted(set(out))
 
@@ -213,6 +205,15 @@ def scan_source(path, src):
                     tag, text = source_at(lines, comments, kw.value.lineno, kw.value.lineno)
                     timeouts.append({"file": path, "line": kw.value.lineno, "value": _num(kw.value),
                                      "ok": judge(tag, text)[0]})
+        elif isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            a = n.args
+            pos = a.posonlyargs + a.args
+            pairs = list(zip(pos[len(pos) - len(a.defaults):], a.defaults)) + \
+                [(x, d) for x, d in zip(a.kwonlyargs, a.kw_defaults) if d is not None]
+            for arg, d in pairs:
+                v = _num(d)
+                if v not in (None, 0) and LIMIT_KEY.search(arg.arg):
+                    add(d, "param", "%s(%s=)" % (n.name, arg.arg), v, first=n.lineno, last=d.end_lineno)
         elif isinstance(n, ast.BoolOp) and isinstance(n.op, ast.Or) and len(n.values) >= 2:
             v = _num(n.values[-1])
             key = next((_key_of(x) for x in reversed(n.values[:-1]) if _key_of(x)), None)

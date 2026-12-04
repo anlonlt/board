@@ -499,7 +499,11 @@ def parse_transcript(path, conf=None, depth=0):
 
 # ---------------------------------------------------------------- M6: what each command costs
 
+# measured: 2026-12-04, the usage ledger's longest session holds fewer command results than 600 (171 rows on branch
+# kit-usage); the totals per command keep every result
 SEQ_KEEP = 600            # the command sequence kept on a row (the first N results)
+# signal: the API's counted tokens decide every session's tokens and cost; this only splits a command's share by its
+# characters
 CHARS_PER_TOKEN = 4.0     # the estimate: a token is about 4 characters of English or code
 _LEAD = re.compile(r"^\s*(?:(?:cd|export|source|\.)\s+[^&;|]*?(?:&&|;)\s*|[A-Z_][A-Z0-9_]*=\S*\s+)+")
 

@@ -56,7 +56,7 @@ HOOKS = ["kit_web_save.py", "kit_config.py", "kit_guard.py", "kit_session_start.
 MESSAGE_GUARD = "kit_say_it_once.py"
 SEND_TOOLS = "mcp__claude-code-remote__send_message|SendMessage"
 # measured: 2026-12-04, the owner's own board comments run p50 104, p90 263 characters (87 comments); sessions' chat
-# messages p50 130 (usage ledger, 140 sessions; ML messages): 200 holds a message as long as the ones he writes
+# messages p50 130 (usage ledger, 140 sessions; measure_limits.py messages): 200 holds a message as long as the ones he writes
 MESSAGE_CEILING = 200   # CL38: kit_say_it_once.py's ceiling; a config limit above it is lowered at install/--update
 GUARD_HOOKS = ("kit_orchestrator_guard.py", "kit_brief_guard.py", "kit_board_guard.py", "kit_task_train.py",
                "kit_cards_reminder.py")
@@ -100,7 +100,7 @@ DEFAULT_KIT = {
     "mode": "local",
     "talk_language": "English",
     # measured: 2026-12-04, the owner's own board comments run p50 104, p90 263 characters (87 comments), sessions'
-    # chat messages p50 130 (usage ledger, 140 sessions; ML messages): message_chars and done_message_chars 200 hold a
+    # chat messages p50 130 (usage ledger, 140 sessions; measure_limits.py messages): message_chars and done_message_chars 200 hold a
     # message as long as his; chat_answer_chars 600 holds what an agent's median board comment holds (p50 597 of 349)
     "limits": {"message_chars": 200, "done_message_chars": 200, "chat_answer_chars": 600},
     "guard": {"never_add": ["*.keystore", "*.jks", "*.pem", ".env", "keystore.properties"], "allow_add": []},
@@ -109,13 +109,13 @@ DEFAULT_KIT = {
     # ~150k, so a lower limit spends half of each session getting going; past ~400k every turn re-reads too much), the
     # clerk at 80k (its takeover is a 1k prompt, and every wake re-reads its whole context: small is cheap).
     # measured: 2026-12-04, orchestrator context peaks in the usage ledger p50 406k, max 576k; 13 of 15 sessions went
-    # past 380k (ML context): the hand-over fires; the clerk's 80k sits above every clerk wake (its prompt is 1k) and
+    # past 380k (measure_limits.py context): the hand-over fires; the clerk's 80k sits above every clerk wake (its prompt is 1k) and
     # below the review sessions' p50 164k (31)
     "orchestrator": {"context_limit_k": 380},
     # Reviews (kit.py review_mode): 'milestone' (the default, scripts/kit.py REVIEW_AUTO_DEFAULT) = batched train
     # cross-review every train_every steps, and a step of its own only when it is a milestone (`step new --milestone`,
     # review_auto: true); 'all' = every completed step + cross-review; 'off' = none.
-    # measured: 2026-12-04, a train holds p50 4 steps (23 trains on the board; ML trains): one cross-review per 4
+    # measured: 2026-12-04, a train holds p50 4 steps (23 trains on the board; measure_limits.py trains): one cross-review per 4
     # steps reviews a median train once, at its end
     "review": {"auto": _review_auto_default(), "train_every": 4},
     # Memory (M8): an entry nobody confirmed for longer than this goes to a review list on the board, never deleted.
@@ -124,13 +124,13 @@ DEFAULT_KIT = {
     # unchecked ones
     "memory": {"review_days": 90},
     # Above this a post body gets a nudge from `kit.py done` (never an error: the post is where the detail goes).
-    # measured: 2026-12-04, step post bodies run p50 1843, p90 4246 characters (215 posts on the board; ML bodies):
+    # measured: 2026-12-04, step post bodies run p50 1843, p90 4246 characters (215 posts on the board; measure_limits.py bodies):
     # the nudge goes to the longest tenth, not to most posts (1500 nudged 123 of 215)
     "post_body_max": 1500,
     # measured: 2026-12-04, the board's events come p50 0.7, p90 10.7 minutes apart while people work (1093
-    # timestamps; ML board_gaps): the clerk forwards a comment after 5 minutes, inside the p90 gap;
+    # timestamps; measure_limits.py board_gaps): the clerk forwards a comment after 5 minutes, inside the p90 gap;
     # orchestrator_idle_minutes 30 is about 3 p90 gaps with no sign of the orchestrator; the clerk's context_limit_k
-    # 80k sits above its 1k prompt and below the review sessions' p50 164k (usage ledger, ML context)
+    # 80k sits above its 1k prompt and below the review sessions' p50 164k (usage ledger, measure_limits.py context)
     "clerk": {"wait_minutes": 5, "context_limit_k": 80, "orchestrator_idle_minutes": 30},
     # agy subagent model tiers: clerk only forwards (flash_lite), cards runs scripts (flash),
     # orchestrator/parts/consultant inherit the session model so the reviewer is never a lesser model than the author.
@@ -668,7 +668,7 @@ def render(text, c):
             "TALK": c["language"]["talk"], "MAIN_BRANCH": k["main_branch"],
             "WAIT": str(k["clerk"]["wait_minutes"]),
             # measured: 2026-12-04, the board's events come p90 10.7 minutes apart while people work (1093 timestamps;
-            # ML board_gaps): 30 minutes is about 3 p90 gaps with no sign of the orchestrator
+            # measure_limits.py board_gaps): 30 minutes is about 3 p90 gaps with no sign of the orchestrator
             "ORCH_IDLE": str(k["clerk"].get("orchestrator_idle_minutes", 30)),
             "REPO_LINE": ((", `environment_id: \"%s\"` (CL39: the environment holding every repo; never add_repo)"
                            % (k.get("web_env") or {})["environment_id"]) if (k.get("web_env") or {}).get("on")

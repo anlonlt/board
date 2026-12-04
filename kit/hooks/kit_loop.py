@@ -52,7 +52,7 @@ CYCLE_REPS = 3            # a block of 2..CYCLE_MAX calls repeated this many tim
 CYCLE_MAX = 6
 # measured: LG1 replayed the real loops (post lg1-any-loop-is-caught-measured-on-the-real, scripts/loop_replay.py): 43
 # of 43 caught at or before they were noticed, 1 false fire in 24 normal sessions, with this value; 21 trunk chases;
-# git 2026-12-04: 17 of 68 branches merged the trunk 3+ times within 120 min (ML trunk_merges)
+# git 2026-12-04: 17 of 68 branches merged the trunk 3+ times within 120 min (measure_limits.py trunk_merges)
 TRUNK_MERGES = 3
 # measured: LG1 replayed the real loops (post lg1-any-loop-is-caught-measured-on-the-real, scripts/loop_replay.py): 43
 # of 43 caught at or before they were noticed, 1 false fire in 24 normal sessions, with this value; the trunk chases

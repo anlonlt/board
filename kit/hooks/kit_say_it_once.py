@@ -30,7 +30,7 @@ from kit_config import config, in_setup, is_claude_payload, limit  # noqa: E402
 
 FORWARD = "Board comment from the owner"
 # measured: 2026-12-04, the owner's own board comments run p50 104, p90 263 characters (87 comments); sessions' chat
-# messages p50 130 (usage ledger, 140 sessions; ML messages): 200 holds a message as long as the ones he writes
+# messages p50 130 (usage ledger, 140 sessions; measure_limits.py messages): 200 holds a message as long as the ones he writes
 MESSAGE_CEILING = 200
 TABLE_RE = re.compile(r"^\s*\|.*\|\s*$", re.M)
 QUOTE_RE = re.compile(r"^\s*>", re.M)
