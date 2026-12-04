@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T12:15:34Z",
+ "created_at": "2026-12-04T12:17:12Z",
  "rows": [
   {
    "also": [],
@@ -373,7 +373,8 @@
    "children": [
     "LS1",
     "LS2",
-    "RA1"
+    "RA1",
+    "RG2"
    ],
    "parent": "",
    "part": "P-lean-start",
@@ -2506,8 +2507,19 @@
    "session": "",
    "state": "idle",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-lean-start",
+   "part": "RG2",
+   "post": "rg2-the-cut-resume-guard-applies-only-to-a-s",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T12:15:34Z"
+ "updated_at": "2026-12-04T12:17:12Z"
 }
