@@ -25,6 +25,7 @@ The kit's suite passed CL29's compact while Harmonize's story checker went red. 
 roles: part
 files: kit/*, .kit/*, scripts/kit.py, install.py, *board*.py, *artifact*.py, *mirror*.py
 from: CL28
+check: test:tests/test_cl28_brief.py::CommandIndex
 `kit.py commands <word>` for each thing the task touches; CL28 rebuilt what `resume` and `artifact load` already did.
 
 ## K4: A post changed only on the local copy is not on the board
@@ -37,7 +38,7 @@ With an Artifact board, `kit.py artifact post <id>` and the update it prints (CL
 roles: orchestrator
 files: kit/board/kit_cards.py
 from: CL31
-check: test:tests/test_launch.py::AttachedBoardFromConfig.test_web_launch_writes_the_post_trains_and_the_artifact_batch
+check: test:tests/test_launch.py::Launch.test_web_launch_writes_the_post_trains_and_the_artifact_batch
 `_dashboard` and `_trains` are never sent by a session (CL91: `artifact post` writes the one post it names; a launch sends the post, not the Trains card). The kit-cards agent rebuilds them, live.
 
 ## K6: An attached board's comment is answered on that board
@@ -65,4 +66,4 @@ check: test:tests/test_cl32_roles.py::Server.test_unknown_repo_is_refused_not_re
 roles: part, review, orchestrator
 from: CL36 2026-11-24
 check: test:tests/test_cl36_post_body.py::BodyInPost.test_refuses_a_body_of_section_embeds
-CL34 wrote its text into `docs/CL34.md` and its post was 8 headings each embedding a section; the owner: "What was wrong with the SVG that they included in the post then?". Write the result in the body under `##` sections, pictures as `![what](path.png)`, diagrams as ```` ```mermaid ```` or ```` ```svg ```` blocks; never a `docs/*.md` file for your text (`kit.py done` refuses a body made of its section embeds).
+CL34 wrote its text into a `docs/*.md` file of its own and its post was 8 headings each embedding a section; the owner: "What was wrong with the SVG that they included in the post then?". Write the result in the body under `##` sections, pictures as `![what](path.png)`, diagrams as ```` ```mermaid ```` or ```` ```svg ```` blocks; never a `docs/*.md` file for your text (`kit.py done` refuses a body made of its section embeds).

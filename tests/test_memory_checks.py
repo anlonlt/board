@@ -227,15 +227,15 @@ class AProjectLikeHarmonize(unittest.TestCase):
 
     def test_the_kits_lessons_are_not_failed_here_and_the_story_lessons_count(self):
         r = {x["id"]: x["status"] for x in kit.memory_checks(run=True)}
-        self.assertEqual({k for k, v in r.items() if v == "kit"}, {"K1", "K2", "K4", "K5", "K6", "K7", "K8", "K9"})
+        self.assertEqual({k for k, v in r.items() if v == "kit"}, {"K1", "K2", "K3", "K4", "K5", "K6", "K7", "K8", "K9"})   # SW3: K3 has a check now
         self.assertEqual(r["2026-10-03-compact-red"], "ok")
         self.assertEqual(r["2026-11-12-launch-twice"], "unchecked")
         self.assertNotIn("fail", r.values())
         rc, out = self.cli("lessons", "check")
         self.assertEqual(rc, 0, out)
         self.assertIn("UNCHECKED: 2026-11-12-launch-twice since 2026-11-12", out)
-        self.assertIn("Memory: 3 entries: 1 checked, 0 failing, 2 unchecked", out)        # K3 + the unchecked story lesson
-        self.assertIn("the kit's own 8 checked lessons are run in the kit's repo", out)
+        self.assertIn("Memory: 2 entries: 1 checked, 0 failing, 1 unchecked", out)        # the unchecked story lesson (SW3: K3 has a check now)
+        self.assertIn("the kit's own 9 checked lessons are run in the kit's repo", out)
         lines = "\n".join(kit._lesson_lines(kit.lessons_for("part")))
         self.assertNotIn("FAILS", lines)
 
