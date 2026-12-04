@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T12:29:06Z",
+ "created_at": "2026-12-04T12:29:38Z",
  "rows": [
   {
    "also": [],
@@ -417,7 +417,8 @@
   {
    "also": [],
    "children": [
-    "RF1"
+    "RF1",
+    "RM1"
    ],
    "parent": "",
    "part": "P-redo-log",
@@ -2530,8 +2531,19 @@
    "session": "",
    "state": "idle",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-redo-log",
+   "part": "RM1",
+   "post": "rm1-a-red-on-main-is-confirmed-on-a-clean-ma",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T12:29:06Z"
+ "updated_at": "2026-12-04T12:29:38Z"
 }
