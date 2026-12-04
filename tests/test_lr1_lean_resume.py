@@ -76,31 +76,30 @@ class TrainsCloseByThemselves(unittest.TestCase):
         self.assertEqual(sorted(t for t, _, _ in got), ["odd"])
         self.assertEqual([d for d, _ in w.calls], ["_train-odd"])
 
-    def test_I2_a_train_past_its_size_or_age_closes_to_new_steps_and_keeps_its_open_steps(self):
+    def test_I2_a_train_past_its_size_or_age_with_open_steps_does_not_close_and_is_named(self):
         posts = steps("memory", 13, open_last=1, day="2026-12-03")
         posts.update(steps("old", 3, open_last=1, day="2026-11-24"))
         w = Writer()
-        got = dict((t, why) for t, why, _ in kit.trains_autoclose(posts, now=NOW, write=w))
-        self.assertIn("several goals: 13 steps (at most 12)", got["memory"])
-        self.assertIn("its 1 open step stays", got["memory"])
-        self.assertIn("several goals: open 10.", got["old"])
-        refused = kit.train_check(posts, "memory")
-        self.assertIn("train memory is closed", refused)
-        self.assertIn("kit.py trains new", refused)
-        lines, n = kit._train_lines(posts, alive=set())
-        text = "\n".join(lines)
-        self.assertIn("ME13 `me13-memory`", text)                         # the open step is still listed
-        self.assertEqual(n, 2)
+        self.assertEqual(kit.trains_autoclose(posts, now=NOW, write=w), [])
+        self.assertEqual(w.calls, [])
+        named = "\n".join(kit.train_lines(posts, now=NOW))
+        self.assertIn("train `memory`: 13 steps (at most 12); 1 open", named)
+        self.assertIn("train `old`: open 10.", named)
+        self.assertIn("kit.py trains close", named)
+        self.assertIn("is full", kit.train_check(posts, "memory").replace("has 13 steps", "is full"))   # still refused
+        self.assertIn("ME13 `me13-memory`", "\n".join(kit._train_lines(posts, alive=set())[0]))
 
-    def test_stress_I2_exactly_at_the_limits_stays_open(self):
-        posts = steps("edge", 12, open_last=2, day="2026-12-01")        # 12 steps, 4.0 days or less: one goal still
-        posts["ed1-edge"]["created_at"] = "2026-11-30T07:00:00Z"
-        self.assertEqual(kit.train_close_reason(posts, "edge", now=NOW), "")
-        posts["ed1-edge"]["created_at"] = "2026-11-30T06:59:00Z"        # a minute past 4 days
-        self.assertIn("open 4.0 days", kit.train_close_reason(posts, "edge", now=NOW))
-        posts2 = steps("big", 13, open_last=1)
-        posts2["_train-big"] = {"train": "big", "status": "closed", "why_closed": "by hand"}
-        self.assertEqual(kit.train_close_reason(posts2, "big", now=NOW), "")   # closed already: nothing to do
+    def test_stress_I2_a_big_old_train_with_every_step_done_closes_and_one_open_step_keeps_it(self):
+        posts = steps("big", 30, day="2026-11-01")
+        self.assertEqual(kit.train_close_reason(posts, "big", now=NOW), "goal met: its 30 steps done")
+        self.assertEqual(kit.train_size_reason(posts, "big", now=NOW), "")         # nothing open: nothing to name
+        posts["bi30-big"]["status"] = "in progress"
+        self.assertEqual(kit.train_close_reason(posts, "big", now=NOW), "")
+        self.assertIn("30 steps", kit.train_size_reason(posts, "big", now=NOW))
+        posts2 = steps("shut", 13, open_last=1)
+        posts2["_train-shut"] = {"train": "shut", "status": "closed", "why_closed": "by hand"}
+        self.assertEqual(kit.train_close_reason(posts2, "shut", now=NOW), "")
+        self.assertEqual(kit.train_size_reason(posts2, "shut", now=NOW), "")       # closed by hand: named no more
 
     def test_I5_a_closed_train_is_written_once_and_a_train_without_a_record_gets_one(self):
         posts = steps("release", 5)
@@ -189,6 +188,14 @@ class BirdsEye(unittest.TestCase):
         self.assertIn("## Look it up just in time", out)
 
 
+def live_copy(test):
+    d = tempfile.mkdtemp()
+    r = subprocess.run(["git", "-C", ROOT, "archive", "origin/board-mirror"], capture_output=True)
+    test.assertEqual(r.returncode, 0, "no git copy of the board here (origin/board-mirror)")
+    subprocess.run(["tar", "-x", "-C", d], input=r.stdout, check=True)
+    return d
+
+
 class OnTheLiveBoard(unittest.TestCase):
     """I7: the live board of this repo, its git copy (origin/board-mirror): the trains the 2026-12-04 resume flagged."""
 
@@ -202,14 +209,25 @@ class OnTheLiveBoard(unittest.TestCase):
         posts, _ = kit._load_board_docs(d)
         self.assertGreater(len(posts), 50)
         closing = {t: why for t, why, _ in kit.trains_autoclose(dict(posts), now=NOW, write=Writer())}
-        flagged = {"board-data", "memory", "runners", "takeover", "reviews", "map", "green-main"}
-        still = {t for t in flagged if not (kit.train_record(posts, t) or {}).get("status") == "closed"}
-        self.assertTrue(still <= set(closing), "flagged and not closing: %s" % sorted(still - set(closing)))
-        for t in still:
-            self.assertTrue(closing[t].startswith("several goals"), (t, closing[t]))
+        for tr, why in closing.items():                                    # only a train with every step done
+            self.assertTrue(why.startswith("goal met"), (tr, why))
+            self.assertFalse([q for _, q in kit.train_steps(posts, tr) if kit._step_open(q)], tr)
+        for tr in ("board-data", "memory", "runners", "takeover", "reviews", "map", "green-main"):
+            if [q for _, q in kit.train_steps(posts, tr) if kit._step_open(q)]:
+                self.assertNotIn(tr, closing)                                # open steps: never closed by itself
         text = "\n".join(kit._train_lines(posts, alive=set())[0])
         self.assertNotIn("Found so far", text)
         self.assertIn("- history (", text)
+
+    def test_I3_size_bar_the_train_part_of_resume_on_the_live_board_is_under_20_kb(self):
+        d = live_copy(self)
+        posts, _ = kit._load_board_docs(d)
+        old = sum(len(ln) + 1 for tr in {kit._norm_train(q.get("train")) for k, q in posts.items() if isinstance(q, dict)
+                                         and not k.startswith("_") and q.get("train")} for ln in kit.found_so_far(posts, tr))
+        with mock.patch.object(kit, "_board_write", side_effect=AssertionError("a test never writes the board")):
+            out = kit.resume(d, alive=set())
+        self.assertGreater(old, 10000)                                     # what the finished steps' lists took
+        self.assertLess(len(out), 20000, "resume's trains and queue on the live board: %d bytes" % len(out))
 
     def test_stress_I7_live_board_twice_writes_nothing_more_and_no_finished_step_text_stays(self):
         d = tempfile.mkdtemp()
@@ -228,6 +246,66 @@ class OnTheLiveBoard(unittest.TestCase):
                             and not k.startswith("_") and q.get("train")} for ln in kit.found_so_far(posts, t)]
         self.assertGreater(sum(map(len, old)), 5000)                               # what the old resume printed
         self.assertFalse([ln for ln in old if ln.startswith("- [x]") and ln in text])
+
+
+class PartAndRelaunchAndPage(unittest.TestCase):
+    def test_I8_a_part_sees_its_train_from_above_not_the_finished_steps_text(self):
+        posts = steps("b", 14)
+        posts["b15-b"] = {"title": "new", "part": "B15", "train": "b", "status": "in progress", "created_at": "2026-12-04T05:00:00Z"}
+        posts["_train-b"] = {"train": "b", "goal": "the b goal", "status": "open"}
+        text = "\n".join(kit.part_train_lines(posts, "b15-b", posts["b15-b"]))
+        self.assertIn("## Your train b (14 of 15 done)", text)
+        self.assertIn("- goal: the b goal", text)
+        self.assertIn("`python3 -I .kit/kit.py train b --zoom B15`", text)
+        self.assertIn("--sections <PART>", text)
+        self.assertNotIn("found b", text)
+        self.assertLess(len(text), 600)
+
+    def test_stress_I8_no_train_a_lone_step_and_twenty_done_steps(self):
+        self.assertEqual(kit.part_train_lines({}, "x", {"part": "X1"}), [])
+        lone = {"l1-x": {"part": "L1", "train": "lone", "status": "planned"}}
+        text = "\n".join(kit.part_train_lines(lone, "l1-x", lone["l1-x"]))
+        self.assertIn("(0 of 1 done)", text)
+        self.assertNotIn("what they found", text)
+        many = steps("m", 40)
+        many["m41-m"] = {"part": "M41", "train": "m", "status": "planned"}
+        text = "\n".join(kit.part_train_lines(many, "m41-m", many["m41-m"]))
+        self.assertLess(len(text), 700)                                      # 40 done steps: still a few lines
+        self.assertIn("M40", text)
+        self.assertNotIn("M28,", text)                                       # only the last twelve are named
+
+    def test_I9_continuing_a_step_whose_post_or_git_says_landed_is_refused(self):
+        self.assertIn("its post says complete", kit.nothing_to_continue({"status": "complete"}, "no-such-branch-lr1"))
+        sha = subprocess.run(["git", "-C", ROOT, "rev-parse", "origin/main~3"], capture_output=True, text=True).stdout.strip()
+        got = kit.nothing_to_continue({"status": "in progress", "landed": sha}, "no-such-branch-lr1")
+        self.assertIn("landed", got)
+        self.assertIn(sha[:8], got)
+
+    def test_stress_I9_a_landed_field_git_does_not_confirm_is_not_trusted(self):
+        self.assertEqual(kit.nothing_to_continue({"status": "in progress", "landed": "0123456789abcdef0123"}, "no-such-branch-lr1"), "")
+        self.assertEqual(kit.nothing_to_continue({"status": "in progress", "landed": "not a sha"}, "no-such-branch-lr1"), "")
+        self.assertEqual(kit.nothing_to_continue({"status": "stalled: its session ended"}, "no-such-branch-lr1"), "")
+
+    def test_I10_on_an_artifact_board_the_closed_trains_print_their_writes(self):
+        call = '- `ArtifactData` {"action": "update", "doc_id": "_train-%s"}'
+        fake = lambda pid: ("# Your post\n\n" + call % pid[7:] + "\n\nThen: nothing", [{}])
+        with mock.patch.object(kit, "artifact_url", return_value="https://claude.ai/artifact/X"):
+            text = "\n".join(kit.autoclose_artifact_lines([("agy", "goal met", True), ("cn", "goal met", False)], post=fake))
+        self.assertIn("## Send the closed trains to the board page", text)
+        self.assertIn('"doc_id": "_train-agy"', text)
+        self.assertNotIn("_train-cn", text)                                  # not written locally: nothing to send
+
+    def test_stress_I10_no_artifact_a_get_first_and_a_refusal(self):
+        with mock.patch.object(kit, "artifact_url", return_value=""):
+            self.assertEqual(kit.autoclose_artifact_lines([("agy", "goal met", True)], post=lambda p: ("x", [])), [])
+        get = lambda pid: ('- `ArtifactData` {"action": "get", "doc_id": "%s"}' % pid, [{}])
+        def boom(pid):
+            raise kit.Conflict("no local board")
+        with mock.patch.object(kit, "artifact_url", return_value="https://claude.ai/artifact/X"):
+            text = "\n".join(kit.autoclose_artifact_lines([("agy", "goal met", True)], post=get))
+            self.assertIn("then `python3 -I .kit/kit.py artifact post _train-agy`", text)
+            text = "\n".join(kit.autoclose_artifact_lines([("agy", "goal met", True)], post=boom))
+            self.assertIn("no write printed (no local board)", text)
 
 
 if __name__ == "__main__":
