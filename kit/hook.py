@@ -56,9 +56,9 @@ TABLE = [
                                         "agy": "run_command|edit_file|write_file|send_message"}, PLAIN, 25),
     # LG1: one loop guard for any loop, every tool (a refused call reaches PostToolUseFailure only); a part stopped by a loop
     # makes only the calls that report it (PreToolUse; plain: a broken guard never blocks a session)
-    ("PreToolUse", "kit_loop.py", {"web": ".*", "cli": ".*", "agy": ".*"}, PLAIN, 25),
-    ("PostToolUse", "kit_loop.py", {"web": ".*", "cli": ".*", "agy": ".*"}, PLAIN, 25),
-    ("PostToolUseFailure", "kit_loop.py", {"web": ".*", "cli": ".*"}, PLAIN, 25),
+    ("PreToolUse", "kit_loop.py", {"web": ANY, "cli": ANY, "agy": ANY}, PLAIN, 25),
+    ("PostToolUse", "kit_loop.py", {"web": ANY, "cli": ANY, "agy": ANY}, PLAIN, 25),
+    ("PostToolUseFailure", "kit_loop.py", {"web": ANY, "cli": ANY}, PLAIN, 25),
     ("PostToolUse", "kit_wip.py", {"web": "Bash|Edit|Write|MultiEdit", "cli": "Bash|Edit|Write|MultiEdit",
                                    "agy": "run_command|edit_file|write_file"}, PLAIN, 25),
     ("UserPromptSubmit", "kit_say_it_once.py", {"web": ANY, "cli": ANY}, PLAIN, 50),
