@@ -89,6 +89,18 @@
           }
         ]
       }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "ArtifactData",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.kit/hook.py\" cli PostToolUseFailure",
+            "timeout": 60
+          }
+        ]
+      }
     ]
   },
   "env": {
