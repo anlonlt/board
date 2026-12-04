@@ -29,10 +29,10 @@
  "breaks": "revert afdc8578",
  "check": "python3 -m pytest -v -p no:cacheprovider tests/test_cu1_one_pass.py tests/test_cl64_web_liveness.py tests/test_cb1_claim_batch.py tests/test_g2f_cl89_redo_board.py tests/test_em2_ledger_checks.py tests/test_red_em2_behind_trunk.py tests/test_red_em2_ledger_checks_3.py",
  "checkpoint": {
-  "at": "2026-12-04T18:10:20Z",
+  "at": "2026-12-04T18:36:08Z",
   "branch": "cu1",
   "pushed": true,
-  "sha": "5445b534"
+  "sha": "e59a6cf31"
  },
  "column": "info",
  "created_at": "2026-12-04T17:57:53Z",
@@ -43,7 +43,7 @@
  },
  "from": "orchestrator",
  "handoff": "- Orchestrator: land cu1; RED-EM2-LEDGER-CHECKS-3's guards (hand_loop, asks_choice) are in it, so that branch need not land. Run the Harmonize dry run for the hook change.\n- SW3: run its done again: its post now has `intent_first_call` (12:56:45), and check_intent dates the intent from it.\n- LG3 now carries \"its own: loop: refused again\" and \"the kit: loop: same refusal\"; LG2 carries \"its own: loop: trunk chase\" (`kit.py redo link`).\n- DY1 overlaps on R18 and the loop rows: what it still owns is resume folding itself under the bar on a grown board, and the ledger refusing an owner rule written with no check.",
- "heartbeat": "2026-12-04T18:11:00Z",
+ "heartbeat": "2026-12-04T18:36:08Z",
  "intent": {
   "at": "2026-12-04T18:03:35Z",
   "cases": [
@@ -124,6 +124,21 @@
   "at": "2026-12-04T17:59:02Z",
   "was": "CU1 waits: CL86 goes first (shares run_all_tests.py)",
   "why": "main is red on 5 suites; every part meets them; CU1 does not edit run_all_tests.py"
+ },
+ "loop": {
+  "at": "2026-12-04T18:36:08Z",
+  "checkpoint": {
+   "branch": "cu1"
+  },
+  "decision": "pending",
+  "evidence": [
+   "breaks: cu1 is in this checkout with no merge commit of its own, so `revert` cannot single out its change: write `revert <the commit it started from>` on the po",
+   "check: fails before breaks (exit 1) in a copy of the work: tests/test_red_em2_ledger_checks_3.py::I6Goal::test_I6_em2_ledger_checks_I1_and_I8_pass_on_the_real_l",
+   "intent: I7 (on this repo's real ledger, redo log and board copy, tests/test_em2_ledger_check): its test proves nothing (test_I7_goal_the_five_reds_pass_on_real_"
+  ],
+  "kind": "refused again",
+  "session": "",
+  "why": "done refused 3 times"
  },
  "not_after": {
   "steps": [
@@ -207,7 +222,7 @@
  "task": "The owner, 2026-12-04 (chat with orchestrator 6, comment orch6-one-pass-1342): one clean pass on every problem at once costs less than many small fix parts. This part replaces the five red-on-main steps below; work from main (origin/main), never from orch6.\n\nRed on main now (checked by orchestrator 7 on origin/main afdc8578, 17:55 UTC); every failing test reads the live board, ledger or redo log:\n1. tests/test_em2_ledger_checks.py: I1 (R16 names no check) and I8. The designs for R16, R17 (on this post's predecessor RED-EM2-LEDGER-CHECKS-3) and R18 (on DY1) are recorded with no check yet: write each check (a test that fails under a break) and record it with `kit.py ledger`.\n2. tests/test_red_em2_behind_trunk.py: I1, I4 and its stress test (same cause as 1: the real ledger fails EM2).\n3. tests/test_g2f_cl89_redo_board.py: I5 and its stress test: on the real redo log, 2 causes hit twice have no step (its own: loop: refused again x7; its own: loop: trunk chase x2), and refused board writes are filed as conflicts with the trunk. Fix the filing and give each cause its step (LG3 and LG2 cover them: link them).\n4. tests/test_cl64_web_liveness.py: I8 and its stress test on the live board (StopIteration: no web part found when every part is archived). A board with no running web part must pass.\n5. tests/test_cb1_claim_batch.py: I6 on the real board (the running list differs as steps open and close). The test must hold as the board's data grows (DY1's rule: no bar raised, no data trimmed).\n6. The intent gate (IG1's piece): date a step's intent from its first intent call, a refused one included (SW3: save-hook checkpoint 12:56:45 between a refused call and the accepted 12:57:15). Then SW3 (branch sw3, already merged onto main by its end_session) passes done.\n\nFinish: `python3 scripts/run_all_tests.py --all` shows 0 failed on main, then done.\n",
  "title": "One pass: main green again, the five live-data reds and the intent gate",
  "train": "one-pass",
- "updated_at": "2026-12-04T18:33:15Z",
+ "updated_at": "2026-12-04T18:36:08Z",
  "verdict": "Main is green on the five live-data reds: each fix holds as the board, ledger and redo log grow, R16 to R18 are enforced by checks proved to fail under a break, and the intent gate dates a step from its first intent call.",
  "working_by": "owner"
 }
