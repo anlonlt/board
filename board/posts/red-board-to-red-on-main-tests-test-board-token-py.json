@@ -38,7 +38,7 @@
  },
  "from": "orchestrator",
  "handoff": "- Orchestrator: land it. The branch was cut from orch6 and carries orchestrator 6's own loop-guard commit (011fa3b1, kit/hooks/kit_loop.py and tests/test_lg1_loop_guard.py) and its redo rows; nothing of another part's step.\n- The same pick a free port, close it, reuse it pattern sits in tests/test_cl48_test_guard.py, tests/test_cl16_board_in_git.py, tests/test_bw1_board_up.py, tests/test_pl1_capabilities.py, tests/test_cl44_agy_runtime.py, tests/test_m15_startup_errors.py and kit/board/test_board_local.py: each can go red the same way in a full run; the fix is the same (--port 0 and read the listening line). A planned step if one of them turns up red.\n- The map's test-runner module lists tests/test_board_token.py; no trap added: the whole map is at its 199-of-200-line bar (test_map6_modules), so the cause stays in this post.",
- "heartbeat": "2026-12-04T13:18:51Z",
+ "heartbeat": "2026-12-04T13:30:00Z",
  "held": {
   "at": "2026-12-04T13:13:29Z",
   "by": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
@@ -126,14 +126,14 @@
   },
   {
    "n": 3,
-   "status": "doing",
+   "status": "done",
    "title": "Full test run --all, done, land"
   }
  ],
  "task": "Goal: `tests/test_board_token.py` fails on main at a3f829575, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_board_token.py",
  "train": "green-main",
- "updated_at": "2026-12-04T13:28:49Z",
+ "updated_at": "2026-12-04T13:30:00Z",
  "verdict": "Fixed in the test: the served-token check no longer races other suites for a port, so it stays green in a full parallel run and reports a failed server start at once with its reason.",
  "work_branch": "orch6",
  "working_by": "owner"
