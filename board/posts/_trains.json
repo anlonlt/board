@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T12:30:08Z",
+ "created_at": "2026-12-04T12:34:04Z",
  "rows": [
   {
    "also": [],
@@ -345,7 +345,8 @@
     "RED-RESUME-ATTACHED-BOAR-2",
     "RED-EM2-LEDGER-CHECKS-3",
     "RED-G2F-CL89-REDO-BOARD",
-    "RED-RED-EM2-BEHIND-TRUNK"
+    "RED-RED-EM2-BEHIND-TRUNK",
+    "RED-CL16-BOARD-IN-GIT-4"
    ],
    "parent": "",
    "part": "P-green-main",
@@ -2518,8 +2519,19 @@
    "session": "",
    "state": "idle",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-CL16-BOARD-IN-GIT-4",
+   "post": "red-cl16-boa-red-on-main-tests-test-cl16-board-in-git-4",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T12:30:08Z"
+ "updated_at": "2026-12-04T12:34:04Z"
 }
