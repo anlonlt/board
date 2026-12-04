@@ -267,6 +267,14 @@ class TestRealMirror(unittest.TestCase):
                 for pid, doc in posts.items():          # every real post is on the server as git has it
                     if pid not in kit.DERIVED_CARDS and not doc.get("removed"):
                         self.assertEqual(m.doc("posts", pid)["data"], doc, pid)
+                live = ROOT / ".kit" / "run" / "artifact" / "base" / "posts"     # the live board, as this checkout read it
+                ids = []
+                for f in sorted(live.glob("*.json")) if live.is_dir() else []:
+                    with open(f, encoding="utf-8") as fh:
+                        ids.append(kit._doc_data(json.load(fh)).get("title") and f.stem)
+                shared = [i for i in ids if i and i in posts and i not in kit.DERIVED_CARDS]
+                for pid in shared:                       # each live post git also carries reached the fresh server
+                    self.assertTrue(m.doc("posts", pid)["exists"], pid)
             finally:
                 m.stop()
 
