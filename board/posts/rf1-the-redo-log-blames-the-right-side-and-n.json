@@ -35,7 +35,7 @@
  },
  "from": "orchestrator",
  "goal_test": {
-  "at": "2026-12-04T13:08:04Z",
+  "at": "2026-12-04T13:13:50Z",
   "cases": {
    "I6": {
     "fixtures": [],
@@ -51,10 +51,11 @@
     "why": "its tests read no real data, only nothing at all: a goal test runs on the live board, this repo's own files, Harmonize or the French repo, never only a fixture the step built (it ran git -c user.name=t -c user.email=t@t -c commit.gpgsign=false init -q -b work; git -c user.name=t -c user.email=t@t -c commit.gpgsign=false add -A: a test that reads the data in another process is not seen; read it in the test itself)"
    }
   },
-  "commit": "fc4091ef",
+  "commit": "3afd5122",
   "pass": true
  },
  "handoff": "The orchestrator reruns CL89's dry run on a copy of anlonlt/harmonize under /tmp and writes real_project: expect one row blamed on the kit, and `redo show` listing it. Older rows filed as its own for a board outage are re-filed by `kit.py redo reclassify`.",
+ "heartbeat": "2026-12-04T13:13:30Z",
  "held": null,
  "held_prev_status": null,
  "intent": {
@@ -150,12 +151,12 @@
  "part": "RF1",
  "planned_by": "orchestrator",
  "proof": {
-  "at": "2026-12-04T13:08:05Z",
+  "at": "2026-12-04T13:13:52Z",
   "branch": "rf1",
-  "commit": "fc4091ef",
+  "commit": "3afd5122",
   "key": "8b39a733266acae1",
   "needs_real": true,
-  "sha": "fc4091ef28a8400f126396b9ccf2df2fa0d7f22e"
+  "sha": "3afd51227f5aaedc27855dd6e21e9d7ccc0b4b1c"
  },
  "repo": "anlonlt/board",
  "review_orchestrator": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
@@ -171,14 +172,14 @@
  "subtasks": [
   {
    "n": 1,
-   "status": "open",
+   "status": "done",
    "title": "Redone 4 times for one cause, its own: the trunk merged into this branch times (0 min, 0 tokens): make it impossible her"
   }
  ],
  "task": "1. redo_fault: the board-down refusal is the kit's fault, not the part's. 2. Under /tmp the redo log wrote nothing and said nothing: detect a test board another way, say when a row is skipped. 3. Refused pushes no longer reach the log since 854a059d: log push redos where pushes now fail, or drop that cause.",
  "title": "The redo log blames the right side and never goes silent",
  "train": "redo-log",
- "updated_at": "2026-12-04T13:08:13Z",
+ "updated_at": "2026-12-04T13:13:52Z",
  "verdict": "Fixed all three: a board outage is the kit's fault, the redo log writes under /tmp and names every skip, and refused pushes reach the log from the stop hook and the end of a session.",
  "work_branch": "main",
  "working_by": "owner"
