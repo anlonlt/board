@@ -2224,6 +2224,30 @@ def _doc_data(doc):
     return doc
 
 
+def _apply_fields(doc, data):
+    """A narrow write laid over a copy; a removed field reads as null, as the local copy writes it (_owner_write drop)."""
+    out = dict(doc)
+    for k, v in (data or {}).items():
+        out[k] = None if isinstance(v, dict) and v.get("__delete__") else v
+    return out
+
+
+def _settle_fields(seen):
+    """OF1: the orchestrator's narrow field writes (artifact_fields) the reply confirmed join the base, so `artifact
+    post` never sends them again; kept as <id>.landed until a read of that post is taken in (artifact_ingest lays them
+    over that read: the pair's read was made before the write)."""
+    for f in glob.glob(os.path.join(_art_dir(), "out", "fields", "*.json")):
+        did = os.path.basename(f)[:-5]
+        v = seen["versions"].get(_art_full("posts", did)) or {}
+        if v.get("path") or float(v.get("at") or 0) < os.path.getmtime(f):
+            continue                                  # not written yet (a read names a path; a write does not)
+        data = _read_json(f) or {}
+        base = _read_json(_base_path("posts", did))
+        if isinstance(base, dict):
+            write_doc(_base_path("posts", did), _apply_fields(base, data))
+        os.replace(f, f[:-5] + ".landed")
+
+
 def _settle_sent(seen):
     """What `artifact post` printed last becomes the base (the Artifact's copy) once the reply recorded it landed;
     a refused one is dropped (the base stays the copy last read)."""
@@ -2240,6 +2264,7 @@ def _settle_sent(seen):
         elif bad:
             with contextlib.suppress(OSError):
                 os.remove(f)
+    _settle_fields(seen)
 
 
 def _merge_fields(remote, local, base):
@@ -2290,6 +2315,11 @@ def artifact_ingest(url=None, token=None, in_dir=None):
             remote = _doc_data(_read_json(f))
             if not isinstance(remote, dict):
                 continue
+            landed = os.path.join(_art_dir(), "out", "fields", did + ".landed")
+            if coll == "posts" and os.path.exists(landed):
+                remote = _apply_fields(remote, _read_json(landed))   # OF1: the pair's read came before its write
+                with contextlib.suppress(OSError):
+                    os.remove(landed)
             base = _read_json(_base_path(coll, did))
             d = _board_request(url, "doc/%s/%s" % (coll, urllib.parse.quote(did, safe="")), token=token)
             local = d["data"] if d.get("exists") else None
@@ -2637,7 +2667,7 @@ def artifact_posts(pids, url=None, token=None, again=False):
 OF1_PIN = "<the version the read just above names for %s>"
 
 
-def artifact_fields(items):
+def artifact_fields(items, url=None, token=None):
     """OF1 (orchestrator 6, 2026-12-04: 6 of its writes refused for a stale version while 18 parts wrote their posts):
     the orchestrator's own fields on parts' posts (a loop decision, a claim, a hold) as ONE fresh read and, right after
     it, ONE narrow `update` of only those fields, pinned to the version that read names. Never the post's other fields
@@ -2654,25 +2684,31 @@ def artifact_fields(items):
         f = os.path.join(base_dir, "out", "fields", pid + ".json")
         os.makedirs(os.path.dirname(f), exist_ok=True)
         write_doc(f, data)
-        base = _read_json(_base_path("posts", pid))
-        if isinstance(base, dict):                    # landed: the base holds them, so `artifact post` never resends them
-            sent = {k: v for k, v in dict(base, **fields).items() if k not in drop}
-            os.makedirs(os.path.dirname(_sent_path("posts", pid)), exist_ok=True)
-            write_doc(_sent_path("posts", pid), sent)
+        with contextlib.suppress(OSError):           # landed, it joins the base (_settle_fields): never resent
+            os.remove(f[:-5] + ".landed")
         writes.append({"action": "update", "url": board, "collection": pre + "posts", "doc_id": pid, "file_path": f,
                        "if_version": OF1_PIN % pid})
     out = os.path.join(base_dir, "in")
     if len(items) == 1:
         reads = [{"action": "get", "url": board, "collection": pre + "posts", "doc_id": items[0][0], "out_dir": out}]
     else:
-        reads = read_calls_for([(pid, _read_json(_base_path("posts", pid)) or {}) for pid, _, _ in items])
+        local = {}
+        if url:
+            local = {pid: _local_doc(url, token, "posts", pid) for pid, _, _ in items}
+        reads = read_calls_for([(pid, local.get(pid) or _read_json(_base_path("posts", pid)) or {}) for pid, _, _ in items])
     wc = batch_calls(writes)
+    if url:                                           # the comments made here under them: their own creates (CB1)
+        try:
+            kc = _kc()
+            wc += _comment_calls([pid for pid, _, _ in items], kc.seen_read(base_dir), url, token)
+        except Exception:  # noqa: BLE001 - no comment of this session to send
+            pass
     ids = " ".join(pid for pid, _, _ in items)
     text = ("# Your fields on post%s %s to the Artifact (OF1: only yours, the part's stand): %d read, then at once %d "
             "write(s)\n\n" % ("s" if len(items) > 1 else "", ids, len(reads), len(wc)) +
             calls_text(reads + wc, "nothing. Make the write right after the read, putting in `if_version` the version "
-                       "that read names for that post (the only value you fill in). Refused (a part wrote in between): "
-                       "make the same read and write again."))
+                       "that read names for that post (the only value you fill in; a post the read did not find: leave "
+                       "its `if_version` out). Refused (a part wrote in between): make the same read and write again."))
     return text, reads + wc
 
 
@@ -3294,7 +3330,7 @@ def _owner_write(pid, fields, url=None, token=None, drop=(), push=True, narrow=F
     out = {"ok": True, "post": pid, "data": data}
     if push and artifact_here():
         try:
-            out["post_calls"] = (artifact_fields([(pid, fields, drop)])[0] if narrow else
+            out["post_calls"] = (artifact_fields([(pid, fields, drop)], url=url, token=token)[0] if narrow else
                                  artifact_post(pid, url=url, token=token)[0])    # CL91: that post's own pinned write
         except Exception as e:
             out["push_error"] = str(e)
@@ -3355,7 +3391,8 @@ def claim_many(pids, url=None, token=None):
     if done and artifact_here():
         try:
             # CB1: one read, one batch, for all of them; OF1: only the claim's fields, pinned to that fresh read
-            calls = artifact_fields([(r["post"], r["fields"], ("orchestrator_unreached",)) for r in rs if r.get("ok")])[0]
+            calls = artifact_fields([(r["post"], r["fields"], ("orchestrator_unreached",)) for r in rs if r.get("ok")],
+                                    url=url, token=token)[0]
         except Exception as e:  # noqa: BLE001 - written here; the post's own write is printed again by hand
             for r in rs:
                 if r.get("ok"):

@@ -96,8 +96,26 @@ class ClaimBatch(Session):
             self.calls.clear()
         return ids
 
-    def run_calls(self, calls):
-        return [self.make(c) for c in calls]
+    def run_calls(self, calls, between=None):
+        """OF1: the claim prints a read and, right after it, the pinned batch: each `if_version` is the version that
+        read names (a post it did not find: none). `between`: another session's write after the read."""
+        out, seen = [], {}
+        for c in calls:
+            c = json.loads(json.dumps(c))
+            for w in ([c] if c["action"] == "update" else c.get("writes") or []) if c["action"] in ("update", "batch") else []:
+                if isinstance(w.get("if_version"), str):
+                    self.assertEqual(w["if_version"], kit.OF1_PIN % w["doc_id"])
+                    w.pop("if_version")
+                    if w["doc_id"] in seen:
+                        w["if_version"] = seen[w["doc_id"]]
+            out.append(self.make(c))
+            if c["action"] in ("get", "query") and out[-1]:
+                seen.update({k.rsplit("/", 1)[1]: v for k, (v, _) in self.live.docs.items()
+                             if k.rsplit("/", 1)[0] == c["collection"]})
+                if between:
+                    between()
+                    between = None
+        return out
 
     def printed(self, txt):
         """The ArtifactData calls a text tells the session to make (one line each)."""
@@ -115,14 +133,15 @@ class ClaimBatch(Session):
 
     # ---- I1: the owner's bar
     def test_I1_claim_five_known_posts_prints_exactly_one_batch(self):
-        """I1 (asked orch5-owner-cb1-20261204): five posts read at turn 1: one batch of five pinned updates, no read."""
+        """I1 (asked orch5-owner-cb1-20261204): five posts read at turn 1: one read and one batch of five updates,
+        pinned to that read (OF1: never the local copy's version, stale while parts write)."""
         ids = self.seed(5)
         txt, calls = self.claim(ids)
-        self.assertEqual([c["action"] for c in calls], ["batch"], txt)
-        ws = calls[0]["writes"]
+        self.assertEqual([c["action"] for c in calls], ["query", "batch"], txt)
+        ws = calls[1]["writes"]
         self.assertEqual(sorted(w["doc_id"] for w in ws), ids)
-        self.assertTrue(all(w["op"] == "update" and w["if_version"] == 1 for w in ws), ws)
-        self.assertEqual(self.run_calls(calls), [True])
+        self.assertTrue(all(w["op"] == "update" and w["if_version"] == kit.OF1_PIN % w["doc_id"] for w in ws), ws)
+        self.assertEqual(self.run_calls(calls), [True, True])
         for pid in ids:
             v, d = self.live_post(pid)
             self.assertEqual((v, d["orchestrator"], d["review_orchestrator"]), (2, "session_orch5", "session_orch5"))
@@ -134,13 +153,10 @@ class ClaimBatch(Session):
         """I1, the owner's 'done when': versions unknown here: exactly 1 read and 1 batch printed for the 5 claims."""
         ids = self.seed(5, read=False)
         txt, calls = self.claim(ids)
-        self.assertEqual([c["action"] for c in calls], ["query"], txt)
+        self.assertEqual([c["action"] for c in calls], ["query", "batch"], txt)
         self.assertEqual(calls[0]["query"]["where"][0][:2], ["created_at", "in"])
         self.assertEqual(len(calls[0]["query"]["where"][0][2]), 5)
-        self.assertEqual(self.run_calls(calls), [True])
-        txt2, calls2 = kit.artifact_posts(ids, url=self.url, token=TOKEN)
-        self.assertEqual([c["action"] for c in calls2], ["batch"], txt2)
-        self.assertEqual(self.run_calls(calls2), [True])
+        self.assertEqual(self.run_calls(calls), [True, True])
         self.assertEqual(len(self.calls), 2)                  # 1 read + 1 batch, never one call per post
         for pid in ids:
             self.assertEqual(self.live_post(pid)[1]["orchestrator"], "session_orch5")
@@ -159,24 +175,21 @@ class ClaimBatch(Session):
         extra.append("x12-new")
         txt, calls = self.claim(known + extra)
         self.assertEqual([c["action"] for c in calls], ["query", "batch"], txt)
-        self.assertEqual(sorted(calls[0]["query"]["where"][0][2]), ["2026-12-01T00:00:50Z", "2026-12-01T00:00:59Z"])
-        self.assertEqual(sorted(w["doc_id"] for w in calls[1]["writes"]), known)
+        self.assertEqual(sorted(calls[0]["query"]["where"][0][2]), ["2026-12-01T00:00:00Z", "2026-12-01T00:00:01Z",
+                                                                    "2026-12-01T00:00:50Z", "2026-12-01T00:00:59Z"])
+        self.assertEqual(sorted(w["doc_id"] for w in calls[1]["writes"]), sorted(known + extra))
         self.assertEqual(self.run_calls(calls), [True, True])
-        txt2, calls2 = kit.artifact_posts(extra, url=self.url, token=TOKEN)
-        self.assertEqual([c["action"] for c in calls2], ["batch"], txt2)
-        ops = {w["doc_id"]: (w["op"], w.get("if_version")) for w in calls2[0]["writes"]}
-        self.assertEqual(ops, {"x10-step": ("update", 1), "x11-step": ("update", 1), "x12-new": ("set", None)})
-        self.assertEqual(self.run_calls(calls2), [True])
-        self.assertEqual(self.live_post("x12-new")[1]["orchestrator"], "session_orch5")
+        for pid in known + extra:
+            self.assertEqual(self.live_post(pid)[1]["orchestrator"], "session_orch5")
 
     def test_stress_I1_a_read_printed_but_not_made_never_becomes_a_blind_write(self):
         """I1 stress: the session skipped the printed read: the next run asks for the read again, never sends a
         create over posts that exist on the Artifact."""
         ids = self.seed(3, read=False)
         _, calls = self.claim(ids)
-        self.assertEqual([c["action"] for c in calls], ["query"])
-        txt, calls2 = kit.artifact_posts(ids, url=self.url, token=TOKEN)
-        self.assertEqual([c["action"] for c in calls2], ["query"], txt)
+        self.assertEqual([c["action"] for c in calls], ["query", "batch"])
+        # OF1: the batch carries no version of its own: only the read just before it can give one
+        self.assertTrue(all(isinstance(w["if_version"], str) for w in calls[1]["writes"]))
 
     # ---- I2: --all-running
     def test_I2_all_running_claims_every_running_step_in_one_batch(self):
@@ -190,8 +203,8 @@ class ClaimBatch(Session):
         running = kit.running_posts(self.url, TOKEN)
         self.assertEqual(running, ids)
         txt, calls = self.claim(running)
-        self.assertEqual([c["action"] for c in calls], ["batch"], txt)
-        self.assertEqual(self.run_calls(calls), [True])
+        self.assertEqual([c["action"] for c in calls], ["query", "batch"], txt)
+        self.assertEqual(self.run_calls(calls), [True, True])
         self.assertNotIn("orchestrator", self.live_post("d-done")[1])
 
     def test_stress_I2_no_running_step_claims_nothing_and_prints_no_call(self):
@@ -228,9 +241,9 @@ class ClaimBatch(Session):
         self.live.write(PRE + "comments", "my-2", {"post_id": ids[1], "text": "there already"})
         txt, calls = self.claim(ids)
         self.assertEqual([(c["action"], c.get("doc_id")) for c in calls],
-                         [("batch", None), ("set", "my-1"), ("set", "my-2")], txt)
-        self.assertEqual(sorted(w["doc_id"] for w in calls[0]["writes"]), ids)
-        self.assertEqual(self.run_calls(calls), [True, True, False])
+                         [("query", None), ("batch", None), ("set", "my-1"), ("set", "my-2")], txt)
+        self.assertEqual(sorted(w["doc_id"] for w in calls[1]["writes"]), ids)
+        self.assertEqual(self.run_calls(calls), [True, True, True, False])
         self.assertEqual([self.live_post(p)[0] for p in ids], [2, 2])
         self.assertNotIn(PRE + "comments/old-c", self.live.docs)
         self.assertIn("nothing to send", kit.artifact_posts(ids, url=self.url, token=TOKEN)[0])
@@ -245,8 +258,8 @@ class ClaimBatch(Session):
         self.assertEqual(self.run_calls(calls), [True, True])
         r = kit.claim_many(ids, url=self.url, token=TOKEN)
         calls = self.printed(r["post_calls"])
-        self.assertEqual([c["action"] for c in calls], ["batch"])
-        self.assertEqual(len(calls[0]["writes"]), 31)
+        self.assertEqual([c["action"] for c in calls], ["query", "query", "batch"])
+        self.assertEqual(len(calls[2]["writes"]), 31)
 
     def test_stress_I4_fifty_one_writes_are_a_batch_of_fifty_and_one_update(self):
         """I4 stress: exactly at the limits: 30 stamps in one read; 51 writes: one batch of 50 and one plain update."""
@@ -260,22 +273,22 @@ class ClaimBatch(Session):
 
     # ---- I5: a refused batch
     def test_I5_refused_batch_rereads_in_one_read_and_lands_keeping_their_field(self):
-        """I5: another session wrote one post since the read: the whole batch is refused (nothing written); the next
-        `artifact post` re-reads them in one read, and the retry lands with their field kept."""
+        """I5 (OF1): another session wrote one post since this container's read: the claim's own read sees it, the
+        batch lands at the first try with their field kept; written between that read and the batch: refused,
+        nothing written, and the same pair again lands."""
         ids = self.seed(4)
         self.live.write(PRE + "posts", ids[2], {"lead": "theirs"}, merge=True)           # v2 there
         _, calls = self.claim(ids)
-        self.assertEqual(self.run_calls(calls), [False])
-        self.assertEqual([self.live_post(p)[0] for p in ids], [1, 1, 2, 1])               # nothing written
-        txt, calls = kit.artifact_posts(ids, url=self.url, token=TOKEN)
-        self.assertEqual([c["action"] for c in calls], ["query"], txt)
-        self.assertEqual(self.run_calls(calls), [True])
-        txt, calls = kit.artifact_posts(ids, url=self.url, token=TOKEN)
-        self.assertEqual([c["action"] for c in calls], ["batch"], txt)
-        self.assertEqual(self.run_calls(calls), [True])
+        self.assertEqual(self.run_calls(calls), [True, True])
         d = self.live_post(ids[2])[1]
         self.assertEqual((d["lead"], d["orchestrator"]), ("theirs", "session_orch5"))
-        self.assertEqual(len(self.calls), 3)             # batch refused, 1 read, 1 batch
+        self.assertEqual(len(self.calls), 2)             # 1 read, 1 batch, none refused
+        self.calls.clear()
+        _, calls = self.claim(ids)
+        self.assertEqual(self.run_calls(calls, between=lambda: self.live.write(
+            PRE + "posts", ids[1], {"lead": "theirs too"}, merge=True)), [True, False])
+        self.assertEqual(self.run_calls(calls), [True, True])                             # the same pair again
+        self.assertEqual(self.live_post(ids[1])[1]["lead"], "theirs too")
 
     def test_stress_I5_refused_again_after_the_reread_stops_and_the_comment_still_lands(self):
         """I5 stress: a post refused again after the re-read stops with why (nothing sent for it, no loop); the
@@ -284,18 +297,13 @@ class ClaimBatch(Session):
         self.local("comments", "my-1", {"post_id": ids[0], "text": "mine", "created_at": kit._now_z()})
         self.live.write(PRE + "posts", ids[1], {"lead": "theirs"}, merge=True)
         _, calls = self.claim(ids)
-        self.assertEqual([c["action"] for c in calls], ["batch", "set"])
-        self.assertEqual(self.run_calls(calls), [False, True])
+        self.assertEqual([c["action"] for c in calls], ["query", "batch", "set"])
+        bump = lambda: self.live.write(PRE + "posts", ids[1], {"lead": "theirs again"}, merge=True)  # noqa: E731
+        self.assertEqual(self.run_calls(calls, between=bump), [True, False, True])        # the comment never held back
         self.assertIn(PRE + "comments/my-1", self.live.docs)
-        _, calls = kit.artifact_posts(ids, url=self.url, token=TOKEN)                     # the re-read
-        self.assertEqual([c["action"] for c in calls], ["query"])
-        self.run_calls(calls)
-        self.live.write(PRE + "posts", ids[1], {"lead": "theirs again"}, merge=True)       # and again, meanwhile
-        _, calls = kit.artifact_posts(ids, url=self.url, token=TOKEN)
-        self.assertEqual(self.run_calls(calls), [False])
-        txt, calls = kit.artifact_posts(ids, url=self.url, token=TOKEN)
-        self.assertIn("REFUSED TWICE: post %s" % ids[1], txt)
-        self.assertNotIn(ids[1], json.dumps(calls))
+        self.assertEqual(self.run_calls(calls[:2], between=bump), [True, False])          # and again, meanwhile
+        self.assertEqual(self.run_calls(calls[:2]), [True, True])
+        self.assertEqual(self.live_post(ids[1])[1]["lead"], "theirs again")
 
     # ---- I6: his goal on the real board (this repo's board, from its git copy)
     def real_posts(self):
@@ -319,11 +327,9 @@ class ClaimBatch(Session):
         got = kit.running_posts(self.url, TOKEN)
         self.assertEqual(got, running)
         txt, calls = self.claim(got)
-        self.assertEqual([c["action"] for c in calls], ["query"] * -(-len({real[k].get("created_at") for k in running}) // 30), txt)
+        self.assertEqual([c["action"] for c in calls], ["query"] * -(-len({real[k].get("created_at") for k in running}) // 30)
+                         + ["batch"], txt)
         self.assertEqual(self.run_calls(calls), [True] * len(calls))
-        txt, calls2 = kit.artifact_posts(got, url=self.url, token=TOKEN)
-        self.assertEqual([c["action"] for c in calls2], ["batch"], txt)
-        self.assertEqual(self.run_calls(calls2), [True])
         for pid in running:
             self.assertEqual(self.live_post(pid)[1]["orchestrator"], "session_orch5")
 
