@@ -4,7 +4,9 @@
  "from": "orchestrator",
  "goal": "Main stays green: every suite passes on main, and a failure any session finds there becomes a step at once, without the owner asking",
  "kind": "train",
+ "reopened_at": "2026-12-04T12:08:51Z",
  "status": "open",
  "title": "Train green-main",
- "train": "green-main"
+ "train": "green-main",
+ "why_reopened": "by itself: CL86, CL89, CL92, RED-RESUME-ATTACHED-BOAR-2 open or not judged"
 }

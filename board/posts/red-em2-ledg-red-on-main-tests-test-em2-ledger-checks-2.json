@@ -15,12 +15,14 @@
  "breaks": "revert 68a1da9d",
  "check": "python3 -m unittest tests.test_red_em2_behind_trunk tests.test_em2_ledger_checks -v",
  "checkpoint": {
-  "at": "2026-12-04T12:06:01Z",
+  "at": "2026-12-04T11:52:07Z",
   "branch": "red-em2-ledger-checks-2",
   "pushed": true,
-  "sha": "97006c4a"
+  "sha": "1093c250"
  },
+ "claimed_at": "2026-12-04T11:51:50Z",
  "column": "info",
+ "completed_at": "2026-12-04T12:07:38Z",
  "created_at": "2026-12-04T11:41:31Z",
  "damage": "tests/test_em2_ledger_checks.py is red on main (found by a test run, CL85)",
  "differs": "None of them: RED-LR1's merge (7f1878c3) made this suite red on main (its resume line; ledger F99 with no check) and RED-LR1 completed without fixing it.",
@@ -130,6 +132,7 @@
  "orchestrator": "session_01AE1HGgpYErB55ah9WMB1fz",
  "orchestrator_device": "web",
  "orchestrator_name": "session_01AE1HGgpYErB55ah9WMB1fz",
+ "orchestrator_unreached": null,
  "part": "RED-EM2-LEDGER-CHECKS-2",
  "planned_by": "orchestrator",
  "proof": {
@@ -143,15 +146,19 @@
  "red_main_commit": "d1b59439bcb19298376c9a2254bd9cfa8afd80bb",
  "red_on_main": "tests/test_em2_ledger_checks.py",
  "repo": "anlonlt/board",
+ "review_commit": "c18a2b232babff647d1856293ce62585b591d887",
+ "review_orchestrator": "session_01AE1HGm1uiR5tpEh1Di5UmY",
+ "review_orchestrator_device": "web",
+ "review_orchestrator_name": "session_01AE1HGm1uiR5tpEh1Di5UmY",
  "runner": "claude-web",
  "session_id": "session_01AE1HGgYsQAy2hUP7H7bLs5",
  "started_at": "2026-12-04T11:50:12Z",
- "status": "in progress",
+ "status": "complete",
  "task": "Goal: `tests/test_em2_ledger_checks.py` fails on main at d1b59439b, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_em2_ledger_checks.py",
  "train": "green-main",
- "updated_at": "2026-12-04T12:06:01Z",
+ "updated_at": "2026-12-04T12:07:39Z",
  "verdict": "Green on main: F99 was a branch-behind-the-trunk refusal logged with no check (RED-LR1 fixed it in place); a new guard test now holds every refusal kind done counts to a checked ledger entry.",
  "work_branch": "main",
- "working_by": "owner"
+ "working_by": ""
 }
