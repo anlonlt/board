@@ -138,6 +138,8 @@ class Takeover(unittest.TestCase):
         self.assertIn("Subordinate mode", out)
         self.assertNotIn("claim _orchestrator", out)
         self.assertNotIn("you take over", out)
+        # the same board and session with no local leader: the claim is there, so it is the lease that leaves it out
+        self.assertIn("claim _orchestrator", orchestrator_resume(POSTS, COMMENTS, NEW))
 
     def test_I6_no_handover_comment_says_so_and_still_claims(self):
         c = {k: v for k, v in clone(COMMENTS).items() if "handover" not in k}
@@ -208,6 +210,8 @@ class Claim(unittest.TestCase):
     def test_stress_I2_the_web_claim_prints_its_artifact_write_and_a_step_claim_keeps_its_session(self):
         r, store = self.claim(POSTS, artifact=True)
         self.assertIn("ArtifactData", kit.owner_text("claim", r))
+        self.assertEqual(store["_orchestrator"]["session_id"], NEW)       # the write it prints carries session_id
+        self.assertEqual(r["data"]["session_id"], NEW)
         # claiming a step never moves that step's own session (the part's address)
         r, store = self.claim(POSTS, pid="ls9-step")
         self.assertTrue(r["ok"], r)
