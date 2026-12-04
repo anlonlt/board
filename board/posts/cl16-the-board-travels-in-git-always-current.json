@@ -31,44 +31,59 @@
  },
  "from": "orchestrator",
  "goal_test": {
-  "at": "2026-12-04T02:27:17Z",
+  "at": "2026-12-04T06:28:27Z",
   "cases": {
    "I5": {
     "fixtures": [
-     ".kit/manifest.json",
-     "a local server the test started (127.0.0.1:48919)"
+     ".board/map/modules/artifact-board.json",
+     ".board/map/modules/board-store.json",
+     ".board/map/modules/board-ui.json",
+     ".board/map/modules/comments-clerk.json",
+     ".board/map/modules/git-merge.json",
+     ".board/map/modules/guides.json",
+     ".board/map/modules/hooks-guards.json",
+     ".board/map/modules/install-config.json",
+     ".board/map/modules/landing.json",
+     ".board/map/modules/map.json",
+     ".board/map/modules/memory.json",
+     ".board/map/modules/orchestrator.json",
+     ".board/map/modules/part-lifecycle.json",
+     ".board/map/modules/test-runner.json",
+     ".board/memory/redo/g2f-cl89-cl89-on-its-goal-a-cause-hit-twice-has-n.jsonl",
+     ".board/memory/redo/map6-the-map-is-one-whole-made-of-domain-modu.jsonl"
     ],
     "pass": true,
-    "ran": 1,
+    "ran": 2,
     "real": [
-     ".kit/BOARD.md",
-     ".kit/ORCHESTRATOR.md",
-     ".kit/archived.txt",
-     ".kit/board.html",
-     ".kit/board_data/board.db",
-     ".kit/claude-cli/ORCHESTRATOR.md",
-     ".kit/claude-cli/clerk.md",
-     ".kit/claude-cli/consultant.md",
-     ".kit/claude-cli/orchestrator.md",
-     ".kit/claude-cli/part.md",
-     ".kit/claude-cli/takeover.md",
-     ".kit/claude-web/orchestrator.md",
-     ".kit/claude-web/part.md",
-     ".kit/clerk.md",
-     ".kit/consultant.md",
-     ".kit/lessons.md",
-     ".kit/orchestrator.md",
-     ".kit/part.md",
-     ".kit/runner.md",
-     ".kit/strings.en.json"
+     ".board/memory/redo/_designed.jsonl",
+     ".board/memory/redo/board.jsonl",
+     ".board/memory/redo/cl16-the-board-travels-in-git-always-current.jsonl",
+     ".board/memory/redo/cl67-the-orchestrator-s-push-never-sends-the.jsonl",
+     ".board/memory/redo/cl81-a-part-is-refused-only-for-work-it-took.jsonl",
+     ".board/memory/redo/cl85-a-suite-red-on-main-becomes-a-step-at-on.jsonl",
+     ".board/memory/redo/cl88-on-a-project-whose-kit-hooks-live-outsid.jsonl",
+     ".board/memory/redo/cl89-every-redo-is-logged-with-its-cause-and.jsonl",
+     ".board/memory/redo/cl91-the-artifact-without-the-sync-layer-plai.jsonl",
+     ".board/memory/redo/cl92-a-conflict-only-in-the-ledger-or-the-map.jsonl",
+     ".board/memory/redo/em1-a-memory-entry-is-closed-only-by-a-check.jsonl",
+     ".board/memory/redo/g1-the-owner-s-goal-is-tested-on-real-data.jsonl",
+     ".board/memory/redo/g2-re-test-by-goal-board-data-and-green-mai.jsonl",
+     ".board/memory/redo/g2f-cl72-cl72-on-its-goal-a-hand-written-write-th.jsonl",
+     ".board/memory/redo/g2f-cl83-cl83-on-its-goal-a-merge-that-conflicts.jsonl",
+     ".board/memory/redo/m13-every-hook-reads-the-orchestrator-role-o.jsonl",
+     ".board/memory/redo/m15-an-error-a-session-starts-from-is-said-a.jsonl",
+     ".board/memory/redo/m19-any-role-s-correction-is-logged-and-foun.jsonl",
+     ".board/memory/redo/map2-agents-judge-the-map-a-blind-a-b-test-ma.jsonl",
+     ".board/memory/redo/map5-the-map-s-plumbing-board-s-routes-connec.jsonl"
     ],
     "tests": [
-     "Board.test_I5_goal_the_real_board_through_git_gives_a_fresh_clone_the_same_trains"
+     "I5.test_I5_goal_cl89_works_on_the_real_log",
+     "RealRepoTest.test_I5_map_added_folded_into_domain_modules"
     ],
     "tests_pass": true
    }
   },
-  "commit": "1ed22e35",
+  "commit": "e8091ae6",
   "pass": true
  },
  "handoff": "On each computer: install.py --update, then restart the board server; its log says [auto-sync] FAILED/recovered. Writes with no server land in board-mirror and are imported at the server's next start. Sync off: KIT_MIRROR_SYNC=0 or mirror.auto false in .kit/config.json. A web session under a local leader never sends the cards.",
@@ -179,7 +194,7 @@
  ],
  "title": "The board travels in git, always current (mirror synced on every step)",
  "train": "board-data",
- "updated_at": "2026-12-04T02:27:22Z",
+ "updated_at": "2026-12-04T06:28:28Z",
  "verdict": "Fixed on today's main: step changes reach the board's git copy again (the cause was a per-machine sync counter kept in git), and a clone with no local board resumes the same board.",
  "working_by": "owner"
 }
