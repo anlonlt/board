@@ -61,6 +61,21 @@ def correction_of(prompt):
 SWEAR = re.compile(r"\b(?:(?:a|an) (?=\w*(?:fuck|shit|bitch|cunt|dumb|stupid|idiot|moron|retard|puss|fag|ass)))?(?:the (?:fuck|hell)|fuck\w*|f\*+\w*|shit\w*|bullshit|wtf|bitch\w*|cunt\w*|dumb|stupid|idiot\w*|"
                    r"moron\w*|retard\w*|pussy|faggot\w*|damn\w*|ass(?:hole)?s?|crap|jesus|christ|omg|god ?damn\w*|"
                    r"like a|or what|literally)\b", re.I)
+# EM6 (EM5's real-project run on harmonize, 2026-12-04: "the filter turns \"for fuck's sake\" into \"for 's sake\""): an oath
+# goes whole, with what it holds ("for ...'s sake", "damn it", "holy shit", "oh my god", his French ones), before the single
+# words go, so the sentence left reads as his ("Damn it, you pushed to main" -> "You pushed to main")
+SWEAR_PHRASE = re.compile(
+    r"(?<![\w'’])(?:"
+    r"for (?:fuck|f\*+|feck|frig|god|christ|chris|pete|heaven|goodness)(?:['’]?s)? ?sakes?|for chrissakes?|for crying out loud|"
+    r"(?:god ?)?(?:damn|dammit|damnit|goddammit|fuck|f\*+|screw|sod|bugger)(?:ed|ing)? (?:it|this|that|me|you|off|all)(?: all)?(?![\w'’])|"
+    r"(?:god ?)?dam+n?it|goddam+n?it|"
+    r"(?:holy|bloody|fucking|fuckin['’]?) (?:shit|crap|hell|cow|fuck|christ|god|moly)\w*|"
+    r"you (?:(?:fucking|fuckin|dumb|stupid|little|absolute|retarded|bloody) )*(?:bitch|cunt|idiot|moron|retard|asshole|dumbass|pussy)\w*|"
+    r"(?:oh )?my (?:fucking )?(?:god|gosh|lord)|oh (?:god|shit|fuck|crap|lord|man)|"
+    r"(?:putain|bordel) de (?:merde|bordel|dieu)|nom d['’e] ?dieu|bon dieu(?: de merde)?|"
+    r"putains? d['’e] ?|"
+    r"[çc]a (?:me )?fait chier|fait chier|putain\w*|bordel|merde\w*|connard\w*|connasse\w*|abruti\w*"
+    r")(?![\w'’])", re.I)
 MIN_WORDS = 3
 
 
@@ -69,9 +84,11 @@ def mistake_of(prompt):
     (MIN_WORDS words or more once the swear words are out), or "" when nothing is left (a bare expletive, an insult)."""
     body = re.sub(r"```.*?```|^\s*>.*$", " ", str(prompt or ""), flags=re.S | re.M)
     for sent in re.findall(r"[^.!?\n]+[.!?]*", body):
-        clean = re.sub(r"\s+", " ", SWEAR.sub(" ", sent))
+        clean = re.sub(r"\s+", " ", SWEAR.sub(" ", SWEAR_PHRASE.sub(" ", sent)))
+        clean = re.sub(r"(?<![\w])['’]s\b", " ", clean)          # EM6: never a possessive left without its word
         clean = re.sub(r"\s+([,?!.])", r"\1", clean)
         clean = re.sub(r",(?:\s*,)+", ",", clean).strip(" ,;:-")
+        clean = re.sub(r"[,;:]+\s*([?!.])", r"\1", clean)          # EM6: "again, damn it." is "again.", never "again,."
         clean = re.sub(r"([?!.])[?!.]+", r"\1", clean)
         words = re.findall(r"[A-Za-z][A-Za-z'’-]*", clean)
         if len(words) >= MIN_WORDS and not all(w.lower() in ("you", "a", "an", "are", "what", "or", "i", "me", "it", "so", "then")

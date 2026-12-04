@@ -12252,22 +12252,30 @@ def _lesson_add(lid, roles, title, text, files=(), frm="", check=""):
     return out
 
 
-def _lesson_lines(les):
+def lessons_enforced_cmd(role=None):
+    """EM6: the one command that prints the lessons a check enforces (the ones resume and `kit.py lessons` leave out)."""
+    return "python3 -I .kit/kit.py lessons%s --enforced" % ((" --role %s" % role) if role else "")
+
+
+def _lesson_lines(les, role=None, enforced=False):
     """EM5 (the owner, 2026-12-04: "go ahead with the Gemini fixes"): a lesson a hook, test or refusal enforces, whose check
-    holds, prints 0 lines (one count line says they exist); only the unenforced, the unchecked and the failing are printed."""
+    holds, prints 0 lines (one count line says they exist); only the unenforced, the unchecked and the failing are printed.
+    EM6 (EM5's real-project run: "the count line points at `kit.py lessons`, the command that hides them"): the count line
+    names the command that prints them, `kit.py lessons [--role R] --enforced`; with `enforced` every lesson prints."""
     out, quiet = [], []
     led = _load_ledger_mod()
     note = getattr(led, "check_note", None) if led is not None else None
     cache = led.read_checks_cache(ROOT) if note else {}
     for x in les:
         why = note(ROOT, x, cache) if note else ""
-        if led is not None and not why and led.is_hook_enforced({"enforced_by": x.get("check")}):
+        if not enforced and led is not None and not why and led.is_hook_enforced({"enforced_by": x.get("check")}):
             quiet.append(x["id"])
             continue
         out.append("- **%s** %s%s: %s%s" % (x["id"], x["title"], (" (files %s)" % ", ".join(x["files"])) if x["files"] else "",
                                             x["text"].replace("\n", " "), why))
     if quiet:
-        out.append("*(+ %d lessons a check enforces (%s): not repeated here; `kit.py lessons` lists them)*" % (len(quiet), ", ".join(quiet)))
+        out.append("*(+ %d lessons a check enforces (%s): not repeated here; `%s` prints them)*"
+                   % (len(quiet), ", ".join(quiet), lessons_enforced_cmd(role)))
     return out or ["- (none tagged for this role)"]
 
 
@@ -13799,7 +13807,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         al = audit_lines()
         if al:
             out += ["", "## Kit commands skipped (last 24 h; all of it: `kit.py usage audit --since <time>`)"] + al
-        out += ["", "## Lessons for the orchestrator"] + _lesson_lines(lessons_for("orchestrator"))
+        out += ["", "## Lessons for the orchestrator"] + _lesson_lines(lessons_for("orchestrator"), "orchestrator")
         ml = memory_line()
         if ml:
             out += ["", ml]
@@ -13870,7 +13878,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         out += continues_lines(p, session or whoami(), pid=pid)
         out += subtask_lines(dict(p, id=post))
         out += owner_lines() + autonomy_lines()
-        out += ["", "## Lessons that touch your files (%d files changed)" % len(files)] + _lesson_lines(lessons_for("part", files))
+        out += ["", "## Lessons that touch your files (%d files changed)" % len(files)] + _lesson_lines(lessons_for("part", files), "part")
         out += _principle_lines("part", p.get("train"), files=files)
         out += part_train_lines(posts, pid, p)
         qs = train_questions(posts, pid, p) if p.get("train") else []
@@ -13950,7 +13958,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         out += ["", ft] if ft else []
         out += report_lines(pid, p, posts, review=True)
         out += owner_lines()
-        out += ["", "## Lessons for a review"] + _lesson_lines(lessons_for("review"))
+        out += ["", "## Lessons for a review"] + _lesson_lines(lessons_for("review"), "review")
         out += _principle_lines("review", p.get("train"))
     return "\n".join(out) + "\n"
 
@@ -14401,6 +14409,8 @@ def main(argv=None):
     s.add_argument("--days", type=int, default=None, help="check/review: unconfirmed for more than this (kit.memory.review_days)")
     s.add_argument("--post", action="store_true", help="review: the list as one question post on the board")
     s.add_argument("--ask", action="store_true", help="check: one question post: which one of each pair wins")
+    s.add_argument("--enforced", action="store_true", help="list: also the lessons a check enforces, which resume and a plain "
+                   "list count in one line instead of printing (EM6)")
     s.add_argument("--db", default=None)
     s = sp.add_parser("lesson", help="add a lesson to the memory, tagged with its roles")
     s.add_argument("action", choices=["add"]); s.add_argument("id"); s.add_argument("--roles", required=True)
@@ -15117,7 +15127,7 @@ def main(argv=None):
                   or "(nothing unconfirmed for more than %d days)" % days)
             return 0
         les = lessons_for(a.role, a.files) if a.role else all_lessons()
-        print("\n".join(_lesson_lines(les)))
+        print("\n".join(_lesson_lines(les, a.role, a.enforced)))
         return 0
     if a.cmd == "lesson":
         res = lesson_add(a.id, a.roles.split(","), a.title, a.text, [f for f in a.files.split(",") if f.strip()], a.frm, a.check,
