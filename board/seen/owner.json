@@ -1068,6 +1068,11 @@
    "bt": "2026-12-04T08:55:37Z",
    "sig": "sftjdz.1j9"
   },
+  "cb1-claim-takes-several-posts-and-prints-one": {
+   "at": "2026-12-04T11:59:31Z",
+   "bt": "2026-12-04T11:59:31Z",
+   "sig": "1ftvy9f.fw"
+  },
   "cl1-cli-agnostic-install": {
    "at": "2026-11-22T23:49:07Z",
    "bt": "2026-11-22T23:49:07Z",
@@ -2019,6 +2024,11 @@
    "at": "2026-12-04T11:13:54Z",
    "bt": "2026-12-04T11:13:54Z",
    "sig": "1s8oqum.b3"
+  },
+  "red-lr1-lean-red-on-main-tests-test-lr1-lean-resume-p-2": {
+   "at": "2026-12-04T11:59:31Z",
+   "bt": "2026-12-04T11:59:31Z",
+   "sig": "olm1a0.b3"
   },
   "red-m10-fix-red-on-main-tests-test-m10-fix-kinds-py": {
    "at": "2026-12-02T02:44:22Z",
