@@ -119,20 +119,18 @@
  "landed_at": "2026-12-04T12:47:19Z",
  "launched_at": "2026-12-04T12:46:34Z",
  "loop": {
-  "at": "2026-12-04T13:02:10Z",
+  "at": "2026-12-04T13:06:22Z",
   "checkpoint": {
    "branch": "gt2",
    "pushed": true
   },
-  "decided_at": "2026-12-04T13:06:36Z",
-  "decision": "continue",
+  "decision": "pending",
   "evidence": [
    "12:55:35 timeout 590 python3 -I .kit/kit.py done gt2-goal-test-counts-a-git-subprocess-on -> /home/user/board/.kit/kit.py:5838: DeprecationWarning: 'maxsplit' is p",
    "12:56:05 timeout 590 python3 -I .kit/kit.py done gt2-goal-test-counts-a-git-subprocess-on -> NOT READY: fix: breaks: gt2 is in this checkout with no merge commit o",
    "12:56:18 sed -i 's/^revert$/revert c939b9b9/' .kit/run/form/gt2-goal-test-counts-a-git-su -> ## breaks"
   ],
   "kind": "refused again",
-  "note": "fixed on 4d36087f, run done once",
   "session": "6644c91d-e2ae-5b0f-821d-9f59ff76c41a",
   "why": "kit:kit:done refused 3 times in a row, for changing reasons"
  },

@@ -47,8 +47,7 @@
     "tests": [
      "I6.test_I6_harmonize_dry_run_shape_logs_one_row_blamed_on_the_kit"
     ],
-    "tests_pass": true,
-    "why": "its tests read no real data, only nothing at all: a goal test runs on the live board, this repo's own files, Harmonize or the French repo, never only a fixture the step built (it ran git -c user.name=t -c user.email=t@t -c commit.gpgsign=false init -q -b work; git -c user.name=t -c user.email=t@t -c commit.gpgsign=false add -A: a test that reads the data in another process is not seen; read it in the test itself)"
+    "tests_pass": true
    }
   },
   "commit": "fc4091ef",
