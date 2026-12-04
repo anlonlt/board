@@ -14,6 +14,7 @@
   "tests/test_cl89_redo.py",
   "tests/test_em1_enforced_memory.py",
   "tests/test_em2_ledger_checks.py",
+  "tests/test_em5_one_rule_per_topic.py",
   "tests/test_m10_fix_kinds.py",
   "tests/test_m16_orchestrator_errors.py",
   "tests/test_m19_found_work.py"
@@ -69,6 +70,35 @@
     "kit/lessons.md"
    ],
    "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  },
+  {
+   "ask": "EM5: one live rule per topic: a rule or decision on a topic (its topic:, else its theme) that already has a live one, or named with --refines, rewrites that one in place; the old wording goes to the archive as <id>.<n>; check_ledger refuses two live rules on one topic",
+   "read": [
+    "kit/ledger.py::_rewrite",
+    "kit/ledger.py::topic_clashes",
+    "test:tests/test_em5_one_rule_per_topic.py::test_I1_a_correction_on_the_same_theme_rewrites_the_rule"
+   ],
+   "by": "em5-one-rule-per-topic-a-correction-rewrites",
+   "was": "rule:one-rule-per-topic"
+  },
+  {
+   "ask": "EM5: a lesson or ledger row whose check is a hook, test or refusal (any of its specs) prints 0 lines in resume, only a count line; unchecked or failing ones still print",
+   "read": [
+    "scripts/kit.py::_lesson_lines",
+    "kit/ledger.py::is_hook_enforced",
+    "test:tests/test_em5_one_rule_per_topic.py::test_I3_an_enforced_lesson_prints_only_in_the_count"
+   ],
+   "by": "em5-one-rule-per-topic-a-correction-rewrites",
+   "was": "resume:enforced-silent"
+  },
+  {
+   "ask": "EM5: an owner message that is only swearing is not logged as a correction; one with swearing keeps the mistake in his words, the swear words taken out of the summary, the full quote kept",
+   "read": [
+    "kit/hooks/kit_owner_signal.py::mistake_of",
+    "test:tests/test_em5_one_rule_per_topic.py::test_I4_a_bare_expletive_is_not_logged"
+   ],
+   "by": "em5-one-rule-per-topic-a-correction-rewrites",
+   "was": "hook:no-bare-expletive"
   }
  ],
  "pipes": [
@@ -137,8 +167,36 @@
    "to": "test:tests/test_em2_ledger_checks.py",
    "kind": "proved-by",
    "check": "text:tests/test_em2_ledger_checks.py::REFUSED (D6)"
+  },
+  {
+   "from": "kit/hooks/kit_owner_signal.py::mistake_of",
+   "to": "kit/ledger.py::observe",
+   "kind": "writes",
+   "check": "test:tests/test_em5_one_rule_per_topic.py::test_I4_the_mistake_is_kept_without_the_swearing"
+  },
+  {
+   "from": "kit/ledger.py::observe",
+   "to": "kit/ledger.py::_rewrite",
+   "kind": "rewrites",
+   "check": "test:tests/test_em5_one_rule_per_topic.py::test_I1_refines_names_the_rule_whatever_its_theme"
   }
  ],
- "traps": [],
+ "traps": [
+  {
+   "symptom": "two or more live rules on one decision (R5, D6, R11, R12, R13 on who fixes a step's bug)",
+   "cause": "a correction appended a new rule instead of rewriting the one it refines",
+   "guard": "test:tests/test_em5_one_rule_per_topic.py::test_stress_I1_two_live_rules_on_one_topic_are_refused_by_the_check"
+  },
+  {
+   "symptom": "a correction logged as only a swear word (O83..O85: \"fuck\")",
+   "cause": "the summary was the matched correction keyword, not the mistake",
+   "guard": "test:tests/test_em5_one_rule_per_topic.py::test_stress_I4_the_real_o83_to_o85_messages"
+  },
+  {
+   "symptom": "resume prints a rule a test already enforces (R5 `code:...; test:...`)",
+   "cause": "is_hook_enforced read only the first spec",
+   "guard": "test:tests/test_em5_one_rule_per_topic.py::test_I3_an_enforced_ledger_row_prints_0_lines_even_as_a_second_spec"
+  }
+ ],
  "known_false": []
 }
