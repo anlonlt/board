@@ -18,8 +18,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 sys.path.insert(0, os.path.join(ROOT, "kit", "hooks"))
 import kit  # noqa: E402
-import kit_loop  # noqa: E402
-import loop_replay  # noqa: E402
+try:                    # guarded: without the guard (breaks: revert) each test fails by itself instead of none running
+    import kit_loop  # noqa: E402
+    import loop_replay  # noqa: E402
+except ImportError:
+    kit_loop = loop_replay = None
 
 PID = "lg9-demo-step"
 T0 = 1_800_000_000.0
@@ -56,8 +59,15 @@ def git(cwd, *a, env=None):
                           cwd=cwd, capture_output=True, text=True, env=env)
 
 
-class Temp(unittest.TestCase):
+class Guarded(unittest.TestCase):
     def setUp(self):
+        if kit_loop is None or loop_replay is None:
+            self.fail("no loop guard here (kit/hooks/kit_loop.py, scripts/loop_replay.py)")
+
+
+class Temp(Guarded):
+    def setUp(self):
+        super().setUp()
         self.d = tempfile.mkdtemp(prefix="lg1-")
         os.makedirs(os.path.join(self.d, ".board", "memory"))
         self.env = {k: os.environ.pop(k, None) for k in ("KIT_NO_LEDGER", "KIT_NO_REDO", "KIT_POST", "KIT_LOOP")}
@@ -252,6 +262,14 @@ class I6PartStops(Temp):
         found = json.load(open(os.path.join(self.d, ".kit", "run", "loop", "post-%s.json" % PID)))
         self.assertEqual(found["kind"], "refused again")
 
+    def test_stress_I6_reporting_or_deciding_a_loop_never_counts_as_a_refusal(self):
+        # LG1 on itself: `kit.py loop --decide` printed "refused again" and the guard counted it as a fourth refusal
+        out = "loop on %s: refused again (done refused 3 times), decision continue\n  evidence: NOT READY: x" % PID
+        calls = [done(T0, "intent: a"), done(T0 + 30, "breaks: b"),
+                 call("Bash", T0 + 60, "python3 -I .kit/kit.py loop %s --decide continue" % PID, out=out)]
+        self.assertFalse(calls[-1]["fail"])
+        self.assertEqual(run(calls), [])
+
     def test_stress_I6_not_a_part_is_told_never_stopped_and_loop_report_writes_and_pushes(self):
         cmd = {"command": "git status"}
         for _ in range(kit_loop.SAME_CALL):
@@ -298,7 +316,7 @@ class I7Orchestrator(Temp):
         self.assertFalse(kit.loop_decide(PID, "retry-forever")["ok"])
 
 
-class I9RealLoops(unittest.TestCase):
+class I9RealLoops(Guarded):
     """His goal on real data: this repo's redo log, its git history and 38 real sessions."""
 
     def test_I9_new_guard_catches_90_percent_of_real_loops_and_fires_at_most_once_on_20_normal_sessions(self):

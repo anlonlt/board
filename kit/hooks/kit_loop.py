@@ -193,7 +193,7 @@ def record(tool, ti=None, out="", failed=False, t=None, cmd=None, path=None, key
     if key is None:
         key = "%s:%s" % (tool, json.dumps(ti, sort_keys=True, ensure_ascii=False)[:4000] if isinstance(ti, dict) else cmd or path)
     out1 = _first_line(out)
-    fail = failed_of(failed, out, cls)
+    fail = failed_of(failed, out, cls) and "kit:kit:loop" not in cls     # reporting or deciding a loop is never part of one
     if re.match(r"^Exit code \d+$", out1):
         out1 = ""                                # failed, but what it said is not known (a trace kept only that header)
     return {"t": float(t if t is not None else time.time()), "tool": str(tool or ""), "cls": cls, "key": key[:600],
