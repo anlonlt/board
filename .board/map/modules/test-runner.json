@@ -48,10 +48,13 @@
    "was": "rule:test-board-never-on-8765"
   },
   {
-   "ask": "D5: every test run stops a suite past 600 s, reruns it alone, and fails it too long; a longer --max-seconds is capped",
+   "ask": "D5, MS1: every limit (a suite's 600 s included) names its measurement or signal beside it, a guess is refused; every test run stops a suite past 600 s, reruns it alone, and fails it too long; a longer --max-seconds is capped",
    "read": [
     "scripts/run_all_tests.py::suite_limit",
-    "test:tests/test_em2_ledger_checks.py"
+    "test:tests/test_em2_ledger_checks.py",
+    "scripts/limits_audit.py::audit",
+    "scripts/measure_limits.py::measure",
+    "test:tests/test_ms1_measured_limits.py"
    ],
    "by": "em2-the-ledger-s-backlog-becomes-checks-dupl",
    "was": "rule:suite-capped-ten-minutes"
@@ -71,31 +74,6 @@
     "scripts/kit.py::_runtime_label"
    ],
    "by": "red-resume-a-red-on-main-tests-test-resume-attached-b"
-  },
-  {
-   "ask": "where does this limit's number come from; is every limit, threshold and timer in the kit measured (a guessed one is refused)",
-   "read": [
-    "scripts/limits_audit.py::audit",
-    "scripts/limits_audit.py::judge",
-    "test:tests/test_ms1_measured_limits.py"
-   ],
-   "by": "ms1-every-number-in-the-kit-names-its-measur"
-  },
-  {
-   "ask": "recompute the measurements the kit's limits cite (board, git, usage ledger, redo log, suite timings)",
-   "read": [
-    "scripts/measure_limits.py::measure",
-    "scripts/limits_audit.py::restated"
-   ],
-   "by": "ms1-every-number-in-the-kit-names-its-measur"
-  },
-  {
-   "ask": "how big may resume get; the resume size bar",
-   "read": [
-    "text:scripts/kit.py::RESUME_MAX_BYTES = ",
-    "test:tests/test_lr1_lean_resume.py"
-   ],
-   "by": "ms1-every-number-in-the-kit-names-its-measur"
   }
  ],
  "pipes": [
@@ -140,18 +118,6 @@
    "to": "test:tests/test_em2_ledger_checks.py",
    "kind": "proved-by",
    "check": "text:tests/test_em2_ledger_checks.py::suite_limit"
-  },
-  {
-   "from": "scripts/limits_audit.py",
-   "to": "test:tests/test_ms1_measured_limits.py",
-   "kind": "proved-by",
-   "check": "text:tests/test_ms1_measured_limits.py::import limits_audit"
-  },
-  {
-   "from": "scripts/limits_audit.py",
-   "to": "text:tests/ms1_timeouts_baseline.json::scripts/kit.py",
-   "kind": "reads",
-   "check": "text:scripts/limits_audit.py::ms1_timeouts_baseline.json"
   }
  ],
  "traps": [
@@ -160,18 +126,6 @@
    "cause": "_runtime_label reads CLAUDE_CODE_REMOTE and CLAUDECODE before KIT_CLI, so the host's own markers win",
    "guard": "test:tests/test_resume_attached_boards.py::SuiteIsHermeticOnAnyHost.test_stress_I1_agy_line_with_every_other_runtime_marker_set",
    "by": "red-resume-a-red-on-main-tests-test-resume-attached-b"
-  },
-  {
-   "symptom": "a new limit (a constant, a config fallback, a parameter default, a literal timeout) fails tests/test_ms1_measured_limits.py I8",
-   "cause": "it has no `measured:` or `signal:` comment beside it, or the source names no data and no number, or says guess/picked/TBD",
-   "guard": "test:tests/test_ms1_measured_limits.py::I8Goal.test_I8_goal_every_named_limit_and_config_number_of_the_kit_has_a_source",
-   "by": "ms1-every-number-in-the-kit-names-its-measur"
-  },
-  {
-   "symptom": "tests/test_cl61_forks_fold.py fails (KeyError handover_rules) after a comment is added to kit/hooks/kit_pre_compact.py",
-   "cause": "kit/forks.py's _said_by_kit drops a fork's rule when 80% of its words appear anywhere in the kit hook's source, comments included: a new comment word ('past') swallowed the fork's 'the clerk never re-arms its listener past 80k.'",
-   "guard": "test:tests/test_cl61_forks_fold.py::FoldAtUpdate.test_doctor_flags_the_shadow_then_update_folds_it",
-   "by": "ms1-every-number-in-the-kit-names-its-measur"
   }
  ],
  "known_false": []
