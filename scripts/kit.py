@@ -11363,8 +11363,12 @@ def landing_steps(posts, git=True):
                 why = ""                                     # complete before this rule: its work landed the old way
             elif not _step_needs_review(p):
                 why = ""
-            elif rv != "continue":
-                why = "its review has not said `continue` (%s)" % (("it said " + rv) if rv else "no verdict yet")
+            elif not rv:
+                why = "its milestone review has no verdict yet"
+            elif rv == "stop":
+                why = "its review said stop: the owner decides"
+            elif rv == "redirect" and str(pr.get("sha") or "") and str(pr.get("sha")) == str(p.get("review_commit") or ""):
+                why = "its review said redirect and nothing was fixed since: fix what it asked (no second review)"
         seen, landed, newer = str(p.get("review_commit") or ""), str(p.get("landed") or ""), []
         if not landed and git:
             seen = reviewed_commit(pid, p, seen)

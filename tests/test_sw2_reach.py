@@ -65,7 +65,7 @@ MATRIX = '''EXPECTED_PLATFORM_RULES = {
 '''
 
 INSTALL = '''DEFAULT_KIT = {
-    "review": {"auto": "milestone", "train_every": 4},
+    "review": {"auto": "milestone", "train_every": 0},
     "main_branch": "main",
 }
 '''

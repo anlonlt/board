@@ -11,8 +11,8 @@ A thin adapter over `kit.py step` (the same commands an agy orchestrator runs by
   TaskUpdate completed                    -> `kit.py step complete --land-bg`: status complete (the owner moves it to
                                              Done); a milestone step's review starts (kit.review.auto, `step new
                                              --milestone`), any other lands in a process of its own (the suites can take
-                                             40 min; this hook is cut at 130 s), and every kit.review.train_every steps
-                                             a cross review. The land's result (landed / NOT LANDED and why) is relayed
+                                             40 min; this hook is cut at 130 s); no train cross
+                                             review (RV1). The land's result (landed / NOT LANDED and why) is relayed
                                              to the orchestrator by the next call of this hook (SW1) of the train
   TaskUpdate deleted                      -> `kit.py step drop` (only while no part started it)
   TaskCompleted (Claude Code's own event) -> a task this hook has no record of (its record died with a container, or

@@ -446,10 +446,10 @@ class TaskTrainHook(unittest.TestCase):
         self.assertEqual((p2["status"], p2["column"]), ("complete", "info"))  # the owner moves it to Done
         msg = self.call(sid, "TaskUpdate", {"taskId": "1", "status": "completed"})
         run = os.path.join(self.proj, ".kit", "run")
-        # each completed step's review prompt, and a cross review at 2 of the train complete (train_every 2)
-        self.assertEqual(sorted(f for f in os.listdir(run) if f.endswith(".md")), ["CR-PL2-b.md", "CR-pl4-fit-the-model.md", "CR-train-planner-2.md"])
-        self.assertIn("CROSS REVIEW of the whole train `planner`", rd(os.path.join(run, "CR-train-planner-2.md")))
-        self.assertIn("review CR-train-planner-2", msg)
+        # each completed step's review prompt, and no cross review of the train (RV1: the owner, 2026-12-04, only
+        # milestone reviews: train_every 2 in this config starts none)
+        self.assertEqual(sorted(f for f in os.listdir(run) if f.endswith(".md")), ["CR-PL2-b.md", "CR-pl4-fit-the-model.md"])
+        self.assertNotIn("review CR-train-planner-2", msg)
         # a task without train metadata stays the orchestrator's own
         self.assertEqual(self.call(sid, "TaskCreate", {"subject": "tidy notes", "description": "x"}, {"task": {"id": "3"}}), "")
 

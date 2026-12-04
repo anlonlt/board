@@ -294,9 +294,9 @@ def suites_gate(w, base, s, pid="", timeout=None):
     its own step, `kit.py red`); none takes over 10 minutes alone; an added suite all of whose tests another suite has
     is flagged (notes). Main went red on 2026-11-29 because land ran only the step's own check."""
     notes, added = [], new_suites(w, base)
-    if added and str(s.get("review") or "").lower() == "redirect":
+    if added and str(s.get("review") or "").lower() == "redirect" and not s.get("after_review"):
         return ("its review said redirect, and it adds the suite(s) %s: a step that did not fully fix lands no new test "
-                "(the owner's rule, 2026-11-29); drop them or have it reviewed again" % ", ".join(added)), notes
+                "(the owner's rule, 2026-11-29); fix what it asked on its branch first (one review per step, the owner 2026-12-04)" % ", ".join(added)), notes
     for rel, where in copied_suites(w, added):
         notes.append("the new suite %s only repeats tests %s already has%s" % (rel, ", ".join(where[:3]),
                                                                                " (more)" if len(where) > 3 else ""))
@@ -379,9 +379,8 @@ def land(pid):
         new = [c for c in new if c not in gen]
         if seen and not out("cat-file", "-t", seen):
             return 1, "land %s: NOT LANDED: the commit its review read (%s) is not on %s any more" % (pid, seen[:9], br)
-        if new:
-            return 1, ("land %s: NOT LANDED: %d commit(s) on %s after its review (%s ...): `kit.py done %s`, then `kit.py review %s --force`"
-                       % (pid, len(new), br, new[0][:9], pid, pid))
+        s["after_review"] = len(new)   # one review per step (the owner, 2026-12-04): commits after it land with the suites,
+                                       # never a second review
         with _Tree("origin/" + t) as w:
             m = git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", *_append_driver_args(w), "merge", "-q", "--no-edit",
                     "-m", land_message(s, pid), tip, cwd=w)
