@@ -2104,6 +2104,25 @@ def _kc(root=None):
                    % ", ".join(looked))
 
 
+def board_up(who):
+    """BW1 (the owner, 2026-12-04): before every kit command on the web, the local board server is checked and started
+    again if it stopped (web_takeover.ensure_up: nothing when it is up, a line in the board's log when it was not), so no
+    command fails on a stopped board. Said on stderr when it had to start it."""
+    wt = os.path.join(ROOT, ".kit", "web_takeover.py")
+    if not os.path.isfile(wt):
+        return ""
+    try:
+        spec = importlib.util.spec_from_file_location("kit_web_takeover_up", wt)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        out = mod.ensure_up(who) if hasattr(mod, "ensure_up") else ""
+    except Exception as e:  # noqa: BLE001 - the command itself still runs and says what fails
+        out = "BOARD: the check that the board server is up failed: %s: %s" % (type(e).__name__, e)
+    if out:
+        print(out, file=sys.stderr)
+    return out
+
+
 def _ensure_local_board(url):
     try:
         _board_request(url, "health")
@@ -13936,6 +13955,8 @@ def main(argv=None):
         configure(a.config)
     elif os.path.exists(os.path.join(ROOT, ".kit", "config.json")):  # an installed kit: <project>/.kit/kit.py
         configure(os.path.join(ROOT, ".kit", "config.json"))
+    if a.cmd != "fresh" and not getattr(a, "db", None) and _rule("artifact_steps"):
+        board_up("kit.py " + str(a.cmd))
     if a.cmd == "fresh":
         sess = a.session
         if not sess and not sys.stdin.isatty():      # a SessionStart line of its own: Claude Code's payload on stdin

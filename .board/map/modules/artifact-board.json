@@ -13,7 +13,10 @@
   "scripts/kit.py",
   "tests/test_cl90_structured_versions.py",
   "tests/test_cl91_no_sync_layer.py",
-  "tests/test_bw1_role_writes.py"
+  "tests/test_bw1_role_writes.py",
+  "kit/hooks/kit_board_up.py",
+  ".kit/hooks/kit_board_up.py",
+  "tests/test_bw1_board_up.py"
  ],
  "entries": [
   {
@@ -58,6 +61,16 @@
     "scripts/kit.py::_mark_elsewhere",
     "scripts/kit.py::artifact_post",
     "test:tests/test_bw1_role_writes.py::RoleWrites"
+   ],
+   "by": "bw1-each-role-writes-only-its-own-fields-a-q"
+  },
+  {
+   "ask": "BW1 (the owner): the local board server is kept up by a zero-token check before every prompt and every kit command, started again when it stopped, the stop logged with the process that is gone",
+   "read": [
+    "kit/web_takeover.py::ensure_up",
+    "kit/hooks/kit_board_up.py::main",
+    "scripts/kit.py::board_up",
+    "test:tests/test_bw1_board_up.py::BoardUp"
    ],
    "by": "bw1-each-role-writes-only-its-own-fields-a-q"
   }
@@ -105,6 +118,12 @@
    "symptom": "a session sends another role's comment as its own create (no version) and it is refused",
    "cause": "a comment the board server took from git (reconcile every 15 s) had no read base and was newer than the first read",
    "guard": "test:tests/test_bw1_role_writes.py::RoleWrites",
+   "by": "bw1-each-role-writes-only-its-own-fields-a-q"
+  },
+  {
+   "symptom": "a kit command fails because the board server stopped (12-04: three times in the orchestrator's session, no line of its own in the log)",
+   "cause": "the server dies without a word (killed); nothing started it again until a session spent a tool call on it",
+   "guard": "test:tests/test_bw1_board_up.py::BoardUp",
    "by": "bw1-each-role-writes-only-its-own-fields-a-q"
   }
  ],

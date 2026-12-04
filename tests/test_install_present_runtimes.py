@@ -80,7 +80,7 @@ class PresentRuntimes(unittest.TestCase):
         # (CL30: kit_board_guard.py is such a hook too; and the kit's guards present there are wired, kit_task_train.py
         # here, while its other hooks, kit_pre_compact.py, stay as the project has them)
         self.assertEqual(sorted(p.name for p in self.cl.iterdir()),
-                         ["kit_activity.py", "kit_board_guard.py", "kit_brief_guard.py", "kit_config.py", "kit_memory_jit.py", "kit_owner_signal.py",
+                         ["kit_activity.py", "kit_board_guard.py", "kit_board_up.py", "kit_brief_guard.py", "kit_config.py", "kit_memory_jit.py", "kit_owner_signal.py",
                           "kit_pre_compact.py", "kit_queue_stop.py", "kit_say_it_once.py", "kit_task_train.py", "kit_usage.py",
                           "kit_wip.py"])  # M12: CL62's queue Stop too (this test ran only once kit_pre_compact.py had a past version)  # CL37's usage hook, CL38's message guard, the JIT memory
         st = json.loads((self.t / ".claude" / "settings.json").read_text())

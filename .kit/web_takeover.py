@@ -158,6 +158,54 @@ def artifact_board():
     return ""
 
 
+BOARD_PID = "web-board.json"
+
+
+def ensure_up(who):
+    """BW1 (the owner, 2026-12-04: "a zero-token hook keeps the board server up"): the local board, checked before every
+    prompt (kit_board_up.py) and every kit command (kit.py), started again when it stopped, with no tool call of the
+    session's. Only where this container took the board over (its board.db exists) and never in a test run. A stop is
+    written to .kit/run/web-board.log with the process that is gone (on 12-04 the board stopped 3 times in the
+    orchestrator's session with no line of its own: this line is the evidence the next time). "" when it was up."""
+    if (os.environ.get("KIT_TEST") and not os.environ.get("KIT_BOARD_UP_TEST")) or \
+            not os.path.exists(os.path.join(KIT, "board_data", "board.db")):
+        return ""
+    p = port()
+    if healthy(p):
+        return ""
+    try:
+        with open(os.path.join(RUN, BOARD_PID), encoding="utf-8") as fh:
+            last = json.load(fh)
+    except (OSError, ValueError):
+        last = {}
+    gone = "process %s, started %s" % (last.get("pid"), last.get("started_at")) if last.get("pid") else "no record of it"
+    try:
+        os.makedirs(RUN, exist_ok=True)
+        with open(os.path.join(RUN, "web-board.log"), "a", encoding="utf-8") as fh:
+            fh.write("[board-up] %s found the board stopped on port %d (%s, alive: %s); started again by %s\n" % (
+                time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), p, gone,
+                _alive(last.get("pid")), who))
+    except OSError:
+        pass
+    return "BOARD: the board server had stopped (%s); %s" % (gone, start_board())
+
+
+def _alive(pid):
+    try:
+        os.kill(int(pid), 0)
+    except (TypeError, ValueError):
+        return "unknown"
+    except OSError:
+        return "no"
+    try:
+        with open("/proc/%d/stat" % int(pid), "rb") as fh:          # killed but not yet reaped: gone all the same
+            if fh.read().rsplit(b")", 1)[-1].split()[0] in (b"Z", b"X"):
+                return "no (killed, not reaped)"
+    except (OSError, IndexError):
+        pass
+    return "yes, but not answering"
+
+
 def start_board():
     p = port()
     if getattr(_TEST_GUARD, "check_port", None):      # EM2: a test's board never takes the real board's port
@@ -187,9 +235,14 @@ def start_board():
     env = dict(os.environ)
     if not own:
         env.pop("KIT_AUTO_SYNC_PUSH", None)
-    subprocess.Popen([sys.executable, "-I", os.path.join(KIT, "board_server.py"), "--host", "127.0.0.1", "--port", str(p),
-                      "--root", ROOT, "--token", tok] + sync + seed,
-                     stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True, cwd=ROOT, env=env)
+    proc = subprocess.Popen([sys.executable, "-I", os.path.join(KIT, "board_server.py"), "--host", "127.0.0.1", "--port",
+                             str(p), "--root", ROOT, "--token", tok] + sync + seed,
+                            stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True, cwd=ROOT, env=env)
+    try:                                   # BW1: which process the board is, so the next one that finds it gone can say so
+        with open(os.path.join(RUN, BOARD_PID), "w", encoding="utf-8") as fh:
+            json.dump({"pid": proc.pid, "port": p, "started_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}, fh)
+    except OSError:
+        pass
     for _ in range(60):
         if healthy(p):
             return "Board: started on 127.0.0.1:%d%s%s (log .kit/run/web-board.log)." % (
@@ -311,6 +364,11 @@ def main(argv):
         except OSError:
             pass
         cmd_save(quiet=True)
+        return 0
+    if argv and argv[0] == "up":              # BW1: start the board only if it stopped; silent when it is up
+        out = ensure_up("`web_takeover.py up`")
+        if out:
+            print(out)
         return 0
     if argv and argv[0] == "save":
         return cmd_save()

@@ -61,6 +61,8 @@ TABLE = [
     ("UserPromptSubmit", "kit_owner_signal.py", {"web": ANY, "cli": ANY}, PLAIN, 25),
     ("PostToolUse", "kit_owner_signal.py", {"web": "ArtifactData|Bash|Read", "cli": "ArtifactData|Bash|Read"}, PLAIN, 25),
     ("UserPromptSubmit", "kit_board_typing.py", {"web": ANY, "cli": ANY}, PLAIN, 50),
+    # BW1: the local board server checked, and started again if it stopped, before every prompt (no tool call of the session)
+    ("UserPromptSubmit", "kit_board_up.py", {"web": ANY, "cli": ANY}, PLAIN, 50),
     ("UserPromptSubmit", "kit_cards_reminder.py", {"web": ANY}, PLAIN, 50),  # the CLI's board server builds the cards
     ("UserPromptSubmit", "kit_task_train.py", {"web": ANY, "cli": ANY}, PLAIN, 50),
     ("TaskCompleted", "kit_task_train.py", {"web": ANY, "cli": ANY}, GUARD, 50),
