@@ -126,15 +126,15 @@
    "pushed": true,
    "sha": "e36860be"
   },
-  "decided_at": "2026-12-04T13:42:53Z",
-  "decision": "continue",
+  "decided_at": "2026-12-04T12:59:26Z",
+  "decision": "pending",
   "evidence": [
    "12:55:35 timeout 590 python3 -I .kit/kit.py done gt2-goal-test-counts-a-git-subprocess-on -> /home/user/board/.kit/kit.py:5838: DeprecationWarning: 'maxsplit' is p",
    "12:56:05 timeout 590 python3 -I .kit/kit.py done gt2-goal-test-counts-a-git-subprocess-on -> NOT READY: fix: breaks: gt2 is in this checkout with no merge commit o",
    "12:56:18 sed -i 's/^revert$/revert c939b9b9/' .kit/run/form/gt2-goal-test-counts-a-git-su -> ## breaks"
   ],
   "kind": "refused again",
-  "note": "orchestrator 7: changing reasons, each fixed in turn; continue once, then report the next refusal verbatim in your post",
+  "note": "orch6: cause fixed or evidence stale (trunk merges 11:45-12:07 only); run done once",
   "session": "6644c91d-e2ae-5b0f-821d-9f59ff76c41a",
   "why": "kit:kit:done refused 3 times in a row, for changing reasons"
  },
@@ -188,7 +188,7 @@
  "task": "1. goal-test refuses a case whose test reads this repo's real git through git subprocesses (clone --shared, cat-file): it does not count those as reading real data. Count a git subprocess run on ROOT (or a clone --shared of it) as reading this repo. 2. A test: a case that reads real git only through a subprocess passes; a fixture-only case still fails. The loop-guard step on branch lg2 waits on this to finish its done.",
  "title": "goal-test counts a git subprocess on this repo as reading real data",
  "train": "enforced-memory",
- "updated_at": "2026-12-04T13:40:59Z",
+ "updated_at": "2026-12-04T13:07:56Z",
  "verdict": "Done: goal-test now counts git reading this repo, directly or in a clone of it, as real data; a fixture-only case and plumbing-only git still fail.",
  "work_branch": "main",
  "working_by": "owner"
