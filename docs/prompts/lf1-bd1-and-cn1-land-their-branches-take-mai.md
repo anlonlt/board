@@ -9,3 +9,6 @@ BD1 (branch bd1) and CN1 (branch cn1) are complete but land refuses both: confli
 
 ## What this step answers (the owner's words, or a review's)
 (none named: the task is the orchestrator's; ask under your post if it is unclear)
+
+## What this does differently
+BD1: LF1 builds on BD1's finished fix and writes no new feature: it only merges main into branches bd1 and cn1, resolves their conflicts and lands them.
