@@ -189,6 +189,7 @@ def parse_ledger(text, source=""):
                 "quote": "",
                 "source": "",
                 "theme": "",
+                "topic": "",
                 "because": "",
                 "rejected": "",
                 "subsumes": [],
@@ -207,6 +208,8 @@ def parse_ledger(text, source=""):
                 "design_breaks": "",
                 "design_proved": "",
                 "created_at": "",
+                "rewritten_at": "",
+                "said": "",
                 "_file": source,
             }
             entries.append(cur)
@@ -244,6 +247,8 @@ def render_ledger(entries):
             out.append("enforced_by: %s" % e["enforced_by"])
         if e.get("theme"):
             out.append("theme: %s" % e["theme"])
+        if e.get("topic"):
+            out.append("topic: %s" % e["topic"])
         for k in ("quote", "source", "because", "rejected", "opens", "not_for", "broke", "design", "design_at", "design_check",
                   "design_breaks", "design_proved", "confirmed_by"):
             if not e.get(k):
@@ -266,6 +271,10 @@ def render_ledger(entries):
             out.append("replaced_by: %s" % e["replaced_by"])
         if e.get("created_at"):
             out.append("created_at: %s" % e["created_at"])
+        if e.get("rewritten_at"):
+            out.append("rewritten_at: %s" % e["rewritten_at"])
+        if e.get("said"):
+            out.append("said: %s" % e["said"])
         if e.get("confirmed_at"):
             out.append("confirmed_at: %s" % e["confirmed_at"])
         out.append("")
@@ -346,10 +355,86 @@ def find_conflicts(entries, summary, scope, theme=""):
     return conflicts
 
 
+# EM5 (the owner, 2026-12-04: "go ahead with the Gemini fixes"): one topic, one live rule. A rule or decision on a topic
+# that already has one rewrites it in place (same id, new wording); the old wording goes to the archive.
+RULE_KINDS = ("rule", "decision")
+ENFORCING = ("test", "hook", "refusal")      # what runs and stops a mistake; `code:` only points at code
+
+
+def _norm_topic(s):
+    return re.sub(r"(?<=[a-z]{3})s$", "", re.sub(r"[^a-z0-9]+", " ", str(s or "").strip().lower()).strip())
+
+
+def is_correction(entry):
+    """EM5: a rule or decision that is a correction: it carries the owner's words (`quote`) or names its `topic`. The exact
+    rows a principle's field gathers (no quote, no topic) share a theme on purpose and are never merged by it."""
+    return bool(str(entry.get("quote") or "").strip() or str(entry.get("topic") or "").strip())
+
+
+def topic_of(entry):
+    """An entry's topic: its `topic:` line, else its theme (normalized; '' when it has neither)."""
+    return _norm_topic(entry.get("topic") or entry.get("theme"))
+
+
+def _merge_specs(old, new):
+    out = []
+    for x in ("%s:%s" % kt for kt in check_specs(old) + check_specs(new)):
+        if x not in out:
+            out.append(x)
+    return "; ".join(out) if out else (str(new or "").strip() or str(old or "").strip() or OPEN)
+
+
+def _rewrite(memory_dir, entries, target, new):
+    """EM5: `target` (a live rule or decision) takes `new`'s wording; a copy of its old wording goes to the archive as
+    `<id>.<n>`, replaced by `<id>`. Its checks are the union of both. Returns the archived copy's id."""
+    arch = load_archive(memory_dir)
+    n = 1 + max([int(m.group(1)) for m in (re.match(r"^%s\.(\d+)$" % re.escape(target["id"]), e["id"]) for e in arch) if m] or [0])
+    old = dict(target, id="%s.%d" % (target["id"], n), status="replaced", replaced_by=target["id"])
+    old.pop("_file", None)
+    arch = arch + [old]
+    p = archive_path(memory_dir)
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    text = render_ledger(arch).replace("# Memory Ledger", "# Memory archive (replaced entries, each with its successor)", 1)
+    fd, tmp = tempfile.mkstemp(prefix=".archive-", dir=os.path.dirname(p))
+    with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(text)
+    os.replace(tmp, p)
+    target["summary"] = new["summary"]
+    for k in ("quote", "source", "because", "rejected"):
+        if new.get(k):
+            target[k] = new[k]
+    target["enforced_by"] = _merge_specs(target.get("enforced_by"), new.get("enforced_by"))
+    target["topic"] = target.get("topic") or new.get("topic") or ""
+    target["theme"] = target.get("theme") or new.get("theme") or ""
+    if new["kind"] == "decision":
+        target["kind"] = "decision"
+    target["rewritten_at"] = _now_iso()
+    target["said"] = str(said_count(target) + 1)      # EM1: a rule said again still counts as said again (raised)
+    return old["id"]
+
+
+def said_count(entry):
+    """How many times this entry was said: 1, plus one for each rewrite by a correction (EM5 keeps one entry)."""
+    try:
+        return max(1, int(str(entry.get("said") or "1").strip()))
+    except ValueError:
+        return 1
+
+
+def topic_clashes(entries):
+    """[(topic, [ids])]: two or more live rules or decisions on one topic (EM5: there is one)."""
+    by = {}
+    for e in entries:
+        if e.get("status") == "active" and e.get("kind") in RULE_KINDS and is_correction(e) and topic_of(e):
+            by.setdefault(topic_of(e), []).append(e["id"])
+    return [(t, ids) for t, ids in sorted(by.items()) if len(ids) > 1]
+
+
 def observe(memory_dir, summary, quote="", source="", scope="project", theme="", kind="observation",
-            enforced_by="", because="", rejected="", replaces="", entry_id=None):
+            enforced_by="", because="", rejected="", replaces="", entry_id=None, refines="", topic=""):
     """Silently log an observation/rule/decision/lesson as active immediately (zero approval friction).
-    Returns {ok, entry, conflicts, path}."""
+    A rule or decision that `refines` a live one, or a correction (the owner's words in `quote`, or a `topic`) that shares
+    a live correction's topic (its `topic:`, else its theme), rewrites that one instead of adding a second (EM5). Returns {ok, entry, conflicts, path} (+ rewrote, archived)."""
     kind = str(kind or "observation").strip().lower()
     if kind not in KINDS:
         return {"error": "unknown kind %r (one of %s)" % (kind, ", ".join(KINDS))}
@@ -370,11 +455,36 @@ def observe(memory_dir, summary, quote="", source="", scope="project", theme="",
                          "hook:<name>, code:<file>[#text], refusal:<file>#<text>)" % vague}
     with _locked(memory_dir):
         return _observe(memory_dir, summary, quote, source, scope, theme, kind, enforced_by, because, rejected,
-                        replaces, entry_id)
+                        replaces, entry_id, refines=refines, topic=topic)
 
 
-def _observe(memory_dir, summary, quote, source, scope, theme, kind, enforced_by, because, rejected, replaces, entry_id):
+def _observe(memory_dir, summary, quote, source, scope, theme, kind, enforced_by, because, rejected, replaces, entry_id,
+             refines="", topic=""):
     entries = load_entries(memory_dir)
+    refines = str(refines or "").strip()
+    if refines or kind in RULE_KINDS:
+        new = {"kind": kind, "summary": summary, "quote": "\n".join(_lines(quote)), "source": _flat(source),
+               "because": "\n".join(_lines(because)), "rejected": "\n".join(_lines(rejected)),
+               "enforced_by": str(enforced_by or "").strip(), "theme": str(theme or "").strip().lower(),
+               "topic": _flat(topic).lower()}
+        if refines:
+            target = next((e for e in entries if e["id"] == refines and e["status"] in LIVE), None)
+            if target is None:
+                return {"error": "refines %s: no live entry has that id (`kit.py ledger show`)" % refines}
+            if target["kind"] not in RULE_KINDS and not (target["kind"] == kind == "observation"):
+                return {"error": "refines %s: a %s; only a rule or a decision is rewritten, or an observation by an observation "
+                                 "(a principle: `ledger propose --refines`)" % (refines, target["kind"])}
+        else:
+            t = topic_of(new) if is_correction(new) else ""
+            target = next((e for e in entries if t and e["status"] == "active" and e["kind"] in RULE_KINDS
+                           and is_correction(e) and topic_of(e) == t), None)
+        if target is not None:
+            if entry_id and entry_id != target["id"]:
+                return {"error": "%s is the live rule on this topic: rewrite it (--refines %s), never a second one"
+                                 % (target["id"], target["id"])}
+            arch_id = _rewrite(memory_dir, entries, target, new)
+            path = save_entries(memory_dir, entries)
+            return {"ok": True, "entry": target, "rewrote": target["id"], "archived": arch_id, "conflicts": [], "path": path}
     scopes = _norm_scopes(scope)
     conflicts = find_conflicts(entries, summary, scopes, theme=theme.strip().lower())
     prefix = {"observation": "O", "rule": "R", "decision": "D", "principle": "P", "lesson": "L", "fix": "F"}[kind]
@@ -394,6 +504,7 @@ def _observe(memory_dir, summary, quote, source, scope, theme, kind, enforced_by
         "quote": "\n".join(_lines(quote)),
         "source": _flat(source),
         "theme": str(theme or "").strip().lower(),
+        "topic": _flat(topic).lower(),
         "because": "\n".join(_lines(because)),
         "rejected": "\n".join(_lines(rejected)),
         "subsumes": [],
@@ -775,8 +886,9 @@ def _matches_scope(entry, role, train=None, files=None, resume=False):
 
 
 def is_hook_enforced(entry):
-    enf = str(entry.get("enforced_by") or "").strip().lower()
-    return enf.startswith("hook:") or enf.startswith("test:")
+    """EM5: a hook, a test or a command's refusal enforces it (any of its specs, not only the first: R5 is `code:...; test:...`):
+    it prints 0 lines in resume, only the count. `code:` alone points at code, it stops nothing: such a row still prints."""
+    return any(k in ENFORCING for k, _ in check_specs(entry.get("enforced_by")))
 
 
 def for_files(memory_dir, file_paths, kit_root=None, role=None, train=None):
@@ -920,6 +1032,10 @@ def check_ledger(memory_dir, root=None, comments=None):
         if e["status"] == "replaced":
             errors.append("%s is replaced but still in the ledger: `kit.py lessons replace %s %s` moves it to the archive"
                           % (e["id"], e.get("replaced_by") or "<successor>", e["id"]))
+    for t, ids in topic_clashes(entries):
+        errors.append("%s are live rules on one topic (%r): one rule per topic (EM5): rewrite the first with the others' "
+                      "wording (`kit.py ledger observe ... --refines %s`), then `kit.py lessons replace %s <each other>`"
+                      % (", ".join(ids), t, ids[0], ids[0]))
     hook_dirs = []
     if root:
         for rel in (".kit/hooks", ".claude/hooks/kit", ".agents/hooks/kit", "kit/hooks", ".kit"):
@@ -930,9 +1046,8 @@ def check_ledger(memory_dir, root=None, comments=None):
         err = scope_error(e.get("scope"))
         if err and e["status"] in ("active", "proposed"):
             errors.append("%s: %s" % (e["id"], err))
-        if e["status"] == "active" and str(e.get("enforced_by") or "").startswith("hook:"):
-            hname = e["enforced_by"].split(":", 1)[1].strip()
-            if hook_dirs and not any(os.path.isfile(os.path.join(d, hname)) for d in hook_dirs):
+        for k, hname in check_specs(e.get("enforced_by")) if e["status"] == "active" else []:    # each spec, not the whole line
+            if k == "hook" and hook_dirs and not any(os.path.isfile(os.path.join(d, hname)) for d in hook_dirs):
                 errors.append("%s: enforced_by hook:%s not found in installed hooks" % (e["id"], hname))
         if e["status"] == "subsumed":
             pid = e.get("subsumed_by") or ""
@@ -1882,7 +1997,7 @@ def owner_rules(memory_dir, kit_root=None, steps=None, now=None, root=None):
             continue
         th = _rule_theme(e)
         d = by.setdefault(th, {"theme": th, "count": 0, "ids": [], "quotes": [], "check": "", "design": "", "summary": e["summary"]})
-        d["count"] += 1
+        d["count"] += said_count(e)
         d["ids"].append(e["id"])
         d["quotes"].append(_flat(e["quote"].splitlines()[0]))
         d["check"] = d["check"] or (e["enforced_by"] if _checked(e, root) else "")
