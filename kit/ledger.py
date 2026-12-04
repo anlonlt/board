@@ -365,6 +365,12 @@ def _norm_topic(s):
     return re.sub(r"(?<=[a-z]{3})s$", "", re.sub(r"[^a-z0-9]+", " ", str(s or "").strip().lower()).strip())
 
 
+def is_correction(entry):
+    """EM5: a rule or decision that is a correction: it carries the owner's words (`quote`) or names its `topic`. The exact
+    rows a principle's field gathers (no quote, no topic) share a theme on purpose and are never merged by it."""
+    return bool(str(entry.get("quote") or "").strip() or str(entry.get("topic") or "").strip())
+
+
 def topic_of(entry):
     """An entry's topic: its `topic:` line, else its theme (normalized; '' when it has neither)."""
     return _norm_topic(entry.get("topic") or entry.get("theme"))
@@ -419,7 +425,7 @@ def topic_clashes(entries):
     """[(topic, [ids])]: two or more live rules or decisions on one topic (EM5: there is one)."""
     by = {}
     for e in entries:
-        if e.get("status") == "active" and e.get("kind") in RULE_KINDS and topic_of(e):
+        if e.get("status") == "active" and e.get("kind") in RULE_KINDS and is_correction(e) and topic_of(e):
             by.setdefault(topic_of(e), []).append(e["id"])
     return [(t, ids) for t, ids in sorted(by.items()) if len(ids) > 1]
 
@@ -427,8 +433,8 @@ def topic_clashes(entries):
 def observe(memory_dir, summary, quote="", source="", scope="project", theme="", kind="observation",
             enforced_by="", because="", rejected="", replaces="", entry_id=None, refines="", topic=""):
     """Silently log an observation/rule/decision/lesson as active immediately (zero approval friction).
-    A rule or decision that `refines` a live one, or shares its topic (its `topic:`, else its theme), rewrites that one
-    instead of adding a second (EM5). Returns {ok, entry, conflicts, path} (+ rewrote, archived)."""
+    A rule or decision that `refines` a live one, or a correction (the owner's words in `quote`, or a `topic`) that shares
+    a live correction's topic (its `topic:`, else its theme), rewrites that one instead of adding a second (EM5). Returns {ok, entry, conflicts, path} (+ rewrote, archived)."""
     kind = str(kind or "observation").strip().lower()
     if kind not in KINDS:
         return {"error": "unknown kind %r (one of %s)" % (kind, ", ".join(KINDS))}
@@ -469,9 +475,9 @@ def _observe(memory_dir, summary, quote, source, scope, theme, kind, enforced_by
                 return {"error": "refines %s: a %s; only a rule or a decision is rewritten, or an observation by an observation "
                                  "(a principle: `ledger propose --refines`)" % (refines, target["kind"])}
         else:
-            t = topic_of(new)
+            t = topic_of(new) if is_correction(new) else ""
             target = next((e for e in entries if t and e["status"] == "active" and e["kind"] in RULE_KINDS
-                           and topic_of(e) == t), None)
+                           and is_correction(e) and topic_of(e) == t), None)
         if target is not None:
             if entry_id and entry_id != target["id"]:
                 return {"error": "%s is the live rule on this topic: rewrite it (--refines %s), never a second one"

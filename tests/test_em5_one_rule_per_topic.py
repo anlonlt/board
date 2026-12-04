@@ -74,23 +74,38 @@ class I1OneRulePerTopic(unittest.TestCase):
     def test_I1_refines_names_the_rule_whatever_its_theme(self):
         _, m = tmp_memory(self)
         a = led.observe(m, "Push everything, always, without asking", theme="always push", kind="rule",
-                        enforced_by="test:tests/p.py")
+                        enforced_by="test:tests/p.py", quote="just push")
         b = led.observe(m, "Push everything without asking, the ledger branch too", theme="ledger push", kind="rule",
                         refines=a["entry"]["id"])
         self.assertEqual(b.get("rewrote"), a["entry"]["id"], b)
         self.assertEqual(len([e for e in live(m) if e["kind"] == "rule"]), 1)
-        c = led.observe(m, "Push again, twice", theme="always push", kind="rule")
+        c = led.observe(m, "Push again, twice", theme="always push", kind="rule", quote="push it, I said")
         self.assertEqual(c.get("archived"), a["entry"]["id"] + ".2", "each rewrite archives the wording it replaces")
 
     def test_stress_I1_two_live_rules_on_one_topic_are_refused_by_the_check(self):
         """Written by hand (or before EM5): the check names them and the way to merge."""
         _, m = tmp_memory(self)
-        e1 = {"id": "R1", "kind": "rule", "status": "active", "summary": "one", "scope": ["project"], "theme": "who fixes"}
+        e1 = {"id": "R1", "kind": "rule", "status": "active", "summary": "one", "scope": ["project"], "theme": "who fixes",
+              "quote": "his words"}
         e2 = dict(e1, id="D1", kind="decision", summary="two", theme="Who-fixes")
         led.save_entries(m, [e1, e2])
         res = led.check_ledger(m)
         self.assertFalse(res["ok"])
         self.assertTrue(any("R1, D1" in x and "one rule per topic" in x for x in res["errors"]), res["errors"])
+
+    def test_stress_I1_a_fields_exact_rows_without_his_words_are_not_merged(self):
+        """A principle's field gathers exact rows on one theme on purpose (M7/M8): with no quote and no topic they are
+        not corrections, so they stay apart; the first correction on that theme rewrites none of them either."""
+        _, m = tmp_memory(self)
+        for i, s_ in enumerate(("No link in chat", "Results go on the board", "A claim has a count"), 1):
+            led.observe(m, s_, kind="rule", theme="report", entry_id="R%d" % i)
+        self.assertEqual(len(live(m)), 3)
+        self.assertTrue(led.check_ledger(m)["ok"], "exact rows of a field are not a clash")
+        r = led.observe(m, "Never a link in chat, said twice", kind="rule", theme="report", quote="no links in chat!")
+        self.assertNotIn("rewrote", r)
+        r2 = led.observe(m, "Never a link in chat, nor a path", kind="rule", theme="report", quote="no paths either")
+        self.assertEqual(r2.get("rewrote"), r["entry"]["id"], "the second correction rewrites the first one")
+        self.assertEqual(len(live(m)), 4)
 
     def test_stress_I1_observations_and_other_topics_are_never_rewritten(self):
         _, m = tmp_memory(self)

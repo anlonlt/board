@@ -74,9 +74,10 @@
    "by": "map6-the-map-is-one-whole-made-of-domain-modu"
   },
   {
-   "ask": "EM5: one live rule per topic: a rule or decision on a topic (its topic:, else its theme) that already has a live one, or named with --refines, rewrites that one in place; the old wording goes to the archive as <id>.<n>; check_ledger refuses two live rules on one topic",
+   "ask": "EM5: one live rule per topic: a correction (a rule or decision with his words in quote, or a topic:) on a topic (its topic:, else its theme) that already has a live correction, or one naming it with --refines, rewrites that one in place; the old wording goes to the archive as <id>.<n>, `said:` counts the times; a principle's exact rows (no quote, no topic) stay apart; check_ledger refuses two live corrections on one topic",
    "read": [
     "kit/ledger.py::_rewrite",
+    "kit/ledger.py::is_correction",
     "kit/ledger.py::topic_clashes",
     "test:tests/test_em5_one_rule_per_topic.py::test_I1_a_correction_on_the_same_theme_rewrites_the_rule"
    ],
@@ -101,6 +102,15 @@
    ],
    "by": "em5-one-rule-per-topic-a-correction-rewrites",
    "was": "hook:no-bare-expletive"
+  },
+  {
+   "ask": "EM5: a second correction of one role on its error theme (part-error, orchestrator-error) rewrites the live correction entry, never a second one; a theme a check covers adds nothing (EM2)",
+   "read": [
+    "kit/hooks/kit_owner_signal.py::_live_on_theme",
+    "test:tests/test_em5_one_rule_per_topic.py::test_I7_three_corrections_leave_one_live_entry_and_two_archived"
+   ],
+   "by": "em5-one-rule-per-topic-a-correction-rewrites",
+   "was": "hook:one-correction-per-role"
   }
  ],
  "pipes": [
@@ -198,6 +208,16 @@
    "symptom": "resume prints a rule a test already enforces (R5 `code:...; test:...`)",
    "cause": "is_hook_enforced read only the first spec",
    "guard": "test:tests/test_em5_one_rule_per_topic.py::test_I3_an_enforced_ledger_row_prints_0_lines_even_as_a_second_spec"
+  },
+  {
+   "symptom": "three live observations on part-error within four minutes (O86, O87, O88)",
+   "cause": "the correction hook appended an observation for each correction on an unchecked theme",
+   "guard": "test:tests/test_em5_one_rule_per_topic.py::test_I7_three_corrections_leave_one_live_entry_and_two_archived"
+  },
+  {
+   "symptom": "a principle's exact rows on one theme merged into one",
+   "cause": "a theme match applied to every rule, not only to corrections",
+   "guard": "test:tests/test_em5_one_rule_per_topic.py::test_stress_I1_a_fields_exact_rows_without_his_words_are_not_merged"
   }
  ],
  "known_false": []
