@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T18:51:27Z",
+ "created_at": "2026-12-04T18:51:35Z",
  "rows": [
   {
    "at": 14,
@@ -132,11 +132,8 @@
     "Resume's size bar: keep 20,000 or use the measured 30,000?",
     "Red on main: tests/test_g2f_cl89_redo_board.py",
     "Red on main: tests/test_em2_ledger_checks.py",
-    "Red on main: tests/test_cb1_claim_batch.py",
-    "Red on main: tests/test_cl64_web_liveness.py",
     "Red on main: tests/test_red_em2_behind_trunk.py",
-    "Red on main: tests/test_cl16_board_in_git.py",
-    "Red on main: tests/test_ls2_redo_jit.py"
+    "Red on main: tests/test_cl16_board_in_git.py"
    ],
    "train": "P-green-main"
   },
@@ -498,5 +495,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-04T18:51:27Z"
+ "updated_at": "2026-12-04T18:51:35Z"
 }
