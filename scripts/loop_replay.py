@@ -125,7 +125,9 @@ def redo_episodes(root=ROOT):
     for p in sorted(glob.glob(os.path.join(root, ".board", "memory", "redo", "*.jsonl"))):
         if os.path.basename(p).startswith("_"):
             continue
-        for line in open(p, encoding="utf-8"):
+        with open(p, encoding="utf-8") as fh:
+            lines = fh.readlines()
+        for line in lines:
             try:
                 r = json.loads(line)
             except ValueError:
@@ -144,7 +146,7 @@ def trunk_chases(root=ROOT, n=kit_loop.TRUNK_MERGES, minutes=kit_loop.TRUNK_MINU
     by, seen = collections.defaultdict(list), set()
     for line in r.stdout.splitlines():
         h, t, s = (line.split(" ", 2) + ["", ""])[:3]
-        if h in seen or not re.search(r"Merge (?:remote-tracking branch )?'?(?:origin/)?main\b", s):
+        if h in seen or not re.search(r"Merge (?:remote-tracking )?(?:branch )?'?(?:origin/)?main\b", s):
             continue
         seen.add(h)
         m = re.search(r"into (\S+)", s)
@@ -182,7 +184,9 @@ def relaunches(root=ROOT, n=None, hours=None):
     for p in sorted(glob.glob(os.path.join(root, ".board", "memory", "redo", "*.jsonl"))):
         if os.path.basename(p).startswith("_"):
             continue
-        for line in open(p, encoding="utf-8"):
+        with open(p, encoding="utf-8") as fh:
+            lines = fh.readlines()
+        for line in lines:
             try:
                 r = json.loads(line)
             except ValueError:

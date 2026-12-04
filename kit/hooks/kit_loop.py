@@ -294,7 +294,7 @@ def trunk_merges(root, minutes=TRUNK_MINUTES):
     out = []
     for line in r.stdout.splitlines():
         ts, _, subj = line.partition(" ")
-        if re.search(r"Merge (?:remote-tracking branch )?'?" + TRUNK_RX, subj) and ts.isdigit():
+        if re.search(r"Merge (?:remote-tracking )?(?:branch )?'?" + TRUNK_RX, subj) and ts.isdigit():
             out.append(int(ts))
     return out
 
