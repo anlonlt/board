@@ -13,3 +13,6 @@ Orchestrator 6, 2026-12-04, hit about 15 failed commands in 25 minutes; the owne
 
 ## What this step answers (the owner's words, or a review's)
 (none named: the task is the orchestrator's; ask under your post if it is unclear)
+
+## What this does differently
+BW1: each role writes only its own fields, but the printed write still pins the whole doc to a stale local version; OF1 makes that write survive a part's write in between, and a bare loop call record nothing
