@@ -1,6 +1,12 @@
 {
  "body": "Reproducing tests/test_cb1_claim_batch.py red on main and finding the commit that broke it",
  "branch": "red-cb1-claim-batch",
+ "checkpoint": {
+  "at": "2026-12-04T17:53:12Z",
+  "branch": "red-cb1-claim-batch",
+  "pushed": true,
+  "sha": "939ea2dd"
+ },
  "column": "info",
  "created_at": "2026-12-04T13:20:05Z",
  "damage": "tests/test_cb1_claim_batch.py is red on main (found by a test run, CL85)",
@@ -11,10 +17,69 @@
   "bytes": 15123
  },
  "from": "orchestrator",
- "heartbeat": "2026-12-04T13:24:09Z",
+ "heartbeat": "2026-12-04T17:53:12Z",
+ "intent": {
+  "at": "2026-12-04T13:25:03Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a post removed from the board while its status still says in progress is never counted as a running step, neither by the test's expectation nor by claim --all-running"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a step put on hold (its held reason recorded) whose status was later written back to in progress is not taken by claim --all-running, as its own description promises"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": "the shared step state feeds every view; changing it is beyond this red suite",
+    "outside": true,
+    "text": "the train view and resume still tick such a held-but-in-progress post as running"
+   },
+   {
+    "goal": true,
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the real board's git copy as it is today: the I6 goal test passes on it, and the suite passes alone and with the suites the fix touches"
+   }
+  ],
+  "found": [
+   "the suite fails only in I6, the goal test that reads the real board's git copy; it passed when CB1 wrote it (7d74e74c, 12:27) and the board changed under it at 13:13-13:18, when the orchestrator held and then removed the post red-board-to-red-on-main-tests-test-board-token-py, leaving its status \"in progress\"",
+   "no code commit turned it red: the claim code skips removed posts, the test's expectation did not, so the real data, not a commit, split them (measured: missing 1 of 24, that one post)",
+   "the claim command's own description says it skips held steps, but it only skips held by status; a hold recorded in its own field with the status rewritten is still claimed: the same post shows it",
+   "a reviewer would ask whether the fix only re-syncs the test with the code (a check that cannot fail): so the held rule goes in the code and a stress test fails when it is reverted"
+  ],
+  "goal": "\"Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong). Never skip, disable or delete it to get green.\"",
+  "real": "the board's git copy (board-mirror) as of 2026-12-04, which holds the removed and held post that turned the suite red",
+  "rules": [
+   "AGENTS.md: run the affected suites before committing and all of them with --all before a push or merge, 0 failed",
+   "AGENTS.md: never overwrite a non-empty _dashboard (not touched here)",
+   "AGENTS.md: read docs/DESIGN-PRINCIPLES.md before a UI change: none here (no UI change)"
+  ],
+  "updated_at": "2026-12-04T13:25:03Z"
+ },
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
  "kind": "bug",
  "launched_at": "2026-12-04T13:23:26Z",
+ "loop": {
+  "at": "2026-12-04T17:53:12Z",
+  "checkpoint": {
+   "branch": "red-cb1-claim-batch"
+  },
+  "decision": "pending",
+  "evidence": [],
+  "kind": "same refusal",
+  "session": "",
+  "why": ""
+ },
  "orchestrator": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
  "orchestrator_device": "web",
  "orchestrator_name": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
@@ -30,7 +95,7 @@
  "task": "Goal: `tests/test_cb1_claim_batch.py` fails on main at 21b3670f6, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_cb1_claim_batch.py",
  "train": "green-main",
- "updated_at": "2026-12-04T13:24:09Z",
+ "updated_at": "2026-12-04T17:53:12Z",
  "work_branch": "red-board-token",
  "working_by": "owner"
 }
