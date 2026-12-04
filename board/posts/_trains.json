@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T11:47:10Z",
+ "created_at": "2026-12-04T11:47:21Z",
  "rows": [
   {
    "also": [],
@@ -255,7 +255,7 @@
    ],
    "parent": "",
    "part": "P-autonomy",
-   "post": "lg1-any-loop-is-caught-measured-on-the-real",
+   "post": "qu1-the-queue-orders-and-runs-steps-by-map-m",
    "prompt": "",
    "session": "",
    "state": "running",
@@ -340,7 +340,8 @@
     "RED-RESUME-ATTACHED-BOAR",
     "RED-LR1-LEAN-RESUME",
     "RED-EM2-LEDGER-CHECKS-2",
-    "RED-RESUME-ATTACHED-BOAR-2"
+    "RED-RESUME-ATTACHED-BOAR-2",
+    "RED-PL1-CAPABILITIES"
    ],
    "parent": "",
    "part": "P-green-main",
@@ -424,7 +425,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D0",
-   "post": "demo-done-4",
+   "post": "demo-done",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -432,13 +433,15 @@
   },
   {
    "also": [],
-   "children": [],
-   "parent": "P-release",
+   "children": [
+    "R2"
+   ],
+   "parent": "P-runners",
    "part": "R1",
-   "post": "demo-done-3",
+   "post": "r1-antigravity-on-the-web-how-far-it-runs-t",
    "prompt": "",
-   "session": "",
-   "state": "done",
+   "session": "6319c198-c54b-4220-bce1-3cde2b58cf98",
+   "state": "held",
    "store": []
   },
   {
@@ -479,7 +482,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D2",
-   "post": "demo-todo-3",
+   "post": "demo-info-2",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -499,34 +502,36 @@
   {
    "also": [],
    "children": [],
-   "parent": "R1",
+   "parent": "P-runners",
    "part": "R2",
-   "post": "demo-q-2",
+   "post": "r2-gemini-tasks-how-far-it-runs-the-board-k",
    "prompt": "",
    "session": "",
-   "state": "done",
+   "state": "held",
    "store": []
   },
   {
    "also": [],
    "children": [],
-   "parent": "R1",
+   "parent": "P-runners",
    "part": "R2",
-   "post": "demo-todo-2",
+   "post": "r2-gemini-tasks-how-far-it-runs-the-board-k",
    "prompt": "",
    "session": "",
-   "state": "done",
+   "state": "held",
    "store": []
   },
   {
    "also": [],
-   "children": [],
-   "parent": "P-release",
+   "children": [
+    "R2"
+   ],
+   "parent": "P-runners",
    "part": "R1",
-   "post": "demo-info-1",
+   "post": "r1-antigravity-on-the-web-how-far-it-runs-t",
    "prompt": "",
-   "session": "",
-   "state": "done",
+   "session": "6319c198-c54b-4220-bce1-3cde2b58cf98",
+   "state": "held",
    "store": []
   },
   {
@@ -534,7 +539,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D1",
-   "post": "demo-question",
+   "post": "demo-todo",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -1660,10 +1665,10 @@
    "children": [],
    "parent": "P-runners",
    "part": "R9",
-   "post": "r9-a-new-step-is-compared-with-every-open-a",
+   "post": "r9-a-test-run-too-long-for-this-computer-ru",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "idle",
    "store": []
   },
   {
@@ -2309,7 +2314,7 @@
    "post": "qu1-the-queue-orders-and-runs-steps-by-map-m",
    "prompt": "",
    "session": "session_01AE1HGjAaYhReW1ybgHowaC",
-   "state": "done",
+   "state": "running",
    "store": []
   },
   {
@@ -2410,8 +2415,19 @@
    "session": "",
    "state": "idle",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-PL1-CAPABILITIES",
+   "post": "red-pl1-capa-red-on-main-tests-test-pl1-capabilities",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T11:47:10Z"
+ "updated_at": "2026-12-04T11:47:21Z"
 }
