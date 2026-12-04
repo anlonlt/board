@@ -32,6 +32,26 @@
   "bytes": 14165
  },
  "from": "orchestrator",
+ "goal_test": {
+  "at": "2026-12-04T11:28:33Z",
+  "cases": {
+   "I6": {
+    "fixtures": [],
+    "pass": true,
+    "ran": 2,
+    "real": [
+     ".kit/board_data/board.db"
+    ],
+    "tests": [
+     "TrainsCloseByThemselves.test_I6_outside_a_young_small_train_with_a_forgotten_open_step_stays_open",
+     "SaidOnce.test_I6_goal_the_live_board_resume_is_under_the_bar_with_each_note_once"
+    ],
+    "tests_pass": true
+   }
+  },
+  "commit": "ba9b70b6",
+  "pass": true
+ },
  "handoff": "- The orchestrator: resume is under the bar with about 900 bytes to spare; if more steps stall at once it will go over again (I5). Relaunching or closing stalled steps keeps it lean; a cap on the per-step lines would be a new step.\n- Real-project check: this touches resume (scripts/kit.py); the orchestrator runs the Harmonize dry run and writes real_project.",
  "intent": {
   "at": "2026-12-04T11:15:49Z",
@@ -109,6 +129,14 @@
  "orchestrator_name": "session_01AE1HGgpYErB55ah9WMB1fz",
  "part": "RED-LR1-LEAN-RESUME",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-12-04T11:28:35Z",
+  "branch": "red-lr1-lean-resume",
+  "commit": "ba9b70b6",
+  "key": "b8218762c3f06af7",
+  "needs_real": true,
+  "sha": "ba9b70b6742fe33929b6a737617b68b95919260b"
+ },
  "red_main_commit": "c0ab8941183baaf72e935f052274244a7d818df4",
  "red_on_main": "tests/test_lr1_lean_resume.py",
  "repo": "anlonlt/board",
@@ -119,7 +147,7 @@
  "task": "Goal: `tests/test_lr1_lean_resume.py` fails on main at c0ab89411, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_lr1_lean_resume.py",
  "train": "green-main",
- "updated_at": "2026-12-04T11:27:03Z",
+ "updated_at": "2026-12-04T11:28:35Z",
  "verdict": "Fixed: resume on the live board is now 19,089 bytes against the 20,000 limit (it was 23,561); no commit had broken it, the board grew, so the repeated text was cut and the test passes alone and with all suites.",
  "work_branch": "red-resume-attached-boar",
  "working_by": "owner"
