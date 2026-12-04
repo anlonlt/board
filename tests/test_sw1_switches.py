@@ -373,9 +373,7 @@ import argparse  # noqa: E402
 
 TEXT_GLOBS = ("kit/**/*.md", "kit/**/*.py", "kit/**/*.json", "install.py", "README.md", "AGENTS.md", "scripts/kit.py",
               "scripts/step0_scan.py", "docs/KIT-SCRIPTS.md")
-WORDS = {"the", "a", "an", "its", "for", "and", "or", "to", "on", "in", "is", "as", "with", "it", "that", "from", "prints",
-         "says", "again", "then", "when", "of", "this", "your", "his", "one", "each", "no", "not", "by", "at", "be", "has",
-         "runs", "run", "can", "itself", "only", "first", "now", "here", "after", "before", "once", "if", "names", "found"}
+WORDS = kit.REACH_WORDS
 
 
 def parser_commands():
@@ -405,18 +403,8 @@ def parser_commands():
 
 
 def missing_commands(text, cap):
-    out = []
-    for m in re.finditer(r"kit\.py ([a-z][\w-]*)(?: ([a-z][\w-]*))?", text):
-        w, act = m.group(1), m.group(2)
-        if w in WORDS:
-            continue
-        if w not in cap:
-            if text[max(0, m.start() - 5):m.start()] == ".kit/" or text[max(0, m.start() - 1):m.start()] == "`":
-                out.append("kit.py " + w)             # a command as typed, never prose that mentions the file
-            continue
-        if cap[w] and act and act not in cap[w] and act not in WORDS:
-            out.append("kit.py %s %s" % (w, act))
-    return out
+    """SW2: the scan lives in kit.py (done runs it on a step's diff); the test reads every text with it."""
+    return [hit for _, hit in kit.named_missing_commands(text, cap)]
 
 
 class I6NamedCommands(unittest.TestCase):
