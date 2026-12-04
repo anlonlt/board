@@ -923,6 +923,11 @@
    "bt": "2026-12-01T20:39:18Z",
    "sig": "14ypfm4.o"
   },
+  "_train-board-writes": {
+   "at": "2026-12-04T08:55:37Z",
+   "bt": "2026-12-04T08:55:37Z",
+   "sig": "13xfbhu.q"
+  },
   "_train-canary": {
    "at": "2026-12-02T01:19:58Z",
    "bt": "2026-12-02T01:19:58Z",
@@ -978,6 +983,11 @@
    "bt": "2026-12-04T07:53:18Z",
    "sig": "b1er7m.l"
   },
+  "_train-review-gate": {
+   "at": "2026-12-04T08:55:37Z",
+   "bt": "2026-12-04T08:55:37Z",
+   "sig": "1jhhotn.p"
+  },
   "_train-reviews": {
    "at": "2026-12-01T20:39:18Z",
    "bt": "2026-12-01T20:39:18Z",
@@ -1032,6 +1042,11 @@
   "board-runtime-welcomes": {
    "at": "2026-11-20T20:39:00.000Z",
    "sig": "1akefze.2lt"
+  },
+  "bw1-each-role-writes-only-its-own-fields-a-q": {
+   "at": "2026-12-04T08:55:37Z",
+   "bt": "2026-12-04T08:55:37Z",
+   "sig": "sftjdz.1j9"
   },
   "cl1-cli-agnostic-install": {
    "at": "2026-11-22T23:49:07Z",
@@ -1974,6 +1989,11 @@
    "at": "2026-12-01T21:31:37Z",
    "bt": "2026-12-01T21:31:37Z",
    "sig": "211tlm.bd"
+  },
+  "rg1-a-part-s-end-session-never-merges-onto-m": {
+   "at": "2026-12-04T08:55:37Z",
+   "bt": "2026-12-04T08:55:37Z",
+   "sig": "g4jqt7.rs"
   },
   "test-image": {
    "at": "2026-11-20T03:08:38Z",
