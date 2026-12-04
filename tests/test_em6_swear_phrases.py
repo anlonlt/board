@@ -227,6 +227,18 @@ class I7Hook(unittest.TestCase):
 class I7EntryIsTheRule(unittest.TestCase):
     """I7 [goal]: what reaches the ledger is the rule or fact alone, a sentence a check can be written against."""
 
+    def test_I7_the_real_corrections_keep_only_a_rule_or_fact(self):
+        """His real corrections in this repo's ledger and its archive: what each keeps is never a vent or a swear."""
+        quotes = [e.get("quote") for e in led.load_entries(MEM) + led.load_archive(MEM)
+                  if str(e.get("theme") or "").endswith("-error") and e.get("quote")]
+        self.assertGreater(len(quotes), 0, "no real correction found in .board/memory")
+        for q in quotes:
+            got = sig.mistake_of(q)
+            if got:
+                self.assertFalse(sig._vents(got), "%r kept a vent: %r" % (q[:80], got))
+                for w in ("fuck", "shit", "cunt", "bitch", "'s sake"):
+                    self.assertNotIn(w, got.lower(), q[:80])
+
     def test_stress_I7_the_ledger_entry_is_the_rule_not_the_vent(self):
         import tempfile
         with tempfile.TemporaryDirectory() as root:
