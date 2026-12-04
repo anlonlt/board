@@ -1,10 +1,13 @@
 {
+ "closed_at": "2026-12-04T07:16:43Z",
+ "closed_by": "resume",
  "column": "info",
  "created_at": "2026-11-26T10:04:00Z",
  "from": "orchestrator",
  "goal": "agy runs the kit as well as Claude Code does: launch, resume, hooks, usage and takeover all work there",
  "kind": "train",
- "status": "open",
+ "status": "closed",
  "title": "Train agy",
- "train": "agy"
+ "train": "agy",
+ "why_closed": "by itself: goal met: its 2 steps done"
 }

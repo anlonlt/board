@@ -1,4 +1,6 @@
 {
+ "closed_at": "2026-12-04T07:16:43Z",
+ "closed_by": "resume",
  "column": "info",
  "created_at": "2026-11-26T10:04:04Z",
  "from": "orchestrator",
@@ -6,8 +8,9 @@
  "kind": "train",
  "review_session": "session_01AE1HGgWkAjrBMYmA1XqgpG",
  "review_started": "2026-12-04T06:36:16Z",
- "status": "open",
+ "status": "closed",
  "title": "Train board-data",
  "train": "board-data",
- "updated_at": "2026-12-04T06:36:16Z"
+ "updated_at": "2026-12-04T06:36:16Z",
+ "why_closed": "by itself: several goals: 15 steps (at most 12); open 11 days (at most 4); its 2 open steps stay, a new goal starts its own train"
 }
