@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T06:38:17Z",
+ "created_at": "2026-12-04T06:38:35Z",
  "rows": [
   {
    "also": [],
@@ -2049,8 +2049,7 @@
    "parent": "P-enforced-memory",
    "part": "GT1",
    "post": "gt1-goal-test-finds-a-case-s-tests-when-they",
-   "prompt": "docs/prompts/gt1-goal-test-finds-a-case-s-tests-when-they.md",
-   "runner": "claude-web",
+   "prompt": "",
    "session": "session_01AE1HGgqig3emZmeT5aWkMF",
    "state": "running",
    "store": []
@@ -2090,5 +2089,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T06:38:17Z"
+ "updated_at": "2026-12-04T06:38:35Z"
 }
