@@ -119,6 +119,12 @@
    "cause": "_runtime_label reads CLAUDE_CODE_REMOTE and CLAUDECODE before KIT_CLI, so the host's own markers win",
    "guard": "test:tests/test_resume_attached_boards.py::SuiteIsHermeticOnAnyHost.test_stress_I1_agy_line_with_every_other_runtime_marker_set",
    "by": "red-resume-a-red-on-main-tests-test-resume-attached-b"
+  },
+  {
+   "symptom": "tests/test_resume_attached_boards.py is green on every web session yet red on the trunk run with full history",
+   "cause": "its byte-for-byte control needs commit 327aee3 and skips on a shallow clone; an intended new resume line (RED-LR1's TRAIN_NOTES) was never stripped from the comparison",
+   "guard": "test:tests/test_resume_attached_boards.py::ResumeReadsAttachedBoards.test_I1_full_history_control_passes_on_main",
+   "by": "red-resume-a-red-on-main-tests-test-resume-attached-b-2"
   }
  ],
  "known_false": []
