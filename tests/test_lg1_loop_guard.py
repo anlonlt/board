@@ -80,13 +80,12 @@ class Temp(Guarded):
 
 
 class I1RefusedAgain(Temp):
-    def test_I1_done_refused_three_times_for_changing_reasons_is_a_loop(self):
-        # the kit's own count, per step, across sessions: BW1, LR1, CL81 went on to 4 refusals after NL1 landed
+    def test_I1_done_refused_three_times_with_nothing_done_between_is_a_loop(self):
+        # LG3 (the owner, 2026-12-04: "why is every single session running into a loop?"): done's own count no longer
+        # stops a part for changing reasons; only the session's hook does, when nothing was done between (a blind retry)
         why = ["intent: no case marked [goal]", "intent: I1: no stress test of it failed", "breaks: revert has nothing to revert"]
         sts = [kit.redo_refused(PID, "done", [w], root=self.d, now=T0 + i, tokens=0) for i, w in enumerate(why)]
-        self.assertEqual([bool(s["loop"]) for s in sts], [False, False, True])
-        self.assertEqual(sts[-1]["loop_kind"], "refused again")
-        # and the hook sees the same in one session
+        self.assertEqual([bool(s["loop"]) for s in sts], [False, False, False])
         fires = run([done(T0 + i * 30, w) for i, w in enumerate(why)])
         self.assertEqual([f["kind"] for f in fires], ["refused again"])
 

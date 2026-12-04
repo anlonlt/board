@@ -27,7 +27,8 @@
   "tests/test_lg1_loop_guard.py",
   "tests/data/lg1_labels.json",
   "tests/data/lg1_calls.json.gz",
-  "tests/test_lg2_loop_board_url.py"
+  "tests/test_lg2_loop_board_url.py",
+  "tests/test_lg3_done_iterations.py"
  ],
  "entries": [
   {
