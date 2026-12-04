@@ -169,7 +169,7 @@ class LedgerRefuses(unittest.TestCase):
 
     def test_stress_I2_open_review_blank_refused_a_rewrite_keeps_its_check_a_planned_step_only_when_live(self):
         _, m = self.mem()
-        for spec in ("open", "review", "", "  ", "open; review"):
+        for spec in ("open", "review", "", "  ", "OPEN"):
             r = led.observe(m, "his rule %r" % spec, quote="say it once", kind="rule", theme="dy1 stress", enforced_by=spec)
             self.assertIn("REFUSED", r.get("error", ""), spec)
         self.assertTrue(led.observe(m, "an observation", kind="observation", theme="dy1 obs").get("ok"))
