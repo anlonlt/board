@@ -140,16 +140,17 @@
  "loop": {
   "at": "2026-12-04T12:01:20Z",
   "checkpoint": {
-   "branch": "lg1",
-   "pushed": true
+   "branch": "lg1"
   },
-  "decision": "pending",
+  "decided_at": "2026-12-04T12:04:19Z",
+  "decision": "continue",
   "evidence": [
    "11:49:15 timeout 1200 python3 -I .kit/kit.py done lg1-any-loop-is-caught-measured-on-the- -> NOT READY: fix: piece 2 is marked done, but not_checked says \"the redo",
    "11:58:42 python3 -I .kit/kit.py sub lg1-any-loop-is-caught-measured-on-the-real 2 --statu -> NOT READY: fix: LOOP (refused again): done refused 3 times (breaks: lg",
    "12:01:07 python3 -I .kit/kit.py loop lg1-any-loop-is-caught-measured-on-the-real --decide -> loop on lg1-any-loop-is-caught-measured-on-the-real: refused again (do"
   ],
   "kind": "refused again",
+  "note": "orchestrator 5: fix the breaks import (guard it so each test fails on its own), then done; the guard must not refuse the part's own --decide",
   "session": "2c058a26-6b5e-598d-b881-db7cb0f2535a",
   "why": "done refused 4 times; the 4th: under breaks the test file fails to import the reverted kit_loop, so no stress test runs (fix: import it guarded, each test fails on its own)"
  },
