@@ -265,7 +265,49 @@ def board_verdict(ti, root=None, orch=False):
     why = kc.read_refusal(ti)
     if why:
         return "%s: %s." % (why, kc.READ_WAY)
-    return hand_completion(ti, root)
+    return hand_completion(ti, root) or hand_loop(ti, root)
+
+
+LOOP_WAY = ("a loop's report and decision go only through the kit: `python3 -I .kit/kit.py loop <post>` (the part) and "
+            "`python3 -I .kit/kit.py loop <post> --decide wait|rebase|owner|fix-kit|continue` (the orchestrator), then the call "
+            "`kit.py artifact post <post>` prints. A guard of the kit that misfires is fixed in the kit, never worked around (R16)")
+
+
+def hand_loop(ti, root):
+    """R16 (the owner, 2026-12-04: "why are you skipping over the broken loop guard instead of fixing it?"): why this
+    ArtifactData write sets a post's `loop` (LG1's report or decision) by hand, or None. Every write op counts (set, update,
+    str_replace, batch); a document the kit wrote (.kit/run/artifact/out of this repo or an attached board's clone) and
+    a `_` card pass. The way is `kit.py loop`, never a raw write."""
+    act = str(ti.get("action") or "")
+    if act not in ("set", "update", "str_replace", "batch"):
+        return None
+    roots = None
+    for w in (ti.get("writes") if act == "batch" else [dict(ti, op=act)]) or []:
+        if not isinstance(w, dict):
+            continue
+        m = BOARD_COLL.match(str(w.get("collection") or ""))
+        did = str(w.get("doc_id") or "")
+        if not m or m.group(2) != "posts" or not did or did.startswith("_"):
+            continue
+        op = str(w.get("op") or w.get("action") or "")
+        if op == "str_replace":
+            hit = str(w.get("field") or "").strip() == "loop"
+        elif op in ("set", "update"):
+            fp = str(w.get("file_path") or "")
+            if fp:
+                if roots is None:
+                    roots = kit_roots(root) if root else []
+                if any(under(fp, r, ".kit", "run", "artifact", "out") for r in roots):
+                    continue
+                d = _read(fp)
+            else:
+                d = w.get("data")
+            hit = isinstance(d, dict) and "loop" in d
+        else:
+            continue
+        if hit:
+            return "%s/%s: a hand-written `loop` on a post: %s" % (w.get("collection"), did, LOOP_WAY)
+    return None
 
 
 DONE_STATUS = ("complete", "completed", "done")
@@ -471,7 +513,7 @@ def main():
     if data.get("agent_id") or data.get("agent_type") or "/subagents/" in str(data.get("transcript_path") or ""):
         ti, root = data.get("tool_input") or {}, project_dir(data)
         owner = (os.environ.get("KIT_ROLE") or "") == "owner"
-        why = ((None if owner else hand_completion(ti, root, attached_files_pass=True)) or subagent_verdict(ti, root)) \
+        why = ((None if owner else (hand_completion(ti, root, attached_files_pass=True) or hand_loop(ti, root))) or subagent_verdict(ti, root)) \
             if data.get("tool_name") == "ArtifactData" else None
         if why:
             print("REFUSED: " + why, file=sys.stderr)

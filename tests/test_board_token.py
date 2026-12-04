@@ -238,33 +238,127 @@ class TestServedToken(Sandbox):
         open(path, "w").write(json.dumps(rec))
         self.assertEqual(board_token.read_token(a, self.env), "own")
 
-    def test_the_server_writes_it_and_removes_it(self):
-        import json
-        import signal
-        import socket
-        import time
-        a = self.repo("a")
-        s = socket.socket()
-        s.bind(("127.0.0.1", 0))
-        port = s.getsockname()[1]
-        s.close()
+    def start_server(self, root, port=0):
+        """A board server on `port` (0: the server picks a free one itself, so no other suite of a parallel run can
+        take it between a pick and the bind), its port read from its own "listening on" line. A server that exits
+        before that line fails the test at once with its own error (a taken port, a crash), never a silent wait."""
+        import re
+        import threading
         env = dict(os.environ, HOME=self.home)
         env.pop("XDG_CONFIG_HOME", None)
         p = subprocess.Popen([sys.executable, "-I", os.path.join(ROOT, "kit", "board", "board_server.py"), "--port",
-                              str(port), "--root", a, "--token", "srv-tok"], env=env, stdout=subprocess.DEVNULL,
-                             stderr=subprocess.DEVNULL)
-        path = board_token.served_path(port, self.env)
-        try:
-            for _ in range(100):
-                if os.path.exists(path):
+                              str(port), "--root", root, "--token", "srv-tok"], env=env, stdout=subprocess.PIPE,
+                             stderr=subprocess.PIPE, text=True)
+        found = {}
+
+        def watch():
+            for line in p.stdout:
+                m = re.search(r"listening on http://[^:]+:(\d+)", line)
+                if m:
+                    found["port"] = int(m.group(1))
                     break
-                time.sleep(0.1)
-            rec = json.load(open(path))
-            self.assertEqual((rec["token"] == "srv-tok", rec["pid"], rec["repo"]), (True, p.pid, os.path.realpath(a)))
+        t = threading.Thread(target=watch, daemon=True)
+        t.start()
+        t.join(60)
+        if "port" not in found:
+            if p.poll() is None:
+                p.kill()
+            err = p.communicate(timeout=20)[1] or ""
+            self.fail("the board server did not start (exit %s): %s" % (p.returncode, err.strip()[-400:]))
+        return p, found["port"]
+
+    def stop_server(self, p):
+        import signal
+        p.send_signal(signal.SIGINT)
+        p.communicate(timeout=20)
+
+    def assert_served(self, a, p, port):
+        import json
+        rec = json.load(open(board_token.served_path(port, self.env)))
+        self.assertEqual((rec["token"] == "srv-tok", rec["pid"], rec["repo"]), (True, p.pid, os.path.realpath(a)))
+
+    def test_I1_the_server_writes_it_and_removes_it(self):
+        a = self.repo("a")
+        p, port = self.start_server(a)
+        try:
+            self.assert_served(a, p, port)
         finally:
-            p.send_signal(signal.SIGINT)
-            p.wait(timeout=20)
-        self.assertFalse(os.path.exists(path))
+            self.stop_server(p)
+        self.assertFalse(os.path.exists(board_token.served_path(port, self.env)))
+
+    def test_stress_I1_a_neighbour_taking_and_freeing_ports_never_breaks_it(self):
+        """What a full parallel run does: other suites bind and free local ports all the time. Three servers in a
+        row start, record and clear their token while a neighbour churns ports."""
+        import socket
+        import threading
+        stop = threading.Event()
+
+        def churn():
+            while not stop.is_set():
+                held = []
+                for _ in range(20):
+                    s = socket.socket()
+                    s.bind(("127.0.0.1", 0))
+                    s.listen()
+                    held.append(s)
+                for s in held:
+                    s.close()
+        t = threading.Thread(target=churn, daemon=True)
+        t.start()
+        try:
+            for i in range(3):
+                a = self.repo("a%d" % i)
+                p, port = self.start_server(a)
+                try:
+                    self.assert_served(a, p, port)
+                finally:
+                    self.stop_server(p)
+                self.assertFalse(os.path.exists(board_token.served_path(port, self.env)))
+        finally:
+            stop.set()
+            t.join(5)
+
+    def test_I2_a_server_that_cannot_start_fails_at_once_with_its_reason(self):
+        """The red seen on orch6: the port was taken before the server bound it. The test now says so at once."""
+        import socket
+        import time
+        a = self.repo("a")
+        thief = socket.socket()
+        thief.bind(("127.0.0.1", 0))
+        thief.listen()
+        try:
+            t0 = time.time()
+            with self.assertRaises(AssertionError) as cm:
+                self.start_server(a, port=thief.getsockname()[1])
+            self.assertLess(time.time() - t0, 9, "it failed at once, not after the old 10 s wait")
+            self.assertIn("Address already in use", str(cm.exception))
+        finally:
+            thief.close()
+
+    def test_stress_I2_a_port_only_bound_not_listening_is_reported_too(self):
+        import socket
+        a = self.repo("a")
+        thief = socket.socket()
+        thief.bind(("127.0.0.1", 0))
+        try:
+            with self.assertRaises(AssertionError) as cm:
+                self.start_server(a, port=thief.getsockname()[1])
+            self.assertIn("did not start", str(cm.exception))
+        finally:
+            thief.close()
+
+
+    def test_I4_goal_the_suite_s_server_tests_pass_three_at_once_on_this_repo(self):
+        """His goal on this repo's own code: the served-token tests run green while copies of themselves start board
+        servers beside them, the way a full parallel run of the project does."""
+        names = ["tests.test_board_token.TestServedToken.test_I1_the_server_writes_it_and_removes_it",
+                 "tests.test_board_token.TestServedToken.test_stress_I1_a_neighbour_taking_and_freeing_ports_never_breaks_it"]
+        env = dict(os.environ)
+        env.pop("XDG_CONFIG_HOME", None)
+        procs = [subprocess.Popen([sys.executable, "-m", "unittest", "-q"] + names, cwd=ROOT, env=env,
+                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for _ in range(3)]
+        outs = [(p.communicate(timeout=240)[0], p.returncode) for p in procs]
+        self.assertEqual([rc for _, rc in outs], [0, 0, 0], "\n".join(o[-600:] for o, rc in outs if rc))
 
 
 class TestUpAndInstall(Sandbox):
