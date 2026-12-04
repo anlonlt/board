@@ -18,13 +18,15 @@
   "checkpoint": {
    "branch": "lg2"
   },
-  "decision": "pending",
+  "decided_at": "2026-12-04T12:29:35Z",
+  "decision": "continue",
   "evidence": [
    "merge of the trunk at 11:45",
    "merge of the trunk at 11:56",
    "merge of the trunk at 12:07"
   ],
   "kind": "trunk chase",
+  "note": "",
   "session": "c5409975-d88d-5dd6-8b2e-809f58e2a1dd",
   "why": "the trunk merged into this branch 3 times in 22 min"
  },
