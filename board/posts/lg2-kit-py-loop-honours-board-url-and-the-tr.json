@@ -149,10 +149,17 @@
  ],
  "started_at": "2026-12-04T12:30:41Z",
  "status": "in progress",
+ "subtasks": [
+  {
+   "n": 1,
+   "status": "doing",
+   "title": "done waits on GT2: goal-test must count a git subprocess on this repo as real data (I6); fix and tests are on lg2"
+  }
+ ],
  "task": "1. kit.py loop started the board on :8766 though --board-url named another: use the given board. 2. The 'trunk merged 3 times' rule was never run on a real project (shallow clone): test it on a history with real trunk merges.",
  "title": "kit.py loop honours --board-url and the trunk-chase rule is tested on real history",
  "train": "autonomy",
- "updated_at": "2026-12-04T12:44:46Z",
+ "updated_at": "2026-12-04T12:46:19Z",
  "verdict": "Done: loop writes only the named board and refuses when it is down; the trunk-chase rule, run on today's real merges, counts lg1's 2 real trunk merges (was 7) and this session's 0 (was 8).",
  "work_branch": "main",
  "working_by": "owner"
