@@ -1,0 +1,1 @@
+{"at": "2026-12-04T06:37:47Z", "fault": "another step", "kind": "relaunch: conflict with the trunk", "minutes": 300.4, "redone": "launch", "refusals": 1, "step": "cn1-every-batch-starts-with-a-canary-and-sto", "tokens": 0, "why": "land conflict with main in .board/map-added.json and BOARD-CARTE.md: merge origin/main, rerun check, push"}
