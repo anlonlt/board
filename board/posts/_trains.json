@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T12:03:57Z",
+ "created_at": "2026-12-04T12:06:05Z",
  "rows": [
   {
    "also": [],
@@ -368,7 +368,8 @@
    "also": [],
    "children": [
     "LS1",
-    "LS2"
+    "LS2",
+    "RA1"
    ],
    "parent": "",
    "part": "P-lean-start",
@@ -2422,8 +2423,19 @@
    "session": "session_01AE1HGiGqZN13Ywh39UW7Md",
    "state": "running",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-lean-start",
+   "part": "RA1",
+   "post": "ra1-resume-is-checked-against-git-and-the-pl",
+   "prompt": "",
+   "session": "pending: create_session (board-ra1)",
+   "state": "held",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T12:03:57Z"
+ "updated_at": "2026-12-04T12:06:05Z"
 }
