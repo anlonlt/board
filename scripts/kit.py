@@ -10784,7 +10784,7 @@ def _alive_sessions():
 LIFE_MIN = 30
 WEB_BUCKETS = {"working": "running", "blocked": "running", "review_ready": "idle", "completed": "idle",
                "failed": "not running"}
-WEB_CHECK = "web session: check it with list_sessions"
+WEB_CHECK = "web: ask list_sessions"
 
 
 def web_sessions_path():
@@ -10874,7 +10874,7 @@ def session_life(p, alive, record=False, now=None):
         return "not running", "not running"
     hb = heartbeat_mins(p, now)
     if hb is not None and hb < LIFE_MIN:
-        return "running", "running: it wrote %d min ago" % hb
+        return "running", "wrote %d min ago" % hb
     if web:
         rec = web_record(now) if record is False else record
         row = ((rec or {}).get("sessions") or {}).get(sess)
@@ -11061,6 +11061,8 @@ def _train_lines(posts, alive, h="##", board=None):
                     mins = min(mins, hb) if hb is not None else mins     # CL64: the part's own last write counts
                     if mins >= 30 and state == "not running":
                         quiet = " · quiet %d min: stalled" % mins
+                    elif mins >= 30 and state == "unknown":     # CL64: its life is asked first (the note under the trains)
+                        quiet = " · quiet %d min" % mins
                     elif mins >= 30:
                         quiet = " · quiet %d min: send it a save point (commit and push now)" % mins
             out.append("- %s %s `%s` %s%s%s%s" % (box, p.get("part") or pid, pid, _short(p.get("title"), 64),
@@ -11090,8 +11092,7 @@ def _train_lines(posts, alive, h="##", board=None):
 
 
 TRAIN_NOTES = ("Each train's history: look it up before you act on that train or answer about it, not now. A web step's "
-               "relaunch line: run it once list_sessions says its session failed (record it: `kit.py sessions record`, then resume shows "
-               "each web part by its bucket for 30 min).")
+               "relaunch line: run it once list_sessions says its session failed (`kit.py sessions record` it).")
 
 
 def _same_checkpoint(line, sha):
