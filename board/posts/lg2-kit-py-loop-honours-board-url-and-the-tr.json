@@ -17,6 +17,59 @@
  "from": "orchestrator",
  "held": null,
  "held_prev_status": null,
+ "intent": {
+  "at": "2026-12-04T12:31:12Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "`kit.py loop <post> --board-url X` with X up writes the loop (report and --decide) on X only, and starts no other board"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "--board-url X down: loop says it cannot write X and nothing else happens: the config's board is not started, the checkpoint stamp does not fall back to the config's board"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "no --board-url: the config's board is still started when down (the web session's own board, unchanged)"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the trunk-chase rule on this repo's real git: a branch that itself merged the trunk twice (lg1: 7847e4a9, bb3c8084) counts 2; a branch cut from a main full of other branches' merges (this session's start, 072fb69c) counts 0"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": "landing between rounds is the merge reaching its goal, not a chase; the relaunch kind catches a step relaunched again and again",
+    "outside": true,
+    "text": "a branch that landed on main between two of its own trunk merges: its landed merges are on main and stop counting, so a chase that lands each round is undercounted"
+   },
+   {
+    "goal": true,
+    "id": "I6",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the rule on real history, this repo's own merges of 2026-12-04 (sw1, lg1, red-*): the false stop this session hit (3 counted) reads 0 at its real commit"
+   }
+  ],
+  "found": [],
+  "goal": "\"kit.py loop started the board on :8766 though --board-url named another: use the given board. The 'trunk merged 3 times' rule was never run on a real project (shallow clone): test it on a history with real trunk merges.\" Train autonomy: \"loops ... caught and fixed by themselves, the owner asked only for decisions\".",
+  "real": "this repo's own git history (real trunk merges of 2026-12-04; the clone is shallow at depth 50 but holds them); Harmonize's real-project rerun is the orchestrator's (a launched web part never attaches a repo)",
+  "rules": [],
+  "updated_at": "2026-12-04T12:31:12Z"
+ },
  "kind": "bug",
  "loop": {
   "at": "2026-12-04T12:27:33Z",
@@ -47,6 +100,6 @@
  "task": "1. kit.py loop started the board on :8766 though --board-url named another: use the given board. 2. The 'trunk merged 3 times' rule was never run on a real project (shallow clone): test it on a history with real trunk merges.",
  "title": "kit.py loop honours --board-url and the trunk-chase rule is tested on real history",
  "train": "autonomy",
- "updated_at": "2026-12-04T12:30:41Z",
+ "updated_at": "2026-12-04T12:31:12Z",
  "work_branch": "main"
 }
