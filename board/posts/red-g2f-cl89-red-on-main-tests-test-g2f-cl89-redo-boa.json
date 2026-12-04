@@ -1,11 +1,35 @@
 {
  "body": "Goal: `tests/test_g2f_cl89_redo_board.py` fails on main at 965db236e, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
+ "branch": "red-g2f-cl89-redo-board",
+ "checkpoint": {
+  "at": "2026-12-04T12:26:58Z",
+  "branch": "red-g2f-cl89-redo-board",
+  "pushed": false,
+  "sha": "072fb69c"
+ },
  "column": "info",
  "created_at": "2026-12-04T12:14:52Z",
  "damage": "tests/test_g2f_cl89_redo_board.py is red on main (found by a test run, CL85)",
  "from": "orchestrator",
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
  "kind": "bug",
+ "loop": {
+  "at": "2026-12-04T12:26:58Z",
+  "checkpoint": {
+   "branch": "red-g2f-cl89-redo-board"
+  },
+  "decided_at": "2026-12-04T12:29:07Z",
+  "decision": "continue",
+  "evidence": [
+   "merge of the trunk at 11:45",
+   "merge of the trunk at 11:56",
+   "merge of the trunk at 12:07"
+  ],
+  "kind": "trunk chase",
+  "note": "false trunk chase: main's own merges were counted; fixed on main at 93e7f9dd. Merge main once and carry on.",
+  "session": "92d596a1-acd4-5f5f-ba0c-63ff77ab48aa",
+  "why": "the trunk merged into this branch 3 times in 22 min"
+ },
  "part": "RED-G2F-CL89-REDO-BOARD",
  "planned_by": "orchestrator",
  "red_main_commit": "965db236e9d48b9ea9421dfecd3702815747697d",
@@ -15,6 +39,6 @@
  "task": "Goal: `tests/test_g2f_cl89_redo_board.py` fails on main at 965db236e, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_g2f_cl89_redo_board.py",
  "train": "green-main",
- "updated_at": "2026-12-04T12:14:53Z",
+ "updated_at": "2026-12-04T12:26:58Z",
  "work_branch": "em5"
 }
