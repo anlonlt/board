@@ -4431,8 +4431,8 @@ def main(argv=None):
                 return
 
         threading.Thread(target=_watcher, daemon=True).start()
-    print("board server listening on http://%s:%d (root: %s)" % (a.host, actual_port, root), flush=True)
-    try:
+    try:   # the line inside the try: a Ctrl-C right after it still clears the served record (RED-BOARD-TOKEN)
+        print("board server listening on http://%s:%d (root: %s)" % (a.host, actual_port, root), flush=True)
         srv.serve_forever()
     except KeyboardInterrupt:
         pass
