@@ -56,6 +56,16 @@ ATT_COMMENTS = {"4hrxp33h6wg7sng04f5k": {"post_id": "CL9-checks", "from": "owner
                                          "created_at": "2026-11-23T01:40:00Z"}}
 
 
+# Every variable _runtime_label / _probe_host reads ahead of KIT_CLI (mirrors tests/test_platform_matrix.py).
+RUNTIME_MARKERS = (
+    "KIT_PLATFORM", "KIT_EMBED_PREVIEW", "LMARENA", "ARENA_SANDBOX",
+    "CLAUDE_CODE_REMOTE", "CLAUDE_CODE_REMOTE_SESSION_ID",
+    "CLAUDECODE", "CLAUDE_CODE_SESSION_ID", "CLAUDE_PID", "CLAUDE_PROJECT_DIR",
+    "AGY_PID", "ANTIGRAVITY_AGENT", "ANTIGRAVITY_CONVERSATION_ID",
+    "KIT_HOST", "AGY_WEB", "AGY_REMOTE", "KIT_REMOTE", "JULES_SESSION_ID", "CODEX_CLOUD_TASK_ID",
+)
+
+
 class ResumeReadsAttachedBoards(unittest.TestCase):
     def setUp(self):
         self.kit = load("kit_cl20", os.path.join(ROOT, "scripts", "kit.py"))
@@ -67,6 +77,14 @@ class ResumeReadsAttachedBoards(unittest.TestCase):
         self.env = mock.patch.dict(os.environ, {"KIT_ARTIFACT_DIR": self.art, "KIT_CLI": "claude"})
         self.env.start()
         self.addCleanup(self.env.stop)
+        # hermetic platform: the runtime's own fingerprint (a Claude Code web or CLI session running these tests, an agy
+        # parent) outranks KIT_CLI in _runtime_label, so the host's markers are removed and the ancestor probe is off;
+        # KIT_CLI is then what says where each test runs, on any machine.
+        for k in RUNTIME_MARKERS:
+            os.environ.pop(k, None)
+        anc = mock.patch.object(self.kit, "_ancestor", return_value=False)
+        anc.start()
+        self.addCleanup(anc.stop)
         # hermetic: attached clones are looked for next to ROOT; a real `board` clone beside the checkout must not count
         self.host_root = os.path.join(self.tmp, "host")
         os.makedirs(self.host_root)
@@ -177,6 +195,46 @@ class ResumeReadsAttachedBoards(unittest.TestCase):
                 b = b.replace("`python3 -I .kit/kit.py launch <post> --continue` (or `--take` from another runner)",
                               "`invoke_subagent(..., Workspace=\"share\")`")
                 self.assertEqual(a, b, cli)
+
+
+class SuiteIsHermeticOnAnyHost(unittest.TestCase):
+    """RED-RESUME-ATTACHED-BOAR: the suite gives the same answer inside a Claude Code web or CLI session (the trunk run's
+    host) as on a bare machine: each case reruns a suite test under that host's markers."""
+
+    WEB = {"CLAUDE_CODE_REMOTE": "true", "CLAUDE_CODE_REMOTE_SESSION_ID": "cse_trunk_run"}
+    CLI = {"CLAUDECODE": "1", "CLAUDE_CODE_SESSION_ID": "cli-sess", "CLAUDE_PID": "99", "CLAUDE_PROJECT_DIR": "/tmp"}
+
+    def rerun(self, name, env):
+        with mock.patch.dict(os.environ, env):
+            res = unittest.TestResult()
+            ResumeReadsAttachedBoards(name).run(res)
+        self.assertEqual(res.testsRun, 1)
+        self.assertEqual([], [t for _, t in res.failures + res.errors], name)
+
+    def test_I1_agy_line_on_a_claude_web_host(self):
+        self.rerun("test_agy_keeps_its_line_and_names_the_board", self.WEB)
+
+    def test_stress_I1_agy_line_with_every_other_runtime_marker_set(self):
+        env = dict(self.WEB, **self.CLI)
+        env.update({"KIT_PLATFORM": "web", "AGY_PID": "1", "KIT_EMBED_PREVIEW": "1", "AGY_WEB": "1",
+                    "JULES_SESSION_ID": "j1", "KIT_HOST": "cloud_vm"})
+        self.rerun("test_agy_keeps_its_line_and_names_the_board", env)
+
+    def test_I2_agy_line_on_a_claude_cli_host(self):
+        self.rerun("test_agy_keeps_its_line_and_names_the_board", self.CLI)
+
+    def test_stress_I2_cli_host_with_a_leaked_platform_override(self):
+        self.rerun("test_agy_keeps_its_line_and_names_the_board", dict(self.CLI, KIT_PLATFORM="generic"))
+
+    def test_I3_claude_mode_keeps_its_task_list_line_on_a_web_host(self):
+        self.rerun("test_artifact_mode_local_copy", self.WEB)
+
+    def test_stress_I3_claude_mode_on_an_agy_web_devbox(self):
+        self.rerun("test_artifact_mode_local_copy", {"ANTIGRAVITY_AGENT": "1", "AGY_WEB": "1", "KIT_PLATFORM": "cloud"})
+
+    def test_I5_agy_line_on_this_very_host(self):
+        """The goal on the real host: whatever session runs this suite (the trunk run is a Claude Code web one)."""
+        self.rerun("test_agy_keeps_its_line_and_names_the_board", {})
 
 
 if __name__ == "__main__":
