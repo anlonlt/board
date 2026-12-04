@@ -1,6 +1,16 @@
 {
- "body": "Reproduce tests/test_resume_attached_boards.py red on main and find the commit that broke it",
+ "artifacts": [
+  ".board/map/modules/test-runner.json",
+  "tests/test_resume_attached_boards.py"
+ ],
+ "bars": [
+  "12 of 12 tests in the suite pass in this Claude Code web container (11 passed, 1 skipped: the byte-for-byte control needs an old commit a shallow clone lacks), was 1 failed of 5",
+  "7 of 7 new host cases fail when the marker clearing is removed (the planted fault)"
+ ],
+ "body": "The resume suite for attached boards is green again on the trunk. The code was right; the test only worked on a machine with no Claude session running it, so it now ignores the host it runs on.\n\n### Cause\nThe kit ranks the runtime's own markers (CLAUDE_CODE_REMOTE, CLAUDECODE, ...) above KIT_CLI, which the platform matrix pins on purpose. The agy test set only KIT_CLI=agy, so inside the trunk run (a Claude Code web session) resume took the web path and never printed its agy line.\n\n### Fix\nThe suite's setUp removes every runtime and host marker the kit reads ahead of KIT_CLI and turns off the parent-process probe, so KIT_CLI says where each test runs. No kit code changed; the test was not skipped or weakened.\n\n### Cases\n- I1/I2: the agy test rerun under Claude Code web and CLI markers\n- stress: every other marker at once, a leaked KIT_PLATFORM\n- I3: the Claude-mode test still sees its task-list line on a web host\n- I5: the agy test on this very host",
  "branch": "red-resume-attached-boar",
+ "breaks": "sed -i 's/os.environ.pop(k, None)/pass/' tests/test_resume_attached_boards.py",
+ "check": "python3 -I -m pytest -v tests/test_resume_attached_boards.py tests/test_platform_matrix.py",
  "checkpoint": {
   "at": "2026-12-04T11:10:34Z",
   "branch": "red-resume-attached-boar",
@@ -17,6 +27,7 @@
   "bytes": 14222
  },
  "from": "orchestrator",
+ "handoff": "Any other suite that forces a platform with KIT_CLI alone can turn red the same way inside a Claude session: clear the runtime markers first, as RUNTIME_MARKERS does here (the map's test-runner trap names it).",
  "intent": {
   "at": "2026-12-04T11:07:14Z",
   "cases": [
@@ -75,6 +86,10 @@
  "landed": "9d67b934ae60a26c6a6a34a03b5dce020962af20",
  "landed_at": "2026-12-04T11:06:14Z",
  "launched_at": "2026-12-04T11:05:35Z",
+ "not_checked": [
+  "the run on a real agy machine: only its markers are faked here",
+  "the commit that turned it red: history before b775a900 is one squashed import, so the change of ranking is not traceable"
+ ],
  "orchestrator": "session_01AE1HGgpYErB55ah9WMB1fz",
  "orchestrator_device": "web",
  "orchestrator_name": "session_01AE1HGgpYErB55ah9WMB1fz",
@@ -90,7 +105,8 @@
  "task": "Goal: `tests/test_resume_attached_boards.py` fails on main at 2014679a, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_resume_attached_boards.py",
  "train": "green-main",
- "updated_at": "2026-12-04T11:10:34Z",
+ "updated_at": "2026-12-04T11:14:15Z",
+ "verdict": "Fixed in the test: it asked for an agy resume while running inside a Claude Code session, whose own markers win by design, so it now clears them first and passes on any host.",
  "work_branch": "main",
  "working_by": "owner"
 }
