@@ -1,6 +1,12 @@
 {
- "body": "1. kit_owner_signal's expletive strip turns \"for fuck's sake\" into \"for 's sake\" and \"damn it\" into \"..., it.\": strip whole expletive phrases, keep the rest readable. 2. The enforced-lessons count line says \"kit.py lessons lists them\" but is printed by kit.py lessons itself: name the flag or command that shows them.",
+ "body": "reading EM5's filter and the lessons count line",
  "branch": "em6",
+ "checkpoint": {
+  "at": "2026-12-04T12:49:57Z",
+  "branch": "em6",
+  "pushed": true,
+  "sha": "a96f3c00"
+ },
  "column": "info",
  "created_at": "2026-12-04T12:44:28Z",
  "differs": "EM6: builds on EM5, which stopped bare swear words from being lessons; differs: it fixes how the expletive strip mangles sentences (whole phrases go, the rest stays readable) and makes the lessons count line name the flag that shows them.",
@@ -10,6 +16,69 @@
   "bytes": 13903
  },
  "from": "orchestrator",
+ "heartbeat": "2026-12-04T12:49:57Z",
+ "intent": {
+  "at": "2026-12-04T12:47:02Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a possessive oath goes whole: \"for fuck's sake\", \"for fucks sake\", \"for god's sake\", \"for Christ's sake\", \"for f***'s sake\" leave no \"'s sake\" and no dangling \"for\""
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "an oath with its object goes whole: \"damn it\", \"dammit\", \"god damn it\", \"fuck it\", \"fuck this\", \"screw it\", \"fuck me\", \"holy shit\", \"fucking hell\", \"oh my god\" leave no lone \"it\"/\"this\"/\"me\" and no \", it.\" tail"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the rest stays readable: no doubled spaces, no space before punctuation, no leading or doubled comma, first letter capital, the meaning words all kept (\"For fuck's sake, run the tests before you push.\" -> \"Run the tests before you push.\")"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": true,
+    "text": "his French swearing (his first language): \"putain\", \"merde\", \"bordel\", \"bordel de merde\", \"nom de dieu\", \"putain de\" are stripped the same way; ordinary words that contain a swear (assess, class, Scunthorpe, passage, damnation-free \"dam\") are untouched"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the count line names the flag that shows the hidden lessons (`kit.py lessons --enforced`, with the role when one was asked), and that command prints every counted lesson in full; printed by `kit.py lessons` itself it never points at itself"
+   },
+   {
+    "goal": true,
+    "id": "I6",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "on real data: this repo's real enforced lessons (the ones resume counts) all print under `kit.py lessons --role part --enforced`, and every live entry of the real ledger still passes the filter readable (no \"'s sake\", no lone \", it.\")"
+   }
+  ],
+  "found": [
+   "the goal comes from EM5's real_project output (orchestrator 5's helper on harmonize, 2026-12-04), not from a comment document: the id the launch names does not exist on the board; the words are in EM5's post field `real_project`",
+   "measured on the current filter, 9 sample prompts: 6 come out mangled or unfiltered: \"For 's sake, run the tests...\", \"You broke the board again, it.\", \"It, you pushed to main again.\", \"It, just revert...\", \"Holy you deleted...\", \"For god's sake stop...\" kept whole; \"Oh my god\" and French \"Putain\" kept; ordinary words (assess, class, passage) untouched",
+   "the count line is built once in scripts/kit.py::_lesson_lines and shared by resume (part, orchestrator, review) and `kit.py lessons`; `kit.py lessons` has no way at all to show an enforced lesson today, so the line can only point somewhere real once a flag exists",
+   "a reviewer would ask whether EM5's own expectations still hold (test_stress_I4_the_real_o83_to_o85_messages): they run in my check unchanged",
+   ".kit/kit.py and .kit/hooks/kit_owner_signal.py are tracked copies identical to scripts/kit.py and kit/hooks/: both get the same change"
+  ],
+  "goal": "\"the filter turns \\\"for fuck's sake\\\" into \\\"for 's sake\\\"; the count line points at `kit.py lessons`, the command that hides them\" (EM5's real-project run on harmonize): a logged mistake reads as a clean sentence of his, and the line that hides enforced lessons names the command that shows them.",
+  "real": "this repo's real lessons and ledger (.board/memory) through the real `kit.py lessons`; the harmonize re-run is the orchestrator's (CL38)",
+  "rules": [
+   "AGENTS.md: run scripts/run_all_tests.py before committing, `--all` before push or merge, 0 failed",
+   "AGENTS.md: docs/DESIGN-PRINCIPLES.md first for a UI change: none here (a hook and a CLI line)"
+  ],
+  "updated_at": "2026-12-04T12:47:02Z"
+ },
  "kept_on_train": "a fix to EM5's own filter",
  "kind": "bug",
  "launched_at": "2026-12-04T12:45:06Z",
@@ -24,11 +93,12 @@
  "sources": [
   "real-project run of EM5 on harmonize, 2026-12-04"
  ],
+ "started_at": "2026-12-04T12:46:33Z",
  "status": "in progress",
  "task": "1. kit_owner_signal's expletive strip turns \"for fuck's sake\" into \"for 's sake\" and \"damn it\" into \"..., it.\": strip whole expletive phrases, keep the rest readable. 2. The enforced-lessons count line says \"kit.py lessons lists them\" but is printed by kit.py lessons itself: name the flag or command that shows them.",
  "title": "The swear filter keeps the sentence whole, and the lessons count line points where they are",
  "train": "enforced-memory",
- "updated_at": "2026-12-04T12:46:00Z",
+ "updated_at": "2026-12-04T12:49:57Z",
  "work_branch": "main",
  "working_by": "owner"
 }

@@ -1,0 +1,6 @@
+{
+ "created_at": "2026-12-04T12:48:00Z",
+ "from": "orchestrator",
+ "post_id": "cl64-resume-sees-whether-a-web-part-is-alive",
+ "text": "Real-project run on harmonize (orchestrator 5 helper, 2026-12-04; real_project on the post, local v14, not yet on the Artifact): works: no step called stalled; recorded states show review_ready/completed. Two bugs, to plan as a step: (1) before any record, HL3 still printed a relaunch line though its state was unknown; (2) `sessions record` refuses get_session buckets (SESSION_STATUS_BUCKET_COMPLETED) and writes nothing, only the lower-case list_sessions form. launch --continue refusal not tried (could start a real session)."
+}
