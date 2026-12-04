@@ -117,11 +117,13 @@
   "checkpoint": {
    "branch": "ls2"
   },
+  "decided_at": "2026-12-04T12:23:30Z",
   "decision": "pending",
   "evidence": [
    "done 4: intent: I3 and I6 stress tests pass on the reverted code"
   ],
   "kind": "refused again",
+  "note": "false trunk chase: other branches' merges already on main were counted (fix on branch lg2, 89b89dc4); carry on",
   "session": "23afa8b4-b3b8-51c9-aa00-6fc9b5efa520",
   "why": "4th done refusal, a new cause: two stress tests (I3, I6) still pass under breaks (revert 6623de76), and the check ran CL89's tests whose names reuse my case ids. Fix ready, not applied (the loop guard blocks every call): rewrite test_stress_I3 (a counted retry heard once per session) and test_stress_I6 (a handed cause names its step), both fail without the change; check = pytest -v tests/test_ls2_redo_jit.py only"
  },
