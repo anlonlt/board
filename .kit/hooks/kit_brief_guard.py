@@ -13,7 +13,12 @@ you check before answering?" This hook is that check:
   - PostToolUse on Bash / run_command: a `kit.py resume` that ran stamps the session (.kit/run/brief/<session>).
     That includes a second resume of the session, which prints only what changed since its last one (M5): the delta
     is read against what this session already read, so it is as fresh as the whole one (`--full`).
-Everyone else (parts, the clerk, the owner's own sessions) is never refused. Exit 2 with the reason on stderr (Claude
+  - PreToolUse on Bash / run_command, every role: a `kit.py resume` cut by a pipe (head, tail, grep...) or redirected
+    away is refused only where the whole brief matters (RG2, the owner 2026-12-04: "it was only for truncated resumes
+    at the start of an orchestrator session or a hand-over, and it keeps getting in the way"): the session's first
+    resume (no stamp yet; a payload with no session id cannot tell, so it is always refused there) and its first
+    `resume --role orchestrator` (a takeover: stamp `<session>.orchestrator` not there yet). Later resumes may be piped.
+Everyone else (parts, the clerk, the owner's own sessions) is never refused a reply. Exit 2 with the reason on stderr (Claude
 Code), {"decision": "deny"} (agy).
 """
 import json
@@ -31,9 +36,11 @@ REPLY_CMD = re.compile(r"board_cli\.py\b[^\n;&|]*\breply\b")
 REPLY_WRITE = re.compile(r"board_cli\.py\b[^\n;&|]*\b(?:set|update|str-replace|batch)\b[^\n;&|]*reply[_-]to")
 BRIEF_CMD = re.compile(r"\bkit\.py\b[^\n;&|]*\bresume\b")
 # The owner, 2026-12-04: orchestrator 4 piped `kit.py resume` into `tail` and lost its first half (the steps to continue).
-# Resume is the whole brief: a resume cut by a pipe (head, tail, grep, sed, awk, cut) or redirected away is refused, for
-# every role.
+# A resume cut by a pipe (head, tail, grep, sed, awk, cut) or redirected away is refused where the whole brief matters:
+# the session's first resume and a takeover's first `--role orchestrator` one (RG2: `cut_resume_refused`).
 CUT_RESUME = re.compile(r"\bkit\.py(?:\s+--?\S+)*\s+resume\b(?:[^\n;&|]|[12]?>&[12])*(?:\|\s*(?:head|tail|grep|egrep|sed|awk|cut|less|more)\b|>\s*/dev/null)")
+ORCH_RESUME = re.compile(r"\bkit\.py\b[^\n;&|]*\bresume\b[^\n;&|]*--role(?:\s+|=)orchestrator\b")
+ORCH_SUFFIX = ".orchestrator"
 DEFAULT_MAX_AGE_MIN = 15
 WAY = "python3 -I .kit/kit.py resume"
 
@@ -62,6 +69,21 @@ def brief_age_min(data):
         return (datetime.now(timezone.utc).timestamp() - os.path.getmtime(path)) / 60.0
     except OSError:
         return None
+
+
+def _stamped(data, suffix=""):
+    sid = sid_of(data)
+    return bool(sid) and os.path.isfile(os.path.join(stamp_dir(data), sid + suffix))
+
+
+def cut_resume_refused(data, cmd):
+    """RG2: a cut resume is refused only for the session's first resume (no stamp, or no session id to tell) and for
+    the first `resume --role orchestrator` of the session (a takeover); a later one may be piped."""
+    if not CUT_RESUME.search(cmd):
+        return False
+    if not _stamped(data):
+        return True
+    return bool(ORCH_RESUME.search(cmd)) and not _stamped(data, ORCH_SUFFIX)
 
 
 def is_orchestrator(data):
@@ -139,8 +161,13 @@ def main():
             # below reads for such a payload: so a resume there unlocks the reply (CL28, O52's review)
             try:
                 os.makedirs(stamp_dir(data), exist_ok=True)
+                now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") + "\n"
                 with open(os.path.join(stamp_dir(data), sid_of(data) or "last"), "w", encoding="utf-8") as fh:
-                    fh.write(datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") + "\n")
+                    fh.write(now)
+                # RG2: a whole `--role orchestrator` resume marks the takeover read, so later ones may be piped
+                if sid_of(data) and ORCH_RESUME.search(cmd) and not CUT_RESUME.search(cmd):
+                    with open(os.path.join(stamp_dir(data), sid_of(data) + ORCH_SUFFIX), "w", encoding="utf-8") as fh:
+                        fh.write(now)
             except OSError:
                 pass
         if not claude:
@@ -149,10 +176,11 @@ def main():
     if ev and ev != "PreToolUse":
         return allow(claude)
     cmd = str(ti.get("CommandLine") or ti.get("command") or "")
-    if CUT_RESUME.search(cmd):
+    if cut_resume_refused(data, cmd):
         return refuse(claude, (
-            "NOT RUN: `kit.py resume` is read whole, never cut by head, tail, grep or a redirect (the owner, 2026-12-04: "
-            "a resume piped into tail lost the steps to continue). Run it alone: `%s` (add `--role <role>`)." % WAY))
+            "NOT RUN: the session's first `kit.py resume` (and a takeover's first `--role orchestrator` one) is read "
+            "whole, never cut by head, tail, grep or a redirect (the owner, 2026-12-04: a resume piped into tail lost the "
+            "steps to continue). Run it alone: `%s` (add `--role <role>`); later resumes may be piped." % WAY))
     if not is_reply(data) or not is_orchestrator(data):
         return allow(claude)
     age, cap = brief_age_min(data), max_age_min(data)

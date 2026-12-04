@@ -26,7 +26,11 @@
   "scripts/loop_replay.py",
   "tests/test_lg1_loop_guard.py",
   "tests/data/lg1_labels.json",
-  "tests/data/lg1_calls.json.gz"
+  "tests/data/lg1_calls.json.gz",
+  "kit/hooks/kit_brief_guard.py",
+  ".kit/hooks/kit_brief_guard.py",
+  "tests/test_rg2_cut_resume.py",
+  "tests/test_cl28_brief.py"
  ],
  "entries": [
   {
@@ -77,6 +81,15 @@
     "test:tests/test_sw1_switches.py"
    ],
    "by": "sw1-switched-behaviours-reach-every-text-hoo"
+  },
+  {
+   "ask": "RG2: a `kit.py resume` cut by head/tail/grep or a redirect is refused only for the session's first resume (no stamp in .kit/run/brief, or no session id) and its first `resume --role orchestrator` (a takeover, stamp <session>.orchestrator); later resumes may be piped",
+   "read": [
+    "kit/hooks/kit_brief_guard.py::cut_resume_refused",
+    "test:tests/test_rg2_cut_resume.py::test_I3_takeover_first_orchestrator_resume_is_read_whole"
+   ],
+   "by": "rg2-the-cut-resume-guard-applies-only-to-a-s",
+   "was": "hooks:cut-resume-first-only"
   }
  ],
  "pipes": [
@@ -129,6 +142,12 @@
    "check": "text:tests/test_em2_ledger_checks.py::Puis-je pousser"
   }
  ],
- "traps": [],
+ "traps": [
+  {
+   "symptom": "every piped resume refused, even late in a session that already read the whole brief",
+   "cause": "the cut check ran before and without the per-session stamp",
+   "guard": "test:tests/test_rg2_cut_resume.py::test_I2_later_resume_may_be_piped"
+  }
+ ],
  "known_false": []
 }
