@@ -184,6 +184,13 @@
   "needs_real": true,
   "sha": "c5f89ecf097c85bbb37a98f1f6c27d46b9e316fd"
  },
+ "real_project": {
+  "at": "2026-12-04T12:40:00Z",
+  "by": "orchestrator helper (subagent)",
+  "command": "cp -a harmonize /tmp/harm-em5 (0d020ef, origin removed); install.py /tmp/harm-em5 --update (main 95d9d06f, EM5 landed 9e15b942); 5 real owner prompts piped to the installed kit_owner_signal.py hook; kit.py ledger check; kit.py lessons vs the pre-EM5 kit (965db236) in /tmp/harm-sw1; kit.py resume",
+  "output": "hook = installed .claude/hooks/kit/kit_owner_signal.py, fed Claude Code UserPromptSubmit payloads (KIT_ROLE=part); ledger = harmonize's .story/ledger.md (none before)\n[1] \"fuck\" -> exit 0, nothing logged\n[2] \"fucking hell, you idiot\" -> exit 0, nothing logged\n[3] \"You fucking pushed the build to main again. Stop pushing to main without the tests.\" ->\n    ## O1 (observation, active): The owner corrected the part: \"You pushed the build to main again.\"  (quote kept whole)\n[4] \"No, wrong again: you skipped the engine tests before the commit, damn it.\" -> not a correction (correction_of = ''; pre-EM5 detector), nothing logged\n[5] \"I told you to run the engine tests before the commit, stop skipping them, for fuck's sake.\" -> O1 rewritten in place:\n    ## O1 (observation, active): The owner corrected the part: \"I told you to run the engine tests before the commit, stop skipping them, for 's sake.\"\n    rewritten_at: 2026-12-04T12:32:56Z / said: 2\n    .story/archive/ledger.md: ## O1.1 (observation, replaced): ... \"You pushed the build to main again.\" / replaced_by: O1\nkit.py ledger check -> {\"ok\": true, \"errors\": [], \"warnings\": [], \"count\": 1}  (one live rule on part-error)\nkit.py lessons, old kit (965db236, /tmp/harm-sw1): 9 lessons printed, K1..K9 (9 lines)\nkit.py lessons, EM5 kit (main 95d9d06f): 2 lines:\n- **K3** Reuse the kit's commands before writing code ... (no check: still printed)\n*(+ 8 lessons a check enforces (K1, K2, K4, K5, K6, K7, K8, K9): not repeated here; `kit.py lessons` lists them)*\nkit.py resume (KIT_STALE_OK=1): no local board in the copy, so no lessons section reached; exit 0\nFlaws seen: \"for fuck's sake\" -> \"for 's sake\"; \"damn it\" -> \"..., it.\"; the count line sends you to `kit.py lessons`, which is the command printing it.",
+  "project": "anlonlt/harmonize"
+ },
  "relaunched": {
   "at": "2026-12-04T12:02:00Z",
   "from": "session_01AE1HGhjLxxTskzQcKi5fK2",
@@ -223,7 +230,7 @@
  "task": "Goal (the owner, 2026-12-04, chat: \"go ahead with the Gemini fixes\"): memory keeps one rule per topic and resume prints only what nothing enforces.\n\nSources (an outside review by Gemini, checked by orchestrator 3 against origin/main the same day):\n1. Rules accumulate instead of replacing. `.board/memory/ledger.md` has R5, D6, R11, R12 and R13 all `active` on one decision (who fixes a bug found in a step's work, and in which session); R12 reverses D6/R11, R13 patches R12, R5 says fix at once. Gemini: one topic = one canonical rule; a new correction rewrites the rule it refines and archives the old wording, instead of appending.\n2. Lessons the kit already enforces are still printed in resume (\"Lessons for the orchestrator\": K1, K2, K4, K5, K6, K8, K9; K9 is enforced by `kit.py done`). Gemini: a rule enforced by a hook, test or command refusal prints 0 lines in resume; area traps live in the map modules (MAP6, `.board/map/modules/`), read when a part touches that area; resume keeps only the few unenforced rules and open themes.\n3. Owner corrections logged as only a swear word: O83 \"fuck\", O84 \"fucking\", O85 \"fuck\" (status replaced). They carry no cause. Gemini: keep the mistake and its quote, skip a bare expletive.\n\nWhere to read: kit/ledger.py, scripts/kit.py (resume's memory sections, the lessons block, the correction logger), .board/memory/ledger.md, .board/memory/lessons/, the enforced-memory train (EM1, EM2, EM3 held), the memory train (M7, M8 replacing and forgetting, M19 corrections logged).\n",
  "title": "One rule per topic: a correction rewrites the rule it refines; enforced lessons leave resume; bare swear words are not logged",
  "train": "enforced-memory",
- "updated_at": "2026-12-04T12:29:01Z",
+ "updated_at": "2026-12-04T12:33:53Z",
  "verdict": "Done: one live rule per topic (a correction rewrites it), enforced lessons print 0 lines in resume, and bare swear words are no longer logged as corrections.",
  "work_branch": "reflect-all-platforms",
  "working_by": "owner"

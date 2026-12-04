@@ -1,24 +1,20 @@
 {
- "body": "Goal: `tests/test_cl16_board_in_git.py` fails on main at 072fb69c4, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
+ "body": "Goal: `tests/test_cl16_board_in_git.py` fails on main at 95d9d06fa, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "column": "info",
- "created_at": "2026-12-04T12:29:05Z",
+ "created_at": "2026-12-04T12:34:04Z",
  "damage": "tests/test_cl16_board_in_git.py is red on main (found by a test run, CL85)",
  "from": "orchestrator",
- "held": {
-  "at": "2026-12-04T12:30:32Z",
-  "by": "session_01AE1HGm1uiR5tpEh1Di5UmY",
-  "why": "4th false red for cl16 today (green on main each time); RM1 (session_01AE1HGm6dEANpsgotkXx4G5) fixes how reds are filed and closes this"
- },
- "held_prev_status": "planned",
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
  "kind": "bug",
  "part": "RED-CL16-BOARD-IN-GIT-4",
  "planned_by": "orchestrator",
- "red_main_commit": "072fb69c4e97a3d4a8766cea74f6656026de8b6d",
+ "red_main_commit": "95d9d06fafb2312b08a649493e6979ef5f3ba34e",
  "red_on_main": "tests/test_cl16_board_in_git.py",
- "status": "held: 4th false red for cl16 today (green on main each time); RM1 (session_01AE1HGm6dEANpsgotkXx4G5) fixes how reds are filed ",
- "task": "Goal: `tests/test_cl16_board_in_git.py` fails on main at 072fb69c4, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
+ "repo": "anlonlt/board",
+ "status": "planned",
+ "task": "Goal: `tests/test_cl16_board_in_git.py` fails on main at 95d9d06fa, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_cl16_board_in_git.py",
  "train": "green-main",
- "updated_at": "2026-12-04T12:29:06Z"
+ "updated_at": "2026-12-04T12:34:05Z",
+ "work_branch": "rg2"
 }
