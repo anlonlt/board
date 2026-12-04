@@ -13,14 +13,14 @@
   "11 of 11 chat questions asking him to choose (the incident and 10 other shapes, English and French) are refused under full_auto; 5 of 5 that ask nothing of him pass"
  ],
  "body": "Give the owner's rules R16 and R17 a real check (a guard that refuses the broken behaviour), so main's ledger test is green",
- "branch": "orch6",
+ "branch": "red-em2-ledger-checks-3",
  "breaks": "revert a04ad0f0",
  "check": "python3 -m pytest -v -p no:cacheprovider tests/test_red_em2_ledger_checks_3.py tests/test_em2_ledger_checks.py tests/test_red_em2_behind_trunk.py tests/test_g2f_cl72_hand_completion.py tests/test_post_gate.py",
  "checkpoint": {
-  "at": "2026-12-04T12:59:09Z",
-  "branch": "orch6",
+  "at": "2026-12-04T12:56:59Z",
+  "branch": "red-em2-ledger-checks-3",
   "pushed": true,
-  "sha": "9affb484"
+  "sha": "76387c65"
  },
  "claimed_at": "2026-12-04T12:55:07Z",
  "column": "info",
@@ -52,7 +52,6 @@
   "pass": false
  },
  "handoff": "Orchestrator: land it; after it is on main R16 and R17 read as enforced (their checks exist on main). Run the Harmonize dry run for the hook change. The trunk-chase loop alarm that stopped this step was a false positive (main's own merges counted); that guard fix is yours.",
- "heartbeat": "2026-12-04T12:59:09Z",
  "intent": {
   "at": "2026-12-04T12:28:13Z",
   "cases": [
@@ -118,19 +117,22 @@
  "kind": "bug",
  "launched_at": "2026-12-04T12:25:43Z",
  "loop": {
-  "at": "2026-12-04T12:59:08Z",
+  "at": "2026-12-04T12:56:59Z",
   "checkpoint": {
-   "branch": "orch6",
-   "pushed": true,
-   "sha": "9affb484"
+   "branch": "red-em2-ledger-checks-3",
+   "pushed": true
   },
-  "decided_at": "2026-12-04T12:59:26Z",
-  "decision": "continue",
-  "evidence": [],
-  "kind": "same refusal",
-  "note": "orch6: cause fixed or evidence stale (trunk merges 11:45-12:07 only); run done once",
-  "session": "",
-  "why": ""
+  "decided_at": "2026-12-04T12:56:25Z",
+  "decision": "pending",
+  "evidence": [
+   "12:43:26 python3 -I .kit/kit.py done red-em2-ledg-red-on-main-tests-test-em2-ledger-check -> rc=1",
+   "12:45:59 sed -i '/^## breaks$/{n;s/^revert$/revert a04ad0f0/}' .kit/run/form/red-em2-ledg -> ## breaks",
+   "12:56:53 python3 -I .kit/kit.py done red-em2-ledg-red-on-main-tests-test-em2-ledger-check -> rc=1"
+  ],
+  "kind": "refused again",
+  "note": "the 3 merges are 11:45-12:07, none since 40 min: run done once",
+  "session": "adae023c-d998-5c64-94d3-5dca6c4ac6a1",
+  "why": "done reads verdict/bars/check as missing although the form has them: the board server restarted at 12:56 and the form is marked sent (12:43); done refused 4 times"
  },
  "not_checked": [
   "the R17 chat check reads English and French phrasings; a choice asked in other words still passes (it is a pattern, not an understanding)",
@@ -155,7 +157,7 @@
  "task": "Goal: `tests/test_em2_ledger_checks.py` fails on main at 965db236e, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_em2_ledger_checks.py",
  "train": "green-main",
- "updated_at": "2026-12-04T12:59:09Z",
+ "updated_at": "2026-12-04T12:56:59Z",
  "verdict": "The ledger test was red on main because R16 and R17 had no check; each now has a guard that refuses the broken behaviour, and the suite passes alone and with the hook suites.",
  "work_branch": "em5",
  "working_by": "owner"
