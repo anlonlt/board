@@ -276,3 +276,11 @@ source: session 0d55ac92-b3c8-59a6-a866-f1e372782424 (orchestrator)
 because: EM2: one live entry per theme; kit_owner_signal no longer adds one on a checked theme
 replaced_by: F27
 created_at: 2026-12-03T22:52:45Z
+
+## O86 (observation, active): The owner corrected the orchestrator: "why the fuck didn't it"
+scope: project
+enforced_by: open
+theme: orchestrator-error
+quote: And so why the fuck didn't it to its part ??? What the fuck is it's problem ?????
+source: session 3ca71098-d79d-591d-97b1-3de2a4a7347b (orchestrator)
+created_at: 2026-12-03T00:29:51Z
