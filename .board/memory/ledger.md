@@ -246,6 +246,11 @@ enforced_by: code:kit/hooks/kit_orchestrator_guard.py#def hand_loop(; test:tests
 theme: a broken guard is fixed, never worked around
 quote: So why are you skipping over the broken loop guard instead of fixing it ? Isn't it supposed to be a rule ? Why are you not listening to rules ?
 source: chat 2026-12-04
+design: cu1-one-pass-main-green-again-the-five-live
+design_at: 2026-12-04T18:08:54Z
+design_check: test:tests/test_red_em2_ledger_checks_3.py::I1HandLoop
+design_breaks: sed -i 's/return hand_completion(ti, root) or hand_loop(ti, root)/return hand_completion(ti, root)/' kit/hooks/kit_orchestrator_guard.py .kit/hooks/kit_orchestrator_guard.py
+design_proved: 4ea30526e31c origin/cu1
 created_at: 2026-12-04T12:06:55Z
 
 ## R17 (rule, active): Orchestrator 5 asked the owner to choose (relaunch CL89, narrow a guard) while in auto mode
@@ -254,6 +259,11 @@ enforced_by: code:kit/hooks/kit_say_it_once.py#def asks_choice(; test:tests/test
 theme: the orchestrator never asks the owner what it can decide: it acts and reports
 quote: Why the fuck are you asking be the question??? Are you not on fucking auto mode ????
 source: chat 2026-12-04
+design: cu1-one-pass-main-green-again-the-five-live
+design_at: 2026-12-04T18:09:06Z
+design_check: test:tests/test_red_em2_ledger_checks_3.py::I2ChatChoice
+design_breaks: sed -i 's/ if full_auto(data) and asks_choice(t):/ if False:/' kit/hooks/kit_say_it_once.py .kit/hooks/kit_say_it_once.py
+design_proved: 5a9393406868 origin/cu1
 created_at: 2026-12-04T12:15:30Z
 
 ## R18 (rule, active): resume's 20 KB bar was picked by LR1, not measured; resume needed trimming twice in one day
@@ -262,4 +272,9 @@ enforced_by: code:scripts/kit.py#TOOL_OUTPUT_FITS_CHARS = 30000; test:tests/test
 theme: a limit is measured, never guessed; what keeps needing repair is a bug
 quote: Then measure what size actually fits, don't guess. And sometimes that constantly needs a repair is a bug
 source: chat 2026-12-04
+design: cu1-one-pass-main-green-again-the-five-live
+design_at: 2026-12-04T18:09:08Z
+design_check: test:tests/test_cu1_one_pass.py::R18Measured
+design_breaks: sed -i 's/^TOOL_OUTPUT_FITS_CHARS = 30000/TOOL_OUTPUT_FITS_CHARS = 50000/' scripts/kit.py .kit/kit.py
+design_proved: 5a9393406868 origin/cu1
 created_at: 2026-12-04T12:35:39Z
