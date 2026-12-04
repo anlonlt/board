@@ -119,13 +119,13 @@ class Heartbeat(Base):
                  "k-x": step("K", "local-uuid-k", checkpoint={"sha": "abc1234", "at": ago(12), "pushed": True})}
         self.record([{"id": "session_01HHH", "status_bucket": "failed"}])
         got, text = self.lines(posts, alive=None)            # agy or a cloud VM: no claude agents to ask
-        self.assertIn("running: it wrote 5 min ago", got["h-x"])
-        self.assertIn("running: it wrote 12 min ago", got["k-x"], "no list to ask, the part saving: alive")
+        self.assertIn("wrote 5 min ago", got["h-x"])
+        self.assertIn("wrote 12 min ago", got["k-x"], "no list to ask, the part saving: alive")
         got2, _ = self.lines(posts)                          # a cloud container: claude agents lists only itself
-        self.assertIn("running: it wrote 5 min ago", got2["h-x"], "a web part's heartbeat counts on the web too")
+        self.assertIn("wrote 5 min ago", got2["h-x"], "a web part's heartbeat counts on the web too")
         self.assertNotIn("relaunch:", text)
         self.assertNotIn("quiet", text, "a part that wrote 5 min ago is not quiet")
-        self.assertIn("is on it (running: it wrote", kit.step_holder("h-x", posts["h-x"], alive=set()))
+        self.assertIn("is on it (wrote", kit.step_holder("h-x", posts["h-x"], alive=set()))
 
     def test_stress_I3_updated_at_is_no_heartbeat_and_an_old_heartbeat_counts_for_nothing(self):
         posts = {"o-x": step("O", "session_01OOO", quiet=2, heartbeat=ago(kit.LIFE_MIN + 1)),
@@ -207,7 +207,7 @@ class Continue(Base):
 
     def test_stress_I6_a_fresh_heartbeat_refuses_and_a_failed_session_goes_on(self):
         r = self.launch(step("C", "session_01CCC", heartbeat=ago(3)))
-        self.assertIn("is alive (running: it wrote 3 min ago", r["error"])
+        self.assertIn("is alive (wrote 3 min ago", r["error"])
         self.record([{"id": "session_01CCC", "status_bucket": "failed"}])
         r = self.launch(step("C", "session_01CCC"))
         self.assertNotIn("is alive", r.get("error", ""))
@@ -233,7 +233,7 @@ class OnTheLiveBoard(Base):
             self.assertNotIn(": stalled", ln, ln)
         self.record([{"id": p["session_id"], "status_bucket": "failed"} for p in web.values()])
         _, text = self.lines(posts)
-        dead = [pid for pid, p in web.items() if (kit.heartbeat_mins(p) or 99) >= kit.LIFE_MIN]
+        dead = [pid for pid, p in web.items() if kit.heartbeat_mins(p) is None or kit.heartbeat_mins(p) >= kit.LIFE_MIN]
         for pid in dead:
             self.assertIn("web session failed", self.line_of(text, pid))
 
