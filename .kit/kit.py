@@ -3362,6 +3362,111 @@ def found_work_errors(p, pid, posts=None, root=None):
     return ["\n".join(out)]
 
 
+# LG1: what the orchestrator weighs for each kind of loop (it decides: the part only stops, pushes and reports)
+LOOP_DECIDE = {
+    "trunk chase": "another step keeps landing under it: wait for the running steps that touch its files to land, then one rebase",
+    "same refusal": "the kit refuses the same thing again: fix the kit (R5), or what the refusal names, then let it continue once",
+    "refused again": "done keeps finding something new: read the refusals in the evidence; a kit gap is fixed at once, else continue it once",
+    "cycle": "a few calls go round (sync, write refused, sync): another writer or a stale copy; wait for it, or fix the kit",
+    "same call": "the same call over and over (a poll, a retry): tell it what it waits for, or hand to the owner",
+    "relaunch": "launched again and again: hand to the owner, or fix what kills its sessions, before a new launch",
+}
+LOOP_DECISIONS = ("wait", "rebase", "owner", "fix-kit", "continue")
+
+
+def _loop_found(pid, root=None):
+    """The loop the hook found for this step (.kit/run/loop/post-<id>.json), else the kit's own refusal record."""
+    base = root or ROOT
+    d = _read_json(os.path.join(base, ".kit", "run", "loop", "post-%s.json" % re.sub(r"[^\w.-]", "_", pid))) or {}
+    if d.get("kind"):
+        return d
+    for path in sorted(glob.glob(os.path.join(base, ".kit", "run", "redo", re.sub(r"[^A-Za-z0-9._-]", "_", pid) + ".*.json"))):
+        st = _read_json(path) or {}
+        if st.get("loop"):
+            return {"kind": st.get("loop_kind") or "same refusal", "why": "%s refused %d times" % (st.get("cmd"), st.get("refusals") or 0),
+                    "evidence": st.get("texts") or [st.get("text") or ""]}
+    return {}
+
+
+def loop_write(pid, loop, url=None, token=None):
+    """The post's `loop` field (LG1); the Artifact's own write printed where it is the board."""
+    return _owner_write(pid, {"loop": loop}, url=url, token=token)
+
+
+def loop_report(pid, kind="", why="", evidence=None, push=True, url=None, token=None, root=None):
+    """`kit.py loop <post>` (LG1): a part stopped by a loop writes its kind and evidence in its post, checkpoints and pushes
+    its branch, and gets the one line for the orchestrator. Nothing is decided here."""
+    found = _loop_found(pid, root=root)
+    loop = {"kind": kind or found.get("kind") or "same refusal", "why": why or found.get("why") or "",
+            "evidence": [str(x)[:200] for x in (evidence or found.get("evidence") or [])][-6:],
+            "at": _now_z(), "session": os.environ.get("CLAUDE_SESSION_ID") or found.get("session") or "", "decision": "pending"}
+    ck = checkpoint(post=pid, message="LG1 loop stop: %s" % loop["kind"], push=push, quiet=True, on_step_branch=True, stamp=True,
+                    url=url, token=token) if push is not None else {}
+    loop["checkpoint"] = {k: ck.get(k) for k in ("branch", "sha", "pushed") if ck.get(k) is not None}
+    r = loop_write(pid, loop, url=url, token=token)
+    try:
+        _redo_write({"step": pid, "redone": "loop", "fault": "the kit" if loop["kind"] in ("same refusal", "relaunch") else "its own",
+                     "kind": "loop: " + loop["kind"], "why": (loop["why"] + ": " + "; ".join(loop["evidence"][-2:]))[:240],
+                     "refusals": 0, "minutes": 0.0, "tokens": 0, "at": loop["at"]}, root) if not _redo_off(root) else None
+    except Exception:  # noqa: BLE001
+        pass
+    for f in glob.glob(os.path.join(root or ROOT, ".kit", "run", "loop", "*.json")):   # the hook's stop is lifted: reported
+        d = _read_json(f) or {}
+        if d.get("stopped") and (d.get("found") or {}).get("post") == pid:
+            d["stopped"] = False
+            write_doc(f, d)
+    p = (r.get("data") or {}) if r.get("ok") else {}
+    o = step_owner(p) if p else {}
+    r.update({"loop": loop, "checkpoint": ck, "send": "Loop: check post %s" % pid, "to": (o or {}).get("address") or p.get("orchestrator")})
+    return r
+
+
+def loop_decide(pid, decision, note="", url=None, token=None):
+    """`kit.py loop <post> --decide <what>`: the orchestrator's decision on a loop, on the post."""
+    if decision not in LOOP_DECISIONS:
+        return {"ok": False, "post": pid, "error": "decide one of %s" % ", ".join(LOOP_DECISIONS)}
+    try:
+        d = _board_request(url or local_board_url(), "doc/posts/" + urllib.parse.quote(pid, safe=""), token=_resolve_board_token(token))
+        cur = (d.get("data") or {}).get("loop") or {}
+    except Exception:
+        cur = {}
+    return loop_write(pid, dict(cur, decision=decision, note=str(note)[:300], decided_at=_now_z()), url=url, token=token)
+
+
+def loop_text(r):
+    if not r.get("ok"):
+        return "Not written: %s\n" % r.get("error")
+    lp = r.get("loop") or (r.get("data") or {}).get("loop") or {}
+    out = ["loop on %s: %s (%s), decision %s" % (r["post"], lp.get("kind"), lp.get("why"), lp.get("decision"))]
+    out += ["  evidence: " + e for e in lp.get("evidence") or []]
+    ck = r.get("checkpoint") or {}
+    if ck:
+        out.append("  branch %s at %s%s" % (ck.get("branch"), ck.get("sha"), ", pushed" if ck.get("pushed") else ", NOT pushed: " + str(ck.get("error") or ck.get("reason") or "")))
+    pc = r.get("post_calls") or []
+    for c in ([pc] if isinstance(pc, str) else pc):                   # artifact_post prints its calls as one text
+        out.append(c if isinstance(c, str) else "Make this call: " + json.dumps(c, ensure_ascii=False))
+    if r.get("send"):
+        out.append("Then send_message to the orchestrator%s: \"%s\" and end your turn." % (
+            (" `%s`" % r["to"]) if r.get("to") else "", r["send"]))
+    return "\n".join(out) + "\n"
+
+
+def loop_lines(posts):
+    """The orchestrator's resume (LG1): every open loop, its kind, evidence and what that kind calls for."""
+    out = []
+    for pid, p in sorted((posts or {}).items()):
+        lp = p.get("loop") if isinstance(p, dict) else None
+        if pid.startswith("_") or not isinstance(lp, dict) or lp.get("decision") not in (None, "", "pending"):
+            continue
+        if str(p.get("status") or "").lower() in ("dropped", "done") or p.get("removed"):
+            continue
+        out.append("- `%s` (%s): LOOP %s at %s: %s. %s. Decide: `python3 -I .kit/kit.py loop %s --decide wait|rebase|owner|fix-kit|continue`" % (
+            pid, p.get("part") or pid, lp.get("kind"), lp.get("at"), lp.get("why") or "?",
+            LOOP_DECIDE.get(lp.get("kind"), "read the evidence"), pid))
+        out += ["  - " + str(e)[:160] for e in (lp.get("evidence") or [])[-3:]]
+    return ["", "## Loops: parts stopped, waiting for your decision"] + out if out else []
+
+
 def unreached_lines(posts):
     """Every orchestrator's resume: the open steps whose part could not reach its owner, to claim (CL49)."""
     out = []
@@ -5628,6 +5733,11 @@ def _session_tokens(root, sid):
     return 0
 
 
+LOOP_REFUSALS = 3          # LG1: one command refused this many times for one step, no pass between: a loop (19 of 56 redo episodes)
+LOOP_RELAUNCHES = 2        # LG1: a step launched again this many times within LOOP_RELAUNCH_HOURS
+LOOP_RELAUNCH_HOURS = 24
+
+
 def redo_refused(pid, cmd, errors, root=None, now=None, tokens=None):
     """CL89: `cmd` (done, sync, push) was refused for `pid`: remembered (.kit/run/redo), so the run that passes next
     writes the row. The first refusal's cause is the row's cause; later ones are counted. Never fails its caller."""
@@ -5648,7 +5758,11 @@ def redo_refused(pid, cmd, errors, root=None, now=None, tokens=None):
         st["refusals"] = int(st.get("refusals") or 0) + 1
         st["last_at"] = t
         same = sorted(re.sub(r"\d+", "#", re.sub(r"\s+", " ", e))[:200] for e in errs)
-        st["loop"] = st.get("last") == same          # NL1: the same refusal again (numbers aside): a loop
+        again = st.get("last") == same               # NL1: the same refusal again (numbers aside): a loop
+        st["loop"] = again or st["refusals"] >= LOOP_REFUSALS   # LG1: refused LOOP_REFUSALS times, whatever the reasons
+        st["loop_kind"] = "same refusal" if again else "refused again" if st["loop"] else ""
+        st.setdefault("texts", [])
+        st["texts"] = (st["texts"] + [re.sub(r"\s+", " ", errs[0])[:160]])[-LOOP_REFUSALS - 1:]
         st["last"] = same
         os.makedirs(os.path.dirname(path), exist_ok=True)
         write_doc(path, st)
@@ -5730,7 +5844,13 @@ def redo_relaunch(pid, post=None, why="", root=None, now=None, db_path=None):
         row = {"step": pid, "redone": "launch", "fault": fault, "kind": "relaunch: " + redo_kind(why), "why": why[:240],
                "refusals": 1, "minutes": round(max(0.0, t - since) / 60.0, 1) if since else 0.0,
                "tokens": _session_tokens(root, str(p.get("session_id") or "")), "at": _iso_at(t)}
+        before = [r for r in redo_rows(root, since=t - LOOP_RELAUNCH_HOURS * 3600)
+                  if r.get("step") == pid and r.get("redone") == "launch"]
         _redo_write(row, root)
+        if len(before) + 1 >= LOOP_RELAUNCHES:      # LG1: relaunched again and again: the orchestrator decides, not a third launch
+            row["loop"] = {"kind": "relaunch", "why": "%s launched again %d times in %d h" % (pid, len(before) + 1, LOOP_RELAUNCH_HOURS),
+                           "evidence": ["%s %s" % (r.get("at"), r.get("why")) for r in before][-4:] + ["%s %s" % (row["at"], why)],
+                           "at": row["at"]}
         row["raised"] = redo_raise(root=root, db_path=db_path, train=str(p.get("train") or ""))
         return row
     except Exception as e:  # noqa: BLE001
@@ -7195,8 +7315,10 @@ def done(pid, db_path=None, root=None):
         st = redo_refused(pid, "done", err, root=rroot)
         if st and st.get("loop"):
             # NL1: the same refusal twice is a loop in the kit, never a third try: the part stops and reports it
-            err.insert(0, "LOOP: done refused the same way twice (%s). Stop here: do not run done again; report it to the "
-                          "orchestrator (`python3 -I .kit/kit.py ask %s \"done loops: ...\"`)" % (
+            err.insert(0, "LOOP (%s): done refused %s (%s). Stop here: do not run done again; run `python3 -I .kit/kit.py "
+                          "loop %s` (the kind and the evidence go in your post, your branch is pushed, the orchestrator decides)" % (
+                              st.get("loop_kind") or "same refusal",
+                              "the same way twice" if st.get("loop_kind") == "same refusal" else "%d times" % st["refusals"],
                               re.sub(r"\s+", " ", err[0])[:120], pid))
     else:
         rd = redo_passed(pid, "done", root=rroot, db_path=db_path)
@@ -9757,6 +9879,9 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
             out["redo"] = {k: rd[k] for k in ("fault", "kind", "minutes", "tokens")}
             if rd.get("raised"):
                 out["redo"]["raised"] = rd["raised"]
+            if rd.get("loop"):                    # LG1: said to the orchestrator that launches it, and on the post
+                out["loop"] = rd["loop"]
+                loop_write(pid, dict(rd["loop"], decision="pending"))
     if not session_id and not take and not cont:
         if _rule("leader_role", pl) == "subordinate":
             # Local-leader precedence (CL82: the leader_role row, not the launch mode): while a local orchestrator's
@@ -9966,6 +10091,9 @@ def launch_text(r):
             lines.append("Its session tests on: %s; the part runs its real-project check in a scratch local clone or read-only (never push) before Done." % ", ".join(r["consumers"]))
         else:
             lines.append("Its session tests on: %s; dry run in a local clone (never push) goes in `real_project`." % ", ".join(r["consumers"]))
+    if r.get("loop"):
+        lines.append("LOOP (relaunch): %s. Decide before launching it again (wait, rebase after another lands, hand to the "
+                     "owner, fix the kit): `python3 -I .kit/kit.py loop %s --decide <what> --note \"...\"`." % (r["loop"]["why"], r["post"]))
     if r.get("worktree"):
         lines.append("claude --bg runs in %s (made from the current branch)." % r["worktree"])
     if r.get("warning"):
@@ -10995,6 +11123,7 @@ COMMANDS = [
     ("launch and finish", "kit.py launch <post>", "start a part: post in progress, Trains row running, then claude --bg or the create_session call"),
     ("launch and finish", "kit.py claim <post>", "take a step explicitly: your address on its post; its part and review report to you (CL49)"),
     ("launch and finish", "kit.py hold <post> --why W [--release]", "a start-now step not launched yet, with the reason the owner reads (on the post, in resume and the queue, CL62)"),
+    ("launch and finish", "kit.py loop <post> [--decide D]", "LG1: a part stopped by a loop reports it (kind, evidence, branch pushed, \"Loop: check post <id>\"); the orchestrator decides with --decide"),
     ("launch and finish", "kit.py unreached <post> --why W", "a part (or review) could not reach its orchestrator: the post says so, every orchestrator's resume lists it"),
     ("launch and finish", "kit.py capacity / device.py run -- <cmd>", "the device's session cap / run a heavy job when it fits in memory"),
     ("launch and finish", "kit.py intent <post>", "before any code: his goal and at least 3 cases beyond the literal task (one [outside]) from the form onto the post; done refuses a case with no test or no stress test"),
@@ -11374,6 +11503,7 @@ RESUME_SECTIONS = (("red_main", "Red on main (fix these first: every part meets 
                    ("web_env", "Web environment (several repos)"),
                    ("land", LAND_HEADING),
                    ("unreached", "Parts that could not reach their orchestrator (to claim)"),
+                   ("loops", "Loops: parts stopped, waiting for your decision"),
                    ("promised", "Steps you said you would add, not on the board"),
                    ("git_copy", "The record is git, and it is behind"))
 
@@ -11386,6 +11516,7 @@ def _resume_sections(m, posts, comments, db_path=None):
               "web_env": lambda: [x for x in [web_env_state(posts, comments)[1]] if x],
               "land": lambda: land_lines(posts),
               "unreached": lambda: unreached_lines(posts),
+              "loops": lambda: loop_lines(posts)[2:],
               "promised": lambda: promised_lines(posts, comments)[3:],
               "git_copy": lambda: ["- " + x for x in git_copy_lines(m, db_path)]}
     for key, _ in RESUME_SECTIONS:
@@ -13358,7 +13489,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
                 out += autoclose_artifact_lines(closed)
         out += split_lines(posts) + train_lines(posts) + jit_lines()
         out += start_lines(posts, comments, session or whoami())
-        out += inherit_lines(posts) + unreached_lines(posts) + promised_lines(posts, comments, now=now)
+        out += inherit_lines(posts) + loop_lines(posts) + unreached_lines(posts) + promised_lines(posts, comments, now=now)
         out += owner_lines() + autonomy_lines()
         out += [""] + _launch_workflow()
         out += ["", "## Parts: their context and the save points",
@@ -14038,6 +14169,12 @@ def main(argv=None):
     s.add_argument("action", choices=["show", "refused", "passed", "relaunch", "raise", "reclassify"]); s.add_argument("--post", default="")
     s.add_argument("--cmd", dest="redo_cmd", default="done", choices=["done", "sync", "push"]); s.add_argument("--why", default="")
     s.add_argument("--days", type=int, default=7); s.add_argument("--db", default=None); s.add_argument("--json", action="store_true")
+    s = sp.add_parser("loop", help="LG1: a part stopped by a loop reports it (kind and evidence in its post, branch pushed, one line "
+                                   "for the orchestrator); the orchestrator records its decision with --decide")
+    s.add_argument("post"); s.add_argument("--kind", default=""); s.add_argument("--why", default="")
+    s.add_argument("--evidence", action="append", default=[]); s.add_argument("--decide", default="")
+    s.add_argument("--note", default=""); s.add_argument("--no-push", action="store_true")
+    s.add_argument("--board-url", default=None); s.add_argument("--token", default=None); s.add_argument("--json", action="store_true")
     s = sp.add_parser("unreached", help="a part's report did not reach its orchestrator: its post says so, every resume lists it (CL49)")
     s.add_argument("post"); s.add_argument("--why", default=""); s.add_argument("--board-url", default=None)
     s.add_argument("--token", default=None); s.add_argument("--json", action="store_true")
@@ -14687,6 +14824,13 @@ def main(argv=None):
         r = (claim(a.post, url=a.board_url, token=a.token) if a.cmd == "claim"
              else unreached(a.post, why=a.why, url=a.board_url, token=a.token))
         print(json.dumps({k: v for k, v in r.items() if k != "data"}, ensure_ascii=False, indent=1) if a.json else owner_text(a.cmd, r), end="")
+        if a.json:
+            print()
+        return 0 if r.get("ok") else 1
+    if a.cmd == "loop":
+        r = (loop_decide(a.post, a.decide, a.note, url=a.board_url, token=a.token) if a.decide else
+             loop_report(a.post, kind=a.kind, why=a.why, evidence=a.evidence or None, push=not a.no_push, url=a.board_url, token=a.token))
+        print(json.dumps({k: v for k, v in r.items() if k != "data"}, ensure_ascii=False, indent=1, default=str) if a.json else loop_text(r), end="")
         if a.json:
             print()
         return 0 if r.get("ok") else 1
