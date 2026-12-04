@@ -17,3 +17,6 @@ Fix: a cause hit twice has no step on the board (made on a web part's local copy
 
 ## What this step answers (the owner's words, or a review's)
 (none named: the task is the orchestrator's; ask under your post if it is unclear)
+
+## What this does differently
+CL89: CL89 logs each redo and files a step when a cause repeats; G2F-CL89 makes that step reach the live board instead of a web part's local copy, and stops refused board writes being filed as conflicts with the trunk.
