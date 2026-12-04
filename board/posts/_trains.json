@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T11:04:23Z",
+ "created_at": "2026-12-04T11:04:24Z",
  "rows": [
   {
    "also": [],
@@ -232,6 +232,19 @@
   {
    "also": [],
    "children": [
+    "QU1"
+   ],
+   "parent": "",
+   "part": "P-autonomy",
+   "post": "qu1-the-queue-orders-and-runs-steps-by-map-m",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [
     "BW1"
    ],
    "parent": "",
@@ -360,7 +373,8 @@
    "also": [],
    "children": [
     "SW1",
-    "SW2"
+    "SW2",
+    "SW3"
    ],
    "parent": "",
    "part": "P-no-sleeping-work",
@@ -2266,8 +2280,30 @@
    "session": "",
    "state": "idle",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-no-sleeping-work",
+   "part": "SW3",
+   "post": "sw3-memory-ledger-and-rules-that-name-what-a",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-autonomy",
+   "part": "QU1",
+   "post": "qu1-the-queue-orders-and-runs-steps-by-map-m",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T11:04:23Z"
+ "updated_at": "2026-12-04T11:04:24Z"
 }
