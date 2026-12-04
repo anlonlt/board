@@ -5,7 +5,7 @@
  "damage": "tests/test_cb1_claim_batch.py is red on main (found by a test run, CL85)",
  "from": "orchestrator",
  "held": {
-  "at": "2026-12-04T18:51:59Z",
+  "at": "2026-12-04T18:52:06Z",
   "by": "session_01AE1HGk8DwxJjE5M23KmP6t",
   "why": "CU1 fixes this suite and is landing now (complete 18:51, done OK on its branch); it was filed from a main without CU1's commits. Re-check after the land."
  },
