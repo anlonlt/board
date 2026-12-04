@@ -35,24 +35,45 @@
  },
  "from": "orchestrator",
  "goal_test": {
-  "at": "2026-12-04T13:11:13Z",
+  "at": "2026-12-04T13:18:53Z",
   "cases": {
    "I8": {
     "fixtures": [
-     "a local server the test started (127.0.0.1:34311)"
+     "a local server the test started (127.0.0.1:45019)"
     ],
-    "pass": false,
+    "pass": true,
     "ran": 1,
-    "real": [],
+    "real": [
+     ".kit/run/artifact/base/posts/_dashboard.json",
+     ".kit/run/artifact/base/posts/_files.json",
+     ".kit/run/artifact/base/posts/_orchestrator.json",
+     ".kit/run/artifact/base/posts/_prefs.json",
+     ".kit/run/artifact/base/posts/_trains.json",
+     ".kit/run/artifact/base/posts/a1-install-cmd-skips-linked-git-worktrees-s.json",
+     ".kit/run/artifact/base/posts/a2-point-launch-line-and-kit-orchestrator-t.json",
+     ".kit/run/artifact/base/posts/bd1-reconcile-and-save-never-put-back-an-old.json",
+     ".kit/run/artifact/base/posts/bd2-receive-seeds-a-fresh-server-from-the-re.json",
+     ".kit/run/artifact/base/posts/bw1-each-role-writes-only-its-own-fields-a-q.json",
+     ".kit/run/artifact/base/posts/cb1-claim-takes-several-posts-and-prints-one.json",
+     ".kit/run/artifact/base/posts/cl1-cli-agnostic-install.json",
+     ".kit/run/artifact/base/posts/cl10-see-the-new-ui-work-then-stop-tests-touc.json",
+     ".kit/run/artifact/base/posts/cl11-one-board-token-per-machine-kept-across.json",
+     ".kit/run/artifact/base/posts/cl12-board-ui-text-never-runs-off-screen-badg.json",
+     ".kit/run/artifact/base/posts/cl13-a-launched-part-is-always-visible-on-the.json",
+     ".kit/run/artifact/base/posts/cl14-chat-ends-with-a-single-in-every-session.json",
+     ".kit/run/artifact/base/posts/cl15-step-0-measures-each-device-never-more-s.json",
+     ".kit/run/artifact/base/posts/cl16-the-board-travels-in-git-always-current.json",
+     ".kit/run/artifact/base/posts/cl17-a-crashed-part-is-continued-from-its-las.json"
+    ],
     "tests": [
      "TestRealMirror.test_I8_receive_into_a_fresh_server_seeded_from_this_repo_s_real_mirror"
     ],
     "tests_pass": true,
-    "why": "its tests read no real data, only a local server the test started (127.0.0.1:34311): a goal test runs on the live board, this repo's own files, Harmonize or the French repo, never only a fixture the step built (it ran git -C /home/user/board rev-parse --verify --quiet origin/board-mirror; git -C /tmp/tmpnx1mquvf init -q --bare -b board-mirror /tmp/tmpnx1mquvf/remote.git: a test that reads the data in another process is not seen; read it in the test itself)"
+    "why": "its tests read no real data, only a local server the test started (127.0.0.1:43391): a goal test runs on the live board, this repo's own files, Harmonize or the French repo, never only a fixture the step built (it ran git -C /tmp/tmp6zlo_049 init -q --bare -b board-mirror /tmp/tmp6zlo_049/remote.git; git -C /tmp/tmp6zlo_049/remote.git fetch -q /home/user/board-board-mirror HEAD:refs/heads/board-mirror: a test that reads the data in another process is not seen; read it in the test itself)"
    }
   },
-  "commit": "f3c848e9",
-  "pass": false
+  "commit": "da791af1",
+  "pass": true
  },
  "handoff": "receive treats posts/_dashboard and posts/_trains as derived (kit.DERIVED_CARDS): git's copy is applied only when newer by updated_at and not empty or placeholder (kit._card_arrives), written after the posts and unpinned. Any other server-derived document added later belongs in DERIVED_CARDS. The orchestrator's harmonize run: seed a fresh server from harmonize's board-mirror, then kit.receive: expect \"received\".",
  "heartbeat": "2026-12-04T13:11:28Z",
@@ -164,6 +185,14 @@
  "orchestrator_name": "session_01AE1HGm1uiR5tpEh1Di5UmY",
  "part": "BD2",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-12-04T13:19:03Z",
+  "branch": "bd2",
+  "commit": "da791af1",
+  "key": "0d0b28cb04e97289",
+  "needs_real": true,
+  "sha": "da791af1f8937d4bd8c5b55434471fbb2d70366c"
+ },
  "repo": "anlonlt/board",
  "runner": "claude-web",
  "session_id": "session_01AE1HGguC2scq5m35DGCfQF",
@@ -187,12 +216,17 @@
    "n": 3,
    "status": "done",
    "title": "tests from the intent cases + real mirror run"
+  },
+  {
+   "n": 4,
+   "status": "open",
+   "title": "Redone 2 times for one cause, its own: done refused times (0 min, 0 tokens): make it impossible here (a check before the"
   }
  ],
  "task": "1. kit.receive into a freshly started server holding harmonize's real board fails every time with 409 batch_conflict on _dashboard (seed_from_mirror works, warns 171 blobs missing). 2. Every redo call prints a DeprecationWarning (re.split maxsplit positional, kit.py ~5668, Python 3.13) and the redo kind loses its apostrophe ('the part s session').",
  "title": "receive seeds a fresh server from the real mirror without a 409, and redo prints no warnings",
  "train": "board-data",
- "updated_at": "2026-12-04T13:11:28Z",
+ "updated_at": "2026-12-04T13:19:03Z",
  "verdict": "Fixed: a fresh server seeded from this repo's real board (693 documents) now receives with no conflict, where it stopped on the Where we are card every time; redo kinds keep apostrophes, no warning.",
  "work_branch": "main",
  "working_by": "owner"
