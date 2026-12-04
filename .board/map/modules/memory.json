@@ -38,20 +38,27 @@
    "was": "memory:design-gate"
   },
   {
-   "ask": "M19: the owner's corrections are logged for every role (part, review, clerk, orchestrator) with the role in the ledger entry (kit_owner_signal.py); done refuses a post whose handoff, not_checked or body names work to do that is not a planned step or marked `| not a step: <why>` (found_work); promised_steps reads every role's comments and posts",
+   "ask": "M19: the owner's corrections are logged for every role (part, review, clerk, orchestrator) with the role in the ledger entry (kit_owner_signal.py); done refuses a post whose handoff, not_checked or body names work to do that is not a planned step or marked `| not a step: <why>` (found_work); promised_steps reads every role's comments and posts; EM5: a message that is only swearing is not logged, a correction keeps the mistake without the swear words (mistake_of)",
    "read": [
-    "test:tests/test_m19_found_work.py"
+    "test:tests/test_m19_found_work.py",
+    "kit/hooks/kit_owner_signal.py::mistake_of",
+    "test:tests/test_em5_one_rule_per_topic.py::test_stress_I4_the_real_o83_to_o85_messages"
    ],
    "by": "m19-any-role-s-correction-is-logged-and-foun",
    "was": "rule:found-work-planned"
   },
   {
-   "ask": "EM2: each repeated theme of the memory ledger has one live entry naming its check; the rest are in the archive with their successor and reason; a refusal of a checked theme adds no new ledger line (record_refusal -> theme_checked); each refusal kind done counts (DONE_COUNTED_KINDS) has such an entry",
+   "ask": "EM2: each repeated theme of the memory ledger has one live entry naming its check; the rest are in the archive with their successor and reason; a refusal of a checked theme adds no new ledger line (record_refusal -> theme_checked); each refusal kind done counts (DONE_COUNTED_KINDS) has such an entry; EM5: one live rule per topic: a correction (his words in quote, or a topic:) on a topic that has a live one, or naming it with --refines, rewrites it in place (old wording archived as <id>.<n>, `said:` counts the times; a principle's exact rows stay apart), and a second correction of one role rewrites its error-theme entry; check_ledger refuses two live corrections on one topic",
    "read": [
     "scripts/kit.py::theme_checked",
     "test:tests/test_em2_ledger_checks.py",
     "text:scripts/kit.py::DONE_COUNTED_KINDS",
-    "test:tests/test_red_em2_behind_trunk.py"
+    "test:tests/test_red_em2_behind_trunk.py",
+    "kit/ledger.py::_rewrite",
+    "kit/ledger.py::topic_clashes",
+    "kit/hooks/kit_owner_signal.py::_live_on_theme",
+    "test:tests/test_em5_one_rule_per_topic.py::test_stress_I1_two_live_rules_on_one_topic_are_refused_by_the_check",
+    "test:tests/test_em5_one_rule_per_topic.py::test_I7_three_corrections_leave_one_live_entry_and_two_archived"
    ],
    "by": "em2-the-ledger-s-backlog-becomes-checks-dupl",
    "was": "rule:ledger-one-entry-per-theme"
@@ -66,51 +73,15 @@
    "was": "rule:d6-no-new-step"
   },
   {
-   "ask": "log a lesson or read what the project keeps between sessions",
+   "ask": "log a lesson or read what the project keeps between sessions; EM5: a lesson or ledger row a hook, test or refusal enforces (any spec) prints 0 lines in resume, only a count",
    "read": [
     "kit/ledger.py",
-    "kit/lessons.md"
-   ],
-   "by": "map6-the-map-is-one-whole-made-of-domain-modu"
-  },
-  {
-   "ask": "EM5: one live rule per topic: a correction (a rule or decision with his words in quote, or a topic:) on a topic (its topic:, else its theme) that already has a live correction, or one naming it with --refines, rewrites that one in place; the old wording goes to the archive as <id>.<n>, `said:` counts the times; a principle's exact rows (no quote, no topic) stay apart; check_ledger refuses two live corrections on one topic",
-   "read": [
-    "kit/ledger.py::_rewrite",
-    "kit/ledger.py::is_correction",
-    "kit/ledger.py::topic_clashes",
-    "test:tests/test_em5_one_rule_per_topic.py::test_I1_a_correction_on_the_same_theme_rewrites_the_rule"
-   ],
-   "by": "em5-one-rule-per-topic-a-correction-rewrites",
-   "was": "rule:one-rule-per-topic"
-  },
-  {
-   "ask": "EM5: a lesson or ledger row whose check is a hook, test or refusal (any of its specs) prints 0 lines in resume, only a count line; unchecked or failing ones still print",
-   "read": [
+    "kit/lessons.md",
     "scripts/kit.py::_lesson_lines",
     "kit/ledger.py::is_hook_enforced",
     "test:tests/test_em5_one_rule_per_topic.py::test_I3_an_enforced_lesson_prints_only_in_the_count"
    ],
-   "by": "em5-one-rule-per-topic-a-correction-rewrites",
-   "was": "resume:enforced-silent"
-  },
-  {
-   "ask": "EM5: an owner message that is only swearing is not logged as a correction; one with swearing keeps the mistake in his words, the swear words taken out of the summary, the full quote kept",
-   "read": [
-    "kit/hooks/kit_owner_signal.py::mistake_of",
-    "test:tests/test_em5_one_rule_per_topic.py::test_I4_a_bare_expletive_is_not_logged"
-   ],
-   "by": "em5-one-rule-per-topic-a-correction-rewrites",
-   "was": "hook:no-bare-expletive"
-  },
-  {
-   "ask": "EM5: a second correction of one role on its error theme (part-error, orchestrator-error) rewrites the live correction entry, never a second one; a theme a check covers adds nothing (EM2)",
-   "read": [
-    "kit/hooks/kit_owner_signal.py::_live_on_theme",
-    "test:tests/test_em5_one_rule_per_topic.py::test_I7_three_corrections_leave_one_live_entry_and_two_archived"
-   ],
-   "by": "em5-one-rule-per-topic-a-correction-rewrites",
-   "was": "hook:one-correction-per-role"
+   "by": "map6-the-map-is-one-whole-made-of-domain-modu"
   }
  ],
  "pipes": [
@@ -179,46 +150,8 @@
    "to": "test:tests/test_em2_ledger_checks.py",
    "kind": "proved-by",
    "check": "text:tests/test_em2_ledger_checks.py::REFUSED (D6)"
-  },
-  {
-   "from": "kit/hooks/kit_owner_signal.py::mistake_of",
-   "to": "kit/ledger.py::observe",
-   "kind": "writes",
-   "check": "test:tests/test_em5_one_rule_per_topic.py::test_I4_the_mistake_is_kept_without_the_swearing"
-  },
-  {
-   "from": "kit/ledger.py::observe",
-   "to": "kit/ledger.py::_rewrite",
-   "kind": "rewrites",
-   "check": "test:tests/test_em5_one_rule_per_topic.py::test_I1_refines_names_the_rule_whatever_its_theme"
   }
  ],
- "traps": [
-  {
-   "symptom": "two or more live rules on one decision (R5, D6, R11, R12, R13 on who fixes a step's bug)",
-   "cause": "a correction appended a new rule instead of rewriting the one it refines",
-   "guard": "test:tests/test_em5_one_rule_per_topic.py::test_stress_I1_two_live_rules_on_one_topic_are_refused_by_the_check"
-  },
-  {
-   "symptom": "a correction logged as only a swear word (O83..O85: \"fuck\")",
-   "cause": "the summary was the matched correction keyword, not the mistake",
-   "guard": "test:tests/test_em5_one_rule_per_topic.py::test_stress_I4_the_real_o83_to_o85_messages"
-  },
-  {
-   "symptom": "resume prints a rule a test already enforces (R5 `code:...; test:...`)",
-   "cause": "is_hook_enforced read only the first spec",
-   "guard": "test:tests/test_em5_one_rule_per_topic.py::test_I3_an_enforced_ledger_row_prints_0_lines_even_as_a_second_spec"
-  },
-  {
-   "symptom": "three live observations on part-error within four minutes (O86, O87, O88)",
-   "cause": "the correction hook appended an observation for each correction on an unchecked theme",
-   "guard": "test:tests/test_em5_one_rule_per_topic.py::test_I7_three_corrections_leave_one_live_entry_and_two_archived"
-  },
-  {
-   "symptom": "a principle's exact rows on one theme merged into one",
-   "cause": "a theme match applied to every rule, not only to corrections",
-   "guard": "test:tests/test_em5_one_rule_per_topic.py::test_stress_I1_a_fields_exact_rows_without_his_words_are_not_merged"
-  }
- ],
+ "traps": [],
  "known_false": []
 }
