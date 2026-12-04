@@ -1,6 +1,25 @@
 {
+ "artifacts": [
+  ".board/map/modules/memory.json",
+  "kit/hooks/kit_stop.py",
+  "kit/ledger.py",
+  "kit/lessons.md",
+  "scripts/kit.py",
+  "tests/test_memory_checks.py",
+  "tests/test_sw3_memory_sweep.py"
+ ],
+ "bars": [
+  "failing lesson checks on this repo: 1 of 9 lessons before (K5), 0 of 9 after",
+  "unchecked entries: 4 of 27 before (K3, R16, R17, R18), 3 of 27 after (R16, R17, R18: the owner's 2026-12-04 rules, no check exists yet)",
+  "dead names in this repo's memory, 22 hooks and the guides: 1 vs 0 after (K9 named docs/CL34.md, since removed), 0 after; false alarms on 4 placeholders and project paths in the guides fixed before landing (docs/X.md, out/report.html, .kit/strings.json, board/leader.json)",
+  "rows closed on this repo today: 0 of 29 checked live rows: each is its theme's one checked entry (EM2), which stays",
+  "sweep time on this repo: 0.7 s per stop vs over 120 s for lessons check, no test run (lessons check takes over 120 s because it runs them)",
+  "tests: 16 of 16 in tests/test_sw3_memory_sweep.py"
+ ],
  "body": "Reading kit.py lessons check and the ledger to extend it",
  "branch": "sw3",
+ "breaks": "revert",
+ "check": "python3 -m unittest -v tests.test_sw3_memory_sweep",
  "checkpoint": {
   "at": "2026-12-04T12:58:02Z",
   "branch": "sw3",
@@ -15,6 +34,7 @@
   "bytes": 14478
  },
  "from": "orchestrator",
+ "handoff": "- kit/ledger.py `sweep(memory_dir, root, close)` -> {closed, dead, unchecked, back, failing}; `sweep_lines` / `sweep_report` (only new lines, state in .kit/run/memory-sweep.json); `dead_refs(ref_index(root), text)` for any other text\n- a closed row: status `closed`, `closed_by: <hash> <date> (<check>)`, `closed_at`, in the archive; EM2's theme holder is never closed\n- R16, R17 and R18 stay unchecked until a step gives each a check; once their check passes and another row holds the theme, the next stop closes them\n- KIT_MEMORY_SWEEP=0 turns the stop's sweep off",
  "heartbeat": "2026-12-04T12:58:50Z",
  "intent": {
   "at": "2026-12-04T12:57:15Z",
@@ -90,6 +110,14 @@
  "landed": "e1ed33100375fb1819fecbad4e702efcbfc254ab",
  "landed_at": "2026-12-04T12:46:45Z",
  "launched_at": "2026-12-04T12:46:04Z",
+ "loop": {
+  "decided_at": "2026-12-04T13:16:54Z",
+  "decision": "continue",
+  "note": "the refusal names its own fix; yours to do"
+ },
+ "not_checked": [
+  "the real-project run on anlonlt/harmonize is the orchestrator's (the change touches a hook)"
+ ],
  "orchestrator": "session_01AE1HGm1uiR5tpEh1Di5UmY",
  "orchestrator_device": "web",
  "orchestrator_name": "session_01AE1HGm1uiR5tpEh1Di5UmY",
@@ -129,6 +157,7 @@
  "title": "Memory, ledger and rules that name what a part fixed are closed or flagged by themselves",
  "train": "no-sleeping-work",
  "updated_at": "2026-12-04T12:58:50Z",
+ "verdict": "Done: the stop hook sweeps the memory with no model call, closing fixed rows and flagging dead names and unchecked entries once; K5 and K3 now pass their checks and this repo shows no dead name.",
  "work_branch": "main",
  "working_by": "owner"
 }
