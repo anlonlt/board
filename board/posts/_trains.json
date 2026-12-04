@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T12:57:26Z",
+ "created_at": "2026-12-04T12:59:59Z",
  "rows": [
   {
    "also": [],
@@ -27,7 +27,7 @@
    "post": "cl46-end-session-says-why-a-push-failed",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "running",
    "store": []
   },
   {
@@ -104,7 +104,7 @@
     "RED-LR1-LEAN-RESUME-3",
     "RED-CL16-BOARD-IN-GIT-4",
     "q-resume-s-size-bar-keep-20-000-or-use-the",
-    "RED-PL1-CAPABILITIES"
+    "RED-CL64-WEB-LIVENESS"
    ],
    "parent": "",
    "part": "P-green-main",
@@ -467,7 +467,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D0",
-   "post": "demo-done",
+   "post": "demo-done-4",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -475,15 +475,13 @@
   },
   {
    "also": [],
-   "children": [
-    "R2"
-   ],
-   "parent": "P-runners",
+   "children": [],
+   "parent": "P-release",
    "part": "R1",
-   "post": "r1-antigravity-on-the-web-how-far-it-runs-t",
+   "post": "demo-done-3",
    "prompt": "",
-   "session": "6319c198-c54b-4220-bce1-3cde2b58cf98",
-   "state": "held",
+   "session": "",
+   "state": "done",
    "store": []
   },
   {
@@ -524,7 +522,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D2",
-   "post": "demo-info-2",
+   "post": "demo-todo-3",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -544,36 +542,34 @@
   {
    "also": [],
    "children": [],
-   "parent": "P-runners",
+   "parent": "R1",
    "part": "R2",
-   "post": "r2-gemini-tasks-how-far-it-runs-the-board-k",
+   "post": "demo-q-2",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "done",
    "store": []
   },
   {
    "also": [],
    "children": [],
-   "parent": "P-runners",
+   "parent": "R1",
    "part": "R2",
-   "post": "r2-gemini-tasks-how-far-it-runs-the-board-k",
+   "post": "demo-todo-2",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "done",
    "store": []
   },
   {
    "also": [],
-   "children": [
-    "R2"
-   ],
-   "parent": "P-runners",
+   "children": [],
+   "parent": "P-release",
    "part": "R1",
-   "post": "r1-antigravity-on-the-web-how-far-it-runs-t",
+   "post": "demo-info-1",
    "prompt": "",
-   "session": "6319c198-c54b-4220-bce1-3cde2b58cf98",
-   "state": "held",
+   "session": "",
+   "state": "done",
    "store": []
   },
   {
@@ -581,7 +577,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D1",
-   "post": "demo-todo",
+   "post": "demo-question",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -1707,10 +1703,10 @@
    "children": [],
    "parent": "P-runners",
    "part": "R9",
-   "post": "r9-a-test-run-too-long-for-this-computer-ru",
+   "post": "r9-a-new-step-is-compared-with-every-open-a",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   },
   {
@@ -2619,8 +2615,8 @@
    "part": "BD2",
    "post": "bd2-receive-seeds-a-fresh-server-from-the-re",
    "prompt": "",
-   "session": "",
-   "state": "idle",
+   "session": "session_01AE1HGguC2scq5m35DGCfQF",
+   "state": "running",
    "store": []
   },
   {
@@ -2652,16 +2648,16 @@
    "part": "CL93",
    "post": "cl93-a-hand-over-moves-the-outgoing-orchestra",
    "prompt": "",
-   "session": "",
-   "state": "idle",
+   "session": "session_01AE1HGjus3ZeGUP4AJ2T3xc",
+   "state": "running",
    "store": []
   },
   {
    "also": [],
    "children": [],
    "parent": "P-green-main",
-   "part": "RED-PL1-CAPABILITIES",
-   "post": "red-pl1-capa-red-on-main-tests-test-pl1-capabilities",
+   "part": "RED-CL64-WEB-LIVENESS",
+   "post": "red-cl64-web-red-on-main-tests-test-cl64-web-liveness",
    "prompt": "",
    "session": "",
    "state": "idle",
@@ -2669,5 +2665,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T12:57:26Z"
+ "updated_at": "2026-12-04T12:59:59Z"
 }
