@@ -33,6 +33,25 @@
   "bytes": 13110
  },
  "from": "orchestrator",
+ "goal_test": {
+  "at": "2026-12-04T13:08:04Z",
+  "cases": {
+   "I6": {
+    "fixtures": [],
+    "pass": true,
+    "ran": 1,
+    "real": [
+     ".kit/board_data/board.db"
+    ],
+    "tests": [
+     "I6.test_I6_harmonize_dry_run_shape_logs_one_row_blamed_on_the_kit"
+    ],
+    "tests_pass": true
+   }
+  },
+  "commit": "fc4091ef",
+  "pass": true
+ },
  "handoff": "The orchestrator reruns CL89's dry run on a copy of anlonlt/harmonize under /tmp and writes real_project: expect one row blamed on the kit, and `redo show` listing it. Older rows filed as its own for a board outage are re-filed by `kit.py redo reclassify`.",
  "held": null,
  "held_prev_status": null,
@@ -128,6 +147,14 @@
  "orchestrator_unreached": null,
  "part": "RF1",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-12-04T13:08:05Z",
+  "branch": "rf1",
+  "commit": "fc4091ef",
+  "key": "8b39a733266acae1",
+  "needs_real": true,
+  "sha": "fc4091ef28a8400f126396b9ccf2df2fa0d7f22e"
+ },
  "repo": "anlonlt/board",
  "review_orchestrator": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
  "review_orchestrator_device": "web",
@@ -139,10 +166,17 @@
  ],
  "started_at": "2026-12-04T12:30:47Z",
  "status": "in progress",
+ "subtasks": [
+  {
+   "n": 1,
+   "status": "open",
+   "title": "Redone 4 times for one cause, its own: the trunk merged into this branch times (0 min, 0 tokens): make it impossible her"
+  }
+ ],
  "task": "1. redo_fault: the board-down refusal is the kit's fault, not the part's. 2. Under /tmp the redo log wrote nothing and said nothing: detect a test board another way, say when a row is skipped. 3. Refused pushes no longer reach the log since 854a059d: log push redos where pushes now fail, or drop that cause.",
  "title": "The redo log blames the right side and never goes silent",
  "train": "redo-log",
- "updated_at": "2026-12-04T12:56:56Z",
+ "updated_at": "2026-12-04T13:08:06Z",
  "verdict": "Fixed all three: a board outage is the kit's fault, the redo log writes under /tmp and names every skip, and refused pushes reach the log from the stop hook and the end of a session.",
  "work_branch": "main",
  "working_by": "owner"
