@@ -82,6 +82,15 @@
     "test:tests/test_em5_one_rule_per_topic.py::test_I3_an_enforced_lesson_prints_only_in_the_count"
    ],
    "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  },
+  {
+   "ask": "BD2: a redo row's kind keeps apostrophes ('the part's session ended before done') and redo prints no DeprecationWarning",
+   "read": [
+    "scripts/kit.py::redo_kind",
+    "test:tests/test_bd2_receive_cards.py"
+   ],
+   "by": "bd2-receive-seeds-a-fresh-server-from-the-re",
+   "was": "rule:redo-kind-apostrophe"
   }
  ],
  "pipes": [

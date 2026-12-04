@@ -64,6 +64,17 @@
     "test:tests/test_cl16_board_in_git.py::Board.test_I5_goal_the_real_board_through_git_gives_a_fresh_clone_the_same_trains"
    ],
    "by": "red-cl16-boa-red-on-main-tests-test-cl16-board-in-git-2"
+  },
+  {
+   "ask": "BD2: kit.receive into a server freshly seeded from a mirror stops with 409 batch_conflict or 'Divergent record' on _dashboard: the server rebuilds _dashboard and _trains on every post write; receive applies a derived card only when git's copy is newer and not empty, after the posts and unpinned",
+   "read": [
+    "scripts/kit.py::receive",
+    "scripts/kit.py::_card_arrives",
+    "kit/board/board_server.py::_materialize_cards_locked",
+    "test:tests/test_bd2_receive_cards.py"
+   ],
+   "by": "bd2-receive-seeds-a-fresh-server-from-the-re",
+   "was": "rule:receive-derived-cards"
   }
  ],
  "pipes": [
@@ -98,6 +109,12 @@
    "cause": "resume prints wall-clock ages (quiet N min, Nd Nh old); two reads seconds apart straddle a minute",
    "guard": "test:tests/test_cl16_board_in_git.py::Board.test_stress_I1_a_real_second_passes_on_the_boundary_and_the_reads_still_agree",
    "by": "red-cl16-boa-red-on-main-tests-test-cl16-board-in-git-2"
+  },
+  {
+   "symptom": "kit.receive into a freshly started server holding a real board fails every time with 409 batch_conflict on posts/_dashboard",
+   "cause": "each post write in receive's batch rebuilds _dashboard/_trains inside the same transaction, bumping the version receive pinned; a seeded server's cards are never git's copy",
+   "guard": "test:tests/test_bd2_receive_cards.py::TestReceiveDerivedCards.test_stress_I2_card_sorted_before_many_post_writes_still_lands_and_never_409",
+   "by": "bd2-receive-seeds-a-fresh-server-from-the-re"
   }
  ],
  "known_false": []
