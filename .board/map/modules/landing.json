@@ -26,7 +26,7 @@
  ],
  "entries": [
   {
-   "ask": "CL89: each redo (done, artifact sync or a push run again after a refusal, a step relaunched) is one row in .board/memory/redo/<step>.jsonl with whose fault, minutes and tokens; the week's redo by cause on demand (LS2 took it off the top of resume); a cause seen twice becomes a step; the stop hook pushes committed work itself and a message asking the owner whether to push is refused; G2F-CL89: a cause counts as handed only to a post of the board that is not held or dropped, refused board writes are their own kind (`redo raise`, `redo reclassify`); LS2: a counted cause repeated (a relaunch again, a done refused again, a refused board write retried) says its count and remedy then, once a session",
+   "ask": "CL89: each redo (done, artifact sync or a push run again after a refusal, a step relaunched) is one row in .board/memory/redo/<step>.jsonl with whose fault, minutes and tokens; the week's redo by cause on demand (LS2 took it off the top of resume); a cause seen twice becomes a step; the stop hook pushes committed work itself and a message asking the owner whether to push is refused; G2F-CL89: a cause counts as handed only to a post of the board that is not held or dropped, refused board writes are their own kind (`redo raise`, `redo reclassify`); LS2: a counted cause repeated (a relaunch again, a done refused again, a refused board write retried) says its count and remedy then, once a session; CU1: a loop row keeps its loop cause, loop_report raises, `redo link` names the step covering a cause",
    "read": [
     "test:tests/test_cl89_redo.py",
     "test:tests/test_g2f_cl89_redo_board.py",
@@ -34,7 +34,9 @@
     "scripts/kit.py::redo_remedy",
     "scripts/kit.py::redo_relaunch",
     "kit/hooks/kit_board_guard.py::redo_now",
-    "test:tests/test_ls2_redo_jit.py"
+    "test:tests/test_ls2_redo_jit.py",
+    "scripts/kit.py::redo_link",
+    "test:tests/test_cu1_one_pass.py::I2LoopCauses"
    ],
    "by": "cl89-every-redo-is-logged-with-its-cause-and",
    "was": "rule:redo-logged"
@@ -86,15 +88,6 @@
     "test:tests/test_sw1_switches.py"
    ],
    "by": "sw1-switched-behaviours-reach-every-text-hoo"
-  },
-  {
-   "ask": "CU1: a loop row keeps its loop cause (redo_classify), loop_report hands a loop cause hit twice on, and `kit.py redo link` names the step that covers a cause the log counts",
-   "read": [
-    "scripts/kit.py::redo_link",
-    "scripts/kit.py::redo_classify",
-    "test:tests/test_cu1_one_pass.py::I2LoopCauses"
-   ],
-   "by": "cu1-one-pass-main-green-again-the-five-live"
   }
  ],
  "pipes": [
@@ -147,11 +140,6 @@
    "cause": "each place restated the mode or its default instead of asking one function; no test reached every mode",
    "guard": "test:tests/test_sw1_switches.py",
    "by": "sw1-switched-behaviours-reach-every-text-hoo"
-  },
-  {
-   "symptom": "CL89's goal says loop causes have no step although the loop guard reported them",
-   "cause": "redo_classify re-read a loop row's quoted refusal into another kind, so redo_raise never saw the loop cause",
-   "guard": "test:tests/test_cu1_one_pass.py::I2LoopCauses"
   }
  ],
  "known_false": []

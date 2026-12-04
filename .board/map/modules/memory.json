@@ -33,10 +33,12 @@
    "was": "lessons:kit"
   },
   {
-   "ask": "EM1: a theme of the ledger is enforced only by a check proved to fail under its break and still on main or the design step's branch; open themes stop launch, land and Stop; resume counts open entries by theme",
+   "ask": "EM1: a theme of the ledger is enforced only by a check proved to fail under its break and still on main or the design step's branch; open themes stop launch, land and Stop; resume counts open entries by theme; R18: a size limit is the measured tool cap (30,000 characters inline), never a picked number",
    "read": [
     "kit/ledger.py::theme_state",
-    "test:tests/test_em1_enforced_memory.py"
+    "test:tests/test_em1_enforced_memory.py",
+    "text:scripts/kit.py::TOOL_OUTPUT_FITS_CHARS = 30000",
+    "test:tests/test_cu1_one_pass.py::R18Measured"
    ],
    "by": "em1-a-memory-entry-is-closed-only-by-a-check",
    "was": "memory:design-gate"
@@ -94,14 +96,6 @@
     "test:tests/test_sw3_memory_sweep.py"
    ],
    "by": "map6-the-map-is-one-whole-made-of-domain-modu"
-  },
-  {
-   "ask": "R18: a size a session reads in one call is the measured tool cap (30,000 characters inline; over it, a 2,000-character preview and a file), never a picked number; no resume bar exceeds it",
-   "read": [
-    "text:scripts/kit.py::TOOL_OUTPUT_FITS_CHARS = 30000",
-    "test:tests/test_cu1_one_pass.py::R18Measured"
-   ],
-   "by": "cu1-one-pass-main-green-again-the-five-live"
   }
  ],
  "pipes": [

@@ -43,10 +43,12 @@
    "was": "prompts"
   },
   {
-   "ask": "CL80: done counts an intent case only when a test named for it (test_I1_..., test_stress_I1_...) ran in the post's check and passed, and a stress test failed under breaks; `revert` keeps the step's tests",
+   "ask": "CL80: done counts an intent case only when a test named for it (test_I1_..., test_stress_I1_...) ran in the post's check and passed, and a stress test failed under breaks; `revert` keeps the step's tests; CU1: the intent is dated from its first call carrying a filled intent, a refused one included",
    "read": [
     "scripts/kit.py::intent_coverage",
-    "test:tests/test_intent_run.py"
+    "test:tests/test_intent_run.py",
+    "scripts/kit.py::intent_dated",
+    "test:tests/test_cu1_one_pass.py::IntentFirstCall"
    ],
    "by": "cl80-intent-cases-count-only-when-a-named-tes",
    "was": "gate:intent-tests-ran"
@@ -125,15 +127,6 @@
     "scripts/kit.py::parse_intent"
    ],
    "by": "map6-the-map-is-one-whole-made-of-domain-modu"
-  },
-  {
-   "ask": "CU1 (IG1's piece): a step's intent is dated from its first intent call that carried a filled intent, a refused one included (`intent_first_call` on the post); done compares that with the first code commit",
-   "read": [
-    "scripts/kit.py::_intent_first_call",
-    "scripts/kit.py::intent_dated",
-    "test:tests/test_cu1_one_pass.py::IntentFirstCall"
-   ],
-   "by": "cu1-one-pass-main-green-again-the-five-live"
   }
  ],
  "pipes": [
