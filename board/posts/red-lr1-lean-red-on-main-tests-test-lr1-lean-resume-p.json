@@ -23,6 +23,7 @@
   "sha": "60d04ad8"
  },
  "column": "info",
+ "completed_at": "2026-12-04T11:47:05Z",
  "created_at": "2026-12-04T11:10:47Z",
  "damage": "tests/test_lr1_lean_resume.py is red on main (found by a test run, CL85)",
  "differs": "None of them: LR1's lean-resume budget (20,000 bytes on the live board) is exceeded at 21,104 after 9 new steps and 2 trains were planned on 2026-12-04; resume must stay under it as the board grows.",
@@ -33,23 +34,69 @@
  },
  "from": "orchestrator",
  "goal_test": {
-  "at": "2026-12-04T11:28:33Z",
+  "at": "2026-12-04T11:45:12Z",
   "cases": {
    "I6": {
-    "fixtures": [],
+    "fixtures": [
+     ".kit/manifest.json",
+     "a local server the test started (127.0.0.1:34609)",
+     "a local server the test started (127.0.0.1:35853)",
+     "a local server the test started (127.0.0.1:46753)",
+     "tests/fixtures/r6_post.json"
+    ],
     "pass": true,
-    "ran": 2,
+    "ran": 23,
     "real": [
-     ".kit/board_data/board.db"
+     ".board/memory/archive/ledger.md",
+     ".board/memory/ledger.md",
+     ".kit/BOARD.md",
+     ".kit/ORCHESTRATOR.md",
+     ".kit/archived.txt",
+     ".kit/board.html",
+     ".kit/board_data/board.db",
+     ".kit/claude-cli/ORCHESTRATOR.md",
+     ".kit/claude-cli/clerk.md",
+     ".kit/claude-cli/consultant.md",
+     ".kit/claude-cli/orchestrator.md",
+     ".kit/claude-cli/part.md",
+     ".kit/claude-cli/takeover.md",
+     ".kit/claude-web/orchestrator.md",
+     ".kit/claude-web/part.md",
+     ".kit/clerk.md",
+     ".kit/consultant.md",
+     ".kit/lessons.md",
+     ".kit/orchestrator.md",
+     ".kit/part.md"
     ],
     "tests": [
      "TrainsCloseByThemselves.test_I6_outside_a_young_small_train_with_a_forgotten_open_step_stays_open",
-     "SaidOnce.test_I6_goal_the_live_board_resume_is_under_the_bar_with_each_note_once"
+     "SaidOnce.test_I6_goal_the_live_board_resume_is_under_the_bar_with_each_note_once",
+     "FirstResume.test_I6_first_resume_recorded_once_with_no_alarm",
+     "I6Goal.test_I6_map2_on_the_live_board_has_its_unplanned_lines_named",
+     "D5ShortTests.test_I6_every_run_caps_a_suite_at_ten_minutes",
+     "Cases.test_I6_intent_after_code_refused",
+     "Gaming.test_I6_first_code_commit_is_read_from_git",
+     "AnchorsTest.test_I6_done_checks_only_the_touched_modules",
+     "InstallThenSync.test_I6_install_agy_layout_then_sync_prints_calls",
+     "I6LiveBoard.test_I6_the_live_board_server_is_real_data",
+     "Trunk.test_I6_two_branches_same_real_files_both_pass_in_one_pass",
+     "Land.test_I6_a_redirected_step_lands_no_new_suite",
+     "Land.test_I6_a_suite_over_the_limit_alone_is_refused",
+     "Land.test_I6_a_new_suite_that_only_repeats_tests_is_flagged",
+     "I6CheckDeleted.test_I6_a_proved_check_deleted_from_main_reopens_the_theme",
+     "RoleWrites.test_I6_goal_the_real_lr1_post_and_acted_note_replayed_no_write_refused_twice_or_repeated",
+     "Flow.test_I6_an_unknown_point_lists_the_nearest_names",
+     "I6OtherOrchestrator.test_I6_a_reply_under_another_orchestrators_post_is_refused",
+     "I6OtherOrchestrator.test_I6_its_own_or_claimed_post_passes",
+     "HttpServerRoutes.test_I6_outside_a_dispatch_table_is_not_read",
+     "Carried.test_I6_a_cherry_picked_commit_of_b_is_allowed",
+     "Merge.test_I6_both_change_one_field_the_newest_wins",
+     "StartupErrors.test_I6_a_working_checkout_and_board_start_as_before"
     ],
     "tests_pass": true
    }
   },
-  "commit": "ba9b70b6",
+  "commit": "9f955285",
   "pass": true
  },
  "handoff": "- The orchestrator: resume is under the bar with about 900 bytes to spare; if more steps stall at once it will go over again (I5). Relaunching or closing stalled steps keeps it lean; a cap on the per-step lines would be a new step.\n- Real-project check: this touches resume (scripts/kit.py); the orchestrator runs the Harmonize dry run and writes real_project.",
@@ -130,25 +177,26 @@
  "part": "RED-LR1-LEAN-RESUME",
  "planned_by": "orchestrator",
  "proof": {
-  "at": "2026-12-04T11:28:35Z",
-  "branch": "red-lr1-lean-resume",
-  "commit": "ba9b70b6",
+  "at": "2026-12-04T11:45:27Z",
+  "branch": "main",
+  "commit": "9f955285",
   "key": "b8218762c3f06af7",
-  "needs_real": true,
-  "sha": "ba9b70b6742fe33929b6a737617b68b95919260b"
+  "needs_real": false,
+  "sha": "9f95528515e78036c48d6517bc267b559079bc8b"
  },
  "red_main_commit": "c0ab8941183baaf72e935f052274244a7d818df4",
  "red_on_main": "tests/test_lr1_lean_resume.py",
  "repo": "anlonlt/board",
+ "review_commit": "0117c6b407b8ad3cfe94167c8fb004530ae23e95",
  "runner": "claude-web",
  "session_id": "session_01AE1HGgzVXDCaXSX8HTsjVM",
  "started_at": "2026-12-04T11:14:20Z",
- "status": "in progress",
+ "status": "complete",
  "task": "Goal: `tests/test_lr1_lean_resume.py` fails on main at c0ab89411, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_lr1_lean_resume.py",
  "train": "green-main",
- "updated_at": "2026-12-04T11:28:35Z",
+ "updated_at": "2026-12-04T11:47:07Z",
  "verdict": "Fixed: resume on the live board is now 19,089 bytes against the 20,000 limit (it was 23,561); no commit had broken it, the board grew, so the repeated text was cut and the test passes alone and with all suites.",
  "work_branch": "red-resume-attached-boar",
- "working_by": "owner"
+ "working_by": ""
 }
