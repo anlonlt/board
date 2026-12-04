@@ -1,6 +1,17 @@
 {
- "body": "Reproducing the flaky I5 case of tests/test_cl16_board_in_git.py",
+ "artifacts": [
+  ".board/map/modules/board-store.json",
+  "tests/test_cl16_board_in_git.py"
+ ],
+ "bars": [
+  "14 of 14 tests pass in the CL16 suite (10 before, 4 new: I1, stress I1, I2, stress I3)",
+  "the old I5 passed 4 of 4 alone and 6 of 6 run six at once here: the failure was timing (a minute boundary), not load",
+  "2 reads 1.5 s of real time apart, on a minute boundary, print the same age (quiet 44 min) on both sides"
+ ],
+ "body": "The board-in-git suite is no longer flaky: its real-board case failed when the two reads it compares fell on either side of a clock minute, because the board's summary prints ages like \"quiet 53 min\". Both reads now use the same instant, and nothing was skipped or loosened.\n\n### Cause\nResume prints wall-clock ages: `quiet N min` on each in-progress step quiet for 30 minutes or more, `Nd Nh old` on each open question, minutes in a checklist line. test_I5 snapshots this machine's real board (it holds several stalled steps), runs resume on the live copy, clones origin, runs resume on the clone, and compares the two texts line for line. The two runs are seconds apart; with about six stalled steps each crossing its own minute boundary, roughly one run in three put a boundary between the reads. test_I2 uses a synthetic board with no stalled step, so only I5 flaked. No commit turned it red: the flake appeared once the real board held stalled steps.\n\n### Fix\nThe comparison now runs both resumes at one instant through a small clock shim in the test (`CLOCK`, `resume_at`): `datetime.now`, `utcnow` and `time.time` return the instant given. The kit's code is unchanged. I2 and I5 use it.\n\n### New tests\n- I1: both reads half a second before a stalled step's age turns 45 minutes: same text, and it says quiet 44 min.\n- stress I1: the same, with 1.5 s of real time between the reads: still the same.\n- I2: a title changed on the live board only (the server no longer pushes) appears on this side and not on the clone: the comparison still sees content differences.\n- stress I3: both reads three hours on: every age moved, the texts still match.\n\n### Also fixed in the tests\nThe new tests put the fresh clone in its own folder, so it reads only what origin holds, not the test's own mirror folder next to it.",
  "branch": "red-cl16-board-in-git-2",
+ "breaks": "sed -i '/^_dt.datetime = _Frozen$/d;/^time.time = lambda: T$/d' tests/test_cl16_board_in_git.py",
+ "check": "python3 -m unittest tests.test_cl16_board_in_git -v",
  "column": "info",
  "created_at": "2026-12-04T09:53:49Z",
  "damage": "tests/test_cl16_board_in_git.py is red on main (found by a test run, CL85)",
@@ -11,6 +22,7 @@
   "bytes": 14177
  },
  "from": "orchestrator",
+ "handoff": "- The suite's resume comparisons go through `resume_at(t)` in tests/test_cl16_board_in_git.py (a frozen clock for kit.py); any other test comparing two resume outputs should use the same instant.\n- Real project: nothing of compact, install, resume, hooks or artifact changed: only the test and the board-store map module.",
  "held": {
   "at": "2026-12-04T10:15:03Z",
   "by": "session_01AE1HGgpYErB55ah9WMB1fz",
@@ -76,6 +88,10 @@
  "landed": "f0f1995994b34d31dfbaec570e1f0f6f85bbb84e",
  "landed_at": "2026-12-04T11:07:29Z",
  "launched_at": "2026-12-04T11:06:42Z",
+ "not_checked": [
+  "the failing run of 2026-12-04 itself: its output was not kept, so the cause is inferred from resume's output and reproduced by placing the reads on a minute boundary, not from that run's log",
+  "a live writer between the two reads (I4, outside): the suite reads both after a final sync"
+ ],
  "orchestrator": "session_01AE1HGgpYErB55ah9WMB1fz",
  "orchestrator_device": "web",
  "orchestrator_name": "session_01AE1HGgpYErB55ah9WMB1fz",
@@ -91,7 +107,8 @@
  "task": "Goal: `tests/test_cl16_board_in_git.py` fails on main at 08dffbc76, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_cl16_board_in_git.py",
  "train": "green-main",
- "updated_at": "2026-12-04T11:09:29Z",
+ "updated_at": "2026-12-04T11:21:51Z",
+ "verdict": "Fixed: the CL16 failure was the test comparing two summaries a few seconds apart that print minute ages; both now read one clock, and a real difference between the copies still fails.",
  "work_branch": "bw1",
  "working_by": "owner"
 }
