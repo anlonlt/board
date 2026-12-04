@@ -115,7 +115,7 @@ class Guard(unittest.TestCase):
                 self.assertEqual(r.returncode, 2, (cmd, role, r.stderr))
                 self.assertIn("read whole", r.stderr)
         for cmd in ("python3 -I .kit/kit.py resume --role orchestrator", "python3 -I .kit/kit.py resume 2>&1",
-                    "python3 -I .kit/kit.py train cli | head -5", "python3 -I .kit/kit.py resume; git log | tail -3"):
+                    "python3 -I .kit/kit.py train cli | head -5", "python3 -I .kit/kit.py launch red-resume-a-red 2>&1 | tail -20", "python3 -I .kit/kit.py resume; git log | tail -3"):
             r = hook({"hook_event_name": "PreToolUse", "session_id": "s-orch", "tool_name": "Bash", "tool_input": {"command": cmd}}, self.proj)
             self.assertEqual(r.returncode, 0, (cmd, r.stderr))
 
