@@ -233,7 +233,7 @@ class OnTheLiveBoard(Base):
             self.assertNotIn(": stalled", ln, ln)
         self.record([{"id": p["session_id"], "status_bucket": "failed"} for p in web.values()])
         _, text = self.lines(posts)
-        dead = [pid for pid, p in web.items() if (kit.heartbeat_mins(p) or 99) >= kit.LIFE_MIN]
+        dead = [pid for pid, p in web.items() if kit.heartbeat_mins(p) is None or kit.heartbeat_mins(p) >= kit.LIFE_MIN]
         for pid in dead:
             self.assertIn("web session failed", self.line_of(text, pid))
 
