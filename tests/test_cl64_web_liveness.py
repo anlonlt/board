@@ -63,6 +63,12 @@ class Base(unittest.TestCase):
     def line_of(self, text, pid):
         return next(l for l in text.splitlines() if "`%s`" % pid in l)
 
+    def shown(self, text, pids):
+        """The parts resume prints a line for (RED-LR1-3 folds the rest of a train into "N more open steps")."""
+        got = [pid for pid in pids if "`%s`" % pid in text]
+        self.assertGreater(len(got), 0, "no web part in progress shown at all")
+        return got
+
 
 class Recorded(Base):
     def test_I1_cloud_container_session_parts_show_their_recorded_bucket(self):
@@ -119,13 +125,13 @@ class Heartbeat(Base):
                  "k-x": step("K", "local-uuid-k", checkpoint={"sha": "abc1234", "at": ago(12), "pushed": True})}
         self.record([{"id": "session_01HHH", "status_bucket": "failed"}])
         got, text = self.lines(posts, alive=None)            # agy or a cloud VM: no claude agents to ask
-        self.assertIn("running: it wrote 5 min ago", got["h-x"])
-        self.assertIn("running: it wrote 12 min ago", got["k-x"], "no list to ask, the part saving: alive")
+        self.assertIn("wrote 5 min ago", got["h-x"])
+        self.assertIn("wrote 12 min ago", got["k-x"], "no list to ask, the part saving: alive")
         got2, _ = self.lines(posts)                          # a cloud container: claude agents lists only itself
-        self.assertIn("running: it wrote 5 min ago", got2["h-x"], "a web part's heartbeat counts on the web too")
+        self.assertIn("wrote 5 min ago", got2["h-x"], "a web part's heartbeat counts on the web too")
         self.assertNotIn("relaunch:", text)
         self.assertNotIn("quiet", text, "a part that wrote 5 min ago is not quiet")
-        self.assertIn("is on it (running: it wrote", kit.step_holder("h-x", posts["h-x"], alive=set()))
+        self.assertIn("is on it (wrote", kit.step_holder("h-x", posts["h-x"], alive=set()))
 
     def test_stress_I3_updated_at_is_no_heartbeat_and_an_old_heartbeat_counts_for_nothing(self):
         posts = {"o-x": step("O", "session_01OOO", quiet=2, heartbeat=ago(kit.LIFE_MIN + 1)),
@@ -207,7 +213,7 @@ class Continue(Base):
 
     def test_stress_I6_a_fresh_heartbeat_refuses_and_a_failed_session_goes_on(self):
         r = self.launch(step("C", "session_01CCC", heartbeat=ago(3)))
-        self.assertIn("is alive (running: it wrote 3 min ago", r["error"])
+        self.assertIn("is alive (wrote 3 min ago", r["error"])
         self.record([{"id": "session_01CCC", "status_bucket": "failed"}])
         r = self.launch(step("C", "session_01CCC"))
         self.assertNotIn("is alive", r.get("error", ""))
@@ -227,13 +233,13 @@ class OnTheLiveBoard(Base):
                and str(p.get("session_id") or "").startswith("session_") and "progress" in str(p.get("status") or "")}
         self.assertGreater(len(web), 0, "the live board has web parts in progress")
         _, text = self.lines(posts)
-        for pid in web:
+        for pid in self.shown(text, web):
             ln = self.line_of(text, pid)
             self.assertNotIn("(not running)", ln, ln)
             self.assertNotIn(": stalled", ln, ln)
         self.record([{"id": p["session_id"], "status_bucket": "failed"} for p in web.values()])
         _, text = self.lines(posts)
-        dead = [pid for pid, p in web.items() if not kit.heartbeat_fresh(p)]
+        dead = [pid for pid, p in web.items() if not kit.heartbeat_fresh(p) and pid in self.shown(text, web)]
         for pid in dead:
             self.assertIn("web session failed", self.line_of(text, pid))
 
@@ -253,7 +259,11 @@ class OnTheLiveBoard(Base):
             p["updated_at"] = ago(600)
         for alive in (set(), LOCAL):
             _, text = self.lines(posts, alive=alive)
-            for pid in web:
+            # RED-CL64: resume prints a few steps a train (RED-LR1-3); a step it folds into "N more open steps" has
+            # no line, and no line cannot call it stalled. Every web part shown is checked, and at least one is shown.
+            shown = [pid for pid in web if "`%s`" % pid in text]
+            self.assertGreater(len(shown), 0, "no web part in progress shown at all")
+            for pid in shown:
                 ln = self.line_of(text, pid)
                 self.assertIn(kit.WEB_CHECK, ln)
                 self.assertNotIn("stalled", ln.split("`%s`" % pid, 1)[1].split(" · ", 2)[-1])
@@ -268,7 +278,7 @@ class FreshHeartbeat(Base):
         self.assertTrue(kit.heartbeat_fresh(p))
         self.record([{"id": "session_01FFF", "status_bucket": "failed"}])
         _, text = self.lines({"f": p})
-        self.assertIn("running: it wrote 0 min ago", self.line_of(text, "f"))
+        self.assertIn("wrote 0 min ago", self.line_of(text, "f"))
         self.assertNotIn("web session failed", self.line_of(text, "f"))
 
     def test_stress_I1_a_checkpoint_this_minute_with_an_old_heartbeat_is_still_fresh(self):
@@ -310,11 +320,13 @@ class FreshHeartbeat(Base):
 
     def test_I5_goal_the_live_board_with_a_part_writing_this_minute_passes_the_dead_check(self):
         posts, web = self._live()
+        web = self.shown(self.lines(posts)[1], web)       # the parts resume prints a line for
         posts[web[0]]["heartbeat"] = ago(0)               # a part writes in the same minute as the run
         self.record([{"id": posts[pid]["session_id"], "status_bucket": "failed"} for pid in web])
         _, text = self.lines(posts)
+        web = self.shown(text, web)
         self.assertNotIn(web[0], [pid for pid in web if not kit.heartbeat_fresh(posts[pid])])
-        self.assertIn("running: it wrote 0 min ago", self.line_of(text, web[0]))
+        self.assertIn("wrote 0 min ago", self.line_of(text, web[0]))
         for pid in web:
             if not kit.heartbeat_fresh(posts[pid]):
                 self.assertIn("web session failed", self.line_of(text, pid))
@@ -327,7 +339,7 @@ class FreshHeartbeat(Base):
         self.record([{"id": posts[pid]["session_id"], "status_bucket": "failed"} for pid in web])
         _, text = self.lines(posts)
         self.assertEqual([pid for pid in web if not kit.heartbeat_fresh(posts[pid])], [])
-        for pid in web:
+        for pid in self.shown(text, web):
             self.assertNotIn("web session failed", self.line_of(text, pid))
 
 
