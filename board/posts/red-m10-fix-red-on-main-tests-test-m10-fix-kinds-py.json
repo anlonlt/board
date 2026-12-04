@@ -92,12 +92,13 @@
  "planned_by": "orchestrator",
  "red_main_commit": "10c2d3a2c86173328f9801f265a97f942182507c",
  "red_on_main": "tests/test_m10_fix_kinds.py",
+ "removed": true,
  "repo": "anlonlt/board",
- "result": "Dropped: green on main f22c3565, run_all_tests 121 passed, 0 failed (2026-12-04).",
+ "result": "Dropped: tests/test_m10_fix_kinds.py is green again on 647f1842.",
  "runner": "claude-web",
  "session_id": "session_01AE1HGgvDnvc9XBvf3x6FB8",
  "started_at": "2026-12-02T02:47:23Z",
- "status": "in progress",
+ "status": "dropped",
  "subtasks": [
   {
    "n": 1,
@@ -113,7 +114,7 @@
  "task": "Goal: `tests/test_m10_fix_kinds.py` fails on main at 10c2d3a2c, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_m10_fix_kinds.py",
  "train": "green-main",
- "updated_at": "2026-12-04T00:15:18Z",
+ "updated_at": "2026-12-04T00:17:35Z",
  "verdict": "The M10 seed tests pass on main again, and now also in a shallow cloud clone where the old fix still failed 2 of 15.",
  "work_branch": "pl1",
  "working_by": "owner"
