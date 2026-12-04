@@ -2,10 +2,10 @@
  "body": "Narrowing the cut-resume guard to a session's first resume and an orchestrator takeover",
  "branch": "rg2",
  "checkpoint": {
-  "at": "2026-12-04T12:37:44Z",
+  "at": "2026-12-04T12:50:52Z",
   "branch": "rg2",
   "pushed": true,
-  "sha": "3e2ec6f0"
+  "sha": "956d6717"
  },
  "claimed_at": "2026-12-04T12:55:07Z",
  "column": "info",
@@ -80,21 +80,25 @@
  "kind": "bug",
  "launched_at": "2026-12-04T12:27:03Z",
  "loop": {
-  "at": "2026-12-04T12:27:35Z",
+  "at": "2026-12-04T12:50:50Z",
   "checkpoint": {
-   "branch": "rg2"
+   "branch": "rg2",
+   "pushed": true,
+   "sha": "956d6717"
   },
   "decided_at": "2026-12-04T12:48:06Z",
-  "decision": "wait",
+  "decision": "pending",
   "evidence": [
-   "merge of the trunk at 11:45",
-   "merge of the trunk at 11:56",
-   "merge of the trunk at 12:07"
+   "12:49:18 bash /tmp/claude-0/s/359547441723/scratchpad/next.sh",
+   "12:49:22 bash /tmp/claude-0/s/359547441723/scratchpad/next.sh",
+   "12:49:26 bash /tmp/claude-0/s/359547441723/scratchpad/next.sh",
+   "12:49:30 bash /tmp/claude-0/s/359547441723/scratchpad/next.sh",
+   "12:49:34 bash /tmp/claude-0/s/359547441723/scratchpad/next.sh"
   ],
-  "kind": "trunk chase",
+  "kind": "same call",
   "note": "wait for LS2/CL64 (resume files) to land, then one rebase",
   "session": "ad84fc66-d8bc-5ded-bdb7-49adfd613bed",
-  "why": "the trunk merged into this branch 3 times in 22 min"
+  "why": "the same Bash call, same input, 5 times in a row"
  },
  "orchestrator": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
  "orchestrator_device": "web",
