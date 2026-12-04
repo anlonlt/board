@@ -233,7 +233,18 @@ class SuiteIsHermeticOnAnyHost(unittest.TestCase):
         self.rerun("test_artifact_mode_local_copy", {"ANTIGRAVITY_AGENT": "1", "AGY_WEB": "1", "KIT_PLATFORM": "cloud"})
 
     def test_I5_agy_line_on_this_very_host(self):
-        """The goal on the real host: whatever session runs this suite (the trunk run is a Claude Code web one)."""
+        """The goal on the real host and the repo's own kit: whatever session runs this suite (the trunk run is a Claude
+        Code web one) passes, and every marker scripts/kit.py reads ahead of KIT_CLI is one this suite clears."""
+        import re
+        src = open(os.path.join(ROOT, "scripts", "kit.py"), encoding="utf-8").read()
+        body = src[src.index("def _runtime_label("):]
+        body = body[:body.index('os.environ.get("KIT_CLI")')]
+        names = set(re.findall(r'(?:_truthy_env|os\.environ\.get)\("([A-Z_]+)"\)', body))
+        for tup in ("_CLOUD_ENV_FLAGS", "_CLOUD_ENV_IDS"):
+            m = re.search(r"^%s = \(([^)]*)\)" % tup, src, re.M)
+            names |= set(re.findall(r'"([A-Z_]+)"', m.group(1)))
+        self.assertGreaterEqual(len(names), 10, names)
+        self.assertEqual(set(), names - set(RUNTIME_MARKERS))
         self.rerun("test_agy_keeps_its_line_and_names_the_board", {})
 
     def test_stress_I5_whole_suite_on_this_host_plus_every_marker(self):
