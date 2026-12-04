@@ -15,7 +15,16 @@
   "scripts/kit.py",
   "tests/test_g2f_cl72_hand_completion.py",
   "tests/test_m13_one_role.py",
-  "tests/test_m15_startup_errors.py"
+  "tests/test_m15_startup_errors.py",
+  "kit/hooks/kit_loop.py",
+  ".kit/hooks/kit_loop.py",
+  "kit/hooks/kit_activity.py",
+  ".kit/hooks/kit_activity.py",
+  ".kit/hook.py",
+  "scripts/loop_replay.py",
+  "tests/test_lg1_loop_guard.py",
+  "tests/data/lg1_labels.json",
+  "tests/data/lg1_calls.json.gz"
  ],
  "entries": [
   {
@@ -58,6 +67,21 @@
     "kit/hooks/kit_say_it_once.py"
    ],
    "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  },
+  {
+   "ask": "LG1: any loop is caught (the same call, the same refusal, a cycle whose inputs vary, a trunk chase, a kit command refused 3 times, a relaunch); the part stops, pushes and hands the decision to the orchestrator",
+   "read": [
+    "kit/hooks/kit_loop.py::detect",
+    "kit/hooks/kit_loop.py::on_pre",
+    "scripts/kit.py::redo_refused",
+    "scripts/kit.py::loop_report",
+    "scripts/kit.py::loop_lines",
+    "cmd:kit.py loop",
+    "scripts/loop_replay.py::bars",
+    "test:tests/test_lg1_loop_guard.py"
+   ],
+   "by": "lg1-any-loop-is-caught-measured-on-the-real",
+   "was": "loop-guard"
   }
  ],
  "pipes": [
@@ -108,8 +132,32 @@
    "to": "test:tests/test_em2_ledger_checks.py",
    "kind": "proved-by",
    "check": "text:tests/test_em2_ledger_checks.py::Puis-je pousser"
+  },
+  {
+   "from": "kit/hooks/kit_loop.py::detect",
+   "to": "test:tests/test_lg1_loop_guard.py",
+   "kind": "proved-by",
+   "check": "kit/hooks/kit_loop.py::detect"
+  },
+  {
+   "from": "scripts/loop_replay.py::bars",
+   "to": "test:tests/test_lg1_loop_guard.py",
+   "kind": "proved-by",
+   "check": "scripts/loop_replay.py::bars"
+  },
+  {
+   "from": "scripts/kit.py::loop_report",
+   "to": "scripts/kit.py::loop_lines",
+   "kind": "feeds",
+   "check": "scripts/kit.py::loop_lines"
   }
  ],
- "traps": [],
+ "traps": [
+  {
+   "symptom": "a loop guard that never fires on refused calls (8 identical refused done runs went unseen)",
+   "cause": "Claude Code sends a failed tool call (a non-zero exit, a refused board write) to PostToolUseFailure, not PostToolUse; a guard wired to PostToolUse only sees successes",
+   "guard": "test:tests/test_lg1_loop_guard.py"
+  }
+ ],
  "known_false": []
 }
