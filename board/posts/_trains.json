@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T13:07:31Z",
+ "created_at": "2026-12-04T13:10:32Z",
  "rows": [
   {
    "also": [],
@@ -304,14 +304,15 @@
    "children": [
     "BW1",
     "DW1",
-    "CB1"
+    "CB1",
+    "OF1"
    ],
    "parent": "",
    "part": "P-board-writes",
    "post": "dw1-every-artifact-write-the-kit-prints-has",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "running",
    "store": []
   },
   {
@@ -2686,8 +2687,20 @@
    "session": "",
    "state": "idle",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-board-writes",
+   "part": "OF1",
+   "post": "of1-the-orchestrator-s-commands-do-not-fail",
+   "prompt": "docs/prompts/of1-the-orchestrator-s-commands-do-not-fail.md",
+   "runner": "claude-web",
+   "session": "pending: create_session (board-of1)",
+   "state": "running",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T13:07:31Z"
+ "updated_at": "2026-12-04T13:10:32Z"
 }
