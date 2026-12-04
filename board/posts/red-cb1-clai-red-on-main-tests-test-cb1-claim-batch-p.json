@@ -18,12 +18,12 @@
  "red_on_main": "tests/test_cb1_claim_batch.py",
  "repo": "anlonlt/board",
  "runner": "claude-web",
- "session_id": "pending: create_session (board-red-cb1-claim-batch)",
+ "session_id": "session_01AE1HGjSD9SbopY3nNDLFeS",
  "status": "in progress",
  "task": "Goal: `tests/test_cb1_claim_batch.py` fails on main at 21b3670f6, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_cb1_claim_batch.py",
  "train": "green-main",
- "updated_at": "2026-12-04T13:23:26Z",
+ "updated_at": "2026-12-04T13:23:37Z",
  "work_branch": "red-board-token",
  "working_by": "owner"
 }
