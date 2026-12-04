@@ -35,11 +35,11 @@
  },
  "from": "orchestrator",
  "goal_test": {
-  "at": "2026-12-04T13:11:13Z",
+  "at": "2026-12-04T13:16:17Z",
   "cases": {
    "I8": {
     "fixtures": [
-     "a local server the test started (127.0.0.1:34311)"
+     "a local server the test started (127.0.0.1:43391)"
     ],
     "pass": false,
     "ran": 1,
@@ -48,10 +48,10 @@
      "TestRealMirror.test_I8_receive_into_a_fresh_server_seeded_from_this_repo_s_real_mirror"
     ],
     "tests_pass": true,
-    "why": "its tests read no real data, only a local server the test started (127.0.0.1:34311): a goal test runs on the live board, this repo's own files, Harmonize or the French repo, never only a fixture the step built (it ran git -C /home/user/board rev-parse --verify --quiet origin/board-mirror; git -C /tmp/tmpnx1mquvf init -q --bare -b board-mirror /tmp/tmpnx1mquvf/remote.git: a test that reads the data in another process is not seen; read it in the test itself)"
+    "why": "its tests read no real data, only a local server the test started (127.0.0.1:43391): a goal test runs on the live board, this repo's own files, Harmonize or the French repo, never only a fixture the step built (it ran git -C /tmp/tmp6zlo_049 init -q --bare -b board-mirror /tmp/tmp6zlo_049/remote.git; git -C /tmp/tmp6zlo_049/remote.git fetch -q /home/user/board-board-mirror HEAD:refs/heads/board-mirror: a test that reads the data in another process is not seen; read it in the test itself)"
    }
   },
-  "commit": "f3c848e9",
+  "commit": "2b856cfe",
   "pass": false
  },
  "handoff": "receive treats posts/_dashboard and posts/_trains as derived (kit.DERIVED_CARDS): git's copy is applied only when newer by updated_at and not empty or placeholder (kit._card_arrives), written after the posts and unpinned. Any other server-derived document added later belongs in DERIVED_CARDS. The orchestrator's harmonize run: seed a fresh server from harmonize's board-mirror, then kit.receive: expect \"received\".",
@@ -192,7 +192,7 @@
  "task": "1. kit.receive into a freshly started server holding harmonize's real board fails every time with 409 batch_conflict on _dashboard (seed_from_mirror works, warns 171 blobs missing). 2. Every redo call prints a DeprecationWarning (re.split maxsplit positional, kit.py ~5668, Python 3.13) and the redo kind loses its apostrophe ('the part s session').",
  "title": "receive seeds a fresh server from the real mirror without a 409, and redo prints no warnings",
  "train": "board-data",
- "updated_at": "2026-12-04T13:11:28Z",
+ "updated_at": "2026-12-04T13:16:25Z",
  "verdict": "Fixed: a fresh server seeded from this repo's real board (693 documents) now receives with no conflict, where it stopped on the Where we are card every time; redo kinds keep apostrophes, no warning.",
  "work_branch": "main",
  "working_by": "owner"
