@@ -1,0 +1,6 @@
+{
+ "created_at": "2026-12-04T09:01:51Z",
+ "from": "orchestrator",
+ "post_id": "_orchestrator",
+ "text": "Hand-over: context reset at 380k; the next orchestrator takes over in a moment. Open with the owner (orchestrator 3, 12-04): (1) CL81, CL89, LW1: work on main, done refuses them (CL81 goal test reads no real data; CL89 no [goal] case; LW1 post form empty); relaunching landed work is refused by the kit; the owner has not said close or relaunch. (2) CN1 and GT1: the owner stopped both after I relaunched them without checking git: do not relaunch. (3) RED-POST-GATE, RED-CL16-BOARD-IN-GIT and RG1 held for his go. Running: EM5 (session_01AE1HGhjLxxTskzQcKi5fK2), BW1 (session_01AE1HGjyS74QrmuqoUXzzZ5, with the owner's addition: a zero-token hook keeps the board up). Landed today by me: the part prompt's reflect step (2a), intent refuses no found:/rule: lines, intent refuses until this session ran train and map. LR1 landed and reviewed continue. The owner's view: M18 (repeated fixes become valves) is the general fix still held."
+}
