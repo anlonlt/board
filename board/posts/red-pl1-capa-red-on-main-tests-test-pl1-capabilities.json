@@ -10,11 +10,13 @@
  "planned_by": "orchestrator",
  "red_main_commit": "b96dc35ededa27f4faffb04b7cfba3514fab53bb",
  "red_on_main": "tests/test_pl1_capabilities.py",
+ "removed": true,
  "repo": "anlonlt/board",
- "status": "planned",
+ "result": "Dropped: tests/test_pl1_capabilities.py is green again on d1b59439.",
+ "status": "dropped",
  "task": "Goal: `tests/test_pl1_capabilities.py` fails on main at b96dc35ed, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_pl1_capabilities.py",
  "train": "green-main",
- "updated_at": "2026-12-04T11:25:39Z",
+ "updated_at": "2026-12-04T11:36:21Z",
  "work_branch": "qu1"
 }
