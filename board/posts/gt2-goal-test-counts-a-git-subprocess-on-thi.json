@@ -11,6 +11,59 @@
  },
  "from": "orchestrator",
  "heartbeat": "2026-12-04T12:47:50Z",
+ "intent": {
+  "at": "2026-12-04T12:48:13Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a goal test that reads this repo only through git run on it (cat-file, show, log; by its working directory or by -C) passes goal-test, and goal-test names what it read as this repo through git"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a goal test that clones this repo with --shared (or a plain local clone, or a file:// URL) into a temporary directory and reads there with git passes"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a fixture-only case still fails: git init in a temporary directory, commit a fixture, cat-file it; and a clone --shared of that temporary repo"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "git plumbing on this repo (rev-parse, status, config, init) is not reading its data: a test that reads only a fixture while kit code runs rev-parse on this repo still fails"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": "goal-test cannot tell an incidental content read from an intended one; the review sees what each case read in the post",
+    "outside": true,
+    "text": "a fixture test that calls kit code which runs git log or git diff on this repo for its own needs counts as real"
+   },
+   {
+    "goal": true,
+    "id": "I6",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a goal test in this repo that reads this repo's real history through a git subprocess only (a clone --shared of this repo, then git log and cat-file there) passes goal-test, run through the real probe on this repo"
+   }
+  ],
+  "found": [],
+  "goal": "\"Count a git subprocess run on ROOT (or a clone --shared of it) as reading this repo\"; \"a case that reads real git only through a subprocess passes; a fixture-only case still fails\"",
+  "real": "this repo's own git history (its commits and objects), read by the I6 test through the probe",
+  "rules": [],
+  "updated_at": "2026-12-04T12:48:13Z"
+ },
  "kept_on_train": "goal-test's own fix, after GT1",
  "kind": "bug",
  "landed": "c939b9b96a471444e0932e91bc428b9dff696e57",
@@ -32,7 +85,7 @@
  "task": "1. goal-test refuses a case whose test reads this repo's real git through git subprocesses (clone --shared, cat-file): it does not count those as reading real data. Count a git subprocess run on ROOT (or a clone --shared of it) as reading this repo. 2. A test: a case that reads real git only through a subprocess passes; a fixture-only case still fails. The loop-guard step on branch lg2 waits on this to finish its done.",
  "title": "goal-test counts a git subprocess on this repo as reading real data",
  "train": "enforced-memory",
- "updated_at": "2026-12-04T12:47:50Z",
+ "updated_at": "2026-12-04T12:48:13Z",
  "work_branch": "main",
  "working_by": "owner"
 }
