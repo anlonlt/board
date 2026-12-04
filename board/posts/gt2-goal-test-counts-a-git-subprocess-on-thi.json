@@ -58,10 +58,18 @@
     "text": "a goal test in this repo that reads this repo's real history through a git subprocess only (a clone --shared of this repo, then git log and cat-file there) passes goal-test, run through the real probe on this repo"
    }
   ],
-  "found": [],
+  "found": [
+   "the source is LG2's done refusal (2026-12-04): its I4 and I6 tests read this repo's history only through `git -C ROOT cat-file -e` and `git clone --shared --no-checkout ROOT <tmp>` then git in that clone; goal-test's probe saw those as `procs` and classify_data counted only files the test process opened itself, so real was empty and the case was refused with \"read it in the test itself\"",
+   "a reviewer would ask whether plumbing git (rev-parse, status, config, update-ref, init) now makes any test \"real\": it must not, only commands that read the repo's content count (cat-file, show, log, diff, ls-tree, grep, blame, rev-list, merge-base, for-each-ref, describe, archive, shortlog, a clone from it)",
+   "the same gap elsewhere: a git run on a temp clone of a temp repo must stay a fixture, and a shell string (`shell=True`) or an absolute git path must be parsed the same way as an argv list"
+  ],
   "goal": "\"Count a git subprocess run on ROOT (or a clone --shared of it) as reading this repo\"; \"a case that reads real git only through a subprocess passes; a fixture-only case still fails\"",
   "real": "this repo's own git history (its commits and objects), read by the I6 test through the probe",
-  "rules": [],
+  "rules": [
+   "AGENTS.md: run the tests before committing (scripts/run_all_tests.py, then --all before a push or merge), 0 failed",
+   "AGENTS.md: kit/ changes read docs/DESIGN-PRINCIPLES.md first: none here (scripts/kit.py and tests only, no UI)",
+   "AGENTS.md: never overwrite a non-empty _dashboard: not touched"
+  ],
   "updated_at": "2026-12-04T12:48:13Z"
  },
  "kept_on_train": "goal-test's own fix, after GT1",
@@ -85,7 +93,7 @@
  "task": "1. goal-test refuses a case whose test reads this repo's real git through git subprocesses (clone --shared, cat-file): it does not count those as reading real data. Count a git subprocess run on ROOT (or a clone --shared of it) as reading this repo. 2. A test: a case that reads real git only through a subprocess passes; a fixture-only case still fails. The loop-guard step on branch lg2 waits on this to finish its done.",
  "title": "goal-test counts a git subprocess on this repo as reading real data",
  "train": "enforced-memory",
- "updated_at": "2026-12-04T12:48:13Z",
+ "updated_at": "2026-12-04T12:48:39Z",
  "work_branch": "main",
  "working_by": "owner"
 }
