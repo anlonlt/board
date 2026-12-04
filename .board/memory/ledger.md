@@ -230,3 +230,11 @@ theme: part-error
 quote: Why did you skip the intent found part ?
 source: session 2dd17e2c-294c-5950-b14c-ae85c5cd8c13 (part)
 created_at: 2026-12-04T07:58:29Z
+
+## O87 (observation, active): The owner corrected the part: "Why did you rush?"
+scope: project
+enforced_by: open
+theme: part-error
+quote: Why did you rush ? What would make you not rush ? And what about the code ? Is there a part of the prompt that asks to evaluate what already exists ?
+source: session 2dd17e2c-294c-5950-b14c-ae85c5cd8c13 (part)
+created_at: 2026-12-04T08:00:23Z
