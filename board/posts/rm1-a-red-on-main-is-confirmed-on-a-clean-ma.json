@@ -16,6 +16,26 @@
   "bytes": 13381
  },
  "from": "orchestrator",
+ "goal_test": {
+  "at": "2026-12-04T12:39:39Z",
+  "cases": {
+   "I8": {
+    "fixtures": [],
+    "pass": true,
+    "ran": 2,
+    "real": [
+     ".kit/board_data/board.db"
+    ],
+    "tests": [
+     "OnTheRealRepo.test_I8_a_real_suite_is_rechecked_on_the_real_origin_main_and_found_green",
+     "OnTheRealRepo.test_I8_the_live_boards_open_red_steps_are_checked_against_mains_record"
+    ],
+    "tests_pass": true
+   }
+  },
+  "commit": "811b2463",
+  "pass": true
+ },
  "intent": {
   "at": "2026-12-04T12:32:10Z",
   "cases": [
@@ -135,7 +155,7 @@
  "task": "1. run_all_tests MainCheck reruns a failing suite once, in the part's env, beside other suites: a slow suite (cl16, ~85 s) flakes and files a red step. Confirm twice, alone, on a clean origin/main worktree before record_red. 2. An open red step whose suite passes on main closes itself (at resume or the next main check). 3. step drop's recheck says it is running the suite (up to 1800 s) instead of looking hung.",
  "title": "A red on main is confirmed on a clean main before it becomes a step, and closes itself when main is green",
  "train": "redo-log",
- "updated_at": "2026-12-04T12:39:18Z",
+ "updated_at": "2026-12-04T12:39:39Z",
  "work_branch": "main",
  "working_by": "owner"
 }
