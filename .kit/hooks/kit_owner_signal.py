@@ -56,6 +56,30 @@ def correction_of(prompt):
     return m.group(0).strip() if m else ""
 
 
+# EM5 (the owner, 2026-12-04: "go ahead with the Gemini fixes"; O83..O85 were logged as "fuck", "fucking", "fuck"): the
+# entry keeps the mistake in his words with the swearing taken out; a message that is only swearing is not logged
+SWEAR = re.compile(r"\b(?:(?:a|an) (?=\w*(?:fuck|shit|bitch|cunt|dumb|stupid|idiot|moron|retard|puss|fag|ass)))?(?:the (?:fuck|hell)|fuck\w*|f\*+\w*|shit\w*|bullshit|wtf|bitch\w*|cunt\w*|dumb|stupid|idiot\w*|"
+                   r"moron\w*|retard\w*|pussy|faggot\w*|damn\w*|ass(?:hole)?s?|crap|jesus|christ|omg|god ?damn\w*|"
+                   r"like a|or what|literally)\b", re.I)
+MIN_WORDS = 3
+
+
+def mistake_of(prompt):
+    """The mistake he points out, in his words without the swearing: the first sentence that still says something
+    (MIN_WORDS words or more once the swear words are out), or "" when nothing is left (a bare expletive, an insult)."""
+    body = re.sub(r"```.*?```|^\s*>.*$", " ", str(prompt or ""), flags=re.S | re.M)
+    for sent in re.findall(r"[^.!?\n]+[.!?]*", body):
+        clean = re.sub(r"\s+", " ", SWEAR.sub(" ", sent))
+        clean = re.sub(r"\s+([,?!.])", r"\1", clean)
+        clean = re.sub(r",(?:\s*,)+", ",", clean).strip(" ,;:-")
+        clean = re.sub(r"([?!.])[?!.]+", r"\1", clean)
+        words = re.findall(r"[A-Za-z][A-Za-z'’-]*", clean)
+        if len(words) >= MIN_WORDS and not all(w.lower() in ("you", "a", "an", "are", "what", "or", "i", "me", "it", "so", "then")
+                                               for w in words):
+            return clean[:1].upper() + clean[1:]
+    return ""
+
+
 def _state_path(data):
     sid = re.sub(r"[^A-Za-z0-9._-]", "_", str(data.get("session_id") or data.get("conversationId") or "x"))
     return os.path.join(os.environ.get("KIT_SIGNAL_DIR") or tempfile.gettempdir(), "kit-signal-%s.json" % sid)
@@ -93,16 +117,30 @@ def _ledger(data):
     return None
 
 
-def _observe(data, summary, quote, theme, role=""):
+def _observe(data, summary, quote, theme, role="", refines=""):
     led = _ledger(data)
     if led is None:
         return None
     try:
         src = "session %s" % (data.get("session_id") or "?") + (" (%s)" % role if role else "")
         return led.observe(memory_dir(data), summary, quote=quote, source=src,
-                           theme=theme, kind="observation")
+                           theme=theme, kind="observation", refines=refines)
     except Exception:  # noqa: BLE001
         return None
+
+
+def _live_on_theme(data, theme):
+    """EM5: the id of the live observation on this theme with no check (O86, O87 and O88 were three on `part-error`):
+    the next correction rewrites it, its old wording goes to the archive; "" when there is none."""
+    led = _ledger(data)
+    if led is None:
+        return ""
+    norm = lambda s: re.sub(r"(?<=[a-z]{3})s$", "", re.sub(r"[\s_-]+", " ", str(s or "").strip().lower()))  # noqa: E731
+    try:
+        return next((e["id"] for e in led.load_entries(memory_dir(data)) if e.get("status") == "active"
+                     and e.get("kind") == "observation" and norm(e.get("theme")) == norm(theme)), "")
+    except Exception:  # noqa: BLE001
+        return ""
 
 
 def _theme_checked(data, theme):
@@ -151,15 +189,16 @@ def on_prompt(data):
     s = _load(data)
     s = {"turn": int(s.get("turn") or 0) + 1, "counts": {}, "told": [], "seen": s.get("seen", [])[-50:]}
     hit = correction_of(p)
+    mistake = mistake_of(p) if hit else ""
     entry = None
     h = hashlib.sha256(p.encode("utf-8")).hexdigest()[:16]
-    if hit and h not in s["seen"]:
+    if hit and mistake and h not in s["seen"]:
         role = role_of(data)
         # EM2: a theme whose live entry already names a check (F27, orchestrator error) gets no second entry: the
         # 2026-12-03 corrections O83, O84, O85 each turned test_em2_ledger_checks red
         r = None if _theme_checked(data, "%s-error" % role) else _observe(
-            data, "The owner corrected the %s: \"%s\"" % (role, hit[:80]), re.sub(r"\s+", " ", p).strip()[:600],
-            "%s-error" % role, role=role)
+            data, "The owner corrected the %s: \"%s\"" % (role, mistake[:160]), re.sub(r"\s+", " ", p).strip()[:600],
+            "%s-error" % role, role=role, refines=_live_on_theme(data, "%s-error" % role))
         s["seen"].append(h)
         entry = (r or {}).get("entry") if isinstance(r, dict) else None
     _save(data, s)

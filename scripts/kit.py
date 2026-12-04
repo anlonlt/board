@@ -11966,13 +11966,21 @@ def _lesson_add(lid, roles, title, text, files=(), frm="", check=""):
 
 
 def _lesson_lines(les):
-    out = []
+    """EM5 (the owner, 2026-12-04: "go ahead with the Gemini fixes"): a lesson a hook, test or refusal enforces, whose check
+    holds, prints 0 lines (one count line says they exist); only the unenforced, the unchecked and the failing are printed."""
+    out, quiet = [], []
     led = _load_ledger_mod()
     note = getattr(led, "check_note", None) if led is not None else None
     cache = led.read_checks_cache(ROOT) if note else {}
     for x in les:
+        why = note(ROOT, x, cache) if note else ""
+        if led is not None and not why and led.is_hook_enforced({"enforced_by": x.get("check")}):
+            quiet.append(x["id"])
+            continue
         out.append("- **%s** %s%s: %s%s" % (x["id"], x["title"], (" (files %s)" % ", ".join(x["files"])) if x["files"] else "",
-                                            x["text"].replace("\n", " "), note(ROOT, x, cache) if note else ""))
+                                            x["text"].replace("\n", " "), why))
+    if quiet:
+        out.append("*(+ %d lessons a check enforces (%s): not repeated here; `kit.py lessons` lists them)*" % (len(quiet), ", ".join(quiet)))
     return out or ["- (none tagged for this role)"]
 
 
@@ -14031,7 +14039,8 @@ def main(argv=None):
     s.add_argument("--post", default="", help="design: the step that knows most about that kind (D6: never a new step)"); s.add_argument("--train", default="")
     s.add_argument("--since", default="", help="scan: the commits after this ref (default: this branch's own)")
     s.add_argument("--keeps", default="", help="propose: exact rows that stay, under the principle"); s.add_argument("--not-for", dest="not_for", default="")
-    s.add_argument("--refines", default="", help="the principle or field this one hardens"); s.add_argument("--opens", default="", help="field: start, files:<glob>, moment:<m>")
+    s.add_argument("--refines", default="", help="the principle or field this one hardens; observe/decide: the live rule or decision this correction rewrites (EM5)")
+    s.add_argument("--topic", default="", help="observe/decide: the topic of a rule (one live rule per topic, EM5; default: its theme)"); s.add_argument("--opens", default="", help="field: start, files:<glob>, moment:<m>")
     s.add_argument("--moment", default=""); s.add_argument("--ask", action="store_true", help="moves: one question post for all that is proposed"); s.add_argument("--deadline", default="")
     s.add_argument("target", nargs="?", default=None, help="id for confirm/propose or summary for observe/decide")
     s.add_argument("--summary", default=""); s.add_argument("--quote", default=""); s.add_argument("--source", default="")
@@ -14399,7 +14408,7 @@ def main(argv=None):
             summary = a.summary or a.target or ""
             res = led.observe(mdir, summary, quote=a.quote, source=a.source, scope=a.scope or "project", theme=a.theme,
                               kind=kind, enforced_by=a.enforced_by, because=a.because, rejected=a.rejected,
-                              replaces=a.replaces)
+                              replaces=a.replaces, refines=a.refines, topic=a.topic)
         elif a.action == "fix":                          # M10: one fix, its kind
             res = led.record_fix(mdir, a.theme or a.kind if a.kind != "observation" else a.theme, a.summary or a.target or "", a.source, quote=a.quote)
         elif a.action == "kinds":
