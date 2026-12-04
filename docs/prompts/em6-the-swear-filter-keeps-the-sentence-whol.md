@@ -10,3 +10,6 @@ Repo anlonlt/board, branch `main`: `git clone -b main https://github.com/anlonlt
 
 ## What this step answers (the owner's words, or a review's)
 - comment `real-project run of EM5 on harmonize, 2026-12-04`: read it with `python3 -I .kit/board_cli.py get comments real-project run of EM5 on harmonize, 2026-12-04 --out-dir /tmp/src`
+
+## What this does differently
+EM6: builds on EM5, which stopped bare swear words from being lessons; differs: it fixes how the expletive strip mangles sentences (whole phrases go, the rest stays readable) and makes the lessons count line name the flag that shows them.
