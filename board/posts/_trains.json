@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T03:24:56Z",
+ "created_at": "2026-12-04T03:25:05Z",
  "rows": [
   {
    "also": [],
@@ -2094,13 +2094,12 @@
    "parent": "P-map",
    "part": "MAP6",
    "post": "map6-the-map-is-one-whole-made-of-domain-modu",
-   "prompt": "docs/prompts/map6-the-map-is-one-whole-made-of-domain-modu.md",
-   "runner": "claude-web",
+   "prompt": "",
    "session": "session_01AE1HGkDQVJNyjQEGAKBHiU",
    "state": "running",
    "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T03:24:56Z"
+ "updated_at": "2026-12-04T03:25:05Z"
 }
