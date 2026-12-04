@@ -10,6 +10,11 @@
  "column": "info",
  "created_at": "2026-12-04T12:14:52Z",
  "damage": "tests/test_g2f_cl89_redo_board.py is red on main (found by a test run, CL85)",
+ "first_resume": {
+  "alarms": [],
+  "at": "2026-12-04T12:27:17Z",
+  "bytes": 14942
+ },
  "from": "orchestrator",
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
  "kind": "bug",
@@ -37,6 +42,6 @@
  "task": "Goal: `tests/test_g2f_cl89_redo_board.py` fails on main at 965db236e, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_g2f_cl89_redo_board.py",
  "train": "green-main",
- "updated_at": "2026-12-04T12:26:58Z",
+ "updated_at": "2026-12-04T12:27:17Z",
  "work_branch": "em5"
 }
