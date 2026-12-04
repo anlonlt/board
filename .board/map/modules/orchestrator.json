@@ -13,7 +13,10 @@
   "kit/web_takeover.py",
   "scripts/kit.py",
   "tests/test_local_leader.py",
-  "tests/test_m16_orchestrator_errors.py"
+  "tests/test_lr1_lean_resume.py",
+  "tests/test_m16_orchestrator_errors.py",
+  "tests/test_train_and_task_train.py",
+  "tests/test_trains.py"
  ],
  "entries": [
   {
@@ -49,6 +52,18 @@
     "scripts/kit.py::launch_text"
    ],
    "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  },
+  {
+   "ask": "LR1: resume is a bird's-eye view (each train: goal, count, open steps, one history line pointing to `kit.py train <t> --zoom <part>`; no Found so far lists), the orchestrator looks things up just in time (search, the train zoomed, git) before it answers or acts, and trains close by themselves at the orchestrator's resume when their goal is met (every step done) or they are several goals (past 12 steps or 4 days with steps open)",
+   "read": [
+    "scripts/kit.py::train_close_reason",
+    "scripts/kit.py::trains_autoclose",
+    "scripts/kit.py::autoclose_lines",
+    "scripts/kit.py::jit_lines",
+    "scripts/kit.py::_train_lines",
+    "test:tests/test_lr1_lean_resume.py"
+   ],
+   "by": "lr1-resume-is-a-bird-s-eye-view-the-rest-is"
   }
  ],
  "pipes": [
@@ -75,8 +90,21 @@
    "to": "test:tests/test_local_leader.py",
    "kind": "proved-by",
    "check": "test:tests/test_local_leader.py"
+  },
+  {
+   "from": "scripts/kit.py::trains_autoclose",
+   "to": "scripts/kit.py::_board_write",
+   "kind": "writes",
+   "check": "test:tests/test_lr1_lean_resume.py"
   }
  ],
- "traps": [],
+ "traps": [
+  {
+   "symptom": "trains flagged \"several goals / close it\" for days and never closed; the full resume grew past 50 KB of finished steps",
+   "cause": "closing was manual (`kit.py trains close`) and resume printed each train's finished steps",
+   "guard": "test:tests/test_lr1_lean_resume.py",
+   "by": "lr1-resume-is-a-bird-s-eye-view-the-rest-is"
+  }
+ ],
  "known_false": []
 }
