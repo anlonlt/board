@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T11:05:52Z",
+ "created_at": "2026-12-04T11:05:56Z",
  "rows": [
   {
    "also": [],
@@ -351,7 +351,7 @@
    "post": "ls1-resume-role-orchestrator-opens-with-the",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "running",
    "store": []
   },
   {
@@ -2222,9 +2222,10 @@
    "parent": "P-lean-start",
    "part": "LS1",
    "post": "ls1-resume-role-orchestrator-opens-with-the",
-   "prompt": "",
-   "session": "",
-   "state": "held",
+   "prompt": "docs/prompts/ls1-resume-role-orchestrator-opens-with-the.md",
+   "runner": "claude-web",
+   "session": "pending: create_session (board-ls1)",
+   "state": "running",
    "store": []
   },
   {
@@ -2266,8 +2267,7 @@
    "parent": "P-no-sleeping-work",
    "part": "SW1",
    "post": "sw1-switched-behaviours-reach-every-text-hoo",
-   "prompt": "docs/prompts/sw1-switched-behaviours-reach-every-text-hoo.md",
-   "runner": "claude-web",
+   "prompt": "",
    "session": "pending: create_session (board-sw1)",
    "state": "running",
    "store": []
@@ -2318,5 +2318,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T11:05:52Z"
+ "updated_at": "2026-12-04T11:05:56Z"
 }
