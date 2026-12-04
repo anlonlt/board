@@ -16,3 +16,4 @@
 {"at": "2026-12-04T11:26:52Z", "cause": "its own: check", "handed": true, "post": "red-resume-a-red-on-main-tests-test-resume-attached-b"}
 {"at": "2026-12-04T12:04:58Z", "cause": "another step: conflict with the trunk", "handed": true, "post": "lg1-any-loop-is-caught-measured-on-the-real"}
 {"at": "2026-12-04T12:43:14Z", "cause": "its own: the trunk merged into this branch times", "handed": true, "post": "cl64-resume-sees-whether-a-web-part-is-alive"}
+{"at": "2026-12-04T13:05:02Z", "cause": "its own: done refused times", "handed": true, "post": "em6-the-swear-filter-keeps-the-sentence-whol"}
