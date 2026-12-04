@@ -1,0 +1,10 @@
+{
+ "column": "info",
+ "created_at": "2026-12-04T12:12:34Z",
+ "from": "orchestrator",
+ "goal": "Every redo is logged with the right fault, nowhere silently skipped, and shown just in time",
+ "kind": "train",
+ "status": "open",
+ "title": "Train redo-log",
+ "train": "redo-log"
+}
