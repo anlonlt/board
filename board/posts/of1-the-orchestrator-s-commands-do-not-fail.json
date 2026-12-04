@@ -44,6 +44,13 @@
  "from": "orchestrator",
  "handoff": "The orchestrator's real-project run: on the live board, `kit.py loop <post> --decide ...` (or `claim`, `hold`) prints a get then an update whose `if_version` it fills from that get's reply; both land, and the part's fields stay. A part stopped by the loop hook now runs `kit.py loop <post> --kind \"<kind>\"` (the hook's line says so); a bare call only reads.",
  "heartbeat": "2026-12-04T13:20:44Z",
+ "integrated": {
+  "at": "2026-12-04T21:33:14Z",
+  "by": "ia1-integrate-every-unfinished-part-onto-mai",
+  "commit": "80b5c7537959341c312d89a0734f306b30769c8f",
+  "state": "on the trunk",
+  "why": "squashed from its branch into IA1, with its check and the suites it touches green there"
+ },
  "intent": {
   "at": "2026-12-04T13:14:22Z",
   "cases": [
@@ -150,7 +157,7 @@
  "task": "Orchestrator 6, 2026-12-04, hit about 15 failed commands in 25 minutes; the owner: \"you're hitting way too many command failures. That is a huge problem\". Causes, each to become a check:\n1. Board writes refused for a stale version (6 times): `kit.py artifact post` pins to the version of the local copy, while 18 parts write their posts every minute. Fix: the orchestrator's own changes to a part's post (loop decision, claim, hold) go as a narrow `update` of only its own fields (`loop`, `orchestrator*`, `status` when held), pinned to the version it just read in the same printed pair of calls, so a part's write in between never refuses it; or a field-level write that needs no pin. Test: a part writes between the read and the write, and the orchestrator's write still lands without overwriting the part's fields.\n2. `kit.py loop <post>` with no `--decide` recorded a new loop (4 false loops): a bare call is a read, recording needs `--kind`. Test: a bare call writes nothing.\n3. Hook refusals the orchestrator met by trial (a resume piped, a message over 200 characters, a get with no out_dir): resume's orchestrator start lists these limits in one line before the first command. Test: the line is there.\n",
  "title": "The orchestrator's commands do not fail: its writes never lose to a part's, a bare loop call records nothing",
  "train": "board-writes",
- "updated_at": "2026-12-04T13:40:54Z",
+ "updated_at": "2026-12-04T21:33:14Z",
  "verdict": "Done: the orchestrator's writes on parts' posts land at the first try even after a part wrote, a bare loop call writes nothing, and its resume opens with the hooks' limits.",
  "work_branch": "orch6",
  "working_by": "owner"
