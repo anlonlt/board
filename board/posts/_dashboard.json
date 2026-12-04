@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T12:14:52Z",
+ "created_at": "2026-12-04T12:18:09Z",
  "rows": [
   {
    "at": 13,
@@ -333,12 +333,12 @@
    "train": "P-enforced-memory"
   },
   {
-   "at": 13,
+   "at": 14,
    "key": "Q",
    "name": "Green main",
    "note": "Next: Tests from partial fixes and suites over 10 minutes are deleted; the scoped run stays short",
    "post": "cl86-tests-from-partial-fixes-and-suites-over",
-   "state": "running",
+   "state": "ready",
    "steps": [
     "Main green in one step: every suite red on main (cl71 Saves, resume_attached_boards, cl...",
     "A suite red on main becomes a step at once, and land never turns main red",
@@ -353,8 +353,8 @@
     "Red on main: tests/test_resume_attached_boards.py",
     "Red on main: tests/test_lr1_lean_resume.py",
     "Red on main: tests/test_em2_ledger_checks.py",
-    "Tests from partial fixes and suites over 10 minutes are deleted",
     "Red on main: tests/test_resume_attached_boards.py",
+    "Tests from partial fixes and suites over 10 minutes are deleted",
     "Red on main: tests/test_cl16_board_in_git.py",
     "Red on main: tests/test_em2_ledger_checks.py",
     "Red on main: tests/test_g2f_cl89_redo_board.py"
@@ -383,7 +383,8 @@
    "steps": [
     "resume --role orchestrator opens with the hand-over and the claim",
     "Redo counts come just in time, not at the top of resume",
-    "Resume is checked against git and the platform: what it says is true or it fails"
+    "Resume is checked against git and the platform: what it says is true or it fails",
+    "The cut-resume guard applies only to a session's first resume and hand-overs"
    ],
    "train": "P-lean-start"
   },
@@ -443,5 +444,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-04T12:14:52Z"
+ "updated_at": "2026-12-04T12:18:09Z"
 }
