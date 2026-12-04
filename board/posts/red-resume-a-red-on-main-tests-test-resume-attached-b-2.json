@@ -1,10 +1,13 @@
 {
- "artifacts": [],
- "bars": [
-  "12 of 12 run tests pass on main 433cfac2 with full history, 1 skipped for another reason (no local board); the byte-for-byte control ran and passed",
-  "0 of 2 files I changed still differ from main (reverted)"
+ "artifacts": [
+  "tests/test_resume_attached_boards.py"
  ],
- "body": "Nothing to do: the resume suite already passes on main. RED-LR1's last merge fixed it while this step ran; I checked it on main with the full history, where the comparison that was failing actually runs.\n\n### What I found\n- On a web clone (shallow) the suite shows 12 passed, 1 skipped: the skipped one is the byte-for-byte control against the resume of 327aee3.\n- With full history, on d1b59439b-era main it failed on one extra paragraph: the shared trains note RED-LR1 added to resume.\n- I wrote the fix (strip that note in the control, plus tests that a stray line still fails it), then main moved to 433cfac2, where RED-LR1 had fixed the same thing. On the orchestrator's word I reverted mine and merged main: the branch is identical to main.",
+ "bars": [
+  "19 of 19 tests of the suite pass on main plus this branch, with full history (12 + 1 skipped on a shallow clone, where the comparison cannot run)",
+  "0 of 2 code or map files changed: only tests/test_resume_attached_boards.py differs from main",
+  "6 of the suite's tests fail when a stray line is planted in resume (breaks), so the comparison still bites"
+ ],
+ "body": "The resume suite already passes on main: the lean-resume step fixed it while this ran. What this step adds is a guard: tests that the old-versus-new resume comparison still catches any unplanned line, so leaving out the trains note did not make it toothless.\n\n### What I found\n- On a web clone (shallow) the suite shows 12 passed, 1 skipped: the skipped one is the byte-for-byte control against the resume of 327aee3.\n- With full history, on main at d1b59439b it failed on one extra paragraph: the shared trains note RED-LR1 added to resume.\n- I wrote the same fix RED-LR1 then landed (main 433cfac2: strip that note in the control). On the orchestrator's word I dropped my copy and merged main.\n\n### What stays\n- The control's body is now `_control`, called by the original test and by the new case tests: I1 (passes with full history), I2 and stress I2 (a stray line, even glued to the note, still fails it), I3 and stress I3 (a reworded note, even a single dot, stays green), stress I1 (a note of regex characters and an inner newline).",
  "branch": "red-resume-attached-boar",
  "breaks": "sed -i 's/out.extend(\\[\"\", TRAIN_NOTES\\])/out.extend([\"\", TRAIN_NOTES, \"stray\"])/' scripts/kit.py",
  "check": "git cat-file -e 327aee3 2>/dev/null || git fetch -q --unshallow origin main; python3 -m pytest -v tests/test_resume_attached_boards.py",
@@ -24,6 +27,25 @@
   "bytes": 14492
  },
  "from": "orchestrator",
+ "goal_test": {
+  "at": "2026-12-04T11:58:20Z",
+  "cases": {
+   "I5": {
+    "fixtures": [],
+    "pass": true,
+    "ran": 1,
+    "real": [
+     ".kit/board_data/board.db"
+    ],
+    "tests": [
+     "SuiteIsHermeticOnAnyHost.test_I5_agy_line_on_this_very_host"
+    ],
+    "tests_pass": true
+   }
+  },
+  "commit": "abc3ff44",
+  "pass": true
+ },
  "handoff": "- Orchestrator: nothing to merge. Run this suite on full history (`git fetch --unshallow`): on a web clone its control skips, which is how this red stayed hidden.",
  "intent": {
   "at": "2026-12-04T11:50:18Z",
@@ -77,7 +99,7 @@
    "AGENTS.md: run the tests before committing (scripts/run_all_tests.py, 0 failed), all of them with --all before push or merge",
    "task: never skip, disable or delete the test to get green"
   ],
-  "updated_at": "2026-12-04T11:50:18Z"
+  "updated_at": "2026-12-04T11:57:53Z"
  },
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
  "kind": "bug",
@@ -92,6 +114,14 @@
  "orchestrator_name": "session_01AE1HGgpYErB55ah9WMB1fz",
  "part": "RED-RESUME-ATTACHED-BOAR-2",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-12-04T11:58:23Z",
+  "branch": "red-resume-attached-boar",
+  "commit": "abc3ff44",
+  "key": "a2868811a93e9c44",
+  "needs_real": false,
+  "sha": "abc3ff44fd71e8ec0e2ae26b209f89a4b71b3145"
+ },
  "red_main_commit": "d1b59439bcb19298376c9a2254bd9cfa8afd80bb",
  "red_on_main": "tests/test_resume_attached_boards.py",
  "repo": "anlonlt/board",
@@ -102,8 +132,8 @@
  "task": "Goal: `tests/test_resume_attached_boards.py` fails on main at d1b59439b, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_resume_attached_boards.py",
  "train": "green-main",
- "updated_at": "2026-12-04T11:56:21Z",
- "verdict": "Already green on main: the lean-resume step fixed it while this ran; my own fix was the same change, so I dropped it and the branch adds nothing.",
+ "updated_at": "2026-12-04T11:58:23Z",
+ "verdict": "Already green on main (the lean-resume step's merge fixed it); this step adds only tests proving the comparison still fails on a stray resume line and survives a reworded trains note.",
  "work_branch": "bd1",
  "working_by": "owner"
 }
