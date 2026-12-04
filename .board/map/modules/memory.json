@@ -77,19 +77,13 @@
    "was": "rule:d6-no-new-step"
   },
   {
-   "ask": "log a lesson or read what the project keeps between sessions; EM5: a lesson or ledger row a hook, test or refusal enforces (any spec) prints 0 lines in resume, only a count",
+   "ask": "log a lesson or read what the project keeps between sessions; EM5: a lesson or ledger row a hook, test or refusal enforces (any spec) prints 0 lines in resume, only a count; SW3: the stop hook's sweep closes a live rule, observation or fix fixed in code to the archive with its commit (a theme's one checked entry stays) and flags dead names, the unchecked and come-backs, saying only changes",
    "read": [
     "kit/ledger.py",
     "kit/lessons.md",
     "scripts/kit.py::_lesson_lines",
     "kit/ledger.py::is_hook_enforced",
-    "test:tests/test_em5_one_rule_per_topic.py::test_I3_an_enforced_lesson_prints_only_in_the_count"
-   ],
-   "by": "map6-the-map-is-one-whole-made-of-domain-modu"
-  },
-  {
-   "ask": "SW3: memory, ledger and rules that name what a part fixed are closed or flagged by themselves: a live rule, observation or fix whose check passes goes to the archive with the commit that brought its check (a theme's one checked entry stays, EM2); a dead file, function, kit.py command or config key named by the ledger, its archive, the lessons, the hooks, the guides or the workflow file is flagged; an archived fix whose check fails again comes back; the stop hook runs it with no test and no model call and says only what changed",
-   "read": [
+    "test:tests/test_em5_one_rule_per_topic.py::test_I3_an_enforced_lesson_prints_only_in_the_count",
     "kit/ledger.py::sweep",
     "kit/ledger.py::dead_refs",
     "kit/ledger.py::sweep_report",
@@ -98,7 +92,7 @@
     "kit/hooks/kit_stop.py::memory_sweep",
     "test:tests/test_sw3_memory_sweep.py"
    ],
-   "by": "sw3-memory-ledger-and-rules-that-name-what-a"
+   "by": "map6-the-map-is-one-whole-made-of-domain-modu"
   }
  ],
  "pipes": [
@@ -167,20 +161,8 @@
    "to": "test:tests/test_em2_ledger_checks.py",
    "kind": "proved-by",
    "check": "text:tests/test_em2_ledger_checks.py::REFUSED (D6)"
-  },
-  {
-   "from": "kit/hooks/kit_stop.py::memory_sweep",
-   "to": "kit/ledger.py::sweep",
-   "kind": "calls",
-   "check": "test:tests/test_sw3_memory_sweep.py::I4StopHook"
   }
  ],
- "traps": [
-  {
-   "symptom": "a lesson's test check reads as failing while the test passes when run by hand (K5)",
-   "cause": "the method moved to another class; run_check found both names somewhere in the file and the loader errored",
-   "guard": "test:tests/test_sw3_memory_sweep.py::I5WrongClass"
-  }
- ],
+ "traps": [],
  "known_false": []
 }
