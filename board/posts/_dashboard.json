@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T17:53:31Z",
+ "created_at": "2026-12-04T17:59:55Z",
  "rows": [
   {
    "at": 14,
@@ -26,7 +26,8 @@
     "Reconcile and save never put back an older copy of a post: newer by updated_at, and onl...",
     "end_session says why a push failed",
     "A real-project run is done where Harmonize already is: the computer orchestrator, never...",
-    "receive seeds a fresh server from the real mirror without a 409, and redo prints no war..."
+    "receive seeds a fresh server from the real mirror without a 409, and redo prints no war...",
+    "BD1 and CN1 land: their branches take main and land"
    ],
    "train": "P-board-data"
   },
@@ -105,7 +106,7 @@
    "train": "P-cli"
   },
   {
-   "at": 14,
+   "at": 15,
    "key": "D",
    "name": "Green main",
    "note": "Next: Resume's size bar: keep 20,000 or use the measured 30,000?",
@@ -126,15 +127,9 @@
     "Red on main: tests/test_lr1_lean_resume.py",
     "Red on main: tests/test_em2_ledger_checks.py",
     "Red on main: tests/test_resume_attached_boards.py",
-    "Tests from partial fixes and suites over 10 minutes are deleted",
-    "Red on main: tests/test_em2_ledger_checks.py",
-    "Red on main: tests/test_g2f_cl89_redo_board.py",
-    "Red on main: tests/test_red_em2_behind_trunk.py",
     "Red on main: tests/test_lr1_lean_resume.py",
-    "Red on main: tests/test_cl16_board_in_git.py",
-    "Resume's size bar: keep 20,000 or use the measured 30,000?",
-    "Red on main: tests/test_cl64_web_liveness.py",
-    "Red on main: tests/test_cb1_claim_batch.py"
+    "Tests from partial fixes and suites over 10 minutes are deleted",
+    "Resume's size bar: keep 20,000 or use the measured 30,000?"
    ],
    "train": "P-green-main"
   },
@@ -260,11 +255,11 @@
    "train": "P-runners"
   },
   {
-   "at": 10,
+   "at": 11,
    "key": "K",
    "name": "Takeover",
-   "note": "Next: Resume sees whether a web part is alive: never 'stalled' from an empty local list",
-   "post": "cl64-resume-sees-whether-a-web-part-is-alive",
+   "note": "Next: Two orchestrators each keep their address: a takeover never replaces the other one's",
+   "post": "cl66-two-orchestrators-each-keep-their-addres",
    "state": "running",
    "steps": [
     "A crashed part is continued from its last checkpoint",
@@ -276,8 +271,8 @@
     "A part's last chat message is a single dot the first time, not after a refusal",
     "A kit fix reaches every project on update: no project keeps a fork of a kit hook",
     "The orchestrator cannot end a turn with a start-now step not launched or held",
-    "The local orchestrator leads, CLI included: the lease is claimed and renewed by resume,...",
     "Resume sees whether a web part is alive: never 'stalled' from an empty local list",
+    "The local orchestrator leads, CLI included: the lease is claimed and renewed by resume,...",
     "Two orchestrators each keep their address: a takeover never replaces the other one's",
     "A hand-over moves the outgoing orchestrator's parts to its successor"
    ],
@@ -436,6 +431,18 @@
   {
    "at": 0,
    "key": "V",
+   "name": "One pass",
+   "note": "Next: One pass: main green again, the five live-data reds and the intent gate",
+   "post": "cu1-one-pass-main-green-again-the-five-live",
+   "state": "running",
+   "steps": [
+    "One pass: main green again, the five live-data reds and the intent gate"
+   ],
+   "train": "P-one-pass"
+  },
+  {
+   "at": 0,
+   "key": "W",
    "name": "Platforms",
    "note": "Next: Antigravity Web resumes the board on main: R1's fix landed, platforms told apart by cap...",
    "post": "pl1-antigravity-web-resumes-the-board-on-mai",
@@ -447,7 +454,7 @@
   },
   {
    "at": 0,
-   "key": "W",
+   "key": "X",
    "name": "Real data",
    "note": "Next: Features hold on growing real data: resume fits its budget by itself, a rule cannot enter the ledger without its check",
    "post": "dy1-features-hold-on-growing-real-data-resum",
@@ -459,7 +466,7 @@
   },
   {
    "at": 0,
-   "key": "X",
+   "key": "Y",
    "name": "Redo log",
    "note": "Next: The redo log blames the right side and never goes silent",
    "post": "rf1-the-redo-log-blames-the-right-side-and-n",
@@ -472,7 +479,7 @@
   },
   {
    "at": 0,
-   "key": "Y",
+   "key": "Z",
    "name": "Review gate",
    "note": "Next: A part's end_session never merges onto main: its work lands after its review",
    "post": "rg1-a-part-s-end-session-never-merges-onto-m",
@@ -484,5 +491,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-04T17:53:31Z"
+ "updated_at": "2026-12-04T17:59:55Z"
 }
