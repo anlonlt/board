@@ -18,10 +18,10 @@
  "breaks": "revert f07084ad",
  "check": "python3 -m pytest -v tests/test_lr1_lean_resume.py tests/test_trains.py",
  "checkpoint": {
-  "at": "2026-12-04T07:19:39Z",
+  "at": "2026-12-04T08:19:33Z",
   "branch": "lr1",
   "pushed": true,
-  "sha": "6c9c1f58"
+  "sha": "f7d638f6"
  },
  "column": "info",
  "completed_at": "2026-12-04T08:12:24Z",
@@ -126,7 +126,14 @@
     "manual": null,
     "not_covered": null,
     "outside": false,
-    "text": "on an Artifact board, the resume that closes trains prints the pinned write for each train record it changed, so the page shows them closed Tests named test_I1_... and test_stress_I1_... (an adversarial variant), run by the check."
+    "text": "on an Artifact board, the resume that closes trains prints the pinned write for each train record it changed, so the page shows them closed"
+   },
+   {
+    "id": "I11",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a train whose step is done but not judged yet (its review started with no verdict, or redirected) stays open, and a train the kit closed by itself opens again when one of its steps is open or unjudged again; a train closed by hand stays closed Tests named test_I1_... and test_stress_I1_... (an adversarial variant), run by the check."
    }
   ],
   "found": [
@@ -135,11 +142,12 @@
    "\"look it up just in time\" is only text in resume; the 12-04 mistakes were a relaunch of landed work (CN1, GT1) and a review started twice. `kit.py review` already refuses a review started twice (`already started`); a relaunch with `launch --continue` of a step whose part is already on the trunk is not refused: that must be a refusal in code, not a line | not a step: fixed in this step (I9)",
    "on an Artifact board (the web), a train record the resume writes goes to the local copy only: `artifact post` sends a session's own post, so the closes never reach the page the owner reads (the same gap as `trains close` today) | not a step: fixed in this step (I10)",
    "closing a train that still has open steps (by size or by age) is not \"goal met\": 12 of 16 trains would close, board-data with 2 of 15 steps open; the owner named it a gap. A train closes by itself only when every step is done; past its size or age it stays open and resume names it in one line | not a step: fixed in this step (I2)",
-   "the bar a test checks is the absence of finished-step text; no test bounds the resume's size; a bar is added: the orchestrator's full resume on the live board under 36 KB, checked by a test | not a step: fixed in this step (I3)"
+   "the bar a test checks is the absence of finished-step text; no test bounds the resume's size; a bar is added: the orchestrator's full resume on the live board under 36 KB, checked by a test | not a step: fixed in this step (I3)",
+   "(the review CR-lr1) \"goal met\" was counted as every step's status done: LR1 itself was complete but under review with no verdict, and a resume closed its train; the redirect that followed left it closed with \"goal met\" and `step new` refused | not a step: fixed in this step (I11)"
   ],
   "goal": "\"resume is a bird's-eye view, and the orchestrator looks up what it needs just in time, like a board search, before it answers or acts. Trains close when their goal is met, so their history leaves resume.\"",
   "real": "the live board of this repo (this container's copy of the Artifact board): `kit.py resume --role orchestrator --full` before and after, sizes, and the list of trains that close (computed with a dry writer: the closes themselves are written by the orchestrator's next resume, a part never writes other trains' records)",
-  "updated_at": "2026-12-04T07:55:12Z"
+  "updated_at": "2026-12-04T08:19:25Z"
  },
  "kind": "bug",
  "landed": "f07084adec6931f03030e458d6f304a2cb0f043f",
@@ -209,7 +217,7 @@
  "task": "Goal (the owner, 2026-12-04, in chat): resume is a bird's-eye view, and the orchestrator looks up what it needs just in time, like a board search, before it answers or acts. Trains close when their goal is met, so their history leaves resume.\n\nWhat happened (sources):\n- Resume printed 54 KB for orchestrator 3. 24 KB of that was the \"Found so far\" lists of finished steps on 9 trains. Measured on this container's `kit.py resume --role orchestrator --full`.\n- Resume flagged 7 trains as \"several goals / close it\" (board-data open 11 days, memory 19 steps against a limit of 12, runners, takeover, reviews, map, green-main). No orchestrator closed them: closing is manual (`kit.py trains close`), and resume only prints a hint.\n- The zoom design (overview of a train, then the current step and its neighbours) exists in `kit.py train --zoom` (scripts/kit.py train_context) and dates from commit 5607f6a7 (24 Nov, \"three depths\"). Resume never calls it.\n- The same day, orchestrator 3 acted on post fields it never looked up against git (CN1, GT1 relaunched; review CR-train-board-data-12 started a second time) instead of searching the board and git just in time.\n\nThe owner's design this must fit:\n- The orchestrator looks up the information it needs before answering anything (just in time, a board search), and starts parts with a goal.\n- The part reads the goal and the sources, files and information that gave birth to it, then writes the intent and the substeps before it starts.\n\nSources to read: scripts/kit.py (resume, train_context, trains_close, the \"Trains that are several goals\" block), .claude/skills/memory/SKILL.md, the memory and enforced-memory trains (M5 delta resume, EM3), this post's comments.\n",
  "title": "Resume is a bird's-eye view; the rest is looked up just in time; trains close by themselves",
  "train": "lean-resume",
- "updated_at": "2026-12-04T08:16:15Z",
+ "updated_at": "2026-12-04T08:19:33Z",
  "verdict": "Yes, after your redirect: the six findings are fixed. Resume is an overview, only finished trains close themselves and the page shows it, a landed step cannot be relaunched, and a test bounds the resume's size.",
  "work_branch": "orch3-session-01AE1HGm6",
  "working_by": ""
