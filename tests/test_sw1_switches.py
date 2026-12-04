@@ -398,7 +398,10 @@ def parser_commands():
             kit.main(["commands"])
         except SystemExit:
             pass
-    cap["usage"] = None                       # kit.py hands `usage` to usage.py before its parser
+    # kit.py hands some commands on before its parser (`usage` to usage.py, CN1's `batch` to canary.py): the same
+    # source reader done uses (parser_commands_src) counts each `argv[0] == "x"` as a command
+    for k, v in kit.parser_commands_src(read(kit.__file__)).items():
+        cap.setdefault(k, v)
     return cap
 
 
