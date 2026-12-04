@@ -94,6 +94,14 @@
     "test:tests/test_sw3_memory_sweep.py"
    ],
    "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  },
+  {
+   "ask": "R18: a size a session reads in one call is the measured tool cap (30,000 characters inline; over it, a 2,000-character preview and a file), never a picked number; no resume bar exceeds it",
+   "read": [
+    "text:scripts/kit.py::TOOL_OUTPUT_FITS_CHARS = 30000",
+    "test:tests/test_cu1_one_pass.py::R18Measured"
+   ],
+   "by": "cu1-one-pass-main-green-again-the-five-live"
   }
  ],
  "pipes": [

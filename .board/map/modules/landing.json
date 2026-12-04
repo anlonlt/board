@@ -21,7 +21,8 @@
   "tests/test_g2_goal_review.py",
   "tests/test_g2f_cl89_redo_board.py",
   "tests/test_landing.py",
-  "tests/test_sw1_switches.py"
+  "tests/test_sw1_switches.py",
+  "tests/test_cu1_one_pass.py"
  ],
  "entries": [
   {
@@ -85,6 +86,15 @@
     "test:tests/test_sw1_switches.py"
    ],
    "by": "sw1-switched-behaviours-reach-every-text-hoo"
+  },
+  {
+   "ask": "CU1: a loop row keeps its loop cause (redo_classify), loop_report hands a loop cause hit twice on, and `kit.py redo link` names the step that covers a cause the log counts",
+   "read": [
+    "scripts/kit.py::redo_link",
+    "scripts/kit.py::redo_classify",
+    "test:tests/test_cu1_one_pass.py::I2LoopCauses"
+   ],
+   "by": "cu1-one-pass-main-green-again-the-five-live"
   }
  ],
  "pipes": [
@@ -137,6 +147,11 @@
    "cause": "each place restated the mode or its default instead of asking one function; no test reached every mode",
    "guard": "test:tests/test_sw1_switches.py",
    "by": "sw1-switched-behaviours-reach-every-text-hoo"
+  },
+  {
+   "symptom": "CL89's goal says loop causes have no step although the loop guard reported them",
+   "cause": "redo_classify re-read a loop row's quoted refusal into another kind, so redo_raise never saw the loop cause",
+   "guard": "test:tests/test_cu1_one_pass.py::I2LoopCauses"
   }
  ],
  "known_false": []
