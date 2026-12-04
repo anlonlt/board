@@ -1,5 +1,5 @@
 {
- "body": "1. kit.py loop started the board on :8766 though --board-url named another: use the given board. 2. The 'trunk merged 3 times' rule was never run on a real project (shallow clone): test it on a history with real trunk merges.",
+ "body": "kit.py loop: a named --board-url is the only board touched; trunk-chase rule run on this repo's real merges",
  "branch": "lg2",
  "checkpoint": {
   "at": "2026-12-04T12:27:33Z",
@@ -9,9 +9,76 @@
  },
  "column": "info",
  "created_at": "2026-12-04T12:12:26Z",
+ "first_resume": {
+  "alarms": [],
+  "at": "2026-12-04T12:29:42Z",
+  "bytes": 13402
+ },
  "from": "orchestrator",
  "held": null,
  "held_prev_status": null,
+ "intent": {
+  "at": "2026-12-04T12:31:12Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "`kit.py loop <post> --board-url X` with X up writes the loop (report and --decide) on X only, and starts no other board"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "--board-url X down: loop says it cannot write X and nothing else happens: the config's board is not started, the checkpoint stamp does not fall back to the config's board"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "no --board-url: the config's board is still started when down (the web session's own board, unchanged)"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the trunk-chase rule on this repo's real git: a branch that itself merged the trunk twice (lg1: 7847e4a9, bb3c8084) counts 2; a branch cut from a main full of other branches' merges (this session's start, 072fb69c) counts 0"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": "landing between rounds is the merge reaching its goal, not a chase; the relaunch kind catches a step relaunched again and again",
+    "outside": true,
+    "text": "a branch that landed on main between two of its own trunk merges: its landed merges are on main and stop counting, so a chase that lands each round is undercounted"
+   },
+   {
+    "goal": true,
+    "id": "I6",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the rule on real history, this repo's own merges of 2026-12-04 (sw1, lg1, red-*): the false stop this session hit (3 counted) reads 0 at its real commit"
+   }
+  ],
+  "found": [
+   "the goal came from LG1's real_project on Harmonize (orchestrator helper, 12:15Z): loop auto-started :8766, and trunk_merges() read 0 there only because the clone was shallow",
+   "measured on this repo's real commits (window 600 min): the old rule counts 8 trunk merges at 072fb69c (this session's start, which merged the trunk 0 times) and 7 at bb3c8084 (lg1, really 2); the rule on lg2 (89b89dc4) counts 0 and 2. This session was itself stopped by the old rule at 12:27Z (3 counted, 0 real)",
+   "the --board-url leak is _ensure_local_board: a named board that does not answer makes it start the config's board (web_takeover.start_board, its own port), and checkpoint's stamp then falls back to board_cli on the config's board; the same helper serves artifact_post and artifact_ingest, so every command with --board-url had the leak",
+   "a reviewer would ask that a down --board-url is a clear refusal, not a silent write elsewhere (tested, I2), and that the installed .kit copies match their sources (kit.py, hooks/kit_loop.py)"
+  ],
+  "goal": "\"kit.py loop started the board on :8766 though --board-url named another: use the given board. The 'trunk merged 3 times' rule was never run on a real project (shallow clone): test it on a history with real trunk merges.\" Train autonomy: \"loops ... caught and fixed by themselves, the owner asked only for decisions\".",
+  "real": "this repo's own git history (real trunk merges of 2026-12-04; the clone is shallow at depth 50 but holds them); Harmonize's real-project rerun is the orchestrator's (a launched web part never attaches a repo)",
+  "rules": [
+   "AGENTS.md: run scripts/run_all_tests.py before committing, --all before a push or merge, 0 failed",
+   "AGENTS.md: never overwrite a non-empty _dashboard (untouched here)",
+   "prompt step 0: a change for one platform names its PLATFORM_RULES row (none here: the fix holds on every platform)"
+  ],
+  "updated_at": "2026-12-04T12:31:12Z"
+ },
  "kind": "bug",
  "launched_at": "2026-12-04T12:26:39Z",
  "loop": {
@@ -19,14 +86,15 @@
   "checkpoint": {
    "branch": "lg2"
   },
-  "decision": "pending",
+  "decided_at": "2026-12-04T12:29:35Z",
+  "decision": "continue",
   "evidence": [
    "merge of the trunk at 11:45",
    "merge of the trunk at 11:56",
    "merge of the trunk at 12:07"
   ],
   "kind": "trunk chase",
-  "note": "FALSE STOP, the bug this step fixes: the 3 merges (0117c6b4 into sw1 11:45, 89f62f85/dc77fe3c into red-* 11:56, 97006c4a/2e06209a into red-* 12:07) are other branches' merges already on main, inherited by lg2 when it was cut from main; lg2 itself merged the trunk 0 times. The fix (count only merges not on the trunk) is on origin/lg2 at 89b89dc4 with tests, but the installed .kit/hooks copy here is the old one, so the guard blocks this session. Decide: release the stop (or land 89b89dc4 first) and relaunch LG2 to finish piece 1 (--board-url) and the real-history test.",
+  "note": "",
   "session": "c5409975-d88d-5dd6-8b2e-809f58e2a1dd",
   "why": "the trunk merged into this branch 3 times in 22 min"
  },
@@ -41,11 +109,12 @@
  "sources": [
   "real-project run of LG1 on anlonlt/harmonize, 2026-12-04"
  ],
+ "started_at": "2026-12-04T12:30:41Z",
  "status": "in progress",
  "task": "1. kit.py loop started the board on :8766 though --board-url named another: use the given board. 2. The 'trunk merged 3 times' rule was never run on a real project (shallow clone): test it on a history with real trunk merges.",
  "title": "kit.py loop honours --board-url and the trunk-chase rule is tested on real history",
  "train": "autonomy",
- "updated_at": "2026-12-04T12:27:33Z",
+ "updated_at": "2026-12-04T12:31:31Z",
  "work_branch": "main",
  "working_by": "owner"
 }
