@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T11:12:49Z",
+ "created_at": "2026-12-04T11:12:52Z",
  "rows": [
   {
    "also": [],
@@ -126,6 +126,22 @@
   {
    "also": [],
    "children": [
+    "SW1",
+    "SW2",
+    "SW3",
+    "q-two-autonomy-settings-do-nothing-wire-th"
+   ],
+   "parent": "",
+   "part": "P-no-sleeping-work",
+   "post": "q-two-autonomy-settings-do-nothing-wire-th",
+   "prompt": "",
+   "session": "",
+   "state": "you",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [
     "R1",
     "R0"
    ],
@@ -239,7 +255,7 @@
    "post": "qu1-the-queue-orders-and-runs-steps-by-map-m",
    "prompt": "",
    "session": "",
-   "state": "running",
+   "state": "idle",
    "store": []
   },
   {
@@ -369,21 +385,6 @@
    "prompt": "",
    "session": "",
    "state": "idle",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [
-    "SW1",
-    "SW2",
-    "SW3"
-   ],
-   "parent": "",
-   "part": "P-no-sleeping-work",
-   "post": "sw1-switched-behaviours-reach-every-text-hoo",
-   "prompt": "",
-   "session": "",
-   "state": "running",
    "store": []
   },
   {
@@ -2301,8 +2302,8 @@
    "part": "QU1",
    "post": "qu1-the-queue-orders-and-runs-steps-by-map-m",
    "prompt": "",
-   "session": "session_01AE1HGjAaYhReW1ybgHowaC",
-   "state": "running",
+   "session": "",
+   "state": "idle",
    "store": []
   },
   {
@@ -2319,6 +2320,17 @@
   {
    "also": [],
    "children": [],
+   "parent": "P-no-sleeping-work",
+   "part": "q-two-autonomy-settings-do-nothing-wire-th",
+   "post": "q-two-autonomy-settings-do-nothing-wire-th",
+   "prompt": "",
+   "session": "",
+   "state": "you",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
    "parent": "P-green-main",
    "part": "RED-LR1-LEAN-RESUME",
    "post": "red-lr1-lean-red-on-main-tests-test-lr1-lean-resume-p",
@@ -2329,5 +2341,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T11:12:49Z"
+ "updated_at": "2026-12-04T11:12:52Z"
 }
