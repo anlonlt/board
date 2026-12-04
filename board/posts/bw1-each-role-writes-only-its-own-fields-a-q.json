@@ -111,7 +111,7 @@
   },
   {
    "n": 3,
-   "status": "open",
+   "status": "done",
    "title": "A session sends only comments it wrote; a refused create is never resent"
   }
  ],
