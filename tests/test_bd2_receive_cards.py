@@ -39,6 +39,27 @@ def post(i, at="2026-12-04T10:00:00Z", **kw):
     return d
 
 
+def real_mirror():
+    """This repo's real board, as its board-mirror worktree holds it: (worktree, {post id: doc}) read here, in the test."""
+    cfg = json.loads((ROOT / ".kit" / "config.json").read_text(encoding="utf-8"))
+    wt = (ROOT / ((cfg.get("mirror") or {}).get("path") or "../board-board-mirror")).resolve()
+    posts = {}
+    for f in sorted((wt / "board" / "posts").glob("*.json")):
+        with open(f, encoding="utf-8") as fh:
+            posts[f.stem] = json.load(fh)
+    return wt, posts
+
+
+def real_remote(tmp, test):
+    wt, posts = real_mirror()
+    if len(posts) < 50:
+        test.skipTest("no real board-mirror worktree here")
+    remote = Path(tmp) / "remote.git"
+    git(tmp, "init", "-q", "--bare", "-b", "board-mirror", str(remote))
+    git(remote, "fetch", "-q", str(wt), "HEAD:refs/heads/board-mirror")
+    return remote, posts
+
+
 class Mirror:
     """A bare remote holding a board-mirror branch, a writer clone, and a project clone a server is seeded from."""
 
@@ -222,14 +243,8 @@ class TestRedoKind(unittest.TestCase):
 
 class TestRealMirror(unittest.TestCase):
     def test_I8_receive_into_a_fresh_server_seeded_from_this_repo_s_real_mirror(self):
-        ref = "origin/board-mirror"
-        if subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--verify", "--quiet", ref],
-                          capture_output=True).returncode != 0:
-            self.skipTest("no board-mirror in this checkout")
         with tempfile.TemporaryDirectory() as tmp:
-            remote = Path(tmp) / "remote.git"
-            git(tmp, "init", "-q", "--bare", "-b", "board-mirror", str(remote))
-            git(remote, "fetch", "-q", str(ROOT), "refs/remotes/" + ref + ":refs/heads/board-mirror")
+            remote, posts = real_remote(tmp, self)
             m = Mirror.__new__(Mirror)
             m.tmp, m.remote, m.server = Path(tmp), remote, None
             try:
@@ -237,18 +252,15 @@ class TestRealMirror(unittest.TestCase):
                 self.assertGreater(m.seeded["imported"], 100)
                 res = m.receive()
                 self.assertEqual(res["status"], "received", res)
+                for pid, doc in posts.items():          # every real post is on the server as git has it
+                    if pid not in kit.DERIVED_CARDS and not doc.get("removed"):
+                        self.assertEqual(m.doc("posts", pid)["data"], doc, pid)
             finally:
                 m.stop()
 
     def test_stress_I8_real_mirror_then_a_newer_card_and_posts_arrive_on_the_rebuilt_server(self):
-        ref = "origin/board-mirror"
-        if subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--verify", "--quiet", ref],
-                          capture_output=True).returncode != 0:
-            self.skipTest("no board-mirror in this checkout")
         with tempfile.TemporaryDirectory() as tmp:
-            remote = Path(tmp) / "remote.git"
-            git(tmp, "init", "-q", "--bare", "-b", "board-mirror", str(remote))
-            git(remote, "fetch", "-q", str(ROOT), "refs/remotes/" + ref + ":refs/heads/board-mirror")
+            remote, posts = real_remote(tmp, self)
             m = Mirror.__new__(Mirror)
             m.tmp, m.remote, m.server = Path(tmp), remote, None
             m.w = Path(tmp) / "writer"
@@ -257,11 +269,11 @@ class TestRealMirror(unittest.TestCase):
                 m.start()
                 self.assertEqual(m.receive()["status"], "received")
                 m.put_local("posts", "zz-local", post("zz-local", at="2099-01-01T00:00:00Z"))   # the server rebuilds again
-                real = json.loads((m.w / "board" / "posts" / "_dashboard.json").read_text(encoding="utf-8"))
-                newer = dict(real, updated_at="2099-01-02T00:00:00Z")
+                newer = dict(posts["_dashboard"], updated_at="2099-01-02T00:00:00Z")           # the real card, newer
                 m.commit({"posts/a-bd2-new": post("a-bd2-new", at="2099-01-02T00:00:00Z"), "posts/_dashboard": newer})
                 self.assertEqual(m.receive()["status"], "received")
                 self.assertEqual(m.doc("posts", "_dashboard")["data"], newer)
+                self.assertEqual(m.doc("posts", "a-bd2-new")["data"]["title"], "Step a-bd2-new")
             finally:
                 m.stop()
 
