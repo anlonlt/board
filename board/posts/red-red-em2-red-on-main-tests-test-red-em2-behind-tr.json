@@ -1,0 +1,20 @@
+{
+ "body": "Goal: `tests/test_red_em2_behind_trunk.py` fails on main at 3903d145e, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
+ "column": "info",
+ "created_at": "2026-12-04T12:30:37Z",
+ "damage": "tests/test_red_em2_behind_trunk.py is red on main (found by a test run, CL85)",
+ "from": "orchestrator",
+ "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
+ "kind": "bug",
+ "part": "RED-RED-EM2-BEHIND-TRUNK",
+ "planned_by": "orchestrator",
+ "red_main_commit": "3903d145e5fad7ecb93ad570291433595b6d4096",
+ "red_on_main": "tests/test_red_em2_behind_trunk.py",
+ "repo": "anlonlt/board",
+ "status": "planned",
+ "task": "Goal: `tests/test_red_em2_behind_trunk.py` fails on main at 3903d145e, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
+ "title": "Red on main: tests/test_red_em2_behind_trunk.py",
+ "train": "green-main",
+ "updated_at": "2026-12-04T12:30:38Z",
+ "work_branch": "cl64"
+}
