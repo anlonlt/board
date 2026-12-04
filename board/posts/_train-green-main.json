@@ -1,13 +1,12 @@
 {
- "closed_at": "2026-12-04T12:03:10Z",
- "closed_by": "resume",
  "column": "info",
  "created_at": "2026-11-29T23:14:38Z",
  "from": "orchestrator",
  "goal": "Main stays green: every suite passes on main, and a failure any session finds there becomes a step at once, without the owner asking",
  "kind": "train",
- "status": "closed",
+ "reopened_at": "2026-12-04T12:08:51Z",
+ "status": "open",
  "title": "Train green-main",
  "train": "green-main",
- "why_closed": "by itself: several goals: 15 steps (at most 12); open 4.5 days (at most 4); its 4 open steps stay, a new goal starts its own train"
+ "why_reopened": "by itself: CL86, CL89, CL92, RED-RESUME-ATTACHED-BOAR-2 open or not judged"
 }
