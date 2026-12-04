@@ -15,14 +15,14 @@
   "10 of 10 tests of this step pass; the full suite: see body"
  ],
  "body": "Reading the redo log code: fault table, the /tmp skip, the push path",
- "branch": "orch6",
+ "branch": "rf1",
  "breaks": "revert 11fdb5a4",
  "check": "python3 -m pytest -v tests/test_rf1_redo_log.py",
  "checkpoint": {
-  "at": "2026-12-04T12:59:07Z",
-  "branch": "orch6",
+  "at": "2026-12-04T12:56:56Z",
+  "branch": "rf1",
   "pushed": true,
-  "sha": "63d5cdc4"
+  "sha": "32d65c12"
  },
  "claimed_at": "2026-12-04T12:55:08Z",
  "column": "info",
@@ -34,7 +34,6 @@
  },
  "from": "orchestrator",
  "handoff": "The orchestrator reruns CL89's dry run on a copy of anlonlt/harmonize under /tmp and writes real_project: expect one row blamed on the kit, and `redo show` listing it. Older rows filed as its own for a board outage are re-filed by `kit.py redo reclassify`.",
- "heartbeat": "2026-12-04T12:59:07Z",
  "held": null,
  "held_prev_status": null,
  "intent": {
@@ -102,17 +101,22 @@
  "kind": "bug",
  "launched_at": "2026-12-04T12:26:51Z",
  "loop": {
-  "at": "2026-12-04T12:59:07Z",
+  "at": "2026-12-04T12:56:56Z",
   "checkpoint": {
-   "branch": "orch6"
+   "branch": "rf1",
+   "pushed": true
   },
-  "decided_at": "2026-12-04T12:59:27Z",
-  "decision": "continue",
-  "evidence": [],
-  "kind": "same refusal",
-  "note": "orch6: cause fixed or evidence stale (trunk merges 11:45-12:07 only); run done once",
-  "session": "",
-  "why": ""
+  "decided_at": "2026-12-04T12:56:25Z",
+  "decision": "pending",
+  "evidence": [
+   "merge of the trunk at 11:45",
+   "merge of the trunk at 11:56",
+   "merge of the trunk at 12:07"
+  ],
+  "kind": "trunk chase",
+  "note": "the 3 merges are 11:45-12:07, none since: run done once",
+  "session": "f18d7ef4-4dfc-5ce2-b982-62f9bd179472",
+  "why": "the trunk merged into this branch 3 times in 22 min"
  },
  "not_checked": [
   "the real Harmonize copy: the orchestrator reruns CL89's dry run there (real_project); here the same sequence ran on the kit copied into a git project under /tmp",
@@ -138,7 +142,7 @@
  "task": "1. redo_fault: the board-down refusal is the kit's fault, not the part's. 2. Under /tmp the redo log wrote nothing and said nothing: detect a test board another way, say when a row is skipped. 3. Refused pushes no longer reach the log since 854a059d: log push redos where pushes now fail, or drop that cause.",
  "title": "The redo log blames the right side and never goes silent",
  "train": "redo-log",
- "updated_at": "2026-12-04T12:59:07Z",
+ "updated_at": "2026-12-04T12:56:56Z",
  "verdict": "Fixed all three: a board outage is the kit's fault, the redo log writes under /tmp and names every skip, and refused pushes reach the log from the stop hook and the end of a session.",
  "work_branch": "main",
  "working_by": "owner"
