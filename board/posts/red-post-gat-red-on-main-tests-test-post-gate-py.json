@@ -1,0 +1,20 @@
+{
+ "body": "Goal: `tests/test_post_gate.py` fails on main at 762cb756e, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
+ "column": "info",
+ "created_at": "2026-12-04T08:06:41Z",
+ "damage": "tests/test_post_gate.py is red on main (found by a test run, CL85)",
+ "from": "orchestrator",
+ "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
+ "kind": "bug",
+ "part": "RED-POST-GATE",
+ "planned_by": "orchestrator",
+ "red_main_commit": "762cb756e8b6d9da1b6e3f3b66b5fabf9047195a",
+ "red_on_main": "tests/test_post_gate.py",
+ "repo": "anlonlt/board",
+ "status": "planned",
+ "task": "Goal: `tests/test_post_gate.py` fails on main at 762cb756e, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
+ "title": "Red on main: tests/test_post_gate.py",
+ "train": "green-main",
+ "updated_at": "2026-12-04T08:06:42Z",
+ "work_branch": "gate-every-prompt-step"
+}
