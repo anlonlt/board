@@ -92,6 +92,9 @@
  "red_main_commit": "c0ab8941183baaf72e935f052274244a7d818df4",
  "red_on_main": "tests/test_lr1_lean_resume.py",
  "repo": "anlonlt/board",
+ "review_orchestrator": "session_01AE1HGgpYErB55ah9WMB1fz",
+ "review_orchestrator_device": "web",
+ "review_orchestrator_name": "session_01AE1HGgpYErB55ah9WMB1fz",
  "runner": "claude-web",
  "session_id": "session_01AE1HGgzVXDCaXSX8HTsjVM",
  "started_at": "2026-12-04T11:14:20Z",
@@ -99,7 +102,7 @@
  "task": "Goal: `tests/test_lr1_lean_resume.py` fails on main at c0ab89411, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_lr1_lean_resume.py",
  "train": "green-main",
- "updated_at": "2026-12-04T11:18:36Z",
+ "updated_at": "2026-12-04T11:27:11Z",
  "work_branch": "red-resume-attached-boar",
  "working_by": "owner"
 }

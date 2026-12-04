@@ -141,7 +141,7 @@
   "updated_at": "2026-12-04T11:08:42Z"
  },
  "kind": "feature",
- "launched_at": "2026-12-04T11:06:00Z",
+ "launched_at": "2026-12-04T11:15:02Z",
  "not_checked": [
   "the concurrency cap per device: unchanged code (launch), not re-measured here",
   "the real-project run on Harmonize: the orchestrator's on the web; this change touches no hook, install, compact or resume code",
