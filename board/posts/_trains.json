@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T11:43:54Z",
+ "created_at": "2026-12-04T11:44:41Z",
  "rows": [
   {
    "also": [],
@@ -339,8 +339,8 @@
     "RED-CL16-BOARD-IN-GIT-2",
     "RED-RESUME-ATTACHED-BOAR",
     "RED-LR1-LEAN-RESUME",
-    "RED-RESUME-ATTACHED-BOAR-2",
-    "RED-EM2-LEDGER-CHECKS-2"
+    "RED-EM2-LEDGER-CHECKS-2",
+    "RED-RESUME-ATTACHED-BOAR-2"
    ],
    "parent": "",
    "part": "P-green-main",
@@ -2393,8 +2393,8 @@
    "also": [],
    "children": [],
    "parent": "P-green-main",
-   "part": "RED-RESUME-ATTACHED-BOAR-2",
-   "post": "red-resume-a-red-on-main-tests-test-resume-attached-b-2",
+   "part": "RED-EM2-LEDGER-CHECKS-2",
+   "post": "red-em2-ledg-red-on-main-tests-test-em2-ledger-checks-2",
    "prompt": "",
    "session": "",
    "state": "held",
@@ -2404,14 +2404,14 @@
    "also": [],
    "children": [],
    "parent": "P-green-main",
-   "part": "RED-EM2-LEDGER-CHECKS-2",
-   "post": "red-em2-ledg-red-on-main-tests-test-em2-ledger-checks-2",
+   "part": "RED-RESUME-ATTACHED-BOAR-2",
+   "post": "red-resume-a-red-on-main-tests-test-resume-attached-b-2",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "idle",
    "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T11:43:54Z"
+ "updated_at": "2026-12-04T11:44:41Z"
 }
