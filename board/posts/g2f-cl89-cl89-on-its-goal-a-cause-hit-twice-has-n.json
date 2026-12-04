@@ -1,10 +1,67 @@
 {
- "body": "G2 goal test (scripts/review/g2_goal_tests.py): CL89 does not meet its goal on real data.\n\nGoal: \"Isn't that literally a fucking failure if a session needs to redo stuff and waste tokens\": every redo logged with its cause, a cause seen twice becomes a step\nTest: origin/main's redo log, its causes counted, each one hit twice looked up on the live board\nData: 12 redo rows on main, 4 causes hit twice or more; 0 have their step on the board, 4 do not (another step: conflict with the trunk x4 -> rd-conflict-redo-twice-another-step-conflict-with-th missing; another step: the batch was refused because a document x3; the kit: relaunch: the part s session ended before done x2; the orchestrator: stale board copy x2 -> rd-stale-boa-redo-twice-the-orchestrator-stale-board missing); 3 of 12 rows file a refused board write under another cause\nVerdict: does not\n\nFix: a cause hit twice has no step on the board (made on a web part's local copy only), and refused board writes are filed as conflicts with the trunk. Done when `python3 scripts/review/g2_goal_tests.py` says works for CL89.",
+ "body": "Reading the redo log: 4 repeated causes point at rd-* steps that never reached the board; 3 refused board writes filed as trunk conflicts",
+ "branch": "g2f-cl89",
+ "checkpoint": {
+  "at": "2026-12-04T01:52:26Z",
+  "branch": "g2f-cl89",
+  "pushed": true,
+  "sha": "563b40b3"
+ },
  "column": "info",
  "created_at": "2026-12-01T21:51:08Z",
  "differs": "None of them: it builds on CL89 (the redo log), and makes a cause hit twice reach the live board as a step instead of a web part's local copy, and stops refused board writes being filed as conflicts with the trunk.",
+ "first_resume": {
+  "alarms": [],
+  "at": "2026-12-04T01:47:08Z",
+  "bytes": 17942
+ },
  "from": "orchestrator",
+ "intent": {
+  "at": "2026-12-04T01:48:03Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a cause hit twice whose mark points at a step that is not on the board (made on a lost local copy) is raised again and handed to a step that is on the board"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a refused board write (a batch or update refused because a document changed there) is filed as its own kind, never as a conflict with the trunk, both for new refusals and for the rows already logged"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a cause already handed to a step that is on the board is not handed again (no piece twice, no third redo row turned into noise)"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": "the mark counts the step being on the board, the piece itself waits for that post's next send",
+    "outside": true,
+    "text": "the handed piece reaches the live Artifact board only when that step's post is next sent (a part pushes only its own post, CL59)"
+   },
+   {
+    "goal": true,
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "on this repo's real redo log, every cause hit twice has a step on the board and no refused board write is filed under another kind"
+   }
+  ],
+  "goal": "\"Isn't that literally a fucking failure if a session needs to redo stuff and waste tokens\": every redo logged with its cause, a cause seen twice becomes a step",
+  "real": "this repo's .board/memory/redo log and the live board copy read this session (150 posts)",
+  "updated_at": "2026-12-04T01:48:03Z"
+ },
  "kept_on_train": "a G2 fix step goes on the train of the step it repairs",
+ "launched_at": "2026-12-04T01:46:31Z",
  "not_after": {
   "steps": [
    "CL89",
@@ -12,13 +69,20 @@
   ],
   "why": "G2's fix steps each repair one landed step"
  },
+ "orchestrator": "session_01AE1HGjUyLkL3kxmkpQWaJz",
+ "orchestrator_device": "web",
+ "orchestrator_name": "session_01AE1HGjUyLkL3kxmkpQWaJz",
  "part": "G2F-CL89",
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
- "status": "planned",
+ "runner": "claude-web",
+ "session_id": "session_01AE1HGiCeYgCu1eNoYtQhDc",
+ "started_at": "2026-12-04T01:47:56Z",
+ "status": "in progress",
  "task": "G2 goal test (scripts/review/g2_goal_tests.py): CL89 does not meet its goal on real data.\n\nGoal: \"Isn't that literally a fucking failure if a session needs to redo stuff and waste tokens\": every redo logged with its cause, a cause seen twice becomes a step\nTest: origin/main's redo log, its causes counted, each one hit twice looked up on the live board\nData: 12 redo rows on main, 4 causes hit twice or more; 0 have their step on the board, 4 do not (another step: conflict with the trunk x4 -> rd-conflict-redo-twice-another-step-conflict-with-th missing; another step: the batch was refused because a document x3; the kit: relaunch: the part s session ended before done x2; the orchestrator: stale board copy x2 -> rd-stale-boa-redo-twice-the-orchestrator-stale-board missing); 3 of 12 rows file a refused board write under another cause\nVerdict: does not\n\nFix: a cause hit twice has no step on the board (made on a web part's local copy only), and refused board writes are filed as conflicts with the trunk. Done when `python3 scripts/review/g2_goal_tests.py` says works for CL89.",
  "title": "CL89 on its goal: a cause hit twice has no step on the board (made on a web part's local copy only), and ref",
  "train": "green-main",
- "updated_at": "2026-12-04T01:45:46Z",
- "work_branch": "g2"
+ "updated_at": "2026-12-04T01:52:26Z",
+ "work_branch": "g2",
+ "working_by": "owner"
 }
