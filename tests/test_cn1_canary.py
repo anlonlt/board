@@ -272,6 +272,47 @@ class TestI5Guard(unittest.TestCase):
                   "seq 3 | xargs -n1 sh -c 'echo $0'"]:
             self.assertIsNone(kit_guard.batch_refusal(c), c)
 
+    # CN1 review 2: every shape its script tried, as one table (refused / let through)
+    REVIEW2_REFUSE = [
+        "seq 3 | xargs -P 4 -n 1 claude -p",
+        "seq 3 | xargs -n1 -I {} claude -p {}",
+        "xargs -a list -n1 claude -p",
+        "seq 3 | xargs -n1 -I{} env FOO=1 claude -p {}",
+        "bash -lc 'for i in 1 2 3; do claude -p x; done'",
+        "while read q; do claude -p \"$q\"; done < qs",
+        "parallel claude -p ::: a b c d",
+        "for i in 1 2 3; do (claude -p x &); done",
+        "python3 -I .kit/kit.py batch run x.json && for i in 1 2 3 4; do claude -p x; done",
+        "claude -p a & claude -p b & claude -p c & claude -p d & wait",
+        "for i in $(seq 5); do command claude -p x; done",
+        "for i in 1 2; do nohup claude -p x & done",
+        "until false; do claude --print x; done",
+        "for i in 1 2 3; do ~/.local/bin/claude -p x; done",
+    ]
+    REVIEW2_ALLOW = ["claude -p hi", "grep -rn 'claude -p' docs | head", "for f in *.md; do wc -l $f; done",
+                     "python3 -I .kit/kit.py batch run items.json"]
+
+    def test_I5_separated_option_values_env_after_xargs_and_combined_shell_flags_are_refused(self):
+        for c in self.REVIEW2_REFUSE[:5]:                     # the five that got through on 8c07cc98e
+            self.assertTrue(kit_guard.batch_refusal(c), c)
+
+    def test_I5_the_review_s_whole_table_of_shapes(self):
+        for c in self.REVIEW2_REFUSE:
+            self.assertTrue(kit_guard.batch_refusal(c), c)
+        for c in self.REVIEW2_ALLOW:
+            self.assertIsNone(kit_guard.batch_refusal(c), c)
+
+    def test_stress_I5_each_command_s_own_option_arity(self):
+        # parallel -k takes no value (the next word is the command), timeout -k does; -ec/-xc are -c too
+        for c in ["cat qs | parallel -k claude -p {}", "seq 3 | parallel -j 4 -k claude -p",
+                  "for i in 1 2; do timeout -k 5 600 claude -p x; done", "for i in 1 2; do nice -n 5 claude -p x; done",
+                  "seq 3 | xargs --max-procs 4 -L 1 env -u X A=1 claude -p", "sh -ec 'while true; do claude -p x; done'",
+                  "seq 3 | xargs -P 2 -I % /bin/sh -xc 'claude -p %'"]:
+            self.assertTrue(kit_guard.batch_refusal(c), c)
+        for c in ["timeout -k 5 600 claude -p x", "sudo -u bob claude -p x", "seq 3 | xargs -P 4 -n 1 echo claude -p",
+                  "bash -lc 'claude -p once'", "seq 3 | xargs -n 1 sh -c 'echo $0'"]:
+            self.assertIsNone(kit_guard.batch_refusal(c), c)
+
     def test_I5_a_fourth_sub_agent_in_one_burst_is_refused_without_a_canary(self):
         d = tempfile.mkdtemp(prefix="cn1_burst_")
         self.addCleanup(shutil.rmtree, d, ignore_errors=True)

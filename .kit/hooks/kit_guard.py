@@ -289,19 +289,53 @@ def _base(word: str) -> str:
     return word.rsplit("/", 1)[-1]
 
 
-def _headless(words: list[str]) -> bool:
-    """True when these words start a headless agent session: `claude -p|--print`, `agy -p|--print|--prompt`, also
-    through `npx|bunx [...]claude-code`."""
+# options of a fan-out (xargs, parallel) or a wrapper that take their value as the next word (CN1 review 2: `-P 4`)
+VALUE_OPTS = {
+    "xargs": {"-P", "-n", "-I", "-a", "-L", "-s", "-d", "-E", "--max-procs", "--max-args", "--arg-file", "--delimiter",
+              "--eof", "--max-lines", "--max-chars", "--process-slot-var"},
+    "parallel": {"-P", "-n", "-N", "-I", "-a", "-j", "-S", "-C", "-d", "-E", "--jobs", "--max-args", "--arg-file",
+                 "--sshlogin", "--colsep", "--delimiter", "--joblog", "--results", "--timeout", "--delay"},
+    "timeout": {"-s", "-k", "--signal", "--kill-after"},
+    "nice": {"-n", "--adjustment"},
+    "stdbuf": {"-i", "-o", "-e", "--input", "--output", "--error"},
+    "sudo": {"-u", "-g", "-C", "-D", "-h", "-p", "-r", "-t", "-U", "--user", "--group"},
+    "env": {"-u", "-C", "-S", "--unset", "--chdir", "--split-string"},
+}
+SHELL_C = re.compile(r"^-[A-Za-z]*c$")             # -c, -lc, -ec, -xc: the next word is the command
+
+
+def _assign(word: str) -> bool:
+    return "=" in word and not word.startswith("-") and word.split("=")[0].isidentifier()
+
+
+def _command_words(words: list[str]) -> list[str]:
+    """The words of the command a line really runs: past `do`/`then`, VAR=x, env/sudo/nohup..., and past xargs,
+    parallel, timeout, nice, stdbuf with their options and the options' values (`xargs -P 4 -n 1 env A=1 claude`)."""
     w = list(words)
     while w and w[0] in LEAD:
         w = w[1:]
-    w = strip_prefix(w)
-    while w and _base(w[0]) in FANOUT | {"timeout", "nice", "stdbuf"}:
-        lead, w = _base(w[0]), w[1:]
-        while w and w[0].startswith("-"):
+    while True:
+        before = w
+        while w and _assign(w[0]):
             w = w[1:]
-        if lead == "timeout" and w and re.match(r"^\d+[smhd]?$", w[0]):
-            w = w[1:]
+        if w and (_base(w[0]) in FANOUT | {"timeout", "nice", "stdbuf"} or w[0] in WRAPPERS):
+            lead, w = _base(w[0]), w[1:]
+            while w and w[0].startswith("-") and w[0] not in ("--",):
+                opt, w = w[0], w[1:]
+                if opt in VALUE_OPTS.get(lead, ()) and w:
+                    w = w[1:]
+            if w and w[0] == "--":
+                w = w[1:]
+            if lead == "timeout" and w and re.match(r"^\d+(\.\d+)?[smhd]?$", w[0]):
+                w = w[1:]
+        if w == before:
+            return w
+
+
+def _headless(words: list[str]) -> bool:
+    """True when these words start a headless agent session: `claude -p|--print`, `agy -p|--print|--prompt`, also
+    through `npx|bunx [...]claude-code`."""
+    w = _command_words(words)
     if w and _base(w[0]) in ("npx", "bunx", "pnpx"):
         w = [x for x in w[1:] if not x.startswith("-") or x in ("-p", "--print", "--prompt")]
         if w and "claude-code" in w[0]:
@@ -336,9 +370,9 @@ def _inner_commands(seg: list[str]):
         b = _base(x)
         if b in FANOUT or x in FIND_EXEC:
             fan = True
-        if b in SHELLS and "-c" in seg[i + 1:]:
-            j = seg.index("-c", i + 1)
-            if j + 1 < len(seg):
+        if b in SHELLS:
+            j = next((k for k in range(i + 1, len(seg)) if SHELL_C.match(seg[k])), None)
+            if j is not None and j + 1 < len(seg):
                 yield seg[j + 1], fan
         if x in FIND_EXEC:
             words = []
