@@ -6084,7 +6084,8 @@ def form(pid, doing="", db_path=None):
     out = []
     if doing:
         prj = "%s-%s" % (_slug(_kit_config().get("project") or "project"), _slug(p.get("part") or pid, 24))
-        ok = _board_write("update", "posts", pid, {"session_id": whoami(prj), "status": "in progress", "body": doing, "started_at": _now_z()})
+        ok = _board_write("update", "posts", pid, {"session_id": whoami(prj), "status": "in progress", "body": doing, "started_at": _now_z(),
+                                                     "heartbeat": _now_z()})
         out.append("post: in progress, yours" if ok else "post: NOT updated (is the board server running?)")
     pieces_file(pid, p)
     path, rel = form_path(pid), os.path.relpath(form_path(pid), ROOT)
@@ -9540,11 +9541,16 @@ def step_holder(pid, p, me=None, people=(), alive=None, saved=None, session=None
                 % (m, pid)) if m is not None and m < 10 else ""
     if alive is not None and sess in alive:
         return "session %s is running on this computer" % sess
+    state, life = session_life(p, alive)                  # CL64: its heartbeat, or the web record of list_sessions
+    if state in ("running", "idle"):
+        return "session %s is on it (%s)" % (sess, life)
+    if state == "not running" and sess.startswith("session_") and (saved is None or saved >= CLAIM_MIN):
+        return ""                            # list_sessions says it failed: continue it or start again
     if saved is None or saved >= CLAIM_MIN:
         if alive is not None and not sess.startswith("session_") and _launch_traces(pid, p):
             return ""                        # it started on this computer and no longer runs: continue or start again
     seen = "no sign of life dated" if quiet is None else "last sign of life %d min ago" % quiet
-    return "session %s is on it (%s)%s" % (sess, seen, ": check it with get_session" if sess.startswith("session_") else "")
+    return "session %s is on it (%s)%s" % (sess, seen, ": check it with list_sessions" if sess.startswith("session_") else "")
 
 
 def _continue_worktree(branch, base):
@@ -9737,6 +9743,10 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
         old = str(post.get("session_id") or "")
         if old and old in (alive or ()):
             return dict(out, ok=False, error="%s's session %s still runs: nothing to continue" % (pid, old))
+        state, life = session_life(post, alive) if old else ("", "")
+        if state in ("running", "idle") and not anyway:   # CL64: a live web part is not relaunched
+            return dict(out, ok=False, error="%s's session %s is alive (%s): nothing to continue; message it instead"
+                                             % (pid, old, life))
         wait = waits_on_owner(pid, post)
         if wait:
             return dict(out, ok=False, error="%s waits on the owner (%s): answer that, then continue it" % (pid, wait))
@@ -10415,6 +10425,113 @@ def _alive_sessions():
     return alive
 
 
+# CL64: whether a part's session is alive, the same answer for resume, the claim guard and launch --continue.
+# `claude agents` lists the sessions of THIS machine: a web part (session_...) is never in it, so on the web that list
+# says nothing about it. Two signs that travel instead: the orchestrator's record of list_sessions (`kit.py sessions
+# record`, under .kit/run, trusted for LIFE_MIN) and the part's own heartbeat on its post (form, sub and checkpoint
+# stamp it: the orchestrator writes updated_at too, so updated_at is no heartbeat).
+LIFE_MIN = 30
+WEB_BUCKETS = {"working": "running", "blocked": "running", "review_ready": "idle", "completed": "idle",
+               "failed": "not running"}
+WEB_CHECK = "web session: check it with list_sessions"
+
+
+def web_sessions_path():
+    return os.path.join(ROOT, ".kit", "run", "web-sessions.json")
+
+
+def sessions_record(text, now=None):
+    """`kit.py sessions record`: list_sessions' JSON as it printed it ({sessions: [...]} or a bare list; each row's id
+    under id or session_id, its status_bucket) -> (rc, message). A paste with no usable row writes nothing."""
+    try:
+        doc = json.loads(text or "")
+    except ValueError as e:
+        return 1, "sessions record: not JSON (%s): nothing written; paste list_sessions' result as it printed it" % e
+    rows = doc.get("sessions", doc.get("data")) if isinstance(doc, dict) else doc
+    if not isinstance(rows, list):
+        return 1, "sessions record: no list of sessions in it (a `sessions` list, or a bare list): nothing written"
+    got, bad = {}, 0
+    for r in rows:
+        sid = str((r or {}).get("id") or (r or {}).get("session_id") or "") if isinstance(r, dict) else ""
+        bucket = str(r.get("status_bucket") or "").strip().lower() if isinstance(r, dict) else ""
+        if not sid.startswith("session_") or bucket not in WEB_BUCKETS:
+            bad += 1
+            continue
+        got[sid] = {"bucket": bucket, "title": str(r.get("title") or "")[:80], "updated_at": str(r.get("updated_at") or "")}
+    if not got:
+        return 1, "sessions record: %d row(s), none with a session_ id and a status_bucket (%s): nothing written" % (
+            bad, "/".join(WEB_BUCKETS))
+    rec = {"at": now or _now_z(), "sessions": got}
+    path = web_sessions_path()
+    try:
+        with open(path, encoding="utf-8") as fh:
+            old = json.load(fh)
+        if _mins_since_at(old.get("at"), rec["at"]) is not None and _mins_since_at(old.get("at"), rec["at"]) < LIFE_MIN:
+            for k, v in (old.get("sessions") or {}).items():        # a second page of the same listing adds to it
+                got.setdefault(k, v)
+    except (OSError, ValueError, AttributeError):
+        pass
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path + ".tmp", "w", encoding="utf-8") as fh:
+        json.dump(rec, fh, ensure_ascii=False, indent=1)
+    os.replace(path + ".tmp", path)
+    n = {}
+    for v in got.values():
+        n[v["bucket"]] = n.get(v["bucket"], 0) + 1
+    return 0, "sessions record: %d web session(s) at %s UTC (%s)%s; resume trusts it for %d min" % (
+        len(got), rec["at"][11:16], ", ".join("%d %s" % (c, b) for b, c in sorted(n.items())),
+        (", %d row(s) skipped" % bad) if bad else "", LIFE_MIN)
+
+
+def _mins_since_at(stamp, now_z):
+    a, b = _utc(str(stamp or "")), _utc(str(now_z or ""))
+    if not a or not b:
+        return None
+    f = "%Y-%m-%dT%H:%M:%SZ"
+    return max(0, int((datetime.strptime(b, f) - datetime.strptime(a, f)).total_seconds() // 60))
+
+
+def web_record(now=None):
+    """The list_sessions record when it is under LIFE_MIN old, else None."""
+    try:
+        with open(web_sessions_path(), encoding="utf-8") as fh:
+            rec = json.load(fh)
+    except (OSError, ValueError):
+        return None
+    age = _mins_since_at(rec.get("at"), now or _now_z()) if isinstance(rec, dict) else None
+    return rec if age is not None and age < LIFE_MIN and isinstance(rec.get("sessions"), dict) else None
+
+
+def heartbeat_mins(p, now=None):
+    """Minutes since the part itself last wrote (its heartbeat, its checkpoint), None: never."""
+    ck = p.get("checkpoint") if isinstance(p.get("checkpoint"), dict) else {}
+    ms = [_mins_since_at(t, now or _now_z()) for t in (p.get("heartbeat"), ck.get("at")) if t]
+    ms = [m for m in ms if m is not None]
+    return min(ms) if ms else None
+
+
+def session_life(p, alive, record=False, now=None):
+    """(state, label) of the post's session: state running | idle | not running | unknown. `record`: the web record
+    (False: read it here). A heartbeat under LIFE_MIN is running whatever the platform; a session_ id is never 'not
+    running' from `claude agents` alone."""
+    sess = str(p.get("session_id") or "").strip()
+    hb = heartbeat_mins(p, now)
+    if hb is not None and hb < LIFE_MIN:
+        return "running", "running: it wrote %d min ago" % hb
+    if alive is not None and sess in alive:
+        return "running", "running"
+    if sess.startswith(("session_", "pending")):
+        rec = web_record(now) if record is False else record
+        row = ((rec or {}).get("sessions") or {}).get(sess)
+        if row:
+            return WEB_BUCKETS.get(row.get("bucket"), "unknown"), "web session %s at %s UTC" % (
+                row.get("bucket"), str(rec.get("at") or "")[11:16])
+        return "unknown", WEB_CHECK
+    if alive is None:
+        return "unknown", "unknown"
+    return "not running", "not running"
+
+
 def _step_work_locations(pid, p):
     """CL44 (item 11): find where a step's work actually lives: matching local/remote branches, last checkpoint commit,
     and any worktree (including agy subagent worktrees) holding uncommitted changes for this step."""
@@ -10545,6 +10662,7 @@ def _train_lines(posts, alive, h="##", board=None):
         trains.setdefault(t, []).append((pid, p))
     out = []
     n_active = 0
+    wrec = web_record()                                   # CL64: list_sessions' record, read once
     for t in sorted(trains):
         nat = lambda v: [int(x) if x.isdigit() else x for x in re.split(r"(\d+)", str(v).lower())]
         steps = sorted(trains[t], key=lambda x: (str(x[1].get("created_at") or ""), nat(x[1].get("part") or x[0])))
@@ -10568,16 +10686,15 @@ def _train_lines(posts, alive, h="##", board=None):
                 continue                                 # what it found is under "Found so far"
             box = step_box(p)
             sess = str(p.get("session_id") or "")
+            state = "unknown"
             if sess:
-                life = "unknown" if alive is None else ("running" if sess in alive else "not running")
-                if life == "unknown" and sess.startswith(("session_", "pending")):
-                    life = "web session: check it with get_session"
+                state, life = session_life(p, alive, record=wrec)          # CL64: never 'not running' for a web part
                 who = " · session %s (%s)" % (sess, life)
             else:
                 who = " · planned, not launched" if st == "planned" else ""
-            if board is None and st in ("planned", "in progress") and not (sess and alive is not None and sess in alive):
+            if board is None and st in ("planned", "in progress") and state not in ("running", "idle"):
                 traces = _launch_traces(pid, p)
-                if traces and not (sess.startswith(("session_", "pending")) and alive is None):
+                if traces and (state == "not running" or not sess.startswith(("session_", "pending"))):
                     who = " · launched, died (%s; no live session)%s" % (", ".join(traces["found"]), (
                         ": uncommitted in %s: %s" % (traces["worktree"], ", ".join(traces["dirty"][:8]))
                         if traces.get("dirty") else ""))
@@ -10587,7 +10704,9 @@ def _train_lines(posts, alive, h="##", board=None):
                 if last:
                     mins = int((datetime.now(timezone.utc) - datetime.strptime(last, "%Y-%m-%dT%H:%M:%SZ")
                                 .replace(tzinfo=timezone.utc)).total_seconds() // 60)
-                    if mins >= 30 and "(not running)" in who:
+                    hb = heartbeat_mins(p)
+                    mins = min(mins, hb) if hb is not None else mins     # CL64: the part's own last write counts
+                    if mins >= 30 and state == "not running":
                         quiet = " · quiet %d min: stalled" % mins
                     elif mins >= 30:
                         quiet = " · quiet %d min: send it a save point (commit and push now)" % mins
@@ -10599,16 +10718,15 @@ def _train_lines(posts, alive, h="##", board=None):
                 loc = _step_location_lines(pid, p)
                 ck = p.get("checkpoint") if isinstance(p.get("checkpoint"), dict) else {}
                 ck_sha = str(ck.get("sha") or "")
-                relaunch = "progress" in st and sess and not sess.startswith("pending") and (
-                    alive is None or sess.startswith("session_") or sess not in alive)
+                relaunch = "progress" in st and sess and not sess.startswith("pending") and state not in ("running", "idle")
                 if relaunch and ck_sha:                  # RED-LR1: the branch tip is the post's checkpoint: said once
                     loc = [ln for ln in loc if not _same_checkpoint(ln, ck_sha)]
                 out.extend(loc)
                 if "progress" in st and sess and not sess.startswith("pending"):
-                    if alive is None or sess.startswith("session_"):        # a web session: only get_session knows
-                        out.extend(relaunch_lines(pid, p, posts, unknown=True))
-                    elif sess not in alive:
+                    if state == "not running":
                         out.extend(relaunch_lines(pid, p, posts))
+                    elif state == "unknown":                     # a web session with no fresh record: ask the platform
+                        out.extend(relaunch_lines(pid, p, posts, unknown=True))
         n_done = len(steps) - len(open_steps)
         if n_done:                                # LR1: a bird's-eye view: the history is looked up when it is needed
             cur = next((x for x in open_steps if step_state(x[1]) == "running"), open_steps[0])
@@ -10619,7 +10737,8 @@ def _train_lines(posts, alive, h="##", board=None):
 
 
 TRAIN_NOTES = ("Each train's history: look it up before you act on that train or answer about it, not now. A web step's "
-               "relaunch line: run it once get_session says its session ended.")
+               "relaunch line: run it once list_sessions says its session failed (record it: `kit.py sessions record`, then resume shows "
+               "each web part by its bucket for 30 min).")
 
 
 def _same_checkpoint(line, sha):
@@ -10970,6 +11089,7 @@ COMMANDS = [
     ("launch and finish", "kit.py link <post> [--hours H]", "the one link an outside AI (a runner card, LMArena, another account's app) gets for a post: its invite, scoped to the post: attach files to it (its drop box) and write its result, first (CL56)"),
     ("read the board", "kit.py sections", "which ## sections the owner opens and folds"),
     ("read the board", "kit.py report / doctor [--fix]", "the board's size, columns, oldest question, missing files / full install, hook parity, conflict & sync health"),
+    ("sessions", "kit.py sessions record [--file F] / show", "CL64: list_sessions' JSON (as it printed it) kept 30 min under .kit/run, so resume shows each web part by its status_bucket instead of 'not running'; show: the record"),
     ("sessions", "kit.py permission-mode", "the mode the kit starts Claude Code sessions in: every check off once he accepted it, else auto"),
     ("read the board", "kit.py portfolio", "every project of this owner and where each stands"),
     ("write the board", "kit.py sub <post> <number>... | \"<piece>\" [--status doing|done|drop] [--why \"...\"]", "a step's pieces by number (the task's numbered lines) or title, lines on its post; done refuses an open one; a piece the task names drops only with --why"),
@@ -12804,7 +12924,8 @@ def subtask(pid, title, status="open", was="", db_path=None, why="", known=False
             return {"error": "%s has 30 pieces: a step that needs more is several steps" % pid}
         else:
             rows.append({"n": max([x["n"] for x in rows] + [0]) + 1, "title": t, "status": status})
-    if rows != _as_list(p.get("subtasks")) and not _board_write("update", "posts", pid, {"subtasks": rows}):
+    beat = {"heartbeat": _now_z()} if status in ("doing", "done") else {}   # CL64: the part marks its own pieces
+    if rows != _as_list(p.get("subtasks")) and not _board_write("update", "posts", pid, dict({"subtasks": rows}, **beat)):
         return {"error": "the board did not take it (is the board server running?)"}
     res = {"post": pid, "done": sum(x["status"] == "done" for x in rows), "of": len([x for x in rows if x["status"] != "dropped"])}
     # CL44 (item 10): auto-checkpoint on the step's own branch when a piece is finished so progress is committed in git.
@@ -12840,7 +12961,7 @@ def checkpoint(post=None, message=None, push=False, quiet=False, on_step_branch=
         if pushed is None and not res.get("committed"):          # a clean tree: is this commit on origin already?
             pushed = _git_run("branch", "-r", "--contains", "HEAD", "--list", "origin/" + res["branch"]).stdout.strip() != ""
         ck = {"branch": res["branch"], "sha": sha, "at": _now_z(), "pushed": bool(pushed)}
-        fields = {"checkpoint": ck, "branch": res["branch"], "updated_at": ck["at"]}
+        fields = {"checkpoint": ck, "branch": res["branch"], "updated_at": ck["at"], "heartbeat": ck["at"]}
         try:
             done = _local_update(url or local_board_url(), _resolve_board_token(token), "posts", post, fields) is not None
         except Exception:
@@ -14037,6 +14158,9 @@ def main(argv=None):
     s.add_argument("post"); s.add_argument("--why", default=""); s.add_argument("--board-url", default=None)
     s.add_argument("--token", default=None); s.add_argument("--json", action="store_true")
     sp.add_parser("permission-mode", help="the permission mode the kit starts Claude Code sessions in")
+    s = sp.add_parser("sessions", help="CL64: `record` list_sessions' JSON (a file, or stdin) so resume shows each web "
+                      "part by its status_bucket for 30 min; `show` the record")
+    s.add_argument("action", choices=["record", "show"]); s.add_argument("--file", default=None)
     s = sp.add_parser("sub", help="a step's pieces, lines on its post: by number or title"); s.add_argument("post"); s.add_argument("title", nargs="+")
     s.add_argument("--why", default="", help="why a piece the task names is dropped"); s.add_argument("--known", action="store_true", help=argparse.SUPPRESS)
     s.add_argument("--status", default="open"); s.add_argument("--was", default="", help="its title until now"); s.add_argument("--db", default=None)
@@ -14392,6 +14516,19 @@ def main(argv=None):
     if a.cmd == "sections":
         print(sections(db_path=a.db))
         return 0
+    if a.cmd == "sessions":
+        if a.action == "show":
+            rec = web_record()
+            print(json.dumps(rec, indent=1) if rec else "no list_sessions record under %d min old: %s" % (LIFE_MIN, WEB_CHECK))
+            return 0
+        try:
+            text = open(a.file, encoding="utf-8").read() if a.file else sys.stdin.read()
+        except OSError as e:
+            print("sessions record: cannot read %s (%s): nothing written" % (a.file, e))
+            return 1
+        rc, msg = sessions_record(text)
+        print(msg)
+        return rc
     if a.cmd == "permission-mode":
         print(permission_mode())
         return 0

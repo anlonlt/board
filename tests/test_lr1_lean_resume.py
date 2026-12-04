@@ -472,7 +472,7 @@ class SaidOnce(unittest.TestCase):
         with mock.patch.object(kit, "_board_write", side_effect=AssertionError("a test never writes the board")):
             out = kit.resume(d, alive=set())
         self.assertLess(len(out), 20000, len(out))
-        self.assertLessEqual(out.count("get_session says its session ended"), 1)
+        self.assertLessEqual(out.count("list_sessions says its session failed"), 1)
         self.assertNotIn("confirmed ended", out)
         self.assertEqual(out.count("before you act on that train"), 1)
 
