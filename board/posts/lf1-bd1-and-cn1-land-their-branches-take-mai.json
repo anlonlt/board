@@ -1,5 +1,5 @@
 {
- "body": "merging main into cn1, then bd1, resolving conflicts",
+ "body": "### Where it stands\n- BD1 is on main (land at 5112fa576, no review needed).\n- CN1: merged with main, then three review rounds fixed on cn1 (A/B rerun redoes failed canaries; the guard reads xargs/parallel/find -exec shell commands, option values by arity, -lc as -c, parallel's quoted and ::: commands). Its affected suites are green, its done says OK, and review 3's 25-shape script finds 0 misses.\n- **Blocked:** land refuses CN1 because 2 commits came after its last review, and it asks for `review --force`, which orchestrator 8 ruled out. Land has no override. The orchestrator decides: one more review (a rerun of the 25-shape script is enough), or it lands CN1 itself.\n\n### Found on the way\n- Each land refusal writes an open fix line (F99, then F100) into the ledger, and an open line turns test_cu1_one_pass red: a refusal the procedure expects makes main red. I removed those lines (they record the conflicts this step resolves).\n- test_lg3_done_iterations needs the live board copy, so it fails in every land worktree and files a false \"red on main\" step each land; I closed two.",
  "branch": "cn1",
  "checkpoint": {
   "at": "2026-12-04T19:45:14Z",
@@ -110,6 +110,6 @@
  "task": "BD1 (branch bd1) and CN1 (branch cn1) are complete but land refuses both: conflict with main. cn1: scripts/run_all_tests.py (CN1 canary_order vs the main-recheck pending loop now on main: keep both behaviours), .board/map-added.json and BOARD-CARTE.md (deleted on main: generated, keep deleted). bd1: .board/map/modules/*.json, install.py, scripts/kit.py, tests/test_cl39_web_multi.py, tests/test_install_present_runtimes.py, tests/test_unified_hooks.py.\n1. Merge origin/main into cn1, resolve, run the affected suites (run_all_tests.py), push cn1, then kit.py land cn1-every-batch-starts-with-a-canary-and-sto.\n2. The same for bd1, then kit.py land bd1-reconcile-and-save-never-put-back-an-old.",
  "title": "BD1 and CN1 land: their branches take main and land",
  "train": "board-data",
- "updated_at": "2026-12-04T21:22:13Z",
+ "updated_at": "2026-12-04T22:03:29Z",
  "working_by": "owner"
 }
