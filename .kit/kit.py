@@ -5673,7 +5673,7 @@ def redo_kind(text):
         return k
     t = str(text or "").strip().splitlines()[0] if str(text or "").strip() else ""
     t = re.sub(r"`[^`]*`|\([^)]*\)|\"[^\"]*\"|'[^']*'", " ", t)
-    t = re.split(r":\s", t, 1)[0]                     # the headline: what follows a colon is the detail of this one
+    t = re.split(r":\s", t, maxsplit=1)[0]                     # the headline: what follows a colon is the detail of this one
     t = re.sub(r"\b(?:cl|m|r|d)-?\d+\w*\b|\b[\w.-]+/[\w./-]+|\b[0-9a-f]{7,}\b|\d+", " ", t, flags=re.I)
     t = re.sub(r"\b[a-z0-9]+(?:-[a-z0-9]+){3,}\b", " ", t, flags=re.I)        # a post id
     return " ".join(re.findall(r"[a-z]+", t.lower())[:7]) or "refused"
@@ -11185,7 +11185,7 @@ COMMANDS = [
     ("setup", "kit_import.py / step0_scan.py", "a person's state from their chats / a project's step 0 profile"),
     ("measure", "kit.py usage compare --before <kit commit|date> --after <...> [--role part|orchestrator|clerk|review]", "tokens, cost, turns, tool calls, board bytes per role, median and total with n, before vs after a kit change (CL37)"),
     ("measure", "kit.py usage show --commands [--role R] [--transcripts GLOB] / compare ... --commands", "cost per command: each result's size and its carry (tokens x calls after it, cache read price), top commands per role, runs of commands repeated in 3+ sessions as script candidates (M6)"),
-    ("measure", "kit.py redo show [--days N] | refused|passed --cmd done --post P [--why W] | relaunch --post P --why W", "CL89: the redo log, written by the kit itself (done, launch --continue; its sync and push rows are from before CL91 and the pre-push hook's end): whose fault, minutes, tokens; a cause twice becomes a step"),
+    ("measure", "kit.py redo show [--days N] | refused|passed --cmd done --post P [--why W] | relaunch --post P --why W", "CL89: the redo log, written by the kit itself (done, launch --continue, the stop hook's and end_session's pushes (RF1); its sync rows are from before CL91; a row not written says why): whose fault, minutes, tokens; a cause twice becomes a step"),
     ("measure", "kit.py usage record|show|push|import-ccr", "one session's usage row from its transcript (the Stop/SessionEnd hook does it, no model call) / the rows / onto the ledger branch kit-usage / rows from saved get_session records"),
     ("read the code", "kit.py map [<domain> ...] [--check [<domain> ...]]", "MAP6, the way into the code: the map is domain modules (.board/map/modules/<domain>.json: entries, the owner's request -> the anchors to read; pipes; traps; claims not to cite), every anchor a name resolved live to its file and line, the whole map rendered on demand (never committed); --check fails only when an anchor names what is no longer there; done checks the modules a step touched"),
     ("read the code", "kit.py map --build [--root DIR] [--out DIR] [--config F] | --check-external | flow <file|thing|route> [--to T]", "the generated map of any project (M1): overview, a card per area, joins.md (UI fields sent vs schema accepted: dropped fields, write routes with no CSRF/auth, uncalled handlers, never-read fields), map.json; `map flow` walks its links from one point, each check run live, the first failing link named as the leak"),

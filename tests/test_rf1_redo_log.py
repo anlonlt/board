@@ -217,14 +217,15 @@ class I4(Project):
         sys.path.insert(0, os.path.join(ROOT, "kit"))
         import end_session
         self.refuse_pushes(True)
+        git(self.p, "commit", "-q", "--allow-empty", "-m", "b")
         with mock.patch.object(end_session, "ROOT", self.p), mock.patch.object(end_session.time, "sleep"), \
                 contextlib.redirect_stdout(io.StringIO()):
             self.assertFalse(end_session.push("origin", "work"))
             self.refuse_pushes(False)
-            git(self.p, "commit", "-q", "--allow-empty", "-m", "b")
             self.assertTrue(end_session.push("origin", "work"))
         rows = self.rows()
         self.assertEqual([(r["redone"], r["refusals"]) for r in rows], [("push", 1)])
+        self.assertEqual(rows[0]["fault"], "its own")
 
 
 class I6(Project):

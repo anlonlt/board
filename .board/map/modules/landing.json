@@ -21,7 +21,8 @@
   "tests/test_g2_goal_review.py",
   "tests/test_g2f_cl89_redo_board.py",
   "tests/test_landing.py",
-  "tests/test_sw1_switches.py"
+  "tests/test_sw1_switches.py",
+  "tests/test_rf1_redo_log.py"
  ],
  "entries": [
   {
@@ -80,6 +81,20 @@
     "test:tests/test_sw1_switches.py"
    ],
    "by": "sw1-switched-behaviours-reach-every-text-hoo"
+  },
+  {
+   "ask": "RF1: the redo log blames the right side and never goes silent: a board-down refusal is the kit's fault (redo_fault), a project copied under /tmp logs its rows (only a temp board pointing at a project outside the temp dir is a test's, and the skip is said on stderr and in `kit.py redo`'s answer), and the kit's own pushes (stop hook, end_session) report their real result to the redo log through `landing.py redo-push`",
+   "read": [
+    "scripts/kit.py::redo_fault",
+    "scripts/kit.py::_test_board",
+    "scripts/kit.py::_redo_skip",
+    "scripts/kit.py::_redo_off",
+    "kit/landing.py::redo_push",
+    "kit/hooks/kit_stop.py::redo_push",
+    "kit/end_session.py::redo_push",
+    "test:tests/test_rf1_redo_log.py"
+   ],
+   "by": "rf1-the-redo-log-blames-the-right-side-and-n"
   }
  ],
  "pipes": [
@@ -124,6 +139,20 @@
    "to": "scripts/kit.py::land_in_background",
    "kind": "starts",
    "check": "text:kit/hooks/kit_task_train.py::--land-bg"
+  },
+  {
+   "from": "kit/hooks/kit_stop.py::push",
+   "to": "kit/landing.py::redo_push",
+   "kind": "subprocess (landing.py redo-push <rc> <why>)",
+   "check": "test:tests/test_rf1_redo_log.py",
+   "by": "rf1-the-redo-log-blames-the-right-side-and-n"
+  },
+  {
+   "from": "kit/end_session.py::push",
+   "to": "kit/landing.py::redo_push",
+   "kind": "subprocess (landing.py redo-push <rc> <why>)",
+   "check": "test:tests/test_rf1_redo_log.py",
+   "by": "rf1-the-redo-log-blames-the-right-side-and-n"
   }
  ],
  "traps": [
@@ -132,6 +161,18 @@
    "cause": "each place restated the mode or its default instead of asking one function; no test reached every mode",
    "guard": "test:tests/test_sw1_switches.py",
    "by": "sw1-switched-behaviours-reach-every-text-hoo"
+  },
+  {
+   "symptom": "a real project copied under /tmp logs no redo and `kit.py redo` prints {\"redo\": null}",
+   "cause": "the test-board guard took any board under the temp dir as a unit test's, silently",
+   "guard": "test:tests/test_rf1_redo_log.py",
+   "by": "rf1-the-redo-log-blames-the-right-side-and-n"
+  },
+  {
+   "symptom": "refused pushes never reach the redo log",
+   "cause": "the pre-push hook refuses nothing since 854a059d and runs before the remote answers; only the kit's own pushes know the real result",
+   "guard": "test:tests/test_rf1_redo_log.py",
+   "by": "rf1-the-redo-log-blames-the-right-side-and-n"
   }
  ],
  "known_false": []
