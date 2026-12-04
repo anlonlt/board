@@ -31,16 +31,18 @@
  },
  "from": "orchestrator",
  "goal_test": {
-  "at": "2026-12-04T12:08:33Z",
+  "at": "2026-12-04T12:11:20Z",
   "cases": {
    "I7": {
     "fixtures": [
-     "a local server the test started (127.0.0.1:34323)",
-     "a local server the test started (127.0.0.1:35889)"
+     "a local server the test started (127.0.0.1:38805)",
+     "a local server the test started (127.0.0.1:39783)"
     ],
-    "pass": false,
+    "pass": true,
     "ran": 1,
-    "real": [],
+    "real": [
+     ".kit/run/artifact/base/posts/qu1-the-queue-orders-and-runs-steps-by-map-m.json"
+    ],
     "tests": [
      "Boards.test_I7_goal_the_real_qu1_keeps_its_launch_through_a_stale_save_and_a_reconcile"
     ],
@@ -48,8 +50,8 @@
     "why": "its tests read no real data, only a local server the test started (127.0.0.1:34323), a local server the test started (127.0.0.1:35889): a goal test runs on the live board, this repo's own files, Harmonize or the French repo, never only a fixture the step built (it ran git -C /tmp/tmp7g55j2ej init -q --bare -b board-mirror /tmp/tmp7g55j2ej/remote.git; git -C /tmp/tmp7g55j2ej clone -q /tmp/tmp7g55j2ej/remote.git /tmp/tmp7g55j2ej/seed: a test that reads the data in another process is not seen; read it in the test itself)"
    }
   },
-  "commit": "f9350b7d",
-  "pass": false
+  "commit": "92823299",
+  "pass": true
  },
  "handoff": "One order for two copies of a document: kit.newer_doc (updated_at, else created_at; none is oldest); one rule for \"changed here\": kit.changed_here(conn, since_seq) over the changes log, leaving out writes labelled kit-sync (kit.SYNC_LABEL: receive and reconcile send it as their actor, the server's seed writes as \"seed (kit-sync)\"). A new board merge uses these two, never a commit or write time. Boards seeded before this change have unlabelled seed rows: those count as changed here, and only the updated_at order guards them until their next sync.",
  "intent": {
@@ -142,6 +144,14 @@
  "orchestrator_name": "session_01AE1HGgpYErB55ah9WMB1fz",
  "part": "BD1",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-12-04T12:11:23Z",
+  "branch": "bd1",
+  "commit": "92823299",
+  "key": "7efab32e8570486f",
+  "needs_real": true,
+  "sha": "92823299f59ca57a33350eea68dbd1bbad09321e"
+ },
  "repo": "anlonlt/board",
  "runner": "claude-web",
  "session_id": "session_01AE1HGjPRDPxRacpcrkyUAC",
@@ -150,10 +160,17 @@
  ],
  "started_at": "2026-12-04T11:24:15Z",
  "status": "in progress",
+ "subtasks": [
+  {
+   "n": 1,
+   "status": "open",
+   "title": "Redone 2 times for one cause, another step: conflict with the trunk (42 min, 19976967 tokens): make it impossible here ("
+  }
+ ],
  "task": "Found 2026-12-04 (orchestrator 4, from the board database's change log): QU1's launch (in progress, its session) was wiped back to its planned copy. Cause: the parts launched at 11:04-11:06 each seeded their own board from board-mirror while QU1 was still planned; their sync-db and reconcile then committed their whole board, so the stale planned QU1 got a fresh commit time (11:07, commits 1abc994b, 8294266b) though they never changed it; at 11:11:15 this board's server, its push refused, ran `kit.py reconcile`, which takes git's copy when the commit that last touched the file is newer than this board's write (kit.py reconcile, ~line 1305), not by the post's own updated_at, and took planned (board.db changes: QU1 v4). Fix: (1) reconcile, mirror-sync and every board merge decide per document by the document's own updated_at (then version), never by commit time; a copy with an older or missing updated_at never replaces a newer one; (2) sync-db and a save write to git only the documents this board changed since it seeded or last synced (a stale untouched copy is never committed); (3) a test replaying today's case: board A launches a step, board B seeded before it saves its whole board, A's server reconciles after a refused push, and the step stays in progress with its session; plus a stress case with 7 boards saving at once.\n",
  "title": "Reconcile and save never put back an older copy of a post: newer by updated_at, and only what this board changed",
  "train": "board-data",
- "updated_at": "2026-12-04T12:08:36Z",
+ "updated_at": "2026-12-04T12:11:23Z",
  "verdict": "Fixed: reconcile, saves, the per-post merge and the seed now keep the newer copy by its own updated_at and send only what the board changed; today's QU1 case and 7 boards saving at once keep the launch.",
  "work_branch": "main",
  "working_by": "owner"
