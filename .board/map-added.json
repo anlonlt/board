@@ -1486,6 +1486,68 @@
           }
         }
       ]
+    },
+    {
+      "id": "canary:batch",
+      "kind": "command",
+      "for": "CN1: every batch (sessions, sub-agents, A/B trials, suites) runs one item per kind first, checked, then the rest under a threshold; the guard refuses a raw claude -p loop or a 4th sub-agent in one burst",
+      "files": [
+        "scripts/canary.py",
+        ".kit/canary.py",
+        "scripts/map_ab.py",
+        "scripts/run_all_tests.py",
+        "kit/hooks/kit_guard.py",
+        ".kit/hooks/kit_guard.py",
+        "kit/hook.py",
+        ".kit/hook.py",
+        "tests/test_cn1_canary.py"
+      ],
+      "check": {
+        "run": "python3 -m unittest tests/test_cn1_canary.py"
+      },
+      "by": "cn1-every-batch-starts-with-a-canary-and-sto",
+      "links": [
+        {
+          "from": "file:scripts/kit.py",
+          "kind": "runs",
+          "check": {
+            "file": "scripts/kit.py",
+            "contains": "CN1: every batch starts with a canary (.kit/canary.py"
+          }
+        },
+        {
+          "from": "file:install.py",
+          "kind": "installs",
+          "check": {
+            "file": "install.py",
+            "contains": "ins.put(\".kit/canary.py\""
+          }
+        },
+        {
+          "to": "file:scripts/map_ab.py",
+          "kind": "imported by",
+          "check": {
+            "file": "scripts/map_ab.py",
+            "contains": "canary.run_batch("
+          }
+        },
+        {
+          "to": "file:scripts/run_all_tests.py",
+          "kind": "imported by",
+          "check": {
+            "file": "scripts/run_all_tests.py",
+            "contains": "canary_order(todo, keep_going)"
+          }
+        },
+        {
+          "from": "file:kit/hook.py",
+          "kind": "guards",
+          "check": {
+            "file": "kit/hook.py",
+            "contains": "\"web\": \"Bash|Agent|Task\""
+          }
+        }
+      ]
     }
   ],
   "links": []
