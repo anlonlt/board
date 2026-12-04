@@ -278,3 +278,10 @@ design_check: test:tests/test_cu1_one_pass.py::R18Measured
 design_breaks: sed -i 's/^TOOL_OUTPUT_FITS_CHARS = 30000/TOOL_OUTPUT_FITS_CHARS = 50000/' scripts/kit.py .kit/kit.py
 design_proved: 5a9393406868 origin/cu1
 created_at: 2026-12-04T12:35:39Z
+
+## F100 (fix, active): **redirect**: one more small fix on `cn1` before it lands. The guard must skip the *value* of xargs/parallel options (`-P 4`, `-n 1`, `-I {}`, `-a file`) and look past `env VAR=…` after xargs, and it
+scope: project
+enforced_by: open
+theme: review redirect
+source: cn1-every-batch-starts-with-a-canary-and-sto
+created_at: 2026-12-04T21:30:49Z
