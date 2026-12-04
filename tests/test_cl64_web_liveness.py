@@ -237,6 +237,27 @@ class OnTheLiveBoard(Base):
         for pid in dead:
             self.assertIn("web session failed", self.line_of(text, pid))
 
+    def test_stress_I8_the_live_board_with_every_web_part_silent_for_hours_still_has_none_stalled(self):
+        d = tempfile.mkdtemp()
+        r = subprocess.run(["git", "-C", ROOT, "archive", "origin/board-mirror"], capture_output=True)
+        self.assertEqual(r.returncode, 0, "no git copy of the board here (origin/board-mirror)")
+        subprocess.run(["tar", "-x", "-C", d], input=r.stdout, check=True)
+        posts, _ = kit._load_board_docs(d)
+        web = [pid for pid, p in posts.items() if isinstance(p, dict) and not pid.startswith("_")
+               and str(p.get("session_id") or "").startswith("session_") and "progress" in str(p.get("status") or "")]
+        self.assertGreater(len(web), 0)
+        for pid in web:                                  # no heartbeat, no checkpoint, quiet 10 hours: the worst case
+            p = posts[pid]
+            p.pop("heartbeat", None)
+            p.pop("checkpoint", None)
+            p["updated_at"] = ago(600)
+        for alive in (set(), LOCAL):
+            _, text = self.lines(posts, alive=alive)
+            for pid in web:
+                ln = self.line_of(text, pid)
+                self.assertIn(kit.WEB_CHECK, ln)
+                self.assertNotIn("stalled", ln.split("`%s`" % pid, 1)[1].split(" · ", 2)[-1])
+
 
 if __name__ == "__main__":
     unittest.main()
