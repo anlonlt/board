@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T12:06:14Z",
+ "created_at": "2026-12-04T12:08:00Z",
  "rows": [
   {
    "at": 13,
@@ -162,7 +162,7 @@
    "train": "P-release"
   },
   {
-   "at": 7,
+   "at": 8,
    "key": "G",
    "name": "Reviews",
    "note": "Next: CL77 done: attach anlonlt/harmonize so I can run its real-project check?",
@@ -173,12 +173,12 @@
     "A part reads its task once: the launch prompt names only resume, no repeated task text,...",
     "A part's branch holds only its own work and main: a push or done that carries another u...",
     "Intent cases count only when a named test runs in the post's check and a stress test fa...",
+    "A part is refused only for work it took from another step, never for its own",
     "CL77 on the real thing: Harmonize's hooks folded or kept, the next part's first resume...",
     "The owner's goal is tested on real data before done, and land refuses a pending real run",
     "Re-test by goal: board-data and green-main steps (9) on the live board and git",
     "A part starts its own review at Done",
     "Review only what a test cannot judge: no review when done passes, unless the step touch...",
-    "A part is refused only for work it took from another step, never for its own",
     "CL77 done: attach anlonlt/harmonize so I can run its real-project check?",
     "A step's intent decides its review: manual case, train close, shared ground or no real..."
    ],
@@ -213,7 +213,7 @@
    "name": "Takeover",
    "note": "Next: Resume sees whether a web part is alive: never 'stalled' from an empty local list",
    "post": "cl64-resume-sees-whether-a-web-part-is-alive",
-   "state": "ready",
+   "state": "running",
    "steps": [
     "A crashed part is continued from its last checkpoint",
     "A part reports to the orchestrator that started it, unless another claimed it",
@@ -332,7 +332,7 @@
    "train": "P-enforced-memory"
   },
   {
-   "at": 11,
+   "at": 12,
    "key": "Q",
    "name": "Green main",
    "note": "Next: Tests from partial fixes and suites over 10 minutes are deleted; the scoped run stays short",
@@ -350,9 +350,9 @@
     "Red on main: tests/test_cl16_board_in_git.py",
     "Red on main: tests/test_resume_attached_boards.py",
     "Red on main: tests/test_lr1_lean_resume.py",
+    "Red on main: tests/test_em2_ledger_checks.py",
     "Tests from partial fixes and suites over 10 minutes are deleted",
     "Every redo is logged with its cause and cost, a repeated cause becomes a step, and nobo...",
-    "Red on main: tests/test_em2_ledger_checks.py",
     "Red on main: tests/test_resume_attached_boards.py",
     "Red on main: tests/test_cl16_board_in_git.py"
    ],
@@ -376,10 +376,11 @@
    "name": "Lean start",
    "note": "Next: Redo counts come just in time, not at the top of resume",
    "post": "ls2-redo-counts-come-just-in-time-not-at-the",
-   "state": "ready",
+   "state": "running",
    "steps": [
     "resume --role orchestrator opens with the hand-over and the claim",
-    "Redo counts come just in time, not at the top of resume"
+    "Redo counts come just in time, not at the top of resume",
+    "Resume is checked against git and the platform: what it says is true or it fails"
    ],
    "train": "P-lean-start"
   },
@@ -427,5 +428,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-04T12:06:14Z"
+ "updated_at": "2026-12-04T12:08:00Z"
 }

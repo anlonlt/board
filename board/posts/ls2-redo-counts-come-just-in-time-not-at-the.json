@@ -2,20 +2,28 @@
  "after": [
   "CL89"
  ],
- "body": "CL89 prints this week's redo counts by cause at the top of every resume (53 redos, 29,680 min for orchestrator 4): history a taking-over session cannot act on. The owner: redo information should be just in time, shown when a command or call is being repeated. Done when: resume no longer opens with the redo block (kept behind a flag or command); when a session repeats the same command, launch or write that the redo log already counts for that cause (a relaunch of a step, a refused board write retried, a done refused again), the hook that sees the repeat shows that cause's count and remedy at that moment, once; and a repeated cause still becomes a step as CL89 does. Tests: a fixture where a second relaunch of one step shows the line, a first one does not, and resume has no redo block.",
+ "body": "Reading CL89's redo code to move the redo block out of resume and into the moment a command repeats",
  "column": "info",
  "created_at": "2026-12-04T09:23:46Z",
+ "first_resume": {
+  "alarms": [],
+  "at": "2026-12-04T12:05:47Z",
+  "bytes": 14069
+ },
  "from": "orchestrator",
  "kind": "feature",
  "part": "LS2",
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
+ "session_id": "session_01AE1HGgpr6GjWss4eNuikdw",
  "sources": [
   "owner, 2026-12-04 chat with orchestrator 4"
  ],
- "status": "planned",
+ "started_at": "2026-12-04T12:06:31Z",
+ "status": "in progress",
  "task": "CL89 prints this week's redo counts by cause at the top of every resume (53 redos, 29,680 min for orchestrator 4): history a taking-over session cannot act on. The owner: redo information should be just in time, shown when a command or call is being repeated. Done when: resume no longer opens with the redo block (kept behind a flag or command); when a session repeats the same command, launch or write that the redo log already counts for that cause (a relaunch of a step, a refused board write retried, a done refused again), the hook that sees the repeat shows that cause's count and remedy at that moment, once; and a repeated cause still becomes a step as CL89 does. Tests: a fixture where a second relaunch of one step shows the line, a first one does not, and resume has no redo block.",
  "title": "Redo counts come just in time, not at the top of resume",
  "train": "lean-start",
+ "updated_at": "2026-12-04T12:06:31Z",
  "work_branch": "main"
 }
