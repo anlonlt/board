@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.join(ROOT, "tests"))
 import kit  # noqa: E402
 from test_cl89_redo import Root  # noqa: E402  (the throwaway root and `done` with its redo wiring real)
 
-RELAUNCH_CAUSE = "the kit: relaunch: the part s session ended before done"
+RELAUNCH_CAUSE = "the kit: relaunch: the part's session ended before done"  # BD2: an apostrophe stays in a kind
 HOOK = os.path.join(ROOT, "kit", "hooks", "kit_board_guard.py")
 
 
@@ -68,7 +68,7 @@ class I1(Base):
     def test_stress_I1_a_first_relaunch_is_silent_even_when_other_steps_count_the_cause(self):
         """The live log counts this cause 7 times for other steps: a step's FIRST relaunch is not a repeat of anything."""
         t = time.time()
-        self.log([{"step": "other-%d" % i, "redone": "launch", "fault": "the kit", "kind": "relaunch: the part s session "
+        self.log([{"step": "other-%d" % i, "redone": "launch", "fault": "the kit", "kind": "relaunch: the part's session "
                    "ended before done", "minutes": 100, "tokens": 0, "at": kit._iso_at(t - 3600)} for i in range(7)])
         first = self.relaunch("cl99-new", t)
         self.assertFalse(first.get("jit"), first)
@@ -97,13 +97,13 @@ class I2(Base):
 
     def test_stress_I2_refused_three_times_says_it_once_and_never_for_an_uncounted_cause(self):
         t = time.time()
-        self.log([{"step": "earlier", "redone": "done", "fault": "its own", "kind": "the post s verdict is empty", "why": "", "minutes": 5,
+        self.log([{"step": "earlier", "redone": "done", "fault": "its own", "kind": "the post's verdict is empty", "why": "", "minutes": 5,
                    "tokens": 50, "at": kit._iso_at(t - 3600)}])
         said = []
         for _ in range(3):
             rc, txt = self.done(["the post's verdict is empty: one plain sentence"])
             self.assertEqual(rc, 1)
-            said.append("REDO, again: its own: the post s verdict is empty" in txt)
+            said.append("REDO, again: its own: the post's verdict is empty" in txt)
         self.assertEqual(said, [False, True, False], "said on the repeat, once")
         rc, txt = self.done([])
         for _ in range(3):
