@@ -1,0 +1,39 @@
+{
+ "body": "The owner, 2026-12-04: \"they use real data, but they don't actually work with real data, otherwise it would dynamically adjust always without turning red\". Each feature whose goal test reads live data must hold as the data grows, by design, not by trimming data or raising a bar:\n1. Resume fits its size budget by itself: when the live board grows, it folds the oldest and least useful lines (history, done steps, old questions) so the trains part stays under the bar, whatever the number of posts. Test: a board with 3x today's posts still prints under the bar, and every open step and question is still named.\n2. A rule of his cannot enter the ledger without its check: the ledger write refuses an owner rule with `enforced_by: open` unless the same write names a check or a planned step (`kit.py ledger design ... --post`). Test: adding R16 with no check is refused; with a check it passes.\n3. CL89's goal and every other goal test on real data: each red-on-main of this kind (test_lr1_lean_resume I3, test_em2_ledger_checks I1, test_red_em2_behind_trunk I1, test_g2f_cl89_redo_board I5) is fixed in the feature, and the step's check proves it by growing the real data (copy of the live board/ledger/log, doubled) and staying green.\nNever: raise a bar, edit the live data to pass, or skip a test.\n",
+ "column": "info",
+ "created_at": "2026-12-04T13:27:41Z",
+ "differs": "None of them: the red-on-main steps fixed each symptom in place; DY1 changes the features so growing data cannot turn them red",
+ "from": "orchestrator",
+ "part": "DY1",
+ "planned_by": "orchestrator",
+ "repo": "anlonlt/board",
+ "status": "planned",
+ "subtasks": [
+  {
+   "from": "task",
+   "n": 1,
+   "status": "open",
+   "title": "Resume fits its size budget by itself"
+  },
+  {
+   "files": [
+    "kit.py"
+   ],
+   "from": "task",
+   "n": 2,
+   "status": "open",
+   "title": "A rule of his cannot enter the ledger without its check"
+  },
+  {
+   "from": "task",
+   "n": 3,
+   "status": "open",
+   "title": "CL89's goal and every other goal test on real data"
+  }
+ ],
+ "task": "The owner, 2026-12-04: \"they use real data, but they don't actually work with real data, otherwise it would dynamically adjust always without turning red\". Each feature whose goal test reads live data must hold as the data grows, by design, not by trimming data or raising a bar:\n1. Resume fits its size budget by itself: when the live board grows, it folds the oldest and least useful lines (history, done steps, old questions) so the trains part stays under the bar, whatever the number of posts. Test: a board with 3x today's posts still prints under the bar, and every open step and question is still named.\n2. A rule of his cannot enter the ledger without its check: the ledger write refuses an owner rule with `enforced_by: open` unless the same write names a check or a planned step (`kit.py ledger design ... --post`). Test: adding R16 with no check is refused; with a check it passes.\n3. CL89's goal and every other goal test on real data: each red-on-main of this kind (test_lr1_lean_resume I3, test_em2_ledger_checks I1, test_red_em2_behind_trunk I1, test_g2f_cl89_redo_board I5) is fixed in the feature, and the step's check proves it by growing the real data (copy of the live board/ledger/log, doubled) and staying green.\nNever: raise a bar, edit the live data to pass, or skip a test.\n",
+ "title": "Features hold on growing real data: resume fits its budget by itself, a rule cannot enter the ledger without its check",
+ "train": "real-data",
+ "updated_at": "2026-12-04T13:27:45Z",
+ "work_branch": "orch6"
+}
