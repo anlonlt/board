@@ -12,7 +12,8 @@
   "kit/web_takeover.py",
   "scripts/kit.py",
   "tests/test_cl90_structured_versions.py",
-  "tests/test_cl91_no_sync_layer.py"
+  "tests/test_cl91_no_sync_layer.py",
+  "tests/test_bw1_role_writes.py"
  ],
  "entries": [
   {
@@ -48,6 +49,17 @@
     "cmd:kit.py artifact post"
    ],
    "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  },
+  {
+   "ask": "BW1: a board write refused because another role wrote the post is retried once, pinned to the version the refusal names, with no re-read; a session never sends a comment it did not write (one that came through git, or one already refused)",
+   "read": [
+    "kit/hooks/kit_board_guard.py::refused_next",
+    "scripts/kit.py::_elsewhere",
+    "scripts/kit.py::_mark_elsewhere",
+    "scripts/kit.py::artifact_post",
+    "test:tests/test_bw1_role_writes.py::RoleWrites"
+   ],
+   "by": "bw1-each-role-writes-only-its-own-fields-a-q"
   }
  ],
  "pipes": [
@@ -82,7 +94,20 @@
    "check": "test:tests/test_cl91_no_sync_layer.py"
   }
  ],
- "traps": [],
+ "traps": [
+  {
+   "symptom": "a refused board write is sent again with the same stale version, over and over (LR1's reviewer pinned 12, the post at 14)",
+   "cause": "a refusal is a tool error: Claude Code runs PostToolUseFailure, not PostToolUse, so seen.json never learned it; and the live text 'no longer at version 12 ... now at version 14' was parsed as 12",
+   "guard": "test:tests/test_bw1_role_writes.py::RoleWrites",
+   "by": "bw1-each-role-writes-only-its-own-fields-a-q"
+  },
+  {
+   "symptom": "a session sends another role's comment as its own create (no version) and it is refused",
+   "cause": "a comment the board server took from git (reconcile every 15 s) had no read base and was newer than the first read",
+   "guard": "test:tests/test_bw1_role_writes.py::RoleWrites",
+   "by": "bw1-each-role-writes-only-its-own-fields-a-q"
+  }
+ ],
  "known_false": [
   {
    "claim": "kit.py artifact pull / reconcile keeps the Artifact in sync",

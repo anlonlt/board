@@ -46,6 +46,9 @@ TABLE = [
                                           "agy": "update_steps"}, PLAIN, 130),
     # CL72/CL91: ArtifactData too: the versions and refusals the replies name, for `kit.py artifact post`
     ("PostToolUse", "kit_board_guard.py", {"web": "Bash|ArtifactData|" + SESSION, "cli": "Bash|ArtifactData"}, PLAIN, 50),
+    # BW1: a refused board write is a tool error, and Claude Code runs PostToolUseFailure, not PostToolUse, for it: the
+    # refusal (the version it names) is recorded here, so the next `artifact post` pins to it at once instead of resending
+    ("PostToolUseFailure", "kit_board_guard.py", {"web": "ArtifactData", "cli": "ArtifactData"}, PLAIN, 50),
     ("PreToolUse", "kit_activity.py", {"web": "Bash|Edit|Write|MultiEdit", "cli": "Bash|Edit|Write|MultiEdit",
                                        "agy": "run_command|edit_file|write_file"}, PLAIN, 25),
     ("PostToolUse", "kit_activity.py", {"web": "Bash|Edit|Write|MultiEdit|mcp__claude-code-remote__send_message",
