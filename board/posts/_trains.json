@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T12:15:34Z",
+ "created_at": "2026-12-04T12:19:38Z",
  "rows": [
   {
    "also": [],
@@ -352,7 +352,7 @@
    "post": "cl86-tests-from-partial-fixes-and-suites-over",
    "prompt": "",
    "session": "",
-   "state": "running",
+   "state": "idle",
    "store": []
   },
   {
@@ -373,7 +373,8 @@
    "children": [
     "LS1",
     "LS2",
-    "RA1"
+    "RA1",
+    "RG2"
    ],
    "parent": "",
    "part": "P-lean-start",
@@ -2427,7 +2428,7 @@
    "post": "red-resume-a-red-on-main-tests-test-resume-attached-b-2",
    "prompt": "",
    "session": "session_01AE1HGmGzKUdvCfRULFTVtU",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2506,8 +2507,19 @@
    "session": "",
    "state": "idle",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-lean-start",
+   "part": "RG2",
+   "post": "rg2-the-cut-resume-guard-applies-only-to-a-s",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T12:15:34Z"
+ "updated_at": "2026-12-04T12:19:38Z"
 }
