@@ -236,6 +236,16 @@ class SuiteIsHermeticOnAnyHost(unittest.TestCase):
         """The goal on the real host: whatever session runs this suite (the trunk run is a Claude Code web one)."""
         self.rerun("test_agy_keeps_its_line_and_names_the_board", {})
 
+    def test_stress_I5_whole_suite_on_this_host_plus_every_marker(self):
+        """The goal, adversarially: every test of the suite on this host with a Claude web, CLI and agy marker added."""
+        env = dict(self.WEB, **self.CLI)
+        env.update({"AGY_PID": "1", "ANTIGRAVITY_AGENT": "1"})
+        with mock.patch.dict(os.environ, env):
+            res = unittest.TestResult()
+            unittest.defaultTestLoader.loadTestsFromTestCase(ResumeReadsAttachedBoards).run(res)
+        self.assertGreaterEqual(res.testsRun, 5)
+        self.assertEqual([], [t for _, t in res.failures + res.errors])
+
 
 if __name__ == "__main__":
     unittest.main()
