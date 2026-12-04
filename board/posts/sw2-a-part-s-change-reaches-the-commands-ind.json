@@ -35,7 +35,7 @@
  },
  "from": "orchestrator",
  "goal_test": {
-  "at": "2026-12-04T13:11:10Z",
+  "at": "2026-12-04T13:12:13Z",
   "cases": {
    "I7": {
     "fixtures": [],
@@ -151,6 +151,14 @@
  "orchestrator_name": "session_01AE1HGm1uiR5tpEh1Di5UmY",
  "part": "SW2",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-12-04T13:12:17Z",
+  "branch": "sw2",
+  "commit": "131da54a",
+  "key": "bc5011bdb79a60a1",
+  "needs_real": true,
+  "sha": "131da54a4a31869b6f9c3c23975df99e94ec7624"
+ },
  "repo": "anlonlt/board",
  "runner": "claude-web",
  "session_id": "session_01AE1HGixXWRJMvxTB3hgXfM",
@@ -184,12 +192,17 @@
    "n": 5,
    "status": "done",
    "title": "tests: a fixture diff per rule refused, a clean one accepted"
+  },
+  {
+   "n": 6,
+   "status": "open",
+   "title": "Redone 2 times for one cause, its own: the trunk merged into this branch times (0 min, 0 tokens): make it impossible her"
   }
  ],
  "task": "A part's change must reach everything that states or routes it, checked by done, not by memory. Today done only checks that the map's anchors in the modules a step touched still resolve. Add to done, on the step's diff against the trunk: (1) a command added, renamed or removed in kit.py's argparse is in the COMMANDS index (kit.py commands) and no guide, template, skill or hook message names a command that no longer exists; (2) a change to a platform's abilities (PLATFORM_RULES, CAPABILITY_AXES, a runtime's hooks or tools) updates the capability matrix rows it feeds; (3) a file whose functions a map module anchors, or a new public function in a module's domain, has the module updated (new anchor, or a recorded `map: none: <why>`); (4) a config key the diff adds or whose values it changes has its default in one place and the guides that name it updated. Each a refusal with the exact file to update. Tests: one fixture diff per rule that done refuses, and a clean diff it accepts. Build after SW1 (it fixes today's stale texts; this stops new ones).\n",
  "title": "A part's change reaches the commands index, guides, capability matrix and map module, checked by done",
  "train": "no-sleeping-work",
- "updated_at": "2026-12-04T13:11:15Z",
+ "updated_at": "2026-12-04T13:12:18Z",
  "verdict": "Done now reads each step's diff against the trunk and refuses a change that leaves a command, a platform row, a new function or a config default unstated where it should be, naming the file to update.",
  "work_branch": "main",
  "working_by": "owner"
