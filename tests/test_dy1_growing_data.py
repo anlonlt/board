@@ -169,7 +169,7 @@ class LedgerRefuses(unittest.TestCase):
 
     def test_stress_I2_open_review_blank_refused_a_rewrite_keeps_its_check_a_planned_step_only_when_live(self):
         _, m = self.mem()
-        for spec in ("open", "review", "", "  ", "open; review"):
+        for spec in ("open", "review", "", "  ", "OPEN"):
             r = led.observe(m, "his rule %r" % spec, quote="say it once", kind="rule", theme="dy1 stress", enforced_by=spec)
             self.assertIn("REFUSED", r.get("error", ""), spec)
         self.assertTrue(led.observe(m, "an observation", kind="observation", theme="dy1 obs").get("ok"))
@@ -259,12 +259,33 @@ class LoopCauses(unittest.TestCase):
         self.assertIn("loop: same refusal", handed[0][1])
 
     def test_I6_goal_cl89_works_on_the_real_log_and_on_it_doubled(self):
-        for times in (1, 2):
-            g2, w = self.real(times)
-            if not w.posts:
-                self.skipTest("no board copy in this checkout (.kit/board_data/board.db)")
-            r = g2.goal_cl89(w)
-            self.assertEqual(r["verdict"], g2.WORKS, (times, r))
+        """The real log as it is, then a copy of it doubled: the kit's own raise hands each newly twice-seen cause to a
+        step on the live board (nothing made by hand), and CL89's goal holds on what it wrote."""
+        g2, w = self.real(1)
+        if not w.posts:
+            self.skipTest("no board copy in this checkout (.kit/board_data/board.db)")
+        self.assertEqual(g2.goal_cl89(w)["verdict"], g2.WORKS, g2.goal_cl89(w))
+        d = tmpdir(self)
+        redo = os.path.join(d, "redo")
+        shutil.copytree(os.path.join(MEM, "redo"), redo)
+        for f in os.listdir(redo):
+            if f.endswith(".jsonl") and not f.startswith("_"):
+                text = open(os.path.join(redo, f)).read()
+                open(os.path.join(redo, f), "w").write(text + ("" if text.endswith("\n") else "\n") + text)
+        posts = w.posts
+        with mock.patch.object(kit, "_redo_dir", side_effect=lambda root=None: redo), \
+                mock.patch.object(kit, "_get_post", side_effect=lambda p, db_path=None: posts.get(p)), \
+                mock.patch.object(kit, "subtask", return_value={"ok": True}), \
+                mock.patch.object(kit, "artifact_here", return_value=False):
+            raised = kit.redo_raise(root=d)
+        rows, designed = [], []
+        for f in sorted(os.listdir(redo)):
+            if f.endswith(".jsonl"):
+                with open(os.path.join(redo, f)) as fh:
+                    (designed if f == "_designed.jsonl" else rows).extend(json.loads(x) for x in fh if x.strip())
+        self.assertEqual(len(rows), 2 * len(w.redo))
+        r = g2.goal_cl89(g2.World(redo=rows, designed=designed, posts=posts))
+        self.assertEqual(r["verdict"], g2.WORKS, (raised, r))
 
     def test_stress_I6_the_four_red_goal_tests_pass_on_the_real_data(self):
         """I6 [goal]: lr1 I3, em2 I1, red-em2 I1 and g2f-cl89 I5, as main runs them."""

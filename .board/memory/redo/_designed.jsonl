@@ -17,3 +17,6 @@
 {"at": "2026-12-04T12:04:58Z", "cause": "another step: conflict with the trunk", "handed": true, "post": "lg1-any-loop-is-caught-measured-on-the-real"}
 {"at": "2026-12-04T12:43:14Z", "cause": "its own: the trunk merged into this branch times", "handed": true, "post": "cl64-resume-sees-whether-a-web-part-is-alive"}
 {"at": "2026-12-04T13:07:59Z", "cause": "its own: refused", "handed": true, "post": "sw2-a-part-s-change-reaches-the-commands-ind"}
+{"at": "2026-12-04T17:53:42Z", "cause": "its own: loop: refused again", "handed": true, "post": "lg1-any-loop-is-caught-measured-on-the-real"}
+{"at": "2026-12-04T17:53:42Z", "cause": "its own: loop: trunk chase", "handed": true, "post": "cl64-resume-sees-whether-a-web-part-is-alive"}
+{"at": "2026-12-04T17:53:42Z", "cause": "the kit: loop: same refusal", "handed": true, "post": "sw2-a-part-s-change-reaches-the-commands-ind"}
