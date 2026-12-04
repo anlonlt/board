@@ -54,12 +54,17 @@
    "by": "map6-the-map-is-one-whole-made-of-domain-modu"
   },
   {
-   "ask": "LR1: resume is a bird's-eye view (each train: goal, count, open steps, one history line pointing to `kit.py train <t> --zoom <part>`; no Found so far lists), the orchestrator looks things up just in time (search, the train zoomed, git) before it answers or acts, and trains close by themselves at the orchestrator's resume when their goal is met (every step done) or they are several goals (past 12 steps or 4 days with steps open)",
+   "ask": "LR1: resume is a bird's-eye view for the orchestrator and the part (each train: goal, count, open steps, one line pointing to `kit.py train <t> --zoom <part>`; no finished steps' text), the orchestrator looks things up just in time before it answers or acts, a step whose post or git says landed is not continued (refused in code), and a train closes by itself only when every step is done, its record sent to the Artifact page; a train past 12 steps or 4 days with open steps is named, never closed by itself; a step done but under review with no verdict, or redirected, keeps its train open, and a train the kit closed by itself opens again when one of its steps does (CR-lr1)",
    "read": [
     "scripts/kit.py::train_close_reason",
+    "scripts/kit.py::review_unjudged",
+    "scripts/kit.py::train_size_reason",
     "scripts/kit.py::trains_autoclose",
     "scripts/kit.py::autoclose_lines",
+    "scripts/kit.py::autoclose_artifact_lines",
+    "scripts/kit.py::part_train_lines",
     "scripts/kit.py::jit_lines",
+    "scripts/kit.py::nothing_to_continue",
     "scripts/kit.py::_train_lines",
     "test:tests/test_lr1_lean_resume.py"
    ],
@@ -100,10 +105,16 @@
  ],
  "traps": [
   {
-   "symptom": "trains flagged \"several goals / close it\" for days and never closed; the full resume grew past 50 KB of finished steps",
+   "symptom": "trains flagged \"several goals / close it\" for days and never closed; the full resume grew past 50 KB of finished steps; then (first LR1) 12 of 16 trains closed with steps still open",
    "cause": "closing was manual (`kit.py trains close`) and resume printed each train's finished steps",
    "guard": "test:tests/test_lr1_lean_resume.py",
    "by": "lr1-resume-is-a-bird-s-eye-view-the-rest-is"
+  },
+  {
+   "symptom": "the live board's resume passed LR1's 20,000-byte bar again (23,561) with no code change: the board grew to 13 stalled steps",
+   "cause": "each stalled step repeated its checkpoint and the web relaunch caveat, each train the history advice, and the queue repeated running and held steps",
+   "guard": "test:tests/test_lr1_lean_resume.py::test_stress_I6_the_live_board_with_five_more_stalled_steps_stays_under_the_bar",
+   "by": "red-lr1-lean-red-on-main-tests-test-lr1-lean-resume-p"
   }
  ],
  "known_false": []

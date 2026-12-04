@@ -24,6 +24,27 @@ SOURCES = (("scripts/kit.py", "kit.py"), ("kit/board/board_server.py", "board_se
            ("kit/handover.py", "handover.py"), ("kit/web_takeover.py", "web_takeover.py"))
 SKIP = {"board_data", "run", "__pycache__", "artifact-files"}
 TOKEN = "cl16-test-token"
+# Resume prints wall-clock ages ("quiet 53 min" on a stalled step, "11d 3h old" on a question): two resumes compared line
+# for line must read ONE clock, or a minute ticking over between them is a "difference" (I5 failed 1 run in 3, 12-04).
+CLOCK = r"""
+import datetime as _dt, runpy, sys, time
+T = float(sys.argv[1])
+sys.argv = sys.argv[2:]
+_real = _dt.datetime
+class _Frozen(_real):
+    @classmethod
+    def now(cls, tz=None):
+        return _real.fromtimestamp(T, tz)
+    @classmethod
+    def utcnow(cls):
+        return _real.fromtimestamp(T, _dt.timezone.utc).replace(tzinfo=None)
+    @classmethod
+    def today(cls):
+        return _real.fromtimestamp(T)
+_dt.datetime = _Frozen
+time.time = lambda: T
+runpy.run_path(sys.argv[0], run_name="__main__")
+"""
 
 
 def free_port():
@@ -86,6 +107,12 @@ class Board(unittest.TestCase):
 
     def kit(self, *a, d=None, **env):
         return self.run_("kit.py", *a, d=d, **env)
+
+    def resume_at(self, t, d=None, **env):
+        """`kit.py resume` as it reads at the instant t (epoch seconds): the same clock for both sides of a comparison."""
+        d = d or self.src
+        return subprocess.run([sys.executable, "-I", "-c", CLOCK, str(t), os.path.join(d, ".kit", "kit.py"), "resume"],
+                              capture_output=True, text=True, env=dict(self.env, **env), cwd=d, timeout=180)
 
     def serve(self, d=None, sync="0.2", push=True, **env):
         d = d or self.src
@@ -205,11 +232,12 @@ class Board(unittest.TestCase):
             got = self.on_origin(pid, timeout=0.2)
             if got and got.get("status") == "in progress":
                 break
-        here = self.kit("resume", **dict(env, KIT_MIRROR_FETCH="1"))
+        now = time.time()
+        here = self.resume_at(now, **dict(env, KIT_MIRROR_FETCH="1"))
         fresh = os.path.join(self.t, "fresh")
         subprocess.run(["git", "clone", "-q", self.o, fresh], check=True, env=self.env)
         self.assertFalse(os.path.exists(os.path.join(fresh, ".kit", "board_data")))
-        there = self.kit("resume", d=fresh, KIT_MIRROR_FETCH="1", KIT_BOARD_URL="http://127.0.0.1:9")
+        there = self.resume_at(now, d=fresh, KIT_MIRROR_FETCH="1", KIT_BOARD_URL="http://127.0.0.1:9")
 
         def body(out):
             return "\n".join(l for l in out.splitlines()                # the machine's free memory moves between runs
@@ -256,11 +284,12 @@ class Board(unittest.TestCase):
         on = set(self.g("ls-tree", "--name-only", "board-mirror", "board/posts/", d=self.o).stdout.split())
         missing = [i for i in ids if "board/posts/%s.json" % i not in on]
         self.assertEqual(missing, [], "real posts not in git")
-        here = self.kit("resume", **dict(env, KIT_MIRROR_FETCH="1"))
+        now = time.time()
+        here = self.resume_at(now, **dict(env, KIT_MIRROR_FETCH="1"))
         fresh = os.path.join(self.t, "fresh")
         subprocess.run(["git", "clone", "-q", self.o, fresh], check=True, env=self.env)
         self.assertFalse(os.path.exists(os.path.join(fresh, ".kit", "board_data")))
-        there = self.kit("resume", d=fresh, KIT_MIRROR_FETCH="1", KIT_BOARD_URL="http://127.0.0.1:9")
+        there = self.resume_at(now, d=fresh, KIT_MIRROR_FETCH="1", KIT_BOARD_URL="http://127.0.0.1:9")
 
         def body(out):
             return "\n".join(l for l in out.splitlines()
@@ -295,6 +324,101 @@ class Board(unittest.TestCase):
         on = set(self.g("ls-tree", "--name-only", "board-mirror", "board/comments/", d=self.o).stdout.split())
         lost = [c for c in self.real_comments if "board/comments/%s.json" % c not in on]
         self.assertEqual(lost, [], "real comments not in git")
+
+    # ------------------------------------------------------------------ one clock for both reads (the I5 flake, 12-04)
+    def stalled_real_board(self, push=True):
+        """The real board in git, with CL16's real post put in progress: resume then prints its age ("quiet N min")."""
+        self.real_board()
+        url, log = self.serve(sync="0.2", push=push)
+        env = dict(KIT_BOARD_URL=url, KIT_BOARD_TOKEN=TOKEN)
+        pid = "cl16-the-board-travels-in-git-always-current"
+        r = self.run_("board_cli.py", "--url", url, "--token", TOKEN, "update", "posts", pid, "--data",
+                      json.dumps({"status": "in progress", "session_id": "session_cl16_gone"}))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.kit("mirror-sync", "--final", KIT_MIRROR_SYNC="inline", **env).returncode, 0)
+        got = None
+        for _ in range(100):
+            got = self.on_origin(pid, timeout=0.2)
+            if got and got.get("status") == "in progress":
+                break
+        self.assertEqual((got or {}).get("status"), "in progress", "the change never reached origin")
+        last = time.mktime(time.strptime(got["updated_at"], "%Y-%m-%dT%H:%M:%SZ")) - time.timezone
+        fresh = os.path.join(self.t, "elsewhere", "fresh")  # its own ../src-mirror: only what origin holds
+        subprocess.run(["git", "clone", "-q", self.o, fresh], check=True, env=self.env)
+        return env, url, pid, last, fresh
+
+    def both(self, env, fresh, t_here, t_there, pause=0.0):
+        here = self.resume_at(t_here, **dict(env, KIT_MIRROR_FETCH="1"))
+        time.sleep(pause)
+        there = self.resume_at(t_there, d=fresh, KIT_MIRROR_FETCH="1", KIT_BOARD_URL="http://127.0.0.1:9")
+
+        def body(out):
+            return "\n".join(l for l in out.splitlines()
+                             if not l.startswith("(board read from") and "MB free" not in l).strip()
+        self.assertIn("(board read from its git copy origin/board-mirror", there.stdout, there.stderr[-600:])
+        return body(here.stdout), body(there.stdout)
+
+    def test_I1_two_reads_on_either_side_of_a_minute_give_the_same_trains(self):
+        env, url, pid, last, fresh = self.stalled_real_board()
+        t = last + 45 * 60 - 0.5                            # half a second before "quiet 44 min" becomes 45
+        here, there = self.both(env, fresh, t, t)
+        self.assertIn("quiet 44 min", here, "the read is not at the instant asked")
+        self.assertEqual(here, there)
+
+    def test_stress_I1_a_real_second_passes_on_the_boundary_and_the_reads_still_agree(self):
+        """Adversarial: the two reads are 1.5 s of wall clock apart, straddling the minute of a stalled step's age; both
+        still print the same age, because each reads the instant given, not the wall clock."""
+        env, url, pid, last, fresh = self.stalled_real_board()
+        t = last + 45 * 60 - 0.5
+        here, there = self.both(env, fresh, t, t, pause=1.5)
+        self.assertIn("quiet 44 min", here)
+        self.assertIn("quiet 44 min", there)
+        self.assertEqual(here, there)
+
+    def test_I2_a_real_difference_between_the_copies_still_fails_the_comparison(self):
+        env, url, pid, last, fresh = self.stalled_real_board(push=False)
+        r = self.run_("board_cli.py", "--url", url, "--token", TOKEN, "update", "posts", pid, "--data",
+                      json.dumps({"title": "I2-ONLY-ON-THIS-BOARD"}))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        t = time.time()                                     # the server no longer pushes: origin lacks the change
+        here, there = self.both(env, fresh, t, t)
+        self.assertIn("I2-ONLY-ON-THIS-BOARD", here)
+        self.assertNotIn("I2-ONLY-ON-THIS-BOARD", there)
+        self.assertNotEqual(here, there, "the same clock must not hide a real difference")
+
+    def test_stress_I2_on_the_minute_boundary_one_clock_still_shows_a_real_difference(self):
+        """Adversarial: the reads sit on a stalled step's minute boundary, 1.5 s apart, with one clock; a title only on
+        this board still separates the two texts, and only that line does."""
+        env, url, pid, last, fresh = self.stalled_real_board(push=False)
+        r = self.run_("board_cli.py", "--url", url, "--token", TOKEN, "update", "posts", pid, "--data",
+                      json.dumps({"title": "I2-ONLY-ON-THIS-BOARD"}))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        t = last + 45 * 60 - 0.5
+        here, there = self.both(env, fresh, t, t, pause=1.5)
+        self.assertIn("quiet 44 min", here)
+        self.assertIn("quiet 44 min", there)
+        diff = [(a, b) for a, b in zip(here.splitlines(), there.splitlines()) if a != b]
+        self.assertTrue(diff, "the same clock must not hide a real difference")
+        self.assertTrue(all("I2-ONLY-ON-THIS-BOARD" in a for a, b in diff), diff[:3])
+
+    def test_stress_I5_goal_the_real_board_on_a_minute_boundary_gives_the_fresh_clone_the_same_trains(self):
+        """His goal on the real board, at its worst instant: a stalled real step's age turns over between the reads."""
+        env, url, pid, last, fresh = self.stalled_real_board()
+        t = last + 30 * 60 - 0.5                            # also the 30-minute line where "quiet" first appears
+        here, there = self.both(env, fresh, t, t, pause=1.5)
+        self.assertIn("CL16", there)
+        self.assertNotIn("quiet 30 min", here)
+        self.assertEqual(here, there)
+        later = self.resume_at(t + 1, **dict(env, KIT_MIRROR_FETCH="1")).stdout
+        self.assertIn("quiet 30 min", later, "the instant given is the one read")
+
+    def test_stress_I3_an_hour_later_on_both_sides_the_ages_move_together(self):
+        """Adversarial: an hour on, every age has crossed (minutes, hours, the 30-minute stall line); still one text."""
+        env, url, pid, last, fresh = self.stalled_real_board()
+        t = last + 3 * 3600 + 59.5
+        here, there = self.both(env, fresh, t, t)
+        self.assertIn("quiet 180 min", here)
+        self.assertEqual(here, there)
 
     # ------------------------------------------------------------------ a write with no server, imported later
     def test_I1_a_write_from_the_git_side_shows_on_the_local_board_after_import(self):

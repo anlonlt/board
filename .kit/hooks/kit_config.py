@@ -190,7 +190,9 @@ SEEN = "seen.json"
 _SAVED = _re.compile(r'"([^"]+)"\s+\d+\s+bytes\s+version\s+(\d+)\s+"([^"]+)"')
 _VERSION_OF = _re.compile(r"\bversion\s+(\d+)")
 # NL1: a refusal names the version now on the Artifact ("its current version is 17", "current version: 17")
-_CURRENT_OF = _re.compile(r"current\s+version(?:\s+is|\s*:|\s+of\s+\S+\s+is)?\s+(\d+)", _re.I)
+# BW1: the live tool says "the document is no longer at version 12 ... it is now at version 14": the version it is NOW at,
+# never the first "version N" of the text (the stale pin), which the old fallback took
+_CURRENT_OF = _re.compile(r"(?:current\s+version(?:\s+is|\s*:|\s+of\s+\S+\s+is)?|(?:is\s+)?now\s+at\s+version)\s+(\d+)", _re.I)
 _REFUSED = _re.compile(r"version_mismatch|batch write failed|writes? nothing|nothing (?:was )?written|not written|refused|conflict|has changed|"
                        r"changed since|version mismatch|current version|no pin|carries no", _re.I)
 
@@ -321,7 +323,9 @@ def seen_record(base, ti, resp, error=False):
             d["batches"][key]["versions"] = vers
     elif act in ("set", "update", "str_replace", "delete"):
         ver = _write_version(resp)
-        m = (_CURRENT_OF.search(text) if error or _REFUSED.search(text) else None) or _VERSION_OF.search(text)
+        refused = error or _REFUSED.search(text)
+        # BW1: a refusal names the pin it refused first ("no longer at version 12"): only the version it is now at counts
+        m = _CURRENT_OF.search(text) if refused else _VERSION_OF.search(text)
         if ver is None and m:
             ver = int(m.group(1))
         key = "%s/%s" % (ti.get("collection"), ti.get("doc_id"))

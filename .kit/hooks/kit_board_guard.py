@@ -100,16 +100,43 @@ def main():
     ti = data.get("tool_input") or {}
     if ev == "PostToolUse" and name.endswith("create_session"):
         on_create_session(root, ti, data.get("tool_response"))
-    elif ev == "PostToolUse" and name == "ArtifactData":
+    elif ev in ("PostToolUse", "PostToolUseFailure") and name == "ArtifactData":
         # CL72: the versions and the batch outcome this reply names, read here so no session copies a number by hand
         resp = data.get("tool_response")
         err = isinstance(resp, dict) and bool(resp.get("is_error") or resp.get("isError"))
+        if ev == "PostToolUseFailure":               # BW1: a refused write arrives only here, its text in "error"
+            resp, err = data.get("error") if data.get("error") is not None else resp, True
         if kc.board_call(ti):
             try:
-                kc.seen_record(art_dir(root), ti, resp, error=err)
+                seen = kc.seen_record(art_dir(root), ti, resp, error=err)
             except (OSError, ValueError):
-                pass
+                seen = None
+            say = refused_next(ti, seen) if err and seen else ""
+            if say:
+                print(json.dumps({"hookSpecificOutput": {"hookEventName": ev, "additionalContext": say}}))
     return 0
+
+
+def refused_next(ti, seen):
+    """BW1: what the session does after a refused board write, said once: its own post goes again at once, pinned to the
+    version the refusal named (no re-read); a comment is never sent again (it is there already, or not this session's)."""
+    act, coll, did = str(ti.get("action") or ""), str(ti.get("collection") or ""), str(ti.get("doc_id") or "")
+    if act not in ("set", "update", "str_replace") or not did:
+        return ""
+    rec = ((seen or {}).get("refused") or {}).get("%s/%s" % (coll, did)) or {}
+    if coll.endswith("/comments"):
+        return ("BOARD: the Artifact refused comment %s (it is there already): the kit never sends it again; do not "
+                "retry it by hand." % did)
+    if not coll.endswith("/posts"):
+        return ""
+    if int(rec.get("n") or 0) >= 2:
+        return ("BOARD: post %s was refused twice; `python3 -I .kit/kit.py artifact post %s --again` re-reads it once "
+                "more." % (did, did))
+    cur = rec.get("current")
+    return ("BOARD: post %s was written by another session (%s): run `python3 -I .kit/kit.py artifact post %s` now: it "
+            "sends only your changed fields, %s, with no re-read." % (
+                did, "now at version %s" % cur if cur else "its version not named", did,
+                "pinned to version %s" % cur if cur else "after one read of that document"))
 
 
 if __name__ == "__main__":

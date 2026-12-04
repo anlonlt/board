@@ -46,11 +46,19 @@ TABLE = [
                                           "agy": "update_steps"}, PLAIN, 130),
     # CL72/CL91: ArtifactData too: the versions and refusals the replies name, for `kit.py artifact post`
     ("PostToolUse", "kit_board_guard.py", {"web": "Bash|ArtifactData|" + SESSION, "cli": "Bash|ArtifactData"}, PLAIN, 50),
+    # BW1: a refused board write is a tool error, and Claude Code runs PostToolUseFailure, not PostToolUse, for it: the
+    # refusal (the version it names) is recorded here, so the next `artifact post` pins to it at once instead of resending
+    ("PostToolUseFailure", "kit_board_guard.py", {"web": "ArtifactData", "cli": "ArtifactData"}, PLAIN, 50),
     ("PreToolUse", "kit_activity.py", {"web": "Bash|Edit|Write|MultiEdit", "cli": "Bash|Edit|Write|MultiEdit",
                                        "agy": "run_command|edit_file|write_file"}, PLAIN, 25),
     ("PostToolUse", "kit_activity.py", {"web": "Bash|Edit|Write|MultiEdit|mcp__claude-code-remote__send_message",
                                         "cli": "Bash|Edit|Write|MultiEdit|SendMessage",
                                         "agy": "run_command|edit_file|write_file|send_message"}, PLAIN, 25),
+    # LG1: one loop guard for any loop, every tool (a refused call reaches PostToolUseFailure only); a part stopped by a loop
+    # makes only the calls that report it (PreToolUse; plain: a broken guard never blocks a session)
+    ("PreToolUse", "kit_loop.py", {"web": ANY, "cli": ANY, "agy": ANY}, PLAIN, 25),
+    ("PostToolUse", "kit_loop.py", {"web": ANY, "cli": ANY, "agy": ANY}, PLAIN, 25),
+    ("PostToolUseFailure", "kit_loop.py", {"web": ANY, "cli": ANY}, PLAIN, 25),
     ("PostToolUse", "kit_wip.py", {"web": "Bash|Edit|Write|MultiEdit", "cli": "Bash|Edit|Write|MultiEdit",
                                    "agy": "run_command|edit_file|write_file"}, PLAIN, 25),
     ("UserPromptSubmit", "kit_say_it_once.py", {"web": ANY, "cli": ANY}, PLAIN, 50),
@@ -58,13 +66,15 @@ TABLE = [
     ("UserPromptSubmit", "kit_owner_signal.py", {"web": ANY, "cli": ANY}, PLAIN, 25),
     ("PostToolUse", "kit_owner_signal.py", {"web": "ArtifactData|Bash|Read", "cli": "ArtifactData|Bash|Read"}, PLAIN, 25),
     ("UserPromptSubmit", "kit_board_typing.py", {"web": ANY, "cli": ANY}, PLAIN, 50),
+    # BW1: the local board server checked, and started again if it stopped, before every prompt (no tool call of the session)
+    ("UserPromptSubmit", "kit_board_up.py", {"web": ANY, "cli": ANY}, PLAIN, 50),
     ("UserPromptSubmit", "kit_cards_reminder.py", {"web": ANY}, PLAIN, 50),  # the CLI's board server builds the cards
     ("UserPromptSubmit", "kit_task_train.py", {"web": ANY, "cli": ANY}, PLAIN, 50),
     ("TaskCompleted", "kit_task_train.py", {"web": ANY, "cli": ANY}, GUARD, 50),
     ("PreInvocation", "kit_say_it_once.py", {"agy": ANY}, PLAIN, 50),
     ("PreInvocation", "kit_board_typing.py", {"agy": ANY}, PLAIN, 50),
     ("PostInvocation", "kit_say_it_once.py", {"agy": ANY}, PLAIN, 50),
-    ("PostInvocation", "kit_activity.py", {"agy": ANY}, PLAIN, 25),
+    ("PostInvocation", "kit_loop.py", {"agy": ANY}, PLAIN, 25),      # LG1: the loop line recorded at PostToolUse, injected once
     ("PostInvocation", "kit_memory_jit.py", {"agy": ANY}, PLAIN, 25),
     ("Stop", "kit_board_guard.py", {"web": ANY, "cli": ANY}, PLAIN, 50),
     ("Stop", "kit_stop.py", {"web": ANY, "cli": ANY, "agy": ANY}, PLAIN, 50),

@@ -151,6 +151,7 @@ with tempfile.TemporaryDirectory() as d:
           and not any(m and ((("Artifact" in m) and (ev, m) not in (("PreToolUse", "ArtifactData"),   # M11: the board guard
                                                                      ("PreToolUse", "ArtifactData|Bash"),   # CL72: + raw post reads
                                                                      ("PostToolUse", "Bash|ArtifactData"),   # CL72: versions read
+                                                                     ("PostToolUseFailure", "ArtifactData"),   # BW1: a refusal read
                                                                      ("PostToolUse", "ArtifactData|Bash|Read")))  # M16: waste counted
                               or ("claude-code-remote" in m and m not in (say_pre, "Bash|" + say_pre))) for ev, m in loc_matchers))
     st_loc_all = json.load(open(os.path.join(t_loc, ".claude", "settings.json")))

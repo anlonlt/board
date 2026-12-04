@@ -83,7 +83,7 @@ class OrchestratorSees(unittest.TestCase):
         posts.update(steps("demo", 3))
         posts["demo-now"] = {"part": "D9", "train": "demo", "status": "in progress", "updated_at": "2026-11-26T11:00:00Z"}
         out = "\n".join(kit.train_lines(posts, now=NOW))
-        self.assertIn("train `cli`: several goals: 15 steps", out); self.assertNotIn("train `demo`", out)
+        self.assertIn("train `cli`: 15 steps (at most 12)", out); self.assertNotIn("train `demo`", out)
         self.assertIn("`cli-live` (CL8)", out); self.assertNotIn("demo-now", out)
 
     def test_a_closed_train_is_not_named_again(self):

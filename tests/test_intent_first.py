@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
@@ -36,6 +37,8 @@ def r6():
 def with_intent(p, text=R6_INTENT, at="2026-11-26T23:00:00Z"):
     it = kit.parse_intent(text)
     it["at"] = at
+    it.setdefault("found", []) or it["found"].append("the fixture's own finding")   # an intent after FOUND_SINCE needs one
+    it.setdefault("rules", []) or it["rules"].append("AGENTS.md: run the tests")    # and one rule (prompt step 0)
     return dict(p, intent=it)
 
 
@@ -144,6 +147,57 @@ class Templates(unittest.TestCase):
             self.assertIn("must instead be a refusal in code", t, rel)
             self.assertLess(t.index("Reflect before you write the intent"), t.index("Intent first, before any code"), rel)
 
+    def test_reflect_an_intent_with_no_found_line_is_refused(self):
+        """The owner, 2026-12-04: an intent written from now on with no `- found:` line is refused by intent and done;
+        one with a finding passes that check; an intent first written before the rule is judged as it was."""
+        base = {"goal": "g", "real": "none: x", "cases": [{"id": "I1", "text": "a"}, {"id": "I2", "text": "b"},
+                                                         {"id": "I3", "text": "c", "outside": True}]}
+        no = dict(base, at="2026-12-05T00:00:00Z")
+        errs = kit.check_intent({"_id": "p", "intent": no}, code_at="")
+        self.assertTrue(any("no `- found:` line" in e for e in errs), errs)
+        yes = dict(no, found=["resume is 55 KB, 22 KB of it history"])
+        self.assertFalse(any("found:" in e for e in kit.check_intent({"_id": "p", "intent": yes}, code_at="")))
+        old = dict(base, at="2026-12-01T00:00:00Z")
+        self.assertFalse(any("found:" in e for e in kit.check_intent({"_id": "p", "intent": old}, code_at="")))
+
+    def test_stress_reflect_blank_found_lines_do_not_count(self):
+        """stress: `- found:` with nothing after it, or only spaces, is no finding."""
+        it = kit.parse_intent("goal: g\n- found:   \n- I1: a\n- I2: b\n- I3 [outside]: c\nreal: none: x")
+        it["at"] = "2026-12-05T00:00:00Z"
+        errs = kit.check_intent({"_id": "p", "intent": it}, code_at="")
+        self.assertTrue(any("no `- found:` line" in e for e in errs), errs)
+
+    def test_gate_step0_an_intent_with_no_rule_line_is_refused(self):
+        """Step 0: an intent written from now on names the project's rules that bear on the task, or says none and why."""
+        it = kit.parse_intent("goal: g\n- found: f\n- I1: a\n- I2: b\n- I3 [outside]: c\nreal: none: x")
+        it["at"] = "2026-12-05T00:00:00Z"
+        self.assertTrue(any("no `- rule:` line" in e for e in kit.check_intent({"_id": "p", "intent": it}, code_at="")))
+        it2 = dict(it, rules=["AGENTS.md: run the tests before committing"])
+        self.assertFalse(any("rule:" in e for e in kit.check_intent({"_id": "p", "intent": it2}, code_at="")))
+        self.assertEqual(kit.parse_intent("- rule: none: no rule bears")["rules"], ["none: no rule bears"])
+
+    def test_gate_steps1_1a_intent_refused_until_train_and_map_were_read(self):
+        """Steps 1 and 1a: `kit.py intent` refuses until this session ran `train` and `map`; each read leaves its mark."""
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, {"KIT_READ_DIR": d}), \
+                mock.patch.object(kit, "whoami", return_value="session_me"):
+            self.assertEqual(len(kit.unread_steps()), 2)
+            kit.mark_read("train")
+            left = kit.unread_steps()
+            self.assertEqual(len(left), 1)
+            self.assertIn("map", left[0])
+            kit.mark_read("map")
+            self.assertEqual(kit.unread_steps(), [])
+
+    def test_stress_gate_another_sessions_marks_do_not_count(self):
+        """stress: marks left by an earlier session in the same checkout do not open the gate for this one."""
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, {"KIT_READ_DIR": d}):
+            with mock.patch.object(kit, "whoami", return_value="session_old"):
+                kit.mark_read("train"); kit.mark_read("map")
+            with mock.patch.object(kit, "whoami", return_value="session_new"):
+                left = kit.unread_steps()
+            self.assertEqual(len(left), 2)
+            self.assertTrue(all("another session" in x for x in left))
+
     def test_stress_reflect_found_lines_are_kept_and_are_not_cases(self):
         """stress: `- found:` lines land in the intent's `found`, never as a case, and a case after them still parses."""
         it = kit.parse_intent("goal: g\n- found: resume is 54 KB, 24 KB of it finished history\n"
@@ -250,3 +304,62 @@ class DoneRefuses(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FirstCodeOnThePartsBranch(unittest.TestCase):
+    """The owner, 2026-12-04: LS1 and QU1 were refused 'intent after the first code commit' for 4205a12a, another step's
+    commit on main, because done ran from the orchestrator's main and read main's history since the launch."""
+
+    def git(self, *a, env=None):
+        return subprocess.run(["git", "-C", self.d] + list(a), capture_output=True, text=True, check=True,
+                              env=dict(os.environ, **(env or {})))
+
+    def commit(self, path, at):
+        with open(os.path.join(self.d, path), "w") as fh:
+            fh.write(at)
+        self.git("add", path)
+        self.git("commit", "-q", "-m", path, env={"GIT_COMMITTER_DATE": at, "GIT_AUTHOR_DATE": at})
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.d = self.tmp.name
+        self.git("init", "-q", "-b", "main")
+        self.git("config", "user.email", "t@t")
+        self.git("config", "user.name", "t")
+        self.commit("base.py", "2026-12-04T11:00:00Z")
+        self.git("branch", "ls1")
+        self.commit("other_step.py", "2026-12-04T11:08:18Z")         # another step lands on main after the launch
+        self.git("checkout", "-q", "ls1")
+        self.commit("ls1.py", "2026-12-04T11:11:51Z")                # the part's own first code, after its intent
+        self.git("checkout", "-q", "main")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_from_main_the_parts_own_first_commit_counts(self):
+        p = {"_id": "ls1-x", "branch": "ls1", "started_at": "2026-12-04T11:05:00Z"}
+        self.assertEqual(kit._part_ref(p, self.d), "ls1")
+        head = kit._part_ref(p, self.d)
+        self.assertEqual(kit._iso_utc(kit.first_code_commit_at(self.d, p["started_at"], head=head)),
+                         kit._iso_utc("2026-12-04T11:11:51Z"))
+        # the old reading (main's HEAD) is what refused LS1 and QU1
+        self.assertEqual(kit._iso_utc(kit.first_code_commit_at(self.d, p["started_at"])), kit._iso_utc("2026-12-04T11:08:18Z"))
+
+
+class ClaimTheOrchestratorPost(unittest.TestCase):
+    """The owner, 2026-12-04: QU1 sent its Done to the retired orchestrator: `claim _orchestrator` wrote the orchestrator
+    fields but left session_id, the address a part falls back to when its own post names no owner."""
+
+    def test_claim_of_the_orchestrator_post_moves_its_session_id(self):
+        me = {"orchestrator": "s-new", "orchestrator_name": "s-new", "orchestrator_device": "web"}
+        seen = {}
+        def write(pid, fields, **kw):
+            seen.update(fields)
+            return {"ok": False}
+        with mock.patch.object(kit, "orchestrator_here", return_value=me), mock.patch.object(kit, "_owner_write", write):
+            kit.claim("_orchestrator")
+        self.assertEqual(seen.get("session_id"), "s-new")
+        seen.clear()
+        with mock.patch.object(kit, "orchestrator_here", return_value=me), mock.patch.object(kit, "_owner_write", write):
+            kit.claim("some-step")
+        self.assertNotIn("session_id", seen)                 # a step's own session stays its part's

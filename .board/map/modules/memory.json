@@ -46,10 +46,12 @@
    "was": "rule:found-work-planned"
   },
   {
-   "ask": "EM2: each repeated theme of the memory ledger has one live entry naming its check; the rest are in the archive with their successor and reason; a refusal of a checked theme adds no new ledger line (record_refusal -> theme_checked)",
+   "ask": "EM2: each repeated theme of the memory ledger has one live entry naming its check; the rest are in the archive with their successor and reason; a refusal of a checked theme adds no new ledger line (record_refusal -> theme_checked); each refusal kind done counts (DONE_COUNTED_KINDS) has such an entry",
    "read": [
     "scripts/kit.py::theme_checked",
-    "test:tests/test_em2_ledger_checks.py"
+    "test:tests/test_em2_ledger_checks.py",
+    "text:scripts/kit.py::DONE_COUNTED_KINDS",
+    "test:tests/test_red_em2_behind_trunk.py"
    ],
    "by": "em2-the-ledger-s-backlog-becomes-checks-dupl",
    "was": "rule:ledger-one-entry-per-theme"

@@ -30,6 +30,10 @@ REPLY_CMD = re.compile(r"board_cli\.py\b[^\n;&|]*\breply\b")
 # CL30: a reply written by any board_cli write (set / update / str-replace / batch of a comment naming reply_to)
 REPLY_WRITE = re.compile(r"board_cli\.py\b[^\n;&|]*\b(?:set|update|str-replace|batch)\b[^\n;&|]*reply[_-]to")
 BRIEF_CMD = re.compile(r"\bkit\.py\b[^\n;&|]*\bresume\b")
+# The owner, 2026-12-04: orchestrator 4 piped `kit.py resume` into `tail` and lost its first half (the steps to continue).
+# Resume is the whole brief: a resume cut by a pipe (head, tail, grep, sed, awk, cut) or redirected away is refused, for
+# every role.
+CUT_RESUME = re.compile(r"\bkit\.py(?:\s+--?\S+)*\s+resume\b(?:[^\n;&|]|[12]?>&[12])*(?:\|\s*(?:head|tail|grep|egrep|sed|awk|cut|less|more)\b|>\s*/dev/null)")
 DEFAULT_MAX_AGE_MIN = 15
 WAY = "python3 -I .kit/kit.py resume"
 
@@ -144,6 +148,11 @@ def main():
         return 0
     if ev and ev != "PreToolUse":
         return allow(claude)
+    cmd = str(ti.get("CommandLine") or ti.get("command") or "")
+    if CUT_RESUME.search(cmd):
+        return refuse(claude, (
+            "NOT RUN: `kit.py resume` is read whole, never cut by head, tail, grep or a redirect (the owner, 2026-12-04: "
+            "a resume piped into tail lost the steps to continue). Run it alone: `%s` (add `--role <role>`)." % WAY))
     if not is_reply(data) or not is_orchestrator(data):
         return allow(claude)
     age, cap = brief_age_min(data), max_age_min(data)

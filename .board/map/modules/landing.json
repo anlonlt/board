@@ -20,7 +20,8 @@
   "tests/test_g1_goal_real.py",
   "tests/test_g2_goal_review.py",
   "tests/test_g2f_cl89_redo_board.py",
-  "tests/test_landing.py"
+  "tests/test_landing.py",
+  "tests/test_sw1_switches.py"
  ],
  "entries": [
   {
@@ -58,6 +59,27 @@
     "kit/landing.py::land_message"
    ],
    "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  },
+  {
+   "ask": "SW1: TaskUpdate completed lands a step without the hook's 60 s kill: `step complete --land-bg` runs the land in a process of its own and the task hook relays its end (landed / NOT LANDED and why) on the orchestrator's next call; end_session, land_lines and resume say the real hold (not complete, a milestone step's review, a real-project run), never 'after its review' for every step",
+   "read": [
+    "scripts/kit.py::land_in_background",
+    "kit/hooks/kit_task_train.py::land_relay",
+    "scripts/kit.py::ready_label",
+    "kit/end_session.py::waits_for_review",
+    "test:tests/test_sw1_switches.py"
+   ],
+   "by": "sw1-switched-behaviours-reach-every-text-hoo"
+  },
+  {
+   "ask": "SW1: kit.review.auto has one default (milestone) in one place, every config mode reaches the branch it selects (review.auto, land, wip), and a step can be made a milestone (`step new --milestone`, TaskCreate metadata review: true)",
+   "read": [
+    "scripts/kit.py::review_mode",
+    "scripts/kit.py::CONFIG_MODES",
+    "cmd:kit.py step",
+    "test:tests/test_sw1_switches.py"
+   ],
+   "by": "sw1-switched-behaviours-reach-every-text-hoo"
   }
  ],
  "pipes": [
@@ -96,8 +118,21 @@
    "to": "test:tests/test_landing.py",
    "kind": "proved-by",
    "check": "test:tests/test_landing.py"
+  },
+  {
+   "from": "kit/hooks/kit_task_train.py",
+   "to": "scripts/kit.py::land_in_background",
+   "kind": "starts",
+   "check": "text:kit/hooks/kit_task_train.py::--land-bg"
   }
  ],
- "traps": [],
+ "traps": [
+  {
+   "symptom": "a switch changed in one function while texts, defaults and hooks keep stating or feeding the old behaviour (the review default 'all' in code, 'milestone' in install and guides; a guard refusing --no-verify for a hook that refuses nothing)",
+   "cause": "each place restated the mode or its default instead of asking one function; no test reached every mode",
+   "guard": "test:tests/test_sw1_switches.py",
+   "by": "sw1-switched-behaviours-reach-every-text-hoo"
+  }
+ ],
  "known_false": []
 }

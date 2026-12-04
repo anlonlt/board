@@ -7,9 +7,9 @@ Your prompt is one command, `python3 -I .kit/kit.py resume --role orchestrator` 
 
 ## 2. A part
 - A part is one task (`TaskCreate`, metadata `{train, part}`): you write only the task (goal, bars, holds) and the owner's comment ids it answers; the kit writes the step's post (the task is written once, there: to change it, edit the post only) and `kit.py launch` generates its prompt `docs/prompts/<post id>.md` from it and commits it, from `.kit/claude-cli/part.md` (context via `kit.py train --zoom`, the post format, `kit.py done`, the Done message) and gives you the launch command (`.kit/claude-cli/orchestrator.md` rule 8). Its result lives in its post; the clerk forwards the owner's comments on its post to it directly, with the one `board_cli.py reply` command that answers them.
-- Completing its task starts its review (rule 10); a cross review of the whole train follows every `kit.review.train_every` completed steps.
+- Completing its task lands it; a review starts only on a milestone step (`kit.review.auto`: `milestone` reviews a step whose post sets `review_auto`, `all` every step; `step complete` says which, rule 10); a cross review of the whole train follows every `kit.review.train_every` completed steps.
 - Role models from `.kit/config.json` (`kit.claude_cli_roles`): clerk `haiku`, part `inherit`, consultant `opus`, cards `haiku` (`inherit` = no `model` on the call).
-- At a Done the review checks the work (it reruns, you do not); act on its verdict, then one comment under the post: what it means for the owner.
+- At a milestone Done its review checks the work (it reruns, you do not); act on its verdict, then one comment under the post: what it means for the owner.
 
 ## 3. Reading the board (through `kit`, never whole dumps)
 The local board server (`.kit/board_data/board.db`) is the live inbox; `.kit/kit.py` keeps a git copy of it on the branch `board-mirror` (worktree `../board-board-mirror`, never the main branch) and answers in hundreds of characters.
