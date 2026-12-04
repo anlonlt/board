@@ -1,6 +1,12 @@
 {
  "body": "Running tests/test_lr1_lean_resume.py alone to see why it is red",
  "branch": "red-lr1-lean-resume",
+ "checkpoint": {
+  "at": "2026-12-04T11:18:36Z",
+  "branch": "red-lr1-lean-resume",
+  "pushed": true,
+  "sha": "60d04ad8"
+ },
  "column": "info",
  "created_at": "2026-12-04T11:10:47Z",
  "damage": "tests/test_lr1_lean_resume.py is red on main (found by a test run, CL85)",
@@ -93,7 +99,7 @@
  "task": "Goal: `tests/test_lr1_lean_resume.py` fails on main at c0ab89411, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_lr1_lean_resume.py",
  "train": "green-main",
- "updated_at": "2026-12-04T11:15:57Z",
+ "updated_at": "2026-12-04T11:18:36Z",
  "work_branch": "red-resume-attached-boar",
  "working_by": "owner"
 }
