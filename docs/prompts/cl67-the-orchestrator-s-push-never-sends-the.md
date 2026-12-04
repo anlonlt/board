@@ -2,6 +2,9 @@ Board, part CL67: The orchestrator's push never sends the cards: no refused batc
 
 Run `python3 -I .kit/kit.py resume --role part --post cl67-the-orchestrator-s-push-never-sends-the`: it prints this and how a part works here. If it fails or prints STOP, do not start: do what it says.
 
+## Where to work
+Branch `cl67` of this repo: `git fetch origin cl67 && git checkout cl67`.
+
 ## The task
 Owner, 2026-11-27 in chat: "why do you keep getting failed commands? Do you not learn?"
 
