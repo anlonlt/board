@@ -4,12 +4,6 @@
  "created_at": "2026-12-04T13:04:50Z",
  "damage": "tests/test_cl54_prompt_from_post.py is red on main (found by a test run, CL85)",
  "from": "orchestrator",
- "held": {
-  "at": "2026-12-04T13:05:47Z",
-  "by": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
-  "why": "Filed by orchestrator 6's own test run on branch orch6, not on a clean main (RM1's case); and the web session limit is reached. Confirmed on a clean main before any launch."
- },
- "held_prev_status": "planned",
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
  "kind": "bug",
  "part": "RED-CL54-PROMPT-FROM-POS",
