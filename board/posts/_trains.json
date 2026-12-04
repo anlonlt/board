@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T11:52:21Z",
+ "created_at": "2026-12-04T11:58:38Z",
  "rows": [
   {
    "also": [],
@@ -265,7 +265,8 @@
    "also": [],
    "children": [
     "BW1",
-    "DW1"
+    "DW1",
+    "CB1"
    ],
    "parent": "",
    "part": "P-board-writes",
@@ -2254,7 +2255,7 @@
    "post": "red-cl16-boa-red-on-main-tests-test-cl16-board-in-git-2",
    "prompt": "",
    "session": "session_01AE1HGky5YrBcEeEecadaJH",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2410,8 +2411,19 @@
    "session": "session_01AE1HGmGzKUdvCfRULFTVtU",
    "state": "running",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-board-writes",
+   "part": "CB1",
+   "post": "cb1-claim-takes-several-posts-and-prints-one",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T11:52:21Z"
+ "updated_at": "2026-12-04T11:58:38Z"
 }
