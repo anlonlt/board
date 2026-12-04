@@ -1,10 +1,13 @@
 {
+ "closed_at": "2026-12-04T08:14:00Z",
+ "closed_by": "resume",
  "column": "info",
  "created_at": "2026-12-04T07:04:14Z",
  "from": "orchestrator",
  "goal": "Resume is a bird's-eye view; the orchestrator looks up the rest just in time; trains close when their goal is met",
  "kind": "train",
- "status": "open",
+ "status": "closed",
  "title": "Train lean-resume",
- "train": "lean-resume"
+ "train": "lean-resume",
+ "why_closed": "by itself: goal met: its 1 step done"
 }
