@@ -1,6 +1,20 @@
 {
- "body": "A loop's redo row never ran the raise: wiring kit.py loop to hand a cause hit twice to its step",
+ "artifacts": [
+  ".board/map/modules/memory.json",
+  ".board/memory/redo/_designed.jsonl",
+  ".board/memory/redo/red-g2f-cl89-red-on-main-tests-test-g2f-cl89-redo-boa.jsonl",
+  "scripts/kit.py",
+  "tests/test_red_g2f_cl89_loop_raise.py"
+ ],
+ "bars": [
+  "CL89 goal test on main's real redo log: 14 of 14 causes hit twice have their step on the board (was 13 of 14)",
+  "tests/test_g2f_cl89_redo_board.py: 7 of 7 pass (was 6 of 7)",
+  "new tests/test_red_g2f_cl89_loop_raise.py: 10 of 10 pass"
+ ],
+ "body": "A loop a step reports twice for the same reason is now handed to that step as a piece to fix, like every other repeated redo. The one cause that had no step (LG1's done refused again, twice) is now on LG1's post, and the CL89 goal test says works again.\n\n### Cause\n`kit.py loop` wrote a redo row for each loop but, unlike a passed redo or a relaunch, never ran the raise that hands a cause seen twice to its step. LG1 reported \"done refused again\" twice (11:58, 12:01), so its cause sat unhanded and the goal test turned red. A second fault hid it: the raise re-read each loop row's kind from its text (\"done refused 3 times...\") and counted it under another cause than the goal test does.\n\n### Fix\n- loop_report runs the raise after writing its row (errors are reported, never stop the loop report).\n- redo_classify leaves loop rows' kind alone.\n- The real log: `kit.py redo raise` handed the cause to LG1 (piece 4), sent to the live board.\n\n### Not a test change\nThe failing test was right; nothing in it was changed, skipped or loosened.",
  "branch": "red-g2f-cl89-redo-board",
+ "breaks": "revert 3a6af2b4",
+ "check": "python3 -m pytest -v tests/test_red_g2f_cl89_loop_raise.py tests/test_g2f_cl89_redo_board.py tests/test_lg1_loop_guard.py",
  "checkpoint": {
   "at": "2026-12-04T12:26:58Z",
   "branch": "red-g2f-cl89-redo-board",
@@ -16,6 +30,7 @@
   "bytes": 14942
  },
  "from": "orchestrator",
+ "handoff": "- loop_report (kit.py loop) now runs redo_raise after its redo row and prints each hand (\"cause seen twice: ... -> post\") with the artifact post command it needs; a raise error never stops the report\n- redo_classify keeps a loop row's kind and fault (like a relaunch row): its why quotes refusals, not its kind\n- LG1 got piece 4 (its own: loop: refused again) on the live board; _designed.jsonl marks it",
  "intent": {
   "at": "2026-12-04T12:30:15Z",
   "cases": [
@@ -88,6 +103,9 @@
   "session": "92d596a1-acd4-5f5f-ba0c-63ff77ab48aa",
   "why": "the trunk merged into this branch 3 times in 22 min"
  },
+ "not_checked": [
+  "the real-project run (the orchestrator's, pending); a loop reported on another device before this lands writes its row unhanded until the next redo runs the raise"
+ ],
  "part": "RED-G2F-CL89-REDO-BOARD",
  "planned_by": "orchestrator",
  "red_main_commit": "965db236e9d48b9ea9421dfecd3702815747697d",
@@ -99,6 +117,7 @@
  "task": "Goal: `tests/test_g2f_cl89_redo_board.py` fails on main at 965db236e, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_g2f_cl89_redo_board.py",
  "train": "green-main",
- "updated_at": "2026-12-04T12:30:23Z",
+ "updated_at": "2026-12-04T12:46:52Z",
+ "verdict": "Green again: loop reports now count toward \"a cause seen twice gets a step\", and LG1 holds the one cause that was missing.",
  "work_branch": "em5"
 }
