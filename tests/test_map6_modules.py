@@ -318,18 +318,26 @@ class RealRepoTest(unittest.TestCase):
             self.assertIn("kit.py map", s)
 
     def test_I8_goal_the_whole_map_on_demand_every_anchor_resolved(self):
-        r = subprocess.run([sys.executable, "-I", KIT, "map", "--root", ROOT], capture_output=True, text=True, timeout=120)
-        self.assertEqual(r.returncode, 0, r.stderr)
-        out = r.stdout.splitlines()
+        import contextlib
+        import io
+        import kit_map
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):                  # `kit.py map` on this repo, read in this process
+            rc = kit_map.main(["--root", ROOT])
+        self.assertEqual(rc, 0)
+        out = buf.getvalue().splitlines()
         self.assertLess(len(out), 200, "under 200 lines")
-        self.assertNotIn("MISSING", r.stdout)
+        self.assertNotIn("MISSING", buf.getvalue())
         self.assertRegex(out[0], r"^map: \d+ modules, \d+ anchors resolved now")
-        self.assertRegex(r.stdout, r"scripts/kit\.py::done @\d+")
-        c = subprocess.run([sys.executable, "-I", KIT, "map", "--root", ROOT, "--check"], capture_output=True, text=True, timeout=120)
-        self.assertEqual(c.returncode, 0, c.stdout + c.stderr)
-        self.assertIn("map fresh", c.stdout)
+        m = re.search(r"scripts/kit\.py::done @(\d+)", buf.getvalue())
+        with open(os.path.join(ROOT, "scripts", "kit.py"), encoding="utf-8") as fh:
+            kit_lines = fh.read().split("\n")
+        self.assertTrue(m and kit_lines[int(m.group(1)) - 1].startswith("def done("), "the live line of done")
+        fails, counts = mm.check(ROOT)
+        self.assertEqual(fails, [])
+        self.assertEqual(counts["resolved"], counts["anchors"])
         tracked = subprocess.run(["git", "-C", ROOT, "ls-files", ".board/map"], capture_output=True, text=True).stdout.split()
-        self.assertTrue(tracked and all(t.startswith(mm.MODULES_REL + "/") for t in tracked),
+        self.assertTrue(tracked and all(t.startswith(MODULES_REL + "/") for t in tracked),
                         "the modules are committed, never a rendered view: %s" % tracked)
 
     def test_stress_I8_one_domain_and_an_unknown_one(self):

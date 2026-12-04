@@ -1,0 +1,1 @@
+{"at": "2026-12-04T03:47:52Z", "fault": "its own", "kind": "breaks", "minutes": 1.9, "redone": "done", "refusals": 3, "step": "map6-the-map-is-one-whole-made-of-domain-modu", "tokens": 664767, "why": "breaks: map6 is in this checkout with no merge commit of its own, so `revert` cannot single out its change: write `revert <the commit it started from>` on the post"}
