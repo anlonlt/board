@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T20:59:17Z",
+ "created_at": "2026-12-04T20:59:42Z",
  "rows": [
   {
    "also": [],
@@ -2754,13 +2754,12 @@
    "parent": "P-integrate",
    "part": "IA1",
    "post": "ia1-integrate-every-unfinished-part-onto-mai",
-   "prompt": "docs/prompts/ia1-integrate-every-unfinished-part-onto-mai.md",
-   "runner": "claude-web",
+   "prompt": "",
    "session": "session_01AE1HGh7t2VLTHJa3eSe9Gs",
    "state": "running",
    "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T20:59:17Z"
+ "updated_at": "2026-12-04T20:59:42Z"
 }

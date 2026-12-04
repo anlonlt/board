@@ -958,6 +958,11 @@
    "bt": "2026-12-01T20:39:18Z",
    "sig": "1hh4xva.o"
   },
+  "_train-integrate": {
+   "at": "2026-12-04T20:59:29Z",
+   "bt": "2026-12-04T20:59:29Z",
+   "sig": "4vx5zs.n"
+  },
   "_train-lean-resume": {
    "at": "2026-12-04T07:13:03Z",
    "bt": "2026-12-04T07:13:03Z",
@@ -1757,6 +1762,11 @@
    "at": "2026-12-04T12:46:51Z",
    "bt": "2026-12-04T12:46:51Z",
    "sig": "cgo6qe.dt"
+  },
+  "ia1-integrate-every-unfinished-part-onto-mai": {
+   "at": "2026-12-04T20:59:29Z",
+   "bt": "2026-12-04T20:59:29Z",
+   "sig": "jz81j4.2ff"
   },
   "ig1-a-part-cannot-write-code-before-its-inte": {
    "at": "2026-12-04T13:23:41Z",
