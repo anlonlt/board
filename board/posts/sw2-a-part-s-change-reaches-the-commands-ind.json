@@ -22,7 +22,7 @@
   "checkpoint": {
    "branch": "sw2"
   },
-  "decided_at": "2026-12-04T12:29:09Z",
+  "decided_at": "2026-12-04T12:29:34Z",
   "decision": "continue",
   "evidence": [
    "merge of the trunk at 11:45",
@@ -30,7 +30,7 @@
    "merge of the trunk at 12:07"
   ],
   "kind": "trunk chase",
-  "note": "false trunk chase: main's own merges were counted; fixed on main at 93e7f9dd. Merge main once and carry on.",
+  "note": "",
   "session": "7fcbb4e3-86a2-525d-9958-f9e9cfeffc00",
   "why": "the trunk merged into this branch 3 times in 22 min"
  },
