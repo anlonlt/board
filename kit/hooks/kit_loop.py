@@ -188,6 +188,16 @@ def failed_of(failed, out, cls=""):
     return bool(REFUSAL_RX.search(_first_line(t)))
 
 
+def item_norm(text, n=160):
+    """One refusal item as the rules compare it: its hashes, times, versions and temp paths aside. Other numbers stay: piece 1
+    is not piece 3, I2 is not I4, and "3 failed" then "2 failed" is progress."""
+    t = re.sub(r"/tmp/[\w./-]+", "<tmp>", str(text or ""))
+    t = re.sub(r"\b[0-9a-f]{7,40}\b", "#", t)
+    t = re.sub(r"\d{4}-\d\d-\d\dT[\d:.]+Z?|\b\d\d:\d\d(?::\d\d)?\b", "<time>", t)
+    t = re.sub(r"\b(version|versions?|v|at|pid|port|pinned|pinned to|it is|now)\s*#?\d+\b", r"\1 #", t, flags=re.I)
+    return re.sub(r"\s+", " ", t).strip().lower()[:n]
+
+
 FIX_RX = re.compile(r"^\s*fix:\s*(.+)$", re.M)
 
 
@@ -195,7 +205,7 @@ def items_of(out, sig=""):
     """LG3: what a kit refusal asks, item by item (each `fix:` line, numbers, hashes and versions aside), so a refusal that
     shrank (one item fixed) is told from the same one again; its first line alone when it names none. The LOOP line the
     kit puts first is its verdict on the items, never one of them."""
-    its = [norm(m.group(1), 160) for m in FIX_RX.finditer(str(out or "")) if not m.group(1).lstrip().startswith("LOOP")]
+    its = [item_norm(m.group(1)) for m in FIX_RX.finditer(str(out or "")) if not m.group(1).lstrip().startswith("LOOP")]
     its = list(dict.fromkeys(i for i in its if i))
     return its or ([sig] if sig else [])
 

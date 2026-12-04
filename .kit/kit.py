@@ -5964,11 +5964,13 @@ LOOP_RELAUNCH_HOURS = 24
 
 
 def _refusal_item(text):
-    """LG3: one refusal item as the loop rules compare it: its numbers, hashes, versions and temp paths aside."""
+    """LG3: one refusal item as the loop rules compare it: its hashes, times, versions and temp paths aside."""
     t = re.sub(r"\s+", " ", str(text or "")).strip()
     t = re.sub(r"/tmp/[\w./-]+", "<tmp>", t)
     t = re.sub(r"\b[0-9a-f]{7,40}\b", "#", t)
-    return re.sub(r"\d+(?:[.:]\d+)*", "#", t)[:200]
+    t = re.sub(r"\d{4}-\d\d-\d\dT[\d:.]+Z?|\b\d\d:\d\d(?::\d\d)?\b", "<time>", t)
+    # other numbers stay: piece 1 is not piece 3, I2 is not I4, and "3 failed" then "2 failed" is progress
+    return re.sub(r"\b(version|versions?|v|at|pid|port|pinned|pinned to|it is|now)\s*#?\d+\b", r"\1 #", t, flags=re.I)[:200]
 
 
 def _no_progress(sets):
