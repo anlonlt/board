@@ -71,7 +71,8 @@
    "read": [
     "kit/hooks/kit_say_it_once.py",
     "kit/hooks/kit_say_it_once.py::asks_choice",
-    "test:tests/test_red_em2_ledger_checks_3.py::I2ChatChoice"
+    "test:tests/test_red_em2_ledger_checks_3.py::I2ChatChoice",
+    "kit/hooks/kit_say_it_once.py::full_auto"
    ],
    "by": "map6-the-map-is-one-whole-made-of-domain-modu"
   },
