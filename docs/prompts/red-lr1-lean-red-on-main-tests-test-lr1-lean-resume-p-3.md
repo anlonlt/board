@@ -7,3 +7,6 @@ Goal: `tests/test_lr1_lean_resume.py` fails on main at 072fb69c4, seen by a test
 
 ## What this step answers (the owner's words, or a review's)
 (none named: the task is the orchestrator's; ask under your post if it is unclear)
+
+## What this does differently
+RED-LR1-LEAN-RESUME-3: builds on RED-LR1 (main green at 433cfac2); differs: that one fixed a code break, this is the live board's size: resume is 21194 bytes (limit 20000) after today's new steps and trains; make the trains/queue part leaner, never raise the limit
