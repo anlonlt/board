@@ -1,0 +1,1 @@
+{"at": "2026-12-04T12:31:03Z", "fault": "its own", "kind": "breaks", "minutes": 6.2, "redone": "done", "refusals": 3, "step": "cb1-claim-takes-several-posts-and-prints-one", "tokens": 2778605, "why": "breaks: cb1 is in this checkout with no merge commit of its own, so `revert` cannot single out its change: write `revert <the commit it started from>` on the post"}
