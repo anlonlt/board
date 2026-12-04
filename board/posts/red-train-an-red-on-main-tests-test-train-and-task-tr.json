@@ -16,12 +16,13 @@
  "planned_by": "orchestrator",
  "red_main_commit": "55eb33d3a50ce98e014f1ee8d983a94631ffcb5f",
  "red_on_main": "tests/test_train_and_task_train.py",
+ "removed": true,
  "repo": "anlonlt/board",
- "result": "Dropped: green on main f22c3565, run_all_tests 121 passed, 0 failed (2026-12-04).",
- "status": "held: Fixed on main by the orchestrator (2026-12-01): the test still read the pre-CL91 wording; green now.",
+ "result": "Dropped: tests/test_train_and_task_train.py is green again on 647f1842.",
+ "status": "dropped",
  "task": "Goal: `tests/test_train_and_task_train.py` fails on main at 55eb33d3a, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_train_and_task_train.py",
  "train": "green-main",
- "updated_at": "2026-12-04T00:15:17Z",
+ "updated_at": "2026-12-04T00:17:31Z",
  "work_branch": "ccr-25b6e37b-i8aeo8"
 }
