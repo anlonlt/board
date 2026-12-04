@@ -10512,24 +10512,26 @@ def heartbeat_mins(p, now=None):
 
 def session_life(p, alive, record=False, now=None):
     """(state, label) of the post's session: state running | idle | not running | unknown. `record`: the web record
-    (False: read it here). A heartbeat under LIFE_MIN is running whatever the platform; a session_ id is never 'not
-    running' from `claude agents` alone."""
+    (False: read it here). `claude agents` decides for a local id when it answered (a part crashed just after its
+    checkpoint is dead: CL17); where it cannot speak (a session_ id, or no list at all: agy, a cloud VM) a heartbeat
+    under LIFE_MIN is running, on any platform; a session_ id is never 'not running' from `claude agents` alone."""
     sess = str(p.get("session_id") or "").strip()
+    web = sess.startswith(("session_", "pending"))
+    if alive is not None and sess in alive:
+        return "running", "running"
+    if alive is not None and not web:                     # a local id claude agents answered for: it decides (CL17)
+        return "not running", "not running"
     hb = heartbeat_mins(p, now)
     if hb is not None and hb < LIFE_MIN:
         return "running", "running: it wrote %d min ago" % hb
-    if alive is not None and sess in alive:
-        return "running", "running"
-    if sess.startswith(("session_", "pending")):
+    if web:
         rec = web_record(now) if record is False else record
         row = ((rec or {}).get("sessions") or {}).get(sess)
         if row:
             return WEB_BUCKETS.get(row.get("bucket"), "unknown"), "web session %s at %s UTC" % (
                 row.get("bucket"), str(rec.get("at") or "")[11:16])
         return "unknown", WEB_CHECK
-    if alive is None:
-        return "unknown", "unknown"
-    return "not running", "not running"
+    return "unknown", "unknown"
 
 
 def _step_work_locations(pid, p):

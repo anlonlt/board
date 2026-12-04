@@ -62,7 +62,7 @@ class Holder(unittest.TestCase):
         self.assertEqual(self.held({"status": "done", "session_id": "session_A", "updated_at": ago(1)}, saved=2), "")
 
     def test_a_running_session_holds_it_whatever_the_platform(self):
-        self.assertIn("get_session", self.held(running()))
+        self.assertIn("list_sessions", self.held(running()))
         self.assertIn("3 min ago", self.held(running()))
         self.assertIn("session_A", self.held(running(updated_at=ago(300))))         # quiet is not ended: look first
         self.assertIn("running on this computer", self.held(running(session_id="x-p1"), alive={"x-p1"}))

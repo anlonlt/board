@@ -16,7 +16,8 @@
   "tests/test_lr1_lean_resume.py",
   "tests/test_m16_orchestrator_errors.py",
   "tests/test_train_and_task_train.py",
-  "tests/test_trains.py"
+  "tests/test_trains.py",
+  "tests/test_cl64_web_liveness.py"
  ],
  "entries": [
   {
@@ -69,6 +70,21 @@
     "test:tests/test_lr1_lean_resume.py"
    ],
    "by": "lr1-resume-is-a-bird-s-eye-view-the-rest-is"
+  },
+  {
+   "ask": "resume calls a live web part (session_...) 'not running' or 'stalled' and the orchestrator relaunches it: claude agents lists only this machine's sessions; resume now reads the orchestrator's list_sessions record (`kit.py sessions record`, 30 min) and the part's own heartbeat (form, sub, checkpoint), and launch --continue refuses a part either says is alive (CL64)",
+   "read": [
+    "scripts/kit.py::session_life",
+    "scripts/kit.py::sessions_record",
+    "scripts/kit.py::web_record",
+    "scripts/kit.py::heartbeat_mins",
+    "scripts/kit.py::_train_lines",
+    "scripts/kit.py::step_holder",
+    "cmd:kit.py sessions",
+    "test:tests/test_cl64_web_liveness.py"
+   ],
+   "by": "cl64-resume-sees-whether-a-web-part-is-alive",
+   "was": "liveness:web-parts"
   }
  ],
  "pipes": [
@@ -101,6 +117,12 @@
    "to": "scripts/kit.py::_board_write",
    "kind": "writes",
    "check": "test:tests/test_lr1_lean_resume.py"
+  },
+  {
+   "from": "cmd:kit.py sessions",
+   "to": "scripts/kit.py::session_life",
+   "kind": "writes-record-read-by",
+   "check": "test:tests/test_cl64_web_liveness.py"
   }
  ],
  "traps": [
@@ -115,6 +137,12 @@
    "cause": "each stalled step repeated its checkpoint and the web relaunch caveat, each train the history advice, and the queue repeated running and held steps",
    "guard": "test:tests/test_lr1_lean_resume.py::test_stress_I6_the_live_board_with_five_more_stalled_steps_stays_under_the_bar",
    "by": "red-lr1-lean-red-on-main-tests-test-lr1-lean-resume-p"
+  },
+  {
+   "symptom": "every web part in resume 'not running', the quiet ones 'stalled (continue it from its branch)'; 12 live parts told to relaunch on 2026-11-27",
+   "cause": "claude agents lists only this container's own session: the set is never None on the web, so the get_session fallback never fired",
+   "guard": "test:tests/test_cl64_web_liveness.py::test_stress_I2_an_empty_local_list_never_makes_a_web_part_stalled",
+   "by": "cl64-resume-sees-whether-a-web-part-is-alive"
   }
  ],
  "known_false": []

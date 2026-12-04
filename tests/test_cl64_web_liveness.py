@@ -118,9 +118,11 @@ class Heartbeat(Base):
         posts = {"h-x": step("H", "session_01HHH", heartbeat=ago(5)),
                  "k-x": step("K", "local-uuid-k", checkpoint={"sha": "abc1234", "at": ago(12), "pushed": True})}
         self.record([{"id": "session_01HHH", "status_bucket": "failed"}])
-        got, text = self.lines(posts)
+        got, text = self.lines(posts, alive=None)            # agy or a cloud VM: no claude agents to ask
         self.assertIn("running: it wrote 5 min ago", got["h-x"])
-        self.assertIn("running: it wrote 12 min ago", got["k-x"], "a local part not in claude agents, saving: alive")
+        self.assertIn("running: it wrote 12 min ago", got["k-x"], "no list to ask, the part saving: alive")
+        got2, _ = self.lines(posts)                          # a cloud container: claude agents lists only itself
+        self.assertIn("running: it wrote 5 min ago", got2["h-x"], "a web part's heartbeat counts on the web too")
         self.assertNotIn("relaunch:", text)
         self.assertNotIn("quiet", text, "a part that wrote 5 min ago is not quiet")
         self.assertIn("is on it (running: it wrote", kit.step_holder("h-x", posts["h-x"], alive=set()))
@@ -133,6 +135,9 @@ class Heartbeat(Base):
         self.assertIn("web session failed", got["o-x"], "the orchestrator's write is not the part's life")
         self.assertIn("(not running)", got["u-x"])
         self.assertIsNone(kit.heartbeat_mins({"updated_at": ago(1)}))
+        crashed = {"c-x": step("C", "board-c1", checkpoint={"sha": "abc", "at": ago(1), "pushed": True})}
+        got, _ = self.lines(crashed, alive={"board-other"})
+        self.assertIn("(not running)", got["c-x"], "CL17: claude agents says a local part crashed after its checkpoint")
 
 
 class Local(Base):

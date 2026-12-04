@@ -409,7 +409,7 @@ class SaidOnce(unittest.TestCase):
     def test_I2_the_web_caveat_is_said_once_and_each_step_keeps_its_relaunch(self):
         posts = {"s%d-a" % i: stalled("s%d-a" % i, "S%d" % i, "a", sha="abc%05d" % i) for i in range(1, 4)}
         text = trains_text(posts, lambda pid, p, skip_wt=None: [])
-        self.assertEqual(text.count("get_session"), 1, text)
+        self.assertEqual(text.count("list_sessions says its session failed"), 1, text)
         for i in range(1, 4):
             self.assertIn("relaunch: `python3 -I .kit/kit.py launch s%d-a --continue`" % i, text)
 
@@ -419,7 +419,7 @@ class SaidOnce(unittest.TestCase):
             pid = "s%d-%s" % (i, "abc"[i % 3])
             posts[pid] = stalled(pid, "S%d" % i, "abc"[i % 3])
         text = trains_text(posts, lambda pid, p, skip_wt=None: [])
-        self.assertEqual(text.count("get_session"), 1)
+        self.assertEqual(text.count("list_sessions says its session failed"), 1)
         self.assertEqual(text.count("relaunch: `"), 10)
         self.assertNotIn("confirmed ended", text)
 
