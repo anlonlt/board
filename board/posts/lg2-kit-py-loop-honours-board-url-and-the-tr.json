@@ -3,6 +3,8 @@
  "column": "info",
  "created_at": "2026-12-04T12:12:26Z",
  "from": "orchestrator",
+ "held": null,
+ "held_prev_status": null,
  "kind": "bug",
  "part": "LG2",
  "planned_by": "orchestrator",
