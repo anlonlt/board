@@ -113,22 +113,19 @@
   "updated_at": "2026-12-04T12:31:12Z"
  },
  "kind": "bug",
- "launched_at": "2026-12-04T12:26:39Z",
  "loop": {
   "at": "2026-12-04T12:44:46Z",
   "checkpoint": {
-   "branch": "lg2",
-   "pushed": true,
-   "sha": "7b92adc8"
+   "branch": "lg2"
   },
-  "decided_at": "2026-12-04T12:29:35Z",
-  "decision": "pending",
+  "decided_at": "2026-12-04T12:48:06Z",
+  "decision": "wait",
   "evidence": [
    "done 4: check passes, fails under breaks (revert 072fb69c), every case's stress fails there; refused only by goal-test I6: it reads this repo's real git through git subprocesses (clone --shared, cat-f",
    "Proposal: goal-test counts a git subprocess on ROOT as reading this repo (a kit fix), or decide continue and I read the commit subjects in-process from .git (packed objects need zlib + pack parsing: h"
   ],
   "kind": "same refusal",
-  "note": "",
+  "note": "GT2 (running) is the kit fix for goal-test I6 counting a git subprocess on this repo; continue once GT2 lands",
   "session": "c5409975-d88d-5dd6-8b2e-809f58e2a1dd",
   "why": "kit.py done refused 4 times"
  },
@@ -136,13 +133,9 @@
   "Harmonize itself: a launched web part never attaches another repo; the orchestrator's real-project rerun of `kit.py loop --board-url` there stays pending",
   "a trunk-chase stop on a deep (non-shallow) Harmonize clone: Harmonize's history has no trunk merges in the clone LG1 used"
  ],
- "orchestrator": "session_01AE1HGm1uiR5tpEh1Di5UmY",
- "orchestrator_device": "web",
- "orchestrator_name": "session_01AE1HGm1uiR5tpEh1Di5UmY",
  "part": "LG2",
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
- "runner": "claude-web",
  "session_id": "session_01AE1HGjuhsHRQJU5wA8AhHA",
  "sources": [
   "real-project run of LG1 on anlonlt/harmonize, 2026-12-04"
@@ -161,6 +154,5 @@
  "train": "autonomy",
  "updated_at": "2026-12-04T12:46:19Z",
  "verdict": "Done: loop writes only the named board and refuses when it is down; the trunk-chase rule, run on today's real merges, counts lg1's 2 real trunk merges (was 7) and this session's 0 (was 8).",
- "work_branch": "main",
- "working_by": "owner"
+ "work_branch": "main"
 }

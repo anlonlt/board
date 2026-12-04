@@ -116,13 +116,15 @@
   "checkpoint": {
    "branch": "red-em2-ledger-checks-2"
   },
-  "decision": "pending",
+  "decided_at": "2026-12-04T12:48:07Z",
+  "decision": "continue",
   "evidence": [
    "merge of the trunk at 11:45",
    "merge of the trunk at 11:56",
    "merge of the trunk at 12:05"
   ],
   "kind": "trunk chase",
+  "note": "step complete; loop stale",
   "session": "466bca45-ded4-54cc-9693-c3967c35012e",
   "why": "the trunk merged into this branch 3 times in 21 min"
  },
