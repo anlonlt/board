@@ -1,29 +1,42 @@
 {
  "body": "Goal: `tests/test_g2f_cl89_redo_board.py` fails on main at 965db236e, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "branch": "red-g2f-cl89-redo-board",
+ "checkpoint": {
+  "at": "2026-12-04T12:26:58Z",
+  "branch": "red-g2f-cl89-redo-board",
+  "pushed": false,
+  "sha": "072fb69c"
+ },
  "column": "info",
  "created_at": "2026-12-04T12:14:52Z",
  "damage": "tests/test_g2f_cl89_redo_board.py is red on main (found by a test run, CL85)",
- "differs": "RED-G2F-CL89: builds on G2F-CL89; differs: at 4298e0a1 the real redo log has a cause hit twice (loop: refused again x2) with no step on the live board, so I5 says does not; this fixes that case, not the 8 causes G2F-CL89 covered.",
  "from": "orchestrator",
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
  "kind": "bug",
- "launched_at": "2026-12-04T12:26:28Z",
- "orchestrator": "session_01AE1HGm1uiR5tpEh1Di5UmY",
- "orchestrator_device": "web",
- "orchestrator_name": "session_01AE1HGm1uiR5tpEh1Di5UmY",
+ "loop": {
+  "at": "2026-12-04T12:26:58Z",
+  "checkpoint": {
+   "branch": "red-g2f-cl89-redo-board"
+  },
+  "decision": "pending",
+  "evidence": [
+   "merge of the trunk at 11:45",
+   "merge of the trunk at 11:56",
+   "merge of the trunk at 12:07"
+  ],
+  "kind": "trunk chase",
+  "session": "92d596a1-acd4-5f5f-ba0c-63ff77ab48aa",
+  "why": "the trunk merged into this branch 3 times in 22 min"
+ },
  "part": "RED-G2F-CL89-REDO-BOARD",
  "planned_by": "orchestrator",
  "red_main_commit": "965db236e9d48b9ea9421dfecd3702815747697d",
  "red_on_main": "tests/test_g2f_cl89_redo_board.py",
  "repo": "anlonlt/board",
- "runner": "claude-web",
- "session_id": "session_01AE1HGkqTR6zFdsguMdYGf7",
- "status": "in progress",
+ "status": "planned",
  "task": "Goal: `tests/test_g2f_cl89_redo_board.py` fails on main at 965db236e, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_g2f_cl89_redo_board.py",
  "train": "green-main",
- "updated_at": "2026-12-04T12:26:37Z",
- "work_branch": "em5",
- "working_by": "owner"
+ "updated_at": "2026-12-04T12:26:58Z",
+ "work_branch": "em5"
 }

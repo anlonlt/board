@@ -993,6 +993,11 @@
    "bt": "2026-12-02T02:19:40Z",
    "sig": "jiih0n.n"
   },
+  "_train-redo-log": {
+   "at": "2026-12-04T12:25:52Z",
+   "bt": "2026-12-04T12:25:52Z",
+   "sig": "mnt7we.m"
+  },
   "_train-release": {
    "at": "2026-12-04T07:53:18Z",
    "bt": "2026-12-04T07:53:18Z",
@@ -1708,6 +1713,11 @@
    "bt": "2026-12-04T11:13:54Z",
    "sig": "12p5gah.181"
   },
+  "lg2-kit-py-loop-honours-board-url-and-the-tr": {
+   "at": "2026-12-04T12:25:52Z",
+   "bt": "2026-12-04T12:25:52Z",
+   "sig": "1irjsxg.8r"
+  },
   "lr1-resume-is-a-bird-s-eye-view-the-rest-is": {
    "at": "2026-12-04T07:13:03Z",
    "bt": "2026-12-04T07:13:03Z",
@@ -1970,6 +1980,11 @@
    "bt": "2026-12-01T20:39:18Z",
    "sig": "5341c7.13v"
   },
+  "ra1-resume-is-checked-against-git-and-the-pl": {
+   "at": "2026-12-04T12:25:52Z",
+   "bt": "2026-12-04T12:25:52Z",
+   "sig": "12iz5fy.fn"
+  },
   "rd-relaunch-redo-twice-the-kit-relaunch-the-part-s-s": {
    "at": "2026-12-02T01:19:58Z",
    "bt": "2026-12-02T01:19:58Z",
@@ -1990,6 +2005,11 @@
    "bt": "2026-12-04T11:05:52Z",
    "sig": "1a80osn.b7"
   },
+  "red-cl16-boa-red-on-main-tests-test-cl16-board-in-git-3": {
+   "at": "2026-12-04T12:25:52Z",
+   "bt": "2026-12-04T12:25:52Z",
+   "sig": "69yt5o.b7"
+  },
   "red-cl51-com-red-on-main-tests-test-cl51-computer-art": {
    "at": "2026-12-03T00:47:07Z",
    "bt": "2026-12-03T00:47:07Z",
@@ -2009,6 +2029,16 @@
    "at": "2026-12-04T11:48:17Z",
    "bt": "2026-12-04T11:48:17Z",
    "sig": "g12moc.b7"
+  },
+  "red-em2-ledg-red-on-main-tests-test-em2-ledger-checks-3": {
+   "at": "2026-12-04T12:25:52Z",
+   "bt": "2026-12-04T12:25:52Z",
+   "sig": "1lrjtr9.b7"
+  },
+  "red-g2f-cl89-red-on-main-tests-test-g2f-cl89-redo-boa": {
+   "at": "2026-12-04T12:25:52Z",
+   "bt": "2026-12-04T12:25:52Z",
+   "sig": "o4cfmt.bb"
   },
   "red-install-red-on-main-tests-test-install-present-r": {
    "at": "2026-12-04T01:46:44Z",
@@ -2070,6 +2100,11 @@
    "bt": "2026-12-04T08:12:59Z",
    "sig": "14krizs.ar"
   },
+  "red-red-em2-red-on-main-tests-test-red-em2-behind-tr": {
+   "at": "2026-12-04T12:25:52Z",
+   "bt": "2026-12-04T12:25:52Z",
+   "sig": "no0ku1.bd"
+  },
   "red-resume-a-red-on-main-tests-test-resume-attached-b": {
    "at": "2026-12-04T11:05:52Z",
    "bt": "2026-12-04T11:05:52Z",
@@ -2085,10 +2120,20 @@
    "bt": "2026-12-01T21:31:37Z",
    "sig": "211tlm.bd"
   },
+  "rf1-the-redo-log-blames-the-right-side-and-n": {
+   "at": "2026-12-04T12:25:52Z",
+   "bt": "2026-12-04T12:25:52Z",
+   "sig": "hx4kcf.ac"
+  },
   "rg1-a-part-s-end-session-never-merges-onto-m": {
    "at": "2026-12-04T08:55:37Z",
    "bt": "2026-12-04T08:55:37Z",
    "sig": "g4jqt7.rs"
+  },
+  "rg2-the-cut-resume-guard-applies-only-to-a-s": {
+   "at": "2026-12-04T12:25:52Z",
+   "bt": "2026-12-04T12:25:52Z",
+   "sig": "1qmv8q2.d5"
   },
   "rv1-a-step-s-intent-decides-its-review-manua": {
    "at": "2026-12-04T11:05:52Z",
