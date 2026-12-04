@@ -28,6 +28,25 @@
   "bytes": 13913
  },
  "from": "orchestrator",
+ "goal_test": {
+  "at": "2026-12-04T11:25:27Z",
+  "cases": {
+   "I7": {
+    "fixtures": [],
+    "pass": true,
+    "ran": 1,
+    "real": [
+     ".kit/board_data/board.db"
+    ],
+    "tests": [
+     "RealBoard.test_I7_the_real_board_copy_opens_a_fresh_sessions_resume_with_its_handover_and_the_claim"
+    ],
+    "tests_pass": true
+   }
+  },
+  "commit": "596f972f",
+  "pass": true
+ },
  "handoff": "The orchestrator: run the dry run on anlonlt/harmonize (a fresh session's `resume --role orchestrator` there opens with its hand-over and the claim) and write real_project. Note: this board's _orchestrator still has session_id on session_01AE1HGm6L while orchestrator 4 (session_01AE1HGgpY) claimed it at 09:03; resume now reads the newer claim, and the next `kit.py claim _orchestrator` writes both.",
  "held": {
   "at": "2026-12-04T09:24:13Z",
@@ -115,6 +134,14 @@
  "orchestrator_name": "session_01AE1HGgpYErB55ah9WMB1fz",
  "part": "LS1",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-12-04T11:25:28Z",
+  "branch": "ls1",
+  "commit": "596f972f",
+  "key": "db25cc916ba48fa0",
+  "needs_real": true,
+  "sha": "596f972f1c1ded32c5f0400e309c0634b4457c91"
+ },
  "repo": "anlonlt/board",
  "runner": "claude-web",
  "session_id": "session_01AE1HGkw31rxjSavGyMz5nh",
@@ -143,12 +170,17 @@
    "n": 4,
    "status": "done",
    "title": "Tests on a fixture board + map module"
+  },
+  {
+   "n": 5,
+   "status": "open",
+   "title": "Redone 2 times for one cause, its own: piece is marked done but not checked (3 min, 2339342 tokens): make it impossible "
   }
  ],
  "task": "A new orchestrator's first resume must carry what it needs to take over, so its launch prompt is only the one command. Today: (1) resume --role orchestrator never prints the hand-over comment nor 'kit.py claim _orchestrator' and its write; orchestrator 4 got both only from its launch prompt. (2) web_takeover.py runs the orchestrator resume itself, so the session's own next 'resume --role orchestrator' printed 'nothing new since 09:03' (a delta against that run) and the agent had to use --full. Done when: on a session whose _orchestrator post names another session, resume --role orchestrator prints first the latest hand-over comment in full and the claim line (with the Artifact write it needs); and the first resume a session runs itself is whole, even after web_takeover ran one. Test both on a fixture board.",
  "title": "resume --role orchestrator opens with the hand-over and the claim",
  "train": "lean-start",
- "updated_at": "2026-12-04T11:24:53Z",
+ "updated_at": "2026-12-04T11:25:28Z",
  "verdict": "Done: a takeover resume opens with the latest hand-over in full and the claim with its Artifact write, the claim now writes session_id, and the first resume a session runs itself is whole after web_takeover.",
  "work_branch": "main",
  "working_by": "owner"
