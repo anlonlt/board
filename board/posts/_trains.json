@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T11:48:05Z",
+ "created_at": "2026-12-04T11:48:08Z",
  "rows": [
   {
    "also": [],
@@ -255,7 +255,7 @@
    ],
    "parent": "",
    "part": "P-autonomy",
-   "post": "lg1-any-loop-is-caught-measured-on-the-real",
+   "post": "qu1-the-queue-orders-and-runs-steps-by-map-m",
    "prompt": "",
    "session": "",
    "state": "running",
@@ -2309,7 +2309,7 @@
    "post": "qu1-the-queue-orders-and-runs-steps-by-map-m",
    "prompt": "",
    "session": "session_01AE1HGjAaYhReW1ybgHowaC",
-   "state": "done",
+   "state": "running",
    "store": []
   },
   {
@@ -2406,13 +2406,12 @@
    "parent": "P-green-main",
    "part": "RED-RESUME-ATTACHED-BOAR-2",
    "post": "red-resume-a-red-on-main-tests-test-resume-attached-b-2",
-   "prompt": "docs/prompts/red-resume-a-red-on-main-tests-test-resume-attached-b-2.md",
-   "runner": "claude-web",
+   "prompt": "",
    "session": "pending: create_session (board-red-resume-attached-boar)",
    "state": "running",
    "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T11:48:05Z"
+ "updated_at": "2026-12-04T11:48:08Z"
 }
