@@ -31,22 +31,49 @@
  },
  "from": "orchestrator",
  "goal_test": {
-  "at": "2026-12-04T12:44:34Z",
+  "at": "2026-12-04T21:26:33Z",
   "cases": {
    "I6": {
-    "fixtures": [],
-    "pass": false,
-    "ran": 1,
-    "real": [],
+    "fixtures": [
+     ".kit/manifest.json",
+     "a local server the test started (127.0.0.1:37723)"
+    ],
+    "pass": true,
+    "ran": 13,
+    "real": [
+     ".board/memory/ledger.md",
+     ".kit/board_data/board.db",
+     "the live board (127.0.0.1:8765)",
+     "this repo through git (archive)",
+     "this repo through git (cat-file in a clone of it)",
+     "this repo through git (cat-file)",
+     "this repo through git (clone of it into c)",
+     "this repo through git (log in a clone of it)",
+     "this repo through git (log)",
+     "this repo through git (ls-tree)",
+     "this repo through git (show)"
+    ],
     "tests": [
-     "RealHistory.test_I6_real_false_stop_reads_zero_at_this_sessions_start"
+     "RealHistory.test_I6_real_false_stop_reads_zero_at_this_sessions_start",
+     "I6.test_I6_second_relaunch_still_raises",
+     "IntentFirstCall.test_I6_a_refused_call_with_a_filled_intent_dates_it",
+     "IntentFirstCall.test_I6_goal_sw3_passes_the_intent_gate_from_its_first_call",
+     "DropSaysWhatItRuns.test_I6_step_drop_says_it_is_running_the_suite_first",
+     "I6Goal.test_I6_this_repos_history_read_only_through_a_shared_clone",
+     "I6ComeBack.test_I6_an_archived_fix_whose_check_fails_again_comes_back",
+     "I6Goal.test_I6_the_orchestrator_resume_on_this_repo",
+     "TestRedoKind.test_I6_redo_kind_keeps_apostrophes",
+     "ClaimBatch.test_I6_goal_real_board_claim_all_running_is_one_read_and_one_batch",
+     "QueueMap.test_I6_a_command_named_as_an_instruction_counts_as_changed",
+     "I6RealBoard.test_I6_todays_false_stops_raise_no_loop_and_the_real_ones_still_do",
+     "I6Goal.test_I6_em2_ledger_checks_I1_and_I8_pass_on_the_real_ledger"
     ],
     "tests_pass": true,
     "why": "its tests read no real data, only nothing at all: a goal test runs on the live board, this repo's own files, Harmonize or the French repo, never only a fixture the step built (it ran git -C /home/user/board cat-file -e 072fb69c^{commit}; git -C /home/user/board cat-file -e 072fb69c^{commit}: a test that reads the data in another process is not seen; read it in the test itself)"
    }
   },
-  "commit": "425fa32a",
-  "pass": false
+  "commit": "e5414e171",
+  "pass": true
  },
  "handoff": "Any command that takes --board-url and goes through _ensure_local_board now refuses rather than starting the config's board when that board is down; the orchestrator's Harmonize rerun: `kit.py loop <post> --board-url <a scratch board> --no-push` with the copy's :8766 left down, and check that nothing listens on :8766 afterwards.",
  "heartbeat": "2026-12-04T17:52:38Z",
@@ -175,7 +202,7 @@
  "task": "1. kit.py loop started the board on :8766 though --board-url named another: use the given board. 2. The 'trunk merged 3 times' rule was never run on a real project (shallow clone): test it on a history with real trunk merges.",
  "title": "kit.py loop honours --board-url and the trunk-chase rule is tested on real history",
  "train": "autonomy",
- "updated_at": "2026-12-04T18:33:46Z",
+ "updated_at": "2026-12-04T21:26:38Z",
  "verdict": "Done: loop writes only the named board and refuses when it is down; the trunk-chase rule, run on today's real merges, counts lg1's 2 real trunk merges (was 7) and this session's 0 (was 8).",
  "work_branch": "main"
 }
