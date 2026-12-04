@@ -61,16 +61,16 @@
   "real": "the orchestrator's anlonlt/harmonize run (pending, the orchestrator's alone)",
   "updated_at": "2026-12-01T21:55:33Z"
  },
- "launched_at": "2026-12-01T21:00:21Z",
+ "launched_at": "2026-12-04T01:35:45Z",
  "moved_from_train": "cli",
  "not_checked": [
   "the real anlonlt/harmonize run: the orchestrator's, pending",
   "the owner's computer runs the old board server until install.py --update and a restart",
   "the whole Artifact board: this part pulled and posts only its own post"
  ],
- "orchestrator": "session_01AE1HGkkDtko8kXS2SzhH9c",
+ "orchestrator": "session_01AE1HGjUyLkL3kxmkpQWaJz",
  "orchestrator_device": "web",
- "orchestrator_name": "session_01AE1HGkkDtko8kXS2SzhH9c",
+ "orchestrator_name": "session_01AE1HGjUyLkL3kxmkpQWaJz",
  "orchestrator_unreached": null,
  "part": "CL16",
  "planned_by": "orchestrator",
@@ -83,9 +83,9 @@
   "sha": "1f606a8dbaf8beb1b38ce00f64b63810b0c956a8"
  },
  "relaunched": {
-  "at": "2026-12-01T21:00:21Z",
-  "from": "board-cl16",
-  "n": 1
+  "at": "2026-12-04T01:35:45Z",
+  "from": "e7d4a740-3fd6-5a14-b1f3-fb96066303be",
+  "n": 2
  },
  "restored_from": "board-mirror 5d7db0d: an artifact load at 2026-11-26T20:23Z (CL44's part, on this computer) overwrote it with an older Artifact copy; fields only that copy had are kept",
  "review": "redirect",
@@ -97,7 +97,7 @@
  "review_session": "session_01AE1HGjsLV85zWgd1W9jtLu",
  "review_started": "2026-11-27T03:01:38Z",
  "runner": "claude-web",
- "session_id": "e7d4a740-3fd6-5a14-b1f3-fb96066303be",
+ "session_id": "pending: create_session (board-cl16)",
  "stalled_why": "session board-cl16 has had no process since 2026-11-27 (checked 2026-11-29); continue it from branch cl16 (checklist 4/4)",
  "status": "in progress",
  "subtasks": [
@@ -124,7 +124,7 @@
  ],
  "title": "The board travels in git, always current (mirror synced on every step)",
  "train": "board-data",
- "updated_at": "2026-12-01T22:42:10Z",
+ "updated_at": "2026-12-04T01:35:45Z",
  "verdict": "Fixed on today's main: step changes reach the board's git copy again (the cause was a per-machine sync counter kept in git), and a clone with no local board resumes the same board.",
  "working_by": "owner"
 }

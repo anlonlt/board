@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T01:20:44Z",
+ "created_at": "2026-12-04T01:35:45Z",
  "rows": [
   {
    "also": [],
@@ -617,8 +617,9 @@
    "parent": "P-board-data",
    "part": "CL16",
    "post": "cl16-the-board-travels-in-git-always-current",
-   "prompt": "",
-   "session": "e7d4a740-3fd6-5a14-b1f3-fb96066303be",
+   "prompt": "docs/prompts/cl16-the-board-travels-in-git-always-current.md",
+   "runner": "claude-web",
+   "session": "pending: create_session (board-cl16)",
    "state": "running",
    "store": []
   },
@@ -2247,5 +2248,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T01:20:44Z"
+ "updated_at": "2026-12-04T01:35:45Z"
 }
