@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T08:11:16Z",
+ "created_at": "2026-12-04T08:12:24Z",
  "rows": [
   {
    "also": [],
@@ -310,7 +310,7 @@
    "post": "lr1-resume-is-a-bird-s-eye-view-the-rest-is",
    "prompt": "",
    "session": "",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2111,7 +2111,7 @@
    "post": "lr1-resume-is-a-bird-s-eye-view-the-rest-is",
    "prompt": "",
    "session": "session_01AE1HGkwucK5GSA1cacnj99",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2149,5 +2149,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T08:11:16Z"
+ "updated_at": "2026-12-04T08:12:24Z"
 }
