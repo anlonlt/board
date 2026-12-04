@@ -11,6 +11,7 @@ throwaway folder.
 """
 import json
 import os
+import re
 import shutil
 import socket
 import subprocess
@@ -38,6 +39,22 @@ THEMES = ("platform leak", "never hide an error", "git is the one source", "stal
 
 def live(mdir=MEM):
     return [e for e in led.load_entries(mdir) if e["status"] in led.LIVE]
+
+
+def em2_moved():
+    """The ids EM2's consolidation took out of the live ledger."""
+    return {lid for g in em2.GROUPS.values() for lid in g[4]} | set(em2.RETIRE)
+
+
+def live_successor(eid, mdir=MEM):
+    """The live entry `eid` is, or was merged into (its archived copy's replaced_by, followed)."""
+    now = {e["id"]: e for e in live(mdir)}
+    arch = {e["id"]: e for e in led.load_archive(mdir)}
+    seen = set()
+    while eid not in now and eid in arch and eid not in seen:
+        seen.add(eid)
+        eid = arch[eid].get("replaced_by") or ""
+    return now[eid]
 
 
 def tmp_memory(test):
@@ -134,8 +151,8 @@ class I2Archive(unittest.TestCase):
             a = arch[lid]
             self.assertEqual(a.get("replaced_by") or "", wid, lid)
             self.assertIn("EM2: ", a.get("because") or "", "%s archived without its reason" % lid)
-            if wid:
-                self.assertIn(wid, ids, "%s points to %s, not live" % (lid, wid))
+            if wid:                         # live, or merged since into a live rule (EM5: R5 into D6)
+                self.assertIn(live_successor(wid)["id"], ids, "%s points to %s, not live" % (lid, wid))
             self.assertTrue(a.get("summary"), "%s lost its words" % lid)
 
     def test_stress_I2_the_run_is_repeatable_and_idempotent_on_a_rebuilt_copy(self):
@@ -144,12 +161,16 @@ class I2Archive(unittest.TestCase):
         d, m = tmp_memory(self)
         arch = [dict(e, status="active", replaced_by="", because=(e.get("because") or "").split(" | EM2: ")[0].replace("EM2: ", "")
                      if "EM2: " in (e.get("because") or "") else e.get("because"))
-                for e in led.load_archive(MEM) if "EM2: " in (e.get("because") or "")]
-        led.save_entries(m, live() + arch)
+                for e in led.load_archive(MEM) if "EM2: " in (e.get("because") or "") and e["id"] in em2_moved()]
+        # EM5 merged rules later (R5, R11..R13 into D6): live again here, they are left out of the comparison
+        later = [dict(e, status="active", replaced_by="") for e in led.load_archive(MEM)
+                 if not ("EM2: " in (e.get("because") or "") and e["id"] in em2_moved()) and not re.search(r"\.\d+$", e["id"])]
+        led.save_entries(m, live() + arch + later)
         before = len(led.load_entries(m))
         r1 = em2.apply(m)
         self.assertEqual(r1["before"], before)
-        self.assertEqual(sorted(e["id"] for e in live(m)), sorted(e["id"] for e in live()))
+        gone = {e["id"] for e in later}
+        self.assertEqual(sorted(e["id"] for e in live(m) if e["id"] not in gone), sorted(e["id"] for e in live()))
         self.assertEqual(em2.apply(m)["archived"], 0)
         self.assertEqual(len(led.load_archive(m)), len(arch))
 
@@ -312,7 +333,7 @@ class R5FoundBugsFixed(unittest.TestCase):
             r = kit.plan_design("silent error", post="a-step-long-complete")         # nor a name with no check
             self.assertIn("NOT recorded", r.get("error", ""))
             self.assertIn("NOT LAUNCH", kit.design_gate("launch"))
-        r5 = next(e for e in live() if e["id"] == "R5")
+        r5 = live_successor("R5")          # EM5 merged R5 into the one rule of its topic (D6): its check went with it
         self.assertIn("def design_gate(", r5["enforced_by"])
 
 
