@@ -1,6 +1,12 @@
 {
  "body": "reading kit.py artifact post and kit.py loop to scope the three fixes",
  "branch": "of1",
+ "checkpoint": {
+  "at": "2026-12-04T13:16:25Z",
+  "branch": "of1",
+  "pushed": true,
+  "sha": "023fe7ef"
+ },
  "column": "info",
  "created_at": "2026-12-04T13:10:01Z",
  "differs": "BW1: each role writes only its own fields, but the printed write still pins the whole doc to a stale local version; OF1 makes that write survive a part's write in between, and a bare loop call record nothing",
@@ -10,7 +16,7 @@
   "bytes": 15084
  },
  "from": "orchestrator",
- "heartbeat": "2026-12-04T13:11:16Z",
+ "heartbeat": "2026-12-04T13:20:44Z",
  "intent": {
   "at": "2026-12-04T13:14:22Z",
   "cases": [
@@ -91,7 +97,7 @@
    ],
    "from": "task",
    "n": 1,
-   "status": "open",
+   "status": "done",
    "title": "Board writes refused for a stale version (6 times)"
   },
   {
@@ -100,20 +106,20 @@
    ],
    "from": "task",
    "n": 2,
-   "status": "open",
+   "status": "done",
    "title": "kit.py loop <post> with no --decide recorded a new loop (4 false loops)"
   },
   {
    "from": "task",
    "n": 3,
-   "status": "open",
+   "status": "done",
    "title": "Hook refusals the orchestrator met by trial (a resume piped, a message over 200 characters, a get..."
   }
  ],
  "task": "Orchestrator 6, 2026-12-04, hit about 15 failed commands in 25 minutes; the owner: \"you're hitting way too many command failures. That is a huge problem\". Causes, each to become a check:\n1. Board writes refused for a stale version (6 times): `kit.py artifact post` pins to the version of the local copy, while 18 parts write their posts every minute. Fix: the orchestrator's own changes to a part's post (loop decision, claim, hold) go as a narrow `update` of only its own fields (`loop`, `orchestrator*`, `status` when held), pinned to the version it just read in the same printed pair of calls, so a part's write in between never refuses it; or a field-level write that needs no pin. Test: a part writes between the read and the write, and the orchestrator's write still lands without overwriting the part's fields.\n2. `kit.py loop <post>` with no `--decide` recorded a new loop (4 false loops): a bare call is a read, recording needs `--kind`. Test: a bare call writes nothing.\n3. Hook refusals the orchestrator met by trial (a resume piped, a message over 200 characters, a get with no out_dir): resume's orchestrator start lists these limits in one line before the first command. Test: the line is there.\n",
  "title": "The orchestrator's commands do not fail: its writes never lose to a part's, a bare loop call records nothing",
  "train": "board-writes",
- "updated_at": "2026-12-04T13:14:32Z",
+ "updated_at": "2026-12-04T13:20:44Z",
  "work_branch": "orch6",
  "working_by": "owner"
 }
