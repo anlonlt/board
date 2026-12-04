@@ -2211,6 +2211,8 @@ _PATH_RX = re.compile(r"(?<![\w/.~$<{-])((?:\.?[A-Za-z0-9_][\w.-]*/)+[\w.-]+\.(?
 _ANCHOR_RX = re.compile(r"((?:\.?[\w.-]+/)*[\w.-]+\.(?:py|js))::([A-Za-z_][\w.]*)")
 _CMD_RX = re.compile(r"(?:^|[\s(/`])kit\.py\s+([a-z][a-z0-9_-]*)")
 _FUNC_RX = re.compile(r"^([A-Za-z_][\w]*_[\w]*)\(\)$")
+_PROSE = frozenset("and or is the to in on of from with itself script file reads writes runs does did has had was "
+                   "itself's then as at by for if it its not now so this that".split())
 _KEY_RX = re.compile(r"^kit\.([a-z_]+(?:\.[a-z_]+)+)$")
 _SKIP_SPAN = re.compile(r"[<>{}*?$…\[\]]|\.\.\.")
 _RUNTIME_DIRS = (".kit/run/", ".kit/attached/", ".kit/board_data/", "run/", "/tmp/", "docs/prompts/", ".kit/up/")
@@ -2312,8 +2314,9 @@ def dead_refs(idx, text, spans_only=False, kit_paths_only=False):
         if idx["cmds"]:
             for m in _CMD_RX.finditer(" " + body):
                 c = m.group(1)
-                after = body[body.find(m.group(0).strip()) + len(m.group(0).strip()):] if not is_span else ""
-                if not is_span and not re.match(r"\s+--|\s*$|[`'\"),.;:]", after):
+                after = (" " + body)[m.end():]
+                if c in _PROSE or not re.match(r"\s+--|\s+<|\s*$|[`'\"),.;:]|\s+[a-z0-9_-]+(\s|$)", after) or (
+                        not is_span and not re.match(r"\s+--|\s*$|[`'\"),.;:]", after)):
                     continue                   # prose ("kit.py and install.py"): only `kit.py <sub>` or `kit.py <sub> --flag`
                 if c not in idx["cmds"]:
                     add("command", "kit.py " + c, "kit.py has no command %s" % c)

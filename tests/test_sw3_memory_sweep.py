@@ -280,8 +280,9 @@ class I4StopHook(Fixture):
     def test_stress_I4_a_stop_never_runs_a_test(self):
         self.stop("b1")
         self.assertFalse(os.path.exists(os.path.join(self.root, "tests", "RAN")))   # the test would leave this file
-        with open(os.path.join(self.root, "kit", "lessons.md"), "a", encoding="utf-8") as fh:
-            fh.write("\n## K4: New\nroles: part\nNames `kit.py gone_too`.\n")
+        os.makedirs(os.path.join(self.mem, "lessons"), exist_ok=True)     # untracked: the stop does not ask for a commit
+        with open(os.path.join(self.mem, "lessons", "k4.md"), "w", encoding="utf-8") as fh:
+            fh.write("## K4: New\nroles: part\nNames `kit.py gone_too`.\n")
         r = self.stop("b2")                                      # a new dead name after the first stop: said once
         msg = json.loads(r.stdout)["systemMessage"]
         self.assertIn("kit.py gone_too", msg)
