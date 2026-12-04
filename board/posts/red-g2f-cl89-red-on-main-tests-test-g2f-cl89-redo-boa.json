@@ -1,6 +1,20 @@
 {
- "body": "A loop's redo row never ran the raise: wiring kit.py loop to hand a cause hit twice to its step",
+ "artifacts": [
+  ".board/map/modules/memory.json",
+  ".board/memory/redo/_designed.jsonl",
+  ".board/memory/redo/red-g2f-cl89-red-on-main-tests-test-g2f-cl89-redo-boa.jsonl",
+  "scripts/kit.py",
+  "tests/test_red_g2f_cl89_loop_raise.py"
+ ],
+ "bars": [
+  "CL89 goal test on main's real redo log: 14 of 14 causes hit twice have their step on the board (was 13 of 14)",
+  "tests/test_g2f_cl89_redo_board.py: 7 of 7 pass (was 6 of 7)",
+  "new tests/test_red_g2f_cl89_loop_raise.py: 10 of 10 pass"
+ ],
+ "body": "A loop a step reports twice for the same reason is now handed to that step as a piece to fix, like every other repeated redo. The one cause that had no step (LG1's done refused again, twice) is now on LG1's post, and the CL89 goal test says works again.\n\n### Cause\n`kit.py loop` wrote a redo row for each loop but, unlike a passed redo or a relaunch, never ran the raise that hands a cause seen twice to its step. LG1 reported \"done refused again\" twice (11:58, 12:01), so its cause sat unhanded and the goal test turned red. A second fault hid it: the raise re-read each loop row's kind from its text (\"done refused 3 times...\") and counted it under another cause than the goal test does.\n\n### Fix\n- loop_report runs the raise after writing its row (errors are reported, never stop the loop report).\n- redo_classify leaves loop rows' kind alone.\n- The real log: `kit.py redo raise` handed the cause to LG1 (piece 4), sent to the live board.\n\n### Not a test change\nThe failing test was right; nothing in it was changed, skipped or loosened.",
  "branch": "red-g2f-cl89-redo-board",
+ "breaks": "revert 3a6af2b4",
+ "check": "python3 -m pytest -v tests/test_red_g2f_cl89_loop_raise.py tests/test_g2f_cl89_redo_board.py tests/test_lg1_loop_guard.py",
  "checkpoint": {
   "at": "2026-12-04T12:26:58Z",
   "branch": "red-g2f-cl89-redo-board",
@@ -17,6 +31,47 @@
   "bytes": 14942
  },
  "from": "orchestrator",
+ "goal_test": {
+  "at": "2026-12-04T12:47:09Z",
+  "cases": {
+   "I5": {
+    "fixtures": [
+     ".board/memory/redo/red-g2f-cl89-red-on-main-tests-test-g2f-cl89-redo-boa.jsonl"
+    ],
+    "pass": true,
+    "ran": 1,
+    "real": [
+     ".board/memory/redo/_designed.jsonl",
+     ".board/memory/redo/board.jsonl",
+     ".board/memory/redo/bw1-each-role-writes-only-its-own-fields-a-q.jsonl",
+     ".board/memory/redo/cl16-the-board-travels-in-git-always-current.jsonl",
+     ".board/memory/redo/cl67-the-orchestrator-s-push-never-sends-the.jsonl",
+     ".board/memory/redo/cl81-a-part-is-refused-only-for-work-it-took.jsonl",
+     ".board/memory/redo/cl85-a-suite-red-on-main-becomes-a-step-at-on.jsonl",
+     ".board/memory/redo/cl88-on-a-project-whose-kit-hooks-live-outsid.jsonl",
+     ".board/memory/redo/cl89-every-redo-is-logged-with-its-cause-and.jsonl",
+     ".board/memory/redo/cl91-the-artifact-without-the-sync-layer-plai.jsonl",
+     ".board/memory/redo/cl92-a-conflict-only-in-the-ledger-or-the-map.jsonl",
+     ".board/memory/redo/cn1-every-batch-starts-with-a-canary-and-sto.jsonl",
+     ".board/memory/redo/em1-a-memory-entry-is-closed-only-by-a-check.jsonl",
+     ".board/memory/redo/em5-one-rule-per-topic-a-correction-rewrites.jsonl",
+     ".board/memory/redo/g1-the-owner-s-goal-is-tested-on-real-data.jsonl",
+     ".board/memory/redo/g2-re-test-by-goal-board-data-and-green-mai.jsonl",
+     ".board/memory/redo/g2f-cl72-cl72-on-its-goal-a-hand-written-write-th.jsonl",
+     ".board/memory/redo/g2f-cl83-cl83-on-its-goal-a-merge-that-conflicts.jsonl",
+     ".board/memory/redo/g2f-cl89-cl89-on-its-goal-a-cause-hit-twice-has-n.jsonl",
+     ".board/memory/redo/gt1-goal-test-finds-a-case-s-tests-when-they.jsonl"
+    ],
+    "tests": [
+     "I5.test_I5_goal_cl89_works_on_the_real_log"
+    ],
+    "tests_pass": true
+   }
+  },
+  "commit": "1efae4f6",
+  "pass": true
+ },
+ "handoff": "- loop_report (kit.py loop) now runs redo_raise after its redo row and prints each hand (\"cause seen twice: ... -> post\") with the artifact post command it needs; a raise error never stops the report\n- redo_classify keeps a loop row's kind and fault (like a relaunch row): its why quotes refusals, not its kind\n- LG1 got piece 4 (its own: loop: refused again) on the live board; _designed.jsonl marks it",
  "intent": {
   "at": "2026-12-04T12:30:15Z",
   "cases": [
@@ -89,12 +144,23 @@
   "session": "92d596a1-acd4-5f5f-ba0c-63ff77ab48aa",
   "why": "the trunk merged into this branch 3 times in 22 min"
  },
+ "not_checked": [
+  "the real-project run (the orchestrator's, pending); a loop reported on another device before this lands writes its row unhanded until the next redo runs the raise"
+ ],
  "orchestrator": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
  "orchestrator_device": "web",
  "orchestrator_name": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
  "orchestrator_unreached": null,
  "part": "RED-G2F-CL89-REDO-BOARD",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-12-04T12:47:09Z",
+  "branch": "red-g2f-cl89-redo-board",
+  "commit": "1efae4f6",
+  "key": "6572d9ef6dda664f",
+  "needs_real": true,
+  "sha": "1efae4f6c9eb9c87c5210915e10cb99c67f65796"
+ },
  "red_main_commit": "965db236e9d48b9ea9421dfecd3702815747697d",
  "red_on_main": "tests/test_g2f_cl89_redo_board.py",
  "repo": "anlonlt/board",
@@ -108,5 +174,6 @@
  "title": "Red on main: tests/test_g2f_cl89_redo_board.py",
  "train": "green-main",
  "updated_at": "2026-12-04T12:55:07Z",
+ "verdict": "Green again: loop reports now count toward \"a cause seen twice gets a step\", and LG1 holds the one cause that was missing.",
  "work_branch": "em5"
 }
