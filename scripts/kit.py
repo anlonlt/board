@@ -7076,7 +7076,8 @@ def done(pid, db_path=None, root=None):
             warn.append("redo logged: done again after %d refusal(s), %s: %s (%.0f min, %d tokens)%s" % (
                 rd["refusals"], rd["fault"], rd["kind"], rd["minutes"], rd["tokens"], "".join(
                     "; handed to %s, the step that hit it (D6: never a new step)%s" % (
-                        x["post"], "; send it to the board: `%s` and the call it prints" % x["send"] if x.get("send") else "")
+                        x["post"], "; on the board copy only until its post is sent: `%s` (that step's session or the orchestrator: a part sends " \
+                        "only its own post)" % x["send"] if x.get("send") else "")
                     if x.get("post")
                     else "; not handed: %s" % x.get("error")
                     for x in rd.get("raised") or [])))
