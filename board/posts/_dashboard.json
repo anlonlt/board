@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T01:35:56Z",
+ "created_at": "2026-12-04T01:36:05Z",
  "rows": [
   {
    "at": 11,
@@ -87,7 +87,7 @@
    "train": "P-cli"
   },
   {
-   "at": 13,
+   "at": 14,
    "key": "C",
    "name": "Memory",
    "note": "Next: Install draws the first map",
@@ -106,11 +106,11 @@
     "Sessions use the kit's commands, the ledger shows when they don't, and the orchestrator...",
     "The orchestrator hands over at its context limit however its session began",
     "The usage ledger says what each review found: verdict and found-new per review row, cos...",
+    "The orchestrator's repeated errors become kit refusals: stray ids, missing --after, ove...",
     "Any role's correction is logged and found work is planned before done",
     "Install draws the first map",
     "Every hook reads the orchestrator role one way: 6 of 6 on the takeover fixture",
     "An error a session starts from is said and exits non-zero, never a task printed as if a...",
-    "The orchestrator's repeated errors become kit refusals: stray ids, missing --after, ove...",
     "A session that ignores the say-it-once hook is logged by itself",
     "The ledger's repeated fixes become valves in the code"
    ],
@@ -285,22 +285,22 @@
    "train": "P-enforced-memory"
   },
   {
-   "at": 3,
+   "at": 5,
    "key": "N",
    "name": "Green main",
    "note": "Next: Main green in one step: every suite red on main (cl71 Saves, resume_attached_boards, cl30 under the runner) fixed together",
    "post": "cl83-the-save-names-a-conflict-marked-file-ev",
    "state": "running",
    "steps": [
+    "A suite red on main becomes a step at once, and land never turns main red",
     "On a project whose kit hooks live outside .kit/hooks (Harmonize), artifact sync finds k...",
     "The Artifact without the sync layer: plain ArtifactData calls, a light guard, each sess...",
+    "A conflict only in the ledger or the map's added things is merged by the kit: no part r...",
     "CL83 on its goal: a merge that conflicts in the kit's own files (.kit/kit.py) crashes t...",
     "Main green in one step: every suite red on main (cl71 Saves, resume_attached_boards, cl...",
-    "A suite red on main becomes a step at once, and land never turns main red",
     "Tests from partial fixes and suites over 10 minutes are deleted",
     "Web sync reads the versions ArtifactData really returns: a pinned update to an existing...",
     "Every redo is logged with its cause and cost, a repeated cause becomes a step, and nobo...",
-    "A conflict only in the ledger or the map's added things is merged by the kit: no part r...",
     "CL89 on its goal: a cause hit twice has no step on the board (made on a web part's loca..."
    ],
    "train": "P-green-main"
@@ -337,5 +337,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-04T01:35:56Z"
+ "updated_at": "2026-12-04T01:36:05Z"
 }

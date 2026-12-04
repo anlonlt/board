@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T01:35:56Z",
+ "created_at": "2026-12-04T01:36:05Z",
  "rows": [
   {
    "also": [],
@@ -1698,7 +1698,7 @@
    "post": "m16-the-orchestrator-s-repeated-errors-becom",
    "prompt": "",
    "session": "session_01AE1HGhYtve6uwcbKGkeFSv",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -1731,7 +1731,7 @@
    "post": "cl85-a-suite-red-on-main-becomes-a-step-at-on",
    "prompt": "",
    "session": "session_01AE1HGiWwNeGPGuMv9TnxEV",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -1857,7 +1857,7 @@
    "post": "cl92-a-conflict-only-in-the-ledger-or-the-map",
    "prompt": "",
    "session": "session_01AE1HGhocxC7EbbdD4y37QX",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2247,5 +2247,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T01:35:56Z"
+ "updated_at": "2026-12-04T01:36:05Z"
 }
