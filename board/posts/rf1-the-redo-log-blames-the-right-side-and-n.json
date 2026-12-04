@@ -1,20 +1,29 @@
 {
  "body": "1. redo_fault: the board-down refusal is the kit's fault, not the part's. 2. Under /tmp the redo log wrote nothing and said nothing: detect a test board another way, say when a row is skipped. 3. Refused pushes no longer reach the log since 854a059d: log push redos where pushes now fail, or drop that cause.",
+ "branch": "rf1",
  "column": "info",
  "created_at": "2026-12-04T12:12:35Z",
  "from": "orchestrator",
  "held": null,
  "held_prev_status": null,
  "kind": "bug",
+ "launched_at": "2026-12-04T12:26:51Z",
+ "orchestrator": "session_01AE1HGm1uiR5tpEh1Di5UmY",
+ "orchestrator_device": "web",
+ "orchestrator_name": "session_01AE1HGm1uiR5tpEh1Di5UmY",
  "part": "RF1",
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
+ "runner": "claude-web",
+ "session_id": "pending: create_session (board-rf1)",
  "sources": [
   "real-project run of CL89 on anlonlt/harmonize, 2026-12-04"
  ],
- "status": "planned",
+ "status": "in progress",
  "task": "1. redo_fault: the board-down refusal is the kit's fault, not the part's. 2. Under /tmp the redo log wrote nothing and said nothing: detect a test board another way, say when a row is skipped. 3. Refused pushes no longer reach the log since 854a059d: log push redos where pushes now fail, or drop that cause.",
  "title": "The redo log blames the right side and never goes silent",
  "train": "redo-log",
- "work_branch": "main"
+ "updated_at": "2026-12-04T12:26:51Z",
+ "work_branch": "main",
+ "working_by": "owner"
 }
