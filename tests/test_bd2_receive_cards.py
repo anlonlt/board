@@ -240,6 +240,31 @@ class TestRealMirror(unittest.TestCase):
             finally:
                 m.stop()
 
+    def test_stress_I8_real_mirror_then_a_newer_card_and_posts_arrive_on_the_rebuilt_server(self):
+        ref = "origin/board-mirror"
+        if subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--verify", "--quiet", ref],
+                          capture_output=True).returncode != 0:
+            self.skipTest("no board-mirror in this checkout")
+        with tempfile.TemporaryDirectory() as tmp:
+            remote = Path(tmp) / "remote.git"
+            git(tmp, "init", "-q", "--bare", "-b", "board-mirror", str(remote))
+            git(remote, "fetch", "-q", str(ROOT), "refs/remotes/" + ref + ":refs/heads/board-mirror")
+            m = Mirror.__new__(Mirror)
+            m.tmp, m.remote, m.server = Path(tmp), remote, None
+            m.w = Path(tmp) / "writer"
+            git(tmp, "clone", "-q", "-b", "board-mirror", str(remote), str(m.w))
+            try:
+                m.start()
+                self.assertEqual(m.receive()["status"], "received")
+                m.put_local("posts", "zz-local", post("zz-local", at="2099-01-01T00:00:00Z"))   # the server rebuilds again
+                real = json.loads((m.w / "board" / "posts" / "_dashboard.json").read_text(encoding="utf-8"))
+                newer = dict(real, updated_at="2099-01-02T00:00:00Z")
+                m.commit({"posts/a-bd2-new": post("a-bd2-new", at="2099-01-02T00:00:00Z"), "posts/_dashboard": newer})
+                self.assertEqual(m.receive()["status"], "received")
+                self.assertEqual(m.doc("posts", "_dashboard")["data"], newer)
+            finally:
+                m.stop()
+
 
 if __name__ == "__main__":
     unittest.main()
