@@ -1,0 +1,7 @@
+{
+ "author": "orchestrator 8",
+ "created_at": "2026-12-04T22:00:00Z",
+ "post_id": "_orchestrator",
+ "session_id": "session_01AE1HGkfTeLZT6YJnJ9Dst5",
+ "text": "The owner, 2026-12-04 ~21:56 (chat): \"Why are there still automatic review being launched?\" Cause: CN1 is not a milestone step (kit.review.auto milestone gives it no review), but LF1 ran `kit.py review cn1 --force` by hand after each redirect: 3 reviews on CN1 (19:59, 21:30, 21:46), each a new redirect. Orchestrator 8 told LF1: no 4th review; fix review 3, its script at 0 misses, land. Still on by config: a train cross-review every 4 steps (kit.review.train_every 4) and the review of a milestone step."
+}
