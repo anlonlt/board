@@ -5,6 +5,13 @@
  "created_at": "2026-12-04T12:52:55Z",
  "differs": "CL49: claim moves one post by hand; CL93 makes the hand-over itself move every running part of the outgoing orchestrator to its successor, so no part keeps reporting to a dead orchestrator",
  "from": "orchestrator",
+ "integrated": {
+  "at": "2026-12-04T21:33:22Z",
+  "by": "ia1-integrate-every-unfinished-part-onto-mai",
+  "commit": "",
+  "state": "missing",
+  "why": "no work on any branch: only its prompt was committed (f9fa7921, 42717bb2); the hand-over still leaves parts reporting to the old orchestrator on the web: it needs a fresh launch"
+ },
  "kept_on_train": "hand-over, the train's own goal",
  "kind": "bug",
  "launched_at": "2026-12-04T12:57:22Z",
@@ -23,7 +30,7 @@
  "task": "1. After orchestrator 5 handed over, its claimed parts kept reporting to it (it was idle and had to forward each message): a takeover claims no part (CL49) and handover.py moves none. When handover.py starts the successor, every running post whose orchestrator is the outgoing one gets the successor's address, and each part is told once. 2. Test: two claimed parts, a hand-over, then both report to the new id. Owner, 2026-12-04: 'And why are you still receiving messages?'",
  "title": "A hand-over moves the outgoing orchestrator's parts to its successor",
  "train": "takeover",
- "updated_at": "2026-12-04T13:41:17Z",
+ "updated_at": "2026-12-04T21:33:22Z",
  "work_branch": "main",
  "working_by": "owner"
 }
