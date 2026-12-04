@@ -298,8 +298,9 @@ class AdoptOnAnArtifactBoard(unittest.TestCase):
         kit._resolve_board_token = lambda t=None: "t"
         kit._local_update = lambda url, token, coll, did, fields: posts[did].update(fields) or posts[did]
         kit.artifact_here = lambda: kit.attached_board()
-        # CL91: each adopted post gets its own pinned write (`artifact post`), no batch of the whole board
-        kit.artifact_post = lambda pid, url=None, token=None, again=False: (pushed.append(pid) or "post %s\n" % pid, [])
+        # CL91: the adopted posts' own pinned writes, never the whole board; CB1: all of them in one `artifact post`
+        kit.artifact_posts = lambda pids, url=None, token=None, again=False: (
+            pushed.extend(pids) or "".join("post %s\n" % p for p in pids), [])
         r = kit.adopt_trains(url="http://127.0.0.1:8766")
         self.assertEqual(started, ["http://127.0.0.1:8766"])
         self.assertIn("HL6-retrain-all", pushed)

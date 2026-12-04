@@ -1,0 +1,1 @@
+{"at": "2026-12-04T12:59:42Z", "fault": "its own", "kind": "breaks", "minutes": 3.5, "redone": "done", "refusals": 2, "step": "rm1-a-red-on-main-is-confirmed-on-a-clean-ma", "tokens": 649349, "why": "breaks: rm1 is in this checkout with no merge commit of its own, so `revert` cannot single out its change: write `revert <the commit it started from>` on the post"}

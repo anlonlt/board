@@ -285,17 +285,42 @@ def detect(calls, merges=None, now=None):
 
 
 def trunk_merges(root, minutes=TRUNK_MINUTES):
-    """The times the trunk was merged into HEAD's branch in the last `minutes` (git, no network)."""
+    """The times the trunk was merged into HEAD's branch in the last `minutes` (git, no network).
+
+    Only merges that are not on the trunk itself count: another branch's "Merge origin/main into X" that landed on main
+    comes back with main's history at the next merge, and is not this branch going round (CL64's false stop, 2026-12-04)."""
+    rng = []
+    for ref in ("origin/main", "origin/master", "origin/trunk", "main", "master", "trunk"):
+        try:
+            ok = subprocess.run(["git", "-C", root, "rev-parse", "--verify", "-q", ref + "^{commit}"],
+                                capture_output=True, text=True, timeout=5).returncode == 0
+        except (OSError, subprocess.SubprocessError):
+            ok = False
+        if ok:
+            rng = [ref + "..HEAD"]
+            break
     try:
         r = subprocess.run(["git", "-C", root, "log", "--merges", "--first-parent", "--since=%d.minutes" % (minutes + 5),
-                            "--format=%ct %s"], capture_output=True, text=True, timeout=5)
+                            "--format=%ct %s"] + rng, capture_output=True, text=True, timeout=5)
     except (OSError, subprocess.SubprocessError):
         return []
+    # Only merges INTO this branch count: a part's origin/main goes stale (it merges main by URL), and once its branch
+    # fast-forwards, other branches' "Merge origin/main into em5" sit on its first-parent line (orchestrator 6,
+    # 2026-12-04: RF1, RG2, RED-EM2-3 all stopped on the same 11:45/11:56/12:07 merges of other branches).
+    try:
+        br = subprocess.run(["git", "-C", root, "rev-parse", "--abbrev-ref", "HEAD"],
+                            capture_output=True, text=True, timeout=5).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        br = ""
     out = []
     for line in r.stdout.splitlines():
         ts, _, subj = line.partition(" ")
-        if re.search(r"Merge (?:remote-tracking )?(?:branch )?'?" + TRUNK_RX, subj) and ts.isdigit():
-            out.append(int(ts))
+        if not (re.search(r"Merge (?:remote-tracking )?(?:branch )?'?" + TRUNK_RX, subj) and ts.isdigit()):
+            continue
+        into = re.search(r"\binto\s+'?([^\s']+)'?\s*(?:\(|$)", subj)
+        if into and br and br != "HEAD" and into.group(1) != br:
+            continue                                         # another branch's merge, come in with the trunk
+        out.append(int(ts))
     return out
 
 

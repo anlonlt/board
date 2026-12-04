@@ -187,6 +187,76 @@ class I3TrunkChase(Temp):
         self.assertEqual(kit_loop.trunk_merges(d), [])
 
 
+    def test_stress_I3_trunk_merges_of_other_branches_landed_on_main_do_not_count(self):
+        # CL64, 2026-12-04: branches that merged main and then landed on main by fast-forward brought their
+        # "Merge ... main into X" commits into main's first-parent line; one merge of main into CL64 then read as three
+        d = self.d
+        git(d, "init", "-q", "-b", "main")
+        open(os.path.join(d, "a"), "w").write("0")
+        git(d, "add", "a")
+        git(d, "commit", "-qm", "base")
+        for i in range(2):
+            git(d, "checkout", "-qb", "other%d" % i, "main")
+            open(os.path.join(d, "o%d" % i), "w").write(str(i))
+            git(d, "add", "-A")
+            git(d, "commit", "-qm", "other %d" % i)
+            git(d, "checkout", "-q", "main")
+            open(os.path.join(d, "t%d" % i), "w").write(str(i))
+            git(d, "add", "-A")
+            git(d, "commit", "-qm", "trunk %d" % i)
+            git(d, "checkout", "-q", "other%d" % i)
+            git(d, "merge", "--no-edit", "-q", "main", "-m", "Merge remote-tracking branch 'origin/main' into other%d" % i)
+            git(d, "checkout", "-q", "main")
+            git(d, "merge", "-q", "--ff-only", "other%d" % i)
+        git(d, "checkout", "-qb", "cl64")      # CL64 starts from a main that already holds those merges
+        open(os.path.join(d, "c"), "w").write("c")
+        git(d, "add", "-A")
+        git(d, "commit", "-qm", "cl64 work")
+        git(d, "checkout", "-q", "main")
+        open(os.path.join(d, "t9"), "w").write("9")
+        git(d, "add", "-A")
+        git(d, "commit", "-qm", "trunk 9")
+        git(d, "checkout", "-q", "cl64")
+        git(d, "merge", "--no-edit", "-q", "main", "-m", "Merge remote-tracking branch 'origin/main' into cl64")
+        self.assertEqual(len(kit_loop.trunk_merges(d)), 1)
+
+    def test_stress_I3_a_stale_trunk_ref_still_counts_only_merges_into_this_branch(self):
+        # orchestrator 6, 2026-12-04: a web part merges main by URL, its origin/main ref stays at its clone; once its
+        # branch fast-forwarded onto main, other branches' merges sat on its first-parent line and RF1, RG2 and
+        # RED-EM2-3 all stopped on the same three merges (11:45, 11:56, 12:07) that were never theirs
+        d = self.d
+        git(d, "init", "-q", "-b", "main")
+        open(os.path.join(d, "a"), "w").write("0")
+        git(d, "add", "a")
+        git(d, "commit", "-qm", "base")
+        git(d, "branch", "stale")                        # the part's trunk ref, frozen at its clone
+        for i in range(3):
+            git(d, "checkout", "-qb", "other%d" % i, "main")
+            open(os.path.join(d, "o%d" % i), "w").write(str(i))
+            git(d, "add", "-A")
+            git(d, "commit", "-qm", "other %d" % i)
+            git(d, "checkout", "-q", "main")
+            open(os.path.join(d, "t%d" % i), "w").write(str(i))
+            git(d, "add", "-A")
+            git(d, "commit", "-qm", "trunk %d" % i)
+            git(d, "checkout", "-q", "other%d" % i)
+            git(d, "merge", "--no-edit", "-q", "main", "-m", "Merge remote-tracking branch 'origin/main' into other%d" % i)
+            git(d, "checkout", "-q", "main")
+            git(d, "merge", "-q", "--ff-only", "other%d" % i)
+        git(d, "checkout", "-qb", "rf1")
+        git(d, "branch", "-f", "main", "stale")          # main/origin-main as the part sees it: stale
+        self.assertEqual(kit_loop.trunk_merges(d), [])
+        open(os.path.join(d, "r"), "w").write("r")
+        git(d, "add", "-A")
+        git(d, "commit", "-qm", "rf1 work")
+        git(d, "checkout", "-q", "other2")
+        open(os.path.join(d, "t9"), "w").write("9")
+        git(d, "add", "-A")
+        git(d, "commit", "-qm", "trunk 9")
+        git(d, "checkout", "-q", "rf1")
+        git(d, "merge", "--no-edit", "-q", "other2", "-m", "Merge branch 'main' of https://github.com/x/y into rf1")
+        self.assertEqual(len(kit_loop.trunk_merges(d)), 1)
+
 class I4Relaunch(Temp):
     def test_I4_a_step_relaunched_twice_in_a_day_is_a_loop(self):
         p = {"launched_at": kit._iso_at(T0 - 600), "train": "t"}

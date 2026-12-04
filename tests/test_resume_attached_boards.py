@@ -151,6 +151,49 @@ class ResumeReadsAttachedBoards(unittest.TestCase):
 
     def test_control_no_attached_board_byte_for_byte(self):
         """No attached board: the output is the one the kit printed before CL20, byte for byte."""
+        self._control()
+
+    def test_I1_full_history_control_passes_on_main(self):
+        """RED-RESUME-ATTACHED-BOAR-2 I1/I5: with 327aee3 in the clone, the control passes on main (it skips on every
+        shallow web clone, which hid RED-LR1's trains note turning it red)."""
+        self._control()
+
+    def test_I2_control_still_catches_a_stray_resume_line(self):
+        """I2: stripping the intended later lines does not hollow the control: a stray line in resume still fails it."""
+        real = self.kit.resume
+        self.addCleanup(setattr, self.kit, "resume", real)
+        self.kit.resume = lambda *a, **k: real(*a, **k) + "\nstray line nobody asked for"
+        with self.assertRaises(AssertionError):
+            self._control()
+
+    def test_I3_reworded_trains_note_keeps_the_control_green(self):
+        """I3: the note is stripped by its constant, so a later rewording of TRAIN_NOTES does not redden it again."""
+        self.addCleanup(setattr, self.kit, "TRAIN_NOTES", self.kit.TRAIN_NOTES)
+        self.kit.TRAIN_NOTES = "Trains: one shared note, said once."
+        self._control()
+
+    def test_stress_I1_trains_note_with_regex_and_newline_characters(self):
+        """stress I1: a note made of regex metacharacters and an inner newline is still stripped exactly, nothing more."""
+        self.addCleanup(setattr, self.kit, "TRAIN_NOTES", self.kit.TRAIN_NOTES)
+        self.kit.TRAIN_NOTES = "(.*)+ [x]? ^$ \\1\n- [ ] P9 `P9-z` fake step line"
+        self._control()
+
+    def test_stress_I2_a_stray_line_glued_to_the_note_is_still_caught(self):
+        """stress I2: green as is, and a stray line put right after the note (where the strip works) still fails it."""
+        self._control()
+        real = self.kit.resume
+        self.addCleanup(setattr, self.kit, "resume", real)
+        self.kit.resume = lambda *a, **k: real(*a, **k).replace(self.kit.TRAIN_NOTES, self.kit.TRAIN_NOTES + " stray")
+        with self.assertRaises(AssertionError):
+            self._control()
+
+    def test_stress_I3_a_one_character_trains_note_is_stripped_alone(self):
+        """stress I3: a note of one dot, a string found all over resume, is stripped only as its own paragraph."""
+        self.addCleanup(setattr, self.kit, "TRAIN_NOTES", self.kit.TRAIN_NOTES)
+        self.kit.TRAIN_NOTES = "."
+        self._control()
+
+    def _control(self):
         try:
             src = subprocess.run(["git", "-C", ROOT, "show", "%s:scripts/kit.py" % BASE], capture_output=True,
                                  text=True, check=True).stdout
