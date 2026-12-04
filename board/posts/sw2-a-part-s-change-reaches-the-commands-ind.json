@@ -20,6 +20,72 @@
  "from": "orchestrator",
  "held": null,
  "held_prev_status": null,
+ "intent": {
+  "at": "2026-12-04T12:32:43Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a command or an action added to kit.py's parser and missing from the COMMANDS index is refused naming scripts/kit.py COMMANDS; one renamed or removed while a guide, template, skill or hook message still names it is refused naming that file and line"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a PLATFORM_RULES row changed without its row in the capability matrix (tests/test_platform_matrix.py EXPECTED_PLATFORM_RULES) is refused naming that file and row; a PLATFORM_PROFILES or CAPABILITY_AXES change without tests/test_pl1_capabilities.py is refused; a runtime's hook table that loses or gains all its hooks while its profile still says the opposite is refused naming PLATFORM_PROFILES"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a new public function in a file a map module names, anchored nowhere, is refused naming that module's .board/map/modules/<domain>.json, unless the step recorded `map: none: <why>` (post or commit message)"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a config key the diff adds is refused until install.py DEFAULT_KIT holds its default; a second literal default for a touched key in the code is refused naming file and line; a changed default or a removed mode still named by a guide is refused naming the guide and line"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a clean diff (texts that name only live commands, a private helper, a test) is accepted with no refusal, and the step's own diff passes"
+   },
+   {
+    "id": "I6",
+    "manual": null,
+    "not_covered": "both need a reading of intent, not of the diff; the scan keys on `kit.py <cmd>` and on literal `.get(\"key\")` chains",
+    "outside": true,
+    "text": "a command named in prose without `kit.py` before it (\"run `artifact push`\"), or a config key read through a helper that takes the key as a variable, is not seen"
+   },
+   {
+    "goal": true,
+    "id": "I7",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "on this repo's real history, CL91's commit 0ac01d8a (it removed `artifact push|pull|load|status` from the parser while README and kit texts still named them) is refused naming those files; this branch's own diff is accepted"
+   }
+  ],
+  "found": [
+   "done today only checks the map anchors of touched modules (kit_map.stretch) and that changed files are on the map; SW1 left a test (I6NamedCommands) that scans texts for commands, but nothing ties a diff to it, and kit.py's parser at the trunk is never compared with the branch's"
+  ],
+  "goal": "\"A part's change must reach everything that states or routes it, checked by done, not by memory.\" Each rule is a refusal with the exact file to update, on the step's diff against the trunk.",
+  "real": "this repo's own git history (commit 0ac01d8a against its parent) and this branch against the trunk",
+  "rules": [
+   "AGENTS.md: run the tests (only the suites the change affects, then --all before a push or merge), 0 failed",
+   "AGENTS.md: read docs/DESIGN-PRINCIPLES.md before any UI change (none here: no UI)",
+   "the prompt, step 0: a change for one platform names its PLATFORM_RULES row, never an un-rowed platform check (this step reads the table, adds no platform branch)"
+  ],
+  "updated_at": "2026-12-04T12:32:43Z"
+ },
  "kind": "feature",
  "launched_at": "2026-12-04T12:27:14Z",
  "loop": {
@@ -55,7 +121,7 @@
  "task": "A part's change must reach everything that states or routes it, checked by done, not by memory. Today done only checks that the map's anchors in the modules a step touched still resolve. Add to done, on the step's diff against the trunk: (1) a command added, renamed or removed in kit.py's argparse is in the COMMANDS index (kit.py commands) and no guide, template, skill or hook message names a command that no longer exists; (2) a change to a platform's abilities (PLATFORM_RULES, CAPABILITY_AXES, a runtime's hooks or tools) updates the capability matrix rows it feeds; (3) a file whose functions a map module anchors, or a new public function in a module's domain, has the module updated (new anchor, or a recorded `map: none: <why>`); (4) a config key the diff adds or whose values it changes has its default in one place and the guides that name it updated. Each a refusal with the exact file to update. Tests: one fixture diff per rule that done refuses, and a clean diff it accepts. Build after SW1 (it fixes today's stale texts; this stops new ones).\n",
  "title": "A part's change reaches the commands index, guides, capability matrix and map module, checked by done",
  "train": "no-sleeping-work",
- "updated_at": "2026-12-04T12:32:03Z",
+ "updated_at": "2026-12-04T12:32:47Z",
  "work_branch": "main",
  "working_by": "owner"
 }
