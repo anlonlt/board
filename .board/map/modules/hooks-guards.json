@@ -17,7 +17,16 @@
   "tests/test_m13_one_role.py",
   "tests/test_m15_startup_errors.py",
   "kit/hooks/kit_guard.py",
-  ".kit/hooks/kit_guard.py"
+  ".kit/hooks/kit_guard.py",
+  "kit/hooks/kit_loop.py",
+  ".kit/hooks/kit_loop.py",
+  "kit/hooks/kit_activity.py",
+  ".kit/hooks/kit_activity.py",
+  ".kit/hook.py",
+  "scripts/loop_replay.py",
+  "tests/test_lg1_loop_guard.py",
+  "tests/data/lg1_labels.json",
+  "tests/data/lg1_calls.json.gz"
  ],
  "entries": [
   {

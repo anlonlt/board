@@ -1,0 +1,1 @@
+{"at": "2026-12-04T11:58:23Z", "fault": "its own", "kind": "verdict", "minutes": 2.1, "redone": "done", "refusals": 3, "step": "red-resume-a-red-on-main-tests-test-resume-attached-b-2", "tokens": 785001, "why": "verdict: he reads this first, and it names 433cfac2: say what that does for him in plain words, the name goes under a heading of the body"}
