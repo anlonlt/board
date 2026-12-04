@@ -80,6 +80,15 @@
     "test:tests/test_sw1_switches.py"
    ],
    "by": "sw1-switched-behaviours-reach-every-text-hoo"
+  },
+  {
+   "ask": "DY1: a loop LG1 reports twice is a redo cause handed to a step like any other (loop rows keep their kind)",
+   "read": [
+    "scripts/kit.py::redo_classify",
+    "scripts/kit.py::loop_report",
+    "test:tests/test_dy1_growing_data.py::LoopCauses"
+   ],
+   "by": "dy1-features-hold-on-growing-real-data-resum"
   }
  ],
  "pipes": [

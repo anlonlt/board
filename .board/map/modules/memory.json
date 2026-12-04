@@ -82,6 +82,15 @@
     "test:tests/test_em5_one_rule_per_topic.py::test_I3_an_enforced_lesson_prints_only_in_the_count"
    ],
    "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  },
+  {
+   "ask": "DY1: a rule of the owner's (his words in quote) enters the ledger only with its check or a live planned step (`ledger observe ... --post <step>`)",
+   "read": [
+    "kit/ledger.py::owner_rule_unchecked",
+    "scripts/kit.py::observe_rule",
+    "test:tests/test_dy1_growing_data.py::LedgerRefuses"
+   ],
+   "by": "dy1-features-hold-on-growing-real-data-resum"
   }
  ],
  "pipes": [
@@ -152,6 +161,13 @@
    "check": "text:tests/test_em2_ledger_checks.py::REFUSED (D6)"
   }
  ],
- "traps": [],
+ "traps": [
+  {
+   "symptom": "R16, R17, R18 turned two suites red on main the moment he said them",
+   "cause": "the ledger write took an owner rule with enforced_by: open",
+   "guard": "test:tests/test_dy1_growing_data.py::LedgerRefuses",
+   "by": "dy1-features-hold-on-growing-real-data-resum"
+  }
+ ],
  "known_false": []
 }

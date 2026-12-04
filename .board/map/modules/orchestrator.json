@@ -12,12 +12,13 @@
   "kit/hooks/kit_queue_stop.py",
   "kit/web_takeover.py",
   "scripts/kit.py",
+  "tests/test_cl64_web_liveness.py",
+  "tests/test_dy1_growing_data.py",
   "tests/test_local_leader.py",
   "tests/test_lr1_lean_resume.py",
   "tests/test_m16_orchestrator_errors.py",
   "tests/test_train_and_task_train.py",
-  "tests/test_trains.py",
-  "tests/test_cl64_web_liveness.py"
+  "tests/test_trains.py"
  ],
  "entries": [
   {
@@ -78,6 +79,14 @@
     "test:tests/test_lr1_lean_resume.py"
    ],
    "by": "lr1-resume-is-a-bird-s-eye-view-the-rest-is"
+  },
+  {
+   "ask": "DY1: resume fits its 20,000-byte bar by itself as the board grows: it folds detail, history, goals, then cuts lines to their id; no open step or question is ever dropped",
+   "read": [
+    "scripts/kit.py::resume_fit",
+    "test:tests/test_dy1_growing_data.py::ResumeFits"
+   ],
+   "by": "dy1-features-hold-on-growing-real-data-resum"
   }
  ],
  "pipes": [
@@ -124,6 +133,12 @@
    "cause": "each stalled step repeated its checkpoint and the web relaunch caveat, each train the history advice, and the queue repeated running and held steps",
    "guard": "test:tests/test_lr1_lean_resume.py::test_stress_I6_the_live_board_with_five_more_stalled_steps_stays_under_the_bar",
    "by": "red-lr1-lean-red-on-main-tests-test-lr1-lean-resume-p"
+  },
+  {
+   "symptom": "resume passed LR1's bar a third time as the board grew (26,320 bytes on 2026-12-04)",
+   "cause": "each red-on-main step trimmed lines by hand; nothing in resume adjusted to the board's size",
+   "guard": "test:tests/test_dy1_growing_data.py::ResumeFits",
+   "by": "dy1-features-hold-on-growing-real-data-resum"
   }
  ],
  "known_false": []
