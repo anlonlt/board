@@ -4,13 +4,14 @@
     append_merge.py BASE OURS THEIRS [PATH]     git's merge driver (`merge=kit-append` in .gitattributes): the merged
                                                 file is written over OURS; exit 0 merged, 1 left with conflict markers
 
-The append files: the memory ledger (`<memory_dir>/ledger.md`, one entry per id) and the map's added things
-(`.board/map-added.json`, things and links by id). Merged three ways, entry by entry:
+The append file: the memory ledger (`<memory_dir>/ledger.md`, one entry per id). MAP6 removed the map's added things
+(`.board/map-added.json`): the map is domain modules, one file each, so two parts editing two modules never conflict;
+`setup` drops the old map-added line from .gitattributes. Merged three ways, entry by entry:
 - an entry one side added is kept; an entry both added under the same id is one entry when its text is the same (the
   newest fields: its later `confirmed_at`/`created_at`), or two when it differs (the incoming one under the next free id,
   unless the very same entry is kept under another id already: a second merge never adds a renamed entry twice);
-- a field one side changed takes that change; a field both changed takes the newest side's (ledger) or the incoming
-  side's (map); an entry one side deleted and the other left alone stays deleted.
+- a field one side changed takes that change; a field both changed takes the newest side's; an entry one side deleted
+  and the other left alone stays deleted.
 A side that does not read (broken JSON, a ledger heading the parser cannot read) is never merged by guess: the driver
 leaves git's own conflict markers (`git merge-file`), and `land` refuses as before. `land` (landing.py) uses the same
 merge on its own merge, so it needs no driver set in the clone.
@@ -26,7 +27,7 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)        # -I leaves the script's folder off the path: ledger.py sits next to this file
 
 DRIVER = "kit-append"
-MAP_ADDED = ".board/map-added.json"
+RETIRED_ATTR = ".board/map-added.json merge=%s"   # MAP6: the line setup removes
 LEDGER = "ledger.md"
 # git runs the driver from the top of the work tree; a checkout without this file falls back to git's own text merge
 DRIVER_CMD = ('f=.kit/append_merge.py; if [ -f "$f" ]; then python3 -I "$f" %O %A %B %P; '
@@ -61,12 +62,10 @@ def is_copy(path):
 
 
 def kind_of(path, memory_rel=None):
-    """'ledger', 'map' or None: which append file `path` (relative to the repository) is."""
+    """'ledger' or None: which append file `path` (relative to the repository) is."""
     p = str(path or "").replace(os.sep, "/")
     while p.startswith("./"):
         p = p[2:]
-    if p == MAP_ADDED:
-        return "map"
     dirs = [memory_rel] if memory_rel else [".board/memory", ".story"]
     if any(p == "%s/%s" % (str(d).strip("/"), LEDGER) for d in dirs if d):
         return "ledger"
@@ -75,7 +74,7 @@ def kind_of(path, memory_rel=None):
 
 def attr_lines(memory_rel=None):
     """The .gitattributes lines that route the append files to the driver."""
-    return ["%s/%s merge=%s" % (str(memory_rel or ".board/memory").strip("/"), LEDGER, DRIVER), "%s merge=%s" % (MAP_ADDED, DRIVER)]
+    return ["%s/%s merge=%s" % (str(memory_rel or ".board/memory").strip("/"), LEDGER, DRIVER)]
 
 
 # ---------------------------------------------------------------- three-way, entry by entry
@@ -184,51 +183,8 @@ def merge_ledger(base, ours, theirs):
     return ledger.render_ledger(merged)
 
 
-# ---------------------------------------------------------------- the map's added things
-def _map_doc(text):
-    if not (text or "").strip():
-        return {}
-    try:
-        d = json.loads(text)
-    except ValueError:
-        return None
-    return d if isinstance(d, dict) else None
-
-
-def _link_key(e):
-    if not isinstance(e, dict):
-        return json.dumps(e, sort_keys=True)
-    return e.get("id") or json.dumps([e.get("from"), e.get("to"), e.get("kind")])
-
-
-def _indent(text):
-    m = re.search(r"\n( +)\S", text or "")
-    return len(m.group(1)) if m else 2
-
-
-def merge_map(base, ours, theirs):
-    """The merged map-added text, or None when a side does not read."""
-    sides = [_map_doc(x) for x in (base, ours, theirs)]
-    if any(s is None for s in sides):
-        return None
-    b, o, t = sides
-    incoming = lambda x, y: y                          # noqa: E731  a field both changed: the incoming side's
-    out = {}
-    for k in list(o) + [k for k in t if k not in o]:
-        if k in ("things", "links") and isinstance(o.get(k, []), list) and isinstance(t.get(k, []), list):
-            key = (lambda e: e.get("id") if isinstance(e, dict) and e.get("id") else _link_key(e))
-            # a thing is one id: both sides adding it are one thing, its fields merged
-            out[k] = _entries(b.get(k) or [], o.get(k) or [], t.get(k) or [], key, lambda x, y: True,
-                              lambda x, y: incoming, lambda e, taken: e)
-        else:
-            v = _three(b.get(k), o.get(k), t.get(k), incoming)
-            if v is not None:
-                out[k] = v
-    return json.dumps(out, indent=_indent(ours or theirs), ensure_ascii=False) + "\n"
-
-
 def merge_text(kind, base, ours, theirs):
-    return {"ledger": merge_ledger, "map": merge_map}[kind](base, ours, theirs)
+    return {"ledger": merge_ledger}[kind](base, ours, theirs)
 
 
 # ---------------------------------------------------------------- git's driver
@@ -242,7 +198,7 @@ def _read(p):
 
 def driver(base_p, ours_p, theirs_p, path=""):
     """Exit code for git: 0 merged into `ours_p`, else git's own conflict markers left in it."""
-    kind = "map" if str(path).endswith(".json") else "ledger"
+    kind = "ledger"
     try:
         got = merge_text(kind, _read(base_p), _read(ours_p), _read(theirs_p))
     except Exception:  # noqa: BLE001  never a crash in the middle of a merge: git's own markers instead
@@ -260,7 +216,7 @@ def setup(root, memory_rel=None, attributes=True):
     r = subprocess.run(["git", "-C", root, "config", "merge.%s.driver" % DRIVER, DRIVER_CMD], capture_output=True, text=True)
     if r.returncode:
         return "merge driver: NOT SET: %s" % (r.stderr.strip() or "not a git checkout")
-    subprocess.run(["git", "-C", root, "config", "merge.%s.name" % DRIVER, "board kit: the ledger and the map's added things, both sides kept"],
+    subprocess.run(["git", "-C", root, "config", "merge.%s.name" % DRIVER, "board kit: the memory ledger, both sides kept"],
                    capture_output=True)
     subprocess.run(["git", "-C", root, "config", "merge.%s.driver" % COPY_DRIVER, COPY_CMD], capture_output=True)
     subprocess.run(["git", "-C", root, "config", "merge.%s.name" % COPY_DRIVER,
@@ -270,6 +226,11 @@ def setup(root, memory_rel=None, attributes=True):
     if attributes:
         p = os.path.join(root, ".gitattributes")
         have = _read(p)
+        gone = RETIRED_ATTR % DRIVER
+        if gone in have.splitlines():   # MAP6: map-added.json is gone, its merge line with it
+            have = "".join(ln for ln in have.splitlines(True) if ln.rstrip("\r\n") != gone)
+            with open(p, "w", encoding="utf-8", newline="\n") as fh:
+                fh.write(have)
         add = [ln for ln in attr_lines(memory_rel) + copy_attr_lines() if ln not in have.splitlines()]
         if add:
             with open(p, "a", encoding="utf-8", newline="\n") as fh:

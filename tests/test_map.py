@@ -591,10 +591,16 @@ class AddedAsPipes(unittest.TestCase):
         shutil.rmtree(self.root, ignore_errors=True)
 
     def added(self, things, links=()):
-        p = os.path.join(self.root, kit_map.ADDED_REL)
+        """MAP6: the things live in a domain module; a top-level link is carried by the thing at one of its ends."""
+        things = [dict(t) for t in things]
+        for ln in links:
+            host = next(t for t in things if t["id"] in (ln.get("from"), ln.get("to")))
+            host["links"] = list(host.get("links") or []) + [dict(ln)]
+        p = os.path.join(self.root, kit_map.ADDED_REL, "external.json")
         os.makedirs(os.path.dirname(p), exist_ok=True)
         with open(p, "w", encoding="utf-8") as fh:
-            json.dump({"things": things, "links": list(links)}, fh)
+            json.dump({"about": "outside the code", "entries": [{"ask": "x", "read": ["probe:x"]}], "pipes": [], "traps": [],
+                       "known_false": [], "things": things}, fh)
 
     def errs(self):
         return kit_map.stretch(self.root, [], run_gens=False)[0]
@@ -628,39 +634,17 @@ class AddedAsPipes(unittest.TestCase):
         kit_map.add_external_thing(self.root, {"id": "svc:x", "kind": "external-service", "check": {"probe": "open x"}},
                                    links=[{"from": "file:app/core.py", "kind": "calls", "check": {"file": "app/core.py", "contains": "run"}}])
 
-    def test_stress_I4_a_things_links_survive_a_merge_where_the_other_side_added_a_thing(self):
-        sys.path.insert(0, os.path.join(ROOT, "kit"))
-        import append_merge
-        base = {"things": [dict(self.GUIDE)], "links": []}
-        ours = {"things": [dict(self.GUIDE, links=[{"to": "file:app/core.py", "kind": "names",
-                                                    "check": {"file": "docs/guide.md", "contains": "app/core.py"}}])], "links": []}
-        theirs = {"things": [dict(self.GUIDE), {"id": "rule:new", "kind": "rule", "check": {"exists": ["app"]}}], "links": []}
-        for a, b in ((ours, theirs), (theirs, ours)):          # whichever side merges the other
-            out = json.loads(append_merge.merge_map(json.dumps(base), json.dumps(a), json.dumps(b)))
-            g = next(t for t in out["things"] if t["id"] == "doc:guide")
-            self.assertEqual(len(g.get("links") or []), 1, out)
-            self.assertIn("rule:new", [t["id"] for t in out["things"]])
-        gone = {"things": [{k: v for k, v in ours["things"][0].items() if k != "links"}], "links": []}   # a side that removes them
-        out = json.loads(append_merge.merge_map(json.dumps(ours), json.dumps(ours), json.dumps(gone)))
-        self.assertNotIn("links", out["things"][0])
-
-
-class Map5OnThisRepo(unittest.TestCase):
-    """MAP5 I7 [goal], on this repo: board's routes on the map, every added thing a connected pipe that holds."""
-
-    def test_stress_I7_goal_real_added_file_keeps_every_link_across_a_merge_of_a_flat_main(self):
-        """The real map-added.json merged with a main that never had links (and added a thing): no link lost."""
-        sys.path.insert(0, os.path.join(ROOT, "kit"))
-        import append_merge
-        with open(os.path.join(ROOT, kit_map.ADDED_REL), encoding="utf-8") as fh:
-            ours = json.load(fh)
-        flat = {"about": ours.get("about"), "links": ours.get("links") or [],
-                "things": [{k: v for k, v in t.items() if k != "links"} for t in ours["things"]]}
-        main = dict(flat, things=flat["things"] + [{"id": "rule:from-main", "kind": "rule", "check": {"exists": ["kit"]}}])
-        out = json.loads(append_merge.merge_map(json.dumps(flat), json.dumps(ours), json.dumps(main)))
-        n = sum(1 for t in out["things"] if t.get("links"))
-        self.assertEqual(n, len(ours["things"]), n)
-        self.assertIn("rule:from-main", [t["id"] for t in out["things"]])
+    def test_stress_I4_a_thing_written_by_add_external_lands_in_its_module(self):
+        # MAP6: no merge driver for the map any more: a thing goes into its domain's module, its links with it
+        kit_map.add_external_thing(self.root, {"id": "svc:x", "kind": "external-service", "check": {"probe": "open x"},
+                                               "domain": "services"},
+                                   links=[{"from": "file:app/core.py", "kind": "calls", "check": {"file": "app/core.py", "contains": "run"}}])
+        with open(os.path.join(self.root, kit_map.ADDED_REL, "services.json"), encoding="utf-8") as fh:
+            m = json.load(fh)
+        self.assertEqual([t["id"] for t in m["things"]], ["svc:x"])
+        self.assertEqual(m["things"][0]["links"][0]["from"], "file:app/core.py")
+        self.assertTrue(m["entries"] and m["about"])
+        self.assertFalse(os.path.exists(os.path.join(self.root, ".board", "map-added.json")))
 
 
 if __name__ == "__main__":
