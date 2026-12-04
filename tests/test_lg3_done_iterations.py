@@ -76,7 +76,8 @@ class Temp(Guarded):
         super().setUp()
         self.d = tempfile.mkdtemp(prefix="lg3-")
         os.makedirs(os.path.join(self.d, ".board", "memory"))
-        self.env = {k: os.environ.pop(k, None) for k in ("KIT_NO_LEDGER", "KIT_NO_REDO", "KIT_POST", "KIT_LOOP")}
+        self.env = {k: os.environ.pop(k, None) for k in ("KIT_NO_LEDGER", "KIT_NO_REDO", "KIT_POST", "KIT_LOOP",
+                                                           "KIT_BREAKS_COPY")}   # done runs this check inside a breaks copy
 
     def tearDown(self):
         for k, v in self.env.items():
