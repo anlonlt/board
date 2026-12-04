@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T12:25:29Z",
+ "created_at": "2026-12-04T12:25:43Z",
  "rows": [
   {
    "at": 13,
@@ -338,7 +338,7 @@
    "name": "Green main",
    "note": "Next: Tests from partial fixes and suites over 10 minutes are deleted; the scoped run stays short",
    "post": "cl86-tests-from-partial-fixes-and-suites-over",
-   "state": "ready",
+   "state": "running",
    "steps": [
     "Main green in one step: every suite red on main (cl71 Saves, resume_attached_boards, cl...",
     "A suite red on main becomes a step at once, and land never turns main red",
@@ -443,5 +443,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-04T12:25:29Z"
+ "updated_at": "2026-12-04T12:25:43Z"
 }
