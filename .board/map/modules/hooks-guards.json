@@ -80,8 +80,7 @@
     "scripts/loop_replay.py::bars",
     "test:tests/test_lg1_loop_guard.py"
    ],
-   "by": "lg1-any-loop-is-caught-measured-on-the-real",
-   "was": "loop-guard"
+   "by": "lg1-any-loop-is-caught-measured-on-the-real"
   }
  ],
  "pipes": [
