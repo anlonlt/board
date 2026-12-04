@@ -22,7 +22,7 @@
   "R16, R17, R18: 3 of 3 name a check that exists on main",
   "affected suites: 73 passed, 0 failed (2 red on main are other steps': cl64, cb1)"
  ],
- "body": "Resume now shrinks itself to fit its 20,000-byte limit as the board grows, and the limit stays where it was. It drops detail first, then history, goals and long lines, and never drops an open step or question. A rule of yours can no longer enter the memory ledger with no check. Loops the guard reports twice now reach a step, like any other repeated redo.\n\n### What changed\n- **Resume** folds itself (`resume_fit`): section by section, least useful first (device, decisions, queue, attached boards, trains, questions, red on main, his comments last). Stages: repeated checkpoint lines, history pointers, all step detail, goals, lines cut to 140 then 90 characters, then each item down to its id. One line at the end says what was folded and where to read it whole.\n- **Ledger**: `owner_rule_unchecked` refuses a rule with his words and no check; `kit.py ledger observe --post <step>` lets it in only onto a live step and records the design in the same write, so it reopens by itself if the step stalls (EM1's 24 h).\n- **Redo log**: a loop row keeps its kind (`redo_classify`), and `loop_report` runs the raise, so a loop seen twice gets its step. The kit's raise then handed the three causes the goal test saw: to LG1, CL64 and SW2 (pieces on their posts, on the board).\n- **R16, R17, R18** name their checks: the LG1 loop-guard tests (a broken guard fixed), the full_auto refusal in post_gate (never ask what he can decide), LR1's live-board bar test (now held by the fold).\n\n### Tests changed in other suites\nFour tests wrote a rule of his with no check to test something else (alarm, rewrite, resume print); they now pass `planned=` or a check, which is the only way such a rule enters now. Nothing skipped, no bar changed.\n\n### Cost note\nThe suite ran three times this session (about 13 min, after a worker restart lost uncommitted work); the cheaper path was the failing test alone until green, then the suite once.",
+ "body": "stopped on the orchestrator's request; next: done",
  "branch": "dy1",
  "breaks": "revert",
  "check": "python3 -m unittest tests.test_dy1_growing_data -v",
@@ -42,7 +42,7 @@
  },
  "from": "orchestrator",
  "handoff": "The fold is `resume_fit` with the bar `RESUME_BYTES`; a new resume section folds by `_FOLD_ORDER` (least useful first). A rule of his now needs `--enforced-by` or `--post <live step>` on `ledger observe`. Tests that write an unchecked owner rule must pass `planned=` (four did: em2 I8 stress, em5, m10, streamline).",
- "heartbeat": "2026-12-04T18:17:49Z",
+ "heartbeat": "2026-12-04T18:51:51Z",
  "intent": {
   "at": "2026-12-04T13:31:16Z",
   "cases": [
@@ -118,7 +118,7 @@
  "repo": "anlonlt/board",
  "runner": "claude-web",
  "session_id": "session_01AE1HGhkHXeo3iPJsnW3gxH",
- "started_at": "2026-12-04T13:28:41Z",
+ "started_at": "2026-12-04T18:51:51Z",
  "status": "in progress",
  "subtasks": [
   {
@@ -146,7 +146,7 @@
  "task": "The owner, 2026-12-04: \"they use real data, but they don't actually work with real data, otherwise it would dynamically adjust always without turning red\". Each feature whose goal test reads live data must hold as the data grows, by design, not by trimming data or raising a bar:\n1. Resume fits its size budget by itself: when the live board grows, it folds the oldest and least useful lines (history, done steps, old questions) so the trains part stays under the bar, whatever the number of posts. Test: a board with 3x today's posts still prints under the bar, and every open step and question is still named.\n2. A rule of his cannot enter the ledger without its check: the ledger write refuses an owner rule with `enforced_by: open` unless the same write names a check or a planned step (`kit.py ledger design ... --post`). Test: adding R16 with no check is refused; with a check it passes.\n3. CL89's goal and every other goal test on real data: each red-on-main of this kind (test_lr1_lean_resume I3, test_em2_ledger_checks I1, test_red_em2_behind_trunk I1, test_g2f_cl89_redo_board I5) is fixed in the feature, and the step's check proves it by growing the real data (copy of the live board/ledger/log, doubled) and staying green.\nNever: raise a bar, edit the live data to pass, or skip a test.\n",
  "title": "Features hold on growing real data: resume fits its budget by itself, a rule cannot enter the ledger without its check",
  "train": "real-data",
- "updated_at": "2026-12-04T18:18:07Z",
+ "updated_at": "2026-12-04T18:51:51Z",
  "verdict": "The four goal tests that went red as the data grew pass on the real board, ledger and redo log, and still pass on copies grown two, three and twelve times.",
  "work_branch": "orch6",
  "working_by": "owner"
