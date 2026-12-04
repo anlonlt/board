@@ -1,6 +1,7 @@
 {
  "artifacts": [
   ".board/map/modules/hooks-guards.json",
+  ".board/memory/redo/lg1-any-loop-is-caught-measured-on-the-real.jsonl",
   "install.py",
   "kit/hook.py",
   "kit/hooks/kit_activity.py",
@@ -24,13 +25,13 @@
  ],
  "body": "Loops are now caught by code, without any model tokens. A part that goes round (the same refusal, done refused three times for changing reasons, a few calls repeating with no edit in between, the trunk merged in three times within two hours, a step relaunched twice in a day) is stopped. It writes the loop's kind and evidence in its post, pushes its branch, and sends the orchestrator one line, \"Loop: check post <id>\". The orchestrator's resume lists each loop with what that kind calls for, and the orchestrator decides.\n\n### What was measured\nSources: the redo log (.board/memory/redo, 56 episodes), git history of every branch (merges of the trunk), the board's stop comments (orch3-map6-loop-stop-0352, map2-owner-merge-loops-20261202, orch3-close-after-nl1-0311, nl1-pieces-5-6-blocked) and 38 real session transcripts read with list_events (14 with a loop, 24 that finished normally).\n\nThe old breaker (8 identical calls in a row) never fired: it listened to PostToolUse only, and Claude Code sends every failed call, so every kit refusal, to PostToolUseFailure. NL1 fired on done alone, and only when two refusals read the same: 7 of the 19 repeated-refusal episodes came after it landed.\n\n### Every real loop, and when each guard fires\n```\ngit    cl17 trunk x9                          11-27T02:44 noticed 11-27T04:07  new 03:23 trunk chase  nl1 -\ngit    cl61 trunk x8                          11-27T03:16 noticed 11-27T04:12  new 03:38 trunk chase  nl1 -\ngit    cl60 trunk x5                          11-27T03:17 noticed 11-27T04:11  new 03:33 trunk chase  nl1 -\ngit    cl50 trunk x4                          11-27T03:19 noticed 11-27T03:33  new 03:32 trunk chase  nl1 -\ngit    cl56 trunk x3                          11-27T03:27 noticed 11-27T03:33  new 03:33 trunk chase  nl1 -\ngit    cl52 trunk x3                          11-27T03:28 noticed 11-27T03:40  new 03:40 trunk chase  nl1 -\ngit    cl62 trunk x3                          11-27T03:30 noticed 11-27T03:39  new 03:39 trunk chase  nl1 -\ngit    m3 trunk x4                            11-27T03:32 noticed 11-27T03:47  new 03:39 trunk chase  nl1 -\ngit    r5 trunk x4                            11-27T03:37 noticed 11-27T04:00  new 03:43 trunk chase  nl1 -\ngit    r4 trunk x5                            11-27T07:30 noticed 11-27T08:33  new 08:05 trunk chase  nl1 -\ngit    cl71 trunk x5                          11-27T07:50 noticed 11-27T08:51  new 08:28 trunk chase  nl1 -\ngit    cl72 trunk x4                          11-27T08:10 noticed 11-27T09:08  new 09:02 trunk chase  nl1 -\ngit    cl61 trunk x3                          11-27T08:22 noticed 11-27T09:09  new 09:09 trunk chase  nl1 -\ngit    m9 trunk x3                            11-27T09:12 noticed 11-27T09:28  new 09:28 trunk chase  nl1 -\ngit    cl81 trunk x3                          11-30T00:46 noticed 11-30T02:38  new 02:38 trunk chase  nl1 -\ngit    cl67 trunk x4                          11-30T01:10 noticed 11-30T02:26  new 01:40 trunk chase  nl1 -\ngit    cl87 trunk x4                          11-30T02:41 noticed 11-30T03:02  new 02:50 trunk chase  nl1 -\nredo   cl89-every-redo-is-logged-with-its-cau 11-30T03:05 noticed 11-30T03:23  new 03:23 refused again  nl1 -\ngit    m16 trunk x4                           11-30T03:23 noticed 11-30T03:55  new 03:48 trunk chase  nl1 -\nredo   cl92-a-conflict-only-in-the-ledger-or- 11-30T03:44 noticed 11-30T03:50  new 03:50 refused again  nl1 -\ngit    cl16 trunk x4                          12-01T21:02 noticed 12-01T22:34  new 22:19 trunk chase  nl1 -\nredo   g2-re-test-by-goal-board-data-and-gree 12-01T21:54 noticed 12-01T22:00  new 22:00 refused again  nl1 -\nredo   map2-agents-judge-the-map-a-blind-a-b- 12-01T22:59 noticed 12-01T23:02  new 23:02 refused again  nl1 -\nredo   g2f-cl83-cl83-on-its-goal-a-merge-that 12-02T00:16 noticed 12-02T00:21  new 00:21 refused again  nl1 -\nredo   g2f-cl72-cl72-on-its-goal-a-hand-writt 12-02T00:18 noticed 12-02T00:22  new 00:22 refused again  nl1 -\nredo   cl88-on-a-project-whose-kit-hooks-live 12-02T01:01 noticed 12-02T01:47  new 01:47 refused again  nl1 -\nredo   cl85-a-suite-red-on-main-becomes-a-ste 12-02T01:02 noticed 12-02T01:48  new 01:48 refused again  nl1 -\ngit    em1 trunk x3                           12-02T01:49 noticed 12-02T02:32  new 02:32 trunk chase  nl1 -\nredo   m19-any-role-s-correction-is-logged-an 12-02T02:32 noticed 12-02T02:38  new 02:38 refused again  nl1 -\nredo   em1-a-memory-entry-is-closed-only-by-a 12-02T02:32 noticed 12-02T02:36  new 02:36 refused again  nl1 -\nredo   map5-the-map-s-plumbing-board-s-routes 12-02T02:50 noticed 12-02T03:10  new 03:10 refused again  nl1 -\nredo   nl1-every-merge-and-sync-loop-killed-a 12-03T00:11 noticed 12-03T00:15  new 00:15 refused again  nl1 -\nredo   map5-the-map-s-plumbing-board-s-routes 12-03T21:56 noticed 12-03T22:38  new 22:38 refused again  nl1 -\nredo   cl81-a-part-is-refused-only-for-work-i 12-04T00:15 noticed 12-04T00:15  new 00:15 relaunch  nl1 -\nredo   cl67-the-orchestrator-s-push-never-sen 12-04T00:15 noticed 12-04T00:15  new 00:15 relaunch  nl1 -\nredo   cl81-a-part-is-refused-only-for-work-i 12-04T00:31 noticed 12-04T01:26  new 01:26 refused again  nl1 -\nredo   cl16-the-board-travels-in-git-always-c 12-04T02:15 noticed 12-04T02:27  new 02:27 refused again  nl1 -\nredo   map6-the-map-is-one-whole-made-of-doma 12-04T03:45 noticed 12-04T03:47  new 03:47 refused again  nl1 -\nboard  map6 (orchestrator's done)             12-04T03:50 noticed 12-04T03:52  new 03:50 same refusal  nl1 yes\nredo   lr1-resume-is-a-bird-s-eye-view-the-re 12-04T07:30 noticed 12-04T07:31  new 07:31 refused again  nl1 -\ngit    lr1 trunk x3                           12-04T07:32 noticed 12-04T08:24  new 08:24 trunk chase  nl1 -\nredo   lr1-resume-is-a-bird-s-eye-view-the-re 12-04T08:07 noticed 12-04T08:09  new 08:09 refused again  nl1 -\nredo   bw1-each-role-writes-only-its-own-fiel 12-04T09:33 noticed 12-04T09:35  new 09:35 refused again  nl1 -\n```\n\n### The guard\n- In every session (kit/hooks/kit_loop.py, PostToolUse and PostToolUseFailure on every tool): the same call 5 times in a row; the same refusal twice from a kit command (three times for a board write, whose kit way is one pinned retry), three times from any other call with no edit between; a kit command refused 3 times in a row for any reasons; a block of 2 to 6 actions repeated 3 times with a failure and no edit in it (inputs ignored); the trunk merged into the branch 3 times within 120 minutes (read from git).\n- In the kit (scripts/kit.py): done refused 3 times for one step, across sessions, or twice the same way, prints LOOP and points to `kit.py loop`; a step relaunched a second time within 24 hours is said at launch and written on its post.\n- On a part (its post known): the line tells it to run `kit.py loop <post>`, and until it has, every other call is refused except reading, the board write and the message. `kit.py loop` writes {kind, why, evidence, checkpoint, decision: pending} on the post, checkpoints and pushes the branch, logs a redo row and prints the one line for the orchestrator. Any other session gets the line only.\n- The orchestrator: resume's section \"Loops: parts stopped, waiting for your decision\" gives each loop's kind, evidence and what that kind calls for; `kit.py loop <post> --decide ...` records the decision.",
  "branch": "lg1",
- "breaks": "revert",
+ "breaks": "revert b82aa751",
  "check": "python3 -m unittest -v tests/test_lg1_loop_guard.py",
  "checkpoint": {
-  "at": "2026-12-04T11:59:22Z",
+  "at": "2026-12-04T12:01:45Z",
   "branch": "lg1",
   "pushed": true,
-  "sha": "d78a904e"
+  "sha": "bba50844"
  },
  "claimed_at": "2026-12-04T11:51:51Z",
  "column": "info",
@@ -41,6 +42,55 @@
   "bytes": 14811
  },
  "from": "orchestrator",
+ "goal_test": {
+  "at": "2026-12-04T12:04:57Z",
+  "cases": {
+   "I9": {
+    "fixtures": [
+     ".board/memory/redo/lg1-any-loop-is-caught-measured-on-the-real.jsonl",
+     ".board/memory/redo/ls1-resume-role-orchestrator-opens-with-the.jsonl",
+     ".board/memory/redo/qu1-the-queue-orders-and-runs-steps-by-map-m.jsonl",
+     ".board/memory/redo/red-cl16-boa-red-on-main-tests-test-cl16-board-in-git-2.jsonl",
+     ".board/memory/redo/red-lr1-lean-red-on-main-tests-test-lr1-lean-resume-p.jsonl",
+     ".board/memory/redo/red-resume-a-red-on-main-tests-test-resume-attached-b.jsonl",
+     ".board/memory/redo/sw1-switched-behaviours-reach-every-text-hoo.jsonl",
+     "tests/data/lg1_calls.json.gz",
+     "tests/data/lg1_labels.json"
+    ],
+    "pass": true,
+    "ran": 2,
+    "real": [
+     ".board/memory/redo/board.jsonl",
+     ".board/memory/redo/bw1-each-role-writes-only-its-own-fields-a-q.jsonl",
+     ".board/memory/redo/cl16-the-board-travels-in-git-always-current.jsonl",
+     ".board/memory/redo/cl67-the-orchestrator-s-push-never-sends-the.jsonl",
+     ".board/memory/redo/cl81-a-part-is-refused-only-for-work-it-took.jsonl",
+     ".board/memory/redo/cl85-a-suite-red-on-main-becomes-a-step-at-on.jsonl",
+     ".board/memory/redo/cl88-on-a-project-whose-kit-hooks-live-outsid.jsonl",
+     ".board/memory/redo/cl89-every-redo-is-logged-with-its-cause-and.jsonl",
+     ".board/memory/redo/cl91-the-artifact-without-the-sync-layer-plai.jsonl",
+     ".board/memory/redo/cl92-a-conflict-only-in-the-ledger-or-the-map.jsonl",
+     ".board/memory/redo/cn1-every-batch-starts-with-a-canary-and-sto.jsonl",
+     ".board/memory/redo/em1-a-memory-entry-is-closed-only-by-a-check.jsonl",
+     ".board/memory/redo/g1-the-owner-s-goal-is-tested-on-real-data.jsonl",
+     ".board/memory/redo/g2-re-test-by-goal-board-data-and-green-mai.jsonl",
+     ".board/memory/redo/g2f-cl72-cl72-on-its-goal-a-hand-written-write-th.jsonl",
+     ".board/memory/redo/g2f-cl83-cl83-on-its-goal-a-merge-that-conflicts.jsonl",
+     ".board/memory/redo/g2f-cl89-cl89-on-its-goal-a-cause-hit-twice-has-n.jsonl",
+     ".board/memory/redo/gt1-goal-test-finds-a-case-s-tests-when-they.jsonl",
+     ".board/memory/redo/lr1-resume-is-a-bird-s-eye-view-the-rest-is.jsonl",
+     ".board/memory/redo/m13-every-hook-reads-the-orchestrator-role-o.jsonl"
+    ],
+    "tests": [
+     "I9Goal.test_I9_the_real_config_texts_and_board_say_the_real_state",
+     "I9RealLoops.test_I9_new_guard_catches_90_percent_of_real_loops_and_fires_at_most_once_on_20_normal_sessions"
+    ],
+    "tests_pass": true
+   }
+  },
+  "commit": "5e8db5e2",
+  "pass": true
+ },
  "handoff": "The map is at MAP6's bar (the whole map under 200 lines: 199 on main): LG1's files are named in the hooks-guards module but its entry (kit/hooks/kit_loop.py::detect, cmd:kit.py loop, scripts/loop_replay.py::bars) is left out, since one more line breaks test_map6_modules I8; the orchestrator decides whether that bar grows. QU1/QU2 and the orchestrator: `kit.py loop <post> --decide wait|rebase|owner|fix-kit|continue` records a decision; resume's \"Loops\" section lists the open ones. The thresholds are constants at the top of kit/hooks/kit_loop.py and LOOP_REFUSALS in scripts/kit.py; `python3 -I scripts/loop_replay.py --bars` remeasures them on the real data.",
  "intent": {
   "at": "2026-12-04T11:22:41Z",
@@ -137,20 +187,23 @@
   "why": "Owner, 2026-12-04: start what runs concurrently toward autonomy; LG1 touches the activity hook and the redo log, not resume, the red step's ground."
  },
  "loop": {
-  "at": "2026-12-04T11:58:54Z",
+  "at": "2026-12-04T12:01:20Z",
   "checkpoint": {
    "branch": "lg1",
    "pushed": true
   },
-  "decision": "pending",
+  "decided_at": "2026-12-04T12:06:00Z",
+  "decided_by": "orchestrator 5 (session_01AE1HGm1uiR5tpEh1Di5UmY)",
+  "decision": "continue",
   "evidence": [
-   "piece 2 is marked done, but not_checked says \"the redo log's episodes count as caught at their third refusal by construction (the kit's \" (both name: count, loo",
-   "pieces still open: 2. Build one guard: hook kit_loop.py + kit's per-step refusal a. Finished: `python3 -I .kit/kit.py sub lg1-any-loop-is-caught-measured-on-the",
-   "breaks: lg1 is in this checkout with no merge commit of its own, so `revert` cannot single out its change: write `revert <the commit it started from>` on the po"
+   "11:49:15 timeout 1200 python3 -I .kit/kit.py done lg1-any-loop-is-caught-measured-on-the- -> NOT READY: fix: piece 2 is marked done, but not_checked says \"the redo",
+   "11:58:42 python3 -I .kit/kit.py sub lg1-any-loop-is-caught-measured-on-the-real 2 --statu -> NOT READY: fix: LOOP (refused again): done refused 3 times (breaks: lg",
+   "12:01:07 python3 -I .kit/kit.py loop lg1-any-loop-is-caught-measured-on-the-real --decide -> loop on lg1-any-loop-is-caught-measured-on-the-real: refused again (do"
   ],
   "kind": "refused again",
-  "session": "",
-  "why": "done refused 3 times"
+  "note": "Each refusal named a different, fixable cause: carry on. Fix the guarded import, then done. Also: the guard refused the part's own `loop --decide`; the decision path must stay open.",
+  "session": "2c058a26-6b5e-598d-b881-db7cb0f2535a",
+  "why": "done refused 4 times; the 4th: under breaks the test file fails to import the reverted kit_loop, so no stress test runs (fix: import it guarded, each test fails on its own)"
  },
  "not_checked": [
   "the replay of transcripts sees only each result's first line (the agents that read them kept that); live, the hook reads the whole output and the exit code, so live it tells two refusals apart better than the replay does",
@@ -165,6 +218,14 @@
  "orchestrator_unreached": null,
  "part": "LG1",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-12-04T12:04:58Z",
+  "branch": "lg1",
+  "commit": "5e8db5e2",
+  "key": "fcc542589ebdedb6",
+  "needs_real": true,
+  "sha": "5e8db5e228134930531d855fd7d2a01ef3f81ed4"
+ },
  "repo": "anlonlt/board",
  "review_orchestrator": "session_01AE1HGm1uiR5tpEh1Di5UmY",
  "review_orchestrator_device": "web",
@@ -186,12 +247,17 @@
    "n": 2,
    "status": "done",
    "title": "Build one guard: hook kit_loop.py + kit's per-step refusal and relaunch count"
+  },
+  {
+   "n": 3,
+   "status": "open",
+   "title": "Redone 2 times for one cause, another step: conflict with the trunk (34 min, 20966245 tokens): make it impossible here ("
   }
  ],
  "task": "Today there are two loop guards and neither was measured on real loops: the repeated-call breaker (kit/hooks/kit_activity.py, LOOP = 8 identical calls in a row, commit 309ba6ca, 11-25: one line to the session, nothing else) and NL1's done loop (done refused the same way twice: the part asks the orchestrator). First measure: collect the loops that actually happened (the redo log .board/memory/redo/, NL1/merge-loop comments and posts on the board, orchestrator stop comments such as orch3-map6-loop-stop-0352, git history of repeated merge-trunk/land commits, and past sessions' transcripts through list_events) and replay them against the old guards and the new one: say for each whether it would have fired and when. Then build one guard for any loop: the same call repeated, a cycle of calls whose inputs vary (pull, merge, push, retry; test reruns; a refused write retried; relaunches), the same refusal from any kit command. On detection the part stops, checkpoints and pushes its branch, and sends the orchestrator one line (\"Loop: check post <id>\") with the loop's kind and evidence in its post; the orchestrator decides from the kind, the other running sessions and what they touch (wait, rebase after another lands, hand to the owner, fix the kit). Bars: the new guard catches at least 90% of the measured real loops, at or before the point a person noticed; on 20 normal finished sessions it fires at most once; no model tokens in the detection.\n",
  "title": "Any loop is caught, measured on the real loops first: the part stops, pushes and hands the decision to the orchestrator",
  "train": "autonomy",
- "updated_at": "2026-12-04T11:59:22Z",
+ "updated_at": "2026-12-04T12:04:58Z",
  "verdict": "Measured first: the old guards caught 1 of 43 real loops; the new guard catches all 43 at or before they were noticed, and fired once across 24 normal finished sessions.",
  "work_branch": "main",
  "working_by": "owner"
