@@ -194,6 +194,8 @@ class ResumeReadsAttachedBoards(unittest.TestCase):
                 # A2: agy continues a step with the one launch command, not a bare invoke_subagent
                 b = b.replace("`python3 -I .kit/kit.py launch <post> --continue` (or `--take` from another runner)",
                               "`invoke_subagent(..., Workspace=\"share\")`")
+                # RED-LR1: what every train's lines share is said once, under the trains
+                b = b.replace("\n\n" + self.kit.TRAIN_NOTES, "")
                 self.assertEqual(a, b, cli)
 
 

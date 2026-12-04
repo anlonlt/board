@@ -279,7 +279,7 @@ created_at: 2026-12-03T22:52:45Z
 
 ## F99 (fix, active): the trunk moved since you started and your check fails merged with it (exit 1): /how-to/capture-warnings.html =========================== short test summary info ============================ FAILED te
 scope: project
-enforced_by: open
+enforced_by: test:tests/test_cl38_add_repo.py::Branches.test_done_refuses_until_the_trunk_is_merged
 theme: branch behind the trunk
 source: red-lr1-lean-red-on-main-tests-test-lr1-lean-resume-p
 created_at: 2026-12-04T11:26:42Z
