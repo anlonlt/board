@@ -10,6 +10,73 @@
  },
  "from": "orchestrator",
  "heartbeat": "2026-12-04T12:48:07Z",
+ "intent": {
+  "at": "2026-12-04T12:48:25Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "receive into a server freshly seeded from a mirror (the seed already rebuilt _dashboard and _trains) succeeds: no 409, no \"Divergent record\" on the cards"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a receive whose batch writes posts AND a newer _dashboard never 409s, even though each post write rebuilds the cards inside the same batch; the newer card arrives"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "an incoming card older than the board's own copy is not written over it (BD1: the newer copy wins)"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a non-empty _dashboard on the board is never replaced by an incoming empty or placeholder one (AGENTS rule 2)"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a real divergence on an ordinary post still stops receive with \"Divergent record\" (the fix stays to the derived cards)"
+   },
+   {
+    "id": "I6",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "redo_kind keeps the apostrophe (\"the part's session\", \"don't\") and raises no DeprecationWarning, even with warnings turned into errors"
+   },
+   {
+    "id": "I7",
+    "manual": null,
+    "not_covered": "blobs are files outside board/posts and comments; receive never carries them, a separate step",
+    "outside": true,
+    "text": "the \"N referenced blobs missing\" warning of the seed"
+   },
+   {
+    "goal": true,
+    "id": "I8",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "kit.receive into a fresh server seeded from this repo's real board-mirror (693 docs) applies with no conflict"
+   }
+  ],
+  "found": [],
+  "goal": "\"kit.receive into a freshly started server holding harmonize's real board fails every time with 409 batch_conflict on _dashboard ... Every redo call prints a DeprecationWarning ... and the redo kind loses its apostrophe ('the part s session').\"",
+  "real": "this repo's own origin/board-mirror (the real board: 252 posts, 441 comments); harmonize's run is the orchestrator's (CL38)",
+  "rules": [],
+  "updated_at": "2026-12-04T12:48:25Z"
+ },
  "kept_on_train": "a seeding bug found on the real harmonize board",
  "kind": "bug",
  "landed": "516f0697f83241ce14fef0a93ab30b4daa9a0da0",
@@ -28,11 +95,21 @@
    "n": 1,
    "status": "doing",
    "title": "receive skips or applies the derived cards (_dashboard, _trains) by date, never a 409 or Divergent"
+  },
+  {
+   "n": 2,
+   "status": "doing",
+   "title": "redo_kind: no DeprecationWarning, apostrophes kept"
+  },
+  {
+   "n": 3,
+   "status": "doing",
+   "title": "tests from the intent cases + real mirror run"
   }
  ],
  "task": "1. kit.receive into a freshly started server holding harmonize's real board fails every time with 409 batch_conflict on _dashboard (seed_from_mirror works, warns 171 blobs missing). 2. Every redo call prints a DeprecationWarning (re.split maxsplit positional, kit.py ~5668, Python 3.13) and the redo kind loses its apostrophe ('the part s session').",
  "title": "receive seeds a fresh server from the real mirror without a 409, and redo prints no warnings",
  "train": "board-data",
- "updated_at": "2026-12-04T12:48:07Z",
+ "updated_at": "2026-12-04T12:48:25Z",
  "work_branch": "main"
 }
