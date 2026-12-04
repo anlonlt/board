@@ -163,6 +163,7 @@ enforced_by: test:tests/test_nl1_no_loops.py::Posts; test:tests/test_cl91_no_syn
 theme: stale board copy
 source: cl87-cl77-on-the-real-thing-harmonize-s-hooks
 design: nl1-every-merge-and-sync-loop-killed-at-its
+design_at: 2026-12-02T03:14:42Z
 created_at: 2026-11-30T03:01:09Z
 
 ## F60 (fix, active): A part ignored the say-it-once hook (its next and last message a single ·) and sent a 2,293-character closing summary on a turn the owner did not type; the Stop hook only caught it after it was sent
@@ -189,50 +190,6 @@ enforced_by: hook:kit_owner_signal.py; test:tests/test_m16_orchestrator_errors.p
 theme: token waste
 source: session 555ffb9f-cf85-5c5a-befc-744d647f644d
 created_at: 2026-11-30T03:54:01Z
-
-## O24 (observation, active): WASTE: the same tests run 3 times this turn (`python3 -m unittest tests.test_cl16_board_in_git`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing test until it
-scope: project
-enforced_by: review
-theme: token-waste
-source: session e7d4a740-3fd6-5a14-b1f3-fb96066303be
-created_at: 2026-12-01T21:04:19Z
-
-## F68 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post cl16-the-board-t
-scope: project
-enforced_by: review
-theme: stale board copy
-source: cl16-the-board-travels-in-git-always-current
-created_at: 2026-12-01T21:54:18Z
-
-## O29 (observation, active): The owner corrected the orchestrator: "shit"
-scope: project
-enforced_by: review
-theme: orchestrator-error
-quote: Isn't every part already supposed to extrapolate and extend the goals already ? Didn't the whole map train also literally have my whole analogy? How is it possible it kept working to a shit direction with a shit map that doesn't reflect anything at all ?
-source: session e1656690-55ff-55a4-a142-f9f35e9ee1ec
-created_at: 2026-12-01T21:23:57Z
-
-## F69 (fix, active): the post is not on the board yet (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf): its local copy differs from what the Artifact last had. Run `python3 -I .kit/kit.py artifact post g2-re-test-by-go
-scope: project
-enforced_by: review
-theme: stale board copy
-source: g2-re-test-by-goal-board-data-and-green-mai
-created_at: 2026-12-01T21:54:46Z
-
-## O30 (observation, active): WASTE: the same tests run 3 times this turn (`python3 scripts/run_all_tests.py tests/test_g2_goal_review.p`). Say the cost to the owner in one line and propose the cheaper rule (run only the failing t
-scope: project
-enforced_by: review
-theme: token-waste
-source: session e1656690-55ff-55a4-a142-f9f35e9ee1ec
-created_at: 2026-12-01T22:19:20Z
-
-## O31 (observation, active): The owner corrected the orchestrator: "fuck"
-scope: project
-enforced_by: review
-theme: orchestrator-error
-quote: What the fuck is wrong with this nigger ?
-source: session e1656690-55ff-55a4-a142-f9f35e9ee1ec
-created_at: 2026-12-01T22:32:55Z
 
 ## D6 (decision, active): A problem found in a step's work goes back to the session that has the most information about it (the step itself, or the one that found it), never to a new step
 scope: project
