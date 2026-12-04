@@ -16,7 +16,7 @@
   "bytes": 14202
  },
  "from": "orchestrator",
- "heartbeat": "2026-12-04T19:45:14Z",
+ "heartbeat": "2026-12-04T21:22:13Z",
  "intent": {
   "at": "2026-12-04T18:57:25Z",
   "cases": [
@@ -103,13 +103,13 @@
    ],
    "from": "task",
    "n": 2,
-   "status": "doing",
+   "status": "done",
    "title": "The same for bd1, then kit.py land bd1-reconcile-and-save-never-put-back-an-old"
   }
  ],
  "task": "BD1 (branch bd1) and CN1 (branch cn1) are complete but land refuses both: conflict with main. cn1: scripts/run_all_tests.py (CN1 canary_order vs the main-recheck pending loop now on main: keep both behaviours), .board/map-added.json and BOARD-CARTE.md (deleted on main: generated, keep deleted). bd1: .board/map/modules/*.json, install.py, scripts/kit.py, tests/test_cl39_web_multi.py, tests/test_install_present_runtimes.py, tests/test_unified_hooks.py.\n1. Merge origin/main into cn1, resolve, run the affected suites (run_all_tests.py), push cn1, then kit.py land cn1-every-batch-starts-with-a-canary-and-sto.\n2. The same for bd1, then kit.py land bd1-reconcile-and-save-never-put-back-an-old.",
  "title": "BD1 and CN1 land: their branches take main and land",
  "train": "board-data",
- "updated_at": "2026-12-04T21:00:37Z",
+ "updated_at": "2026-12-04T21:22:13Z",
  "working_by": "owner"
 }
