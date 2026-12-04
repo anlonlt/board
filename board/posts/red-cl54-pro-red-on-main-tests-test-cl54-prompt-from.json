@@ -1,5 +1,5 @@
 {
- "body": "Goal: `tests/test_cl54_prompt_from_post.py` fails on main at a3f829575, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
+ "body": "Reproduce tests/test_cl54_prompt_from_post.py red on main and bisect the commit",
  "branch": "red-cl54-prompt-from-pos",
  "column": "info",
  "created_at": "2026-12-04T13:04:50Z",
@@ -11,6 +11,7 @@
   "bytes": 15135
  },
  "from": "orchestrator",
+ "heartbeat": "2026-12-04T13:15:58Z",
  "held": {
   "at": "2026-12-04T13:05:47Z",
   "by": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
@@ -30,11 +31,12 @@
  "repo": "anlonlt/board",
  "runner": "claude-web",
  "session_id": "session_01AE1HGkCYehqFi3UjQt9uWA",
+ "started_at": "2026-12-04T13:15:58Z",
  "status": "in progress",
  "task": "Goal: `tests/test_cl54_prompt_from_post.py` fails on main at a3f829575, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_cl54_prompt_from_post.py",
  "train": "green-main",
- "updated_at": "2026-12-04T13:15:55Z",
+ "updated_at": "2026-12-04T13:15:58Z",
  "work_branch": "orch6",
  "working_by": "owner"
 }
