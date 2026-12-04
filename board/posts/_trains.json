@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T01:37:44Z",
+ "created_at": "2026-12-04T01:43:02Z",
  "rows": [
   {
    "also": [],
@@ -238,7 +238,7 @@
    "post": "cn1-every-batch-starts-with-a-canary-and-sto",
    "prompt": "",
    "session": "",
-   "state": "running",
+   "state": "idle",
    "store": []
   },
   {
@@ -287,7 +287,8 @@
     "CL89",
     "CL92",
     "G2F-CL83",
-    "G2F-CL89"
+    "G2F-CL89",
+    "RED-INSTALL-PRESENT-RUNT"
    ],
    "parent": "",
    "part": "P-green-main",
@@ -1929,8 +1930,8 @@
    "part": "CN1",
    "post": "cn1-every-batch-starts-with-a-canary-and-sto",
    "prompt": "",
-   "session": "session_01AE1HGgWGt5LpukHtCLvPDU",
-   "state": "running",
+   "session": "",
+   "state": "idle",
    "store": []
   },
   {
@@ -2086,8 +2087,19 @@
    "session": "",
    "state": "you",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-INSTALL-PRESENT-RUNT",
+   "post": "red-install-red-on-main-tests-test-install-present-r",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T01:37:44Z"
+ "updated_at": "2026-12-04T01:43:02Z"
 }
