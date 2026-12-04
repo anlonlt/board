@@ -10,3 +10,6 @@ Goal: `tests/test_em2_ledger_checks.py` fails on main at 965db236e, seen by a te
 
 ## What this step answers (the owner's words, or a review's)
 (none named: the task is the orchestrator's; ask under your post if it is unclear)
+
+## What this does differently
+RED-EM2-LEDGER-CHECKS-3: builds on RED-EM2-LEDGER-CHECKS-2; differs: main is red now because the owner's new rules R16 and R17 have no ledger check (I1 and I8 fail on the real ledger at 4298e0a1), not F99's behind-trunk refusal.
