@@ -222,6 +222,11 @@ class Board(unittest.TestCase):
     def real_board(self):
         """This machine's real board (.kit/board_data/board.db, the live board's copy), snapshotted into the test clone."""
         real = ROOT / ".kit" / "board_data" / "board.db"
+        if not real.is_file():                              # a throwaway worktree (done's check): the repo it belongs to
+            common = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--path-format=absolute", "--git-common-dir"],
+                                    capture_output=True, text=True).stdout.strip()
+            if common:
+                real = Path(common).parent / ".kit" / "board_data" / "board.db"
         if not real.is_file():
             self.skipTest("no real board on this machine (.kit/board_data/board.db)")
         import sqlite3
@@ -233,6 +238,7 @@ class Board(unittest.TestCase):
         out = sqlite3.connect(str(dst))
         src.backup(out)                                     # a consistent snapshot, WAL included
         ids = sorted(r[0] for r in src.execute("SELECT doc_id FROM docs WHERE collection='posts'"))
+        self.real_comments = sorted(r[0] for r in src.execute("SELECT doc_id FROM docs WHERE collection='comments'"))
         src.close()
         out.close()
         return ids
@@ -262,6 +268,33 @@ class Board(unittest.TestCase):
         self.assertIn("(board read from its git copy origin/board-mirror", there.stdout)
         self.assertIn("CL16", body(there.stdout))
         self.assertEqual(body(here.stdout), body(there.stdout))
+
+    def test_stress_I5_the_real_board_after_another_machine_synced_still_carries_a_change_and_every_comment(self):
+        """Adversarial: the real board's copy is in git, then another machine pushes its own sync cursor far above this
+        board's; a change made after that to a real post still reaches origin, and none of the real comments is lost."""
+        self.real_board()
+        url, log = self.serve(sync="0.2")
+        env = dict(KIT_BOARD_URL=url, KIT_BOARD_TOKEN=TOKEN)
+        pid = "cl16-the-board-travels-in-git-always-current"
+        self.assertEqual(self.kit("mirror-sync", "--final", KIT_MIRROR_SYNC="inline", **env).returncode, 0)
+        self.assertIsNotNone(self.on_origin(pid, timeout=30))
+        m = os.path.join(self.t, "src-mirror")
+        self.g("pull", "-q", "origin", "board-mirror", d=m)
+        self.foreign_cursor(m)
+        r = self.run_("board_cli.py", "--url", url, "--token", TOKEN, "update", "posts", pid, "--data",
+                      json.dumps({"verdict": "STRESS-I5 changed after another machine synced"}))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.kit("mirror-sync", "--final", KIT_MIRROR_SYNC="inline", **env).returncode, 0)
+        got = None
+        for _ in range(100):
+            got = self.on_origin(pid, timeout=0.2)
+            if got and "STRESS-I5" in str(got.get("verdict")):
+                break
+        log.seek(0)
+        self.assertIn("STRESS-I5", str((got or {}).get("verdict")), "the change never reached origin: %s" % log.read()[-600:])
+        on = set(self.g("ls-tree", "--name-only", "board-mirror", "board/comments/", d=self.o).stdout.split())
+        lost = [c for c in self.real_comments if "board/comments/%s.json" % c not in on]
+        self.assertEqual(lost, [], "real comments not in git")
 
     # ------------------------------------------------------------------ a write with no server, imported later
     def test_I1_a_write_from_the_git_side_shows_on_the_local_board_after_import(self):
