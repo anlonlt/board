@@ -187,6 +187,7 @@ created_at: 2026-11-30T03:54:01Z
 scope: project
 enforced_by: test:tests/test_em2_ledger_checks.py::D6NoNewStep; code:scripts/kit.py#def design_gate(; test:tests/test_m10_fix_kinds.py::FixKinds; test:tests/test_cl17_crash_continue.py::CrashedPartContinues.test_a_relaunched_part_continues_from_the_checkpoint; test:tests/test_cl17_crash_continue.py::CrashedPartContinues.test_a_running_part_is_not_relaunched
 theme: fix goes to the part that knows
+topic: who fixes a problem found in a step's work
 quote: A problem doesn't add a new part, you get the part with the most info to fix it ? Why the fuck am I repeating myself????
   | why are you logging a kit bug without automatically fixing it ? Wasn't this already a logged orchestrator mistake, only passively logging stuff ?
   | Why are you doing it though ? Haven't we said it's the part with the most information on the subject that does it ?
@@ -196,6 +197,7 @@ source: the owner: chat 2026-11-30 (R5), 2026-12-01 (D6), 2026-12-02 (R11, R12, 
 because: EM5: five live rules on one topic (R5, D6, R11, R12, R13: R12 reversed D6/R11, R13 patched R12) made one; one topic, one rule
 replaces: R13
 created_at: 2026-12-01T22:38:33Z
+rewritten_at: 2026-12-04T07:56:35Z
 
 ## F72 (fix, active): 94 of 99 ledger entries say enforced_by: review: almost no fix names the code it patched or the test that guards it, so neither the map nor a session can see where a past leak was (MAP2 placed them from the steps' commits)
 scope: project
@@ -221,13 +223,6 @@ quote: All merge loops must be killed killledd killleeddddd
 source: MAP2 (2026-12-02), the owner
 created_at: 2026-12-02T02:47:48Z
 
-## F99 (fix, active): the trunk moved since you started and your check fails merged with it (exit 1): wn temp folders: kit-usage-index-944fqtta - ============================================================ - SUMMARY: 3 pa
-scope: project
-enforced_by: open
-theme: branch behind the trunk
-source: cn1-every-batch-starts-with-a-canary-and-sto
-created_at: 2026-12-04T02:32:49Z
-
 ## O86 (observation, active): The owner corrected the part (EM5, 3 times in 4 minutes): it wrote no `found:` lines, rushed into code without reading what already existed, and left the map module untouched; now refused by intent/done (no found line) and by done (a changed file no map module names)
 scope: project
 enforced_by: test:tests/test_intent_first.py::Templates; test:tests/test_map_done.py::TestWhatTheStepChangedIsOnTheMap
@@ -236,6 +231,14 @@ quote: Why did you skip the intent found part ? / Why did you rush ? What would 
 source: session 2dd17e2c-294c-5950-b14c-ae85c5cd8c13 (part), merged by EM5
 replaces: O88
 created_at: 2026-12-04T07:58:29Z
+rewritten_at: 2026-12-04T12:09:51Z
+
+## F99 (fix, active): the trunk moved since you started and your check fails merged with it (exit 1): /how-to/capture-warnings.html =========================== short test summary info ============================ FAILED te
+scope: project
+enforced_by: test:tests/test_cl38_add_repo.py::Branches.test_done_refuses_until_the_trunk_is_merged
+theme: branch behind the trunk
+source: red-lr1-lean-red-on-main-tests-test-lr1-lean-resume-p
+created_at: 2026-12-04T11:26:42Z
 
 ## R16 (rule, active): Orchestrator 5 wrote LG1's loop decision with a raw ArtifactData update instead of kit.py loop --decide (which needed one read first), and messaged the part to let the path through instead of making it a step
 scope: project
@@ -275,10 +278,3 @@ design_check: test:tests/test_cu1_one_pass.py::R18Measured
 design_breaks: sed -i 's/^TOOL_OUTPUT_FITS_CHARS = 30000/TOOL_OUTPUT_FITS_CHARS = 50000/' scripts/kit.py .kit/kit.py
 design_proved: 5a9393406868 origin/cu1
 created_at: 2026-12-04T12:35:39Z
-
-## F100 (fix, active): the trunk moved since you started and your check fails merged with it (exit 1): /how-to/capture-warnings.html =========================== short test summary info ============================ FAILED te
-scope: project
-enforced_by: test:tests/test_cl38_add_repo.py::Branches.test_done_refuses_until_the_trunk_is_merged
-theme: branch behind the trunk
-source: red-lr1-lean-red-on-main-tests-test-lr1-lean-resume-p
-created_at: 2026-12-04T11:26:42Z
