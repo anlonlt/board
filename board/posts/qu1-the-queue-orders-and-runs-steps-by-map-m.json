@@ -31,6 +31,38 @@
   "bytes": 13881
  },
  "from": "orchestrator",
+ "goal_test": {
+  "at": "2026-12-04T11:22:07Z",
+  "cases": {
+   "I8": {
+    "fixtures": [],
+    "pass": true,
+    "ran": 1,
+    "real": [
+     ".board/map/modules/artifact-board.json",
+     ".board/map/modules/board-store.json",
+     ".board/map/modules/board-ui.json",
+     ".board/map/modules/comments-clerk.json",
+     ".board/map/modules/git-merge.json",
+     ".board/map/modules/guides.json",
+     ".board/map/modules/hooks-guards.json",
+     ".board/map/modules/install-config.json",
+     ".board/map/modules/landing.json",
+     ".board/map/modules/map.json",
+     ".board/map/modules/memory.json",
+     ".board/map/modules/orchestrator.json",
+     ".board/map/modules/part-lifecycle.json",
+     ".board/map/modules/test-runner.json"
+    ],
+    "tests": [
+     "QueueMap.test_I8_real_modules_and_board_rank_with_waits_naming_the_map"
+    ],
+    "tests_pass": true
+   }
+  },
+  "commit": "8248318d",
+  "pass": true
+ },
  "handoff": "- a module marks shared ground with `\"shared\": {\"name\", \"files\", \"why\"}` (hooks-guards, landing, board-store have one now); `kit.py queue` and launch's order check read it at once\n- `queue_rank(posts, areas, modules)` takes fixture modules; without them it reads `.board/map/modules/` (cached on mtimes)\n- a command is counted from any `script.py sub` the text says (checked against the script), so a step that only says \"then run kit.py done\" waits on a step changing done (I6, outside)",
  "intent": {
   "at": "2026-12-04T11:08:42Z",
@@ -109,7 +141,7 @@
   "updated_at": "2026-12-04T11:08:42Z"
  },
  "kind": "feature",
- "launched_at": "2026-12-04T11:06:00Z",
+ "launched_at": "2026-12-04T11:15:02Z",
  "not_checked": [
   "the concurrency cap per device: unchanged code (launch), not re-measured here",
   "the real-project run on Harmonize: the orchestrator's on the web; this change touches no hook, install, compact or resume code",
@@ -120,6 +152,14 @@
  "orchestrator_name": "session_01AE1HGgpYErB55ah9WMB1fz",
  "part": "QU1",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-12-04T11:22:08Z",
+  "branch": "qu1",
+  "commit": "8248318d",
+  "key": "48c1368302872f09",
+  "needs_real": true,
+  "sha": "8248318db4ee3b17aa17f9330687451c24a6ceeb"
+ },
  "repo": "anlonlt/board",
  "runner": "claude-web",
  "session_id": "session_01AE1HGjAaYhReW1ybgHowaC",
@@ -131,7 +171,7 @@
  "task": "The queue orders and parallelises steps from the files their text names and the old map's areas (queue_facts, step_facts, config map.areas), not from MAP6's domain modules (.board/map/modules/<domain>.json) or the commands a step changes. Make step_facts read: the MAP6 modules whose anchors the step's files or text name (two open steps in one module run one after the other unless their anchors differ), the commands it adds or changes (two steps editing one command's code never run at once), and the shared ground the map marks (pipes, traps: hooks, landing, board data) which serialises. The concurrency cap per device stays. `kit.py queue` shows for each wait the module, command or pipe it shares. Tests: fixture modules where two steps on one anchor wait, two on different modules run together, and a hook-touching step runs alone.\n",
  "title": "The queue orders and runs steps by map modules, commands and shared ground",
  "train": "autonomy",
- "updated_at": "2026-12-04T11:20:51Z",
+ "updated_at": "2026-12-04T11:22:08Z",
  "verdict": "Done: the queue orders and parallelises steps by the map's module anchors, the commands they change and the marked shared ground (hooks, landing, board data), and every wait names what it shares.",
  "work_branch": "main",
  "working_by": "owner"

@@ -1,6 +1,12 @@
 {
- "body": "Today there are two loop guards and neither was measured on real loops: the repeated-call breaker (kit/hooks/kit_activity.py, LOOP = 8 identical calls in a row, commit 309ba6ca, 11-25: one line to the session, nothing else) and NL1's done loop (done refused the same way twice: the part asks the orchestrator). First measure: collect the loops that actually happened (the redo log .board/memory/redo/, NL1/merge-loop comments and posts on the board, orchestrator stop comments such as orch3-map6-loop-stop-0352, git history of repeated merge-trunk/land commits, and past sessions' transcripts through list_events) and replay them against the old guards and the new one: say for each whether it would have fired and when. Then build one guard for any loop: the same call repeated, a cycle of calls whose inputs vary (pull, merge, push, retry; test reruns; a refused write retried; relaunches), the same refusal from any kit command. On detection the part stops, checkpoints and pushes its branch, and sends the orchestrator one line (\"Loop: check post <id>\") with the loop's kind and evidence in its post; the orchestrator decides from the kind, the other running sessions and what they touch (wait, rebase after another lands, hand to the owner, fix the kit). Bars: the new guard catches at least 90% of the measured real loops, at or before the point a person noticed; on 20 normal finished sessions it fires at most once; no model tokens in the detection.\n",
+ "body": "Measuring the real loops (redo log, board loop comments, git merge history, transcripts) against the two existing guards",
  "branch": "lg1",
+ "checkpoint": {
+  "at": "2026-12-04T11:29:17Z",
+  "branch": "lg1",
+  "pushed": true,
+  "sha": "8151a615"
+ },
  "column": "info",
  "created_at": "2026-12-04T11:12:59Z",
  "first_resume": {
@@ -9,6 +15,91 @@
   "bytes": 14811
  },
  "from": "orchestrator",
+ "intent": {
+  "at": "2026-12-04T11:22:41Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a part whose done is refused again and again for changing reasons (intent, then intent, then breaks: BW1, LR1, CL81, MAP5 after NL1 landed) is stopped at the third refusal, not only when two refusals read the same"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a part going round a cycle whose inputs vary (artifact sync, a board write refused, sync again; pull, merge, push refused) with no edit in it is caught as a cycle"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a branch that merges the trunk three times within two hours (a trunk chase: 21 of them in this repo's git history) is caught at the third merge"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a step relaunched a second time within 24 hours (CL67 and CL81 launched twice in five seconds) is a relaunch loop the orchestrator is told about"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a normal session that edits and reruns its tests until they pass, or retries a board write once as the kit says, is never stopped"
+   },
+   {
+    "id": "I6",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "once stopped, the part can only report: every other call is refused until `kit.py loop` has written the kind and the evidence in its post, checkpointed and pushed its branch, and printed the one line \"Loop: check post <id>\""
+   },
+   {
+    "id": "I7",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the orchestrator's resume lists each open loop with its kind, its evidence and the decision that kind calls for, and `kit.py loop --decide` records the decision"
+   },
+   {
+    "id": "I8",
+    "manual": null,
+    "not_covered": "only the kit's own refusal count (per step, across sessions) and the relaunch count see it",
+    "outside": true,
+    "text": "a loop spread over several sessions, each doing the refused calls once (the hook keeps one session's calls), or a slow loop wider than the last 40 calls"
+   },
+   {
+    "goal": true,
+    "id": "I9",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "on the real loops (this repo's redo log, its git history, real session transcripts) the guard catches at least 90% at or before the point a person noticed, and fires at most once on 20 normal finished sessions"
+   }
+  ],
+  "found": [
+   "the old breaker never saw a failed call: kit_activity is wired to PostToolUse, and Claude Code sends a failed Bash call (every kit refusal exits non-zero) to PostToolUseFailure, so 8 identical refused calls in a row were invisible to it",
+   "in 41 real transcripts the old breaker fired 0 times; NL1 fired in 5 sessions, always on done only, and only where two refusals read alike",
+   "the redo log holds 25 episodes where one command was refused 3 or more times before it passed; 12 of them came after NL1 landed (12-03 00:38), so NL1 did not stop them: their refusals read differently each time",
+   "git history holds 21 trunk chases (the trunk merged into one branch 3 or more times within 2 hours), all on part branches; the owner's \"All merge loops must be killed\" (12-02 03:10) came after most of them",
+   "a reviewer would ask whether the guard stops normal work: test reruns between edits and one board-write retry are the kit's own way (BW1), so edits end a cycle and a board write needs three like refusals",
+   "the same problem elsewhere: the orchestrator's own loops (orch3-map6-loop-stop-0352: its done refused MAP6 twice) are caught by the same kit rule since done counts refusals per step, whoever runs it"
+  ],
+  "goal": "\"Any loop is caught, measured on the real loops first: the part stops, pushes and hands the decision to the orchestrator\" (train autonomy: \"loops and red on main caught and fixed by themselves, the owner asked only for decisions\")",
+  "real": "this repo's redo log (.board/memory/redo), its git history (git log --all --merges) and 41 real session transcripts read with list_events (committed under tests/data/lg1_traces)",
+  "rules": [
+   "AGENTS.md: run scripts/run_all_tests.py before committing (affected suites), --all before a push or merge, 0 failed",
+   "AGENTS.md: DESIGN-PRINCIPLES applies to UI changes only: this step has no UI (a hook, a kit command, a resume section)",
+   "the kit (CL30, R5): reuse the kit's commands (checkpoint, artifact post, the redo log) rather than rebuild them; a kit bug found is fixed at once"
+  ],
+  "updated_at": "2026-12-04T11:22:41Z"
+ },
  "kind": "feature",
  "landed": "b82aa751c18796111e331e7c0098bebed72b665f",
  "landed_at": "2026-12-04T11:14:41Z",
@@ -29,11 +120,24 @@
  "sources": [
   "owner, 2026-12-04 chat with orchestrator 4"
  ],
+ "started_at": "2026-12-04T11:14:53Z",
  "status": "in progress",
+ "subtasks": [
+  {
+   "n": 1,
+   "status": "done",
+   "title": "Measure the real loops: redo log, git trunk merges, relaunches, board stops, 38 transcripts; replay old guards"
+  },
+  {
+   "n": 2,
+   "status": "doing",
+   "title": "Build one guard: hook kit_loop.py + kit's per-step refusal and relaunch count"
+  }
+ ],
  "task": "Today there are two loop guards and neither was measured on real loops: the repeated-call breaker (kit/hooks/kit_activity.py, LOOP = 8 identical calls in a row, commit 309ba6ca, 11-25: one line to the session, nothing else) and NL1's done loop (done refused the same way twice: the part asks the orchestrator). First measure: collect the loops that actually happened (the redo log .board/memory/redo/, NL1/merge-loop comments and posts on the board, orchestrator stop comments such as orch3-map6-loop-stop-0352, git history of repeated merge-trunk/land commits, and past sessions' transcripts through list_events) and replay them against the old guards and the new one: say for each whether it would have fired and when. Then build one guard for any loop: the same call repeated, a cycle of calls whose inputs vary (pull, merge, push, retry; test reruns; a refused write retried; relaunches), the same refusal from any kit command. On detection the part stops, checkpoints and pushes its branch, and sends the orchestrator one line (\"Loop: check post <id>\") with the loop's kind and evidence in its post; the orchestrator decides from the kind, the other running sessions and what they touch (wait, rebase after another lands, hand to the owner, fix the kit). Bars: the new guard catches at least 90% of the measured real loops, at or before the point a person noticed; on 20 normal finished sessions it fires at most once; no model tokens in the detection.\n",
  "title": "Any loop is caught, measured on the real loops first: the part stops, pushes and hands the decision to the orchestrator",
  "train": "autonomy",
- "updated_at": "2026-12-04T11:14:41Z",
+ "updated_at": "2026-12-04T11:29:17Z",
  "work_branch": "main",
  "working_by": "owner"
 }
