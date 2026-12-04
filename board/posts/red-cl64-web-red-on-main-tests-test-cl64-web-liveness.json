@@ -23,10 +23,10 @@
  "breaks": "revert",
  "check": "python3 -m pytest -q tests/test_cl64_web_liveness.py",
  "checkpoint": {
-  "at": "2026-12-04T13:23:02Z",
+  "at": "2026-12-04T13:38:07Z",
   "branch": "red-cl64-web-liveness",
-  "pushed": true,
-  "sha": "7d45656f"
+  "pushed": false,
+  "sha": "cc93d4a8"
  },
  "column": "info",
  "created_at": "2026-12-04T12:59:51Z",
@@ -39,7 +39,7 @@
  },
  "from": "orchestrator",
  "handoff": "- Orchestrator: land it. Liveness by heartbeat is `heartbeat_fresh` in the kit; never test a minutes count with `or` (0 is falsy).",
- "heartbeat": "2026-12-04T13:23:02Z",
+ "heartbeat": "2026-12-04T13:38:36Z",
  "held": {
   "at": "2026-12-04T13:05:00Z",
   "by": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
@@ -102,6 +102,22 @@
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
  "kind": "bug",
  "launched_at": "2026-12-04T13:15:13Z",
+ "loop": {
+  "at": "2026-12-04T13:38:06Z",
+  "checkpoint": {
+   "branch": "red-cl64-web-liveness",
+   "pushed": false
+  },
+  "decision": "pending",
+  "evidence": [
+   "13:36:42 sed -i 's/^- with the lean-resume suites.*/&\\n- all suites (--all): 142 passed,  -> NOT READY: fix: intent: written 2026-12-04T13:16:35Z, after the step's",
+   "13:37:36 git commit -qm \"RED-CL64: a part that wrote 0 min ago is alive (heartbeat_fresh, -> cc93d4a8 RED-CL64: a part that wrote 0 min ago is alive (heartbeat_fre",
+   "13:38:03 git update-ref -d refs/remotes/origin/red-cl64-web-liveness && timeout 900 pytho -> NOT READY: fix: LOOP (refused again): done refused 3 times (artifacts:"
+  ],
+  "kind": "refused again",
+  "session": "bc9af4ba-b8f3-5468-a281-978eb331aacc",
+  "why": "kit:kit:done refused 3 times in a row, for changing reasons"
+ },
  "not_checked": [
   "a heartbeat stamped in the future (clock skew): treated as fresh, as before (I4, not covered)"
  ],
@@ -117,10 +133,22 @@
  "session_id": "session_01AE1HGgabq8g5LVNjwRxFzG",
  "started_at": "2026-12-04T13:16:07Z",
  "status": "in progress",
+ "subtasks": [
+  {
+   "n": 1,
+   "status": "doing",
+   "title": "Fix ready and green (--all: 142 passed, 0 failed; 4 red on main, each its own step). To land: the pushed branch sits on "
+  },
+  {
+   "n": 2,
+   "status": "doing",
+   "title": "Land: take only the 4 changed files from origin/red-cl64-web-liveness onto main (its old base carries orch6 commits; a c"
+  }
+ ],
  "task": "Goal: `tests/test_cl64_web_liveness.py` fails on main at c939b9b96, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_cl64_web_liveness.py",
  "train": "green-main",
- "updated_at": "2026-12-04T13:36:32Z",
+ "updated_at": "2026-12-04T13:38:37Z",
  "verdict": "Green on main again: a part that wrote 0 minutes ago now counts as alive everywhere, and the test checks only the steps resume actually shows.",
  "work_branch": "main",
  "working_by": "owner"
