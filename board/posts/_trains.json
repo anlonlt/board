@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T00:15:54Z",
+ "created_at": "2026-12-04T00:17:31Z",
  "rows": [
   {
    "also": [],
@@ -287,7 +287,6 @@
     "CL91",
     "CL89",
     "CL92",
-    "RED-TRAIN-AND-TASK-TRAIN",
     "G2F-CL83",
     "G2F-CL89",
     "RED-CL92-APPEND-MERGE",
@@ -300,6 +299,7 @@
     "RED-PLATFORM-MATRIX",
     "RED-MAP-DONE",
     "RED-CL51-COMPUTER-ARTIFA",
+    "RED-TRAIN-AND-TASK-TRAIN",
     "RED-LANDING"
    ],
    "parent": "",
@@ -1483,8 +1483,7 @@
    "parent": "P-board-data",
    "part": "CL67",
    "post": "cl67-the-orchestrator-s-push-never-sends-the",
-   "prompt": "docs/prompts/cl67-the-orchestrator-s-push-never-sends-the.md",
-   "runner": "claude-web",
+   "prompt": "",
    "session": "session_01AE1HGjNBoDqSh5LXwtD6cJ",
    "state": "running",
    "store": []
@@ -2250,5 +2249,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T00:15:54Z"
+ "updated_at": "2026-12-04T00:17:31Z"
 }
