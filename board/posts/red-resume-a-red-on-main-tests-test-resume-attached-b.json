@@ -27,6 +27,26 @@
   "bytes": 14222
  },
  "from": "orchestrator",
+ "goal_test": {
+  "at": "2026-12-04T11:21:55Z",
+  "cases": {
+   "I5": {
+    "fixtures": [],
+    "pass": true,
+    "ran": 1,
+    "real": [
+     ".kit/board_data/board.db"
+    ],
+    "tests": [
+     "SuiteIsHermeticOnAnyHost.test_I5_agy_line_on_this_very_host"
+    ],
+    "tests_pass": true,
+    "why": "its tests read no real data, only nothing at all: a goal test runs on the live board, this repo's own files, Harmonize or the French repo, never only a fixture the step built (it ran nvidia-smi --query-gpu=name,memory.total --format=csv,noheader; claude agents --json: a test that reads the data in another process is not seen; read it in the test itself)"
+   }
+  },
+  "commit": "b96dc35e",
+  "pass": true
+ },
  "handoff": "Any other suite that forces a platform with KIT_CLI alone can turn red the same way inside a Claude session: clear the runtime markers first, as RUNTIME_MARKERS does here (the map's test-runner trap names it).",
  "intent": {
   "at": "2026-12-04T11:07:14Z",
@@ -95,6 +115,14 @@
  "orchestrator_name": "session_01AE1HGgpYErB55ah9WMB1fz",
  "part": "RED-RESUME-ATTACHED-BOAR",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-12-04T11:17:39Z",
+  "branch": "red-resume-attached-boar",
+  "commit": "527baf3e",
+  "key": "02138329a110470f",
+  "needs_real": false,
+  "sha": "527baf3e66f9ea0c177b9e6ef207ab4009f3c816"
+ },
  "red_main_commit": "2014679a",
  "red_on_main": "tests/test_resume_attached_boards.py",
  "repo": "anlonlt/board",
@@ -105,7 +133,7 @@
  "task": "Goal: `tests/test_resume_attached_boards.py` fails on main at 2014679a, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_resume_attached_boards.py",
  "train": "green-main",
- "updated_at": "2026-12-04T11:14:15Z",
+ "updated_at": "2026-12-04T11:21:56Z",
  "verdict": "Fixed in the test: it asked for an agy resume while running inside a Claude Code session, whose own markers win by design, so it now clears them first and passes on any host.",
  "work_branch": "main",
  "working_by": "owner"
