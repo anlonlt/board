@@ -35,11 +35,11 @@
  },
  "from": "orchestrator",
  "goal_test": {
-  "at": "2026-12-04T13:17:16Z",
+  "at": "2026-12-04T13:18:53Z",
   "cases": {
    "I8": {
     "fixtures": [
-     "a local server the test started (127.0.0.1:40903)"
+     "a local server the test started (127.0.0.1:45019)"
     ],
     "pass": true,
     "ran": 1,
@@ -185,6 +185,14 @@
  "orchestrator_name": "session_01AE1HGm1uiR5tpEh1Di5UmY",
  "part": "BD2",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-12-04T13:19:03Z",
+  "branch": "bd2",
+  "commit": "da791af1",
+  "key": "0d0b28cb04e97289",
+  "needs_real": true,
+  "sha": "da791af1f8937d4bd8c5b55434471fbb2d70366c"
+ },
  "repo": "anlonlt/board",
  "runner": "claude-web",
  "session_id": "session_01AE1HGguC2scq5m35DGCfQF",
@@ -208,12 +216,17 @@
    "n": 3,
    "status": "done",
    "title": "tests from the intent cases + real mirror run"
+  },
+  {
+   "n": 4,
+   "status": "open",
+   "title": "Redone 2 times for one cause, its own: done refused times (0 min, 0 tokens): make it impossible here (a check before the"
   }
  ],
  "task": "1. kit.receive into a freshly started server holding harmonize's real board fails every time with 409 batch_conflict on _dashboard (seed_from_mirror works, warns 171 blobs missing). 2. Every redo call prints a DeprecationWarning (re.split maxsplit positional, kit.py ~5668, Python 3.13) and the redo kind loses its apostrophe ('the part s session').",
  "title": "receive seeds a fresh server from the real mirror without a 409, and redo prints no warnings",
  "train": "board-data",
- "updated_at": "2026-12-04T13:17:24Z",
+ "updated_at": "2026-12-04T13:19:03Z",
  "verdict": "Fixed: a fresh server seeded from this repo's real board (693 documents) now receives with no conflict, where it stopped on the Where we are card every time; redo kinds keep apostrophes, no warning.",
  "work_branch": "main",
  "working_by": "owner"
