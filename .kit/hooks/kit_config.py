@@ -320,7 +320,17 @@ def seen_record(base, ti, resp, error=False):
         if ok:                                        # CL90: each write's new version, as the reply names it
             for k, v in vers.items():
                 d["versions"][k] = {"version": int(v), "at": _time.time()}
+                d["refused"].pop(k, None)
             d["batches"][key]["versions"] = vers
+        elif board_call(ti):
+            # CB1: a refused batch wrote nothing: each post in it is re-read by `artifact post` (one read for them all,
+            # n counts toward "refused twice"); the kit never puts a comment in a batch (each is its own create)
+            for w in ws:
+                coll, did = str(w.get("collection") or ""), str(w.get("doc_id") or "")
+                if did and coll.endswith("posts") and w.get("op") in ("set", "update"):
+                    prev = d["refused"].get("%s/%s" % (coll, did)) or {}
+                    d["refused"]["%s/%s" % (coll, did)] = {"at": _time.time(), "current": None, "text": text[:500],
+                                                          "n": int(prev.get("n") or 0) + 1}
     elif act in ("set", "update", "str_replace", "delete"):
         ver = _write_version(resp)
         refused = error or _REFUSED.search(text)

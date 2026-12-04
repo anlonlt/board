@@ -359,13 +359,18 @@ class I9Corrections(unittest.TestCase):
         return sig.on_prompt({"hook_event_name": "UserPromptSubmit", "prompt": prompt, "session_id": sid, "cwd": self.root})
 
     def test_I9_his_eight_corrections_give_eight_entries(self):
+        """Each of his eight corrections is recorded with his words; EM5: one live entry for the theme (the latest), the
+        seven earlier wordings in the archive, each pointing to it."""
         os.environ["KIT_ROLE"] = "orchestrator"
         for p in CORRECTIONS:
             self.say(p)
         es = self.entries()
-        self.assertEqual(len(es), 8, [e.get("summary") for e in es])
-        self.assertEqual(sorted(e.get("quote") for e in es), sorted(CORRECTIONS))
-        self.assertTrue(all("session s1" in str(e.get("source")) for e in es))
+        old = [e for e in self.led.load_archive(os.path.join(self.root, ".board", "memory")) if e.get("theme") == "orchestrator-error"]
+        self.assertEqual(len(es), 1, [e.get("summary") for e in es])
+        self.assertEqual(len(old), 7)
+        self.assertEqual(sorted(e.get("quote") for e in es + old), sorted(CORRECTIONS))
+        self.assertTrue(all(e.get("replaced_by") == es[0]["id"] for e in old))
+        self.assertTrue(all("session s1" in str(e.get("source")) for e in es + old))
 
     def test_I9_a_plain_order_or_thanks_gives_none(self):
         os.environ["KIT_ROLE"] = "orchestrator"
