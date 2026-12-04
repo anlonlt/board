@@ -6,14 +6,14 @@
   "tests/test_bd1_newer_by_updated_at.py"
  ],
  "bars": [
-  "12 of 12 BD1 tests pass on the fix; 5 of 12 fail on the old code (stress cases for I1, I3, I5 and I7, plus I5): the check can fail",
+  "12 of 12 BD1 tests pass on the fix; on the old code the stress case of each of I1, I2, I3, I4, I5 and I7 fails: the check can fail",
   "7 of 7 boards' own changes are in git after saving at once, and the launch stays in progress on 7 of 7 boards",
   "2 of 2 real stale QU1 copies (commits 1abc994b and 8294266b) carry no updated_at: under the fix neither can replace the launched copy (replayed from this repo's board-mirror in test_I7 and its stress)",
   "4 of 4 places that judged by commit or write time now judge by the post's own time: reconcile, reconcile's local/origin branch merge, sync-db (full and delta), the seed from diverged branches"
  ],
  "body": "A step launched on one board can no longer be put back to its old copy by other boards saving or by a reconcile: every merge now keeps the copy of a post with the newer updated_at (a copy with none counts as the oldest), never the newer commit. A save sends to git only the posts this board changed, so a board that seeded before a launch no longer commits its stale copy.\n\n### What happened on 2026-12-04\nQU1 was launched (in progress, its session, updated_at 11:07:03). Parts launched at 11:04-11:06 had seeded their boards from board-mirror while QU1 was still planned; that planned copy has no updated_at at all (commits 1abc994b, 8294266b). Their saves committed their whole board, so the stale copy got the newest commit. At 11:11:15 this board's server, its push refused, ran reconcile, which took git's copy because its commit was newer than this board's own write.\n\n### What changed\n- **One order** (`newer_doc`): the post's own updated_at (else created_at); a copy with none is older than any copy with one. Used by reconcile, the per-post merge of a refused push, sync-db and reconcile's merge of the local and origin branches. The server's seed from two diverged branches does the same, with the commit time only to break a tie.\n- **Only what this board changed** (`changed_here`): from the board's changes log, leaving out writes that only copied git in. The seed, receive and reconcile now label their writes `kit-sync`. A full save keeps git's copy on a tie unless this board changed the post; a delta save sends only changed posts and never one older than git's. A copy strictly newer than git's still goes there, so a stale copy that reached git is put right.\n- **Ties** (same updated_at, different content, which happens because a set does not stamp updated_at): reconcile keeps this board's copy only if this board changed it since its last sync, else takes git's.\n\n### Tests (tests/test_bd1_newer_by_updated_at.py, real board servers, git, a bare origin)\n- I1: today's replay: A launches, B seeds after the launch but before it reaches git, B saves and reconciles, A's push is refused and A reconciles. The step stays in progress with its session on A and in git; the stress case checks that no commit in origin's history puts planned back after the launch.\n- I2: B's own post reaches git and A; a later real edit by B (newer stamp) wins; an untouched post is not in B's commit.\n- I3: a copy without updated_at loses in the merge, in reconcile and in the replay with the exact unstamped stale copy; a stale copy pushed straight to git is not taken, and git is put right.\n- I4: 7 boards seeded before a launch each change their own post and save at once (threads, refused pushes, merges): 7 of 7 changes in git, the launch kept on every board.\n- I5: the seed from diverged branches takes the newer updated_at, not the newer commit; seed writes are labelled and count as not changed here.\n- I7: the real QU1 from this repo's board-mirror and the real stale copy from 1abc994b.",
  "branch": "bd1",
- "breaks": "revert",
+ "breaks": "revert befe94d8",
  "check": "python3 -m unittest tests.test_bd1_newer_by_updated_at -v",
  "checkpoint": {
   "at": "2026-12-04T11:34:29Z",
@@ -21,7 +21,6 @@
   "pushed": true,
   "sha": "4a42b94e"
  },
- "claimed_at": "2026-12-04T11:51:51Z",
  "column": "info",
  "created_at": "2026-12-04T11:22:24Z",
  "differs": "CL51: it made a load keep the newer copy of every post; BD1 does the same for reconcile, mirror-sync and sync-db, which still judge by commit time and commit untouched stale posts (QU1 wiped 2026-12-04).",
@@ -31,6 +30,27 @@
   "bytes": 15114
  },
  "from": "orchestrator",
+ "goal_test": {
+  "at": "2026-12-04T12:05:51Z",
+  "cases": {
+   "I7": {
+    "fixtures": [
+     "a local server the test started (127.0.0.1:42185)",
+     "a local server the test started (127.0.0.1:42769)"
+    ],
+    "pass": false,
+    "ran": 1,
+    "real": [],
+    "tests": [
+     "Boards.test_I7_goal_the_real_qu1_keeps_its_launch_through_a_stale_save_and_a_reconcile"
+    ],
+    "tests_pass": true,
+    "why": "its tests read no real data, only a local server the test started (127.0.0.1:42185), a local server the test started (127.0.0.1:42769): a goal test runs on the live board, this repo's own files, Harmonize or the French repo, never only a fixture the step built (it ran git -C /tmp/tmptos5tq3x init -q --bare -b board-mirror /tmp/tmptos5tq3x/remote.git; git -C /tmp/tmptos5tq3x clone -q /tmp/tmptos5tq3x/remote.git /tmp/tmptos5tq3x/seed: a test that reads the data in another process is not seen; read it in the test itself)"
+   }
+  },
+  "commit": "1bf3d18e",
+  "pass": false
+ },
  "handoff": "One order for two copies of a document: kit.newer_doc (updated_at, else created_at; none is oldest); one rule for \"changed here\": kit.changed_here(conn, since_seq) over the changes log, leaving out writes labelled kit-sync (kit.SYNC_LABEL: receive and reconcile send it as their actor, the server's seed writes as \"seed (kit-sync)\"). A new board merge uses these two, never a commit or write time. Boards seeded before this change have unlabelled seed rows: those count as changed here, and only the updated_at order guards them until their next sync.",
  "intent": {
   "at": "2026-12-04T11:27:13Z",
@@ -120,13 +140,9 @@
  "orchestrator": "session_01AE1HGgpYErB55ah9WMB1fz",
  "orchestrator_device": "web",
  "orchestrator_name": "session_01AE1HGgpYErB55ah9WMB1fz",
- "orchestrator_unreached": null,
  "part": "BD1",
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
- "review_orchestrator": "session_01AE1HGm1uiR5tpEh1Di5UmY",
- "review_orchestrator_device": "web",
- "review_orchestrator_name": "session_01AE1HGm1uiR5tpEh1Di5UmY",
  "runner": "claude-web",
  "session_id": "session_01AE1HGjPRDPxRacpcrkyUAC",
  "sources": [
@@ -137,7 +153,7 @@
  "task": "Found 2026-12-04 (orchestrator 4, from the board database's change log): QU1's launch (in progress, its session) was wiped back to its planned copy. Cause: the parts launched at 11:04-11:06 each seeded their own board from board-mirror while QU1 was still planned; their sync-db and reconcile then committed their whole board, so the stale planned QU1 got a fresh commit time (11:07, commits 1abc994b, 8294266b) though they never changed it; at 11:11:15 this board's server, its push refused, ran `kit.py reconcile`, which takes git's copy when the commit that last touched the file is newer than this board's write (kit.py reconcile, ~line 1305), not by the post's own updated_at, and took planned (board.db changes: QU1 v4). Fix: (1) reconcile, mirror-sync and every board merge decide per document by the document's own updated_at (then version), never by commit time; a copy with an older or missing updated_at never replaces a newer one; (2) sync-db and a save write to git only the documents this board changed since it seeded or last synced (a stale untouched copy is never committed); (3) a test replaying today's case: board A launches a step, board B seeded before it saves its whole board, A's server reconciles after a refused push, and the step stays in progress with its session; plus a stress case with 7 boards saving at once.\n",
  "title": "Reconcile and save never put back an older copy of a post: newer by updated_at, and only what this board changed",
  "train": "board-data",
- "updated_at": "2026-12-04T11:58:29Z",
+ "updated_at": "2026-12-04T12:05:54Z",
  "verdict": "Fixed: reconcile, saves, the per-post merge and the seed now keep the newer copy by its own updated_at and send only what the board changed; today's QU1 case and 7 boards saving at once keep the launch.",
  "work_branch": "main",
  "working_by": "owner"
