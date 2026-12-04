@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T11:47:07Z",
+ "created_at": "2026-12-04T11:47:10Z",
  "rows": [
   {
    "at": 13,
@@ -369,12 +369,12 @@
    "train": "P-lean-resume"
   },
   {
-   "at": 0,
+   "at": 1,
    "key": "S",
    "name": "Lean start",
-   "note": "Next: resume --role orchestrator opens with the hand-over and the claim",
-   "post": "ls1-resume-role-orchestrator-opens-with-the",
-   "state": "running",
+   "note": "Next: Redo counts come just in time, not at the top of resume",
+   "post": "ls2-redo-counts-come-just-in-time-not-at-the",
+   "state": "ready",
    "steps": [
     "resume --role orchestrator opens with the hand-over and the claim",
     "Redo counts come just in time, not at the top of resume"
@@ -425,5 +425,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-04T11:47:07Z"
+ "updated_at": "2026-12-04T11:47:10Z"
 }

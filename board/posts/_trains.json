@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T11:47:07Z",
+ "created_at": "2026-12-04T11:47:10Z",
  "rows": [
   {
    "also": [],
@@ -371,10 +371,10 @@
    ],
    "parent": "",
    "part": "P-lean-start",
-   "post": "ls1-resume-role-orchestrator-opens-with-the",
+   "post": "ls2-redo-counts-come-just-in-time-not-at-the",
    "prompt": "",
    "session": "",
-   "state": "running",
+   "state": "idle",
    "store": []
   },
   {
@@ -2232,7 +2232,7 @@
    "post": "ls1-resume-role-orchestrator-opens-with-the",
    "prompt": "",
    "session": "session_01AE1HGkw31rxjSavGyMz5nh",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2413,5 +2413,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T11:47:07Z"
+ "updated_at": "2026-12-04T11:47:10Z"
 }
