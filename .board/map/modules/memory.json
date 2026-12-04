@@ -157,12 +157,6 @@
    "check": "text:tests/test_em2_ledger_checks.py::REFUSED (D6)"
   }
  ],
- "traps": [
-  {
-   "symptom": "a logged correction reads \"For 's sake, ...\" or \"..., it.\"",
-   "cause": "single swear words stripped out of an oath phrase (EM5's SWEAR alone)",
-   "guard": "test:tests/test_em6_swear_phrases.py::test_I1_for_fucks_sake_goes_whole"
-  }
- ],
+ "traps": [],
  "known_false": []
 }
