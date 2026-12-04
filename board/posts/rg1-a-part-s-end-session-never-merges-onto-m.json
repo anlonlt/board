@@ -3,6 +3,12 @@
  "column": "info",
  "created_at": "2026-12-04T08:27:42Z",
  "from": "orchestrator",
+ "held": {
+  "at": "2026-12-04T08:27:47Z",
+  "by": "session_01AE1HGm6LcsAkcpmTQviMy6",
+  "why": "Planned from LR1's review; starts on the owner's go (it changes his standing permission that end_session merges onto main)"
+ },
+ "held_prev_status": "planned",
  "kind": "bug",
  "not_after": {
   "steps": [
@@ -19,7 +25,7 @@
  "sources": [
   "CR-lr1-resume-is-a-bird-s-eye-view-the-rest-is-2"
  ],
- "status": "planned",
+ "status": "held: Planned from LR1's review; starts on the owner's go (it changes his standing permission that end_session merges onto mai",
  "task": "Goal (review CR-lr1-resume-is-a-bird-s-eye-view-the-rest-is-2, 2026-12-04): a part's work reaches main only after its review says continue.\n\nWhat happened (sources):\n- LR1 merged itself onto main at its end_session (b3670cb8), before any review; the review then redirected it, and main carried the unreviewed code meanwhile (two suites went red on main the same morning: red-post-gat..., red-cl16-boa...).\n- The review counts this landing-before-review three times on 12-04 (LR1, and parts whose end_session merged onto main while their post said in progress: CL81, CL89).\n- `.kit/end_session.py` merges a session's branch onto the trunk (the owner's standing permission for the orchestrator's own work); `kit.py land` is the reviewed path.\n\nWhere to read: .kit/end_session.py and kit/end_session.py, scripts/kit.py (land, step complete, review), kit/landing.py, the reviews train (CL74, CL75), this review comment.\n",
  "title": "A part's end_session never merges onto main: its work lands after its review",
  "train": "review-gate",
