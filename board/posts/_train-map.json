@@ -4,7 +4,9 @@
  "from": "orchestrator",
  "goal": "An agent runs water through the project's plumbing: it asks the map from a point and gets back the things, links and checks along the path, run live; and an agent A/B test shows the map beats no map",
  "kind": "train",
+ "reopened_at": "2026-12-04T12:08:52Z",
  "status": "open",
  "title": "Train map",
- "train": "map"
+ "train": "map",
+ "why_reopened": "by itself: MAP2V, RD-relaunch-the-part, MAP4 open or not judged"
 }

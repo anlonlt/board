@@ -12,13 +12,14 @@
  "breaks": "sed -i 's/out.extend(\\[\"\", TRAIN_NOTES\\])/out.extend([\"\", TRAIN_NOTES, \"stray\"])/' scripts/kit.py",
  "check": "git cat-file -e 327aee3 2>/dev/null || git fetch -q --unshallow origin main; python3 -m pytest -v tests/test_resume_attached_boards.py",
  "checkpoint": {
-  "at": "2026-12-04T11:51:41Z",
+  "at": "2026-12-04T12:07:56Z",
   "branch": "red-resume-attached-boar",
   "pushed": true,
-  "sha": "9688f19f"
+  "sha": "2e06209a"
  },
  "claimed_at": "2026-12-04T11:51:50Z",
  "column": "info",
+ "completed_at": "2026-12-04T12:17:17Z",
  "created_at": "2026-12-04T11:43:35Z",
  "damage": "tests/test_resume_attached_boards.py is red on main (found by a test run, CL85)",
  "differs": "None of them: RED-LR1's merge (7f1878c3) made this suite red on main (its resume line; ledger F99 with no check) and RED-LR1 completed without fixing it.",
@@ -107,6 +108,21 @@
  "landed": "cfcc538fc0344317ac2562bc7281c6ec7bf1d80a",
  "landed_at": "2026-12-04T11:48:58Z",
  "launched_at": "2026-12-04T11:48:05Z",
+ "loop": {
+  "at": "2026-12-04T12:07:56Z",
+  "checkpoint": {
+   "branch": "red-resume-attached-boar"
+  },
+  "decision": "pending",
+  "evidence": [
+   "merge of the trunk at 11:45",
+   "merge of the trunk at 11:56",
+   "merge of the trunk at 12:07"
+  ],
+  "kind": "trunk chase",
+  "session": "671d2107-2180-54ea-a02d-c2c9f8c59e2f",
+  "why": "the trunk merged into this branch 3 times in 22 min"
+ },
  "not_checked": [
   "a shallow web clone still skips the byte-for-byte control (it needs commit 327aee3): a green web run says nothing about it"
  ],
@@ -127,18 +143,19 @@
  "red_main_commit": "d1b59439bcb19298376c9a2254bd9cfa8afd80bb",
  "red_on_main": "tests/test_resume_attached_boards.py",
  "repo": "anlonlt/board",
+ "review_commit": "2e34bea56fa808ea1efb9f0ca4eff3fc9cc02a0a",
  "review_orchestrator": "session_01AE1HGm1uiR5tpEh1Di5UmY",
  "review_orchestrator_device": "web",
  "review_orchestrator_name": "session_01AE1HGm1uiR5tpEh1Di5UmY",
  "runner": "claude-web",
  "session_id": "session_01AE1HGmGzKUdvCfRULFTVtU",
  "started_at": "2026-12-04T11:49:50Z",
- "status": "in progress",
+ "status": "complete",
  "task": "Goal: `tests/test_resume_attached_boards.py` fails on main at d1b59439b, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_resume_attached_boards.py",
  "train": "green-main",
- "updated_at": "2026-12-04T11:58:23Z",
+ "updated_at": "2026-12-04T12:17:17Z",
  "verdict": "Already green on main (the lean-resume step's merge fixed it); this step adds only tests proving the comparison still fails on a stray resume line and survives a reworded trains note.",
  "work_branch": "bd1",
- "working_by": "owner"
+ "working_by": ""
 }
