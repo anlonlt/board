@@ -1,6 +1,31 @@
 {
- "body": "Reading the redo log: 4 repeated causes point at rd-* steps that never reached the board; 3 refused board writes filed as trunk conflicts",
+ "artifacts": [
+  ".board/map-added.json",
+  ".board/memory/redo/_designed.jsonl",
+  ".board/memory/redo/board.jsonl",
+  ".board/memory/redo/cl81-a-part-is-refused-only-for-work-it-took.jsonl",
+  ".board/memory/redo/cl89-every-redo-is-logged-with-its-cause-and.jsonl",
+  ".board/memory/redo/cl92-a-conflict-only-in-the-ledger-or-the-map.jsonl",
+  ".board/memory/redo/g2f-cl83-cl83-on-its-goal-a-merge-that-conflicts.jsonl",
+  ".board/memory/redo/m13-every-hook-reads-the-orchestrator-role-o.jsonl",
+  ".board/memory/redo/m15-an-error-a-session-starts-from-is-said-a.jsonl",
+  "BOARD-CARTE.md",
+  "scripts/kit.py",
+  "tests/test_em2_ledger_checks.py",
+  "tests/test_g2f_cl89_redo_board.py",
+  "tests/test_landing.py"
+ ],
+ "bars": [
+  "8 of 8 causes hit twice or more have their step on the board (main: 0 of 4); the goal test's own count on this branch's log (test_I5_goal_cl89_works_on_the_real_log)",
+  "0 of 43 redo rows file a refused board write under another kind (main: 3 of 12); 9 old rows re-filed by `redo reclassify`",
+  "3 of 3 marks to steps that never reached the live board, or were held, no longer count (rd-stale, rd-conflict, rd-relaunch)",
+  "8 of 8 new tests pass (I1, I2, I3, I5 each with a stress variant); 11 of 11 CL89 tests and the EM2 suite still pass",
+  "0 of 5 hand-off pieces reached the live board from here: my write to those 5 posts was refused (a part sends only its own post)"
+ ],
+ "body": "Every cause that made a session redo work twice now sits on a real step of the board, not on a step that only existed on one session's lost copy. Refused board writes are now counted as their own cause, not as conflicts with main. Five such causes were handed to steps; their pieces are in the board's git copy, and the orchestrator still has to send them to the live board (a part sends only its own post).\n\n### What was wrong\n- Four causes hit twice pointed at rd-* steps. Two of those steps were never on any board: a web part made them on its own copy, and that copy was lost. The third was held when D6 said a problem goes back to the step that has it. A cause counted as handled as soon as a mark existed, so nothing raised them again.\n- A refused Artifact batch (\"a document changed there\") matched the word \"conflict\" and was filed as \"conflict with the trunk\". The stale-copy refusals and the \"pieces still open\" refusals whose text quoted a conflict were filed the same way.\n\n### What changed\n- A refused board write has its own kind, \"board write refused (a batch or pinned update met another writer)\". A stale copy is \"stale board copy\", the orchestrator's fault. A refusal headed by one of done's own labels (pieces still open, intent, breaks, check, map...) is the part's own, whatever its detail quotes.\n- Rows are counted as the kit names them now, as they are read, and `redo reclassify` rewrites the old ones (9 rows).\n- A mark counts only when its step is a post of the board and is not held or dropped. A cause goes to the last step that hit it and is still open, else to the last one that hit it, else to a step its refusals name (the merge-all branch's refusals name LW1).\n- On the web, each hand-off says it stays on the board copy until that post is sent.\n\n### Hand-offs made on the real log\n| cause | times | step |\n|---|---|---|\n| the kit: relaunch, the session ended before done | 7 | cl81 |\n| the orchestrator: stale board copy | 14 | cl16 |\n| its own: pieces still open | 3 | em1 |\n| another step: board write refused | 6 | cl89 |\n| another step: branch carries another step | 3 | lw1 |",
  "branch": "g2f-cl89",
+ "breaks": "revert",
+ "check": "python3 -m unittest -v tests.test_g2f_cl89_redo_board tests.test_cl89_redo tests.test_em2_ledger_checks",
  "checkpoint": {
   "at": "2026-12-04T02:07:27Z",
   "branch": "g2f-cl89",
@@ -16,6 +41,7 @@
   "bytes": 17942
  },
  "from": "orchestrator",
+ "handoff": "- The orchestrator: send the five hand-off posts to the live board: `python3 -I .kit/kit.py artifact post <id>` for cl81-a-part-is-refused-only-for-work-it-took, cl16-the-board-travels-in-git-always-current, em1-a-memory-entry-is-closed-only-by-a-check, cl89-every-redo-is-logged-with-its-cause-and, lw1-one-board-write-per-launch-and-per-new-s (each piece starts \"Redone N times for one cause\"). Send only the pieces field: those posts' copies in git differ from the live board in other fields (status, landed).\n- `kit.py redo raise` hands each cause hit twice whose step is gone, held or never reached the board; `kit.py redo reclassify` re-files old rows. The redo rows are counted under the kit's current kinds as they are read (`redo_classify`).\n- Once this lands, `python3 scripts/review/g2_goal_tests.py` should say works for CL89.",
  "intent": {
   "at": "2026-12-04T01:48:03Z",
   "cases": [
@@ -69,6 +95,11 @@
   ],
   "why": "G2's fix steps each repair one landed step"
  },
+ "not_checked": [
+  "The live board does not have the 5 hand-off pieces yet (cl81, cl16, em1, cl89, lw1): the orchestrator sends them with `kit.py artifact post <id>`.",
+  "When every step that hit a cause is finished, the cause goes to the last one that hit it, even though nobody works there anymore (em1 got \"pieces still open\" that way). D6 rules out making a new step, so a finished step is the only place left.",
+  "I did not rerun the goal test against origin/main: it reads main's log, which changes only once this branch lands."
+ ],
  "orchestrator": "session_01AE1HGjUyLkL3kxmkpQWaJz",
  "orchestrator_device": "web",
  "orchestrator_name": "session_01AE1HGjUyLkL3kxmkpQWaJz",
@@ -99,7 +130,8 @@
  "task": "G2 goal test (scripts/review/g2_goal_tests.py): CL89 does not meet its goal on real data.\n\nGoal: \"Isn't that literally a fucking failure if a session needs to redo stuff and waste tokens\": every redo logged with its cause, a cause seen twice becomes a step\nTest: origin/main's redo log, its causes counted, each one hit twice looked up on the live board\nData: 12 redo rows on main, 4 causes hit twice or more; 0 have their step on the board, 4 do not (another step: conflict with the trunk x4 -> rd-conflict-redo-twice-another-step-conflict-with-th missing; another step: the batch was refused because a document x3; the kit: relaunch: the part s session ended before done x2; the orchestrator: stale board copy x2 -> rd-stale-boa-redo-twice-the-orchestrator-stale-board missing); 3 of 12 rows file a refused board write under another cause\nVerdict: does not\n\nFix: a cause hit twice has no step on the board (made on a web part's local copy only), and refused board writes are filed as conflicts with the trunk. Done when `python3 scripts/review/g2_goal_tests.py` says works for CL89.",
  "title": "CL89 on its goal: a cause hit twice has no step on the board (made on a web part's local copy only), and ref",
  "train": "green-main",
- "updated_at": "2026-12-04T02:09:23Z",
+ "updated_at": "2026-12-04T02:24:15Z",
+ "verdict": "Yes on the real log: all 8 causes hit twice now have their step on the board, and no refused board write is filed under another kind; the 5 new hand-offs still wait for the orchestrator to reach the live board.",
  "work_branch": "g2",
  "working_by": "owner"
 }
