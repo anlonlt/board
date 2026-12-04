@@ -33,6 +33,7 @@
   "sha": "39267c71"
  },
  "column": "info",
+ "completed_at": "2026-12-04T02:31:27Z",
  "created_at": "2026-12-01T21:51:08Z",
  "differs": "None of them: it builds on CL89 (the redo log), and makes a cause hit twice reach the live board as a step instead of a web part's local copy, and stops refused board writes being filed as conflicts with the trunk.",
  "first_resume": {
@@ -154,11 +155,17 @@
   "needs_real": true,
   "sha": "6dc074d16efc87c32509a1b717a858e814c2cc14"
  },
+ "real_project": {
+  "command": "python3 -I .kit/kit.py redo show (kit.py from origin/g2f-cl89)",
+  "output": "No redo in the last 7 day(s). exit 0",
+  "project": "anlonlt/harmonize (scratch copy of 0d020ef, nothing pushed)"
+ },
  "repo": "anlonlt/board",
+ "review_commit": "6dc074d16efc87c32509a1b717a858e814c2cc14",
  "runner": "claude-web",
  "session_id": "session_01AE1HGiCeYgCu1eNoYtQhDc",
  "started_at": "2026-12-04T01:47:56Z",
- "status": "in progress",
+ "status": "complete",
  "subtasks": [
   {
    "n": 1,
@@ -179,8 +186,8 @@
  "task": "G2 goal test (scripts/review/g2_goal_tests.py): CL89 does not meet its goal on real data.\n\nGoal: \"Isn't that literally a fucking failure if a session needs to redo stuff and waste tokens\": every redo logged with its cause, a cause seen twice becomes a step\nTest: origin/main's redo log, its causes counted, each one hit twice looked up on the live board\nData: 12 redo rows on main, 4 causes hit twice or more; 0 have their step on the board, 4 do not (another step: conflict with the trunk x4 -> rd-conflict-redo-twice-another-step-conflict-with-th missing; another step: the batch was refused because a document x3; the kit: relaunch: the part s session ended before done x2; the orchestrator: stale board copy x2 -> rd-stale-boa-redo-twice-the-orchestrator-stale-board missing); 3 of 12 rows file a refused board write under another cause\nVerdict: does not\n\nFix: a cause hit twice has no step on the board (made on a web part's local copy only), and refused board writes are filed as conflicts with the trunk. Done when `python3 scripts/review/g2_goal_tests.py` says works for CL89.",
  "title": "CL89 on its goal: a cause hit twice has no step on the board (made on a web part's local copy only), and ref",
  "train": "green-main",
- "updated_at": "2026-12-04T02:30:20Z",
+ "updated_at": "2026-12-04T02:31:27Z",
  "verdict": "Yes on the real log: all 8 causes hit twice now have their step on the board, and no refused board write is filed under another kind; the 5 new hand-offs still wait for the orchestrator to reach the live board.",
  "work_branch": "g2",
- "working_by": "owner"
+ "working_by": ""
 }
