@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T13:05:23Z",
+ "created_at": "2026-12-04T13:09:33Z",
  "rows": [
   {
    "at": 14,
@@ -394,7 +394,8 @@
     "Redo counts come just in time, not at the top of resume",
     "Resume is checked against git and the platform: what it says is true or it fails",
     "The cut-resume guard applies only to a session's first resume and hand-overs",
-    "A takeover reads only what changed since the last hand-over, not the whole board"
+    "A takeover reads only what changed since the last hand-over, not the whole board",
+    "The orchestrator never blocks: land, done and test runs go to the background, a hook re..."
    ],
    "train": "P-lean-start"
   },
@@ -467,5 +468,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-04T13:05:23Z"
+ "updated_at": "2026-12-04T13:09:33Z"
 }
