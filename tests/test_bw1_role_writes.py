@@ -278,6 +278,7 @@ class RoleWrites(unittest.TestCase):
         part.local("comments", "dup", dict(c), sync=False)
         self.live.write(PRE + "comments", "dup", dict(c))
         part.post()
+        self.assertIn("do not retry it by hand", "".join(part.said))              # nor the session by hand
         part.local("comments", "dup", dict(c, read=True), sync=False)              # the clerk marks it read here
         for _ in range(3):
             self.assertEqual(part.post()[2], [])
@@ -323,11 +324,22 @@ class RoleWrites(unittest.TestCase):
 
     # ---- I6 [goal]: the real LR1 post and the orchestrator's real acted note, from the board's git copy
     def _real(self, path):
+        """The real document, from this repo's own board (.kit/board_data/board.db, the copy web_takeover seeds from the
+        board's git copy and keeps current); none there: the board's git copy itself (board-mirror)."""
+        import sqlite3
+        coll, did = path.split("/")[1], path.rsplit("/", 1)[1][:-5]
+        db = ROOT / ".kit" / "board_data" / "board.db"
+        if db.is_file():
+            conn = sqlite3.connect("file:%s?mode=ro" % db, uri=True, timeout=5)
+            try:
+                row = conn.execute("SELECT data FROM docs WHERE collection=? AND doc_id=?", (coll, did)).fetchone()
+            finally:
+                conn.close()
+            if row:
+                return json.loads(row[0])
         r = subprocess.run(["git", "-C", str(ROOT), "show", "origin/board-mirror:" + path], capture_output=True, text=True)
-        if r.returncode:
-            r = subprocess.run(["git", "-C", str(ROOT), "show", "board-mirror:" + path], capture_output=True, text=True)
-        self.assertEqual(r.returncode, 0, "the board's git copy (board-mirror) is not here: `git fetch origin "
-                         "board-mirror`: %s" % r.stderr)
+        self.assertEqual(r.returncode, 0, "this repo's board has no %s (run `python3 -I .kit/web_takeover.py`): %s"
+                         % (path, r.stderr))
         return json.loads(r.stdout)
 
     def test_I6_goal_the_real_lr1_post_and_acted_note_replayed_no_write_refused_twice_or_repeated(self):
@@ -361,6 +373,31 @@ class RoleWrites(unittest.TestCase):
         self.assertEqual((live["verdict"], live["fix_commit"], live["title"]), ("continue", "LR1's own fix", lr1["title"]))
         seen = json.loads((review.art / "seen.json").read_text())
         self.assertFalse([k for k, v in seen["refused"].items() if int(v.get("n") or 0) >= 2])
+
+    def test_stress_I6_real_documents_the_note_stamped_after_the_first_read_through_reconcile(self):
+        """The real LR1 documents again, harder: the orchestrator's note carries a stamp after the review's first read
+        (the time rule alone would send it) and arrives through the server's reconcile, while the part and the
+        orchestrator both write the post before the review's first write."""
+        lr1 = self._real("board/posts/lr1-resume-is-a-bird-s-eye-view-the-rest-is.json")
+        acted = self._real("board/comments/acted-cr-lr1-resume-is-a-bird-s-eye-view-the-r-082516.json")
+        cr = self._real("board/comments/CR-lr1-resume-is-a-bird-s-eye-view-the-rest-is-2.json")
+        review = self.role("review", post=lr1)
+        self.started(review, post=lr1)
+        note = dict(acted, post_id=PID, created_at=kit._now_z())
+        self.other_writes(fix_commit="LR1's own fix")
+        self.other_writes(acted=note["text"][:80])
+        self.live.write(PRE + "comments", "acted-cr", dict(note))
+        review.reconcile({"acted-cr": note})
+        self.assertEqual(review.get("comments", "acted-cr")["from"], "orchestrator")
+        review.local("comments", "CR-2", dict(cr, post_id=PID, created_at=kit._now_z()), sync=False)
+        review.change(verdict=cr.get("verdict") or "continue")
+        for _ in range(3):
+            review.post()
+        sent = [c["doc_id"] for c in review.calls if c["action"] in ("set", "update")]
+        self.assertEqual((sent.count(PID), sent.count("CR-2"), sent.count("acted-cr")), (2, 1, 0), sent)
+        self.assertEqual(self.live.docs[PRE + "comments/acted-cr"][0], 1)
+        live = self.live.docs[PRE + "posts/" + PID][1]
+        self.assertEqual((live["fix_commit"], live["acted"][:10], live["title"]), ("LR1's own fix", note["text"][:10], lr1["title"]))
 
 
 if __name__ == "__main__":
