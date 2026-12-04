@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T12:05:29Z",
+ "created_at": "2026-12-04T12:06:10Z",
  "rows": [
   {
    "at": 13,
@@ -378,7 +378,8 @@
    "state": "ready",
    "steps": [
     "resume --role orchestrator opens with the hand-over and the claim",
-    "Redo counts come just in time, not at the top of resume"
+    "Redo counts come just in time, not at the top of resume",
+    "Resume is checked against git and the platform: what it says is true or it fails"
    ],
    "train": "P-lean-start"
   },
@@ -426,5 +427,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-04T12:05:29Z"
+ "updated_at": "2026-12-04T12:06:10Z"
 }
