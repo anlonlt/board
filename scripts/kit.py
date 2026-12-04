@@ -10268,10 +10268,51 @@ def ask(title, body="", options=(), default="", deadline="", needs="", about="",
     return {"post": pid, "ok": True} if _board_write("set", "posts", pid, doc) else {"error": "the board did not take it (is the board server running?)"}
 
 
-def step_complete(pid, db_path=None, cli=None):
+LAND_RUNNER = r"""
+import json, subprocess, sys, time
+landing, pid, path = sys.argv[1:4]
+try:
+    r = subprocess.run([sys.executable, "-I", landing, "land", pid], capture_output=True, text=True, timeout=2400)
+    rc, text = r.returncode, (r.stdout + r.stderr).strip()
+except Exception as e:  # noqa: BLE001
+    rc, text = 1, "land %s: NOT LANDED: %s" % (pid, e)
+doc = {"post": pid, "state": "done", "rc": rc, "text": text[-1500:], "finished_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+with open(path + ".tmp", "w", encoding="utf-8") as fh:
+    json.dump(doc, fh)
+import os
+os.replace(path + ".tmp", path)
+"""
+
+
+def land_dir(root=None):
+    return os.path.join(root or ROOT, ".kit", "run", "land")
+
+
+def land_in_background(pid):
+    """SW1: `kit.py land <pid>` in a process of its own (the suites can take 40 min; a hook is cut at 130 s): its result
+    goes to .kit/run/land/<pid>.json ({state: running|done, rc, text}), relayed to the orchestrator by kit_task_train."""
+    landing = os.path.join(ROOT, ".kit", "landing.py")
+    if not os.path.isfile(landing):
+        return {"error": ".kit/landing.py is missing: `install.py . --update`"}
+    d = land_dir()
+    os.makedirs(d, exist_ok=True)
+    path = os.path.join(d, re.sub(r"[^\w.-]", "_", pid) + ".json")
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump({"post": pid, "state": "running", "started_at": _now_z()}, fh)
+    try:
+        subprocess.Popen([sys.executable, "-I", "-c", LAND_RUNNER, landing, pid, path], cwd=ROOT, stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    except OSError as e:
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump({"post": pid, "state": "done", "rc": 1, "text": "land %s: NOT LANDED: %s" % (pid, e)}, fh)
+    return {"file": os.path.relpath(path, ROOT)}
+
+
+def step_complete(pid, db_path=None, cli=None, land_bg=False):
     """Status complete (the owner moves it to Done), then its review when the step needs one (_step_needs_review:
     kit.review.auto all, or milestone with review_auto) else it lands, and, every kit.review.train_every completed
-    steps of its train, a cross review. Reviews are idempotent (one per step, one per count)."""
+    steps of its train, a cross review. Reviews are idempotent (one per step, one per count). land_bg (the task hook,
+    SW1): the land runs in a process of its own and its result is relayed later, never cut by the hook's timeout."""
     why = step_gate(pid, db_path=db_path)
     if why:
         return {"post": pid, "ok": False, "why": why, "reviews": []}
@@ -10285,7 +10326,10 @@ def step_complete(pid, db_path=None, cli=None):
             fields["review_commit"] = tip
     out = {"post": pid, "ok": _board_write("update", "posts", pid, fields), "reviews": []}
     if out["ok"] and lands_after_review() and not _step_needs_review(before):
-        out["landed"] = _landing("land", pid)[1]
+        if land_bg:
+            out["landing"] = land_in_background(pid)
+        else:
+            out["landed"] = _landing("land", pid)[1]
     rv = (_kit_config().get("kit") or {}).get("review") or {}
     if review_mode() == "off":
         return out
@@ -13954,6 +13998,8 @@ def main(argv=None):
     s.add_argument("--task", default=""); s.add_argument("--task-file"); s.add_argument("--parent")
     s.add_argument("--source", action="append", default=[]); s.add_argument("--model")
     s.add_argument("--no-review", action="store_true"); s.add_argument("--db", default=None)
+    s.add_argument("--land-bg", action="store_true", help="SW1 (complete): the land runs in a process of its own, its "
+                   "result in .kit/run/land/<post>.json (the task hook relays it)")
     s.add_argument("--milestone", action="store_true", help="SW1: a milestone step: its own review at completion under "
                    "kit.review.auto milestone (the default); on an existing step, makes it one")
     s.add_argument("--keep-whole", default=None, help="why a step the split check flags must stay one part (recorded)")
@@ -14281,7 +14327,7 @@ def main(argv=None):
             why = step_gate(a.post, db_path=a.db)
             res = {"post": a.post, "ok": not why, "why": why}
         else:
-            res = step_complete(a.post, db_path=a.db, cli=a.cli)
+            res = step_complete(a.post, db_path=a.db, cli=a.cli, land_bg=a.land_bg)
         print(json.dumps(res, ensure_ascii=False))
         bad = res.get("error") or res.get("ok") is False
         if not bad and a.action in ("new", "start", "complete", "drop") and not res.get("artifact_write"):
