@@ -79,12 +79,25 @@ class Boards(unittest.TestCase):
         self.assertEqual(set(fb.asked), {NAMED})
         self.started.assert_not_called()
 
-    def test_stress_I1_named_board_spelled_localhost_with_a_slash_is_still_the_only_one(self):
+    def test_stress_I1_named_board_that_stops_answering_mid_report_is_not_replaced_by_the_config_board(self):
+        # the named board answers the health check, then refuses the post's write: the checkpoint stamp must not
+        # fall back to board_cli, which writes the config's board
         fb = self.boards(NAMED, CONFIG)
-        alias = NAMED.replace("127.0.0.1", "localhost") + "/"
-        fb.up.add(alias.rstrip("/"))
-        r = kit.loop_report(PID, kind="cycle", push=None, url=alias, root=self.d)
-        self.assertTrue(r.get("ok"), r)
+        real = kit._board_request.side_effect
+
+        def flaky(url, path, *a, **k):
+            if path.startswith("doc/posts/") and url.rstrip("/") == NAMED:
+                fb.asked.append(url.rstrip("/"))
+                raise OSError("connection reset")
+            return real(url, path, *a, **k)
+        bw = mock.MagicMock(return_value=True)
+        with mock.patch.object(kit, "_board_request", side_effect=flaky), \
+                mock.patch.object(kit, "_checkpoint_commit", return_value={"ok": True, "branch": "lg9", "sha": "abc1234",
+                                                                         "committed": True, "pushed": True}), \
+                mock.patch.object(kit, "_board_write", bw):
+            r = kit.loop_report(PID, kind="cycle", push=True, url=NAMED + "/", root=self.d)
+        self.assertFalse(r.get("ok"))
+        bw.assert_not_called()
         self.assertNotIn(CONFIG, fb.asked)
         self.started.assert_not_called()
 
@@ -118,6 +131,8 @@ class Boards(unittest.TestCase):
 
     def test_stress_I3_config_board_spelled_localhost_still_counts_as_ours_and_the_stamp_falls_back(self):
         self.boards()
+        self.assertTrue(kit._same_board(CONFIG.replace("127.0.0.1", "localhost") + "/", CONFIG))
+        self.assertFalse(kit._same_board(NAMED, CONFIG))
         kit._ensure_local_board(CONFIG.replace("127.0.0.1", "localhost") + "/")
         self.started.assert_called_once()
         bw = mock.MagicMock(return_value=True)
@@ -161,6 +176,10 @@ class RealHistory(unittest.TestCase):
     # I6: the false stop this very session hit at 12:27Z (3 counted): at its real start commit, 0
     def test_I6_real_false_stop_reads_zero_at_this_sessions_start(self):
         self.assertEqual(self.count("072fb69c", "072fb69c"), 0)
+
+    def test_stress_I6_real_lg1_once_landed_reads_zero(self):
+        # lg1's own two merges, once its tip is on the trunk, are history, not a chase
+        self.assertEqual(self.count("bb3c8084", "bb3c8084"), 0)
 
 
 if __name__ == "__main__":
