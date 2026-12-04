@@ -15,12 +15,11 @@
  "breaks": "revert 68a1da9d",
  "check": "python3 -m unittest tests.test_red_em2_behind_trunk tests.test_em2_ledger_checks -v",
  "checkpoint": {
-  "at": "2026-12-04T11:52:07Z",
+  "at": "2026-12-04T12:06:01Z",
   "branch": "red-em2-ledger-checks-2",
   "pushed": true,
-  "sha": "1093c250"
+  "sha": "97006c4a"
  },
- "claimed_at": "2026-12-04T11:51:50Z",
  "column": "info",
  "created_at": "2026-12-04T11:41:31Z",
  "damage": "tests/test_em2_ledger_checks.py is red on main (found by a test run, CL85)",
@@ -31,6 +30,25 @@
   "bytes": 14434
  },
  "from": "orchestrator",
+ "goal_test": {
+  "at": "2026-12-04T12:05:32Z",
+  "cases": {
+   "I4": {
+    "fixtures": [],
+    "pass": true,
+    "ran": 1,
+    "real": [
+     ".board/memory/ledger.md"
+    ],
+    "tests": [
+     "Goal.test_I4_the_real_ledger_passes_em2_again"
+    ],
+    "tests_pass": true
+   }
+  },
+  "commit": "fe0d0ad3",
+  "pass": true
+ },
  "handoff": "- DONE_COUNTED_KINDS in the kit lists the refusal kinds done counts; adding one there needs a live ledger entry of that theme naming its check (tests/test_red_em2_behind_trunk.py refuses it otherwise).\n- F99's title is still the raw refusal text; a ledger tidy-up could reword it (not needed for green).",
  "held": {
   "at": "2026-12-04T11:42:21Z",
@@ -91,21 +109,40 @@
  "landed": "68a1da9d5453237b65a4819e1fe946ac705ec485",
  "landed_at": "2026-12-04T11:49:04Z",
  "launched_at": "2026-12-04T11:48:10Z",
+ "loop": {
+  "at": "2026-12-04T12:06:01Z",
+  "checkpoint": {
+   "branch": "red-em2-ledger-checks-2"
+  },
+  "decision": "pending",
+  "evidence": [
+   "merge of the trunk at 11:45",
+   "merge of the trunk at 11:56",
+   "merge of the trunk at 12:05"
+  ],
+  "kind": "trunk chase",
+  "session": "466bca45-ded4-54cc-9693-c3967c35012e",
+  "why": "the trunk merged into this branch 3 times in 21 min"
+ },
  "not_checked": [
   "review redirects with a brand-new kind still add one open line by design (M10 counts a new kind until it has its check): case I3, outside"
  ],
  "orchestrator": "session_01AE1HGgpYErB55ah9WMB1fz",
  "orchestrator_device": "web",
  "orchestrator_name": "session_01AE1HGgpYErB55ah9WMB1fz",
- "orchestrator_unreached": null,
  "part": "RED-EM2-LEDGER-CHECKS-2",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-12-04T12:05:32Z",
+  "branch": "red-em2-ledger-checks-2",
+  "commit": "fe0d0ad3",
+  "key": "39bbf079c24fbe9f",
+  "needs_real": false,
+  "sha": "fe0d0ad326342caf27cd9e15187e176c7d59b77e"
+ },
  "red_main_commit": "d1b59439bcb19298376c9a2254bd9cfa8afd80bb",
  "red_on_main": "tests/test_em2_ledger_checks.py",
  "repo": "anlonlt/board",
- "review_orchestrator": "session_01AE1HGm1uiR5tpEh1Di5UmY",
- "review_orchestrator_device": "web",
- "review_orchestrator_name": "session_01AE1HGm1uiR5tpEh1Di5UmY",
  "runner": "claude-web",
  "session_id": "session_01AE1HGgYsQAy2hUP7H7bLs5",
  "started_at": "2026-12-04T11:50:12Z",
@@ -113,7 +150,7 @@
  "task": "Goal: `tests/test_em2_ledger_checks.py` fails on main at d1b59439b, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_em2_ledger_checks.py",
  "train": "green-main",
- "updated_at": "2026-12-04T12:04:50Z",
+ "updated_at": "2026-12-04T12:06:01Z",
  "verdict": "Green on main: F99 was a branch-behind-the-trunk refusal logged with no check (RED-LR1 fixed it in place); a new guard test now holds every refusal kind done counts to a checked ledger entry.",
  "work_branch": "main",
  "working_by": "owner"
