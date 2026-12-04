@@ -35,7 +35,7 @@
  },
  "from": "orchestrator",
  "goal_test": {
-  "at": "2026-12-04T13:17:09Z",
+  "at": "2026-12-04T13:18:45Z",
   "cases": {
    "I6": {
     "fixtures": [],
@@ -48,9 +48,25 @@
      "I6RealData.test_I6_the_real_part_resume_count_line_points_where_they_are"
     ],
     "tests_pass": true
+   },
+   "I7": {
+    "fixtures": [],
+    "pass": true,
+    "ran": 3,
+    "real": [
+     ".board/memory/archive/ledger.md",
+     ".board/memory/ledger.md"
+    ],
+    "tests": [
+     "I7VentingIsNeverARule.test_I7_why_the_fuck_are_you_so_slow_is_not_a_rule",
+     "I7Hook.test_I7_the_hook_logs_nothing_for_a_vent",
+     "I7EntryIsTheRule.test_I7_the_real_corrections_keep_only_a_rule_or_fact"
+    ],
+    "tests_pass": true,
+    "why": "its tests read no real data, only nothing at all: a goal test runs on the live board, this repo's own files, Harmonize or the French repo, never only a fixture the step built"
    }
   },
-  "commit": "a8d9c705",
+  "commit": "bb8f54ee",
   "pass": true
  },
  "handoff": "kit_owner_signal.SWEAR_PHRASE runs before SWEAR: a new oath goes there as a whole phrase; `kit.py lessons --enforced` (lessons_enforced_cmd) is the one way to print enforced lessons, use it wherever a line hides them. ledger.format_resume's \"+ N hook/test-enforced invariants active silently\" line still names no command | not a step: outside this task's wording, a one-line follow-up if the owner wants it",
@@ -102,6 +118,7 @@
     "text": "on real data: this repo's real enforced lessons (the ones resume counts) all print under `kit.py lessons --role part --enforced`, and every live entry of the real ledger still passes the filter readable (no \"'s sake\", no lone \", it.\")"
    },
    {
+    "goal": true,
     "id": "I7",
     "manual": null,
     "not_covered": null,
@@ -116,13 +133,13 @@
    "a reviewer would ask whether EM5's own expectations still hold (test_stress_I4_the_real_o83_to_o85_messages): they run in my check unchanged",
    ".kit/kit.py and .kit/hooks/kit_owner_signal.py are tracked copies identical to scripts/kit.py and kit/hooks/: both get the same change"
   ],
-  "goal": "\"the filter turns \\\"for fuck's sake\\\" into \\\"for 's sake\\\"; the count line points at `kit.py lessons`, the command that hides them\" (EM5's real-project run on harmonize): a logged mistake reads as a clean sentence of his, and the line that hides enforced lessons names the command that shows them.",
+  "goal": "\"Every repeated problem and every rule of the owner ends as a check that runs and fails when it comes back\" (the train); for this step (the owner via orchestrator 6): \"from his words only the rule or fact is kept as a checkable entry and venting is dropped. Cleaning words isn't the goal.\" So a correction of his becomes one ledger entry whose summary is the instruction or the fact he states, a sentence a check can be written against; a sentence or clause that only vents or insults yields no entry; an oath around an instruction never leaves debris that would make the entry unreadable or uncheckable (EM5's run: \"for 's sake\", \"..., it.\").",
   "real": "this repo's real lessons and ledger (.board/memory) through the real `kit.py lessons`; the harmonize re-run is the orchestrator's (CL38)",
   "rules": [
    "AGENTS.md: run scripts/run_all_tests.py before committing, `--all` before push or merge, 0 failed",
    "AGENTS.md: docs/DESIGN-PRINCIPLES.md first for a UI change: none here (a hook and a CLI line)"
   ],
-  "updated_at": "2026-12-04T13:09:14Z"
+  "updated_at": "2026-12-04T13:17:57Z"
  },
  "kept_on_train": "a fix to EM5's own filter",
  "kind": "bug",
@@ -152,12 +169,12 @@
  "part": "EM6",
  "planned_by": "orchestrator",
  "proof": {
-  "at": "2026-12-04T13:17:10Z",
+  "at": "2026-12-04T13:18:46Z",
   "branch": "em6",
-  "commit": "a8d9c705",
+  "commit": "bb8f54ee",
   "key": "8238118485001133",
   "needs_real": true,
-  "sha": "a8d9c7057075680db2e1c31946c4f3c7753b821d"
+  "sha": "bb8f54ee0a9b11fc3e6339a2aa7409da32eeb28c"
  },
  "repo": "anlonlt/board",
  "runner": "claude-web",
@@ -172,12 +189,17 @@
    "n": 1,
    "status": "done",
    "title": "Redone 2 times for one cause, its own: done refused times (0 min, 0 tokens): make it impossible here (a check before the"
+  },
+  {
+   "n": 2,
+   "status": "open",
+   "title": "Redone 2 times for one cause, its own: goal (4 min, 5343372 tokens): make it impossible here (a check before the work st"
   }
  ],
  "task": "1. kit_owner_signal's expletive strip turns \"for fuck's sake\" into \"for 's sake\" and \"damn it\" into \"..., it.\": strip whole expletive phrases, keep the rest readable. 2. The enforced-lessons count line says \"kit.py lessons lists them\" but is printed by kit.py lessons itself: name the flag or command that shows them.",
  "title": "The swear filter keeps the sentence whole, and the lessons count line points where they are",
  "train": "enforced-memory",
- "updated_at": "2026-12-04T13:17:10Z",
+ "updated_at": "2026-12-04T13:18:46Z",
  "verdict": "Oaths now go whole with what they hold, so a logged mistake reads as your sentence, and the line that hides checked lessons now names a command that really shows them.",
  "work_branch": "main",
  "working_by": "owner"
