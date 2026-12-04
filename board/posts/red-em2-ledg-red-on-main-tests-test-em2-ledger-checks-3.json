@@ -64,10 +64,18 @@
     "text": "tests/test_em2_ledger_checks.py passes on this repo's real ledger, alone and with the suites the fix touches"
    }
   ],
-  "found": [],
+  "found": [
+   "main went red at 965db236 (R16) and 4298e0a1 (R17): each added a live rule with `enforced_by: open`; I1 and I8 of test_em2_ledger_checks refuse any live rule with no check, so the fix is a real check per rule, not an edit to the test",
+   "R17's question-post channel is already gated (post_gate refuses a question under full_auto with no `needs`, tests/test_post_gate.py); the hole is his chat, where the stop hook only refuses push questions (CL89)",
+   "R16's channel: the guard already refuses a hand-written completion (G2F-CL72, hand_completion) but not a hand-written `loop` decision; the same pattern extends to it",
+   "a reviewer would ask whether the chat check over-refuses: it must leave a statement or a rhetorical question alone and act only under full_auto"
+  ],
   "goal": "\"So why are you skipping over the broken loop guard instead of fixing it ? Isn't it supposed to be a rule ?\" (R16) and \"Why the fuck are you asking be the question??? Are you not on fucking auto mode ????\" (R17): each of his rules is enforced by a check, and main is green.",
   "real": "this repo's real ledger (.board/memory/ledger.md) read by test_em2_ledger_checks I1 and I8",
-  "rules": [],
+  "rules": [
+   "AGENTS.md: run the affected suites before committing and all of them with --all before a push or merge; 0 failed",
+   "AGENTS.md: never overwrite a non-empty _dashboard with empty rows (not touched by this step)"
+  ],
   "updated_at": "2026-12-04T12:28:13Z"
  },
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
@@ -105,7 +113,7 @@
  "task": "Goal: `tests/test_em2_ledger_checks.py` fails on main at 965db236e, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_em2_ledger_checks.py",
  "train": "green-main",
- "updated_at": "2026-12-04T12:28:13Z",
+ "updated_at": "2026-12-04T12:28:20Z",
  "work_branch": "em5",
  "working_by": "owner"
 }
