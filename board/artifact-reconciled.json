@@ -1,5 +1,5 @@
 {
- "at": "2026-12-01T19:05:14Z",
+ "at": "2026-12-04T00:16:17Z",
  "docs": {
   "comments/004abd3c5e334e6aac34": "9a926f42c90c194d",
   "comments/0d7buihhnapamdz5rqkz": "e06545c9744f3f81",
@@ -400,8 +400,8 @@
   "posts/CCW-claude-code-web-adaptation": "4592106dde9e3a0b",
   "posts/KIT-installed": "d4661f384b54db9a",
   "posts/_dashboard": "9bbd0a0150dcaf9b",
-  "posts/_files": "45d7a325813f1208",
-  "posts/_orchestrator": "96d476692f28d613",
+  "posts/_files": "c7f65fb018e931c0",
+  "posts/_orchestrator": "2ef495716aef251d",
   "posts/_prefs": "66ac9aae0ab8d69b",
   "posts/_train-agy": "03ec2293a8114220",
   "posts/_train-board-data": "a92ec125beec8339",
