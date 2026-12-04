@@ -167,8 +167,8 @@ def ensure_up(who):
     session's. Only where this container took the board over (its board.db exists) and never in a test run. A stop is
     written to .kit/run/web-board.log with the process that is gone (on 12-04 the board stopped 3 times in the
     orchestrator's session with no line of its own: this line is the evidence the next time). "" when it was up."""
-    if (os.environ.get("KIT_TEST") and not os.environ.get("KIT_BOARD_UP_TEST")) or \
-            not os.path.exists(os.path.join(KIT, "board_data", "board.db")):
+    if (os.environ.get("KIT_TEST") and not os.environ.get("KIT_BOARD_UP_TEST")) or os.environ.get("KIT_BOARD_URL") or \
+            not os.path.exists(os.path.join(KIT, "board_data", "board.db")):   # a board named by URL is someone else's
         return ""
     p = port()
     if healthy(p):
