@@ -10,3 +10,6 @@ Found 2026-12-04 (orchestrator 4, from the board database's change log): QU1's l
 
 ## What this step answers (the owner's words, or a review's)
 - comment `owner, 2026-12-04 chat with orchestrator 4`: read it with `python3 -I .kit/board_cli.py get comments owner, 2026-12-04 chat with orchestrator 4 --out-dir /tmp/src`
+
+## What this does differently
+CL51: it made a load keep the newer copy of every post; BD1 does the same for reconcile, mirror-sync and sync-db, which still judge by commit time and commit untouched stale posts (QU1 wiped 2026-12-04).
