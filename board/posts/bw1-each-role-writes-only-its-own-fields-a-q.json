@@ -40,26 +40,69 @@
  },
  "from": "orchestrator",
  "goal_test": {
-  "at": "2026-12-04T10:13:07Z",
+  "at": "2026-12-04T10:14:23Z",
   "cases": {
    "I6": {
     "fixtures": [
      ".kit/manifest.json",
-     "a local server the test started (127.0.0.1:33703)"
+     "a local server the test started (127.0.0.1:37761)",
+     "a local server the test started (127.0.0.1:38387)",
+     "a local server the test started (127.0.0.1:39489)",
+     "tests/fixtures/r6_post.json"
     ],
     "pass": true,
-    "ran": 1,
+    "ran": 22,
     "real": [
-     ".kit/board_data/board.db"
+     ".board/memory/archive/ledger.md",
+     ".board/memory/ledger.md",
+     ".kit/BOARD.md",
+     ".kit/ORCHESTRATOR.md",
+     ".kit/archived.txt",
+     ".kit/board.html",
+     ".kit/board_data/board.db",
+     ".kit/claude-cli/ORCHESTRATOR.md",
+     ".kit/claude-cli/clerk.md",
+     ".kit/claude-cli/consultant.md",
+     ".kit/claude-cli/orchestrator.md",
+     ".kit/claude-cli/part.md",
+     ".kit/claude-cli/takeover.md",
+     ".kit/claude-web/orchestrator.md",
+     ".kit/claude-web/part.md",
+     ".kit/clerk.md",
+     ".kit/consultant.md",
+     ".kit/lessons.md",
+     ".kit/orchestrator.md",
+     ".kit/part.md"
     ],
     "tests": [
-     "RoleWrites.test_I6_goal_the_real_lr1_post_and_acted_note_replayed_no_write_refused_twice_or_repeated"
+     "TrainsCloseByThemselves.test_I6_outside_a_young_small_train_with_a_forgotten_open_step_stays_open",
+     "FirstResume.test_I6_first_resume_recorded_once_with_no_alarm",
+     "I6Goal.test_I6_map2_on_the_live_board_has_its_unplanned_lines_named",
+     "D5ShortTests.test_I6_every_run_caps_a_suite_at_ten_minutes",
+     "Cases.test_I6_intent_after_code_refused",
+     "Gaming.test_I6_first_code_commit_is_read_from_git",
+     "AnchorsTest.test_I6_done_checks_only_the_touched_modules",
+     "InstallThenSync.test_I6_install_agy_layout_then_sync_prints_calls",
+     "I6LiveBoard.test_I6_the_live_board_server_is_real_data",
+     "Trunk.test_I6_two_branches_same_real_files_both_pass_in_one_pass",
+     "Land.test_I6_a_redirected_step_lands_no_new_suite",
+     "Land.test_I6_a_suite_over_the_limit_alone_is_refused",
+     "Land.test_I6_a_new_suite_that_only_repeats_tests_is_flagged",
+     "I6CheckDeleted.test_I6_a_proved_check_deleted_from_main_reopens_the_theme",
+     "RoleWrites.test_I6_goal_the_real_lr1_post_and_acted_note_replayed_no_write_refused_twice_or_repeated",
+     "Flow.test_I6_an_unknown_point_lists_the_nearest_names",
+     "I6OtherOrchestrator.test_I6_a_reply_under_another_orchestrators_post_is_refused",
+     "I6OtherOrchestrator.test_I6_its_own_or_claimed_post_passes",
+     "HttpServerRoutes.test_I6_outside_a_dispatch_table_is_not_read",
+     "Carried.test_I6_a_cherry_picked_commit_of_b_is_allowed",
+     "Merge.test_I6_both_change_one_field_the_newest_wins",
+     "StartupErrors.test_I6_a_working_checkout_and_board_start_as_before"
     ],
     "tests_pass": true,
     "why": "no test named test_I6_... (not a stress test) in the project's test files"
    }
   },
-  "commit": "45b4ecd7",
+  "commit": "08dffbc7",
   "pass": true
  },
  "handoff": "The orchestrator's real-project run (hooks and artifact touched): on Harmonize, `install.py --update` must add the PostToolUseFailure line for ArtifactData to .claude/settings.json; then a stale pinned write there is recorded in .kit/run/artifact/seen.json under refused with the version it is now at.",
@@ -164,12 +207,12 @@
  "part": "BW1",
  "planned_by": "orchestrator",
  "proof": {
-  "at": "2026-12-04T10:13:08Z",
-  "branch": "bw1",
-  "commit": "45b4ecd7",
+  "at": "2026-12-04T10:14:36Z",
+  "branch": "main",
+  "commit": "08dffbc7",
   "key": "0f0f06779b030bf8",
-  "needs_real": true,
-  "sha": "45b4ecd7f787760ce5ed9b3b8307123b9e8d0ec2"
+  "needs_real": false,
+  "sha": "08dffbc7697100e41a8cf2d86c2a2b554257e774"
  },
  "repo": "anlonlt/board",
  "runner": "claude-web",
@@ -196,12 +239,17 @@
    "n": 4,
    "status": "done",
    "title": "The board server kept up by a zero-token check (owner's addition)"
+  },
+  {
+   "n": 5,
+   "status": "open",
+   "title": "Redone 2 times for one cause, its own: verdict (28 min, 2025876 tokens): make it impossible here (a check before the wor"
   }
  ],
  "task": "Goal (the owner, 2026-12-04, chat): no board write is ever refused or repeated because two roles wrote the same post. Decide, with measures, which of two designs does it, then build that one:\n- A. A queue: each role (part, review, orchestrator) sends only its own fields of the form; the orchestrator merges them into the post with a script that costs zero tokens (the final step: the review comment, the done, the final post edit).\n- B. No queue: (1) each session sends only the fields it changed, as an `update` merge; (2) a refused write is retried at once with the version the refusal names, with no re-read; (3) a session never sends a comment it did not write.\nSay which is better and possible, and why, before building.\n\nWhat happened (sources):\n- 2026-12-04 08:26, LR1's reviewer (session_01AE1HGmD4B7JKER2hHCqxqQ): its post write pinned to version 12 was refused (the post was at 14: LR1's own fix and the orchestrator's `acted` note had written it), and it tried to `set` the orchestrator's comment acted-cr-lr1-resume-is-a-bird-s-eye-view-the-r-082516, which already existed, with no version.\n- The ArtifactData tool refuses any write to an existing document without `if_version` (the tool's rule, not the kit's); `update` merges fields; a refusal names the current version.\n- `kit.py artifact post <id>` sends the whole post file (`.kit/run/artifact/out/posts/<id>.json`) and every changed comment of that post in this copy.\n- Earlier loops: NL1 and R14 (.board/memory/ledger.md: \"the loops came from the kit's own pins and re-checks\"), F51.\n- Git's own version: two pushes at once, the second is refused, merges, pushes again.\n\nWhere to read: scripts/kit.py (artifact_post, the seen.json versions, _owner_write), kit/claude/kit_artifact_sync.py and the PostToolUse hook that keeps versions, the no-loops train (NL1), the board-data train (CL72, CL91).\n",
  "title": "Each role writes only its own fields: a queue merged by a zero-token script, or field merges with an automatic retry",
  "train": "board-writes",
- "updated_at": "2026-12-04T10:13:08Z",
+ "updated_at": "2026-12-04T10:14:36Z",
  "verdict": "B is the better design and the possible one: a queue (A) cannot be merged at zero tokens on the web, delays what the owner sees and still races his own taps; B needed three fixes, now built and tested on LR1's real documents.",
  "work_branch": "main",
  "working_by": "owner"
