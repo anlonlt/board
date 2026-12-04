@@ -1,5 +1,5 @@
 {
- "body": "Goal: `tests/test_em2_ledger_checks.py` fails on main at 965db236e, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
+ "body": "Give the owner's rules R16 and R17 a real check (a guard that refuses the broken behaviour), so main's ledger test is green",
  "branch": "red-em2-ledger-checks-3",
  "checkpoint": {
   "at": "2026-12-04T12:26:15Z",
@@ -11,7 +11,73 @@
  "created_at": "2026-12-04T12:12:42Z",
  "damage": "tests/test_em2_ledger_checks.py is red on main (found by a test run, CL85)",
  "differs": "RED-EM2-LEDGER-CHECKS-3: builds on RED-EM2-LEDGER-CHECKS-2; differs: main is red now because the owner's new rules R16 and R17 have no ledger check (I1 and I8 fail on the real ledger at 4298e0a1), not F99's behind-trunk refusal.",
+ "first_resume": {
+  "alarms": [],
+  "at": "2026-12-04T12:27:05Z",
+  "bytes": 14841
+ },
  "from": "orchestrator",
+ "intent": {
+  "at": "2026-12-04T12:28:13Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a hand-written loop decision (an ArtifactData update, set, str_replace or batch that writes a post's `loop`) is refused for every session: the decision goes through `kit.py loop <post> --decide` (R16's incident)"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "under full_auto, a closing chat message that asks the owner to choose (\"Should I relaunch CL89 or narrow the guard?\", \"Which do you want?\", \"Want me to ...?\") is refused at Stop, his own chat too (R17's incident)"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "R16 and R17 each name that check in the ledger, and `ledger check` finds it live (no \"names no check\")"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": true,
+    "text": "the kit's own loop write (`kit.py loop` / `artifact post`, a file under .kit/run/artifact/out) still passes, and under balanced or gated a question in chat is still allowed; a statement with a question mark that asks nothing of him (\"Why did it loop? Because ...\") passes"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a question post with `--needs` (his ears, taste, money...) still passes under full_auto: the one legal way to ask"
+   },
+   {
+    "goal": true,
+    "id": "I6",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "tests/test_em2_ledger_checks.py passes on this repo's real ledger, alone and with the suites the fix touches"
+   }
+  ],
+  "found": [
+   "main went red at 965db236 (R16) and 4298e0a1 (R17): each added a live rule with `enforced_by: open`; I1 and I8 of test_em2_ledger_checks refuse any live rule with no check, so the fix is a real check per rule, not an edit to the test",
+   "R17's question-post channel is already gated (post_gate refuses a question under full_auto with no `needs`, tests/test_post_gate.py); the hole is his chat, where the stop hook only refuses push questions (CL89)",
+   "R16's channel: the guard already refuses a hand-written completion (G2F-CL72, hand_completion) but not a hand-written `loop` decision; the same pattern extends to it",
+   "a reviewer would ask whether the chat check over-refuses: it must leave a statement or a rhetorical question alone and act only under full_auto"
+  ],
+  "goal": "\"So why are you skipping over the broken loop guard instead of fixing it ? Isn't it supposed to be a rule ?\" (R16) and \"Why the fuck are you asking be the question??? Are you not on fucking auto mode ????\" (R17): each of his rules is enforced by a check, and main is green.",
+  "real": "this repo's real ledger (.board/memory/ledger.md) read by test_em2_ledger_checks I1 and I8",
+  "rules": [
+   "AGENTS.md: run the affected suites before committing and all of them with --all before a push or merge; 0 failed",
+   "AGENTS.md: never overwrite a non-empty _dashboard with empty rows (not touched by this step)"
+  ],
+  "updated_at": "2026-12-04T12:28:13Z"
+ },
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
  "kind": "bug",
  "launched_at": "2026-12-04T12:25:43Z",
@@ -42,11 +108,12 @@
  "repo": "anlonlt/board",
  "runner": "claude-web",
  "session_id": "session_01AE1HGjKruDoYHr8qnZaCsA",
+ "started_at": "2026-12-04T12:27:59Z",
  "status": "in progress",
  "task": "Goal: `tests/test_em2_ledger_checks.py` fails on main at 965db236e, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_em2_ledger_checks.py",
  "train": "green-main",
- "updated_at": "2026-12-04T12:26:15Z",
+ "updated_at": "2026-12-04T12:28:20Z",
  "work_branch": "em5",
  "working_by": "owner"
 }

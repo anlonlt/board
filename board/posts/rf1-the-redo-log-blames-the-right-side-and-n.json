@@ -1,13 +1,103 @@
 {
- "body": "1. redo_fault: the board-down refusal is the kit's fault, not the part's. 2. Under /tmp the redo log wrote nothing and said nothing: detect a test board another way, say when a row is skipped. 3. Refused pushes no longer reach the log since 854a059d: log push redos where pushes now fail, or drop that cause.",
+ "body": "Reading the redo log code: fault table, the /tmp skip, the push path",
  "branch": "rf1",
+ "checkpoint": {
+  "at": "2026-12-04T12:27:22Z",
+  "branch": "rf1",
+  "pushed": false,
+  "sha": "072fb69c"
+ },
  "column": "info",
  "created_at": "2026-12-04T12:12:35Z",
+ "first_resume": {
+  "alarms": [],
+  "at": "2026-12-04T12:29:54Z",
+  "bytes": 13110
+ },
  "from": "orchestrator",
  "held": null,
  "held_prev_status": null,
+ "intent": {
+  "at": "2026-12-04T12:31:01Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a refusal because the board server is down or cannot be read (any of its wordings: \"cannot read the board\", \"the board server refused or failed\", \"board is down\", \"cannot start here\") is the kit's fault, and a refusal of the part's own (pieces still open, check failed) stays its own"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a real project copied under /tmp (its board, mirror and memory all under the temp dir) logs its redo rows like anywhere else"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a unit test whose temp board points at this repo still writes nothing into this repo's memory, and says on stderr that the row was skipped and why; `kit.py redo` prints the skip reason instead of a bare null"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a push refused at the end of a session (end_session's push to the branch or the trunk) is remembered, and the push that passes next writes one row with cause push"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": "git has no post-push hook; only the kit's own pushes are logged",
+    "outside": true,
+    "text": "a hand-typed `git push` refused by the remote: no kit code runs on a failed remote push (pre-push only runs before), so it is never logged"
+   },
+   {
+    "goal": true,
+    "id": "I6",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the CL89 dry-run sequence (done refused twice with the board-down text, then passed) run by a kit whose project root is under /tmp writes one row, blamed on the kit, and `redo show` lists it"
+   }
+  ],
+  "found": [
+   "the source is CL89's real_project (2026-12-04, Harmonize copy under /tmp): redo_fault() of \"cannot read the board: the board server refused or failed\" is `its own`: REDO_FAULT_RX's kit pattern has no board-outage wording",
+   "_redo_off() takes any board whose artifact dir or mirror is under the temp dir as a unit test's; a project copied to /tmp has both there (its mirror is next to it), so nothing was written and `kit.py redo` printed {\"redo\": null} with no reason",
+   "the same silent temp-dir rule is in record_refusal (the ledger): same bug, same fix applied there so the two never disagree",
+   "since 854a059d pre_push() returns 0 always, so landing.redo_push is only ever called with rc 0: refused never logged. The pushes that fail now are the kit's own: the stop hook's push (kit_stop.push) and end_session's push. The pre-push call also logged \"passed\" before the remote answered",
+   "a reviewer would ask: does a refusal of the part's own that only mentions the board (\"board write\" pieces) stay its own? test_stress_I1 checks own labels still win"
+  ],
+  "goal": "\"Every redo is logged with the right fault, nowhere silently skipped\" (train redo-log); the real-project run of CL89 on Harmonize: a board-down refusal blamed on the part, nothing logged under /tmp and nothing said, refused pushes never reach the log.",
+  "real": "here, the kit run as a process in a git copy of this repo under /tmp (test_I6, the Harmonize run's shape); on anlonlt/harmonize itself the orchestrator reruns it (real_project), this part never attaches a repo",
+  "rules": [
+   "AGENTS.md: run scripts/run_all_tests.py before committing (affected suites), --all before push/merge, 0 failed",
+   "AGENTS.md: kit/, scripts/, tests/ changes: mirror kit/ to .kit/ as the repo does (kit.py is the source in scripts/); no UI change here so DESIGN-PRINCIPLES does not bear"
+  ],
+  "updated_at": "2026-12-04T12:31:32Z"
+ },
  "kind": "bug",
  "launched_at": "2026-12-04T12:26:51Z",
+ "loop": {
+  "at": "2026-12-04T12:27:22Z",
+  "checkpoint": {
+   "branch": "rf1"
+  },
+  "decided_at": "2026-12-04T12:29:32Z",
+  "decision": "continue",
+  "evidence": [
+   "merge of the trunk at 11:45",
+   "merge of the trunk at 11:56",
+   "merge of the trunk at 12:07"
+  ],
+  "kind": "trunk chase",
+  "note": "",
+  "session": "f18d7ef4-4dfc-5ce2-b982-62f9bd179472",
+  "why": "the trunk merged into this branch 3 times in 22 min"
+ },
  "orchestrator": "session_01AE1HGm1uiR5tpEh1Di5UmY",
  "orchestrator_device": "web",
  "orchestrator_name": "session_01AE1HGm1uiR5tpEh1Di5UmY",
@@ -19,11 +109,12 @@
  "sources": [
   "real-project run of CL89 on anlonlt/harmonize, 2026-12-04"
  ],
+ "started_at": "2026-12-04T12:30:47Z",
  "status": "in progress",
  "task": "1. redo_fault: the board-down refusal is the kit's fault, not the part's. 2. Under /tmp the redo log wrote nothing and said nothing: detect a test board another way, say when a row is skipped. 3. Refused pushes no longer reach the log since 854a059d: log push redos where pushes now fail, or drop that cause.",
  "title": "The redo log blames the right side and never goes silent",
  "train": "redo-log",
- "updated_at": "2026-12-04T12:27:00Z",
+ "updated_at": "2026-12-04T12:31:32Z",
  "work_branch": "main",
  "working_by": "owner"
 }
