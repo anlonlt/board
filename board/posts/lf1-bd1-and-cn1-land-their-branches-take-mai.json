@@ -11,6 +11,53 @@
  },
  "from": "orchestrator",
  "heartbeat": "2026-12-04T18:57:02Z",
+ "intent": {
+  "at": "2026-12-04T18:57:25Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "after the land, the test runner keeps CN1's canary-first order AND main's recheck of pending suites, both in one run"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the generated files main deleted (map-added list, the French map page) stay deleted after CN1 lands"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "BD1's fix (reconcile and save never put back an old copy of the board) is on main after the land, with main's install and kit changes intact"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": "each branch is merged by hand; this step lands only these two",
+    "outside": true,
+    "text": "a third open branch with the same conflicts lands by itself later"
+   },
+   {
+    "goal": true,
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "main is green across every suite (--all) with both steps landed, on this repo itself"
+   }
+  ],
+  "found": [],
+  "goal": "\"BD1 and CN1 are complete but land refuses both: conflict with main ... keep both behaviours\"",
+  "real": "this repo's main after both lands, run_all_tests --all",
+  "rules": [],
+  "updated_at": "2026-12-04T18:57:25Z"
+ },
+ "intent_first_call": "2026-12-04T18:57:20Z",
  "kept_on_train": "lands BD1, already a step of this train; no new goal",
  "kind": "bug",
  "landed": "0218aeaccfaacfe187e4c5fd029574073f9762ac",
@@ -51,6 +98,6 @@
  "task": "BD1 (branch bd1) and CN1 (branch cn1) are complete but land refuses both: conflict with main. cn1: scripts/run_all_tests.py (CN1 canary_order vs the main-recheck pending loop now on main: keep both behaviours), .board/map-added.json and BOARD-CARTE.md (deleted on main: generated, keep deleted). bd1: .board/map/modules/*.json, install.py, scripts/kit.py, tests/test_cl39_web_multi.py, tests/test_install_present_runtimes.py, tests/test_unified_hooks.py.\n1. Merge origin/main into cn1, resolve, run the affected suites (run_all_tests.py), push cn1, then kit.py land cn1-every-batch-starts-with-a-canary-and-sto.\n2. The same for bd1, then kit.py land bd1-reconcile-and-save-never-put-back-an-old.",
  "title": "BD1 and CN1 land: their branches take main and land",
  "train": "board-data",
- "updated_at": "2026-12-04T18:57:02Z",
+ "updated_at": "2026-12-04T18:57:26Z",
  "working_by": "owner"
 }
