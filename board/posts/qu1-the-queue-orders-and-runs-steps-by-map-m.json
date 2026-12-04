@@ -157,6 +157,8 @@
   "updated_at": "2026-12-04T11:08:42Z"
  },
  "kind": "feature",
+ "landed": "9f95528515e78036c48d6517bc267b559079bc8b",
+ "landed_at": "2026-12-04T11:45:20Z",
  "launched_at": "2026-12-04T11:15:02Z",
  "not_checked": [
   "the concurrency cap per device: unchanged code (launch), not re-measured here",
@@ -187,7 +189,7 @@
  "task": "The queue orders and parallelises steps from the files their text names and the old map's areas (queue_facts, step_facts, config map.areas), not from MAP6's domain modules (.board/map/modules/<domain>.json) or the commands a step changes. Make step_facts read: the MAP6 modules whose anchors the step's files or text name (two open steps in one module run one after the other unless their anchors differ), the commands it adds or changes (two steps editing one command's code never run at once), and the shared ground the map marks (pipes, traps: hooks, landing, board data) which serialises. The concurrency cap per device stays. `kit.py queue` shows for each wait the module, command or pipe it shares. Tests: fixture modules where two steps on one anchor wait, two on different modules run together, and a hook-touching step runs alone.\n",
  "title": "The queue orders and runs steps by map modules, commands and shared ground",
  "train": "autonomy",
- "updated_at": "2026-12-04T11:30:31Z",
+ "updated_at": "2026-12-04T11:45:21Z",
  "verdict": "Done: the queue orders and parallelises steps by the map's module anchors, the commands they change and the marked shared ground (hooks, landing, board data), and every wait names what it shares.",
  "work_branch": "main",
  "working_by": "owner"
