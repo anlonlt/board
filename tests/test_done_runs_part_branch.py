@@ -97,6 +97,16 @@ class DoneRunsPartBranch(unittest.TestCase):
             self.assertEqual(c.execute("select doc_id from docs").fetchall(), [("cl81",)])
             c.close()
 
+    def test_a_landed_branch_has_nothing_to_continue(self):
+        """The owner, 2026-12-04: CL81 and CL67 were relaunched with nothing to do."""
+        git(self.r, "update-ref", "refs/remotes/origin/main", "main")
+        self.assertEqual(kit.nothing_to_continue({}, "cl99", root=self.r), "")           # not merged: work left
+        git(self.r, "merge", "-q", "--no-edit", "cl99")
+        git(self.r, "update-ref", "refs/remotes/origin/main", "main")
+        self.assertIn("already in", kit.nothing_to_continue({}, "cl99", root=self.r))
+        gone = {"artifacts": [{"path": "tests/test_gone.py"}]}
+        self.assertIn("none of its tests", kit.nothing_to_continue(gone, "other", root=self.r))
+
 
 if __name__ == "__main__":
     unittest.main()

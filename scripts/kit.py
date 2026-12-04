@@ -9261,6 +9261,27 @@ def relaunch_lines(pid, p, posts=None, unknown=False):
     return out
 
 
+def nothing_to_continue(post, branch, root=None):
+    """Why a stopped step has no work left, or "": its branch is already in the trunk with no commit of its own, or
+    every test file its post names is gone from the trunk (its code was replaced). The history is fetched whole first:
+    a shallow clone says a landed commit is not in the trunk (2026-12-04)."""
+    root = root or ROOT
+    trunk = "origin/" + ((_kit_config().get("kit") or {}).get("main_branch") or "main")
+    if _git(root, "rev-parse", "--is-shallow-repository", text=True).stdout.strip() == "true":
+        _git(root, "fetch", "-q", "--unshallow", "origin")
+    for ref in ("origin/" + branch, branch):
+        if branch and _git(root, "rev-parse", "--verify", "-q", ref + "^{commit}").returncode == 0:
+            if _git(root, "merge-base", "--is-ancestor", ref, trunk).returncode == 0:
+                return "its branch %s is already in %s (landed)" % (branch, trunk)
+            break
+    arts = post.get("artifacts") if isinstance(post.get("artifacts"), list) else []
+    tests = [str(a.get("path") if isinstance(a, dict) else a) for a in arts]
+    tests = [t for t in tests if t.startswith("tests/") and t.endswith(".py")]
+    if tests and all(_git(root, "cat-file", "-e", "%s:%s" % (trunk, t)).returncode != 0 for t in tests):
+        return "none of its tests is in %s any more (%s): its code was replaced" % (trunk, ", ".join(tests[:3]))
+    return ""
+
+
 def launch(pid, url=None, token=None, web=None, session_id=None, model=None, reset=False, gate=True, cli=None, post_file=None,
            take=False, anyway=None, cont=False, why=""):
     """`kit.py launch <post>`: the one way a part starts (CL13, CL17, R7). Writes status in progress, session_id, runner,
@@ -9327,6 +9348,10 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
         wait = waits_on_owner(pid, post)
         if wait:
             return dict(out, ok=False, error="%s waits on the owner (%s): answer that, then continue it" % (pid, wait))
+        gone = nothing_to_continue(post, branch)
+        if gone and not anyway:
+            return dict(out, ok=False, error="%s has nothing to continue: %s. Close or drop it instead (the owner, "
+                                             "2026-12-04: CL81 and CL67 were relaunched with nothing to do)" % (pid, gone))
         text += continue_text(post, branch)
         out["continued"] = True
     if (cont or take) and not session_id and post.get("launched_at") and not isinstance(given, dict):
