@@ -832,7 +832,7 @@ def receive(m, url=None, branch=None, token=None):
             raise ValueError("Not a board document: " + path)
         return obj
 
-    writes = []
+    writes, new_here = [], []
     for path in filter(None, paths.split("\0")):
         if not path.endswith(".json"):
             continue
@@ -867,8 +867,11 @@ def receive(m, url=None, branch=None, token=None):
         if local != old:
             raise Conflict("Divergent record: " + path)
         writes.append({"op": "set", "collection": coll, "doc_id": doc_id, "data": new, "if_version": d["version"]})
+        if local is None:
+            new_here.append(writes[-1])
 
     count = len(writes)
+    _mark_elsewhere([dict(w, new_here=True) for w in new_here])
     writes.append({"op": "set", "collection": "kit-receipts", "doc_id": receipt_key,
                    "data": {"sha": head}, "if_version": receipt["version"]})
     try:
@@ -1307,6 +1310,11 @@ def reconcile(m, url=None, token=None, branch=None, db_path=None, push=True):
             n_here += 1
             continue
         writes.append({"op": "set", "collection": coll, "doc_id": doc_id, "data": data, "if_version": d["version"]})
+        if local is None:
+            writes[-1]["new_here"] = True
+    _mark_elsewhere(writes)
+    for w in writes:
+        w.pop("new_here", None)
     # one document at a time: a write can touch another (a step post updates the trains card), so each is pinned to
     # the version read just before it; one that moved meanwhile is read again once
     for w in writes:
@@ -2161,6 +2169,28 @@ def _sent_path(coll, did):
     return os.path.join(_art_dir(), "sent", coll, did + ".json")
 
 
+ELSEWHERE = "elsewhere.json"
+
+
+def _elsewhere():
+    """BW1: the comments this copy took from git (the board server's reconcile every 15 s, a receive), never made here:
+    `artifact post` never sends them (LR1's reviewer sent the orchestrator's acted note as its own, 2026-12-04 08:26)."""
+    d = _read_json(os.path.join(_art_dir(), ELSEWHERE))
+    return set(d.get("comments") or []) if isinstance(d, dict) else set()
+
+
+def _mark_elsewhere(writes):
+    """BW1: the comments a git copy brings that this board did not have: another session wrote them."""
+    ids = [str(w.get("doc_id")) for w in writes if w.get("collection") == "comments" and w.get("new_here")]
+    if not ids or not artifact_url():
+        return
+    have = _elsewhere()
+    if set(ids) <= have:
+        return
+    os.makedirs(_art_dir(), exist_ok=True)
+    write_doc(os.path.join(_art_dir(), ELSEWHERE), {"comments": sorted(have | set(ids))})
+
+
 def _settled_base(coll, did, strip=lambda d: d):
     """The Artifact's copy as this session last knew it (what it read, or what it wrote and the reply confirmed)."""
     with contextlib.suppress(Conflict, OSError, ValueError):
@@ -2452,11 +2482,14 @@ def artifact_post(pid, url=None, token=None, again=False):
         calls.append(c)
         files.append(f)
     since = str(seen.get("since") or "")
+    elsewhere = _elsewhere()
     for row in (_board_request(url, "db/comments", token=token).get("docs") or []):
         cd, cid = row.get("data") or {}, str(row.get("id") or "")
         if cd.get("post_id") != pid or os.path.exists(_base_path("comments", cid)) or \
                 os.path.exists(_sent_path("comments", cid)) or _art_full("comments", cid) in seen["versions"]:
             continue
+        if cid in elsewhere or _art_full("comments", cid) in seen["refused"]:
+            continue                                   # BW1: another session's (it came through git), or refused once
         if not since or str(cd.get("created_at") or "") < since:
             continue                                   # older than this container's first read: not made here
         sent = _sent_path("comments", cid)
