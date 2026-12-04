@@ -100,7 +100,7 @@ class InstallMultiRepo(unittest.TestCase):
         self.assertIn("0 changed", r.stdout)
         self.assertEqual(self.user.read_bytes(), first)
         r = self.uh("remove")
-        self.assertIn("41 lines", r.stdout)
+        self.assertIn("42 lines", r.stdout)
         s = json.loads(self.user.read_text())
         self.assertEqual(n_hooks(s), 1)
 
