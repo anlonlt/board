@@ -1,0 +1,18 @@
+{
+ "body": "OF1's branch was cut from the orchestrator's branch, so it carries 3 commits of another step, and done refuses it. A clean copy (main plus OF1's one commit) needs a new branch name, of1-main, since rewriting of1 is a force push. Nothing else changes.\n\nAbout `of1-the-orchestrator-s-commands-do-not-fail`.",
+ "column": "question",
+ "created_at": "2026-12-04T13:36:54Z",
+ "deadline": "2026-12-04T15:36Z",
+ "default_option": "Yes, push it as of1-main",
+ "from": "orchestrator",
+ "kind": "question",
+ "needs": "access",
+ "options": [
+  "Yes, push it as of1-main",
+  "No, keep of1 and let the orchestrator land it"
+ ],
+ "priority": 1,
+ "status": "open",
+ "title": "OF1 is built and tested; may it move to a clean branch?",
+ "train": "board-writes"
+}
