@@ -16,11 +16,13 @@
  "planned_by": "orchestrator",
  "red_main_commit": "2e7c2d6aa5a99804b2c83108444e10cce0660550",
  "red_on_main": "tests/test_ls2_redo_jit.py",
+ "removed": true,
  "repo": "anlonlt/board",
- "status": "held: CU1 fixes this suite and is landing now (complete 18:51, done OK on its branch); it was filed from a main without CU1's ",
+ "result": "Dropped: tests/test_ls2_redo_jit.py is green again on 0218aeac.",
+ "status": "dropped",
  "task": "Goal: `tests/test_ls2_redo_jit.py` fails on main at 2e7c2d6aa, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_ls2_redo_jit.py",
  "train": "green-main",
- "updated_at": "2026-12-04T18:39:36Z",
+ "updated_at": "2026-12-04T18:53:43Z",
  "work_branch": "dy1"
 }
