@@ -13,7 +13,19 @@ you check before answering?" This hook is that check:
   - PostToolUse on Bash / run_command: a `kit.py resume` that ran stamps the session (.kit/run/brief/<session>).
     That includes a second resume of the session, which prints only what changed since its last one (M5): the delta
     is read against what this session already read, so it is as fresh as the whole one (`--full`).
-Everyone else (parts, the clerk, the owner's own sessions) is never refused. Exit 2 with the reason on stderr (Claude
+  - PreToolUse on Bash / run_command, every role: a `kit.py resume` cut by a pipe (head, tail, grep...) or redirected
+    away is refused only where the whole brief matters (RG2, the owner 2026-12-04: "it was only for truncated resumes
+    at the start of an orchestrator session or a hand-over, and it keeps getting in the way"): the session's first
+    resume (no stamp yet; a payload with no session id cannot tell, so it is always refused there) and its first
+    `resume --role orchestrator` (a takeover: stamp `<session>.orchestrator` not there yet). Later resumes may be piped.
+  - RG2, the owner 2026-12-04: "make the 15 minute rule ... actually useful": the clock is gone. A reply is refused only
+    when the board changed since this session's last resume: the hook runs that resume's delta itself (`kit.py resume
+    --role orchestrator --session <id>`, which saves what it read) and a refusal prints the delta, so the next try goes
+    through with no rerun. Nothing new: the reply goes. Never resumed: refused, as before. The delta cannot be read (a
+    timeout, no kit.py): the old clock rule decides (`kit.brief.max_age_min`).
+  - UserPromptSubmit, the orchestrator, a turn the owner typed: the same delta is put in the turn's context (nothing
+    when nothing changed), so a chat answer is made from a fresh board without a refusal.
+Everyone else (parts, the clerk, the owner's own sessions) is never refused a reply. Exit 2 with the reason on stderr (Claude
 Code), {"decision": "deny"} (agy).
 """
 import json
@@ -31,10 +43,15 @@ REPLY_CMD = re.compile(r"board_cli\.py\b[^\n;&|]*\breply\b")
 REPLY_WRITE = re.compile(r"board_cli\.py\b[^\n;&|]*\b(?:set|update|str-replace|batch)\b[^\n;&|]*reply[_-]to")
 BRIEF_CMD = re.compile(r"\bkit\.py\b[^\n;&|]*\bresume\b")
 # The owner, 2026-12-04: orchestrator 4 piped `kit.py resume` into `tail` and lost its first half (the steps to continue).
-# Resume is the whole brief: a resume cut by a pipe (head, tail, grep, sed, awk, cut) or redirected away is refused, for
-# every role.
+# A resume cut by a pipe (head, tail, grep, sed, awk, cut) or redirected away is refused where the whole brief matters:
+# the session's first resume and a takeover's first `--role orchestrator` one (RG2: `cut_resume_refused`).
 CUT_RESUME = re.compile(r"\bkit\.py(?:\s+--?\S+)*\s+resume\b(?:[^\n;&|]|[12]?>&[12])*(?:\|\s*(?:head|tail|grep|egrep|sed|awk|cut|less|more)\b|>\s*/dev/null)")
+ORCH_RESUME = re.compile(r"\bkit\.py\b[^\n;&|]*\bresume\b[^\n;&|]*--role(?:\s+|=)orchestrator\b")
+ORCH_SUFFIX = ".orchestrator"
 DEFAULT_MAX_AGE_MIN = 15
+DELTA_TIMEOUT_S = 18
+NOTHING_NEW = "Resume: nothing new since"
+CHANGED = "# Resume: what changed since"
 WAY = "python3 -I .kit/kit.py resume"
 
 
@@ -62,6 +79,63 @@ def brief_age_min(data):
         return (datetime.now(timezone.utc).timestamp() - os.path.getmtime(path)) / 60.0
     except OSError:
         return None
+
+
+def _stamped(data, suffix=""):
+    sid = sid_of(data)
+    return bool(sid) and os.path.isfile(os.path.join(stamp_dir(data), sid + suffix))
+
+
+def cut_resume_refused(data, cmd):
+    """RG2: a cut resume is refused only for the session's first resume (no stamp, or no session id to tell) and for
+    the first `resume --role orchestrator` of the session (a takeover); a later one may be piped."""
+    if not CUT_RESUME.search(cmd):
+        return False
+    if not _stamped(data):
+        return True
+    return bool(ORCH_RESUME.search(cmd)) and not _stamped(data, ORCH_SUFFIX)
+
+
+def kit_py(data):
+    root = project_dir(data)
+    for rel in ((".kit", "kit.py"), ("scripts", "kit.py")):
+        p = os.path.join(root, *rel)
+        if os.path.isfile(p):
+            return p
+    return ""
+
+
+def board_delta(data):
+    """RG2: ("same", "") nothing changed since this session's last resume; ("changed", text) the delta, now read (its
+    snapshot saved, so the session has seen it); ("unread", "") the session never resumed as orchestrator; (None, why)
+    the delta could not be read."""
+    sid, kp = sid_of(data), kit_py(data)
+    if not sid or not kp:
+        return None, "no session id" if not sid else "no kit.py"
+    import subprocess
+    env = dict(os.environ, KIT_ROLE="orchestrator")
+    try:
+        r = subprocess.run([sys.executable, "-I", kp, "resume", "--role", "orchestrator", "--session", sid],
+                           capture_output=True, text=True, timeout=DELTA_TIMEOUT_S, cwd=project_dir(data), env=env)
+    except (OSError, subprocess.SubprocessError) as e:
+        return None, type(e).__name__
+    out = r.stdout or ""
+    if r.returncode != 0:
+        return None, "resume exit %d" % r.returncode
+    if out.lstrip().startswith(NOTHING_NEW):
+        return "same", ""
+    if out.lstrip().startswith(CHANGED):
+        return "changed", out.strip()
+    return "unread", ""
+
+
+def stamp(data):
+    try:
+        os.makedirs(stamp_dir(data), exist_ok=True)
+        with open(os.path.join(stamp_dir(data), sid_of(data) or "last"), "w", encoding="utf-8") as fh:
+            fh.write(datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") + "\n")
+    except OSError:
+        pass
 
 
 def is_orchestrator(data):
@@ -139,30 +213,64 @@ def main():
             # below reads for such a payload: so a resume there unlocks the reply (CL28, O52's review)
             try:
                 os.makedirs(stamp_dir(data), exist_ok=True)
+                now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") + "\n"
                 with open(os.path.join(stamp_dir(data), sid_of(data) or "last"), "w", encoding="utf-8") as fh:
-                    fh.write(datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") + "\n")
+                    fh.write(now)
+                # RG2: a whole `--role orchestrator` resume marks the takeover read, so later ones may be piped
+                if sid_of(data) and ORCH_RESUME.search(cmd) and not CUT_RESUME.search(cmd):
+                    with open(os.path.join(stamp_dir(data), sid_of(data) + ORCH_SUFFIX), "w", encoding="utf-8") as fh:
+                        fh.write(now)
             except OSError:
                 pass
         if not claude:
             print("{}")
         return 0
+    if ev == "UserPromptSubmit":
+        return prompt_context(data)
     if ev and ev != "PreToolUse":
         return allow(claude)
     cmd = str(ti.get("CommandLine") or ti.get("command") or "")
-    if CUT_RESUME.search(cmd):
+    if cut_resume_refused(data, cmd):
         return refuse(claude, (
-            "NOT RUN: `kit.py resume` is read whole, never cut by head, tail, grep or a redirect (the owner, 2026-12-04: "
-            "a resume piped into tail lost the steps to continue). Run it alone: `%s` (add `--role <role>`)." % WAY))
+            "NOT RUN: the session's first `kit.py resume` (and a takeover's first `--role orchestrator` one) is read "
+            "whole, never cut by head, tail, grep or a redirect (the owner, 2026-12-04: a resume piped into tail lost the "
+            "steps to continue). Run it alone: `%s` (add `--role <role>`); later resumes may be piped." % WAY))
     if not is_reply(data) or not is_orchestrator(data):
         return allow(claude)
     age, cap = brief_age_min(data), max_age_min(data)
-    if age is not None and age <= cap:
-        return allow(claude)
+    if age is not None:
+        kind, text = board_delta(data)
+        if kind == "same":
+            return allow(claude)
+        if kind == "changed":
+            stamp(data)
+            return refuse(claude, (
+                "NOT SENT: the board changed since your last resume (the kit's guard, RG2). Here is what changed; it is "
+                "now read, so send the reply again, changed if this changes it:\n\n%s" % text[:6000]))
+        if kind is None and age <= cap:
+            return allow(claude)                    # the delta could not be read: the clock decides
     return refuse(claude, (
         "NOT SENT: you answer the owner only from a fresh read of the board (the kit's guard, CL28). Last read in this "
         "session: %s. Run `%s` first: every train's open steps from their posts, questions included, and the owner's "
         "unanswered comments. Then answer from it, and send this reply again."
         % ("never" if age is None else "%d min ago (more than %d)" % (age, cap), WAY)))
+
+
+def prompt_context(data):
+    """RG2: on a turn the owner typed, the orchestrator gets what changed on the board since its last resume."""
+    if not is_claude_payload(data) or not is_orchestrator(data) or brief_age_min(data) is None:
+        return 0
+    try:
+        import kit_say_it_once
+        if kit_say_it_once.not_typed(str(data.get("prompt") or "")):
+            return 0
+    except Exception:  # noqa: BLE001 - without the detector, every prompt counts
+        pass
+    kind, text = board_delta(data)
+    if kind == "changed":
+        stamp(data)
+        print("BOARD since your last resume (read for you, RG2; answer from it):\n%s" % text[:6000])
+    return 0
 
 
 if __name__ == "__main__":
