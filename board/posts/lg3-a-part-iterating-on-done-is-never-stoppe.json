@@ -1,6 +1,12 @@
 {
  "body": "Reading the loop guard and done's breaks refusal",
  "branch": "lg3",
+ "checkpoint": {
+  "at": "2026-12-04T17:55:14Z",
+  "branch": "lg3",
+  "pushed": true,
+  "sha": "f74a9b76"
+ },
  "column": "info",
  "created_at": "2026-12-04T13:34:13Z",
  "differs": "LG1: built the guard; LG3 stops it firing on normal done iterations and removes the breaks refusal every web part hits",
@@ -10,7 +16,7 @@
   "bytes": 15166
  },
  "from": "orchestrator",
- "heartbeat": "2026-12-04T13:35:19Z",
+ "heartbeat": "2026-12-04T17:55:14Z",
  "intent": {
   "at": "2026-12-04T13:37:54Z",
   "cases": [
@@ -121,7 +127,7 @@
  "task": "The owner, 2026-12-04: \"why is every single session running into a loop?\" Measured today: RF1, RG2, RED-EM2-3, GT2, SW2, EM6, BD2, MS1, RED-LR1-3, SW3, RED-BOARD-TOKEN all stopped on loops. Two causes, both the kit's:\n1. The loop guard's \"refused again\" stops a part after 3 done refusals \"for changing reasons\", even when the part edited code between each and each refusal was a new item. That is done working as designed, not a loop. Fix: a done refusal counts toward a loop only when the same refusal item comes back after an edit that was meant to fix it; changing items with edits between never stop the part.\n2. done refuses \"breaks: <part> is in this checkout with no merge commit of its own, write revert <the commit it started from>\" on nearly every web part. The kit knows the start commit (launch records it): done computes `breaks` itself and never asks.\n3. The false trunk chase (other branches' merges on a stale origin/main) is fixed on main (011fa3b1); its test stays.\nTests: replay today's real loop records (.kit/run/loop, the posts' loop evidence): RF1/SW2/GT2/EM6/MS1 sequences raise no loop; the same refusal after a fixing edit still does. A web part with no merge commit gets breaks filled from its launch commit.\n",
  "title": "A part iterating on done is never stopped as a loop, and done fills its own breaks",
  "train": "no-loops",
- "updated_at": "2026-12-04T13:38:07Z",
+ "updated_at": "2026-12-04T17:55:14Z",
  "work_branch": "orch6",
  "working_by": "owner"
 }
