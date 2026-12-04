@@ -62,13 +62,25 @@
    "by": "map6-the-map-is-one-whole-made-of-domain-modu"
   },
   {
-   "ask": "BW1: a board write refused because another role wrote the post is retried once, pinned to the version the refusal names, with no re-read; a session never sends a comment it did not write (one that came through git, or one already refused)",
+   "ask": "BW1: a board write refused because another role wrote the post is retried once, pinned to the version the refusal names, with no re-read; a session never sends a comment it did not write (one that came through git, or one already refused); OF1: the orchestrator's own fields (loop decision, claim, hold) go as one fresh read and a narrow update pinned to it, a bare `kit.py loop` only reads, its resume opens with the hooks' limits",
    "read": [
     "kit/hooks/kit_board_guard.py::refused_next",
     "scripts/kit.py::_elsewhere",
     "scripts/kit.py::_mark_elsewhere",
     "scripts/kit.py::artifact_post",
-    "test:tests/test_bw1_role_writes.py::RoleWrites"
+    "test:tests/test_bw1_role_writes.py::RoleWrites",
+    "scripts/kit.py::artifact_fields",
+    "scripts/kit.py::_owner_write",
+    "scripts/kit.py::loop_decide",
+    "scripts/kit.py::hold",
+    "scripts/kit.py::claim_many",
+    "test:tests/test_of1_orchestrator_writes.py::OrchestratorWrites",
+    "scripts/kit.py::loop_read",
+    "cmd:kit.py loop",
+    "kit/hooks/kit_loop.py::stop_line",
+    "scripts/kit.py::hook_limits_line",
+    "test:tests/test_of1_orchestrator_writes.py::BareLoop",
+    "test:tests/test_of1_orchestrator_writes.py::LimitsLine"
    ],
    "by": "bw1-each-role-writes-only-its-own-fields-a-q"
   },
@@ -89,30 +101,6 @@
     "test:tests/test_sw1_switches.py"
    ],
    "by": "sw1-switched-behaviours-reach-every-text-hoo"
-  },
-  {
-   "ask": "OF1: the orchestrator's own fields on a part's post (loop decision, claim, hold, hand-over) are never refused for a stale version: one fresh read, then an update of only those fields pinned to it",
-   "read": [
-    "scripts/kit.py::artifact_fields",
-    "scripts/kit.py::_owner_write",
-    "scripts/kit.py::loop_decide",
-    "scripts/kit.py::hold",
-    "scripts/kit.py::claim_many",
-    "test:tests/test_of1_orchestrator_writes.py::OrchestratorWrites"
-   ],
-   "by": "of1-the-orchestrator-s-commands-do-not-fail"
-  },
-  {
-   "ask": "OF1: `kit.py loop <post>` alone only reads (a part records with --kind, the orchestrator decides with --decide); the orchestrator's resume opens with the hooks' limits in one line",
-   "read": [
-    "scripts/kit.py::loop_read",
-    "cmd:kit.py loop",
-    "kit/hooks/kit_loop.py::stop_line",
-    "scripts/kit.py::hook_limits_line",
-    "test:tests/test_of1_orchestrator_writes.py::BareLoop",
-    "test:tests/test_of1_orchestrator_writes.py::LimitsLine"
-   ],
-   "by": "of1-the-orchestrator-s-commands-do-not-fail"
   }
  ],
  "pipes": [
@@ -165,18 +153,6 @@
    "cause": "the server dies without a word (killed); nothing started it again until a session spent a tool call on it",
    "guard": "test:tests/test_bw1_board_up.py::BoardUp",
    "by": "bw1-each-role-writes-only-its-own-fields-a-q"
-  },
-  {
-   "symptom": "the orchestrator's loop decisions, claims and holds refused for a stale version (6 times in 25 minutes, orchestrator 6, 2026-12-04)",
-   "cause": "they went as `artifact post`: the post's whole delta pinned to the local copy's version, minutes old while 18 parts write their posts",
-   "guard": "test:tests/test_of1_orchestrator_writes.py::OrchestratorWrites",
-   "by": "of1-the-orchestrator-s-commands-do-not-fail"
-  },
-  {
-   "symptom": "false loops recorded on parts' posts (4, orchestrator 6)",
-   "cause": "a bare `kit.py loop <post>` recorded one; the hook's stop line told parts to run it bare",
-   "guard": "test:tests/test_of1_orchestrator_writes.py::BareLoop",
-   "by": "of1-the-orchestrator-s-commands-do-not-fail"
   }
  ],
  "known_false": [
