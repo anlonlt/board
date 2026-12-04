@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T13:10:01Z",
+ "created_at": "2026-12-04T13:10:32Z",
  "rows": [
   {
    "at": 14,
@@ -312,7 +312,7 @@
    "name": "Board writes",
    "note": "Next: Every Artifact write the kit prints has its db_write fallback",
    "post": "dw1-every-artifact-write-the-kit-prints-has",
-   "state": "ready",
+   "state": "running",
    "steps": [
     "Each role writes only its own fields: a queue merged by a zero-token script, or field m...",
     "claim takes several posts and prints one batch: one read, one write",
@@ -469,5 +469,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-04T13:10:01Z"
+ "updated_at": "2026-12-04T13:10:32Z"
 }
