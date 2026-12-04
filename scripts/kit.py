@@ -6750,7 +6750,7 @@ def _module_index(tree):
 
 def reach_map(old, new, changed, said):
     """(3) A new public function in a file a map module names is anchored by a module, or the step said `map: none: <why>`."""
-    if re.search(r"map:\s*none:\s*\S", said or ""):
+    if re.search(r"map:\s*none:\s*\w", said or ""):
         return []
     mods = _module_index(new)
     if not mods:
@@ -6761,8 +6761,9 @@ def reach_map(old, new, changed, said):
         if not f.endswith(".py") or "/tests/" in "/" + f or os.path.basename(f).startswith("test_"):
             continue
         doms = sorted(m for m, (files, _) in mods.items() if f in files)
-        if not doms:
-            continue
+        if not doms or (f.startswith(".kit/") and any(
+                g != f and os.path.basename(g) == os.path.basename(f) and new.read(g) == new.read(f) for g in changed)):
+            continue                                             # an installed copy (.kit/kit.py) goes with its source
         for name in sorted(_public_defs(new.read(f)) - _public_defs(old.read(f))):
             if (f, name) not in anchored:
                 errs.append("map: %s gains %s(), anchored by no module: add `%s::%s` to an entry of %s, or record "
@@ -6965,7 +6966,7 @@ def check_reach(root, base=None, head=None, post=None):
         e, n = reach_platforms(old, new, changed, kit_py, hook_py, probes)
         errs += e
         notes += n
-    said = json.dumps(post or {}, ensure_ascii=False) + "\n" + (_rgit(root, "log", "--format=%B", "%s..%s" % (base, head or "HEAD")) or "")
+    said = "\n".join(str(v) for v in (post or {}).values() if isinstance(v, str)) + "\n" + (_rgit(root, "log", "--format=%B", "%s..%s" % (base, head or "HEAD")) or "")
     errs += reach_map(old, new, changed, said)
     if kit_py and kit_py in changed and not probes:
         probes.update(old=_reach_probe(old, kit_py, None), new=_reach_probe(new, kit_py, None))

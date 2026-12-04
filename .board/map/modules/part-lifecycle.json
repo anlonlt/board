@@ -29,7 +29,8 @@
   "tests/test_intent_first.py",
   "tests/test_intent_run.py",
   "tests/test_launch.py",
-  "tests/test_post_gate.py"
+  "tests/test_post_gate.py",
+  "tests/test_sw2_reach.py"
  ],
  "entries": [
   {
@@ -111,6 +112,22 @@
     "scripts/kit.py::parse_intent"
    ],
    "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  },
+  {
+   "ask": "SW2: done refuses a change that does not reach what states or routes it: a command in COMMANDS and no guide naming a removed one, a platform rule in the capability matrix, a new public function in its map module (or `map: none: <why>`), a config key's one default in install.py and the guides",
+   "read": [
+    "scripts/kit.py::check_reach",
+    "scripts/kit.py::reach_commands",
+    "scripts/kit.py::parser_commands_src",
+    "scripts/kit.py::named_missing_commands",
+    "scripts/kit.py::reach_platforms",
+    "scripts/kit.py::reach_map",
+    "scripts/kit.py::reach_config",
+    "scripts/kit.py::config_reads",
+    "text:scripts/kit.py::check_reach(root, post=p)",
+    "test:tests/test_sw2_reach.py"
+   ],
+   "by": "sw2-a-part-s-change-reaches-the-commands-ind"
   }
  ],
  "pipes": [
@@ -179,6 +196,18 @@
    "to": "test:tests/test_g1_goal_real.py",
    "kind": "proved-by",
    "check": "text:tests/test_g1_goal_real.py::goal_test("
+  },
+  {
+   "from": "scripts/kit.py::done",
+   "to": "scripts/kit.py::check_reach",
+   "kind": "enforced-by",
+   "check": "text:scripts/kit.py::check_reach(root, post=p)"
+  },
+  {
+   "from": "scripts/kit.py::check_reach",
+   "to": "test:tests/test_sw2_reach.py",
+   "kind": "proved-by",
+   "check": "text:tests/test_sw2_reach.py::kit.check_reach("
   }
  ],
  "traps": [
@@ -187,6 +216,12 @@
    "cause": "done applied no break: a check that cannot fail proves nothing",
    "guard": "test:tests/test_intent_run.py",
    "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  },
+  {
+   "symptom": "a guide, template or hook message names a kit.py command or a config default that no longer exists",
+   "cause": "the step changed the parser or the default and nothing tied its diff to the texts (CL91 left artifact push/pull in README and the guard hook)",
+   "guard": "test:tests/test_sw2_reach.py",
+   "by": "sw2-a-part-s-change-reaches-the-commands-ind"
   }
  ],
  "known_false": [

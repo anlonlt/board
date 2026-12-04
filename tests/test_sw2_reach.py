@@ -112,7 +112,8 @@ class Fixture(unittest.TestCase):
 
     def edit(self, rel, old, new):
         p = os.path.join(self.d, rel)
-        txt = open(p).read()
+        with open(p) as fh:
+            txt = fh.read()
         self.assertIn(old, txt, rel)
         self.write(rel, txt.replace(old, new, 1))
 
@@ -168,7 +169,8 @@ class I1Commands(Fixture):
         sys.path.insert(0, os.path.join(ROOT, "tests"))
         import test_sw1_switches as sw1  # noqa: E402
         live = sw1.parser_commands()
-        static = kit.parser_commands_src(open(os.path.join(ROOT, "scripts", "kit.py")).read())
+        with open(os.path.join(ROOT, "scripts", "kit.py")) as fh:
+            static = kit.parser_commands_src(fh.read())
         self.assertEqual(set(static), set(live))
         for c, acts in live.items():
             self.assertEqual(sorted(static.get(c) or []), sorted(acts or []), c)
