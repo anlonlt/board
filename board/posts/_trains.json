@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T13:22:41Z",
+ "created_at": "2026-12-04T13:23:26Z",
  "rows": [
   {
    "also": [],
@@ -2707,9 +2707,10 @@
    "parent": "P-green-main",
    "part": "RED-CB1-CLAIM-BATCH",
    "post": "red-cb1-clai-red-on-main-tests-test-cb1-claim-batch-p",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
+   "prompt": "docs/prompts/red-cb1-clai-red-on-main-tests-test-cb1-claim-batch-p.md",
+   "runner": "claude-web",
+   "session": "pending: create_session (board-red-cb1-claim-batch)",
+   "state": "running",
    "store": []
   },
   {
@@ -2725,5 +2726,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T13:22:41Z"
+ "updated_at": "2026-12-04T13:23:26Z"
 }
