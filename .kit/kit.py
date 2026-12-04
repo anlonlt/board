@@ -9031,12 +9031,58 @@ def red_step(suite, main="", train=None, db_path=None, posts=None):
     return dict(r, suite=suite)
 
 
-def red_main_lines(posts):
-    """CL85: the open red-on-main steps, for the top of the orchestrator's resume (before any train)."""
+RED_NOTES_REF = "kit-tests"      # run_all_tests.py's NOTES_REF: what passed on a commit (a full run, a recheck on main)
+
+
+def _main_green(root=None):
+    """RM1: (origin/<trunk>'s commit, the suites noted as passed on it), or ("", set()). Local only: no fetch."""
+    root = root or ROOT
+    trunk = str((_kit_config().get("kit") or {}).get("main_branch") or "main")
+    try:
+        sha = subprocess.run(["git", "-C", root, "rev-parse", "-q", "--verify", "origin/%s^{commit}" % trunk],
+                             capture_output=True, text=True, timeout=10).stdout.strip()
+        if not sha:
+            return "", set()
+        r = subprocess.run(["git", "-C", root, "notes", "--ref", RED_NOTES_REF, "show", sha], capture_output=True, text=True, timeout=10)
+        d = json.loads(r.stdout) if r.returncode == 0 and r.stdout.strip() else {}
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return "", set()
+    return sha, set((d.get("passed") or {}) if isinstance(d, dict) else {})
+
+
+def red_close_green(posts, suites=None, sha="", root=None):
+    """RM1: the open red-on-main steps whose suite passed on main close themselves (the owner, 2026-12-04: tests/
+    test_cl16_board_in_git.py filed four red steps in a day, and two were dropped by hand once green again).
+    `suites`: the ones seen passing on `sha`; None: what origin/<trunk>'s commit has noted as passed. Each closed post
+    is updated in `posts` too, so the rest of a resume reads it closed. Returns [(post id, suite)]."""
+    if suites is None:
+        sha, suites = _main_green(root)
+    suites, closed = set(suites or ()), []
+    for pid, suite, p in red_steps(posts):
+        if suite not in suites:
+            continue
+        fields = {"removed": True, "status": "dropped",
+                  "result": "Closed by itself: %s passed on main%s (RM1)." % (suite, (" at %s" % sha[:9]) if sha else "")}
+        if _board_write("update", "posts", pid, fields):
+            p.update(fields)
+            closed.append((pid, suite))
+    return closed
+
+
+def red_main_lines(posts, close=True):
+    """CL85: the open red-on-main steps, for the top of the orchestrator's resume (before any train). RM1: a step whose
+    suite has passed on main since closes itself first, said in one line."""
+    try:
+        closed = red_close_green(posts) if close else []
+    except Exception:  # noqa: BLE001  never lose the resume over it
+        closed = []
     rows = red_steps(posts)
-    if not rows:
+    if not rows and not closed:
         return []
     out = ["", "## Red on main (fix these first: every part meets them)"]
+    out += ["- closed by itself: `%s` %s passed on main" % (pid, suite) for pid, suite in closed]
+    if not rows:
+        return out
     for pid, suite, p in rows:
         st = str(p.get("status") or "planned")
         out.append("- `%s` %s: %s (%s)" % (pid, p.get("part") or pid, suite, st))
@@ -9059,6 +9105,9 @@ def step_start(pid):
     return {"post": pid, "ok": _board_write("update", "posts", pid, {"status": "in progress"})}
 
 
+SUITE_RECHECK_S = 1800     # step drop's recheck of a red suite: run_all_tests' own cap for one suite alone
+
+
 def _suite_green(suite, root=None):
     """True when run_all_tests says this one suite passes here (it reuses its record of suites that passed on these
     very files, so a green suite costs seconds)."""
@@ -9067,21 +9116,25 @@ def _suite_green(suite, root=None):
     if not name:
         return False
     r = subprocess.run([sys.executable, os.path.join(root, "scripts", "run_all_tests.py"), name], cwd=root,
-                       capture_output=True, text=True, timeout=1800)
+                       capture_output=True, text=True, timeout=SUITE_RECHECK_S)
     return r.returncode == 0 and " 0 failed" in (r.stdout or "")
 
 
-def step_drop(pid, db_path=None, root=None):
+def step_drop(pid, db_path=None, root=None, say=None):
     p = _all_posts(db_path).get(pid) or {}
     suite = str(p.get("red_on_main") or "").strip()
     if suite and str(p.get("status") or "").lower() not in _CLOSED:
         # the owner, 2026-12-04: an open post is read at every resume; a red-on-main step whose suite is green again
         # has nothing left to do, whoever started it
+        # RM1: the recheck can take as long as the suite (up to 1800 s): said first, so it does not look hung
+        head = _git(root or ROOT, "rev-parse", "--short", "HEAD", text=True).stdout.strip()
+        say = say or (lambda m: print(m, file=sys.stderr, flush=True))
+        say("step drop: rechecking %s: running it on %s here (up to %d s; it is working, not hung)..." % (
+            suite, head or "this checkout", SUITE_RECHECK_S))
         if not _suite_green(suite, root):
             return {"post": pid, "ok": False, "why": "kept: %s is not green here yet" % suite}
         return {"post": pid, "ok": _board_write("update", "posts", pid, {
-            "removed": True, "status": "dropped", "result": "Dropped: %s is green again on %s." % (
-                suite, _git(root or ROOT, "rev-parse", "--short", "HEAD", text=True).stdout.strip())})}
+            "removed": True, "status": "dropped", "result": "Dropped: %s is green again on %s." % (suite, head)})}
     st = str(p.get("status") or "")
     unstarted = st == "planned" or (st.startswith("held") and str(p.get("held_prev_status") or "") == "planned")
     if not unstarted or p.get("session_id"):        # a held step that never ran is dropped like a planned one
@@ -14077,8 +14130,9 @@ def main(argv=None):
     s.add_argument("--all", action="store_true", help="G1: the owner's \"merge everything\": every step that may land, each "
                    "one without its real run named on the board first (needs --said)")
     s.add_argument("--said", default="", help="G1: his words that asked to merge everything")
-    s = sp.add_parser("red", help="CL85: a suite red on main as one planned damage step"); s.add_argument("suite", nargs="?", default="")
+    s = sp.add_parser("red", help="CL85: a suite red on main as one planned damage step"); s.add_argument("suite", nargs="*", default=[])
     s.add_argument("--main", default=""); s.add_argument("--train", default=None); s.add_argument("--list", action="store_true")
+    s.add_argument("--green", action="store_true", help="RM1: these suites passed on main (--main): their open red steps close")
     s.add_argument("--db", default=None)
     s = sp.add_parser("reviewed", help="a review's verdict, with the commit it read (CL71)"); s.add_argument("post")
     s.add_argument("verdict", choices=("continue", "redirect", "stop")); s.add_argument("--review-id", required=True)
@@ -14670,7 +14724,11 @@ def main(argv=None):
             rows = red_steps(_all_posts(a.db))
             print("\n".join("%s %s" % (pid, suite) for pid, suite, _ in rows) or "no suite red on main on the board")
             return 0
-        r = red_step(a.suite, a.main, a.train, db_path=a.db)
+        if a.green:
+            closed = red_close_green(_all_posts(a.db), a.suite, a.main)
+            print("\n".join("red on main: closed %s (%s passed on main)" % c for c in closed) or "red on main: no open step for these")
+            return 0
+        r = red_step(a.suite[0] if a.suite else "", a.main, a.train, db_path=a.db)
         if r.get("error"):
             print("red on main: step NOT recorded: %s" % r["error"])
             return 1

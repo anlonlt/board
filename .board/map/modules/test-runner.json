@@ -14,7 +14,8 @@
   "scripts/run_all_tests.py",
   "tests/fixtures/*",
   "tests/test_cl85_red_on_main.py",
-  "tests/test_resume_attached_boards.py"
+  "tests/test_resume_attached_boards.py",
+  "tests/test_rm1_red_confirmed.py"
  ],
  "entries": [
   {
@@ -67,6 +68,19 @@
     "scripts/kit.py::_runtime_label"
    ],
    "by": "red-resume-a-red-on-main-tests-test-resume-attached-b"
+  },
+  {
+   "ask": "RM1: a flaky suite filed a red-on-main step (cl16 four times in a day); a red is confirmed only when it fails twice on main, each run alone (no other suite running), in a clean worktree of origin/<trunk> fetched first, with none of the part's session variables; an open red step whose suite passed on main closes itself (at the orchestrator's resume from main's run record, or at the end of a run that saw it pass on main); step drop says it is running the suite first",
+   "read": [
+    "scripts/run_all_tests.py::MainCheck",
+    "scripts/run_all_tests.py::main_env",
+    "scripts/run_all_tests.py::note_green",
+    "scripts/run_all_tests.py::close_red",
+    "scripts/kit.py::red_close_green",
+    "scripts/kit.py::step_drop",
+    "test:tests/test_rm1_red_confirmed.py"
+   ],
+   "by": "rm1-a-red-on-main-is-confirmed-on-a-clean-ma"
   }
  ],
  "pipes": [
@@ -111,6 +125,20 @@
    "to": "test:tests/test_em2_ledger_checks.py",
    "kind": "proved-by",
    "check": "text:tests/test_em2_ledger_checks.py::suite_limit"
+  },
+  {
+   "from": "scripts/run_all_tests.py::close_red",
+   "to": "scripts/kit.py::red_close_green",
+   "kind": "calls",
+   "check": "test:tests/test_rm1_red_confirmed.py::Confirmed.test_I5_a_run_on_mains_own_commit_closes_red_steps_for_what_passed",
+   "by": "rm1-a-red-on-main-is-confirmed-on-a-clean-ma"
+  },
+  {
+   "from": "scripts/run_all_tests.py::note_green",
+   "to": "scripts/kit.py::_main_green",
+   "kind": "reads",
+   "check": "test:tests/test_rm1_red_confirmed.py::ClosesItself.test_I5_resume_closes_the_red_step_whose_suite_passed_on_main",
+   "by": "rm1-a-red-on-main-is-confirmed-on-a-clean-ma"
   }
  ],
  "traps": [
@@ -119,6 +147,12 @@
    "cause": "_runtime_label reads CLAUDE_CODE_REMOTE and CLAUDECODE before KIT_CLI, so the host's own markers win",
    "guard": "test:tests/test_resume_attached_boards.py::SuiteIsHermeticOnAnyHost.test_stress_I1_agy_line_with_every_other_runtime_marker_set",
    "by": "red-resume-a-red-on-main-tests-test-resume-attached-b"
+  },
+  {
+   "symptom": "a red-on-main step is filed for a suite that is green on main hours later",
+   "cause": "the main recheck ran once, beside other suites, in the part's environment: a slow suite flaked",
+   "guard": "test:tests/test_rm1_red_confirmed.py::Confirmed.test_I1_a_flake_on_main_files_no_red_step",
+   "by": "rm1-a-red-on-main-is-confirmed-on-a-clean-ma"
   }
  ],
  "known_false": []

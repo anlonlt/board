@@ -39,11 +39,14 @@ class Confirmed(Repo):
         self.aux = Path(tempfile.mkdtemp(prefix="aux-rm1-"))
         self.addCleanup(lambda: __import__("shutil").rmtree(self.aux, True))
 
+    def all_calls(self):
+        return self.calls.read_text().splitlines() if self.calls.exists() else []
+
     def steps(self):
-        return [c for c in self.red_calls() if not c.startswith("red --green")]
+        return [c for c in self.all_calls() if not c.startswith("red --green")]
 
     def greens(self):
-        return [c for c in self.red_calls() if c.startswith("red --green")]
+        return [c for c in self.all_calls() if c.startswith("red --green")]
 
     def main_with_b(self, line):
         self.suite("b", line)
@@ -92,7 +95,7 @@ class Confirmed(Repo):
         self.suite("c", self._slow(flags / "c.on"))
         main = self.main_with_b(self._seen(flags, seen))
         self.branch_breaks_b()
-        r = self.run_("--main", main, "-j", "2", "--keep-going")
+        r = self.run_("--main", main, "-j", "3", "--keep-going")   # a, b and c start together
         self.assertIn("[WAIT] tests/test_b.py", r.stdout, "b failed while c ran: its recheck waits")
         lines = seen.read_text().splitlines()
         self.assertEqual(lines, ["|", "|"], "both reruns on main saw no other suite running: %r" % lines)
@@ -230,7 +233,8 @@ class ClosesItself(unittest.TestCase):
         self.assertTrue(self.posts["red-b"].get("removed"))
         self.assertEqual([w[2] for w in self.writes], ["red-b"])
         self.assertTrue(any("`red-c`" in x for x in lines), "still red: listed, kept open")
-        self.assertEqual(kit.red_main_lines(self.posts), [l for l in kit.red_main_lines(self.posts)], "a second resume writes nothing new")
+        again = kit.red_main_lines(self.posts)
+        self.assertFalse(any("closed by itself" in x for x in again), "a second resume closes nothing new")
         self.assertEqual(len(self.writes), 1)
 
     def test_stress_I5_a_pass_noted_on_an_older_commit_or_a_lookalike_suite_closes_nothing(self):

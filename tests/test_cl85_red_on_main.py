@@ -78,7 +78,8 @@ class Repo(unittest.TestCase):
                               capture_output=True, text=True, env=env, timeout=240)
 
     def red_calls(self):
-        return self.calls.read_text().splitlines() if self.calls.exists() else []
+        # RM1: `red --green` (a suite seen passing on main closes its red step) is no step asked for
+        return [c for c in (self.calls.read_text().splitlines() if self.calls.exists() else []) if not c.startswith("red --green")]
 
 
 class RedOnMain(Repo):
