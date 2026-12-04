@@ -158,6 +158,8 @@
   "updated_at": "2026-12-04T11:08:42Z"
  },
  "kind": "feature",
+ "landed": "77a855df854cda06528346c2addb0ae121b732a5",
+ "landed_at": "2026-12-04T11:43:54Z",
  "launched_at": "2026-12-04T11:15:02Z",
  "not_checked": [
   "the concurrency cap per device: unchanged code (launch), not re-measured here",
