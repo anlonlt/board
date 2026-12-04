@@ -35,13 +35,15 @@
  },
  "from": "orchestrator",
  "goal_test": {
-  "at": "2026-12-04T13:10:41Z",
+  "at": "2026-12-04T13:11:10Z",
   "cases": {
    "I7": {
     "fixtures": [],
-    "pass": false,
+    "pass": true,
     "ran": 1,
-    "real": [],
+    "real": [
+     "README.md"
+    ],
     "tests": [
      "I7Goal.test_I7_cl91_on_the_real_history_is_refused_naming_the_texts_it_left"
     ],
@@ -49,8 +51,8 @@
     "why": "its tests read no real data, only nothing at all: a goal test runs on the live board, this repo's own files, Harmonize or the French repo, never only a fixture the step built (it ran git -C /home/user/board cat-file -e 0ac01d8ae7cd571c64b0006b02e41ba2b286db64^{commit}; git -C /home/user/board cat-file -e 0ac01d8ae7cd571c64b0006b02e41ba2b286db64^: a test that reads the data in another process is not seen; read it in the test itself)"
    }
   },
-  "commit": "fa7c6e2d",
-  "pass": false
+  "commit": "131da54a",
+  "pass": true
  },
  "handoff": "- `kit.check_reach(root, base=None, head=None, post=None)` -> (errors, notes): the four rules on base..head (head None: the working tree); done calls it after check_map\n- `kit.named_missing_commands(text, cap)` and `kit.parser_commands_src(src)` are the one scan of commands; tests/test_sw1_switches.py reads texts with them\n- a step adding a public function to a file a module names: anchor it, or write `map: none: <why>` in the post or a commit message\n- a new `kit.*` config key: its default goes in install.py DEFAULT_KIT",
  "held": null,
@@ -187,7 +189,7 @@
  "task": "A part's change must reach everything that states or routes it, checked by done, not by memory. Today done only checks that the map's anchors in the modules a step touched still resolve. Add to done, on the step's diff against the trunk: (1) a command added, renamed or removed in kit.py's argparse is in the COMMANDS index (kit.py commands) and no guide, template, skill or hook message names a command that no longer exists; (2) a change to a platform's abilities (PLATFORM_RULES, CAPABILITY_AXES, a runtime's hooks or tools) updates the capability matrix rows it feeds; (3) a file whose functions a map module anchors, or a new public function in a module's domain, has the module updated (new anchor, or a recorded `map: none: <why>`); (4) a config key the diff adds or whose values it changes has its default in one place and the guides that name it updated. Each a refusal with the exact file to update. Tests: one fixture diff per rule that done refuses, and a clean diff it accepts. Build after SW1 (it fixes today's stale texts; this stops new ones).\n",
  "title": "A part's change reaches the commands index, guides, capability matrix and map module, checked by done",
  "train": "no-sleeping-work",
- "updated_at": "2026-12-04T13:11:07Z",
+ "updated_at": "2026-12-04T13:11:15Z",
  "verdict": "Done now reads each step's diff against the trunk and refuses a change that leaves a command, a platform row, a new function or a config default unstated where it should be, naming the file to update.",
  "work_branch": "main",
  "working_by": "owner"
