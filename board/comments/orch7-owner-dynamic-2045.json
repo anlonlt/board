@@ -1,0 +1,7 @@
+{
+ "author": "orchestrator 7",
+ "created_at": "2026-12-04T20:45:00Z",
+ "post_id": "dy1-features-hold-on-growing-real-data-resum",
+ "session_id": "session_01AE1HGk8DwxJjE5M23KmP6t",
+ "text": "The owner, 2026-12-04 20:45 (chat): \"Why is there still red on main? Wasn't the whole point to literally make the live board data tests dynamic?\" Finding: CU1 fixed five live-data suites one by one; no rule covers the others. RED-LG3-2: tests/test_lg3_done_iterations.py I6 passes (10/10) in a checkout with a board copy and fails in one without (\"no local copy of the live board here\"). Next part, right after LF1: DY1 makes every live-data test dynamic (reads the board copy there is, never fails on missing or grown data) and adds a check that fails on any test that hard-codes live data; RED-LG3-2 folds into it."
+}
