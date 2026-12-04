@@ -249,12 +249,19 @@ class SuiteIsHermeticOnAnyHost(unittest.TestCase):
         dbp = os.path.join(ROOT, ".kit", "board_data", "board.db")
         if not os.path.isfile(dbp):
             self.skipTest("no local board here")
-        con = sqlite3.connect("file:%s?mode=ro" % dbp, uri=True)
-        try:
-            row = con.execute("SELECT data FROM docs WHERE doc_id = ? AND collection LIKE '%posts'",
-                              ("red-resume-a-red-on-main-tests-test-resume-attached-b",)).fetchone()
-        finally:
-            con.close()
+        row = None
+        # read-only, and when the copy has no writable WAL side files (a clean copy of the branch), as an immutable file
+        for mode in ("mode=ro", "mode=ro&immutable=1"):
+            try:
+                con = sqlite3.connect("file:%s?%s" % (dbp, mode), uri=True)
+                try:
+                    row = con.execute("SELECT data FROM docs WHERE doc_id = ? AND collection LIKE '%posts'",
+                                      ("red-resume-a-red-on-main-tests-test-resume-attached-b",)).fetchone()
+                finally:
+                    con.close()
+                break
+            except sqlite3.Error:
+                continue
         if not row:
             self.skipTest("this step's post is not on the local board")
         named = re.findall(r"tests/test_[a-z0-9_]+\.py", row[0])
