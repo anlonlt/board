@@ -30,6 +30,28 @@
   "bytes": 13526
  },
  "from": "orchestrator",
+ "goal_test": {
+  "at": "2026-12-04T12:31:02Z",
+  "cases": {
+   "I6": {
+    "fixtures": [
+     ".kit/manifest.json",
+     "a local server the test started (127.0.0.1:43749)"
+    ],
+    "pass": true,
+    "ran": 1,
+    "real": [
+     ".kit/board_data/board.db"
+    ],
+    "tests": [
+     "ClaimBatch.test_I6_goal_real_board_claim_all_running_is_one_read_and_one_batch"
+    ],
+    "tests_pass": true
+   }
+  },
+  "commit": "7d74e74c",
+  "pass": true
+ },
  "handoff": "DW1 (held): a `batch` call is now printed by `artifact post` with several ids, `claim` with several posts and adopt-trains; its db_write fallback should cover the batch form too. The reply hook now marks each post of a refused batch for one re-read (kit_config.seen_record).",
  "intent": {
   "at": "2026-12-04T12:02:15Z",
@@ -103,6 +125,14 @@
  "orchestrator_name": "session_01AE1HGm1uiR5tpEh1Di5UmY",
  "part": "CB1",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-12-04T12:31:03Z",
+  "branch": "cb1",
+  "commit": "7d74e74c",
+  "key": "22c2244cd37cc5fa",
+  "needs_real": true,
+  "sha": "7d74e74c8aa64629d36a64a1aaf940fe5cf4b027"
+ },
  "runner": "claude-web",
  "session_id": "session_01AE1HGiGqZN13Ywh39UW7Md",
  "sources": [
@@ -113,7 +143,7 @@
  "task": "1. kit.py claim accepts several posts (and --all-running) and prints ONE ArtifactData query/read for their versions and ONE batch write, never one call per post. 2. The same batching wherever the kit prints several Artifact writes in a row (artifact post <id>...). Owner, 2026-12-04 chat: 'is batch command not supposed to be done automatically?' (orchestrator 5 claiming 5 parts cost 5 reads + a hand-made batch). Done when: a test claims 5 posts and gets exactly 1 read and 1 batch call printed.",
  "title": "claim takes several posts and prints one batch: one read, one write",
  "train": "board-writes",
- "updated_at": "2026-12-04T12:29:49Z",
+ "updated_at": "2026-12-04T12:31:03Z",
  "verdict": "Yes: claiming 5 posts now prints exactly 1 read and 1 batch write (or just the batch when they were already read), and the same batching applies to sending several posts and to adopting trains.",
  "working_by": "owner"
 }
