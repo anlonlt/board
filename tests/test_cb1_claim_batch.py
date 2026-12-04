@@ -313,9 +313,12 @@ class ClaimBatch(Session):
         """I6 [goal] (asked orch5-owner-cb1-20261204): the real board's running steps (as the git copy has them),
         claimed with --all-running in a container that has not read them: 1 read, then 1 batch, every post written."""
         real = self.real_posts()
-        running = sorted(k for k, v in real.items() if kit.step_state(v) == "running")
+        # RED-CB1: a running step is in progress, not removed from the board and not held (the real board removed
+        # and held red-board-to-... at 13:18 with its status left "in progress": the expectation must skip it too)
+        running = sorted(k for k, v in real.items() if kit.step_state(v) == "running" and not v.get("removed")
+                         and not v.get("held"))
         self.assertGreaterEqual(len(running), 2, "the real board has several running steps")
-        self.put_real({k: real[k] for k in running})
+        self.put_real(real)
         got = kit.running_posts(self.url, TOKEN)
         self.assertEqual(got, running)
         txt, calls = self.claim(got)
@@ -347,6 +350,38 @@ class ClaimBatch(Session):
         self.assertEqual(self.run_calls(calls), [True] * len(calls))
         self.assertTrue(all(self.live_post(p)[1]["lead"] == "claimed" for p in ids))
 
+
+    # ---- RED-CB1: what turned this suite red on main (a removed, held post whose status still said in progress)
+    def all_running(self, posts):
+        for pid, d in posts.items():
+            self.local("posts", pid, d)
+        return kit.running_posts(self.url, TOKEN)
+
+    def test_I1_removed_in_progress_post_is_not_running(self):
+        """I1: a post removed from the board while its status still says in progress is never a running step."""
+        got = self.all_running({"a-live": step(1), "b-gone": step(2, removed=True)})
+        self.assertEqual(got, ["a-live"])
+
+    def test_stress_I1_removed_and_held_mix_on_the_real_board_shape(self):
+        """I1 stress: the real red-board-to post's shape (removed, held dict, status "in progress") next to plain
+        running steps, a removed done post and a removed string flag: only the plain running steps are taken."""
+        held = {"at": "2026-12-04T13:13:29Z", "by": "session_x", "why": "not confirmed on a clean main"}
+        got = self.all_running({"r1": step(1), "r2": step(2), "gone-held": step(3, removed=True, held=held),
+                                "gone-done": step(4, removed=True, status="done"), "gone-str": step(5, removed="yes")})
+        self.assertEqual(got, ["r1", "r2"])
+
+    def test_I2_held_post_written_back_to_in_progress_is_not_claimed(self):
+        """I2: a step held by `kit.py hold` (its reason in `held`) whose status was later written back to
+        "in progress" is not taken by claim --all-running."""
+        held = {"at": "2026-12-04T13:13:29Z", "by": "session_x", "why": "filed by a run on a branch, not on main"}
+        got = self.all_running({"run": step(1), "held-but-in-progress": step(2, held=held)})
+        self.assertEqual(got, ["run"])
+
+    def test_stress_I2_held_as_text_and_empty_hold(self):
+        """I2 stress: a hold written by hand as text counts; an empty hold (no reason, or a released one) does not."""
+        got = self.all_running({"held-text": step(1, held="paused by the owner"),
+                                "empty-hold": step(2, held={"why": "  "}), "no-hold": step(3, held=None)})
+        self.assertEqual(got, ["empty-hold", "no-hold"])
 
 if __name__ == "__main__":
     unittest.main()
