@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T11:41:31Z",
+ "created_at": "2026-12-04T11:43:54Z",
  "rows": [
   {
    "at": 13,
@@ -256,11 +256,11 @@
    "train": "P-agy"
   },
   {
-   "at": 0,
+   "at": 1,
    "key": "L",
    "name": "Autonomy",
-   "note": "Next: The queue orders and runs steps by map modules, commands and shared ground",
-   "post": "qu1-the-queue-orders-and-runs-steps-by-map-m",
+   "note": "Next: Any loop is caught, measured on the real loops first: the part stops, pushes and hands the decision to the orchestrator",
+   "post": "lg1-any-loop-is-caught-measured-on-the-real",
    "state": "running",
    "steps": [
     "The queue orders and runs steps by map modules, commands and shared ground",
@@ -425,5 +425,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-04T11:41:31Z"
+ "updated_at": "2026-12-04T11:43:54Z"
 }
