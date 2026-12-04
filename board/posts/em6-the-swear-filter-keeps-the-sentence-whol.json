@@ -1,5 +1,5 @@
 {
- "body": "1. kit_owner_signal's expletive strip turns \"for fuck's sake\" into \"for 's sake\" and \"damn it\" into \"..., it.\": strip whole expletive phrases, keep the rest readable. 2. The enforced-lessons count line says \"kit.py lessons lists them\" but is printed by kit.py lessons itself: name the flag or command that shows them.",
+ "body": "reading EM5's filter and the lessons count line",
  "branch": "em6",
  "column": "info",
  "created_at": "2026-12-04T12:44:28Z",
@@ -10,6 +10,7 @@
   "bytes": 13903
  },
  "from": "orchestrator",
+ "heartbeat": "2026-12-04T12:46:33Z",
  "kept_on_train": "a fix to EM5's own filter",
  "kind": "bug",
  "launched_at": "2026-12-04T12:45:06Z",
@@ -24,11 +25,12 @@
  "sources": [
   "real-project run of EM5 on harmonize, 2026-12-04"
  ],
+ "started_at": "2026-12-04T12:46:33Z",
  "status": "in progress",
  "task": "1. kit_owner_signal's expletive strip turns \"for fuck's sake\" into \"for 's sake\" and \"damn it\" into \"..., it.\": strip whole expletive phrases, keep the rest readable. 2. The enforced-lessons count line says \"kit.py lessons lists them\" but is printed by kit.py lessons itself: name the flag or command that shows them.",
  "title": "The swear filter keeps the sentence whole, and the lessons count line points where they are",
  "train": "enforced-memory",
- "updated_at": "2026-12-04T12:46:00Z",
+ "updated_at": "2026-12-04T12:46:33Z",
  "work_branch": "main",
  "working_by": "owner"
 }
