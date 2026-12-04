@@ -352,12 +352,14 @@ def sync_db(m, db_path=None, at=None, full=False, with_blobs=False, no_cards=Fal
                             continue
                         doc = json.loads(raw)
                         db_docs[doc_id] = doc
-                        # BD1: a full sync writes over git's copy only a document this board changed since it
-                        # seeded or last synced (a stale untouched copy is never committed), and never an older copy
-                        # (the document's own updated_at, not this board's write time: a seed is a write too)
+                        # BD1: a full sync never writes an older copy over git's (the document's own updated_at,
+                        # not this board's write time: a seed is a write too), and on a tie only a copy this board
+                        # changed since it seeded or last synced (a stale untouched copy is never committed); a copy
+                        # newer than git's goes there (git got an older one: it is put right)
                         mdoc = old_mirror.get(doc_id)
+                        order = newer_doc(doc, mdoc) if mdoc is not None else 1
                         if mdoc is not None and mdoc != doc and (
-                                newer_doc(doc, mdoc) < 0 or (mine is not None and (coll, doc_id) not in mine)):
+                                order < 0 or (order == 0 and mine is not None and (coll, doc_id) not in mine)):
                             doc = mdoc
                         write_doc(os.path.join(tmp, coll, doc_id + ".json"), doc)
                     for doc_id, mdoc in old_mirror.items():
@@ -1279,8 +1281,9 @@ def reconcile(m, url=None, token=None, branch=None, db_path=None, push=True):
     Run by the terminal keyword (`up`) before the orchestrator opens, and by web_takeover.py: work saved to git
     elsewhere (a web session during a usage limit, another computer) comes back here, and what only this board has
     stays and goes to git. A post or comment in git only is added here; one in both, different, is taken from git
-    when git changed it after this board did (git: the commit that last touched the file; here: the board's own
-    write time); read marks are merged. Nothing is deleted. Then the git copy is brought up to date and pushed."""
+    when git's copy is newer by the document's own updated_at (BD1: never by a commit's or a write's time; a copy
+    with none is the older); on a tie, git's unless this board changed it since its last sync. Read marks are
+    merged. Nothing is deleted. Then the git copy is brought up to date and pushed."""
     import sqlite3
     url = _resolve_board_url(url)
     token = _resolve_board_token(token)
@@ -1305,21 +1308,21 @@ def reconcile(m, url=None, token=None, branch=None, db_path=None, push=True):
                 remote[k] = (ldata, lgt)
             elif k[0] == "seen":
                 remote[k] = (merge_board_seen(remote[k][0], ldata), max(remote[k][1], lgt))
-            elif lgt and (not remote[k][1] or lgt > remote[k][1]):
+            elif newer_doc(ldata, remote[k][0]) > 0:         # BD1: the newer copy, never the newer commit
                 remote[k] = (ldata, lgt)
         if not has_remote or git(repo, "merge-base", "--is-ancestor", remote_ref, local_ref).returncode == 0:
             head = local_head
     db = db_path or os.path.join(ROOT, ".kit", "board_data", "board.db")
-    local_t = {}
+    mine = None                       # BD1: what this board changed since its last sync (a tie stays here only then)
     if os.path.isfile(db):
         conn = sqlite3.connect("file:%s?mode=ro" % db, uri=True, timeout=5)
         try:
-            for coll, did, ut in conn.execute("SELECT collection, doc_id, updated_at FROM docs WHERE collection IN "
-                                              "('posts', 'comments') OR (collection LIKE 'data/users/%' AND doc_id='board-seen')"):
-                if coll.startswith("data/users/"):
-                    local_t[("seen", coll[len("data/users/"):])] = _utc(ut)
-                else:
-                    local_t[(coll, did)] = _utc(ut)
+            row = conn.execute("SELECT value FROM kit_meta WHERE key='db_id'").fetchone()
+        except sqlite3.Error:
+            row = None
+        try:
+            since = int((read_state(m).get("db_seqs") or {}).get(row[0] if row else "") or 0) if repo == m else 0
+            mine = changed_here(conn, since)
         finally:
             conn.close()
     writes, n_git, n_add, n_here = [], 0, 0, 0
@@ -1338,9 +1341,10 @@ def reconcile(m, url=None, token=None, branch=None, db_path=None, push=True):
             continue
         if local == data:
             continue
+        order = newer_doc(data, local) if local is not None else 1
         if local is None:
             n_add += 1
-        elif gt and gt > local_t.get((kind, key), ""):
+        elif order > 0 or (order == 0 and mine is not None and (kind, key) not in mine):
             n_git += 1
         else:
             n_here += 1
@@ -1356,7 +1360,7 @@ def reconcile(m, url=None, token=None, branch=None, db_path=None, push=True):
     for w in writes:
         for attempt in (1, 2):
             try:
-                _board_request(url, "db/batch", {"writes": [w], "sync": True}, token=token)
+                _board_request(url, "db/batch", {"writes": [w], "sync": True}, token=token, actor=SYNC_LABEL)
                 break
             except urllib.error.HTTPError as e:
                 if e.code != 409 or attempt == 2:
