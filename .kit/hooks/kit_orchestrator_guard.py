@@ -11,7 +11,8 @@ from this text; their history is in git):
   - every session but the owner (subagents too): a step completed by hand (G2F-CL72, hand_completion): a write to a
     step post carrying status complete/done, the Done lane or `proof`, unless its document is a file the kit wrote
     (.kit/run/artifact/out);
-  - the orchestrator's subagents (they exist to keep a dump out of its context, so they may read raw): what they write
+  - the orchestrator's subagents are exempt by design from the read rule (they exist to keep a dump out of its
+    context, so they may read raw, CL24); what they write
     under the owner's eyes is gated like anyone's (subagent_verdict: an unknown lane, a completion without proof);
   - the orchestrator's launches (`create_session`): a part starts with `Your prompt is printed by `python3 -I
     .kit/kit.py resume --role part --post <id>`` (CL77; the older `Your prompt is docs/prompts/<id>.md` still passes),
