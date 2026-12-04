@@ -46,6 +46,7 @@
     "scripts/kit.py::sessions_record",
     "scripts/kit.py::web_record",
     "scripts/kit.py::heartbeat_mins",
+    "scripts/kit.py::heartbeat_fresh",
     "scripts/kit.py::_train_lines",
     "scripts/kit.py::step_holder",
     "cmd:kit.py sessions",
@@ -124,6 +125,12 @@
    "cause": "each stalled step repeated its checkpoint and the web relaunch caveat, each train the history advice, and the queue repeated running and held steps",
    "guard": "test:tests/test_lr1_lean_resume.py::test_stress_I6_the_live_board_with_five_more_stalled_steps_stays_under_the_bar",
    "by": "red-lr1-lean-red-on-main-tests-test-lr1-lean-resume-p"
+  },
+  {
+   "symptom": "test_cl64_web_liveness went red on main with no code change: the live-board check called a web part dead while its line said it wrote 0 min ago",
+   "cause": "the test re-derived liveness as `heartbeat_mins(p) or 99`; a heartbeat of 0 minutes is falsy, so any part writing in the same minute as the run counted as dead",
+   "guard": "test:tests/test_cl64_web_liveness.py::test_I1_a_part_that_wrote_this_minute_is_fresh_and_its_line_says_running",
+   "by": "red-cl64-web-red-on-main-tests-test-cl64-web-liveness"
   }
  ],
  "known_false": []

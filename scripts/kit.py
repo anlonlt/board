@@ -10808,6 +10808,13 @@ def heartbeat_mins(p, now=None):
     return min(ms) if ms else None
 
 
+def heartbeat_fresh(p, now=None):
+    """True when the part itself wrote under LIFE_MIN minutes ago. 0 minutes (it wrote this minute) is fresh: never
+    test the age with `or`, a heartbeat of 0 is falsy (RED-CL64: `heartbeat_mins(p) or 99` called a part dead)."""
+    hb = heartbeat_mins(p, now)
+    return hb is not None and hb < LIFE_MIN
+
+
 def session_life(p, alive, record=False, now=None):
     """(state, label) of the post's session: state running | idle | not running | unknown. `record`: the web record
     (False: read it here). `claude agents` decides for a local id when it answered (a part crashed just after its
@@ -10819,9 +10826,8 @@ def session_life(p, alive, record=False, now=None):
         return "running", "running"
     if alive is not None and not web:                     # a local id claude agents answered for: it decides (CL17)
         return "not running", "not running"
-    hb = heartbeat_mins(p, now)
-    if hb is not None and hb < LIFE_MIN:
-        return "running", "running: it wrote %d min ago" % hb
+    if heartbeat_fresh(p, now):
+        return "running", "running: it wrote %d min ago" % heartbeat_mins(p, now)
     if web:
         rec = web_record(now) if record is False else record
         row = ((rec or {}).get("sessions") or {}).get(sess)

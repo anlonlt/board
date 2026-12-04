@@ -233,7 +233,7 @@ class OnTheLiveBoard(Base):
             self.assertNotIn(": stalled", ln, ln)
         self.record([{"id": p["session_id"], "status_bucket": "failed"} for p in web.values()])
         _, text = self.lines(posts)
-        dead = [pid for pid, p in web.items() if (kit.heartbeat_mins(p) or 99) >= kit.LIFE_MIN]
+        dead = [pid for pid, p in web.items() if not kit.heartbeat_fresh(p)]
         for pid in dead:
             self.assertIn("web session failed", self.line_of(text, pid))
 
@@ -257,6 +257,78 @@ class OnTheLiveBoard(Base):
                 ln = self.line_of(text, pid)
                 self.assertIn(kit.WEB_CHECK, ln)
                 self.assertNotIn("stalled", ln.split("`%s`" % pid, 1)[1].split(" · ", 2)[-1])
+
+
+class FreshHeartbeat(Base):
+    """RED-CL64: a part that wrote 0 minutes ago is alive; the live-board check called it dead (`or 99` on a 0)."""
+
+    def test_I1_a_part_that_wrote_this_minute_is_fresh_and_its_line_says_running(self):
+        p = step("F", "session_01FFF", heartbeat=ago(0))
+        self.assertEqual(kit.heartbeat_mins(p), 0)
+        self.assertTrue(kit.heartbeat_fresh(p))
+        self.record([{"id": "session_01FFF", "status_bucket": "failed"}])
+        _, text = self.lines({"f": p})
+        self.assertIn("running: it wrote 0 min ago", self.line_of(text, "f"))
+        self.assertNotIn("web session failed", self.line_of(text, "f"))
+
+    def test_stress_I1_a_checkpoint_this_minute_with_an_old_heartbeat_is_still_fresh(self):
+        p = step("F", "session_01FFF", heartbeat=ago(500), checkpoint={"at": ago(0), "commit": "abc"})
+        self.assertTrue(kit.heartbeat_fresh(p))
+        self.assertTrue(kit.heartbeat_fresh(step("G", "session_01GGG", checkpoint={"at": ago(0)})))
+
+    def test_I2_a_part_that_never_wrote_is_not_fresh_and_a_failed_session_shows(self):
+        p = step("N", "session_01NNN")
+        self.assertIsNone(kit.heartbeat_mins(p))
+        self.assertFalse(kit.heartbeat_fresh(p))
+        self.record([{"id": "session_01NNN", "status_bucket": "failed"}])
+        _, text = self.lines({"n": p})
+        self.assertIn("web session failed", self.line_of(text, "n"))
+
+    def test_stress_I2_an_unreadable_heartbeat_counts_as_never_written(self):
+        self.assertFalse(kit.heartbeat_fresh(step("N", "session_01NNN", heartbeat="not a time", checkpoint="x")))
+
+    def test_I3_the_window_edge_one_minute_under_is_fresh_at_the_edge_is_not(self):
+        self.assertTrue(kit.heartbeat_fresh(step("E", "session_01EEE", heartbeat=ago(kit.LIFE_MIN - 1))))
+        self.assertFalse(kit.heartbeat_fresh(step("E", "session_01EEE", heartbeat=ago(kit.LIFE_MIN))))
+
+    def test_stress_I3_fresh_agrees_with_session_life_at_every_age(self):
+        for m in (0, 1, kit.LIFE_MIN - 1, kit.LIFE_MIN, kit.LIFE_MIN + 1, 600):
+            p = step("E", "session_01EEE", heartbeat=ago(m))
+            state, _ = kit.session_life(p, set(), record={"sessions": {}})
+            self.assertEqual(kit.heartbeat_fresh(p), state == "running", m)
+
+    def _live(self):
+        d = tempfile.mkdtemp()
+        r = subprocess.run(["git", "-C", ROOT, "archive", "origin/board-mirror"], capture_output=True)
+        self.assertEqual(r.returncode, 0, "no git copy of the board here (origin/board-mirror)")
+        subprocess.run(["tar", "-x", "-C", d], input=r.stdout, check=True)
+        posts, _ = kit._load_board_docs(d)
+        web = [pid for pid, p in posts.items() if isinstance(p, dict) and not pid.startswith("_")
+               and str(p.get("session_id") or "").startswith("session_") and "progress" in str(p.get("status") or "")]
+        self.assertGreater(len(web), 0, "the live board has web parts in progress")
+        return posts, web
+
+    def test_I5_goal_the_live_board_with_a_part_writing_this_minute_passes_the_dead_check(self):
+        posts, web = self._live()
+        posts[web[0]]["heartbeat"] = ago(0)               # a part writes in the same minute as the run
+        self.record([{"id": posts[pid]["session_id"], "status_bucket": "failed"} for pid in web])
+        _, text = self.lines(posts)
+        self.assertNotIn(web[0], [pid for pid in web if not kit.heartbeat_fresh(posts[pid])])
+        self.assertIn("running: it wrote 0 min ago", self.line_of(text, web[0]))
+        for pid in web:
+            if not kit.heartbeat_fresh(posts[pid]):
+                self.assertIn("web session failed", self.line_of(text, pid))
+
+    def test_stress_I5_every_live_web_part_writing_this_minute_none_is_dead(self):
+        posts, web = self._live()
+        for pid in web:
+            posts[pid]["heartbeat"] = ago(0)
+            posts[pid].pop("checkpoint", None)
+        self.record([{"id": posts[pid]["session_id"], "status_bucket": "failed"} for pid in web])
+        _, text = self.lines(posts)
+        self.assertEqual([pid for pid in web if not kit.heartbeat_fresh(posts[pid])], [])
+        for pid in web:
+            self.assertNotIn("web session failed", self.line_of(text, pid))
 
 
 if __name__ == "__main__":
