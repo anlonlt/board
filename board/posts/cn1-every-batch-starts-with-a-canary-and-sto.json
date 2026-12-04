@@ -38,36 +38,54 @@
  },
  "from": "orchestrator",
  "goal_test": {
-  "at": "2026-12-04T19:43:55Z",
+  "at": "2026-12-04T19:44:36Z",
   "cases": {
    "I7": {
     "fixtures": [
      ".board/map/modules/install-config.json",
-     "a local server the test started (127.0.0.1:35487)"
+     ".board/memory/redo/bd2-receive-seeds-a-fresh-server-from-the-re.jsonl",
+     ".board/memory/redo/bw1-each-role-writes-only-its-own-fields-a-q.jsonl",
+     ".board/memory/redo/cb1-claim-takes-several-posts-and-prints-one.jsonl",
+     ".board/memory/redo/cl64-resume-sees-whether-a-web-part-is-alive.jsonl",
+     ".board/memory/redo/cn1-every-batch-starts-with-a-canary-and-sto.jsonl",
+     ".board/memory/redo/cu1-one-pass-main-green-again-the-five-live.jsonl",
+     ".board/memory/redo/em5-one-rule-per-topic-a-correction-rewrites.jsonl",
+     ".board/memory/redo/g2f-cl89-cl89-on-its-goal-a-cause-hit-twice-has-n.jsonl",
+     ".board/memory/redo/gt1-goal-test-finds-a-case-s-tests-when-they.jsonl",
+     ".board/memory/redo/gt2-goal-test-counts-a-git-subprocess-on-thi.jsonl",
+     ".board/memory/redo/lg1-any-loop-is-caught-measured-on-the-real.jsonl",
+     ".board/memory/redo/lg2-kit-py-loop-honours-board-url-and-the-tr.jsonl",
+     ".board/memory/redo/lg3-a-part-iterating-on-done-is-never-stoppe.jsonl",
+     ".board/memory/redo/lr1-resume-is-a-bird-s-eye-view-the-rest-is.jsonl",
+     ".board/memory/redo/ls1-resume-role-orchestrator-opens-with-the.jsonl",
+     ".board/memory/redo/ls2-redo-counts-come-just-in-time-not-at-the.jsonl",
+     ".board/memory/redo/map6-the-map-is-one-whole-made-of-domain-modu.jsonl",
+     ".board/memory/redo/qu1-the-queue-orders-and-runs-steps-by-map-m.jsonl",
+     ".board/memory/redo/red-board-to-red-on-main-tests-test-board-token-py.jsonl"
     ],
-    "pass": false,
+    "pass": true,
     "ran": 8,
     "real": [
      ".agents/mcp_config.json",
      ".board/memory/archive/ledger.md",
      ".board/memory/ledger.md",
-     ".kit/board_data/board.db",
-     ".kit/strings.en.json",
-     "README.md",
-     "config/example.json",
-     "kit/AGENTS.template.md",
-     "kit/ORCHESTRATOR.template.md",
-     "kit/arena/orchestrator.template.md",
-     "kit/board/BOARD.template.md",
-     "kit/board/board.template.html",
-     "kit/board/strings.en.json",
-     "kit/claude-cli/ORCHESTRATOR.template.md",
-     "kit/claude-cli/clerk.template.md",
-     "kit/claude-cli/consultant.template.md",
-     "kit/claude-cli/kit-cards.template.md",
-     "kit/claude-cli/orchestrator.template.md",
-     "kit/claude-cli/part.template.md",
-     "kit/claude-cli/takeover.template.md"
+     ".board/memory/redo/_designed.jsonl",
+     ".board/memory/redo/board.jsonl",
+     ".board/memory/redo/cl16-the-board-travels-in-git-always-current.jsonl",
+     ".board/memory/redo/cl67-the-orchestrator-s-push-never-sends-the.jsonl",
+     ".board/memory/redo/cl81-a-part-is-refused-only-for-work-it-took.jsonl",
+     ".board/memory/redo/cl85-a-suite-red-on-main-becomes-a-step-at-on.jsonl",
+     ".board/memory/redo/cl88-on-a-project-whose-kit-hooks-live-outsid.jsonl",
+     ".board/memory/redo/cl89-every-redo-is-logged-with-its-cause-and.jsonl",
+     ".board/memory/redo/cl91-the-artifact-without-the-sync-layer-plai.jsonl",
+     ".board/memory/redo/cl92-a-conflict-only-in-the-ledger-or-the-map.jsonl",
+     ".board/memory/redo/em1-a-memory-entry-is-closed-only-by-a-check.jsonl",
+     ".board/memory/redo/g1-the-owner-s-goal-is-tested-on-real-data.jsonl",
+     ".board/memory/redo/g2-re-test-by-goal-board-data-and-green-mai.jsonl",
+     ".board/memory/redo/g2f-cl72-cl72-on-its-goal-a-hand-written-write-th.jsonl",
+     ".board/memory/redo/g2f-cl83-cl83-on-its-goal-a-merge-that-conflicts.jsonl",
+     ".board/memory/redo/m13-every-hook-reads-the-orchestrator-role-o.jsonl",
+     ".board/memory/redo/m15-an-error-a-session-starts-from-is-said-a.jsonl"
     ],
     "tests": [
      "OnTheLiveBoard.test_I7_goal_on_the_live_board_the_flagged_trains_close_and_the_history_leaves",
@@ -79,12 +97,12 @@
      "I7Orchestrator.test_I7_resume_lists_open_loops_with_kind_evidence_and_decision",
      "TestI7RealKey.test_I7_this_repo_s_map_ab_key_with_a_broken_runner_stops_after_one_trial_per_arm"
     ],
-    "tests_pass": false,
+    "tests_pass": true,
     "why": "its tests did not pass: + [] : live ledger lines with no check |  | ---------------------------------------------------------------------- | Ran 8 tests in 9.027s |  | FAILED (failures=1)"
    }
   },
   "commit": "f5b002938",
-  "pass": false
+  "pass": true
  },
  "handoff": "Any new batch (a harness, a launcher, a sweep) calls canary.run_batch(items, run_item, kind=...) or `kit.py batch run ITEMS.json`; the guard refuses the raw loop. The sub-agent rule lives in kit_guard.burst_refusal (BURST_MAX 3, a canary burst valid 2 hours).",
  "intent": {
@@ -164,12 +182,12 @@
  "part": "CN1",
  "planned_by": "orchestrator",
  "proof": {
-  "at": "2026-12-04T06:39:21Z",
+  "at": "2026-12-04T19:44:45Z",
   "branch": "cn1",
-  "commit": "6bdf051e",
-  "key": "66d8ece14ab9ede1",
+  "commit": "f5b002938",
+  "key": "a868f53487e9bdb9",
   "needs_real": false,
-  "sha": "6bdf051eece4bcbe903bd19ef074904d024198fc"
+  "sha": "f5b002938c933fe809cfd4b0dd18fefab0d44c10"
  },
  "real_project": {
   "command": "install.py <copy> --update from origin/cn1, then kit_guard.py (.agents/hooks/kit) fed a Bash PreToolUse: `git status` and `for i in 1 2 3 4 5; do claude -p \"task $i\" & done`",
@@ -222,7 +240,7 @@
  "task": "The owner (2026-12-02, after MAP2 run 8 wasted 144 sessions): \"That should come standard in board\". Every batch a session starts (fresh agent sessions, sub-agents, A/B trials, a test run over many suites) proves itself on its first items before it spends the rest.\n\n1. A kit command every batch goes through (`kit.py batch` or a module the harnesses import): it runs one item per kind first (one per arm, one per agent brief), checks each against the batch's own expectations (no error, outputs present where the batch says, no flag raised, a reviewer-visible sample of what each touched) and stops with what it saw; then it runs the rest, stopping again when errors or flags pass a threshold after the first N.\n2. The A/B harness (`scripts/map_ab.py`, its `early_check`) and the device test queue use it.\n3. A guard refuses a session that starts a loop of `claude -p` sessions or more than 3 sub-agents at once without the canary, naming the command to use.\n4. Tests: a batch whose first item is broken stops after it; a sound one runs to the end; the guard refuses the raw loop.\n",
  "title": "Every batch starts with a canary and stops itself when broken",
  "train": "canary",
- "updated_at": "2026-12-04T19:44:05Z",
+ "updated_at": "2026-12-04T19:44:45Z",
  "verdict": "Yes: a broken batch now stops after one item per kind (2 sessions instead of a whole plan), a sound one runs to the end, and raw loops of agent sessions are refused.",
  "work_branch": "map2",
  "working_by": ""
