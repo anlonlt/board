@@ -25,6 +25,31 @@
   "bytes": 15166
  },
  "from": "orchestrator",
+ "goal_test": {
+  "at": "2026-12-04T18:33:45Z",
+  "cases": {
+   "I6": {
+    "fixtures": [],
+    "pass": true,
+    "ran": 4,
+    "real": [
+     ".kit/board_data/board.db",
+     "this repo through git (cat-file)",
+     "this repo through git (clone of it into c)",
+     "this repo through git (log in a clone of it)"
+    ],
+    "tests": [
+     "RealHistory.test_I6_real_false_stop_reads_zero_at_this_sessions_start",
+     "I6.test_I6_second_relaunch_still_raises",
+     "I6ComeBack.test_I6_an_archived_fix_whose_check_fails_again_comes_back",
+     "I6RealBoard.test_I6_todays_false_stops_raise_no_loop_and_the_real_ones_still_do"
+    ],
+    "tests_pass": true
+   }
+  },
+  "commit": "57b4361e5",
+  "pass": true
+ },
  "handoff": "The hook's `refused again` now needs nothing done between the refusals; `same refusal` compares done's `fix:` items (hashes, times, versions aside, other numbers kept). `kit.start_commit(post)` gives a step's start (post `start_commit`, recorded by `form --doing`, else from launched_at). IG1 (SW3's gate) is separate.",
  "heartbeat": "2026-12-04T18:13:20Z",
  "intent": {
@@ -114,6 +139,14 @@
  "orchestrator_name": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
  "part": "LG3",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-12-04T18:33:45Z",
+  "branch": "lg3",
+  "commit": "57b4361e5",
+  "key": "081d207509d97398",
+  "needs_real": true,
+  "sha": "57b4361e586f887ed9d9bb7884aea55c40c1c902"
+ },
  "repo": "anlonlt/board",
  "runner": "claude-web",
  "session_id": "session_01AE1HGktAP5x3G7C7UAkjjG",
@@ -142,7 +175,7 @@
  "task": "The owner, 2026-12-04: \"why is every single session running into a loop?\" Measured today: RF1, RG2, RED-EM2-3, GT2, SW2, EM6, BD2, MS1, RED-LR1-3, SW3, RED-BOARD-TOKEN all stopped on loops. Two causes, both the kit's:\n1. The loop guard's \"refused again\" stops a part after 3 done refusals \"for changing reasons\", even when the part edited code between each and each refusal was a new item. That is done working as designed, not a loop. Fix: a done refusal counts toward a loop only when the same refusal item comes back after an edit that was meant to fix it; changing items with edits between never stop the part.\n2. done refuses \"breaks: <part> is in this checkout with no merge commit of its own, write revert <the commit it started from>\" on nearly every web part. The kit knows the start commit (launch records it): done computes `breaks` itself and never asks.\n3. The false trunk chase (other branches' merges on a stale origin/main) is fixed on main (011fa3b1); its test stays.\nTests: replay today's real loop records (.kit/run/loop, the posts' loop evidence): RF1/SW2/GT2/EM6/MS1 sequences raise no loop; the same refusal after a fixing edit still does. A web part with no merge commit gets breaks filled from its launch commit.\n",
  "title": "A part iterating on done is never stopped as a loop, and done fills its own breaks",
  "train": "no-loops",
- "updated_at": "2026-12-04T18:14:19Z",
+ "updated_at": "2026-12-04T18:33:45Z",
  "verdict": "Yes: the normal fix-and-retry rounds behind most of today's stops no longer count as loops, a real repeat still stops at once, and done fills a bare revert itself.",
  "work_branch": "orch6",
  "working_by": "owner"
