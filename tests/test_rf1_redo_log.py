@@ -233,9 +233,27 @@ class I6(Project):
     """I6 [goal]: CL89's dry run on a project under /tmp: done refused twice for the board, then passed: one row, the
     kit's fault, and `redo show` lists it."""
 
+    def harmonize_refusal(self):
+        """The refusal Harmonize's CL89 run met, read from the board itself: CL89's post, its real_project (the local
+        board, else its Artifact copy); a checkout with no board copy (a throwaway copy) falls back to its words."""
+        import sqlite3
+        db = os.path.join(ROOT, ".kit", "board_data", "board.db")
+        out = ""
+        if os.path.isfile(db):
+            c = sqlite3.connect("file:%s?mode=ro" % db, uri=True)
+            try:
+                for (data,) in c.execute("select data from docs where collection='posts' and doc_id like 'cl89-every-redo%'"):
+                    out += str((json.loads(data).get("real_project") or {}).get("output") or "")
+            finally:
+                c.close()
+        m = __import__("re").search(r"cannot read the board: the board server refused or failed", out)
+        return ("STOP: `kit.py done` cannot start here ... " + m.group(0)) if m else BOARD_DOWN
+
     def test_I6_harmonize_dry_run_shape_logs_one_row_blamed_on_the_kit(self):
+        why = self.harmonize_refusal()
+        self.assertEqual(kit.redo_fault(why), "the kit", why)
         for _ in range(2):
-            self.kit("redo", "refused", "--cmd", "done", "--post", "cl89-dry-run", "--why", BOARD_DOWN)
+            self.kit("redo", "refused", "--cmd", "done", "--post", "cl89-dry-run", "--why", why)
         r = self.kit("redo", "passed", "--cmd", "done", "--post", "cl89-dry-run")
         row = json.loads(r.stdout.strip().splitlines()[-1])
         self.assertEqual((row.get("fault"), row.get("refusals")), ("the kit", 2), r.stdout + r.stderr)
