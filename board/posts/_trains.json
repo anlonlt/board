@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T13:08:44Z",
+ "created_at": "2026-12-04T13:09:34Z",
  "rows": [
   {
    "also": [],
@@ -389,7 +389,7 @@
    ],
    "parent": "",
    "part": "P-lean-start",
-   "post": "ls2-redo-counts-come-just-in-time-not-at-the",
+   "post": "ra1-resume-is-checked-against-git-and-the-pl",
    "prompt": "",
    "session": "",
    "state": "running",
@@ -2288,7 +2288,7 @@
    "post": "ls2-redo-counts-come-just-in-time-not-at-the",
    "prompt": "",
    "session": "session_01AE1HGgpr6GjWss4eNuikdw",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2689,5 +2689,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T13:08:44Z"
+ "updated_at": "2026-12-04T13:09:34Z"
 }
