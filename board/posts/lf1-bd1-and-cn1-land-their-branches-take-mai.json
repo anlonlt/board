@@ -20,6 +20,7 @@
   "sha": "ff0d74128"
  },
  "column": "info",
+ "completed_at": "2026-12-04T23:42:26Z",
  "created_at": "2026-12-04T13:42:31Z",
  "differs": "BD1: LF1 builds on BD1's finished fix and writes no new feature: it only merges main into branches bd1 and cn1, resolves their conflicts and lands them.",
  "first_resume": {
@@ -126,11 +127,12 @@
   "needs_real": false,
   "sha": "4c5da1e88b241713dca696a888089b5ffab8010e"
  },
+ "review_commit": "51540b128ff2347ea8501b50bd037ea1e75ff7c2",
  "runner": "claude-web",
  "session_id": "session_01AE1HGghSLruzrJejLZXkp6",
  "start_commit": "0218aeaccfaacfe187e4c5fd029574073f9762ac",
  "started_at": "2026-12-04T18:57:02Z",
- "status": "in progress",
+ "status": "complete",
  "subtasks": [
   {
    "files": [
@@ -155,7 +157,7 @@
  "task": "BD1 (branch bd1) and CN1 (branch cn1) are complete but land refuses both: conflict with main. cn1: scripts/run_all_tests.py (CN1 canary_order vs the main-recheck pending loop now on main: keep both behaviours), .board/map-added.json and BOARD-CARTE.md (deleted on main: generated, keep deleted). bd1: .board/map/modules/*.json, install.py, scripts/kit.py, tests/test_cl39_web_multi.py, tests/test_install_present_runtimes.py, tests/test_unified_hooks.py.\n1. Merge origin/main into cn1, resolve, run the affected suites (run_all_tests.py), push cn1, then kit.py land cn1-every-batch-starts-with-a-canary-and-sto.\n2. The same for bd1, then kit.py land bd1-reconcile-and-save-never-put-back-an-old.",
  "title": "BD1 and CN1 land: their branches take main and land",
  "train": "board-data",
- "updated_at": "2026-12-04T23:41:40Z",
+ "updated_at": "2026-12-04T23:42:27Z",
  "verdict": "Both are on main: the board never puts back an older copy of a post, and every batch of agent sessions or tests starts with a canary; every suite passes (162 of 162).",
- "working_by": "owner"
+ "working_by": ""
 }
