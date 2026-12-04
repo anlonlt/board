@@ -64,10 +64,11 @@
    "was": "rule:ledger-one-entry-per-theme"
   },
   {
-   "ask": "D6 (the owner, 2026-12-01): a redo cause seen twice is handed to the step that hit it as a piece on its post, never a new step; `kit.py ledger design` needs --post",
+   "ask": "D6 (the owner, 2026-12-01): a redo cause seen twice is handed to the step that hit it as a piece on its post, never a new step; `kit.py ledger design` needs --post; BD2: redo_kind keeps apostrophes (the part's session), no DeprecationWarning",
    "read": [
     "text:scripts/kit.py::REFUSED (D6)",
-    "test:tests/test_em2_ledger_checks.py"
+    "test:tests/test_em2_ledger_checks.py",
+    "scripts/kit.py::redo_kind"
    ],
    "by": "em2-the-ledger-s-backlog-becomes-checks-dupl",
    "was": "rule:d6-no-new-step"
