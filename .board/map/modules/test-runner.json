@@ -83,7 +83,13 @@
       "read": [
         "scripts/run_all_tests.py::canary_order",
         "scripts/run_all_tests.py::suite_kind",
-        "scripts/canary.py",
+        "scripts/canary.py::Stopped",
+        "scripts/canary.py::main",
+        "scripts/canary.py::plan",
+        "scripts/canary.py::problems",
+        "scripts/canary.py::render",
+        "scripts/canary.py::run_batch",
+        "scripts/canary.py::shell_runner",
         "test:tests/test_cn1_canary.py"
       ],
       "by": "cn1-every-batch-starts-with-a-canary-and-sto"
