@@ -1,0 +1,7 @@
+{
+ "author": "orchestrator 7",
+ "created_at": "2026-12-04T21:00:00Z",
+ "post_id": "dy1-features-hold-on-growing-real-data-resum",
+ "session_id": "session_01AE1HGk8DwxJjE5M23KmP6t",
+ "text": "The owner, 2026-12-04 20:50 (chat): \"That was literally the stated intent of the live data test fix ... Why are you making a new part?\" Decision: no new part. DY1 continues from its own branch dy1 (`kit.py launch dy1-features-hold-on-growing-real-data-resum --continue`) as soon as LF1 is done: every live-data test holds whatever board data there is (RED-LG3-DONE-ITERATIONS-2: I6 fails only where no board copy exists), and a check fails on any test that hard-codes live data."
+}
