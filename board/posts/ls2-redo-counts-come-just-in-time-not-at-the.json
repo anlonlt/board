@@ -118,11 +118,13 @@
    "branch": "ls2",
    "pushed": true
   },
-  "decision": "pending",
+  "decided_at": "2026-12-04T12:31:01Z",
+  "decision": "continue",
   "evidence": [
    "done 5: intent I2 stress passes under revert 6623de76"
   ],
   "kind": "refused again",
+  "note": "Orch5: only I2's stress left; audit of every stress done",
   "session": "23afa8b4-b3b8-51c9-aa00-6fc9b5efa520",
   "why": "5th done: I2's stress (a never-counted cause says nothing) also passes without the change. I audited every stress now: I1, I3, I4, I5, I6, I8 fail without it; only I2 is left. Fix ready: test_stress_I2 = a counted cause refused three times in a row says its line exactly once, on the 2nd refusal (fails without the change: no line at all)"
  },
