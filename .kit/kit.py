@@ -11965,10 +11965,6 @@ def _cap_trains(blocks):
         more = len(rest) - len(named)
         out.extend(["", "Other trains (%d): %s%s. Each: `python3 -I .kit/kit.py train <name>`; all: `python3 -I .kit/kit.py "
                     "trains list`." % (len(rest), ", ".join(named), (", and %d more" % more) if more > 0 else "")])
-    shown = "\n".join(out)                     # DY1: a capped step is still named, by its post id, in one line
-    hidden = [pid for _, _, _, open_steps in blocks for pid, _ in open_steps if "`%s`" % pid not in shown]
-    if hidden:
-        out.extend(["", "- open steps not shown above (%d): %s" % (len(hidden), " ".join("`%s`" % x for x in hidden))])
     if blocks:                                    # RED-LR1: what each train's lines share is said once, not per train
         out.extend(["", TRAIN_NOTES])
     return out
@@ -12593,6 +12589,7 @@ def resume(m, db_path=None, alive=None, cli=None, session=None, now=None):
     out += red_main_lines(posts)                      # CL85: before any train
     lines, n_active = _train_lines(posts, alive)
     out.extend(lines)
+    out.extend(unnamed_open_steps(posts, "\n".join(lines)))
     if not n_active:
         out.append("")
         out.append("No train has an open step.")
@@ -12712,6 +12709,18 @@ def _fold_item(line, width):
         cut = next(m.end() for m in spans if m.start() < cut < m.end())
     rest = [m.group(0) for m in spans if m.start() >= cut]
     return line[:cut].rstrip() + ("…" if cut < len(line) else "") + ("".join(" " + x for x in rest))
+
+
+def unnamed_open_steps(posts, shown):
+    """DY1: the open steps the trains' cap (RED-LR1-3) leaves out of `shown`, named by post id in one line: the cap keeps
+    the trains part from growing, this keeps every open step named; resume_fit folds the rest around it."""
+    hidden = []
+    for pid, p in sorted((posts or {}).items(), key=lambda kv: (str(kv[1].get("train") or "") if isinstance(kv[1], dict) else "", kv[0])):
+        if pid.startswith("_") or not isinstance(p, dict) or p.get("removed") or not str(p.get("train") or "").strip():
+            continue
+        if (step_state(p) not in ("done", "closed") or review_due(p)) and "`%s`" % pid not in shown:
+            hidden.append(pid)
+    return ["", "- open steps not shown above (%d): %s" % (len(hidden), " ".join("`%s`" % x for x in hidden))] if hidden else []
 
 
 def resume_fit(text, budget=None):
