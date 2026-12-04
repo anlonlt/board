@@ -23,6 +23,7 @@
   "pushed": true,
   "sha": "a5598b99"
  },
+ "claimed_at": "2026-12-04T12:55:07Z",
  "column": "info",
  "created_at": "2026-12-04T12:44:28Z",
  "differs": "EM6: builds on EM5, which stopped bare swear words from being lessons; differs: it fixes how the expletive strip mangles sentences (whole phrases go, the rest stays readable) and makes the lessons count line name the flag that shows them.",
@@ -98,6 +99,13 @@
     "not_covered": null,
     "outside": false,
     "text": "on real data: this repo's real enforced lessons (the ones resume counts) all print under `kit.py lessons --role part --enforced`, and every live entry of the real ledger still passes the filter readable (no \"'s sake\", no lone \", it.\")"
+   },
+   {
+    "id": "I7",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "(the owner, via orchestrator 6) an insult or frustration-only sentence (\"why the fuck are you so slow\") is never logged as a rule; only instructions or facts are; a vent clause next to an instruction goes, the instruction stays"
    }
   ],
   "found": [
@@ -113,7 +121,7 @@
    "AGENTS.md: run scripts/run_all_tests.py before committing, `--all` before push or merge, 0 failed",
    "AGENTS.md: docs/DESIGN-PRINCIPLES.md first for a UI change: none here (a hook and a CLI line)"
   ],
-  "updated_at": "2026-12-04T12:47:02Z"
+  "updated_at": "2026-12-04T13:09:14Z"
  },
  "kept_on_train": "a fix to EM5's own filter",
  "kind": "bug",
@@ -140,6 +148,7 @@
  "orchestrator": "session_01AE1HGm1uiR5tpEh1Di5UmY",
  "orchestrator_device": "web",
  "orchestrator_name": "session_01AE1HGm1uiR5tpEh1Di5UmY",
+ "orchestrator_unreached": null,
  "part": "EM6",
  "planned_by": "orchestrator",
  "proof": {
@@ -151,6 +160,9 @@
   "sha": "6c6ad5c8b7275b11db81e745eeadb6b4ecfe6eaf"
  },
  "repo": "anlonlt/board",
+ "review_orchestrator": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
+ "review_orchestrator_device": "web",
+ "review_orchestrator_name": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
  "runner": "claude-web",
  "session_id": "session_01AE1HGkUCE8UyPtMLCTJh5Z",
  "sources": [
@@ -168,7 +180,7 @@
  "task": "1. kit_owner_signal's expletive strip turns \"for fuck's sake\" into \"for 's sake\" and \"damn it\" into \"..., it.\": strip whole expletive phrases, keep the rest readable. 2. The enforced-lessons count line says \"kit.py lessons lists them\" but is printed by kit.py lessons itself: name the flag or command that shows them.",
  "title": "The swear filter keeps the sentence whole, and the lessons count line points where they are",
  "train": "enforced-memory",
- "updated_at": "2026-12-04T13:05:02Z",
+ "updated_at": "2026-12-04T13:09:14Z",
  "verdict": "Oaths now go whole with what they hold, so a logged mistake reads as your sentence, and the line that hides checked lessons now names a command that really shows them.",
  "work_branch": "main",
  "working_by": "owner"
