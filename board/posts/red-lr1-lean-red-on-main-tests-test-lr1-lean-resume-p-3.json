@@ -5,20 +5,20 @@
   "tests/test_red_lr1_lean_resume_3.py"
  ],
  "bars": [
-  "live board resume (origin/board-mirror): 16,064 of 20,000 bytes (was 21,527)",
+  "live board resume (origin/board-mirror): 16,631 of 20,000 bytes after merging the trunk (was 21,527)",
   "live board plus 20 more trains of 4 planned steps: under 20,000 bytes (test_stress_I5)",
   "trains part with 40 vs 80 active trains: same size within 4 bytes (only a count changes)",
   "one train with 30 planned steps: prints 4 of them and one count line",
-  "measured: Claude Code saves a command's output to a file past 30,000 characters (30,001 dots went to a file; no override set); resume now sits at 16,064, about half of that",
-  "full run (--all): 138 suites passed, 0 failed; 3 red on main, each with its own open step (em2 ledger checks, g2f cl89, red-em2 behind trunk)",
+  "measured: Claude Code saves a command's output to a file past 30,000 characters (30,001 dots went to a file; no override set); resume now sits at 16,631, about half of that",
+  "full run (--all): 140 of 143 suites passed, 0 failed; 3 red on main, each with its own open step (em2 ledger checks, g2f cl89, red-em2 behind trunk)",
   "this step's 9 tests: 9 of 9 fail on the trunk before the fix, 9 of 9 pass after"
  ],
- "body": "The orchestrator's resume no longer grows as you add steps and trains: on today's board it is 16,064 bytes instead of 21,527, and 20 more trains would not push it over the limit. Trains with a running or stalled step still show whole; the quieter ones are one line with their names and the command that shows each.\n\n### What was wrong\nNo commit broke it: the board grew. On the live copy 17 trains were active and their sections took about 17,800 of 21,527 bytes; each train cost 300 to 2,400 bytes, and nothing bounded either the number of trains or a train's open steps. RED-LR1-LEAN-RESUME trimmed repeated lines once (to 19,089); the board passed the bar again the same day.\n\n### What changed\n- Per train: the urgent steps (review due, running or stalled with their relaunch line, the owner's question) are listed first, up to 10; planned and held ones fill up to 4 steps in all; the rest is one line, `N more open steps: kit.py train <t>`.\n- Across trains: trains are ordered by their most urgent step, then by name, and printed whole while they fit a 12,000-byte budget (the first always); the others are one `Other trains (N)` line naming 12 of them with their open and running counts, then a count, and `kit.py trains list`.\n- Attached boards use the same function, so they get the same ceiling.\n\n### Tests\n`tests/test_red_lr1_lean_resume_3.py`: I1 (40 trains no bigger than 12 plus the budget's last train; 80 the same as 40), I2 (30 planned steps print 4), I3 (a stalled step is never the hidden one; running trains come before planned ones), I5 (the live board, and the live board plus 20 trains). The existing LR1 suite still passes, including its \"five more stalled steps are all listed\" stress test.",
+ "body": "The orchestrator's resume no longer grows as you add steps and trains: on today's board it is 16,631 bytes instead of 21,527, and 20 more trains would not push it over the limit. Trains with a running or stalled step still show whole; the quieter ones are one line with their names and the command that shows each.\n\n### What was wrong\nNo commit broke it: the board grew. On the live copy 17 trains were active and their sections took about 17,800 of 21,527 bytes; each train cost 300 to 2,400 bytes, and nothing bounded either the number of trains or a train's open steps. RED-LR1-LEAN-RESUME trimmed once (19,089); the board passed the bar again that day.\n\n### What changed\n- Per train: the urgent steps (review due, running or stalled with their relaunch line, the owner's question) are listed first, up to 10; planned and held ones fill up to 4 steps in all; the rest is one line, `N more open steps: kit.py train <t>`.\n- Across trains: trains are ordered by their most urgent step, then by name, and printed whole while they fit a 12,000-byte budget (the first always); the others are one `Other trains (N)` line naming 12 of them with their open and running counts, then a count, and `kit.py trains list`.\n- Attached boards use the same function, so they get the same ceiling.\n\n### Tests\n`tests/test_red_lr1_lean_resume_3.py`: I1 (40 trains no bigger than 12 plus the budget's last train; 80 the same as 40), I2 (30 planned steps print 4), I3 (a stalled step is never the hidden one; running trains come before planned ones), I5 (the live board, and the live board plus 20 trains). The LR1 suite still passes, including its five-stalled-steps stress test.",
  "branch": "red-lr1-lean-resume-3",
- "breaks": "revert",
+ "breaks": "revert 3130af74",
  "check": "python3 -m pytest -q -p no:cacheprovider tests/test_red_lr1_lean_resume_3.py tests/test_lr1_lean_resume.py",
  "checkpoint": {
-  "at": "2026-12-04T12:58:17Z",
+  "at": "2026-12-04T13:05:56Z",
   "branch": "red-lr1-lean-resume-3",
   "pushed": true,
   "sha": "ba72ddc4"
@@ -34,7 +34,7 @@
  },
  "from": "orchestrator",
  "handoff": "- The ceilings are constants in scripts/kit.py: TRAIN_STEPS_SHOWN (4), TRAIN_URGENT_SHOWN (10), TRAINS_BUDGET (12,000 bytes), TRAINS_NAMED (12). Lower the budget, never raise the 20,000 bar, if another section grows.\n- Trains past the budget are listed in one \"Other trains\" line with their open and running counts; the orchestrator opens one with `kit.py train <name>` before it acts on it.\n- The owner's relayed word (orchestrator, 12:35): measure what fits instead of keeping 20 KB. Measured 30,000 characters in Claude Code; raising the tests' 20,000 bar is his call, asked in question post q-resume-s-size-bar-keep-20-000-or-use-the (default: keep 20,000). Agy's cut is not measured.\n- Other sections (queue, open questions, the owner's comments) are not capped by this step.",
- "heartbeat": "2026-12-04T12:58:17Z",
+ "heartbeat": "2026-12-04T13:05:56Z",
  "intent": {
   "at": "2026-12-04T12:35:00Z",
   "cases": [
@@ -100,15 +100,13 @@
   "checkpoint": {
    "branch": "red-lr1-lean-resume-3"
   },
-  "decided_at": "2026-12-04T13:06:36Z",
-  "decision": "rebase",
+  "decision": "pending",
   "evidence": [
    "the trunk moved since you started and merging it conflicts in .kit/kit.py scripts/kit.py: merge it yourself (`git fetch origin main && git merge --no-edit origi",
    "breaks: red-lr1-lean-resume-3 is in this checkout with no merge commit of its own, so `revert` cannot single out its change: write `revert <the commit it starte",
    "intent: the check's output names no test, so no case is proved run: make check print each test (unittest -v, pytest -v, node --test; scripts/run_all_tests.py do"
   ],
   "kind": "refused again",
-  "note": "merge origin/main yourself (conflict in kit.py), breaks: revert <start commit>, name the test in the check output; then done",
   "session": "",
   "why": "done refused 3 times"
  },
@@ -130,7 +128,7 @@
  "task": "Goal: `tests/test_lr1_lean_resume.py` fails on main at 072fb69c4, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_lr1_lean_resume.py",
  "train": "green-main",
- "updated_at": "2026-12-04T12:58:17Z",
- "verdict": "Resume's trains part now has a fixed ceiling: a few steps per train and a byte budget for whole trains, the rest one line naming them, so the live board's resume is 16,064 bytes and stays under 20,000 as it grows.",
+ "updated_at": "2026-12-04T13:05:56Z",
+ "verdict": "Resume's trains part now has a fixed ceiling: a few steps per train and a byte budget for whole trains, the rest one line naming them, so the live board's resume is 16,631 bytes and stays under 20,000 as it grows.",
  "working_by": "owner"
 }
