@@ -10,3 +10,6 @@ Goal: `tests/test_lr1_lean_resume.py` fails on main at c0ab89411, seen by a test
 
 ## What this step answers (the owner's words, or a review's)
 (none named: the task is the orchestrator's; ask under your post if it is unclear)
+
+## What this does differently
+None of them: LR1's lean-resume budget (20,000 bytes on the live board) is exceeded at 21,104 after 9 new steps and 2 trains were planned on 2026-12-04; resume must stay under it as the board grows.
