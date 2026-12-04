@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from datetime import datetime, timezone
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import temp_cleanup  # noqa: E402,F401  CL52: the folders this file makes go at exit
@@ -278,6 +279,9 @@ class PostFormat(unittest.TestCase):
         old_root, old_env = self.kit.ROOT, os.environ.get("KIT_BOARD_URL")
         self.kit.ROOT = root
         os.environ["KIT_BOARD_URL"] = "http://127.0.0.1:9"
+        _need = mock.patch.object(self.kit, "_step_needs_review", return_value=True)   # RV1: a milestone step
+        _need.start()
+        self.addCleanup(_need.stop)
         try:
             # cli= says where it runs: the launcher is otherwise picked from the session that runs the suite (inside
             # agy it is agy; with no claude on PATH there is none), and this test is about the prompt.
@@ -288,7 +292,8 @@ class PostFormat(unittest.TestCase):
             self.assertNotIn("<POST_ID>", out)
             self.assertNotIn("<REVIEW_ID>", out)
             rc, out = self.kit.review(None, train="planner", dry_run=True, cli="claude")
-            self.assertIn("CROSS REVIEW of the whole train `planner` (1 steps complete)", out)
+            self.assertEqual(rc, 1)                                   # RV1: no train cross review
+            self.assertIn("NOT STARTED: no train cross-review", out)
             # started once: a prompt already written is not started again
             os.makedirs(os.path.join(root, ".kit", "run"))
             open(os.path.join(root, ".kit", "run", "CR-PL2-b.md"), "w").close()
@@ -446,10 +451,10 @@ class TaskTrainHook(unittest.TestCase):
         self.assertEqual((p2["status"], p2["column"]), ("complete", "info"))  # the owner moves it to Done
         msg = self.call(sid, "TaskUpdate", {"taskId": "1", "status": "completed"})
         run = os.path.join(self.proj, ".kit", "run")
-        # each completed step's review prompt, and a cross review at 2 of the train complete (train_every 2)
-        self.assertEqual(sorted(f for f in os.listdir(run) if f.endswith(".md")), ["CR-PL2-b.md", "CR-pl4-fit-the-model.md", "CR-train-planner-2.md"])
-        self.assertIn("CROSS REVIEW of the whole train `planner`", rd(os.path.join(run, "CR-train-planner-2.md")))
-        self.assertIn("review CR-train-planner-2", msg)
+        # each completed step's review prompt, and no cross review of the train (RV1: the owner, 2026-12-04, only
+        # milestone reviews: train_every 2 in this config starts none)
+        self.assertEqual(sorted(f for f in os.listdir(run) if f.endswith(".md")), ["CR-PL2-b.md", "CR-pl4-fit-the-model.md"])
+        self.assertNotIn("review CR-train-planner-2", msg)
         # a task without train metadata stays the orchestrator's own
         self.assertEqual(self.call(sid, "TaskCreate", {"subject": "tidy notes", "description": "x"}, {"task": {"id": "3"}}), "")
 

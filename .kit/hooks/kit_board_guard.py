@@ -129,6 +129,7 @@ def retried(ti, seen):
     return int((((seen or {}).get("refused") or {}).get(key) or {}).get("n") or 0) >= 2
 
 
+# signal: the call's own exit decides; the timeout only stops a `kit.py redo jit` that hangs (it reads one log file)
 def redo_now(root, cause, session=None, timeout=20):
     """LS2: the redo log's line for `cause`, said once a session (`kit.py redo jit`), or "" (none counted, said already,
     no kit here). The kit owns the log and the once; a hook only asks."""

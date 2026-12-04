@@ -74,10 +74,10 @@
   },
   "review": {
    "auto": "milestone",
-   "train_every": 4,
+   "train_every": 0,
    "since": "2026-11-24"
   },
-  "post_body_max": 1500,
+  "post_body_max": 4246,
   "clerk": {
    "wait_minutes": 5,
    "context_limit_k": 80

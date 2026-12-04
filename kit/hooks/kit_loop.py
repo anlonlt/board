@@ -16,7 +16,7 @@ same way twice) to every command. A loop is work that repeats without progress; 
   refused; relaunch), whatever their inputs.
 - `trunk chase`: the trunk merged into the branch TRUNK_MERGES times within TRUNK_MINUTES (the merge loops of 11-27..12-04).
 
-On a part's session (its post known) a loop stops the part: the line tells it to run `kit.py loop <post>` (the kind and the
+On a part's session (its post known) a loop stops the part: the line tells it to run `kit.py loop <post> --kind <kind>` (the kind and the
 evidence go in its post, its branch is checkpointed and pushed, and it sends the orchestrator "Loop: check post <id>"), and
 until it has, every other call is refused (PreToolUse) except reading and those steps. Any other session gets the line only.
 """
@@ -29,16 +29,45 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+# measured: LG1 replayed the real loops (post lg1-any-loop-is-caught-measured-on-the-real, scripts/loop_replay.py): 43
+# of 43 caught at or before they were noticed, 1 false fire in 24 normal sessions, with this value
 SAME_CALL = 5             # the same call, same input, in a row
+# measured: LG1 replayed the real loops (post lg1-any-loop-is-caught-measured-on-the-real, scripts/loop_replay.py): 43
+# of 43 caught at or before they were noticed, 1 false fire in 24 normal sessions, with this value
 SAME_FAIL = 3             # the same failure of a non-kit call, no edit between
+# measured: LG1 replayed the real loops (post lg1-any-loop-is-caught-measured-on-the-real, scripts/loop_replay.py): 43
+# of 43 caught at or before they were noticed, 1 false fire in 24 normal sessions, with this value; NL1: 7 of 19
+# repeated-refusal episodes read alike twice
 KIT_SAME_REFUSAL = 2      # the same refusal of a kit command, no pass between (NL1's rule, for every kit command)
+# measured: LG1 replayed the real loops (post lg1-any-loop-is-caught-measured-on-the-real, scripts/loop_replay.py): 43
+# of 43 caught at or before they were noticed, 1 false fire in 24 normal sessions, with this value; 19 of 56 redo
+# episodes were one command refused 3+ times
 KIT_REFUSALS = 3          # a kit command refused this many times in a row for any reasons (the kit's LOOP_REFUSALS)
+# measured: LG1 replayed the real loops (post lg1-any-loop-is-caught-measured-on-the-real, scripts/loop_replay.py): 43
+# of 43 caught at or before they were noticed, 1 false fire in 24 normal sessions, with this value; BW1: one pinned
+# retry lands a board write, a third refusal is a loop
 BOARD_SAME_REFUSAL = 3    # a board write: the kit's own way is one retry pinned to the version the refusal named (BW1)
+# measured: LG1 replayed the real loops (post lg1-any-loop-is-caught-measured-on-the-real, scripts/loop_replay.py): 43
+# of 43 caught at or before they were noticed, 1 false fire in 24 normal sessions, with this value
 CYCLE_REPS = 3            # a block of 2..CYCLE_MAX calls repeated this many times
+# measured: LG1 replayed the real loops (post lg1-any-loop-is-caught-measured-on-the-real, scripts/loop_replay.py): 43
+# of 43 caught at or before they were noticed, 1 false fire in 24 normal sessions, with this value
 CYCLE_MAX = 6
+# measured: LG1 replayed the real loops (post lg1-any-loop-is-caught-measured-on-the-real, scripts/loop_replay.py): 43
+# of 43 caught at or before they were noticed, 1 false fire in 24 normal sessions, with this value; 21 trunk chases;
+# git 2026-12-04: 17 of 68 branches merged the trunk 3+ times within 120 min (measure_limits.py trunk_merges)
 TRUNK_MERGES = 3
+# measured: LG1 replayed the real loops (post lg1-any-loop-is-caught-measured-on-the-real, scripts/loop_replay.py): 43
+# of 43 caught at or before they were noticed, 1 false fire in 24 normal sessions, with this value; the trunk chases
+# of 2026-11-27 merged 3 to 9 times within 2 h (cl17, cl61, cl60 in git)
 TRUNK_MINUTES = 120
+# measured: LG1 replayed the real loops (post lg1-any-loop-is-caught-measured-on-the-real, scripts/loop_replay.py): 43
+# of 43 caught at or before they were noticed, 1 false fire in 24 normal sessions, with this value (the calls one
+# session keeps)
 WINDOW = 60               # the calls kept per session
+# measured: LG1 replayed the real loops (post lg1-any-loop-is-caught-measured-on-the-real, scripts/loop_replay.py): 43
+# of 43 caught at or before they were noticed, 1 false fire in 24 normal sessions, with this value (a repeated refusal
+# counts within 40 calls)
 FAIL_WINDOW = 40          # a repeated refusal counts within this many calls
 
 READ_PROGS = {"grep", "rg", "cat", "head", "tail", "less", "wc", "ls", "find", "awk", "sed", "nl", "diff", "tree", "echo", "pwd",
@@ -357,6 +386,7 @@ def trunk_merges(root, minutes=TRUNK_MINUTES):
             break
     try:
         r = subprocess.run(["git", "-C", root, "log", "--merges", "--first-parent", "--since=%d.minutes" % (minutes + 5),
+                            # signal: the call's own exit decides; the timeout only stops a `git log` that hangs (a hook has seconds)
                             "--format=%ct %s"] + rng, capture_output=True, text=True, timeout=5)
     except (OSError, subprocess.SubprocessError):
         return []
@@ -451,9 +481,9 @@ def _resp_failed(data, ev):
 
 
 def stop_line(post, det):
-    return ("LOOP (%s): %s. Stop here, do not retry: run `python3 -I .kit/kit.py loop %s` (it writes the kind and the evidence in "
+    return ("LOOP (%s): %s. Stop here, do not retry: run `python3 -I .kit/kit.py loop %s --kind \"%s\"` (it writes the kind and the evidence in "
             "your post, checkpoints and pushes your branch, and prints the one line for the orchestrator), make the calls it "
-            "prints, and end your turn." % (det["kind"], det["why"], post))
+            "prints, and end your turn." % (det["kind"], det["why"], post, det["kind"]))
 
 
 def say_line(det):
@@ -493,7 +523,8 @@ def on_post(root, data, ev, claude=True):
             msg = say_line(det)
         if not claude:
             st["pending"] = msg
-    if st.get("stopped") and rec["cls"].startswith("kit:kit:loop") and not rec["fail"]:
+    if st.get("stopped") and rec["cls"].startswith("kit:kit:loop") and not rec["fail"] and \
+            re.search(r"--(?:kind|decide)\b", rec.get("cmd") or ""):    # OF1: a bare `kit.py loop` reads, reports nothing
         st["stopped"] = False                         # reported: the part may go on once the orchestrator answers
     _save(path, st)
     return msg
@@ -513,8 +544,8 @@ def on_pre(root, data):
                                              or classify(name, ti) == "read"):
         return ""
     f = st.get("found") or {}
-    return ("Stopped by a loop (%s: %s). Report it first: `python3 -I .kit/kit.py loop %s`, then end your turn; the orchestrator "
-            "decides what comes next." % (f.get("kind"), f.get("why"), f.get("post") or "<post>"))
+    return ("Stopped by a loop (%s: %s). Report it first: `python3 -I .kit/kit.py loop %s --kind \"%s\"`, then end your turn; the "
+            "orchestrator decides what comes next." % (f.get("kind"), f.get("why"), f.get("post") or "<post>", f.get("kind")))
 
 
 def main():

@@ -101,7 +101,7 @@ class StartNowGate(unittest.TestCase):
         kit = self.kit
         saved = (kit._board_request, kit._owner_write, kit._resolve_board_token)
         kit._board_request = lambda url, path, token=None, **k: {"data": dict(post)}
-        kit._owner_write = lambda pid, fields, url=None, token=None, drop=(): (
+        kit._owner_write = lambda pid, fields, url=None, token=None, drop=(), narrow=False: (
             wrote.append((pid, fields, drop)) or {"ok": True, "post": pid, "data": dict(post, **fields)})
         kit._resolve_board_token = lambda t=None: "tok"
         try:

@@ -112,6 +112,8 @@ def configure(path):
     f, mi = CONFIG.get("fields", {}), CONFIG.get("mirror", {})
     BRANCH = mi.get("branch", BRANCH)
     STAMPS = tuple([f.get("created", "created_at")] + list(f.get("later_stamps", STAMPS[1:])))
+    # signal: a post is kept by its updated_at (the newer wins); the 1 h overlap only re-reads the last hour of stamps
+    # so a clock skew between machines loses nothing
     OVERLAP = timedelta(hours=mi.get("overlap_hours", 1))
 
 
@@ -227,6 +229,8 @@ def _export_seen_from_db(conn, m):
     return written
 
 
+# measured: 2026-12-04, this repo's largest tracked file is 1.2 MB, p99 854 KB (692 files, git ls-files): a board blob
+# up to 5 MiB goes to git with the mirror, a larger one stays on the board
 def _export_blobs_to_mirror(db_path, m, max_bytes=5 * 1024 * 1024):
     """Copy local blobs (under max_bytes) and their .json metadata into <mirror>/board/blobs/."""
     src_dir = os.path.join(os.path.dirname(os.path.abspath(db_path)), "blobs")
@@ -251,6 +255,7 @@ def _export_blobs_to_mirror(db_path, m, max_bytes=5 * 1024 * 1024):
     return copied
 
 
+# measured: CL16, sync.json had grown to 86 KB in git with every run kept; 100 runs is a few days of syncs
 SYNC_LOG_KEEP = 100     # CL16: sync.json keeps its last 100 runs (it had grown to 86 KB in git)
 
 
@@ -271,6 +276,38 @@ def _doc_time(doc):
     if not isinstance(doc, dict):
         return ""
     return _utc(doc.get("updated_at") or doc.get("created_at") or "") or ""
+
+
+SYNC_LABEL = "kit-sync"     # BD1: the actor label of a board write that only copies git in (seed, receive, reconcile)
+
+
+def newer_doc(a, b):
+    """BD1, the one order of two copies of a document: 1 when a is newer, -1 when b is, 0 for a tie. Newer means the
+    document's own updated_at (else created_at); a copy with none is older than any copy with one. Never a commit's
+    time nor a board's write time: a copy committed or seeded late is not a newer copy (QU1 wiped 2026-12-04)."""
+    ta, tb = _doc_time(a), _doc_time(b)
+    return (ta > tb) - (ta < tb)
+
+
+def change_is_sync(actor):
+    """BD1: a change in the board's log that only copied git in (actor label kit-sync): not a change made here."""
+    m = re.search(r"\(([^()]*)\)$", str(actor or ""))
+    return bool(m) and m.group(1) == SYNC_LABEL
+
+
+def changed_here(conn, since_seq=0):
+    """BD1: the (collection, doc_id) of posts and comments this board changed after since_seq (its seed or its last
+    sync), from its changes log, leaving out what only copied git in (a seed, a receive, a reconcile). None when the
+    log no longer reaches back that far (trimmed): then nothing can be told, and every document counts as changed."""
+    try:
+        low = conn.execute("SELECT COALESCE(MIN(seq), 0) FROM changes").fetchone()[0]
+        if low and low > int(since_seq or 0) + 1:
+            return None
+        rows = conn.execute("SELECT collection, doc_id, actor FROM changes WHERE seq>? AND collection IN "
+                            "('posts', 'comments')", (int(since_seq or 0),)).fetchall()
+    except Exception:  # noqa: BLE001 - a board without a changes log: nothing can be told
+        return None
+    return {(c, d) for c, d, a in rows if not change_is_sync(a)}
 
 
 def sync_db(m, db_path=None, at=None, full=False, with_blobs=False, no_cards=False):
@@ -307,6 +344,7 @@ def sync_db(m, db_path=None, at=None, full=False, with_blobs=False, no_cards=Fal
                 ).fetchall()}
             except sqlite3.Error:
                 deleted = set()
+            mine = changed_here(conn, last_seq)
             tmp = tempfile.mkdtemp(prefix="kit-sync-db-")
             imported_from_mirror = 0
             try:
@@ -314,17 +352,19 @@ def sync_db(m, db_path=None, at=None, full=False, with_blobs=False, no_cards=Fal
                     os.makedirs(os.path.join(tmp, coll), exist_ok=True)
                     db_docs = {}
                     old_mirror = load_dir(m + "/board", coll)
-                    for doc_id, raw, wrote in conn.execute("SELECT doc_id, data, updated_at FROM docs WHERE collection=?", (coll,)):
+                    for doc_id, raw in conn.execute("SELECT doc_id, data FROM docs WHERE collection=?", (coll,)):
                         if no_cards and coll == "posts" and doc_id in ("_dashboard", "_trains"):
                             continue
                         doc = json.loads(raw)
                         db_docs[doc_id] = doc
-                        # CL16: a full sync never writes an older copy over a newer one git holds (made elsewhere
-                        # after this board last wrote its own copy): git's stays, and `kit.py reconcile` (up, web
-                        # takeover, a refused push, the server's start) brings it here. "Last wrote" is this
-                        # board.db's own write time, not the post's date field (a change here always counts).
+                        # BD1: a full sync never writes an older copy over git's (the document's own updated_at,
+                        # not this board's write time: a seed is a write too), and on a tie only a copy this board
+                        # changed since it seeded or last synced (a stale untouched copy is never committed); a copy
+                        # newer than git's goes there (git got an older one: it is put right)
                         mdoc = old_mirror.get(doc_id)
-                        if mdoc is not None and mdoc != doc and _doc_time(mdoc) > (_utc(wrote) or _doc_time(doc)):
+                        order = newer_doc(doc, mdoc) if mdoc is not None else 1
+                        if mdoc is not None and mdoc != doc and (
+                                order < 0 or (order == 0 and mine is not None and (coll, doc_id) not in mine)):
                             doc = mdoc
                         write_doc(os.path.join(tmp, coll, doc_id + ".json"), doc)
                     for doc_id, mdoc in old_mirror.items():
@@ -355,6 +395,9 @@ def sync_db(m, db_path=None, at=None, full=False, with_blobs=False, no_cards=Fal
             "AND (collection IN ('posts', 'comments') OR (collection LIKE 'data/users/%' AND doc_id='board-seen'))",
             (last_seq,),
         ).fetchall()
+        mine = changed_here(conn, last_seq)     # BD1: what only copied git in (seed, receive, reconcile) is not sent
+        if mine is not None:
+            rows = [(c, d) for c, d in rows if c not in ("posts", "comments") or (c, d) in mine]
         pdir, cdir = os.path.join(m, "board", "posts"), os.path.join(m, "board", "comments")
         sdir = os.path.join(m, "board", "seen")
         old_p, old_c = load_dir(m + "/board", "posts"), load_dir(m + "/board", "comments")
@@ -372,7 +415,7 @@ def sync_db(m, db_path=None, at=None, full=False, with_blobs=False, no_cards=Fal
                         pr += 1
                 else:
                     doc = json.loads(r[0])
-                    if old_p.get(doc_id) != doc:
+                    if old_p.get(doc_id) != doc and not (doc_id in old_p and newer_doc(doc, old_p[doc_id]) < 0):
                         write_doc(target, doc)
                         pw += 1
             elif coll == "comments":
@@ -386,7 +429,7 @@ def sync_db(m, db_path=None, at=None, full=False, with_blobs=False, no_cards=Fal
                     if doc_id not in old_c:
                         new += 1
                         write_doc(target, doc)
-                    elif old_c[doc_id] != doc:
+                    elif old_c[doc_id] != doc and newer_doc(doc, old_c[doc_id]) >= 0:
                         changed += 1
                         write_doc(target, doc)
             elif coll.startswith("data/users/") and doc_id == "board-seen":
@@ -721,13 +764,13 @@ def change_is_mine(change, me=None):
     return (m.group(1) if m else "") == me
 
 
-def _board_request(url, path, body=None, token=None, method=None):
+def _board_request(url, path, body=None, token=None, method=None, actor=None):
     if _TEST_GUARD:     # CL48: a test run writes only to a test's board, never to the real one
         _TEST_GUARD.check_board(url, method or ("POST" if body is not None else "GET"))
     hdr = {"Content-Type": "application/json"}
     if token:
         hdr["X-Kit-Token"] = token
-    me = session_actor()
+    me = actor or session_actor()
     if me:
         hdr["X-Kit-Actor"] = me          # CL79: the changes log says this session wrote it, as board_cli says
     req = urllib.request.Request(
@@ -905,7 +948,7 @@ def receive(m, url=None, branch=None, token=None):
     writes.append({"op": "set", "collection": "kit-receipts", "doc_id": receipt_key,
                    "data": {"sha": head}, "if_version": receipt["version"]})
     try:
-        _board_request(url, "db/batch", {"writes": writes, "sync": True}, token=token)
+        _board_request(url, "db/batch", {"writes": writes, "sync": True}, token=token, actor=SYNC_LABEL)
     except urllib.error.HTTPError as e:
         if e.code == 409:
             raise Conflict("Board changed during receive; batch rolled back. Retry.") from e
@@ -944,6 +987,8 @@ def publish(m, url=None, db_path=None, branch=None, token=None, at=None):
 # in the background, at most once a minute, a final one at the end of a session guaranteed, never blocking the tool
 # on the network (a refused or failed push is retried at the next sync and said once). A push that git refused
 # because the other side moved is merged post by post (the newer updated_at wins; nothing is lost), then pushed again.
+# measured: 2026-12-04, the board's events come p50 0.7 minutes apart while people work (1093 timestamps; measure_limits.py
+# board_gaps): syncing at most once a minute gathers a burst of writes into one push
 MIRROR_DEBOUNCE_S = 60
 
 
@@ -993,7 +1038,7 @@ def _merge_json_side(path, ours, theirs):
         return ours if ours is not None else theirs
     parts = path.split("/")
     if len(parts) == 3 and parts[1] in ("posts", "comments"):
-        return theirs if _doc_time(t) > _doc_time(o) else ours
+        return theirs if newer_doc(t, o) > 0 else ours
     if len(parts) == 3 and parts[1] == "seen":
         return json.dumps(merge_board_seen(o, t), ensure_ascii=False, indent=1, sort_keys=True) + "\n"
     if path == "board/sync.json":
@@ -1273,8 +1318,9 @@ def reconcile(m, url=None, token=None, branch=None, db_path=None, push=True):
     Run by the terminal keyword (`up`) before the orchestrator opens, and by web_takeover.py: work saved to git
     elsewhere (a web session during a usage limit, another computer) comes back here, and what only this board has
     stays and goes to git. A post or comment in git only is added here; one in both, different, is taken from git
-    when git changed it after this board did (git: the commit that last touched the file; here: the board's own
-    write time); read marks are merged. Nothing is deleted. Then the git copy is brought up to date and pushed."""
+    when git's copy is newer by the document's own updated_at (BD1: never by a commit's or a write's time; a copy
+    with none is the older); on a tie, git's unless this board changed it since its last sync. Read marks are
+    merged. Nothing is deleted. Then the git copy is brought up to date and pushed."""
     import sqlite3
     url = _resolve_board_url(url)
     token = _resolve_board_token(token)
@@ -1299,21 +1345,21 @@ def reconcile(m, url=None, token=None, branch=None, db_path=None, push=True):
                 remote[k] = (ldata, lgt)
             elif k[0] == "seen":
                 remote[k] = (merge_board_seen(remote[k][0], ldata), max(remote[k][1], lgt))
-            elif lgt and (not remote[k][1] or lgt > remote[k][1]):
+            elif newer_doc(ldata, remote[k][0]) > 0:         # BD1: the newer copy, never the newer commit
                 remote[k] = (ldata, lgt)
         if not has_remote or git(repo, "merge-base", "--is-ancestor", remote_ref, local_ref).returncode == 0:
             head = local_head
     db = db_path or os.path.join(ROOT, ".kit", "board_data", "board.db")
-    local_t = {}
+    mine = None                       # BD1: what this board changed since its last sync (a tie stays here only then)
     if os.path.isfile(db):
         conn = sqlite3.connect("file:%s?mode=ro" % db, uri=True, timeout=5)
         try:
-            for coll, did, ut in conn.execute("SELECT collection, doc_id, updated_at FROM docs WHERE collection IN "
-                                              "('posts', 'comments') OR (collection LIKE 'data/users/%' AND doc_id='board-seen')"):
-                if coll.startswith("data/users/"):
-                    local_t[("seen", coll[len("data/users/"):])] = _utc(ut)
-                else:
-                    local_t[(coll, did)] = _utc(ut)
+            row = conn.execute("SELECT value FROM kit_meta WHERE key='db_id'").fetchone()
+        except sqlite3.Error:
+            row = None
+        try:
+            since = int((read_state(m).get("db_seqs") or {}).get(row[0] if row else "") or 0) if repo == m else 0
+            mine = changed_here(conn, since)
         finally:
             conn.close()
     writes, n_git, n_add, n_here = [], 0, 0, 0
@@ -1332,9 +1378,10 @@ def reconcile(m, url=None, token=None, branch=None, db_path=None, push=True):
             continue
         if local == data:
             continue
+        order = newer_doc(data, local) if local is not None else 1
         if local is None:
             n_add += 1
-        elif gt and gt > local_t.get((kind, key), ""):
+        elif order > 0 or (order == 0 and mine is not None and (kind, key) not in mine):
             n_git += 1
         else:
             n_here += 1
@@ -1350,7 +1397,7 @@ def reconcile(m, url=None, token=None, branch=None, db_path=None, push=True):
     for w in writes:
         for attempt in (1, 2):
             try:
-                _board_request(url, "db/batch", {"writes": [w], "sync": True}, token=token)
+                _board_request(url, "db/batch", {"writes": [w], "sync": True}, token=token, actor=SYNC_LABEL)
                 break
             except urllib.error.HTTPError as e:
                 if e.code != 409 or attempt == 2:
@@ -1710,6 +1757,8 @@ def _art_dir():
 
 
 LEADER_FILE = "board/leader.json"
+# measured: 2026-12-04, the board's events come p90 10.7 minutes apart, the longest gap 158 minutes (measure_limits.py board_gaps): a
+# leader with no sign for 60 minutes (about 6 p90 gaps) has stopped
 LEADER_TTL_MIN = 60
 LOCAL_RUNNERS = ("agy", "claude-cli", "cli", "local", "computer")
 _OVERLAP_FILE_RE = re.compile(r"(?<![A-Za-z0-9_./-])\.?(?:[A-Za-z0-9_-][A-Za-z0-9_.-]*/)+[A-Za-z0-9_.-]+\.(?:py|js|ts|tsx|jsx|md|json|html|css|sh|yml|yaml|toml)\b")
@@ -1988,6 +2037,8 @@ def leader_synced(m=None, sig="", push=True):
     return dict(doc, ok=True, pushed=pushed, push_error=LEADER_PUSH_WHY[0] if push else "")
 
 
+# signal: the lease is LEADER_TTL_MIN long; renewing it once it is 10 minutes old keeps it fresh with one write in six
+# of the lease's minutes
 def leader_turn(m=None, posts=None, session=None, push=True, renew_after_min=10, platform=None):
     """CL82, the orchestrator's stop: a local part runs -> the lease is renewed (when older than renew_after_min, so a
     turn does not push each time); none runs -> released (the owner's "no more parts are running"). Only the lease
@@ -2268,6 +2319,30 @@ def _doc_data(doc):
     return doc
 
 
+def _apply_fields(doc, data):
+    """A narrow write laid over a copy; a removed field reads as null, as the local copy writes it (_owner_write drop)."""
+    out = dict(doc)
+    for k, v in (data or {}).items():
+        out[k] = None if isinstance(v, dict) and v.get("__delete__") else v
+    return out
+
+
+def _settle_fields(seen):
+    """OF1: the orchestrator's narrow field writes (artifact_fields) the reply confirmed join the base, so `artifact
+    post` never sends them again; kept as <id>.landed until a read of that post is taken in (artifact_ingest lays them
+    over that read: the pair's read was made before the write)."""
+    for f in glob.glob(os.path.join(_art_dir(), "out", "fields", "*.json")):
+        did = os.path.basename(f)[:-5]
+        v = seen["versions"].get(_art_full("posts", did)) or {}
+        if v.get("path") or float(v.get("at") or 0) < os.path.getmtime(f):
+            continue                                  # not written yet (a read names a path; a write does not)
+        data = _read_json(f) or {}
+        base = _read_json(_base_path("posts", did))
+        if isinstance(base, dict):
+            write_doc(_base_path("posts", did), _apply_fields(base, data))
+        os.replace(f, f[:-5] + ".landed")
+
+
 def _settle_sent(seen):
     """What `artifact post` printed last becomes the base (the Artifact's copy) once the reply recorded it landed;
     a refused one is dropped (the base stays the copy last read)."""
@@ -2284,6 +2359,7 @@ def _settle_sent(seen):
         elif bad:
             with contextlib.suppress(OSError):
                 os.remove(f)
+    _settle_fields(seen)
 
 
 def _merge_fields(remote, local, base):
@@ -2334,6 +2410,11 @@ def artifact_ingest(url=None, token=None, in_dir=None):
             remote = _doc_data(_read_json(f))
             if not isinstance(remote, dict):
                 continue
+            landed = os.path.join(_art_dir(), "out", "fields", did + ".landed")
+            if coll == "posts" and os.path.exists(landed):
+                remote = _apply_fields(remote, _read_json(landed))   # OF1: the pair's read came before its write
+                with contextlib.suppress(OSError):
+                    os.remove(landed)
             base = _read_json(_base_path(coll, did))
             d = _board_request(url, "doc/%s/%s" % (coll, urllib.parse.quote(did, safe="")), token=token)
             local = d["data"] if d.get("exists") else None
@@ -2414,6 +2495,8 @@ def read_due():
         return ""
     k = _kit_config().get("kit") or {}
     try:
+        # measured: 2026-12-04, the board changes inside 92 of 100 fifteen-minute stretches while people work (1093
+        # timestamps; measure_limits.py board_gaps): an Artifact copy older than 15 minutes has most likely missed a change
         cap = float(((k.get("artifact") if isinstance(k.get("artifact"), dict) else {}) or {}).get("fresh_min", 15))
     except (TypeError, ValueError):
         cap = 15.0
@@ -2466,7 +2549,9 @@ def mark_new_post(pid):
         pass
 
 
+# measured: CB1 on the live board, 2026-12-04: the Artifact refused an `in` filter of 31 values (where_in_too_long)
 ART_IN_MAX = 30       # CB1: the Artifact's `in` filter holds at most 30 values (live board: where_in_too_long)
+# measured: the ArtifactData API refuses a batch of more than 50 writes (its schema: writes maxItems 50)
 ART_BATCH_MAX = 50    # an ArtifactData batch holds at most 50 writes
 
 
@@ -2676,6 +2761,54 @@ def artifact_posts(pids, url=None, token=None, again=False):
                                  ".kit/kit.py artifact post %s` re-reads %s and retries once." % (
                                      " ".join(ready), "that one document" if len(ready) == 1 else "them in one read"))
     return out, sent + wc
+
+
+OF1_PIN = "<the version the read just above names for %s>"
+
+
+def artifact_fields(items, url=None, token=None):
+    """OF1 (orchestrator 6, 2026-12-04: 6 of its writes refused for a stale version while 18 parts wrote their posts):
+    the orchestrator's own fields on parts' posts (a loop decision, a claim, a hold) as ONE fresh read and, right after
+    it, ONE narrow `update` of only those fields, pinned to the version that read names. Never the post's other fields
+    (the part's stand), never the local copy's version (stale by minutes). items: [(pid, fields, drop)]. (text, calls)."""
+    board, pre, base_dir = artifact_url(), _art_prefix(), _art_dir()
+    if not board:
+        raise Conflict("no Artifact board in this repo's config: the local board is the board")
+    items = [(pid, dict(f or {}), tuple(d or ())) for pid, f, d in items if pid]
+    if not items:
+        return "", []
+    writes = []
+    for pid, fields, drop in items:
+        data = dict(fields, **{k: {"__delete__": True} for k in drop})
+        f = os.path.join(base_dir, "out", "fields", pid + ".json")
+        os.makedirs(os.path.dirname(f), exist_ok=True)
+        write_doc(f, data)
+        with contextlib.suppress(OSError):           # landed, it joins the base (_settle_fields): never resent
+            os.remove(f[:-5] + ".landed")
+        writes.append({"action": "update", "url": board, "collection": pre + "posts", "doc_id": pid, "file_path": f,
+                       "if_version": OF1_PIN % pid})
+    out = os.path.join(base_dir, "in")
+    if len(items) == 1:
+        reads = [{"action": "get", "url": board, "collection": pre + "posts", "doc_id": items[0][0], "out_dir": out}]
+    else:
+        local = {}
+        if url:
+            local = {pid: _local_doc(url, token, "posts", pid) for pid, _, _ in items}
+        reads = read_calls_for([(pid, local.get(pid) or _read_json(_base_path("posts", pid)) or {}) for pid, _, _ in items])
+    wc = batch_calls(writes)
+    if url:                                           # the comments made here under them: their own creates (CB1)
+        try:
+            kc = _kc()
+            wc += _comment_calls([pid for pid, _, _ in items], kc.seen_read(base_dir), url, token)
+        except Exception:  # noqa: BLE001 - no comment of this session to send
+            pass
+    ids = " ".join(pid for pid, _, _ in items)
+    text = ("# Your fields on post%s %s to the Artifact (OF1: only yours, the part's stand): %d read, then at once %d "
+            "write(s)\n\n" % ("s" if len(items) > 1 else "", ids, len(reads), len(wc)) +
+            calls_text(reads + wc, "nothing. Make the write right after the read, putting in `if_version` the version "
+                       "that read names for that post (the only value you fill in; a post the read did not find: leave "
+                       "its `if_version` out). Refused (a part wrote in between): make the same read and write again."))
+    return text, reads + wc
 
 
 def _local_doc(url, token, coll, did):
@@ -3281,9 +3414,10 @@ LAST_MESSAGE_LINE = ("- After that send (or `unreached`), your next and last cha
                      "before it, no summary; the post holds the result.")
 
 
-def _owner_write(pid, fields, url=None, token=None, drop=(), push=True):
+def _owner_write(pid, fields, url=None, token=None, drop=(), push=True, narrow=False):
     """Merge `fields` into a post of the local board (`drop`: written as null, which reads as absent); with an attached
-    Artifact board on the web, the batch too."""
+    Artifact board on the web, the batch too. `narrow` (OF1, the orchestrator's own fields on a part's post): only
+    these fields go, pinned to a read made just before (artifact_fields), never the whole post's delta."""
     url = url or local_board_url()
     token = _resolve_board_token(token)
     try:
@@ -3295,7 +3429,8 @@ def _owner_write(pid, fields, url=None, token=None, drop=(), push=True):
     out = {"ok": True, "post": pid, "data": data}
     if push and artifact_here():
         try:
-            out["post_calls"] = artifact_post(pid, url=url, token=token)[0]    # CL91: that post's own pinned write
+            out["post_calls"] = (artifact_fields([(pid, fields, drop)], url=url, token=token)[0] if narrow else
+                                 artifact_post(pid, url=url, token=token)[0])    # CL91: that post's own pinned write
         except Exception as e:
             out["push_error"] = str(e)
     return out
@@ -3343,6 +3478,7 @@ def claim_many(pids, url=None, token=None):
             # that left it on the retired orchestrator sent QU1's Done there
             fields["session_id"] = me["orchestrator"]
         r = _owner_write(pid, fields, url=url, token=token, drop=("orchestrator_unreached",), push=False)
+        r["fields"] = fields
         if r.get("ok"):
             sid = str(r["data"].get("session_id") or "")
             r["tell"] = ("message the part%s: \"%s on %s claimed post %s: report to it from now on (`kit.py resume --role "
@@ -3353,7 +3489,9 @@ def claim_many(pids, url=None, token=None):
     calls = ""
     if done and artifact_here():
         try:
-            calls = artifact_posts(done, url=url, token=token)[0]     # CB1: one read, one batch, for all of them
+            # CB1: one read, one batch, for all of them; OF1: only the claim's fields, pinned to that fresh read
+            calls = artifact_fields([(r["post"], r["fields"], ("orchestrator_unreached",)) for r in rs if r.get("ok")],
+                                    url=url, token=token)[0]
         except Exception as e:  # noqa: BLE001 - written here; the post's own write is printed again by hand
             for r in rs:
                 if r.get("ok"):
@@ -3431,6 +3569,8 @@ def _promiser(who, author=None):
     return bool(who) and who.lower() not in NOT_PROMISERS
 
 
+# measured: 2026-12-04, a step goes from created to completed p50 2.2 h, p90 50 h (64 steps on the board): a promise
+# older than 3 days that never became a step was dropped
 def promised_steps(posts, comments, now=None, days=3, author=None):
     """The steps a session said it would add (in a comment or a post of its own, the last `days` days) that are not
     on the board: [{at, where, said, parts, who}]. M19: every role's (a part, a review, the clerk, the orchestrator),
@@ -3614,13 +3754,15 @@ def loop_report(pid, kind="", why="", evidence=None, push=True, url=None, token=
     loop["checkpoint"] = {k: ck.get(k) for k in ("branch", "sha", "pushed") if ck.get(k) is not None}
     r = loop_write(pid, loop, url=url, token=token)
     try:
-        _redo_write({"step": pid, "redone": "loop", "fault": "the kit" if loop["kind"] in ("same refusal", "relaunch") else "its own",
-                     "kind": "loop: " + loop["kind"], "why": (loop["why"] + ": " + "; ".join(loop["evidence"][-2:]))[:240],
-                     "refusals": 0, "minutes": 0.0, "tokens": 0, "at": loop["at"]}, root) if not _redo_off(root) else None
         if not _redo_off(root):
-            redo_raise(root=root)          # CU1: a loop cause hit twice is handed on like any redo cause (CL89)
+            _redo_write({"step": pid, "redone": "loop", "fault": "the kit" if loop["kind"] in ("same refusal", "relaunch") else "its own",
+                         "kind": "loop: " + loop["kind"], "why": (loop["why"] + ": " + "; ".join(loop["evidence"][-2:]))[:240],
+                         "refusals": 0, "minutes": 0.0, "tokens": 0, "at": loop["at"]}, root)
+            loop_raised = redo_raise(root=root)       # DY1: a loop seen twice is a cause like any other: handed on (CL89)
+        else:
+            loop_raised = []
     except Exception:  # noqa: BLE001
-        pass
+        loop_raised = []
     for f in glob.glob(os.path.join(root or ROOT, ".kit", "run", "loop", "*.json")):   # the hook's stop is lifted: reported
         d = _read_json(f) or {}
         if d.get("stopped") and (d.get("found") or {}).get("post") == pid:
@@ -3629,6 +3771,8 @@ def loop_report(pid, kind="", why="", evidence=None, push=True, url=None, token=
     p = (r.get("data") or {}) if r.get("ok") else {}
     o = step_owner(p) if p else {}
     r.update({"loop": loop, "checkpoint": ck, "send": "Loop: check post %s" % pid, "to": (o or {}).get("address") or p.get("orchestrator")})
+    if loop_raised:
+        r["raised"] = loop_raised
     return r
 
 
@@ -3641,12 +3785,35 @@ def loop_decide(pid, decision, note="", url=None, token=None):
         cur = (d.get("data") or {}).get("loop") or {}
     except Exception:
         cur = {}
-    return loop_write(pid, dict(cur, decision=decision, note=str(note)[:300], decided_at=_now_z()), url=url, token=token)
+    return _owner_write(pid, {"loop": dict(cur, decision=decision, note=str(note)[:300], decided_at=_now_z())}, url=url,
+                        token=token, narrow=True)     # OF1: the orchestrator's field only, pinned to a fresh read
+
+
+def loop_read(pid, url=None, token=None, root=None):
+    """OF1 (orchestrator 6 recorded 4 false loops with a bare `kit.py loop <post>`): a call with neither --kind nor
+    --decide is a read. It prints the loop on the post and the one the hook found here, and writes nothing."""
+    try:
+        d = _board_request(url or local_board_url(), "doc/posts/" + urllib.parse.quote(pid, safe=""), token=_resolve_board_token(token))
+        cur = (d.get("data") or {}).get("loop") if d.get("exists") else None
+    except Exception:  # noqa: BLE001 - no board here: only what the hook found
+        cur = None
+    return {"ok": True, "post": pid, "read": True, "loop": cur if isinstance(cur, dict) else {},
+            "found": _loop_found(pid, root=root)}
 
 
 def loop_text(r):
     if not r.get("ok"):
         return "Not written: %s\n" % r.get("error")
+    if r.get("read"):                                  # OF1: a bare call wrote nothing
+        lp, f = r.get("loop") or {}, r.get("found") or {}
+        out = ["loop on %s: %s" % (r["post"], "%s (%s), decision %s" % (lp.get("kind"), lp.get("why"), lp.get("decision"))
+                                   if lp else "none recorded")]
+        if f.get("kind"):
+            out.append("  the hook found here: %s (%s)" % (f.get("kind"), f.get("why") or ""))
+        out.append("Nothing written (a bare call is a read). A part records its loop: `python3 -I .kit/kit.py loop %s --kind "
+                   "\"%s\"`; the orchestrator decides: `--decide wait|rebase|owner|fix-kit|continue`." % (
+                       r["post"], f.get("kind") or "<kind>"))
+        return "\n".join(out) + "\n"
     lp = r.get("loop") or (r.get("data") or {}).get("loop") or {}
     out = ["loop on %s: %s (%s), decision %s" % (r["post"], lp.get("kind"), lp.get("why"), lp.get("decision"))]
     out += ["  evidence: " + e for e in lp.get("evidence") or []]
@@ -3726,7 +3893,7 @@ def inherit_lines(posts, url=None, token=None):
                      review_orchestrator_device=me["orchestrator_device"])
         if not f:
             continue
-        r = _owner_write(pid, dict(f, inherited_from=old), url=url, token=token)
+        r = _owner_write(pid, dict(f, inherited_from=old), url=url, token=token, narrow=True)
         (took if r.get("ok") else failed).append(pid)
     if not failed:
         try:
@@ -4500,6 +4667,8 @@ def _possible_doubles(posts, planned):
     return out
 
 
+# measured: 2026-12-04, the memory's oldest commit is 2026-12-01 and the repo's 2026-11-26 (git): nothing is 30 days
+# old, so this archive has moved 0 entries; it only takes what is settled
 def compact_memory(days=30, dry_run=False, root_dir=None, board=None):
     """Archive into <memory_dir>/archive/ (+ digest.md) only what is settled (CL28, CL29):
     - a workstream state file, but state/orchestrator.md, a state whose next step is not settled (done, closed...), and a
@@ -5326,7 +5495,9 @@ def _on_branch(root, branch, path):
     return False
 
 
-def check_done(p, root=ROOT, body_max=1500):
+# measured: 2026-12-04, step post bodies run p50 1843, p90 4246 characters (215 posts on the board; measure_limits.py
+# bodies): the nudge goes to the longest tenth
+def check_done(p, root=ROOT, body_max=4246):
     """(errors, warnings) of a post against the kit's post format (.kit/BOARD.md § The post format)."""
     err, warn = [], []
     verdict = str(p.get("verdict") or "").strip()
@@ -5614,6 +5785,8 @@ def start_commit(p, root=ROOT):
     return None
 
 
+# signal: the call's own exit decides; the timeout only stops a call that hangs; a step's check is one suite or less,
+# and a suite is stopped at 600 s
 def prove_check(p, root=ROOT, timeout=900, runs=None, ref=None):
     """(errors, notes) of running a post's `check` and `breaks` in a throwaway copy of the work: `check` must pass,
     then, after `breaks` is applied, it must fail. A `manual: ...` check or breaks is left to the review. CL80: `check`
@@ -5695,6 +5868,8 @@ def prove_check(p, root=ROOT, timeout=900, runs=None, ref=None):
     return err, notes
 
 
+# signal: the call's own exit decides; the timeout only stops a call that hangs; a step's check is one suite or less,
+# and a suite is stopped at 600 s
 def pair(pid, answer=None, db_path=None, root=None, timeout=900):
     """A blind before/after pair for a visual step (3 to 5k tokens for the reviewer, against 30k+ for a full review):
     the post's `shot` (a command that writes a PNG to $KIT_SHOT) renders the work as it is and as reverted (the old
@@ -5839,13 +6014,12 @@ def record_refusal(pid, text, kind=None, root=None):
         return None
     try:
         # Never let a unit test (temp root or temp artifact/mirror dir) pollute the real repo's .board/memory/ledger.md
-        tmp = os.path.realpath(tempfile.gettempdir())
         if root is not None and os.path.realpath(root) != os.path.realpath(ROOT):
             mdir = os.path.join(root, ".board", "memory")
             if not os.path.isdir(mdir):
                 return None
         else:
-            if os.path.realpath(_art_dir()).startswith(tmp + os.sep) or os.path.realpath(_mirror_path()).startswith(tmp + os.sep):
+            if _test_board():                        # RF1: the same rule as the redo log's
                 return None
             mdir = _resolve_memory_dir()
         led = _load_ledger_mod()
@@ -5865,13 +6039,19 @@ def record_refusal(pid, text, kind=None, root=None):
 # in the memory (.board/memory/redo/<step>.jsonl, one file a step so two branches never write the same file; union
 # merge); resume shows the week's redo by cause first; a cause seen twice becomes a step by itself (M10's count).
 REDO_FAULTS = ("its own", "main red", "another step", "the orchestrator", "the kit")
+# measured: 2026-12-04, 42 of 71 redo episodes took 2 or more refusals, 25 took 3 or more (redo log; measure_limits.py redo): the
+# second redo of one cause is the point where a step pays
 REDO_RAISE = 2                                       # the second redo of one cause plans its step: never a third
 REDO_FAULT_RX = (                                    # first match wins; nothing matched: the part's own
     ("the kit", r"traceback|internal error|did not take it|could not be read|cannot fetch|timed out|timeout|"
-                r"no runtime|kit bug|not found: .*\.py"),
+                r"no runtime|kit bug|not found: .*\.py|"
+                # RF1: the board down or unreadable is the kit's, never the part's (Harmonize, 2026-12-04)
+                r"cannot read the board|board server (?:refused|failed|is down|did not answer|not running)|"
+                r"board (?:is )?(?:down|unreachable|not reachable)|no board (?:server|at)|connection refused"),
     ("main red", r"fails merged|main is red|trunk is red|red on (?:the )?(?:main|trunk)|fails on (?:the )?(?:main|trunk)|"
                  r"suite .*red"),
     ("another step", r"carries (?:another )?step|carries step|conflict|trunk moved|merge it first|not reviewed yet|"
+                     r"remote contains work|fetch first|non-fast-forward|"
                      r"a document changed there|holds step"),
     ("the orchestrator", r"no post \S+ on (?:the|this) board|post .* not on the board|held:|is taken|not launched|"
                          r"no prompt|prompt .*not committed|waits on the owner|from the orchestrator"),
@@ -5921,18 +6101,45 @@ def redo_cause(fault, kind):
     return "%s: %s" % (fault, kind)
 
 
-def _redo_off(root):
-    """True where no row may be written: a unit test's temp board pointing at this repo (never pollute its memory)."""
-    if os.environ.get("KIT_NO_LEDGER") or os.environ.get("KIT_NO_REDO"):
-        return True
+def _test_board(root=None):
+    """RF1: why a row written here would land in this repo's memory from a unit test's temp board, else ''. A test board
+    is a temp board (artifact dir or mirror under the temp dir) while the project itself is NOT under it: a real project
+    copied under /tmp (Harmonize's CL89 run) has its board there too and is logged like anywhere else."""
     if root is not None and os.path.realpath(root) != os.path.realpath(ROOT):
-        return False
+        return ""
     tmp = os.path.realpath(tempfile.gettempdir())
+
+    def under(p):
+        return os.path.realpath(p).startswith(tmp + os.sep)
     try:
-        return (os.path.realpath(_art_dir()).startswith(tmp + os.sep)
-                or os.path.realpath(_mirror_path()).startswith(tmp + os.sep))
+        if under(ROOT):
+            return ""
+        for name, p in (("artifact dir", _art_dir()), ("mirror", _mirror_path())):
+            if under(p):
+                return "a test board (its %s %s is a temp dir, this project %s is not)" % (name, p, ROOT)
     except Exception:  # noqa: BLE001
-        return False
+        return ""
+    return ""
+
+
+def _redo_skip(root=None):
+    """RF1: why no redo row may be written here ('' when it may): an env switch or a unit test's temp board."""
+    for k in ("KIT_NO_LEDGER", "KIT_NO_REDO"):
+        if os.environ.get(k):
+            return "%s is set" % k
+    return _test_board(root)
+
+
+_REDO_SAID = set()
+
+
+def _redo_off(root=None):
+    """True where no row may be written; said once on stderr with its reason (RF1: never silent)."""
+    why = _redo_skip(root)
+    if why and why not in _REDO_SAID:
+        _REDO_SAID.add(why)
+        print("redo: no row written: %s" % why, file=sys.stderr)
+    return bool(why)
 
 
 def _redo_dir(root=None):
@@ -5974,8 +6181,16 @@ def _session_tokens(root, sid):
     return 0
 
 
+# measured: LG1 on the real loops (post lg1-any-loop-is-caught-measured-on-the-real): 19 of 56 redo episodes were one
+# command refused 3+ times; LG3 then replayed today's 7 false stops: a new item each round is never a loop by count
 LOOP_REFUSALS = 3          # LG1: refusals kept per run; LG3: never a loop by count alone (a new item each round is done working)
+# measured: LG1 replayed the real loops (post lg1-any-loop-is-caught-measured-on-the-real, scripts/loop_replay.py): 43
+# of 43 caught at or before they were noticed, 1 false fire in 24 normal sessions, with this value; it caught both
+# double relaunches
 LOOP_RELAUNCHES = 2        # LG1: a step launched again this many times within LOOP_RELAUNCH_HOURS
+# measured: LG1 replayed the real loops (post lg1-any-loop-is-caught-measured-on-the-real, scripts/loop_replay.py): 43
+# of 43 caught at or before they were noticed, 1 false fire in 24 normal sessions, with this value; both double
+# relaunches came within a day
 LOOP_RELAUNCH_HOURS = 24
 
 
@@ -6179,6 +6394,8 @@ def redo_classify(row):
     why = str(r.get("why") or "").strip()
     # CU1: a loop row's cause is the loop guard's kind (`loop: <kind>`), written by loop_report; its `why` quotes the
     # refusal that looped, so re-reading it filed the loop under that refusal and CL89's goal never saw it handed on
+    # a relaunch row and a loop row (DY1: LG1 names a loop's kind itself; read back from its evidence it became "its own:
+    # refused" or "the trunk merged ... times", a cause the goal test saw unhanded) keep the kind they were written with
     if why and r.get("redone") not in ("launch", "loop"):
         r["fault"], r["kind"] = redo_fault(why), redo_kind(why)
     return r
@@ -6336,7 +6553,10 @@ def redo_cli(a):
         if a.json:
             print(json.dumps(cs, ensure_ascii=False, indent=1))
         else:
+            skip = _redo_skip()
             print("\n".join(redo_week_lines(days=a.days)) or "No redo in the last %d day(s)." % a.days)
+            if skip:
+                print("(no row is written here: %s)" % skip)
         return 0
     if a.action == "jit":                            # LS2: a hook's repeat, said once with its cause's count and remedy
         line = redo_jit_line(a.cause, session=a.session)
@@ -6361,8 +6581,12 @@ def redo_cli(a):
         r = redo_passed(pid, a.redo_cmd, db_path=a.db)
     else:
         r = redo_relaunch(pid, why=a.why, db_path=a.db)
-    print(json.dumps(r or {"redo": None}, ensure_ascii=False))
-    return 1 if (r or {}).get("error") else 0
+    if not r:                                         # RF1: a row not written says why, never a bare null
+        skip = _redo_skip()
+        r = {"redo": None, "skipped": skip} if skip else {"redo": None, "why": (
+            "nothing refused before for %s %s" % (pid, a.redo_cmd) if a.action == "passed" else "no step")}
+    print(json.dumps(r, ensure_ascii=False))
+    return 1 if r.get("error") else 0
 
 
 # LS2 (the owner, 2026-12-04: redo information "should be just in time, shown when a command or call is being repeated"):
@@ -6394,6 +6618,8 @@ def _redo_jit_seen_path(root=None):
     return os.path.join(root or ROOT, ".kit", "run", "redo", "_jit_shown.json")
 
 
+# signal: the same week the redo log's own summary counts (redo_week_lines, `kit.py redo show`): a cause older than that
+# is not "again"
 def redo_jit_line(cause, root=None, now=None, session=None, days=7, extra=0):
     """LS2: the one line said when a session repeats a command whose cause the redo log already counts this week, or ""
     (no row of that cause, or already said in this session). `cause`: "<fault>: <kind>"; `extra`: the occurrence under
@@ -6421,6 +6647,8 @@ def redo_jit_line(cause, root=None, now=None, session=None, days=7, extra=0):
         return ""
 
 
+# signal: a week of redo, by cause, is what `kit.py redo show` and `resume --redo` show (LS2: no longer resume's opening); every older episode stays in the redo log and in
+# `kit.py redo`
 def redo_week_lines(root=None, now=None, days=7):
     """CL89: the first lines of resume: this week's redo minutes and tokens by cause ([] when there was none)."""
     t = float(now if now is not None else time.time())
@@ -6472,6 +6700,7 @@ def check_trunk_merged(root=ROOT, check="", warn=None):
     """CL38: Done is judged by the kit as it is on the trunk now, not as it was when the part started (CL37 started
     before CL36's rule and skipped it): the work must contain origin/<trunk>. Only a repo with no origin at all is
     skipped (a local repo, a test); a fetch that fails or times out is refused (O55)."""
+    # signal: the call's own exit decides; the timeout only stops a call that hangs
     def g(*a, timeout=60):
         return subprocess.run(["git", "-C", root] + list(a), capture_output=True, text=True, timeout=timeout)
     trunk = str((_kit_config().get("kit") or {}).get("main_branch") or "main")
@@ -6521,6 +6750,8 @@ def check_trunk_merged(root=ROOT, check="", warn=None):
                     "git merge --no-edit origin/%s`), resolve, rerun the tests, then done again" % (" ".join(files[:8]) or "?", trunk, trunk)]
         cmd = str(check or "").strip()
         if cmd and not cmd.lower().startswith("manual:"):
+            # signal: the check's own exit decides; 900 s only stops a check that hangs (a step's check is one suite
+            # or less, and a suite is stopped at 600 s)
             lim = int((_kit_config().get("kit") or {}).get("check_timeout_s") or 900)
             try:
                 r = subprocess.run(cmd, shell=True, cwd=d, capture_output=True, text=True, timeout=lim,
@@ -6773,6 +7004,7 @@ REACH_MODULES = ".board/map/modules"
 
 
 def _rgit(root, *a):
+    # signal: the call's own exit decides; the timeout only stops a git command on this repo that hangs
     r = subprocess.run(["git", "-C", root] + list(a), capture_output=True, text=True, timeout=120)
     return r.stdout if r.returncode == 0 else None
 
@@ -6997,6 +7229,7 @@ def _reach_probe(tree, kit_py, hook_py):
         if not any(paths):
             return {}
         r = subprocess.run([sys.executable, "-I", "-c", _REACH_PROBE] + paths, capture_output=True, text=True,
+                           # signal: the call's own exit decides; the timeout only stops a probe clone that hangs (one git command in a fresh clone)
                            timeout=120, cwd=d, env=dict(os.environ, KIT_REACH_PROBE="1"))
         try:
             return json.loads(r.stdout.strip().splitlines()[-1])
@@ -7341,6 +7574,8 @@ def check_reach(root, base=None, head=None, post=None):
 # in his words and at least 3 cases beyond the literal task, one of them marked [outside] (its likely mechanism would not
 # cover it); tests named for each case (`test_I1_...`) and a stress variant (`test_stress_I1_...`), run by the post's
 # check (CL80); `done` refuses what is missing.
+# measured: 2026-12-04, the intents on the board hold p50 6 cases, 2 of 60 hold 3 (board posts' intent): 3 is the
+# least a real intent held (a literal case, one beyond, one [outside])
 INTENT_MIN_CASES = 3
 INTENT_FILL = ("<fill, before any code (send it with `kit.py intent <post>`): his goal in his own words, then at least 3 cases "
                "beyond the literal task that he would expect to work, one marked [outside] (your likely mechanism would NOT "
@@ -7905,6 +8140,9 @@ def goal_tests(it, root=ROOT, since=None, branch=""):
     if base:                                                     # its own new test files first: an older suite it edited
         new = {f for f in _git_run("diff", "--name-only", "--diff-filter=A", "%s..HEAD" % base, cwd=root).stdout.split() if f}
         new |= {f for f in _git_run("ls-files", "--others", "--exclude-standard", cwd=root).stdout.split() if f}
+        trunk = str((_kit_config().get("kit") or {}).get("main_branch") or "main")
+        on_trunk = set(_git_run("ls-tree", "-r", "--name-only", "origin/%s" % trunk, cwd=root).stdout.split())
+        new -= on_trunk                                          # MS1: a test file the trunk added came in by a merge
         if any(os.path.basename(f).startswith("test") and f.endswith(".py") for f in new):
             mine = new                                           # holds other steps' I<n> tests, never its goal case's
     for rel in _test_files(root):
@@ -8100,6 +8338,8 @@ def classify_data(root, seen, base=None, board=None):
     return sorted(set(real)), sorted(set(fixtures))
 
 
+# signal: the call's own exit decides; the timeout only stops a call that hangs; a step's check is one suite or less,
+# and a suite is stopped at 600 s
 def goal_test(pid, root=None, p=None, db_path=None, record=True, timeout=900):
     """`kit.py goal-test <post>`: (exit code, result) of running the step's [goal] case's tests with an audit hook, and
     whether they read real data. Recorded on the post as `goal_test` {case, tests, pass, real, fixtures, at, commit}."""
@@ -8345,7 +8585,9 @@ def done(pid, db_path=None, root=None):
     p = _get_post(pid, db_path=db_path) or p
     k = _kit_config().get("kit") or {}
     root = root or ROOT
-    err, warn = check_done(p, root=root, body_max=int(k.get("post_body_max", 1500)))
+    # measured: 2026-12-04, step post bodies run p50 1843, p90 4246 characters (215 posts on the board; measure_limits.py bodies):
+    # the nudge goes to the longest tenth
+    err, warn = check_done(p, root=root, body_max=int(k.get("post_body_max", 4246)))
     e_a, n_a = check_asked(p, db_path=db_path)
     err += e_a
     warn += n_a
@@ -8391,6 +8633,8 @@ def done(pid, db_path=None, root=None):
     # artifact post -> done round)
     if not err:
         runs = {}
+        # signal: the check's own exit decides; 900 s only stops a check that hangs (a step's check is one suite or
+        # less, and a suite is stopped at 600 s)
         e2, notes = prove_check(p, root=root, timeout=int(k.get("check_timeout_s", 900)), runs=runs)
         err += e2
         warn += notes
@@ -8559,6 +8803,9 @@ def review(pid=None, train=None, dry_run=False, force=False, db_path=None, cli=N
     k = c.get("kit") or {}
     pl = _platform(cli)
     slug = _slug(c.get("project") or "project")
+    if train and not pid:   # the owner, 2026-12-04: milestone reviews are the only reviews; no train cross-review
+        return 1, ("NOT STARTED: no train cross-review (the owner, 2026-12-04: the milestone review is the only review); "
+                   "train %s" % train)
     if train and not pid:
         posts, _ = _load_board_docs(os.path.join(ROOT, "board-mirror-missing"), db_path=db_path)
         steps = sorted([(str(p.get("created_at") or ""), i) for i, p in posts.items()
@@ -8571,6 +8818,12 @@ def review(pid=None, train=None, dry_run=False, force=False, db_path=None, cli=N
                  "questions for the train as a whole; your comment goes under its latest post `%s`." % (train, done_n, pid))
     else:
         p = _get_post(pid, db_path=db_path) or {}
+        if not _step_needs_review(p, c):   # the owner, 2026-12-04: only a milestone step is reviewed, --force or not
+            return 1, ("NOT STARTED: %s is not a milestone step: only milestone steps get a review (the owner, "
+                       "2026-12-04)" % pid)
+        if p.get("review") and not dry_run:   # one review per step: a redirect is fixed and landed, never re-reviewed
+            return 1, ("NOT STARTED: %s was reviewed already (%s, %s): one review per step (the owner, 2026-12-04); "
+                       "fix what it asked, test it, land" % (pid, p.get("review"), p.get("review_id") or "?"))
         rid = "CR-%s" % pid
         part, project = str(p.get("part") or pid), str(p.get("train") or "")
         scope = ("The step `%s` (part %s, train `%s`) is complete: review it AND the question its train serves, not only "
@@ -9112,8 +9365,14 @@ def _step_board(train, posts, board=None):
     return (hits[0]["id"], dict(hits[0]["posts"])) if len(hits) == 1 else (None, None)
 
 
+# measured: 2026-12-04, trains on the board hold p50 4, p90 20 steps; 5 of 23 hold more than 12 (cli 46, green-main
+# 39, memory 20, board-data 20; measure_limits.py trains), the ones the owner called several goals (2026-11-26)
 TRAIN_MAX_STEPS = 12     # a train is one goal: past this many steps it is several (the owner, 2026-11-26: `cli` held 46)
+# measured: 2026-12-04, trains on the board run p50 3.2, p90 11.6 days; 7 of 15 longer than 4 (measure_limits.py trains): the notice
+# goes to the long half, with its open steps
 TRAIN_MAX_DAYS = 4       # a train open longer than this, with steps still open, says so to the orchestrator
+# measured: 2026-12-04, a step branch's longest quiet stretch is 4.1 h, p90 0.41 h (197 checkpoint gaps in git; measure_limits.py
+# step_quiet): 24 h never calls a working part gone
 STALE_STEP_HOURS = 24    # a step "in progress" with no change for this long: its session is likely gone
 
 
@@ -9362,7 +9621,11 @@ def train_lines(posts, now=None):
     return res
 
 
+# measured: 2026-12-04, steps with pieces hold p50 4, p90 6 (113 steps on the board; measure_limits.py pieces); 4 hold more (CL44
+# held 14 unrelated items, 2026-11-26)
 SPLIT_MAX_PIECES = 6     # more pieces than this in one step: split it (the owner, 2026-11-26: CL44 held 14 unrelated items)
+# signal: the step's own files decide: groups that share no file can run in parallel; past 2 groups the split is
+# suggested, never forced
 SPLIT_MAX_GROUPS = 2     # more separate groups of files than this: they can run as parallel steps
 
 
@@ -9495,8 +9758,153 @@ def _q_damage(text):
     return ""
 
 
-def step_facts(pid, q, areas=None):
-    """The facts the queue reads about one step: damage, bug, files, areas, the parts it says it comes after."""
+# QU1 (the owner, 2026-12-04, to orchestrator 4): the queue reads MAP6's domain modules, not only file names. A step
+# touches the anchors of a module its files or text name (a function, a command, a route; a whole file when it names no
+# function in it); two steps on one anchor, or one on a whole file and the other on a function of it, never run side by
+# side, and two on different anchors of one module do. Two steps naming one command never run at once. A module's
+# `shared` ground (hooks, landing, board data: `{"name", "files", "why"}`) serialises: a step on it runs alone.
+QUEUE_CMD = re.compile(r"(?<![\w/.-])((?:[\w-]+/)*([\w-]+\.py))\s+([a-z][a-z0-9-]{1,30})(?![\w-]|\.\w)")
+QUEUE_IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+_QUEUE_MAP_CACHE = {}
+
+
+def queue_modules(root=None):
+    """{domain: module} from <root>/.board/map/modules/*.json (MAP6); a module that does not read is left out (the
+    queue then decides from files, as before). Cached on the files' mtimes."""
+    d = os.path.join(root or ROOT, ".board", "map", "modules")
+    try:
+        names = sorted(f for f in os.listdir(d) if f.endswith(".json"))
+    except OSError:
+        return {}
+    key = (d, tuple((n, os.path.getmtime(os.path.join(d, n))) for n in names))
+    if key in _QUEUE_MAP_CACHE:
+        return _QUEUE_MAP_CACHE[key]
+    out = {}
+    for n in names:
+        try:
+            with open(os.path.join(d, n), encoding="utf-8") as fh:
+                m = json.load(fh)
+        except (OSError, ValueError):
+            continue
+        if isinstance(m, dict):
+            out[n[:-5]] = m
+    _QUEUE_MAP_CACHE.clear()
+    _QUEUE_MAP_CACHE[key] = out
+    return out
+
+
+def _q_anchor(a):
+    """(kind, file basename or "", name or ""): `scripts/kit.py::queue_rank` -> ("code", "kit.py", "queue_rank");
+    `cmd:kit.py queue` -> ("cmd", "kit.py", "kit.py queue"); `route:/_api/x` -> ("route", "", "/_api/x"); a file or
+    test file alone -> ("file", basename, "")."""
+    a = str(a or "").strip()
+    m = re.match(r"^(cmd|route|test|text|probe|file):(?!:)\s*(.*)$", a)
+    kind, rest = (m.group(1), m.group(2).strip()) if m else ("file", a)
+    if kind == "probe":
+        return ("probe", "", "")
+    if kind == "cmd":
+        w = rest.split()
+        return ("cmd", os.path.basename(w[0]) if w else "", " ".join([os.path.basename(w[0])] + w[1:2]) if w else "")
+    if kind == "route":
+        return ("route", "", rest.split()[-1] if rest.split() else "")
+    f, _, name = rest.partition("::")
+    base = os.path.basename(f.strip())
+    if kind == "text" or not name.strip():
+        return ("file", base, "")
+    name = name.strip().split(".")[-1].split("(")[0].strip()
+    return ("code", base, name) if QUEUE_IDENT.fullmatch(name or "") else ("file", base, "")
+
+
+def _q_cmd_known(script, sub, root=None):
+    """Is `sub` a subcommand of `script` (its name in quotes in the script, as MAP6's cmd: anchors resolve)? Unknown
+    script: taken as said."""
+    root = root or ROOT
+    for home in ("scripts", "kit/board", "kit", ".kit", "."):
+        p = os.path.join(root, home, script)
+        if os.path.isfile(p):
+            try:
+                with open(p, encoding="utf-8", errors="replace") as fh:
+                    src = fh.read()
+            except OSError:
+                return True
+            if "add_parser(" in src:                    # IA1: a parser script: only its parsers and choices are commands
+                q = r"[\"']%s[\"']" % re.escape(sub)
+                return re.search(r"add_parser\(\s*" + q, src) is not None or \
+                    re.search(r"choices=\s*[\[(][^\])]*" + q, src) is not None
+            return re.search(r"[\"']%s[\"']" % re.escape(sub), src) is not None
+    return True
+
+
+def _q_commands(q, root=None):
+    """The commands a step's text names (`kit.py queue`, `board_cli.py reply`), each checked against its script."""
+    out = set()
+    for m in QUEUE_CMD.finditer(_q_text(q)):
+        if _q_cmd_known(m.group(2), m.group(3), root):
+            out.add("%s %s" % (m.group(2), m.group(3)))
+    out.update(str(c).strip() for c in _as_list(q.get("commands")) if str(c).strip())
+    return out
+
+
+def _q_map(q, modules):
+    """What a step touches on the map: {"anchors": {(domain, kind, file, name)}, "files": {(domain, basename)},
+    "commands": {"kit.py queue"}, "shared": {name: domain}}. An anchor is named by its function or route in the text,
+    or by its command; a module's file the step names, with no function of it named, is touched whole."""
+    text = _q_text(q)
+    words = set(QUEUE_IDENT.findall(text))
+    paths = _q_paths(q)
+    bases = {os.path.basename(f) for f in paths}
+    cmds = _q_commands(q)
+    anchors, files, shared = set(), set(), {}
+    for dom, m in (modules or {}).items():
+        named_in = set()
+        entries = [e for e in m.get("entries") or [] if isinstance(e, dict)]
+        groups = [[str(x) for x in e.get("read")] for e in entries if isinstance(e.get("read"), list)]
+        groups += [[p.get(k) for k in ("from", "to", "check") if p.get(k)] for p in m.get("pipes") or [] if isinstance(p, dict)]
+        groups += [[t.get("guard")] for t in m.get("traps") or [] if isinstance(t, dict) and t.get("guard")]
+        for g in groups:
+            hit = []
+            for a in g:
+                kind, base, name = _q_anchor(a)
+                if kind == "code" and name in words and ("_" in name or len(name) >= 6 or base in bases):
+                    hit.append((dom, kind, base, name))
+                elif kind == "cmd" and name in cmds:
+                    hit.append((dom, kind, base, name))
+                elif kind == "route" and name and name in text:
+                    hit.append((dom, kind, base, name))
+            if any(h[1] == "code" for h in hit):    # a function of an entry that holds a command changes that command
+                for a in g:
+                    kind, base, name = _q_anchor(a)
+                    if kind == "cmd":
+                        cmds.add(name)
+            anchors.update(hit)
+            named_in.update(h[2] for h in hit if h[2])
+        globs = [g for g in m.get("files") or [] if isinstance(g, str)]
+        afiles = {_q_anchor(a)[1] for g in groups for a in g} - {""}
+        for f in paths:
+            b = os.path.basename(f)
+            if b in named_in:
+                continue
+            if b in afiles or any(fnmatch.fnmatch(f, g) or os.path.basename(g) == b for g in globs):
+                files.add((dom, b))
+        sh = m.get("shared")
+        for s_ in (sh if isinstance(sh, list) else [sh] if isinstance(sh, dict) else []):
+            if not isinstance(s_, dict) or not s_.get("name"):
+                continue
+            sg = [g for g in _as_list(s_.get("files")) if isinstance(g, str)]
+            # a path the step names on it (a bare file name only when the glob names that file, not `*.py`), or an
+            # anchor of this module the step names whose file is on it
+            on = any(fnmatch.fnmatch(f, g) or ("/" not in f and not re.search(r"[*?\[]", os.path.basename(g)) and
+                                                os.path.basename(f) == os.path.basename(g)) for f in paths for g in sg)
+            on = on or any(h[0] == dom and h[2] and any(fnmatch.fnmatch(h[2], os.path.basename(g)) for g in sg)
+                           for h in anchors)
+            if on:
+                shared[str(s_["name"])] = dom
+    return {"anchors": anchors, "files": files, "commands": cmds, "shared": shared}
+
+
+def step_facts(pid, q, areas=None, modules=None):
+    """The facts the queue reads about one step: damage, bug, files, areas, the parts it says it comes after, and (QU1)
+    what it touches on the map: module anchors, whole files of a module, commands, shared ground."""
     text = _q_lead(q)
     kind = str(q.get("kind") or "").lower()
     said = _q_damage(text) if kind != "feature" else ""
@@ -9505,31 +9913,66 @@ def step_facts(pid, q, areas=None):
     after = q.get("after") or q.get("blocked_by") or []
     after = [after] if isinstance(after, str) else list(after)
     st = str(q.get("status") or "").lower()
+    mp = _q_map(q, queue_modules() if modules is None else modules)
     return {"id": pid, "part": str(q.get("part") or pid), "damage": damage, "bug": bug, "files": _q_files(q),
             "areas": _q_areas(q, areas), "after": [str(x) for x in after], "created": str(q.get("created_at") or ""),
             "running": "progress" in st, "damage_why": str(q.get("damage") or said), "held": step_hold(q),
-            "blocks_all": QUEUE_BLOCKS_ALL.search(_q_text(q)) is not None}
+            "blocks_all": QUEUE_BLOCKS_ALL.search(_q_text(q)) is not None,
+            "anchors": mp["anchors"], "mfiles": mp["files"], "commands": mp["commands"], "shared": mp["shared"]}
+
+
+def _q_map_clash(a, b):
+    """What two steps share on the map, each said for `kit.py queue`: ["module orchestrator: kit.py::queue_rank",
+    "command kit.py queue", "the hooks ground (module hooks-guards: a step on it runs alone)"]."""
+    out = []
+    for nm in sorted(set(a.get("shared") or {}) | set(b.get("shared") or {})):
+        out.append("the %s ground (module %s: a step on it runs alone)" % (nm, (a.get("shared") or {}).get(nm) or (b.get("shared") or {}).get(nm)))
+    for c in sorted(set(a.get("commands") or ()) & set(b.get("commands") or ())):
+        out.append("command %s" % c)
+    seen = set()
+    aa, ba = a.get("anchors") or set(), b.get("anchors") or set()
+    af, bf = a.get("mfiles") or set(), b.get("mfiles") or set()
+    for x in sorted(aa & ba):
+        if x[1] == "cmd":
+            continue                                   # said once, as a command
+        k = (x[0], "%s::%s" % (x[2], x[3]) if x[1] == "code" else x[3])
+        seen.add(k)
+    for (dom, base) in sorted(af & bf):
+        seen.add((dom, base))
+    for one, other_a in ((af, ba), (bf, aa)):          # a whole file against a function of it
+        for (dom, base) in one:
+            for x in other_a:
+                if x[2] == base and x[1] == "code":
+                    seen.add((dom, "%s (%s::%s)" % (base, base, x[3])))
+    out += ["module %s: %s" % k for k in sorted(seen)]
+    return out
 
 
 def step_pair(a, b, qa, qb):
     """What two open steps are to each other, from facts: {first: id that must go first or None, why, shares: files,
-    areas: areas}. One waits on the other when it says so (after/blocked_by), names the other's part (it builds on it),
-    or is a feature on the files of the other's bug fix."""
+    areas: areas, map: module anchors, commands, shared ground}. One waits on the other when it says so
+    (after/blocked_by), names the other's part (it builds on it), or is a feature on the files of the other's bug fix."""
     first, why = None, ""
     a_on_b = b["part"] in a["after"] or b["id"] in a["after"] or _q_names(qa, b["part"])
     b_on_a = a["part"] in b["after"] or a["id"] in b["after"] or _q_names(qb, a["part"])
     if a_on_b and b_on_a:                     # each names the other: the older one is what the newer builds on
         a_on_b, b_on_a = a["created"] > b["created"], a["created"] <= b["created"]
-    shares = sorted(a["files"] & b["files"])
+    mp = _q_map_clash(a, b)
+    # QU1: a file both name is decided by the map when the map names a function of it for each (different anchors run
+    # side by side); otherwise the file itself is shared, as before
+    by_anchor = {x[2] for x in (a.get("anchors") or ()) if x[1] == "code"} & \
+                {x[2] for x in (b.get("anchors") or ()) if x[1] == "code"}
+    whole = {x[1] for x in (a.get("mfiles") or ())} | {x[1] for x in (b.get("mfiles") or ())}
+    shares = sorted(f for f in a["files"] & b["files"] if not (f in by_anchor and f not in whole))
     areas = sorted(a["areas"] & b["areas"])
     if b_on_a:
         first, why = a["id"], "%s builds on it (names %s)" % (b["part"], a["part"])
     elif a_on_b:
         first, why = b["id"], "%s builds on it (names %s)" % (a["part"], b["part"])
-    elif (shares or areas) and a["bug"] != b["bug"]:
+    elif (shares or areas or mp) and a["bug"] != b["bug"]:
         bug, feat = (a, b) if a["bug"] else (b, a)
-        first, why = bug["id"], "a bug in what %s builds (%s)" % (feat["part"], ", ".join(shares or areas)[:60])
-    return {"first": first, "why": why, "shares": shares, "areas": areas}
+        first, why = bug["id"], "a bug in what %s builds (%s)" % (feat["part"], ", ".join(shares or areas or mp)[:60])
+    return {"first": first, "why": why, "shares": shares, "areas": areas, "map": mp}
 
 
 def _q_is_step(q):
@@ -9538,13 +9981,14 @@ def _q_is_step(q):
         str(q.get("column") or "").lower() != "question"
 
 
-def queue_facts(posts, areas=None):
+def queue_facts(posts, areas=None, modules=None):
     """(open steps, their facts, the hub): a file or area most open steps name (more than half, 4 steps or more: kit.py
     here) is not shared by itself, as in the split check (different functions of one big file merge cleanly);
     `kit.queue.strict_files: true` in .kit/config.json counts it too."""
     open_ = {pid: q for pid, q in posts.items() if isinstance(q, dict) and not pid.startswith("_") and not q.get("removed")
              and str(q.get("train") or "").strip() and _step_open(q) and _q_is_step(q)}
-    f = {pid: step_facts(pid, q, areas) for pid, q in open_.items()}
+    modules = queue_modules() if modules is None else modules
+    f = {pid: step_facts(pid, q, areas, modules) for pid, q in open_.items()}
     strict = bool(((_kit_config().get("kit") or {}).get("queue") or {}).get("strict_files")) if os.path.isfile(
         os.path.join(ROOT, ".kit", "config.json")) else False
     count = {}
@@ -9555,13 +9999,14 @@ def queue_facts(posts, areas=None):
     for x in f.values():
         x["files"] -= hub
         x["areas"] -= {k[5:] for k in hub if k.startswith("area ")}
+        x["mfiles"] = {(d, b) for d, b in x["mfiles"] if b not in hub}     # QU1: a hub file whole is no clash either
     return open_, f, hub
 
 
-def queue_rank(posts, areas=None):
+def queue_rank(posts, areas=None, modules=None):
     """Every open train step, ranked: [{id, part, place, why, running, can_start, waits}] (place 1 is launched first).
     Re-ranked whole at each call: nothing is kept between two rankings."""
-    open_, f, _hub = queue_facts(posts, areas)
+    open_, f, _hub = queue_facts(posts, areas, modules)
     deps = {pid: {} for pid in open_}          # pid -> {id it waits on: why}
     clash = {pid: {} for pid in open_}         # pid -> {id it cannot run beside: files/areas}
     ids = sorted(open_)
@@ -9571,8 +10016,8 @@ def queue_rank(posts, areas=None):
             if p["first"]:
                 later = b if p["first"] == a else a
                 deps[later][p["first"]] = p["why"]
-            if p["shares"] or p["areas"]:
-                clash[a][b] = clash[b][a] = ", ".join(p["shares"] + ["area " + x for x in p["areas"]])
+            if p["shares"] or p["areas"] or p["map"]:
+                clash[a][b] = clash[b][a] = ", ".join(p["map"] + p["shares"] + ["area " + x for x in p["areas"]])
     waiters = {pid: set() for pid in open_}    # who waits on pid, directly or not
     for pid in open_:
         seen, todo = set(), list(deps[pid])
@@ -9624,8 +10069,10 @@ def queue_rank(posts, areas=None):
     return rows
 
 
-def queue_lines(posts, areas=None, limit=40):
-    rows = queue_rank(posts, areas)
+# signal: the caller passes its own limit; this default only cuts what one screen shows, the rest stays readable in
+# full (`kit.py queue`)
+def queue_lines(posts, areas=None, limit=40, modules=None):
+    rows = queue_rank(posts, areas, modules)
     if not rows:
         return ["No open step."]
     out = []
@@ -9654,18 +10101,19 @@ def _resume_queue(posts):
     return ["", "## The queue (launch from the top; `kit.py queue` for all of it, a launch out of order is refused)"] + out
 
 
-def queue_text(posts, areas=None):
-    hub = queue_facts(posts, areas)[2]
+def queue_text(posts, areas=None, modules=None):
+    hub = queue_facts(posts, areas, modules)[2]
     return "\n".join(["# The queue (every open step against every other: damage first, then what unblocks the most, "
-                      "then bugs before features, date only for a tie; launch from the top)"] + queue_lines(posts, areas)
+                      "then bugs before features, date only for a tie; launch from the top; a wait names the module anchor, "
+                      "command, shared ground or file it shares)"] + queue_lines(posts, areas, modules=modules)
                      + (["(Named by most open steps, not a clash by itself: %s; `kit.queue.strict_files` counts it.)"
                          % ", ".join(sorted(hub))] if hub else [])) + "\n"
 
 
-def order_problem(posts, pid, areas=None):
+def order_problem(posts, pid, areas=None, modules=None):
     """None, or why launching this step now is out of order: a step ranked before it could start now, it waits on an
     open step, or it shares files with a running one. The step to launch instead is named."""
-    rows = queue_rank(posts, areas)
+    rows = queue_rank(posts, areas, modules)
     me = next((r for r in rows if r["id"] == pid), None)
     if me is None or me["running"]:
         return None
@@ -9731,6 +10179,8 @@ def start_now_unlaunched(posts, me=None, areas=None, root=None):
 
 # M16 (the owner's order, ledger kind redirect-not-acted, 3rd time: F33 M12's redirect sat ~6 h unlaunched, F34 CL59's
 # redirect never split out): a review's suggestion or finding is acted on, or the orchestrator does not stop.
+# measured: M16 on the ledger (2026-11-27): F33 M12's redirect sat about 6 h unlaunched, F34 CL59's was never split
+# out; 15 of 59 reviews on the board redirect (2026-12-04 board)
 REVIEW_ACT_DAYS = 3
 
 
@@ -9855,7 +10305,7 @@ def hold(pid, why="", release=False, url=None, token=None):
         return {"ok": False, "post": pid, "error": "no post %s on this board" % pid}
     if release:
         prev = str(p.get("held_prev_status") or "planned")
-        return _owner_write(pid, {"status": prev}, url=url, token=token, drop=("held", "held_prev_status"))
+        return _owner_write(pid, {"status": prev}, url=url, token=token, drop=("held", "held_prev_status"), narrow=True)
     why = re.sub(r"\s+", " ", str(why or "")).strip()
     if len(why) < 8:
         return {"ok": False, "post": pid, "error": "a hold needs its reason, in words the owner reads: --why \"...\""}
@@ -9864,7 +10314,7 @@ def hold(pid, why="", release=False, url=None, token=None):
               "status": "held: " + why[:120]}
     if not STEP_HELD.match(st):
         fields["held_prev_status"] = st
-    return _owner_write(pid, fields, url=url, token=token)
+    return _owner_write(pid, fields, url=url, token=token, narrow=True)
 
 
 HANDOVER_WAIT = re.compile(r"((?:[A-Z]{1,4}\d+[a-z]?)(?:\s*(?:,|and|&|\+)\s*(?:[A-Z]{1,4}\d+[a-z]?))*)\s+(?:still\s+)?"
@@ -9877,6 +10327,8 @@ def _hhmm(z):
     return m.group(1) if m else str(z or "?")
 
 
+# measured: 2026-12-04, a step goes from created to completed p50 2.2 h, p90 50 h (64 steps on the board): a hand-over
+# line older than 48 h is past most steps' whole life; the limit 40 only cuts the screen
 def stale_handover_lines(posts, comments, limit=40, hours=48, areas=None):
     """CL62: a hand-over line never overrides the queue. Each "X waits on Y" in the orchestrators' comments under
     `_orchestrator` (the last `hours` before the newest, at most `limit`) is compared with the board; a claim whose Y
@@ -9933,8 +10385,8 @@ def pause_messages(posts, new_pid, areas=None):
         if pid == new_pid or not fr["running"]:
             continue
         p = step_pair(fn, fr, q, r)
-        if p["first"] == new_pid or p["shares"] or p["areas"]:
-            why = p["why"] or "it shares %s" % ", ".join(p["shares"] + p["areas"])
+        if p["first"] == new_pid or p["shares"] or p["areas"] or p["map"]:
+            why = p["why"] or "it shares %s" % ", ".join(p["map"] + p["shares"] + p["areas"])
             out.append({"post": pid, "part": fr["part"], "session_id": str(r.get("session_id") or ""),
                         "message": "Pause at your next save point (commit and push your branch, update your post): %s repairs "
                                    "damage (%s) and %s. Continue when it is done; `kit.py queue` shows the order."
@@ -10150,6 +10602,7 @@ def _main_green(root=None):
                              capture_output=True, text=True, timeout=10).stdout.strip()
         if not sha:
             return "", set()
+        # signal: git's own exit decides; the timeout only stops a git call that hangs
         r = subprocess.run(["git", "-C", root, "notes", "--ref", RED_NOTES_REF, "show", sha], capture_output=True, text=True, timeout=10)
         d = json.loads(r.stdout) if r.returncode == 0 and r.stdout.strip() else {}
     except (OSError, subprocess.SubprocessError, ValueError):
@@ -10212,6 +10665,8 @@ def step_start(pid):
     return {"post": pid, "ok": _board_write("update", "posts", pid, {"status": "in progress"})}
 
 
+# signal: the suite's own pass or fail decides the drop; 1800 s is the test runner's own cap for one suite run alone
+# (MainCheck), so the recheck never stops one the runner would let finish
 SUITE_RECHECK_S = 1800     # step drop's recheck of a red suite: run_all_tests' own cap for one suite alone
 
 
@@ -10251,6 +10706,7 @@ def step_drop(pid, db_path=None, root=None, say=None):
 
 # ---------------------------------------------------------------- launch (CL13): a launched part is always on the board
 # ---------------------------------------------------------------- CL53: a session starts on the newest code from GitHub
+# measured: ~/harmonize sat 2 days on a merged branch while its trunk moved (2026-11-22 to 11-24, git on harmonize)
 STALE_BRANCH_DAYS = 2      # ~/harmonize sat two days on a merged branch while its trunk moved (11-22 to 11-24)
 
 
@@ -10266,6 +10722,7 @@ def checkout_fresh(root=None, trunk=None, fetch=True, move=True, days=None, now=
 
     def g(*a, **kw):
         try:
+            # signal: git's own exit decides; the timeout only stops a git call that hangs on the network
             r = subprocess.run(["git", "-C", root] + list(a), capture_output=True, text=True, timeout=kw.get("timeout", 30))
             return r.returncode, (r.stdout or "").strip(), (r.stderr or "").strip()
         except (OSError, subprocess.SubprocessError) as e:
@@ -10348,6 +10805,7 @@ def checkout_fresh_once(session=None, root=None, now=None):
     return lines, blocked
 
 
+# signal: the call's own exit decides; the timeout only stops a call that hangs on the network
 def _git_run(*args, cwd=None, timeout=60):
     return subprocess.run(["git", "-C", cwd or ROOT] + list(args), capture_output=True, text=True, timeout=timeout)
 
@@ -10553,6 +11011,7 @@ def _launch_attached(pid, b, post, session_id=None, model=None, web=None, reset=
     mine = os.path.join(ROOT, rel)
 
     def g(*a, **kw):
+        # signal: git's own exit decides; the timeout only stops a git call that hangs on the network
         return subprocess.run(["git", "-C", clone] + list(a), capture_output=True, text=True, timeout=kw.get("timeout", 120))
     branch = _prompt_branch(clone, pid, g)
     if not session_id:
@@ -10719,6 +11178,8 @@ def _launch_posts(post):
 
 # The runners `kit.py launch` starts itself; any other (lmarena, claude-chrome, owner...) takes the step as its card.
 LAUNCH_RUNNERS = ("", "agy", "claude", "claude-cli", "claude-web", "cli", "web", "local", "computer", "cloud", "scheduled")
+# measured: 2026-12-04, the board's events come p90 10.7 minutes apart while people work, and step branches get a
+# checkpoint p90 every 0.41 h (measure_limits.py board_gaps, step_quiet): 30 minutes with no sign is past both
 CLAIM_MIN = 30           # a session that gave no sign of life for this long is quiet (as in resume)
 
 
@@ -10784,6 +11245,8 @@ def _public_board_base(url):
     return str(url or "").rstrip("/")
 
 
+# measured: 2026-12-04, a step goes from created to completed p50 2.2 h, p90 50 h (64 steps on the board): a link for
+# an outside AI lasts 72 h, past nine steps in ten
 def outside_link(pid, url=None, token=None, hours=72):
     """CL56: the one link an outside AI (a runner card: lmarena, antigravity-web, claude-chrome...) gets for a step:
     the board's invite scoped to its post, `/_invite/<token>.md`: how to attach files to the post (its drop box) and
@@ -11052,7 +11515,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
                 out["redo"]["raised"] = rd["raised"]
             if rd.get("loop"):                    # LG1: said to the orchestrator that launches it, and on the post
                 out["loop"] = rd["loop"]
-                loop_write(pid, dict(rd["loop"], decision="pending"))
+                _owner_write(pid, {"loop": dict(rd["loop"], decision="pending")}, narrow=True)   # OF1: the orchestrator's field
     if not session_id and not take and not cont:
         if _rule("leader_role", pl) == "subordinate":
             # Local-leader precedence (CL82: the leader_role row, not the launch mode): while a local orchestrator's
@@ -11354,8 +11817,12 @@ def landing_steps(posts, git=True):
                 why = ""                                     # complete before this rule: its work landed the old way
             elif not _step_needs_review(p):
                 why = ""
-            elif rv != "continue":
-                why = "its review has not said `continue` (%s)" % (("it said " + rv) if rv else "no verdict yet")
+            elif not rv:
+                why = "its milestone review has no verdict yet"
+            elif rv == "stop":
+                why = "its review said stop: the owner decides"
+            elif rv == "redirect" and str(pr.get("sha") or "") and str(pr.get("sha")) == str(p.get("review_commit") or ""):
+                why = "its review said redirect and nothing was fixed since: fix what it asked (no second review)"
         seen, landed, newer = str(p.get("review_commit") or ""), str(p.get("landed") or ""), []
         if not landed and git:
             seen = reviewed_commit(pid, p, seen)
@@ -11538,6 +12005,63 @@ def reviewed(pid, verdict, review_id, commit=None):
 LANDED_ACTOR = "kit-landed"     # CL90: the label of the stamp a read command leaves: no session's id
 
 
+INTEGRATED_STATES = ("on the trunk", "superseded", "missing")
+
+
+def integration_state(p, ref="HEAD", root=None):
+    """IA1 (the owner, 2026-12-04: "I literally asked Orchestrator 7 or 6 to integrate all of them. Why are you leaving
+    parts out?"): where one step stands against `ref`, as {state, commit, why}. "on the trunk": the commit its post names
+    (`integrated.commit`, else `landed`) is in `ref`; "superseded" / "missing": said on its post with the reason
+    (`integrated.why`), never silently; "left out": none of these, the case this command exists to refuse."""
+    root = root or ROOT
+    it = p.get("integrated") if isinstance(p.get("integrated"), dict) else {}
+    st, why = str(it.get("state") or ""), str(it.get("why") or "").strip()
+    if st in ("superseded", "missing"):
+        return {"state": st if why else "left out", "commit": str(it.get("commit") or ""),
+                "why": why or "marked %s with no reason" % st}
+    c = str(it.get("commit") or p.get("landed") or "").strip()
+    br = str(p.get("branch") or "").strip()
+    if not it.get("commit") and br:                    # landed once, newer work on its branch since: not integrated
+        tip = _git_run("rev-parse", "-q", "--verify", "refs/remotes/origin/%s^{commit}" % br, cwd=root).stdout.strip()
+        if tip and _git_run("merge-base", "--is-ancestor", tip, ref, cwd=root).returncode != 0:
+            n = _git_run("rev-list", "--count", tip, "^" + ref, cwd=root).stdout.strip()
+            return {"state": "left out", "commit": c, "why": "branch %s has %s commit(s) not in %s" % (br, n or "?", ref)}
+    if c and _git_run("cat-file", "-e", c + "^{commit}", cwd=root).returncode == 0 and \
+            _git_run("merge-base", "--is-ancestor", c, ref, cwd=root).returncode == 0:
+        return {"state": "on the trunk", "commit": c, "why": why}
+    return {"state": "left out", "commit": c, "why": ("%s is not in %s" % (c[:9], ref)) if c else "no commit and no reason on its post"}
+
+
+def integration_report(pids, posts, ref="HEAD", root=None):
+    """[{post, part, state, commit, why}] for each of `pids` (a post not on the board is "left out")."""
+    out = []
+    for pid in pids:
+        p = posts.get(pid)
+        r = integration_state(p, ref, root) if p else {"state": "left out", "commit": "", "why": "no such post on the board"}
+        out.append(dict(r, post=pid, part=str((p or {}).get("part") or "")))
+    return out
+
+
+def integrated_write(pid, by, state, commit="", why="", ref="HEAD", db_path=None):
+    """IA1: an integration's word on a step's post: `integrated` {by, state, commit, why, at}. "on the trunk" needs a
+    commit that is in `ref`; "superseded" and "missing" need a reason. Returns (ok, text)."""
+    if state not in INTEGRATED_STATES:
+        return False, "state is one of: %s" % ", ".join(INTEGRATED_STATES)
+    p = _all_posts(db_path).get(pid) or _get_post(pid, db_path=db_path)
+    if not p:
+        return False, "%s: no such post on the board" % pid
+    if state == "on the trunk":
+        commit = commit or str(p.get("landed") or "")
+        if not commit or _git_run("merge-base", "--is-ancestor", commit, ref).returncode != 0:
+            return False, "%s: %s is not in %s: integrate it first, then mark it" % (pid, (commit or "no commit")[:9], ref)
+        commit = _git_run("rev-parse", commit).stdout.strip() or commit
+    elif not str(why or "").strip():
+        return False, "%s: a step marked %s says why (--why)" % (pid, state)
+    doc = {"integrated": {"by": by, "state": state, "commit": commit, "why": str(why or "").strip(), "at": _now_z()}}
+    ok = _board_write("update", "posts", pid, doc)
+    return ok, "%s: %s%s%s" % (pid, state, (" at " + commit[:9]) if commit else "", (" (%s)" % why) if why else "")
+
+
 def mark_landed(s):
     """CL71: a step found on the trunk is stamped landed. CL90: a read command (resume, landing) does it, so it is
     written under no session's id (LANDED_ACTOR): the changes log never makes the session that read the board own the
@@ -11678,7 +12202,8 @@ def step_complete(pid, db_path=None, cli=None, land_bg=False):
         out["reviews"].append(msg)
         if rc == 0 and "NOT STARTED" not in msg and "already started" not in msg and not os.environ.get("KIT_NO_LAUNCH"):
             _board_write("update", "posts", pid, {"review_started": _now_z()})    # on the post: the next orchestrator sees it
-    train, every = p.get("train"), int(rv.get("train_every", 4) or 0)
+    # signal: 0 is off: the owner, 2026-12-04 (RV1), only milestone reviews, one per step, no train cross-review
+    train, every = p.get("train"), int(rv.get("train_every") or 0)
     if train and every > 0:
         n = sum(1 for q in posts.values() if not q.get("removed") and _norm_train(q.get("train")) == _norm_train(train)
                 and (str(q.get("status") or "") == "complete" or q.get("column") == "done"))
@@ -11726,6 +12251,9 @@ def _alive_sessions():
 # says nothing about it. Two signs that travel instead: the orchestrator's record of list_sessions (`kit.py sessions
 # record`, under .kit/run, trusted for LIFE_MIN) and the part's own heartbeat on its post (form, sub and checkpoint
 # stamp it: the orchestrator writes updated_at too, so updated_at is no heartbeat).
+# measured: 2026-12-04, the board's events come p90 10.7 minutes apart while people work, and step branches get a
+# checkpoint p90 every 0.41 h (measure_limits.py board_gaps, step_quiet): a record of list_sessions 30 minutes old is
+# past both
 LIFE_MIN = 30
 WEB_BUCKETS = {"working": "running", "blocked": "running", "review_ready": "idle", "completed": "idle",
                "failed": "not running"}
@@ -12043,9 +12571,17 @@ def _train_lines(posts, alive, h="##", board=None):
     return _cap_trains(blocks), len(blocks)
 
 
+# measured: 2026-12-04, a train holds p50 4 steps (23 trains on the board; measure_limits.py trains): resume shows a
+# median train's open steps whole, `kit.py train` shows the rest
 TRAIN_STEPS_SHOWN = 4         # RED-LR1-3: the open steps one train prints in resume, the most urgent first
+# signal: a step's rank (review due, running or stalled) picks what resume shows first; 10 urgent lines is where a
+# train's list stops, `kit.py train` shows the rest
 TRAIN_URGENT_SHOWN = 10       # RED-LR1-3: its running, stalled, review-due or owner's steps, each shown (a relaunch line)
+# signal: RESUME_MAX_BYTES (measured on the usage ledger) bounds the whole resume; the trains get 12000 of its 22008
+# bytes, the rest is the queue, the notes and the steps to continue
 TRAINS_BUDGET = 12000         # RED-LR1-3: bytes for the trains printed whole; the others are one line, by name
+# signal: the trains with open work come first (_step_rank); one line names 12 and counts the rest, `kit.py train`
+# lists every one
 TRAINS_NAMED = 12             # RED-LR1-3: the trains that one line names; past them a count
 
 
@@ -12153,6 +12689,8 @@ def train_steps(posts, train):
     return sorted(rows, key=lambda x: (str(x[1].get("created_at") or ""), x[0]))
 
 
+# signal: the caller passes its own limit; this default only cuts what one screen shows, the rest stays readable in
+# full (the question posts themselves; 5 are open on the board on 2026-12-04)
 def train_questions(posts, pid, post, limit=8):
     """The owner's open questions that bear on a step: on its train, or naming one of its train's parts. A part never
     decides one, and never works past it."""
@@ -12296,6 +12834,8 @@ def _short(s, n):
     return s if len(s) <= n else s[:n - 1].rstrip() + "\u2026"
 
 
+# measured: 2026-12-04, a step goes from created to completed p50 2.2 h, p90 50 h (64 steps on the board): 3 days of
+# notes covers nine steps in ten; limit 12 only cuts the screen
 def _resume_extras(posts, comments, now=None, days=3, limit=12, session=None):
     """CL28 (the owner: "fold them in to resume"): what the task list does not show. The `_orchestrator` post naming
     another session (the clerk sends his words there: a stale id made it start fresh orchestrators), each open
@@ -12411,6 +12951,7 @@ COMMANDS = [
     ("read the board", "kit.py guide [case]", "one case of the orchestrator's guide, when it comes up (resume lists them)"),
     ("ask him", "kit.py ask --title T --option A --option B --default A --deadline D [--needs N]", "one question post in his lane, whole; never a question in a thread"),
     ("launch and finish", "kit.py acted <review id> --how H", "M16: what you did with a review's finding (a message to its part, or dropped: why); the orchestrator's Stop counts it"),
+    ("launch and finish", "kit.py integrated <post>... [--state on the trunk|superseded|missing --commit SHA --why W --by P]", "IA1: where each step stands against the trunk (exit 1 naming any left out); with --state, said on its post: on the trunk with the commit that holds it, or superseded / missing with why"),
     ("launch and finish", "kit.py land <post>", "a reviewed step's branch onto the trunk, its check and every suite its changes touch run on the two together; never forced (CL85); held while its real-project run is pending unless the owner wrote `--anyway` under its post (G1); `land --all --said \"<his words>\"`: his \"merge everything\", each step landing without its real run named on the board first"),
     ("write the board", "kit.py red <suite> [--main SHA] | --list", "a suite red on main as one planned damage step (never a second while one is open); run_all_tests.py calls it on a red-on-main sighting (CL85)"),
     ("launch and finish", "kit.py reviewed <post> <continue|redirect|stop> --review-id <CR-...>",
@@ -12454,7 +12995,7 @@ COMMANDS = [
     ("launch and finish", "kit.py launch <post>", "start a part: post in progress, Trains row running, then claude --bg or the create_session call"),
     ("launch and finish", "kit.py claim <post>", "take a step explicitly: your address on its post; its part and review report to you (CL49)"),
     ("launch and finish", "kit.py hold <post> --why W [--release]", "a start-now step not launched yet, with the reason the owner reads (on the post, in resume and the queue, CL62)"),
-    ("launch and finish", "kit.py loop <post> [--decide D]", "LG1: a part stopped by a loop reports it (kind, evidence, branch pushed, \"Loop: check post <id>\"); the orchestrator decides with --decide"),
+    ("launch and finish", "kit.py loop <post> --kind K | --decide D", "LG1: a part stopped by a loop reports it with --kind (kind, evidence, branch pushed, \"Loop: check post <id>\"); the orchestrator decides with --decide; a bare call only reads (OF1)"),
     ("launch and finish", "kit.py unreached <post> --why W", "a part (or review) could not reach its orchestrator: the post says so, every orchestrator's resume lists it"),
     ("launch and finish", "kit.py batch run ITEMS.json [--after N --max-rate R --flag RX]", "CN1: a batch of sessions, sub-agents, trials or suites: one item per kind first (the canary), checked (no error, outputs present, no flag), stopped with what it saw; then the rest, stopped when errors or flags pass the threshold; the guard refuses a raw loop of claude -p"),
     ("launch and finish", "kit.py capacity / device.py run -- <cmd>", "the device's session cap / run a heavy job when it fits in memory"),
@@ -12480,7 +13021,7 @@ COMMANDS = [
     ("setup", "kit_import.py / step0_scan.py", "a person's state from their chats / a project's step 0 profile"),
     ("measure", "kit.py usage compare --before <kit commit|date> --after <...> [--role part|orchestrator|clerk|review]", "tokens, cost, turns, tool calls, board bytes per role, median and total with n, before vs after a kit change (CL37)"),
     ("measure", "kit.py usage show --commands [--role R] [--transcripts GLOB] / compare ... --commands", "cost per command: each result's size and its carry (tokens x calls after it, cache read price), top commands per role, runs of commands repeated in 3+ sessions as script candidates (M6)"),
-    ("measure", "kit.py redo show [--days N] | refused|passed --cmd done --post P [--why W] | relaunch --post P --why W | link --cause C --post P", "CL89: the redo log, written by the kit itself (done, launch --continue; its sync and push rows are from before CL91 and the pre-push hook's end): whose fault, minutes, tokens; a cause twice becomes a step; CU1: `link` names the step that covers a cause"),
+    ("measure", "kit.py redo show [--days N] | refused|passed --cmd done --post P [--why W] | relaunch --post P --why W | link --cause C --post P", "CL89: the redo log, written by the kit itself (done, launch --continue, the stop hook's and end_session's pushes (RF1); its sync rows are from before CL91; a row not written says why): whose fault, minutes, tokens; a cause twice becomes a step; CU1: `link` names the step that covers a cause"),
     ("measure", "kit.py usage record|show|push|import-ccr", "one session's usage row from its transcript (the Stop/SessionEnd hook does it, no model call) / the rows / onto the ledger branch kit-usage / rows from saved get_session records"),
     ("read the code", "kit.py map [<domain> ...] [--check [<domain> ...]]", "MAP6, the way into the code: the map is domain modules (.board/map/modules/<domain>.json: entries, the owner's request -> the anchors to read; pipes; traps; claims not to cite), every anchor a name resolved live to its file and line, the whole map rendered on demand (never committed); --check fails only when an anchor names what is no longer there; done checks the modules a step touched"),
     ("read the code", "kit.py map --build [--root DIR] [--out DIR] [--config F] | --check-external | flow <file|thing|route> [--to T]", "the generated map of any project (M1): overview, a card per area, joins.md (UI fields sent vs schema accepted: dropped fields, write routes with no CSRF/auth, uncalled handlers, never-read fields), map.json; `map flow` walks its links from one point, each check run live, the first failing link named as the leak"),
@@ -12701,6 +13242,7 @@ def resume(m, db_path=None, alive=None, cli=None, session=None, now=None):
     out += red_main_lines(posts)                      # CL85: before any train
     lines, n_active = _train_lines(posts, alive)
     out.extend(lines)
+    out.extend(unnamed_open_steps(posts, "\n".join(lines)))
     if not n_active:
         out.append("")
         out.append("No train has an open step.")
@@ -12780,7 +13322,124 @@ def resume(m, db_path=None, alive=None, cli=None, session=None, now=None):
                    "TaskUpdate in_progress for each [~]. A step whose session is \"not running\" and not done: relaunch it with its "
                    "relaunch line (`kit.py launch <post> --continue`), within the device cap, without asking; only a step that "
                    "waits on the owner waits for his answer (CL17).")
-    return "\n".join(out) + "\n"
+    return resume_fit("\n".join(out) + "\n")
+
+
+# ---------------------------------------------------------------- DY1: resume fits its budget by itself
+# The owner, 2026-12-04: "they use real data, but they don't actually work with real data, otherwise it would dynamically
+# adjust always without turning red". LR1's bar stays where it is (never raised); as the board grows, resume folds its
+# least useful lines first, section by section, until it fits: a step's detail lines, then goals and history pointers,
+# then long lines cut short, then each item down to its id. An item (a step, a question, a red suite, a comment) is never
+# dropped: each open step and question stays named, so a board whose open items alone pass the bar prints them all.
+# signal: LR1's bar (tests/test_lr1_lean_resume.py I3, R18): the fold aims under it, so the measured largest resume a
+# session worked from (RESUME_MAX_BYTES) is never reached as the board grows
+RESUME_BYTES = 20000                                  # LR1's bar (tests/test_lr1_lean_resume.py I3), R18
+RESUME_FOLD_NOTE = ("(folded to fit %d bytes: the details are a command away: `kit.py train <train>` a train whole, "
+                    "`kit.py post <post>` a step, `kit.py queue` the queue)")
+# least useful first; a section not named here comes before the last three
+_FOLD_ORDER = ("## This device", "## The owner's decisions", "## The queue", "## Attached board", "## Train ",
+               "## Open questions", "## Red on main", "## The owner's unanswered comments")
+_ITEM = re.compile(r"^(?:- |\d+\. |\[repo )")
+
+
+def _fold_rank(head):
+    for i, p in enumerate(_FOLD_ORDER):
+        if head.startswith(p) or head.startswith("#" + p):
+            return i
+    return len(_FOLD_ORDER) - 3.5
+
+
+def _fold_item(line, width):
+    """An item line cut to `width` characters, never inside a `code` span (a post id) and never losing one: the spans
+    past the cut follow it. Width 0: the line up to its first span, then its other spans alone (no prose); its first
+    60 characters when it names none."""
+    spans = [m for m in re.finditer(r"`[^`]+`", line)]
+    if not spans:
+        cut = width or 60
+        return line if len(line) <= cut else line[:cut].rstrip() + "…"
+    if width and len(line) <= max(width, spans[0].end()):
+        return line
+    cut = max(width, spans[0].end()) if width else spans[0].end()
+    while any(m.start() < cut < m.end() for m in spans):
+        cut = next(m.end() for m in spans if m.start() < cut < m.end())
+    rest = [m.group(0) for m in spans if m.start() >= cut]
+    return line[:cut].rstrip() + ("…" if cut < len(line) else "") + ("".join(" " + x for x in rest))
+
+
+def unnamed_open_steps(posts, shown):
+    """DY1: the open steps the trains' cap (RED-LR1-3) leaves out of `shown`, named by post id in one line: the cap keeps
+    the trains part from growing, this keeps every open step named; resume_fit folds the rest around it."""
+    hidden = []
+    for pid, p in sorted((posts or {}).items(), key=lambda kv: (str(kv[1].get("train") or "") if isinstance(kv[1], dict) else "", kv[0])):
+        if pid.startswith("_") or not isinstance(p, dict) or p.get("removed") or not str(p.get("train") or "").strip():
+            continue
+        if (step_state(p) not in ("done", "closed") or review_due(p)) and "`%s`" % pid not in shown:
+            hidden.append(pid)
+    return ["", "- open steps not shown above (%d): %s" % (len(hidden), " ".join("`%s`" % x for x in hidden))] if hidden else []
+
+
+def resume_fit(text, budget=None):
+    """DY1: `text` folded until it fits `budget` bytes (RESUME_BYTES), least useful lines first; items never dropped."""
+    budget = RESUME_BYTES if budget is None else int(budget)
+    size = lambda ls: len(("\n".join(ls) + "\n").encode("utf-8"))  # noqa: E731
+    lines = text.rstrip("\n").split("\n")
+    if size(lines) <= budget:
+        return text
+    note = RESUME_FOLD_NOTE % budget
+    room = budget - len(note.encode("utf-8")) - 2
+    # sections: [head index, end index) by "##"/"###" headings; the text before the first and after the last stays whole
+    heads = [i for i, ln in enumerate(lines) if ln.startswith("## ") or ln.startswith("### ")]
+    if not heads:
+        return text
+    tail = len(lines)
+    while tail > heads[-1] + 1 and not lines[tail - 1].startswith(("- ", "  ")) and not _ITEM.match(lines[tail - 1]):
+        tail -= 1                                      # the closing paragraph after the last section is kept as it is
+    spans = [(h, (heads[k + 1] if k + 1 < len(heads) else tail)) for k, h in enumerate(heads)]
+    order = sorted(range(len(spans)), key=lambda k: (_fold_rank(lines[spans[k][0]]), -k))
+    body = {k: lines[a + 1:b] for k, (a, b) in enumerate(spans)}
+
+    def stage_repeats(ls):                             # what a step's detail says twice: a second checkpoint, no checklist
+        out, seen = [], False
+        for ln in ls:
+            if not ln.startswith("  "):
+                seen = False
+            elif ln.startswith("  no checklist"):
+                continue
+            elif "checkpoint `" in ln:
+                if seen:
+                    continue
+                seen = True
+            out.append(ln)
+        return out
+
+    def stage_history(ls):                             # the done steps' pointer (`kit.py train <t>` gives it)
+        return [ln for ln in ls if not ln.startswith("- history (")]
+
+    def stage_detail(ls):                              # a step's indented detail lines
+        return [ln for ln in ls if not ln.startswith("  ")]
+
+    def stage_goals(ls):
+        return [ln for ln in ls if not ln.startswith("goal: ")]
+
+    def stage_cut(width):
+        return lambda ls: [_fold_item(ln, width) if _ITEM.match(ln) else
+                           (ln[:width].rstrip() + "…" if len(ln) > width else ln) for ln in ls]
+
+    def stage_ids(ls):
+        return [_fold_item(ln, 0) for ln in ls if _ITEM.match(ln) or not ln.strip()]
+
+    def whole():
+        out = lines[:spans[0][0]]
+        for k, (a, _) in enumerate(spans):
+            out += [lines[a]] + body[k]
+        return out + lines[tail:]
+
+    for stage in (stage_repeats, stage_history, stage_detail, stage_goals, stage_cut(140), stage_cut(90), stage_ids):
+        for k in order:
+            body[k] = stage(body[k])
+            if size(whole()) <= room:
+                return "\n".join(whole() + ["", note]) + "\n"
+    return "\n".join(whole() + ["", note]) + "\n"
 
 
 # ---------------------------------------------------------------- M5: a resume prints only what changed
@@ -12788,6 +13447,12 @@ def resume(m, db_path=None, alive=None, cli=None, session=None, now=None):
 # comments, other writers), or one line; `--full` prints it whole. The first resume of a session, a hand-over (a new
 # generation in .kit/handover-<role>.gen) and a takeover (a new session id) print it whole; a compaction clears the
 # session's state (kit_session_start.py), so the summary-holder reads it whole again.
+# measured: 2026-12-04, the usage ledger's full orchestrator resumes (a session's first, 4 characters a token): 22,008
+# 18,684, 20,180, 21,432, 16,364 bytes (11-27 to 12-04); a part's first resume p50 8,836, max 12,456 (93 sessions;
+# measure_limits.py resume): no resume is larger than the largest one a session has worked from (R18: LR1's 20,000
+# had no measurement behind it; half the real ones were past it). On 2026-12-04 the live board's resume is 22,633: past it, so its
+# suite is red on main until resume is trimmed again.
+RESUME_MAX_BYTES = 22008
 RESUME_DELTA_ROLES = (None, "orchestrator")
 
 
@@ -13313,26 +13978,37 @@ def _lesson_add(lid, roles, title, text, files=(), frm="", check=""):
     return out
 
 
-def _lesson_lines(les):
+def lessons_enforced_cmd(role=None):
+    """EM6: the one command that prints the lessons a check enforces (the ones resume and `kit.py lessons` leave out)."""
+    return "python3 -I .kit/kit.py lessons%s --enforced" % ((" --role %s" % role) if role else "")
+
+
+def _lesson_lines(les, role=None, enforced=False):
     """EM5 (the owner, 2026-12-04: "go ahead with the Gemini fixes"): a lesson a hook, test or refusal enforces, whose check
-    holds, prints 0 lines (one count line says they exist); only the unenforced, the unchecked and the failing are printed."""
+    holds, prints 0 lines (one count line says they exist); only the unenforced, the unchecked and the failing are printed.
+    EM6 (EM5's real-project run: "the count line points at `kit.py lessons`, the command that hides them"): the count line
+    names the command that prints them, `kit.py lessons [--role R] --enforced`; with `enforced` every lesson prints."""
     out, quiet = [], []
     led = _load_ledger_mod()
     note = getattr(led, "check_note", None) if led is not None else None
     cache = led.read_checks_cache(ROOT) if note else {}
     for x in les:
         why = note(ROOT, x, cache) if note else ""
-        if led is not None and not why and led.is_hook_enforced({"enforced_by": x.get("check")}):
+        if not enforced and led is not None and not why and led.is_hook_enforced({"enforced_by": x.get("check")}):
             quiet.append(x["id"])
             continue
         out.append("- **%s** %s%s: %s%s" % (x["id"], x["title"], (" (files %s)" % ", ".join(x["files"])) if x["files"] else "",
                                             x["text"].replace("\n", " "), why))
     if quiet:
-        out.append("*(+ %d lessons a check enforces (%s): not repeated here; `kit.py lessons` lists them)*" % (len(quiet), ", ".join(quiet)))
+        out.append("*(+ %d lessons a check enforces (%s): not repeated here; `%s` prints them)*"
+                   % (len(quiet), ", ".join(quiet), lessons_enforced_cmd(role)))
     return out or ["- (none tagged for this role)"]
 
 
 # ---------------------------------------------------------------- M8: replacing and forgetting in memory
+# measured: 2026-12-04, the memory's oldest commit is 2026-12-01 and the repo's 2026-11-26 (git): no entry is 90 days
+# old, so this has fired 0 times; an entry with a check is judged by its check (M7), this lists only the unchecked
+# ones
 MEMORY_REVIEW_DAYS = 90
 MEMORY_REVIEW_POST = "q-memory-to-review"
 
@@ -13919,6 +14595,8 @@ def design_check_command(spec):
     return " ".join(shlex.quote(x) for x in (sys.executable, "-I", "-B", led_file, "run-check", spec))
 
 
+# signal: the call's own exit decides; the timeout only stops a call that hangs; a design's check is one test or less,
+# and a suite is stopped at 600 s
 def prove_design_check(spec, breaks, branch="", root=ROOT, timeout=900):
     """EM1: (proof, errors) of a design's check: it exists on main or the step's branch (and a test is one the suites
     run), passes there, and fails once `breaks` is applied, in a throwaway copy (done's machinery). proof: '<sha> <ref>'."""
@@ -13977,6 +14655,28 @@ def plan_design(theme, post="", train="", db_path=None, check="", breaks="", now
         res["step"] = made
     if res.get("ok"):
         res["state"] = "enforced" if proof else "pending: not handled until its check is recorded; %d h after, a stalled or complete step with no check reopens it" % led.DESIGN_GRACE_H
+    return res
+
+
+def observe_rule(led, mdir, summary, kind, a, now=None):
+    """`kit.py ledger observe|decide` (DY1): an owner's rule with no check enters only with `--post <step>`, a step live
+    on the board that will write its check; the same write records that design (`ledger design`'s pending state), so it
+    reopens by itself if the step stalls or completes with no check."""
+    post = str(getattr(a, "post", "") or "").strip()
+    planned = ""
+    if post and kind == "rule" and not led.check_specs(a.enforced_by):
+        import time as _time
+        phase = led.step_phase(design_steps(getattr(a, "db", None)).get(post) or None, _time.time() if now is None else now)
+        if phase != "live":
+            return {"error": "REFUSED: --post %s: that step is %s; a rule of the owner's is planned onto a live step "
+                             "(D6), or enters with its check (--enforced-by ...)" % (post, phase)}
+        planned = post
+    res = led.observe(mdir, summary, quote=a.quote, source=a.source, scope=a.scope or "project", theme=a.theme,
+                      kind=kind, enforced_by=a.enforced_by, because=a.because, rejected=a.rejected,
+                      replaces=a.replaces, refines=a.refines, topic=a.topic, planned=planned)
+    if planned and res.get("ok"):
+        e = res["entry"]
+        res["design"] = led.mark_designed(mdir, led._rule_theme(e), planned)
     return res
 
 
@@ -14319,6 +15019,8 @@ def subtask(pid, title, status="open", was="", db_path=None, why="", known=False
 
 _CK_SECRETS = (".env", ".env.*", "*.pem", "*.key", "*.p12", "*.pfx", "*.jks", "*.keystore", "keystore.properties",
                "id_rsa*", "id_ed25519*", "*credentials*.json", "*secret*", ".netrc", ".npmrc", ".pypirc")
+# measured: 2026-12-04, this repo's largest tracked file is 1.2 MB, p99 854 KB (692 files, git ls-files): a file past
+# 2 MiB is not one this kit has ever committed
 _CK_MAX_FILE = 2 * 1024 * 1024
 
 
@@ -14769,6 +15471,20 @@ def first_resume_lines(posts, n=3):
         for at, pid, p in rows for r in [p["first_resume"]]]
 
 
+def hook_limits_line():
+    """OF1 (orchestrator 6 met these refusals by trial, 2026-12-04): what the hooks refuse, in one line, said before the
+    orchestrator's first command."""
+    try:
+        # signal: the message guard's own cap (kit.limits.message_chars) is what a message meets; the line never says more than 200
+        n = min(int((_kit_config().get("kit") or {}).get("limits", {}).get("message_chars") or 200), 200)
+    except Exception:  # noqa: BLE001
+        n = 200
+    return ("Hook limits (each refused, never retried by trial): `kit.py resume` is read whole, never piped, cut or "
+            "redirected; a send_message is at most %d characters (a pointer to a post, no table or code block); an "
+            "ArtifactData get, list or query names an `out_dir`, and a list or query a `where` or a `limit`; "
+            "`kit.py loop <post>` alone only reads." % n)
+
+
 def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=None, now=None):
     """`kit.py resume --role R`: what that role needs and nothing else (CL32), so a session starts from this alone."""
     if role not in ROLES:
@@ -14784,6 +15500,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         pass
     out = []
     if role == "orchestrator":
+        out += [hook_limits_line(), ""]               # OF1: the hooks' limits, before any command is printed
         lrole = _rule("leader_role", cli)
         if lrole == "local" and _may_write_mirror(m):
             # CL82: every local orchestrator (CLI and agy alike, no template step) claims or renews the lease here
@@ -14861,7 +15578,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         al = audit_lines()
         if al:
             out += ["", "## Kit commands skipped (last 24 h; all of it: `kit.py usage audit --since <time>`)"] + al
-        out += ["", "## Lessons for the orchestrator"] + _lesson_lines(lessons_for("orchestrator"))
+        out += ["", "## Lessons for the orchestrator"] + _lesson_lines(lessons_for("orchestrator"), "orchestrator")
         ml = memory_line()
         if ml:
             out += ["", ml]
@@ -14932,7 +15649,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         out += continues_lines(p, session or whoami(), pid=pid)
         out += subtask_lines(dict(p, id=post))
         out += owner_lines() + autonomy_lines()
-        out += ["", "## Lessons that touch your files (%d files changed)" % len(files)] + _lesson_lines(lessons_for("part", files))
+        out += ["", "## Lessons that touch your files (%d files changed)" % len(files)] + _lesson_lines(lessons_for("part", files), "part")
         out += _principle_lines("part", p.get("train"), files=files)
         out += part_train_lines(posts, pid, p)
         qs = train_questions(posts, pid, p) if p.get("train") else []
@@ -15012,7 +15729,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         out += ["", ft] if ft else []
         out += report_lines(pid, p, posts, review=True)
         out += owner_lines()
-        out += ["", "## Lessons for a review"] + _lesson_lines(lessons_for("review"))
+        out += ["", "## Lessons for a review"] + _lesson_lines(lessons_for("review"), "review")
         out += _principle_lines("review", p.get("train"))
     return "\n".join(out) + "\n"
 
@@ -15227,6 +15944,8 @@ def train_context(m, target, zoom=None, db_path=None, as_json=False, level="brie
     return "\n".join(lines) + "\n"
 
 
+# signal: the caller passes its own limit; this default only cuts what one screen shows, the rest stays readable in
+# full (`kit.py search --limit`)
 def search_all(query, db_path=None, limit=25):
     """Search posts, comments (SQLite) and committed memory markdown files."""
     q = (query or "").strip()
@@ -15318,6 +16037,8 @@ def _usage_self():
         pass
 
 
+# signal: the usage ledger's rows of the last day are what resume audits; the whole ledger stays readable with
+# `usage.py show --commands`
 def audit_lines(n=3, hours=24):
     """M11: resume --role orchestrator: the top n manual actions where a kit command exists, from the usage ledger
     (`kit.py usage audit`), the last `hours`. [] when the ledger has none or cannot be read."""
@@ -15443,6 +16164,10 @@ def main(argv=None):
     s = sp.add_parser("reviewed", help="a review's verdict, with the commit it read (CL71)"); s.add_argument("post")
     s.add_argument("verdict", choices=("continue", "redirect", "stop")); s.add_argument("--review-id", required=True)
     s.add_argument("--commit", default=None, help="the commit the review read (default: its branch's tip on origin)")
+    s = sp.add_parser("integrated", help="IA1: where each step stands against the trunk: on it, superseded or missing (with why)")
+    s.add_argument("posts", nargs="+"); s.add_argument("--by", default=""); s.add_argument("--ref", default="HEAD")
+    s.add_argument("--state", choices=INTEGRATED_STATES, default=None); s.add_argument("--commit", default="")
+    s.add_argument("--why", default=""); s.add_argument("--db", default=None)
     s = sp.add_parser("landing", help="JSON: which steps may reach the trunk"); s.add_argument("--post", default=None)
     s.add_argument("--branch", default=None); s.add_argument("--mark", default=None, help="landed at this commit"); s.add_argument("--db", default=None)
     s.add_argument("--all-anyway", dest="all_anyway", default=None, help="G1: the owner's \"merge everything\" (his words): "
@@ -15475,6 +16200,8 @@ def main(argv=None):
     s.add_argument("--days", type=int, default=None, help="check/review: unconfirmed for more than this (kit.memory.review_days)")
     s.add_argument("--post", action="store_true", help="review: the list as one question post on the board")
     s.add_argument("--ask", action="store_true", help="check: one question post: which one of each pair wins")
+    s.add_argument("--enforced", action="store_true", help="list: also the lessons a check enforces, which resume and a plain "
+                   "list count in one line instead of printing (EM6)")
     s.add_argument("--db", default=None)
     s = sp.add_parser("lesson", help="add a lesson to the memory, tagged with its roles")
     s.add_argument("action", choices=["add"]); s.add_argument("id"); s.add_argument("--roles", required=True)
@@ -15775,9 +16502,7 @@ def main(argv=None):
         elif a.action in ("observe", "decide"):
             kind = "decision" if a.action == "decide" else a.kind
             summary = a.summary or a.target or ""
-            res = led.observe(mdir, summary, quote=a.quote, source=a.source, scope=a.scope or "project", theme=a.theme,
-                              kind=kind, enforced_by=a.enforced_by, because=a.because, rejected=a.rejected,
-                              replaces=a.replaces, refines=a.refines, topic=a.topic)
+            res = observe_rule(led, mdir, summary, kind, a)
         elif a.action == "fix":                          # M10: one fix, its kind
             res = led.record_fix(mdir, a.theme or a.kind if a.kind != "observation" else a.theme, a.summary or a.target or "", a.source, quote=a.quote)
         elif a.action == "kinds":
@@ -16083,6 +16808,22 @@ def main(argv=None):
         rc, txt = _landing("save")
         print(txt)
         return rc
+    if a.cmd == "integrated":                            # IA1: no step left out, each said where it stands
+        if a.state:
+            rc = 0
+            for pid in a.posts:
+                ok, txt = integrated_write(pid, a.by, a.state, a.commit, a.why, a.ref, db_path=a.db)
+                print(txt)
+                rc = rc or (0 if ok else 1)
+            return rc
+        rows = integration_report(a.posts, _all_posts(a.db), a.ref)
+        for r in rows:
+            print("%-9s %-14s %s %s%s" % (r["part"] or "?", r["state"], (r["commit"] or "-")[:9], r["post"],
+                                          (" - " + r["why"]) if r["why"] else ""))
+        left = [r for r in rows if r["state"] == "left out"]
+        print("%d of %d steps on %s or said why; left out: %s" % (len(rows) - len(left), len(rows), a.ref,
+                                                                 ", ".join(r["post"] for r in left) or "none"))
+        return 1 if left else 0
     if a.cmd == "landing":
         if getattr(a, "all_anyway", None) is not None:      # G1: the owner's "merge everything", said on the board first
             got = [s for s in landing_steps(_all_posts(a.db)) if s.get("held_real_only")]
@@ -16202,7 +16943,7 @@ def main(argv=None):
                   or "(nothing unconfirmed for more than %d days)" % days)
             return 0
         les = lessons_for(a.role, a.files) if a.role else all_lessons()
-        print("\n".join(_lesson_lines(les)))
+        print("\n".join(_lesson_lines(les, a.role, a.enforced)))
         return 0
     if a.cmd == "lesson":
         res = lesson_add(a.id, a.roles.split(","), a.title, a.text, [f for f in a.files.split(",") if f.strip()], a.frm, a.check,
@@ -16232,7 +16973,8 @@ def main(argv=None):
         return 0 if r.get("ok") else 1
     if a.cmd == "loop":
         r = (loop_decide(a.post, a.decide, a.note, url=a.board_url, token=a.token) if a.decide else
-             loop_report(a.post, kind=a.kind, why=a.why, evidence=a.evidence or None, push=not a.no_push, url=a.board_url, token=a.token))
+             loop_report(a.post, kind=a.kind, why=a.why, evidence=a.evidence or None, push=not a.no_push, url=a.board_url, token=a.token)
+             if a.kind else loop_read(a.post, url=a.board_url, token=a.token))   # OF1: a bare call only reads
         print(json.dumps({k: v for k, v in r.items() if k != "data"}, ensure_ascii=False, indent=1, default=str) if a.json else loop_text(r), end="")
         if a.json:
             print()

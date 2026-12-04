@@ -125,7 +125,7 @@ class AfterReview(Board):
         self.assertEqual(r.returncode, 1)
         self.assertIn("no verdict yet", r.stdout)
         self.patch(review="redirect")
-        self.assertIn("it said redirect", self.land().stdout)
+        self.assertIn("said redirect and nothing was fixed since", self.land().stdout)   # RV1: fix it, no 2nd review
         self.assertFalse(self.has("new.txt"))
         self.patch(review="continue")
         r = self.land()
@@ -136,14 +136,16 @@ class AfterReview(Board):
         self.assertIn("already on the trunk", self.land().stdout)
         self.assertEqual(self.g("worktree", "list").stdout.count("\n"), 1)       # nothing left behind
 
-    def test_a_commit_after_the_review_does_not_land(self):
+    def test_a_commit_after_the_review_lands_without_a_second_review(self):
+        """RV1 (the owner, 2026-12-04): one review per step; a commit after it lands with the suites, never re-reviewed."""
         self.complete("continue")
         self.put("late.txt", "x\n")
         self.g("push", "-q", "origin", "s1")
         r = self.land()
-        self.assertEqual(r.returncode, 1)
-        self.assertIn("after its review", r.stdout)
-        self.assertFalse(self.has("new.txt"))
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertNotIn("--force", r.stdout)
+        self.assertTrue(self.has("new.txt"))
+        self.assertTrue(self.has("late.txt"))
 
     def test_a_trunk_merged_in_after_the_review_lands(self):
         self.complete("continue")

@@ -50,6 +50,7 @@ KIT = os.path.join(ROOT, ".kit")
 RUN = os.path.join(KIT, "run")
 
 
+# signal: the call's own exit decides; the timeout only stops a call that hangs on the network
 def sh(args, timeout=120, cwd=ROOT):
     try:
         r = subprocess.run(args, capture_output=True, text=True, timeout=timeout, cwd=cwd)

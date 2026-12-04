@@ -184,11 +184,14 @@ class Landing(Board):
         self.assertFalse(self.has(".kit/manifest.json"), "merged with no conflict, the trunk still tracks it")
         self.assertTrue(self.has("other.txt") and self.has("new.txt"))
 
-    def test_a_real_commit_after_the_review_still_waits(self):
+    def test_a_real_commit_after_the_review_lands_without_a_second_review(self):
+        """RV1 (the owner, 2026-12-04): one review per step; a commit after it lands, never re-reviewed."""
         self.complete("continue")
         self.put("late.txt", "x\n")
         self.g("push", "-q", "origin", "s1")
-        self.assertIn("after its review", self.land().stdout)
+        r = self.land()
+        self.assertNotIn("--force", r.stdout)
+        self.assertIn("on main", r.stdout)
 
     def test_a_re_review_recorded_only_in_its_comment_lets_land_proceed(self):
         self.complete("continue")

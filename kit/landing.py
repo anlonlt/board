@@ -39,6 +39,8 @@ ROOT = os.environ.get("KIT_LANDING_ROOT") or os.path.dirname(KIT)
 MARK = "# board kit: pre-push"
 SECRETS = (".env", ".env.*", "*.pem", "*.key", "*.p12", "*.pfx", "*.jks", "*.keystore", "keystore.properties", "id_rsa*", "id_ed25519*",
            "*credentials*.json", "*secret*", ".netrc", ".npmrc", ".pypirc")
+# measured: 2026-12-04, this repo's largest tracked file is 1.2 MB, p99 854 KB (692 files, git ls-files): a file past
+# 2 MiB is not one this kit has ever committed
 MAX_FILE = 2 * 1024 * 1024
 EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 # What a secret looks like inside a file: high-precision shapes only, so a save is refused for a real reason.
@@ -66,6 +68,7 @@ printf '%%s\\n' "$input" | python3 -I "$root/.kit/landing.py" pre-push "$@"
 """ % MARK
 
 
+# signal: the call's own exit decides; the timeout only stops a call that hangs on the network
 def git(*a, cwd=None, timeout=120, env=None, data=None):
     return subprocess.run(["git", "-C", cwd or ROOT] + list(a), capture_output=True, text=True, timeout=timeout,
                           input=data, env=dict(os.environ, **(env or {})))
@@ -234,6 +237,8 @@ def land_message(s, pid):
 
 # ---------------------------------------------------------------- CL85: land never turns the trunk red
 SUITE_FILE = re.compile(r"(?:^|/)test_[^/]*\.(?:py|js)$")
+# measured: the owner's rule D5 (ledger, 2026-11-29) after a 20-minute test run; the full suite run on 2026-12-04
+# timed each suite (scripts/run_all_tests.py writes .kit/run/tests.json; measure_limits.py suites)
 SUITE_MAX_S = 600                       # the owner's rule (ledger, 2026-11-29): a suite over 10 minutes alone is refused
 
 
@@ -294,9 +299,9 @@ def suites_gate(w, base, s, pid="", timeout=None):
     its own step, `kit.py red`); none takes over 10 minutes alone; an added suite all of whose tests another suite has
     is flagged (notes). Main went red on 2026-11-29 because land ran only the step's own check."""
     notes, added = [], new_suites(w, base)
-    if added and str(s.get("review") or "").lower() == "redirect":
+    if added and str(s.get("review") or "").lower() == "redirect" and not s.get("after_review"):
         return ("its review said redirect, and it adds the suite(s) %s: a step that did not fully fix lands no new test "
-                "(the owner's rule, 2026-11-29); drop them or have it reviewed again" % ", ".join(added)), notes
+                "(the owner's rule, 2026-11-29); fix what it asked on its branch first (one review per step, the owner 2026-12-04)" % ", ".join(added)), notes
     for rel, where in copied_suites(w, added):
         notes.append("the new suite %s only repeats tests %s already has%s" % (rel, ", ".join(where[:3]),
                                                                                " (more)" if len(where) > 3 else ""))
@@ -310,6 +315,8 @@ def suites_gate(w, base, s, pid="", timeout=None):
             shutil.copyfile(memo, os.path.join(w, ".kit", "run", "tests.json"))
         except OSError:
             pass
+    # signal: the suites' own pass or fail decides the land; 3600 s only stops a hung run, and each suite is already
+    # stopped at SUITE_MAX_S
     lim = int(timeout or kit_cfg().get("land_suites_timeout_s") or 3600)
     env = {k: v for k, v in os.environ.items() if k not in ("KIT_BREAKS_COPY", "KIT_TESTS_VERBOSE")}
     env.update(PYTHONDONTWRITEBYTECODE="1", KIT_RED_KIT=os.path.join(ROOT, ".kit", "kit.py"))
@@ -379,9 +386,8 @@ def land(pid):
         new = [c for c in new if c not in gen]
         if seen and not out("cat-file", "-t", seen):
             return 1, "land %s: NOT LANDED: the commit its review read (%s) is not on %s any more" % (pid, seen[:9], br)
-        if new:
-            return 1, ("land %s: NOT LANDED: %d commit(s) on %s after its review (%s ...): `kit.py done %s`, then `kit.py review %s --force`"
-                       % (pid, len(new), br, new[0][:9], pid, pid))
+        s["after_review"] = len(new)   # one review per step (the owner, 2026-12-04): commits after it land with the suites,
+                                       # never a second review
         with _Tree("origin/" + t) as w:
             m = git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", *_append_driver_args(w), "merge", "-q", "--no-edit",
                     "-m", land_message(s, pid), tip, cwd=w)
@@ -403,6 +409,8 @@ def land(pid):
                 print("land %s: %s" % (pid, n))
             cmd = str(s.get("check") or "").strip()
             if cmd and not cmd.lower().startswith("manual:") and head != tip:            # the trunk moved: the two together
+                # signal: the check's own exit decides; 900 s only stops a check that hangs (a step's check is one
+                # suite or less, and a suite is stopped at 600 s)
                 lim = int(kit_cfg().get("check_timeout_s") or 900)
                 rc, tail = _check(cmd, w, lim)
                 if rc:
@@ -947,7 +955,8 @@ def redo_push(rc, txt, root=None):
     kit = os.path.join(root, ".kit", "kit.py")
     if not os.path.isfile(kit) or os.environ.get("KIT_NO_REDO"):
         return None
-    step = recorded_step(root) or out("rev-parse", "--abbrev-ref", "HEAD") or "board"
+    step = recorded_step(root) or (subprocess.run(["git", "-C", root, "rev-parse", "--abbrev-ref", "HEAD"],
+                                                  capture_output=True, text=True).stdout.strip()) or "board"
     if rc == 0 and not glob.glob(os.path.join(root, ".kit", "run", "redo", "*.push.json")):
         return None                                    # nothing refused before: no kit call on an ordinary push
     a = [sys.executable, "-I", kit, "redo", "refused" if rc else "passed", "--cmd", "push", "--post", step]
@@ -1017,8 +1026,17 @@ def main(argv=None):
         rc, txt = pre_push(sys.stdin.read().splitlines())
         if txt:
             print(txt, file=sys.stderr)
-        redo_push(rc, txt)
+        # RF1: no redo call here: pre-push runs before the remote answers (and refuses nothing since 854a059d); the
+        # kit's own pushes (the stop hook's, end_session's) call `redo-push` with the push's real result
         return rc
+    elif cmd == "redo-push" and len(a) > 1:
+        # RF1: `landing.py redo-push <git's exit code> [git's words]`: a refused push remembered, the next one passing logged
+        try:
+            code = int(a[1])
+        except ValueError:
+            code = 1
+        redo_push(code, " ".join(a[2:]) or ("push refused" if code else ""))
+        return 0
     elif cmd == "setup":
         rc, txt = setup()
     elif cmd == "wip" and len(a) > 1:

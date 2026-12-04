@@ -63,8 +63,9 @@ class R18Measured(unittest.TestCase):
         bars = []
         for f in ("test_lr1_lean_resume.py",):
             with open(os.path.join(ROOT, "tests", f), encoding="utf-8") as fh:
-                for m in re.finditer(r"assertLess\(len\(out\),\s*([\d_ +*]+)", fh.read()):
-                    bars.append(eval(m.group(1).replace("_", "")))   # noqa: S307 - digits and + * only
+                for m in re.finditer(r"assertLess\(len\(out\),\s*(?:kit\.(\w+)|([\d_ +*]+))", fh.read()):
+                    bars.append(getattr(kit, m.group(1)) if m.group(1)          # IA1: a bar read from the code (DY1)
+                                else eval(m.group(2).replace("_", "")))   # noqa: S307 - digits and + * only
         self.assertTrue(bars, "the resume bars are found")
         over = [b for b in bars if b > kit.TOOL_OUTPUT_FITS_CHARS]
         self.assertEqual(over, [], "a resume bar over what a session can read in one call")

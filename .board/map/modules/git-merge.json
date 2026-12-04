@@ -55,12 +55,6 @@
    "check": "kit/landing.py"
   },
   {
-   "from": "test:tests/test_cl83_conflict_named.py",
-   "to": "test:tests/test_cl83_conflict_named.py",
-   "kind": "proved-by",
-   "check": "test:tests/test_cl83_conflict_named.py"
-  },
-  {
    "from": "kit/landing.py",
    "to": "text:kit/landing.py::_append_driver_args",
    "kind": "registers",

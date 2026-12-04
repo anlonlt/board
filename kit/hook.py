@@ -71,6 +71,8 @@ TABLE = [
     ("UserPromptSubmit", "kit_board_up.py", {"web": ANY, "cli": ANY}, PLAIN, 50),
     ("UserPromptSubmit", "kit_cards_reminder.py", {"web": ANY}, PLAIN, 50),  # the CLI's board server builds the cards
     ("UserPromptSubmit", "kit_task_train.py", {"web": ANY, "cli": ANY}, PLAIN, 50),
+    # RG2: the orchestrator's chat answer to the owner starts from the board's delta since its last resume
+    ("UserPromptSubmit", "kit_brief_guard.py", {"web": ANY, "cli": ANY}, PLAIN, 30),
     ("TaskCompleted", "kit_task_train.py", {"web": ANY, "cli": ANY}, GUARD, 50),
     ("PreInvocation", "kit_say_it_once.py", {"agy": ANY}, PLAIN, 50),
     ("PreInvocation", "kit_board_typing.py", {"agy": ANY}, PLAIN, 50),

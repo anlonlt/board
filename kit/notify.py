@@ -29,6 +29,8 @@ TEXT = {"en": {"todo": "To do", "question": "Waiting on you", "post": "A post ne
                "answered": "Une session a répondu sous une publication.", "messaged": "%s a écrit dans Demander à l'orchestrateur",
                "orchestrator_msg": "Un message dans Demander à l'orchestrateur.", "artifact": "Tableau Claude", "local": "Tableau local"}}
 COLS = ("todo", "question")
+# measured: 2026-12-04, the board's events come p90 10.7 minutes apart while people work, the longest gap 158 minutes
+# (1093 timestamps; measure_limits.py board_gaps): a notice older than an hour is about an earlier stretch of work
 FRESH_S = 3600
 
 
@@ -83,6 +85,8 @@ def funnel_target(status, port=None):
 _funnel = {"at": 0.0, "status": {}}
 
 
+# signal: the funnel's own status file says whether it runs; a status older than 60 s is read again rather than
+# trusted
 def funnel_status(max_age=60):
     if time.time() - _funnel["at"] > max_age:
         _funnel["at"] = time.time()
