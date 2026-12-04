@@ -210,7 +210,7 @@ class TestEarlyStop(Base):
         map_ab.plan(self.d, seed=4)
         with self.assertRaisesRegex(map_ab.Aborted, "contaminated"):
             map_ab.run(self.d, runner=fake_runner(lambda arm, q: ("ANSWER: x", 1, ['{"file_path": "scripts/map_ab_board_key.json"}'])))
-        self.assertEqual(len(os.listdir(os.path.join(self.d, "answers"))), 4)
+        self.assertEqual(len(os.listdir(os.path.join(self.d, "answers"))), 2)   # CN1: one trial per arm, then stopped
 
     def test_stress_I5_reflag_recomputes_from_the_kept_paths(self):
         map_ab.plan(self.d, seed=4)

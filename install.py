@@ -1371,6 +1371,7 @@ def main(argv=None):
     ins.put(".kit/kit_import.py", rd("kit", "import", "kit_import.py"))
     # the Artifact board's tools, whatever runs the sessions: its docs mirror and (Artifact mode) the local copy's server
     ins.put(".kit/kit_artifact_sync.py", rd("kit", "claude", "kit_artifact_sync.py"))
+    ins.put(".kit/canary.py", rd("scripts", "canary.py"))   # CN1: `kit.py batch`, every batch starts with a canary
     if multi_web:      # CL39: the environment's setup script runs it: the project's hooks at user level
         ins.put(".kit/user_hooks.py", rd("kit", "user_hooks.py"))
         ins.put(".kit/handover.py", rd("kit", "handover.py"))   # its web successor starts in the environment

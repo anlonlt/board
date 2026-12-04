@@ -26,7 +26,8 @@ ANY = None                        # an event without tools
 # on a computer with the local board; agy. PreInvocation and PostInvocation are agy's own events.
 TABLE = [
     ("SessionStart", "kit_session_start.py", {"web": ANY, "cli": ANY, "agy": ANY}, PLAIN, 50),
-    ("PreToolUse", "kit_guard.py", {"web": "Bash", "cli": "Bash", "agy": "run_command|invoke_subagent"}, GUARD, 25),
+    # CN1: Agent/Task too: a burst of more than 3 sub-agents needs a canary burst first
+    ("PreToolUse", "kit_guard.py", {"web": "Bash|Agent|Task", "cli": "Bash|Agent|Task", "agy": "run_command|invoke_subagent"}, GUARD, 25),
     ("PreToolUse", "kit_memory_jit.py", {"web": "Edit|Write|MultiEdit", "cli": "Edit|Write|MultiEdit",
                                          "agy": "edit_file|write_file"}, PLAIN, 25),
     ("PreToolUse", "kit_say_it_once.py", {"web": SEND, "cli": SEND, "agy": "send_message"}, GUARD, 25),

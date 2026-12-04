@@ -33,6 +33,9 @@ import sys
 import tempfile
 import time
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import canary  # noqa: E402  CN1: every batch starts with a canary
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 DEFAULT_KEY = os.path.join(HERE, "map_ab_key.json")
@@ -374,26 +377,6 @@ class Aborted(Refused):
     """The first trials show the run is broken: stop before spending the rest."""
 
 
-def early_check(log, answers_dir, first=4):
-    """After the first trials: any error, or two contaminated, stops the run and says why (the owner, 2026-12-02:
-    'how do you run a trial without checks that tell you immediately you fucked up'; run 8 spent 144 sessions on
-    a self-matching check)."""
-    if len(log) != first:
-        return
-    bad = [t for t, v in log.items() if v.get("contaminated")]
-    errs = [f[:-5] for f in os.listdir(answers_dir) if f.endswith(".json") and
-            json.load(open(os.path.join(answers_dir, f))).get("error")]
-    if errs or len(bad) >= 2:
-        why = []
-        for t in bad[:3]:
-            v = log[t]
-            rx = FORBID.get(v["arm"])
-            hits = [x for x in v.get("touched", []) if (rx and rx.search(x)) or KEY_TOUCH.search(x)]
-            why.append("%s (%s) touched: %s" % (t, v["arm"], hits[0][:200] if hits else "?"))
-        raise Aborted("stopped after %d trials: %d errored %s, %d contaminated: %s" % (
-            first, len(errs), errs, len(bad), "; ".join(why)))
-
-
 def reflag(out):
     """Recompute each trial's contamination from the paths it touched (kept in runlog), with today's rules."""
     lp = os.path.join(out, "runlog.json")
@@ -419,13 +402,15 @@ def run(out, model="haiku", max_turns=30, timeout=900, only=None, runner=run_one
     os.makedirs(os.path.join(out, "answers"), exist_ok=True)
     log_path = os.path.join(out, "runlog.json")
     log = _read(log_path) if os.path.exists(log_path) else {}
-    for t in pl["trials"]:
-        if only and t["question"] not in only:
-            continue
+    todo = [t for t in pl["trials"] if not (only and t["question"] not in only)
+            and not os.path.exists(os.path.join(out, "answers", t["trial"] + ".json"))]   # a resumed run: done trials stay done
+
+    def arm_of(t):
+        return arms[sealed["seal"][t["question"]][t["label"]]]
+
+    def one(t):
         ans_path = os.path.join(out, "answers", t["trial"] + ".json")
-        if os.path.exists(ans_path):
-            continue
-        arm = arms[sealed["seal"][t["question"]][t["label"]]]
+        arm = arm_of(t)
         wd = workdir_for(arm)
         try:
             rec = runner(prompt_for(arm, qtext[t["question"]], key.get("mode", "answer")), wd, model, max_turns, timeout)
@@ -434,14 +419,28 @@ def run(out, model="haiku", max_turns=30, timeout=900, only=None, runner=run_one
         _write(ans_path, {"trial": t["trial"], "question": t["question"], "label": t["label"],
                           "answer": rec["answer"], "tokens": rec["tokens"], "tool_calls": rec["tool_calls"],
                           "seconds": rec["seconds"], "cost_usd": rec["cost_usd"], "error": rec["error"]})
-        log[t["trial"]] = {"arm": arm["name"], "model": model,
-                           "contaminated": touched_map(rec["touched"], arm["name"]),
+        dirty = touched_map(rec["touched"], arm["name"])
+        log[t["trial"]] = {"arm": arm["name"], "model": model, "contaminated": dirty,
                            "touched": rec["touched"][:80]}   # kept, so a flag can be checked after the run
         _write(log_path, log)
-        if stop_early:
-            early_check(log, os.path.join(out, "answers"))
         print("%s  %s  %d tok  %d tools  %.0fs%s" % (t["trial"], "ok" if not rec["error"] else rec["error"],
               rec["tokens"], rec["tool_calls"], rec["seconds"], ""), flush=True)
+        rx = FORBID.get(arm["name"])
+        hits = [x[:200] for x in rec["touched"] if (rx and rx.search(x)) or KEY_TOUCH.search(x)] if dirty else []
+        return {"error": rec["error"], "flags": {"contaminated": hits or dirty},
+                "sample": "answer: %s | touched: %s" % ((rec["answer"] or "")[:120], ", ".join(rec["touched"][:4]))}
+
+    if not stop_early:
+        for t in todo:
+            one(t)
+        return
+    # CN1: one trial per arm first (the canary), stopped there if one errs or is contaminated; then the rest, stopped
+    # once more than a fifth of the trials run went wrong after the first four (run 8 spent 144 sessions unchecked)
+    try:
+        canary.run_batch(todo, one, kind=lambda t: arm_of(t)["name"], after=4, max_rate=0.2,
+                         item_id=lambda t: t["trial"], out=None)
+    except canary.Stopped as e:
+        raise Aborted(str(e))
 
 
 # ---------------------------------------------------------------- grading, blind

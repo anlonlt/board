@@ -268,6 +268,133 @@ def session_launches(command: str) -> int:
     return n
 
 
+# ---- CN1: every batch starts with a canary ---------------------------------------------------------------------------
+# The owner (2026-12-02, after MAP2 run 8 spent 144 sessions on a check that matched itself): "That should come standard
+# in board". A shell loop of headless sessions, or a burst of more than 3 sub-agents, goes through `kit.py batch`: one item
+# per kind first, checked, then the rest under a threshold.
+LOOP_OPEN = {"for", "while", "until", "select"}
+FANOUT = {"xargs", "parallel"}
+LEAD = {"do", "then", "else", "{", "!"}
+BURST_S = 60          # sub-agent launches closer than this are one burst
+BURST_MAX = 3         # a burst of more than this needs a canary burst before it
+CANARY_TTL_S = 7200   # ... one that ended in the last two hours, in this session
+BATCH_HOW = ("python3 -I .kit/kit.py batch run ITEMS.json (one item per kind first, checked, then the rest, stopped when "
+             "errors or flags pass the threshold); in Python: canary.run_batch(items, run_item, kind=...)")
+
+
+def _headless(words: list[str]) -> bool:
+    """True when these words start a headless agent session: `claude -p|--print`, `agy -p|--print|--prompt`."""
+    w = list(words)
+    while w and w[0] in LEAD:
+        w = w[1:]
+    w = strip_prefix(w)
+    while w and w[0].rsplit("/", 1)[-1] in FANOUT | {"timeout", "nice", "stdbuf"}:
+        lead, w = w[0].rsplit("/", 1)[-1], w[1:]
+        while w and w[0].startswith("-"):
+            w = w[1:]
+        if lead == "timeout" and w and re.match(r"^\d+[smhd]?$", w[0]):
+            w = w[1:]
+    if not w:
+        return False
+    exe, rest = w[0].rsplit("/", 1)[-1], set(w[1:])
+    return (exe == "claude" and bool({"-p", "--print"} & rest)) or (exe == "agy" and bool({"-p", "--print", "--prompt"} & rest))
+
+
+def _through_batch(seg: list[str]) -> bool:
+    return any(x.endswith("canary.py") for x in seg) or any(
+        x.endswith("kit.py") and i + 1 < len(seg) and seg[i + 1] == "batch" for i, x in enumerate(seg))
+
+
+def batch_refusal(command: str) -> str | None:
+    """A shell loop (for/while/until, xargs, parallel) of `claude -p` sessions, or more than 3 in one command, without
+    `kit.py batch`: the reason, else None. A command that goes through kit.py batch is never refused."""
+    segs = segments(command)
+    if any(_through_batch(s) for s in segs):
+        return None
+    depth, launches, looped = 0, 0, 0
+    for seg in segs:
+        w = list(seg)
+        while w and w[0] in LEAD:
+            w = w[1:]
+        if w and w[0] in LOOP_OPEN:
+            depth += 1
+        if w and w[0] == "done":
+            depth = max(0, depth - 1)
+        inner = strip_prefix(w)
+        if inner and inner[0].rsplit("/", 1)[-1] in ("bash", "sh", "zsh") and "-c" in inner:
+            i = inner.index("-c")
+            if i + 1 < len(inner):
+                r = batch_refusal(inner[i + 1])
+                if r:
+                    return r
+        if _headless(seg):
+            launches += 1
+            fan = any(x.rsplit("/", 1)[-1] in FANOUT for x in seg[:seg.index(next(t for t in seg if t.rsplit("/", 1)[-1] in ("claude", "agy")))])
+            looped += bool(depth or fan)
+    if looped:
+        return "a loop of headless agent sessions (claude -p / agy -p) without the canary"
+    if launches > BURST_MAX:
+        return "%d headless agent sessions in one command without the canary" % launches
+    return None
+
+
+def _burst_file(root: str) -> str:
+    return os.path.join(root or ".", ".kit", "run", "agent_bursts.json")
+
+
+def burst_refusal(session: str, root: str, now: float | None = None, n: int = 1) -> str | None:
+    """CN1: a sub-agent launch that makes the current burst (launches under BURST_S apart) more than BURST_MAX, when no
+    canary burst (BURST_MAX or fewer, ended) ran in this session in the last CANARY_TTL_S: the reason. Records the launch
+    when it is let through."""
+    import time as _t
+    now = _t.time() if now is None else now
+    path = _burst_file(root)
+    try:
+        with open(path, encoding="utf-8") as fh:
+            st = json.load(fh)
+    except (OSError, ValueError):
+        st = {}
+    mine = st.get(session) or {"launches": [], "canary_at": 0}
+    times = [t for t in mine.get("launches", []) if now - t < CANARY_TTL_S]
+    burst = []
+    for t in sorted(times):                    # the last run of launches each under BURST_S after the one before
+        if burst and t - burst[-1] >= BURST_S:
+            if len(burst) <= BURST_MAX:
+                mine["canary_at"] = burst[-1]   # a small burst that ended: a canary
+            burst = []
+        burst.append(t)
+    if burst and now - burst[-1] >= BURST_S:
+        if len(burst) <= BURST_MAX:
+            mine["canary_at"] = burst[-1]
+        burst = []
+    proven = mine.get("canary_at") and now - mine["canary_at"] < CANARY_TTL_S
+    if len(burst) + n > BURST_MAX and not proven:
+        return ("sub-agent %d of one burst without the canary: launch one per brief first (%d at most), read what they "
+                "bring back, then the rest" % (len(burst) + n, BURST_MAX))
+    mine["launches"] = times + [now] * n
+    st[session] = mine
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(st, fh)
+    except OSError:
+        pass
+    return None
+
+
+def canary_message(reason: str) -> str:
+    return ("NOT STARTED: %s.\n\nEvery batch starts with a canary (CN1; the owner, after a run of 144 sessions spent on a "
+            "broken check: \"That should come standard in board\"). Use: %s." % (reason, BATCH_HOW))
+
+
+def agent_launch_count(tool_name: str, tool_input: dict) -> int:
+    """Claude Code: 1 for an Agent (Task) call that starts a sub-agent, 0 for the board's own light ones."""
+    if tool_name not in ("Agent", "Task"):
+        return 0
+    t = str((tool_input or {}).get("subagent_type") or "").strip().lower()
+    return 0 if t in ("kit-cards", "statusline-setup", "claude-code-guide") else 1
+
+
 def subagent_launch_count(tool_name: str, args: dict) -> int:
     """1 for an agy `invoke_subagent` that spawns a part/review session; 0 for lightweight kit-cards/clerk."""
     if tool_name != "invoke_subagent":
@@ -324,6 +451,18 @@ def main() -> int:
     tname = str(tc.get("name") or data.get("tool_name") or "")
     args = tc.get("args") or {}
     sub_n = subagent_launch_count(tname, args)
+    agents = sub_n or agent_launch_count(tname, data.get("tool_input") or {})
+    if agents:
+        session = str(data.get("session_id") or data.get("conversationId") or data.get("conversation_id") or "session")
+        burst = burst_refusal(session, project_dir(data), n=agents)
+        if burst:
+            if claude:
+                print(canary_message(burst), file=sys.stderr)
+                return 2
+            print(json.dumps({"decision": "deny", "reason": canary_message(burst)}, ensure_ascii=False))
+            return 0
+        if not sub_n:
+            return 0
     if sub_n:
         full = capacity_refusal("", project_dir(data), extra=sub_n)
         if full:
@@ -336,6 +475,13 @@ def main() -> int:
         return 0
     command = args.get("CommandLine") or args.get("command") or (data.get("tool_input") or {}).get("command") or ""
     reason = check(command, never_add, allow_add, cwd=project_dir(data))
+    loop = batch_refusal(command) if not reason else None
+    if loop:
+        if claude:
+            print(canary_message(loop), file=sys.stderr)
+            return 2
+        print(json.dumps({"decision": "deny", "reason": canary_message(loop)}, ensure_ascii=False))
+        return 0
     full = capacity_refusal(command, project_dir(data)) if not reason else None
     if full:
         msg = ("NOT LAUNCHED: %s.\n\nThe kit's guard keeps this device under its session cap (`python3 -I .kit/device.py`): "

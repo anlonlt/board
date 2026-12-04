@@ -10498,6 +10498,7 @@ COMMANDS = [
     ("launch and finish", "kit.py claim <post>", "take a step explicitly: your address on its post; its part and review report to you (CL49)"),
     ("launch and finish", "kit.py hold <post> --why W [--release]", "a start-now step not launched yet, with the reason the owner reads (on the post, in resume and the queue, CL62)"),
     ("launch and finish", "kit.py unreached <post> --why W", "a part (or review) could not reach its orchestrator: the post says so, every orchestrator's resume lists it"),
+    ("launch and finish", "kit.py batch run ITEMS.json [--after N --max-rate R --flag RX]", "CN1: a batch of sessions, sub-agents, trials or suites: one item per kind first (the canary), checked (no error, outputs present, no flag), stopped with what it saw; then the rest, stopped when errors or flags pass the threshold; the guard refuses a raw loop of claude -p"),
     ("launch and finish", "kit.py capacity / device.py run -- <cmd>", "the device's session cap / run a heavy job when it fits in memory"),
     ("launch and finish", "kit.py intent <post>", "before any code: his goal and at least 3 cases beyond the literal task (one [outside]) from the form onto the post; done refuses a case with no test or no stress test"),
     ("launch and finish", "kit.py goal-test <post>", "G1: runs the [goal] case's tests and records on the post whether they read real data (the board, this repo, another clone), not a fixture the step built; done runs it"),
@@ -13347,6 +13348,15 @@ def main(argv=None):
     _argv = sys.argv[1:] if argv is None else list(argv)
     if _argv[:2] == ["map", "flow"]:  # MAP1: run water through the map from one point (scripts/kit_map.py flow)
         return _map_flow(_argv[2:])
+    if _argv and _argv[0] == "batch":  # CN1: every batch starts with a canary (.kit/canary.py, scripts/canary.py here)
+        import subprocess as _sp
+        here = os.path.dirname(os.path.abspath(__file__))
+        script = next((p for p in (os.path.join(here, "canary.py"), os.path.join(here, "..", "scripts", "canary.py"))
+                       if os.path.isfile(p)), None)
+        if not script:
+            print("kit.py batch: .kit/canary.py is missing (install.py --update puts it there)")
+            return 1
+        return _sp.call([sys.executable, "-I", script] + _argv[1:])
     if _argv and _argv[0] == "usage":  # CL37: the usage ledger lives in its own script (installed as .kit/usage.py)
         import subprocess as _sp
         here = os.path.dirname(os.path.abspath(__file__))
