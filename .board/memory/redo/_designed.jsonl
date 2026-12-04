@@ -13,3 +13,4 @@
 {"at": "2026-12-04T03:47:52Z", "cause": "its own: breaks", "handed": true, "post": "map6-the-map-is-one-whole-made-of-domain-modu"}
 {"at": "2026-12-04T10:14:36Z", "cause": "its own: verdict", "handed": true, "post": "bw1-each-role-writes-only-its-own-fields-a-q"}
 {"at": "2026-12-04T11:25:28Z", "cause": "its own: piece is marked done but not checked", "handed": true, "post": "ls1-resume-role-orchestrator-opens-with-the"}
+{"at": "2026-12-04T11:26:52Z", "cause": "its own: check", "handed": true, "post": "red-resume-a-red-on-main-tests-test-resume-attached-b"}
