@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T20:57:11Z",
+ "created_at": "2026-12-04T20:58:51Z",
  "rows": [
   {
    "at": 14,
@@ -373,6 +373,18 @@
   {
    "at": 0,
    "key": "R",
+   "name": "Integrate",
+   "note": "Next: Integrate every unfinished part onto main, each finished against its post",
+   "post": "ia1-integrate-every-unfinished-part-onto-mai",
+   "state": "ready",
+   "steps": [
+    "Integrate every unfinished part onto main, each finished against its post"
+   ],
+   "train": "P-integrate"
+  },
+  {
+   "at": 0,
+   "key": "S",
    "name": "Lean resume",
    "note": "Next: Resume is a bird's-eye view",
    "post": "lr1-resume-is-a-bird-s-eye-view-the-rest-is",
@@ -384,7 +396,7 @@
   },
   {
    "at": 1,
-   "key": "S",
+   "key": "T",
    "name": "Lean start",
    "note": "Next: Redo counts come just in time, not at the top of resume",
    "post": "ls2-redo-counts-come-just-in-time-not-at-the",
@@ -401,7 +413,7 @@
   },
   {
    "at": 4,
-   "key": "T",
+   "key": "U",
    "name": "Map",
    "note": "Next: An agy runner double-checks MAP2: keys, tables, a rerun, what was not proved",
    "post": "map2v-an-agy-runner-double-checks-map2-keys-ta",
@@ -419,7 +431,7 @@
   },
   {
    "at": 0,
-   "key": "U",
+   "key": "V",
    "name": "Measured",
    "note": "Next: Every number in the kit names its measurement; a guessed one is refused",
    "post": "ms1-every-number-in-the-kit-names-its-measur",
@@ -431,7 +443,7 @@
   },
   {
    "at": 0,
-   "key": "V",
+   "key": "W",
    "name": "One pass",
    "note": "Next: One pass: main green again, the five live-data reds and the intent gate",
    "post": "cu1-one-pass-main-green-again-the-five-live",
@@ -443,7 +455,7 @@
   },
   {
    "at": 0,
-   "key": "W",
+   "key": "X",
    "name": "Platforms",
    "note": "Next: Antigravity Web resumes the board on main: R1's fix landed, platforms told apart by cap...",
    "post": "pl1-antigravity-web-resumes-the-board-on-mai",
@@ -455,7 +467,7 @@
   },
   {
    "at": 0,
-   "key": "X",
+   "key": "Y",
    "name": "Real data",
    "note": "Next: Features hold on growing real data: resume fits its budget by itself, a rule cannot enter the ledger without its check",
    "post": "dy1-features-hold-on-growing-real-data-resum",
@@ -467,7 +479,7 @@
   },
   {
    "at": 0,
-   "key": "Y",
+   "key": "Z",
    "name": "Redo log",
    "note": "Next: The redo log blames the right side and never goes silent",
    "post": "rf1-the-redo-log-blames-the-right-side-and-n",
@@ -480,7 +492,7 @@
   },
   {
    "at": 0,
-   "key": "Z",
+   "key": "26",
    "name": "Review gate",
    "note": "Next: A part's end_session never merges onto main: its work lands after its review",
    "post": "rg1-a-part-s-end-session-never-merges-onto-m",
@@ -492,5 +504,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-04T20:57:11Z"
+ "updated_at": "2026-12-04T20:58:51Z"
 }

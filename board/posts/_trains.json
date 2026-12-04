@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T20:57:11Z",
+ "created_at": "2026-12-04T20:58:51Z",
  "rows": [
   {
    "also": [],
@@ -362,6 +362,19 @@
    "prompt": "",
    "session": "",
    "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [
+    "IA1"
+   ],
+   "parent": "",
+   "part": "P-integrate",
+   "post": "ia1-integrate-every-unfinished-part-onto-mai",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
    "store": []
   },
   {
@@ -2734,8 +2747,19 @@
    "session": "",
    "state": "held",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-integrate",
+   "part": "IA1",
+   "post": "ia1-integrate-every-unfinished-part-onto-mai",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T20:57:11Z"
+ "updated_at": "2026-12-04T20:58:51Z"
 }
