@@ -11637,7 +11637,7 @@ COMMANDS = [
     ("git copy", "kit.py landing | save | checkpoint", "which steps may reach the trunk; save work in progress to wip/<branch> or checkpoint on the step's branch (CL17)"),
     ("save the board", "kit.py keep", "the board here into git, committed and pushed (git is the record)"),
     ("read the board", "kit.py resume --role orchestrator|part|clerk|review [--post P]", "what that role needs and nothing else: a session starts from it alone (lessons, launch workflow, tests, how to report)"),
-    ("memory", "kit.py lessons [--role R] [--files F...] | lessons check [--ask]", "the lessons a role needs / refuse untagged ones, ones only a project doc holds, a \"be careful\" remedy, and run every entry's check (test:, hook:, code:, refusal:): flags one whose test is gone or fails or whose code no longer exists, lists the unchecked (M7); flags two live entries that contradict and a second claim of authority, and asks which wins (M8)"),
+    ("memory", "kit.py lessons [--role R] [--files F...] | lessons check [--ask]", "the lessons a role needs / refuse untagged ones, ones only a project doc holds, a \"be careful\" remedy, and run every entry's check (test:, hook:, code:, refusal:): flags one whose test is gone or fails or whose code no longer exists, lists the unchecked (M7); flags two live entries that contradict and a second claim of authority, and asks which wins (M8); SW3: closes a live rule, observation or fix whose check passes into the archive with the commit that fixed it, flags a dead file, function, command or config key named by the memory, the hooks, the guides or the workflow file, and an archived fix whose check fails again (the stop hook runs it too, printing only changes)"),
     ("memory", "kit.py lessons replace <wins> <goes> | lesson add ... --replaces <id> | ledger observe ... --replaces <id>", "an entry replaces another: the old one goes to the archive with a pointer to its successor"),
     ("memory", "kit.py lessons review [--post] [--days N] | lessons keep <id>", "entries unconfirmed for more than kit.memory.review_days, as a question post on the board (never deleted) / say one still holds"),
     ("memory", "kit.py lesson add <id> --roles R,.. --title T --text X [--files G,..] [--from \"doc id\"]", "a lesson into the memory, tagged with its roles"),
@@ -12384,6 +12384,22 @@ def memory_checks(run=False):
     if run:
         led.write_checks_cache(ROOT, res, {e["id"]: led.entry_check_value(e) or "" for e in ents})
     return res
+
+
+def memory_sweep(close=True):
+    """SW3: the sweep's lines (kit/ledger.py sweep): live rows fixed in code closed to the archive with their commit,
+    dead names in the memory, the hooks' and guides' rules and the workflow file, the unchecked, the come-backs. Never
+    the unchecked again here: `lessons check` lists those itself."""
+    led = _load_ledger_mod()
+    if led is None or not hasattr(led, "sweep"):
+        return []
+    md = _resolve_memory_dir()
+    if not os.path.isdir(md):
+        return []
+    res = led.sweep(md, ROOT, close=close)
+    res["unchecked"] = []
+    res["failing"] = []                          # `lessons check` says a failing check as REFUSED already
+    return led.sweep_lines(res)
 
 
 def alarm_lines():
@@ -15351,6 +15367,9 @@ def main(argv=None):
             for r in res:
                 if r["status"] == "unchecked":
                     print("UNCHECKED: %s since %s: nothing runs it (add `check:` naming its test, hook, refusal or code)" % (r["id"], r["since"]))
+            sw = memory_sweep()                       # SW3: close what is fixed, flag dead names (the tests just ran)
+            for line in sw:
+                print(line)
             if res:
                 print(memory_line())
             if a.ask:
@@ -15362,7 +15381,7 @@ def main(argv=None):
                     print(json.dumps(ask("Memory: %d pair(s) disagree, which one wins?" % len(pairs), body,
                                          ["Leave both flagged", "I answer under the post"], "Leave both flagged", deadline,
                                          needs="direction", train="memory", priority=2), ensure_ascii=False))
-            return 1 if err or [l for l in odd if not l.startswith("REVIEW:")] else 0
+            return 1 if err or [l for l in odd if not l.startswith("REVIEW:")] or [l for l in sw if l.startswith(("DEAD", "COME BACK"))] else 0
         if a.action == "replace":
             if len(a.ids) != 2:
                 print(json.dumps({"error": "lessons replace <the one that wins> <the one that goes>"}))
