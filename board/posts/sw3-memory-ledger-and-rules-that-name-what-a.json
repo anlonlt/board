@@ -1,11 +1,30 @@
 {
- "body": "Reading kit.py lessons check and the ledger to extend it",
+ "artifacts": [
+  ".board/map/modules/memory.json",
+  "kit/hooks/kit_stop.py",
+  "kit/ledger.py",
+  "kit/lessons.md",
+  "scripts/kit.py",
+  "tests/test_memory_checks.py",
+  "tests/test_sw3_memory_sweep.py"
+ ],
+ "bars": [
+  "failing lesson checks on this repo: 1 of 9 lessons before (K5), 0 of 9 after",
+  "unchecked entries: 4 of 27 before (K3, R16, R17, R18), 3 of 27 after (R16, R17, R18: the owner's 2026-12-04 rules, no check exists yet)",
+  "dead names in this repo's memory, 22 hooks and the guides: 1 vs 0 after (K9 named docs/CL34.md, since removed), 0 after; false alarms on 4 placeholders and project paths in the guides fixed before landing (docs/X.md, out/report.html, .kit/strings.json, board/leader.json)",
+  "rows closed on this repo today: 0 of 29 checked live rows: each is its theme's one checked entry (EM2), which stays",
+  "sweep time on this repo: 0.7 s per stop vs over 120 s for lessons check, no test run (lessons check takes over 120 s because it runs them)",
+  "tests: 16 of 16 in tests/test_sw3_memory_sweep.py"
+ ],
+ "body": "The memory now tidies itself at the end of every session: a rule or observation that is fixed in code leaves the live memory for the archive with the commit that fixed it, and anything in the memory, the hooks, the guides or the workflow that names a file, function, command or setting that is gone is flagged. You see only what changed, once; nothing is asked of you.\n\n### What runs and when\n- At every stop (kit_stop.py, all runtimes): the sweep reads the live ledger, its archive, the lessons, the hooks (their backticked rules), the guides (templates and skills) and the memory's workflow.md. It never runs a test: a test check counts as passing only if the last `kit.py lessons check` run passed with that very check.\n- `kit.py lessons check` runs every test first, then the same sweep, printing everything (not only changes); a dead name or a come-back makes it exit 1.\n\n### What it does to each entry\n| entry | check passes | check fails or names a gone test | no check |\n|---|---|---|---|\n| ledger rule, observation, fix | closed to the archive with its commit (unless it is its theme's one checked entry) | CHECK FAILS / DEAD CHECK | UNCHECKED |\n| decision, principle, lesson | stays (the design) | CHECK FAILS / DEAD CHECK | UNCHECKED |\n| archived closed row | quiet | COME BACK | - |\n| any text above, hooks, guides, workflow | DEAD NAME for a gone file, function, `kit.py` command or config key | | |\n\n### Fixes in the memory\n- K5: its test moved from class AttachedBoardFromConfig to class Launch; the check now names Launch, and run_check reads a method under the wrong class as a dead name (\"it is in Launch now\"), not a failing test.\n- K3 (reuse the kit's commands): checked by tests/test_cl28_brief.py::CommandIndex (every command is in the index `kit.py commands` reads).\n- K9 named docs/CL34.md, removed long ago: it now says \"a docs/*.md file of its own\".\n\n### Limit on agy\nagy's Stop reply carries no message field: there the sweep still closes and records, and its lines show at the next `kit.py lessons check`.\n\n### Not false alarms by design\nGuides are installed into every project, so a path there is checked only in the kit's own folders (.kit/, kit/, scripts/, tests/, .claude/, .agents/, .board/); placeholders (<part>, *, X), run-time files (.kit/run/), the owner's quotes and replaced history are skipped; a file the code itself names (.kit/strings.json, board/leader.json) is alive.",
  "branch": "sw3",
+ "breaks": "revert",
+ "check": "python3 -m unittest -v tests.test_sw3_memory_sweep",
  "checkpoint": {
-  "at": "2026-12-04T12:58:02Z",
+  "at": "2026-12-04T13:16:02Z",
   "branch": "sw3",
   "pushed": true,
-  "sha": "557c5170"
+  "sha": "dde84403"
  },
  "column": "info",
  "created_at": "2026-12-04T11:04:23Z",
@@ -15,7 +34,8 @@
   "bytes": 14478
  },
  "from": "orchestrator",
- "heartbeat": "2026-12-04T12:58:50Z",
+ "handoff": "- kit/ledger.py `sweep(memory_dir, root, close)` -> {closed, dead, unchecked, back, failing}; `sweep_lines` / `sweep_report` (only new lines, state in .kit/run/memory-sweep.json); `dead_refs(ref_index(root), text)` for any other text\n- a closed row: status `closed`, `closed_by: <hash> <date> (<check>)`, `closed_at`, in the archive; EM2's theme holder is never closed\n- R16, R17 and R18 stay unchecked until a step gives each a check; once their check passes and another row holds the theme, the next stop closes them\n- KIT_MEMORY_SWEEP=0 turns the stop's sweep off",
+ "heartbeat": "2026-12-04T13:16:02Z",
  "intent": {
   "at": "2026-12-04T12:57:15Z",
   "cases": [
@@ -90,6 +110,23 @@
  "landed": "e1ed33100375fb1819fecbad4e702efcbfc254ab",
  "landed_at": "2026-12-04T12:46:45Z",
  "launched_at": "2026-12-04T12:46:04Z",
+ "loop": {
+  "at": "2026-12-04T13:16:02Z",
+  "checkpoint": {
+   "branch": "sw3"
+  },
+  "decision": "pending",
+  "evidence": [
+   "13:15:25 timeout 1200 python3 -I .kit/kit.py done sw3-memory-ledger-and-rules-that-name-w -> NOT READY: fix: intent: written 2026-12-04T12:57:15Z, after the step's",
+   "13:15:58 timeout 1200 python3 -I .kit/kit.py done sw3-memory-ledger-and-rules-that-name-w -> NOT READY: fix: intent: written 2026-12-04T12:57:15Z, after the step's"
+  ],
+  "kind": "same refusal",
+  "session": "c3b50d12-640d-5785-aa05-a62a4366d159",
+  "why": "kit:kit:done refused the same way 2 times"
+ },
+ "not_checked": [
+  "the real-project run on anlonlt/harmonize is the orchestrator's (the change touches a hook)"
+ ],
  "orchestrator": "session_01AE1HGm1uiR5tpEh1Di5UmY",
  "orchestrator_device": "web",
  "orchestrator_name": "session_01AE1HGm1uiR5tpEh1Di5UmY",
@@ -128,7 +165,8 @@
  "task": "Memory that names something a part already fixed is noise that steers sessions wrong. `kit.py lessons check` covers the memory entries (today: K5 fails its own check, test_launch AttachedBoardFromConfig; K3 has no check). Extend it to the ledger (.board/memory/ledger.md and archive), the rules the hooks and guides print, and the workflow file: an entry whose check passes because the problem is fixed in code is closed (moved to archive with the commit that fixed it); one that names a file, function, command or config key that no longer exists is flagged; one with no check is listed. Run it at session end (the stop hook, zero model tokens) and print only changes. Fix K5 (its test or the entry) and give K3 a check. Tests: a fixture ledger with a fixed entry, a dead reference and an unchecked one.\n",
  "title": "Memory, ledger and rules that name what a part fixed are closed or flagged by themselves",
  "train": "no-sleeping-work",
- "updated_at": "2026-12-04T12:58:50Z",
+ "updated_at": "2026-12-04T13:16:02Z",
+ "verdict": "Done: the stop hook sweeps the memory with no model call, closing fixed rows and flagging dead names and unchecked entries once; K5 and K3 now pass their checks and this repo shows no dead name.",
  "work_branch": "main",
  "working_by": "owner"
 }

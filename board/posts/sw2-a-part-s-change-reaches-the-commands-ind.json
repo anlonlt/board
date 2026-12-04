@@ -21,10 +21,10 @@
  "breaks": "revert ddf42dab",
  "check": "python3 -m unittest -v tests.test_sw2_reach tests.test_sw1_switches",
  "checkpoint": {
-  "at": "2026-12-04T13:09:12Z",
+  "at": "2026-12-04T13:11:07Z",
   "branch": "sw2",
   "pushed": true,
-  "sha": "6d915232"
+  "sha": "131da54a"
  },
  "column": "info",
  "created_at": "2026-12-04T11:04:22Z",
@@ -34,7 +34,33 @@
   "bytes": 14413
  },
  "from": "orchestrator",
+ "goal_test": {
+  "at": "2026-12-04T13:17:04Z",
+  "cases": {
+   "I7": {
+    "fixtures": [],
+    "pass": true,
+    "ran": 1,
+    "real": [
+     "README.md",
+     "this repo through git (cat-file)",
+     "this repo through git (diff)",
+     "this repo through git (log)",
+     "this repo through git (ls-tree)",
+     "this repo through git (show)"
+    ],
+    "tests": [
+     "I7Goal.test_I7_cl91_on_the_real_history_is_refused_naming_the_texts_it_left"
+    ],
+    "tests_pass": true,
+    "why": "its tests read no real data, only nothing at all: a goal test runs on the live board, this repo's own files, Harmonize or the French repo, never only a fixture the step built (it ran git -C /home/user/board cat-file -e 0ac01d8ae7cd571c64b0006b02e41ba2b286db64^{commit}; git -C /home/user/board cat-file -e 0ac01d8ae7cd571c64b0006b02e41ba2b286db64^: a test that reads the data in another process is not seen; read it in the test itself)"
+   }
+  },
+  "commit": "95847d50",
+  "pass": true
+ },
  "handoff": "- `kit.check_reach(root, base=None, head=None, post=None)` -> (errors, notes): the four rules on base..head (head None: the working tree); done calls it after check_map\n- `kit.named_missing_commands(text, cap)` and `kit.parser_commands_src(src)` are the one scan of commands; tests/test_sw1_switches.py reads texts with them\n- a step adding a public function to a file a module names: anchor it, or write `map: none: <why>` in the post or a commit message\n- a new `kit.*` config key: its default goes in install.py DEFAULT_KIT",
+ "heartbeat": "2026-12-04T13:16:26Z",
  "held": null,
  "held_prev_status": null,
  "intent": {
@@ -106,7 +132,7 @@
  "kind": "feature",
  "launched_at": "2026-12-04T12:27:14Z",
  "loop": {
-  "at": "2026-12-04T13:09:12Z",
+  "at": "2026-12-04T13:11:07Z",
   "checkpoint": {
    "branch": "sw2"
   },
@@ -131,6 +157,14 @@
  "orchestrator_name": "session_01AE1HGm1uiR5tpEh1Di5UmY",
  "part": "SW2",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-12-04T13:17:09Z",
+  "branch": "sw2",
+  "commit": "95847d50",
+  "key": "bc5011bdb79a60a1",
+  "needs_real": false,
+  "sha": "95847d506087dcd56a92883bf331050ad46b56ec"
+ },
  "repo": "anlonlt/board",
  "runner": "claude-web",
  "session_id": "session_01AE1HGixXWRJMvxTB3hgXfM",
@@ -164,12 +198,22 @@
    "n": 5,
    "status": "done",
    "title": "tests: a fixture diff per rule refused, a clean one accepted"
+  },
+  {
+   "n": 6,
+   "status": "done",
+   "title": "Redone 2 times for one cause, its own: the trunk merged into this branch times (0 min, 0 tokens): make it impossible her"
+  },
+  {
+   "n": 7,
+   "status": "done",
+   "title": "Redone 3 times for one cause, the kit: kit kit done refused times in a (0 min, 0 tokens): make it impossible here (a che"
   }
  ],
  "task": "A part's change must reach everything that states or routes it, checked by done, not by memory. Today done only checks that the map's anchors in the modules a step touched still resolve. Add to done, on the step's diff against the trunk: (1) a command added, renamed or removed in kit.py's argparse is in the COMMANDS index (kit.py commands) and no guide, template, skill or hook message names a command that no longer exists; (2) a change to a platform's abilities (PLATFORM_RULES, CAPABILITY_AXES, a runtime's hooks or tools) updates the capability matrix rows it feeds; (3) a file whose functions a map module anchors, or a new public function in a module's domain, has the module updated (new anchor, or a recorded `map: none: <why>`); (4) a config key the diff adds or whose values it changes has its default in one place and the guides that name it updated. Each a refusal with the exact file to update. Tests: one fixture diff per rule that done refuses, and a clean diff it accepts. Build after SW1 (it fixes today's stale texts; this stops new ones).\n",
  "title": "A part's change reaches the commands index, guides, capability matrix and map module, checked by done",
  "train": "no-sleeping-work",
- "updated_at": "2026-12-04T13:09:12Z",
+ "updated_at": "2026-12-04T13:17:09Z",
  "verdict": "Done now reads each step's diff against the trunk and refuses a change that leaves a command, a platform row, a new function or a config default unstated where it should be, naming the file to update.",
  "work_branch": "main",
  "working_by": "owner"
