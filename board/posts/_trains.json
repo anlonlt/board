@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T12:43:29Z",
+ "created_at": "2026-12-04T12:47:02Z",
  "rows": [
   {
    "also": [],
@@ -19,14 +19,15 @@
     "CL72",
     "CL73",
     "G2F-CL72",
-    "BD1"
+    "BD1",
+    "BD2"
    ],
    "parent": "",
    "part": "P-board-data",
    "post": "cl46-end-session-says-why-a-push-failed",
    "prompt": "",
    "session": "",
-   "state": "running",
+   "state": "idle",
    "store": []
   },
   {
@@ -307,7 +308,7 @@
    "post": "dw1-every-artifact-write-the-kit-prints-has",
    "prompt": "",
    "session": "",
-   "state": "running",
+   "state": "idle",
    "store": []
   },
   {
@@ -348,7 +349,9 @@
     "EM4",
     "LW1",
     "GT1",
-    "EM5"
+    "EM5",
+    "EM6",
+    "GT2"
    ],
    "parent": "",
    "part": "P-enforced-memory",
@@ -2236,7 +2239,7 @@
    "post": "em5-one-rule-per-topic-a-correction-rewrites",
    "prompt": "",
    "session": "session_01AE1HGhEQvUaX2oozSFv55x",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2334,8 +2337,8 @@
    "part": "SW3",
    "post": "sw3-memory-ledger-and-rules-that-name-what-a",
    "prompt": "",
-   "session": "",
-   "state": "idle",
+   "session": "session_01AE1HGkcbVsxRAc8oEMLv5a",
+   "state": "running",
    "store": []
   },
   {
@@ -2423,7 +2426,7 @@
    "post": "bd1-reconcile-and-save-never-put-back-an-old",
    "prompt": "",
    "session": "session_01AE1HGjPRDPxRacpcrkyUAC",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2456,7 +2459,7 @@
    "post": "cb1-claim-takes-several-posts-and-prints-one",
    "prompt": "",
    "session": "session_01AE1HGiGqZN13Ywh39UW7Md",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2590,8 +2593,41 @@
    "session": "",
    "state": "you",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-enforced-memory",
+   "part": "EM6",
+   "post": "em6-the-swear-filter-keeps-the-sentence-whol",
+   "prompt": "",
+   "session": "session_01AE1HGkUCE8UyPtMLCTJh5Z",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-board-data",
+   "part": "BD2",
+   "post": "bd2-receive-seeds-a-fresh-server-from-the-re",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-enforced-memory",
+   "part": "GT2",
+   "post": "gt2-goal-test-counts-a-git-subprocess-on-thi",
+   "prompt": "",
+   "session": "session_01AE1HGgkZs4ZbCm8x5y5oeQ",
+   "state": "running",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T12:43:29Z"
+ "updated_at": "2026-12-04T12:47:02Z"
 }
