@@ -1,0 +1,1 @@
+{"at": "2026-12-04T12:27:33Z", "fault": "its own", "kind": "loop: trunk chase", "minutes": 0.0, "redone": "loop", "refusals": 0, "step": "lg2-kit-py-loop-honours-board-url-and-the-tr", "tokens": 0, "why": "the trunk merged into this branch 3 times in 22 min: merge of the trunk at 11:56; merge of the trunk at 12:07"}
