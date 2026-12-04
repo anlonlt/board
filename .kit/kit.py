@@ -7029,7 +7029,7 @@ NOT_DATA_EXT = (".py", ".pyc", ".js", ".sh")                         # code: run
 _GOAL_PROBE = r'''
 import importlib.util, json, os, sys, unittest
 root, out, targets = sys.argv[1], sys.argv[2], sys.argv[3:]
-seen = {"read": set(), "wrote": set(), "net": set(), "procs": [], "code": set()}
+seen = {"read": set(), "wrote": set(), "net": set(), "procs": [], "code": set(), "git": []}
 def hook(ev, args):
     try:
         if ev == "open" and isinstance(args[0], (str, bytes)):
@@ -7047,6 +7047,10 @@ def hook(ev, args):
             seen["net"].add("%s:%s" % args[1][:2])
         elif ev == "subprocess.Popen":
             seen["procs"].append(" ".join(map(str, args[1] if isinstance(args[1], (list, tuple)) else [args[1]]))[:200])
+            argv = [os.fsdecode(a) if isinstance(a, bytes) else str(a) for a in args[1]] \
+                if isinstance(args[1], (list, tuple)) else [os.fsdecode(args[1]) if isinstance(args[1], bytes) else str(args[1])]
+            if len(seen["git"]) < 200:                           # GT2: each process with the directory it ran in
+                seen["git"].append({"argv": argv, "cwd": os.path.abspath(os.fsdecode(args[2])) if args[2] else os.getcwd()})
     except Exception:
         pass
 os.chdir(root)
@@ -7064,7 +7068,7 @@ res = unittest.TextTestRunner(verbosity=2).run(suite)
 code = {os.path.abspath(m.__file__) for m in list(sys.modules.values()) if getattr(m, "__file__", None)} | seen["code"]
 with open(out, "w") as fh:
     json.dump({"ok": res.wasSuccessful(), "run": res.testsRun, "read": sorted(seen["read"] - code - seen["wrote"]),
-               "wrote": sorted(seen["wrote"]), "net": sorted(seen["net"]), "procs": seen["procs"][:20]}, fh)
+               "wrote": sorted(seen["wrote"]), "net": sorted(seen["net"]), "procs": seen["procs"][:20], "git": seen["git"]}, fh)
 '''
 
 
@@ -7137,6 +7141,117 @@ def _board_addr():
     return {"%s:%s" % (h, u.port or 8765) for h in (host, "127.0.0.1", "localhost")} if u.scheme else set()
 
 
+# GT2 (2026-12-04): LG2's goal tests read this repo's history only through `git -C ROOT cat-file` and a `git clone --shared`
+# of it; the probe saw those as processes and goal-test refused the case. A git run on this repo, or on a clone made from
+# it in the same test, that reads its content is reading this repo. Plumbing (rev-parse, status, config, update-ref, init,
+# commit...) reads none of its data, and a git run on a temporary repo the test made stays a fixture.
+GIT_READS = ("cat-file", "show", "log", "diff", "ls-tree", "grep", "blame", "rev-list", "merge-base", "for-each-ref",
+             "describe", "archive", "shortlog", "whatchanged", "name-rev", "clone")
+_GIT_VALUE_OPTS = ("-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--config-env")
+
+
+def _git_call(argv, cwd):
+    """(subcommand, the directory it works in, its arguments after the subcommand) of a git process, or None when it is not
+    git. `argv` is a list or a shell string (shell=True: `sh -c "git ..."`, or the string itself)."""
+    import shlex
+    if len(argv) == 1 or (len(argv) >= 3 and os.path.basename(argv[0]) in ("sh", "bash", "dash", "zsh") and argv[1] == "-c"):
+        try:                                                     # a shell line: follow its `cd`s up to the first git
+            lex = shlex.shlex(argv[-1], posix=True, punctuation_chars=";&|")
+            lex.whitespace_split = True
+            toks = list(lex)
+        except ValueError:
+            return None
+        seg, segs = [], []
+        for t in toks + [";"]:
+            if t and set(t) <= set(";&|"):
+                segs.append(seg)
+                seg = []
+            else:
+                seg.append(t)
+        for seg in segs:
+            if len(seg) >= 2 and seg[0] == "cd":
+                cwd = os.path.join(cwd, seg[1])
+                continue
+            call = _git_call(seg, cwd) if len(seg) > 1 else None
+            if call:
+                return call
+        return None
+    while argv and "=" in argv[0] and not argv[0].startswith(("-", "/")) and os.path.basename(argv[0]) != "git":
+        argv = argv[1:]                                          # FOO=bar git ...: the environment, not the command
+    if not argv or os.path.basename(argv[0]) not in ("git", "git.exe"):
+        return None
+    d, i = cwd, 1
+    while i < len(argv) and argv[i].startswith("-"):
+        a = argv[i]
+        if a in _GIT_VALUE_OPTS and i + 1 < len(argv):
+            if a == "-C":
+                d = os.path.join(d, argv[i + 1])
+            elif a == "--git-dir":
+                d = os.path.dirname(os.path.join(d, argv[i + 1].rstrip("/"))) or d
+            i += 2
+            continue
+        if a.startswith("--git-dir="):
+            d = os.path.dirname(os.path.join(d, a.split("=", 1)[1].rstrip("/"))) or d
+        i += 1
+    if i >= len(argv):
+        return None
+    return argv[i], os.path.realpath(d), argv[i + 1:]
+
+
+def _within(path, top):
+    return path == top or path.startswith(top + os.sep)
+
+
+def git_reads(root, gits):
+    """GT2: what a test read of this repo (`root`) through git processes, as `real` labels. A git that reads content
+    (GIT_READS) counts when it runs in this repo, or in a clone the test made from this repo (a clone of a clone too);
+    plumbing, and any git on a repo the test built itself, count for nothing."""
+    root = os.path.realpath(root)
+    clones, real = [], []                                        # directories cloned from this repo, in the order they ran
+    for g in gits or []:
+        argv, cwd = g.get("argv") or [], g.get("cwd") or root
+        call = _git_call([str(a) for a in argv], cwd)
+        if not call:
+            continue
+        sub, d, rest = call
+        if sub == "clone":
+            vals = {"-o", "--origin", "-b", "--branch", "-u", "--upload-pack", "--reference", "--reference-if-able",
+                    "--separate-git-dir", "--depth", "--shallow-since", "--shallow-exclude", "-c", "--config", "-j", "--jobs",
+                    "--server-option", "--filter", "--template", "--bundle-uri"}
+            pos, skip = [], False
+            for k, a in enumerate(rest):
+                if skip:
+                    skip = False
+                    continue
+                if a in vals:
+                    skip = True
+                    continue
+                if a == "--":
+                    pos.extend(rest[k + 1:])
+                    break
+                if not a.startswith("-"):
+                    pos.append(a)
+            if not pos:
+                continue
+            src = pos[0][7:] if pos[0].startswith("file://") else pos[0]
+            if "://" in src or (":" in src.split("/", 1)[0] and not os.path.isabs(src)):
+                continue                                         # a remote URL: not this repo on disk
+            src = os.path.realpath(os.path.join(d, src))
+            dst = pos[1] if len(pos) > 1 else os.path.basename(src.rstrip("/"))[:-4] if src.endswith(".git") \
+                else os.path.basename(src.rstrip("/"))
+            if _within(src, root) or any(_within(src, c) for c in clones):
+                clones.append(os.path.realpath(os.path.join(d, dst)))
+                real.append("this repo through git (clone of it into %s)" % os.path.basename(clones[-1]))
+            continue
+        if sub not in GIT_READS:
+            continue
+        if any(_within(d, c) for c in clones):
+            real.append("this repo through git (%s in a clone of it)" % sub)
+        elif _within(d, root):
+            real.append("this repo through git (%s)" % sub)
+    return real
+
+
 def classify_data(root, seen, base=None, board=None):
     """(real, fixtures) of what a goal test read: real is a file the repo had before the step (`base`), the board's own
     copies (REAL_PLACES), a file of another clone (Harmonize, the French repo), or the live board's server; a fixture is
@@ -7179,6 +7294,7 @@ def classify_data(root, seen, base=None, board=None):
                 real.append(rp)                                  # a file of another clone: the real project
                 break
             d = os.path.dirname(d)
+    real.extend(git_reads(root, seen.get("git")))
     board = _board_addr() if board is None else board
     for a in seen.get("net") or []:
         host = a.rsplit(":", 1)[0]
