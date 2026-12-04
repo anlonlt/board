@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T11:13:54Z",
+ "created_at": "2026-12-04T11:13:56Z",
  "rows": [
   {
    "also": [],
@@ -241,7 +241,7 @@
    "post": "qu1-the-queue-orders-and-runs-steps-by-map-m",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "running",
    "store": []
   },
   {
@@ -2324,8 +2324,7 @@
    "parent": "P-green-main",
    "part": "RED-LR1-LEAN-RESUME",
    "post": "red-lr1-lean-red-on-main-tests-test-lr1-lean-resume-p",
-   "prompt": "docs/prompts/red-lr1-lean-red-on-main-tests-test-lr1-lean-resume-p.md",
-   "runner": "claude-web",
+   "prompt": "",
    "session": "session_01AE1HGgzVXDCaXSX8HTsjVM",
    "state": "running",
    "store": []
@@ -2336,9 +2335,10 @@
    "parent": "P-autonomy",
    "part": "LG1",
    "post": "lg1-any-loop-is-caught-measured-on-the-real",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
+   "prompt": "docs/prompts/lg1-any-loop-is-caught-measured-on-the-real.md",
+   "runner": "claude-web",
+   "session": "pending: create_session (board-lg1)",
+   "state": "running",
    "store": []
   },
   {
@@ -2354,5 +2354,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T11:13:54Z"
+ "updated_at": "2026-12-04T11:13:56Z"
 }
