@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T12:30:45Z",
+ "created_at": "2026-12-04T12:37:36Z",
  "rows": [
   {
    "also": [],
@@ -346,6 +346,7 @@
     "RED-EM2-LEDGER-CHECKS-3",
     "RED-G2F-CL89-REDO-BOARD",
     "RED-RED-EM2-BEHIND-TRUNK",
+    "RED-LR1-LEAN-RESUME-3",
     "RED-CL16-BOARD-IN-GIT-4"
    ],
    "parent": "",
@@ -2308,7 +2309,7 @@
    "part": "SW2",
    "post": "sw2-a-part-s-change-reaches-the-commands-ind",
    "prompt": "",
-   "session": "pending: create_session (board-sw2)",
+   "session": "session_01AE1HGixXWRJMvxTB3hgXfM",
    "state": "running",
    "store": []
   },
@@ -2513,6 +2514,17 @@
   {
    "also": [],
    "children": [],
+   "parent": "P-redo-log",
+   "part": "RM1",
+   "post": "rm1-a-red-on-main-is-confirmed-on-a-clean-ma",
+   "prompt": "",
+   "session": "session_01AE1HGm6dEANpsgotkXx4G5",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
    "parent": "P-green-main",
    "part": "RED-RED-EM2-BEHIND-TRUNK",
    "post": "red-red-em2-red-on-main-tests-test-red-em2-behind-tr",
@@ -2525,25 +2537,25 @@
    "also": [],
    "children": [],
    "parent": "P-green-main",
-   "part": "RED-CL16-BOARD-IN-GIT-4",
-   "post": "red-cl16-boa-red-on-main-tests-test-cl16-board-in-git-4",
+   "part": "RED-LR1-LEAN-RESUME-3",
+   "post": "red-lr1-lean-red-on-main-tests-test-lr1-lean-resume-p-3",
    "prompt": "",
-   "session": "",
-   "state": "held",
+   "session": "session_01AE1HGkmkux2LDkeY6BbZUw",
+   "state": "running",
    "store": []
   },
   {
    "also": [],
    "children": [],
-   "parent": "P-redo-log",
-   "part": "RM1",
-   "post": "rm1-a-red-on-main-is-confirmed-on-a-clean-ma",
+   "parent": "P-green-main",
+   "part": "RED-CL16-BOARD-IN-GIT-4",
+   "post": "red-cl16-boa-red-on-main-tests-test-cl16-board-in-git-4",
    "prompt": "",
-   "session": "session_01AE1HGm6dEANpsgotkXx4G5",
-   "state": "running",
+   "session": "",
+   "state": "idle",
    "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T12:30:45Z"
+ "updated_at": "2026-12-04T12:37:36Z"
 }
