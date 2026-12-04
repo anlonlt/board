@@ -15,7 +15,7 @@
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
  "runner": "claude-web",
- "session_id": "pending: create_session (board-bd2)",
+ "session_id": "session_01AE1HGguC2scq5m35DGCfQF",
  "sources": [
   "real-project run of BD1 on harmonize, 2026-12-04"
  ],
@@ -23,7 +23,7 @@
  "task": "1. kit.receive into a freshly started server holding harmonize's real board fails every time with 409 batch_conflict on _dashboard (seed_from_mirror works, warns 171 blobs missing). 2. Every redo call prints a DeprecationWarning (re.split maxsplit positional, kit.py ~5668, Python 3.13) and the redo kind loses its apostrophe ('the part s session').",
  "title": "receive seeds a fresh server from the real mirror without a 409, and redo prints no warnings",
  "train": "board-data",
- "updated_at": "2026-12-04T12:45:45Z",
+ "updated_at": "2026-12-04T12:45:58Z",
  "work_branch": "main",
  "working_by": "owner"
 }
