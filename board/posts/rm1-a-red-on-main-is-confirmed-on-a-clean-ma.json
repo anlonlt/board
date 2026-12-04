@@ -24,6 +24,7 @@
   "pushed": true,
   "sha": "91368318"
  },
+ "claimed_at": "2026-12-04T12:55:08Z",
  "column": "info",
  "created_at": "2026-12-04T12:29:38Z",
  "damage": "2026-12-04: three false 'red on main' steps for test_cl16 (green on main every time) cost relaunches and orchestrator time",
@@ -144,9 +145,10 @@
   "the real cl16 flake itself was not reproduced here (it needs a loaded machine); the tests plant the flake instead",
   "a device that lacks a tool still files a red step after two clean runs (case I7, outside)"
  ],
- "orchestrator": "session_01AE1HGm1uiR5tpEh1Di5UmY",
+ "orchestrator": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
  "orchestrator_device": "web",
- "orchestrator_name": "session_01AE1HGm1uiR5tpEh1Di5UmY",
+ "orchestrator_name": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
+ "orchestrator_unreached": null,
  "part": "RM1",
  "planned_by": "orchestrator",
  "proof": {
@@ -158,6 +160,9 @@
   "sha": "91368318d3d7bc01ba0e5d3ccb47bd6aaecdf106"
  },
  "repo": "anlonlt/board",
+ "review_orchestrator": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
+ "review_orchestrator_device": "web",
+ "review_orchestrator_name": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
  "runner": "claude-web",
  "session_id": "session_01AE1HGm6dEANpsgotkXx4G5",
  "sources": [

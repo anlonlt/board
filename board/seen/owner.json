@@ -1053,6 +1053,11 @@
    "bt": "2026-12-04T12:45:32Z",
    "sig": "118l4mx.ch"
   },
+  "bg1-the-orchestrator-never-blocks-land-done": {
+   "at": "2026-12-04T13:10:52Z",
+   "bt": "2026-12-04T13:10:52Z",
+   "sig": "1r3or45.o7"
+  },
   "board-cards-safety-tests": {
    "at": "2026-11-21T04:44:16.220Z",
    "sig": "1mr6idd.29g"
@@ -1560,6 +1565,11 @@
    "bt": "2026-12-01T20:39:18Z",
    "sig": "g3sesa.2x2"
   },
+  "cl93-a-hand-over-moves-the-outgoing-orchestra": {
+   "at": "2026-12-04T13:10:52Z",
+   "bt": "2026-12-04T13:10:52Z",
+   "sig": "6lpnd3.fa"
+  },
   "cl9b-cheap-breaks-revert-asked-pair-sample": {
    "at": "2026-11-23T10:00:25Z",
    "bt": "2026-11-23T10:00:25Z",
@@ -1753,6 +1763,11 @@
    "bt": "2026-12-04T11:05:52Z",
    "sig": "c7avru.ns"
   },
+  "ls3-a-takeover-reads-only-what-changed-since": {
+   "at": "2026-12-04T13:10:52Z",
+   "bt": "2026-12-04T13:10:52Z",
+   "sig": "4pg7qa.f4"
+  },
   "lw1-one-board-write-per-launch-and-per-new-s": {
    "at": "2026-12-02T02:45:03Z",
    "bt": "2026-12-02T02:45:03Z",
@@ -1908,6 +1923,11 @@
    "bt": "2026-11-23T10:00:25Z",
    "sig": "ycusx8.kc"
   },
+  "of1-the-orchestrator-s-commands-do-not-fail": {
+   "at": "2026-12-04T13:10:52Z",
+   "bt": "2026-12-04T13:10:52Z",
+   "sig": "qsjei2.10u"
+  },
   "pl1-antigravity-web-resumes-the-board-on-mai": {
    "at": "2026-12-02T02:19:40Z",
    "bt": "2026-12-02T02:19:40Z",
@@ -2049,6 +2069,16 @@
    "at": "2026-12-03T00:47:07Z",
    "bt": "2026-12-03T00:47:07Z",
    "sig": "50chij.bh"
+  },
+  "red-cl54-pro-red-on-main-tests-test-cl54-prompt-from": {
+   "at": "2026-12-04T13:10:52Z",
+   "bt": "2026-12-04T13:10:52Z",
+   "sig": "13phfuj.bf"
+  },
+  "red-cl64-web-red-on-main-tests-test-cl64-web-liveness": {
+   "at": "2026-12-04T13:10:52Z",
+   "bt": "2026-12-04T13:10:52Z",
+   "sig": "a9gx9.b7"
   },
   "red-cl92-app-red-on-main-tests-test-cl92-append-merge": {
    "at": "2026-12-02T02:44:22Z",
