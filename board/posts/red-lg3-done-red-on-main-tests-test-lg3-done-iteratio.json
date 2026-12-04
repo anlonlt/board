@@ -1,7 +1,7 @@
 {
  "body": "Goal: `tests/test_lg3_done_iterations.py` fails on main at afad0faca, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "column": "info",
- "created_at": "2026-12-04T19:53:16Z",
+ "created_at": "2026-12-04T19:50:33Z",
  "damage": "tests/test_lg3_done_iterations.py is red on main (found by a test run, CL85)",
  "from": "orchestrator",
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
@@ -10,9 +10,13 @@
  "planned_by": "orchestrator",
  "red_main_commit": "afad0faca024a88a1b5b7dfff17eebcb4cfad7a3",
  "red_on_main": "tests/test_lg3_done_iterations.py",
- "status": "planned",
+ "removed": true,
+ "repo": "anlonlt/board",
+ "result": "Closed by itself: tests/test_lg3_done_iterations.py passed on main (RM1).",
+ "status": "dropped",
  "task": "Goal: `tests/test_lg3_done_iterations.py` fails on main at afad0faca, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_lg3_done_iterations.py",
  "train": "green-main",
- "updated_at": "2026-12-04T19:53:17Z"
+ "updated_at": "2026-12-04T19:55:59Z",
+ "work_branch": "bd1"
 }
