@@ -1,5 +1,5 @@
 {
- "body": "Goal: `tests/test_g2f_cl89_redo_board.py` fails on main at 965db236e, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
+ "body": "A loop's redo row never ran the raise: wiring kit.py loop to hand a cause hit twice to its step",
  "branch": "red-g2f-cl89-redo-board",
  "checkpoint": {
   "at": "2026-12-04T12:26:58Z",
@@ -10,7 +10,65 @@
  "column": "info",
  "created_at": "2026-12-04T12:14:52Z",
  "damage": "tests/test_g2f_cl89_redo_board.py is red on main (found by a test run, CL85)",
+ "first_resume": {
+  "alarms": [],
+  "at": "2026-12-04T12:27:17Z",
+  "bytes": 14942
+ },
  "from": "orchestrator",
+ "intent": {
+  "at": "2026-12-04T12:30:15Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a loop reported twice for one cause (`kit.py loop`, same kind) hands that cause to the step that hit it, as a piece on its post, marked in the designed log"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a loop reported once raises nothing (one hit is not a cause seen twice)"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a loop cause already handed is not handed again on a third loop (no duplicate piece)"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": "no step to hand it to (D6: never a new step); the error is shown, not hidden",
+    "outside": true,
+    "text": "a loop whose step is not on the board (a branch name only) cannot be handed: the raise says nobody to hand it to, and the loop report itself still succeeds"
+   },
+   {
+    "goal": true,
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "origin/main's real redo log: every cause hit twice has its step on the board (the CL89 goal test on the real log works)"
+   }
+  ],
+  "found": [
+   "the goal test reads origin/main's redo log: 71 rows, 14 causes hit twice, 13 handed; the one left, \"its own: loop: refused again\" x2, both rows from LG1's loop reports (2026-12-04 11:58 and 12:01)",
+   "the cause: `kit.py loop` (loop_report) writes its redo row but never runs redo_raise, unlike redo_passed and redo_relaunch; any loop kind seen twice stays unhanded, not only this one",
+   "a reviewer would ask that the raise never blocks the loop report itself (a part stopped by a loop must still get its line for the orchestrator), and that the same row is not raised twice"
+  ],
+  "goal": "\"Isn't that literally a fucking failure if a session needs to redo stuff and waste tokens\": every redo logged with its cause, a cause seen twice becomes a step",
+  "real": "this repo's .board/memory/redo on main and the board copy (.kit/board_data/board.db)",
+  "rules": [
+   "AGENTS.md: run the affected suites before committing and all with --all before a push or merge, 0 failed",
+   "AGENTS.md: never overwrite a non-empty _dashboard with placeholder rows (untouched here)"
+  ],
+  "updated_at": "2026-12-04T12:30:15Z"
+ },
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
  "kind": "bug",
  "loop": {
@@ -18,7 +76,7 @@
   "checkpoint": {
    "branch": "red-g2f-cl89-redo-board"
   },
-  "decided_at": "2026-12-04T12:29:07Z",
+  "decided_at": "2026-12-04T12:29:31Z",
   "decision": "continue",
   "evidence": [
    "merge of the trunk at 11:45",
@@ -26,7 +84,7 @@
    "merge of the trunk at 12:07"
   ],
   "kind": "trunk chase",
-  "note": "false trunk chase: main's own merges were counted; fixed on main at 93e7f9dd. Merge main once and carry on.",
+  "note": "",
   "session": "92d596a1-acd4-5f5f-ba0c-63ff77ab48aa",
   "why": "the trunk merged into this branch 3 times in 22 min"
  },
@@ -35,10 +93,12 @@
  "red_main_commit": "965db236e9d48b9ea9421dfecd3702815747697d",
  "red_on_main": "tests/test_g2f_cl89_redo_board.py",
  "repo": "anlonlt/board",
- "status": "planned",
+ "session_id": "session_01AE1HGkqTR6zFdsguMdYGf7",
+ "started_at": "2026-12-04T12:30:00Z",
+ "status": "in progress",
  "task": "Goal: `tests/test_g2f_cl89_redo_board.py` fails on main at 965db236e, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_g2f_cl89_redo_board.py",
  "train": "green-main",
- "updated_at": "2026-12-04T12:26:58Z",
+ "updated_at": "2026-12-04T12:30:23Z",
  "work_branch": "em5"
 }
