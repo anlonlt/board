@@ -1,5 +1,6 @@
 {
  "body": "Goal: `tests/test_em2_ledger_checks.py` fails on main at d1b59439b, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
+ "branch": "red-em2-ledger-checks-2",
  "column": "info",
  "created_at": "2026-12-04T11:41:31Z",
  "damage": "tests/test_em2_ledger_checks.py is red on main (found by a test run, CL85)",
@@ -13,15 +14,22 @@
  "held_prev_status": "planned",
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
  "kind": "bug",
+ "launched_at": "2026-12-04T11:48:10Z",
+ "orchestrator": "session_01AE1HGgpYErB55ah9WMB1fz",
+ "orchestrator_device": "web",
+ "orchestrator_name": "session_01AE1HGgpYErB55ah9WMB1fz",
  "part": "RED-EM2-LEDGER-CHECKS-2",
  "planned_by": "orchestrator",
  "red_main_commit": "d1b59439bcb19298376c9a2254bd9cfa8afd80bb",
  "red_on_main": "tests/test_em2_ledger_checks.py",
  "repo": "anlonlt/board",
- "status": "held: Caused by RED-LR1's merge (7f1878c3, its resume line and ledger F99); handed back to RED-LR1's session, which fixes it o",
+ "runner": "claude-web",
+ "session_id": "pending: create_session (board-red-em2-ledger-checks-2)",
+ "status": "in progress",
  "task": "Goal: `tests/test_em2_ledger_checks.py` fails on main at d1b59439b, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_em2_ledger_checks.py",
  "train": "green-main",
- "updated_at": "2026-12-04T11:48:06Z",
- "work_branch": "main"
+ "updated_at": "2026-12-04T11:48:10Z",
+ "work_branch": "main",
+ "working_by": "owner"
 }
