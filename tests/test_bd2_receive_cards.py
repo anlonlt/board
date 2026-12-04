@@ -42,7 +42,19 @@ def post(i, at="2026-12-04T10:00:00Z", **kw):
 def real_mirror():
     """This repo's real board, as its board-mirror worktree holds it: (worktree, {post id: doc}) read here, in the test."""
     cfg = json.loads((ROOT / ".kit" / "config.json").read_text(encoding="utf-8"))
-    wt = (ROOT / ((cfg.get("mirror") or {}).get("path") or "../board-board-mirror")).resolve()
+    rel = (cfg.get("mirror") or {}).get("path") or "../board-board-mirror"
+    wt = (ROOT / rel).resolve()
+    if not (wt / "board" / "posts").is_dir():       # a throwaway copy of this checkout: the repo it came from
+        for d in (subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--path-format=absolute", "--git-common-dir"],
+                                 capture_output=True, text=True).stdout.strip(),
+                  subprocess.run(["git", "-C", str(ROOT), "config", "--get", "remote.origin.url"],
+                                 capture_output=True, text=True).stdout.strip()):
+            if d and os.path.isdir(d):
+                base = Path(d).resolve()
+                base = base.parent if base.name == ".git" else base
+                if ((base / rel).resolve() / "board" / "posts").is_dir():
+                    wt = (base / rel).resolve()
+                    break
     posts = {}
     for f in sorted((wt / "board" / "posts").glob("*.json")):
         with open(f, encoding="utf-8") as fh:
