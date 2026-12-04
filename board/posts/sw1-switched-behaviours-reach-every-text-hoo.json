@@ -24,19 +24,19 @@
  "bars": [
   "review-mode reads with a default of their own: 4 before, 0 after (kit.py, install.py, landing, hooks); one default, REVIEW_AUTO_DEFAULT = milestone",
   "config modes reached by a probe: 9 of 9 (review.auto 3, land 2, wip 4); a mode added without a probe fails",
-  "shipped texts naming a `kit.py` command or action the parser lacks: 15 before (artifact pull/push/load/status), 0 after in kit/, install.py, README, scripts and the KIT-SCRIPTS head",
-  "the land after TaskUpdate completed: cut at 60 s before; now its own process with the land's 2400 s, result relayed (a 2 s land failing is relayed in the stress test)",
+  "shipped texts naming a `kit.py` command or action the parser lacks: 15 before vs 0 after (artifact pull/push/load/status; kit/, install.py, README, scripts, the KIT-SCRIPTS head)",
+  "the land after TaskUpdate completed: 60 s before vs 2400 s now (the land's own limit, in a process of its own; its result relayed, 1 of 1 in the stress test)",
   "autonomy keys written and read by nothing: 2 before, 0 after; `install --update` takes them out of an existing config"
  ],
  "body": "Ticking a step done no longer cuts its landing short: the land runs to its end and you hear \"landed\" or \"NOT LANDED\" and why. Every message about a held branch now says the real reason, reviews follow one default (milestone) everywhere, a step can be made a milestone, and the two autonomy settings that did nothing are gone (your question's default).\n\n### What changed, item by item\n1. **The task hook** (kit_task_train): TaskUpdate completed runs `step complete --land-bg` within the hook's limit; the land itself runs in a process of its own (it can take the suites' 40 minutes) and its end, landed or NOT LANDED with the reason, is said once on the orchestrator's next message or task call. Its docstring says what completing does.\n2. **The dead pre-push gate**: the guard no longer refuses `--no-verify` or `core.hooksPath` (the kit's hook refuses nothing since 854a059d); landing.py's docstring says so; end_session says the real hold (\"is held: it is not complete yet\", \"its review has not said continue\", a real-project run pending); resume's land lines call a step \"reviewed\" only when a review said continue, otherwise \"complete (not a milestone step: no review of its own)\".\n3. **One review default**: `review_mode()` in kit.py is the only reader, REVIEW_AUTO_DEFAULT = milestone the only default (install.py reads it from there), an unknown value falls back to it, and `install --update` adds a missing `auto` key. `step new --milestone` (or TaskCreate metadata `review: true`) makes a step a milestone, so the milestone default can review a step of its own.\n4. **auto_consultant and park_tangents**: written by install and step 0, read by nothing. The question to you (default remove) is open until 15:00 UTC; the default is built: they are no longer written, `--update` removes them, and the autonomy texts say what really happens (a milestone step's review starts by itself; a side idea becomes a planned step, not a memory file).\n5. **CL91 leftovers**: the attached-store comment, the redo help and commands index, the orchestrator guard's docstring (rewritten to what it refuses today), kit_artifact_sync's comment and README name no removed command; the ledger's hint says `--post <step>` (D6), and `kind_key` normalises like `theme_norm` (one rule, kit.theme_norm uses it).\n\n### The check\ntests/test_sw1_switches.py: one class per intent case (I1 to I9), each with a stress variant. I5 runs a probe for every mode in `kit.CONFIG_MODES` (review.auto, land, wip) and fails when a mode has none; I6 reads kit.py's own parser and fails when a guide, template, hook, README or script names a `kit.py` command or action it does not have.",
  "branch": "sw1",
- "breaks": "revert",
+ "breaks": "revert c0ab8941",
  "check": "python3 -m unittest -v tests.test_sw1_switches tests.test_install_permissions",
  "checkpoint": {
-  "at": "2026-12-04T11:26:40Z",
+  "at": "2026-12-04T11:44:12Z",
   "branch": "sw1",
   "pushed": true,
-  "sha": "2e7f1a15"
+  "sha": "35a37c03"
  },
  "column": "info",
  "created_at": "2026-12-04T10:51:49Z",
@@ -46,6 +46,44 @@
   "bytes": 15137
  },
  "from": "orchestrator",
+ "goal_test": {
+  "at": "2026-12-04T11:44:57Z",
+  "cases": {
+   "I9": {
+    "fixtures": [],
+    "pass": true,
+    "ran": 1,
+    "real": [
+     ".kit/run/artifact/base/posts/_dashboard.json",
+     ".kit/run/artifact/base/posts/_files.json",
+     ".kit/run/artifact/base/posts/_orchestrator.json",
+     ".kit/run/artifact/base/posts/_prefs.json",
+     ".kit/run/artifact/base/posts/_trains.json",
+     ".kit/run/artifact/base/posts/a1-install-cmd-skips-linked-git-worktrees-s.json",
+     ".kit/run/artifact/base/posts/a2-point-launch-line-and-kit-orchestrator-t.json",
+     ".kit/run/artifact/base/posts/bw1-each-role-writes-only-its-own-fields-a-q.json",
+     ".kit/run/artifact/base/posts/cl1-cli-agnostic-install.json",
+     ".kit/run/artifact/base/posts/cl10-see-the-new-ui-work-then-stop-tests-touc.json",
+     ".kit/run/artifact/base/posts/cl11-one-board-token-per-machine-kept-across.json",
+     ".kit/run/artifact/base/posts/cl12-board-ui-text-never-runs-off-screen-badg.json",
+     ".kit/run/artifact/base/posts/cl13-a-launched-part-is-always-visible-on-the.json",
+     ".kit/run/artifact/base/posts/cl14-chat-ends-with-a-single-in-every-session.json",
+     ".kit/run/artifact/base/posts/cl15-step-0-measures-each-device-never-more-s.json",
+     ".kit/run/artifact/base/posts/cl16-the-board-travels-in-git-always-current.json",
+     ".kit/run/artifact/base/posts/cl17-a-crashed-part-is-continued-from-its-las.json",
+     ".kit/run/artifact/base/posts/cl18-web-takeover-claude-code-web-continues-w.json",
+     ".kit/run/artifact/base/posts/cl19-the-device-s-load-set-automatically-per.json",
+     ".kit/run/artifact/base/posts/cl2-context-reset-instead-of-compaction.json"
+    ],
+    "tests": [
+     "I9Goal.test_I9_the_real_config_texts_and_board_say_the_real_state"
+    ],
+    "tests_pass": true
+   }
+  },
+  "commit": "35a37c03",
+  "pass": true
+ },
  "handoff": "- `kit.py step complete --land-bg` starts the land apart and writes .kit/run/land/<post>.json; kit_task_train.land_relay says it once on the orchestrator's next call\n- `kit.review.auto`: read only through kit.review_mode(); its default is REVIEW_AUTO_DEFAULT in scripts/kit.py (install reads it from there); CONFIG_MODES lists every switch's modes and tests/test_sw1_switches.py has a probe for each: add the probe with the mode\n- `step new --milestone` (TaskCreate metadata review: true) makes a step a milestone; on an existing step it sets review_auto\n- SW2: the commands-index scan (tests/test_sw1_switches.py::I6NamedCommands) can grow to every guide and docs file",
  "held": {
   "at": "2026-12-04T10:51:57Z",
@@ -146,14 +184,21 @@
  "not_checked": [
   "the real-project run on anlonlt/harmonize (hooks and install touched): the orchestrator's, pending",
   "docs/CL28.md and the body of docs/KIT-SCRIPTS.md keep naming the removed artifact commands: they are step records (KIT-SCRIPTS now opens with today's commands); SW2 owns the guides beyond this",
-  "I7 [outside]: a new file that reads a review mode with its own default is caught only if it is among the files the check scans",
-  "the owner's answer to the autonomy question: the default (remove) is built; \"wire\" would replace that piece"
+  "I7 [outside]: a new file that reads a review mode with its own default is caught only if it is among the files the check scans"
  ],
  "orchestrator": "session_01AE1HGgpYErB55ah9WMB1fz",
  "orchestrator_device": "web",
  "orchestrator_name": "session_01AE1HGgpYErB55ah9WMB1fz",
  "part": "SW1",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-12-04T11:44:57Z",
+  "branch": "sw1",
+  "commit": "35a37c03",
+  "key": "7f3fc47bd924c032",
+  "needs_real": true,
+  "sha": "35a37c037a7a342077e018d7c7f92fcfcb4bf77b"
+ },
  "repo": "anlonlt/board",
  "runner": "claude-web",
  "session_id": "session_01AE1HGiWFhUD5TTazsfEvxg",
@@ -192,12 +237,17 @@
    "n": 6,
    "status": "done",
    "title": "6 The check: every config mode reaches its branch; no text names a missing command"
+  },
+  {
+   "n": 7,
+   "status": "open",
+   "title": "Redone 2 times for one cause, its own: piece is marked done but not checked (4 min, 2067199 tokens): make it impossible "
   }
  ],
  "task": "Fix five places where a switch changed one function and left the rest stating or feeding the old behaviour, and add the check that stops it coming back. (1) kit/hooks/kit_task_train.py: TaskUpdate completed calls step complete with a 60 s timeout (line ~51) while step complete now lands inline (suites up to 2400 s): run the land without killing it, and relay its result (landed / NOT LANDED and why) to the orchestrator; its docstring says 'its review'. (2) The pre-push review gate was removed (landing.py pre_push returns 0, 854a059d): kit_guard.py:207-211 still refuses --no-verify/core.hooksPath for it, landing.py's docstring describes it, end_session.py:168 tells a part it lands 'after its review' whatever the real hold, land_lines (kit.py ~10130) labels an unreviewed step 'reviewed': each says the real state. (3) The review default: code defaults to 'all' (kit.py ~9971, 10003, 10266, 10552), install.py:96 and the guides say 'milestone'; one default, one place; install --update adds a missing 'auto' key. (4) kit.autonomy.auto_consultant and park_tangents are written by install.py/step0_scan.py and read by nothing: wire them or remove them (ask the owner which, as a question post, with the default 'remove'). (5) CL91 leftovers: .kit/attached/<id> 'what artifact load put here' (kit.py ~11021), 'artifact sync, pre-push' in the commands index and redo help (kit.py ~10898, 13909), stale docstrings kit_orchestrator_guard.py:9-27, kit_artifact_sync.py:374; and EM2's ledger.py:1998 '--train <train>' (should be --post) and kind_key without theme_norm. The check: a test that, for every mode a .kit/config.json key may take, a fixture reaches the code branch that mode selects (milestone included: a step can be made a milestone), and that no guide or hook message names a command missing from `kit.py commands`. Tests per item.",
  "title": "Switched behaviours reach every text, hook and default; a config mode is proved reachable",
  "train": "no-sleeping-work",
- "updated_at": "2026-12-04T11:42:16Z",
+ "updated_at": "2026-12-04T11:44:58Z",
  "verdict": "All five places now say and do what the switch says, and a test reaches every mode of the review, land and wip settings and fails when a text names a command the kit no longer has.",
  "work_branch": "main",
  "working_by": "owner"
