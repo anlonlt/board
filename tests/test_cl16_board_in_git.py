@@ -327,22 +327,28 @@ class Board(unittest.TestCase):
 
     # ------------------------------------------------------------------ one clock for both reads (the I5 flake, 12-04)
     def stalled_real_board(self, push=True):
-        """The real board in git, with CL16's real post put in progress: resume then prints its age ("quiet N min")."""
+        """The real board in git plus one step of its own started on it: resume prints that step's age ("quiet N min")
+        whatever this machine's copy of the board holds, and the age is counted from the stamp the board itself keeps."""
+        import calendar
         self.real_board()
         url, log = self.serve(sync="0.2", push=push)
         env = dict(KIT_BOARD_URL=url, KIT_BOARD_TOKEN=TOKEN)
-        pid = "cl16-the-board-travels-in-git-always-current"
-        r = self.run_("board_cli.py", "--url", url, "--token", TOKEN, "update", "posts", pid, "--data",
-                      json.dumps({"status": "in progress", "session_id": "session_cl16_gone"}))
-        self.assertEqual(r.returncode, 0, r.stderr)
+        r = self.kit("step", "new", "--train", "cli", "--part", "CL916", "--title", "step CL916 stalled", "--task",
+                     "a thing", "--keep-train", "test", **env)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        pid = json.loads(r.stdout)["post"]
+        r = self.kit("step", "start", pid, **env)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual(self.kit("mirror-sync", "--final", KIT_MIRROR_SYNC="inline", **env).returncode, 0)
+        live = json.loads(self.run_("board_cli.py", "--url", url, "--token", TOKEN, "get", "posts", pid).stdout)["data"]
+        self.assertEqual(live.get("status"), "in progress", live)
         got = None
         for _ in range(100):
             got = self.on_origin(pid, timeout=0.2)
-            if got and got.get("status") == "in progress":
+            if got and got.get("updated_at") == live.get("updated_at"):
                 break
-        self.assertEqual((got or {}).get("status"), "in progress", "the change never reached origin")
-        last = time.mktime(time.strptime(got["updated_at"], "%Y-%m-%dT%H:%M:%SZ")) - time.timezone
+        self.assertEqual((got or {}).get("updated_at"), live.get("updated_at"), "the live post never reached origin")
+        last = calendar.timegm(time.strptime(live["updated_at"], "%Y-%m-%dT%H:%M:%SZ"))
         fresh = os.path.join(self.t, "elsewhere", "fresh")  # its own ../src-mirror: only what origin holds
         subprocess.run(["git", "clone", "-q", self.o, fresh], check=True, env=self.env)
         return env, url, pid, last, fresh
@@ -406,7 +412,7 @@ class Board(unittest.TestCase):
         env, url, pid, last, fresh = self.stalled_real_board()
         t = last + 30 * 60 - 0.5                            # also the 30-minute line where "quiet" first appears
         here, there = self.both(env, fresh, t, t, pause=1.5)
-        self.assertIn("CL16", there)
+        self.assertIn("CL916", there)
         self.assertNotIn("quiet 30 min", here)
         self.assertEqual(here, there)
         later = self.resume_at(t + 1, **dict(env, KIT_MIRROR_FETCH="1")).stdout
