@@ -1,13 +1,10 @@
 {
- "closed_at": "2026-12-04T07:16:43Z",
- "closed_by": "resume",
  "column": "info",
  "created_at": "2026-11-27T08:31:21Z",
  "from": "orchestrator",
  "goal": "A review costs a session only where it can find what a test cannot, and its verdict goes straight to whoever acts on it",
  "kind": "train",
- "status": "closed",
+ "status": "open",
  "title": "Train reviews",
- "train": "reviews",
- "why_closed": "by itself: several goals: open 6 days (at most 4); its 4 open steps stay, a new goal starts its own train"
+ "train": "reviews"
 }
