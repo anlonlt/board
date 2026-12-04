@@ -12,4 +12,4 @@ Goal: `tests/test_cl16_board_in_git.py` fails on main at 08dffbc76, seen by a te
 (none named: the task is the orchestrator's; ask under your post if it is unclear)
 
 ## What this does differently
-CL16: builds on its board-in-git work; this one fixes the flaky I5 case (real board through git), which failed 1 run in 3 on 2026-12-04, not a code red.
+None of them: CL16 is on another train; this step fixes its flaky I5 case (the real board through git), which failed 1 run in 3 on 2026-12-04.
