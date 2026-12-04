@@ -209,12 +209,50 @@ ASK_PUSH_REASON = ("REFUSED (CL89): your message asks the owner whether to push.
                    ".kit/end_session.py`), and say that it is pushed, or why it could not be.")
 
 
+# R17 (the owner, 2026-12-04: "Why the fuck are you asking be the question??? Are you not on fucking auto mode ????"):
+# under full_auto no session asks him to choose what it can decide; it acts and reports. A choice only he can give
+# (his ears, his taste, money, a licence, a change of direction, deleting his things, his access) is ONE question post
+# (`kit.py ask --needs ...`), never a question in his chat. A question that asks nothing of him ("Why did it loop?
+# Because ...") passes, and so does every question under balanced or gated.
+ASK_CHOICE_RE = re.compile(
+    r"(?<!why )(?<!how )\b(?:should|shall)\s+(?:i|we)\b"
+    r"|\b(?:can|may)\s+i\s+(?:go\s+ahead|proceed|start|launch|relaunch|continue|do|fix|narrow|drop|skip)\b"
+    r"|\b(?:do|would)\s+you\s+(?:want|prefer|like)\b|\bwant\s+me\s+to\b|\bor\s+(?:would\s+you|do\s+you)\b"
+    r"|\bwhich\s+(?:one|option|way|path|of\s+(?:these|the|them)|do\s+you|would\s+you|should\s+(?:i|we))\b"
+    r"|\b(?:your\s+call|up\s+to\s+you|let\s+me\s+know\s+(?:which|if|whether))\b"
+    r"|\b(?:dois-je|veux-tu|voulez-vous|pr[eé]f[eéè]res?-tu|pr[eé]f[eéè]rez-vous|tu\s+pr[eé]f[eéè]res|lequel|laquelle)\b"
+    r"|\b(?:je|on)\s+(?:fais|fait|lance|relance)\b[^?]{0,60}\bou\b",
+    re.I)
+
+
+def asks_choice(text):
+    """True when a message asks the owner to choose or to allow what a full_auto session decides itself (R17). Read
+    sentence by sentence: only a sentence that ends with "?" counts."""
+    for sent in re.split(r"(?<=[.!?])\s+|\n", str(text or "")):
+        if sent.strip().endswith("?") and ASK_CHOICE_RE.search(sent):
+            return True
+    return False
+
+
+def full_auto(data):
+    a = (config(data).get("kit") or {}).get("autonomy") or {}
+    return bool(a.get("auto_defaults") or a.get("carry_on")) or str(a.get("level") or "") == "full_auto"
+
+
+ASK_CHOICE_REASON = ("REFUSED (R17): you are on full_auto and your message asks the owner to choose what you decide "
+                     "yourself. Never ask: pick the default or the best option, do it, and report what you did. A choice "
+                     "only he can give (his ears or eyes, taste, money, a licence, a change of direction, deleting his "
+                     "things, his access) is ONE question post: `python3 -I .kit/kit.py ask --needs ...`.")
+
+
 def stop_verdict(text, human, data):
     t = text.strip()
     if t in ("", "\u00b7"):
         return None                              # nothing, or the single "·" alone: the only closing that passes
     if asks_push(t):
         return ASK_PUSH_REASON                   # CL89: refused on every turn, his own chat too
+    if full_auto(data) and asks_choice(t):
+        return ASK_CHOICE_REASON                 # R17: under full_auto, never ask him what you decide
     if human:
         # The owner has already read it: a Stop hook runs after the answer is on his screen, so a retry only sends
         # it a second time (his 2026-11-23 report). The limit is said BEFORE the turn (UserPromptSubmit) instead.
@@ -416,6 +454,9 @@ def main():
         if reason == ASK_PUSH_REASON:
             full = reason + ("\nYOUR RETRY: push, then tell the owner in words that it is pushed (or why not), no question."
                              if human else "\nYOUR RETRY: push, then a single \"\u00b7\".")
+        elif reason == ASK_CHOICE_REASON:
+            full = reason + ("\nYOUR RETRY: do it, then tell the owner in words what you did, no question." if human
+                             else "\nYOUR RETRY: do it, then a single \"\u00b7\".")
         elif human:
             full = reason + ("\nYOUR RETRY: the same answer to the owner, shorter (at most %d characters), in words; never "
                              "a lone \"·\" to him." % limit("chat_answer_chars", 600, data))

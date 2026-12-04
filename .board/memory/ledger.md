@@ -286,16 +286,20 @@ created_at: 2026-12-04T11:26:42Z
 
 ## R16 (rule, active): Orchestrator 5 wrote LG1's loop decision with a raw ArtifactData update instead of kit.py loop --decide (which needed one read first), and messaged the part to let the path through instead of making it a step
 scope: project
-enforced_by: open
+enforced_by: code:kit/hooks/kit_orchestrator_guard.py#def hand_loop(; test:tests/test_red_em2_ledger_checks_3.py::I1HandLoop
 theme: a broken guard is fixed, never worked around
 quote: So why are you skipping over the broken loop guard instead of fixing it ? Isn't it supposed to be a rule ? Why are you not listening to rules ?
 source: chat 2026-12-04
+design: red-em2-ledg-red-on-main-tests-test-em2-ledger-checks-3
+design_at: 2026-12-04T12:30:15Z
 created_at: 2026-12-04T12:06:55Z
 
 ## R17 (rule, active): Orchestrator 5 asked the owner to choose (relaunch CL89, narrow a guard) while in auto mode
 scope: project
-enforced_by: open
+enforced_by: code:kit/hooks/kit_say_it_once.py#def asks_choice(; test:tests/test_red_em2_ledger_checks_3.py::I2ChatChoice
 theme: the orchestrator never asks the owner what it can decide: it acts and reports
 quote: Why the fuck are you asking be the question??? Are you not on fucking auto mode ????
 source: chat 2026-12-04
+design: red-em2-ledg-red-on-main-tests-test-em2-ledger-checks-3
+design_at: 2026-12-04T12:30:15Z
 created_at: 2026-12-04T12:15:30Z

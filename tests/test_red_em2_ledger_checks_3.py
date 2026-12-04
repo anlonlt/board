@@ -1,0 +1,184 @@
+#!/usr/bin/env python3
+"""RED-EM2-LEDGER-CHECKS-3: the owner's rules R16 and R17 each get a check, so main's ledger test is green again.
+
+R16 (the owner, 2026-12-04): "So why are you skipping over the broken loop guard instead of fixing it ? Isn't it supposed
+to be a rule ?" -> the guard refuses a hand-written `loop` on a post (the incident: a raw ArtifactData update of LG1's
+loop decision instead of `kit.py loop --decide`).
+R17 (the owner, 2026-12-04): "Why the fuck are you asking be the question??? Are you not on fucking auto mode ????" ->
+under full_auto the stop hook refuses a closing message that asks him to choose what the session decides itself.
+
+Tests are named for the intent cases on the post `red-em2-ledg-red-on-main-tests-test-em2-ledger-checks-3`.
+
+    python3 -m unittest tests.test_red_em2_ledger_checks_3 -v
+"""
+import json
+import os
+import shutil
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "kit", "hooks"))
+sys.path.insert(0, os.path.join(ROOT, "kit"))
+import kit_orchestrator_guard as guard  # noqa: E402
+import kit_say_it_once as say  # noqa: E402
+import ledger as led  # noqa: E402
+
+MEM = os.path.join(ROOT, ".board", "memory")
+PRE = "repos/board/"
+PID = "lg1-any-loop-is-caught-measured-on-the-real"
+DECISION = {"loop": {"kind": "trunk chase", "decision": "continue", "note": "false positive"}}
+FULL = {"kit": {"autonomy": {"level": "full_auto", "auto_defaults": True, "carry_on": True}}}
+BAL = {"kit": {"autonomy": {"level": "balanced"}}}
+GATED = {"kit": {"autonomy": {"level": "gated"}}}
+INCIDENT = ("Two ways forward: relaunch CL89 with the guard narrowed, or narrow the guard myself first. "
+            "Should I relaunch CL89 or narrow the guard?")
+
+
+def tmp_root(test):
+    d = tempfile.mkdtemp(prefix="red-em2-3-")
+    test.addCleanup(shutil.rmtree, d, True)
+    os.makedirs(os.path.join(d, ".kit", "run", "artifact", "out", "posts"))
+    return d
+
+
+def verdict(text, cfg, human=True):
+    with mock.patch.object(say, "config", return_value=cfg):
+        return say.stop_verdict(text, human, {})
+
+
+class I1HandLoop(unittest.TestCase):
+    """I1: a hand-written loop decision is refused for every session, whatever the write op."""
+
+    def test_I1_raw_update_of_a_loop_decision_is_refused(self):
+        root = tmp_root(self)
+        why = guard.board_verdict({"action": "update", "collection": PRE + "posts", "doc_id": PID, "data": DECISION}, root)
+        self.assertIsNotNone(why)
+        self.assertIn("kit.py loop", why)
+        self.assertIn("R16", why)
+
+    def test_stress_I1_every_write_shape_is_refused(self):
+        root = tmp_root(self)
+        hand = os.path.join(root, "my-decision.json")             # a file the kit did not write
+        with open(hand, "w", encoding="utf-8") as fh:
+            json.dump(dict(DECISION, title="x"), fh)
+        shapes = [
+            {"action": "set", "collection": "posts", "doc_id": PID, "data": dict(DECISION, title="t")},
+            {"action": "update", "collection": PRE + "posts", "doc_id": PID, "file_path": hand},
+            {"action": "str_replace", "collection": PRE + "posts", "doc_id": PID, "field": "loop", "old_str": "pending",
+             "new_str": "continue"},
+            {"action": "batch", "writes": [
+                {"op": "update", "collection": PRE + "comments", "doc_id": "c1", "data": {"text": "ok"}},
+                {"op": "update", "collection": PRE + "posts", "doc_id": PID, "data": DECISION}]},
+        ]
+        for ti in shapes:
+            self.assertIsNotNone(guard.board_verdict(ti, root), ti)
+        # a subagent is held to it too (the subagent path of main())
+        self.assertIsNotNone(guard.hand_loop(shapes[0], root))
+
+
+class I4KitWritesPass(unittest.TestCase):
+    """I4 [outside]: the kit's own write of the post (a file under .kit/run/artifact/out) and writes without `loop` pass;
+    under balanced or gated a question in chat is still his session's to ask; a question asking nothing of him passes."""
+
+    def test_I4_kit_written_post_file_with_a_loop_passes(self):
+        root = tmp_root(self)
+        fp = os.path.join(root, ".kit", "run", "artifact", "out", "posts", PID + ".json")
+        with open(fp, "w", encoding="utf-8") as fh:
+            json.dump(dict(DECISION, title="t"), fh)
+        with mock.patch.object(guard, "kit_roots", return_value=[root]):
+            self.assertIsNone(guard.board_verdict({"action": "update", "collection": PRE + "posts", "doc_id": PID,
+                                                   "file_path": fp}, root))
+        self.assertIsNone(guard.board_verdict({"action": "update", "collection": PRE + "posts", "doc_id": PID,
+                                               "data": {"body": "the loop is explained here"}}, root))
+        self.assertIsNone(guard.board_verdict({"action": "update", "collection": PRE + "posts", "doc_id": "_dashboard",
+                                               "data": {"loop": {}}}, root))
+
+    def test_I4_balanced_and_gated_still_ask(self):
+        self.assertIsNone(verdict(INCIDENT, BAL))
+        self.assertIsNone(verdict(INCIDENT, GATED))
+
+    def test_stress_I4_questions_that_ask_nothing_of_him_pass_under_full_auto(self):
+        for t in ("Why did it loop? Because main's own merges were counted.",
+                  "Fixed. What was wrong? The guard counted the trunk's merges.",
+                  "Why should I trust a guard that counts main's merges? It no longer does: fixed in kit.py.",
+                  "Done: the guard is narrowed and CL89 is relaunched.",
+                  "·"):
+            self.assertIsNone(verdict(t, FULL), t)
+
+
+class I2ChatChoice(unittest.TestCase):
+    """I2: under full_auto a closing message that asks him to choose is refused, his own chat too."""
+
+    def test_I2_the_incident_is_refused_under_full_auto(self):
+        why = verdict(INCIDENT, FULL)
+        self.assertEqual(why, say.ASK_CHOICE_REASON)
+        self.assertIn("kit.py ask --needs", why)
+
+    def test_stress_I2_other_shapes_and_french_are_refused(self):
+        for t in ("I found two fixes. Which one do you want?",
+                  "Want me to relaunch CL89 now?",
+                  "Do you prefer A or B?",
+                  "Shall we narrow the guard first?",
+                  "Can I go ahead and relaunch it?",
+                  "Relaunch or narrow, your call?",
+                  "Let me know which you prefer?",
+                  "Je relance CL89 ou je corrige la garde ?",
+                  "Tu préfères A ou B ?",
+                  "Dois-je relancer CL89 ?"):
+            self.assertEqual(verdict(t, FULL), say.ASK_CHOICE_REASON, t)
+            self.assertEqual(verdict(t, FULL, human=False), say.ASK_CHOICE_REASON, t)
+
+    def test_stress_I2_full_auto_read_from_each_config_spelling(self):
+        for cfg in ({"kit": {"autonomy": {"carry_on": True}}}, {"kit": {"autonomy": {"auto_defaults": True}}},
+                    {"kit": {"autonomy": {"level": "full_auto"}}}):
+            self.assertEqual(verdict(INCIDENT, cfg), say.ASK_CHOICE_REASON, cfg)
+
+
+class I5QuestionPost(unittest.TestCase):
+    """I5: the one legal way to ask under full_auto, a question post naming what only he can give, still passes."""
+
+    def test_I5_question_post_with_needs_passes_under_full_auto(self):
+        sys.path.insert(0, os.path.join(ROOT, "kit", "board"))
+        import post_gate as g
+        q = {"column": "question", "title": "Which voice?", "default_option": "A", "options": ["A", "B"]}
+        self.assertIsNone(g.check_post("q-voice", dict(q, needs="taste"), None, FULL)[2])
+        self.assertIsNotNone(g.check_post("q-voice", q, None, FULL)[2])
+
+
+class I3LedgerNamesIt(unittest.TestCase):
+    """I3: R16 and R17 each name a check that exists, on the real ledger."""
+
+    def entry(self, eid):
+        return [e for e in led.load_entries(MEM) if e["id"] == eid][0]
+
+    def test_I3_r16_and_r17_name_live_checks(self):
+        for eid in ("R16", "R17"):
+            e = self.entry(eid)
+            self.assertIn(e["status"], led.LIVE)
+            r = led.check_entry(ROOT, e, run=False)
+            self.assertTrue(r["checks"], eid)
+            self.assertNotIn("no longer", r["why"], (eid, r["why"]))
+            self.assertIn("test_red_em2_ledger_checks_3", " ".join(r["checks"]), eid)
+
+    def test_stress_I3_the_named_tests_exist_here(self):
+        for eid, cls in (("R16", "I1HandLoop"), ("R17", "I2ChatChoice")):
+            self.assertIn("::" + cls, led.entry_check_value(self.entry(eid)), eid)
+            self.assertTrue(hasattr(sys.modules[__name__], cls), cls)
+
+
+class I6Goal(unittest.TestCase):
+    """I6 [goal]: the red suite passes on this repo's real ledger."""
+
+    def test_I6_em2_ledger_checks_I1_and_I8_pass_on_the_real_ledger(self):
+        import subprocess
+        r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
+                            os.path.join(ROOT, "tests", "test_em2_ledger_checks.py"), "-k", "I1Themes or I8Goal"],
+                           cwd=ROOT, capture_output=True, text=True, timeout=300)
+        self.assertEqual(r.returncode, 0, r.stdout[-2000:] + r.stderr[-1000:])
+
+
+if __name__ == "__main__":
+    unittest.main()
