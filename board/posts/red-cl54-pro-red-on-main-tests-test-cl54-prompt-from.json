@@ -97,6 +97,7 @@
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
  "kind": "bug",
  "launched_at": "2026-12-04T13:15:09Z",
+ "lead": "The prompt-from-post suite is not red on main: it passes on the current main and on the commit it was filed at, alone and in a full run. It was filed from the orchestrator's run on its own branch. Nothing to fix; no code lands.",
  "not_checked": [
   "why the orchestrator's run on orch6 saw this suite fail: I could not reproduce it there either (3 of 3 green on orch6); a passing failure under load is possible but unseen",
   "the affected-suites run on this branch: 76 passed, 4 red on main (each with its step), and test_lr1_lean_resume fails on the live board here (resume 24,412 bytes against its 20,000 bar: the owner's open question on that bar, not this change: tests only)",

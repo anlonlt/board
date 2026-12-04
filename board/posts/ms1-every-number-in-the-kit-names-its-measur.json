@@ -65,6 +65,7 @@
  },
  "from": "orchestrator",
  "handoff": "A new limit needs a `measured:` or `signal:` comment beside it (or, in config, kit.measured[\"<path>\"]); `python3 scripts/limits_audit.py` lists every limit with its source, `--check` names what is refused, and `python3 scripts/measure_limits.py` recomputes the measurements the sources cite. Next steps it points to: the orchestrator hand-over (13 of 15 sessions past 380k), resume past its measured bar on today's board, and the 219 inline numbers.",
+ "heartbeat": "2026-12-04T13:28:51Z",
  "intent": {
   "at": "2026-12-04T12:44:01Z",
   "cases": [
@@ -200,7 +201,7 @@
   },
   {
    "n": 5,
-   "status": "doing",
+   "status": "done",
    "title": "Map module, form, done"
   }
  ],
