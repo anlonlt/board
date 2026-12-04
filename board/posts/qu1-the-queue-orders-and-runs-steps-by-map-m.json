@@ -1,6 +1,12 @@
 {
  "body": "Reading queue_facts/step_facts and the MAP6 modules to plan the new conflict model",
  "branch": "qu1",
+ "checkpoint": {
+  "at": "2026-12-04T11:12:31Z",
+  "branch": "qu1",
+  "pushed": true,
+  "sha": "05f3fc9f"
+ },
  "column": "info",
  "created_at": "2026-12-04T11:04:24Z",
  "first_resume": {
@@ -9,6 +15,82 @@
   "bytes": 13881
  },
  "from": "orchestrator",
+ "intent": {
+  "at": "2026-12-04T11:08:42Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "two steps naming the same anchor of one module (the same function) wait one behind the other, and the wait names the module and the anchor"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "two steps in the same module but on different functions of the same big file (kit.py) run side by side, even with only two open steps (no hub)"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a step naming only a file (no function) that a module holds waits behind a step on a function of that file: the whole file covers its functions"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "two steps naming one command (`kit.py queue`), even by different words around it, never run together, and the wait says \"command kit.py queue\"; a step naming a function of an entry that holds that command counts as changing the command"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a step on a hook file (the hooks shared ground the map marks) runs alone: nothing else starts beside it, and the waits say \"shared ground hooks\"; a step on landing does too"
+   },
+   {
+    "id": "I6",
+    "manual": null,
+    "not_covered": null,
+    "outside": true,
+    "text": "a step whose text names a command only as an instruction (\"then run kit.py done\") is counted as changing it: the text cannot tell using from changing"
+   },
+   {
+    "id": "I7",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a module that does not read (bad JSON) or no modules at all: the queue still ranks, from files and the old areas, and does not crash"
+   },
+   {
+    "goal": true,
+    "id": "I8",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the live board's open steps ranked with this repo's real modules: no crash, and the waits name modules, commands or shared ground"
+   }
+  ],
+  "found": [
+   "on the live board today `kit.py queue` lists 29 open steps; every wait it gives names a file (landing.py, run_all_tests.py, ledger.py) or a part, none a module, a command or shared ground; this repo's config has no `map.areas`, so the old area half of the rule reads nothing at all",
+   "kit.py is in the `files` of 8 of 13 modules, so module membership by files alone would put every kit step in one module: the clash must be by anchor (function, command), with a whole file only when the step names no function in it",
+   "a reviewer would ask whether a shared-ground step blocks forever: it waits only on steps that run or start before it, as file waits do today, so a running hook step holds the others and a hook step queued behind a running one waits",
+   "the same problem elsewhere: `order_problem` (launch refusal) and the orchestrator's resume queue both read queue_rank, so they change with it"
+  ],
+  "goal": "\"Make step_facts read: the MAP6 modules whose anchors the step's files or text name (two open steps in one module run one after the other unless their anchors differ), the commands it adds or changes (two steps editing one command's code never run at once), and the shared ground the map marks (pipes, traps: hooks, landing, board data) which serialises. `kit.py queue` shows for each wait the module, command or pipe it shares.\"",
+  "real": "this repo's .board/map/modules and the live board's open steps (`kit.py queue` here)",
+  "rules": [
+   "AGENTS.md: run the affected suites before committing and all of them (`scripts/run_all_tests.py --all`) before a push or merge, 0 failed",
+   "AGENTS.md: docs/DESIGN-PRINCIPLES.md before any UI change: none here (the queue is a command's text, not the board page)",
+   "prompt 3c: the module of what changes (orchestrator.json holds the queue) names the new functions by anchor in my own commit"
+  ],
+  "updated_at": "2026-12-04T11:08:42Z"
+ },
  "kind": "feature",
  "launched_at": "2026-12-04T11:06:00Z",
  "orchestrator": "session_01AE1HGgpYErB55ah9WMB1fz",
@@ -27,7 +109,7 @@
  "task": "The queue orders and parallelises steps from the files their text names and the old map's areas (queue_facts, step_facts, config map.areas), not from MAP6's domain modules (.board/map/modules/<domain>.json) or the commands a step changes. Make step_facts read: the MAP6 modules whose anchors the step's files or text name (two open steps in one module run one after the other unless their anchors differ), the commands it adds or changes (two steps editing one command's code never run at once), and the shared ground the map marks (pipes, traps: hooks, landing, board data) which serialises. The concurrency cap per device stays. `kit.py queue` shows for each wait the module, command or pipe it shares. Tests: fixture modules where two steps on one anchor wait, two on different modules run together, and a hook-touching step runs alone.\n",
  "title": "The queue orders and runs steps by map modules, commands and shared ground",
  "train": "autonomy",
- "updated_at": "2026-12-04T11:07:03Z",
+ "updated_at": "2026-12-04T11:12:31Z",
  "work_branch": "main",
  "working_by": "owner"
 }

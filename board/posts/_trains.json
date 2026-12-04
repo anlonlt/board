@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T11:07:31Z",
+ "created_at": "2026-12-04T11:14:17Z",
  "rows": [
   {
    "also": [],
@@ -126,6 +126,22 @@
   {
    "also": [],
    "children": [
+    "SW1",
+    "SW2",
+    "SW3",
+    "q-two-autonomy-settings-do-nothing-wire-th"
+   ],
+   "parent": "",
+   "part": "P-no-sleeping-work",
+   "post": "q-two-autonomy-settings-do-nothing-wire-th",
+   "prompt": "",
+   "session": "",
+   "state": "you",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [
     "R1",
     "R0"
    ],
@@ -232,7 +248,9 @@
   {
    "also": [],
    "children": [
-    "QU1"
+    "QU1",
+    "LG1",
+    "QU2"
    ],
    "parent": "",
    "part": "P-autonomy",
@@ -317,7 +335,8 @@
     "G2F-CL83",
     "G2F-CL89",
     "RED-CL16-BOARD-IN-GIT-2",
-    "RED-RESUME-ATTACHED-BOAR"
+    "RED-RESUME-ATTACHED-BOAR",
+    "RED-LR1-LEAN-RESUME"
    ],
    "parent": "",
    "part": "P-green-main",
@@ -368,21 +387,6 @@
    "prompt": "",
    "session": "",
    "state": "idle",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [
-    "SW1",
-    "SW2",
-    "SW3"
-   ],
-   "parent": "",
-   "part": "P-no-sleeping-work",
-   "post": "sw1-switched-behaviours-reach-every-text-hoo",
-   "prompt": "",
-   "session": "",
-   "state": "running",
    "store": []
   },
   {
@@ -2314,8 +2318,52 @@
    "session": "session_01AE1HGkH5jyD81Wu4oRHcxZ",
    "state": "running",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-no-sleeping-work",
+   "part": "q-two-autonomy-settings-do-nothing-wire-th",
+   "post": "q-two-autonomy-settings-do-nothing-wire-th",
+   "prompt": "",
+   "session": "",
+   "state": "you",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-LR1-LEAN-RESUME",
+   "post": "red-lr1-lean-red-on-main-tests-test-lr1-lean-resume-p",
+   "prompt": "",
+   "session": "session_01AE1HGgzVXDCaXSX8HTsjVM",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-autonomy",
+   "part": "LG1",
+   "post": "lg1-any-loop-is-caught-measured-on-the-real",
+   "prompt": "",
+   "session": "session_01AE1HGisiHSZybEtJDZ7BSp",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-autonomy",
+   "part": "QU2",
+   "post": "qu2-shared-registries-can-never-conflict-and",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T11:07:31Z"
+ "updated_at": "2026-12-04T11:14:17Z"
 }
