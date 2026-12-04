@@ -15,7 +15,8 @@
   "tests/fixtures/*",
   "tests/test_cl85_red_on_main.py",
   "tests/test_resume_attached_boards.py",
-  "tests/test_rm1_red_confirmed.py"
+  "tests/test_rm1_red_confirmed.py",
+  "tests/test_board_token.py"
  ],
  "entries": [
   {
