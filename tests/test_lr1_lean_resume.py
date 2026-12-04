@@ -285,6 +285,9 @@ class PartAndRelaunchAndPage(unittest.TestCase):
         self.assertEqual(kit.nothing_to_continue({"status": "in progress", "landed": "0123456789abcdef0123"}, "no-such-branch-lr1"), "")
         self.assertEqual(kit.nothing_to_continue({"status": "in progress", "landed": "not a sha"}, "no-such-branch-lr1"), "")
         self.assertEqual(kit.nothing_to_continue({"status": "stalled: its session ended"}, "no-such-branch-lr1"), "")
+        # a post that says done in its own words, with a landed field git cannot confirm: refused on the post's word
+        got = kit.nothing_to_continue({"status": "Merged, see main", "landed": "0123456789abcdef0123"}, "no-such-branch-lr1")
+        self.assertIn("its post says Merged", got)
 
     def test_I10_on_an_artifact_board_the_closed_trains_print_their_writes(self):
         call = '- `ArtifactData` {"action": "update", "doc_id": "_train-%s"}'
