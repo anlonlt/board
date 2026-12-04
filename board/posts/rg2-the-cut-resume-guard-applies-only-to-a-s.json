@@ -9,7 +9,7 @@
   "7 of 7 cut forms refused on a session's first resume, for 3 of 3 roles (asked chat 2026-12-04)",
   "4 of 4 cut forms allowed once the session has read its resume whole (asked chat 2026-12-04)",
   "3 of 3 cut `--role orchestrator` forms refused at a takeover, then 7 of 7 allowed after a whole orchestrator resume",
-  "35 of 35 tests pass in the new suite and the earlier guard suite together"
+  "36 of 36 tests pass in the new suite and the earlier guard suite together; 137 suites pass with --all, 0 failed"
  ],
  "body": "A resume cut short (piped into tail, head or grep) is now refused only where you asked for it: the first resume of a session, and the first orchestrator resume of a takeover. After that, a session may cut its resume again, so the guard no longer gets in the way of later reads.\n\n### How it decides\n- PreToolUse on a shell command matching a cut resume (pipe into head, tail, grep, sed, awk, cut, less, more, or `> /dev/null`).\n- No stamp for this session, or no session id at all: refused (the session's first resume, or no way to tell).\n- `--role orchestrator` and no `<session>.orchestrator` stamp: refused (a takeover's first orchestrator resume).\n- Otherwise it runs.\n- PostToolUse of a resume that succeeded writes the session stamp; a whole `--role orchestrator` resume also writes the orchestrator stamp.\n\n### Cases\n- I1 first resume cut: refused, every role; stress: a failed resume, another session's stamp or a non-resume command never counts.\n- I2 later resume cut: runs; stress: whole resumes and other piped commands always pass.\n- I3 takeover: first `--role orchestrator` cut refused even after part resumes, then allowed; stress: the orchestrator stamp is per session and a failed run does not set it.\n- I4 no session id: stays refused (agy payloads too); with an id agy behaves like Claude Code.\n- I6 on this repo's installed hook and its own stamp directory.",
  "branch": "rg2",
@@ -131,7 +131,7 @@
  "task": "1. kit_brief_guard.py refuses a resume cut by head/tail/grep or a redirect for every role and every run; the owner, 2026-12-04: it was only for truncated resumes at the start of an orchestrator session or a hand-over, and it keeps getting in the way. Refuse only the session's first resume (no stamp yet) and resume --role orchestrator at a takeover; later resumes may be piped. Test both.",
  "title": "The cut-resume guard applies only to a session's first resume and hand-overs",
  "train": "lean-start",
- "updated_at": "2026-12-04T12:44:32Z",
+ "updated_at": "2026-12-04T12:45:45Z",
  "verdict": "Done: the cut-resume refusal now applies only to a session's first resume and to a takeover's first orchestrator resume; later resumes in the same session may be piped (asked chat 2026-12-04).",
  "work_branch": "main",
  "working_by": "owner"
