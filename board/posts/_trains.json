@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T11:07:03Z",
+ "created_at": "2026-12-04T11:12:14Z",
  "rows": [
   {
    "also": [],
@@ -239,7 +239,7 @@
    "post": "qu1-the-queue-orders-and-runs-steps-by-map-m",
    "prompt": "",
    "session": "",
-   "state": "running",
+   "state": "idle",
    "store": []
   },
   {
@@ -317,7 +317,8 @@
     "G2F-CL83",
     "G2F-CL89",
     "RED-CL16-BOARD-IN-GIT-2",
-    "RED-RESUME-ATTACHED-BOAR"
+    "RED-RESUME-ATTACHED-BOAR",
+    "RED-LR1-LEAN-RESUME"
    ],
    "parent": "",
    "part": "P-green-main",
@@ -351,7 +352,7 @@
    "post": "ls1-resume-role-orchestrator-opens-with-the",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "running",
    "store": []
   },
   {
@@ -2223,8 +2224,8 @@
    "part": "LS1",
    "post": "ls1-resume-role-orchestrator-opens-with-the",
    "prompt": "",
-   "session": "",
-   "state": "held",
+   "session": "session_01AE1HGkw31rxjSavGyMz5nh",
+   "state": "running",
    "store": []
   },
   {
@@ -2245,8 +2246,8 @@
    "part": "RED-CL16-BOARD-IN-GIT-2",
    "post": "red-cl16-boa-red-on-main-tests-test-cl16-board-in-git-2",
    "prompt": "",
-   "session": "",
-   "state": "held",
+   "session": "session_01AE1HGky5YrBcEeEecadaJH",
+   "state": "running",
    "store": []
   },
   {
@@ -2267,7 +2268,7 @@
    "part": "SW1",
    "post": "sw1-switched-behaviours-reach-every-text-hoo",
    "prompt": "",
-   "session": "pending: create_session (board-sw1)",
+   "session": "session_01AE1HGiWFhUD5TTazsfEvxg",
    "state": "running",
    "store": []
   },
@@ -2300,8 +2301,8 @@
    "part": "QU1",
    "post": "qu1-the-queue-orders-and-runs-steps-by-map-m",
    "prompt": "",
-   "session": "session_01AE1HGjAaYhReW1ybgHowaC",
-   "state": "running",
+   "session": "",
+   "state": "idle",
    "store": []
   },
   {
@@ -2314,8 +2315,19 @@
    "session": "session_01AE1HGkH5jyD81Wu4oRHcxZ",
    "state": "running",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-LR1-LEAN-RESUME",
+   "post": "red-lr1-lean-red-on-main-tests-test-lr1-lean-resume-p",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T11:07:03Z"
+ "updated_at": "2026-12-04T11:12:14Z"
 }
