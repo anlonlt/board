@@ -278,6 +278,38 @@ class FirstResumeIsWhole(unittest.TestCase):
 
 
 class RealBoard(unittest.TestCase):
+    @staticmethod
+    def real():
+        db = ROOT / ".kit" / "board_data" / "board.db"
+        if not db.is_file():
+            raise unittest.SkipTest("no board copy in this clone (web_takeover.py makes one)")
+        con = sqlite3.connect("file:%s?mode=ro" % db, uri=True)
+        try:
+            posts = {d: json.loads(x) for d, x in con.execute("SELECT doc_id, data FROM docs WHERE collection='posts'")}
+            comments = {d: json.loads(x) for d, x in con.execute("SELECT doc_id, data FROM docs WHERE collection='comments'")}
+        finally:
+            con.close()
+        if "_orchestrator" not in posts:
+            raise unittest.SkipTest("the board copy has no _orchestrator post")
+        return posts, comments
+
+    def test_stress_I7_on_the_real_board_its_holder_gets_no_block_and_a_claim_moves_every_unowned_report(self):
+        posts, comments = self.real()
+        holder = kit.board_orchestrator(posts["_orchestrator"])
+        self.assertNotIn("you take over", orchestrator_resume(posts, comments, holder))
+        # a claim on (a copy of) the real board: session_id and the claim agree, and each open step with no owner of its
+        # own now reports to the claimer, never to the session the board named before
+        store = Claim().board(posts)[0]
+        r, store = Claim.claim(Claim(), store)
+        self.assertTrue(r["ok"], r)
+        self.assertEqual(store["_orchestrator"]["session_id"], NEW)
+        unowned = [pid for pid, p in store.items() if isinstance(p, dict) and not pid.startswith("_")
+                   and not p.get("orchestrator") and not p.get("removed")]
+        self.assertTrue(unowned, "the real board has steps from before CL49")
+        for pid in unowned:
+            self.assertEqual(kit.step_owner(store[pid], store)["address"], NEW, pid)
+        self.assertEqual(kit.takeover_lines(store, comments, NEW), [])
+
     def test_I7_the_real_board_copy_opens_a_fresh_sessions_resume_with_its_handover_and_the_claim(self):
         """[goal] this clone's board (the copy read from the Artifact at turn 1): a fresh session id taking over."""
         db = ROOT / ".kit" / "board_data" / "board.db"
