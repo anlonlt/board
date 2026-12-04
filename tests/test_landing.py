@@ -533,18 +533,11 @@ class CarriedOnRealHistory(unittest.TestCase):
     POST = "cl81-a-part-is-refused-only-for-work-it-took"
 
     def setUp(self):
-        import sqlite3
-        db = ROOT / ".kit" / "board_data" / "board.db"
-        if not db.is_file():
-            self.skipTest("no local board here")
-        con = sqlite3.connect("file:%s?mode=ro" % db, uri=True)
-        try:
-            row = con.execute("select data from docs where collection = 'posts' and doc_id = ?", (self.POST,)).fetchone()
-        finally:
-            con.close()
-        if not row:
-            self.skipTest("CL81's post is not on this board")
-        post = json.loads(row[0])
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import kit as K
+        post = (K._all_posts() or {}).get(self.POST)
+        if not isinstance(post, dict):
+            self.skipTest("no board here, or CL81's post is not on it (no local copy, no board server)")
         self.a = str(post.get("landed") or (post.get("proof") or {}).get("sha") or "")
         self.branch = str(post.get("branch") or "")
         self.assertTrue(self.a and self.branch, "the board's CL81 post names its landed commit and branch")
