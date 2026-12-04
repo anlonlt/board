@@ -1,18 +1,36 @@
 {
- "body": "Memory that names something a part already fixed is noise that steers sessions wrong. `kit.py lessons check` covers the memory entries (today: K5 fails its own check, test_launch AttachedBoardFromConfig; K3 has no check). Extend it to the ledger (.board/memory/ledger.md and archive), the rules the hooks and guides print, and the workflow file: an entry whose check passes because the problem is fixed in code is closed (moved to archive with the commit that fixed it); one that names a file, function, command or config key that no longer exists is flagged; one with no check is listed. Run it at session end (the stop hook, zero model tokens) and print only changes. Fix K5 (its test or the entry) and give K3 a check. Tests: a fixture ledger with a fixed entry, a dead reference and an unchecked one.\n",
+ "body": "Reading kit.py lessons check and the ledger to extend it",
+ "branch": "sw3",
  "column": "info",
  "created_at": "2026-12-04T11:04:23Z",
+ "first_resume": {
+  "alarms": [],
+  "at": "2026-12-04T12:46:45Z",
+  "bytes": 14478
+ },
  "from": "orchestrator",
+ "heartbeat": "2026-12-04T12:46:55Z",
  "kind": "feature",
+ "landed": "e1ed33100375fb1819fecbad4e702efcbfc254ab",
+ "landed_at": "2026-12-04T12:46:45Z",
+ "launched_at": "2026-12-04T12:46:04Z",
+ "orchestrator": "session_01AE1HGm1uiR5tpEh1Di5UmY",
+ "orchestrator_device": "web",
+ "orchestrator_name": "session_01AE1HGm1uiR5tpEh1Di5UmY",
  "part": "SW3",
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
+ "runner": "claude-web",
+ "session_id": "session_01AE1HGkcbVsxRAc8oEMLv5a",
  "sources": [
   "owner, 2026-12-04 chat with orchestrator 4"
  ],
- "status": "planned",
+ "started_at": "2026-12-04T12:46:55Z",
+ "status": "in progress",
  "task": "Memory that names something a part already fixed is noise that steers sessions wrong. `kit.py lessons check` covers the memory entries (today: K5 fails its own check, test_launch AttachedBoardFromConfig; K3 has no check). Extend it to the ledger (.board/memory/ledger.md and archive), the rules the hooks and guides print, and the workflow file: an entry whose check passes because the problem is fixed in code is closed (moved to archive with the commit that fixed it); one that names a file, function, command or config key that no longer exists is flagged; one with no check is listed. Run it at session end (the stop hook, zero model tokens) and print only changes. Fix K5 (its test or the entry) and give K3 a check. Tests: a fixture ledger with a fixed entry, a dead reference and an unchecked one.\n",
  "title": "Memory, ledger and rules that name what a part fixed are closed or flagged by themselves",
  "train": "no-sleeping-work",
- "work_branch": "main"
+ "updated_at": "2026-12-04T12:46:55Z",
+ "work_branch": "main",
+ "working_by": "owner"
 }
