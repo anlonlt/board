@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T11:58:38Z",
+ "created_at": "2026-12-04T11:58:48Z",
  "rows": [
   {
    "at": 13,
@@ -278,8 +278,7 @@
    "state": "running",
    "steps": [
     "Each role writes only its own fields: a queue merged by a zero-token script, or field m...",
-    "Every Artifact write the kit prints has its db_write fallback",
-    "claim takes several posts and prints one batch: one read, one write"
+    "Every Artifact write the kit prints has its db_write fallback"
    ],
    "train": "P-board-writes"
   },
@@ -353,7 +352,8 @@
     "Tests from partial fixes and suites over 10 minutes are deleted",
     "Every redo is logged with its cause and cost, a repeated cause becomes a step, and nobo...",
     "Red on main: tests/test_em2_ledger_checks.py",
-    "Red on main: tests/test_resume_attached_boards.py"
+    "Red on main: tests/test_resume_attached_boards.py",
+    "Red on main: tests/test_lr1_lean_resume.py"
    ],
    "train": "P-green-main"
   },
@@ -426,5 +426,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-04T11:58:38Z"
+ "updated_at": "2026-12-04T11:58:48Z"
 }
