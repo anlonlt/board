@@ -21,7 +21,7 @@
   "pushed": true,
   "sha": "4a42b94e"
  },
- "claimed_at": "2026-12-04T11:51:28Z",
+ "claimed_at": "2026-12-04T11:51:51Z",
  "column": "info",
  "created_at": "2026-12-04T11:22:24Z",
  "differs": "CL51: it made a load keep the newer copy of every post; BD1 does the same for reconcile, mirror-sync and sync-db, which still judge by commit time and commit untouched stale posts (QU1 wiped 2026-12-04).",
