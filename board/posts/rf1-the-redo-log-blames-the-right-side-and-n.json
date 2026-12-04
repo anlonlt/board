@@ -58,6 +58,13 @@
  "heartbeat": "2026-12-04T13:13:30Z",
  "held": null,
  "held_prev_status": null,
+ "integrated": {
+  "at": "2026-12-04T21:33:16Z",
+  "by": "ia1-integrate-every-unfinished-part-onto-mai",
+  "commit": "7de1e3c827567f9ce3e7c66dd3d3d4c94e4d1d52",
+  "state": "on the trunk",
+  "why": "squashed from its branch into IA1, with its check and the suites it touches green there"
+ },
  "intent": {
   "at": "2026-12-04T12:31:01Z",
   "cases": [
@@ -179,7 +186,7 @@
  "task": "1. redo_fault: the board-down refusal is the kit's fault, not the part's. 2. Under /tmp the redo log wrote nothing and said nothing: detect a test board another way, say when a row is skipped. 3. Refused pushes no longer reach the log since 854a059d: log push redos where pushes now fail, or drop that cause.",
  "title": "The redo log blames the right side and never goes silent",
  "train": "redo-log",
- "updated_at": "2026-12-04T13:41:14Z",
+ "updated_at": "2026-12-04T21:33:16Z",
  "verdict": "Fixed all three: a board outage is the kit's fault, the redo log writes under /tmp and names every skip, and refused pushes reach the log from the stop hook and the end of a session.",
  "work_branch": "main",
  "working_by": "owner"
