@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T13:34:28Z",
+ "created_at": "2026-12-04T13:36:10Z",
  "rows": [
   {
    "at": 14,
@@ -161,7 +161,8 @@
    "state": "you",
    "steps": [
     "Every merge and sync loop killed at its source: done sends its own post, versions from...",
-    "NL1: may the kit open and merge a pull request on GitHub for each land?"
+    "NL1: may the kit open and merge a pull request on GitHub for each land?",
+    "A part iterating on done is never stopped as a loop, and done fills its own breaks"
    ],
    "train": "P-no-loops"
   },
@@ -482,5 +483,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-04T13:34:28Z"
+ "updated_at": "2026-12-04T13:36:10Z"
 }
