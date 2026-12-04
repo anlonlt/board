@@ -140,7 +140,10 @@ class I4FrenchAndLookalikes(unittest.TestCase):
                   "Scunthorpe is the test town for the cockpit build", "Godot is waiting for the sake brewery report",
                   "The bordelaise sauce recipe is in the docs folder"):
             self.assertEqual(sig.mistake_of(p), p, "an ordinary sentence is changed")
-        readable(self, sig.mistake_of("Nom de dieu, ça fait chier, le board est encore vide."), "fr")
+        for p, want in {"Nom de dieu, ça fait chier, le board est encore vide.": "Le board est encore vide.",
+                        "Merde! Tu as poussé sur main, bordel.": "Tu as poussé sur main.",
+                        "C'est un putain de bug, putain.": "C'est un bug."}.items():
+            self.assertEqual(sig.mistake_of(p), want, p)
 
 
 class I5CountLineNamesTheFlag(unittest.TestCase):
@@ -190,6 +193,13 @@ class I6RealData(unittest.TestCase):
                            cwd=ROOT, capture_output=True, text=True, timeout=120)
         for i in m.group(1).split(", "):
             self.assertIn("**%s**" % i, r.stdout, "the command the line names does not print %s" % i)
+
+    def test_stress_I6_the_real_review_lessons_print_whole_under_the_flag(self):
+        r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "scripts", "kit.py"), "lessons", "--role", "review", "--enforced"],
+                           cwd=ROOT, capture_output=True, text=True, timeout=120)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        for x in K.lessons_for("review"):
+            self.assertIn("**%s**" % x["id"], r.stdout)
 
     def test_stress_I6_no_live_ledger_entry_reads_mangled(self):
         for e in led.load_entries(MEM):
