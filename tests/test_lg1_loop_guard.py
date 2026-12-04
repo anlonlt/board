@@ -187,6 +187,35 @@ class I3TrunkChase(Temp):
         self.assertEqual(kit_loop.trunk_merges(d), [])
 
 
+    def test_stress_I3_trunk_merges_of_other_branches_landed_on_main_do_not_count(self):
+        # CL64, 2026-12-04: branches that merged main and then landed on main by fast-forward brought their
+        # "Merge ... main into X" commits into main's first-parent line; one merge of main into CL64 then read as three
+        d = self.d
+        git(d, "init", "-q", "-b", "main")
+        open(os.path.join(d, "a"), "w").write("0")
+        git(d, "add", "a")
+        git(d, "commit", "-qm", "base")
+        git(d, "checkout", "-qb", "cl64")
+        open(os.path.join(d, "c"), "w").write("c")
+        git(d, "add", "-A")
+        git(d, "commit", "-qm", "cl64 work")
+        for i in range(2):
+            git(d, "checkout", "-qb", "other%d" % i, "main")
+            open(os.path.join(d, "o%d" % i), "w").write(str(i))
+            git(d, "add", "-A")
+            git(d, "commit", "-qm", "other %d" % i)
+            git(d, "checkout", "-q", "main")
+            open(os.path.join(d, "t%d" % i), "w").write(str(i))
+            git(d, "add", "-A")
+            git(d, "commit", "-qm", "trunk %d" % i)
+            git(d, "checkout", "-q", "other%d" % i)
+            git(d, "merge", "--no-edit", "-q", "main", "-m", "Merge remote-tracking branch 'origin/main' into other%d" % i)
+            git(d, "checkout", "-q", "main")
+            git(d, "merge", "-q", "--ff-only", "other%d" % i)
+        git(d, "checkout", "-q", "cl64")
+        git(d, "merge", "--no-edit", "-q", "main", "-m", "Merge remote-tracking branch 'origin/main' into cl64")
+        self.assertEqual(len(kit_loop.trunk_merges(d)), 1)
+
 class I4Relaunch(Temp):
     def test_I4_a_step_relaunched_twice_in_a_day_is_a_loop(self):
         p = {"launched_at": kit._iso_at(T0 - 600), "train": "t"}
