@@ -2,10 +2,10 @@
  "body": "Reading the redo log code: fault table, the /tmp skip, the push path",
  "branch": "rf1",
  "checkpoint": {
-  "at": "2026-12-04T12:27:22Z",
+  "at": "2026-12-04T12:34:19Z",
   "branch": "rf1",
-  "pushed": false,
-  "sha": "072fb69c"
+  "pushed": true,
+  "sha": "2f5c8e33"
  },
  "column": "info",
  "created_at": "2026-12-04T12:12:35Z",
@@ -114,7 +114,7 @@
  "task": "1. redo_fault: the board-down refusal is the kit's fault, not the part's. 2. Under /tmp the redo log wrote nothing and said nothing: detect a test board another way, say when a row is skipped. 3. Refused pushes no longer reach the log since 854a059d: log push redos where pushes now fail, or drop that cause.",
  "title": "The redo log blames the right side and never goes silent",
  "train": "redo-log",
- "updated_at": "2026-12-04T12:31:32Z",
+ "updated_at": "2026-12-04T12:34:19Z",
  "work_branch": "main",
  "working_by": "owner"
 }
