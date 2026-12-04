@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T07:13:16Z",
+ "created_at": "2026-12-04T07:52:51Z",
  "rows": [
   {
    "also": [],
@@ -265,7 +265,8 @@
     "EM1",
     "EM4",
     "LW1",
-    "GT1"
+    "GT1",
+    "EM5"
    ],
    "parent": "",
    "part": "P-enforced-memory",
@@ -2110,8 +2111,19 @@
    "session": "session_01AE1HGkwucK5GSA1cacnj99",
    "state": "running",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-enforced-memory",
+   "part": "EM5",
+   "post": "em5-one-rule-per-topic-a-correction-rewrites",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T07:13:16Z"
+ "updated_at": "2026-12-04T07:52:51Z"
 }
