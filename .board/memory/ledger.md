@@ -222,3 +222,11 @@ theme: no merge loops
 quote: All merge loops must be killed killledd killleeddddd
 source: MAP2 (2026-12-02), the owner
 created_at: 2026-12-02T02:47:48Z
+
+## O86 (observation, active): The owner corrected the part: "Why did you skip the intent found part?"
+scope: project
+enforced_by: open
+theme: part-error
+quote: Why did you skip the intent found part ?
+source: session 2dd17e2c-294c-5950-b14c-ae85c5cd8c13 (part)
+created_at: 2026-12-04T07:58:29Z
