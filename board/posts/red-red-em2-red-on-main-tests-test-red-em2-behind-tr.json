@@ -16,11 +16,13 @@
  "planned_by": "orchestrator",
  "red_main_commit": "3903d145e5fad7ecb93ad570291433595b6d4096",
  "red_on_main": "tests/test_red_em2_behind_trunk.py",
+ "removed": true,
  "repo": "anlonlt/board",
- "status": "held: same cause as RED-EM2-LEDGER-CHECKS-3 (owner rules R16/R17 have no ledger check); that part (session_01AE1HGjKruDoYHr8qn",
+ "result": "Dropped: tests/test_red_em2_behind_trunk.py is green again on a3a6cf88.",
+ "status": "dropped",
  "task": "Goal: `tests/test_red_em2_behind_trunk.py` fails on main at 3903d145e, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_red_em2_behind_trunk.py",
  "train": "green-main",
- "updated_at": "2026-12-04T12:30:38Z",
+ "updated_at": "2026-12-04T17:58:27Z",
  "work_branch": "cl64"
 }
