@@ -100,13 +100,15 @@
   "checkpoint": {
    "branch": "red-lr1-lean-resume-3"
   },
-  "decision": "pending",
+  "decided_at": "2026-12-04T13:06:36Z",
+  "decision": "rebase",
   "evidence": [
    "the trunk moved since you started and merging it conflicts in .kit/kit.py scripts/kit.py: merge it yourself (`git fetch origin main && git merge --no-edit origi",
    "breaks: red-lr1-lean-resume-3 is in this checkout with no merge commit of its own, so `revert` cannot single out its change: write `revert <the commit it starte",
    "intent: the check's output names no test, so no case is proved run: make check print each test (unittest -v, pytest -v, node --test; scripts/run_all_tests.py do"
   ],
   "kind": "refused again",
+  "note": "merge origin/main yourself (conflict in kit.py), breaks: revert <start commit>, name the test in the check output; then done",
   "session": "",
   "why": "done refused 3 times"
  },
