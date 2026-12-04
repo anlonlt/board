@@ -7207,6 +7207,10 @@ def git_reads(root, gits):
     (GIT_READS) counts when it runs in this repo, or in a clone the test made from this repo (a clone of a clone too);
     plumbing, and any git on a repo the test built itself, count for nothing."""
     root = os.path.realpath(root)
+    homes = [root]                                               # this repo: its checkout, and its git dir when that lives
+    cd = _git_run("rev-parse", "--path-format=absolute", "--git-common-dir", cwd=root).stdout.strip()  # elsewhere (a worktree)
+    if cd and not _within(os.path.realpath(cd), root):
+        homes.append(os.path.realpath(cd))
     clones, real = [], []                                        # directories cloned from this repo, in the order they ran
     for g in gits or []:
         argv, cwd = g.get("argv") or [], g.get("cwd") or root
@@ -7239,7 +7243,7 @@ def git_reads(root, gits):
             src = os.path.realpath(os.path.join(d, src))
             dst = pos[1] if len(pos) > 1 else os.path.basename(src.rstrip("/"))[:-4] if src.endswith(".git") \
                 else os.path.basename(src.rstrip("/"))
-            if _within(src, root) or any(_within(src, c) for c in clones):
+            if any(_within(src, h) for h in homes) or any(_within(src, c) for c in clones):
                 clones.append(os.path.realpath(os.path.join(d, dst)))
                 real.append("this repo through git (clone of it into %s)" % os.path.basename(clones[-1]))
             continue
@@ -7247,7 +7251,7 @@ def git_reads(root, gits):
             continue
         if any(_within(d, c) for c in clones):
             real.append("this repo through git (%s in a clone of it)" % sub)
-        elif _within(d, root):
+        elif any(_within(d, h) for h in homes):
             real.append("this repo through git (%s)" % sub)
     return real
 

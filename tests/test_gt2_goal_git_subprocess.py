@@ -190,10 +190,14 @@ class I6Goal(unittest.TestCase):
     """His goal on the real thing: this repo's own history, read only through a git subprocess."""
 
     def test_I6_this_repos_history_read_only_through_a_shared_clone(self):
+        # its git dir, not its checkout: in a worktree (done's copy) `.git` is a file and a shared clone of the checkout
+        # finds no objects; HEAD is read here (plumbing), the history in the clone
+        gd = subprocess.run(["git", "-C", ROOT, "rev-parse", "--path-format=absolute", "--git-common-dir"], check=True,
+                            capture_output=True, text=True).stdout.strip()
+        head = subprocess.run(["git", "-C", ROOT, "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
         with tempfile.TemporaryDirectory() as td:
             c = os.path.join(td, "c")
-            subprocess.run(["git", "clone", "-q", "--shared", "--no-checkout", ROOT, c], check=True, capture_output=True)
-            head = subprocess.run(["git", "-C", c, "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
+            subprocess.run(["git", "clone", "-q", "--shared", "--no-checkout", gd, c], check=True, capture_output=True)
             log = subprocess.run(["git", "-C", c, "log", "--format=%H %s", "-n", "400", head], check=True,
                                  capture_output=True, text=True).stdout
             self.assertIn("goal-test", log.replace("goal_test", "goal-test"))  # G1, GT1, GT2 commits name it
