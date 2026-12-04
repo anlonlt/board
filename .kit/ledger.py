@@ -48,7 +48,7 @@ MOMENTS = ("ask", "report", "launch", "review")
 # EM1 (the owner, 2026-12-02): an entry with no check is "open", shown as such; `review` (the old default) reads the same
 OPEN = "open"
 NO_CHECK = ("open", "review")
-STATUSES = ("active", "proposed", "subsumed", "replaced", "archived", "dropped")
+STATUSES = ("active", "proposed", "subsumed", "replaced", "archived", "dropped", "closed")   # SW3: closed = fixed in code
 LIVE = ("active", "proposed")
 # Scope precedence: more specific scopes sort first when resolving overlaps.
 SCOPE_RANK = {"files": 4, "train": 3, "role": 2, "project": 1, "all": 0}
@@ -210,6 +210,8 @@ def parse_ledger(text, source=""):
                 "created_at": "",
                 "rewritten_at": "",
                 "said": "",
+                "closed_by": "",
+                "closed_at": "",
                 "_file": source,
             }
             entries.append(cur)
@@ -277,6 +279,10 @@ def render_ledger(entries):
             out.append("said: %s" % e["said"])
         if e.get("confirmed_at"):
             out.append("confirmed_at: %s" % e["confirmed_at"])
+        if e.get("closed_by"):
+            out.append("closed_by: %s" % _flat(e["closed_by"]))
+        if e.get("closed_at"):
+            out.append("closed_at: %s" % e["closed_at"])
         out.append("")
     return "\n".join(out)
 
@@ -1505,6 +1511,36 @@ def _test_cmd(root, path, name):
     return [_sys.executable, "-I", "-B", "-c", code, path, name or ""]   # -B: a break of the same size is never hidden by a stale .pyc
 
 
+def _class_body(src, cls):
+    """The lines of `class <cls>` (top level or nested), up to the next line at its indent or less; None when absent."""
+    lines = src.splitlines()
+    for i, line in enumerate(lines):
+        m = re.match(r"^(\s*)class\s+%s\b" % re.escape(cls), line)
+        if not m:
+            continue
+        ind, body = len(m.group(1)), []
+        for nxt in lines[i + 1:]:
+            if nxt.strip() and len(nxt) - len(nxt.lstrip()) <= ind and not nxt.lstrip().startswith(("#", ")", "]", "}")):
+                break
+            body.append(nxt)
+        return "\n".join(body)
+    return None
+
+
+def _nesting_gone(src, path, name):
+    """SW3: `Class.method` names a method that class holds ('' when it does, else where the method is now). A test the
+    loader cannot find under its class is a dead name, not a failing test."""
+    pieces = name.split(".")
+    for cls, member in zip(pieces, pieces[1:]):
+        body = _class_body(src, cls)
+        if body is None or re.search(r"(?m)^\s*(?:def|class)\s+%s\b" % re.escape(member), body):
+            continue
+        now = [c for c in re.findall(r"(?m)^\s*class\s+(\w+)", src)
+               if re.search(r"(?m)^\s*(?:def|class)\s+%s\b" % re.escape(member), _class_body(src, c) or "")]
+        return "%s: class %s has no %s any more%s" % (path, cls, member, (" (it is in %s now)" % ", ".join(now)) if now else "")
+    return ""
+
+
 def run_check(root, kind, target, run=True, timeout=600):
     """{status: ok|fail|gone|present, why}: `gone` when what it names no longer exists, `present` when a test exists
     but was not run (run=False)."""
@@ -1532,6 +1568,9 @@ def run_check(root, kind, target, run=True, timeout=600):
         for piece in name.split("."):
             if not re.search(r"(?m)^\s*(?:def|class)\s+%s\b" % re.escape(piece), src):
                 return {"status": "gone", "why": "%s has no %s any more" % (path, piece)}
+        nest = _nesting_gone(src, path, name)       # SW3: K5 named a method its class no longer holds
+        if nest:
+            return {"status": "gone", "why": nest}
     if not run:
         return {"status": "present", "why": ""}
     try:
@@ -2152,6 +2191,364 @@ def open_items(memory_dir, kit_root=None, steps=None, now=None, root=None):
                         "what": "fixed %d times, one kind of bug: %s%s" % (k["count"], k["kind"], _why(k)),
                         "command": DESIGN_CMD % k["kind"]})
     return out
+
+
+# ---------------------------------------------------------------- SW3: memory that names what a part fixed
+# The owner, 2026-12-04: "Memory that names something a part already fixed is noise that steers sessions wrong." The
+# sweep reads the live ledger and its archive, the lessons, the rules the hooks and guides print and the workflow file:
+#   closed    a live observation, rule or fix whose check passes (the problem is fixed in code) goes to the archive,
+#             stamped with the commit that brought its check. A theme's one checked entry stays (EM2: it holds the
+#             theme, a refusal of that kind is its check working); decisions, principles and lessons are the design.
+#   dead      an entry or printed rule names a file, function, `kit.py` command or config key that no longer exists
+#   unchecked a live entry with no check
+#   back      an archived (closed) entry whose check fails again
+# It never runs a test (the stop hook calls it: zero model tokens, seconds): a test's result is the last run's
+# (.kit/run/memory-checks.json, `kit.py lessons check` writes it). `sweep_report` prints only what changed.
+SWEEP_STATE = os.path.join(".kit", "run", "memory-sweep.json")
+CLOSE_KINDS = ("observation", "rule", "fix")
+REF_EXT = ("py", "md", "js", "json", "html", "sh", "txt", "yml", "yaml", "toml", "css", "jsonl")
+_PATH_RX = re.compile(r"(?<![\w/.~$<{-])((?:\.?[A-Za-z0-9_][\w.-]*/)+[\w.-]+\.(?:%s))(?![\w/-])" % "|".join(REF_EXT))
+_ANCHOR_RX = re.compile(r"((?:\.?[\w.-]+/)*[\w.-]+\.(?:py|js))::([A-Za-z_][\w.]*)")
+_CMD_RX = re.compile(r"(?:^|[\s(/`])kit\.py\s+([a-z][a-z0-9_-]*)")
+_FUNC_RX = re.compile(r"^([A-Za-z_][\w]*_[\w]*)\(\)$")
+_KEY_RX = re.compile(r"^kit\.([a-z_]+(?:\.[a-z_]+)+)$")
+_SKIP_SPAN = re.compile(r"[<>{}*?$…\[\]]|\.\.\.")
+_RUNTIME_DIRS = (".kit/run/", ".kit/attached/", ".kit/board_data/", "run/", "/tmp/", "docs/prompts/", ".kit/up/")
+
+
+def _ls_files(root):
+    import subprocess
+    try:
+        r = subprocess.run(["git", "-C", root, "ls-files", "-co", "--exclude-standard"], capture_output=True, text=True, timeout=20)
+    except (OSError, subprocess.SubprocessError):
+        r = None
+    files = set((r.stdout if r is not None and r.returncode == 0 else "").split("\n")) - {""}
+    if not files:
+        for d, subs, fs in os.walk(root):
+            subs[:] = [x for x in subs if x not in (".git", "node_modules", "__pycache__")]
+            files.update(os.path.relpath(os.path.join(d, f), root).replace(os.sep, "/") for f in fs)
+    return files
+
+
+def ref_index(root):
+    """What exists in this checkout, read once a sweep: files, the kit.py subcommands, the functions and classes the
+    code defines, the config keys the code reads."""
+    files = _ls_files(root)
+    kit_src = next((p for p in ("scripts/kit.py", ".kit/kit.py") if p in files or os.path.isfile(os.path.join(root, p))), "")
+    cmds = set(re.findall(r"add_parser\(\s*[\"']([a-z][a-z0-9_-]*)[\"']", _read(os.path.join(root, kit_src)) or "")) if kit_src else set()
+    names, quoted, named = set(), set(), set()
+    for f in files:
+        if not f.endswith((".py", ".js")) or "/vendor/" in f or f.startswith(("node_modules/", ".git/")):
+            continue
+        src = _read(os.path.join(root, f)) or ""
+        names.update(re.findall(r"(?m)^\s*(?:async\s+)?(?:def|class|function)\s+([A-Za-z_]\w*)", src))
+        names.update(re.findall(r"(?m)^\s*(?:const|let|var)?\s*([A-Za-z_]\w*)\s*=", src))
+        quoted.update(re.findall(r"[\"']([a-z_][a-z0-9_]*)[\"']", src))
+        named.update(x.rsplit("/", 1)[-1] for x in re.findall(r"[\"']([\w./-]+\.(?:%s))[\"']" % "|".join(REF_EXT), src))
+    for f in files:
+        if f.endswith(".json") and ("config" in f or f.startswith(".kit/")):
+            quoted.update(re.findall(r"\"([a-z_][a-z0-9_]*)\"\s*:", _read(os.path.join(root, f)) or ""))
+    return {"root": root, "files": files, "cmds": cmds, "names": names, "quoted": quoted, "kit_repo": is_kit_repo(root),
+            "named": named}
+
+
+def _file_exists(idx, path):
+    p = path.lstrip("./") if path.startswith("./") else path
+    if p in idx["files"] or os.path.exists(os.path.join(idx["root"], p)):
+        return True
+    alts = []
+    if p.startswith(".kit/"):                       # an installed copy names its source in the kit's repo, and back
+        rest = p[5:]
+        alts += ["kit/" + rest, "kit/claude/" + rest, "kit/board/" + rest, "scripts/" + rest, "kit/hooks/" + rest]
+    if p.startswith(("kit/", "scripts/")):
+        alts += [".kit/" + p.split("/", 1)[1], ".kit/" + p.rsplit("/", 1)[-1]]
+    if p.startswith((".claude/", ".agents/")):
+        alts += ["kit/" + p.split("/", 1)[1], "kit/hooks/" + p.rsplit("/", 1)[-1]]
+    if any(a in idx["files"] or os.path.exists(os.path.join(idx["root"], a)) for a in alts):
+        return True
+    if any(f.endswith("/" + p) for f in idx["files"]):      # a path written from a folder down (skills/board/SKILL.md)
+        return True
+    return p.rsplit("/", 1)[-1] in idx["named"]               # a file the code writes or reads (.kit/strings.json, board/leader.json)
+
+
+def _skip_path(p):
+    return p.startswith(("/", "~", "http")) or any(d in p for d in _RUNTIME_DIRS) or "example" in p.lower()
+
+
+KIT_PATHS = (".kit/", "kit/", "scripts/", "tests/", ".claude/", ".agents/", ".board/", "install.py")
+
+
+def dead_refs(idx, text, spans_only=False, kit_paths_only=False):
+    """[(kind, name, why)]: what `text` names that this checkout no longer has. `spans_only`: read only `code spans`
+    (a hook's source: its printed rules are in backticks, the rest is code). `kit_paths_only` (a guide or a hook, which
+    every project gets): a path is checked only in the kit's own folders; `docs/<part>/pic.png` names the project's."""
+    out, seen = [], set()
+    spans = re.findall(r"`([^`\n]+)`", str(text or ""))
+    bodies = spans if spans_only else spans + [re.sub(r"`[^`\n]+`", " ", str(text or ""))]
+
+    def add(kind, name, why):
+        if (kind, name) not in seen:
+            seen.add((kind, name))
+            out.append((kind, name, why))
+    for i, body in enumerate(bodies):
+        is_span = i < len(spans)
+        if is_span and _SKIP_SPAN.search(body) and not _ANCHOR_RX.search(body):
+            continue
+        for m in _ANCHOR_RX.finditer(body):
+            f, fn = m.group(1), m.group(2)
+            if _skip_path(f) or not _file_exists(idx, f):
+                continue
+            path = next((x for x in [f, ".kit/" + f.split("/", 1)[-1], "kit/" + f.split("/", 1)[-1]] if x in idx["files"]), f)
+            src = _read(os.path.join(idx["root"], path)) or ""
+            last = fn.split(".")[-1]
+            if src and not re.search(r"(?m)^\s*(?:async\s+)?(?:def|class|function)\s+%s\b|^\s*%s\s*=" % (re.escape(last), re.escape(last)), src):
+                add("function", "%s::%s" % (f, fn), "%s defines no %s" % (f, last))
+        for m in _PATH_RX.finditer(body):
+            p = m.group(1)
+            if _skip_path(p) or not ("/" in p) or (kit_paths_only and not p.startswith(KIT_PATHS)):
+                continue
+            if not _file_exists(idx, p):
+                add("file", p, "no file %s" % p)
+        if idx["cmds"]:
+            for m in _CMD_RX.finditer(" " + body):
+                c = m.group(1)
+                after = body[body.find(m.group(0).strip()) + len(m.group(0).strip()):] if not is_span else ""
+                if not is_span and not re.match(r"\s+--|\s*$|[`'\"),.;:]", after):
+                    continue                   # prose ("kit.py and install.py"): only `kit.py <sub>` or `kit.py <sub> --flag`
+                if c not in idx["cmds"]:
+                    add("command", "kit.py " + c, "kit.py has no command %s" % c)
+        if is_span:
+            s = body.strip()
+            m = _FUNC_RX.match(s)
+            if m and m.group(1) not in idx["names"]:
+                add("function", s, "no code defines %s" % m.group(1))
+            m = _KEY_RX.match(s)
+            if m:
+                gone = [seg for seg in m.group(1).split(".") if seg not in idx["quoted"]]
+                if gone:
+                    add("config", s, "no code reads the config key %s" % ".".join(gone))
+    return out
+
+
+def _split_entries(text):
+    """[(id, line, text)] of a lessons or ledger file: one per `## ` heading (the line it starts on)."""
+    out, cur = [], None
+    for n, line in enumerate(str(text or "").splitlines(), 1):
+        m = re.match(r"^##\s+([A-Za-z][\w.-]*)", line)
+        if m:
+            cur = [m.group(1), n, [line]]
+            out.append(cur)
+        elif cur is not None:
+            cur[2].append(line)
+    return [(i, n, "\n".join(ls)) for i, n, ls in out]
+
+
+def _without_quotes(text):
+    """An entry's text without the owner's own words (a quote names what he said then, not what exists now)."""
+    keep, inq = [], False
+    for line in text.splitlines():
+        if re.match(r"^quote\s*:", line):
+            inq = True
+            continue
+        if inq and line.startswith(CONT):
+            continue
+        inq = False
+        keep.append(line)
+    return "\n".join(keep)
+
+
+def rule_sources(root, memory_dir):
+    """[(rel path, spans_only)] of what prints rules to a session: the hooks, the guides, the workflow file. In the kit's
+    repo its sources; in a project its installed copies."""
+    import glob as _g
+    rel = lambda p: os.path.relpath(p, root).replace(os.sep, "/")       # noqa: E731
+    if is_kit_repo(root):
+        hooks = _g.glob(os.path.join(root, "kit", "hooks", "*.py"))
+        guides = (_g.glob(os.path.join(root, "kit", "*.template.md")) + _g.glob(os.path.join(root, "kit", "*", "*.template.md"))
+                  + _g.glob(os.path.join(root, "kit", "skills", "*", "SKILL.md")) + _g.glob(os.path.join(root, "kit", "claude", "SKILL.*.md")))
+    else:
+        hooks = _g.glob(os.path.join(root, ".kit", "hooks", "*.py"))
+        guides = (_g.glob(os.path.join(root, ".kit", "*.md")) + _g.glob(os.path.join(root, ".claude", "skills", "*", "SKILL.md"))
+                  + _g.glob(os.path.join(root, ".agents", "skills", "*", "SKILL.md")))
+        guides = [g for g in guides if os.path.basename(g) not in ("BOARD.md", "lessons.md", "ledger.md")]
+    out = [(rel(p), True) for p in sorted(hooks) if not os.path.basename(p).startswith("test_")]
+    out += [(rel(p), False) for p in sorted(set(guides))]
+    wf = os.path.join(memory_dir, "workflow.md")
+    if os.path.isfile(wf):
+        out.append((rel(wf), False))
+    return out
+
+
+def lesson_paths(root, memory_dir):
+    import glob as _g
+    own = [p for p in (os.path.join(root, "kit", "lessons.md"), os.path.join(root, ".kit", "lessons.md")) if os.path.isfile(p)][:1]
+    return own + sorted(_g.glob(os.path.join(memory_dir, "lessons", "*.md")))
+
+
+def fixing_commit(root, spec):
+    """The commit that brought an entry's check: the oldest that added its test's name, its code's words or its hook."""
+    import subprocess
+    for kind, target in check_specs(spec):
+        if kind == "hook":
+            paths, needle = [p for d in HOOK_DIRS for p in [d + "/" + target] if os.path.isfile(os.path.join(root, p))][:1], ""
+        elif kind in ("code", "refusal"):
+            pat, _, needle = target.partition("#")
+            paths = [os.path.relpath(p, root) for p in _globbed(root, pat.strip())][:3]
+        else:
+            path, _, name = target.partition("::")
+            paths, needle = [path.strip()], ("def " + name.split(".")[-1].strip()) if name.strip() else ""
+        if not paths:
+            continue
+        args = ["git", "-C", root, "log", "--format=%h %ad", "--date=short", "--reverse"]
+        args += (["-S", needle.strip()] if needle.strip() else ["--diff-filter=A"]) + ["--"] + paths
+        try:
+            r = subprocess.run(args, capture_output=True, text=True, timeout=20)
+        except (OSError, subprocess.SubprocessError):
+            continue
+        first = (r.stdout or "").strip().splitlines()[:1]
+        if r.returncode == 0 and first:
+            return "%s (%s:%s)" % (first[0], kind, target)
+    return ""
+
+
+def _holders(entries):
+    """EM2: per theme, the first live entry naming a check (it stays: the theme's one check)."""
+    out = {}
+    for e in entries:
+        if e.get("status") in LIVE and check_specs(e.get("enforced_by")):
+            k = kind_key(e.get("theme"))
+            if k:
+                out.setdefault(k, e["id"])
+    return out
+
+
+def _archive_add(memory_dir, rows):
+    p = archive_path(memory_dir)
+    have = load_archive(memory_dir)
+    ids = {r["id"] for r in rows}
+    arch = [e for e in have if e["id"] not in ids] + rows
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    text = render_ledger(arch).replace("# Memory Ledger", "# Memory archive (replaced entries, each with its successor)", 1)
+    fd, tmp = tempfile.mkstemp(prefix=".archive-", dir=os.path.dirname(p))
+    with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(text)
+    os.replace(tmp, p)
+
+
+def sweep(memory_dir, root, close=True, cache=None, now=None):
+    """SW3: {closed, dead, unchecked, back}: see the section's head. `close`: move the closed rows (else only say them).
+    Never runs a test: a test's status is the last run's (the cache), a code, hook or refusal check is read now."""
+    cache = cache if cache is not None else read_checks_cache(root)
+    idx = ref_index(root)
+    res = {"closed": [], "dead": [], "unchecked": [], "back": []}
+    with _locked(memory_dir):
+        entries = load_entries(memory_dir)
+        holders = _holders(entries)
+        keep, closing = [], []
+        for e in entries:
+            if e.get("status") != "active" or e.get("kind") not in CHECKED_KINDS:
+                keep.append(e)
+                continue
+            r = check_entry(root, e, run=False, cache=cache)
+            if r["status"] == "unchecked":
+                res["unchecked"].append({"id": e["id"], "where": rel_of(root, e), "since": r["since"], "summary": e["summary"]})
+            ok = r["status"] == "ok" and not r.get("not_run")
+            if ok and e["kind"] in CLOSE_KINDS and holders.get(kind_key(e.get("theme"))) != e["id"]:
+                by = fixing_commit(root, e.get("enforced_by")) or ("its check %s" % e.get("enforced_by"))
+                closing.append(dict(e, status="closed", closed_by=by, closed_at=(now or _now_iso())[:10]))
+                res["closed"].append({"id": e["id"], "by": by, "summary": e["summary"]})
+                continue
+            keep.append(e)
+        if closing and close:
+            _archive_add(memory_dir, closing)
+            save_entries(memory_dir, keep)
+    for e in load_archive(memory_dir):
+        if e.get("status") != "closed" or not check_specs(e.get("enforced_by")):
+            continue
+        r = check_entry(root, e, run=False, cache=cache)
+        if r["status"] == "fail":
+            res["back"].append({"id": e["id"], "why": r["why"], "summary": e["summary"]})
+    res["failing"] = []
+    for e in entries:
+        if e.get("status") in LIVE and e.get("kind") in CHECKED_KINDS:
+            r = check_entry(root, e, run=False, cache=cache)
+            if r["status"] == "fail":
+                res["failing"].append({"id": e["id"], "where": rel_of(root, e), "why": r["why"]})
+    for path in lesson_paths(root, memory_dir):
+        rel = os.path.relpath(path, root).replace(os.sep, "/")
+        if rel in KIT_SHIPPED[:2] and not idx["kit_repo"]:
+            continue
+        for eid, line, body in _split_entries(_read(path) or ""):
+            m = re.search(r"(?mi)^check\s*:\s*(.+?)\s*$", body)
+            ent = {"id": eid, "check": m.group(1) if m else "", "_file": rel}
+            r = check_entry(root, ent, run=False, cache=cache)
+            if r["status"] == "unchecked":
+                res["unchecked"].append({"id": eid, "where": "%s:%d" % (rel, line), "since": r["since"], "summary": ""})
+            elif r["status"] == "fail":
+                res["failing"].append({"id": eid, "where": "%s:%d" % (rel, line), "why": r["why"]})
+    dead = res["dead"]
+    lp = ledger_path(memory_dir)
+    for path in [lp, archive_path(memory_dir)] + lesson_paths(root, memory_dir):
+        text = _read(path)
+        if text is None:
+            continue
+        rel = os.path.relpath(path, root).replace(os.sep, "/")
+        if rel in KIT_SHIPPED[:2] and not idx["kit_repo"]:
+            continue                           # the kit's lessons name the kit's repo: checked there
+        archived = path == archive_path(memory_dir)
+        for eid, line, body in _split_entries(text):
+            if archived and not re.search(r"^##[^\n]*\(\w+, closed\)", body):
+                continue                       # replaced rows are history; a closed one still claims its fix
+            for kind, name, why in dead_refs(idx, _without_quotes(body)):
+                dead.append({"where": "%s:%d" % (rel, line), "id": eid, "kind": kind, "name": name, "why": why})
+    for rel, spans_only in rule_sources(root, memory_dir):
+        text = _read(os.path.join(root, rel)) or ""
+        for kind, name, why in dead_refs(idx, text, spans_only=spans_only, kit_paths_only=not rel.endswith("workflow.md")):
+            n = next((i for i, l in enumerate(text.splitlines(), 1) if name.split("::")[-1] in l or name in l), 0)
+            dead.append({"where": "%s:%d" % (rel, n), "id": rel, "kind": kind, "name": name, "why": why})
+    return res
+
+
+def rel_of(root, e):
+    src = str(e.get("_file") or "")
+    return os.path.relpath(src, root).replace(os.sep, "/") if os.path.isabs(src) else src
+
+
+def sweep_lines(res):
+    """Every line of a sweep (the `lessons check` report)."""
+    out = ["CLOSED: %s (fixed in code: %s): %s" % (c["id"], c["by"], _flat(c["summary"])[:120]) for c in res["closed"]]
+    out += ["COME BACK: %s (archived as fixed, its check fails again: %s): %s" % (b["id"], b["why"], _flat(b["summary"])[:100])
+            for b in res["back"]]
+    out += ["%s: %s (%s): %s" % ("DEAD CHECK" if re.search(r"no longer|any more|is in no", f["why"]) else "CHECK FAILS",
+                                  f["id"], f["where"], f["why"]) for f in res.get("failing", [])]
+    out += ["DEAD NAME: %s (%s) names %s %s: %s" % (d["where"], d["id"], d["kind"], d["name"], d["why"]) for d in res["dead"]]
+    out += ["UNCHECKED: %s (%s) since %s: nothing runs it" % (u["id"], u["where"], u["since"]) for u in res["unchecked"]]
+    return out
+
+
+def _sweep_key(line):
+    return re.sub(r":\d+ \(", " (", line)          # a line number moving is not a change
+
+
+def sweep_report(root, res):
+    """SW3: only what changed since the last sweep (its lines are kept in .kit/run/memory-sweep.json): each line once;
+    a dead name fixed and broken again is said again."""
+    p = os.path.join(root, SWEEP_STATE)
+    try:
+        with open(p, encoding="utf-8") as fh:
+            seen = set(json.load(fh).get("seen") or [])
+    except (OSError, ValueError):
+        seen = set()
+    lines = sweep_lines(res)
+    keys = [_sweep_key(l) for l in lines]
+    new = [l for l, k in zip(lines, keys) if k not in seen]
+    try:
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p, "w", encoding="utf-8") as fh:
+            json.dump({"at": _now_iso(), "seen": sorted(set(keys))}, fh, indent=1)
+    except OSError:
+        pass
+    return new
 
 
 if __name__ == "__main__":       # EM1: `ledger.py run-check <spec>`, the command `kit.py ledger design` proves under a break
