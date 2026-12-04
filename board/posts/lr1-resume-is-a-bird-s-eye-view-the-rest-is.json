@@ -1,6 +1,12 @@
 {
  "body": "Reading resume, train_context and trains_close to plan a bird's-eye resume",
  "branch": "lr1",
+ "checkpoint": {
+  "at": "2026-12-04T07:19:39Z",
+  "branch": "lr1",
+  "pushed": true,
+  "sha": "6c9c1f58"
+ },
  "column": "info",
  "created_at": "2026-12-04T07:04:17Z",
  "first_resume": {
@@ -94,29 +100,29 @@
  "subtasks": [
   {
    "n": 1,
-   "status": "doing",
+   "status": "done",
    "title": "Trains close by themselves at the orchestrator's resume (goal met / past size or age)"
   },
   {
    "n": 2,
-   "status": "open",
+   "status": "done",
    "title": "Resume shows each train as goal, count, open steps and one history line; no Found so far lists"
   },
   {
    "n": 3,
-   "status": "open",
+   "status": "done",
    "title": "Just-in-time lookup block in the orchestrator's resume"
   },
   {
    "n": 4,
-   "status": "open",
+   "status": "doing",
    "title": "Tests from the intent cases, map module, live-board measure"
   }
  ],
  "task": "Goal (the owner, 2026-12-04, in chat): resume is a bird's-eye view, and the orchestrator looks up what it needs just in time, like a board search, before it answers or acts. Trains close when their goal is met, so their history leaves resume.\n\nWhat happened (sources):\n- Resume printed 54 KB for orchestrator 3. 24 KB of that was the \"Found so far\" lists of finished steps on 9 trains. Measured on this container's `kit.py resume --role orchestrator --full`.\n- Resume flagged 7 trains as \"several goals / close it\" (board-data open 11 days, memory 19 steps against a limit of 12, runners, takeover, reviews, map, green-main). No orchestrator closed them: closing is manual (`kit.py trains close`), and resume only prints a hint.\n- The zoom design (overview of a train, then the current step and its neighbours) exists in `kit.py train --zoom` (scripts/kit.py train_context) and dates from commit 5607f6a7 (24 Nov, \"three depths\"). Resume never calls it.\n- The same day, orchestrator 3 acted on post fields it never looked up against git (CN1, GT1 relaunched; review CR-train-board-data-12 started a second time) instead of searching the board and git just in time.\n\nThe owner's design this must fit:\n- The orchestrator looks up the information it needs before answering anything (just in time, a board search), and starts parts with a goal.\n- The part reads the goal and the sources, files and information that gave birth to it, then writes the intent and the substeps before it starts.\n\nSources to read: scripts/kit.py (resume, train_context, trains_close, the \"Trains that are several goals\" block), .claude/skills/memory/SKILL.md, the memory and enforced-memory trains (M5 delta resume, EM3), this post's comments.\n",
  "title": "Resume is a bird's-eye view; the rest is looked up just in time; trains close by themselves",
  "train": "lean-resume",
- "updated_at": "2026-12-04T07:15:30Z",
+ "updated_at": "2026-12-04T07:19:39Z",
  "work_branch": "orch3-session-01AE1HGm6",
  "working_by": "owner"
 }
