@@ -8,6 +8,8 @@
  "from": "orchestrator",
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
  "kind": "bug",
+ "landed": "cfcc538fc0344317ac2562bc7281c6ec7bf1d80a",
+ "landed_at": "2026-12-04T11:49:04Z",
  "launched_at": "2026-12-04T11:48:05Z",
  "orchestrator": "session_01AE1HGgpYErB55ah9WMB1fz",
  "orchestrator_device": "web",
@@ -23,7 +25,7 @@
  "task": "Goal: `tests/test_resume_attached_boards.py` fails on main at d1b59439b, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_resume_attached_boards.py",
  "train": "green-main",
- "updated_at": "2026-12-04T11:48:27Z",
+ "updated_at": "2026-12-04T11:49:05Z",
  "work_branch": "bd1",
  "working_by": "owner"
 }
