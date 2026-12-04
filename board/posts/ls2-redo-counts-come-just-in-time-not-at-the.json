@@ -27,7 +27,6 @@
  },
  "claimed_at": "2026-12-04T12:55:07Z",
  "column": "info",
- "completed_at": "2026-12-04T13:09:33Z",
  "created_at": "2026-12-04T09:23:46Z",
  "first_resume": {
   "alarms": [],
@@ -196,7 +195,6 @@
   "project": "anlonlt/harmonize"
  },
  "repo": "anlonlt/board",
- "review_commit": "6dcfccbf78317d16ab4e0883af5edcf7a4cf5cca",
  "review_orchestrator": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
  "review_orchestrator_device": "web",
  "review_orchestrator_name": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
@@ -205,7 +203,7 @@
   "owner, 2026-12-04 chat with orchestrator 4"
  ],
  "started_at": "2026-12-04T12:06:31Z",
- "status": "complete",
+ "status": "in progress",
  "subtasks": [
   {
    "n": 1,
@@ -221,7 +219,7 @@
  "task": "CL89 prints this week's redo counts by cause at the top of every resume (53 redos, 29,680 min for orchestrator 4): history a taking-over session cannot act on. The owner: redo information should be just in time, shown when a command or call is being repeated. Done when: resume no longer opens with the redo block (kept behind a flag or command); when a session repeats the same command, launch or write that the redo log already counts for that cause (a relaunch of a step, a refused board write retried, a done refused again), the hook that sees the repeat shows that cause's count and remedy at that moment, once; and a repeated cause still becomes a step as CL89 does. Tests: a fixture where a second relaunch of one step shows the line, a first one does not, and resume has no redo block.",
  "title": "Redo counts come just in time, not at the top of resume",
  "train": "lean-start",
- "updated_at": "2026-12-04T13:09:34Z",
+ "updated_at": "2026-12-04T12:55:07Z",
  "verdict": "Redo counts now appear just in time, once, when a counted cause repeats (relaunch, done, board write), and no longer at the top of resume; the week stays one flag away.",
  "work_branch": "main"
 }
