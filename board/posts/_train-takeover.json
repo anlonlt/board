@@ -1,13 +1,10 @@
 {
- "closed_at": "2026-12-04T07:16:44Z",
- "closed_by": "resume",
  "column": "info",
  "created_at": "2026-11-26T10:04:07Z",
  "from": "orchestrator",
  "goal": "A session that stops (limit, crash, reset) is continued from where it stopped, never redone",
  "kind": "train",
- "status": "closed",
+ "status": "open",
  "title": "Train takeover",
- "train": "takeover",
- "why_closed": "by itself: several goals: open 11 days (at most 4); its 2 open steps stay, a new goal starts its own train"
+ "train": "takeover"
 }
