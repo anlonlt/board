@@ -361,6 +361,36 @@ class I8GoalTestAfterLanding(unittest.TestCase):
                 found = kit.goal_tests(it, str(root), since="2026-12-02T00:30:00Z")
             self.assertEqual(found, {"I8": [("tests/test_step.py", "G.test_I8_real")]})
 
+    def test_a_step_half_merged_mid_step_still_finds_its_earlier_goal_test(self):
+        """BW1, 2026-12-04: end_session merged the step's first half into the trunk; the step went on with a new test file;
+        its merge-base moved to that merge, and the goal-test saw only the new file (its I6 test was 'not found')."""
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "tests").mkdir()
+            (root / "a.py").write_text("x = 1\n")
+            git(root, "init", "-q", "-b", "main")
+            g = ["-c", "user.email=t@t", "-c", "user.name=t"]
+
+            def commit(msg, when):
+                git(root, *g, "add", "-A")
+                subprocess.run(["git", "-C", str(root)] + g + ["commit", "-q", "-m", msg, "--date", when], check=True,
+                               env=dict(os.environ, GIT_COMMITTER_DATE=when))
+            commit("start", "2026-12-01T00:00:00Z")
+            git(root, "checkout", "-q", "-b", "step")
+            (root / "tests" / "test_first.py").write_text(
+                "import unittest\n\n\nclass G(unittest.TestCase):\n    def test_I8_real(self):\n        pass\n")
+            commit("first half", "2026-12-02T01:00:00Z")
+            git(root, "checkout", "-q", "main")
+            git(root, *g, "merge", "-q", "--ff-only", "step")                   # end_session lands the first half
+            git(root, "checkout", "-q", "step")
+            (root / "tests" / "test_second.py").write_text(
+                "import unittest\n\n\nclass H(unittest.TestCase):\n    def test_I9_more(self):\n        pass\n")
+            commit("second half", "2026-12-02T02:00:00Z")
+            it = {"cases": [{"id": "I8", "goal": True, "text": "his goal"}]}
+            with mock.patch.object(kit, "_intent_cases", return_value=it["cases"]):
+                found = kit.goal_tests(it, str(root), since="2026-12-02T00:30:00Z", branch="step")
+            self.assertEqual(found, {"I8": [("tests/test_first.py", "G.test_I8_real")]})
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -6782,6 +6782,11 @@ def _goal_base(root, since=None, branch=""):
         and _git_run("rev-parse", "--abbrev-ref", "HEAD", cwd=root).stdout.strip() != branch
         for r in ("origin/" + branch, branch))
     if base and base != head and not merged:
+        # BW1 (2026-12-04): end_session merged the step's first half into the trunk mid-step; its merge-base moved to that
+        # merge and hid the step's earlier test files (its I6 goal test went unseen); its start, when older, is its base
+        sb = _since_base(root, since) if since else None
+        if sb and sb != base and _git_run("merge-base", "--is-ancestor", sb, base, cwd=root).returncode == 0:
+            return sb
         return base
     if not base:
         return None
