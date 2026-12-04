@@ -11,6 +11,59 @@
   "bytes": 14222
  },
  "from": "orchestrator",
+ "intent": {
+  "at": "2026-12-04T11:07:14Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the agy resume test passes when the suite runs inside a Claude Code web session (CLAUDE_CODE_REMOTE and its session id set), the way the orchestrator's trunk run sees it"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "it passes inside a Claude Code CLI session too (CLAUDECODE=1 and a `claude` parent process)"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the suite's Claude-mode tests still see the Claude task-list line (TaskCreate) on such a host, so the fix forces no platform by accident"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": "that is the kit's ranking of runtime markers, pinned on purpose by tests/test_platform_matrix.py; this step only repairs the test",
+    "outside": true,
+    "text": "a real agy session started from inside a Claude CLI shell (CLAUDECODE leaked into agy) is still read as cli by the kit"
+   },
+   {
+    "goal": true,
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the suite is green alone on this repo's trunk, in this real Claude Code web container, and with the suites the fix touches Tests named test_I1_... and test_stress_I1_... run by the check."
+   }
+  ],
+  "found": [
+   "the goal came from the orchestrator's trunk run (CL85): the suite reran alone was red at 2014679a and 08dffbc7; reproduced here in 0.5 s, 1 of 5 tests red (test_agy_keeps_its_line_and_names_the_board), the agy line missing",
+   "the cause is the test, not the code: it sets KIT_CLI=agy, but _runtime_label checks CLAUDE_CODE_REMOTE and CLAUDECODE first (pinned on purpose by tests/test_platform_matrix.py: \"CLAUDECODE wins over agy ancestor\"), so in any Claude Code session the test resumed as web; it was green only on a host with no Claude markers. The commit that turned it red is not findable: history before b775a900 is one squashed import of scripts/kit.py",
+   "a reviewer would ask whether other suites force a platform the same way: tests/test_platform_matrix.py already clears every marker (PLATFORM_ENV_VARS); the other KIT_CLI users are not red on the trunk run, so not touched here"
+  ],
+  "goal": "\"Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it.\"",
+  "real": "this repo's trunk, run in this Claude Code web container (the very host where it was red)",
+  "rules": [
+   "AGENTS.md: run the affected suites before committing, and all of them with --all before a push or merge",
+   "prompt step 0 / CL85: never skip, disable or delete the test to get green; no un-rowed platform check (none added: the fix is test-only)"
+  ],
+  "updated_at": "2026-12-04T11:07:14Z"
+ },
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
  "kind": "bug",
  "landed": "9d67b934ae60a26c6a6a34a03b5dce020962af20",
@@ -31,7 +84,7 @@
  "task": "Goal: `tests/test_resume_attached_boards.py` fails on main at 2014679a, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_resume_attached_boards.py",
  "train": "green-main",
- "updated_at": "2026-12-04T11:06:17Z",
+ "updated_at": "2026-12-04T11:07:21Z",
  "work_branch": "main",
  "working_by": "owner"
 }
