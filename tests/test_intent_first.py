@@ -135,7 +135,8 @@ class Templates(unittest.TestCase):
     def test_reflect_every_part_template_asks_reflection_before_the_intent(self):
         """The owner, 2026-12-04: a part reflects (where the goal came from, measure, a reviewer's questions) before it
         writes the intent, on every platform, and the reflection comes before the intent step."""
-        for rel in ("kit/part.template.md", "kit/claude/part.template.md", "kit/claude-cli/part.template.md", ".kit/part.md"):
+        for rel in ("kit/part.template.md", "kit/claude/part.template.md", "kit/claude-cli/part.template.md", ".kit/part.md",
+                    ".kit/claude-cli/part.md"):
             with open(os.path.join(ROOT, rel), encoding="utf-8") as fh:
                 t = fh.read()
             self.assertIn("Reflect before you write the intent", t, rel)
