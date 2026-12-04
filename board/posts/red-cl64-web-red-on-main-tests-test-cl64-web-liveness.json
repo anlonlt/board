@@ -39,7 +39,7 @@
  },
  "from": "orchestrator",
  "handoff": "- Orchestrator: land it. Liveness by heartbeat is `heartbeat_fresh` in the kit; never test a minutes count with `or` (0 is falsy).",
- "heartbeat": "2026-12-04T13:38:07Z",
+ "heartbeat": "2026-12-04T13:38:36Z",
  "held": {
   "at": "2026-12-04T13:05:00Z",
   "by": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
@@ -133,10 +133,22 @@
  "session_id": "session_01AE1HGgabq8g5LVNjwRxFzG",
  "started_at": "2026-12-04T13:16:07Z",
  "status": "in progress",
+ "subtasks": [
+  {
+   "n": 1,
+   "status": "doing",
+   "title": "Fix ready and green (--all: 142 passed, 0 failed; 4 red on main, each its own step). To land: the pushed branch sits on "
+  },
+  {
+   "n": 2,
+   "status": "doing",
+   "title": "Land: take only the 4 changed files from origin/red-cl64-web-liveness onto main (its old base carries orch6 commits; a c"
+  }
+ ],
  "task": "Goal: `tests/test_cl64_web_liveness.py` fails on main at c939b9b96, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_cl64_web_liveness.py",
  "train": "green-main",
- "updated_at": "2026-12-04T13:38:07Z",
+ "updated_at": "2026-12-04T13:38:37Z",
  "verdict": "Green on main again: a part that wrote 0 minutes ago now counts as alive everywhere, and the test checks only the steps resume actually shows.",
  "work_branch": "main",
  "working_by": "owner"
