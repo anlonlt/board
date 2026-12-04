@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T12:52:01Z",
+ "created_at": "2026-12-04T12:55:51Z",
  "rows": [
   {
    "at": 14,
@@ -259,7 +259,8 @@
     "The orchestrator cannot end a turn with a start-now step not launched or held",
     "The local orchestrator leads, CLI included: the lease is claimed and renewed by resume,...",
     "Resume sees whether a web part is alive: never 'stalled' from an empty local list",
-    "Two orchestrators each keep their address: a takeover never replaces the other one's"
+    "Two orchestrators each keep their address: a takeover never replaces the other one's",
+    "A hand-over moves the outgoing orchestrator's parts to its successor"
    ],
    "train": "P-takeover"
   },
@@ -464,5 +465,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-04T12:52:01Z"
+ "updated_at": "2026-12-04T12:55:51Z"
 }
