@@ -166,6 +166,12 @@
    "cause": "it has no `measured:` or `signal:` comment beside it, or the source names no data and no number, or says guess/picked/TBD",
    "guard": "test:tests/test_ms1_measured_limits.py::I8Goal.test_I8_goal_every_named_limit_and_config_number_of_the_kit_has_a_source",
    "by": "ms1-every-number-in-the-kit-names-its-measur"
+  },
+  {
+   "symptom": "tests/test_cl61_forks_fold.py fails (KeyError handover_rules) after a comment is added to kit/hooks/kit_pre_compact.py",
+   "cause": "kit/forks.py's _said_by_kit drops a fork's rule when 80% of its words appear anywhere in the kit hook's source, comments included: a new comment word ('past') swallowed the fork's 'the clerk never re-arms its listener past 80k.'",
+   "guard": "test:tests/test_cl61_forks_fold.py::FoldAtUpdate.test_doctor_flags_the_shadow_then_update_folds_it",
+   "by": "ms1-every-number-in-the-kit-names-its-measur"
   }
  ],
  "known_false": []

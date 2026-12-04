@@ -341,10 +341,10 @@ def main():
 
     cfg = config(data)
     k = cfg.get("kit") or {}
-    # measured: 2026-12-04, orchestrator context peaks p50 406k, max 576k, 13 of 15 past 380k; the clerk's prompt is
+    # measured: 2026-12-04, orchestrator context peaks p50 406k, max 576k, 13 of 15 above 380k; the clerk's prompt is
     # 1k and review sessions peak p50 164k (usage ledger; measure_limits.py context)
     orch_limit_k = int((k.get("orchestrator") or {}).get("context_limit_k", 380))
-    # measured: 2026-12-04, orchestrator context peaks p50 406k, max 576k, 13 of 15 past 380k; the clerk's prompt is
+    # measured: 2026-12-04, orchestrator context peaks p50 406k, max 576k, 13 of 15 above 380k; the clerk's prompt is
     # 1k and review sessions peak p50 164k (usage ledger; measure_limits.py context)
     clerk_limit_k = int((k.get("clerk") or {}).get("context_limit_k", 80))
     limit_k = orch_limit_k if role == "orchestrator" else clerk_limit_k
