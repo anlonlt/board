@@ -1591,9 +1591,12 @@ SAYS_FIX = re.compile(r"(?i)^(?:fix(?:es|ed)?\b|[\w-]+\s*:\s*fix(?:es|ed)?\b|.*\
 
 
 def kind_key(kind):
-    """The theme a kind is counted under: lower case, single spaces, no trailing s ('platform leaks' = 'platform leak')."""
-    k = re.sub(r"\s+", " ", str(kind or "").strip().lower()).strip(" .:;")
-    return re.sub(r"(?<=[a-z]{3})s$", "", k)
+    """The theme a kind is counted under, one spelling per theme (SW1: the rule kit.py's theme_norm had, so a refusal and
+    the ledger count one theme the same way): lower case, hyphens and underscores as spaces, single spaces, each word's
+    plural dropped ('platform leaks' = 'platform leak', 'Stale-board-copies' = 'stale board copy')."""
+    words = re.sub(r"[\s_-]+", " ", str(kind or "").strip().lower()).strip(" .:;").split()
+    return " ".join(re.sub(r"ies$", "y", re.sub(r"ie$", "y", w)) if len(w) > 4 else w for w in
+                    (re.sub(r"(?<=[a-z]{3})s$", "", w) for w in words))
 
 
 def record_fix(memory_dir, kind, summary, source, quote="", scope="project"):
@@ -1995,7 +1998,7 @@ def alarm_lines(memory_dir, kit_root=None, steps=None, now=None, root=None):
                         % (r["quotes"][-1][:140], r["ids"][0], r["theme"]))
     for k in fix_kinds(memory_dir, kit_root=kit_root, steps=steps, now=now, root=root):
         if k["raised"]:
-            first.append("- Fixed %d times, one kind of bug: %s (%s): plan a design step, not a fourth patch: `kit.py ledger design \"%s\" --train <train>`."
+            first.append("- Fixed %d times, one kind of bug: %s (%s): plan a design step, not a fourth patch: `kit.py ledger design \"%s\" --post <step>` (D6: the step whose work it is)."
                          % (k["count"], k["kind"], ", ".join(k["sources"])[:200], k["kind"]))
     for d in decisions(memory_dir, kit_root=kit_root):
         if not d["check"] and not d.get("design"):

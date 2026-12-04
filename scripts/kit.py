@@ -5468,10 +5468,12 @@ def theme_checked(led, mdir, kind):
 
 
 def theme_norm(theme):
-    """One spelling per theme: 'Stale-board-copies', 'stale board copie' and 'stale board copy' are one theme."""
-    words = re.sub(r"[\s_-]+", " ", str(theme or "").strip().lower()).strip(" .:;").split()
-    return " ".join(re.sub(r"ies$", "y", re.sub(r"ie$", "y", w)) if len(w) > 4 else w for w in
-                    (re.sub(r"(?<=[a-z]{3})s$", "", w) for w in words))
+    """One spelling per theme: 'Stale-board-copies', 'stale board copie' and 'stale board copy' are one theme. SW1: the
+    rule is the ledger's kind_key (one place), so a refusal and the ledger's own counts agree."""
+    led = _load_ledger_mod()
+    if led is not None and hasattr(led, "kind_key"):
+        return led.kind_key(theme)
+    return re.sub(r"\s+", " ", str(theme or "").strip().lower()).strip(" .:;")
 
 
 def record_refusal(pid, text, kind=None, root=None):
@@ -10138,6 +10140,19 @@ def landed_on_trunk(br, seen):
     return sha, newer
 
 
+def ready_label(p):
+    """SW1: what a step that may land is, said as it is: reviewed only when a review said `continue`; else complete, with
+    why no review held it (not a milestone step under kit.review.auto milestone, or reviews off)."""
+    if str(p.get("review") or "").lower() == "continue":
+        return "reviewed (continue)"
+    if review_mode() == "off":
+        return "complete (reviews are off)"
+    return "complete (not a milestone step: no review of its own)" if not _step_needs_review(p) else "complete"
+
+
+LAND_HEADING = "Work not on the trunk yet (it lands once its step is complete; a milestone step after its review)"
+
+
 def land_lines(posts, train=None, skip=None):
     """The steps whose work is not on the trunk yet, for a session that would build on it or has to land it."""
     out = []
@@ -10151,7 +10166,7 @@ def land_lines(posts, train=None, skip=None):
         if s["landed"] or s["post"] == skip or not (s["held"] or s["ready"]) or (train and _norm_train(posts[s["post"]].get("train")) != _norm_train(train)):
             continue
         out.append("- %s (`%s`) on branch `%s`: %s" % (s["part"], s["post"], s["branch"], s["why"] if s["held"] else
-                                                      "reviewed: `python3 -I .kit/kit.py land %s`" % s["post"]))
+                                                      "%s: `python3 -I .kit/kit.py land %s`" % (ready_label(posts[s["post"]]), s["post"])))
     return out
 
 
@@ -10962,7 +10977,7 @@ COMMANDS = [
     ("setup", "kit_import.py / step0_scan.py", "a person's state from their chats / a project's step 0 profile"),
     ("measure", "kit.py usage compare --before <kit commit|date> --after <...> [--role part|orchestrator|clerk|review]", "tokens, cost, turns, tool calls, board bytes per role, median and total with n, before vs after a kit change (CL37)"),
     ("measure", "kit.py usage show --commands [--role R] [--transcripts GLOB] / compare ... --commands", "cost per command: each result's size and its carry (tokens x calls after it, cache read price), top commands per role, runs of commands repeated in 3+ sessions as script candidates (M6)"),
-    ("measure", "kit.py redo show [--days N] | refused|passed --cmd done|sync|push --post P [--why W] | relaunch --post P --why W", "CL89: the redo log, written by the kit itself (done, artifact sync, pre-push, launch --continue): whose fault, minutes, tokens; a cause twice becomes a step"),
+    ("measure", "kit.py redo show [--days N] | refused|passed --cmd done --post P [--why W] | relaunch --post P --why W", "CL89: the redo log, written by the kit itself (done, launch --continue; its sync and push rows are from before CL91 and the pre-push hook's end): whose fault, minutes, tokens; a cause twice becomes a step"),
     ("measure", "kit.py usage record|show|push|import-ccr", "one session's usage row from its transcript (the Stop/SessionEnd hook does it, no model call) / the rows / onto the ledger branch kit-usage / rows from saved get_session records"),
     ("read the code", "kit.py map [<domain> ...] [--check [<domain> ...]]", "MAP6, the way into the code: the map is domain modules (.board/map/modules/<domain>.json: entries, the owner's request -> the anchors to read; pipes; traps; claims not to cite), every anchor a name resolved live to its file and line, the whole map rendered on demand (never committed); --check fails only when an anchor names what is no longer there; done checks the modules a step touched"),
     ("read the code", "kit.py map --build [--root DIR] [--out DIR] [--config F] | --check-external | flow <file|thing|route> [--to T]", "the generated map of any project (M1): overview, a card per area, joins.md (UI fields sent vs schema accepted: dropped fields, write routes with no CSRF/auth, uncalled handlers, never-read fields), map.json; `map flow` walks its links from one point, each check run live, the first failing link named as the leak"),
@@ -11085,8 +11100,8 @@ def _attached_ids():
 
 def _attached_boards():
     """The boards attached to this one: [{id, name, github, clone, posts, comments, source}]. Which boards: the
-    config's portfolio and the Artifact's kit_repos/_index (when `artifact pull` or an ArtifactData list saved it in
-    the local copy's in/ folder). Their posts and comments: the board's clone (its local board, else its board-mirror
+    config's portfolio and the Artifact's kit_repos/_index (when an ArtifactData read saved it in the local copy's in/
+    folder, CL91). Their posts and comments: the board's clone (its local board, else its board-mirror
     branch), with what the Artifact holds under repos/<id>/ laid over it (comments written on the page land there)."""
     boards = _attached_rows()
     in_dir = os.path.join(_art_dir(), "in")
@@ -11096,7 +11111,9 @@ def _attached_boards():
         cands = [b.get("path"), os.path.join(up, gh_name) if gh_name else None, os.path.join(up, b["name"]), os.path.join(up, b["id"])]
         b["clone"] = next((os.path.abspath(c) for c in cands if c and os.path.isdir(os.path.join(c, ".git"))
                            and os.path.abspath(c) != ROOT), None)
-        store = os.path.join(ROOT, ".kit", "attached", b["id"])     # CL32: what `artifact load` put here, no clone
+        # CL32's store of a board with no clone here: only `artifact load` wrote it, and CL91 removed that command;
+        # nothing writes it since (SW1), so it is read when an older container left one, never expected
+        store = os.path.join(ROOT, ".kit", "attached", b["id"])
         b["store"] = store if os.path.isfile(os.path.join(store, ".kit", "board_data", "board.db")) else None
         docs = _read_mirror_board(b["clone"]) if b["clone"] else {"posts": {}, "comments": {}}
         sources = ["its clone %s" % b["clone"]] if b["clone"] and (docs["posts"] or docs["comments"]) else []
@@ -11313,7 +11330,7 @@ def _resume_snapshot(posts, comments, alive=None):
 # memory_line (reports, not something to act on), split/start/inherit lines (from posts and comments: covered).
 RESUME_SECTIONS = (("red_main", "Red on main (fix these first: every part meets them)"),
                    ("web_env", "Web environment (several repos)"),
-                   ("land", "Work not on the trunk yet (it lands after its review)"),
+                   ("land", LAND_HEADING),
                    ("unreached", "Parts that could not reach their orchestrator (to claim)"),
                    ("promised", "Steps you said you would add, not on the board"),
                    ("git_copy", "The record is git, and it is behind"))
@@ -13287,7 +13304,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
             out += ["", "## Web environment (several repos)", txt]
         nl = land_lines(posts)
         if nl:
-            out += ["", "## Work not on the trunk yet (it lands after its review)"] + nl
+            out += ["", "## " + LAND_HEADING] + nl
         gl = git_copy_lines(m, db_path)
         if gl:
             out += ["", "## The record is git, and it is behind"] + ["- " + x for x in gl]
@@ -13415,7 +13432,8 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
                 out.append("- Real project: %s. A change to %s gets a dry run on %s in a local clone (never push), "
                            "written in your post's `real_project`." % (touched, "/".join(REAL_PROJECT_AREAS), cnames))
         if lands_after_review():
-            out += ["", "## When you are done", "- your branch reaches the trunk after its review: `end_session.py` pushes it, never onto the trunk"]
+            out += ["", "## When you are done", "- your branch reaches the trunk once your step is complete (a milestone step: "
+                    "after its review says `continue`): `end_session.py` pushes it, never onto the trunk"]
     elif role == "clerk":
         od = posts.get("_orchestrator") or {}
         orch = od.get("session_id") or "(none on _orchestrator)"
@@ -13973,7 +13991,8 @@ def main(argv=None):
     s.add_argument("post"); s.add_argument("--why", default=""); s.add_argument("--release", action="store_true")
     s.add_argument("--board-url", default=None); s.add_argument("--token", default=None)
     s = sp.add_parser("redo", help="CL89: the redo log: show the rows by cause / refused|passed a command for a step (the "
-                      "kit calls these itself: done, artifact sync, the pre-push hook) / relaunch / raise: hand each cause hit twice with no step on the board / reclassify: rows filed under an old kind")
+                      "kit calls these itself: done, launch --continue; `sync` and `push` rows are older: CL91 removed artifact sync and the "
+                      "pre-push hook refuses nothing since 854a059d) / relaunch / raise: hand each cause hit twice with no step on the board / reclassify: rows filed under an old kind")
     s.add_argument("action", choices=["show", "refused", "passed", "relaunch", "raise", "reclassify"]); s.add_argument("--post", default="")
     s.add_argument("--cmd", dest="redo_cmd", default="done", choices=["done", "sync", "push"]); s.add_argument("--why", default="")
     s.add_argument("--days", type=int, default=7); s.add_argument("--db", default=None); s.add_argument("--json", action="store_true")

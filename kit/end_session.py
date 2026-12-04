@@ -80,8 +80,9 @@ def push(*a):
 
 
 def waits_for_review(branch):
-    """The step whose work this branch is, when it lands only after its review; None: land now. A board that cannot be
-    read holds the branch of a part (its work is on origin either way), never anyone else's."""
+    """(step, why): the step whose work this branch is, while it is held (not complete yet, a milestone step's review
+    not `continue`, a real-project run pending: `why` says which); None: land now. A board that cannot be read holds the
+    branch of a part (its work is on origin either way), never anyone else's. SW1: the reason is the real one."""
     kit = os.path.join(ROOT, ".kit", "kit.py")
     if not os.path.isfile(kit) or not os.path.isfile(os.path.join(ROOT, ".kit", "landing.py")):
         return None
@@ -94,11 +95,11 @@ def waits_for_review(branch):
             why = json.loads(r.stdout).get("error") or ""
         except Exception:  # noqa: BLE001
             why = why or str(e)
-        held = "its step" if os.environ.get("KIT_ROLE") == "part" else None
-        print("end-session: cannot tell whether %s waits for a review (%s): %s" % (
+        held = ("its step", "the board cannot be read here") if os.environ.get("KIT_ROLE") == "part" else None
+        print("end-session: cannot tell whether %s is held (%s): %s" % (
             branch, why or e, "held, as a part's branch is" if held else "it lands; `kit.py land` holds none it cannot read"))
         return held
-    return next((s["post"] for s in got if s["held"]), None)
+    return next(((s["post"], s.get("why") or "held") for s in got if s["held"]), None)
 
 
 def release_lease():
@@ -165,7 +166,8 @@ def main(argv=None):
         print("end-session: %s pushed (%s)" % (branch, git("rev-parse", "--short", "HEAD").stdout.strip()))
         held = None if branch_only else waits_for_review(branch)
         if held:
-            print("end-session: %s waits for the review of %s: it lands on %s by itself after it (`kit.py land %s`)" % (branch, held, trunk, held))
+            print("end-session: %s is not on %s yet: %s is held: %s. It lands once that is resolved (`kit.py land %s`)"
+                  % (branch, trunk, held[0], held[1], held[0]))
             return 0
         if branch_only:
             print("end-session: the trunk is not moved (--branch-only, or no standing permission: kit.trunk_push)")
