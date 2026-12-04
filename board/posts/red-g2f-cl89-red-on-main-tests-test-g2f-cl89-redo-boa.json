@@ -56,10 +56,17 @@
     "text": "origin/main's real redo log: every cause hit twice has its step on the board (the CL89 goal test on the real log works)"
    }
   ],
-  "found": [],
+  "found": [
+   "the goal test reads origin/main's redo log: 71 rows, 14 causes hit twice, 13 handed; the one left, \"its own: loop: refused again\" x2, both rows from LG1's loop reports (2026-12-04 11:58 and 12:01)",
+   "the cause: `kit.py loop` (loop_report) writes its redo row but never runs redo_raise, unlike redo_passed and redo_relaunch; any loop kind seen twice stays unhanded, not only this one",
+   "a reviewer would ask that the raise never blocks the loop report itself (a part stopped by a loop must still get its line for the orchestrator), and that the same row is not raised twice"
+  ],
   "goal": "\"Isn't that literally a fucking failure if a session needs to redo stuff and waste tokens\": every redo logged with its cause, a cause seen twice becomes a step",
   "real": "this repo's .board/memory/redo on main and the board copy (.kit/board_data/board.db)",
-  "rules": [],
+  "rules": [
+   "AGENTS.md: run the affected suites before committing and all with --all before a push or merge, 0 failed",
+   "AGENTS.md: never overwrite a non-empty _dashboard with placeholder rows (untouched here)"
+  ],
   "updated_at": "2026-12-04T12:30:15Z"
  },
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
@@ -92,6 +99,6 @@
  "task": "Goal: `tests/test_g2f_cl89_redo_board.py` fails on main at 965db236e, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_g2f_cl89_redo_board.py",
  "train": "green-main",
- "updated_at": "2026-12-04T12:30:15Z",
+ "updated_at": "2026-12-04T12:30:23Z",
  "work_branch": "em5"
 }
