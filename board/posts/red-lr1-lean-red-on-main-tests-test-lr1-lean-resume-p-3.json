@@ -5,9 +5,16 @@
  "created_at": "2026-12-04T12:32:28Z",
  "damage": "tests/test_lr1_lean_resume.py is red on main (found by a test run, CL85)",
  "differs": "RED-LR1-LEAN-RESUME-3: builds on RED-LR1-LEAN-RESUME, which trimmed resume to 19,089 bytes; differs: the board grew again to 21,194 the same day, so trimming once is not a fix: resume's size must stop growing with the number of steps and trains (cap each section, the rest behind a command), never raise the limit",
+ "first_resume": {
+  "alarms": [],
+  "at": "2026-12-04T12:34:14Z",
+  "bytes": 14398
+ },
  "from": "orchestrator",
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
  "kind": "bug",
+ "landed": "3130af740e3e388c4cc8bf03172daef700188e89",
+ "landed_at": "2026-12-04T12:34:13Z",
  "launched_at": "2026-12-04T12:33:33Z",
  "orchestrator": "session_01AE1HGm1uiR5tpEh1Di5UmY",
  "orchestrator_device": "web",
@@ -22,6 +29,6 @@
  "task": "Goal: `tests/test_lr1_lean_resume.py` fails on main at 072fb69c4, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_lr1_lean_resume.py",
  "train": "green-main",
- "updated_at": "2026-12-04T12:33:43Z",
+ "updated_at": "2026-12-04T12:34:14Z",
  "working_by": "owner"
 }
