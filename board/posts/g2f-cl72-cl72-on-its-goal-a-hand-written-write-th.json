@@ -100,6 +100,9 @@
  "review": "continue",
  "review_commit": "91d3e7d50a0c0976f91e6b2e0bb7898ed6cd39cd",
  "review_id": "CR-train-board-data-12-g2f",
+ "review_orchestrator": "session_01AE1HGm6LcsAkcpmTQviMy6",
+ "review_orchestrator_device": "web",
+ "review_orchestrator_name": "session_01AE1HGm6LcsAkcpmTQviMy6",
  "runner": "claude-web",
  "session_id": "session_01AE1HGkqwgbYEu3EL4SgZ7R",
  "started_at": "2026-12-01T22:02:03Z",
@@ -107,7 +110,7 @@
  "task": "G2 goal test (scripts/review/g2_goal_tests.py): CL72 does not meet its goal on real data.\n\nGoal: \"No session may do anything by hand\" (narrowed by CL91, the owner's design, to one read rule and each session writing its own post)\nTest: the guard, fed this session's real calls, a raw board list, and a hand-made 'complete' on another session's post\nData: 3 of 3 kit-printed calls of this session pass; a raw whole-board list refused; a hand-written 'complete' on another session's post (cl11) PASSES\nVerdict: partly\n\nFix: a hand-written write that completes another session's step passes the guard (a subagent is refused the same write). Done when `python3 scripts/review/g2_goal_tests.py` says works for CL72.",
  "title": "CL72 on its goal: a hand-written write that completes another session's step passes the guard (a subagent is",
  "train": "board-data",
- "updated_at": "2026-12-04T01:36:06Z",
+ "updated_at": "2026-12-04T06:36:06Z",
  "verdict": "Fixed: G2's own test on this container's real board now says works for CL72: this session's 3 kit-printed calls pass, a raw board list is refused, and a hand-written 'complete' on another session's post (cl11) is refused.",
  "work_branch": "g2",
  "working_by": "owner"
