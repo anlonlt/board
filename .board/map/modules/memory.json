@@ -65,10 +65,13 @@
    "was": "rule:ledger-one-entry-per-theme"
   },
   {
-   "ask": "D6 (the owner, 2026-12-01): a redo cause seen twice is handed to the step that hit it as a piece on its post, never a new step; `kit.py ledger design` needs --post",
+   "ask": "D6 (the owner, 2026-12-01): a redo cause seen twice is handed to the step that hit it as a piece on its post, never a new step; `kit.py ledger design` needs --post; a loop reported twice (`kit.py loop`) counts the same, its row keeping its loop kind (RED-G2F-CL89)",
    "read": [
     "text:scripts/kit.py::REFUSED (D6)",
-    "test:tests/test_em2_ledger_checks.py"
+    "test:tests/test_em2_ledger_checks.py",
+    "scripts/kit.py::loop_report",
+    "scripts/kit.py::redo_raise",
+    "test:tests/test_red_g2f_cl89_loop_raise.py"
    ],
    "by": "em2-the-ledger-s-backlog-becomes-checks-dupl",
    "was": "rule:d6-no-new-step"
@@ -83,16 +86,6 @@
     "test:tests/test_em5_one_rule_per_topic.py::test_I3_an_enforced_lesson_prints_only_in_the_count"
    ],
    "by": "map6-the-map-is-one-whole-made-of-domain-modu"
-  },
-  {
-   "ask": "CL89 / RED-G2F-CL89: a loop reported twice for one cause (`kit.py loop`) is handed to its step like any redo; a loop row keeps its own kind",
-   "read": [
-    "scripts/kit.py::loop_report",
-    "scripts/kit.py::redo_raise",
-    "scripts/kit.py::redo_classify",
-    "test:tests/test_red_g2f_cl89_loop_raise.py"
-   ],
-   "by": "red-g2f-cl89-red-on-main-tests-test-g2f-cl89-redo-boa"
   }
  ],
  "pipes": [
@@ -163,12 +156,6 @@
    "check": "text:tests/test_em2_ledger_checks.py::REFUSED (D6)"
   }
  ],
- "traps": [
-  {
-   "symptom": "the CL89 goal test says 'does not': a 'loop: ...' cause hit twice has no step on the board",
-   "cause": "loop_report wrote its redo row without running redo_raise, and redo_classify renamed a loop row's kind from its why",
-   "guard": "test:tests/test_red_g2f_cl89_loop_raise.py::test_I1_a_loop_reported_twice_is_handed_to_its_step"
-  }
- ],
+ "traps": [],
  "known_false": []
 }
