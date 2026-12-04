@@ -18,7 +18,8 @@
   ".kit/hooks/kit_board_up.py",
   "tests/test_bw1_board_up.py",
   "kit/claude/kit_artifact_sync.py",
-  ".kit/kit_artifact_sync.py"
+  ".kit/kit_artifact_sync.py",
+  "tests/test_of1_orchestrator_writes.py"
  ],
  "entries": [
   {
@@ -88,6 +89,30 @@
     "test:tests/test_sw1_switches.py"
    ],
    "by": "sw1-switched-behaviours-reach-every-text-hoo"
+  },
+  {
+   "ask": "OF1: the orchestrator's own fields on a part's post (loop decision, claim, hold, hand-over) are never refused for a stale version: one fresh read, then an update of only those fields pinned to it",
+   "read": [
+    "scripts/kit.py::artifact_fields",
+    "scripts/kit.py::_owner_write",
+    "scripts/kit.py::loop_decide",
+    "scripts/kit.py::hold",
+    "scripts/kit.py::claim_many",
+    "test:tests/test_of1_orchestrator_writes.py::OrchestratorWrites"
+   ],
+   "by": "of1-the-orchestrator-s-commands-do-not-fail"
+  },
+  {
+   "ask": "OF1: `kit.py loop <post>` alone only reads (a part records with --kind, the orchestrator decides with --decide); the orchestrator's resume opens with the hooks' limits in one line",
+   "read": [
+    "scripts/kit.py::loop_read",
+    "cmd:kit.py loop",
+    "kit/hooks/kit_loop.py::stop_line",
+    "scripts/kit.py::hook_limits_line",
+    "test:tests/test_of1_orchestrator_writes.py::BareLoop",
+    "test:tests/test_of1_orchestrator_writes.py::LimitsLine"
+   ],
+   "by": "of1-the-orchestrator-s-commands-do-not-fail"
   }
  ],
  "pipes": [
@@ -140,6 +165,18 @@
    "cause": "the server dies without a word (killed); nothing started it again until a session spent a tool call on it",
    "guard": "test:tests/test_bw1_board_up.py::BoardUp",
    "by": "bw1-each-role-writes-only-its-own-fields-a-q"
+  },
+  {
+   "symptom": "the orchestrator's loop decisions, claims and holds refused for a stale version (6 times in 25 minutes, orchestrator 6, 2026-12-04)",
+   "cause": "they went as `artifact post`: the post's whole delta pinned to the local copy's version, minutes old while 18 parts write their posts",
+   "guard": "test:tests/test_of1_orchestrator_writes.py::OrchestratorWrites",
+   "by": "of1-the-orchestrator-s-commands-do-not-fail"
+  },
+  {
+   "symptom": "false loops recorded on parts' posts (4, orchestrator 6)",
+   "cause": "a bare `kit.py loop <post>` recorded one; the hook's stop line told parts to run it bare",
+   "guard": "test:tests/test_of1_orchestrator_writes.py::BareLoop",
+   "by": "of1-the-orchestrator-s-commands-do-not-fail"
   }
  ],
  "known_false": [
