@@ -7,13 +7,13 @@
  ],
  "bars": [
   "2 of 2 boards touched by a loop report and decision are the named one (only the named board asked; the config's board started 0 times) (asked LG1 real_project, Harmonize 2026-12-04)",
-  "0 boards started and 0 fallback writes when the named board is down (was: the config's board started, then the stamp written there)",
+  "0 of 2 wrong-board actions when the named board is down (config board started: 0, was 1; stamp written to the config board: 0, was 1)",
   "3 of 3 real commits of 2026-12-04 counted right: lg1 2 (old rule 7), red-resume-attached-boar 2 (old 8), this session's start 0 (old 8)",
-  "137 suites passed, 0 failed (4 red on main, each its own step)"
+  "137 of 137 affected suites passed, 0 failed (4 red on main, each its own step)"
  ],
- "body": "A loop report now goes only to the board you name: if that board does not answer, it says so and starts no other board in its place. The trunk-chase rule has now been run on this repository's real merges of today: a branch that really merged the trunk twice counts 2, and the false stop that hit this session (3 counted) now counts 0.\n\n### What was wrong\n- `--board-url`: `_ensure_local_board` started `web_takeover.start_board()` (the config's board, on its own port) whenever the board it was asked about did not answer, so a named board that was down brought up :8766 instead. Then the checkpoint stamp fell back to `board_cli`, which writes the config's board.\n- Trunk chase: the rule counted every merge of the trunk on the branch's first-parent line, including other branches' merges that landed on main by fast-forward. This session was stopped by it at 12:27Z (3 counted, 0 real). The orchestrator released the stop with `continue`. The fix (only merges not on the trunk count, 89b89dc4) was already on main as 93e7f9dd.\n\n### The fix\n- `_same_board(a, b)`: same host and port, with localhost and 127.0.0.1 treated as one host. `_ensure_local_board` starts the board only when the URL is the config's own board.\n- The `checkpoint` stamp falls back to `board_cli` only when the caller named no board.\n\n### Real history\nTests clone this repo (`--shared`), set `origin/main` to the trunk as it was at the merge (its second parent) and HEAD to the real commit, then call `kit_loop.trunk_merges`: bb3c8084 (lg1) gives 2, 2e06209a (red-resume-attached-boar) gives 2, and 072fb69c (this session's start) gives 0.",
+ "body": "A loop report now goes only to the board you name: if that board does not answer, it says so and starts no other board in its place. The trunk-chase rule has now been run on this repository's real merges of today: a branch that really merged the trunk twice counts 2, and the false stop that hit this session (3 counted) now counts 0.\n\n### What was wrong\n- `--board-url`: `_ensure_local_board` started `web_takeover.start_board()` (the config's board, on its own port) whenever the board it was asked about did not answer, so a named board that was down brought up :8766 instead. The checkpoint stamp then fell back to the config's board.\n- Trunk chase: the rule counted every merge of the trunk on the branch's first-parent line, including other branches' merges that landed on main by fast-forward. This session was stopped by it at 12:27Z (3 counted, 0 real). The fix (only merges not on the trunk count, 89b89dc4) was already on main as 93e7f9dd.\n\n### The fix\n- `_same_board(a, b)`: same host and port, with localhost and 127.0.0.1 treated as one host. `_ensure_local_board` starts the board only when the URL is the config's own board.\n- The `checkpoint` stamp falls back to `board_cli` only when the caller named no board.\n\n### Real history\nTests clone this repo (`--shared`), set `origin/main` to the trunk as it was at the merge (its second parent) and HEAD to the real commit, then call `kit_loop.trunk_merges`: bb3c8084 (lg1) gives 2, 2e06209a (red-resume-attached-boar) gives 2, and 072fb69c (this session's start) gives 0.",
  "branch": "lg2",
- "breaks": "revert",
+ "breaks": "revert 971fd3ca",
  "check": "python3 -m pytest -v tests/test_lg2_loop_board_url.py tests/test_lg1_loop_guard.py",
  "checkpoint": {
   "at": "2026-12-04T12:33:33Z",
@@ -128,7 +128,7 @@
  "task": "1. kit.py loop started the board on :8766 though --board-url named another: use the given board. 2. The 'trunk merged 3 times' rule was never run on a real project (shallow clone): test it on a history with real trunk merges.",
  "title": "kit.py loop honours --board-url and the trunk-chase rule is tested on real history",
  "train": "autonomy",
- "updated_at": "2026-12-04T12:42:12Z",
+ "updated_at": "2026-12-04T12:42:28Z",
  "verdict": "Done: loop writes only the named board and refuses when it is down; the trunk-chase rule, run on today's real merges, counts lg1's 2 real trunk merges (was 7) and this session's 0 (was 8).",
  "work_branch": "main"
 }
