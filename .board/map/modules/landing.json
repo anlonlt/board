@@ -25,10 +25,15 @@
  ],
  "entries": [
   {
-   "ask": "CL89: each redo (done, artifact sync or a push run again after a refusal, a step relaunched) is one row in .board/memory/redo/<step>.jsonl with whose fault, minutes and tokens; the week's redo by cause on demand (LS2 took it off the top of resume); a cause seen twice becomes a step; the stop hook pushes committed work itself and a message asking the owner whether to push is refused; G2F-CL89: a cause counts as handed only to a post of the board that is not held or dropped, refused board writes are their own kind (`redo raise`, `redo reclassify`)",
+   "ask": "CL89: each redo (done, artifact sync or a push run again after a refusal, a step relaunched) is one row in .board/memory/redo/<step>.jsonl with whose fault, minutes and tokens; the week's redo by cause on demand (LS2 took it off the top of resume); a cause seen twice becomes a step; the stop hook pushes committed work itself and a message asking the owner whether to push is refused; G2F-CL89: a cause counts as handed only to a post of the board that is not held or dropped, refused board writes are their own kind (`redo raise`, `redo reclassify`); LS2: a counted cause repeated (a relaunch again, a done refused again, a refused board write retried) says its count and remedy then, once a session",
    "read": [
     "test:tests/test_cl89_redo.py",
-    "test:tests/test_g2f_cl89_redo_board.py"
+    "test:tests/test_g2f_cl89_redo_board.py",
+    "scripts/kit.py::redo_jit_line",
+    "scripts/kit.py::redo_remedy",
+    "scripts/kit.py::redo_relaunch",
+    "kit/hooks/kit_board_guard.py::redo_now",
+    "test:tests/test_ls2_redo_jit.py"
    ],
    "by": "cl89-every-redo-is-logged-with-its-cause-and",
    "was": "rule:redo-logged"
@@ -80,17 +85,6 @@
     "test:tests/test_sw1_switches.py"
    ],
    "by": "sw1-switched-behaviours-reach-every-text-hoo"
-  },
-  {
-   "ask": "LS2 (the owner, 2026-12-04: redo information \"should be just in time, shown when a command or call is being repeated\"): resume no longer opens with the week's redo (`resume --redo`, `redo show` still give it); a relaunch of a step relaunched before, a done refused again, a refused board write retried say that cause's count and remedy at that moment, once per session and cause",
-   "read": [
-    "scripts/kit.py::redo_jit_line",
-    "scripts/kit.py::redo_remedy",
-    "scripts/kit.py::redo_relaunch",
-    "kit/hooks/kit_board_guard.py::redo_now",
-    "test:tests/test_ls2_redo_jit.py"
-   ],
-   "by": "ls2-redo-counts-come-just-in-time-not-at-the"
   }
  ],
  "pipes": [
@@ -135,12 +129,6 @@
    "to": "scripts/kit.py::land_in_background",
    "kind": "starts",
    "check": "text:kit/hooks/kit_task_train.py::--land-bg"
-  },
-  {
-   "from": "kit/hooks/kit_board_guard.py::redo_now",
-   "to": "cmd:kit.py redo",
-   "kind": "calls",
-   "check": "text:kit/hooks/kit_board_guard.py::\"redo\", \"jit\""
   }
  ],
  "traps": [
@@ -149,11 +137,6 @@
    "cause": "each place restated the mode or its default instead of asking one function; no test reached every mode",
    "guard": "test:tests/test_sw1_switches.py",
    "by": "sw1-switched-behaviours-reach-every-text-hoo"
-  },
-  {
-   "symptom": "resume opens with 'redo this week' again: history no taking-over session can act on",
-   "cause": "redo_week_lines put back into resume_role",
-   "guard": "test:tests/test_ls2_redo_jit.py"
   }
  ],
  "known_false": []
