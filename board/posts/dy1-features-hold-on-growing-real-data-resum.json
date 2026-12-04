@@ -11,6 +11,68 @@
  },
  "from": "orchestrator",
  "heartbeat": "2026-12-04T13:28:41Z",
+ "intent": {
+  "at": "2026-12-04T13:31:16Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "resume on the live board grown to 3x its posts prints under 20,000 bytes, and every open step and every open question is still named by its post id"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "an owner rule (his words in quote) written with no check is refused by the ledger write; the same rule with a check, or with a live planned step (--post), is taken"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a loop the guard reports twice for one cause is handed to a step like any other redo cause (the loop rows of the real log no longer fall outside CL89), so the CL89 goal holds on the real log, and on it doubled"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the real ledger copied and grown (each live entry doubled as a new id) keeps every live line naming a check or a live planned step; R16, R17, R18 name their checks"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": "under the bar is impossible there; the test asserts all are named and the output is the smallest the folds allow",
+    "outside": true,
+    "text": "a board whose open steps alone exceed the bar: no fold may drop an open step, so resume names every one even over the bar (it shrinks each to its id, never hides it)"
+   },
+   {
+    "goal": true,
+    "id": "I6",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the four red goal tests (lr1 I3, em2 I1, red-em2 I1, g2f-cl89 I5) pass on the real board, ledger and redo log, and on copies of them doubled or tripled"
+   }
+  ],
+  "found": [
+   "measured on the live board copy: resume() prints 26,320 bytes against the 20,000 bar; the trains are 21,800 of it (green-main 3,633: each in-progress step repeats two or three checkpoint lines and a relaunch line), red on main 1,420, queue 1,112, questions 958",
+   "R16, R17, R18 (his rules of 2026-12-04) entered the ledger with enforced_by: open; the ledger write took them, so two goal tests went red the moment he spoke: the write is where it must stop, not the test",
+   "CL89's goal counts 3 causes hit twice with no step: all are LG1 loop rows; the loop report writes a redo row but never hands the cause on (no redo_raise), and redo_classify re-reads a loop row's why into another kind, so the kit thinks it handled them while the goal test does not",
+   "a reviewer would ask whether folding hides open work: the fold never drops an item line (step, question, red, comment), it only shortens it and drops detail; the test names each open post and question id"
+  ],
+  "goal": "\"they use real data, but they don't actually work with real data, otherwise it would dynamically adjust always without turning red\"",
+  "real": "the live board (git copy origin/board-mirror), this repo's .board/memory ledger and redo log, each copied and grown in a temp folder, never edited",
+  "rules": [
+   "AGENTS.md: run the affected suites before committing, all with --all before a push or merge, 0 failed",
+   "AGENTS.md: never overwrite a non-empty _dashboard with placeholder rows (not touched here)",
+   "the task: never raise a bar, edit the live data to pass, or skip a test"
+  ],
+  "updated_at": "2026-12-04T13:31:16Z"
+ },
  "launched_at": "2026-12-04T13:27:49Z",
  "orchestrator": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
  "orchestrator_device": "web",
@@ -48,7 +110,7 @@
  "task": "The owner, 2026-12-04: \"they use real data, but they don't actually work with real data, otherwise it would dynamically adjust always without turning red\". Each feature whose goal test reads live data must hold as the data grows, by design, not by trimming data or raising a bar:\n1. Resume fits its size budget by itself: when the live board grows, it folds the oldest and least useful lines (history, done steps, old questions) so the trains part stays under the bar, whatever the number of posts. Test: a board with 3x today's posts still prints under the bar, and every open step and question is still named.\n2. A rule of his cannot enter the ledger without its check: the ledger write refuses an owner rule with `enforced_by: open` unless the same write names a check or a planned step (`kit.py ledger design ... --post`). Test: adding R16 with no check is refused; with a check it passes.\n3. CL89's goal and every other goal test on real data: each red-on-main of this kind (test_lr1_lean_resume I3, test_em2_ledger_checks I1, test_red_em2_behind_trunk I1, test_g2f_cl89_redo_board I5) is fixed in the feature, and the step's check proves it by growing the real data (copy of the live board/ledger/log, doubled) and staying green.\nNever: raise a bar, edit the live data to pass, or skip a test.\n",
  "title": "Features hold on growing real data: resume fits its budget by itself, a rule cannot enter the ledger without its check",
  "train": "real-data",
- "updated_at": "2026-12-04T13:28:41Z",
+ "updated_at": "2026-12-04T13:31:28Z",
  "work_branch": "orch6",
  "working_by": "owner"
 }
