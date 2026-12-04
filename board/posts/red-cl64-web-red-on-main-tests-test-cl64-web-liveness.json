@@ -2,10 +2,10 @@
  "body": "Run tests/test_cl64_web_liveness.py alone on main and find the commit that turned it red",
  "branch": "red-cl64-web-liveness",
  "checkpoint": {
-  "at": "2026-12-04T13:17:36Z",
+  "at": "2026-12-04T13:23:02Z",
   "branch": "red-cl64-web-liveness",
   "pushed": true,
-  "sha": "8baf8ebd"
+  "sha": "7d45656f"
  },
  "column": "info",
  "created_at": "2026-12-04T12:59:51Z",
@@ -17,7 +17,7 @@
   "bytes": 15126
  },
  "from": "orchestrator",
- "heartbeat": "2026-12-04T13:17:36Z",
+ "heartbeat": "2026-12-04T13:23:02Z",
  "held": {
   "at": "2026-12-04T13:05:00Z",
   "by": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
@@ -95,7 +95,7 @@
  "task": "Goal: `tests/test_cl64_web_liveness.py` fails on main at c939b9b96, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_cl64_web_liveness.py",
  "train": "green-main",
- "updated_at": "2026-12-04T13:17:36Z",
+ "updated_at": "2026-12-04T13:23:02Z",
  "work_branch": "main",
  "working_by": "owner"
 }

@@ -36,6 +36,12 @@
  "from": "orchestrator",
  "handoff": "- kit/ledger.py `sweep(memory_dir, root, close)` -> {closed, dead, unchecked, back, failing}; `sweep_lines` / `sweep_report` (only new lines, state in .kit/run/memory-sweep.json); `dead_refs(ref_index(root), text)` for any other text\n- a closed row: status `closed`, `closed_by: <hash> <date> (<check>)`, `closed_at`, in the archive; EM2's theme holder is never closed\n- R16, R17 and R18 stay unchecked until a step gives each a check; once their check passes and another row holds the theme, the next stop closes them\n- KIT_MEMORY_SWEEP=0 turns the stop's sweep off",
  "heartbeat": "2026-12-04T13:20:14Z",
+ "held": {
+  "at": "2026-12-04T13:20:04Z",
+  "by": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
+  "why": "Its code came before its intent, so done refuses it; redoing on a fresh branch needs a push SW3 won't make without the owner typing OK in its session. Relaunch on a new branch once a session slot frees."
+ },
+ "held_prev_status": "in progress",
  "intent": {
   "at": "2026-12-04T12:57:15Z",
   "cases": [
@@ -115,12 +121,14 @@
   "checkpoint": {
    "branch": "sw3"
   },
+  "decided_at": "2026-12-04T13:16:54Z",
   "decision": "pending",
   "evidence": [
    "13:15:25 timeout 1200 python3 -I .kit/kit.py done sw3-memory-ledger-and-rules-that-name-w -> NOT READY: fix: intent: written 2026-12-04T12:57:15Z, after the step's",
    "13:15:58 timeout 1200 python3 -I .kit/kit.py done sw3-memory-ledger-and-rules-that-name-w -> NOT READY: fix: intent: written 2026-12-04T12:57:15Z, after the step's"
   ],
   "kind": "same refusal",
+  "note": "the refusal names its own fix; yours to do",
   "session": "c3b50d12-640d-5785-aa05-a62a4366d159",
   "why": "kit:kit:done refused the same way 2 times"
  },
