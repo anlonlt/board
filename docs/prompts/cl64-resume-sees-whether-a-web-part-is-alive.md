@@ -14,3 +14,6 @@ Done when:
 
 ## What this step answers (the owner's words, or a review's)
 (none named: the task is the orchestrator's; ask under your post if it is unclear)
+
+## What this does differently
+CL64: builds on CL17 (a crashed part carries on from its last save) and CL82 (who leads); differs: they act once a part is known dead, CL64 makes resume ask the platform (get_session) whether a web part's session is alive instead of calling it stalled from its post's age, so live parts are not relaunched and dead ones are
