@@ -10,6 +10,77 @@
  },
  "from": "orchestrator",
  "heartbeat": "2026-12-04T18:00:00Z",
+ "intent": {
+  "at": "2026-12-04T18:03:35Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "R16, R17 and R18 each name a check that exists on main; a hand-written `loop` write is refused, a choice asked in chat under full_auto is refused, and a resume bar over the measured tool cap is refused"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the loop rows of the real redo log keep their loop cause when classified, and each loop cause hit twice is linked to its step (LG3, LG2) by a kit command, so CL89's goal holds on the real log and on it doubled"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "CL64's live-board case passes with no web part in progress and with every one marked in progress (the live board grown)"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "CB1's claim-all-running case passes whatever the number of running and removed steps on the real board, including one running step or none"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": true,
+    "text": "an intent call refused before the form's intent is filled (an empty form) does not date the intent: only a call carrying a filled intent counts"
+   },
+   {
+    "id": "I6",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a refused intent call carrying a filled intent dates the intent; the accepted call keeps the earliest date; SW3's post, with its refused call recorded, passes the intent gate against its first code commit (12:56:45)"
+   },
+   {
+    "goal": true,
+    "id": "I7",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "on this repo's real ledger, redo log and board copy, tests/test_em2_ledger_checks.py, test_red_em2_behind_trunk.py, test_g2f_cl89_redo_board.py, test_cl64_web_liveness.py and test_cb1_claim_batch.py pass, and run_all_tests.py --all says 0 failed"
+   }
+  ],
+  "found": [
+   "R16 and R17's guards (hand_loop, asks_choice) were written by RED-EM2-LEDGER-CHECKS-3 on its own branch and never reached main; the post says \"Dropped: green again\" but main went red again because the ledger still says `enforced_by: open`",
+   "R18 has no check and the 20,000-byte resume bar lives only as a literal in tests/test_lr1_lean_resume.py; measured in this web session: 29,991 chars of Bash output come back inline whole, 39,900 chars come back as a 2 KB preview plus a file (the session must Read it in parts): the real fit is the tool's 30,000-char cap",
+   "CL89's goal counts 3 loop causes with no step (its own: loop: refused again x13; its own: loop: trunk chase x6; the kit: loop: same refusal x8): redo_classify re-reads a loop row's `why` into another kind, so redo_raise never sees the loop cause the goal test counts, and loop_report never calls redo_raise",
+   "CL64 I8 asserts the live board has a web part in progress: false whenever every web part is archived, which is the healthy state; the case must run on a board with none and on one with some",
+   "CB1 I6 counts running steps without the `removed` filter running_posts applies (red-board-token is removed but in progress), and asserts at least 2 running: both break as the board changes",
+   "SW3's first `kit.py intent` (usage ledger cmd #42, refused: train and map unread) came before its first Write (#64); nothing recorded the refused call's time, so done dated the intent from the accepted call 30 s after the save hook's code checkpoint"
+  ],
+  "goal": "\"one clean pass on every problem at once costs less than many small fix parts\" (orch6-one-pass-1342): main is green on --all, and each goal test holds on the live board, ledger and redo log as they grow.",
+  "real": "this repo's .board/memory/ledger.md, .board/memory/redo/, the live board's git copy origin/board-mirror, and SW3's post",
+  "rules": [
+   "AGENTS.md: run the tests before committing; all suites with --all before a push; confirm 0 failed",
+   "AGENTS.md: never overwrite a non-empty _dashboard with empty or placeholder rows",
+   "prompt 2d (CL78): never merge another open step's branch whole; copy the one function in a commit of my own (R16/R17 guards from red-em2-ledger-checks-3, dropped and never landed)"
+  ],
+  "updated_at": "2026-12-04T18:03:35Z"
+ },
  "kept_whole": "the owner, 2026-12-04: one clean pass on every problem at once costs less than many small fix parts (orch6-one-pass-1342)",
  "kind": "bug",
  "landed": "afdc85785cb164c58f107b42a6d679c2fb09722e",
@@ -97,6 +168,6 @@
  "task": "The owner, 2026-12-04 (chat with orchestrator 6, comment orch6-one-pass-1342): one clean pass on every problem at once costs less than many small fix parts. This part replaces the five red-on-main steps below; work from main (origin/main), never from orch6.\n\nRed on main now (checked by orchestrator 7 on origin/main afdc8578, 17:55 UTC); every failing test reads the live board, ledger or redo log:\n1. tests/test_em2_ledger_checks.py: I1 (R16 names no check) and I8. The designs for R16, R17 (on this post's predecessor RED-EM2-LEDGER-CHECKS-3) and R18 (on DY1) are recorded with no check yet: write each check (a test that fails under a break) and record it with `kit.py ledger`.\n2. tests/test_red_em2_behind_trunk.py: I1, I4 and its stress test (same cause as 1: the real ledger fails EM2).\n3. tests/test_g2f_cl89_redo_board.py: I5 and its stress test: on the real redo log, 2 causes hit twice have no step (its own: loop: refused again x7; its own: loop: trunk chase x2), and refused board writes are filed as conflicts with the trunk. Fix the filing and give each cause its step (LG3 and LG2 cover them: link them).\n4. tests/test_cl64_web_liveness.py: I8 and its stress test on the live board (StopIteration: no web part found when every part is archived). A board with no running web part must pass.\n5. tests/test_cb1_claim_batch.py: I6 on the real board (the running list differs as steps open and close). The test must hold as the board's data grows (DY1's rule: no bar raised, no data trimmed).\n6. The intent gate (IG1's piece): date a step's intent from its first intent call, a refused one included (SW3: save-hook checkpoint 12:56:45 between a refused call and the accepted 12:57:15). Then SW3 (branch sw3, already merged onto main by its end_session) passes done.\n\nFinish: `python3 scripts/run_all_tests.py --all` shows 0 failed on main, then done.\n",
  "title": "One pass: main green again, the five live-data reds and the intent gate",
  "train": "one-pass",
- "updated_at": "2026-12-04T18:00:00Z",
+ "updated_at": "2026-12-04T18:03:35Z",
  "working_by": "owner"
 }
