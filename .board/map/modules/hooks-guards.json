@@ -46,10 +46,12 @@
    "was": "hooks:one-role-reread"
   },
   {
-   "ask": "G2F-CL72: the guard refuses, for every session but the owner (subagents too), an ArtifactData write that completes a step by hand (status complete/done, the Done lane, or proof) unless its document is a file the kit wrote under .kit/run/artifact/out",
+   "ask": "G2F-CL72 + R16: the guard refuses, for every session but the owner (subagents too), an ArtifactData write that completes a step by hand (status complete/done, the Done lane, or proof) or sets a post's `loop` by hand (R16: kit.py loop --decide is the way), unless its document is a file the kit wrote under .kit/run/artifact/out",
    "read": [
     "kit/hooks/kit_orchestrator_guard.py::hand_completion",
-    "test:tests/test_g2f_cl72_hand_completion.py"
+    "test:tests/test_g2f_cl72_hand_completion.py",
+    "kit/hooks/kit_orchestrator_guard.py::hand_loop",
+    "test:tests/test_red_em2_ledger_checks_3.py::I1HandLoop"
    ],
    "by": "g2f-cl72-cl72-on-its-goal-a-hand-written-write-th",
    "was": "rule:no-hand-completion"
@@ -64,9 +66,11 @@
    "was": "rule:push-question-in-french"
   },
   {
-   "ask": "a turn ends with a summary instead of a single dot",
+   "ask": "a turn ends with a summary instead of a single dot; under full_auto a message asks the owner to choose (R17: refused at Stop, asks_choice)",
    "read": [
-    "kit/hooks/kit_say_it_once.py"
+    "kit/hooks/kit_say_it_once.py",
+    "kit/hooks/kit_say_it_once.py::asks_choice",
+    "test:tests/test_red_em2_ledger_checks_3.py::I2ChatChoice"
    ],
    "by": "map6-the-map-is-one-whole-made-of-domain-modu"
   },
@@ -77,23 +81,6 @@
     "test:tests/test_sw1_switches.py"
    ],
    "by": "sw1-switched-behaviours-reach-every-text-hoo"
-  },
-  {
-   "ask": "R16 (the owner: a broken guard is fixed, never worked around): the guard refuses, for every session but the owner (subagents too), an ArtifactData write that sets a post's `loop` by hand (set, update, str_replace, batch) unless its document is a file the kit wrote under .kit/run/artifact/out; the way is kit.py loop / loop --decide",
-   "read": [
-    "kit/hooks/kit_orchestrator_guard.py::hand_loop",
-    "test:tests/test_red_em2_ledger_checks_3.py::I1HandLoop"
-   ],
-   "by": "red-em2-ledg-red-on-main-tests-test-em2-ledger-checks-3"
-  },
-  {
-   "ask": "R17 (the owner: on auto mode, never ask me what you can decide): under full_auto the stop hook refuses a closing message that asks the owner to choose (should I, which one, want me to, your call, French too); a choice only he can give is one question post with --needs",
-   "read": [
-    "kit/hooks/kit_say_it_once.py::asks_choice",
-    "text:kit/hooks/kit_say_it_once.py::ASK_CHOICE_REASON",
-    "test:tests/test_red_em2_ledger_checks_3.py::I2ChatChoice"
-   ],
-   "by": "red-em2-ledg-red-on-main-tests-test-em2-ledger-checks-3"
   }
  ],
  "pipes": [
