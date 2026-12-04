@@ -1,8 +1,10 @@
 {
  "body": "Goal: `tests/test_cl64_web_liveness.py` fails on main at c939b9b96, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
+ "branch": "red-cl64-web-liveness",
  "column": "info",
  "created_at": "2026-12-04T12:59:51Z",
  "damage": "tests/test_cl64_web_liveness.py is red on main (found by a test run, CL85)",
+ "differs": "None of them: this suite is red on main now and no earlier green-main step fixed it; this step finds why",
  "from": "orchestrator",
  "held": {
   "at": "2026-12-04T13:05:00Z",
@@ -12,15 +14,22 @@
  "held_prev_status": "planned",
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
  "kind": "bug",
+ "launched_at": "2026-12-04T13:15:13Z",
+ "orchestrator": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
+ "orchestrator_device": "web",
+ "orchestrator_name": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
  "part": "RED-CL64-WEB-LIVENESS",
  "planned_by": "orchestrator",
  "red_main_commit": "c939b9b96a471444e0932e91bc428b9dff696e57",
  "red_on_main": "tests/test_cl64_web_liveness.py",
  "repo": "anlonlt/board",
- "status": "held: CL64 owns this suite and just said Done; its done check is running now. Plus the web session limit is reached (CL93's st",
+ "runner": "claude-web",
+ "session_id": "pending: create_session (board-red-cl64-web-liveness)",
+ "status": "in progress",
  "task": "Goal: `tests/test_cl64_web_liveness.py` fails on main at c939b9b96, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_cl64_web_liveness.py",
  "train": "green-main",
- "updated_at": "2026-12-04T12:59:52Z",
- "work_branch": "main"
+ "updated_at": "2026-12-04T13:15:13Z",
+ "work_branch": "main",
+ "working_by": "owner"
 }
