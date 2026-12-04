@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T09:33:08Z",
+ "created_at": "2026-12-04T11:27:07Z",
  "rows": [
   {
    "at": 13,
@@ -8,7 +8,7 @@
    "name": "Board data",
    "note": "Next: end_session says why a push failed",
    "post": "cl46-end-session-says-why-a-push-failed",
-   "state": "ready",
+   "state": "running",
    "steps": [
     "The board travels in git, always current (mirror synced on every step)",
     "A web session reconciles its Artifact with GitHub at its start",
@@ -24,7 +24,8 @@
     "The stop check counts only this session's own writes (actor), never another's or a reseed",
     "CL72 on its goal: a hand-written write that completes another session's step passes the...",
     "end_session says why a push failed",
-    "A real-project run is done where Harmonize already is: the computer orchestrator, never..."
+    "A real-project run is done where Harmonize already is: the computer orchestrator, never...",
+    "Reconcile and save never put back an older copy of a post: newer by updated_at, and onl..."
    ],
    "train": "P-board-data"
   },
@@ -130,8 +131,23 @@
    "train": "P-no-loops"
   },
   {
-   "at": 4,
+   "at": 0,
    "key": "E",
+   "name": "No sleeping work",
+   "note": "Next: Two autonomy settings do nothing: wire them or remove them?",
+   "post": "q-two-autonomy-settings-do-nothing-wire-th",
+   "state": "you",
+   "steps": [
+    "Switched behaviours reach every text, hook and default; a config mode is proved reachable",
+    "A part's change reaches the commands index, guides, capability matrix and map module, c...",
+    "Memory, ledger and rules that name what a part fixed are closed or flagged by themselves",
+    "Two autonomy settings do nothing: wire them or remove them?"
+   ],
+   "train": "P-no-sleeping-work"
+  },
+  {
+   "at": 4,
+   "key": "F",
    "name": "Release",
    "note": "Next: Benchmark: mirror reads 12× smaller",
    "post": "demo-info-1",
@@ -147,7 +163,7 @@
   },
   {
    "at": 7,
-   "key": "F",
+   "key": "G",
    "name": "Reviews",
    "note": "Next: CL77 done: attach anlonlt/harmonize so I can run its real-project check?",
    "post": "q-cl77-done-attach-anlonlt-harmonize-so-i",
@@ -163,13 +179,14 @@
     "A part starts its own review at Done",
     "Review only what a test cannot judge: no review when done passes, unless the step touch...",
     "A part is refused only for work it took from another step, never for its own",
-    "CL77 done: attach anlonlt/harmonize so I can run its real-project check?"
+    "CL77 done: attach anlonlt/harmonize so I can run its real-project check?",
+    "A step's intent decides its review: manual case, train close, shared ground or no real..."
    ],
    "train": "P-reviews"
   },
   {
    "at": 4,
-   "key": "G",
+   "key": "H",
    "name": "Runners",
    "note": "Next: Antigravity on the web: how far it runs the board kit, and its profile",
    "post": "r1-antigravity-on-the-web-how-far-it-runs-t",
@@ -192,7 +209,7 @@
   },
   {
    "at": 10,
-   "key": "H",
+   "key": "I",
    "name": "Takeover",
    "note": "Next: Resume sees whether a web part is alive: never 'stalled' from an empty local list",
    "post": "cl64-resume-sees-whether-a-web-part-is-alive",
@@ -215,7 +232,7 @@
   },
   {
    "at": 0,
-   "key": "I",
+   "key": "J",
    "name": "Orchestrator: open timers only (2026-12-02 03:25)",
    "note": "",
    "post": "P-orchestrator",
@@ -227,7 +244,7 @@
   },
   {
    "at": 1,
-   "key": "J",
+   "key": "K",
    "name": "Agy",
    "note": "Next: Point _launch_line() and kit/orchestrator.template.md at kit.py launch for agy",
    "post": "a2-point-launch-line-and-kit-orchestrator-t",
@@ -240,19 +257,34 @@
   },
   {
    "at": 0,
-   "key": "K",
+   "key": "L",
+   "name": "Autonomy",
+   "note": "Next: The queue orders and runs steps by map modules, commands and shared ground",
+   "post": "qu1-the-queue-orders-and-runs-steps-by-map-m",
+   "state": "running",
+   "steps": [
+    "The queue orders and runs steps by map modules, commands and shared ground",
+    "Any loop is caught, measured on the real loops first: the part stops, pushes and hands...",
+    "Shared registries can never conflict, and a new one a part adds is caught before it can"
+   ],
+   "train": "P-autonomy"
+  },
+  {
+   "at": 0,
+   "key": "M",
    "name": "Board writes",
    "note": "Next: Each role writes only its own fields: a queue merged by a zero-token script, or field merges with an automatic retry",
    "post": "bw1-each-role-writes-only-its-own-fields-a-q",
    "state": "running",
    "steps": [
-    "Each role writes only its own fields: a queue merged by a zero-token script, or field m..."
+    "Each role writes only its own fields: a queue merged by a zero-token script, or field m...",
+    "Every Artifact write the kit prints has its db_write fallback"
    ],
    "train": "P-board-writes"
   },
   {
    "at": 0,
-   "key": "L",
+   "key": "N",
    "name": "Canary",
    "note": "Next: Every batch starts with a canary and stops itself when broken",
    "post": "cn1-every-batch-starts-with-a-canary-and-sto",
@@ -264,7 +296,7 @@
   },
   {
    "at": 6,
-   "key": "M",
+   "key": "O",
    "name": "Demo",
    "note": "Next: Try replying or tapping 👍",
    "post": "demo-todo",
@@ -282,7 +314,7 @@
   },
   {
    "at": 2,
-   "key": "N",
+   "key": "P",
    "name": "Enforced memory",
    "note": "Next: Distillation runs by itself: clustering at every session end, routing by a subagent when repeats appear",
    "post": "em3-distillation-runs-by-itself-at-every-ses",
@@ -299,8 +331,8 @@
    "train": "P-enforced-memory"
   },
   {
-   "at": 8,
-   "key": "O",
+   "at": 9,
+   "key": "Q",
    "name": "Green main",
    "note": "Next: Tests from partial fixes and suites over 10 minutes are deleted; the scoped run stays short",
    "post": "cl86-tests-from-partial-fixes-and-suites-over",
@@ -314,16 +346,17 @@
     "A conflict only in the ledger or the map's added things is merged by the kit: no part r...",
     "CL83 on its goal: a merge that conflicts in the kit's own files (.kit/kit.py) crashes t...",
     "CL89 on its goal: a cause hit twice has no step on the board (made on a web part's loca...",
+    "Red on main: tests/test_resume_attached_boards.py",
     "Tests from partial fixes and suites over 10 minutes are deleted",
     "Every redo is logged with its cause and cost, a repeated cause becomes a step, and nobo...",
-    "Red on main: tests/test_post_gate.py",
-    "Red on main: tests/test_cl16_board_in_git.py"
+    "Red on main: tests/test_cl16_board_in_git.py",
+    "Red on main: tests/test_lr1_lean_resume.py"
    ],
    "train": "P-green-main"
   },
   {
    "at": 0,
-   "key": "P",
+   "key": "R",
    "name": "Lean resume",
    "note": "Next: Resume is a bird's-eye view",
    "post": "lr1-resume-is-a-bird-s-eye-view-the-rest-is",
@@ -335,11 +368,11 @@
   },
   {
    "at": 0,
-   "key": "Q",
+   "key": "S",
    "name": "Lean start",
    "note": "Next: resume --role orchestrator opens with the hand-over and the claim",
    "post": "ls1-resume-role-orchestrator-opens-with-the",
-   "state": "ready",
+   "state": "running",
    "steps": [
     "resume --role orchestrator opens with the hand-over and the claim",
     "Redo counts come just in time, not at the top of resume"
@@ -348,7 +381,7 @@
   },
   {
    "at": 4,
-   "key": "R",
+   "key": "T",
    "name": "Map",
    "note": "Next: An agy runner double-checks MAP2: keys, tables, a rerun, what was not proved",
    "post": "map2v-an-agy-runner-double-checks-map2-keys-ta",
@@ -366,7 +399,7 @@
   },
   {
    "at": 0,
-   "key": "S",
+   "key": "U",
    "name": "Platforms",
    "note": "Next: Antigravity Web resumes the board on main: R1's fix landed, platforms told apart by cap...",
    "post": "pl1-antigravity-web-resumes-the-board-on-mai",
@@ -378,7 +411,7 @@
   },
   {
    "at": 0,
-   "key": "T",
+   "key": "V",
    "name": "Review gate",
    "note": "Next: A part's end_session never merges onto main: its work lands after its review",
    "post": "rg1-a-part-s-end-session-never-merges-onto-m",
@@ -390,5 +423,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-04T09:33:08Z"
+ "updated_at": "2026-12-04T11:27:07Z"
 }

@@ -918,6 +918,11 @@
    "bt": "2026-12-01T20:39:18Z",
    "sig": "8exadw.h"
   },
+  "_train-autonomy": {
+   "at": "2026-12-04T11:05:52Z",
+   "bt": "2026-12-04T11:05:52Z",
+   "sig": "1tlilgx.m"
+  },
   "_train-board-data": {
    "at": "2026-12-01T20:39:18Z",
    "bt": "2026-12-01T20:39:18Z",
@@ -958,6 +963,11 @@
    "bt": "2026-12-04T07:13:03Z",
    "sig": "14vcfrt.p"
   },
+  "_train-lean-start": {
+   "at": "2026-12-04T11:05:52Z",
+   "bt": "2026-12-04T11:05:52Z",
+   "sig": "11zf940.o"
+  },
   "_train-map": {
    "at": "2026-12-01T20:39:18Z",
    "bt": "2026-12-01T20:39:18Z",
@@ -972,6 +982,11 @@
    "at": "2026-12-03T00:47:07Z",
    "bt": "2026-12-03T00:47:07Z",
    "sig": "qdwbe0.m"
+  },
+  "_train-no-sleeping-work": {
+   "at": "2026-12-04T11:05:52Z",
+   "bt": "2026-12-04T11:05:52Z",
+   "sig": "anh9j8.u"
   },
   "_train-platforms": {
    "at": "2026-12-02T02:19:40Z",
@@ -1017,6 +1032,11 @@
    "at": "2026-12-01T20:39:18Z",
    "bt": "2026-12-01T20:39:18Z",
    "sig": "1gwyvie.24f"
+  },
+  "bd1-reconcile-and-save-never-put-back-an-old": {
+   "at": "2026-12-04T11:23:36Z",
+   "bt": "2026-12-04T11:23:36Z",
+   "sig": "ybpbdg.14n"
   },
   "board-cards-safety-tests": {
    "at": "2026-11-21T04:44:16.220Z",
@@ -1618,6 +1638,11 @@
    "at": "2026-11-22T12:00:40.661Z",
    "sig": "1nr3vj3.3v"
   },
+  "dw1-every-artifact-write-the-kit-prints-has": {
+   "at": "2026-12-04T11:23:36Z",
+   "bt": "2026-12-04T11:23:36Z",
+   "sig": "bk42ay.o1"
+  },
   "em1-a-memory-entry-is-closed-only-by-a-check": {
    "at": "2026-12-02T01:19:58Z",
    "bt": "2026-12-02T01:19:58Z",
@@ -1673,10 +1698,25 @@
    "bt": "2026-12-02T02:45:03Z",
    "sig": "t35qtt.gd"
   },
+  "lg1-any-loop-is-caught-measured-on-the-real": {
+   "at": "2026-12-04T11:13:54Z",
+   "bt": "2026-12-04T11:13:54Z",
+   "sig": "12p5gah.181"
+  },
   "lr1-resume-is-a-bird-s-eye-view-the-rest-is": {
    "at": "2026-12-04T07:13:03Z",
    "bt": "2026-12-04T07:13:03Z",
    "sig": "k8d4dp.1eh"
+  },
+  "ls1-resume-role-orchestrator-opens-with-the": {
+   "at": "2026-12-04T11:05:52Z",
+   "bt": "2026-12-04T11:05:52Z",
+   "sig": "12qf5aj.or"
+  },
+  "ls2-redo-counts-come-just-in-time-not-at-the": {
+   "at": "2026-12-04T11:05:52Z",
+   "bt": "2026-12-04T11:05:52Z",
+   "sig": "c7avru.ns"
   },
   "lw1-one-board-write-per-launch-and-per-new-s": {
    "at": "2026-12-02T02:45:03Z",
@@ -1843,10 +1883,25 @@
    "bt": "2026-12-03T00:47:07Z",
    "sig": "169ukwj.i7"
   },
+  "q-two-autonomy-settings-do-nothing-wire-th": {
+   "at": "2026-12-04T11:13:54Z",
+   "bt": "2026-12-04T11:13:54Z",
+   "sig": "zz7kul.j1"
+  },
   "q-two-orchestrators-which-one-runs-the-boa": {
    "at": "2026-11-27T02:55:37.750Z",
    "sig": "16svh7x.ez",
    "v": []
+  },
+  "qu1-the-queue-orders-and-runs-steps-by-map-m": {
+   "at": "2026-12-04T11:05:52Z",
+   "bt": "2026-12-04T11:05:52Z",
+   "sig": "6iehw4.pm"
+  },
+  "qu2-shared-registries-can-never-conflict-and": {
+   "at": "2026-12-04T11:13:54Z",
+   "bt": "2026-12-04T11:13:54Z",
+   "sig": "12dimdk.ya"
   },
   "r1-antigravity-on-the-web-how-far-it-antigravity-app--ed2a38": {
    "at": "2026-11-27T04:39:41.341Z",
@@ -1925,6 +1980,11 @@
    "bt": "2026-12-04T08:12:59Z",
    "sig": "19xkdbc.b7"
   },
+  "red-cl16-boa-red-on-main-tests-test-cl16-board-in-git-2": {
+   "at": "2026-12-04T11:05:52Z",
+   "bt": "2026-12-04T11:05:52Z",
+   "sig": "1a80osn.b7"
+  },
   "red-cl51-com-red-on-main-tests-test-cl51-computer-art": {
    "at": "2026-12-03T00:47:07Z",
    "bt": "2026-12-03T00:47:07Z",
@@ -1949,6 +2009,11 @@
    "at": "2026-12-03T00:47:07Z",
    "bt": "2026-12-03T00:47:07Z",
    "sig": "8z2qmj.an"
+  },
+  "red-lr1-lean-red-on-main-tests-test-lr1-lean-resume-p": {
+   "at": "2026-12-04T11:13:54Z",
+   "bt": "2026-12-04T11:13:54Z",
+   "sig": "1s8oqum.b3"
   },
   "red-m10-fix-red-on-main-tests-test-m10-fix-kinds-py": {
    "at": "2026-12-02T02:44:22Z",
@@ -1985,6 +2050,11 @@
    "bt": "2026-12-04T08:12:59Z",
    "sig": "14krizs.ar"
   },
+  "red-resume-a-red-on-main-tests-test-resume-attached-b": {
+   "at": "2026-12-04T11:05:52Z",
+   "bt": "2026-12-04T11:05:52Z",
+   "sig": "y6htqt.bg"
+  },
   "red-train-an-red-on-main-tests-test-train-and-task-tr": {
    "at": "2026-12-01T21:31:37Z",
    "bt": "2026-12-01T21:31:37Z",
@@ -1994,6 +2064,26 @@
    "at": "2026-12-04T08:55:37Z",
    "bt": "2026-12-04T08:55:37Z",
    "sig": "g4jqt7.rs"
+  },
+  "rv1-a-step-s-intent-decides-its-review-manua": {
+   "at": "2026-12-04T11:05:52Z",
+   "bt": "2026-12-04T11:05:52Z",
+   "sig": "1bcnscb.xc"
+  },
+  "sw1-switched-behaviours-reach-every-text-hoo": {
+   "at": "2026-12-04T11:05:52Z",
+   "bt": "2026-12-04T11:05:52Z",
+   "sig": "6t0pul.1hx"
+  },
+  "sw2-a-part-s-change-reaches-the-commands-ind": {
+   "at": "2026-12-04T11:05:52Z",
+   "bt": "2026-12-04T11:05:52Z",
+   "sig": "t4x37s.wh"
+  },
+  "sw3-memory-ledger-and-rules-that-name-what-a": {
+   "at": "2026-12-04T11:05:52Z",
+   "bt": "2026-12-04T11:05:52Z",
+   "sig": "mps3lp.p1"
   },
   "test-image": {
    "at": "2026-11-20T03:08:38Z",

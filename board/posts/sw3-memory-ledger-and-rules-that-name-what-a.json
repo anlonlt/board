@@ -1,0 +1,18 @@
+{
+ "body": "Memory that names something a part already fixed is noise that steers sessions wrong. `kit.py lessons check` covers the memory entries (today: K5 fails its own check, test_launch AttachedBoardFromConfig; K3 has no check). Extend it to the ledger (.board/memory/ledger.md and archive), the rules the hooks and guides print, and the workflow file: an entry whose check passes because the problem is fixed in code is closed (moved to archive with the commit that fixed it); one that names a file, function, command or config key that no longer exists is flagged; one with no check is listed. Run it at session end (the stop hook, zero model tokens) and print only changes. Fix K5 (its test or the entry) and give K3 a check. Tests: a fixture ledger with a fixed entry, a dead reference and an unchecked one.\n",
+ "column": "info",
+ "created_at": "2026-12-04T11:04:23Z",
+ "from": "orchestrator",
+ "kind": "feature",
+ "part": "SW3",
+ "planned_by": "orchestrator",
+ "repo": "anlonlt/board",
+ "sources": [
+  "owner, 2026-12-04 chat with orchestrator 4"
+ ],
+ "status": "planned",
+ "task": "Memory that names something a part already fixed is noise that steers sessions wrong. `kit.py lessons check` covers the memory entries (today: K5 fails its own check, test_launch AttachedBoardFromConfig; K3 has no check). Extend it to the ledger (.board/memory/ledger.md and archive), the rules the hooks and guides print, and the workflow file: an entry whose check passes because the problem is fixed in code is closed (moved to archive with the commit that fixed it); one that names a file, function, command or config key that no longer exists is flagged; one with no check is listed. Run it at session end (the stop hook, zero model tokens) and print only changes. Fix K5 (its test or the entry) and give K3 a check. Tests: a fixture ledger with a fixed entry, a dead reference and an unchecked one.\n",
+ "title": "Memory, ledger and rules that name what a part fixed are closed or flagged by themselves",
+ "train": "no-sleeping-work",
+ "work_branch": "main"
+}

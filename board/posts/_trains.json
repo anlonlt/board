@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T09:33:08Z",
+ "created_at": "2026-12-04T11:27:07Z",
  "rows": [
   {
    "also": [],
@@ -18,14 +18,15 @@
     "CL71",
     "CL72",
     "CL73",
-    "G2F-CL72"
+    "G2F-CL72",
+    "BD1"
    ],
    "parent": "",
    "part": "P-board-data",
    "post": "cl46-end-session-says-why-a-push-failed",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "running",
    "store": []
   },
   {
@@ -126,6 +127,22 @@
   {
    "also": [],
    "children": [
+    "SW1",
+    "SW2",
+    "SW3",
+    "q-two-autonomy-settings-do-nothing-wire-th"
+   ],
+   "parent": "",
+   "part": "P-no-sleeping-work",
+   "post": "q-two-autonomy-settings-do-nothing-wire-th",
+   "prompt": "",
+   "session": "",
+   "state": "you",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [
     "R1",
     "R0"
    ],
@@ -148,7 +165,8 @@
     "q-cl77-done-attach-anlonlt-harmonize-so-i",
     "CL87",
     "G1",
-    "G2"
+    "G2",
+    "RV1"
    ],
    "parent": "",
    "part": "P-reviews",
@@ -231,7 +249,23 @@
   {
    "also": [],
    "children": [
-    "BW1"
+    "QU1",
+    "LG1",
+    "QU2"
+   ],
+   "parent": "",
+   "part": "P-autonomy",
+   "post": "qu1-the-queue-orders-and-runs-steps-by-map-m",
+   "prompt": "",
+   "session": "",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [
+    "BW1",
+    "DW1"
    ],
    "parent": "",
    "part": "P-board-writes",
@@ -302,8 +336,9 @@
     "CL92",
     "G2F-CL83",
     "G2F-CL89",
-    "RED-POST-GATE",
-    "RED-CL16-BOARD-IN-GIT"
+    "RED-CL16-BOARD-IN-GIT-2",
+    "RED-RESUME-ATTACHED-BOAR",
+    "RED-LR1-LEAN-RESUME"
    ],
    "parent": "",
    "part": "P-green-main",
@@ -337,7 +372,7 @@
    "post": "ls1-resume-role-orchestrator-opens-with-the",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "running",
    "store": []
   },
   {
@@ -2168,28 +2203,6 @@
   {
    "also": [],
    "children": [],
-   "parent": "P-green-main",
-   "part": "RED-POST-GATE",
-   "post": "red-post-gat-red-on-main-tests-test-post-gate-py",
-   "prompt": "",
-   "session": "",
-   "state": "held",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-green-main",
-   "part": "RED-CL16-BOARD-IN-GIT",
-   "post": "red-cl16-boa-red-on-main-tests-test-cl16-board-in-git",
-   "prompt": "",
-   "session": "",
-   "state": "held",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
    "parent": "P-review-gate",
    "part": "RG1",
    "post": "rg1-a-part-s-end-session-never-merges-onto-m",
@@ -2216,8 +2229,8 @@
    "part": "LS1",
    "post": "ls1-resume-role-orchestrator-opens-with-the",
    "prompt": "",
-   "session": "",
-   "state": "held",
+   "session": "session_01AE1HGkw31rxjSavGyMz5nh",
+   "state": "running",
    "store": []
   },
   {
@@ -2230,8 +2243,151 @@
    "session": "",
    "state": "idle",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-CL16-BOARD-IN-GIT-2",
+   "post": "red-cl16-boa-red-on-main-tests-test-cl16-board-in-git-2",
+   "prompt": "",
+   "session": "session_01AE1HGky5YrBcEeEecadaJH",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-reviews",
+   "part": "RV1",
+   "post": "rv1-a-step-s-intent-decides-its-review-manua",
+   "prompt": "",
+   "session": "",
+   "state": "held",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-no-sleeping-work",
+   "part": "SW1",
+   "post": "sw1-switched-behaviours-reach-every-text-hoo",
+   "prompt": "",
+   "session": "session_01AE1HGiWFhUD5TTazsfEvxg",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-no-sleeping-work",
+   "part": "SW2",
+   "post": "sw2-a-part-s-change-reaches-the-commands-ind",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-no-sleeping-work",
+   "part": "SW3",
+   "post": "sw3-memory-ledger-and-rules-that-name-what-a",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-autonomy",
+   "part": "QU1",
+   "post": "qu1-the-queue-orders-and-runs-steps-by-map-m",
+   "prompt": "",
+   "session": "session_01AE1HGjAaYhReW1ybgHowaC",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-RESUME-ATTACHED-BOAR",
+   "post": "red-resume-a-red-on-main-tests-test-resume-attached-b",
+   "prompt": "",
+   "session": "session_01AE1HGkH5jyD81Wu4oRHcxZ",
+   "state": "done",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-no-sleeping-work",
+   "part": "q-two-autonomy-settings-do-nothing-wire-th",
+   "post": "q-two-autonomy-settings-do-nothing-wire-th",
+   "prompt": "",
+   "session": "",
+   "state": "you",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-LR1-LEAN-RESUME",
+   "post": "red-lr1-lean-red-on-main-tests-test-lr1-lean-resume-p",
+   "prompt": "",
+   "session": "session_01AE1HGgzVXDCaXSX8HTsjVM",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-autonomy",
+   "part": "LG1",
+   "post": "lg1-any-loop-is-caught-measured-on-the-real",
+   "prompt": "",
+   "session": "session_01AE1HGisiHSZybEtJDZ7BSp",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-autonomy",
+   "part": "QU2",
+   "post": "qu2-shared-registries-can-never-conflict-and",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-board-writes",
+   "part": "DW1",
+   "post": "dw1-every-artifact-write-the-kit-prints-has",
+   "prompt": "",
+   "session": "",
+   "state": "held",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-board-data",
+   "part": "BD1",
+   "post": "bd1-reconcile-and-save-never-put-back-an-old",
+   "prompt": "",
+   "session": "session_01AE1HGjPRDPxRacpcrkyUAC",
+   "state": "running",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T09:33:08Z"
+ "updated_at": "2026-12-04T11:27:07Z"
 }

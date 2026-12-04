@@ -1,24 +1,182 @@
 {
- "body": "A new orchestrator's first resume must carry what it needs to take over, so its launch prompt is only the one command. Today: (1) resume --role orchestrator never prints the hand-over comment nor 'kit.py claim _orchestrator' and its write; orchestrator 4 got both only from its launch prompt. (2) web_takeover.py runs the orchestrator resume itself, so the session's own next 'resume --role orchestrator' printed 'nothing new since 09:03' (a delta against that run) and the agent had to use --full. Done when: on a session whose _orchestrator post names another session, resume --role orchestrator prints first the latest hand-over comment in full and the claim line (with the Artifact write it needs); and the first resume a session runs itself is whole, even after web_takeover ran one. Test both on a fixture board.",
+ "artifacts": [
+  ".board/map/modules/orchestrator.json",
+  "kit/claude/orchestrator.template.md",
+  "kit/web_takeover.py",
+  "scripts/kit.py",
+  "tests/test_ls1_takeover_resume.py"
+ ],
+ "bars": [
+  "12 of 12 LS1 tests pass (7 intent cases, 6 stress variants), 9 of 12 fail with the code reverted",
+  "1 of 1 real board copies: a fresh session gets orchestrator 3's 2026-12-04 hand-over in full, then the claim, first"
+ ],
+ "body": "A new orchestrator now learns everything it needs from its one resume: the last hand-over in full and the claim that makes the board its own come first. Its claim now really moves the board, so the clerk and the parts report to it, and its first resume is always whole, even right after the web takeover.\n\n### What changed for the orchestrator\n- **The take-over comes first.** When `_orchestrator` names another session, `resume --role orchestrator` opens with `## First: you take over from <id>`: the newest `Hand-over...` comment an orchestrator wrote under `_orchestrator`, every line quoted, then the claim line. No hand-over at all: one line says so and the claim still comes. The session the board names, and a subordinate web orchestrator under an active local leader, get nothing.\n- **The claim really takes the board.** `kit.py claim _orchestrator` used to write only the owner fields (`orchestrator`, `claimed_at`), so `session_id`, which the clerk, `situation()` and the parts' \"Where you report\" read, stayed on the replaced session (this board right now: claimed by orchestrator 4 at 09:03, `session_id` still the earlier one). It now writes `session_id`, `device` and `started_at` too, and says to tell the clerk and the running parts. On an Artifact board it prints the post's pinned update as before. A claim written before this fix is read as the holder when it is newer than the last hand-over (`board_orchestrator`).\n- **The first own resume is whole.** `web_takeover.py` runs `kit.py resume` with `KIT_RESUME_NO_SNAPSHOT=1`: that run saves no delta base. And a saved base now records its role, so a role-less `resume` is never the base of `--role orchestrator` (they share one file).\n- The web orchestrator guide's takeover step names `kit.py claim _orchestrator` instead of a hand-made `ArtifactData update`.\n\n### How it was proved\n`tests/test_ls1_takeover_resume.py`: the resume text on a fixture board (order: the block before the redo and every other First block), the claim against a fake board store (then `takeover_lines` is empty, `situation` says same, a step with no owner reports to the new session), `web_takeover.cmd_start` with its resume call routed into `resume_delta`, and the real board copy in this clone.",
+ "branch": "ls1",
+ "breaks": "revert c0ab8941",
+ "check": "python3 -m unittest tests.test_ls1_takeover_resume -v",
+ "checkpoint": {
+  "at": "2026-12-04T11:11:55Z",
+  "branch": "ls1",
+  "pushed": true,
+  "sha": "e32d8b0c"
+ },
  "column": "info",
  "created_at": "2026-12-04T09:23:41Z",
+ "first_resume": {
+  "alarms": [],
+  "at": "2026-12-04T11:06:53Z",
+  "bytes": 13913
+ },
  "from": "orchestrator",
+ "goal_test": {
+  "at": "2026-12-04T11:28:40Z",
+  "cases": {
+   "I7": {
+    "fixtures": [],
+    "pass": true,
+    "ran": 1,
+    "real": [
+     ".kit/board_data/board.db"
+    ],
+    "tests": [
+     "RealBoard.test_I7_the_real_board_copy_opens_a_fresh_sessions_resume_with_its_handover_and_the_claim"
+    ],
+    "tests_pass": true
+   }
+  },
+  "commit": "dc334e3c",
+  "pass": true
+ },
+ "handoff": "The orchestrator: run the dry run on anlonlt/harmonize (a fresh session's `resume --role orchestrator` there opens with its hand-over and the claim) and write real_project. Note: this board's _orchestrator still has session_id on session_01AE1HGm6L while orchestrator 4 (session_01AE1HGgpY) claimed it at 09:03; resume now reads the newer claim, and the next `kit.py claim _orchestrator` writes both.",
  "held": {
   "at": "2026-12-04T09:24:13Z",
   "by": "session_01AE1HGgpYErB55ah9WMB1fz",
   "why": "Waits for the owner's go: asked in chat 2026-12-04 (standing rule: launch nothing without his explicit go)."
  },
  "held_prev_status": "planned",
+ "intent": {
+  "at": "2026-12-04T11:08:54Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a session whose _orchestrator post names another session runs resume --role orchestrator: before anything else it prints the latest hand-over comment under _orchestrator in full and the claim line (kit.py claim _orchestrator, with the Artifact write it prints)"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the claim it prints really takes the board: kit.py claim _orchestrator writes session_id (and the orchestrator fields) on _orchestrator, so the next resume says it is this session's and a part with no owner on its post reports to it (orchestrator 4's claim at 09:03 wrote orchestrator but left session_id on the old session)"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "after web_takeover.py ran its own resume in this session, the session's first resume --role orchestrator is whole, not \"nothing new since\"; its second one is a delta as before"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the session already named on _orchestrator (its own second resume, or a part's resume) gets no takeover block; a subordinate web orchestrator under an active local leader gets no claim line (it must not overwrite _orchestrator)"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": "the claim writes this board's _orchestrator only; the web guide still says to update each attached one by hand",
+    "outside": true,
+    "text": "the hand-over of an attached board (repos/<id>/posts/_orchestrator) is not printed nor claimed"
+   },
+   {
+    "id": "I6",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "no hand-over comment at all under _orchestrator (the previous one crashed): the block says so in one line and still prints the claim; an owner comment that starts \"Hand-over\" is never taken for the hand-over"
+   },
+   {
+    "goal": true,
+    "id": "I7",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the real board copy in this clone (its _orchestrator names orchestrator 4, its newest hand-over is orchestrator 3's of 2026-12-04 09:01): a fresh session id gets that comment in full and the claim line first Tests named test_I1_... and test_stress_I1_... in tests/test_ls1_takeover_resume.py, run by the check."
+   }
+  ],
+  "found": [
+   "the goal came from the owner's chat with orchestrator 4 (2026-12-04): its launch prompt had to carry the hand-over and the claim because resume printed neither; the web guide's takeover block only says \"update _orchestrator by hand with ArtifactData\"",
+   "measured on this clone's board copy: _orchestrator has orchestrator=session_01AE1HGgpY (claimed 09:03:35) but session_id=session_01AE1HGm6L: kit.py claim _orchestrator wrote the owner fields and left session_id, which situation(), step_owner() and the clerk read, so this very step's resume sends my Done to the old session",
+   "measured: web_takeover.py runs `kit.py resume` (no role) in the session; resume_state_path keys role None and \"orchestrator\" to the same file, so that run became the base of the next `--role orchestrator` delta (\"nothing new since 09:03\")",
+   "a reviewer would ask whether a part's resume or the same session's second resume now grows a block (I4), and whether the claim printed is one that really writes (I2), not a text rule"
+  ],
+  "goal": "\"A new orchestrator's first resume must carry what it needs to take over, so its launch prompt is only the one command.\"",
+  "real": "the board copy in this clone (origin/board-mirror, read from the Artifact at turn 1): test_I7 runs resume_role on it when it is there",
+  "rules": [
+   "AGENTS.md: run scripts/run_all_tests.py before committing (affected suites), --all before push or merge; 0 failed",
+   "AGENTS.md: never overwrite a non-empty _dashboard (not touched here)",
+   "prompt step 0: a platform-specific change names its PLATFORM_RULES row (none here: the block and the claim are the same on every platform; the Artifact write comes from artifact_here(), already rowed)"
+  ],
+  "updated_at": "2026-12-04T11:08:54Z"
+ },
  "kind": "bug",
+ "launched_at": "2026-12-04T11:05:56Z",
+ "not_checked": [
+  "the dry run on anlonlt/harmonize: pending, made from the lead's multi-repo window (CL38)",
+  "I5, boards attached from other repos (repos/<id>/): left out by design; the web guide keeps them a by-hand step"
+ ],
+ "orchestrator": "session_01AE1HGgpYErB55ah9WMB1fz",
+ "orchestrator_device": "web",
+ "orchestrator_name": "session_01AE1HGgpYErB55ah9WMB1fz",
  "part": "LS1",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-12-04T11:28:41Z",
+  "branch": "ls1",
+  "commit": "dc334e3c",
+  "key": "db25cc916ba48fa0",
+  "needs_real": true,
+  "sha": "dc334e3c69f6ecdb6a62e1695e945159638c3136"
+ },
  "repo": "anlonlt/board",
+ "runner": "claude-web",
+ "session_id": "session_01AE1HGkw31rxjSavGyMz5nh",
  "sources": [
   "owner, 2026-12-04 chat with orchestrator 4"
  ],
- "status": "held: Waits for the owner's go: asked in chat 2026-12-04 (standing rule: launch nothing without his explicit go).",
+ "started_at": "2026-12-04T11:08:06Z",
+ "status": "in progress",
+ "subtasks": [
+  {
+   "n": 1,
+   "status": "done",
+   "title": "Takeover block: hand-over comment in full + claim line first in resume --role orchestrator"
+  },
+  {
+   "n": 2,
+   "status": "done",
+   "title": "claim _orchestrator writes session_id (and the Artifact write)"
+  },
+  {
+   "n": 3,
+   "status": "done",
+   "title": "First self-run resume is whole after web_takeover"
+  },
+  {
+   "n": 4,
+   "status": "done",
+   "title": "Tests on a fixture board + map module"
+  }
+ ],
  "task": "A new orchestrator's first resume must carry what it needs to take over, so its launch prompt is only the one command. Today: (1) resume --role orchestrator never prints the hand-over comment nor 'kit.py claim _orchestrator' and its write; orchestrator 4 got both only from its launch prompt. (2) web_takeover.py runs the orchestrator resume itself, so the session's own next 'resume --role orchestrator' printed 'nothing new since 09:03' (a delta against that run) and the agent had to use --full. Done when: on a session whose _orchestrator post names another session, resume --role orchestrator prints first the latest hand-over comment in full and the claim line (with the Artifact write it needs); and the first resume a session runs itself is whole, even after web_takeover ran one. Test both on a fixture board.",
  "title": "resume --role orchestrator opens with the hand-over and the claim",
  "train": "lean-start",
- "work_branch": "main"
+ "updated_at": "2026-12-04T11:28:41Z",
+ "verdict": "Done: a takeover resume opens with the latest hand-over in full and the claim with its Artifact write, the claim now writes session_id, and the first resume a session runs itself is whole after web_takeover.",
+ "work_branch": "main",
+ "working_by": "owner"
 }
