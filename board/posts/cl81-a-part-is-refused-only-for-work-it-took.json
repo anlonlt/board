@@ -95,15 +95,15 @@
  "kind": "bug",
  "landed": "ce0f988bb81087421e115cb537f939978fc40f4a",
  "landed_at": "2026-12-01T19:05:34Z",
- "launched_at": "2026-11-30T00:33:26Z",
+ "launched_at": "2026-12-04T00:15:24Z",
  "not_checked": [
   "the Chromebook: timings are from this web container (4 cores, 16 GB); the 2.7 GB machine will be slower on the check part",
   "the real project (anlonlt/harmonize): the orchestrator's run",
   "a branch that took another step's work by a push that skipped the hook (another clone without it, --no-verify) is found at done only when that step's post names a commit (I8)"
  ],
- "orchestrator": "session_01AE1HGheYVSgzk7DuEd3w2h",
+ "orchestrator": "session_01AE1HGjUyLkL3kxmkpQWaJz",
  "orchestrator_device": "web",
- "orchestrator_name": "session_01AE1HGheYVSgzk7DuEd3w2h",
+ "orchestrator_name": "session_01AE1HGjUyLkL3kxmkpQWaJz",
  "orchestrator_unreached": null,
  "parent": "CL78",
  "part": "CL81",
@@ -116,12 +116,17 @@
   "needs_real": false,
   "sha": "ce0f988bb81087421e115cb537f939978fc40f4a"
  },
+ "relaunched": {
+  "at": "2026-12-04T00:15:24Z",
+  "from": "session_01AE1HGk3SD53PnTbUpxVRnE",
+  "n": 1
+ },
  "repo": "anlonlt/board",
  "review_orchestrator": "session_01AE1HGheYVSgzk7DuEd3w2h",
  "review_orchestrator_device": "web",
  "review_orchestrator_name": "session_01AE1HGheYVSgzk7DuEd3w2h",
  "runner": "claude-web",
- "session_id": "session_01AE1HGk3SD53PnTbUpxVRnE",
+ "session_id": "pending: create_session (board-cl81)",
  "started_at": "2026-11-30T00:38:10Z",
  "status": "in progress",
  "subtasks": [
@@ -159,7 +164,7 @@
  "task": "Context: repo anlonlt/board, base origin/main (0c13c93b or newer; fetch first), the part's own branch from the launch. Runs on: local Claude Code CLI on the owner's Chromebook (2.7 GB, no swap). The rule changes pre-push and `kit.py done` on every platform (computer CLI, agy, Claude Code web). Done is measured by the fixture cases below, each seen fail under its break.\n\nGoal: a part is refused only for work it TOOK from another open step, never for its own. Review CR-cl78-posthoc: `carried()` (kit/landing.py:589) intersects commits both ways, so when B merged A or branched off A, A is refused naming its own commit; a cherry-picked copy passes; nothing tests it.\n\n1. `carried()` counts only commits the branch took in: a merge's second parent, or commits above its fork point from the trunk that belong to another step's branch. Same function serves pre-push and done.\n2. Tests in tests/test_landing.py: the task's three cases (A merges open B: refused; A merges only main: passes; A built on B after B landed: passes), plus B merged A then A pushes (passes), B branched off A (A passes), and B's commit cherry-picked into A (decide and say: refused or allowed, with why). Each with a break that makes it fail.\n3. Remove the duplicate `## F20` CL78 added at .board/memory/ledger.md (F20 already exists earlier).\n4. Do not change `check_trunk_merged()` (it merges the trunk and runs the whole check in every done, up to 900 s); write its cost on this machine (measured) in the post for the owner to weigh.\nDo not touch check_intent or `_written_here` (other steps run there).\n",
  "title": "A part is refused only for work it took from another step, never for its own",
  "train": "reviews",
- "updated_at": "2026-12-02T01:39:57Z",
+ "updated_at": "2026-12-04T00:15:24Z",
  "verdict": "Done: the guard now counts only work a branch took in (a merge's other side, or what a push adds that another open step already holds), and 21 tests over 8 cases show it, each failing under its own planted break.",
  "work_branch": "orch-2026-11-29",
  "working_by": "owner"
