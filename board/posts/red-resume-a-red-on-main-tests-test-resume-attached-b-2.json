@@ -31,21 +31,21 @@
    {
     "id": "I1",
     "manual": null,
-    "not_covered": null,
+    "not_covered": "already fixed on main by the lean-resume step before this one landed anything; this step changes no file",
     "outside": false,
     "text": "with full git history (the commit the control compares against present), the byte-for-byte control passes on main"
    },
    {
     "id": "I2",
     "manual": null,
-    "not_covered": null,
+    "not_covered": "already fixed on main by the lean-resume step before this one landed anything; this step changes no file",
     "outside": false,
     "text": "the control still catches a real change to the host's resume output: a stray line added to resume fails it"
    },
    {
     "id": "I3",
     "manual": null,
-    "not_covered": null,
+    "not_covered": "already fixed on main by the lean-resume step before this one landed anything; this step changes no file",
     "outside": false,
     "text": "a later rewording of the shared trains note does not turn the control red again"
    },
@@ -60,7 +60,7 @@
     "goal": true,
     "id": "I5",
     "manual": null,
-    "not_covered": null,
+    "not_covered": "already fixed on main by the lean-resume step before this one landed anything; this step changes no file",
     "outside": false,
     "text": "the suite passes on this repo's real main history (unshallowed clone), alone and inside the full test run"
    }
@@ -77,7 +77,7 @@
    "AGENTS.md: run the tests before committing (scripts/run_all_tests.py, 0 failed), all of them with --all before push or merge",
    "task: never skip, disable or delete the test to get green"
   ],
-  "updated_at": "2026-12-04T11:50:18Z"
+  "updated_at": "2026-12-04T11:56:44Z"
  },
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
  "kind": "bug",
@@ -102,7 +102,7 @@
  "task": "Goal: `tests/test_resume_attached_boards.py` fails on main at d1b59439b, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_resume_attached_boards.py",
  "train": "green-main",
- "updated_at": "2026-12-04T11:56:21Z",
+ "updated_at": "2026-12-04T11:56:44Z",
  "verdict": "Already green on main: the lean-resume step fixed it while this ran; my own fix was the same change, so I dropped it and the branch adds nothing.",
  "work_branch": "bd1",
  "working_by": "owner"
