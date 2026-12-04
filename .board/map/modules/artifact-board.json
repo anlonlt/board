@@ -48,10 +48,15 @@
    "was": "rule:artifact-without-sync-layer"
   },
   {
-   "ask": "send my post to the Artifact board",
+   "ask": "send my post to the Artifact board; several posts, or claim several / --all-running (CB1): one read (created_at in, 30 a query) and one pinned batch (50), comments their own creates",
    "read": [
     "scripts/kit.py::artifact_post",
-    "cmd:kit.py artifact post"
+    "cmd:kit.py artifact post",
+    "scripts/kit.py::artifact_posts",
+    "scripts/kit.py::claim_many",
+    "scripts/kit.py::running_posts",
+    "cmd:kit.py claim",
+    "test:tests/test_cb1_claim_batch.py::ClaimBatch"
    ],
    "by": "map6-the-map-is-one-whole-made-of-domain-modu"
   },
@@ -83,20 +88,6 @@
     "test:tests/test_sw1_switches.py"
    ],
    "by": "sw1-switched-behaviours-reach-every-text-hoo"
-  },
-  {
-   "ask": "CB1 (the owner: \"is batch command not supposed to be done automatically?\"): claim several posts or --all-running, or `artifact post a b c`: ONE filtered read (created_at in, 30 a query) for the posts whose version is unknown and ONE pinned batch (50 a batch) for their writes; comments stay their own creates; a refused batch marks its posts for that one re-read",
-   "read": [
-    "scripts/kit.py::artifact_posts",
-    "scripts/kit.py::claim_many",
-    "scripts/kit.py::running_posts",
-    "scripts/kit.py::read_calls_for",
-    "scripts/kit.py::batch_calls",
-    "kit/hooks/kit_config.py::seen_record",
-    "cmd:kit.py claim",
-    "test:tests/test_cb1_claim_batch.py::ClaimBatch"
-   ],
-   "by": "cb1-claim-takes-several-posts-and-prints-one"
   }
  ],
  "pipes": [
@@ -149,12 +140,6 @@
    "cause": "the server dies without a word (killed); nothing started it again until a session spent a tool call on it",
    "guard": "test:tests/test_bw1_board_up.py::BoardUp",
    "by": "bw1-each-role-writes-only-its-own-fields-a-q"
-  },
-  {
-   "symptom": "an orchestrator claiming 5 parts makes 5 reads and a hand-made batch",
-   "cause": "claim wrote each post and printed that post's own `artifact post` (a get when its version was unknown)",
-   "guard": "test:tests/test_cb1_claim_batch.py::ClaimBatch",
-   "by": "cb1-claim-takes-several-posts-and-prints-one"
   }
  ],
  "known_false": [
