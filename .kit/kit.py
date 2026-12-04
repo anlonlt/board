@@ -6224,8 +6224,9 @@ _INTENT_CASE = re.compile(r"^[-*]\s*(I\d+)\s*((?:\[(?:outside|goal)\]\s*)*)\s*[:
 
 
 def parse_intent(text):
-    """{goal, cases: [{id, text, outside, not_covered}], real} of a form's `## intent` (lenient: `done` judges it)."""
-    goal, real, cases = "", "", []
+    """{goal, cases: [{id, text, outside, not_covered}], real, found} of a form's `## intent` (lenient: `done` judges it).
+    `found`: the part's own findings before the intent (`- found: ...`, the owner 2026-12-04: reflect, do not only fill)."""
+    goal, real, cases, found = "", "", [], []
     for line in str(text or "").splitlines():
         s = line.strip()
         m = _INTENT_CASE.match(s)
@@ -6243,9 +6244,11 @@ def parse_intent(text):
             goal = s.split(":", 1)[1].strip()
         elif re.match(r"(?i)real\s*:", s):
             real = s.split(":", 1)[1].strip()
+        elif re.match(r"(?i)[-*]\s*found\s*:", s):
+            found.append(s.split(":", 1)[1].strip())
         elif cases and s and not s.startswith(("-", "*")):
             cases[-1]["text"] += " " + s                          # a case written over two lines
-    return {"goal": goal, "cases": cases, "real": real}
+    return {"goal": goal, "cases": cases, "real": real, "found": found}
 
 
 def stamp_intent(new, old):

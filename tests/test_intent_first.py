@@ -132,6 +132,27 @@ class Templates(unittest.TestCase):
             self.assertIn("[outside]", t, rel)
             self.assertIn("test_stress_I1_", t, rel)
 
+    def test_reflect_every_part_template_asks_reflection_before_the_intent(self):
+        """The owner, 2026-12-04: a part reflects (where the goal came from, measure, a reviewer's questions) before it
+        writes the intent, on every platform, and the reflection comes before the intent step."""
+        for rel in ("kit/part.template.md", "kit/claude/part.template.md", "kit/claude-cli/part.template.md", ".kit/part.md"):
+            with open(os.path.join(ROOT, rel), encoding="utf-8") as fh:
+                t = fh.read()
+            self.assertIn("Reflect before you write the intent", t, rel)
+            self.assertIn("measure the problem yourself", t, rel)
+            self.assertIn("must instead be a refusal in code", t, rel)
+            self.assertLess(t.index("Reflect before you write the intent"), t.index("Intent first, before any code"), rel)
+
+    def test_stress_reflect_found_lines_are_kept_and_are_not_cases(self):
+        """stress: `- found:` lines land in the intent's `found`, never as a case, and a case after them still parses."""
+        it = kit.parse_intent("goal: g\n- found: resume is 54 KB, 24 KB of it finished history\n"
+                              "* Found: the git check is prose only\n- I1: a case\n- found: late finding\nreal: none: x")
+        self.assertEqual(it["found"], ["resume is 54 KB, 24 KB of it finished history", "the git check is prose only",
+                                       "late finding"])
+        self.assertEqual([c["id"] for c in it["cases"]], ["I1"])
+        self.assertEqual(it["cases"][0]["text"], "a case")
+        self.assertEqual(kit.parse_intent("goal: g\n- I1: x")["found"], [])
+
     def test_stress_I1_a_new_form_has_the_intent_section_and_an_old_one_is_refused(self):
         """stress I1: the form made at turn 1 has `## intent`; a form from before CL76 (no such section) is refused by name."""
         self.assertIn("intent", kit.FORM_PARTS)
