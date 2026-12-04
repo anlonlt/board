@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T17:59:16Z",
+ "created_at": "2026-12-04T17:59:55Z",
  "rows": [
   {
    "also": [],
@@ -119,9 +119,10 @@
     "RED-LR1-LEAN-RESUME-3",
     "q-resume-s-size-bar-keep-20-000-or-use-the",
     "RED-RED-EM2-BEHIND-TRUNK",
-    "RED-CL64-WEB-LIVENESS",
     "RED-G2F-CL89-REDO-BOARD",
     "RED-EM2-LEDGER-CHECKS-3",
+    "RED-CL64-WEB-LIVENESS",
+    "RED-CL16-BOARD-IN-GIT-4",
     "RED-CB1-CLAIM-BATCH"
    ],
    "parent": "",
@@ -2603,6 +2604,17 @@
   {
    "also": [],
    "children": [],
+   "parent": "P-green-main",
+   "part": "RED-CL16-BOARD-IN-GIT-4",
+   "post": "red-cl16-boa-red-on-main-tests-test-cl16-board-in-git-4",
+   "prompt": "",
+   "session": "",
+   "state": "held",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
    "parent": "P-measured",
    "part": "MS1",
    "post": "ms1-every-number-in-the-kit-names-its-measur",
@@ -2768,17 +2780,6 @@
   {
    "also": [],
    "children": [],
-   "parent": "P-board-data",
-   "part": "LF1",
-   "post": "lf1-bd1-and-cn1-land-their-branches-take-mai",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
    "parent": "P-one-pass",
    "part": "CU1",
    "post": "cu1-one-pass-main-green-again-the-five-live",
@@ -2786,8 +2787,19 @@
    "session": "session_01AE1HGiTaE83rjdE3PkDPNQ",
    "state": "running",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-board-data",
+   "part": "LF1",
+   "post": "lf1-bd1-and-cn1-land-their-branches-take-mai",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T17:59:16Z"
+ "updated_at": "2026-12-04T17:59:55Z"
 }
