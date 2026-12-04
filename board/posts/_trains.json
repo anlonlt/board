@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-04T12:47:37Z",
+ "created_at": "2026-12-04T12:55:14Z",
  "rows": [
   {
    "also": [],
@@ -27,7 +27,7 @@
    "post": "cl46-end-session-says-why-a-push-failed",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "running",
    "store": []
   },
   {
@@ -245,7 +245,8 @@
     "CL62",
     "CL64",
     "CL66",
-    "CL82"
+    "CL82",
+    "CL93"
    ],
    "parent": "",
    "part": "P-takeover",
@@ -380,7 +381,8 @@
     "LS1",
     "LS2",
     "RA1",
-    "RG2"
+    "RG2",
+    "LS3"
    ],
    "parent": "",
    "part": "P-lean-start",
@@ -2612,8 +2614,8 @@
    "part": "BD2",
    "post": "bd2-receive-seeds-a-fresh-server-from-the-re",
    "prompt": "",
-   "session": "",
-   "state": "idle",
+   "session": "session_01AE1HGguC2scq5m35DGCfQF",
+   "state": "running",
    "store": []
   },
   {
@@ -2626,8 +2628,30 @@
    "session": "session_01AE1HGgkZs4ZbCm8x5y5oeQ",
    "state": "running",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-lean-start",
+   "part": "LS3",
+   "post": "ls3-a-takeover-reads-only-what-changed-since",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-takeover",
+   "part": "CL93",
+   "post": "cl93-a-hand-over-moves-the-outgoing-orchestra",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-04T12:47:37Z"
+ "updated_at": "2026-12-04T12:55:14Z"
 }
