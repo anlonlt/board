@@ -1,0 +1,6 @@
+{
+ "created_at": "2026-12-04T12:44:00Z",
+ "from": "orchestrator",
+ "post_id": "rg2-the-cut-resume-guard-applies-only-to-a-s",
+ "text": "The owner, 2026-12-04 (chat): \"make the 15 minute rule and anti-tail guard actually useful\". Scope added to RG2: (1) anti-tail: refuse a cut only on the session's first resume and a takeover/hand-over resume (the one that holds the steps to continue); later resumes, which print only what changed, may be piped. (2) the 15-minute rule: replace the clock with what matters: an answer to the owner (board reply AND chat answer) is refused only when the board changed since this session's last resume (the delta is not empty), and the refusal prints that delta instead of asking for a full rerun. A resume run just to satisfy a timer, with nothing new, is the waste to remove. Tests: a fixture for each, plus the measured count of refusals in today's orchestrator 5 session that were useless (all of them)."
+}
