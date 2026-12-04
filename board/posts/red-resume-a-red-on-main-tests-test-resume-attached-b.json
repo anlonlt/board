@@ -1,6 +1,5 @@
 {
  "artifacts": [
-  ".board/map/modules/test-runner.json",
   "tests/test_resume_attached_boards.py"
  ],
  "bars": [
@@ -107,6 +106,7 @@
  "landed_at": "2026-12-04T11:06:14Z",
  "launched_at": "2026-12-04T11:05:35Z",
  "not_checked": [
+  "the orchestrator's clean-copy failure of I5 was not reproduced here (clean worktree, trunk tip, copied board): I5 now also opens the board as an immutable file and skips when it cannot read it; if it fails again, its traceback is needed",
   "the run on a real agy machine: only its markers are faked here",
   "the commit that turned it red: history before b775a900 is one squashed import, so the change of ranking is not traceable"
  ],
@@ -133,7 +133,7 @@
  "task": "Goal: `tests/test_resume_attached_boards.py` fails on main at 2014679a, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_resume_attached_boards.py",
  "train": "green-main",
- "updated_at": "2026-12-04T11:21:56Z",
+ "updated_at": "2026-12-04T11:22:22Z",
  "verdict": "Fixed in the test: it asked for an agy resume while running inside a Claude Code session, whose own markers win by design, so it now clears them first and passes on any host.",
  "work_branch": "main",
  "working_by": "owner"
