@@ -1,6 +1,33 @@
 {
- "body": "Reading the ledger, EM1/EM5 code and the map before writing the intent",
+ "artifacts": [
+  ".board/map/modules/memory.json",
+  ".board/memory/.gitattributes",
+  ".board/memory/routing.jsonl",
+  "install.py",
+  "kit/agents/kit-route.md",
+  "kit/claude/kit-route.md",
+  "kit/end_session.py",
+  "kit/hooks/kit_cards_reminder.py",
+  "kit/hooks/kit_guard.py",
+  "kit/hooks/kit_stop.py",
+  "kit/kit_manifest.py",
+  "kit/ledger.py",
+  "scripts/kit.py",
+  "tests/test_em3_distillation.py",
+  "tests/test_platform_matrix.py"
+ ],
+ "bars": [
+  "2 of 2 real repeats of the 2026-12-02 replay (stale board copy: 22 live entries; the port-8765 test-board leak: 2) routed to exactly one live step each (EM2), as a pending design whose check is still required, with no design command typed (asked: the task's [goal] case)",
+  "1 piece on the owning step's post per routed theme (2 of 2), 0 second steps for one theme on a forced rerun",
+  "routing started by 0 of 1 non-repeat entry after a routing, 0 of 2 one-offs, 1 of 1 batch of five, 1 of 1 entry 24 h after the last routing",
+  "0 of 30 live entries of today's real ledger counted for routing at its first clustering (every repeated theme has its check)",
+  "clustering cost: 0.07 s on the 145-entry ledger of 2026-12-02, no model call, no git, no test run",
+  "14 of 14 EM3 tests pass (7 cases, each with a stress variant; I7 [outside] not covered)"
+ ],
+ "body": "Nobody has to ask \"why isn't this enforced\" any more: every session now files its new memory entries by theme when it ends, and when a problem comes back, or one of your rules has no check, the orchestrator's routing helper hands it to the step that owns that code, with its check still required. One or two one-off entries start nothing.\n\n### How it works\n```mermaid\nflowchart LR\n  S[session end: end_session.py, Stop hook] --> C[ledger cluster: file new entries by theme]\n  C --> L[(routing.jsonl)]\n  L --> D{due? a repeat, an unchecked owner rule, 5 new, or 24 h with one}\n  D -- no --> N[nothing runs]\n  D -- yes, at a Done or hand-over --> R[kit-route agent: ledger route --apply]\n  R --> O[live owning step: pending design + a piece on its post]\n  R --> P[no owner: one step proposed]\n  O --> K[the part writes the check: ledger design --check --breaks]\n```\n\n### Layer 1: clustering at every session end\n- `ledger.cluster` files each live entry the log has not seen: its own theme, else the theme whose name it shares a word with and whose rows share more, else none (a one-off). A repeat is a new entry on a theme that already has another entry and that nothing enforces or owns. Owner rules (his words in `quote`) with no check are counted apart.\n- The first clustering of a memory is a baseline: everything is filed, only open repeats and unchecked rules count (the real ledger: nothing due).\n- The log lives in `.board/memory/routing.jsonl`: union-merged by git, skipped by the redo counts, and one of the files hooks write (the Stop hook never asks a commit for it alone). `end_session.py` commits it alone before its push.\n\n### Layer 2: routing, only when due\n- `kit.py ledger route --due` (exit 0 when due), `route` (the plan), `route --apply`. Owner: the live step whose title and task name the theme's words (3 each), named by the theme's entries (2 each, up to 3), its words shared with the rows as a tie-break; a theme already owned (pending design) or enforced (a proved check, or a live entry naming its own) is left alone. No owner for a repeat: one proposed step.\n- `--apply` writes a pending design (EM1: `design`, `design_at`, no check) on every live entry of the theme, observations too (`mark_designed` covered fixes and rules only), adds a piece on the owning post, and a route row so those entries are never counted again.\n- Triggers: the cards reminder at a part's Done (web) and the orchestrator's resume (every platform, a hand-over's first resume included) print the ROUTE line only when due. The kit-route agent (Sonnet, medium effort; flash on agy) runs it and reports one line; its file is installed next to kit-cards.\n\n### Replay of the night of 2026-12-02\n- Ledger at 0531a5ab (145 entries), stale board copy's design to CL90 removed (the orchestrator's hand routing, 77c71635, which EM1 later found pointed at a landed step). Board: the 152 steps made by 02:40, 33 live.\n- Session end: due, `F900` (stale board copy, back) and the second port-8765 fix among the repeats. Route: stale board copy -> EM2 (its task names the theme), test board on the real port -> EM2; both pending, check required. Then one non-repeat entry: not due. A third repeat of each after routing: not due (owned).",
  "branch": "em3",
+ "breaks": "revert",
+ "check": "python3 -m unittest tests.test_em3_distillation tests.test_platform_matrix.TableContract -v",
  "checkpoint": {
   "at": "2026-12-05T02:47:34Z",
   "branch": "em3",
@@ -8,6 +35,7 @@
   "sha": "eddbf1ea"
  },
  "column": "info",
+ "completed_at": "2026-12-05T03:26:52Z",
  "created_at": "2026-12-02T01:14:09Z",
  "differs": "EM1, EM2 and EM5 built the ledger's checks and one-rule-per-topic, but every distil, propose and design still waits for the owner or the orchestrator to run it; EM3 makes it run by itself at each session end and routes repeats to a subagent, writing through EM5's rewrite path.",
  "first_resume": {
@@ -16,7 +44,30 @@
   "bytes": 16043
  },
  "from": "orchestrator",
- "heartbeat": "2026-12-05T02:47:34Z",
+ "goal_test": {
+  "at": "2026-12-05T03:25:43Z",
+  "cases": {
+   "I8": {
+    "fixtures": [],
+    "pass": true,
+    "ran": 2,
+    "real": [
+     "this repo through git (cat-file)",
+     "this repo through git (ls-tree)",
+     "this repo through git (show)"
+    ],
+    "tests": [
+     "I8Goal.test_I8_goal_both_repeats_end_on_one_owning_step_by_cluster_and_route_only",
+     "Roles.test_I8_every_role_has_ordered_stages_each_with_its_proof_and_gate"
+    ],
+    "tests_pass": true
+   }
+  },
+  "commit": "e10d86f60",
+  "pass": true
+ },
+ "handoff": "- The orchestrator: at each Done the cards reminder (web) and the resume print `ROUTE: <why>` only when due; answer it with the kit-route agent (\"route the memory\"), never by hand. On cli it is the same agent, on agy invoke_subagent kit-route, on hook-less platforms `kit.py ledger route --apply` (PLATFORM_RULES row `memory_routing`).\n- A step that receives a routed piece writes the check, then `kit.py ledger design \"<theme>\" --post <itself> --check ... --breaks ...`; with none, EM1 reopens the theme 24 h after the step stalls or completes.\n- EM4 (question defaults) can read the routing log `.board/memory/routing.jsonl` (cluster rows: filed themes; route rows: what went where).\n- Real-project run on anlonlt/harmonize after `install.py --update`: `python3 -I .kit/kit.py ledger cluster` then `python3 -I .kit/kit.py ledger route` (its first clustering is a baseline).",
+ "heartbeat": "2026-12-05T03:23:57Z",
  "held": null,
  "held_prev_status": null,
  "intent": {
@@ -82,7 +133,7 @@
   ],
   "found": [
    "the \"leaked port 8765\" repeat is in no ledger at any commit (git -G8765 on the ledger and archive: nothing); it was seen in a transcript (m15 suite run, EM2's task text) and its kin are CL48/CL52 (tests write to the real board). The replay adds it as the two fix entries a session would have logged; stale board copy is real: 22 fix entries in the ledger at 0531a5ab (2026-12-02 02:37), routed by hand to CL90 by the orchestrator (77c71635), which is the command EM3 removes",
-   "the session-end state must travel between containers: a file in .kit/run would be lost on every web session; `.board/memory/redo/_routing.jsonl` is union-merged (.gitattributes), skipped by redo_rows (leading _), and hook-owned (the Stop hook never demands a commit for it)",
+   "the session-end state must travel between containers: a file in .kit/run would be lost on every web session; `.board/memory/routing.jsonl` is union-merged (.gitattributes), skipped by redo_rows (leading _), and hook-owned (the Stop hook never demands a commit for it)",
    "end_session refuses a dirty tree, so its clustering commits only its own routing log, alone",
    "ledger.mark_designed covers only fix and rule members; a theme of observations (orchestrator-error: 20 live on 12-02) could never be routed: routing marks observations too",
    "first run: no routing row exists, so everything would be \"new\" and the first stop would fire the subagent on 145 entries; the first clustering is a baseline (filed, counted only where the theme is open)"
@@ -107,17 +158,37 @@
   "was": "EM3 waits: BD2 first (a bug in what EM3 builds (the board data ground (module board-store: a step on it runs)); CL86 first (a bug in what EM3 builds (the board data ground (module board-store: a step on it runs)); IA2 first (a bug in what EM3 builds (the hooks ground (module hooks-guards: a step on it runs alo)); RG1 first (a bug in what EM3 builds (the landing ground (module landing: a step on it runs alone))); RG2 first (a bug in what EM3 builds (the hooks ground (module hooks-guards: a step on it runs alo)); BD2 runs (shares the board data ground (module board-store: a step on it runs alone)); RG2 runs (shares the hooks ground (module hooks-guards: a step on it runs alone))",
   "why": "the owner, 2026-12-05 (chat): \"Launch EM3.\" BD2 and RG2 are on main (IA1); their posts are not closed yet"
  },
+ "not_checked": [
+  "the kit-route subagent's own live run in an orchestrator session: not seen here (a part cannot start the orchestrator's subagents); the command it calls is the one the tests run, and its judging step (leave out a wrong owner) is prose in its file",
+  "the real-project run on anlonlt/harmonize (hooks, install and resume changed): pending, the orchestrator's",
+  "the replay's board state at 2026-12-02 02:40 is rebuilt from today's posts (a step counts as done at completed_at, else a landing after its start, else its last update), not a snapshot of that minute",
+  "the port-8765 leak is in no ledger at any commit (seen in a transcript): the replay logs it as the two fix entries a session would have"
+ ],
  "orchestrator": "session_01AE1HGkfTeLZT6YJnJ9Dst5",
  "orchestrator_device": "web",
  "orchestrator_name": "session_01AE1HGkfTeLZT6YJnJ9Dst5",
  "part": "EM3",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-12-05T03:25:44Z",
+  "branch": "",
+  "commit": "e10d86f60",
+  "key": "7c5efb7ad39d6358",
+  "needs_real": true,
+  "sha": "e10d86f603c6ec72f0e88bebfd7022fc30810f04"
+ },
+ "real_project": {
+  "command": "cp -a harmonize /tmp/harm-em3 (0d020ef, origin removed); python3 -I install.py /tmp/harm-em3 --update (em3 e10d86f60); KIT_STALE_OK=1 kit.py resume --role orchestrator; kit.py ledger cluster; kit.py ledger route --due; harmonize hook tests say_it_once, pre_tool_use, resume_runs",
+  "output": "install exit 0, no error; resume exit 0, no traceback; ledger cluster: 'filed new entries; no routing due' (exit 0); route: 'not due'; hook tests 3 of 3 exit 0.",
+  "project": "anlonlt/harmonize"
+ },
  "repo": "anlonlt/board",
+ "review_commit": "e10d86f603c6ec72f0e88bebfd7022fc30810f04",
  "runner": "claude-web",
  "session_id": "session_01AE1HGgrzaB6GRc4j7nsnpJ",
  "start_commit": "2aa4eec2d44bee6584a72e02f04dde03324786f1",
  "started_at": "2026-12-05T02:30:04Z",
- "status": "in progress",
+ "status": "complete",
  "subtasks": [
   {
    "n": 1,
@@ -141,14 +212,15 @@
   },
   {
    "n": 5,
-   "status": "doing",
+   "status": "done",
    "title": "Map module, copies, full suite, done"
   }
  ],
  "task": "Priority P2, after EM1 (shares kit/ledger.py). Today distil/propose wait for the owner, `ledger design` waits for the orchestrator, and nothing runs in the background.\n\nGoal (extended): the owner never has to ask \"why isn't this enforced\". Three layers, each where it is cheapest and best informed (owner, 2026-12-02):\n1. Clustering, every session end (end_session / Stop hook, every role and platform, PLATFORM_RULES row): a script, no model call. It files each new entry under a theme and counts what is new since the last routing: new entries, new repeats (an entry matching an existing theme), owner rules without a check.\n2. Routing, an orchestrator subagent (like kit-cards; Sonnet, medium effort): runs at each Done and at hand-over, only when the counter says so: any repeat or new owner rule at once; else 5 or more new unrouted entries; else 24 h since the last run with at least one new entry. One or two plain one-offs never trigger it. It reads the ledger and the open steps and routes each theme, per D6, to the open step that owns that code (else proposes one step), with EM1's check required. It never enters the orchestrator's context: its report is one line.\n3. Writing the check: the owning part, which knows that code best.\nMechanical invariants need no owner confirmation; only taste or direction questions go to him (one question post). Never two steps for one theme.\n\n[goal] case: replay tonight's real ledger and transcripts: the stale-board-copy and leaked-port-8765 repeats each end on one owning step with a required check, with no orchestrator command; a session adding one non-repeat entry triggers no subagent run.\n",
  "title": "Distillation runs by itself: clustering at every session end, routing by a subagent when repeats appear",
  "train": "enforced-memory",
- "updated_at": "2026-12-05T02:47:34Z",
+ "updated_at": "2026-12-05T03:26:52Z",
+ "verdict": "Done: each session end files new memory by theme with no model call; repeats and your unchecked rules go to one live owning step with a check required; on the real night of 2026-12-02 both repeats land on EM2 alone.",
  "work_branch": "main",
- "working_by": "owner"
+ "working_by": ""
 }
