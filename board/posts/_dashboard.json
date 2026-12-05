@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T07:07:55Z",
+ "created_at": "2026-12-05T07:09:50Z",
  "rows": [
   {
    "at": 16,
@@ -141,10 +141,7 @@
     "Red on main: tests/test_ls4_part_stages.py",
     "Red on main: tests/test_red_em2_behind_trunk.py",
     "Red on main: tests/test_cb1_claim_batch.py",
-    "Red on main: tests/test_ra1_resume_accuracy.py",
-    "Red on main: tests/test_em2_ledger_checks.py",
-    "Red on main: tests/test_cu1_one_pass.py",
-    "Red on main: tests/test_red_em2_ledger_checks_3.py"
+    "Red on main: tests/test_ra1_resume_accuracy.py"
    ],
    "train": "P-green-main"
   },
@@ -378,7 +375,8 @@
    "post": "bt2-bt1-s-gaps-held-steps-follow-the-facts-o",
    "state": "running",
    "steps": [
-    "BT1's gaps: held steps follow the facts, only a step's own commits land it, and the rea..."
+    "BT1's gaps: held steps follow the facts, only a step's own commits land it, and the rea...",
+    "The board follows the facts in one write: many changed posts go to the page as one batch"
    ],
    "train": "P-board-truth"
   },
@@ -547,5 +545,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-05T07:07:55Z"
+ "updated_at": "2026-12-05T07:09:50Z"
 }
