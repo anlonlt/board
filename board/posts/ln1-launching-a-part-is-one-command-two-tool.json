@@ -1,6 +1,8 @@
 {
  "artifacts": [
   ".board/map/modules/orchestrator.json",
+  ".board/memory/ledger.md",
+  ".board/memory/routing.jsonl",
   "kit/hooks/kit_board_guard.py",
   "kit/hooks/kit_cards_reminder.py",
   "kit/hooks/kit_orchestrator_guard.py",
@@ -12,7 +14,7 @@
  ],
  "bars": [
   "tool calls for a web launch: 2 (the launch command, then create_session) in the test session, against 5 measured for LN1's own launch today (orchestrator transcript, 05:56:30 to 05:57:07, 2 of them refused)",
-  "board writes by the orchestrator at a launch: 0 (was 1 pinned update plus 1 cards rebuild reminder); the part's turn-1 write carries status, launched_at, branch and session",
+  "board writes by the orchestrator per launch: 0 vs 1 before (a pinned update), plus 0 vs 1 cards-rebuild agent call; the part's turn-1 write carries status, launched_at, branch and session",
   "queue and launch agree on 19 of 19 open, unheld steps of the live board's git copy (all running steps stopped in a throwaway copy); its 1 start-now step (RG1) is refused by neither gate",
   "a refused --differs wording launches nothing: 4 of 4 bad wordings refused with the accepted forms, post left planned"
  ],
@@ -21,10 +23,10 @@
  "breaks": "revert",
  "check": "python3 -m unittest tests.test_ln1_launch_two_calls tests.test_queue_rank tests.test_cl62_start_now_stop tests.test_lw1_one_board_write -v",
  "checkpoint": {
-  "at": "2026-12-05T06:37:29Z",
+  "at": "2026-12-05T06:49:20Z",
   "branch": "ln1",
   "pushed": true,
-  "sha": "54fac9792"
+  "sha": "eb34c1b92"
  },
  "column": "info",
  "created_at": "2026-12-05T05:55:39Z",
@@ -35,8 +37,50 @@
   "bytes": 14889
  },
  "from": "orchestrator",
+ "goal_test": {
+  "at": "2026-12-05T06:55:18Z",
+  "cases": {
+   "I6": {
+    "fixtures": [
+     ".kit/manifest.json",
+     "a local server the test started (127.0.0.1:36005)"
+    ],
+    "pass": true,
+    "ran": 2,
+    "real": [
+     ".board/map/modules/artifact-board.json",
+     ".board/map/modules/board-store.json",
+     ".board/map/modules/board-ui.json",
+     ".board/map/modules/comments-clerk.json",
+     ".board/map/modules/git-merge.json",
+     ".board/map/modules/guides.json",
+     ".board/map/modules/hooks-guards.json",
+     ".board/map/modules/install-config.json",
+     ".board/map/modules/landing.json",
+     ".board/map/modules/map.json",
+     ".board/map/modules/memory.json",
+     ".board/map/modules/orchestrator.json",
+     ".board/map/modules/part-lifecycle.json",
+     ".board/map/modules/test-runner.json",
+     ".board/memory/ledger.md",
+     ".claude/agents/kit-cards.md",
+     ".claude/agents/kit-route.md",
+     ".claude/settings.json",
+     ".claude/skills/board/SKILL.md",
+     ".claude/skills/memory/SKILL.md"
+    ],
+    "tests": [
+     "LiveBoard.test_I6_every_start_now_step_of_the_live_board_launches_unrefused_in_two_calls",
+     "I6GoalOnThisRepo.test_I6_no_live_text_tells_a_session_to_run_a_full_or_plain_suite_and_the_rule_is_in_the_ledger"
+    ],
+    "tests_pass": true
+   }
+  },
+  "commit": "e194081f7",
+  "pass": true
+ },
  "handoff": "- the next folds, one step each (the orchestrator's 06:00 comment): done + ingest + fetch; hold + artifact post; red recheck + drop; and the part's turn-1 chain (resume, takeover, two reads, resume again, form, artifact post: 7 calls today, 3 would do)\n- `kit.py launch <post> --differs \"...\"` replaces `step differs` before a launch; `launch --session-id` by hand still works (and still prints its one write), the hook passes `--recorded`\n- the cards reminder no longer fires on create_session: the Trains card follows at the next Done",
- "heartbeat": "2026-12-05T06:46:18Z",
+ "heartbeat": "2026-12-05T06:49:20Z",
  "intent": {
   "at": "2026-12-05T06:01:29Z",
   "cases": [
@@ -116,6 +160,14 @@
  "orchestrator_name": "session_01AE1HGgUh8Sv1kgtfVmCydq",
  "part": "LN1",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-12-05T06:55:30Z",
+  "branch": "ln1",
+  "commit": "e194081f7",
+  "key": "0a4202e190e76eab",
+  "needs_real": true,
+  "sha": "e194081f76032af1fcd1bb62308951b838d89a20"
+ },
  "repo": "anlonlt/board",
  "runner": "claude-web",
  "session_id": "session_01AE1HGjvJ6axHpxoRwxxFdF",
@@ -139,7 +191,7 @@
  "task": "The owner, 2026-12-05 (chat): \"Why is it so complicated for you to launch a part?\" Orchestrator 9 needed about 7 calls per launch today, with refusals: the differs gate (refused twice for wording), queue order (--anyway), create_session as a separate tool, a second `launch --session-id`, then an Artifact read and a pinned write.\n1. One command launches a part: it writes the differs line from the post (or asks for it once in the same call), starts the session (or prints ONE create_session call whose result it records by itself on the next resume or hook), and sends the post to the board in the same step.\n2. Measured on the live board: a launch is at most 2 tool calls, with no refusal for a step the queue says start now.\n",
  "title": "Launching a part is one command, two tool calls at most",
  "train": "autonomy",
- "updated_at": "2026-12-05T06:46:24Z",
+ "updated_at": "2026-12-05T06:55:30Z",
  "verdict": "A web launch is now one command and the session start (2 tool calls, was 5 for this very step), and a step the queue says start now is never refused for its place.",
  "work_branch": "main",
  "working_by": "owner"
