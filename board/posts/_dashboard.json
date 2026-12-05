@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T05:48:39Z",
+ "created_at": "2026-12-05T05:49:45Z",
  "rows": [
   {
    "at": 16,
@@ -133,6 +133,7 @@
     "A bug goes to the step that caused it or the open bug step on its module, never a new part",
     "Red on main: tests/test_bd1_newer_by_updated_at.py",
     "Red on main: tests/test_ia1_integrated.py",
+    "Red on main: tests/test_install_present_runtimes.py",
     "Red on main: tests/test_ls4_part_stages.py",
     "Red on main: tests/test_cl54_prompt_from_post.py",
     "Red on main: tests/test_lg3_done_iterations.py"
@@ -143,19 +144,20 @@
    "at": 5,
    "key": "E",
    "name": "Lean start",
-   "note": "Next: LS4: how should a stage be enforced so no step is ever skipped?",
-   "post": "q-ls4-how-should-a-stage-be-enforced-so-no",
+   "note": "Next: ST1: the fresh-session trials can't start from this web session: where should they run?",
+   "post": "q-st1-the-fresh-session-trials-can-t-start",
    "state": "you",
    "steps": [
     "resume --role orchestrator opens with the hand-over and the claim",
     "Redo counts come just in time, not at the top of resume",
+    "Resume is checked against git and the platform: what it says is true or it fails",
     "The cut-resume guard applies only to a session's first resume and hand-overs",
     "Map a part's session stage by stage: which guidance and hook fire at which point",
-    "Test the three stage options on fresh sessions: token cost and steps followed",
-    "Resume is checked against git and the platform: what it says is true or it fails",
     "A takeover reads only what changed since the last hand-over, not the whole board",
     "The orchestrator never blocks: land, done and test runs go to the background, a hook re...",
-    "LS4: how should a stage be enforced so no step is ever skipped?"
+    "LS4: how should a stage be enforced so no step is ever skipped?",
+    "Test the three stage options on fresh sessions: token cost and steps followed",
+    "ST1: the fresh-session trials can't start from this web session: where should they run?"
    ],
    "train": "P-lean-start"
   },
@@ -520,8 +522,20 @@
     "A part's end_session never merges onto main: its work lands after its review"
    ],
    "train": "P-review-gate"
+  },
+  {
+   "at": 0,
+   "key": "28",
+   "name": "Tests cheap",
+   "note": "Next: No full suite, ever: run_all_tests refuses --all and any run without --keep-going",
+   "post": "ts1-no-full-suite-ever-run-all-tests-refuses",
+   "state": "ready",
+   "steps": [
+    "No full suite, ever: run_all_tests refuses --all and any run without --keep-going"
+   ],
+   "train": "P-tests-cheap"
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-05T05:48:39Z"
+ "updated_at": "2026-12-05T05:49:45Z"
 }
