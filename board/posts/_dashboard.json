@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T04:59:20Z",
+ "created_at": "2026-12-05T05:10:13Z",
  "rows": [
   {
    "at": 15,
@@ -132,7 +132,10 @@
     "Resume's size bar: keep 20,000 or use the measured 30,000?",
     "A bug goes to the step that caused it or the open bug step on its module, never a new part",
     "Red on main: tests/test_dy1_growing_data.py",
-    "Red on main: tests/test_install_present_runtimes.py"
+    "Red on main: tests/test_ia1_integrated.py",
+    "Red on main: tests/test_install_present_runtimes.py",
+    "Red on main: tests/test_lg2_loop_board_url.py",
+    "Red on main: tests/test_cl54_prompt_from_post.py"
    ],
    "train": "P-green-main"
   },
@@ -304,7 +307,7 @@
   {
    "at": 0,
    "key": "M",
-   "name": "Orchestrator state (orchestrator 8 -> 9, 2026-12-05 04:30 UTC)",
+   "name": "Orchestrator state (orchestrator 6 -> 7, 2026-12-04 13:44 UTC)",
    "note": "",
    "post": "P-orchestrator",
    "state": "idle",
@@ -510,5 +513,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-05T04:59:20Z"
+ "updated_at": "2026-12-05T05:10:13Z"
 }
