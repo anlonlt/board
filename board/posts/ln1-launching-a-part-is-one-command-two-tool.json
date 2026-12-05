@@ -11,6 +11,69 @@
  },
  "from": "orchestrator",
  "heartbeat": "2026-12-05T05:57:44Z",
+ "intent": {
+  "at": "2026-12-05T06:01:29Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a web launch is 2 tool calls: `kit.py launch <post>` prints exactly one create_session call and no ArtifactData call nor second launch; the hook after create_session records the session id on the post by itself."
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "two steps both [start now] in the queue: launching either first is not refused for order."
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a step whose train asks the differs line: `launch <post> --differs \"...\"` writes it and launches in the same call; a wording the gate refuses is refused once, with the accepted forms, and nothing launched."
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": "one step each, named in handoff; this step does launch, the first.",
+    "outside": true,
+    "text": "the other repeated sequences (the part's resume, takeover, reads, form, artifact post; the orchestrator's done + ingest, hold + artifact post, red recheck + drop)"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the board shows the launch with no orchestrator write: the launch fields (orchestrator, launched_at, in progress) are in git before create_session, the part's copy keeps them over the older Artifact post, and its turn-1 write carries them; the hook failing tells the one manual command."
+   },
+   {
+    "goal": true,
+    "id": "I6",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the live board's git copy and this repo's real config: every step the queue says start now launches with no refusal, in 2 tool calls."
+   }
+  ],
+  "found": [
+   "LN1's own launch (orchestrator transcript, 2026-12-05 05:56:30 to 05:57:07) took 5 tool calls: launch refused (differs, queue), step differs + launch --anyway, create_session, launch --session-id + artifact post, an ArtifactData batch.",
+   "the queue and launch disagree: two steps both [start now], launching the second before the first is refused \"X goes first\" (order_problem looks at place, not can_start).",
+   "the cards reminder asks a kit-cards Agent call after every create_session: one more call per launch; the Trains card is rebuilt at the next Done anyway.",
+   "the part already writes its own post at turn 1 (form sets its session_id; its write carries every field changed since the Artifact base, git-newer fields included), so the orchestrator's own Artifact write at launch can go once the launch fields reach git before the part starts."
+  ],
+  "goal": "\"Why is it so complicated for you to launch a part?\" and \"Anything that can be grouped into one command?\" (the owner, 2026-12-05): one command launches a part, two tool calls at most, no refusal for a step the queue says start now.",
+  "real": "the live board's git copy (origin/board-mirror) with this repo's .kit/config.json, every open step made start-now in a throwaway copy",
+  "rules": [
+   "AGENTS.md: run the affected suites before each commit and all of them (`--all`) before a push or merge; 0 failed.",
+   "AGENTS.md: never overwrite a non-empty `_dashboard` with empty rows (launch never writes the cards on the Artifact: unchanged).",
+   "docs/DESIGN-PRINCIPLES.md: cost rules, say it once and do it don't ask: a launch prints one call to make, not a second command to remember."
+  ],
+  "updated_at": "2026-12-05T06:01:29Z"
+ },
+ "intent_first_call": "2026-12-05T06:01:29Z",
  "kind": "bug",
  "launched_at": "2026-12-05T05:56:49Z",
  "launched_out_of_order": {
@@ -46,7 +109,7 @@
  "task": "The owner, 2026-12-05 (chat): \"Why is it so complicated for you to launch a part?\" Orchestrator 9 needed about 7 calls per launch today, with refusals: the differs gate (refused twice for wording), queue order (--anyway), create_session as a separate tool, a second `launch --session-id`, then an Artifact read and a pinned write.\n1. One command launches a part: it writes the differs line from the post (or asks for it once in the same call), starts the session (or prints ONE create_session call whose result it records by itself on the next resume or hook), and sends the post to the board in the same step.\n2. Measured on the live board: a launch is at most 2 tool calls, with no refusal for a step the queue says start now.\n",
  "title": "Launching a part is one command, two tool calls at most",
  "train": "autonomy",
- "updated_at": "2026-12-05T05:57:44Z",
+ "updated_at": "2026-12-05T06:01:30Z",
  "work_branch": "main",
  "working_by": "owner"
 }

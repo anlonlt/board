@@ -151,8 +151,8 @@
  },
  "intent_first_call": "2026-12-05T03:42:49Z",
  "kind": "bug",
- "landed": "",
- "landed_at": "",
+ "landed": "ae3d419563774132141b5a7bf6755b9df4ffdc3d",
+ "landed_at": "2026-12-05T06:03:18Z",
  "landed_undone": {
   "at": "2026-12-05T04:15:13Z",
   "sha": "603474dbf8bb29b007a4fcf636912b0dad1280ab",
@@ -228,7 +228,7 @@
  "task": "1. At every resume (and after each step complete/drop), compare each open step with git: its work already in origin/main -> closed by itself (or flagged), never 'stalled'. 2. Each 'red on main' entry is re-run cheaply or dated: a suite green on main closes its red step. 3. A test on the live board copy fails when resume lists a landed step as open. Owner, 2026-12-04: 'Is there any accountability check for commands like resume, to make sure it's showing the proper stuff?'",
  "title": "Resume is checked against git and the platform: what it says is true or it fails",
  "train": "lean-start",
- "updated_at": "2026-12-05T05:46:20Z",
+ "updated_at": "2026-12-05T06:03:18Z",
  "verdict": "Yes: resume's step lines are now checked against git, false landed marks are undone, landed steps are flagged instead of stalled, and a check fails whenever resume shows a landed step as open.",
  "work_branch": "main",
  "working_by": ""

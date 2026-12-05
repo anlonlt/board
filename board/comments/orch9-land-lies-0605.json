@@ -1,0 +1,7 @@
+{
+ "author": "orchestrator",
+ "created_at": "2026-12-05T06:05:00Z",
+ "post_id": "bt2-bt1-s-gaps-held-steps-follow-the-facts-o",
+ "session_id": "session_01AE1HGgUh8Sv1kgtfVmCydq",
+ "text": "The owner, 2026-12-05 (chat): \"Why is land lying? The land command is a failure then? Report it.\" Bug for BT2: .kit/landing.py land() returns \"already on the trunk\" whenever the post has a landed stamp (line 360), never checking git. Today it said so for RA1 (12 commits off main), IG1 (9) and CL93 (6); orchestrator 9 merged them by hand (88daa73e1). land must check the step's own commits against the trunk with git and land them when missing, whatever the stamp says; a test on today's three cases."
+}
