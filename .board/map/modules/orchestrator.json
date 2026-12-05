@@ -19,7 +19,8 @@
   "tests/test_train_and_task_train.py",
   "tests/test_trains.py",
   "tests/test_cl64_web_liveness.py",
-  "tests/test_dy1_growing_data.py"
+  "tests/test_dy1_growing_data.py",
+  "tests/test_ra1_resume_accuracy.py"
  ],
  "entries": [
   {
@@ -40,7 +41,7 @@
    "was": "lease:local-leader"
   },
   {
-   "ask": "where things stand, for the orchestrator; whether each part runs (CL64: a web part is never \"not running\" from this container's claude agents: the list_sessions record from `kit.py sessions record` and the part's own heartbeat decide)",
+   "ask": "where things stand, for the orchestrator; whether each part runs (CL64: a web part is never \"not running\" from this container's claude agents: the list_sessions record from `kit.py sessions record` and the part's own heartbeat decide); RA1: checked against git: a step's own commits decide landed (false stamps undone, landed-but-open flagged, never stalled), red lines dated, `kit.py resume --check`, a red confirmed only with full history",
    "read": [
     "scripts/kit.py::resume_role",
     "cmd:kit.py resume",
@@ -51,7 +52,17 @@
     "scripts/kit.py::_train_lines",
     "scripts/kit.py::step_holder",
     "cmd:kit.py sessions",
-    "test:tests/test_cl64_web_liveness.py"
+    "test:tests/test_cl64_web_liveness.py",
+    "scripts/kit.py::step_own_commits",
+    "scripts/kit.py::landed_open",
+    "scripts/kit.py::resume_check",
+    "scripts/kit.py::red_age",
+    "scripts/run_all_tests.py::full_history",
+    "test:tests/test_ra1_resume_accuracy.py",
+    "scripts/kit.py::integrated_commit",
+    "scripts/kit.py::landed_stamp_true",
+    "scripts/kit.py::own_landed",
+    "scripts/kit.py::unstamp_landed"
    ],
    "by": "map6-the-map-is-one-whole-made-of-domain-modu"
   },

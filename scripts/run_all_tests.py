@@ -411,6 +411,21 @@ def main_env(env, tree):
     return e
 
 
+# signal: git's own exit decides; the timeout only stops an unshallow fetch that hangs on the network
+UNSHALLOW_S = 300
+
+
+def full_history(root=REPO_ROOT):
+    """RA1 (orchestrator 8, 2026-12-05: test_ia1_integrated failed on a web session's shallow clone, LW1's history cut,
+    and passed on a full one, so RM1 confirmed a false red): True when this clone has its whole history, fetching it
+    once (`--unshallow`) when it is shallow; False when it stays shallow: then nothing is confirmed red on main here."""
+    shallow = lambda: _git(root, "rev-parse", "--is-shallow-repository").stdout.strip() == "true"
+    if not shallow():
+        return True
+    _git(root, "fetch", "-q", "--unshallow", "origin", timeout=UNSHALLOW_S)
+    return not shallow()
+
+
 class MainCheck:
     """CL85: a failed suite rerun alone on the trunk as origin has it. Red there too, it is not this change's: it is
     "red on main" (2026-11-29: five suites were red on main and every part that met one called it pre-existing and
@@ -434,6 +449,9 @@ class MainCheck:
                 # signal: git's own exit decides; the timeout only stops a git call that hangs on the network
                 _git(self.root, "fetch", "-q", "--no-tags", "origin", "+refs/heads/%s:refs/remotes/origin/%s" % (t, t), timeout=30)
                 self.sha = main_ref(self.root, self.fetch) or self.sha
+            if not full_history(self.root):                 # RA1: a shallow clone's main is cut: no red confirmed on it
+                self.tree = ""
+                return self.tree
             d = os.path.join(self.work, "main-tree")
             r = subprocess.run(["git", "-C", self.root, "worktree", "add", "-q", "--detach", d, self.sha], capture_output=True, text=True)
             self.tree = d if r.returncode == 0 else ""
