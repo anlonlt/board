@@ -19,15 +19,24 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 sys.path.insert(0, os.path.join(ROOT, "kit", "hooks"))
 import kit  # noqa: E402
-import kit_intent_gate as gate  # noqa: E402
+try:                                                  # under breaks (revert) the hook is gone: each test fails, not the import
+    import kit_intent_gate as gate  # noqa: E402
+except ImportError:
+    gate = None
 
 PID = "p-x"
 IG1_POST = "ig1-a-part-cannot-write-code-before-its-inte"
 WITH = {"intent": {"goal": "his words", "cases": [{"id": "I1", "text": "a"}], "at": "2026-12-05T05:00:00Z"}}
 
 
+def need_gate(t):
+    if gate is None:
+        t.fail("no intent gate hook (kit/hooks/kit_intent_gate.py)")
+
+
 class Fixture(unittest.TestCase):
     def setUp(self):
+        need_gate(self)
         self.root = tempfile.mkdtemp(prefix="ig1-gate-")
         self.addCleanup(shutil.rmtree, self.root, True)
         os.makedirs(os.path.join(self.root, ".kit", "run", "form"))
@@ -182,6 +191,7 @@ class I8Goal(unittest.TestCase):
     """I8 [goal]: this repo's real hook entry and its local board."""
 
     def hook(self, pid, sid):
+        need_gate(self)
         d = tempfile.mkdtemp(prefix="ig1-goal-")
         self.addCleanup(shutil.rmtree, d, True)
         tp = os.path.join(d, "t.jsonl")
@@ -201,6 +211,7 @@ class I8Goal(unittest.TestCase):
         with open(os.path.join(ROOT, ".claude", "settings.json")) as fh:
             line = json.dumps(json.load(fh)["hooks"]["PreToolUse"])
         self.assertIn("NotebookEdit", line, "settings.json routes NotebookEdit to the hooks")
+        need_gate(self)
         if gate.read_post(ROOT, IG1_POST) is None:
             self.skipTest("no local board server here")
         none = "ig1-goal-no-intent-%s" % uuid.uuid4().hex[:8]
