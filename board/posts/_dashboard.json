@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T06:25:40Z",
+ "created_at": "2026-12-05T06:31:04Z",
  "rows": [
   {
    "at": 16,
@@ -136,7 +136,9 @@
     "Red on main: tests/test_cl54_prompt_from_post.py",
     "Red on main: tests/test_lg3_done_iterations.py",
     "Red on main: tests/test_dy1_growing_data.py",
-    "Red on main: tests/test_install_present_runtimes.py"
+    "Red on main: tests/test_install_present_runtimes.py",
+    "Red on main: tests/test_g2_goal_review.py",
+    "Red on main: tests/test_map6_modules.py"
    ],
    "train": "P-green-main"
   },
@@ -530,7 +532,7 @@
    "name": "Tests cheap",
    "note": "Next: No full suite, ever: run_all_tests refuses --all and any run without --keep-going",
    "post": "ts1-no-full-suite-ever-run-all-tests-refuses",
-   "state": "running",
+   "state": "done",
    "steps": [
     "No full suite, ever: run_all_tests refuses --all and any run without --keep-going"
    ],
@@ -538,5 +540,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-05T06:25:40Z"
+ "updated_at": "2026-12-05T06:31:04Z"
 }
