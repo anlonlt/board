@@ -25,7 +25,7 @@
     "manual": null,
     "not_covered": null,
     "outside": false,
-    "text": "each of the 22 kit-printed updates of another step's post is refused, and the refusal names the one allowed write (`kit.py artifact post <own post>`)"
+    "text": "an update of another step's post that is not the kit's own status fact (inline data, a file the kit never printed, a field the facts never write, a post the part changed last) is refused, and the refusal names the one allowed write (`kit.py artifact post <own post>`)"
    },
    {
     "id": "I2",
@@ -61,14 +61,15 @@
     "manual": null,
     "not_covered": null,
     "outside": false,
-    "text": "BT2's real transcript (session_01AE1HGkNvEkdgYjnFzeqMx6, 186 tool calls): every write of another document is refused (22 of 22 in the 06:13-06:14 burst, all 33 foreign writes in total), every write of its own post and its own new comments passes Tests: tests/test_ow1_own_post_only.py (test_I1..test_I6 and test_stress_ variants), tests/test_cl59_part_push.py"
+    "text": "BT2's real transcript (session_01AE1HGkNvEkdgYjnFzeqMx6): its 4 hand writes of others' documents are refused; the kit's status facts it sent (27, the 22-post burst included) pass, as the owner asked at 07:27; the same 22 written by hand are refused 22 of 22; its own 11 writes pass Tests: tests/test_ow1_own_post_only.py (test_I1..test_I6 and test_stress_ variants), tests/test_cl59_part_push.py"
    }
   ],
   "found": [
    "CL59's functions (artifact pull/load/push, _in_read_scope) are gone from main since CL91: `artifact post` already builds only the part's own post and its comments; what lands of CL59 is its test, rewritten on `artifact post` (330 other local changes, none sent)",
    "BT2's 22 foreign writes (06:13:53-06:14:35) were kit-printed files under .kit/run/artifact/out, so the existing \"a kit file passes\" exemption would let them all through: the refusal must judge the doc_id, never where the file came from",
    "BT2 made 7 more foreign post writes after the 22 (ig1, ts1 twice, cl66, gt1, bl1 and ln1 with inline data, a new post bt3) and 2 board_cli rewrites of the orchestrator's comments under its own post: a comment under its own post is not its own unless it creates it",
-   "a part's subagent writes with the part's rights: its parent transcript decides, so a part cannot route a foreign write through an Agent"
+   "a part's subagent writes with the part's rights: its parent transcript decides, so a part cannot route a foreign write through an Agent",
+   "the owner, 07:27 (relayed by the orchestrator): \"the kit's own status writes (BT1/BT2's follow_facts, as LANDED_ACTOR) must pass; refuse only a part writing other posts or comments by hand\": the task's \"each of its 22 foreign writes is refused\" is replaced by this"
   ],
   "goal": "\"How many times have we said they only write the new stuff they post - the post of their part. Why are they touching other stuff?\"",
   "real": "BT2's transcript of 2026-12-05, read once with list_events and kept as tests/fixtures/ow1_bt2_writes.json",
@@ -77,7 +78,7 @@
    "AGENTS.md: zero dependencies (stdlib only in hooks and tests)",
    "AGENTS.md: never overwrite a non-empty _dashboard with placeholder rows (a part never writes the cards at all after this)"
   ],
-  "updated_at": "2026-12-05T07:26:46Z"
+  "updated_at": "2026-12-05T07:34:02Z"
  },
  "intent_first_call": "2026-12-05T07:26:46Z",
  "kept_on_train": "the train's goal is exactly this",
@@ -147,7 +148,7 @@
  "task": "The owner, 2026-12-05 (chat): \"How many times have we said they only write the new stuff they post - the post of their part. Why are they touching other stuff?\" A part wrote 22 other posts and rewrote two of the orchestrator's comments (06:13-06:22). Nothing refuses it: kit_board_guard.py \"never refuses a tool\". CL59's work (commit 37f55ab8, tests/test_cl59_part_push.py) never reached main: it sits on branches bd1, bd2, bg1, bl1 and conflicts with today's scripts/kit.py.\n1. Bring CL59's change onto today's main (rewrite it where kit.py moved; its tests pass).\n2. A hook refuses any board write by a part (ArtifactData set/update/batch, board_cli set/update, a raw sqlite or file write of the board) to a document that is not its own post or a comment it creates under its own post; the refusal names the one allowed write.\n3. Measured on today's transcript of that part (session_01AE1HGkNvEkdgYjnFzeqMx6): each of its 22 foreign writes is refused.\n",
  "title": "A part writes only its own post: CL59 brought onto main, and a hook refuses every other board write",
  "train": "board-writes",
- "updated_at": "2026-12-05T07:31:40Z",
+ "updated_at": "2026-12-05T07:34:02Z",
  "work_branch": "main",
  "working_by": "owner"
 }
