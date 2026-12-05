@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T03:06:28Z",
+ "created_at": "2026-12-05T03:07:35Z",
  "rows": [
   {
    "also": [],
@@ -119,8 +119,8 @@
     "RED-LR1-LEAN-RESUME-3",
     "q-resume-s-size-bar-keep-20-000-or-use-the",
     "FB1",
-    "RED-IA1-INTEGRATED",
-    "RED-INSTALL-PRESENT-RUNT-2"
+    "RED-INSTALL-PRESENT-RUNT-2",
+    "RED-IA1-INTEGRATED"
    ],
    "parent": "",
    "part": "P-green-main",
@@ -140,8 +140,7 @@
     "LS3",
     "BG1",
     "LS4",
-    "q-ls4-how-should-a-stage-be-enforced-so-no",
-    "ST1"
+    "q-ls4-how-should-a-stage-be-enforced-so-no"
    ],
    "parent": "",
    "part": "P-lean-start",
@@ -515,7 +514,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D0",
-   "post": "demo-done-4",
+   "post": "demo-done",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -523,13 +522,15 @@
   },
   {
    "also": [],
-   "children": [],
-   "parent": "P-release",
+   "children": [
+    "R2"
+   ],
+   "parent": "P-runners",
    "part": "R1",
-   "post": "demo-done-3",
+   "post": "r1-antigravity-on-the-web-how-far-it-runs-t",
    "prompt": "",
-   "session": "",
-   "state": "done",
+   "session": "6319c198-c54b-4220-bce1-3cde2b58cf98",
+   "state": "held",
    "store": []
   },
   {
@@ -570,7 +571,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D2",
-   "post": "demo-todo-3",
+   "post": "demo-info-2",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -590,34 +591,36 @@
   {
    "also": [],
    "children": [],
-   "parent": "R1",
+   "parent": "P-runners",
    "part": "R2",
-   "post": "demo-q-2",
+   "post": "r2-gemini-tasks-how-far-it-runs-the-board-k",
    "prompt": "",
    "session": "",
-   "state": "done",
+   "state": "held",
    "store": []
   },
   {
    "also": [],
    "children": [],
-   "parent": "R1",
+   "parent": "P-runners",
    "part": "R2",
-   "post": "demo-todo-2",
+   "post": "r2-gemini-tasks-how-far-it-runs-the-board-k",
    "prompt": "",
    "session": "",
-   "state": "done",
+   "state": "held",
    "store": []
   },
   {
    "also": [],
-   "children": [],
-   "parent": "P-release",
+   "children": [
+    "R2"
+   ],
+   "parent": "P-runners",
    "part": "R1",
-   "post": "demo-info-1",
+   "post": "r1-antigravity-on-the-web-how-far-it-runs-t",
    "prompt": "",
-   "session": "",
-   "state": "done",
+   "session": "6319c198-c54b-4220-bce1-3cde2b58cf98",
+   "state": "held",
    "store": []
   },
   {
@@ -625,7 +628,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D1",
-   "post": "demo-question",
+   "post": "demo-todo",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -1751,10 +1754,10 @@
    "children": [],
    "parent": "P-runners",
    "part": "R9",
-   "post": "r9-a-new-step-is-compared-with-every-open-a",
+   "post": "r9-a-test-run-too-long-for-this-computer-ru",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "idle",
    "store": []
   },
   {
@@ -2763,7 +2766,7 @@
    "post": "ls4-map-a-part-s-session-stage-by-stage-whic",
    "prompt": "",
    "session": "session_01AE1HGj41euF42SXTak6CWP",
-   "state": "done",
+   "state": "running",
    "store": []
   },
   {
@@ -2831,19 +2834,8 @@
    "session": "",
    "state": "idle",
    "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-lean-start",
-   "part": "ST1",
-   "post": "st1-test-the-three-stage-options-on-fresh-se",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
-   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-05T03:06:28Z"
+ "updated_at": "2026-12-05T03:07:35Z"
 }

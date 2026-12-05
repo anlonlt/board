@@ -10,11 +10,13 @@
  "planned_by": "orchestrator",
  "red_main_commit": "857f0d10c3281bae22367f5816aa12c5755ced3e",
  "red_on_main": "tests/test_ia1_integrated.py",
+ "removed": true,
  "repo": "anlonlt/board",
- "status": "planned",
+ "result": "Closed by itself: tests/test_ia1_integrated.py passed on main at bad555c57 (RM1).",
+ "status": "dropped",
  "task": "Goal: `tests/test_ia1_integrated.py` fails on main at 857f0d10c, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_ia1_integrated.py",
  "train": "green-main",
- "updated_at": "2026-12-05T02:30:25Z",
+ "updated_at": "2026-12-05T03:07:35Z",
  "work_branch": "ls4"
 }
