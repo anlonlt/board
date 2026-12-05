@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T05:11:12Z",
+ "created_at": "2026-12-05T05:11:49Z",
  "rows": [
   {
    "at": 16,
@@ -155,8 +155,25 @@
    "train": "P-lean-start"
   },
   {
-   "at": 16,
+   "at": 4,
    "key": "F",
+   "name": "Map",
+   "note": "Next: MAP4 needs the French repo, which this web part may not attach",
+   "post": "q-map4-needs-the-french-repo-which-this-we",
+   "state": "you",
+   "steps": [
+    "Run water through the map: kit.py map flow walks the links from any point and runs thei...",
+    "Agents judge the map: a blind A/B test, map vs no map, picks the format",
+    "The map's plumbing: board's routes, connected map-added, flow on a command file",
+    "The map is one whole made of domain modules that parts update, anchored by name, render...",
+    "An agy runner double-checks MAP2: keys, tables, a rerun, what was not proved",
+    "MAP4 needs the French repo, which this web part may not attach"
+   ],
+   "train": "P-map"
+  },
+  {
+   "at": 16,
+   "key": "G",
    "name": "Memory",
    "note": "Next: Install draws the first map",
    "post": "m2-install-draws-the-first-map",
@@ -186,7 +203,7 @@
   },
   {
    "at": 2,
-   "key": "G",
+   "key": "H",
    "name": "No loops",
    "note": "Next: NL1: may the kit open and merge a pull request on GitHub for each land?",
    "post": "q-nl1-may-the-kit-open-and-merge-a-pull-re",
@@ -200,7 +217,7 @@
   },
   {
    "at": 3,
-   "key": "H",
+   "key": "I",
    "name": "No sleeping work",
    "note": "Next: Two autonomy settings do nothing: wire them or remove them?",
    "post": "q-two-autonomy-settings-do-nothing-wire-th",
@@ -215,7 +232,7 @@
   },
   {
    "at": 4,
-   "key": "I",
+   "key": "J",
    "name": "Release",
    "note": "Next: Benchmark: mirror reads 12× smaller",
    "post": "demo-info-1",
@@ -231,7 +248,7 @@
   },
   {
    "at": 8,
-   "key": "J",
+   "key": "K",
    "name": "Reviews",
    "note": "Next: CL77 done: attach anlonlt/harmonize so I can run its real-project check?",
    "post": "q-cl77-done-attach-anlonlt-harmonize-so-i",
@@ -254,7 +271,7 @@
   },
   {
    "at": 4,
-   "key": "K",
+   "key": "L",
    "name": "Runners",
    "note": "Next: The kit suggests where a step runs, from the devices and platforms it remembers",
    "post": "r3-the-kit-suggests-where-a-step-runs-from",
@@ -275,7 +292,7 @@
   },
   {
    "at": 11,
-   "key": "L",
+   "key": "M",
    "name": "Takeover",
    "note": "Next: Two orchestrators each keep their address: a takeover never replaces the other one's",
    "post": "cl66-two-orchestrators-each-keep-their-addres",
@@ -299,7 +316,7 @@
   },
   {
    "at": 0,
-   "key": "M",
+   "key": "N",
    "name": "Orchestrator state (orchestrator 8 -> 9, 2026-12-05 04:30 UTC)",
    "note": "",
    "post": "P-orchestrator",
@@ -311,7 +328,7 @@
   },
   {
    "at": 1,
-   "key": "N",
+   "key": "O",
    "name": "Agy",
    "note": "Next: Point _launch_line() and kit/orchestrator.template.md at kit.py launch for agy",
    "post": "a2-point-launch-line-and-kit-orchestrator-t",
@@ -324,7 +341,7 @@
   },
   {
    "at": 3,
-   "key": "O",
+   "key": "P",
    "name": "Autonomy",
    "note": "Next: Shared registries can never conflict, and a new one a part adds is caught before it can",
    "post": "qu2-shared-registries-can-never-conflict-and",
@@ -339,7 +356,7 @@
   },
   {
    "at": 0,
-   "key": "P",
+   "key": "Q",
    "name": "Canary",
    "note": "Next: Every batch starts with a canary and stops itself when broken",
    "post": "cn1-every-batch-starts-with-a-canary-and-sto",
@@ -351,7 +368,7 @@
   },
   {
    "at": 6,
-   "key": "Q",
+   "key": "R",
    "name": "Demo",
    "note": "Next: Try replying or tapping 👍",
    "post": "demo-todo",
@@ -369,7 +386,7 @@
   },
   {
    "at": 8,
-   "key": "R",
+   "key": "S",
    "name": "Enforced memory",
    "note": "Next: A question's default is the owner's predicted choice, learnt from memory; matched categories stop being asked",
    "post": "em4-a-question-s-default-is-the-owner-s-pred",
@@ -390,7 +407,7 @@
   },
   {
    "at": 1,
-   "key": "S",
+   "key": "T",
    "name": "Integrate",
    "note": "Next: The board never lies: a post's status follows the facts (on the trunk, session dead, ru...",
    "post": "bt1-the-board-never-lies-a-post-s-status-fol",
@@ -403,7 +420,7 @@
   },
   {
    "at": 0,
-   "key": "T",
+   "key": "U",
    "name": "Lean resume",
    "note": "Next: Resume is a bird's-eye view",
    "post": "lr1-resume-is-a-bird-s-eye-view-the-rest-is",
@@ -412,22 +429,6 @@
     "Resume is a bird's-eye view"
    ],
    "train": "P-lean-resume"
-  },
-  {
-   "at": 4,
-   "key": "U",
-   "name": "Map",
-   "note": "Next: An agy runner double-checks MAP2: keys, tables, a rerun, what was not proved",
-   "post": "map2v-an-agy-runner-double-checks-map2-keys-ta",
-   "state": "ready",
-   "steps": [
-    "Run water through the map: kit.py map flow walks the links from any point and runs thei...",
-    "Agents judge the map: a blind A/B test, map vs no map, picks the format",
-    "The map's plumbing: board's routes, connected map-added, flow on a command file",
-    "The map is one whole made of domain modules that parts update, anchored by name, render...",
-    "An agy runner double-checks MAP2: keys, tables, a rerun, what was not proved"
-   ],
-   "train": "P-map"
   },
   {
    "at": 0,
@@ -504,5 +505,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-05T05:11:12Z"
+ "updated_at": "2026-12-05T05:11:49Z"
 }
