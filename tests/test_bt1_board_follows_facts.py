@@ -163,6 +163,17 @@ class Facts(unittest.TestCase):
         self.follow(posts)
         self.assertEqual(posts["s1"]["status"], kit.LANDED_STATUS + m[:9])
 
+    def test_stress_I2_a_branch_at_another_step_s_trunk_commit_with_its_own_checkpoint_elsewhere_is_not_landed(self):
+        mine = self.r.branch("mine", "unpushed work of its own")       # RED-BOARD-TOKEN on 2026-12-05
+        other = self.r.commit("other.txt", "Land SW2")
+        self.r.push("main")
+        self.r.branch("step")                                          # its branch points at SW2's land
+        posts = {"s1": step(checkpoint={"sha": mine})}
+        self.assertEqual(kit.trunk_fact(posts["s1"]), ("", "its checkpoint %s is not on the trunk" % mine[:9]))
+        self.follow(posts)
+        self.assertTrue(posts["s1"]["status"].startswith("stalled"), posts["s1"]["status"])
+        self.assertNotEqual(posts["s1"].get("landed"), other)
+
     # I3: dead session, work on its branch
     def test_I3_a_dead_session_reads_stalled_with_its_branch_and_the_queue_offers_it(self):
         tip = self.r.branch("step", "work")

@@ -12123,6 +12123,9 @@ def trunk_fact(p, root=None):
     if tip and not _on_trunk(tip, tref, root):
         n = _git_run("rev-list", "--count", tip, "^" + tref, cwd=root).stdout.strip()
         return "", "branch %s has %s commit(s) not on the trunk" % (br, n or "?")
+    ck = str(((p.get("checkpoint") if isinstance(p.get("checkpoint"), dict) else {}) or {}).get("sha") or "").strip()
+    if ck and not _on_trunk(ck, tref, root):           # its own last saved work is not there (a branch at another's commit)
+        return "", "its checkpoint %s is not on the trunk" % ck[:9]
     landed = str(p.get("landed") or "").strip()
     if landed and _on_trunk(landed, tref, root) and own_work(landed, p, root):
         return landed, "landed"
