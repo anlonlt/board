@@ -2220,6 +2220,11 @@
    "bt": "2026-12-05T03:08:55Z",
    "sig": "1i7idkx.b1"
   },
+  "red-ia1-inte-red-on-main-tests-test-ia1-integrated-py-2": {
+   "at": "2026-12-05T03:39:42Z",
+   "bt": "2026-12-05T03:39:42Z",
+   "sig": "1o8uhx1.b1"
+  },
   "red-install-red-on-main-tests-test-install-present-r": {
    "at": "2026-12-04T01:46:44Z",
    "bt": "2026-12-04T01:46:44Z",
@@ -2234,6 +2239,11 @@
    "at": "2026-12-03T00:47:07Z",
    "bt": "2026-12-03T00:47:07Z",
    "sig": "8z2qmj.an"
+  },
+  "red-lg2-loop-red-on-main-tests-test-lg2-loop-board-ur": {
+   "at": "2026-12-05T03:39:42Z",
+   "bt": "2026-12-05T03:39:42Z",
+   "sig": "nppc51.b9"
   },
   "red-lg3-done-red-on-main-tests-test-lg3-done-iteratio": {
    "at": "2026-12-04T20:57:02Z",
@@ -2269,6 +2279,11 @@
    "at": "2026-12-04T18:56:36Z",
    "bt": "2026-12-04T18:56:36Z",
    "sig": "p5npfs.ax"
+  },
+  "red-ls4-part-red-on-main-tests-test-ls4-part-stages-p": {
+   "at": "2026-12-05T03:39:42Z",
+   "bt": "2026-12-05T03:39:42Z",
+   "sig": "19gb1w5.b3"
   },
   "red-m10-fix-red-on-main-tests-test-m10-fix-kinds-py": {
    "at": "2026-12-02T02:44:22Z",

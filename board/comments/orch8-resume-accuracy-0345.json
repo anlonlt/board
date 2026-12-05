@@ -1,0 +1,7 @@
+{
+ "author": "orchestrator 8",
+ "created_at": "2026-12-05T03:45:00Z",
+ "post_id": "ra1-resume-is-checked-against-git-and-the-pl",
+ "session_id": "session_01AE1HGkfTeLZT6YJnJ9Dst5",
+ "text": "The owner, 2026-12-05 (chat): \"Why is Resume still not accurate?\" Causes found: (1) RA1, the step that checks resume against git, never ran: held 'until LS2 lands' since 12-04 12:05; LS2 landed with IA1 and nobody released it (orchestrator 8 released and launched it now). (2) RM1 landed (a red is confirmed twice on a clean main before it becomes a step) but a web session's main is a shallow clone: test_ia1_integrated fails there (LW1's history is cut) and passes on a full clone, so the false red was confirmed. (3) BT1, still running: 17 posts with their work on main read in progress. (4) a live-data test (LS4's I6) went red when LS4 landed. RA1 should take (2): a red is confirmed only on a full-history clone."
+}
