@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T05:35:01Z",
+ "created_at": "2026-12-05T05:35:30Z",
  "rows": [
   {
    "also": [],
@@ -2858,8 +2858,7 @@
    "parent": "P-enforced-memory",
    "part": "BL1",
    "post": "bl1-every-breach-a-part-or-the-orchestrator",
-   "prompt": "docs/prompts/bl1-every-breach-a-part-or-the-orchestrator.md",
-   "runner": "claude-web",
+   "prompt": "",
    "session": "session_01AE1HGj9jwjBNMBdDxws2ux",
    "state": "running",
    "store": []
@@ -2905,7 +2904,7 @@
    "post": "red-cl54-pro-red-on-main-tests-test-cl54-prompt-from-4",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   },
   {
@@ -2916,7 +2915,7 @@
    "post": "red-ls4-part-red-on-main-tests-test-ls4-part-stages-p-2",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   },
   {
@@ -2932,5 +2931,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-05T05:35:01Z"
+ "updated_at": "2026-12-05T05:35:30Z"
 }
