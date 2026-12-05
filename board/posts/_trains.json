@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T05:10:47Z",
+ "created_at": "2026-12-05T05:11:04Z",
  "rows": [
   {
    "also": [],
@@ -510,7 +510,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D0",
-   "post": "demo-done-4",
+   "post": "demo-done",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -518,10 +518,12 @@
   },
   {
    "also": [],
-   "children": [],
+   "children": [
+    "R2"
+   ],
    "parent": "P-release",
    "part": "R1",
-   "post": "demo-done-3",
+   "post": "demo-info-1",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -565,7 +567,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D2",
-   "post": "demo-todo-3",
+   "post": "demo-info-2",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -587,7 +589,7 @@
    "children": [],
    "parent": "R1",
    "part": "R2",
-   "post": "demo-q-2",
+   "post": "demo-todo-2",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -622,7 +624,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D1",
-   "post": "demo-question",
+   "post": "demo-todo",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -1724,10 +1726,10 @@
    "children": [],
    "parent": "P-runners",
    "part": "R9",
-   "post": "r9-a-new-step-is-compared-with-every-open-a",
+   "post": "r9-a-test-run-too-long-for-this-computer-ru",
    "prompt": "",
-   "session": "session_01AE1HGhUUGFxWxDSfXyD6S6",
-   "state": "running",
+   "session": "",
+   "state": "idle",
    "store": []
   },
   {
@@ -2773,5 +2775,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-05T05:10:47Z"
+ "updated_at": "2026-12-05T05:11:04Z"
 }
