@@ -158,6 +158,11 @@
   "why": "no commit of the step's own on the trunk (RA1)"
  },
  "launched_at": "2026-12-05T03:39:29Z",
+ "loop": {
+  "decided_at": "2026-12-05T05:13:58Z",
+  "decision": "fix-kit",
+  "note": "Intent written 03:42 after first code commit 02:37: no part can cure a past breach, so done refuses forever. IG1 (hook: no code before intent) also settles past breaches: logged once with cause, not refused again. RA1 waits on IG1."
+ },
  "not_checked": [
   "the platform side of \"stalled\": whether a web session is really dead still comes from list_sessions (CL64); this step only stops a landed step from being called stalled",
   "red suites are dated, not rerun by resume: RM1's design closes one only on a pass noted on main's tip; `kit.py step drop <post>` reruns one and closes it if green",
