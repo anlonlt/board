@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T06:33:10Z",
+ "created_at": "2026-12-05T06:38:01Z",
  "rows": [
   {
    "also": [],
@@ -123,10 +123,10 @@
     "RED-IA1-INTEGRATED-4",
     "RED-CL54-PROMPT-FROM-POS-4",
     "RED-LG3-DONE-ITERATIONS-4",
-    "RED-DY1-GROWING-DATA-2",
     "RED-INSTALL-PRESENT-RUNT-5",
     "RED-G2-GOAL-REVIEW",
     "RED-MAP6-MODULES",
+    "RED-DY1-GROWING-DATA-2",
     "RED-LS4-PART-STAGES-2",
     "RED-INSTALL-PRESENT-RUNT-4"
    ],
@@ -315,7 +315,7 @@
    "post": "cl66-two-orchestrators-each-keep-their-addres",
    "prompt": "",
    "session": "",
-   "state": "running",
+   "state": "idle",
    "store": []
   },
   {
@@ -1656,7 +1656,7 @@
    "post": "cl66-two-orchestrators-each-keep-their-addres",
    "prompt": "",
    "session": "session_01AE1HGmFFPewQTKqVqEDTW1",
-   "state": "running",
+   "state": "idle",
    "store": []
   },
   {
@@ -2941,7 +2941,7 @@
    "post": "red-dy1-grow-red-on-main-tests-test-dy1-growing-data-2",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "idle",
    "store": []
   },
   {
@@ -2979,5 +2979,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-05T06:33:10Z"
+ "updated_at": "2026-12-05T06:38:01Z"
 }
