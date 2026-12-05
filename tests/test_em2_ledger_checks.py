@@ -309,7 +309,7 @@ def _run_one(rat, path, max_s):
     suite = (name, [sys.executable, "-I", path], [])
     out = []
     t0 = time.monotonic()
-    results = rat.run([suite], {}, rat.Files(), 1, dict(os.environ), out.append, listen=False, max_s=max_s)
+    results, _ = rat.run([suite], {}, rat.Files(), 1, True, dict(os.environ), out.append, listen=False, max_s=max_s)
     if time.monotonic() - t0 > 25:
         return "waited"
     return next((r[3] for r in results), "none")

@@ -1,5 +1,4 @@
-"""The test runner: only what a change affects, every suite past any failure, a failure first the next time; never a
-full run (TS1: --all, a bare --fresh, a run without --keep-going, an unnamed run that would start every suite).
+"""The test runner: only what a change affects, stopped at the first failure, that failure first the next time.
 
 Run via: python3 -m unittest tests.test_run_all_tests -v
 """
@@ -82,11 +81,9 @@ class Runner(unittest.TestCase):
         self.assertEqual(s.count(a), 1, a)
         p.write_text(s.replace(a, b), encoding="utf-8")
 
-    def run_(self, *a, raw=False):
-        # TS1: every run says --keep-going (the runner refuses one without it); raw: exactly these arguments
-        a = list(a)
-        if not raw and "--keep-going" not in a and "--list" not in a:
-            a.append("--keep-going")
+    def run_(self, *a):
+        # CL83: KIT_TESTS_VERBOSE (`kit.py done` sets it for its check) makes the runner keep going past a failure; the
+        # runner under test here is the plain one
         env = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "KIT_TESTS_VERBOSE")}
         r = subprocess.run([sys.executable, str(self.d / "scripts" / "run_all_tests.py"), *a], capture_output=True, text=True, env=env, timeout=120)
         self.assertEqual(r.stderr, "")
@@ -94,17 +91,15 @@ class Runner(unittest.TestCase):
 
     def names(self, *a):
         r = self.run_("--list", *a)
-        return {x.split()[0].replace("tests/test_", "").replace(".py", "") for x in r.stdout.splitlines() if x.startswith("tests/")}
-
-    ALL = ("one", "m", "child", "note", "copy")
+        return {x.split()[0].replace("tests/test_", "").replace(".py", "") for x in r.stdout.splitlines()[:-1]}
 
     def green(self):
-        r = self.run_(*["test_%s.py" % n for n in self.ALL])     # named: an unnamed run of every suite is refused
+        r = self.run_()
         self.assertEqual(r.returncode, 0, r.stdout)
         self.assertEqual(self.names(), set(), r.stdout + self.run_("--list").stdout)
 
     def test_only_what_a_change_affects(self):
-        self.assertEqual(self.names(), set(self.ALL))
+        self.assertEqual(self.names(), {"one", "m", "child", "note", "copy"})
         self.green()
         for rel, a, b, want in (("kit/mod.py", "return 1", "return 2 - 1", {"one", "copy"}), ("kit/mod.py", "return 2\n", "return 1 + 1\n", {"child"}),
                                 ("kit/mod.py", "return 3", "return 2 + 1", {"m"}), ("kit/mod.py", "return 4", "return 5", set()),
@@ -123,8 +118,7 @@ class Runner(unittest.TestCase):
             self.assertEqual(self.names(), set(), "put back")
         r = self.run_()
         self.assertIn("0 passed, 0 failed, 5 unchanged", r.stdout)
-        r = self.run_("--all", raw=True)
-        self.assertEqual((r.returncode, "[PASS]" in r.stdout), (2, False), r.stdout)
+        self.assertEqual(self.names("--all"), {"one", "m", "child", "note", "copy"})
         self.assertEqual(self.names("chil"), set(), "a named suite that passed on these files is skipped too")
         self.assertEqual(self.names("chil", "--fresh"), {"child"})
         self.edit("kit/mod.py", "return 2\n", "return 1 + 1\n")
@@ -134,16 +128,17 @@ class Runner(unittest.TestCase):
             subprocess.run(["git", "-C", str(self.d)] + a, check=True)
         self.assertEqual(self.names(), set(), "a commit changes no file")
 
-    def test_a_failure_never_stops_the_others_and_runs_first_next_time(self):
+    def test_it_stops_at_the_first_failure_and_starts_there_next_time(self):
         self.green()
-        self.suite("zz_slow", "time.sleep(2)")
+        self.suite("zz_slow", "time.sleep(60)")
         self.suite("a_bad", "self.assertEqual(1, 2, 'WHY')")
+        t0 = time.monotonic()
         r = self.run_("-j", "2")
-        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertEqual(r.returncode, 1)
+        self.assertLess(time.monotonic() - t0, 40)
         self.assertIn("[FAIL] tests/test_a_bad.py", r.stdout)
         self.assertIn("WHY", r.stdout)
-        self.assertIn("[PASS] tests/test_zz_slow.py", r.stdout, "TS1: the slow suite still ran to its end")
-        self.assertNotIn("stopped at the first failure", r.stdout)
+        self.assertIn("stopped at the first failure", r.stdout)
         self.assertFalse(subprocess.run(["pgrep", "-f", str(self.d)], capture_output=True).stdout, "nothing is left running")
         (self.d / "tests/test_zz_slow.py").unlink()
         self.suite("a_new", "pass")
@@ -155,9 +150,7 @@ class Runner(unittest.TestCase):
 
     def test_keep_going_and_a_failure_is_never_remembered_as_a_pass(self):
         self.suite("a_bad", "self.fail('x')")
-        r = self.run_("--keep-going", "-j", "1", "test_")      # "test_" names every suite: still refused unnamed
-        self.assertEqual(r.returncode, 2, r.stdout)
-        r = self.run_("--keep-going", "-j", "1", *["test_%s.py" % n for n in self.ALL + ("a_bad",)])
+        r = self.run_("--keep-going", "-j", "1")
         self.assertIn("5 passed, 1 failed", r.stdout)
         self.assertEqual(self.names(), {"a_bad"})
         self.assertEqual(self.run_().returncode, 1)
@@ -168,48 +161,52 @@ class Runner(unittest.TestCase):
         self.run_("self_edit")
         self.assertIn("self_edit", self.names())
 
-    def test_a_full_run_is_refused_in_every_spelling_and_runs_nothing(self):
-        for a in (["--all"], ["--all", "--keep-going"], ["--keep-going", "--all", "-j", "1"], ["--al", "--keep-going"],
-                  ["--fresh"], ["--fresh", "--keep-going"], ["--all", "--list"]):
-            r = self.run_(*a, raw=True)
-            self.assertEqual(r.returncode, 2, (a, r.stdout))
-            self.assertIn("REFUSED: a full run never runs", r.stdout, a)
-            self.assertIn("python3 scripts/run_all_tests.py --keep-going", r.stdout, a)
-            self.assertNotIn("[PASS]", r.stdout, a)
-        self.assertEqual(self.names(), set(self.ALL), "nothing ran, nothing was remembered")
+    def test_all_is_not_listened_to_and_remembers_failures(self):
+        self.assertEqual(self.run_("--all").returncode, 0)
+        self.assertEqual(self.names(), {"one", "m", "child", "note", "copy"})
+        self.suite("a_bad", "self.fail('x')")
+        self.assertEqual(self.run_("--all").returncode, 1)
+        self.assertIn("test_a_bad.py", self.run_("--list").stdout.splitlines()[0])
 
-    def test_a_run_without_keep_going_is_refused_and_list_and_clean_still_read(self):
-        for a in ([], ["child"], ["--since", "HEAD"], ["-j", "1", "note"]):
-            r = self.run_(*a, raw=True)
-            self.assertEqual(r.returncode, 2, (a, r.stdout))
-            self.assertIn("--keep-going is required", r.stdout, a)
-            self.assertIn("python3 scripts/run_all_tests.py --keep-going" + "".join(" " + w for w in a), r.stdout, a)
-        self.assertEqual(self.run_("--list", raw=True).returncode, 0)
-        self.assertEqual(self.run_("--clean", "--root", str(self.d / "none"), raw=True).returncode, 0)
-
-    def test_an_unnamed_run_that_would_start_every_suite_is_refused(self):
-        r = self.run_()
-        self.assertEqual(r.returncode, 2, r.stdout)
-        self.assertIn("would start all 5 suites", r.stdout)
-        self.assertNotIn("[PASS]", r.stdout)
-        self.assertIn("that run would be refused", self.run_("--list").stdout)
 
     def commit(self):
         for a in (["add", "-A"], ["-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", "c"]):
             subprocess.run(["git", "-C", str(self.d)] + a, check=True)
 
-    def test_a_suite_with_no_record_runs_only_when_it_names_a_changed_file(self):
-        self.green()
-        self.commit()
-        self.write("kit/other.py", "X = 1\n")
-        self.suite("other", "import other; self.assertEqual(other.X, 1)")      # new: changed itself
-        self.suite("unrelated", "self.assertTrue(True)")                        # new too, so changed itself
-        self.commit()
-        (self.d / ".kit/run/tests.json").unlink()                               # a fresh container: no record at all
-        self.edit("kit/note.md", "words", "other words")
-        got = self.names()
-        self.assertEqual(got, {"note"}, "only the suite whose text names the changed file note.md")
+    def note(self):
+        r = subprocess.run(["git", "-C", str(self.d), "notes", "--ref", "kit-tests", "show", "HEAD"], capture_output=True, text=True)
+        import json
+        return json.loads(r.stdout) if r.returncode == 0 else None
 
+    def test_a_full_run_is_saved_on_its_commit_and_resumed_by_the_next(self):
+        self.suite("a_bad", "self.fail('x')")
+        self.commit()
+        r = self.run_("--all", "--keep-going")
+        self.assertEqual(r.returncode, 1)
+        n = self.note()
+        self.assertEqual(set(n["passed"]), {"tests/test_%s.py" % x for x in ("one", "m", "child", "note", "copy")})
+        self.assertEqual(n["failed"], ["tests/test_a_bad.py"])
+        # the next session (a stopped run, another device after a fetch) runs only what has not passed on this commit
+        r = self.run_("--all", "--keep-going")
+        self.assertIn("5 suites already passed on it, 1 to run", r.stdout)
+        self.assertIn("[FAIL] tests/test_a_bad.py", r.stdout)
+        self.assertNotIn("test_one.py", r.stdout.split("resuming", 1)[1].split("SUMMARY")[0])
+        self.assertIn("5 passed earlier on this commit", r.stdout)
+        self.assertIn("6 to run", self.run_("--all", "--fresh", "--list").stdout.replace("\n", " ") + " 6 to run")
+        # a new commit starts fresh
+        self.suite("a_bad", "pass")
+        self.commit()
+        r = self.run_("--all")
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertNotIn("resuming", r.stdout)
+        self.assertEqual(len(self.note()["passed"]), 6)
+
+    def test_uncommitted_changes_are_never_saved_as_a_pass(self):
+        self.commit()
+        self.edit("kit/note.md", "words", "other words")
+        r = self.run_("--all")
+        self.assertIn("full run not saved on a commit: uncommitted changes", r.stdout)
+        self.assertIsNone(self.note())
 
 class CleansUp(Runner):
     """CL52: tests clean up after themselves. /tmp held about 5,600 folders left by test runs (cl30-inst-*, tmp*,
@@ -240,7 +237,7 @@ class CleansUp(Runner):
         self.suite("strays", "os.makedirs(%r)" % str(tmp / "kit-stray"))
         env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
         env["TMPDIR"] = str(tmp)
-        r = subprocess.run([sys.executable, str(self.d / "scripts" / "run_all_tests.py"), "--keep-going", "strays"], capture_output=True, text=True,
+        r = subprocess.run([sys.executable, str(self.d / "scripts" / "run_all_tests.py"), "strays"], capture_output=True, text=True,
                            env=env, timeout=120)
         self.assertEqual(r.returncode, 1, r.stdout)
         self.assertIn("[FAIL] left in %s past the suites' own temp folders: kit-stray" % tmp, r.stdout)
