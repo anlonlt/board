@@ -4,6 +4,12 @@
  ],
  "body": "Designing per-platform orchestrator addresses on _orchestrator and the clerk's routing to them",
  "branch": "cl66",
+ "checkpoint": {
+  "at": "2026-12-05T04:36:58Z",
+  "branch": "cl66",
+  "pushed": true,
+  "sha": "5509038e"
+ },
  "column": "info",
  "created_at": "2026-11-27T03:34:35Z",
  "first_resume": {
@@ -12,7 +18,7 @@
   "bytes": 15459
  },
  "from": "orchestrator",
- "heartbeat": "2026-12-05T04:36:33Z",
+ "heartbeat": "2026-12-05T04:36:58Z",
  "intent": {
   "at": "2026-12-05T04:31:20Z",
   "cases": [
@@ -139,6 +145,6 @@
  "task": "Owner, 2026-11-27 in chat: \"Why are you taking over antigravity orchestrator messages?\" Earlier (02:31, q-two-orchestrators): two orchestrators can run at once, the agy one handles the parts it took, the web one the others.\n\nFound: `kit.py resume --role orchestrator` \"Your start\" tells every new orchestrator to write its own id into `_orchestrator.session_id`, so the clerk routes the owner's words to it alone. Web orchestrator 3 did that at 03:26 and took the Antigravity orchestrator's messages until 03:50.\n\nDone when:\n1. `_orchestrator` holds one address per live orchestrator (by runtime/device), and the takeover step adds or replaces only its own platform's entry.\n2. The clerk sends the owner's words to the orchestrator that owns the post the comment is on (the part's `orchestrator` field, CL49), else to every live orchestrator listed.\n3. Resume's \"Your start\" says so, and a test shows a web takeover leaves the agy entry in place. `python3 scripts/run_all_tests.py` green.\n",
  "title": "Two orchestrators each keep their address: a takeover never replaces the other one's",
  "train": "takeover",
- "updated_at": "2026-12-05T04:36:34Z",
+ "updated_at": "2026-12-05T04:36:58Z",
  "working_by": "owner"
 }
