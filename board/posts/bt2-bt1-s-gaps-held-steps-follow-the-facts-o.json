@@ -38,6 +38,28 @@
   "bytes": 14890
  },
  "from": "orchestrator",
+ "goal_test": {
+  "at": "2026-12-05T07:08:02Z",
+  "cases": {
+   "I6": {
+    "fixtures": [
+     ".kit/run/stamps-ok-2.json"
+    ],
+    "pass": true,
+    "ran": 1,
+    "real": [
+     ".kit/board_data/board.db",
+     "this repo through git (cat-file)"
+    ],
+    "tests": [
+     "Goal.test_I6_goal_every_landed_stamp_on_the_board_holds_its_steps_own_work"
+    ],
+    "tests_pass": true
+   }
+  },
+  "commit": "bda2da0fa",
+  "pass": true
+ },
  "handoff": "- follow_facts now checks every step post's landed stamp (complete, held, planned) and deepens a shallow clone first; stamps found true are remembered in .kit/run/stamps-ok.json (a cache, safe to delete)\n- own_subject is the strict \"this commit is the step's own\" test (starts with its part, or its checkpoint(<post>)); RA1's _names_step still matches a part anywhere in a subject: landed_stamp_true now falls back to stamp_holds_own\n- planned as BT3 (`bt3-the-board-follows-the-facts-in-one-write`): facts_lines should print one batch of only the changed fields for many changed posts\n- `kit.py facts` is the one writer from git; end_session and land run it after their trunk push and print its lines (on an Artifact board, the writes to make)\n- landed_on_trunk and landed_stamp_true no longer trust a reviewed commit that is a prompt commit (IG1)\n- the orchestrator runs the real-project check (end_session, land and resume changed)",
  "heartbeat": "2026-12-05T06:49:23Z",
  "held": null,
@@ -138,12 +160,20 @@
  "orchestrator_name": "session_01AE1HGgUh8Sv1kgtfVmCydq",
  "part": "BT2",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-12-05T07:08:02Z",
+  "branch": "bt2",
+  "commit": "bda2da0fa",
+  "key": "92fd351690bd0382",
+  "needs_real": false,
+  "sha": "bda2da0fa352fd214cb2e489d9d5724d3caa9804"
+ },
  "repo": "anlonlt/board",
  "runner": "claude-web",
  "session_id": "session_01AE1HGkNvEkdgYjnFzeqMx6",
  "start_commit": "52e287692a3d327b42a396391fd6e2dc2aa6ad2e",
  "started_at": "2026-12-05T06:03:28Z",
- "status": "in progress",
+ "status": "planned",
  "subtasks": [
   {
    "from": "task",
