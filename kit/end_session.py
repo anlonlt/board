@@ -82,6 +82,25 @@ def push(*a):
     return False
 
 
+def write_facts():
+    """BT2 (the owner, 2026-12-05: "If the board reflects git at all times, there would never be problems with the
+    commands giving outdated information"): the steps this push carried are written on the board now (`kit.py facts`),
+    its lines printed (an Artifact board: the writes to make). Never fails the end."""
+    kp = os.path.join(ROOT, ".kit", "kit.py")
+    if not os.path.isfile(kp):
+        return
+    try:
+        git("fetch", "-q", "origin")
+        # signal: its own exit decides; the timeout only stops a facts pass that hangs (0.85 s on the live board)
+        r = subprocess.run([sys.executable, "-I", kp, "facts"], cwd=ROOT, capture_output=True, text=True, timeout=300)
+    except (OSError, subprocess.SubprocessError) as e:
+        print("end-session: the board was not written from git (%s): `python3 -I .kit/kit.py facts`" % e)
+        return
+    txt = (r.stdout or r.stderr).strip()
+    if txt:
+        print("end-session: " + txt.replace("\n", "\n  "))
+
+
 def redo_push(code, why):
     """RF1: the redo log hears the push's real result (`landing.py redo-push`): a refused push remembered, the push
     that passes next written as one row. Best effort: never changes the end of the session."""
@@ -241,6 +260,7 @@ def main(argv=None):
             redo_push(0, "")
         if tp.returncode == 0:
             print("end-session: %s is at %s" % (trunk, git("rev-parse", "--short", "HEAD").stdout.strip()))
+            write_facts()                             # BT2: git writes the board at the push, not a later read
             if branch != trunk and branch not in KEEP and not k.get("keep_branches"):
                 # CL38 (the owner's Like, o54-branches-0225): the branch is on the trunk now, every commit of it;
                 # origin drops it (a later push of this session makes it again). 40 such branches piled up by CL38.
