@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T02:08:49Z",
+ "created_at": "2026-12-05T02:22:14Z",
  "rows": [
   {
    "at": 15,
@@ -134,8 +134,27 @@
    "train": "P-green-main"
   },
   {
-   "at": 16,
+   "at": 1,
    "key": "E",
+   "name": "Lean start",
+   "note": "Next: LS4: how should a stage be enforced so no step is ever skipped?",
+   "post": "q-ls4-how-should-a-stage-be-enforced-so-no",
+   "state": "you",
+   "steps": [
+    "resume --role orchestrator opens with the hand-over and the claim",
+    "Redo counts come just in time, not at the top of resume",
+    "Resume is checked against git and the platform: what it says is true or it fails",
+    "The cut-resume guard applies only to a session's first resume and hand-overs",
+    "A takeover reads only what changed since the last hand-over, not the whole board",
+    "The orchestrator never blocks: land, done and test runs go to the background, a hook re...",
+    "Map a part's session stage by stage: which guidance and hook fire at which point",
+    "LS4: how should a stage be enforced so no step is ever skipped?"
+   ],
+   "train": "P-lean-start"
+  },
+  {
+   "at": 16,
+   "key": "F",
    "name": "Memory",
    "note": "Next: Install draws the first map",
    "post": "m2-install-draws-the-first-map",
@@ -165,7 +184,7 @@
   },
   {
    "at": 1,
-   "key": "F",
+   "key": "G",
    "name": "No loops",
    "note": "Next: NL1: may the kit open and merge a pull request on GitHub for each land?",
    "post": "q-nl1-may-the-kit-open-and-merge-a-pull-re",
@@ -179,7 +198,7 @@
   },
   {
    "at": 1,
-   "key": "G",
+   "key": "H",
    "name": "No sleeping work",
    "note": "Next: Two autonomy settings do nothing: wire them or remove them?",
    "post": "q-two-autonomy-settings-do-nothing-wire-th",
@@ -194,7 +213,7 @@
   },
   {
    "at": 4,
-   "key": "H",
+   "key": "I",
    "name": "Release",
    "note": "Next: Benchmark: mirror reads 12× smaller",
    "post": "demo-info-1",
@@ -210,7 +229,7 @@
   },
   {
    "at": 8,
-   "key": "I",
+   "key": "J",
    "name": "Reviews",
    "note": "Next: CL77 done: attach anlonlt/harmonize so I can run its real-project check?",
    "post": "q-cl77-done-attach-anlonlt-harmonize-so-i",
@@ -233,7 +252,7 @@
   },
   {
    "at": 4,
-   "key": "J",
+   "key": "K",
    "name": "Runners",
    "note": "Next: Antigravity on the web: how far it runs the board kit, and its profile",
    "post": "r1-antigravity-on-the-web-how-far-it-runs-t",
@@ -256,7 +275,7 @@
   },
   {
    "at": 11,
-   "key": "K",
+   "key": "L",
    "name": "Takeover",
    "note": "Next: Two orchestrators each keep their address: a takeover never replaces the other one's",
    "post": "cl66-two-orchestrators-each-keep-their-addres",
@@ -280,7 +299,7 @@
   },
   {
    "at": 0,
-   "key": "L",
+   "key": "M",
    "name": "Orchestrator state (orchestrator 6 -> 7, 2026-12-04 13:44 UTC)",
    "note": "",
    "post": "P-orchestrator",
@@ -292,7 +311,7 @@
   },
   {
    "at": 1,
-   "key": "M",
+   "key": "N",
    "name": "Agy",
    "note": "Next: Point _launch_line() and kit/orchestrator.template.md at kit.py launch for agy",
    "post": "a2-point-launch-line-and-kit-orchestrator-t",
@@ -305,7 +324,7 @@
   },
   {
    "at": 1,
-   "key": "N",
+   "key": "O",
    "name": "Autonomy",
    "note": "Next: The queue orders and runs steps by map modules, commands and shared ground",
    "post": "qu1-the-queue-orders-and-runs-steps-by-map-m",
@@ -320,7 +339,7 @@
   },
   {
    "at": 0,
-   "key": "O",
+   "key": "P",
    "name": "Canary",
    "note": "Next: Every batch starts with a canary and stops itself when broken",
    "post": "cn1-every-batch-starts-with-a-canary-and-sto",
@@ -332,7 +351,7 @@
   },
   {
    "at": 6,
-   "key": "P",
+   "key": "Q",
    "name": "Demo",
    "note": "Next: Try replying or tapping 👍",
    "post": "demo-todo",
@@ -350,7 +369,7 @@
   },
   {
    "at": 3,
-   "key": "Q",
+   "key": "R",
    "name": "Enforced memory",
    "note": "Next: Distillation runs by itself: clustering at every session end, routing by a subagent when repeats appear",
    "post": "em3-distillation-runs-by-itself-at-every-ses",
@@ -371,7 +390,7 @@
   },
   {
    "at": 0,
-   "key": "R",
+   "key": "S",
    "name": "Integrate",
    "note": "Next: Integrate every unfinished part onto main, each finished against its post",
    "post": "ia1-integrate-every-unfinished-part-onto-mai",
@@ -383,7 +402,7 @@
   },
   {
    "at": 0,
-   "key": "S",
+   "key": "T",
    "name": "Lean resume",
    "note": "Next: Resume is a bird's-eye view",
    "post": "lr1-resume-is-a-bird-s-eye-view-the-rest-is",
@@ -392,24 +411,6 @@
     "Resume is a bird's-eye view"
    ],
    "train": "P-lean-resume"
-  },
-  {
-   "at": 1,
-   "key": "T",
-   "name": "Lean start",
-   "note": "Next: Redo counts come just in time, not at the top of resume",
-   "post": "ls2-redo-counts-come-just-in-time-not-at-the",
-   "state": "running",
-   "steps": [
-    "resume --role orchestrator opens with the hand-over and the claim",
-    "Redo counts come just in time, not at the top of resume",
-    "Resume is checked against git and the platform: what it says is true or it fails",
-    "The cut-resume guard applies only to a session's first resume and hand-overs",
-    "A takeover reads only what changed since the last hand-over, not the whole board",
-    "The orchestrator never blocks: land, done and test runs go to the background, a hook re...",
-    "Map a part's session stage by stage: which guidance and hook fire at which point"
-   ],
-   "train": "P-lean-start"
   },
   {
    "at": 4,
@@ -504,5 +505,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-05T02:08:49Z"
+ "updated_at": "2026-12-05T02:22:14Z"
 }
