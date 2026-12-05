@@ -91,6 +91,7 @@ def write_facts():
         return
     try:
         git("fetch", "-q", "origin")
+        # signal: its own exit decides; the timeout only stops a facts pass that hangs (0.85 s on the live board)
         r = subprocess.run([sys.executable, "-I", kp, "facts"], cwd=ROOT, capture_output=True, text=True, timeout=300)
     except (OSError, subprocess.SubprocessError) as e:
         print("end-session: the board was not written from git (%s): `python3 -I .kit/kit.py facts`" % e)

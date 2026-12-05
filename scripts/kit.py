@@ -12197,6 +12197,7 @@ def deepen_history(root=None):
         return True, ""
     t = str((_kit_config().get("kit") or {}).get("main_branch") or "main")
     try:
+        # signal: git's own exit decides; the timeout only stops a fetch that hangs (about 10 s for 1982 commits here)
         r = _git_run("fetch", "-q", "--unshallow", "origin", t, cwd=root, timeout=240)
     except (OSError, subprocess.SubprocessError) as e:
         r = None
@@ -12220,6 +12221,7 @@ def _trunk_commits(root=None):
     if (root, tip) not in _TRUNK_NAMED:
         _TRUNK_NAMED.clear()
         rows = []
+        # signal: git's own exit decides; the timeout only stops a log that hangs (0.1 s for the trunk's 1982 commits)
         for ln in _git_run("log", "--no-merges", "--format=%H%x09%ct%x09%s", tip, cwd=root, timeout=120).stdout.splitlines() if tip else []:
             sha, ct, subj = (ln.split("\t", 2) + ["", ""])[:3]
             if ct.isdigit():
