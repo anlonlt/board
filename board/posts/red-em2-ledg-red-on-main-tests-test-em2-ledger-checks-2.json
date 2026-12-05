@@ -108,8 +108,9 @@
  },
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
  "kind": "bug",
- "landed": "68a1da9d5453237b65a4819e1fe946ac705ec485",
- "landed_at": "2026-12-04T11:49:04Z",
+ "landed": "f0e8f78f6dac08cd2fdbdd1c982dfe781e78b6d7",
+ "landed_at": "2026-12-05T06:13:42Z",
+ "landed_by": "kit: re-stamped at its own newest commit on the trunk (the stamp 68a1da9d5 held none of its work)",
  "launched_at": "2026-12-04T11:48:10Z",
  "loop": {
   "at": "2026-12-04T12:06:01Z",
@@ -159,7 +160,7 @@
  "task": "Goal: `tests/test_em2_ledger_checks.py` fails on main at d1b59439b, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_em2_ledger_checks.py",
  "train": "green-main",
- "updated_at": "2026-12-04T12:07:39Z",
+ "updated_at": "2026-12-05T06:13:42Z",
  "verdict": "Green on main: F99 was a branch-behind-the-trunk refusal logged with no check (RED-LR1 fixed it in place); a new guard test now holds every refusal kind done counts to a checked ledger entry.",
  "work_branch": "main",
  "working_by": ""
