@@ -87,7 +87,7 @@
    "by": "lr1-resume-is-a-bird-s-eye-view-the-rest-is"
   },
   {
-   "ask": "QU1: the queue's order and what runs side by side, read from the map: a step's module anchors (two on one anchor wait, two on different anchors of one module run together), the commands it changes (never two at once), and the shared ground a module marks (`shared`: hooks, landing, board data), on which a step runs alone; `kit.py queue` names each wait's module, command or ground",
+   "ask": "QU1: the queue's order and what runs side by side, read from the map: a step's module anchors (two on one anchor wait, two on different anchors of one module run together), the commands it changes (never two at once), and the shared ground a module marks (`shared`: hooks, landing, board data), on which a step runs alone; `kit.py queue` names each wait's module, command or ground; R9: a new step against every open one by what it is about (rare content words): a close match needs --after or --independent \"<why>\" (step new, launch, step link), resume says each independence once",
    "read": [
     "scripts/kit.py::step_facts",
     "scripts/kit.py::queue_modules",
@@ -96,22 +96,7 @@
     "scripts/kit.py::step_pair",
     "scripts/kit.py::queue_rank",
     "cmd:kit.py queue",
-    "test:tests/test_qu1_queue_map.py"
-   ],
-   "by": "qu1-the-queue-orders-and-runs-steps-by-map-m"
-  },
-  {
-   "ask": "DY1: resume fits its 20,000-byte bar by itself as the board grows: it folds detail, history, goals, then cuts lines to their id; no open step or question is ever dropped",
-   "read": [
-    "scripts/kit.py::resume_fit",
-    "test:tests/test_dy1_growing_data.py::ResumeFits",
-    "scripts/kit.py::unnamed_open_steps"
-   ],
-   "by": "dy1-features-hold-on-growing-real-data-resum"
-  },
-  {
-   "ask": "R9: a new step is compared with every open and running step by what it is about (content words weighted by rarity); a close match is refused until --after or --independent \"<why>\"; launch compares a step planned before; resume says each independence once",
-   "read": [
+    "test:tests/test_qu1_queue_map.py",
     "scripts/kit.py::similar_open",
     "scripts/kit.py::similar_gate",
     "scripts/kit.py::step_link",
@@ -128,7 +113,16 @@
     "scripts/kit.py::_sim_text",
     "cmd:kit.py step link"
    ],
-   "by": "r9-a-new-step-is-compared-with-every-open-a"
+   "by": "qu1-the-queue-orders-and-runs-steps-by-map-m"
+  },
+  {
+   "ask": "DY1: resume fits its 20,000-byte bar by itself as the board grows: it folds detail, history, goals, then cuts lines to their id; no open step or question is ever dropped",
+   "read": [
+    "scripts/kit.py::resume_fit",
+    "test:tests/test_dy1_growing_data.py::ResumeFits",
+    "scripts/kit.py::unnamed_open_steps"
+   ],
+   "by": "dy1-features-hold-on-growing-real-data-resum"
   }
  ],
  "pipes": [
@@ -155,12 +149,6 @@
    "to": "scripts/kit.py::_board_write",
    "kind": "writes",
    "check": "test:tests/test_lr1_lean_resume.py"
-  },
-  {
-   "from": "scripts/kit.py::similar_open",
-   "to": "test:tests/test_r9_similar_steps.py",
-   "kind": "proved-by",
-   "check": "test:tests/test_r9_similar_steps.py::I9LiveBoard"
   }
  ],
  "traps": [
@@ -187,12 +175,6 @@
    "cause": "each red-on-main step trimmed lines by hand; nothing in resume adjusted to the board's size",
    "guard": "test:tests/test_dy1_growing_data.py::ResumeFits",
    "by": "dy1-features-hold-on-growing-real-data-resum"
-  },
-  {
-   "symptom": "CL75 planned at \"start now\" while M14, whose numbers it needs, was running; nothing linked them",
-   "cause": "the queue only knew explicit links (names, after, files); a step's subject was never compared",
-   "guard": "test:tests/test_r9_similar_steps.py::I1Replay",
-   "by": "r9-a-new-step-is-compared-with-every-open-a"
   }
  ],
  "known_false": []
