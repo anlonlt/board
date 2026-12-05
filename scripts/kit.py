@@ -9621,7 +9621,10 @@ def train_lines(posts, now=None):
         if pid.startswith("_") or not isinstance(q, dict) or "progress" not in str(q.get("status") or "").lower():
             continue
         h = age_h(q.get("updated_at") or q.get("started_at") or q.get("created_at"))
-        if h is not None and h > STALE_STEP_HOURS:
+        if h is not None and h > STALE_STEP_HOURS and landed_open(pid, q):     # RA1: its work landed: say so
+            stale.append("- `%s` (%s): \"in progress\" for %d h, its work is on the trunk (at %s): complete it "
+                         "(`kit.py step complete %s`) or continue it" % (pid, q.get("part") or pid, h, q["landed"][:9], pid))
+        elif h is not None and h > STALE_STEP_HOURS:
             stale.append("- `%s` (%s): \"in progress\" with no change for %d h: is its session alive? If not: status "
                          "stalled (continue it from its branch) or complete (its work landed)" % (pid, q.get("part") or pid, h))
     res = []
@@ -11835,9 +11838,13 @@ def landing_steps(posts, git=True):
             elif rv == "redirect" and str(pr.get("sha") or "") and str(pr.get("sha")) == str(p.get("review_commit") or ""):
                 why = "its review said redirect and nothing was fixed since: fix what it asked (no second review)"
         seen, landed, newer = str(p.get("review_commit") or ""), str(p.get("landed") or ""), []
+        undone = ""
+        if landed and git and not g.is_complete(p) and landed_stamp_true(pid, p) is False:
+            undone, landed = landed, ""                  # RA1: a stamp with no commit of the step's own is undone
+            unstamp_landed(pid, p, undone)
         if not landed and git:
             seen = reviewed_commit(pid, p, seen)
-            landed, newer = landed_on_trunk(br, seen)
+            landed, newer = landed_on_trunk(br, seen, p, pid)
             if landed:
                 why = ""                                 # on the trunk is landed, however it got there
         real_pending, anyway, why_first = False, None, why
@@ -11850,7 +11857,7 @@ def landing_steps(posts, git=True):
                                             "under its post" % ("says pending" if p.get("real_project") else "missing")) if x)
         out.append({"post": pid, "part": p.get("part"), "branch": br, "commit": pr.get("sha") or "", "seen": seen,
                     "check": p.get("check") or "", "review": rv, "landed": landed, "held": bool(why), "why": why,
-                    "found": bool(landed and not p.get("landed")), "newer": newer, "real_pending": real_pending,
+                    "found": bool(landed and not p.get("landed")), "newer": newer, "real_pending": real_pending, "undone": undone,
                     "anyway": anyway, "held_real_only": bool(real_pending and not anyway and not why_first),
                     "ready": bool(hold and pr and g.is_complete(p) and not why and not landed)})
     return out
@@ -11911,26 +11918,116 @@ def reviewed_commit(pid, p, seen=""):
     return seen
 
 
-def landed_on_trunk(br, seen):
+# measured: 2026-12-05, the live board: 8 of the 14 open steps stamped landed had no commit of their own (RA1)
+OWN_COMMITS_SCAN = 200        # RA1: a branch's first-parent commits read to find the step's own (a part makes tens)
+
+
+def _epoch(ts):
+    """An ISO time (Z or an offset) as Unix seconds, or None."""
+    try:
+        return int(datetime.fromisoformat(str(ts or "").strip().replace("Z", "+00:00")).timestamp())
+    except (TypeError, ValueError):
+        return None
+
+
+def _names_step(subj, p, pid=""):
+    """The commit subject names the step: its part as a word (CL89, LW1), or its post id (checkpoint(<post>))."""
+    part = str(p.get("part") or "").strip()
+    if part and re.search(r"(?<![A-Za-z0-9])%s(?![A-Za-z0-9])" % re.escape(part), subj, re.I):
+        return True
+    return bool(pid) and pid in subj
+
+
+def _shared_branch(p, br):
+    """A branch that is not the step's own: the trunk, an orchestrator's orch-... branch, or the one it was planned from
+    (`work_branch`, when the post names no `branch`). Other sessions commit there: only commits naming the step count."""
+    br = str(br or "").strip()
+    trunk = str((_kit_config().get("kit") or {}).get("main_branch") or "main")
+    return (not br or br in (trunk, "main", "master") or br.startswith("orch")
+            or br != str(p.get("branch") or "").strip())
+
+
+def step_own_commits(p, ref, br="", pid=""):
+    """RA1: the step's own commits in `ref` ([sha]), or None when the post has no launch time to tell them by. Own: on
+    `ref`'s first-parent line (a merge of the trunk into the branch brings the trunk's commits as second parents), no
+    merge, made after the step's launch, not the orchestrator's prompt(...) commit; on a shared branch, also naming the
+    step. RA1 was stamped landed at its first resume: its branch was the trunk itself, the tip the prompt commit."""
+    since = _epoch(p.get("launched_at") or p.get("created_at"))
+    if since is None or not ref:
+        return None
+    shared = _shared_branch(p, br or step_branch(p))
+    own = []
+    rows = _git_run("log", "--first-parent", "--no-merges", "-n", str(OWN_COMMITS_SCAN), "--format=%H%x09%ct%x09%s", ref).stdout
+    for ln in rows.splitlines():
+        sha, ct, subj = (ln.split("\t", 2) + ["", ""])[:3]
+        if not ct.isdigit() or int(ct) <= since or subj.startswith("prompt("):
+            continue
+        if shared and not _names_step(subj, p, pid):
+            continue
+        own.append(sha)
+    return own
+
+
+_LANDED_TRUE = {}
+
+
+def landed_stamp_true(pid, p):
+    """RA1: whether the post's `landed` stamp holds a commit of the step's own (None: no stamp, or nothing to tell by).
+    A false stamp is one resume wrote when the branch had nothing of its own yet. Read once per post and stamp."""
+    sha = str(p.get("landed") or "").strip()
+    if not sha:
+        return None
+    key = (pid, sha)
+    if key not in _LANDED_TRUE:
+        if str(p.get("review_commit") or "") == sha or not _git_ok("cat-file", "-e", sha + "^{commit}"):
+            _LANDED_TRUE[key] = None                    # a review read it, or this clone cannot tell: kept as written
+        else:
+            own = step_own_commits(p, sha, pid=pid)
+            _LANDED_TRUE[key] = None if own is None else bool(own)
+    return _LANDED_TRUE[key]
+
+
+def landed_open(pid, p):
+    """RA1: the trunk commit of a step whose own work is on the trunk while its post is still open (in progress or
+    planned), or "": shown as such in the trains, never as quiet, stalled or to relaunch (the owner, 2026-12-04: CL89,
+    BW1, CL81, GT1, LW1 had landed and resume called them stalled)."""
+    st = str(p.get("status") or "").lower()
+    if step_state(p) in ("done", "closed", "held") or not ("progress" in st or st == "planned"):
+        return ""
+    stamp, true = str(p.get("landed") or ""), landed_stamp_true(pid, p)
+    if stamp:
+        return stamp if true is not False else ""        # None: nothing here to tell by, kept as written
+    br = step_branch(p)
+    if "progress" not in st or not br:
+        return ""
+    key = ("unstamped", pid, br)                         # trains print before the land section stamps it: found here
+    if key not in _LANDED_TRUE:
+        _LANDED_TRUE[key] = landed_on_trunk(br, str(p.get("review_commit") or ""), p, pid)[0]
+    return _LANDED_TRUE[key]
+
+
+def landed_on_trunk(br, seen, p=None, pid=""):
     """CL71 (was CL70): (the commit that put the step on the trunk, [later commits of its branch, not reviewed]) or
     ("", []). On the trunk: the commit its review read; with none recorded, its branch's tip, or a trunk merge that names
-    its branch (a hand merge, a shared branch). Local refs only (what the last fetch saw): cheap enough for resume."""
+    its branch (a hand merge, a shared branch). Local refs only (what the last fetch saw): cheap enough for resume.
+    RA1: with its post `p`, the tip or the merge counts only when it holds a commit of the step's own."""
     tref = _trunk_ref()
     tip = _git_run("rev-parse", "-q", "--verify", "refs/remotes/origin/%s^{commit}" % br).stdout.strip() \
         or _git_run("rev-parse", "-q", "--verify", "refs/heads/%s^{commit}" % br).stdout.strip()
+    own_ok = lambda ref: p is None or step_own_commits(p, ref, br, pid) != []
     sha = ""
     if seen:
         if _git_ok("cat-file", "-e", seen + "^{commit}") and _git_ok("merge-base", "--is-ancestor", seen, tref):
             sha = seen
     elif tip and _git_ok("merge-base", "--is-ancestor", tip, tref):
-        sha = tip
+        sha = tip if own_ok(tip) else ""
     else:
         b = re.escape(br)
         rx = re.compile(r"^Merge (?:remote-tracking )?branch '(?:origin/)?%s'|^Merge (?:origin/)?%s(?: |$)(?!.* into (?:origin/)?%s\b)"
                         r"|^Merge pull request #\d+ from [^/\s]+/%s$" % (b, b, b, b))
         for merged, subj in _trunk_merges(tref):
             if rx.search(subj):
-                sha = merged
+                sha = merged if own_ok(merged) else ""
                 break
     if not sha:
         return "", []
@@ -11958,6 +12055,9 @@ def land_lines(posts, train=None, skip=None):
     """The steps whose work is not on the trunk yet, for a session that would build on it or has to land it."""
     out = []
     for s in landing_steps(posts):
+        if s.get("undone") and not (train and _norm_train(posts[s["post"]].get("train")) != _norm_train(train)):
+            out.append("- %s (`%s`): its landed stamp (at %s) was false, no commit of its own is on the trunk: undone (RA1)" % (
+                s["part"], s["post"], s["undone"][:9]))
         if s.get("found") and not (train and _norm_train(posts[s["post"]].get("train")) != _norm_train(train)):
             mark_landed(s)                                # CL71: on the trunk already, said once and marked
             out.append("- %s (`%s`) is on the trunk (at %s): marked landed%s" % (
@@ -12071,6 +12171,15 @@ def integrated_write(pid, by, state, commit="", why="", ref="HEAD", db_path=None
     doc = {"integrated": {"by": by, "state": state, "commit": commit, "why": str(why or "").strip(), "at": _now_z()}}
     ok = _board_write("update", "posts", pid, doc)
     return ok, "%s: %s%s%s" % (pid, state, (" at " + commit[:9]) if commit else "", (" (%s)" % why) if why else "")
+
+
+def unstamp_landed(pid, p, sha):
+    """RA1: a false landed stamp taken off the post (and off `p`, so the rest of this read sees it open), with what it
+    said kept as `landed_undone`. Written under no session's id, as mark_landed writes the stamp (CL90)."""
+    fields = {"landed": "", "landed_at": "", "landed_undone": {"sha": sha, "at": _now_z(),
+                                                               "why": "no commit of the step's own on the trunk (RA1)"}}
+    p.update(fields)
+    return _board_write("update", "posts", pid, fields, env={"KIT_ACTOR": LANDED_ACTOR})
 
 
 def mark_landed(s):
@@ -12554,8 +12663,14 @@ def _train_lines(posts, alive, h="##", board=None):
                         quiet = " · quiet %d min" % mins
                     elif mins >= 30:
                         quiet = " · quiet %d min: send it a save point (commit and push now)" % mins
+            on_trunk = landed_open(pid, p) if board is None else ""
+            if on_trunk:                                 # RA1: landed and still open: never quiet, stalled or relaunched
+                quiet = " · its work is on the trunk (at %s): complete it (`kit.py step complete %s`) or continue it" % (
+                    on_trunk[:9], pid)
             out.append("- %s %s `%s` %s%s%s%s" % (box, p.get("part") or pid, pid, _short(p.get("title"), 64),
                                                   (" · " + _short(st, 70)) if st and st != "planned" else "", who, quiet))
+            if on_trunk:
+                continue
             if board is not None:
                 out.extend(_attached_step_detail(board, pid, p, "running" not in who or "not running" in who))
             elif st in ("planned", "in progress") or "progress" in st:
