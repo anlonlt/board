@@ -266,6 +266,32 @@ class I7Goal(Hook, unittest.TestCase):
         self.assertGreater(r[0]["chars"], 2000)
         self.assertEqual(r[0]["step"], "m12-x")
 
+    def test_I7_goal_on_this_repos_real_memory_one_row_one_cause_no_ledger_line(self):
+        """This repo's own memory (its ledger, where F60 was logged by hand, and its redo log), read here: the real M12
+        closing's block adds 1 row and 1 count to the cause, 0 ledger lines, and hands nothing on a first row."""
+        sys.path.insert(0, os.path.join(ROOT, "kit", "hooks"))
+        import kit_say_it_once as say
+        d = project(self)
+        m = os.path.join(d, ".board", "memory")
+        real = os.path.join(ROOT, ".board", "memory")
+        shutil.copy(os.path.join(real, "ledger.md"), os.path.join(m, "ledger.md"))
+        if os.path.isdir(os.path.join(real, "redo")):
+            shutil.copytree(os.path.join(real, "redo"), os.path.join(m, "redo"))
+        f60 = [e for e in led.load_entries(m) if "2,293-character" in e["summary"]]
+        self.assertEqual([e["theme"] for e in f60], ["say it once"], "F60, logged by hand, is the theme's one line")
+        before_rows, before_lines = len(rows(d)), len(led.load_entries(m))
+        chars = len(say.closing_text(m12_end(d)).strip())
+        self.assertGreater(chars, 2000)
+        with mock.patch.object(kit, "_all_posts", return_value={}), mock.patch.object(kit, "_get_post", return_value=None), \
+                mock.patch.object(kit, "_load_ledger_mod", return_value=led), \
+                mock.patch.object(kit, "subtask", side_effect=AssertionError("one row is not a cause yet")):
+            r = kit.redo_say_once("m12-session", "part", "m12-x", chars, turn="u7", root=d)
+        self.assertEqual(len(rows(d)), before_rows + 1)
+        self.assertEqual(len(led.load_entries(m)), before_lines, "EM2: no second line on a checked theme")
+        self.assertTrue(r["ledger"]["checked"])
+        cause = [c for c in kit.redo_causes(root=d) if c["cause"] == "its own: say it once"]
+        self.assertEqual([c["count"] for c in cause], [1])
+
     def test_stress_I7_the_same_end_replayed_twice_is_still_one_row(self):
         d = project(self)
         for _ in range(3):
