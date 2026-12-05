@@ -1,6 +1,8 @@
-# Orchestrator state (orchestrator 6 -> 7, 2026-12-04 13:44 UTC)
+# Orchestrator state (orchestrator 8 -> 9, 2026-12-05 04:30 UTC)
 
-Open timers: none (orchestrator 7 removed its own). Set your own check on LF1 (session_01AE1HGghSLruzrJejLZXkp6, rerunning its land at 20:51); then DY1 --continue per the comment under its post.
+Open timers: none.
 
-Not yet on the Artifact (local board only; send with `kit.py artifact post <id>`): cl64 real_project (local v14) and comment orch5-cl64-real-bugs.
-In flight when handed over: an in-process helper launching GT2, EM6, BD2, SW3 (check each post's session_id; launch any still planned). CL64 is done with its real run: `kit.py step complete cl64-...` after sending its post. BD1/LS2 completion was running (`step complete`); check they landed.
+Running parts (each reports to orchestrator 8's session; claim them: `kit.py claim <post>`): RA1 session_01AE1HGivQmQGcjoPigxJhUL, CL93 session_01AE1HGgoVjZ8y9FFGDzCY4x.
+Waiting on the owner: q-fb1-and-st1-wait-only-on-two-held-steps (default A at 08:00Z: launch FB1 and ST1 past the held CL86 and RG1; the permission check refuses a launch past the queue without his words), q-ls4-how-should-a-stage-be-enforced-so-no (ST1 measures the three options first).
+CL69 held at hand-over: write its `step differs` line, then launch.
+A web clone is shallow: `git fetch --unshallow origin` before trusting a red or running a done that reads history.
