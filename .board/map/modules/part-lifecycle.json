@@ -74,7 +74,8 @@
     "scripts/part_stages.py::real_resume",
     "scripts/part_stages.py::role_gaps",
     "scripts/part_stages.py::skip_problems",
-    "scripts/part_stages.py::main"
+    "scripts/part_stages.py::main",
+    "scripts/part_stages.py::intent_gaps"
    ],
    "by": "cl77-a-part-reads-its-task-once-the-launch-pr",
    "was": "rule:part-reads-task-once"
