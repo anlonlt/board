@@ -1,0 +1,7 @@
+{
+ "author": "orchestrator",
+ "created_at": "2026-12-05T05:05:00Z",
+ "post_id": "_orchestrator",
+ "session_id": "session_01AE1HGgUh8Sv1kgtfVmCydq",
+ "text": "Kit gap fixed (71c46cdd): the web kit-cards agent ignored kit.artifact.prefix, so at 04:28 it rebuilt the Artifact top-level posts/_dashboard (v135->136) and _trains (v61->62), which are Harmonize's cards, from Harmonize's posts. Harmonize's next card rebuild puts them right. The agent now writes <prefix>posts (kit.py artifact where). Also held: CL59 (never landed, review said redirect) and three false reds (green on a clean main)."
+}
