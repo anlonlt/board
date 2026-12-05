@@ -1,15 +1,27 @@
 {
  "body": "The owner, 2026-12-05 (chat): \"How many times have we said they only write the new stuff they post - the post of their part. Why are they touching other stuff?\" A part wrote 22 other posts and rewrote two of the orchestrator's comments (06:13-06:22). Nothing refuses it: kit_board_guard.py \"never refuses a tool\". CL59's work (commit 37f55ab8, tests/test_cl59_part_push.py) never reached main: it sits on branches bd1, bd2, bg1, bl1 and conflicts with today's scripts/kit.py.\n1. Bring CL59's change onto today's main (rewrite it where kit.py moved; its tests pass).\n2. A hook refuses any board write by a part (ArtifactData set/update/batch, board_cli set/update, a raw sqlite or file write of the board) to a document that is not its own post or a comment it creates under its own post; the refusal names the one allowed write.\n3. Measured on today's transcript of that part (session_01AE1HGkNvEkdgYjnFzeqMx6): each of its 22 foreign writes is refused.\n",
+ "branch": "ow1",
  "column": "info",
  "created_at": "2026-12-05T07:20:46Z",
  "differs": "BW1: BW1 split the fields each role writes; OW1 refuses any board write by a part outside its own post and brings CL59's never-landed push change onto main.",
  "from": "orchestrator",
  "kept_on_train": "the train's goal is exactly this",
  "kind": "bug",
+ "launched_at": "2026-12-05T07:21:05Z",
+ "launched_out_of_order": {
+  "at": "2026-12-05T07:21:05Z",
+  "was": "OW1 waits: BG1 runs (shares module orchestrator: run_all_tests.py (run_all_tests.py::refusal), module part-lifecycle: run_all_tests.py (run_all_tests.py::refusal)); BL1 runs (shares module part-lifecycle: kit_intent_gate.py::refusal, module test-runner: run_all_tests.py::refusal)",
+  "why": "the owner, 2026-12-05"
+ },
+ "orchestrator": "session_01AE1HGgUh8Sv1kgtfVmCydq",
+ "orchestrator_device": "web",
+ "orchestrator_name": "session_01AE1HGgUh8Sv1kgtfVmCydq",
  "part": "OW1",
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
- "status": "planned",
+ "runner": "claude-web",
+ "session_id": "pending: create_session (board-ow1)",
+ "status": "in progress",
  "subtasks": [
   {
    "files": [
@@ -36,5 +48,7 @@
  "task": "The owner, 2026-12-05 (chat): \"How many times have we said they only write the new stuff they post - the post of their part. Why are they touching other stuff?\" A part wrote 22 other posts and rewrote two of the orchestrator's comments (06:13-06:22). Nothing refuses it: kit_board_guard.py \"never refuses a tool\". CL59's work (commit 37f55ab8, tests/test_cl59_part_push.py) never reached main: it sits on branches bd1, bd2, bg1, bl1 and conflicts with today's scripts/kit.py.\n1. Bring CL59's change onto today's main (rewrite it where kit.py moved; its tests pass).\n2. A hook refuses any board write by a part (ArtifactData set/update/batch, board_cli set/update, a raw sqlite or file write of the board) to a document that is not its own post or a comment it creates under its own post; the refusal names the one allowed write.\n3. Measured on today's transcript of that part (session_01AE1HGkNvEkdgYjnFzeqMx6): each of its 22 foreign writes is refused.\n",
  "title": "A part writes only its own post: CL59 brought onto main, and a hook refuses every other board write",
  "train": "board-writes",
- "work_branch": "main"
+ "updated_at": "2026-12-05T07:21:05Z",
+ "work_branch": "main",
+ "working_by": "owner"
 }
