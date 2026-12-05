@@ -105,8 +105,9 @@
  "intent_first_call": "2026-12-04T18:57:20Z",
  "kept_on_train": "lands BD1, already a step of this train; no new goal",
  "kind": "bug",
- "landed": "0218aeaccfaacfe187e4c5fd029574073f9762ac",
- "landed_at": "2026-12-04T18:56:56Z",
+ "landed": "51540b128ff2347ea8501b50bd037ea1e75ff7c2",
+ "landed_at": "2026-12-05T06:13:40Z",
+ "landed_by": "kit: re-stamped at its own newest commit on the trunk (the stamp 0218aeacc held none of its work)",
  "launched_at": "2026-12-04T18:55:53Z",
  "not_checked": [
   "the Harmonize real-project run for CN1's hook change (the orchestrator's)",
@@ -157,7 +158,7 @@
  "task": "BD1 (branch bd1) and CN1 (branch cn1) are complete but land refuses both: conflict with main. cn1: scripts/run_all_tests.py (CN1 canary_order vs the main-recheck pending loop now on main: keep both behaviours), .board/map-added.json and BOARD-CARTE.md (deleted on main: generated, keep deleted). bd1: .board/map/modules/*.json, install.py, scripts/kit.py, tests/test_cl39_web_multi.py, tests/test_install_present_runtimes.py, tests/test_unified_hooks.py.\n1. Merge origin/main into cn1, resolve, run the affected suites (run_all_tests.py), push cn1, then kit.py land cn1-every-batch-starts-with-a-canary-and-sto.\n2. The same for bd1, then kit.py land bd1-reconcile-and-save-never-put-back-an-old.",
  "title": "BD1 and CN1 land: their branches take main and land",
  "train": "board-data",
- "updated_at": "2026-12-04T23:42:27Z",
+ "updated_at": "2026-12-05T06:13:40Z",
  "verdict": "Both are on main: the board never puts back an older copy of a post, and every batch of agent sessions or tests starts with a canary; every suite passes (162 of 162).",
  "working_by": ""
 }
