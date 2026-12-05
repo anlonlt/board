@@ -35,6 +35,26 @@
   "bytes": 14277
  },
  "from": "orchestrator",
+ "goal_test": {
+  "at": "2026-12-05T05:13:38Z",
+  "cases": {
+   "I6": {
+    "fixtures": [],
+    "pass": true,
+    "ran": 1,
+    "real": [
+     "this repo through git (ls-tree)",
+     "this repo through git (show)"
+    ],
+    "tests": [
+     "LiveBoard.test_I6_goal_replay_moves_exactly_the_outgoing_orchestrators_running_posts"
+    ],
+    "tests_pass": true
+   }
+  },
+  "commit": "10dab0968",
+  "pass": true
+ },
  "handoff": "The orchestrator: nothing to do by hand at a hand-over beyond `handover.py --role orchestrator` (on the web it now also prints one Artifact write for `_orchestrator.handover_from`: make it before create_session). The successor's resume prints, under \"Hand-over\", the parts it took and one send_message line per part: send each. CL66 (two orchestrators keep their addresses) can rely on `_orchestrator.handover_taken` naming who took which hand-over. One live post (red-board-to-red-on-main-tests-test-board-token-py) still names orchestrator 7: claim it once.",
  "heartbeat": "2026-12-05T04:32:19Z",
  "integrated": {
@@ -123,6 +143,14 @@
  "orchestrator_name": "session_01AE1HGkfTeLZT6YJnJ9Dst5",
  "part": "CL93",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-12-05T05:13:39Z",
+  "branch": "cl93",
+  "commit": "10dab0968",
+  "key": "96cb33b631f1c016",
+  "needs_real": false,
+  "sha": "10dab0968c437c4768fb13e48535f5f0eb381b36"
+ },
  "repo": "anlonlt/board",
  "runner": "claude-web",
  "session_id": "session_01AE1HGgoVjZ8y9FFGDzCY4x",
@@ -143,7 +171,7 @@
  "task": "1. After orchestrator 5 handed over, its claimed parts kept reporting to it (it was idle and had to forward each message): a takeover claims no part (CL49) and handover.py moves none. When handover.py starts the successor, every running post whose orchestrator is the outgoing one gets the successor's address, and each part is told once. 2. Test: two claimed parts, a hand-over, then both report to the new id. Owner, 2026-12-04: 'And why are you still receiving messages?'",
  "title": "A hand-over moves the outgoing orchestrator's parts to its successor",
  "train": "takeover",
- "updated_at": "2026-12-05T05:12:14Z",
+ "updated_at": "2026-12-05T05:13:39Z",
  "verdict": "Yes: a hand-over now moves every running part and running review of the outgoing orchestrator to its successor, on the web too, and each part is told once; another orchestrator's or device's parts are never taken.",
  "work_branch": "main",
  "working_by": "owner"
