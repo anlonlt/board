@@ -2,37 +2,41 @@
   "about": "the hooks that refuse or remind: startup errors, say-it-once, roles, hand completion",
   "files": [
     ".kit/end_session.py",
+    ".kit/hook.py",
+    ".kit/hooks/kit_activity.py",
+    ".kit/hooks/kit_brief_guard.py",
+    ".kit/hooks/kit_guard.py",
+    ".kit/hooks/kit_loop.py",
     ".kit/hooks/kit_orchestrator_guard.py",
     ".kit/hooks/kit_pre_compact.py",
     ".kit/hooks/kit_say_it_once.py",
     ".kit/hooks/kit_task_train.py",
     ".kit/kit.py",
     "kit/end_session.py",
+    "kit/hook.py",
+    "kit/hooks/kit_activity.py",
+    "kit/hooks/kit_brief_guard.py",
+    "kit/hooks/kit_guard.py",
+    "kit/hooks/kit_loop.py",
     "kit/hooks/kit_orchestrator_guard.py",
     "kit/hooks/kit_pre_compact.py",
     "kit/hooks/kit_say_it_once.py",
     "kit/hooks/kit_task_train.py",
     "scripts/kit.py",
-    "tests/test_g2f_cl72_hand_completion.py",
-    "tests/test_m13_one_role.py",
-    "tests/test_m15_startup_errors.py",
-    "kit/hooks/kit_guard.py",
-    ".kit/hooks/kit_guard.py",
-    "kit/hooks/kit_loop.py",
-    ".kit/hooks/kit_loop.py",
-    "kit/hooks/kit_activity.py",
-    ".kit/hooks/kit_activity.py",
-    ".kit/hook.py",
     "scripts/loop_replay.py",
-    "tests/test_lg1_loop_guard.py",
-    "tests/data/lg1_labels.json",
     "tests/data/lg1_calls.json.gz",
+    "tests/data/lg1_labels.json",
+    "tests/fixtures/ow1_bt2_writes.json",
+    "tests/test_cl28_brief.py",
+    "tests/test_cl59_part_push.py",
+    "tests/test_g2f_cl72_hand_completion.py",
+    "tests/test_lg1_loop_guard.py",
     "tests/test_lg2_loop_board_url.py",
     "tests/test_lg3_done_iterations.py",
-    "kit/hooks/kit_brief_guard.py",
-    ".kit/hooks/kit_brief_guard.py",
-    "tests/test_rg2_cut_resume.py",
-    "tests/test_cl28_brief.py"
+    "tests/test_m13_one_role.py",
+    "tests/test_m15_startup_errors.py",
+    "tests/test_ow1_own_post_only.py",
+    "tests/test_rg2_cut_resume.py"
   ],
   "entries": [
     {
@@ -99,6 +103,18 @@
       ],
       "by": "m13-every-hook-reads-the-orchestrator-role-o",
       "was": "hooks:one-role-reread"
+    },
+    {
+      "ask": "OW1: a part writes only its own post: the guard refuses any board write of a part (ArtifactData set/update/str_replace/delete/batch, board_cli set|update|str-replace|batch|reply, a raw sqlite or local-API write, a file under .kit/board_data) to a document that is not its post or a comment it creates under it, naming the one allowed write; its subagents too",
+      "read": [
+        "kit/hooks/kit_orchestrator_guard.py::foreign_write",
+        "kit/hooks/kit_orchestrator_guard.py::own_post",
+        "kit/hooks/kit_orchestrator_guard.py::foreign_artifact_write",
+        "kit/hooks/kit_orchestrator_guard.py::foreign_shell_write",
+        "test:tests/test_ow1_own_post_only.py",
+        "test:tests/test_cl59_part_push.py"
+      ],
+      "by": "ow1-a-part-writes-only-its-own-post-cl59-bro"
     }
   ],
   "pipes": [
@@ -137,9 +153,28 @@
       "to": "test:tests/test_em2_ledger_checks.py",
       "kind": "proved-by",
       "check": "text:tests/test_em2_ledger_checks.py::Puis-je pousser"
+    },
+    {
+      "from": "kit/hooks/kit_orchestrator_guard.py::own_post",
+      "to": "kit/hooks/kit_task_train.py::part_post",
+      "kind": "reads",
+      "check": "text:kit/hooks/kit_orchestrator_guard.py::kit_task_train.part_post("
+    },
+    {
+      "from": "kit/hooks/kit_orchestrator_guard.py::foreign_write",
+      "to": "test:tests/test_ow1_own_post_only.py",
+      "kind": "proved-by",
+      "check": "kit/hooks/kit_orchestrator_guard.py"
     }
   ],
-  "traps": [],
+  "traps": [
+    {
+      "symptom": "a part wrote 22 other step posts in 42 s and nothing refused it (BT2, 2026-12-05)",
+      "cause": "the writes were files the kit itself printed (.kit/run/artifact/out), and every guard let a kit file through: the document a write names was never compared with the part's own post",
+      "guard": "test:tests/test_ow1_own_post_only.py::OwnPostOnly",
+      "by": "ow1-a-part-writes-only-its-own-post-cl59-bro"
+    }
+  ],
   "known_false": [],
   "shared": {
     "name": "hooks",
