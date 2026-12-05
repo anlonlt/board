@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T05:05:45Z",
+ "created_at": "2026-12-05T05:06:04Z",
  "rows": [
   {
    "at": 15,
@@ -256,15 +256,14 @@
    "at": 4,
    "key": "K",
    "name": "Runners",
-   "note": "Next: Antigravity on the web: how far it runs the board kit, and its profile",
-   "post": "r1-antigravity-on-the-web-how-far-it-runs-t",
-   "state": "running",
+   "note": "Next: The kit suggests where a step runs, from the devices and platforms it remembers",
+   "post": "r3-the-kit-suggests-where-a-step-runs-from",
+   "state": "ready",
    "steps": [
     "On a computer, a part runs its own real-project check before Done",
     "Every rule that differs by platform says where it applies, checked by a test",
     "Every new step is measured against every open one: queue order and what runs together",
     "kit.py launch updates runner on takeover and supports agy launches",
-    "Antigravity on the web: how far it runs the board kit, and its profile",
     "The kit suggests where a step runs, from the devices and platforms it remembers",
     "macOS Install Guide & Script: Connecting GitHub to Antigravity Desktop App",
     "Antigravity desktop app (local computer, NOT web) — Direct kit support patch & review b...",
@@ -506,5 +505,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-05T05:05:45Z"
+ "updated_at": "2026-12-05T05:06:04Z"
 }
