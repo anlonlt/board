@@ -1,10 +1,13 @@
 {
+ "closed_at": "2026-12-05T04:27:33Z",
+ "closed_by": "resume",
  "column": "info",
  "created_at": "2026-12-04T13:27:40Z",
  "from": "orchestrator",
  "goal": "Every feature tested on live data keeps working as that data grows: no bar raised, no data trimmed, never red because the board, ledger or log got bigger",
  "kind": "train",
- "status": "open",
+ "status": "closed",
  "title": "Train real-data",
- "train": "real-data"
+ "train": "real-data",
+ "why_closed": "by itself: goal met: its 1 step done"
 }
