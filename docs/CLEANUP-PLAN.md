@@ -451,7 +451,12 @@ list gets each deleted file, so consumers lose them on `--update`.
   - From `kit_orchestrator_guard`, only the deterministic launch check: `create_session` must match a
     `run_dir()/launch/<pid>.json` record written by `kit.py launch`.
   - From `kit_say_it_once`, only the length rule: `send_message` > 200 characters, or containing a table or code block.
-- **Drops:** prose regexes (`asks_push`, `asks_choice`), the hand-completion and hand-loop checks (covered by 3b: only
+- **Keeps R17** (the owner, 2026-12-05: "that's a good hook"): under `full_auto`, a closing message that asks the
+  owner to choose what the session can decide is refused once at Stop, with "do it, then report". It moves into
+  `save_on_stop.py`'s Stop pass with `asks_choice` (`kit_say_it_once.py:231-257`) unchanged. It refuses **at most once
+  per turn**, and never a turn where the owner's own question was answered. `tests/test_r17_ask_choice.py` carries
+  its cases.
+- **Drops:** the other prose regexes (`asks_push`, the closing-length "·" retry), the hand-completion and hand-loop checks (covered by 3b: only
   planned writes pass), and `kit_brief_guard` (the brief is injected by P2.2).
 - **Delete:** `kit_guard.py`, `kit_orchestrator_guard.py`, `kit_brief_guard.py`, the PreToolUse row of `kit_say_it_once`.
   Tests: fold `test_cn1_canary` and `test_orchestrator_guard`'s launch cases into `tests/test_guard_hook.py`. Delete
