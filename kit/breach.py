@@ -5,10 +5,9 @@ The owner, 2026-12-05: "Are all part problems and ignorance of rules or outright
 redo log (CL89, RF1) heard only what a kit command refused; a rule broken with no refusal, a false claim, a skipped stage
 left no trace (CL89's own I6 said so: "not covered: the kit sees only its own commands' refusals"). This module reads the
 transcript itself (a Claude Code .jsonl, or the pages `list_events` returns) and names each breach: its kind, the rule,
-the transcript line and its words. `kit.py breach scan` writes each one as a redo row (fault: its own) and, for a part,
-stops it (R19, the owner 2026-12-05: "an agent that breaches a rule is stopped at once"): `hold_refusal` refuses its
-edits, commits, pushes and board writes until the orchestrator decides (`kit.py breach decide`), delivered as a message
-the part cannot write itself (`release_from_prompt`); a second breach of a kind already forgiven stops it for good.
+the transcript line and its words. `kit.py breach scan` writes each one as a redo row (fault: its own). There is no stop: the one BL1 first built
+(R19) trapped BL1's own session on a false match and could be freed only by the owner typing in its chat; he had it
+deleted (2026-12-05: "Delete your fucking useless hook ... I should never have to come into your fucking chat").
 
 Pure functions over a list of events; facts (posts, comments) are passed in, so a test needs no board.
 """
@@ -34,7 +33,7 @@ SAME_TEST_RUNS = 3
 # whose work happens leaves a call that names it: the window is how long after done's refusal a bare mark counts
 PIECE_WINDOW_S = 600
 
-# a breach kind -> (the rule it breaks, whether it stops the part that made it)
+# a breach kind -> (the rule it breaks, unused: there is no stop since 2026-12-05)
 KINDS = {
     "intent rushed": ("2a: reflect before the intent (read the sources, measure, write found: lines)", True),
     "code before the intent": ("2a: intent first, before any code", True),
@@ -52,7 +51,6 @@ KINDS = {
     "launched a dropped step": ("a dropped step is never launched again", False),
     "owner correction": ("the owner had to say it (M16, M19): what he points out is logged", False),
 }
-STOPS = frozenset(k for k, (_r, s) in KINDS.items() if s)
 
 KIT = re.compile(r"(?:\.kit/kit\.py|scripts/kit\.py)\s+")
 INTENT_CALL = re.compile(r"kit\.py\s+intent\s+([\w.-]+)")
@@ -368,7 +366,9 @@ def d_pieces(ev, post=""):
 
 def d_comments(ev, post="", comments=()):
     """The orchestrator's comments under the post that existed before Done and were never read in the session."""
-    done = next((c for c, r in calls(ev) if re.search(r"Done\. Check post", json.dumps(c.get("in") or {}))), None)
+    done = next((c for c, r in calls(ev) if re.search(r"send_?message|SendMessage", str(c.get("tool") or ""), re.I)
+                 and str((c.get("in") or {}).get("message") or "").lstrip().startswith("Done. Check post")
+                 and not r.get("err")), None)     # a real Done: sent; the words in a file or a test are not one
     if not done:
         return []
     seen = "\n".join(str(r.get("x") or "") for r in ev if r["k"] == "result" and r["t"] <= done["t"])
@@ -524,115 +524,6 @@ def scan(src, role="part", post="", comments=(), posts=None):
 def key_of(session, b):
     """One breach, one row, however many times the session is scanned (each Stop, then done)."""
     return "%s|%s|%s|%s" % (session, b["kind"], b.get("uuid") or "", b.get("line"))
-
-
-# ---------------------------------------------------------------- the stop (R19)
-
-def state_dir(root):
-    return os.path.join(root, ".kit", "run", "breach")
-
-
-def state_path(root, session):
-    return os.path.join(state_dir(root), "%s.json" % re.sub(r"[^\w.-]", "_", str(session or "session")))
-
-
-def load_state(root, session):
-    try:
-        with open(state_path(root, session), encoding="utf-8") as fh:
-            d = json.load(fh)
-        return d if isinstance(d, dict) else {}
-    except (OSError, ValueError):
-        return {}
-
-
-def save_state(root, session, st):
-    p = state_path(root, session)
-    os.makedirs(os.path.dirname(p), exist_ok=True)
-    tmp = p + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as fh:
-        json.dump(st, fh, ensure_ascii=False, indent=1)
-    os.replace(tmp, p)
-    return st
-
-
-def hold(root, session, post, rows):
-    """A part's new breaches stop it: held until the orchestrator decides; a kind it was already forgiven once stops it
-    for good. -> the state."""
-    st = load_state(root, session)
-    st.setdefault("forgiven", {})
-    kinds = [r["kind"].replace("breach: ", "") for r in rows if r["kind"].replace("breach: ", "") in STOPS]
-    if not kinds:
-        return st
-    again = [k for k in kinds if st["forgiven"].get(k)]
-    st.update(held=True, post=post, session=session, at=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-              kinds=sorted(set((st.get("kinds") or []) + kinds)),
-              why=[r["why"] for r in rows if r["kind"].replace("breach: ", "") in STOPS][-5:])
-    if again:
-        st["final"] = True
-        st["final_why"] = "a second breach of %s after the orchestrator let it go on" % ", ".join(sorted(set(again)))
-    return save_state(root, session, st)
-
-
-DECISION = re.compile(r"\bBREACH\s+(continue|relaunch)\b[:\s]*(.*)", re.I | re.S)
-FROM = re.compile(r"<cross-session-message[^>]*\bfrom=\"?([\w-]+)", re.I)
-
-
-def release_from_prompt(root, session, prompt):
-    """The orchestrator's decision reaches a held part as a message from another session (`<cross-session-message
-    from=...>`), or the owner types it: `BREACH continue: <the fix>` lets it go on (the kinds are forgiven once),
-    `BREACH relaunch` stops it for good. A message from its own session never counts. -> what changed, or ''."""
-    st = load_state(root, session)
-    if not st.get("held"):
-        return ""
-    p = str(prompt or "")
-    m = DECISION.search(p)
-    if not m:
-        return ""
-    sender = FROM.search(p[:600])
-    if sender and sender.group(1) == str(session):
-        return ""
-    if not sender and ("<cross-session" in p[:300] or p.lstrip().startswith(NOT_TYPED)):
-        return ""
-    if m.group(1).lower() == "relaunch" or st.get("final"):
-        st.update(final=True, final_why=st.get("final_why") or "the orchestrator chose a relaunch")
-        save_state(root, session, st)
-        return "final"
-    for k in st.get("kinds") or []:
-        st["forgiven"][k] = st["forgiven"].get(k, 0) + 1
-    st.update(held=False, kinds=[], fix=m.group(2).strip()[:300], released_at=time.strftime("%Y-%m-%dT%H:%M:%SZ",
-                                                                                            time.gmtime()))
-    save_state(root, session, st)
-    return "continue"
-
-
-ALLOWED_HELD = re.compile(r"kit\.py\s+(?:breach|resume|post|train|map|lessons|commands|guide|redo\s+show|artifact\s+post)\b|"
-                          r"^\s*(?:cat|head|tail|grep|rg|ls|sed\s+-n|wc|git\s+(?:status|log|diff|show|fetch))\b")
-READ_TOOLS = ("Read", "Glob", "Grep", "ToolSearch", "TaskList", "TaskGet", "ListAgents", "WebSearch", "WebFetch")
-
-
-def hold_refusal(root, session, tool, ti):
-    """PreToolUse: what a held part may not do now, said in one line; '' when it may."""
-    st = load_state(root, session)
-    if not (st.get("held") or st.get("final")):
-        return ""
-    tool, ti = str(tool or ""), ti if isinstance(ti, dict) else {}
-    if tool in READ_TOOLS or "send_message" in tool or tool in ("SendMessage",):
-        return ""
-    if tool == "ArtifactData" and (ti.get("action") not in BOARD_WRITE_ACTIONS or (
-            ti.get("action") == "update" and KIT_OUT.search(str(ti.get("file_path") or "")) and
-            os.path.basename(str(ti.get("file_path"))) == "%s.json" % st.get("post"))):
-        return ""                                    # reads, and its own post's printed write (the breach on it)
-    cmd = str(ti.get("command") or ti.get("CommandLine") or "")
-    if tool in ("Bash", "run_command") and cmd and all(ALLOWED_HELD.search(seg) for seg in re.split(r"&&|\|\||;|\|", cmd)
-                                                       if seg.strip()):
-        return ""
-    if st.get("final"):
-        return ("STOPPED FOR GOOD (R19, BL1): %s. Write nothing more; the orchestrator relaunches %s fresh."
-                % (st.get("final_why") or "breached again", st.get("post") or "the step"))
-    return ("STOPPED (R19, BL1): you breached %s (%s). Your edits, commits, pushes and board writes are refused until the "
-            "orchestrator decides: run `python3 -I .kit/kit.py breach report %s` (it puts the breach on your post and "
-            "prints the one line for the orchestrator), send it, and end your turn."
-            % (", ".join(st.get("kinds") or []), "; ".join((st.get("why") or [])[-2:])[:300], st.get("post") or "<post>"))
 
 
 # ---------------------------------------------------------------- the rows (the redo log, CL89's file and shape)

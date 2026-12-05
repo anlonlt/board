@@ -6500,10 +6500,7 @@ def redo_raise(root=None, db_path=None, train=""):
         cand = [s for s in list(reversed(c["steps"])) + list(reversed(c.get("named") or [])) if s != "board"]
         brk = str(c.get("kind") or "").startswith("breach:")
         target = next((s for s in cand if _redo_on_board(s, db_path, open_only=True)), "") or \
-            ("" if brk else next((s for s in cand if _redo_on_board(s, db_path)), ""))
-        if not target and brk:                      # BL1: a breach goes to a step still open, never onto a finished one
-            out.append({"cause": c["cause"], "waits": "no open step hit it: handed at its next breach by an open step"})
-            continue
+            next((s for s in cand if _redo_on_board(s, db_path)), "")
         if not target:
             out.append({"cause": c["cause"], "error": "no step on the board hit it by name: nobody to hand it to "
                                                       "(D6: never a new step)"})
@@ -6610,7 +6607,7 @@ def redo_cli(a):
 # ---------------------------------------------------------------- BL1: every breach, from the transcript
 # The owner, 2026-12-05: "Are all part problems and ignorance of rules or outright disobeying being logged?" The redo
 # log heard only what a kit command refused (CL89's I6, not covered); kit/breach.py reads the session's transcript
-# itself and each breach is a redo row (fault: its own), written here; a part that breaches is stopped (R19).
+# itself and each breach is a redo row (fault: its own), written here. No stop: the owner had it deleted (2026-12-05).
 
 def _breach_mod():
     """kit/breach.py: the project's installed .kit/breach.py, else the kit repo's kit/breach.py."""
@@ -6625,11 +6622,10 @@ def _breach_mod():
     raise RuntimeError("no breach.py in .kit/ or kit/: reinstall the kit (install.py --update)")
 
 
-def breach_scan(transcript, session="", role="part", post="", write=False, hold=False, db_path=None, root=None):
+def breach_scan(transcript, session="", role="part", post="", write=False, db_path=None, root=None):
     """Read one session's transcript (a .jsonl, a list_events page or a directory of pages) for breaches, against the
     board's posts and the post's comments. write: each new one a redo row (`.board/memory/redo/<step>.jsonl`), and a kind
-    seen twice hands a piece (D6, redo_raise); hold (a part): its new stopping breaches stop it (R19).
-    -> {breaches, written, held, raised} | {error}."""
+    seen twice hands a piece to an open step (D6, redo_raise). -> {breaches, written, raised} | {error}."""
     try:
         b = _breach_mod()
     except RuntimeError as e:
@@ -6646,7 +6642,7 @@ def breach_scan(transcript, session="", role="part", post="", write=False, hold=
     except Exception:  # noqa: BLE001
         comments = []
     found = b.scan(transcript, role=role, post=pid, comments=comments, posts=posts)
-    out = {"post": pid or "board", "session": session, "role": role, "breaches": found, "written": [], "held": None}
+    out = {"post": pid or "board", "session": session, "role": role, "breaches": found, "written": []}
     if not write:
         return out
     skip = _redo_skip(root)
@@ -6659,10 +6655,6 @@ def breach_scan(transcript, session="", role="part", post="", write=False, hold=
             out["raised"] = redo_raise(root=root, db_path=db_path)
         except Exception as e:  # noqa: BLE001 - the rows are written; a board down never loses them
             out["raised"] = [{"error": str(e)}]
-    if hold and role == "part" and session:
-        st = b.hold(root or ROOT, session, pid, out["written"])
-        if st.get("held") or st.get("final"):
-            out["held"] = st
     return out
 
 
@@ -6675,50 +6667,7 @@ def breach_lines(r):
         lines = []                                   # all already logged: said once, when written
     if r.get("skipped"):
         lines.append("breach: %d found, no row written here: %s" % (len(r.get("breaches") or []), r["skipped"]))
-    st = r.get("held")
-    if st:
-        b = _breach_mod()
-        lines.append(b.hold_refusal(ROOT, st.get("session"), "Edit", {}) or "")
     return [x for x in lines if x]
-
-
-def breach_report(pid, session=None, db_path=None):
-    """A held part puts its breach on its post (field `breach`, decision pending) and gets the one line for the
-    orchestrator. -> {ok, line, post} | {error}."""
-    b = _breach_mod()
-    st = {}
-    for f in glob.glob(os.path.join(b.state_dir(ROOT), "*.json")):
-        d = _read_json(f) or {}
-        if d.get("post") == pid and (not session or d.get("session") == session) and (d.get("held") or d.get("final")):
-            st = d
-    if not st:
-        return {"error": "no breach holds %s in this session: nothing to report" % pid}
-    field = {"kinds": st.get("kinds") or [], "why": st.get("why") or [], "at": st.get("at"), "session": st.get("session"),
-             "final": bool(st.get("final")), "decision": "relaunch" if st.get("final") else "pending"}
-    ok = _board_write("update", "posts", pid, {"breach": field})
-    line = ("BREACH on %s (%s): %s. Decide: `python3 -I .kit/kit.py breach decide %s continue --fix \"<what it does "
-            "differently>\"` or `... relaunch`." % (pid, ", ".join(field["kinds"]), "; ".join(field["why"])[:300], pid))
-    if st.get("final"):
-        line = "BREACH on %s, second time (%s): stopped for good; relaunch it fresh (`kit.py launch %s --continue`)." % (
-            pid, st.get("final_why"), pid)
-    return {"ok": bool(ok), "post": pid, "line": line, "send": "python3 -I .kit/kit.py artifact post %s" % pid
-            if artifact_here() else ""}
-
-
-def breach_decide(pid, decision, fix="", db_path=None):
-    """The orchestrator decides on a held part: `continue` (with the fix it names) or `relaunch`; written on the post and
-    printed as the message to send to the part's session, the only way its hold lifts (a message it cannot write
-    itself). -> {ok, message, session} | {error}."""
-    if decision not in ("continue", "relaunch"):
-        return {"error": "decide continue or relaunch"}
-    if decision == "continue" and not str(fix or "").strip():
-        return {"error": "a continue names the fix: --fix \"<what the part does differently>\""}
-    p = _get_post(pid, db_path=db_path) or {}
-    br = dict(p.get("breach") or {}, decision=decision, fix=str(fix or "")[:300], decided_at=_now_z())
-    _board_write("update", "posts", pid, {"breach": br})
-    msg = "BREACH %s%s" % (decision, (": " + fix.strip()) if fix else "")
-    return {"ok": True, "post": pid, "session": p.get("session_id") or br.get("session") or "", "message": msg,
-            "send": "python3 -I .kit/kit.py artifact post %s" % pid if artifact_here() else ""}
 
 
 def breach_cli(a):
@@ -6733,19 +6682,15 @@ def breach_cli(a):
             except Exception:  # noqa: BLE001
                 tp = tp or None
         r = breach_scan(tp, session=a.session or os.environ.get("CLAUDE_CODE_SESSION_ID") or "", role=a.role,
-                        post=a.post, write=a.write, hold=a.hold, db_path=a.db)
+                        post=a.post, write=a.write, db_path=a.db)
         if a.json:
-            print(json.dumps({k: v for k, v in r.items() if k != "held" or v}, ensure_ascii=False, default=str))
+            print(json.dumps(r, ensure_ascii=False, default=str))
         else:
             ls = breach_lines(r) if a.write else ["%s %s: %s" % (x["at"][11:19], x["kind"], x["why"][:200])
                                                   for x in r.get("breaches") or []] or ["breach: none found"]
             print("\n".join(ls))
         return 1 if r.get("error") else 0
-    if a.action == "report":
-        r = breach_report(a.post, session=a.session, db_path=a.db)
-    elif a.action == "decide":
-        r = breach_decide(a.post, a.decision, fix=a.fix, db_path=a.db)
-    else:                                            # show
+    if a.action == "show":
         rows = [x for x in redo_rows(since=time.time() - a.days * 86400) if x.get("redone") == "breach"]
         if a.post:
             rows = [x for x in rows if x.get("step") == a.post]
@@ -6755,15 +6700,7 @@ def breach_cli(a):
             print("\n".join("%s %s %s: %s" % (x.get("at"), x.get("step"), x.get("kind"), x.get("why")) for x in rows)
                   or "No breach in the last %d day(s)." % a.days)
         return 0
-    if r.get("error"):
-        print("breach: %s" % r["error"])
-        return 1
-    print(r.get("line") or r.get("message"))
-    if r.get("message") and r.get("session"):
-        print("Send it: send_message to %s with that line%s." % (r["session"], ", then " + r["send"] if r.get("send") else ""))
-    elif r.get("send"):
-        print("Then: %s (and its call), send the line to your orchestrator, and end your turn." % r["send"])
-    return 0
+    return 1
 
 
 # LS2 (the owner, 2026-12-04: redo information "should be just in time, shown when a command or call is being repeated"):
@@ -13376,7 +13313,7 @@ COMMANDS = [
     ("setup", "kit_import.py / step0_scan.py", "a person's state from their chats / a project's step 0 profile"),
     ("measure", "kit.py usage compare --before <kit commit|date> --after <...> [--role part|orchestrator|clerk|review]", "tokens, cost, turns, tool calls, board bytes per role, median and total with n, before vs after a kit change (CL37)"),
     ("measure", "kit.py usage show --commands [--role R] [--transcripts GLOB] / compare ... --commands", "cost per command: each result's size and its carry (tokens x calls after it, cache read price), top commands per role, runs of commands repeated in 3+ sessions as script candidates (M6)"),
-    ("measure", "kit.py breach scan [<post>] --transcript F|--self [--role R] [--write] [--hold] | show | report <post> | decide <post> continue|relaunch --fix F", "BL1: every breach of a session read from its transcript (intent rushed, code before the intent, suite reruns, a claim with nothing written, a piece marked done while open, comments unread, a raw board write after a refusal, a step completed with its real run owed, a dropped step launched, the owner's corrections): each a redo row, fault its own; a part that breaches is stopped until the orchestrator decides (R19)"),
+    ("measure", "kit.py breach scan [<post>] --transcript F|--self [--role R] [--write] | show [--days N]", "BL1: every breach of a session read from its transcript (intent rushed, code before the intent, suite reruns, a claim with nothing written, a piece marked done while open, comments unread, a raw board write after a refusal, a step completed with its real run owed, a dropped step launched, the owner's corrections): each a redo row, fault its own"),
     ("measure", "kit.py redo show [--days N] | refused|passed --cmd done --post P [--why W] | relaunch --post P --why W | link --cause C --post P", "CL89: the redo log, written by the kit itself (done, launch --continue, the stop hook's and end_session's pushes (RF1); its sync rows are from before CL91; a row not written says why): whose fault, minutes, tokens; a cause twice becomes a step; CU1: `link` names the step that covers a cause"),
     ("measure", "kit.py usage record|show|push|import-ccr", "one session's usage row from its transcript (the Stop/SessionEnd hook does it, no model call) / the rows / onto the ledger branch kit-usage / rows from saved get_session records"),
     ("read the code", "kit.py map [<domain> ...] [--check [<domain> ...]]", "MAP6, the way into the code: the map is domain modules (.board/map/modules/<domain>.json: entries, the owner's request -> the anchors to read; pipes; traps; claims not to cite), every anchor a name resolved live to its file and line, the whole map rendered on demand (never committed); --check fails only when an anchor names what is no longer there; done checks the modules a step touched"),
@@ -16745,15 +16682,13 @@ def main(argv=None):
     s.add_argument("--cmd", dest="redo_cmd", default="done", choices=["done", "sync", "push"]); s.add_argument("--why", default="")
     s.add_argument("--days", type=int, default=7); s.add_argument("--db", default=None); s.add_argument("--json", action="store_true")
     s = sp.add_parser("breach", help="BL1: every breach of a session, read from its transcript: scan (each one a redo row, "
-                      "fault its own; a part's stops it, R19) / show / report (a held part, onto its post) / decide (the orchestrator)")
-    s.add_argument("action", choices=["scan", "show", "report", "decide"]); s.add_argument("post", nargs="?", default="")
-    s.add_argument("decision", nargs="?", default=""); s.add_argument("--fix", default="")
+                      "fault its own) / show")
+    s.add_argument("action", choices=["scan", "show"]); s.add_argument("post", nargs="?", default="")
     s.add_argument("--transcript", default=None, help="scan: a .jsonl transcript, a list_events page or a directory of them")
     s.add_argument("--self", dest="self_", action="store_true", help="scan: this session's own transcript")
     s.add_argument("--session", default=None); s.add_argument("--role", default="part",
                                                               choices=["part", "orchestrator", "review", "clerk", "session"])
     s.add_argument("--write", action="store_true", help="scan: write each new breach as a redo row")
-    s.add_argument("--hold", action="store_true", help="scan: a part's new breaches stop it (R19)")
     s.add_argument("--days", type=int, default=7); s.add_argument("--db", default=None); s.add_argument("--json", action="store_true")
     s = sp.add_parser("loop", help="LG1: a part stopped by a loop reports it (kind and evidence in its post, branch pushed, one line "
                                    "for the orchestrator); the orchestrator records its decision with --decide")

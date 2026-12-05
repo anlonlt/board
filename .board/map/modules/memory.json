@@ -79,21 +79,16 @@
    "was": "memory:design-gate"
   },
   {
-   "ask": "BL1: every breach of a session (part, orchestrator, any runner) is read from its transcript at each Stop and by `kit.py breach scan` (kit/breach.py, no model call): one redo row each, fault its own, with its rule and line; a part that breaches is stopped until the orchestrator's `breach decide` reaches it (R19); every owner correction is a row even on a checked theme (the EM2 skip dropped all of 2026-12-05); launch refuses a dropped step; M19: the owner's corrections are logged for every role (part, review, clerk, orchestrator) with the role in the ledger entry (kit_owner_signal.py); done refuses a post whose handoff, not_checked or body names work to do that is not a planned step or marked `| not a step: <why>` (found_work); promised_steps reads every role's comments and posts; EM5: a message that is only swearing is not logged, a correction keeps the mistake without the swear words (mistake_of); EM6: an oath goes whole with what it holds (\"for fuck's sake\", \"damn it\", \"holy shit\", \"oh my god\", his French ones: SWEAR_PHRASE), so the sentence left reads as his; EM6 I7: a sentence or clause that only vents (\"why the fuck are you so slow\": VENT_WORDS, _vents) is never logged, only instructions or facts",
+   "ask": "BL1: every breach of a session (part, orchestrator, any runner) is read from its transcript at each Stop and by `kit.py breach scan` (kit/breach.py, no model call): one redo row each, fault its own, with its rule and line; no stop (the owner had R19's hold deleted 2026-12-05); every owner correction is a row even on a checked theme (the EM2 skip dropped all of 2026-12-05); launch refuses a dropped step; M19: the owner's corrections are logged for every role (part, review, clerk, orchestrator) with the role in the ledger entry (kit_owner_signal.py); done refuses a post whose handoff, not_checked or body names work to do that is not a planned step or marked `| not a step: <why>` (found_work); promised_steps reads every role's comments and posts; EM5: a message that is only swearing is not logged, a correction keeps the mistake without the swear words (mistake_of); EM6: an oath goes whole with what it holds (\"for fuck's sake\", \"damn it\", \"holy shit\", \"oh my god\", his French ones: SWEAR_PHRASE), so the sentence left reads as his; EM6 I7: a sentence or clause that only vents (\"why the fuck are you so slow\": VENT_WORDS, _vents) is never logged, only instructions or facts",
    "read": [
     "kit/breach.py::scan",
     "kit/breach.py::events",
-    "kit/breach.py::hold_refusal",
-    "kit/breach.py::release_from_prompt",
     "kit/breach.py::write_rows",
     "scripts/kit.py::breach_scan",
     "scripts/kit.py::breach_cli",
-    "scripts/kit.py::breach_decide",
-    "scripts/kit.py::breach_report",
     "scripts/kit.py::_post_dropped",
     "cmd:kit.py breach",
     "kit/hooks/kit_stop.py::breach_scan",
-    "kit/hooks/kit_loop.py::breach_pre",
     "kit/hooks/kit_owner_signal.py::_breach_prompt",
     "test:tests/test_bl1_breaches.py",
     "test:tests/test_m19_found_work.py",

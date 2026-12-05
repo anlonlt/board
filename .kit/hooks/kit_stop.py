@@ -171,15 +171,15 @@ def _breach_mod(root):
     return None
 
 
-# measured: 2026-12-05, `kit.py breach scan --write --hold` on BT1's whole transcript (315 events, 130 min) runs in 1.1 s
+# measured: 2026-12-05, `kit.py breach scan --write` on BT1's whole transcript (315 events, 130 min) runs in 1.1 s
 # here, board read included; the limit only stops a scan that hangs, a turn's end never waits longer
 BREACH_TIMEOUT_S = 60
 
 
 def breach_scan(root, data):
     """BL1 (the owner, 2026-12-05: "Are all part problems and ignorance of rules or outright disobeying being logged?"):
-    at each turn's end the session's own transcript is read for breaches (`kit.py breach scan --write --hold`): each new
-    one is a redo row, fault its own, and a part's stops it (R19) until the orchestrator decides. -> the lines to say,
+    at each turn's end the session's own transcript is read for breaches (`kit.py breach scan --write`): each new
+    one is a redo row, fault its own (no stop: the owner had it deleted, 2026-12-05). -> the lines to say,
     '' when none. Never fails the stop."""
     if os.environ.get("KIT_BREACH") == "0":
         return ""
@@ -194,9 +194,9 @@ def breach_scan(root, data):
         role, post = b.who(data) if b else ("session", "")
         cmd = [sys.executable, "-I", script, "breach", "scan"] + ([post] if post else []) + [
             "--transcript", tp, "--session", sid, "--role", role if role in ("part", "orchestrator", "review", "clerk")
-            else "session", "--write", "--hold"]
+            else "session", "--write"]
         r = subprocess.run(cmd, capture_output=True, text=True, cwd=root, timeout=BREACH_TIMEOUT_S)
-        return "\n".join(ln for ln in (r.stdout or "").splitlines() if ln.startswith(("BREACH", "STOPPED")))[:1500]
+        return "\n".join(ln for ln in (r.stdout or "").splitlines() if ln.startswith("BREACH"))[:1500]
     except Exception as e:  # noqa: BLE001 - said, never hidden, and never blocks the stop
         return "Breach scan could not run: %s" % e
 

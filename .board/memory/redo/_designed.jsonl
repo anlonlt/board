@@ -35,3 +35,7 @@
 {"at": "2026-12-04T17:53:42Z", "cause": "its own: loop: refused again", "handed": true, "post": "lg1-any-loop-is-caught-measured-on-the-real"}
 {"at": "2026-12-04T17:53:42Z", "cause": "its own: loop: trunk chase", "handed": true, "post": "cl64-resume-sees-whether-a-web-part-is-alive"}
 {"at": "2026-12-04T17:53:42Z", "cause": "the kit: loop: same refusal", "handed": true, "post": "sw2-a-part-s-change-reaches-the-commands-ind"}
+{"at": "2026-12-05T06:12:19Z", "cause": "its own: breach: owner correction", "handed": true, "post": "bl1-every-breach-a-part-or-the-orchestrator"}
+{"at": "2026-12-05T06:12:19Z", "cause": "its own: breach: same test rerun", "handed": true, "post": "bt1-the-board-never-lies-a-post-s-status-fol"}
+{"at": "2026-12-05T06:12:19Z", "cause": "its own: breach: suite rerun with nothing changed", "handed": true, "post": "bt1-the-board-never-lies-a-post-s-status-fol"}
+{"at": "2026-12-05T06:12:19Z", "cause": "its own: breach: test run killed at its timeout", "handed": true, "post": "bt1-the-board-never-lies-a-post-s-status-fol"}

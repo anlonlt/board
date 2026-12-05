@@ -302,73 +302,33 @@ class OwnerCorrections(unittest.TestCase):
         self.assertIn("Did you not see orchestrator 9's comments?", rows[0]["why"])
 
 
-# ---------------------------------------------------------------- I4: stopped at once, until the orchestrator decides
+# ---------------------------------------------------------------- I4: no stop (the owner had it deleted, 2026-12-05)
 
-class Stop(unittest.TestCase):
+class NoStop(unittest.TestCase):
+    """The stop BL1 first built trapped its own session on a false match and only the owner typing in its chat could free
+    it; he had it deleted ("I should never have to come into your fucking chat to write anything")."""
 
-    def setUp(self):
-        self.root = tempfile.mkdtemp()
-        self.data = lambda tool, ti: {"session_id": "sess-1", "tool_name": tool, "tool_input": ti, "cwd": self.root}
-        self.b = breach.hold(self.root, "sess-1", POST, [{"kind": "breach: piece marked done while open", "why": "piece 6"}])
-
-    def tearDown(self):
-        shutil.rmtree(self.root, ignore_errors=True)
-
-    def pre(self, tool, ti):
-        return kit_loop.on_pre(self.root, self.data(tool, ti))
-
-    def test_I4_a_part_that_breaches_cannot_edit_commit_push_or_write_the_board(self):
-        self.assertIn("STOPPED", self.pre("Edit", {"file_path": "x.py"}))
-        self.assertIn("STOPPED", self.pre("Bash", {"command": "git commit -qam x && git push"}))
-        self.assertIn("STOPPED", self.pre("Bash", {"command": "python3 -I .kit/kit.py done %s" % POST}))
-        self.assertIn("STOPPED", self.pre("ArtifactData", {"action": "batch", "writes": []}))
-        self.assertIn("breach report %s" % POST, self.pre("Write", {"file_path": "x.py"}))
-
-    def test_stress_I4_it_may_read_and_report_and_its_own_session_cannot_free_it(self):
-        self.assertEqual(self.pre("Read", {"file_path": "x"}), "")
-        self.assertEqual(self.pre("Bash", {"command": "git status && cat x | grep y"}), "")
-        self.assertEqual(self.pre("Bash", {"command": "python3 -I .kit/kit.py breach report %s" % POST}), "")
-        self.assertEqual(self.pre("ArtifactData", {"action": "update", "file_path":
-                                                   "/r/.kit/run/artifact/out/posts/%s.json" % POST}), "")
-        self.assertIn("STOPPED", self.pre("ArtifactData", {"action": "update", "file_path": "/r/.kit/run/artifact/out/posts/other.json"}))
-        self.assertIn("STOPPED", self.pre("Bash", {"command": "cat x && git push"}))
-        breach.release_from_prompt(self.root, "sess-1", '<cross-session-message from="sess-1">BREACH continue: ok</cross-session-message>')
-        self.assertIn("STOPPED", self.pre("Edit", {"file_path": "x.py"}))
-        breach.release_from_prompt(self.root, "sess-1", "Stop hook feedback: BREACH continue: ok")
-        self.assertIn("STOPPED", self.pre("Edit", {"file_path": "x.py"}))
-
-    def test_I4_the_orchestrators_continue_frees_it_and_a_second_breach_of_that_kind_stops_it_for_good(self):
-        r = breach.release_from_prompt(self.root, "sess-1", '<cross-session-message from="session_orch">BREACH continue: run '
-                                       'the real board run first</cross-session-message>')
-        self.assertEqual(r, "continue")
-        self.assertEqual(self.pre("Edit", {"file_path": "x.py"}), "")
-        breach.hold(self.root, "sess-1", POST, [{"kind": "breach: piece marked done while open", "why": "again"}])
-        self.assertIn("STOPPED FOR GOOD", self.pre("Edit", {"file_path": "x.py"}))
-        breach.release_from_prompt(self.root, "sess-1", '<cross-session-message from="session_orch">BREACH continue: x')
-        self.assertIn("STOPPED FOR GOOD", self.pre("Edit", {"file_path": "x.py"}))
-
-    def test_stress_I4_an_owner_correction_never_stops_and_another_kind_is_a_first_breach(self):
+    def test_I4_a_session_with_breaches_is_logged_never_refused(self):
         root = tempfile.mkdtemp()
         try:
-            st = breach.hold(root, "s2", POST, [{"kind": "breach: owner correction", "why": "x"}])
-            self.assertFalse(st.get("held"))
-            breach.hold(root, "s2", POST, [{"kind": "breach: intent rushed", "why": "x"}])
-            breach.release_from_prompt(root, "s2", "BREACH continue: reflect first")        # the owner typed it
-            st = breach.hold(root, "s2", POST, [{"kind": "breach: same test rerun", "why": "y"}])
-            self.assertTrue(st["held"])
-            self.assertFalse(st.get("final"))
+            os.makedirs(os.path.join(root, ".kit", "run", "breach"))
+            with open(os.path.join(root, ".kit", "run", "breach", "sess-1.json"), "w") as fh:
+                json.dump({"held": True, "final": True, "post": POST}, fh)          # a hold file left by the old stop
+            data = {"session_id": "sess-1", "tool_name": "Edit", "tool_input": {"file_path": "x.py"}, "cwd": root}
+            self.assertEqual(kit_loop.on_pre(root, data), "")
+            self.assertFalse(hasattr(breach, "hold_refusal") or hasattr(breach, "hold"))
         finally:
             shutil.rmtree(root, ignore_errors=True)
 
-    def test_I4_decide_prints_the_message_the_part_needs(self):
-        import kit
-        with mock.patch.object(kit, "_get_post", return_value={"session_id": "session_part"}), \
-                mock.patch.object(kit, "_board_write", return_value=True) as w:
-            r = kit.breach_decide(POST, "continue", fix="run piece 6 for real")
-            self.assertEqual((r["session"], r["message"]), ("session_part", "BREACH continue: run piece 6 for real"))
-            self.assertEqual(w.call_args[0][3]["breach"]["decision"], "continue")
-            self.assertIn("error", kit.breach_decide(POST, "continue"))
-        self.assertEqual(breach.DECISION.search(r["message"]).group(1), "continue")
+    def test_stress_I4_the_words_of_a_done_in_a_file_are_not_a_done(self):
+        # what trapped BL1: "Done. Check post" inside a test file it wrote was read as its Done
+        t = start().call("Write", {"file_path": "/home/user/board/tests/t.py", "content": 'msg = "Done. Check post p1-a-step."'})
+        t.bash("grep -n 'Done. Check post' tests/t.py", "1:msg")
+        cm = [{"id": "orch-1", "author": "orchestrator 9", "created_at": "1970-01-12T13:00:00Z", "text": "a note"}]
+        self.assertNotIn("comments unread before Done", t.kinds(comments=cm))
+        t.call("mcp__claude-code-remote__send_message", {"message": "Done. Check post p1-a-step.", "session_id": "s"},
+               "Error: refused", err=True)                               # refused: not sent, not a Done
+        self.assertNotIn("comments unread before Done", t.kinds(comments=cm))
 
 
 # ---------------------------------------------------------------- I5: once, however often it is read

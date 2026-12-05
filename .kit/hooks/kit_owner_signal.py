@@ -255,14 +255,13 @@ def _breach():
 
 def _breach_prompt(data, prompt, hit):
     """BL1: a prompt the owner typed that corrects the session is one redo row (fault: its own), even when its ledger
-    theme already names a check (EM2 kept those out of the ledger, so 2026-12-05 had no row at all); and a held part
-    hears the orchestrator's `BREACH continue|relaunch` here. Never fails the prompt."""
+    theme already names a check (EM2 kept those out of the ledger, so 2026-12-05 had no row at all). Never fails the
+    prompt."""
     b = _breach()
     if b is None:
         return None
-    root, sid = project_dir(data), str(data.get("session_id") or data.get("conversationId") or "")
+    sid = str(data.get("session_id") or data.get("conversationId") or "")
     try:
-        b.release_from_prompt(root, sid, prompt)
         row = b.owner_breach(prompt) if hit else None
         if not row:
             return None

@@ -279,7 +279,13 @@ design_breaks: sed -i 's/^TOOL_OUTPUT_FITS_CHARS = 30000/TOOL_OUTPUT_FITS_CHARS 
 design_proved: 5a9393406868 origin/cu1
 created_at: 2026-12-04T12:35:39Z
 
-## R19 (rule, active): The owner, 2026-12-05 (chat): an agent that breaches a rule is stopped at once (killed, gagged, chained): its writes and pushes are refused until the orchestrator decides; a second breach of the same rule ends it. Live step: BL1.
+## R19 (rule, active): The owner, 2026-12-05: every breach an agent makes is logged at once from its own transcript, as its own fault (BL1, at each turn's end); the stop that refused its writes until the orchestrator decided was deleted on his order the same day, because it trapped BL1 on a false match and only his typing could free it: a stop must never need him
 scope: project
-enforced_by: open
+enforced_by: test:tests/test_bl1_breaches.py::Goal; test:tests/test_bl1_breaches.py::NoStop
+theme: every breach is logged
+quote: What happened to the part about killing, gagging, chaining up any agent that makes a fucking mistake? / Delete your fucking useless hook and do a proper work ... I should never have to come into your fucking chat to write anything
+source: chat 2026-12-05 (orchestrator 8's chat, then BL1's)
+design: bl1-every-breach-a-part-or-the-orchestrator
+design_at: 2026-12-05T06:13:23Z
 created_at: 2026-12-05T05:25:21Z
+rewritten_at: 2026-12-05T06:20:00Z
