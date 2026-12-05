@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T05:59:01Z",
+ "created_at": "2026-12-05T06:00:36Z",
  "rows": [
   {
    "at": 16,
@@ -133,8 +133,10 @@
     "A bug goes to the step that caused it or the open bug step on its module, never a new part",
     "Red on main: tests/test_bd1_newer_by_updated_at.py",
     "Red on main: tests/test_ia1_integrated.py",
+    "Red on main: tests/test_ls4_part_stages.py",
     "Red on main: tests/test_cl54_prompt_from_post.py",
-    "Red on main: tests/test_lg3_done_iterations.py"
+    "Red on main: tests/test_lg3_done_iterations.py",
+    "Red on main: tests/test_ra1_resume_accuracy.py"
    ],
    "train": "P-green-main"
   },
@@ -536,5 +538,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-05T05:59:01Z"
+ "updated_at": "2026-12-05T06:00:36Z"
 }
