@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T06:49:30Z",
+ "created_at": "2026-12-05T06:49:31Z",
  "rows": [
   {
    "also": [],
@@ -3047,7 +3047,7 @@
    "post": "red-red-em2-red-on-main-tests-test-red-em2-ledger-ch",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   },
   {
@@ -3058,10 +3058,10 @@
    "post": "red-red-em2-red-on-main-tests-test-red-em2-behind-tr-3",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-05T06:49:30Z"
+ "updated_at": "2026-12-05T06:49:31Z"
 }
