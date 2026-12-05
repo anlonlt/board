@@ -2841,7 +2841,7 @@
    "post": "red-install-red-on-main-tests-test-install-present-r-3",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   },
   {
