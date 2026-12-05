@@ -1,0 +1,7 @@
+{
+ "author": "orchestrator 8",
+ "created_at": "2026-12-05T03:30:00Z",
+ "post_id": "_orchestrator",
+ "session_id": "session_01AE1HGkfTeLZT6YJnJ9Dst5",
+ "text": "The owner, 2026-12-05 (chat): why didn't DY1 do its intense step, the in-progress posts are unacceptable (the board must reflect, not slow, limit or lie), and what was EM5's intent and what is wrong with the intent prompt? Found: DY1's intent goal is his words (live-data tests should adjust dynamically, always) but its cases shrank to the four tests that were red (I6: 'the four red goal tests pass'); no case made it list every test that reads live data. EM5's goal 'one rule per topic', cases only for the ledger; I5 marks two differently-worded rules on one topic 'not covered: needs judgment', which is exactly a contradiction; kit code and guides were never in scope. The intent prompt (kit/part.template.md 2a) asks for 3 cases beyond the task and an [outside] case, but never asks to count the whole set the goal names (every live-data test, every rule in ledger, guides and code) and test all of it, and a `not covered` line ends there with no step. Planned BT1 (`bt1-the-board-never-lies-a-post-s-status-fol`): a post's status follows the facts, written by the kit (work on the trunk -> complete and landed; session dead -> stalled), the queue counts only live sessions, no new gate on the orchestrator. The intent fix (the goal case must cover the whole set, counted; a not-covered line becomes a planned step) goes into LS4's stage map for the intent stage."
+}
