@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T02:37:47Z",
+ "created_at": "2026-12-05T02:41:16Z",
  "rows": [
   {
    "at": 15,
@@ -130,9 +130,7 @@
     "Red on main: tests/test_lr1_lean_resume.py",
     "Tests from partial fixes and suites over 10 minutes are deleted",
     "Resume's size bar: keep 20,000 or use the measured 30,000?",
-    "A bug goes to the step that caused it or the open bug step on its module, never a new part",
-    "Red on main: tests/test_ia1_integrated.py",
-    "Red on main: tests/test_install_present_runtimes.py"
+    "A bug goes to the step that caused it or the open bug step on its module, never a new part"
    ],
    "train": "P-green-main"
   },
@@ -400,7 +398,8 @@
    "state": "ready",
    "steps": [
     "Integrate every unfinished part onto main, each finished against its post",
-    "Close the posts of the steps IA1 put on main, so the queue stops counting them as running"
+    "Close the posts of the steps IA1 put on main, so the queue stops counting them as running",
+    "The board never lies: a post's status follows the facts (on the trunk, session dead, ru..."
    ],
    "train": "P-integrate"
   },
@@ -509,5 +508,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-05T02:37:47Z"
+ "updated_at": "2026-12-05T02:41:16Z"
 }
