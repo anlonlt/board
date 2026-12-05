@@ -294,7 +294,7 @@ def _git(*args):
 
 def real_ledger():
     if _git("cat-file", "-e", LEDGER_AT + "^{commit}").returncode:
-        _git("fetch", "-q", "--shallow-since=2026-12-01", "origin", "main")
+        _git("fetch", "-q", "--unshallow", "origin")      # whole history: a partial deepen cuts other commits off
     r = _git("show", LEDGER_AT + ":.board/memory/ledger.md")
     return r.stdout if r.returncode == 0 else None
 
