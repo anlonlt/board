@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T03:08:50Z",
+ "created_at": "2026-12-05T03:09:07Z",
  "rows": [
   {
    "also": [],
@@ -119,8 +119,7 @@
     "RED-LR1-LEAN-RESUME-3",
     "q-resume-s-size-bar-keep-20-000-or-use-the",
     "FB1",
-    "RED-INSTALL-PRESENT-RUNT-2",
-    "RED-IA1-INTEGRATED"
+    "RED-INSTALL-PRESENT-RUNT-2"
    ],
    "parent": "",
    "part": "P-green-main",
@@ -515,7 +514,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D0",
-   "post": "demo-done",
+   "post": "demo-done-4",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -523,15 +522,13 @@
   },
   {
    "also": [],
-   "children": [
-    "R2"
-   ],
-   "parent": "P-runners",
+   "children": [],
+   "parent": "P-release",
    "part": "R1",
-   "post": "r1-antigravity-on-the-web-how-far-it-runs-t",
+   "post": "demo-done-3",
    "prompt": "",
-   "session": "6319c198-c54b-4220-bce1-3cde2b58cf98",
-   "state": "held",
+   "session": "",
+   "state": "done",
    "store": []
   },
   {
@@ -572,7 +569,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D2",
-   "post": "demo-info-2",
+   "post": "demo-todo-3",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -592,36 +589,34 @@
   {
    "also": [],
    "children": [],
-   "parent": "P-runners",
+   "parent": "R1",
    "part": "R2",
-   "post": "r2-gemini-tasks-how-far-it-runs-the-board-k",
+   "post": "demo-q-2",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "done",
    "store": []
   },
   {
    "also": [],
    "children": [],
-   "parent": "P-runners",
+   "parent": "R1",
    "part": "R2",
-   "post": "r2-gemini-tasks-how-far-it-runs-the-board-k",
+   "post": "demo-todo-2",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "done",
    "store": []
   },
   {
    "also": [],
-   "children": [
-    "R2"
-   ],
-   "parent": "P-runners",
+   "children": [],
+   "parent": "P-release",
    "part": "R1",
-   "post": "r1-antigravity-on-the-web-how-far-it-runs-t",
+   "post": "demo-info-1",
    "prompt": "",
-   "session": "6319c198-c54b-4220-bce1-3cde2b58cf98",
-   "state": "held",
+   "session": "",
+   "state": "done",
    "store": []
   },
   {
@@ -629,7 +624,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D1",
-   "post": "demo-todo",
+   "post": "demo-question",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -1755,10 +1750,10 @@
    "children": [],
    "parent": "P-runners",
    "part": "R9",
-   "post": "r9-a-test-run-too-long-for-this-computer-ru",
+   "post": "r9-a-new-step-is-compared-with-every-open-a",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   },
   {
@@ -2807,17 +2802,6 @@
    "also": [],
    "children": [],
    "parent": "P-green-main",
-   "part": "RED-IA1-INTEGRATED",
-   "post": "red-ia1-inte-red-on-main-tests-test-ia1-integrated-py",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-green-main",
    "part": "RED-INSTALL-PRESENT-RUNT-2",
    "post": "red-install-red-on-main-tests-test-install-present-r-2",
    "prompt": "",
@@ -2831,8 +2815,7 @@
    "parent": "P-integrate",
    "part": "BT1",
    "post": "bt1-the-board-never-lies-a-post-s-status-fol",
-   "prompt": "docs/prompts/bt1-the-board-never-lies-a-post-s-status-fol.md",
-   "runner": "claude-web",
+   "prompt": "",
    "session": "session_01AE1HGiGRzYfEuhz9jXByzu",
    "state": "running",
    "store": []
@@ -2850,5 +2833,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-05T03:08:50Z"
+ "updated_at": "2026-12-05T03:09:07Z"
 }
