@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T02:24:00Z",
+ "created_at": "2026-12-05T02:26:18Z",
  "rows": [
   {
    "at": 15,
@@ -389,14 +389,15 @@
    "train": "P-enforced-memory"
   },
   {
-   "at": 0,
+   "at": 1,
    "key": "S",
    "name": "Integrate",
-   "note": "Next: Integrate every unfinished part onto main, each finished against its post",
-   "post": "ia1-integrate-every-unfinished-part-onto-mai",
-   "state": "done",
+   "note": "Next: Close the posts of the steps IA1 put on main, so the queue stops counting them as running",
+   "post": "ia2-close-the-posts-of-the-steps-ia1-put-on",
+   "state": "ready",
    "steps": [
-    "Integrate every unfinished part onto main, each finished against its post"
+    "Integrate every unfinished part onto main, each finished against its post",
+    "Close the posts of the steps IA1 put on main, so the queue stops counting them as running"
    ],
    "train": "P-integrate"
   },
@@ -505,5 +506,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-05T02:24:00Z"
+ "updated_at": "2026-12-05T02:26:18Z"
 }

@@ -1,0 +1,39 @@
+{
+ "body": "IA1 put the work of these steps on main, but their posts still read \"in progress\", so the queue counts them as running and refuses every launch behind them (EM3 was refused 2026-12-05 for BD2 and RG2). Close each post against the trunk: QU1, OF1, EM6, RG2, MS1, DY1, RF1, LG3, LG2, BD2, GT1, GT2, LS2, SW2, SW3, LW1, CL59 (`kit.py integrated <posts>` says where each stands).\n\n## What done means\nFor each: `kit.py done <post>` says OK on main (fill the fields its refusal names from what IA1's post and the step's own post say: verdict, bars, check, not_checked; mark finished pieces done or dropped with why), then `kit.py step complete <post>`: it marks it landed (its work is already on the trunk). After this, `kit.py queue` shows none of them as running and `kit.py launch em3-distillation-runs-by-itself-at-every-ses` is no longer refused for any of them. No review is started (RV1). Nothing else in the code changes; a step whose check fails on main is said on its post, with the failure, and left open.\n",
+ "column": "info",
+ "created_at": "2026-12-05T02:26:17Z",
+ "from": "orchestrator",
+ "kept_on_train": "the integrate train's own follow-up: IA1's steps still read running",
+ "kind": "bug",
+ "not_after": {
+  "steps": [
+   "BD2",
+   "DY1",
+   "EM3",
+   "EM6",
+   "GT1",
+   "GT2",
+   "LG2",
+   "LG3",
+   "LS2",
+   "LW1",
+   "MS1",
+   "OF1",
+   "QU1",
+   "RF1",
+   "RG2",
+   "RV1",
+   "SW2",
+   "SW3"
+  ],
+  "why": "it closes those posts themselves; it waits on none"
+ },
+ "part": "IA2",
+ "planned_by": "orchestrator",
+ "repo": "anlonlt/board",
+ "status": "planned",
+ "task": "IA1 put the work of these steps on main, but their posts still read \"in progress\", so the queue counts them as running and refuses every launch behind them (EM3 was refused 2026-12-05 for BD2 and RG2). Close each post against the trunk: QU1, OF1, EM6, RG2, MS1, DY1, RF1, LG3, LG2, BD2, GT1, GT2, LS2, SW2, SW3, LW1, CL59 (`kit.py integrated <posts>` says where each stands).\n\n## What done means\nFor each: `kit.py done <post>` says OK on main (fill the fields its refusal names from what IA1's post and the step's own post say: verdict, bars, check, not_checked; mark finished pieces done or dropped with why), then `kit.py step complete <post>`: it marks it landed (its work is already on the trunk). After this, `kit.py queue` shows none of them as running and `kit.py launch em3-distillation-runs-by-itself-at-every-ses` is no longer refused for any of them. No review is started (RV1). Nothing else in the code changes; a step whose check fails on main is said on its post, with the failure, and left open.\n",
+ "title": "Close the posts of the steps IA1 put on main, so the queue stops counting them as running",
+ "train": "integrate",
+ "work_branch": "main"
+}
