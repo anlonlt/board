@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T07:06:11Z",
+ "created_at": "2026-12-05T07:07:48Z",
  "rows": [
   {
    "also": [],
@@ -125,15 +125,16 @@
     "RED-LG3-DONE-ITERATIONS-4",
     "RED-INSTALL-PRESENT-RUNT-5",
     "RED-G2-GOAL-REVIEW",
-    "RED-MAP6-MODULES",
     "RED-DY1-GROWING-DATA-3",
-    "RED-EM2-LEDGER-CHECKS-5",
     "RED-LS4-PART-STAGES-3",
-    "RED-CU1-ONE-PASS",
-    "RED-RED-EM2-LEDGER-CHECK",
     "RED-RED-EM2-BEHIND-TRUNK-3",
     "RED-CB1-CLAIM-BATCH-3",
     "RED-RA1-RESUME-ACCURACY-2",
+    "RED-EM2-LEDGER-CHECKS-6",
+    "RED-MAP6-MODULES",
+    "RED-EM2-LEDGER-CHECKS-5",
+    "RED-CU1-ONE-PASS",
+    "RED-RED-EM2-LEDGER-CHECK",
     "RED-DY1-GROWING-DATA-2",
     "RED-LS4-PART-STAGES-2",
     "RED-INSTALL-PRESENT-RUNT-4"
@@ -371,8 +372,7 @@
   {
    "also": [],
    "children": [
-    "BT2",
-    "BT3"
+    "BT2"
    ],
    "parent": "",
    "part": "P-board-truth",
@@ -3089,9 +3089,9 @@
   {
    "also": [],
    "children": [],
-   "parent": "P-board-truth",
-   "part": "BT3",
-   "post": "bt3-the-board-follows-the-facts-in-one-write",
+   "parent": "P-green-main",
+   "part": "RED-EM2-LEDGER-CHECKS-6",
+   "post": "red-em2-ledg-red-on-main-tests-test-em2-ledger-checks-6",
    "prompt": "",
    "session": "",
    "state": "idle",
@@ -3099,5 +3099,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-05T07:06:11Z"
+ "updated_at": "2026-12-05T07:07:48Z"
 }
