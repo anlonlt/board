@@ -4,6 +4,12 @@
  "created_at": "2026-12-05T05:33:48Z",
  "damage": "tests/test_ls4_part_stages.py is red on main (found by a test run, CL85)",
  "from": "orchestrator",
+ "held": {
+  "at": "2026-12-05T05:35:29Z",
+  "by": "session_01AE1HGgUh8Sv1kgtfVmCydq",
+  "why": "A false red: web sessions' main is a shallow clone, so the main recheck fails where a full clone passes (10 such reds today, each green on a clean main). RA1 (case I8, branch ra1) fixes the recheck; this closes when RA1 lands."
+ },
+ "held_prev_status": "planned",
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
  "kind": "bug",
  "part": "RED-LS4-PART-STAGES-2",
@@ -11,7 +17,7 @@
  "red_main_commit": "22f79cf6f483ca39b8a298e71ed67e34a3b4cbc8",
  "red_on_main": "tests/test_ls4_part_stages.py",
  "repo": "anlonlt/board",
- "status": "planned",
+ "status": "held: A false red: web sessions' main is a shallow clone, so the main recheck fails where a full clone passes (10 such reds to",
  "task": "Goal: `tests/test_ls4_part_stages.py` fails on main at 22f79cf6f, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_ls4_part_stages.py",
  "train": "green-main",
