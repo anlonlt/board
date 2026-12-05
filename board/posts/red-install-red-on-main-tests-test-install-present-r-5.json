@@ -43,7 +43,15 @@
     "manual": null,
     "not_covered": null,
     "outside": false,
-    "text": "a hook that was already at the baseline (kit_pre_compact.py) is never added to a runtime that lacks it Tests: test_I1_..., test_stress_I1_..., test_I2_..., test_stress_I2_..., test_I3_..., test_I4_... in tests/test_install_present_runtimes.py"
+    "text": "a hook that was already at the baseline (kit_pre_compact.py) is never added to a runtime that lacks it"
+   },
+   {
+    "goal": true,
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "on this repo's own kit (its real kit/hooks and its real git history, full or shallow), the hooks install treats as new since the baseline are exactly those not at 911718f, and the red suite passes alone Tests: test_I1_..., test_stress_I1_..., test_I2_..., test_stress_I2_..., test_I3_..., test_I4_..., test_I5_... in tests/test_install_present_runtimes.py"
    }
   ],
   "found": [
@@ -51,12 +59,12 @@
    "in a shallow kit clone (every web session) the stale test fails for another reason: HOOKS_BASELINE (911718f) is not in the clone, so new_since_install cannot tell that kit_board_guard, kit_board_up, kit_brief_guard, kit_queue_stop are new to a present .claude runtime, and install leaves them out: the code is what is wrong there"
   ],
   "goal": "\"Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.\"",
-  "real": "none: install's real-project dry run on Harmonize is the orchestrator's (CL38: a web part never attaches a repo)",
+  "real": "this repo's kit and history (test_I5); Harmonize's dry run: install's real-project dry run on Harmonize is the orchestrator's real-project dry run on Harmonize is the orchestrator's (CL38: a web part never attaches a repo)",
   "rules": [
    "AGENTS.md: run only the suites the change affects, with --keep-going, never a full run; confirm 0 failed",
    "AGENTS.md: never overwrite a non-empty _dashboard (not touched here)"
   ],
-  "updated_at": "2026-12-05T07:16:43Z"
+  "updated_at": "2026-12-05T07:16:50Z"
  },
  "intent_first_call": "2026-12-05T07:16:43Z",
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
@@ -78,7 +86,7 @@
  "task": "Goal: `tests/test_install_present_runtimes.py` fails on main at 52e287692, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_install_present_runtimes.py",
  "train": "green-main",
- "updated_at": "2026-12-05T07:16:43Z",
+ "updated_at": "2026-12-05T07:16:50Z",
  "work_branch": "bg1",
  "working_by": "owner"
 }
