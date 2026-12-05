@@ -10437,7 +10437,8 @@ def after_missing(posts, task, part, after=(), title=""):
 # past steps get a match; 0.15 flags 132, 0.22 flags 44 and misses CL75. tests/test_r9_similar_steps.py replays it
 SIMILAR_BAR = 0.18
 SIMILAR_MAX = 3            # signal: the refusal names the 3 closest; more is a list nobody answers line by line
-INDEPENDENT_MIN = 30       # the reason's length, as `step differs` asks
+# signal: the reason's length is the one `step differs` (differs_problem) already asks: a sentence, not a word
+INDEPENDENT_MIN = 30
 # signal: rarity needs a board to measure it on: on 2 steps CL75 and M14 score 0.15, and two steps both titled "the
 # work" look alike by that word alone (test_m16's fixture); under 20 steps the planner reads them all instead
 SIMILAR_MIN_STEPS = 20
