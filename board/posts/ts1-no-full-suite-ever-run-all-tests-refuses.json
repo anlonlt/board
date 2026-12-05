@@ -2,12 +2,15 @@
  "artifacts": [
   ".board/map/modules/test-runner.json",
   ".board/memory/ledger.md",
+  ".board/memory/redo/ts1-no-full-suite-ever-run-all-tests-refuses.jsonl",
+  ".board/memory/routing.jsonl",
   "AGENTS.md",
   "README.md",
   "docs/WHAT-NOT-TO-BREAK.md",
   "kit/AGENTS.template.md",
   "kit/claude-cli/orchestrator.template.md",
   "kit/hooks/kit_owner_signal.py",
+  "kit/landing.py",
   "kit/orchestrator.template.md",
   "scripts/kit.py",
   "scripts/review/g2_goal_tests.py",
@@ -28,9 +31,10 @@
   "a run without --keep-going in 4 shapes (plain, named, --since, -j): refused 4 of 4, the refusal prints the same command with --keep-going",
   "live texts that told a session to run --all or a plain run: 0 left of the 12 found (AGENTS.md, README, kit/AGENTS.template.md, 2 orchestrator templates and their 2 installed copies, docs/WHAT-NOT-TO-BREAK.md, kit.py's commands row, test command and step-drop recheck, g2_goal_tests)",
   "the suites this change touches, run by name with --keep-going: 46 of 48 passed, 0 of 48 failed, 2 red on main (test_ia1_integrated, test_install_present_runtimes, each rerun alone on main and red there too), 493 s",
+  "a shallow clone: made whole before a run (this container's own clone: shallow, whole after 3 s); one that cannot be made whole: the runner and land refuse, 2 of 2 tested, 0 suites started",
   "a change to scripts/kit.py alone still picks 143 of 168 suites: they all load kit.py (not a full run, but close)"
  ],
- "body": "A full run of the tests cannot happen any more: asking for all of them, or for any run that does not go past failures, is refused on the spot with the right way to ask printed back. A fresh web session, which used to pick every one of the 168 test files for any change, now picks only the files that touch what changed (13 for this change).\n\n### What changed in the runner\n- A refusal runs before the device queue: --all, a bare --fresh (with suite names it is still allowed), and any run without --keep-going exit 2 with the owner's words and the command to use. --list and --clean still work.\n- Every suite runs past any failure: the stop at the first failure, the CN1 canary hold, and unittest's -f (stop at the first failing test inside a suite) are gone. KIT_TESTS_VERBOSE no longer quietly turns keep-going on: the flag must be written.\n- A fresh container has no record of what passed, so every suite was \"never passed here\" and ran: 168 of 168. Now a suite with no record runs only when it is changed itself or its text names a changed file (file name or module import). Changed: since this branch left origin/<trunk>, plus uncommitted and new files.\n- An unnamed run that would still start every suite is refused as a full run by another way (not land's --since run, which must keep working).\n- unittest's own listing of tests/ stopped counting as something a suite rests on: a new test file used to re-run all 168.\n- The full-run notes on a commit (resuming a stopped --all) left main(); RM1's notes of what passed on main stay.\n\n### The hook\nkit_owner_signal: a full run (the runner with --all, a bare --fresh or no --keep-going; unittest discover with no -p) gets the WASTE line the first time, called a breach, and goes to the ledger under its own theme, full-suite. --list and --clean no longer count as test runs. A text that only names a runner (a heredoc, an echo) is no run: the first version flagged this step's own form text, now a stress case.\n\n### Tests rewritten to the new rule (none skipped)\ntest_run_all_tests (stop at first failure -> never stops; a full run resumed -> refused in every spelling; new: plain run refused, unnamed full run refused, a suite with no record runs only when it names a changed file), test_cl85_red_on_main and test_rm1_red_confirmed (runs say --keep-going and name their suites; a branch failure no longer stops the others), test_cn1_canary and test_lf1_landed (no canary hold), test_em2_ledger_checks, test_intent_run, test_m16_orchestrator_errors.\n\n### Ledger\nD7 (decision, active), his words as the quote, enforced by test:tests/test_ts1_no_full_suite.py.",
+ "body": "A full run of the tests cannot happen any more: asking for all of them, or for any run that does not go past failures, is refused on the spot with the right way to ask printed back. A fresh web session, which used to pick every one of the 168 test files for any change, now picks only the files that touch what changed (13 for this change).\n\n### What changed in the runner\n- A refusal runs before the device queue: --all, a bare --fresh (with suite names it is still allowed), and any run without --keep-going exit 2 with the owner's words and the command to use. --list and --clean still work.\n- Every suite runs past any failure: the stop at the first failure, the CN1 canary hold, and unittest's -f (stop at the first failing test inside a suite) are gone. KIT_TESTS_VERBOSE no longer quietly turns keep-going on: the flag must be written.\n- A fresh container has no record of what passed, so every suite was \"never passed here\" and ran: 168 of 168. Now a suite with no record runs only when it is changed itself or its text names a changed file (file name or module import). Changed: since this branch left origin/<trunk>, plus uncommitted and new files.\n- An unnamed run that would still start every suite is refused as a full run by another way (not land's --since run, which must keep working).\n- unittest's own listing of tests/ stopped counting as something a suite rests on: a new test file used to re-run all 168.\n- The full-run notes on a commit (resuming a stopped --all) left main(); RM1's notes of what passed on main stay.\n\n### Shallow clones (the owner's addition)\nThe runner (before any suite, not for --list) and land (before reading the board) check `git rev-parse --is-shallow-repository`; a shallow clone is made whole with `git fetch --unshallow origin`, and if that fails both stop with the reason and the command to run.\n\n### The hook\nkit_owner_signal: a full run (the runner with --all, a bare --fresh or no --keep-going; unittest discover with no -p) gets the WASTE line the first time, called a breach, and goes to the ledger under its own theme, full-suite. --list and --clean no longer count as test runs. A text that only names a runner (a heredoc, an echo) is no run: the first version flagged this step's own form text, now a stress case.\n\n### Tests rewritten to the new rule (none skipped)\ntest_run_all_tests (stop at first failure -> never stops; a full run resumed -> refused in every spelling; new: plain run refused, unnamed full run refused, a suite with no record runs only when it names a changed file), test_cl85_red_on_main and test_rm1_red_confirmed (runs say --keep-going and name their suites; a branch failure no longer stops the others), test_cn1_canary and test_lf1_landed (no canary hold), test_em2_ledger_checks, test_intent_run, test_m16_orchestrator_errors.\n\n### Ledger\nD7 (decision, active), his words as the quote, enforced by test:tests/test_ts1_no_full_suite.py.",
  "branch": "ts1",
  "breaks": "revert",
  "check": "python3 -m unittest -v tests.test_ts1_no_full_suite tests.test_run_all_tests",
@@ -41,7 +45,6 @@
   "sha": "fccdf29d6"
  },
  "column": "info",
- "completed_at": "2026-12-05T06:24:27Z",
  "created_at": "2026-12-05T05:49:45Z",
  "first_resume": {
   "alarms": [],
@@ -50,99 +53,41 @@
  },
  "from": "orchestrator",
  "goal_test": {
-  "at": "2026-12-05T06:23:01Z",
+  "at": "2026-12-05T06:20:06Z",
   "cases": {
    "I6": {
-    "fixtures": [
-     ".kit/manifest.json",
-     "a local server the test started (127.0.0.1:36103)",
-     "a local server the test started (127.0.0.1:37175)",
-     "a local server the test started (127.0.0.1:37289)",
-     "a local server the test started (127.0.0.1:38849)",
-     "a local server the test started (127.0.0.1:46553)",
-     "tests/fixtures/r6_post.json"
-    ],
+    "fixtures": [],
     "pass": true,
-    "ran": 51,
+    "ran": 1,
     "real": [
-     ".board/map/modules/artifact-board.json",
-     ".board/map/modules/board-store.json",
-     ".board/map/modules/board-ui.json",
-     ".board/map/modules/comments-clerk.json",
-     ".board/map/modules/git-merge.json",
-     ".board/map/modules/guides.json",
-     ".board/map/modules/hooks-guards.json",
-     ".board/map/modules/install-config.json",
-     ".board/map/modules/landing.json",
-     ".board/map/modules/map.json",
-     ".board/map/modules/memory.json",
-     ".board/map/modules/orchestrator.json",
-     ".board/map/modules/part-lifecycle.json",
-     ".board/map/modules/test-runner.json",
-     ".board/memory/archive/ledger.md",
      ".board/memory/ledger.md",
-     ".board/memory/redo/_designed.jsonl",
-     ".board/memory/redo/bd1-reconcile-and-save-never-put-back-an-old.jsonl",
-     ".board/memory/redo/bd2-receive-seeds-a-fresh-server-from-the-re.jsonl",
-     ".board/memory/redo/board.jsonl"
+     ".claude/agents/kit-cards.md",
+     ".claude/agents/kit-route.md",
+     ".claude/settings.json",
+     ".claude/skills/board/SKILL.md",
+     ".claude/skills/memory/SKILL.md",
+     ".kit/BOARD.md",
+     ".kit/ORCHESTRATOR.md",
+     ".kit/agents/kit-route.md",
+     ".kit/board_data/blobs/15b2d4c4030f43b0916ec80a6e66399c.json",
+     ".kit/board_data/blobs/7541103a4744547fad1723df122e7486.json",
+     ".kit/board_data/blobs/78fd34b9d9a1e49cfd93e1ac5e316248.json",
+     ".kit/board_data/blobs/eee28f0374d75a5596d9bf1fdc158f22.json",
+     ".kit/claude-cli/ORCHESTRATOR.md",
+     ".kit/claude-cli/clerk.md",
+     ".kit/claude-cli/consultant.md",
+     ".kit/claude-cli/orchestrator.md",
+     ".kit/claude-cli/part.md",
+     ".kit/claude-cli/takeover.md",
+     ".kit/claude-web/orchestrator.md"
     ],
     "tests": [
-     "TrainsCloseByThemselves.test_I6_outside_a_young_small_train_with_a_forgotten_open_step_stays_open",
-     "SaidOnce.test_I6_goal_the_live_board_resume_is_under_the_bar_with_each_note_once",
-     "RealHistory.test_I6_real_false_stop_reads_zero_at_this_sessions_start",
-     "I6.test_I6_second_relaunch_still_raises",
-     "FirstResume.test_I6_first_resume_recorded_once_with_no_alarm",
-     "I6Goal.test_I6_map2_on_the_live_board_has_its_unplanned_lines_named",
-     "D5ShortTests.test_I6_every_run_caps_a_suite_at_ten_minutes",
-     "I6Goal.test_I6_goal_no_listed_step_is_left_out_on_the_live_board",
-     "Cases.test_I6_intent_after_code_refused",
-     "Gaming.test_I6_first_code_commit_is_read_from_git",
-     "IntentFirstCall.test_I6_a_refused_call_with_a_filled_intent_dates_it",
-     "IntentFirstCall.test_I6_goal_sw3_passes_the_intent_gate_from_its_first_call",
-     "DropSaysWhatItRuns.test_I6_step_drop_says_it_is_running_the_suite_first",
-     "OrchestratorWrites.test_I6_goal_real_lg1_post_replayed",
-     "Facts.test_I6_landed_once_with_newer_work_follows_its_session",
-     "AnchorsTest.test_I6_done_checks_only_the_touched_modules",
-     "InstallThenSync.test_I6_install_agy_layout_then_sync_prints_calls",
-     "Continue.test_I6_continue_is_refused_while_the_web_session_is_recorded_working",
-     "LoopCauses.test_I6_goal_cl89_works_on_the_real_log_and_on_it_doubled",
-     "I6NamedCommands.test_I6_guides_hooks_and_messages_name_only_commands_kit_has",
-     "I6Goal.test_I6_this_repos_history_read_only_through_a_shared_clone",
-     "I6ComeBack.test_I6_an_archived_fix_whose_check_fails_again_comes_back",
-     "I6LiveBoard.test_I6_the_live_board_server_is_real_data",
-     "I6.test_I6_harmonize_dry_run_shape_logs_one_row_blamed_on_the_kit",
-     "Trunk.test_I6_two_branches_same_real_files_both_pass_in_one_pass",
-     "Land.test_I6_a_redirected_step_lands_no_new_suite",
-     "Land.test_I6_a_suite_over_the_limit_alone_is_refused",
-     "Land.test_I6_a_new_suite_that_only_repeats_tests_is_flagged",
-     "I6Goal.test_I6_the_orchestrator_resume_on_this_repo",
-     "I6RealData.test_I6_the_real_part_resume_count_line_points_where_they_are",
-     "I6SessionEnd.test_I6_end_session_clusters_and_commits_its_log_alone",
-     "TestRedoKind.test_I6_redo_kind_keeps_apostrophes",
-     "ClaimBatch.test_I6_goal_real_board_claim_all_running_is_one_read_and_one_batch",
-     "I6CheckDeleted.test_I6_a_proved_check_deleted_from_main_reopens_the_theme",
-     "RoleWrites.test_I6_goal_the_real_lr1_post_and_acted_note_replayed_no_write_refused_twice_or_repeated",
-     "RealRepo.test_I6_installed_hook_on_this_repo",
-     "Flow.test_I6_an_unknown_point_lists_the_nearest_names",
-     "QueueMap.test_I6_a_command_named_as_an_instruction_counts_as_changed",
-     "I6PartStops.test_I6_a_part_in_a_loop_is_stopped_until_it_reports",
-     "I6OtherOrchestrator.test_I6_a_reply_under_another_orchestrators_post_is_refused",
-     "I6OtherOrchestrator.test_I6_its_own_or_claimed_post_passes",
-     "Real.test_I6_goal_the_live_resume_for_this_step_splits_with_no_orphan",
-     "Real.test_I6_every_state_section_the_kit_can_print_for_a_part_is_claimed",
-     "LiveBoard.test_I6_goal_replay_moves_exactly_the_outgoing_orchestrators_running_posts",
-     "I6Timeouts.test_I6_one_more_literal_timeout_than_the_frozen_count_is_refused",
-     "HttpServerRoutes.test_I6_outside_a_dispatch_table_is_not_read",
-     "Carried.test_I6_a_cherry_picked_commit_of_b_is_allowed",
-     "I6RealBoard.test_I6_todays_false_stops_raise_no_loop_and_the_real_ones_still_do",
-     "I6Goal.test_I6_em2_ledger_checks_I1_and_I8_pass_on_the_real_ledger",
-     "Merge.test_I6_both_change_one_field_the_newest_wins",
-     "StartupErrors.test_I6_a_working_checkout_and_board_start_as_before"
+     "I6GoalOnThisRepo.test_I6_no_live_text_tells_a_session_to_run_a_full_or_plain_suite_and_the_rule_is_in_the_ledger"
     ],
     "tests_pass": true
    }
   },
-  "commit": "52e287692",
+  "commit": "29669352a",
   "pass": true
  },
  "handoff": "The orchestrator: run the real-project check (the WASTE hook changed). Any step check that calls the test runner must now say --keep-going (no current post's check does). A step that wants a broad run names its suites; land's --since run works as before.",
@@ -191,7 +136,14 @@
     "manual": null,
     "not_covered": null,
     "outside": false,
-    "text": "on this repository as it is, no live text a session reads (AGENTS.md, README, kit templates, kit.py texts, hooks, guides) tells it to run --all or a run without --keep-going, and the owner's rule is in the ledger with this step's test as its check Tests: tests/test_ts1_no_full_suite.py (test_I1..I6 and test_stress_I1..I6), run by the check"
+    "text": "on this repository as it is, no live text a session reads (AGENTS.md, README, kit templates, kit.py texts, hooks, guides) tells it to run --all or a run without --keep-going, and the owner's rule is in the ledger with this step's test as its check"
+   },
+   {
+    "id": "I7",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the owner's addition (via the orchestrator, 2026-12-05): a shallow clone is forbidden; the test runner and land unshallow first (git fetch --unshallow) or stop, refused, before any suite starts or anything merges Tests: tests/test_ts1_no_full_suite.py (test_I1..I6 and test_stress_I1..I6), run by the check"
    }
   ],
   "found": [
@@ -208,13 +160,11 @@
    "AGENTS.md: run the tests before committing, only the suites the change affects (step 1); its \"--all before a push\" line is the very text this step rewrites, per the owner's newer word",
    "AGENTS.md: read docs/DESIGN-PRINCIPLES.md before any UI change: no UI change here, so it does not bear further"
   ],
-  "updated_at": "2026-12-05T05:52:32Z"
+  "updated_at": "2026-12-05T06:21:57Z"
  },
  "intent_first_call": "2026-12-05T05:52:32Z",
  "kept_whole": "the runner, its tests and the texts naming it change as one rule; split, main goes red between them",
  "kind": "bug",
- "landed": "52e287692a3d327b42a396391fd6e2dc2aa6ad2e",
- "landed_at": "2026-12-05T06:24:29Z",
  "launched_at": "2026-12-05T05:49:54Z",
  "launched_out_of_order": {
   "at": "2026-12-05T05:49:54Z",
@@ -233,25 +183,19 @@
  "part": "TS1",
  "planned_by": "orchestrator",
  "proof": {
-  "at": "2026-12-05T06:23:35Z",
-  "branch": "main",
-  "commit": "52e287692",
+  "at": "2026-12-05T06:20:06Z",
+  "branch": "ts1",
+  "commit": "29669352a",
   "key": "29fd6e416c791095",
-  "needs_real": false,
-  "sha": "52e287692a3d327b42a396391fd6e2dc2aa6ad2e"
- },
- "real_project": {
-  "command": "python3 -I <origin/ts1>/install.py <copy> --update; then looked for run_all_tests.py in the copy",
-  "output": "install ran (89 files updated; 4 project hooks reported as shadowing kit hooks, as before). Harmonize carries no scripts/run_all_tests.py: the runner is the kit repo's own, so its --all/--keep-going refusals touch no project.",
-  "project": "anlonlt/harmonize @0d020ef (throwaway copy /tmp/kit-harm-ts1)"
+  "needs_real": true,
+  "sha": "29669352a68c503c3e622ebd9f892850da5c77a5"
  },
  "repo": "anlonlt/board",
- "review_commit": "52e287692a3d327b42a396391fd6e2dc2aa6ad2e",
  "runner": "claude-web",
  "session_id": "session_01AE1HGhw5RTj55ZRwFRdTe4",
  "start_commit": "a6095396886b6400e4aff666580b671849aa0ec9",
  "started_at": "2026-12-05T05:50:47Z",
- "status": "complete",
+ "status": "in progress",
  "subtasks": [
   {
    "files": [
@@ -292,8 +236,8 @@
  "task": "The owner, 2026-12-05 (chat): \"running a full test suite is punishable by death. The suite command doesn't work if keep going is not added to it. Ever.\"\n\n1. scripts/run_all_tests.py refuses --all and --fresh (a full run), and refuses any run without --keep-going (--list stays a read); the refusal prints the command to use. land's own call (landing.py: --since --keep-going) keeps working.\n2. Every test that encodes the old behaviour (stop at the first failure, --all, resume a full run: tests/test_run_all_tests.py, test_cl85_red_on_main, test_rm1_red_confirmed, test_cn1_canary, ...) is rewritten to the new rule; none skipped.\n3. Every text that tells a session to run --all or a plain run (AGENTS.md step 1, kit/AGENTS*, guides, prompts, hooks, kit.py texts) says --keep-going and never --all; the WASTE hook counts a full run as a breach.\n4. The owner's rule goes into the ledger with this step's test as its check.\nRun only the suites you touch, with --keep-going. Never --all.\n",
  "title": "No full suite, ever: run_all_tests refuses --all and any run without --keep-going",
  "train": "tests-cheap",
- "updated_at": "2026-12-05T06:24:29Z",
+ "updated_at": "2026-12-05T06:25:21Z",
  "verdict": "Done: the test runner refuses every full run and any run without keep going, every test now runs past failures, the texts sessions read say so, and your rule is in the ledger with its test.",
  "work_branch": "main",
- "working_by": ""
+ "working_by": "owner"
 }
