@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T05:10:55Z",
+ "created_at": "2026-12-05T05:11:16Z",
  "rows": [
   {
    "at": 16,
@@ -501,8 +501,20 @@
     "A part's end_session never merges onto main: its work lands after its review"
    ],
    "train": "P-review-gate"
+  },
+  {
+   "at": 0,
+   "key": "27",
+   "name": "True reds",
+   "note": "Next: A red on main is filed only when main really fails: five false reds in one hour",
+   "post": "rm2-a-red-on-main-is-filed-only-when-main-re",
+   "state": "ready",
+   "steps": [
+    "A red on main is filed only when main really fails: five false reds in one hour"
+   ],
+   "train": "P-true-reds"
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-05T05:10:55Z"
+ "updated_at": "2026-12-05T05:11:16Z"
 }
