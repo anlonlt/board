@@ -252,7 +252,8 @@ class I6GoalOnThisRepo(unittest.TestCase):
         # (a false positive of the hook's first version landed as an unchecked O90 and turned the ledger suites red)
         self.assertIn("theme: full-suite", entry)
         self.assertTrue(sig._theme_checked({"cwd": ROOT, "session_id": "ts1"}, "full-suite"))
-        self.assertNotIn("theme: full-suite\nsource: session", ledger.replace(entry, ""), "no unchecked full-suite observation")
+        unchecked = [e[:12] for e in ledger.split("\n## ") if "theme: full-suite" in e and "enforced_by: open" in e]
+        self.assertEqual(unchecked, [], "no unchecked full-suite observation (O91, a real breach, is checked by this test)")
 
     def test_stress_I6_the_scanner_catches_each_old_spelling_and_the_runners_own_help_passes_it(self):
         # the texts printed to a session at run time, not only files: the runner's --help and the part's test command
