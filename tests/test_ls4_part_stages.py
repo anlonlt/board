@@ -12,7 +12,13 @@ import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
-import part_stages as ps  # noqa: E402
+try:
+    import part_stages as ps  # noqa: E402
+except ImportError:                                  # under breaks (revert): each test runs and fails, none is lost
+    class _Missing:
+        def __getattr__(self, name):
+            raise AssertionError("scripts/part_stages.py is missing: no stage map (%s)" % name)
+    ps = _Missing()
 
 POST = "ls4-map-a-part-s-session-stage-by-stage-whic"
 
