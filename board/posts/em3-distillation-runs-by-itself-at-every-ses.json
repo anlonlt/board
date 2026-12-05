@@ -19,8 +19,8 @@
  "bars": [
   "2 of 2 real repeats of the 2026-12-02 replay (stale board copy: 22 live entries; the port-8765 test-board leak: 2) routed to exactly one live step each (EM2), as a pending design whose check is still required, with no design command typed (asked: the task's [goal] case)",
   "1 piece on the owning step's post per routed theme (2 of 2), 0 second steps for one theme on a forced rerun",
-  "0 routing runs started by one non-repeat entry after a routing; 0 by two one-offs; 1 by five; 1 by one entry 24 h after the last routing",
-  "0 routings due on today's real ledger at its first clustering (every repeated theme has its check)",
+  "routing started by 0 of 1 non-repeat entry after a routing, 0 of 2 one-offs, 1 of 1 batch of five, 1 of 1 entry 24 h after the last routing",
+  "0 of 30 live entries of today's real ledger counted for routing at its first clustering (every repeated theme has its check)",
   "clustering cost: 0.07 s on the 145-entry ledger of 2026-12-02, no model call, no git, no test run",
   "14 of 14 EM3 tests pass (7 cases, each with a stress variant; I7 [outside] not covered)"
  ],
@@ -136,7 +136,7 @@
   "why": "the owner, 2026-12-05 (chat): \"Launch EM3.\" BD2 and RG2 are on main (IA1); their posts are not closed yet"
  },
  "not_checked": [
-  "the kit-route agent was not run by a live orchestrator here (a part launches no subagent for the orchestrator): its command, the routing with --apply, is what the tests run; its judging step (leave out a wrong owner) is prose in kit/claude/kit-route.md",
+  "the kit-route subagent's own live run in an orchestrator session: not seen here (a part cannot start the orchestrator's subagents); the command it calls is the one the tests run, and its judging step (leave out a wrong owner) is prose in its file",
   "the real-project run on anlonlt/harmonize (hooks, install and resume changed): pending, the orchestrator's",
   "the replay's board state at 2026-12-02 02:40 is rebuilt from today's posts (a step counts as done at completed_at, else a landing after its start, else its last update), not a snapshot of that minute",
   "the port-8765 leak is in no ledger at any commit (seen in a transcript): the replay logs it as the two fix entries a session would have"
@@ -182,7 +182,7 @@
  "task": "Priority P2, after EM1 (shares kit/ledger.py). Today distil/propose wait for the owner, `ledger design` waits for the orchestrator, and nothing runs in the background.\n\nGoal (extended): the owner never has to ask \"why isn't this enforced\". Three layers, each where it is cheapest and best informed (owner, 2026-12-02):\n1. Clustering, every session end (end_session / Stop hook, every role and platform, PLATFORM_RULES row): a script, no model call. It files each new entry under a theme and counts what is new since the last routing: new entries, new repeats (an entry matching an existing theme), owner rules without a check.\n2. Routing, an orchestrator subagent (like kit-cards; Sonnet, medium effort): runs at each Done and at hand-over, only when the counter says so: any repeat or new owner rule at once; else 5 or more new unrouted entries; else 24 h since the last run with at least one new entry. One or two plain one-offs never trigger it. It reads the ledger and the open steps and routes each theme, per D6, to the open step that owns that code (else proposes one step), with EM1's check required. It never enters the orchestrator's context: its report is one line.\n3. Writing the check: the owning part, which knows that code best.\nMechanical invariants need no owner confirmation; only taste or direction questions go to him (one question post). Never two steps for one theme.\n\n[goal] case: replay tonight's real ledger and transcripts: the stale-board-copy and leaked-port-8765 repeats each end on one owning step with a required check, with no orchestrator command; a session adding one non-repeat entry triggers no subagent run.\n",
  "title": "Distillation runs by itself: clustering at every session end, routing by a subagent when repeats appear",
  "train": "enforced-memory",
- "updated_at": "2026-12-05T03:23:58Z",
+ "updated_at": "2026-12-05T03:24:21Z",
  "verdict": "Done: each session end files new memory by theme with no model call; repeats and your unchecked rules go to one live owning step with a check required; on the real night of 2026-12-02 both repeats land on EM2 alone.",
  "work_branch": "main",
  "working_by": "owner"
