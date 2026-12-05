@@ -6,11 +6,17 @@
  "column": "info",
  "created_at": "2026-12-05T05:21:44Z",
  "from": "orchestrator",
+ "held": {
+  "at": "2026-12-05T05:46:59Z",
+  "by": "session_01AE1HGgUh8Sv1kgtfVmCydq",
+  "why": "Builds on RA1's landed-stamp fix: RA1 is complete and its land is running now; BT2 launches from main the moment it lands."
+ },
+ "held_prev_status": "planned",
  "kind": "bug",
  "part": "BT2",
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
- "status": "planned",
+ "status": "held: Builds on RA1's landed-stamp fix: RA1 is complete and its land is running now; BT2 launches from main the moment it land",
  "subtasks": [
   {
    "from": "task",
