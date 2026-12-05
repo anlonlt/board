@@ -13026,7 +13026,7 @@ COMMANDS = [
     ("Artifact and web", "update_board.py", "the Artifact's page to the kit's current page"),
     ("git copy", "kit.py init|sync|sync-db|mirror-sync|reads|receive|publish|diff|push", "the board's git copy (board-mirror): make it, fill it, compare it, send it (mirror-sync: after every step change, debounced; --final at a session's end)"),
     ("memory", "kit.py compact", "post every open awaits point (a question post) and open issue (an issue post, never doubled) on the board, then archive the awaits file, the states and issues the board now holds, and old lessons; on an Artifact board nothing leaves memory until each post's pinned write landed (`artifact post`); refused if the project's memory checker goes red (--dry-run lists the posts)"),
-    ("memory", "kit.py ledger show|observe|decide|distil|propose|field|broke|moves|open|confirm|check|init", "3-layer memory ledger: silent scoped observations -> mechanical invariants (hooks) -> owner-confirmed distilled principles"),
+    ("memory", "kit.py ledger show|observe|decide|distil|propose|field|broke|moves|open|confirm|check|init|cluster|route", "3-layer memory ledger: silent scoped observations -> mechanical invariants (hooks) -> owner-confirmed distilled principles; EM3: `cluster` files new entries by theme at every session end, `route [--due|--apply]` sends repeats and his unchecked rules to the live step that owns them (the kit-route agent runs it)"),
     ("setup", "kit.py welcome [--post]", "the welcome post: what the board does and what can run now"),
     ("setup", "install.py <project> [--update]", "install or update the kit in a project (every present runtime)"),
     ("setup", "kit_import.py / step0_scan.py", "a person's state from their chats / a project's step 0 profile"),
@@ -13873,6 +13873,29 @@ def alarm_lines():
     return d6(first), d6(then)
 
 
+def route_due_lines():
+    """EM3: the orchestrator's resume (each Done, a hand-over's first one): one line when the session-end counter asks a
+    routing, how this platform runs it (`memory_routing` row); [] when not due. A broken ledger is said."""
+    md = _resolve_memory_dir()
+    own = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    if os.environ.get("KIT_TEST") and os.path.abspath(md).startswith(own + os.sep):
+        return []                            # a test run never reads the real repo's ledger
+    try:
+        due = (_led_call("routing_counter", md) or {}).get("due") or ""
+    except Exception as e:  # noqa: BLE001
+        return ["- the memory routing counter could not be read: %s" % e]
+    if not due:
+        return []
+    how = _rule("memory_routing")
+    if how == "agent":
+        return ["- " + ROUTE_AGENT_LINE % due]
+    if how == "subagent":
+        return ["- ROUTE: %s. Route the memory now: invoke_subagent kit-route, \"route the memory\" (it runs `kit.py ledger "
+                "route --apply` and reports one line); never route it yourself." % due]
+    return ["- ROUTE: %s. Run `python3 -I .kit/kit.py ledger route --apply` (no subagent here): its one line is the "
+            "report." % due]
+
+
 def design_gate(cmd):
     """CL72: `kit.py launch` and `kit.py land` refuse while an item of resume's "First: what keeps coming back" has no
     `kit.py ledger design` entry: '' when none, else the refusal (each item, its ids, the command that records it)."""
@@ -14706,7 +14729,7 @@ def memory_route(apply=False, db_path=None, now=None, steps=None, force=False):
     plan = led.route_plan(mdir, route_steps(db_path) if steps is None else steps, now=now, root=ROOT, counter=c)
     if not apply:
         return plan
-    rec = led.mark_routed(mdir, plan)
+    rec = led.mark_routed(mdir, plan, at=(time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now)) if now else None))
     pieces, sends = [], []
     for d in plan["themes"]:
         if d["action"] != "route":
@@ -15635,6 +15658,9 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         first, then = alarm_lines()
         if first:                                     # M10: his rule said twice, a kind fixed three times: first
             out += ["## First: what keeps coming back (a check to plan, never another patch or memory line)"] + first + [""]
+        rdl = route_due_lines()
+        if rdl:                                       # EM3: the session-end counter asks a routing
+            out += ["## Memory: a routing is due (EM3)"] + rdl + [""]
         out.append(resume(m, db_path=db_path, alive=alive, cli=cli, session=session, now=now).rstrip("\n"))
         st, txt = web_env_state(posts, comments)
         if txt:                                       # CL39: several repos on the web

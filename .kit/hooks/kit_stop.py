@@ -137,6 +137,30 @@ def memory_sweep(root, data):
         "\n... %d more" % more if more > 0 else "")
 
 
+def memory_cluster(root, data):
+    """EM3 layer 1: at each stop, with no model call, the ledger's new entries are filed under their themes and counted
+    for the routing (`ledger.cluster`, its log in the memory's redo/_routing.jsonl, which rides with the session's own
+    commit). Silent; a broken clustering is said in one line, never blocks the stop."""
+    if os.environ.get("KIT_MEMORY_CLUSTER") == "0":
+        return ""
+    try:
+        led = None
+        for d in (os.path.join(root, ".kit"), os.path.join(root, "kit")):
+            if os.path.isfile(os.path.join(d, "ledger.py")):
+                import importlib.util
+                spec = importlib.util.spec_from_file_location("kit_ledger_cluster", os.path.join(d, "ledger.py"))
+                led = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(led)
+                break
+        md = memory_dir(data)
+        if led is None or not hasattr(led, "cluster") or not os.path.isfile(os.path.join(md, "ledger.md")):
+            return ""
+        led.cluster(md)
+    except Exception as e:                       # said, never hidden, and never blocks the stop
+        return "Memory clustering could not run: %s" % e
+    return ""
+
+
 def main():
     try:
         data = json.load(sys.stdin)
@@ -150,6 +174,8 @@ def main():
         return _allow(claude)
     root = project_dir(data)
     note = memory_sweep(root, data)
+    mc = memory_cluster(root, data)
+    note = (note + "\n" + mc).strip() if mc else note
     try:
         rc, _ = git(root, "rev-parse", "--is-inside-work-tree")
         if rc:

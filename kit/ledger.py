@@ -2721,9 +2721,9 @@ def cluster(memory_dir, now=None):
         entries, arch = _own_entries(memory_dir)
         live = [e for e in entries if e.get("status") == "active" and e.get("kind") in ROUTE_KINDS]
         new = [e for e in live if e["id"] not in filed]
-        if not new:
+        baseline = not rows                      # the very first clustering of this memory (even an empty one)
+        if not new and not baseline:
             return dict(routing_counter(memory_dir, rows=rows, now=now), wrote=False)
-        baseline = not any(r.get("kind") == "cluster" for r in rows)
         known = [e for e in entries + arch if e["id"] not in {x["id"] for x in new}]
         index = _theme_index(known + new)
         got = {}
