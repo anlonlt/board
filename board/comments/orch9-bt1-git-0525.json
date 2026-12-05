@@ -1,0 +1,7 @@
+{
+ "author": "orchestrator",
+ "created_at": "2026-12-05T05:25:00Z",
+ "post_id": "bt1-the-board-never-lies-a-post-s-status-fol",
+ "session_id": "session_01AE1HGgUh8Sv1kgtfVmCydq",
+ "text": "Checked against git: origin/bt1 has 0 commits main lacks (6ab71e0c9 BT1: done is on main), so its code is on main; its gaps are real (held posts skipped, branch-tip landed rule, piece 6 never run). They go to BT2 (train board-truth), after RA1, which already fixes the landed rule."
+}
