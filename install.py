@@ -191,6 +191,12 @@ RUNTIME_HOOK_DIRS = {"agy": ".agents/hooks/kit/", "claude": ".claude/hooks/kit/"
 # The kit just before CL28's kit_brief_guard.py: a hook added after it is new to any runtime that lacks it, even when
 # the target was last updated from a later kit (Harmonize's --update at 1b13be0 put it in .agents/hooks/kit/ only).
 HOOKS_BASELINE = "911718f"
+# The hooks kit/hooks/ held at HOOKS_BASELINE (`git ls-tree --name-only 911718f kit/hooks/`): a shallow kit clone (every
+# web session) lacks that commit, yet the baseline answer must not depend on the clone's depth.
+HOOKS_AT_BASELINE = frozenset({"kit_board_typing.py", "kit_cards_reminder.py", "kit_config.py", "kit_guard.py",
+                               "kit_notify.py", "kit_orchestrator_guard.py", "kit_pre_compact.py", "kit_say_it_once.py",
+                               "kit_session_start.py", "kit_stop.py", "kit_task_train.py", "kit_web_save.py",
+                               "test_hooks.py"})
 
 
 def _in_kit_at(commit, hook):
@@ -221,6 +227,9 @@ def new_since_install(hook, prev_kit, prev_date=None):
     if not prev_kit or prev_kit == "unknown":
         return False
     seen = [_in_kit_at(c, hook) for c in (prev_kit, HOOKS_BASELINE)]
+    if seen[0] is not None and seen[1] is None:
+        # the target's own kit commit is here, the baseline is not (a shallow clone): its recorded hook list answers
+        seen[1] = hook in HOOKS_AT_BASELINE
     if any(x is False for x in seen):
         return True
     if all(x is None for x in seen) and prev_date and hook in HOOKS_ADDED:
