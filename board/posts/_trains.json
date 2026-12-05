@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T05:11:49Z",
+ "created_at": "2026-12-05T05:12:38Z",
  "rows": [
   {
    "also": [],
@@ -500,6 +500,19 @@
    "parent": "",
    "part": "P-review-gate",
    "post": "rg1-a-part-s-end-session-never-merges-onto-m",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [
+    "RM2"
+   ],
+   "parent": "",
+   "part": "P-true-reds",
+   "post": "rm2-a-red-on-main-is-filed-only-when-main-re",
    "prompt": "",
    "session": "",
    "state": "idle",
@@ -2763,6 +2776,17 @@
   {
    "also": [],
    "children": [],
+   "parent": "P-true-reds",
+   "part": "RM2",
+   "post": "rm2-a-red-on-main-is-filed-only-when-main-re",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
    "parent": "P-map",
    "part": "q-map4-needs-the-french-repo-which-this-we",
    "post": "q-map4-needs-the-french-repo-which-this-we",
@@ -2773,5 +2797,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-05T05:11:49Z"
+ "updated_at": "2026-12-05T05:12:38Z"
 }
