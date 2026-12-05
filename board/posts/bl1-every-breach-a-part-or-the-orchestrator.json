@@ -15,6 +15,7 @@
   "kit/hooks/kit_stop.py",
   "scripts/kit.py",
   "tests/fixtures/bl1/bt1.json",
+  "tests/fixtures/bl1/facts.json",
   "tests/fixtures/bl1/o8.json",
   "tests/fixtures/bl1/o9.json",
   "tests/test_bl1_breaches.py"
@@ -111,7 +112,7 @@
    {
     "id": "I4",
     "manual": null,
-    "not_covered": "the owner had R19's stop deleted on 2026-12-05 after it trapped this session on a false match and only his typing could free it; a stop he never has to free is R19's, for the orchestrator to plan",
+    "not_covered": "the owner had R19's stop deleted on 2026-12-05 after it trapped this session on a false match and only his typing could free it; a stop he never has to free is BL2 (bl2-a-breaching-agent-is-stopped-at-once-and, planned after this step)",
     "outside": false,
     "text": "a session with breaches is logged, never stopped: no hook refuses its work, and the words \"Done. Check post\" in a file or a refused send are not a Done"
    },
@@ -152,7 +153,7 @@
    "AGENTS.md: read docs/DESIGN-PRINCIPLES.md before any UI change (none here: no board page change)",
    "AGENTS.md: never overwrite a non-empty _dashboard (this step writes no card)"
   ],
-  "updated_at": "2026-12-05T06:37:04Z"
+  "updated_at": "2026-12-05T06:40:47Z"
  },
  "intent_first_call": "2026-12-05T05:45:25Z",
  "kind": "bug",
@@ -170,7 +171,7 @@
  },
  "not_checked": [
   "agy transcripts (USER_INPUT / PLANNER_RESPONSE lines) are not read by the breach scan: Claude Code's .jsonl and list_events pages are",
-  "no stop: R19's \"stopped at once\" is not built. The first version held a breaching part until the orchestrator decided; it trapped BL1 itself on a false match (\"Done. Check post\" inside its own test file read as a Done), the orchestrator's decision could not reach it (it arrives as a notification, the hold read only prompts), and only the owner typing in its chat freed it. He had it deleted. A stop he never has to free needs the decision to reach the part some way the part cannot fake: R19's next step, for the orchestrator to plan.",
+  "no stop: R19's \"stopped at once\" is not built. The first version held a breaching part until the orchestrator decided; it trapped BL1 itself on a false match (\"Done. Check post\" inside its own test file read as a Done), the orchestrator's decision could not reach it (it arrives as a notification, the hold read only prompts), and only the owner typing in its chat freed it. He had it deleted. A stop he never has to free needs the decision to reach the part some way the part cannot fake: BL2 (bl2-a-breaching-agent-is-stopped-at-once-and), planned after this step.",
   "tests/test_ls4_part_stages.py fails its 2 live-resume tests (\"Settled Decisions\" orphan) on this branch's start commit too: not this change; tests/test_cl16_board_in_git.py's stress I5 failed on the live board's minute boundary (\"quiet 30 min\" in the resume), a clock flake, not this change",
   "the Stop hook's scan was run here on saved transcripts and in tests, not yet inside a live part's turn end: the real-project run on anlonlt/harmonize is the orchestrator's (done keeps it pending)"
  ],
@@ -222,7 +223,7 @@
  "task": "The owner, 2026-12-05 (chat): \"was all that logged? Are all part problems and ignorance of rules or outright disobeying being logged?\" No (orchestrator 8, comment orch8-logging-gap-0540 under _orchestrator): today the kit logs only what a command refuses; a rule broken without a refusal, a false claim, a skipped stage leaves no trace, and the ledger has no row dated 2026-12-05.\n\n1. At each Done (and when a session ends), the part's transcript is read against LS4's skip list and the rules it was given: each breach (intent late, a full suite rerun where one test would do, a claim with nothing written, a piece marked done that done said was open, the orchestrator's comments unread before Done, a raw board write after a refusal) is one ledger row with the part's own fault, the post, and the transcript line.\n2. The orchestrator's own breaches the same way (BT1 marked complete on a false \"already on the trunk\"; MAP4 relaunched though dropped).\n3. Every correction the owner types in any chat, whichever session he types in, reaches the ledger.\n4. Measured on BT1's real transcript of 2026-12-05 03:08-05:17: every breach orchestrator 8 listed is found. M17 (say-it-once blocks) is one kind of row: build on it.\n",
  "title": "Every breach a part or the orchestrator makes is logged from its transcript, and every owner correction reaches the ledger",
  "train": "enforced-memory",
- "updated_at": "2026-12-05T06:39:06Z",
+ "updated_at": "2026-12-05T06:40:48Z",
  "verdict": "Every breach is now logged from the session's own transcript as its own fault and every correction you type is a row; on today's real transcripts all 8 real breaches are found. The stop is deleted, as you ordered.",
  "work_branch": "main",
  "working_by": "owner"
