@@ -161,8 +161,9 @@
  },
  "intent_first_call": "2026-12-05T02:12:19Z",
  "kind": "feature",
- "landed": "51540b128ff2347ea8501b50bd037ea1e75ff7c2",
- "landed_at": "2026-12-05T02:09:17Z",
+ "landed": "d6f34eaa7796fde838aaba9bc70f6f742ad536c7",
+ "landed_at": "2026-12-05T06:13:41Z",
+ "landed_by": "kit: re-stamped at its own newest commit on the trunk (the stamp 51540b128 held none of its work)",
  "launched_at": "2026-12-05T02:08:07Z",
  "launched_out_of_order": {
   "at": "2026-12-05T02:08:07Z",
@@ -244,7 +245,7 @@
  "task": "The owner, 2026-12-05 (chat): \"resume might be giving a bit too much information, and the very fact that we've had to add hooks proves that. To what extent would it be possible to actually have turn-by-turn hooks instead of the whole list of things a part needs to do right from the start? ... Would it be possible to try and map out every part of a part's conversation to see in what sequence every hook should happen? Like, at what turn is that possible?\"\n\n## This step is the map, not the build\nDeliver, on this post, the sequence of a part's session as it really runs, stage by stage, and what each stage needs to be told and when:\n1. From real part transcripts (at least 5 recent parts: list_events of their sessions, the redo log, `kit.py usage audit`), the stages every part goes through in order: board read and train, intent (the question process), map, code, tests, done, push, report. Name where parts actually spend turns and where they go wrong.\n2. For each stage: what `kit.py resume --role part` prints today that it needs, what it prints that only a later stage needs, and which existing hook already fires there (list every hook in kit/hooks/ with its event and what it injects).\n3. Which Claude Code hook events can carry each stage's guidance: a part's session is mostly ONE user turn followed by many tool calls, so UserPromptSubmit fires once; PostToolUse (after a kit command ran) and Stop can inject the next stage. Say for each stage the trigger that is real (e.g. \"after `kit.py resume` exits 0: inject the intent stage\"), and what state file says which stage a session is in.\n4. A table: stage | trigger event and condition | what is injected (with its size in characters) | what leaves resume | which hook it replaces or merges with. Plus a diagram of the sequence.\n5. The measured gain: resume's size for a part today vs the first stage alone, from the real board.\n\nDo not change resume or the hooks in this step: the owner decides the build from the map. One question post at the end if a choice is his.\n",
  "title": "Map a part's session stage by stage: which guidance and hook fire at which point",
  "train": "lean-start",
- "updated_at": "2026-12-05T04:00:13Z",
+ "updated_at": "2026-12-05T06:13:41Z",
  "verdict": "A part's 8 stages each leave a proof on disk, so a hook can serve each stage's guidance after the previous proof and refuse later commands before it; 61 of 258 recorded skips have no gate today.",
  "work_branch": "main",
  "working_by": ""
