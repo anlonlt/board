@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T04:23:50Z",
+ "created_at": "2026-12-05T04:25:46Z",
  "rows": [
   {
    "also": [],
@@ -295,7 +295,7 @@
    "post": "cl66-two-orchestrators-each-keep-their-addres",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "running",
    "store": []
   },
   {
@@ -2658,9 +2658,10 @@
    "parent": "P-takeover",
    "part": "CL93",
    "post": "cl93-a-hand-over-moves-the-outgoing-orchestra",
-   "prompt": "",
-   "session": "session_01AE1HGjus3ZeGUP4AJ2T3xc",
-   "state": "idle",
+   "prompt": "docs/prompts/cl93-a-hand-over-moves-the-outgoing-orchestra.md",
+   "runner": "claude-web",
+   "session": "pending: create_session (board-cl93)",
+   "state": "running",
    "store": []
   },
   {
@@ -2885,5 +2886,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-05T04:23:50Z"
+ "updated_at": "2026-12-05T04:25:46Z"
 }
