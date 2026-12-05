@@ -234,6 +234,35 @@ class LiveBoard(unittest.TestCase):
             if sid and not sid.startswith("pending"):
                 self.assertIn("send_message to `%s`" % sid, out)
 
+    def test_stress_I6_the_live_board_replayed_from_another_device_or_a_week_old_record_moves_nothing(self):
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import kit as k
+        posts = self.posts()
+        o = posts.get("_orchestrator") or {}
+        old = str(o.get("session_id") or "")
+        for rec in ({"from": old, "device": "owners-laptop", "name": old, "at": k._now_z()},
+                    {"from": old, "device": "web", "name": old, "at": "2026-11-01T00:00:00Z"}):
+            posts["_orchestrator"] = dict(o, handover_from=rec)
+            writes = []
+            with as_session({"CLAUDE_CODE_REMOTE_SESSION_ID": "cse_replay"}), \
+                    mock.patch.object(k, "_owner_write", side_effect=lambda pid, f, **kw: writes.append(pid) or {"ok": True}):
+                out = "\n".join(k.inherit_lines(posts))
+            self.assertEqual(writes, [], rec)
+            self.assertNotIn("send_message to", out)
+        # the live board plus two finished copies of the outgoing orchestrator's steps: one with its review still owed
+        # (only the review moves), one reviewed (nothing moves)
+        posts["zz-owed"] = dict(POST, status="done", column="done", orchestrator=old, orchestrator_device="web",
+                                review_orchestrator=old, review_orchestrator_device="web", session_id="session_owed")
+        posts["zz-reviewed"] = dict(posts["zz-owed"], review="continue", session_id="session_rev")
+        posts["_orchestrator"] = dict(o, handover_from={"from": old, "device": "web", "name": old, "at": k._now_z()})
+        got = {}
+        with as_session({"CLAUDE_CODE_REMOTE_SESSION_ID": "cse_replay"}), \
+                mock.patch.object(k, "_owner_write", side_effect=lambda pid, f, **kw: got.update({pid: f}) or {"ok": True}):
+            k.inherit_lines(posts)
+        self.assertEqual(got["zz-owed"].get("review_orchestrator"), "session_replay")
+        self.assertNotIn("orchestrator", got["zz-owed"])
+        self.assertNotIn("zz-reviewed", got)
+
 
 if __name__ == "__main__":
     unittest.main()
