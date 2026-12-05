@@ -8746,7 +8746,20 @@ def done(pid, db_path=None, root=None):
         since = p.get("started_at") or p.get("launched_at")
         if not err and (any(c.get("goal") for c in _intent_cases(p.get("intent"))) or (
                 goal_case_required(root) and not _code_predates_intent_rule(root, since, GOAL_RULE))):
-            rc_g, res_g = goal_test(pid, root=root, p=dict(p, _id=pid), db_path=db_path)   # G1: his goal, on real data
+            # orchestrator 9, 2026-12-05: run on the part's branch, as the check is (it ran on main and picked
+            # another step's test_I7 for BG1 and BL1)
+            gref, br = None, _part_branch(p)
+            if br:
+                for r in ("origin/" + br, br):
+                    if _git(root, "rev-parse", "--verify", "-q", r + "^{commit}").returncode == 0:
+                        if _git(root, "merge-base", "--is-ancestor", r, "HEAD").returncode != 0:
+                            gref = r
+                        break
+            if gref:
+                with throwaway_copy(root, ref=gref) as gwork:
+                    rc_g, res_g = goal_test(pid, root=gwork, p=dict(p, _id=pid), db_path=db_path)
+            else:
+                rc_g, res_g = goal_test(pid, root=root, p=dict(p, _id=pid), db_path=db_path)   # G1: his goal, on real data
             if rc_g:
                 err.append("goal: %s" % goal_test_text(pid, res_g).replace("\n", " ")[:900])
             else:
