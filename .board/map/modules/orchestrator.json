@@ -58,7 +58,11 @@
     "scripts/kit.py::resume_check",
     "scripts/kit.py::red_age",
     "scripts/run_all_tests.py::full_history",
-    "test:tests/test_ra1_resume_accuracy.py"
+    "test:tests/test_ra1_resume_accuracy.py",
+    "scripts/kit.py::integrated_commit",
+    "scripts/kit.py::landed_stamp_true",
+    "scripts/kit.py::own_landed",
+    "scripts/kit.py::unstamp_landed"
    ],
    "by": "map6-the-map-is-one-whole-made-of-domain-modu"
   },
