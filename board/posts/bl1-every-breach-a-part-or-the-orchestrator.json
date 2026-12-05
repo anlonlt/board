@@ -4,6 +4,12 @@
  ],
  "body": "Reading M17, CL89/RF1, LS4 and the ledger to design transcript breach logging",
  "branch": "bl1",
+ "checkpoint": {
+  "at": "2026-12-05T05:51:22Z",
+  "branch": "bl1",
+  "pushed": true,
+  "sha": "2c928c99a"
+ },
  "column": "info",
  "created_at": "2026-12-05T05:23:51Z",
  "differs": "EM2: EM2 turned the ledger's backlog into checks; BL1 fills the ledger in the first place, from each part's and the orchestrator's transcript at Done (breaches no command refused), and stops a breaching agent at once (extends CL89 and RF1's redo log).",
@@ -13,7 +19,7 @@
   "bytes": 16084
  },
  "from": "orchestrator",
- "heartbeat": "2026-12-05T05:35:46Z",
+ "heartbeat": "2026-12-05T05:51:22Z",
  "intent": {
   "at": "2026-12-05T05:45:25Z",
   "cases": [
@@ -65,11 +71,11 @@
     "manual": null,
     "not_covered": null,
     "outside": false,
-    "text": "on BT1's real transcript of 2026-12-05 03:08-05:17 and the orchestrators' (8 and 9), all 8 of 8 breaches orchestrator 8 listed that hold against git and the board are found (BT1: intent 3.6 min in, the suite reruns, the PL1 reruns, the \"closes 15 steps\" claim, piece 6, the raw batch; orchestrators: BT1 completed with its real run owed, MAP4 launched though dropped), the 1 that does not hold (comments before Done) writes no row, and all 6 of 6 owner corrections typed in BT1's chat are rows"
+    "text": "on BT1's real transcript of 2026-12-05 03:08-05:17 and the orchestrators' (8 and 9), all 8 of 8 breaches orchestrator 8 listed that hold against git and the board are found (BT1: intent 3.6 min in, the suite reruns, the PL1 reruns, the \"closes 15 steps\" claim, piece 6, the raw batch; orchestrators: BT1 completed with its real run owed, MAP4 launched though dropped), the 1 that does not hold (comments before Done) writes no row, and all 9 of 9 messages the owner typed in BT1's chat are rows, each with every sentence that says something (not only the first: \"Did you not see orchestrator 9's comments?\" and \"No loops allowed\" are second sentences)"
    }
   ],
   "found": [
-   "the owner-signal hook drops every correction whose theme already names a check (`_theme_checked(\"part-error\")` is true through O86): that is why the ledger has no row dated 2026-12-05; 6 of BT1's 7 owner messages match CORRECTION and were thrown away there, and 4 of today's orchestrator-chat messages (\"was all that logged?\", \"There is a part that established accountability and punishment\", \"I did specifically ask for punishment\", \"No loops allowed\") do not match CORRECTION at all",
+   "the owner-signal hook drops every correction whose theme already names a check (`_theme_checked(\"part-error\")` is true through O86): that is why the ledger has no row dated 2026-12-05; all 9 of the 9 messages the owner typed in BT1's chat match CORRECTION and were thrown away there, and 4 of today's orchestrator-chat messages (\"was all that logged?\", \"There is a part that established accountability and punishment\", \"I did specifically ask for punishment\", \"No loops allowed\") do not match CORRECTION at all",
    "2 of the breaches orchestrator 8 listed do not hold against the facts: BT1 had no orchestrator comment before its Done (Done 04:18:41; the 3 comments under its post are orchestrator 9's, written after the 04:27 hand-over), and \"already on the trunk\" was true (ab246cd06 is on main's first-parent line at 04:18:31, pushed by BT1's end_session); what does hold is that orchestrator 8 completed BT1 with its real-project run owed (proof.needs_real true, real_project empty). A row on a false fact would punish the wrong agent, so the scan checks each against git and the board.",
    "MAP4 was relaunched at 05:10 by orchestrator 9 (session ..GgUh8S), not 8; its post said \"Dropped: replaced by MAP6\" since 12-04, and `kit.py launch` refuses nothing for a dropped post: a refusal in code, not only a log row.",
    "M17 (the say-it-once block as a redo row) is only on branch m17, not on the trunk: BL1 builds the same row shape (redone, fault its own, kind, session, role) and does not copy m17's branch (CL78); its rows join BL1's once it lands.",
@@ -82,7 +88,7 @@
    "AGENTS.md: read docs/DESIGN-PRINCIPLES.md before any UI change (none here: no board page change)",
    "AGENTS.md: never overwrite a non-empty _dashboard (this step writes no card)"
   ],
-  "updated_at": "2026-12-05T05:45:25Z"
+  "updated_at": "2026-12-05T05:45:47Z"
  },
  "intent_first_call": "2026-12-05T05:45:25Z",
  "kind": "bug",
@@ -138,7 +144,7 @@
  "task": "The owner, 2026-12-05 (chat): \"was all that logged? Are all part problems and ignorance of rules or outright disobeying being logged?\" No (orchestrator 8, comment orch8-logging-gap-0540 under _orchestrator): today the kit logs only what a command refuses; a rule broken without a refusal, a false claim, a skipped stage leaves no trace, and the ledger has no row dated 2026-12-05.\n\n1. At each Done (and when a session ends), the part's transcript is read against LS4's skip list and the rules it was given: each breach (intent late, a full suite rerun where one test would do, a claim with nothing written, a piece marked done that done said was open, the orchestrator's comments unread before Done, a raw board write after a refusal) is one ledger row with the part's own fault, the post, and the transcript line.\n2. The orchestrator's own breaches the same way (BT1 marked complete on a false \"already on the trunk\"; MAP4 relaunched though dropped).\n3. Every correction the owner types in any chat, whichever session he types in, reaches the ledger.\n4. Measured on BT1's real transcript of 2026-12-05 03:08-05:17: every breach orchestrator 8 listed is found. M17 (say-it-once blocks) is one kind of row: build on it.\n",
  "title": "Every breach a part or the orchestrator makes is logged from its transcript, and every owner correction reaches the ledger",
  "train": "enforced-memory",
- "updated_at": "2026-12-05T05:45:25Z",
+ "updated_at": "2026-12-05T05:51:22Z",
  "work_branch": "main",
  "working_by": "owner"
 }
