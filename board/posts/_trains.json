@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T04:26:16Z",
+ "created_at": "2026-12-05T04:26:17Z",
  "rows": [
   {
    "also": [],
@@ -118,12 +118,7 @@
     "RED-RESUME-ATTACHED-BOAR-2",
     "RED-LR1-LEAN-RESUME-3",
     "q-resume-s-size-bar-keep-20-000-or-use-the",
-    "FB1",
-    "RED-CL54-PROMPT-FROM-POS-2",
-    "RED-LG2-LOOP-BOARD-URL",
-    "RED-IA1-INTEGRATED-2",
-    "RED-INSTALL-PRESENT-RUNT-2",
-    "RED-LS4-PART-STAGES"
+    "FB1"
    ],
    "parent": "",
    "part": "P-green-main",
@@ -394,8 +389,7 @@
    "also": [],
    "children": [
     "IA1",
-    "BT1",
-    "IA2"
+    "BT1"
    ],
    "parent": "",
    "part": "P-integrate",
@@ -518,7 +512,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D0",
-   "post": "demo-done",
+   "post": "demo-done-4",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -526,15 +520,13 @@
   },
   {
    "also": [],
-   "children": [
-    "R2"
-   ],
-   "parent": "P-runners",
+   "children": [],
+   "parent": "P-release",
    "part": "R1",
-   "post": "r1-antigravity-on-the-web-how-far-it-runs-t",
+   "post": "demo-done-3",
    "prompt": "",
-   "session": "6319c198-c54b-4220-bce1-3cde2b58cf98",
-   "state": "held",
+   "session": "",
+   "state": "done",
    "store": []
   },
   {
@@ -575,7 +567,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D2",
-   "post": "demo-info-2",
+   "post": "demo-todo-3",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -595,36 +587,34 @@
   {
    "also": [],
    "children": [],
-   "parent": "P-runners",
+   "parent": "R1",
    "part": "R2",
-   "post": "r2-gemini-tasks-how-far-it-runs-the-board-k",
+   "post": "demo-q-2",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "done",
    "store": []
   },
   {
    "also": [],
    "children": [],
-   "parent": "P-runners",
+   "parent": "R1",
    "part": "R2",
-   "post": "r2-gemini-tasks-how-far-it-runs-the-board-k",
+   "post": "demo-todo-2",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "done",
    "store": []
   },
   {
    "also": [],
-   "children": [
-    "R2"
-   ],
-   "parent": "P-runners",
+   "children": [],
+   "parent": "P-release",
    "part": "R1",
-   "post": "r1-antigravity-on-the-web-how-far-it-runs-t",
+   "post": "demo-info-1",
    "prompt": "",
-   "session": "6319c198-c54b-4220-bce1-3cde2b58cf98",
-   "state": "held",
+   "session": "",
+   "state": "done",
    "store": []
   },
   {
@@ -632,7 +622,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D1",
-   "post": "demo-todo",
+   "post": "demo-question",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -1660,7 +1650,7 @@
    "post": "cl69-a-real-project-run-is-done-where-harmoni",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   },
   {
@@ -1758,10 +1748,10 @@
    "children": [],
    "parent": "P-runners",
    "part": "R9",
-   "post": "r9-a-test-run-too-long-for-this-computer-ru",
+   "post": "r9-a-new-step-is-compared-with-every-open-a",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   },
   {
@@ -2787,31 +2777,9 @@
   {
    "also": [],
    "children": [],
-   "parent": "P-integrate",
-   "part": "IA2",
-   "post": "ia2-close-the-posts-of-the-steps-ia1-put-on",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
    "parent": "P-green-main",
    "part": "FB1",
    "post": "fb1-a-bug-goes-to-the-step-that-caused-it-or",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-green-main",
-   "part": "RED-INSTALL-PRESENT-RUNT-2",
-   "post": "red-install-red-on-main-tests-test-install-present-r-2",
    "prompt": "",
    "session": "",
    "state": "idle",
@@ -2838,52 +2806,8 @@
    "session": "",
    "state": "idle",
    "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-green-main",
-   "part": "RED-IA1-INTEGRATED-2",
-   "post": "red-ia1-inte-red-on-main-tests-test-ia1-integrated-py-2",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-green-main",
-   "part": "RED-LG2-LOOP-BOARD-URL",
-   "post": "red-lg2-loop-red-on-main-tests-test-lg2-loop-board-ur",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-green-main",
-   "part": "RED-LS4-PART-STAGES",
-   "post": "red-ls4-part-red-on-main-tests-test-ls4-part-stages-p",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-green-main",
-   "part": "RED-CL54-PROMPT-FROM-POS-2",
-   "post": "red-cl54-pro-red-on-main-tests-test-cl54-prompt-from-2",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
-   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-05T04:26:16Z"
+ "updated_at": "2026-12-05T04:26:17Z"
 }
