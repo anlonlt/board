@@ -300,6 +300,9 @@ Each PR lists: **Goal**, **Files**, **Steps**, **Tests** (runner words; add the 
   2. Clear the stale Nov 27–30 "unreached" rows (`CL80`, `CL82`, `CL85`, `M12`, `M13`, `MAP1`). Close the finished loop
      ghosts (`CU1`, `SW2`). Close the answered question `q-two-autonomy-settings-do-nothing-wire-th`. Archive `demo-info-1`.
   3. Freeze the meta trains: no new `EM`/`BL`/`LS`/`SW`/`RED`/`MS` steps. Hold open steps on them with `kit.py hold`.
+  4. Apply Appendix F to the open steps. **Superseded** steps are closed with the note "superseded by CLEANUP-PLAN
+     <section>". **Built in** steps are held with "built into <PR>", and that PR closes them when it lands. The
+     **owner questions** that the plan answers are closed with the answer and a link to the section.
 - **Accept:** the owner has seen the list before step 2; `resume` shows no RED or unreached row that git contradicts.
 
 #### P0.3 Stop the bleeding (baton) — `change:`
@@ -941,3 +944,77 @@ lists the test files it had to edit for this, and nothing else.
   11639, 11652, 12832, 17637.
 - **Outside `kit.py`:** `kit_artifact_sync.py` (`assets` `:622`, `boards` `:221-223`), `kit_board_typing.py:32`, and
   the agent prompts in § 2 item 9.
+
+## Appendix F: open board steps (board-mirror, 2026-12-05) and what the cleanup does with each
+
+**Built in:** the step's goal becomes part of a cleanup PR's design and acceptance checks, and that PR closes the post.
+
+| Post | Its goal | Built into |
+|---|---|---|
+| `bt2` BT1's gaps (held steps follow facts, only own commits land a step) | one landed fact | P1.3b (`state.landed`, `post_fact`) |
+| `cl70` a merged step shows landed (the reviewed commit on main counts) | same | P1.3b |
+| `bt3` many changed posts go to the page as one batch | batched board writes | P1.4 (`board_store.batch`, used by `follow_facts`) |
+| `dw1` every printed Artifact write has its db_write fallback | one write path | P1.4 (`ArtifactPlan` emits both forms) |
+| `ow1` a part writes only its own post (CL59) | write scope | P1.4 + P2.1: a part session's `scope()` is narrowed to its own post and its comments |
+| `q-of1` OF1's orchestrator writes | same | P1.4 (orchestrator writes go through `board_store`) |
+| `r1` Antigravity on the web: profile | a platform | P1.2: a capability row `agy_web` (only values, no code) |
+| `r2` Gemini tasks: profile | a platform | P1.2: a capability row, once measured |
+| `cl74` a part starts its own review at Done; a redirect goes back to it | review flow | P1.5 (`review.start` from `done`, the redirect goes to the part's session) |
+| `cl75` review only what a test cannot judge | review rule | P1.5 `needs_review`: milestone, or the audit marks a manual case, or the step touches a module another pillar owns |
+| `rv1` a step's intent decides its review | same | P1.5 (read from the audit instead of the intent) |
+| `cl65` a re-review's commit is the one `land` checks | review record | P1.5 `review.record(commit)` + P3.1 `land` |
+| `cl46` end_session says why a push failed | never hide an error (R8) | P2.3 (`save_on_stop` prints git's reason) |
+| `bl1` every breach logged from the transcript | failures recorded | P2.4 (`observe`) + P4.1 flow step 1 |
+| `bg1` the orchestrator never blocks (land/done/tests in the background) | non-blocking orchestrator | P3.1: `kit.py land --bg` / `done --bg` are explicit flags; the result arrives in the next brief (`resume`), never through a task checkbox |
+| `rg1` a part's end_session never merges onto main | review gate | P3.1: `end_session.py` for a part pushes its branch only; `land` is the one way onto main |
+| `cl63` a takeover sets the step's runner (`launch --take`) | runner record | P3.1 |
+| `r8` queue and launch enforce cross-step prerequisites | queue truth | P3.1 (`blocked_by` read by `state.queue_rank`) |
+| `ls3` a takeover reads only what changed since the last hand-over | short start | P3.2 (`resume.brief` delta since `handover-from.json`) |
+| `cl66` two orchestrators keep their own address | sessions | P3.4 (`sessions.py`) |
+| `qu2` shared registries can never conflict | no hand-kept registries | P3.3 (carte generated) + B-lints + the append-merge driver |
+| `cl86` tests from partial fixes and suites over 10 min are deleted | lean tests | P4.2 + § 5.3 |
+| `m12` the owner's design decisions are never silently undone | decisions kept | P0.3 `test_rules_kept` + P4.1 (`D*` always shown) + `decisions.md` lints |
+| `m18` the ledger's repeated fixes become valves in the code | memory → checks | P4.1 flow steps 3–4 |
+| `fb1` a bug goes to the step that caused it, or the open bug step on its module | fixes attach | P4.1 flow step 3 + P5.2 (`repairs` on the owning pillar/module) |
+| `m2` install draws the first map | first architecture view | P5.1 (step 0 survey) + P3.3 (`carte` at install) |
+| `r9` a new step is compared with open steps by what it is about | overlap by meaning | P5.4 (pillar + modules) + P3.1 (module overlap) |
+| `failures-2026-12-05` every failure of the day | evidence | an input to P0.1's baseline and P4.1's seed run |
+| `ia2` close the posts IA1 put on main | hygiene | P0.2 |
+
+**Superseded:** the plan removes the mechanism the step was fixing, so the step is closed.
+
+| Post | Why it is closed |
+|---|---|
+| `rm2` a red is filed only when main really fails | P0.3/P3.1 stop filing RED posts at all |
+| `cl84` resume's agy lines match the tests | P3.2 rewrites resume; P1.2 removes mixed platform text |
+| `gt1` goal-test finds a case's tests | `goal_test` is retired (Appendix B) |
+| `m17` a session ignoring say-it-once is logged | the "·" retry is dropped (P2.1) |
+| `bl2` a breaching agent is stopped, freed only by the orchestrator | lockouts are removed (P2.4); the loop breaker stops the session cleanly |
+| `map2v`, `map3`, `map4`, `q-map4` | the map is retired for the generated carte (P3.3); map3's "traps" idea goes to P5.1's survey |
+| `rd-relaunch-redo-twice…` | its cause (a part's session ended before `done`) is handled by P2.3 checkpointing |
+| all 22 `Red on main: …` posts | P0.2 step 1 rechecks each; false reds closed, a true red becomes one ordinary fix part |
+
+**Owner questions:** the ones the plan answers are closed with that answer; the others stay open.
+
+| Question | Status |
+|---|---|
+| `q-ls4` how should a stage be enforced | answered: D3 |
+| `q-resume-s-size-bar` 20,000 or 30,000 | answered: P3.2 (≤ 3,000 bytes, no folding) |
+| `q-bl1` BL1 stopped itself on a false alarm | answered: lockouts removed (P2.4); free it now in P0.2 |
+| `q-two-autonomy-settings…` | answered by the owner already; closed in P0.2 |
+| `q-fb1-and-st1…` | FB1 is built in (above); ST1 is still open |
+| `q-st1` where should fresh-session trials run | **still open**: proposed to run on Antigravity locally, after P2.6 |
+| `q-cl77` attach Harmonize for its real-project check | **still open**: done by Antigravity locally in P4.3 |
+| `q-nl1` may the kit open and merge a PR on GitHub for each land | **still open**: if yes, it is a `land` option in P3.1 |
+
+**Kept as features after the cleanup** (not structural; they wait for P4.4):
+
+| Post | Note |
+|---|---|
+| `em4` a question's default is the owner's predicted choice | needs the ledger flow (P4.1) first |
+| `r3` the kit suggests where a step runs | needs capabilities (P1.2) + `device.py` |
+| `r9-a-test-run-too-long…` run a long test on Claude Code web | needs capabilities + `board_store` |
+| `cl68` Harmonize in every web session from the start | an environment setting, not kit code |
+| `cl69` a real-project run is done where Harmonize already is | `check_real_project` is kept by capability (Appendix B #13) |
+| `r1-…-mac` macOS install guide for Antigravity Desktop | documentation |
+
