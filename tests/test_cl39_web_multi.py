@@ -90,17 +90,17 @@ class InstallMultiRepo(unittest.TestCase):
     def test_user_hooks_33_idempotent_user_lines_kept(self):
         r = self.uh("install")
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertIn("42 hooks", r.stdout)   # RG2: + kit_brief_guard.py UserPromptSubmit; LG1: + kit_loop.py PreToolUse, PostToolUse, PostToolUseFailure; M16: kit_owner_signal.py on UserPromptSubmit and PostToolUse; BW1: PostToolUseFailure
+        self.assertIn("43 hooks", r.stdout)   # IG1: + kit_intent_gate.py PreToolUse; RG2: + kit_brief_guard.py UserPromptSubmit; LG1: + kit_loop.py PreToolUse, PostToolUse, PostToolUseFailure; M16: kit_owner_signal.py on UserPromptSubmit and PostToolUse; BW1: PostToolUseFailure
         first = self.user.read_bytes()
         s = json.loads(first)
-        self.assertEqual(n_hooks(s), 42 + 1)
+        self.assertEqual(n_hooks(s), 43 + 1)   # IG1: + kit_intent_gate.py
         self.assertEqual(s["model"], "opus")
         self.assertIn("echo mine", json.dumps(s))
         r = self.uh("install")
         self.assertIn("0 changed", r.stdout)
         self.assertEqual(self.user.read_bytes(), first)
         r = self.uh("remove")
-        self.assertIn("42 lines", r.stdout)
+        self.assertIn("43 lines", r.stdout)
         s = json.loads(self.user.read_text())
         self.assertEqual(n_hooks(s), 1)
 

@@ -31,6 +31,10 @@ TABLE = [
     ("PreToolUse", "kit_memory_jit.py", {"web": "Edit|Write|MultiEdit", "cli": "Edit|Write|MultiEdit",
                                          "agy": "edit_file|write_file"}, PLAIN, 25),
     ("PreToolUse", "kit_say_it_once.py", {"web": SEND, "cli": SEND, "agy": "send_message"}, GUARD, 25),
+    # IG1: a part's first code edit (Edit/Write/NotebookEdit, a file-writing Bash) is refused until its intent is on its post
+    ("PreToolUse", "kit_intent_gate.py", {"web": "Edit|Write|MultiEdit|NotebookEdit|Bash",
+                                          "cli": "Edit|Write|MultiEdit|NotebookEdit|Bash",
+                                          "agy": "edit_file|write_file|run_command"}, GUARD, 25),
     # M11: "cli" too: a repo installed for a computer (this kit's own) also works its Artifact board on the web, and its
     # sessions' ArtifactData calls never reached the guard
     # CL72: Bash too (a raw `board_cli.py get|list|query posts` on an Artifact board)
