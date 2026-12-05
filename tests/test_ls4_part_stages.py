@@ -119,6 +119,35 @@ class Stage(unittest.TestCase):
         self.assertEqual(ps.stage_of(self.root, "s", post), "S3")         # done_at never skips the intent
 
 
+class Gate(unittest.TestCase):
+    """I7 (asked orch8-ls4-scope-0215): "ensure that no part ever skips a step of its process"."""
+
+    def test_I7_each_skip_seen_in_real_parts_is_refused_with_the_missing_proof(self):
+        # IA1, LG3: intent before the train and the map were read
+        self.assertIn("train and map", ps.gate("S2", "python3 -I .kit/kit.py intent p"))
+        # code before the intent
+        self.assertIn("intent", ps.gate("S3", "git commit -m wip"))
+        self.assertIsNotNone(ps.gate("S3", "Edit"))
+        # done before a commit; the Done message and end_session before done OK
+        self.assertIn("commit", ps.gate("S4", "python3 -I .kit/kit.py done p"))
+        self.assertIn("done said OK", ps.gate("S5", "python3 -I .kit/end_session.py"))
+        self.assertIsNotNone(ps.gate("S5", "send_message Done. Check post p."))
+        # in order, nothing is refused
+        for cur, cmd in [("S1", "kit.py form p"), ("S2", "kit.py train t"), ("S3", "kit.py intent p"),
+                         ("S4", "git commit -m x"), ("S5", "kit.py done p"), ("S6", "end_session.py")]:
+            self.assertIsNone(ps.gate(cur, cmd), (cur, cmd))
+
+    def test_stress_I7_a_jump_over_several_stages_names_every_missing_proof_and_reads_stay_free(self):
+        r = ps.gate("S1", "python3 -I .kit/end_session.py")
+        for s in ("S1", "S2", "S3", "S4", "S5"):
+            self.assertIn(ps.PROOF[s], r)
+        # reading code, running tests, the board's own reads and the map check's sibling `map <domain>` reads
+        for cmd in ("cat scripts/kit.py", "python3 scripts/run_all_tests.py", "git log --oneline", "Read"):
+            self.assertIsNone(ps.gate("S0", cmd), cmd)
+        self.assertEqual(ps.stage_of_command("kit.py map --check part-lifecycle"), "S5")
+        self.assertEqual(ps.stage_of_command("kit.py map part-lifecycle"), "S2")
+
+
 class Slice(unittest.TestCase):
     def test_I3_every_section_and_how_item_belongs_to_one_stage(self):
         sl = ps.slice_resume(SAMPLE)

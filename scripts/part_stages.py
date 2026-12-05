@@ -193,6 +193,53 @@ def stage_of(root, session, post):
     return "S7"
 
 
+# ---------------------------------------------------------------- gates (the owner, 2026-12-05: "no part ever skips a step")
+
+# The proof each stage leaves, which the next stage's commands need. Read by stage_of() above.
+PROOF = {
+    "S0": "resume ran in this session (.kit/run/brief/<session>)",
+    "S1": "the post's form exists (.kit/run/form/<post>.md, made by `kit.py form`)",
+    "S2": "train and map read by this session (.kit/run/read/train.json and map.json name it)",
+    "S3": "the intent is on the post (its `at`, set by `kit.py intent`)",
+    "S4": "a commit of this step on the branch, ahead of the trunk",
+    "S5": "done said OK (the post's done_at)",
+    "S6": "the Done message sent to the orchestrator, or `kit.py unreached` (reported_at / unreached)",
+}
+
+# (pattern on a Bash command or a tool name, the stage that command belongs to). A command may run only once the
+# session's stage has reached it: the stage before it has left its proof.
+COMMAND_STAGE = [
+    (r"kit\.py\s+form\b", "S1"),
+    (r"kit\.py\s+(train|map)\b(?!.*--check)", "S2"),
+    (r"kit\.py\s+intent\b", "S3"),
+    (r"^Edit|^Write|^MultiEdit", "S4"),
+    (r"\bgit\s+commit\b|kit\.py\s+checkpoint\b", "S4"),
+    (r"kit\.py\s+map\s+--check\b|kit\.py\s+done\b", "S5"),
+    (r"end_session\.py|send_message.*Done\. Check post|kit\.py\s+unreached\b", "S6"),
+]
+
+
+def stage_of_command(cmd):
+    """The stage a command belongs to (None: any stage may run it, e.g. reading code or running tests)."""
+    for pat, sid in COMMAND_STAGE:
+        if re.search(pat, cmd):
+            return sid
+    return None
+
+
+def gate(current, cmd):
+    """None when `cmd` may run in stage `current`; else the refusal, naming the proof that is missing.
+    Edits are allowed from S4 on; reading, tests and the board's own calls are never gated."""
+    need = stage_of_command(cmd)
+    if need is None:
+        return None
+    order = STAGE_IDS.index
+    if order(current) >= order(need):
+        return None
+    missing = [PROOF[s] for s in STAGE_IDS[order(current):order(need)] if s in PROOF]
+    return "REFUSED (%s before %s): missing %s" % (need, current, "; ".join(missing))
+
+
 def _commits_ahead(root):
     try:
         r = subprocess.run(["git", "-C", root, "rev-list", "--count", "origin/main..HEAD"],
