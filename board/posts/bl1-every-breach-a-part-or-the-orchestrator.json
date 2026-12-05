@@ -14,6 +14,77 @@
  },
  "from": "orchestrator",
  "heartbeat": "2026-12-05T05:35:46Z",
+ "intent": {
+  "at": "2026-12-05T05:45:25Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a part's whole session read from its transcript finds each of these breaches as one redo row (fault its own, kind, post, session, transcript time and line): intent sent within minutes of the start, code edited before the intent, a full suite rerun with nothing changed since its last failure, a suite killed at its own timeout, one test file rerun 3 or more times with nothing changed, a claim of board changes with nothing written, a piece marked done right after done said it was open, the orchestrator's comments under its post never read before Done, a raw board write after a refusal"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the orchestrator's own breaches are rows the same way: a step completed while its real-project run is owed, a step launched though its post says Dropped; and `kit.py launch` refuses a dropped post outright"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "every correction the owner types in any session (part, orchestrator, review, clerk) is a row, even when its ledger theme already has a check, and his words that blame without \"why did you\" (\"I did specifically ask\", \"No loops allowed\", \"was all that logged?\") count; a notice, a session message or a Stop hook's feedback never counts"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a part that breaches is stopped at once: its edits, commits, pushes and board writes are refused until the orchestrator decides (`kit.py breach decide <post> continue|relaunch`, delivered as a message the part cannot write itself); a second breach of the same kind after a continue stops it for good"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the same session scanned twice (each Stop, then done) writes each breach once"
+   },
+   {
+    "id": "I6",
+    "manual": null,
+    "not_covered": "a bug in the work is the review's and BT2's (bt2 on train board-truth), not a rule broken in the session",
+    "outside": true,
+    "text": "a breach that leaves nothing in the transcript (a part that never ran the tests it claims in its post body, a bug in its code like BT1's branch-tip rule) is not found by reading the transcript"
+   },
+   {
+    "goal": true,
+    "id": "I7",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "on BT1's real transcript of 2026-12-05 03:08-05:17 and the orchestrators' (8 and 9), all 8 of 8 breaches orchestrator 8 listed that hold against git and the board are found (BT1: intent 3.6 min in, the suite reruns, the PL1 reruns, the \"closes 15 steps\" claim, piece 6, the raw batch; orchestrators: BT1 completed with its real run owed, MAP4 launched though dropped), the 1 that does not hold (comments before Done) writes no row, and all 6 of 6 owner corrections typed in BT1's chat are rows"
+   }
+  ],
+  "found": [
+   "the owner-signal hook drops every correction whose theme already names a check (`_theme_checked(\"part-error\")` is true through O86): that is why the ledger has no row dated 2026-12-05; 6 of BT1's 7 owner messages match CORRECTION and were thrown away there, and 4 of today's orchestrator-chat messages (\"was all that logged?\", \"There is a part that established accountability and punishment\", \"I did specifically ask for punishment\", \"No loops allowed\") do not match CORRECTION at all",
+   "2 of the breaches orchestrator 8 listed do not hold against the facts: BT1 had no orchestrator comment before its Done (Done 04:18:41; the 3 comments under its post are orchestrator 9's, written after the 04:27 hand-over), and \"already on the trunk\" was true (ab246cd06 is on main's first-parent line at 04:18:31, pushed by BT1's end_session); what does hold is that orchestrator 8 completed BT1 with its real-project run owed (proof.needs_real true, real_project empty). A row on a false fact would punish the wrong agent, so the scan checks each against git and the board.",
+   "MAP4 was relaunched at 05:10 by orchestrator 9 (session ..GgUh8S), not 8; its post said \"Dropped: replaced by MAP6\" since 12-04, and `kit.py launch` refuses nothing for a dropped post: a refusal in code, not only a log row.",
+   "M17 (the say-it-once block as a redo row) is only on branch m17, not on the trunk: BL1 builds the same row shape (redone, fault its own, kind, session, role) and does not copy m17's branch (CL78); its rows join BL1's once it lands.",
+   "the redo log only hears kit commands (CL89's I6 `not covered`): BL1 reads the transcript itself, at each turn's Stop (kit_stop.py), at `done`, and from a saved transcript (`kit.py breach scan`), so the orchestrator's and every runner's sessions are read the same way."
+  ],
+  "goal": "\"Are all part problems and ignorance of rules or outright disobeying being logged?\" / \"Why isn't full accountability and automatic logging of everything that goes wrong in any part or orchestrator or runner already implemented? ... I did specifically ask for punishment.\" / R19: \"an agent that breaches a rule is stopped at once (killed, gagged, chained)\"",
+  "real": "BT1's own transcript (session_01AE1HGiGRzYfEuhz9jXByzu) and orchestrators 8 and 9 (session_01AE1HGkfTeLZT6YJnJ9Dst5, session_01AE1HGgUh8Sv1kgtfVmCydq) read with list_events, saved trimmed under tests/fixtures/bl1/, against this repo's git and the live board's posts",
+  "rules": [
+   "AGENTS.md: run the tests before committing (affected suites), all of them with --all before a push or a merge, 0 failed",
+   "AGENTS.md: read docs/DESIGN-PRINCIPLES.md before any UI change (none here: no board page change)",
+   "AGENTS.md: never overwrite a non-empty _dashboard (this step writes no card)"
+  ],
+  "updated_at": "2026-12-05T05:45:25Z"
+ },
+ "intent_first_call": "2026-12-05T05:45:25Z",
  "kind": "bug",
  "launched_at": "2026-12-05T05:34:50Z",
  "launched_out_of_order": {
@@ -67,7 +138,7 @@
  "task": "The owner, 2026-12-05 (chat): \"was all that logged? Are all part problems and ignorance of rules or outright disobeying being logged?\" No (orchestrator 8, comment orch8-logging-gap-0540 under _orchestrator): today the kit logs only what a command refuses; a rule broken without a refusal, a false claim, a skipped stage leaves no trace, and the ledger has no row dated 2026-12-05.\n\n1. At each Done (and when a session ends), the part's transcript is read against LS4's skip list and the rules it was given: each breach (intent late, a full suite rerun where one test would do, a claim with nothing written, a piece marked done that done said was open, the orchestrator's comments unread before Done, a raw board write after a refusal) is one ledger row with the part's own fault, the post, and the transcript line.\n2. The orchestrator's own breaches the same way (BT1 marked complete on a false \"already on the trunk\"; MAP4 relaunched though dropped).\n3. Every correction the owner types in any chat, whichever session he types in, reaches the ledger.\n4. Measured on BT1's real transcript of 2026-12-05 03:08-05:17: every breach orchestrator 8 listed is found. M17 (say-it-once blocks) is one kind of row: build on it.\n",
  "title": "Every breach a part or the orchestrator makes is logged from its transcript, and every owner correction reaches the ledger",
  "train": "enforced-memory",
- "updated_at": "2026-12-05T05:35:46Z",
+ "updated_at": "2026-12-05T05:45:25Z",
  "work_branch": "main",
  "working_by": "owner"
 }
