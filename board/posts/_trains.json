@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T05:51:40Z",
+ "created_at": "2026-12-05T05:56:32Z",
  "rows": [
   {
    "also": [],
@@ -121,9 +121,9 @@
     "FB1",
     "RED-BD1-NEWER-BY-UPDATED",
     "RED-IA1-INTEGRATED-4",
-    "RED-LS4-PART-STAGES-2",
     "RED-CL54-PROMPT-FROM-POS-4",
     "RED-LG3-DONE-ITERATIONS-4",
+    "RED-LS4-PART-STAGES-2",
     "RED-INSTALL-PRESENT-RUNT-4"
    ],
    "parent": "",
@@ -345,7 +345,8 @@
     "QU1",
     "LG1",
     "QU2",
-    "LG2"
+    "LG2",
+    "LN1"
    ],
    "parent": "",
    "part": "P-autonomy",
@@ -2649,8 +2650,8 @@
    "part": "BG1",
    "post": "bg1-the-orchestrator-never-blocks-land-done",
    "prompt": "",
-   "session": "",
-   "state": "idle",
+   "session": "session_01AE1HGi8xHrw5tj7C1DocNr",
+   "state": "running",
    "store": []
   },
   {
@@ -2909,6 +2910,17 @@
   {
    "also": [],
    "children": [],
+   "parent": "P-autonomy",
+   "part": "LN1",
+   "post": "ln1-launching-a-part-is-one-command-two-tool",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
    "parent": "P-green-main",
    "part": "RED-INSTALL-PRESENT-RUNT-4",
    "post": "red-install-red-on-main-tests-test-install-present-r-4",
@@ -2919,5 +2931,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-05T05:51:40Z"
+ "updated_at": "2026-12-05T05:56:32Z"
 }
