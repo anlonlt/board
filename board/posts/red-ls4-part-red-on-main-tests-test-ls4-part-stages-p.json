@@ -10,11 +10,13 @@
  "planned_by": "orchestrator",
  "red_main_commit": "50f5562a8a57718fb3c2e1bbce55aef8b34511e5",
  "red_on_main": "tests/test_ls4_part_stages.py",
+ "removed": true,
  "repo": "anlonlt/board",
- "status": "planned",
+ "result": "Closed by itself: tests/test_ls4_part_stages.py passed on main at 3f00f7150 (RM1).",
+ "status": "dropped",
  "task": "Goal: `tests/test_ls4_part_stages.py` fails on main at 50f5562a8, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_ls4_part_stages.py",
  "train": "green-main",
- "updated_at": "2026-12-05T03:32:47Z",
+ "updated_at": "2026-12-05T04:03:04Z",
  "work_branch": "bt1"
 }
