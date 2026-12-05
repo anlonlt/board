@@ -4,6 +4,12 @@
  ],
  "body": "Reading the train, the map and step new/launch to design the comparison",
  "branch": "r9",
+ "checkpoint": {
+  "at": "2026-12-05T05:14:15Z",
+  "branch": "r9",
+  "pushed": true,
+  "sha": "0499bd515"
+ },
  "column": "info",
  "created_at": "2026-11-27T08:34:40Z",
  "differs": "R6: R6 re-ranks the queue and keeps same-file steps apart by the files they name; R9 compares a NEW step with every open and running step by what it is about (its task text), so a near-duplicate is caught before it is planned, not only when files overlap.",
@@ -13,7 +19,7 @@
   "bytes": 15439
  },
  "from": "orchestrator",
- "heartbeat": "2026-12-05T05:12:40Z",
+ "heartbeat": "2026-12-05T05:14:15Z",
  "held": null,
  "held_prev_status": null,
  "intent": {
@@ -124,12 +130,27 @@
    "n": 2,
    "status": "open",
    "title": "launch re-runs it; step link records the answer"
+  },
+  {
+   "n": 3,
+   "status": "open",
+   "title": "TaskCreate hook passes after, independent, no_after"
+  },
+  {
+   "n": 4,
+   "status": "open",
+   "title": "resume shows each independence once"
+  },
+  {
+   "n": 5,
+   "status": "open",
+   "title": "tests (I1-I9) on the real board snapshot, map module"
   }
  ],
  "task": "R6 ranks a new step against open ones only by explicit links (one names the other, `after`, a shared file). On 2026-11-27 the orchestrator planned CL75 (review only what a test cannot judge) and CL74 (a part starts its own review) while M14 (the ledger says what each review found) was running; CL75 needs M14's numbers, nothing linked them, the queue put CL75 at \"start now\", and the owner caught it. `kit.py launch` already refuses until a step says how it differs from the train's DONE steps; nothing does that against OPEN and RUNNING steps of every train.\n\nChange: `kit.py step new` (and the TaskCreate hook) compares the new task with every open and running step on every train (title, task, goal: the content words they share, weighted by rarity across posts) and, for each close match, refuses until the planner records one of: `--after <PART>` (it builds on it), or `--independent <PART> \"<why, 30+ chars>\"` (recorded on the post). `kit.py launch` re-runs the comparison for steps planned before this check. Resume shows each recorded independence once, so the owner can see the call.\n\nCheck: replay today's case: with M14 open, planning CL75's task is refused naming M14; with `--after M14` it goes in and the queue puts it after M14; an unrelated task (a board-page colour) passes with no match. Fails on main.\n",
  "title": "A new step is compared with every open and running step by what it is about, not only by names: a close match needs --after or a stated reason",
  "train": "runners",
- "updated_at": "2026-12-05T05:12:40Z",
+ "updated_at": "2026-12-05T05:14:15Z",
  "work_branch": "main",
  "working_by": "owner"
 }
