@@ -38,6 +38,28 @@
   "bytes": 14890
  },
  "from": "orchestrator",
+ "goal_test": {
+  "at": "2026-12-05T07:08:02Z",
+  "cases": {
+   "I6": {
+    "fixtures": [
+     ".kit/run/stamps-ok-2.json"
+    ],
+    "pass": true,
+    "ran": 1,
+    "real": [
+     ".kit/board_data/board.db",
+     "this repo through git (cat-file)"
+    ],
+    "tests": [
+     "Goal.test_I6_goal_every_landed_stamp_on_the_board_holds_its_steps_own_work"
+    ],
+    "tests_pass": true
+   }
+  },
+  "commit": "bda2da0fa",
+  "pass": true
+ },
  "handoff": "- follow_facts now checks every step post's landed stamp (complete, held, planned) and deepens a shallow clone first; stamps found true are remembered in .kit/run/stamps-ok.json (a cache, safe to delete)\n- own_subject is the strict \"this commit is the step's own\" test (starts with its part, or its checkpoint(<post>)); RA1's _names_step still matches a part anywhere in a subject: landed_stamp_true now falls back to stamp_holds_own\n- planned as BT3 (`bt3-the-board-follows-the-facts-in-one-write`): facts_lines should print one batch of only the changed fields for many changed posts\n- `kit.py facts` is the one writer from git; end_session and land run it after their trunk push and print its lines (on an Artifact board, the writes to make)\n- landed_on_trunk and landed_stamp_true no longer trust a reviewed commit that is a prompt commit (IG1)\n- the orchestrator runs the real-project check (end_session, land and resume changed)",
  "heartbeat": "2026-12-05T06:49:23Z",
  "held": null,
@@ -138,6 +160,14 @@
  "orchestrator_name": "session_01AE1HGgUh8Sv1kgtfVmCydq",
  "part": "BT2",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-12-05T07:08:02Z",
+  "branch": "bt2",
+  "commit": "bda2da0fa",
+  "key": "92fd351690bd0382",
+  "needs_real": false,
+  "sha": "bda2da0fa352fd214cb2e489d9d5724d3caa9804"
+ },
  "repo": "anlonlt/board",
  "runner": "claude-web",
  "session_id": "session_01AE1HGkNvEkdgYjnFzeqMx6",
@@ -167,7 +197,7 @@
  "task": "BT1 is on main (origin/bt1 has 0 commits main lacks) but left three gaps, found on the live board 2026-12-05:\n1. A held post is never a candidate (_fact_candidate), so steps whose work is on main stayed held for days (CL8 at c5fefc19; R1, R2). A held step whose own work is on the trunk reads complete: landed.\n2. A branch tip on the trunk counts as landed even when the step has no commit of its own (RA1's ra1-found-false-landed-0345: 8 of 14 landed stamps false; GT1 and LW1 stamped at a CL16 commit). Only the step's own commits count; false stamps already written are undone. RA1 (branch ra1) has this fix: build on it once it lands, never redo it.\n3. BT1's piece 6, the run on the real board, was marked done without running: run it on the live board and post what changed, post by post, against git.\nOrchestrator 8's transcript review: comment orch8-bt1-transcript-0530 under BT1. Orchestrator 9's: orch9-bt1-held-gap-0520.\n",
  "title": "BT1's gaps: held steps follow the facts, only a step's own commits land it, and the real-board run is done",
  "train": "board-truth",
- "updated_at": "2026-12-05T07:06:18Z",
+ "updated_at": "2026-12-05T07:08:03Z",
  "verdict": "Git writes the board at every kit push to main, a stamp counts only with the step's own commits (held steps too), land checks that before saying \"on the trunk\", and the live run fixed 23 false stamps.",
  "work_branch": "main",
  "working_by": "owner"
