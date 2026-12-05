@@ -14,6 +14,51 @@
  "heartbeat": "2026-12-05T07:15:19Z",
  "held": null,
  "held_prev_status": null,
+ "intent": {
+  "at": "2026-12-05T07:16:43Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a full-history clone: a present .claude runtime under cli agy gets every kit hook added since the baseline, wired once each, the intent gate included (the two failing tests)"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a shallow kit clone without the baseline commit: install still adds the hooks the kit added since the baseline to the present runtime"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": true,
+    "text": "a hook the project removed (in the manifest) is never put back, whatever the clone depth"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a hook that was already at the baseline (kit_pre_compact.py) is never added to a runtime that lacks it Tests: test_I1_..., test_stress_I1_..., test_I2_..., test_stress_I2_..., test_I3_..., test_I4_... in tests/test_install_present_runtimes.py"
+   }
+  ],
+  "found": [
+   "9c2a3643c (IG1's checkpoint adding kit_intent_gate.py) turned the suite red; 599c9076a updated the two file lists but not the settings-line count (23, now 24) nor the wired-hooks list of the stale test: the test is what is wrong there, the gate's one PreToolUse line is right",
+   "in a shallow kit clone (every web session) the stale test fails for another reason: HOOKS_BASELINE (911718f) is not in the clone, so new_since_install cannot tell that kit_board_guard, kit_board_up, kit_brief_guard, kit_queue_stop are new to a present .claude runtime, and install leaves them out: the code is what is wrong there"
+  ],
+  "goal": "\"Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.\"",
+  "real": "none: install's real-project dry run on Harmonize is the orchestrator's (CL38: a web part never attaches a repo)",
+  "rules": [
+   "AGENTS.md: run only the suites the change affects, with --keep-going, never a full run; confirm 0 failed",
+   "AGENTS.md: never overwrite a non-empty _dashboard (not touched here)"
+  ],
+  "updated_at": "2026-12-05T07:16:43Z"
+ },
+ "intent_first_call": "2026-12-05T07:16:43Z",
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
  "kind": "bug",
  "launched_at": "2026-12-05T07:14:13Z",
@@ -33,7 +78,7 @@
  "task": "Goal: `tests/test_install_present_runtimes.py` fails on main at 52e287692, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_install_present_runtimes.py",
  "train": "green-main",
- "updated_at": "2026-12-05T07:15:19Z",
+ "updated_at": "2026-12-05T07:16:43Z",
  "work_branch": "bg1",
  "working_by": "owner"
 }
