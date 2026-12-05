@@ -10,7 +10,7 @@
   "bytes": 16477
  },
  "from": "orchestrator",
- "heartbeat": "2026-12-05T05:45:31Z",
+ "heartbeat": "2026-12-05T05:45:32Z",
  "kept_on_train": "LS4's question, same train",
  "kind": "feature",
  "landed": "22f79cf6f483ca39b8a298e71ed67e34a3b4cbc8",
@@ -46,12 +46,32 @@
    "n": 2,
    "status": "done",
    "title": "2. Arms A, B, C built as patches on the trunk"
+  },
+  {
+   "n": 3,
+   "status": "done",
+   "title": "3. The measurer: tokens, tool calls, minutes, skips, done runs, passed from each transcript"
+  },
+  {
+   "n": 4,
+   "status": "doing",
+   "title": "4. Canary: 2 sessions per arm"
+  },
+  {
+   "n": 5,
+   "status": "open",
+   "title": "5. 4 more per arm if they hold and the cost allows"
+  },
+  {
+   "n": 6,
+   "status": "open",
+   "title": "6. The table on this post and the numbers on the question post"
   }
  ],
  "task": "The owner, 2026-12-05 03:05, under q-ls4-how-should-a-stage-be-enforced-so-no: \"Have all three been tested on a new session, to compare token cost, and actual following of steps ?\" No: LS4 mapped them from transcripts and a tested model only. This step tests them.\n\n## Done means\nThe three options from LS4's question, each built on a branch of this step only (nothing lands): A refuse and guide by hook (PreToolUse refuses a later stage's command, PostToolUse serves the next stage once its proof exists, scripts/part_stages.py as the model), B guide only (the same injections, no refusal), C refusals inside the kit commands only (no hook injection; resume as today). Plus D: today's kit, as the baseline. Each arm runs fresh part sessions on the same small real task (a fixed fixture step on a scratch board, identical for all arms), through `kit.py batch` with its canary (CN1): first 2 sessions per arm; if they hold, 4 more per arm. Measured per session from its transcript and the usage ledger: tokens in and out, tool calls, minutes, every stage it skipped or ran out of order (LS4's 8 stages and its skip list), done runs until OK, and whether the result passes the fixture's check. A table on the post: arm | sessions | median tokens | median tool calls | skips per session | done runs | passed. The question post gets the numbers, so his choice is made on them.\n",
  "title": "Test the three stage options on fresh sessions: token cost and steps followed",
  "train": "lean-start",
- "updated_at": "2026-12-05T05:45:31Z",
+ "updated_at": "2026-12-05T05:45:33Z",
  "work_branch": "main",
  "working_by": "owner"
 }
