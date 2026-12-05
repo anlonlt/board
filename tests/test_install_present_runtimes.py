@@ -291,8 +291,20 @@ class Cases(unittest.TestCase):
         if self.ins._in_kit_at(self.ins.HOOKS_BASELINE, "kit_config.py") is not None:
             self.assertEqual(self._new(True), self._new(False))
 
-    def test_stress_I5_no_recorded_kit_commit_adds_nothing(self):
-        # CL22 on this repo's real hooks: a target with no recorded kit commit gets no hook added, shallow or full
+    def test_stress_I5_an_older_real_kit_commit_shallow(self):
+        # this repo's real history: a target last installed from the kit just before IG1 (it had every later hook but
+        # the intent gate), its present .claude runtime set up by hand; shallow, every post-baseline hook is still new
+        prev = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--short", "9c2a3643c^"], capture_output=True, text=True).stdout.strip()
+        if not prev:
+            self.skipTest("the commit before IG1 is not in this clone")
+        orig = self.ins._in_kit_at
+        self.ins._in_kit_at = _shallow(self.ins)[1]
+        try:
+            got = {h for h in LATER if self.ins.new_since_install(h, prev, "2026-12-05T05:00:00+00:00")}
+        finally:
+            self.ins._in_kit_at = orig
+        self.assertEqual(got, set(LATER) - self.ins.HOOKS_AT_BASELINE)
+        # CL22 on the same real hooks: a target with no recorded kit commit gets no hook added, shallow or full
         orig = self.ins._in_kit_at
         for fake in (orig, _shallow(self.ins)[1]):
             self.ins._in_kit_at = fake
