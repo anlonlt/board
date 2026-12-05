@@ -1,6 +1,12 @@
 {
  "body": "Measuring how resume misreports steps against git: false 'landed' stamps at launch and landed steps shown as stalled",
  "branch": "ra1",
+ "checkpoint": {
+  "at": "2026-12-05T03:55:00Z",
+  "branch": "ra1",
+  "pushed": true,
+  "sha": "232eca873"
+ },
  "column": "info",
  "created_at": "2026-12-04T12:05:03Z",
  "damage": "owner, 2026-12-04: resume showed 5 landed steps (CL89, BW1, CL81, GT1, LW1) as stalled and 3 red suites green on main; orchestrator 5 found it by hand",
@@ -10,7 +16,7 @@
   "bytes": 14629
  },
  "from": "orchestrator",
- "heartbeat": "2026-12-05T03:42:16Z",
+ "heartbeat": "2026-12-05T03:57:44Z",
  "held": null,
  "held_prev_status": null,
  "intent": {
@@ -65,6 +71,13 @@
     "not_covered": null,
     "outside": false,
     "text": "on the live board copy and this repo, `kit.py resume --check` finds no open step whose own work is on the trunk shown without the flag, and no landed stamp without a commit of the step's own; it exits non-zero when one is"
+   },
+   {
+    "id": "I8",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a red is confirmed on main only on a clone with its whole history: a shallow clone fetches it first, and one that stays shallow confirms nothing (orchestrator 8, comment orch8-resume-accuracy-0345)"
    }
   ],
   "found": [
@@ -81,7 +94,7 @@
    "AGENTS.md: never overwrite a non-empty _dashboard with empty or placeholder rows",
    "AGENTS.md: read docs/DESIGN-PRINCIPLES.md before a UI change (this step changes no UI: resume text only)"
   ],
-  "updated_at": "2026-12-05T03:42:55Z"
+  "updated_at": "2026-12-05T03:59:34Z"
  },
  "intent_first_call": "2026-12-05T03:42:49Z",
  "kind": "bug",
@@ -105,34 +118,34 @@
  "subtasks": [
   {
    "n": 1,
-   "status": "open",
+   "status": "done",
    "title": "Own commits only count as landed"
   },
   {
    "n": 2,
-   "status": "open",
+   "status": "done",
    "title": "Undo false landed stamps"
   },
   {
    "n": 3,
-   "status": "open",
+   "status": "done",
    "title": "Landed but open is flagged, never stalled"
   },
   {
    "n": 4,
-   "status": "open",
+   "status": "done",
    "title": "Red on main closes on a later pass and is dated"
   },
   {
    "n": 5,
-   "status": "open",
+   "status": "done",
    "title": "resume --check and a live board test"
   }
  ],
  "task": "1. At every resume (and after each step complete/drop), compare each open step with git: its work already in origin/main -> closed by itself (or flagged), never 'stalled'. 2. Each 'red on main' entry is re-run cheaply or dated: a suite green on main closes its red step. 3. A test on the live board copy fails when resume lists a landed step as open. Owner, 2026-12-04: 'Is there any accountability check for commands like resume, to make sure it's showing the proper stuff?'",
  "title": "Resume is checked against git and the platform: what it says is true or it fails",
  "train": "lean-start",
- "updated_at": "2026-12-05T03:43:09Z",
+ "updated_at": "2026-12-05T03:59:34Z",
  "work_branch": "main",
  "working_by": "owner"
 }
