@@ -12,4 +12,4 @@ The orchestrator stays available: a hook refuses, for the orchestrator role only
 (none named: the task is the orchestrator's; ask under your post if it is unclear)
 
 ## What this does differently
-SW1: SW1 made land run in its own process from the task hook; BG1 makes every long orchestrator call (done, land, test runs) background by rule, refused by hook in the foreground, and said in resume.
+None of them: those make a part follow its stages; BG1 keeps the orchestrator free for the owner: every long call (done, land, test runs) goes to the background, refused by hook in the foreground, and resume says so.
