@@ -1115,6 +1115,28 @@ def orchestrator_session(root):
         return None
 
 
+def orchestrator_sessions(root):
+    """CL66: every session the board's `_orchestrator` names: its `session_id` and each live `addr_*` address (two
+    orchestrators run at once, and one that keeps out of `session_id` is still the orchestrator)."""
+    try:
+        import sqlite3
+        db = os.path.join(root, ".kit", "board_data", "board.db")
+        if not os.path.isfile(db):
+            return set()
+        con = sqlite3.connect("file:%s?mode=ro" % db, uri=True, timeout=2)
+        try:
+            got = con.execute("select data from docs where collection='posts' and doc_id='_orchestrator'").fetchone()
+        finally:
+            con.close()
+        o = (json.loads(got[0]) or {}) if got else {}
+    except Exception:
+        return set()
+    out = {str(o.get("session_id") or "")}
+    out |= {str(v.get("session_id") or "") for k, v in o.items()
+            if str(k).startswith("addr_") and isinstance(v, dict) and not v.get("released_at")}
+    return out - {""}
+
+
 def git_work(repo, started, ended, kit_cmds=None, tests_run=None, ccr_id=None):
     """What the session made, the denominator for cost: ITS commits, their files and lines, tests run, Done checks.
     A cloud session's commits are the ones carrying its own `Claude-Session` trailer (any time, any branch here).
@@ -1191,8 +1213,8 @@ def role_of(row, root=None, title=None):
     the session start's compaction notice, the task-list hook): (role, part). The `_orchestrator` post naming the
     session, then `classify` (its first prompt, a hand-over line, and M11's `roles_run`: a takeover mid-session, a
     `kit.py resume --role orchestrator`, `launch|land`, a write of `_orchestrator`), then KIT_ROLE when nothing says."""
-    osid = orchestrator_session(root) if root else None
-    if osid and osid in (row.get("session_id"), row.get("ccr_session_id"), os.environ.get("KIT_SESSION_NAME")):
+    osids = orchestrator_sessions(root) if root else set()
+    if osids & {row.get("session_id"), row.get("ccr_session_id"), os.environ.get("KIT_SESSION_NAME")}:
         row["is_orchestrator"] = True
     r, p = classify(row, title)
     env_role = os.environ.get("KIT_ROLE") if os.environ.get("KIT_ROLE") in ("orchestrator", "clerk", "review", "part") else None

@@ -4,7 +4,7 @@ Board: you are the orchestrator, the Claude Code CLI session named `board-orches
 0. Ensure the local board server is running: `curl -sf http://127.0.0.1:8765/_api/health`; if not, start `python3 -I .kit/board_server.py` with `Bash` `run_in_background: true`, then check again.
 
 <!-- start: first, takeover -->
-1. `python3 -I .kit/board_cli.py get posts _orchestrator --out-dir /tmp/orch-board`, then `python3 -I .kit/board_cli.py update posts _orchestrator --if-version <V> --data '{"session_id":"board-orchestrator"}'`.
+1. `python3 -I .kit/kit.py address` (CL66): it writes your own address (`addr_cli_<this computer>`) on `_orchestrator` and replaces only this computer's CLI entry, never the web's or agy's: two orchestrators run at once, and the clerk sends the owner's words on a post to the one that owns it, else to each address listed. Never write `session_id` there by hand.
 
 <!-- start: first, takeover -->
 2. **The clerk** (if `claude agents --json` shows no running `board-clerk`): `KIT_ROLE=clerk claude --bg -n board-clerk --model haiku --autocompact 120000 --permission-mode "$(python3 -I .kit/kit.py permission-mode)" "Your prompt is .kit/claude-cli/clerk.md: read it and follow it."`. It answers "board clerk ready, watching".

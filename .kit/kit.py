@@ -3453,6 +3453,54 @@ def claim(pid, url=None, token=None):
     return claim_many([pid], url=url, token=token)
 
 
+def address(release=False, url=None, token=None, platform=None):
+    """CL66: `kit.py address [--release]`: this orchestrator writes (or gives back) its own address on `_orchestrator`,
+    one field per runtime and device (post_gate.address_fields): a takeover replaces only its own runtime's entry, never
+    the other orchestrator's, and `session_id` moves to it only when no other live orchestrator holds it."""
+    g = _addr_gate()
+    me = orchestrator_here()
+    if not me:
+        return {"ok": False, "error": "no session id here (kit.py whoami prints none): an address needs your own id"}
+    if not g or not hasattr(g, "address_fields"):
+        return {"ok": False, "error": "post_gate.py here has no address_fields: update the kit (install.py . --update)"}
+    url = url or local_board_url()
+    token = _resolve_board_token(token)
+    pl, now, box = _platform(platform), _now_z(), {}
+
+    def fields(data):
+        box["fields"] = g.address_fields(data, me["orchestrator"], pl, me["orchestrator_device"],
+                                         me["orchestrator_name"], now, release=release)
+        return dict(box["fields"], updated_at=now)
+    try:
+        data = _local_update(url, token, "posts", "_orchestrator", fields)
+    except Exception as e:  # noqa: BLE001 - said, never a guess
+        return {"ok": False, "error": "cannot write the board at %s: %s" % (url, e)}
+    if data is None:
+        return {"ok": False, "error": "no _orchestrator post on this board"}
+    out = {"ok": True, "key": g.address_key(pl, me["orchestrator_device"]), "me": me["orchestrator"], "release": release,
+           "fields": box["fields"], "addresses": g.orchestrator_addresses(data), "session_id": data.get("session_id") or ""}
+    if artifact_here():
+        try:
+            out["post_calls"] = artifact_fields([("_orchestrator", dict(box["fields"], updated_at=now), ())], url=url, token=token)[0]
+        except Exception as e:  # noqa: BLE001 - written here; the Artifact's write is said
+            out["push_error"] = str(e)
+    return out
+
+
+def address_text(r):
+    if not r.get("ok"):
+        return "address: %s\n" % r.get("error")
+    lines = ["address: %s %s as `%s` on _orchestrator" % (r["me"], "given back" if r["release"] else "written", r["key"]),
+             "- the orchestrators the owner's words go to (a post's own owner first, CL49): " +
+             (", ".join("%s (%s)" % (a["session_id"], a["key"][len("addr_"):]) for a in r["addresses"]) or "none"),
+             "- session_id (older readers): %s" % (r["session_id"] or "none")]
+    if r.get("post_calls"):
+        lines += ["", r["post_calls"].rstrip()]
+    if r.get("push_error"):
+        lines.append("- the Artifact's write was not prepared: %s" % r["push_error"])
+    return "\n".join(lines) + "\n"
+
+
 def running_posts(url=None, token=None):
     """CB1: the board's running steps (in progress, not done, held or closed): the ids `claim --all-running` takes."""
     try:                                              # the board this claim writes (the local server)
@@ -5345,6 +5393,23 @@ def _post_gate():
             mod = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(mod)
             return mod
+    return None
+
+
+def _addr_gate():
+    """CL66: the post_gate with the orchestrators' addresses: the project's own, else the one beside this kit.py (a
+    project installed before CL66 still routes and writes addresses the same way)."""
+    g = _post_gate()
+    if g and hasattr(g, "address_fields"):
+        return g
+    here = os.path.dirname(os.path.abspath(__file__))
+    for p in (os.path.join(here, "post_gate.py"), os.path.join(here, "..", "kit", "board", "post_gate.py")):
+        if os.path.isfile(p):
+            spec = importlib.util.spec_from_file_location("kit_post_gate_addr", p)
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            if hasattr(mod, "address_fields"):
+                return mod
     return None
 
 
@@ -13173,6 +13238,7 @@ COMMANDS = [
     ("launch and finish", "kit.py claim <post>", "take a step explicitly: your address on its post; its part and review report to you (CL49)"),
     ("launch and finish", "kit.py hold <post> --why W [--release]", "a start-now step not launched yet, with the reason the owner reads (on the post, in resume and the queue, CL62)"),
     ("launch and finish", "kit.py loop <post> --kind K | --decide D", "LG1: a part stopped by a loop reports it with --kind (kind, evidence, branch pushed, \"Loop: check post <id>\"); the orchestrator decides with --decide; a bare call only reads (OF1)"),
+    ("write the board", "kit.py address [--release]", "CL66: the orchestrator's own address on _orchestrator, one per runtime and device: a takeover replaces only its own, the clerk sends the owner's words to a post's owner, else to every live one; --release gives it back"),
     ("launch and finish", "kit.py unreached <post> --why W", "a part (or review) could not reach its orchestrator: the post says so, every orchestrator's resume lists it"),
     ("launch and finish", "kit.py batch run ITEMS.json [--after N --max-rate R --flag RX]", "CN1: a batch of sessions, sub-agents, trials or suites: one item per kind first (the canary), checked (no error, outputs present, no flag), stopped with what it saw; then the rest, stopped when errors or flags pass the threshold; the guard refuses a raw loop of claude -p"),
     ("launch and finish", "kit.py capacity / device.py run -- <cmd>", "the device's session cap / run a heavy job when it fits in memory"),
@@ -15045,6 +15111,14 @@ def situation(posts, comments, session=None, platform=None):
     # a board older than the welcome has none: the session it names says a session of this platform was here
     was_here = {"web": named.startswith(("session_", "cse_")), "cli": named.endswith("-orchestrator")}.get(pl, False)
     out = [] if was_here or any(re.match(r"welcome-%s-\d+$" % re.escape(rt), str(k)) for k in comments) else ["first"]
+    g = _addr_gate()
+    o = posts.get("_orchestrator") if isinstance(posts.get("_orchestrator"), dict) else {}
+    if g and hasattr(g, "address_key"):
+        # CL66: what this session takes over is its own runtime's address, never the other orchestrator's
+        key = g.address_key(pl, my_device())
+        mine = o.get(key) if isinstance(o.get(key), dict) else None
+        named = ("" if mine.get("released_at") else str(mine.get("session_id") or "")) if mine else \
+            (named if g.legacy_key(o) == key else "")
     if named and session and named == session:
         return out + ["same"]
     return out + (["takeover"] if named or not out else [])
@@ -15982,6 +16056,12 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
                 "- reach it on this device (`%s`) only: a row with the same name on another machine, or a stale one, is not it; "
                 "the send fails: reply in the comment's thread \"Not passed: no orchestrator reached\" (`board_cli.py comments reply`) and go on" % (
                     here.get("orchestrator_device") or my_device())]
+        g = _addr_gate()
+        addrs = g.orchestrator_addresses(od) if g and hasattr(g, "orchestrator_addresses") else []
+        if len(addrs) > 1:
+            out.append("- CL66: %d orchestrators run at once: %s. Words for \"the orchestrator\" on a post go to the one its "
+                       "`orchestrator` field names, else to each of them (`comments next` gives `target_session_ids`)" % (
+                           len(addrs), ", ".join("%s (%s)" % (a["session_id"], a["key"][len("addr_"):]) for a in addrs)))
         for pid, p in sorted(posts.items()):
             if pid.startswith("_") or not isinstance(p, dict) or not p.get("session_id"):
                 continue
@@ -16570,6 +16650,10 @@ def main(argv=None):
     s.add_argument("--evidence", action="append", default=[]); s.add_argument("--decide", default="")
     s.add_argument("--note", default=""); s.add_argument("--no-push", action="store_true")
     s.add_argument("--board-url", default=None); s.add_argument("--token", default=None); s.add_argument("--json", action="store_true")
+    s = sp.add_parser("address", help="CL66: this orchestrator's own address on _orchestrator (one per runtime and device); "
+                                      "a takeover replaces only its own; --release gives it back")
+    s.add_argument("--release", action="store_true"); s.add_argument("--board-url", default=None)
+    s.add_argument("--token", default=None); s.add_argument("--json", action="store_true")
     s = sp.add_parser("unreached", help="a part's report did not reach its orchestrator: its post says so, every resume lists it (CL49)")
     s.add_argument("post"); s.add_argument("--why", default=""); s.add_argument("--board-url", default=None)
     s.add_argument("--token", default=None); s.add_argument("--json", action="store_true")
@@ -17273,6 +17357,10 @@ def main(argv=None):
             return 2
         print(adopt_text(r), end="")
         return 0
+    if a.cmd == "address":
+        r = address(release=a.release, url=a.board_url, token=a.token)
+        print(json.dumps(r, ensure_ascii=False, indent=1, default=str) if a.json else address_text(r), end="\n" if a.json else "")
+        return 0 if r.get("ok") else 1
     if a.cmd in ("claim", "unreached"):
         if a.cmd == "claim" and not a.post and not a.all_running:
             print("kit.py claim <post>... | --all-running")
