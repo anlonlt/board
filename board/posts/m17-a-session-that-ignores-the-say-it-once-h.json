@@ -33,6 +33,26 @@
   "bytes": 15602
  },
  "from": "orchestrator",
+ "goal_test": {
+  "at": "2026-12-05T05:48:09Z",
+  "cases": {
+   "I7": {
+    "fixtures": [
+     "tests/fixtures/cl60/before.jsonl"
+    ],
+    "pass": false,
+    "ran": 1,
+    "real": [],
+    "tests": [
+     "I7Goal.test_I7_the_real_m12_end_logs_one_row_and_its_dot_end_none"
+    ],
+    "tests_pass": true,
+    "why": "its tests read no real data, only tests/fixtures/cl60/before.jsonl: a goal test runs on the live board, this repo's own files, Harmonize or the French repo, never only a fixture the step built (it ran /usr/local/bin/python3 -I /home/user/board/kit/hooks/kit_say_it_once.py; /usr/local/bin/python3 -I /home/user/board/kit/hooks/kit_say_it_once.py: a test that reads the data in another process is not seen; read it in the test itself)"
+   }
+  },
+  "commit": "875f13b90",
+  "pass": false
+ },
  "handoff": "- `kit.py redo say-once --session S --role R --post P --chars N --limit L --turn T` (scripts/kit.py `redo_say_once`): one row, kind \"say it once\", redone \"closing\", keyed by session and turn; then the ledger fix (no line while the theme is checked, EM2) and redo_raise (D6)\n- `kit_say_it_once.log_block(data, cid, opener, chars)`: called once a turn at the Stop block of a too-long closing on a turn the owner did not type (not for the push question or the full_auto choice, which block too and are not logged here)\n- redo_classify keeps a \"closing\" row's kind (it would otherwise re-read its why as a refusal)",
  "heartbeat": "2026-12-05T05:46:15Z",
  "held": null,
@@ -155,7 +175,7 @@
  "task": "The owner (chat, 2026-11-30): ignored hooks are logged automatically. Today the say-it-once Stop hook (kit_say_it_once.py) makes a session retry the turn when its closing message is too long, but writes nothing to the ledger: F59 had to be logged by hand.\n\n1. Each time the Stop hook blocks a too-long closing message, it writes one ledger row (kit.py ledger fix: session, role, post, characters vs limit), at most one per turn, on Claude Code and on agy.\n2. A cause seen twice becomes a step, as the redo log does (CL89).\n3. Test: a non-owner turn ending in 2,293 characters adds one row; a single \"·\" adds none; an owner turn within its 600 characters adds none.",
  "title": "A session that ignores the say-it-once hook is logged by itself",
  "train": "memory",
- "updated_at": "2026-12-05T05:47:25Z",
+ "updated_at": "2026-12-05T05:48:10Z",
  "verdict": "Yes: each blocked too-long closing is one row written by the hook (session, role, step, characters vs limit), once a turn, on Claude Code and agy; the second hands a piece to that step.",
  "work_branch": "m13",
  "working_by": "owner"
