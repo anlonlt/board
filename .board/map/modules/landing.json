@@ -113,6 +113,20 @@
     "test:tests/test_sw1_switches.py"
    ],
    "by": "sw1-switched-behaviours-reach-every-text-hoo"
+  },
+  {
+   "ask": "BT1: a post's status follows the facts, written by the kit's reads (orchestrator resume, queue, launch): work on the trunk any way -> \"complete: landed at <commit>\" (post_gate takes it only with `landed`); session dead, work not on the trunk -> \"stalled: ...\" naming its branch; alive -> in progress. A new branch at the trunk's prompt commit is never landed",
+   "read": [
+    "scripts/kit.py::follow_facts",
+    "scripts/kit.py::post_fact",
+    "scripts/kit.py::trunk_fact",
+    "scripts/kit.py::own_work",
+    "scripts/kit.py::facts_lines",
+    "scripts/kit.py::landed_on_trunk",
+    "kit/board/post_gate.py::check_proof",
+    "test:tests/test_bt1_board_follows_facts.py"
+   ],
+   "by": "bt1-the-board-never-lies-a-post-s-status-fol"
   }
  ],
  "pipes": [
@@ -159,6 +173,12 @@
    "cause": "each place restated the mode or its default instead of asking one function; no test reached every mode",
    "guard": "test:tests/test_sw1_switches.py",
    "by": "sw1-switched-behaviours-reach-every-text-hoo"
+  },
+  {
+   "symptom": "17 steps whose work was on main read \"in progress\" and the queue counted them running, refusing EM3 and IA2; BT1 and EM3 read \"landed\" at their launch",
+   "cause": "status was written only by a part's done or a land, never from the facts; the queue read the status text; the trunk check took a new branch's tip (the trunk's own prompt commit) as the step's work",
+   "guard": "test:tests/test_bt1_board_follows_facts.py",
+   "by": "bt1-the-board-never-lies-a-post-s-status-fol"
   }
  ],
  "known_false": [],
