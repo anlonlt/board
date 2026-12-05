@@ -74,7 +74,7 @@
    "was": "gate:intent-tests-ran"
   },
   {
-   "ask": "CL77: a part's launch line names only `kit.py resume --role part --post <post>` (PART_LAUNCH, read by every hook in both forms); resume prints each task line once (task pieces as numbers); train skips the reader's own step; a fresh launch's own session id and new branch raise no warning; LS4 (the owner, 2026-12-05): a part's session stage by stage, the gate that stops a skip, every role's stages and the recorded skips (scripts/part_stages.py)",
+   "ask": "CL77: a part's launch line names only `kit.py resume --role part --post <post>` (PART_LAUNCH, read by every hook in both forms); resume prints each task line once (task pieces as numbers); train skips the reader's own step; a fresh launch's own session id and new branch raise no warning; LS4 (the owner, 2026-12-05): a part's session stage by stage, the gate that stops a skip, every role's stages and the recorded skips (scripts/part_stages.py); ST1: its three enforcement options tried on fresh isolated part sessions (stage_trials.py, the arms patch)",
    "read": [
     "scripts/kit.py::my_session_ids",
     "test:tests/test_cl77_task_once.py",
@@ -93,7 +93,26 @@
     "scripts/part_stages.py::skip_problems",
     "scripts/part_stages.py::main",
     "scripts/part_stages.py::intent_gaps",
-    "scripts/part_stages.py::agy_carriers"
+    "scripts/part_stages.py::agy_carriers",
+    "scripts/stage_trials.py::setup",
+    "scripts/stage_trials.py::isolation_problems",
+    "scripts/stage_trials.py::stage_skips",
+    "scripts/stage_trials.py::measure",
+    "test:tests/test_st1_stage_trials.py",
+    "text:tests/data/st1_arms.patch::kit_stage_gate.py",
+    "scripts/stage_trials.py::sh",
+    "scripts/stage_trials.py::trunk_sha",
+    "scripts/stage_trials.py::free_port",
+    "scripts/stage_trials.py::trial_env",
+    "scripts/stage_trials.py::_now",
+    "scripts/stage_trials.py::run",
+    "scripts/stage_trials.py::events",
+    "scripts/stage_trials.py::calls",
+    "scripts/stage_trials.py::command_of",
+    "scripts/stage_trials.py::fixture_check",
+    "scripts/stage_trials.py::table",
+    "scripts/stage_trials.py::round_",
+    "scripts/stage_trials.py::main"
    ],
    "by": "cl77-a-part-reads-its-task-once-the-launch-pr",
    "was": "rule:part-reads-task-once"
@@ -163,31 +182,6 @@
     "scripts/kit.py::parse_intent"
    ],
    "by": "map6-the-map-is-one-whole-made-of-domain-modu"
-  },
-  {
-   "ask": "ST1: the three ways to enforce a part's stages (A refuse and guide by hook, B guide only, C refusals in the kit commands, D today) tried on fresh isolated part sessions and measured from their transcripts",
-   "read": [
-    "scripts/stage_trials.py::setup",
-    "scripts/stage_trials.py::isolation_problems",
-    "scripts/stage_trials.py::stage_skips",
-    "scripts/stage_trials.py::measure",
-    "test:tests/test_st1_stage_trials.py",
-    "text:tests/data/st1_arms.patch::kit_stage_gate.py",
-    "scripts/stage_trials.py::sh",
-    "scripts/stage_trials.py::trunk_sha",
-    "scripts/stage_trials.py::free_port",
-    "scripts/stage_trials.py::trial_env",
-    "scripts/stage_trials.py::_now",
-    "scripts/stage_trials.py::run",
-    "scripts/stage_trials.py::events",
-    "scripts/stage_trials.py::calls",
-    "scripts/stage_trials.py::command_of",
-    "scripts/stage_trials.py::fixture_check",
-    "scripts/stage_trials.py::table",
-    "scripts/stage_trials.py::round_",
-    "scripts/stage_trials.py::main"
-   ],
-   "by": "st1-test-the-three-stage-options-on-fresh-se"
   }
  ],
  "pipes": [
@@ -256,13 +250,6 @@
    "to": "test:tests/test_g1_goal_real.py",
    "kind": "proved-by",
    "check": "text:tests/test_g1_goal_real.py::goal_test("
-  },
-  {
-   "from": "scripts/stage_trials.py::stage_skips",
-   "to": "scripts/part_stages.py::stage_of_command",
-   "kind": "reads",
-   "check": "text:scripts/stage_trials.py::part_stages.stage_of_command(",
-   "by": "st1-test-the-three-stage-options-on-fresh-se"
   }
  ],
  "traps": [
@@ -271,12 +258,6 @@
    "cause": "done applied no break: a check that cannot fail proves nothing",
    "guard": "test:tests/test_intent_run.py",
    "by": "map6-the-map-is-one-whole-made-of-domain-modu"
-  },
-  {
-   "symptom": "a trial's isolation check passes for a clone whose origin is GitHub",
-   "cause": "`git remote get-url` applies the insteadOf rewrite the trial sets, so a GitHub origin reads as the trial's own path",
-   "guard": "test:tests/test_st1_stage_trials.py::Arms",
-   "by": "st1-test-the-three-stage-options-on-fresh-se"
   }
  ],
  "known_false": [
