@@ -16,7 +16,7 @@
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
  "runner": "claude-web",
- "session_id": "pending: create_session (board-ra1)",
+ "session_id": "session_01AE1HGivQmQGcjoPigxJhUL",
  "sources": [
   "chat 2026-12-04"
  ],
@@ -24,7 +24,7 @@
  "task": "1. At every resume (and after each step complete/drop), compare each open step with git: its work already in origin/main -> closed by itself (or flagged), never 'stalled'. 2. Each 'red on main' entry is re-run cheaply or dated: a suite green on main closes its red step. 3. A test on the live board copy fails when resume lists a landed step as open. Owner, 2026-12-04: 'Is there any accountability check for commands like resume, to make sure it's showing the proper stuff?'",
  "title": "Resume is checked against git and the platform: what it says is true or it fails",
  "train": "lean-start",
- "updated_at": "2026-12-05T03:39:29Z",
+ "updated_at": "2026-12-05T03:39:42Z",
  "work_branch": "main",
  "working_by": "owner"
 }
