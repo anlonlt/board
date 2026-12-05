@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T06:26:55Z",
+ "created_at": "2026-12-05T06:28:37Z",
  "rows": [
   {
    "also": [],
@@ -125,8 +125,6 @@
     "RED-LG3-DONE-ITERATIONS-4",
     "RED-DY1-GROWING-DATA-2",
     "RED-INSTALL-PRESENT-RUNT-5",
-    "RED-G2-GOAL-REVIEW",
-    "RED-MAP6-MODULES",
     "RED-LS4-PART-STAGES-2",
     "RED-INSTALL-PRESENT-RUNT-4"
    ],
@@ -541,7 +539,7 @@
    "post": "ts1-no-full-suite-ever-run-all-tests-refuses",
    "prompt": "",
    "session": "",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2908,7 +2906,7 @@
    "post": "ts1-no-full-suite-ever-run-all-tests-refuses",
    "prompt": "",
    "session": "session_01AE1HGhw5RTj55ZRwFRdTe4",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2941,7 +2939,7 @@
    "post": "red-dy1-grow-red-on-main-tests-test-dy1-growing-data-2",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   },
   {
@@ -2952,32 +2950,10 @@
    "post": "red-install-red-on-main-tests-test-install-present-r-5",
    "prompt": "",
    "session": "",
-   "state": "idle",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-green-main",
-   "part": "RED-G2-GOAL-REVIEW",
-   "post": "red-g2-goal-red-on-main-tests-test-g2-goal-review-py",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-green-main",
-   "part": "RED-MAP6-MODULES",
-   "post": "red-map6-mod-red-on-main-tests-test-map6-modules-py",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-05T06:26:55Z"
+ "updated_at": "2026-12-05T06:28:37Z"
 }
