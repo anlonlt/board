@@ -1,6 +1,26 @@
 {
- "body": "Reading the PreToolUse hook and CL76's intent check to place the edit gate",
+ "artifacts": [
+  ".board/map/modules/part-lifecycle.json",
+  "install.py",
+  "kit/hook.py",
+  "kit/hooks/kit_intent_gate.py",
+  "scripts/part_stages.py",
+  "test_install.py",
+  "tests/test_cl39_web_multi.py",
+  "tests/test_ig1_intent_gate.py",
+  "tests/test_install_present_runtimes.py",
+  "tests/test_unified_hooks.py"
+ ],
+ "bars": [
+  "5 of 5 late intents in the record (CL16, LS1, QU1, SW3 in the redo log, RA1 in the orchestrator's comment) would have been stopped at the first edit: the guard refuses Edit, Write, MultiEdit, NotebookEdit and 11 of 11 file-writing shell forms tested, and 0 of 9 read-only ones (test_I5) (asked orch9-ig1-ra1-0520)",
+  "0 board reads after the first one per session once the intent is seen, over 5 further edits (test_stress_I2)",
+  "3 of 3 sessions that are not a part (orchestrator, review, plain) never gated (test_I3)",
+  "1 real refusal and 1 real pass through this repo's own hook entry on the local board (test_I8)"
+ ],
+ "body": "A part can no longer write its code first and its intent after: its first edit of a project file is refused until its intent is on its post, and the refusal says the one command to run. Steps that broke the rule before this guard are judged as before (no waiver, on the orchestrator's word).\n\n### How the guard decides\n1. The tool writes a file: Edit/Write/MultiEdit/NotebookEdit name it; a shell command's targets are read from `>`/`>>`, tee, sed -i, cp/mv/install/ln, touch/rm/mkdir, dd of=, python open(..., 'w') and Path(...).write_text with a literal path; git apply and patch write files they do not name, so they count as code.\n2. Free paths: .kit/run (the form is there), docs/prompts, anything outside the project (scratchpad, /tmp). Nothing else is free.\n3. Who is a part: the kit's existing reading (the launch prompt `--role part --post <id>`, KIT_POST, the branch); a review's CR- post, the orchestrator and plain sessions are never gated.\n4. The post: read once from the board; an intent with a goal and at least one case lets every later edit through with no board read. A board that cannot be read lets the edit through (done still judges the intent's date).\n\n### What was dropped\nA waiver for late intents already in history (RA1) was built from the orchestrator's first comment, then removed when it withdrew that point (05:41): done judges those steps exactly as before.\n\n### Piece 1\nDating the intent from its first call, a refused one included, was already on the trunk from CU1 (`_intent_first_call`, tested in test_cu1_one_pass): marked done, not rebuilt.",
  "branch": "ig1",
+ "breaks": "revert",
+ "check": "python3 -m unittest tests.test_ig1_intent_gate -v",
  "checkpoint": {
   "at": "2026-12-05T05:24:10Z",
   "branch": "ig1",
@@ -16,6 +36,7 @@
   "bytes": 15005
  },
  "from": "orchestrator",
+ "handoff": "- install --update on other projects adds kit_intent_gate.py (HOOKS, HOOKS_ADDED) and NotebookEdit to the PreToolUse matcher; a real-project run on anlonlt/harmonize is the orchestrator's (hooks touched).\n- RA1 and other steps whose late intent is already in history are not waived (orchestrator, 05:41): they stay refused by done as before.\n- a program the part runs that writes code (python3 gen.py) is not seen by the guard (I7); done's late-intent check still catches it.",
  "heartbeat": "2026-12-05T05:24:10Z",
  "held": {
   "at": "2026-12-04T13:23:37Z",
@@ -103,6 +124,10 @@
   ],
   "why": "SW3 is only the incident; IG1 touches a new hook, not SW3's files"
  },
+ "not_checked": [
+  "the guard on agy and the cli runtime in a real session: tested by payload shape only; the web runtime ran it for real in this session",
+  "suites red on main and unrelated to this change (test_ia1_integrated, test_install_present_runtimes, test_ls4_part_stages: each already has its red step)"
+ ],
  "orchestrator": "session_01AE1HGgUh8Sv1kgtfVmCydq",
  "orchestrator_device": "web",
  "orchestrator_name": "session_01AE1HGgUh8Sv1kgtfVmCydq",
@@ -124,7 +149,8 @@
  "task": "A part cannot write code before its intent is on its post. A PreToolUse hook (part role only) refuses Edit/Write/NotebookEdit and file-writing Bash on any file outside .kit/run, docs/prompts and the post form until the part's post carries an `intent` with a goal and cases (`kit.py intent <post>` ran), and says the one command to run. CL76 made the intent step but only checked it at `done` (check_intent compares the intent time with the first code commit), so a part could write all its code first and be refused at the end: SW3, 2026-12-04, wrote 1,270 lines at 12:56 and its intent at 12:57, then had to be redone. Tests: a part's Edit of scripts/kit.py with no intent is refused; after `kit.py intent` it passes; the orchestrator and a review are never refused; the form file is always writable.\n",
  "title": "A part cannot write code before its intent: a hook refuses the first edit, not done at the end",
  "train": "enforced-memory",
- "updated_at": "2026-12-05T05:46:36Z",
+ "updated_at": "2026-12-05T05:54:14Z",
+ "verdict": "A part's first code edit is now refused until its intent is on its post, with the one command to run named in the refusal.",
  "work_branch": "orch6",
  "working_by": "owner"
 }
