@@ -182,8 +182,9 @@
   "updated_at": "2026-12-05T05:46:36Z"
  },
  "intent_first_call": "2026-12-05T05:17:04Z",
- "landed": "fe2b74769d760ce6906fd3847216284aef7703d0",
- "landed_at": "2026-12-05T05:58:04Z",
+ "landed": "aeef4203602980ef0fe852be0ddb6559022f6b2e",
+ "landed_at": "2026-12-05T06:21:42Z",
+ "landed_by": "kit: re-stamped at its own newest commit on the trunk (the stamp fe2b74769 held none of its work)",
  "launched_at": "2026-12-05T05:14:11Z",
  "not_after": {
   "steps": [
@@ -230,7 +231,7 @@
  "task": "A part cannot write code before its intent is on its post. A PreToolUse hook (part role only) refuses Edit/Write/NotebookEdit and file-writing Bash on any file outside .kit/run, docs/prompts and the post form until the part's post carries an `intent` with a goal and cases (`kit.py intent <post>` ran), and says the one command to run. CL76 made the intent step but only checked it at `done` (check_intent compares the intent time with the first code commit), so a part could write all its code first and be refused at the end: SW3, 2026-12-04, wrote 1,270 lines at 12:56 and its intent at 12:57, then had to be redone. Tests: a part's Edit of scripts/kit.py with no intent is refused; after `kit.py intent` it passes; the orchestrator and a review are never refused; the form file is always writable.\n",
  "title": "A part cannot write code before its intent: a hook refuses the first edit, not done at the end",
  "train": "enforced-memory",
- "updated_at": "2026-12-05T05:58:04Z",
+ "updated_at": "2026-12-05T06:21:42Z",
  "verdict": "A part's first code edit is now refused until its intent is on its post, with the one command to run named in the refusal.",
  "work_branch": "orch6",
  "working_by": ""
