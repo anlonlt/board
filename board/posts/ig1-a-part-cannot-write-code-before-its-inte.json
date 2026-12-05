@@ -1,6 +1,26 @@
 {
+ "artifacts": [
+  ".board/map/modules/part-lifecycle.json",
+  "install.py",
+  "kit/hook.py",
+  "kit/hooks/kit_intent_gate.py",
+  "scripts/part_stages.py",
+  "test_install.py",
+  "tests/test_cl39_web_multi.py",
+  "tests/test_ig1_intent_gate.py",
+  "tests/test_install_present_runtimes.py",
+  "tests/test_unified_hooks.py"
+ ],
+ "bars": [
+  "5 of 5 late intents in the record (CL16, LS1, QU1, SW3 in the redo log, RA1 in the orchestrator's comment) would have been stopped at the first edit: the guard refuses Edit, Write, MultiEdit, NotebookEdit and 11 of 11 file-writing shell forms tested, and 0 of 9 read-only ones (test_I5) (asked orch9-ig1-ra1-0520)",
+  "0 board reads after the first one per session once the intent is seen, over 5 further edits (test_stress_I2)",
+  "3 of 3 sessions that are not a part (orchestrator, review, plain) never gated (test_I3)",
+  "2 of 2 real calls through this repo's own hook entry on the local board decided right: 1 refused (no intent), 1 let through (this step's intent) (test_I8)"
+ ],
  "body": "Reading the PreToolUse hook and CL76's intent check to place the edit gate",
  "branch": "ig1",
+ "breaks": "revert",
+ "check": "python3 -m unittest tests.test_ig1_intent_gate -v",
  "checkpoint": {
   "at": "2026-12-05T05:24:10Z",
   "branch": "ig1",
@@ -16,6 +36,26 @@
   "bytes": 15005
  },
  "from": "orchestrator",
+ "goal_test": {
+  "at": "2026-12-05T05:54:50Z",
+  "cases": {
+   "I8": {
+    "fixtures": [],
+    "pass": true,
+    "ran": 1,
+    "real": [
+     ".claude/settings.json"
+    ],
+    "tests": [
+     "I8Goal.test_I8_goal_the_real_hook_refuses_then_lets_through"
+    ],
+    "tests_pass": true
+   }
+  },
+  "commit": "46ee7fdd4",
+  "pass": true
+ },
+ "handoff": "- install --update on other projects adds kit_intent_gate.py (HOOKS, HOOKS_ADDED) and NotebookEdit to the PreToolUse matcher; a real-project run on anlonlt/harmonize is the orchestrator's (hooks touched).\n- RA1 and other steps whose late intent is already in history are not waived (orchestrator, 05:41): they stay refused by done as before.\n- a program the part runs that writes code (python3 gen.py) is not seen by the guard (I7); done's late-intent check still catches it.",
  "heartbeat": "2026-12-05T05:24:10Z",
  "held": {
   "at": "2026-12-04T13:23:37Z",
@@ -103,11 +143,23 @@
   ],
   "why": "SW3 is only the incident; IG1 touches a new hook, not SW3's files"
  },
+ "not_checked": [
+  "the guard on agy and the cli runtime in a real session: tested by payload shape only; the web runtime ran it for real in this session",
+  "suites red on main and unrelated to this change (test_ia1_integrated, test_install_present_runtimes, test_ls4_part_stages: each already has its red step)"
+ ],
  "orchestrator": "session_01AE1HGgUh8Sv1kgtfVmCydq",
  "orchestrator_device": "web",
  "orchestrator_name": "session_01AE1HGgUh8Sv1kgtfVmCydq",
  "part": "IG1",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-12-05T05:54:50Z",
+  "branch": "ig1",
+  "commit": "46ee7fdd4",
+  "key": "857feff702f7d293",
+  "needs_real": true,
+  "sha": "46ee7fdd44bbd99f2323678f83e594e7849a4629"
+ },
  "repo": "anlonlt/board",
  "runner": "claude-web",
  "session_id": "session_01AE1HGjZPkPCPpy1XXLHbRm",
@@ -125,6 +177,7 @@
  "title": "A part cannot write code before its intent: a hook refuses the first edit, not done at the end",
  "train": "enforced-memory",
  "updated_at": "2026-12-05T05:46:36Z",
+ "verdict": "A part's first code edit is now refused until its intent is on its post, with the one command to run named in the refusal.",
  "work_branch": "orch6",
  "working_by": "owner"
 }
