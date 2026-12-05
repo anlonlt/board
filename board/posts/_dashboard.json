@@ -1,9 +1,9 @@
 {
  "column": "info",
- "created_at": "2026-12-05T05:13:01Z",
+ "created_at": "2026-12-05T05:13:20Z",
  "rows": [
   {
-   "at": 15,
+   "at": 16,
    "key": "A",
    "name": "Board data",
    "note": "Next: end_session says why a push failed",
@@ -17,6 +17,7 @@
     "A session on a computer never writes to the Artifact",
     "Tests clean up after themselves",
     "An outside AI gets one link, the owner's invite with the post's drop box",
+    "A part pushes only its own post; a pull never deadlocks on waiting batches",
     "No merge friction: generated files out of git, a reviewed step lands without another re...",
     "One way to touch the board: the kit prints every call, the guard refuses anything else,...",
     "The stop check counts only what this session changed: never 361 old copies of other posts",
@@ -26,7 +27,6 @@
     "receive seeds a fresh server from the real mirror without a 409, and redo prints no war...",
     "BD1 and CN1 land: their branches take main and land",
     "end_session says why a push failed",
-    "A part pushes only its own post; a pull never deadlocks on waiting batches",
     "A real-project run is done where Harmonize already is: the computer orchestrator, never..."
    ],
    "train": "P-board-data"
@@ -48,7 +48,7 @@
    "train": "P-board-writes"
   },
   {
-   "at": 45,
+   "at": 46,
    "key": "C",
    "name": "Cli",
    "note": "Next: The Trains view: task lists (A) or the old flow map (B)?",
@@ -62,6 +62,7 @@
     "Automatic reviews, said once on the board",
     "Collapsible sections that learn",
     "Say it once: the leaks closed",
+    "Design principles, complete, and no emoji Like",
     "Board UI: text never runs off screen, badge clears when seen, Done steps stay in the tr...",
     "Chat ends with a single · in every session the owner did not type in",
     "Step 0 measures each device; never more sessions than it can hold",
@@ -100,7 +101,6 @@
     "Fix agy runtime gaps: Artifact STALE gate, empty board.db shadowing, worktree MCP confi...",
     "The board's flowchart draws the post's graph: each node once, every edge",
     "A delta resume still shows the web environment: CL39's test green with a session id",
-    "Design principles, complete, and no emoji Like",
     "The Trains view: task lists (A) or the old flow map (B)?"
    ],
    "train": "P-cli"
@@ -130,10 +130,7 @@
     "Red on main: tests/test_lr1_lean_resume.py",
     "Tests from partial fixes and suites over 10 minutes are deleted",
     "Resume's size bar: keep 20,000 or use the measured 30,000?",
-    "A bug goes to the step that caused it or the open bug step on its module, never a new part",
-    "Red on main: tests/test_install_present_runtimes.py",
-    "Red on main: tests/test_lg2_loop_board_url.py",
-    "Red on main: tests/test_ia1_integrated.py"
+    "A bug goes to the step that caused it or the open bug step on its module, never a new part"
    ],
    "train": "P-green-main"
   },
@@ -158,12 +155,29 @@
    "train": "P-lean-start"
   },
   {
-   "at": 16,
+   "at": 4,
    "key": "F",
+   "name": "Map",
+   "note": "Next: MAP4 needs the French repo, which this web part may not attach",
+   "post": "q-map4-needs-the-french-repo-which-this-we",
+   "state": "you",
+   "steps": [
+    "Run water through the map: kit.py map flow walks the links from any point and runs thei...",
+    "Agents judge the map: a blind A/B test, map vs no map, picks the format",
+    "The map's plumbing: board's routes, connected map-added, flow on a command file",
+    "The map is one whole made of domain modules that parts update, anchored by name, render...",
+    "An agy runner double-checks MAP2: keys, tables, a rerun, what was not proved",
+    "MAP4 needs the French repo, which this web part may not attach"
+   ],
+   "train": "P-map"
+  },
+  {
+   "at": 16,
+   "key": "G",
    "name": "Memory",
    "note": "Next: Install draws the first map",
    "post": "m2-install-draws-the-first-map",
-   "state": "ready",
+   "state": "running",
    "steps": [
     "A map of any project, generated from its code",
     "Map readers beyond code: Power BI, documents, any folder",
@@ -189,7 +203,7 @@
   },
   {
    "at": 2,
-   "key": "G",
+   "key": "H",
    "name": "No loops",
    "note": "Next: NL1: may the kit open and merge a pull request on GitHub for each land?",
    "post": "q-nl1-may-the-kit-open-and-merge-a-pull-re",
@@ -203,7 +217,7 @@
   },
   {
    "at": 3,
-   "key": "H",
+   "key": "I",
    "name": "No sleeping work",
    "note": "Next: Two autonomy settings do nothing: wire them or remove them?",
    "post": "q-two-autonomy-settings-do-nothing-wire-th",
@@ -218,7 +232,7 @@
   },
   {
    "at": 4,
-   "key": "I",
+   "key": "J",
    "name": "Release",
    "note": "Next: Benchmark: mirror reads 12× smaller",
    "post": "demo-info-1",
@@ -234,7 +248,7 @@
   },
   {
    "at": 8,
-   "key": "J",
+   "key": "K",
    "name": "Reviews",
    "note": "Next: CL77 done: attach anlonlt/harmonize so I can run its real-project check?",
    "post": "q-cl77-done-attach-anlonlt-harmonize-so-i",
@@ -257,18 +271,16 @@
   },
   {
    "at": 4,
-   "key": "K",
+   "key": "L",
    "name": "Runners",
-   "note": "Next: Antigravity on the web: how far it runs the board kit, and its profile",
-   "post": "r1-antigravity-on-the-web-how-far-it-runs-t",
-   "state": "ready",
+   "note": "Next: The kit suggests where a step runs, from the devices and platforms it remembers",
+   "post": "r3-the-kit-suggests-where-a-step-runs-from",
+   "state": "running",
    "steps": [
     "On a computer, a part runs its own real-project check before Done",
     "Every rule that differs by platform says where it applies, checked by a test",
     "Every new step is measured against every open one: queue order and what runs together",
     "kit.py launch updates runner on takeover and supports agy launches",
-    "Antigravity on the web: how far it runs the board kit, and its profile",
-    "Gemini tasks: how far it runs the board kit, and its profile",
     "The kit suggests where a step runs, from the devices and platforms it remembers",
     "macOS Install Guide & Script: Connecting GitHub to Antigravity Desktop App",
     "Antigravity desktop app (local computer, NOT web) — Direct kit support patch & review b...",
@@ -280,7 +292,7 @@
   },
   {
    "at": 11,
-   "key": "L",
+   "key": "M",
    "name": "Takeover",
    "note": "Next: Two orchestrators each keep their address: a takeover never replaces the other one's",
    "post": "cl66-two-orchestrators-each-keep-their-addres",
@@ -304,7 +316,7 @@
   },
   {
    "at": 0,
-   "key": "M",
+   "key": "N",
    "name": "Orchestrator state (orchestrator 8 -> 9, 2026-12-05 04:30 UTC)",
    "note": "",
    "post": "P-orchestrator",
@@ -316,7 +328,7 @@
   },
   {
    "at": 1,
-   "key": "N",
+   "key": "O",
    "name": "Agy",
    "note": "Next: Point _launch_line() and kit/orchestrator.template.md at kit.py launch for agy",
    "post": "a2-point-launch-line-and-kit-orchestrator-t",
@@ -329,7 +341,7 @@
   },
   {
    "at": 3,
-   "key": "O",
+   "key": "P",
    "name": "Autonomy",
    "note": "Next: Shared registries can never conflict, and a new one a part adds is caught before it can",
    "post": "qu2-shared-registries-can-never-conflict-and",
@@ -344,7 +356,7 @@
   },
   {
    "at": 0,
-   "key": "P",
+   "key": "Q",
    "name": "Canary",
    "note": "Next: Every batch starts with a canary and stops itself when broken",
    "post": "cn1-every-batch-starts-with-a-canary-and-sto",
@@ -356,7 +368,7 @@
   },
   {
    "at": 6,
-   "key": "Q",
+   "key": "R",
    "name": "Demo",
    "note": "Next: Try replying or tapping 👍",
    "post": "demo-todo",
@@ -374,7 +386,7 @@
   },
   {
    "at": 8,
-   "key": "R",
+   "key": "S",
    "name": "Enforced memory",
    "note": "Next: A question's default is the owner's predicted choice, learnt from memory; matched categories stop being asked",
    "post": "em4-a-question-s-default-is-the-owner-s-pred",
@@ -395,7 +407,7 @@
   },
   {
    "at": 1,
-   "key": "S",
+   "key": "T",
    "name": "Integrate",
    "note": "Next: The board never lies: a post's status follows the facts (on the trunk, session dead, ru...",
    "post": "bt1-the-board-never-lies-a-post-s-status-fol",
@@ -408,7 +420,7 @@
   },
   {
    "at": 0,
-   "key": "T",
+   "key": "U",
    "name": "Lean resume",
    "note": "Next: Resume is a bird's-eye view",
    "post": "lr1-resume-is-a-bird-s-eye-view-the-rest-is",
@@ -417,24 +429,6 @@
     "Resume is a bird's-eye view"
    ],
    "train": "P-lean-resume"
-  },
-  {
-   "at": 4,
-   "key": "U",
-   "name": "Map",
-   "note": "Next: An agy runner double-checks MAP2: keys, tables, a rerun, what was not proved",
-   "post": "map2v-an-agy-runner-double-checks-map2-keys-ta",
-   "state": "ready",
-   "steps": [
-    "Run water through the map: kit.py map flow walks the links from any point and runs thei...",
-    "Agents judge the map: a blind A/B test, map vs no map, picks the format",
-    "The map's plumbing: board's routes, connected map-added, flow on a command file",
-    "The map is one whole made of domain modules that parts update, anchored by name, render...",
-    "An agy runner double-checks MAP2: keys, tables, a rerun, what was not proved",
-    "Redo twice: the kit: relaunch: the part s session ended before done",
-    "The French game's surveyed carte, measured on the owner's own requests"
-   ],
-   "train": "P-map"
   },
   {
    "at": 0,
@@ -508,8 +502,20 @@
     "A part's end_session never merges onto main: its work lands after its review"
    ],
    "train": "P-review-gate"
+  },
+  {
+   "at": 0,
+   "key": "27",
+   "name": "True reds",
+   "note": "Next: A red on main is filed only when main really fails: five false reds in one hour",
+   "post": "rm2-a-red-on-main-is-filed-only-when-main-re",
+   "state": "ready",
+   "steps": [
+    "A red on main is filed only when main really fails: five false reds in one hour"
+   ],
+   "train": "P-true-reds"
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-05T05:13:01Z"
+ "updated_at": "2026-12-05T05:13:20Z"
 }

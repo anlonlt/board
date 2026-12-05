@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T05:13:01Z",
+ "created_at": "2026-12-05T05:13:20Z",
  "rows": [
   {
    "also": [],
@@ -119,8 +119,8 @@
     "RED-LR1-LEAN-RESUME-3",
     "q-resume-s-size-bar-keep-20-000-or-use-the",
     "FB1",
-    "RED-INSTALL-PRESENT-RUNT-3",
     "RED-LG2-LOOP-BOARD-URL-2",
+    "RED-INSTALL-PRESENT-RUNT-3",
     "RED-IA1-INTEGRATED-3",
     "RED-DY1-GROWING-DATA"
    ],
@@ -181,7 +181,7 @@
    "post": "m2-install-draws-the-first-map",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "running",
    "store": []
   },
   {
@@ -254,8 +254,6 @@
   {
    "also": [],
    "children": [
-    "R1",
-    "R2",
     "R3",
     "R4",
     "R5",
@@ -266,7 +264,7 @@
    ],
    "parent": "",
    "part": "P-runners",
-   "post": "r1-antigravity-on-the-web-how-far-it-runs-t",
+   "post": "r3-the-kit-suggests-where-a-step-runs-from",
    "prompt": "",
    "session": "",
    "state": "idle",
@@ -421,15 +419,16 @@
    "children": [
     "MAP1",
     "MAP2",
-    "RD-relaunch-the-part",
-    "MAP6"
+    "MAP6",
+    "q-map4-needs-the-french-repo-which-this-we",
+    "RD-relaunch-the-part"
    ],
    "parent": "",
    "part": "P-map",
-   "post": "map2v-an-agy-runner-double-checks-map2-keys-ta",
+   "post": "q-map4-needs-the-french-repo-which-this-we",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "you",
    "store": []
   },
   {
@@ -527,12 +526,12 @@
    "children": [
     "R2"
    ],
-   "parent": "P-runners",
+   "parent": "P-release",
    "part": "R1",
-   "post": "r1-antigravity-on-the-web-how-far-it-runs-t",
+   "post": "demo-info-1",
    "prompt": "",
-   "session": "6319c198-c54b-4220-bce1-3cde2b58cf98",
-   "state": "held",
+   "session": "",
+   "state": "done",
    "store": []
   },
   {
@@ -593,23 +592,23 @@
   {
    "also": [],
    "children": [],
-   "parent": "P-runners",
+   "parent": "R1",
    "part": "R2",
-   "post": "r2-gemini-tasks-how-far-it-runs-the-board-k",
+   "post": "demo-todo-2",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "done",
    "store": []
   },
   {
    "also": [],
    "children": [],
-   "parent": "P-runners",
+   "parent": "R1",
    "part": "R2",
-   "post": "r2-gemini-tasks-how-far-it-runs-the-board-k",
+   "post": "demo-todo-2",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "done",
    "store": []
   },
   {
@@ -617,12 +616,12 @@
    "children": [
     "R2"
    ],
-   "parent": "P-runners",
+   "parent": "P-release",
    "part": "R1",
-   "post": "r1-antigravity-on-the-web-how-far-it-runs-t",
+   "post": "demo-info-1",
    "prompt": "",
-   "session": "6319c198-c54b-4220-bce1-3cde2b58cf98",
-   "state": "held",
+   "session": "",
+   "state": "done",
    "store": []
   },
   {
@@ -748,7 +747,7 @@
    "post": "cl8-design-principles-complete-and-no-emoji",
    "prompt": "",
    "session": "board-cl8",
-   "state": "held",
+   "state": "done",
    "store": []
   },
   {
@@ -1201,7 +1200,7 @@
    "post": "m2-install-draws-the-first-map",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "idle",
    "store": []
   },
   {
@@ -1286,23 +1285,23 @@
    "children": [
     "R2"
    ],
-   "parent": "P-runners",
+   "parent": "P-release",
    "part": "R1",
-   "post": "r1-antigravity-on-the-web-how-far-it-runs-t",
+   "post": "demo-info-1",
    "prompt": "",
-   "session": "6319c198-c54b-4220-bce1-3cde2b58cf98",
-   "state": "held",
+   "session": "",
+   "state": "done",
    "store": []
   },
   {
    "also": [],
    "children": [],
-   "parent": "P-runners",
+   "parent": "R1",
    "part": "R2",
-   "post": "r2-gemini-tasks-how-far-it-runs-the-board-k",
+   "post": "demo-todo-2",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "done",
    "store": []
   },
   {
@@ -1313,7 +1312,7 @@
    "post": "r3-the-kit-suggests-where-a-step-runs-from",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "idle",
    "store": []
   },
   {
@@ -1335,7 +1334,7 @@
    "post": "cl46-end-session-says-why-a-push-failed",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "idle",
    "store": []
   },
   {
@@ -1570,7 +1569,7 @@
    "post": "cl59-a-part-pushes-only-its-own-post-a-pull-n",
    "prompt": "",
    "session": "session_01AE1HGhkLW2xJ5o7XZbq77K",
-   "state": "held",
+   "state": "done",
    "store": []
   },
   {
@@ -1702,7 +1701,7 @@
    "post": "r8-queue-and-launch-enforce-cross-step-prer",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "idle",
    "store": []
   },
   {
@@ -1748,7 +1747,7 @@
    "post": "cl75-review-only-what-a-test-cannot-judge-no",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "idle",
    "store": []
   },
   {
@@ -1917,7 +1916,7 @@
    "post": "cl86-tests-from-partial-fixes-and-suites-over",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "idle",
    "store": []
   },
   {
@@ -1946,8 +1945,8 @@
    "also": [],
    "children": [
     "MAP2V",
-    "MAP4",
-    "MAP5"
+    "MAP5",
+    "MAP4"
    ],
    "parent": "P-map",
    "part": "MAP2",
@@ -2030,8 +2029,8 @@
    "part": "M17",
    "post": "m17-a-session-that-ignores-the-say-it-once-h",
    "prompt": "",
-   "session": "",
-   "state": "held",
+   "session": "session_01AE1HGgxANLf4KFGVNhsn7a",
+   "state": "running",
    "store": []
   },
   {
@@ -2097,7 +2096,7 @@
    "post": "map2v-an-agy-runner-double-checks-map2-keys-ta",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "idle",
    "store": []
   },
   {
@@ -2163,7 +2162,7 @@
    "post": "em4-a-question-s-default-is-the-owner-s-pred",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "idle",
    "store": []
   },
   {
@@ -2196,7 +2195,7 @@
    "post": "m18-the-ledger-s-repeated-fixes-become-valve",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "idle",
    "store": []
   },
   {
@@ -2306,7 +2305,7 @@
    "post": "rg1-a-part-s-end-session-never-merges-onto-m",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "idle",
    "store": []
   },
   {
@@ -2361,7 +2360,7 @@
    "post": "rv1-a-step-s-intent-decides-its-review-manua",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "idle",
    "store": []
   },
   {
@@ -2471,7 +2470,7 @@
    "post": "dw1-every-artifact-write-the-kit-prints-has",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "idle",
    "store": []
   },
   {
@@ -2858,8 +2857,43 @@
    "session": "",
    "state": "idle",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-map",
+   "part": "q-map4-needs-the-french-repo-which-this-we",
+   "post": "q-map4-needs-the-french-repo-which-this-we",
+   "prompt": "",
+   "session": "",
+   "state": "you",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [
+    "RM2"
+   ],
+   "parent": "",
+   "part": "P-true-reds",
+   "post": "rm2-a-red-on-main-is-filed-only-when-main-re",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-true-reds",
+   "part": "RM2",
+   "post": "rm2-a-red-on-main-is-filed-only-when-main-re",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-05T05:13:01Z"
+ "updated_at": "2026-12-05T05:13:20Z"
 }
