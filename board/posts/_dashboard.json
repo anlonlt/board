@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T05:09:14Z",
+ "created_at": "2026-12-05T05:09:37Z",
  "rows": [
   {
    "at": 16,
@@ -258,7 +258,7 @@
    "name": "Runners",
    "note": "Next: The kit suggests where a step runs, from the devices and platforms it remembers",
    "post": "r3-the-kit-suggests-where-a-step-runs-from",
-   "state": "running",
+   "state": "ready",
    "steps": [
     "On a computer, a part runs its own real-project check before Done",
     "Every rule that differs by platform says where it applies, checked by a test",
@@ -300,7 +300,7 @@
   {
    "at": 0,
    "key": "M",
-   "name": "Orchestrator state (orchestrator 8 -> 9, 2026-12-05 04:30 UTC)",
+   "name": "Orchestrator state (orchestrator 6 -> 7, 2026-12-04 13:44 UTC)",
    "note": "",
    "post": "P-orchestrator",
    "state": "idle",
@@ -505,5 +505,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-05T05:09:14Z"
+ "updated_at": "2026-12-05T05:09:37Z"
 }
