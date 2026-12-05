@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T04:18:54Z",
+ "created_at": "2026-12-05T04:22:32Z",
  "rows": [
   {
    "also": [],
@@ -28,7 +28,7 @@
    "post": "cl46-end-session-says-why-a-push-failed",
    "prompt": "",
    "session": "",
-   "state": "running",
+   "state": "idle",
    "store": []
   },
   {
@@ -295,7 +295,7 @@
    "post": "cl66-two-orchestrators-each-keep-their-addres",
    "prompt": "",
    "session": "",
-   "state": "running",
+   "state": "idle",
    "store": []
   },
   {
@@ -402,7 +402,7 @@
    "post": "ia2-close-the-posts-of-the-steps-ia1-put-on",
    "prompt": "",
    "session": "",
-   "state": "running",
+   "state": "idle",
    "store": []
   },
   {
@@ -483,7 +483,7 @@
    "post": "dy1-features-hold-on-growing-real-data-resum",
    "prompt": "",
    "session": "",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2627,7 +2627,7 @@
    "post": "bd2-receive-seeds-a-fresh-server-from-the-re",
    "prompt": "",
    "session": "session_01AE1HGguC2scq5m35DGCfQF",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2660,7 +2660,7 @@
    "post": "cl93-a-hand-over-moves-the-outgoing-orchestra",
    "prompt": "",
    "session": "session_01AE1HGjus3ZeGUP4AJ2T3xc",
-   "state": "running",
+   "state": "idle",
    "store": []
   },
   {
@@ -2704,7 +2704,7 @@
    "post": "dy1-features-hold-on-growing-real-data-resum",
    "prompt": "",
    "session": "session_01AE1HGhkHXeo3iPJsnW3gxH",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2825,7 +2825,7 @@
    "post": "bt1-the-board-never-lies-a-post-s-status-fol",
    "prompt": "",
    "session": "session_01AE1HGiGRzYfEuhz9jXByzu",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2885,5 +2885,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-05T04:18:54Z"
+ "updated_at": "2026-12-05T04:22:32Z"
 }
