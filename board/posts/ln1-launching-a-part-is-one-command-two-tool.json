@@ -35,6 +35,48 @@
   "bytes": 14889
  },
  "from": "orchestrator",
+ "goal_test": {
+  "at": "2026-12-05T06:55:18Z",
+  "cases": {
+   "I6": {
+    "fixtures": [
+     ".kit/manifest.json",
+     "a local server the test started (127.0.0.1:36005)"
+    ],
+    "pass": true,
+    "ran": 2,
+    "real": [
+     ".board/map/modules/artifact-board.json",
+     ".board/map/modules/board-store.json",
+     ".board/map/modules/board-ui.json",
+     ".board/map/modules/comments-clerk.json",
+     ".board/map/modules/git-merge.json",
+     ".board/map/modules/guides.json",
+     ".board/map/modules/hooks-guards.json",
+     ".board/map/modules/install-config.json",
+     ".board/map/modules/landing.json",
+     ".board/map/modules/map.json",
+     ".board/map/modules/memory.json",
+     ".board/map/modules/orchestrator.json",
+     ".board/map/modules/part-lifecycle.json",
+     ".board/map/modules/test-runner.json",
+     ".board/memory/ledger.md",
+     ".claude/agents/kit-cards.md",
+     ".claude/agents/kit-route.md",
+     ".claude/settings.json",
+     ".claude/skills/board/SKILL.md",
+     ".claude/skills/memory/SKILL.md"
+    ],
+    "tests": [
+     "LiveBoard.test_I6_every_start_now_step_of_the_live_board_launches_unrefused_in_two_calls",
+     "I6GoalOnThisRepo.test_I6_no_live_text_tells_a_session_to_run_a_full_or_plain_suite_and_the_rule_is_in_the_ledger"
+    ],
+    "tests_pass": true
+   }
+  },
+  "commit": "e194081f7",
+  "pass": true
+ },
  "handoff": "- the next folds, one step each (the orchestrator's 06:00 comment): done + ingest + fetch; hold + artifact post; red recheck + drop; and the part's turn-1 chain (resume, takeover, two reads, resume again, form, artifact post: 7 calls today, 3 would do)\n- `kit.py launch <post> --differs \"...\"` replaces `step differs` before a launch; `launch --session-id` by hand still works (and still prints its one write), the hook passes `--recorded`\n- the cards reminder no longer fires on create_session: the Trains card follows at the next Done",
  "heartbeat": "2026-12-05T06:46:18Z",
  "intent": {
@@ -116,6 +158,14 @@
  "orchestrator_name": "session_01AE1HGgUh8Sv1kgtfVmCydq",
  "part": "LN1",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-12-05T06:55:30Z",
+  "branch": "ln1",
+  "commit": "e194081f7",
+  "key": "0a4202e190e76eab",
+  "needs_real": true,
+  "sha": "e194081f76032af1fcd1bb62308951b838d89a20"
+ },
  "repo": "anlonlt/board",
  "runner": "claude-web",
  "session_id": "session_01AE1HGjvJ6axHpxoRwxxFdF",
