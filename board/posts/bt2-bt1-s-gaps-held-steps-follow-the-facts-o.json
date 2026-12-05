@@ -16,6 +16,69 @@
  "heartbeat": "2026-12-05T06:03:28Z",
  "held": null,
  "held_prev_status": null,
+ "intent": {
+  "at": "2026-12-05T06:06:39Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a held step whose own work is on the trunk reads complete: landed at that commit (CL8 at c5fefc19)"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a held step with no own commit on the trunk stays held: never turned stalled or in progress by a dead session"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a landed stamp that holds none of the step's own work (its launch's prompt commit, another step's commit) is undone on any post, complete ones included: re-stamped at the step's own newest commit on the trunk, or cleared when there is none; a status naming the false commit is rewritten with it"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a true landing stamp is kept as written: a merge naming the step (\"Land CL48 ...\", \"Merge cl44 ...\"), or a trunk commit whose history holds the step's checkpoint, proof or a commit naming it"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": true,
+    "text": "a shallow clone (every web session starts as one): the history is deepened first; if it cannot be, no stamp is judged or changed and the facts section says why"
+   },
+   {
+    "goal": true,
+    "id": "I6",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the live board (315 posts) against this repo's origin/main, full history: each post the facts change, listed with its git evidence, and the stamps kept counted"
+   }
+  ],
+  "found": [
+   "this web clone was shallow (326 of 1982 trunk commits): every commit past the boundary reads \"not on the trunk\". Judged there, RA1's stamp check called 72 complete posts' stamps false; after `git fetch --unshallow` it is 44. Undoing stamps in a shallow clone would erase true landings: the kit must deepen the history first, or judge nothing.",
+   "of those 44, most are true landings RA1's rule misses: a \"Land CL48 (...), reviewed\" merge, \"Merge cl44 ... (CL44 items 1-12)\", a trunk merge whose ancestry holds the step's checkpoint or proof commit. Only stamps whose ancestry holds none of the step's own work are false (BW1 at its own prompt commit, CL64, EM3, LR1, LG1, SW1 at prompt commits made before their work).",
+   "the false stamps on open steps RA1 found (8 of 14) are gone from the live board: today no in-progress or planned post carries a landed stamp; the false ones left are on complete posts, which no read checks (_fact_candidate takes running and stalled only).",
+   "CL8, R1, R2 (the held cases named) are no longer held on the live board (released by hand); the 5 held posts left are a Mac-only R1 run and 4 \"false red\" RED-* posts with no own commit on the trunk: they must stay held."
+  ],
+  "goal": "\"The board says what git says: every post's status follows the step's own commits on the trunk, held or not\" (train board-truth); the owner, 2026-12-05: \"the board should not be lying either.\"",
+  "real": "the live Artifact board (https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf, read to the local copy 2026-12-05) against origin/main, unshallowed",
+  "rules": [
+   "AGENTS.md: run the tests before committing (run_all_tests.py, only the affected suites), all of them with --all before a push or merge; 0 failed",
+   "AGENTS.md: never overwrite a non-empty _dashboard with empty or placeholder rows (this step writes posts' status and landed fields only, never _dashboard)",
+   "docs/DESIGN-PRINCIPLES.md: none of its UI rules bear (no UI change); \"say it once\": the changes are said once, in resume's facts section and this post"
+  ],
+  "updated_at": "2026-12-05T06:06:39Z"
+ },
+ "intent_first_call": "2026-12-05T06:06:39Z",
  "kind": "bug",
  "launched_at": "2026-12-05T06:02:27Z",
  "launched_out_of_order": {
@@ -57,7 +120,7 @@
  "task": "BT1 is on main (origin/bt1 has 0 commits main lacks) but left three gaps, found on the live board 2026-12-05:\n1. A held post is never a candidate (_fact_candidate), so steps whose work is on main stayed held for days (CL8 at c5fefc19; R1, R2). A held step whose own work is on the trunk reads complete: landed.\n2. A branch tip on the trunk counts as landed even when the step has no commit of its own (RA1's ra1-found-false-landed-0345: 8 of 14 landed stamps false; GT1 and LW1 stamped at a CL16 commit). Only the step's own commits count; false stamps already written are undone. RA1 (branch ra1) has this fix: build on it once it lands, never redo it.\n3. BT1's piece 6, the run on the real board, was marked done without running: run it on the live board and post what changed, post by post, against git.\nOrchestrator 8's transcript review: comment orch8-bt1-transcript-0530 under BT1. Orchestrator 9's: orch9-bt1-held-gap-0520.\n",
  "title": "BT1's gaps: held steps follow the facts, only a step's own commits land it, and the real-board run is done",
  "train": "board-truth",
- "updated_at": "2026-12-05T06:03:28Z",
+ "updated_at": "2026-12-05T06:06:40Z",
  "work_branch": "main",
  "working_by": "owner"
 }
