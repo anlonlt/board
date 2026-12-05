@@ -486,6 +486,45 @@ def _write_doc(w):
     return d if isinstance(d, dict) else {}
 
 
+# The owner, 2026-12-05 (relayed by the orchestrator): "the kit's own status writes (BT1/BT2's follow_facts, as
+# LANDED_ACTOR) must pass; refuse only a part writing other posts or comments by hand". A fact write is the kit's when
+# its file is one the kit printed, it carries only the fields the facts write, and the local copy's last change of that
+# post was the kit's (actor kit-landed, scripts/kit.py LANDED_ACTOR).
+LANDED_ACTOR = "kit-landed"
+FACT_FIELDS = {"status", "landed", "landed_at", "landed_by", "landed_newer", "landed_undone", "stalled_at", "updated_at"}
+
+
+def _last_actor(root, coll, did):
+    import sqlite3
+    db = os.path.join(root or "", ".kit", "board_data", "board.db")
+    if not root or not os.path.isfile(db):
+        return ""
+    try:
+        c = sqlite3.connect("file:%s?mode=ro" % db, uri=True, timeout=2)
+        try:
+            row = c.execute("select actor from changes where collection=? and doc_id=? order by seq desc limit 1",
+                            (coll, did)).fetchone()
+        finally:
+            c.close()
+        return str(row[0] or "") if row else ""
+    except Exception:
+        return ""
+
+
+def kit_fact_write(w, root):
+    """True when this post write is the kit's own status fact (follow_facts, mark_landed, unstamp), not a hand write."""
+    fp, op = str(w.get("file_path") or ""), str(w.get("op") or w.get("action") or "")
+    if op != "update" or not fp or w.get("data") is not None:
+        return False
+    if not any(under(fp, r, ".kit", "run", "artifact", "out") for r in kit_roots(root)) and \
+            not (os.environ.get("KIT_ARTIFACT_DIR") and under(fp, os.environ["KIT_ARTIFACT_DIR"], "out")):
+        return False
+    d = _read(fp)
+    if not isinstance(d, dict) or not d or not set(d) <= FACT_FIELDS:
+        return False
+    return LANDED_ACTOR in _last_actor(root, "posts", str(w.get("doc_id") or ""))
+
+
 def foreign_artifact_write(ti, root, own):
     """OW1: why this ArtifactData write touches a board document that is not the part's own, or None. Passes: its own
     post (any write op); a comment it creates under its own post (a `set` with no version, post_id its own); a question
@@ -508,6 +547,8 @@ def foreign_artifact_write(ti, root, own):
             if create and did.startswith("q-") and _write_doc(w).get("kind") == "question" and \
                     _local_doc(root, "posts", did) is not None:
                 continue                              # its `kit.py ask` made it in the local copy first
+            if kit_fact_write(w, root):
+                continue                              # the kit's own status fact, printed by the kit (BT1/BT2)
             return "%s/%s is not your post %s (%s)" % (w.get("collection"), did, own, op)
         if create and str(_write_doc(w).get("post_id") or "") == own:
             continue

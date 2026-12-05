@@ -4,7 +4,8 @@ The owner, 2026-12-05 (chat): "How many times have we said they only write the n
 part. Why are they touching other stuff?" BT2 (session_01AE1HGkNvEkdgYjnFzeqMx6) wrote 22 other step posts between
 06:13:53 and 06:14:35, 8 more later, and rewrote two of the orchestrator's comments with `board_cli.py set`; nothing
 refused it. tests/fixtures/ow1_bt2_writes.json holds every board write of that transcript (read once with list_events);
-I6 replays it through the guard.
+I6 replays it through the guard. The owner then narrowed it (07:27, through the orchestrator): the kit's own status
+facts (follow_facts, written as kit-landed) pass; a part writing other posts or comments by hand is refused.
 
 Run via: python3 -m unittest tests.test_ow1_own_post_only -v
 """
@@ -84,8 +85,8 @@ class OwnPostOnly(unittest.TestCase):
 
     # ---- I1: the 22 kit-printed updates of other posts
     def test_I1_kit_printed_update_of_another_post_is_refused_naming_the_one_write(self):
-        """I1: an update of another step's post from a file the kit printed (.kit/run/artifact/out) is refused, and the
-        refusal names the one allowed write, the part's own `artifact post`."""
+        """I1: an update of another step's post, even from a file under the kit's out folder, is refused when it is not
+        the kit's status fact (here: no kit-landed change behind it), and the refusal names the one allowed write."""
         fp = os.path.join(self.root, ".kit", "run", "artifact", "out", "posts", OTHER + ".json")
         os.makedirs(os.path.dirname(fp))
         Path(fp).write_text(json.dumps({"landed": False}))
@@ -231,43 +232,99 @@ class OwnPostOnly(unittest.TestCase):
         r = self.hook("ArtifactData", ti, transcript=sub, subagent=True)
         self.assertEqual(r.returncode, 0, r.stderr)
 
-    # ---- I6: BT2's real transcript
-    def replay(self):
+    # ---- I6: BT2's real transcript. The owner, 2026-12-05 (through the orchestrator, 07:27): "the kit's own status
+    # writes (BT1/BT2's follow_facts, as LANDED_ACTOR) must pass; refuse only a part writing other posts or comments by
+    # hand". BT2's 27 updates of other posts from files the kit printed were its facts; 4 of its writes were by hand.
+    def as_kit_printed(self, w):
+        """A replayed write whose file the kit printed: the file rebuilt under this root's out/ with fact fields, and
+        the local copy's last change of that post made by the kit (actor kit-landed), as follow_facts leaves it."""
+        ti = dict(w["tool_input"])
+        if w["tool_name"] != "ArtifactData" or not ti.get("file_path") or ti.get("doc_id") == OWN:
+            return w
+        did = ti["doc_id"]
+        fp = os.path.join(self.root, ".kit", "run", "artifact", "out", "posts", did + ".json")
+        os.makedirs(os.path.dirname(fp), exist_ok=True)
+        Path(fp).write_text(json.dumps({"status": "landed on the trunk at 1234abcd", "landed": "1234abcd",
+                                        "landed_at": "2026-12-05T06:13:50Z", "updated_at": "2026-12-05T06:13:50Z"}))
+        self.actor(did, "owner (kit-landed)")
+        ti["file_path"] = fp
+        return dict(w, tool_input=ti)
+
+    def actor(self, did, who):
+        c = sqlite3.connect(os.path.join(self.root, ".kit", "board_data", "board.db"))
+        c.execute("CREATE TABLE IF NOT EXISTS changes (seq INTEGER PRIMARY KEY AUTOINCREMENT, collection TEXT NOT NULL,"
+                  " doc_id TEXT NOT NULL, op TEXT NOT NULL, version INTEGER NOT NULL, at TEXT NOT NULL,"
+                  " actor TEXT NOT NULL DEFAULT '')")
+        c.execute("insert into changes(collection, doc_id, op, version, at, actor) values ('posts', ?, 'update', 2,"
+                  " '2026-12-05T06:13:50Z', ?)", (did, who))
+        c.commit()
+        c.close()
+
+    def replay(self, kit_printed=True):
         out = []
         for w in FIX["writes"]:
+            w = self.as_kit_printed(w) if kit_printed else w
             out.append((w, self.why(w["tool_name"], w["tool_input"])))
         return out
 
-    def test_I6_bt2_real_transcript_every_foreign_write_is_refused(self):
-        """I6 [goal]: BT2's 42 board writes replayed: the 22 updates of other posts (06:13:53-06:14:35) are all refused,
-        so are its 8 later writes of other posts and its board_cli rewrite of the orchestrator's comments; each
-        refusal names `kit.py artifact post` of its own post."""
+    HAND = {"bl1-every-breach-a-part-or-the-orchestrator", "ln1-launching-a-part-is-one-command-two-tool",
+            "bt3-the-board-follows-the-facts-in-one-write"}
+
+    def test_I6_bt2_real_transcript_hand_writes_refused_kit_facts_pass(self):
+        """I6 [goal]: BT2's 42 board writes replayed: its 4 writes of others' documents by hand (bl1 and ln1 with inline
+        data, a new post bt3, the board_cli rewrite of two of the orchestrator's comments) are refused, each naming
+        `kit.py artifact post` of its own post; the kit's own status facts it sent (27, the 22-post burst included)
+        pass, as the owner asked."""
         res = self.replay()
-        burst = [(w, why) for w, why in res if "06:13:53" <= w["at"][11:19] <= "06:14:35"]
+        refused = [(w, why) for w, why in res if why]
+        self.assertEqual(len(refused), 4, [w["tool_input"].get("doc_id") for w, _ in refused])
+        self.assertTrue(all(ALLOWED in why for _, why in refused))
+        ids = {w["tool_input"].get("doc_id") for w, _ in refused if w["tool_name"] == "ArtifactData"}
+        self.assertEqual(ids, self.HAND)
+        self.assertEqual(sum(1 for w, _ in refused if w["tool_name"] == "Bash"), 1)
+        facts = [w for w, why in res if not why and w["tool_name"] == "ArtifactData" and w["tool_input"].get("doc_id") != OWN
+                 and "comments" not in w["tool_input"]["collection"]]
+        self.assertEqual(len(facts), 27)
+        burst = [why for w, why in res if "06:13:53" <= w["at"][11:19] <= "06:14:35"]
+        self.assertEqual(burst, [None] * 22)
+
+    def test_stress_I6_the_22_burst_written_by_hand_is_refused_22_of_22(self):
+        """I6 stress: the same 22 posts written by hand are all refused, every way: the same fields inline, a file the
+        kit never printed, a kit file carrying a field the facts never write, a kit file whose post the part (not the
+        kit) changed last, a `set` in place of the update."""
+        burst = [w for w in FIX["writes"] if "06:13:53" <= w["at"][11:19] <= "06:14:35"]
         self.assertEqual(len(burst), 22)
-        self.assertTrue(all(why for _, why in burst), [w["tool_input"].get("doc_id") for w, why in burst if not why])
-        foreign = [(w, why) for w, why in res if w["tool_name"] == "ArtifactData" and w["tool_input"].get("doc_id") != OWN
-                   and "comments" not in w["tool_input"].get("collection", "")]
-        self.assertEqual(len(foreign), 30)
-        self.assertTrue(all(why and ALLOWED in why for _, why in foreign))
-        refused = [w for w, why in res if why]
-        self.assertEqual(len(refused), 31)                 # 30 posts + the one board_cli loop over two comments
+        fact = {"status": "landed on the trunk at 1234abcd", "landed": "1234abcd"}
+        for w in burst:
+            kit_w = self.as_kit_printed(w)["tool_input"]
+            did = kit_w["doc_id"]
+            inline = dict(kit_w, data=fact)
+            inline.pop("file_path")
+            self.assertIsNotNone(self.ad(**inline), did)
+            self.assertIsNotNone(self.ad(**w["tool_input"]), did)             # BT2's own path: no kit file here
+            body = os.path.join(self.root, ".kit", "run", "artifact", "out", "posts", "x-" + did + ".json")
+            Path(body).write_text(json.dumps(dict(fact, body="rewritten by the part")))
+            self.assertIsNotNone(self.ad(**dict(kit_w, file_path=body)), did)
+            self.assertIsNotNone(self.ad(**dict(kit_w, action="set")), did)
+            self.actor(did, "cse_bt2 (claude-web)")
+            self.assertIsNotNone(self.ad(**kit_w), did)
+        self.assertEqual(sum(1 for _, why in self.replay(kit_printed=False) if why), 31)
 
     def test_stress_I6_bt2_own_writes_all_pass(self):
         """I6 stress: everything BT2 wrote of its own passes: its post's 6 updates, the 2 comments it created under its
         post (ArtifactData and the local copies by board_cli)."""
         res = self.replay()
-        own = [(w, why) for w, why in res if not why]
-        self.assertEqual(len(own), len(FIX["writes"]) - 31)
+        own = [(w, why) for w, why in res if not why and (w["tool_input"].get("doc_id") == OWN or
+                                                           "comments" in w["tool_input"].get("collection", "") or
+                                                           w["tool_name"] == "Bash")]
+        self.assertEqual(len(own), len(FIX["writes"]) - 4 - 27)
         for w, _ in own:
             ti = w["tool_input"]
             if w["tool_name"] == "ArtifactData":
                 self.assertTrue(ti.get("doc_id") == OWN or (ti.get("data") or {}).get("post_id") == OWN, ti)
             else:
                 self.assertIn("bt2-", ti["command"])
-        posts = [w for w, _ in own if w["tool_input"].get("doc_id") == OWN]
-        self.assertEqual(len(posts), 6)
-
+        self.assertEqual(len([w for w, _ in own if w["tool_input"].get("doc_id") == OWN]), 6)
 
 if __name__ == "__main__":
     unittest.main()

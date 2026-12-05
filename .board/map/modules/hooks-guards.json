@@ -105,12 +105,13 @@
       "was": "hooks:one-role-reread"
     },
     {
-      "ask": "OW1: a part writes only its own post: the guard refuses any board write of a part (ArtifactData set/update/str_replace/delete/batch, board_cli set|update|str-replace|batch|reply, a raw sqlite or local-API write, a file under .kit/board_data) to a document that is not its post or a comment it creates under it, naming the one allowed write; its subagents too",
+      "ask": "OW1: a part writes only its own post: the guard refuses any board write of a part (ArtifactData set/update/str_replace/delete/batch, board_cli set|update|str-replace|batch|reply, a raw sqlite or local-API write, a file under .kit/board_data) to a document that is not its post or a comment it creates under it, naming the one allowed write; the kit's own status facts (follow_facts, kit-landed) pass; its subagents too",
       "read": [
         "kit/hooks/kit_orchestrator_guard.py::foreign_write",
         "kit/hooks/kit_orchestrator_guard.py::own_post",
         "kit/hooks/kit_orchestrator_guard.py::foreign_artifact_write",
         "kit/hooks/kit_orchestrator_guard.py::foreign_shell_write",
+        "kit/hooks/kit_orchestrator_guard.py::kit_fact_write",
         "test:tests/test_ow1_own_post_only.py",
         "test:tests/test_cl59_part_push.py"
       ],
