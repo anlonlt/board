@@ -301,5 +301,48 @@ class LiveBoard(unittest.TestCase):
         self.assertTrue(all(w[1] == "posts" for w in writes))
 
 
+class ShallowClone(unittest.TestCase):
+    """I8 (orchestrator 8, comment orch8-resume-accuracy-0345): a red is confirmed on main only with its whole history."""
+
+    def setUp(self):
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import run_all_tests
+        self.rat = run_all_tests
+        self.d = tempfile.mkdtemp(prefix="kit-ra1-shallow-")
+        self.addCleanup(lambda: shutil.rmtree(self.d, True))
+        self.src = os.path.join(self.d, "src")
+        g = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-C", self.src]
+        subprocess.run(["git", "init", "-q", "-b", "main", self.src], check=True)
+        os.makedirs(os.path.join(self.src, "tests"))
+        Path(self.src, "tests", "test_x.py").write_text("import unittest\nclass T(unittest.TestCase):\n    def test(self): pass\n")
+        subprocess.run(g + ["add", "-A"], check=True)
+        for i in range(3):
+            subprocess.run(g + ["commit", "-q", "--allow-empty", "-m", "c%d" % i], check=True)
+        self.clone = os.path.join(self.d, "clone")
+        subprocess.run(["git", "clone", "-q", "--depth", "1", "file://" + self.src, self.clone], check=True)
+
+    def shallow(self):
+        return subprocess.run(["git", "-C", self.clone, "rev-parse", "--is-shallow-repository"], capture_output=True,
+                              text=True).stdout.strip() == "true"
+
+    def test_I8_a_shallow_clone_fetches_its_whole_history_before_confirming(self):
+        self.assertTrue(self.shallow())
+        self.assertTrue(self.rat.full_history(self.clone))
+        self.assertFalse(self.shallow(), "unshallowed")
+
+    def test_stress_I8_a_clone_that_stays_shallow_confirms_no_red(self):
+        subprocess.run(["git", "-C", self.clone, "remote", "set-url", "origin", os.path.join(self.d, "gone")], check=True)
+        self.assertFalse(self.rat.full_history(self.clone))
+        sha = subprocess.run(["git", "-C", self.clone, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+        work = os.path.join(self.d, "work")
+        os.makedirs(work)
+        m = self.rat.MainCheck(sha, dict(os.environ), work, root=self.clone, times=1)
+        try:
+            self.assertIsNone(m.red("tests/test_x.py", [sys.executable, "-c", "raise SystemExit(1)"]),
+                              "a red confirmed on a cut history")
+        finally:
+            m.close()
+
+
 if __name__ == "__main__":
     unittest.main()
