@@ -90,7 +90,7 @@ def hook_written(root, data, dirty):
         mem = os.path.relpath(os.path.abspath(memory_dir(data)), os.path.abspath(root)).replace(os.sep, "/").rstrip("/")
     except (OSError, ValueError, TypeError):
         mem = ".board/memory"
-    own = (mem + "/ledger.md", mem + "/redo/", mem + "/archive/ledger.md")    # SW3: the sweep's closes move rows there
+    own = (mem + "/ledger.md", mem + "/redo/", mem + "/archive/ledger.md", mem + "/routing.jsonl")   # EM3: the clustering    # SW3: the sweep's closes move rows there
     out = []
     for line in dirty.splitlines():
         path = line.strip().split(None, 1)[-1].strip('"').split(" -> ")[-1]   # git() strips the first line's lead space
@@ -139,7 +139,7 @@ def memory_sweep(root, data):
 
 def memory_cluster(root, data):
     """EM3 layer 1: at each stop, with no model call, the ledger's new entries are filed under their themes and counted
-    for the routing (`ledger.cluster`, its log in the memory's redo/_routing.jsonl, which rides with the session's own
+    for the routing (`ledger.cluster`, its log in the memory's routing.jsonl, which rides with the session's own
     commit). Silent; a broken clustering is said in one line, never blocks the stop."""
     if os.environ.get("KIT_MEMORY_CLUSTER") == "0":
         return ""

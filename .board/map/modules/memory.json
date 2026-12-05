@@ -3,7 +3,7 @@
  "files": [
   ".board/memory/archive/ledger.md",
   ".board/memory/ledger.md",
-  ".board/memory/redo/_routing.jsonl",
+  ".board/memory/routing.jsonl",
   ".claude/agents/kit-route.md",
   ".kit/agents/kit-route.md",
   ".kit/hooks/kit_owner_signal.py",

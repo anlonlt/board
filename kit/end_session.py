@@ -135,7 +135,7 @@ def memory_cluster():
     if r.returncode:
         return "memory clustering failed: %s" % line
     logs = [l[3:].strip().strip('"') for l in git("status", "--porcelain", "--untracked-files=all").stdout.splitlines()
-            if l[3:].strip().strip('"').endswith("redo/_routing.jsonl")]
+            if l[3:].strip().strip('"').endswith(("routing.jsonl", "memory/.gitattributes", ".story/.gitattributes"))]
     if logs:
         git("add", "--", *logs)
         c = git("commit", "-q", "-m", "memory: session-end clustering (EM3)", "--", *logs)

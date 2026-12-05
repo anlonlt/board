@@ -2608,9 +2608,10 @@ def sweep_report(root, res):
 #      design (EM1: the check is still required, it reopens in 24 h with none) and a piece on that step's post; a
 #      repeat nobody owns is proposed as one step. A theme already owned or enforced is never routed again.
 #   3. the check itself: the owning part.
-# The log is `<memory>/redo/_routing.jsonl`: union-merged in git (.gitattributes), skipped by the redo counts (leading _),
-# and among the files hooks write (the Stop hook never asks a commit for it alone).
-ROUTE_LOG = os.path.join("redo", "_routing.jsonl")
+# The log is `<memory>/routing.jsonl`: union-merged in git (the memory's own .gitattributes, written with it), out of
+# the redo log's folder (every reader there takes a file for redo rows), and among the files hooks write (the Stop hook
+# never asks a commit for it alone).
+ROUTE_LOG = "routing.jsonl"
 ROUTE_KINDS = ("observation", "rule", "fix", "lesson")   # decisions, principles and fields are design, not problems
 # measured: the owner's numbers (2026-12-02, EM3's task): five new unrouted entries, or 24 h with one, start a routing;
 # one or two plain one-offs never do
@@ -2642,6 +2643,14 @@ def read_routing(memory_dir):
 def _append_routing(memory_dir, row):
     p = routing_log_path(memory_dir)
     os.makedirs(os.path.dirname(p), exist_ok=True)
+    ga, line = os.path.join(memory_dir, ".gitattributes"), "%s merge=union" % ROUTE_LOG
+    try:                                     # two branches appending merge by keeping both sides' rows
+        have = open(ga, encoding="utf-8").read() if os.path.isfile(ga) else ""
+        if line not in have.splitlines():
+            with open(ga, "a", encoding="utf-8", newline="\n") as fh:
+                fh.write(("" if not have or have.endswith("\n") else "\n") + line + "\n")
+    except OSError:
+        pass
     with open(p, "a", encoding="utf-8", newline="\n") as fh:
         fh.write(json.dumps(row, sort_keys=True, ensure_ascii=False) + "\n")
     return p

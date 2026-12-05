@@ -255,15 +255,16 @@ class I6SessionEnd(unittest.TestCase):
         es = self.load(self.root / ".kit" / "end_session.py", "em3_end_session")
         line = es.memory_cluster()
         self.assertIn("cluster:", line)
-        log = self.root / ".board" / "memory" / "redo" / "_routing.jsonl"
+        log = self.root / ".board" / "memory" / "routing.jsonl"
         self.assertTrue(log.is_file())
         st = subprocess.run(["git", "-C", str(self.root), "status", "--porcelain"], capture_output=True, text=True).stdout
         self.assertEqual(st.strip(), "")                                    # committed: it rides with the push
         msg = subprocess.run(["git", "-C", str(self.root), "log", "-1", "--format=%s", "--name-only"],
                              capture_output=True, text=True).stdout
         self.assertIn("session-end clustering", msg)
-        self.assertIn(".board/memory/redo/_routing.jsonl", msg)
-        self.assertEqual(len(msg.strip().splitlines()), 3)                   # subject, blank, the one file
+        self.assertIn(".board/memory/routing.jsonl", msg)
+        self.assertEqual(sorted(msg.strip().splitlines()[2:]),                # its log and its merge rule, nothing else
+                         [".board/memory/.gitattributes", ".board/memory/routing.jsonl"])
 
     def test_stress_I6_the_stop_hook_writes_the_log_and_a_broken_ledger_fails_neither(self):
         hooks = ROOT / "kit" / "hooks"
@@ -272,14 +273,14 @@ class I6SessionEnd(unittest.TestCase):
         data = {"cwd": str(self.root)}
         with mock.patch.object(stop, "memory_dir", return_value=str(self.root / ".board" / "memory")):
             self.assertEqual(stop.memory_cluster(str(self.root), data), "")
-            self.assertTrue((self.root / ".board" / "memory" / "redo" / "_routing.jsonl").is_file())
+            self.assertTrue((self.root / ".board" / "memory" / "routing.jsonl").is_file())
             (self.root / ".kit" / "ledger.py").write_text("def cluster(md):\n    raise RuntimeError('broken ledger')\n")
             self.assertIn("broken ledger", stop.memory_cluster(str(self.root), data))
+            # the clustering's log is one of the files hooks write: the Stop asks no commit for it alone
+            self.assertEqual(stop.hook_written(str(self.root), data, " M .board/memory/routing.jsonl"), "")
         es = self.load(self.root / ".kit" / "end_session.py", "em3_end_session_b")
         (self.root / ".kit" / "kit.py").write_text("import sys\nsys.exit('ledger broken')\n")
         self.assertIn("failed", es.memory_cluster())
-        # the hand-written ledger log of the Stop is one of the files hooks write: no commit asked for it alone
-        self.assertEqual(stop.hook_written(str(self.root), data, " M .board/memory/redo/_routing.jsonl"), "")
 
 
 # ------------------------------------------------------------------- I8: the goal, on the real ledger and board
