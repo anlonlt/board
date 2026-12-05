@@ -164,8 +164,9 @@
  },
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
  "kind": "bug",
- "landed": "b82aa751c18796111e331e7c0098bebed72b665f",
- "landed_at": "2026-12-04T11:14:17Z",
+ "landed": "0117c6b407b8ad3cfe94167c8fb004530ae23e95",
+ "landed_at": "2026-12-05T06:13:42Z",
+ "landed_by": "kit: re-stamped at its own newest commit on the trunk (the stamp b82aa751c held none of its work)",
  "launched_at": "2026-12-04T11:13:37Z",
  "not_checked": [
   "I5 [outside]: resume still grows with the number of running steps; at today's size there is room for about 3 more stalled steps before the bar is crossed again",
@@ -195,7 +196,7 @@
  "task": "Goal: `tests/test_lr1_lean_resume.py` fails on main at c0ab89411, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_lr1_lean_resume.py",
  "train": "green-main",
- "updated_at": "2026-12-04T11:47:07Z",
+ "updated_at": "2026-12-05T06:13:42Z",
  "verdict": "Fixed: resume on the live board is now 19,089 bytes against the 20,000 limit (it was 23,561); no commit had broken it, the board grew, so the repeated text was cut and the test passes alone and with all suites.",
  "work_branch": "red-resume-attached-boar",
  "working_by": ""

@@ -114,8 +114,9 @@
   "updated_at": "2026-12-04T12:29:49Z"
  },
  "kind": "feature",
- "landed": "433cfac26a8bb60c3609aba4a138f27092efb09d",
- "landed_at": "2026-12-04T12:00:02Z",
+ "landed": "28f73d4bdb8caa4987334102fe0425d224a4c522",
+ "landed_at": "2026-12-05T06:13:38Z",
+ "landed_by": "kit: re-stamped at its own newest commit on the trunk (the stamp 433cfac26 held none of its work)",
  "launched_at": "2026-12-04T11:59:08Z",
  "not_checked": [
   "the batch call itself on the live Artifact (the step makes no write to other posts; the `in` read was run on the live board, 1 post returned, and a 40-value list was refused there, hence 30)",
@@ -153,7 +154,7 @@
  "task": "1. kit.py claim accepts several posts (and --all-running) and prints ONE ArtifactData query/read for their versions and ONE batch write, never one call per post. 2. The same batching wherever the kit prints several Artifact writes in a row (artifact post <id>...). Owner, 2026-12-04 chat: 'is batch command not supposed to be done automatically?' (orchestrator 5 claiming 5 parts cost 5 reads + a hand-made batch). Done when: a test claims 5 posts and gets exactly 1 read and 1 batch call printed.",
  "title": "claim takes several posts and prints one batch: one read, one write",
  "train": "board-writes",
- "updated_at": "2026-12-04T12:44:31Z",
+ "updated_at": "2026-12-05T06:13:38Z",
  "verdict": "Yes: claiming 5 posts now prints exactly 1 read and 1 batch write (or just the batch when they were already read), and the same batching applies to sending several posts and to adopting trains.",
  "working_by": ""
 }
