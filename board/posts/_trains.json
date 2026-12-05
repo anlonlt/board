@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T05:14:11Z",
+ "created_at": "2026-12-05T05:14:19Z",
  "rows": [
   {
    "also": [],
@@ -2688,9 +2688,8 @@
    "parent": "P-enforced-memory",
    "part": "IG1",
    "post": "ig1-a-part-cannot-write-code-before-its-inte",
-   "prompt": "docs/prompts/ig1-a-part-cannot-write-code-before-its-inte.md",
-   "runner": "claude-web",
-   "session": "pending: create_session (board-ig1)",
+   "prompt": "",
+   "session": "session_01AE1HGjZPkPCPpy1XXLHbRm",
    "state": "running",
    "store": []
   },
@@ -2896,5 +2895,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-05T05:14:11Z"
+ "updated_at": "2026-12-05T05:14:19Z"
 }
