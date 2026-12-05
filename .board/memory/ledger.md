@@ -278,3 +278,8 @@ design_check: test:tests/test_cu1_one_pass.py::R18Measured
 design_breaks: sed -i 's/^TOOL_OUTPUT_FITS_CHARS = 30000/TOOL_OUTPUT_FITS_CHARS = 50000/' scripts/kit.py .kit/kit.py
 design_proved: 5a9393406868 origin/cu1
 created_at: 2026-12-04T12:35:39Z
+
+## R19 (rule, active): The owner, 2026-12-05 (chat): an agent that breaches a rule is stopped at once (killed, gagged, chained): its writes and pushes are refused until the orchestrator decides; a second breach of the same rule ends it. Live step: BL1.
+scope: project
+enforced_by: open
+created_at: 2026-12-05T05:25:21Z
