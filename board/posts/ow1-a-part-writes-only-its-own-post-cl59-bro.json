@@ -17,6 +17,69 @@
  },
  "from": "orchestrator",
  "heartbeat": "2026-12-05T07:24:54Z",
+ "intent": {
+  "at": "2026-12-05T07:26:46Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "each of the 22 kit-printed updates of another step's post is refused, and the refusal names the one allowed write (`kit.py artifact post <own post>`)"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a rewrite of someone else's comment is refused, by ArtifactData (update, str_replace, delete, or a set of an existing comment) and by `board_cli.py set|update|str-replace|batch`, also with the id in a shell variable; a raw `sqlite3` write or a curl PUT/POST/DELETE to the local board, or a Write/Edit of .kit/board_data, is refused"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "what a part must still do passes: its own post (update, set, str_replace), a comment it creates under its own post (a set with no version, post_id its own), a question post it creates with `kit.py ask` (a new q- post, kind question); the orchestrator, the owner and the orchestrator's subagents (the kit-cards agent writing _dashboard) are untouched"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a part's subagent is held to the part's post (its parent transcript decides)"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": "the hook sees tool calls only; what it wrote cannot reach the Artifact (the send is refused, I1) and the git copy is the orchestrator's push",
+    "outside": true,
+    "text": "a kit command run by a part that writes other posts in the local copy (inside python, no tool call)"
+   },
+   {
+    "goal": true,
+    "id": "I6",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "BT2's real transcript (session_01AE1HGkNvEkdgYjnFzeqMx6, 186 tool calls): every write of another document is refused (22 of 22 in the 06:13-06:14 burst, all 33 foreign writes in total), every write of its own post and its own new comments passes Tests: tests/test_ow1_own_post_only.py (test_I1..test_I6 and test_stress_ variants), tests/test_cl59_part_push.py"
+   }
+  ],
+  "found": [
+   "CL59's functions (artifact pull/load/push, _in_read_scope) are gone from main since CL91: `artifact post` already builds only the part's own post and its comments; what lands of CL59 is its test, rewritten on `artifact post` (330 other local changes, none sent)",
+   "BT2's 22 foreign writes (06:13:53-06:14:35) were kit-printed files under .kit/run/artifact/out, so the existing \"a kit file passes\" exemption would let them all through: the refusal must judge the doc_id, never where the file came from",
+   "BT2 made 7 more foreign post writes after the 22 (ig1, ts1 twice, cl66, gt1, bl1 and ln1 with inline data, a new post bt3) and 2 board_cli rewrites of the orchestrator's comments under its own post: a comment under its own post is not its own unless it creates it",
+   "a part's subagent writes with the part's rights: its parent transcript decides, so a part cannot route a foreign write through an Agent"
+  ],
+  "goal": "\"How many times have we said they only write the new stuff they post - the post of their part. Why are they touching other stuff?\"",
+  "real": "BT2's transcript of 2026-12-05, read once with list_events and kept as tests/fixtures/ow1_bt2_writes.json",
+  "rules": [
+   "AGENTS.md: run only the suites the change affects, in parallel, with --keep-going; never a full run (--all is refused)",
+   "AGENTS.md: zero dependencies (stdlib only in hooks and tests)",
+   "AGENTS.md: never overwrite a non-empty _dashboard with placeholder rows (a part never writes the cards at all after this)"
+  ],
+  "updated_at": "2026-12-05T07:26:46Z"
+ },
+ "intent_first_call": "2026-12-05T07:26:46Z",
  "kept_on_train": "the train's goal is exactly this",
  "kind": "bug",
  "launched_at": "2026-12-05T07:21:05Z",
@@ -84,7 +147,7 @@
  "task": "The owner, 2026-12-05 (chat): \"How many times have we said they only write the new stuff they post - the post of their part. Why are they touching other stuff?\" A part wrote 22 other posts and rewrote two of the orchestrator's comments (06:13-06:22). Nothing refuses it: kit_board_guard.py \"never refuses a tool\". CL59's work (commit 37f55ab8, tests/test_cl59_part_push.py) never reached main: it sits on branches bd1, bd2, bg1, bl1 and conflicts with today's scripts/kit.py.\n1. Bring CL59's change onto today's main (rewrite it where kit.py moved; its tests pass).\n2. A hook refuses any board write by a part (ArtifactData set/update/batch, board_cli set/update, a raw sqlite or file write of the board) to a document that is not its own post or a comment it creates under its own post; the refusal names the one allowed write.\n3. Measured on today's transcript of that part (session_01AE1HGkNvEkdgYjnFzeqMx6): each of its 22 foreign writes is refused.\n",
  "title": "A part writes only its own post: CL59 brought onto main, and a hook refuses every other board write",
  "train": "board-writes",
- "updated_at": "2026-12-05T07:24:54Z",
+ "updated_at": "2026-12-05T07:26:46Z",
  "work_branch": "main",
  "working_by": "owner"
 }
