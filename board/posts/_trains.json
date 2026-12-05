@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T05:05:34Z",
+ "created_at": "2026-12-05T05:05:45Z",
  "rows": [
   {
    "also": [],
@@ -255,7 +255,6 @@
    "also": [],
    "children": [
     "R1",
-    "R2",
     "R3",
     "R4",
     "R5",
@@ -269,7 +268,7 @@
    "post": "r1-antigravity-on-the-web-how-far-it-runs-t",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "running",
    "store": []
   },
   {
@@ -532,7 +531,7 @@
    "post": "r1-antigravity-on-the-web-how-far-it-runs-t",
    "prompt": "",
    "session": "6319c198-c54b-4220-bce1-3cde2b58cf98",
-   "state": "held",
+   "state": "running",
    "store": []
   },
   {
@@ -593,23 +592,23 @@
   {
    "also": [],
    "children": [],
-   "parent": "P-runners",
+   "parent": "R1",
    "part": "R2",
-   "post": "r2-gemini-tasks-how-far-it-runs-the-board-k",
+   "post": "demo-todo-2",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "done",
    "store": []
   },
   {
    "also": [],
    "children": [],
-   "parent": "P-runners",
+   "parent": "R1",
    "part": "R2",
-   "post": "r2-gemini-tasks-how-far-it-runs-the-board-k",
+   "post": "demo-todo-2",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "done",
    "store": []
   },
   {
@@ -622,7 +621,7 @@
    "post": "r1-antigravity-on-the-web-how-far-it-runs-t",
    "prompt": "",
    "session": "6319c198-c54b-4220-bce1-3cde2b58cf98",
-   "state": "held",
+   "state": "running",
    "store": []
   },
   {
@@ -1291,18 +1290,18 @@
    "post": "r1-antigravity-on-the-web-how-far-it-runs-t",
    "prompt": "",
    "session": "6319c198-c54b-4220-bce1-3cde2b58cf98",
-   "state": "held",
+   "state": "running",
    "store": []
   },
   {
    "also": [],
    "children": [],
-   "parent": "P-runners",
+   "parent": "R1",
    "part": "R2",
-   "post": "r2-gemini-tasks-how-far-it-runs-the-board-k",
+   "post": "demo-todo-2",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "done",
    "store": []
   },
   {
@@ -2861,5 +2860,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-05T05:05:34Z"
+ "updated_at": "2026-12-05T05:05:45Z"
 }
