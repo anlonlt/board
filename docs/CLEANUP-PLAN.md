@@ -3,6 +3,11 @@
 Status: **draft for the owner's approval** (2026-12-05). Written against `main` at `05e7ddea`. Every line number below
 refers to that commit; re-check it with `rg` before you edit, because the numbers drift as soon as a PR lands.
 
+**Revision 2 (same day):** patched with Antigravity's code review: 7 breakages fixed (P1.2 `cloud`, P1.5 install's
+review default, P2.1 clerk forwards + MCP brief stamp + F31, P2.2 brief timing on web/agy, P2.3 leader lease + secret
+checks + crash backup kept at Stop, P2.4 web couplings, P2.5 role detection/timeout/keys, P3.3 scanners kept for step 0
+and Harmonize, P3.5 the 5 doc templates). D8's part-opening steps and Phase 5's P5.2–P5.4 are sequenced after P4.4.
+
 This plan turns the earlier "Before vs After" blueprint into work that two agents can carry out one PR at a time:
 **Claude Code** (cloud/web sessions) and **Antigravity** (`agy`, local, on the owner's computer). It is meant to be
 followed literally. When the code and this plan disagree, stop and write the difference into the PR, not around it.
@@ -173,6 +178,7 @@ kit/
     landing.py             # launch → done → land, checkpoint, pieces, take-branch   (absorbs kit/landing.py)
     resume.py              # the brief (< 3 KB) and `--full` sections
     carte.py               # generated module index
+    map_scan.py            # scanners kept from kit_map.py (TS/Zod, workflows) for consumer projects
     sessions.py            # whoami, liveness, claims, launcher choice
     memory.py              # the slimmed ledger: rules, decisions, fixes, observations, failure log, enforced_by checks
     distil.py              # EM3 clustering core, automatic at land: principles and pillars (D8)
@@ -182,8 +188,9 @@ kit/
   hooks/
     guard.py  stage_gate.py  save_on_stop.py  observe.py  task_sync.py
   templates/
-    orchestrator.md  part.md  clerk.md  consultant.md
+    orchestrator.md  part.md  clerk.md  consultant.md   # + BOARD, ORCHESTRATOR, runner, AGENTS, takeover docs
   board/ clerk/ import/ skills/          # kept
+  test_guard.py            # the CL48 test-run write guard (kept; not a hook)
   handover.py web_takeover.py append_merge.py end_session.py git_watch.py notify.py   # kept, rewired
 scripts/
   kit.py                   # ≤ 200 lines: sys.path + `from kitcore.cli import main`
@@ -209,26 +216,26 @@ tests/
 
 ### 3.3 Capabilities (D1, the first version, settled in P1.2 review)
 
-Platforms: `web`, `cli`, `agy`, `default`. The old names `cloud`, `arena` and `generic` become aliases of `default`
+Platforms: `web`, `cli`, `agy`, `cloud`, `default`. `cloud` stays first-class: a cloud VM or devbox detects as it, and `default`'s values would misclassify it. The old names `arena` and `generic` become aliases of `default`
 unless P1.2's grep shows a consumer config uses them; then they stay as names with their own values (one row each,
 no code changes).
 
-| Capability | Values | web | cli | agy | default |
-|---|---|---|---|---|---|
-| `host` | computer / cloud | cloud | computer | computer | computer |
-| `board_io` | local_http / artifact_mcp / git_mirror | artifact_mcp | local_http | local_http | git_mirror |
-| `board_leader` | local / subordinate | subordinate | local | local | local |
-| `hooks` | claude / agy / none | claude | claude | agy | none |
-| `task_tool` | claude_tasks / agy_steps / none | claude_tasks | claude_tasks | agy_steps | none |
-| `launcher` | create_session / claude_bg / agy_p / none | create_session | claude_bg | agy_p | none |
-| `cards_builder` | server / agent | agent | server | server | server |
-| `notify_from` | server / hook | hook | server | server | server |
-| `shallow_clone` | true / false | true | false | false | false |
-| `session_id_env` | env var name | CLAUDE_CODE_REMOTE_SESSION_ID | CLAUDE_CODE_SESSION_ID | (agy conversationId) | none |
+| Capability | Values | web | cli | agy | cloud | default |
+|---|---|---|---|---|---|---|
+| `host` | computer / cloud | cloud | computer | computer | cloud | computer |
+| `board_io` | local_http / artifact_mcp / git_mirror | artifact_mcp | local_http | local_http | git_mirror | git_mirror |
+| `board_leader` | local / subordinate | subordinate | local | local | subordinate | local |
+| `hooks` | claude / agy / none | claude | claude | agy | claude | none |
+| `task_tool` | claude_tasks / agy_steps / none | claude_tasks | claude_tasks | agy_steps | claude_tasks | none |
+| `launcher` | create_session / claude_bg / agy_p / none | create_session | claude_bg | agy_p | none | none |
+| `cards_builder` | server / agent | agent | server | server | server | server |
+| `notify_from` | server / hook | hook | server | server | server | server |
+| `shallow_clone` | true / false | true | false | false | true | false |
+| `session_id_env` | env var name | CLAUDE_CODE_REMOTE_SESSION_ID | CLAUDE_CODE_SESSION_ID | (agy conversationId) | CLAUDE_CODE_SESSION_ID | none |
 
 Each of today's 17 `PLATFORM_RULES` keys becomes either a capability above or a small function of capabilities
 (for example `artifact_steps = has("board_io", "artifact_mcp")`). P1.2 lists the mapping for all 17 in its PR.
-Detection keeps today's order (`_runtime_label` `kit.py:1686`) and lives only in `detect()`.
+Detection keeps today's order (`_runtime_label` `kit.py:1686`, `_probe_host` `:1666`) and lives only in `detect()`. The `cloud` column's values are confirmed in P1.2 on Antigravity's cloud devbox, which detects as `cloud` today.
 
 ### 3.4 Repo scope on the shared Artifact board (D2, what was asked: "add that")
 
@@ -442,6 +449,8 @@ Each PR lists: **Goal**, **Files**, **Steps**, **Tests** (runner words; add the 
     (`test_board_local`, `test_page_*`).
 
 #### P1.5 `review.py` (baton) — `move:`
+- `install.py` `_review_auto_default()` (`:87-90`) regex-reads `REVIEW_AUTO_DEFAULT` from `scripts/kit.py` and exits
+  if it is missing. This PR moves the constant to `kitcore/review.py` and points `install.py` there in the same commit.
 - Move the ranges in § 3.2. `needs_review(post)` is the only rule (milestone steps only, at most one review per
   milestone step: `RV1`). `done` and `land` call it.
 - Words: `rv1 review cl71 m14 landing boundaries`.
@@ -458,9 +467,13 @@ list gets each deleted file, so consumers lose them on `--update`.
   - CN1 rules 10–11 (the canary and burst rules: the owner's standing rule).
   - New: `git add` of a `SECRETS` path (from `landing.py:40`).
   - New: § 3.4 rule 3a/3b on `ArtifactData`.
-  - From `kit_orchestrator_guard`, only the deterministic launch check: `create_session` must match a
-    `run_dir()/launch/<pid>.json` record written by `kit.py launch`.
+  - From `kit_orchestrator_guard`, only the deterministic launch checks: `create_session` must match a
+    `run_dir()/launch/<pid>.json` record written by `kit.py launch`, including F31's hand-over `source_url` and the
+    wrong-repo check (CL26 `known_repos`, `kit_orchestrator_guard.py:192`).
   - From `kit_say_it_once`, only the length rule: `send_message` > 200 characters, or containing a table or code block.
+    **The clerk's forwards are exempt**: a message starting with `FORWARD = "Board comment from the owner"`
+    (`kit_say_it_once.py:31`, used at `:312`) passes at any length. The owner's comments run long (p90 263 characters),
+    and the clerk passes them on verbatim.
 - **Keeps R17** (the owner, 2026-12-05: "that's a good hook"): under `full_auto`, a closing message that asks the
   owner to choose what the session can decide is refused once at Stop, with "do it, then report". It moves into
   `save_on_stop.py`'s Stop pass with `asks_choice` (`kit_say_it_once.py:231-257`) unchanged. It refuses **at most once
@@ -470,6 +483,9 @@ list gets each deleted file, so consumers lose them on `--update`.
   refused once at Stop. `test_asks_push_cases` is kept.
 - **Drops:** the closing-length "·" retry (F60 is re-pointed to the guard's length rule on `send_message`), the hand-completion and hand-loop checks (covered by 3b: only
   planned writes pass), and `kit_brief_guard` (the brief is injected by P2.2).
+- **Same PR, coupled code:** `kit/board/mcp_stdio.py` `_brief_refusal` (`:198-233`) reads `.kit/run/brief/last`, which
+  `kit_brief_guard` stamps. agy's MCP `board_reply` breaks unless this PR has `stage_gate`'s brief write the stamp at
+  `run_dir()/brief/last`, and points `_brief_refusal` at `common.run_dir()`.
 - **Delete:** `kit_guard.py`, `kit_orchestrator_guard.py`, `kit_brief_guard.py`, the PreToolUse row of `kit_say_it_once`.
   Tests: fold `test_cn1_canary` and `test_orchestrator_guard`'s launch cases into `tests/test_guard_hook.py`. Delete
   `test_rg2_cut_resume`, `test_cl28_brief`, `test_resume_delta` (brief parts),
@@ -477,9 +493,13 @@ list gets each deleted file, so consumers lose them on `--update`.
 - **Accept:** median hook time < 50 ms on 200 recorded Bash calls (Antigravity measures with `observe` off).
 
 #### P2.2 `stage_gate.py` + `kit.py audit` (SessionStart / UserPromptSubmit / PreToolUse / PostToolUse)
-- **SessionStart:** prints `resume.brief(role, post)` (until P3.2: today's `kit_session_start` lines plus the part's
-  post summary) and the say-it-once line as guidance only. It keeps `kit_session_start`'s `landing.py setup` and
-  `fresh` calls.
+- **SessionStart:** prints the project lines (today's `kit_session_start`) and the say-it-once line as guidance only.
+  It keeps `kit_session_start`'s `landing.py setup` and `fresh` calls.
+- **The part's brief arrives when the role is known, not at SessionStart.** On web, SessionStart runs before the
+  opening prompt exists, and a web part has no `KIT_POST` (`create_session` cannot set env vars). So the part's
+  `resume.brief(role, post)` is injected once at the first `UserPromptSubmit` (Claude) or `PreInvocation` (agy), after
+  the role and post are found. Detection is kept from `kit_task_train.part_post()`: `KIT_POST`, then the first
+  prompt in the transcript, then the branch name.
 - **The audit** (`kit.py audit <post> --query '<rg pattern>' [--query …]`):
   - It runs `rg -n --no-heading` itself over the project (honouring `.gitignore`).
   - It writes `run_dir()/form/<post>.audit.md` with one line per hit: `path:line | ??? | <text>`.
@@ -492,7 +512,9 @@ list gets each deleted file, so consumers lose them on `--update`.
   a write to a project file (targets via `bash_targets()`, `kit_intent_gate.py:68-127`) is refused until the post has
   `audit.at`. Free paths: outside the project, `run_dir()`, `docs/prompts/`. If the board cannot be read, the edit is
   allowed and a line says so (as today).
-- **PostToolUse** on `kit.py audit --save`: inject the 5-line Stage 2 guide once.
+- **After `kit.py audit --save`**: inject the 5-line Stage 2 guide once. On Claude this is `PostToolUse`. agy rejects
+  `injectSteps` outside SessionStart/PreInvocation/PostInvocation (`kit/hook.py:383-389`), so there it is queued and
+  injected at the next `PostInvocation`, as `kit_loop` and `kit_memory_jit` already do.
 - **State:** `session_dir(sid)/stage.json`.
 - **Delete:**
   - `kit_intent_gate.py`, `kit_session_start.py`, the UserPromptSubmit/Stop/PostToolUse rows of `kit_say_it_once`
@@ -508,10 +530,16 @@ list gets each deleted file, so consumers lose them on `--update`.
 - **One process, in this order on Stop:**
   1. The usage row (`usage.py hook`, no git).
   2. On web (`has("host", "cloud")`) and when the repo owns its board: `web_takeover.save()`.
-  3. If tracked files are dirty on a **step branch**: `landing.checkpoint(push=True)`. On the trunk it never commits;
-     it adds one line to the next prompt instead of blocking.
+  3. If tracked files are dirty on a **step branch**: `landing.secret_hits` and the conflict-marker check run first
+     (`landing.py:513`, and the checks `save()` runs today); then `landing.checkpoint(push=True)`. **Anywhere else** (the
+     trunk, an orchestrator checkout): the crash backup that `kit_wip` made, kept but only here. It is an isolated
+     commit on `refs/wip/<branch>`, built through a temp `GIT_INDEX_FILE` (`landing.save()`, minus the CL55 real-index
+     bypass), and pushed to `wip/<branch>`. A web container that is reclaimed loses nothing. It never runs in the
+     background and never on PostToolUse, so it cannot race the agent's own commits.
   4. Push unpushed commits (`kit_stop`'s logic: two tries, never forced).
   5. Usage branch push (the `kit-usage` plumbing).
+  5b. The orchestrator's local-leader lease (CL82): `kit.py leader turn` renews or releases it, as
+      `kit_queue_stop.py:54-64` does today. It does nothing on web (`board_leader=subordinate`) and never blocks.
   6. The orchestrator's start-now gate (`kit_queue_stop`, ledger F33) keeps refusing the Stop **once per turn**
      while a start-now step is neither launched nor held. R6, R17 and F33 are the only Stop refusals left; each refuses
      at most once per turn.
@@ -520,8 +548,7 @@ list gets each deleted file, so consumers lose them on `--update`.
 - **PreCompact:** the snapshot into `<memory_dir>/before-compaction.md` (kept).
 - **Delete:** `kit_wip.py`, `kit_stop.py`, `kit_web_save.py`, `kit_queue_stop.py`, `kit_usage.py`, `kit_pre_compact.py`.
   Move `session_role` and `inspect_claude_transcript` to `kitcore/sessions.py` first; they are imported elsewhere.
-  Delete `kit.wip` config handling and `landing.save()`'s `refs/wip` path (`kit.py save` stays as a manual command
-  that calls `checkpoint`). Ledger `sweep`/`cluster` calls move out of Stop: from P4.1, distillation runs at `land`
+  `kit.wip` config handling goes (the Stop backup always runs). `kit.py save` stays as a manual command. Ledger `sweep`/`cluster` calls move out of Stop: from P4.1, distillation runs at `land`
   (D8). Until P4.1 lands, `save_on_stop` keeps calling `ledger.cluster` exactly as `kit_stop` does today.
   Tests: `test_cl55_wip_public` deleted; `test_sw3_memory_sweep`, `test_rf1_redo_log` (Stop parts), `test_nl1_no_loops`
   (Stop parts) and `test_cl62_start_now_stop` rewritten into `tests/test_save_on_stop.py`; `test_cl37_usage` kept
@@ -549,6 +576,12 @@ list gets each deleted file, so consumers lose them on `--update`.
     `board_store.typing()`.
   - `kit_board_guard`'s version records → done inside `ArtifactPlan` when its plan's result is fed back
     (`kit.py artifact ack`), plus a PostToolUseFailure branch in `observe.py` that records the refused version.
+- **Kept web couplings:**
+  - `observe.py` on `create_session` records the launched session's id onto the launch record (LN1, today in
+    `kit_board_guard`).
+  - Artifact notifications fire only after a write is confirmed (the plan's ack), never before: a write refused
+    with 409 must not alert the phone.
+  - agy has no `SessionEnd`, so `observe` flushes at agy's `Stop`.
 - **Delete:** `kit_activity`, `kit_loop`, `kit_owner_signal`, `kit_notify`, `kit_cards_reminder`, `kit_board_up`,
   `kit_board_typing`, `kit_board_guard`.
   - Fold `test_lg1/2/3` into `tests/test_observe.py` (exact-repeat only).
@@ -558,7 +591,7 @@ list gets each deleted file, so consumers lose them on `--update`.
 - **Accept:** notifications, typing dots, cards and the board server restart verified live on web (Claude Code) and on
   cli/agy (Antigravity), using the WHAT-NOT-TO-BREAK steps.
 
-#### P2.5 `task_sync.py` (< 1 s, a pure mirror)
+#### P2.5 `task_sync.py` (a pure mirror; 20 s timeout, typically under 2 s)
 - **Keep from `kit_task_train`:**
   - Part: TaskCreate/TaskUpdate → `kit.py sub …`; agy `update_steps` matching.
   - Orchestrator: TaskCreate `{train, part}` → `step new`; `in_progress` → `capacity --gate` + `step start`;
@@ -567,9 +600,12 @@ list gets each deleted file, so consumers lose them on `--update`.
   - `completed` → `step complete --land-bg` (no hidden landing; the orchestrator runs `kit.py done`/`land`).
   - The `TaskCompleted` guard row.
   - `land_relay`.
-  - Transcript parsing for the first prompt: the role now comes from `KIT_POST`/`KIT_ROLE`, set by `kit.py launch` in
-    the launched session's environment (add it there), with the branch name as fallback.
-- **State:** `session_dir(sid)/tasks.json`.
+- **Kept, despite looking like clutter:**
+  - The role and post detection of `kit_task_train.part_post()`/`is_orchestrator()`: `KIT_POST`, then the
+    transcript's first prompt, then the branch. Env vars alone break web parts (`create_session` sets none), agy
+    sub-agents (they inherit `KIT_ROLE=orchestrator`) and CLI warm spares (CL50). This moves to `kitcore/sessions.py`,
+    which `stage_gate` uses too.
+- **State:** keyed by `CLAUDE_CODE_TASK_LIST_ID` when set (a shared task list spans sessions), else the session id: `run_dir()/tasks/<key>.json`, with the existing fcntl lock.
 - **Delete:** `kit_task_train.py`; rewrite `test_train_and_task_train`, `test_bg_step`, `test_cl77_task_once` into
   `tests/test_task_sync.py`.
 
@@ -627,8 +663,13 @@ list gets each deleted file, so consumers lose them on `--update`.
 
 #### P3.3 `carte.py`; the map retired
 - `kit.py carte` prints one line per module (docstring line 1 + public names) generated from `kitcore/`, `kit/board/`
-  and `kit/hooks/`. It replaces `kit.py map`.
-- **Delete:** `scripts/kit_map.py`, `scripts/map_modules.py`, `scripts/map_ab*.py/json`, `.board/map/modules/*.json`,
+  and `kit/hooks/`. It replaces `kit.py map` for the kit itself. It has no line cap.
+- **The scanners are kept**, because they serve consumer projects: `scan_external` (TS/Next.js/Zod for Harmonize),
+  `write_workflow_md`, `build` and the M9 workflow scanner move from `scripts/kit_map.py` to `kit/kitcore/map_scan.py`.
+  `carte` uses them for non-Python projects. `scripts/step0_scan.py` (`_load_kit_map`, `:649-774`) imports `map_scan`
+  in the same PR, so step 0 keeps working. The test `test_step0_scan_imports` runs step 0 on a fixture TS repo.
+- **Delete:** the rest of `scripts/kit_map.py`, `scripts/map_modules.py` (its index logic goes into `carte`),
+  `scripts/map_ab*.py/json`, `.board/map/modules/*.json`,
   `check_map`, `check_reach`, `reach_map`, and the tests `test_map*`, `test_map_ab`, `test_workflow_map`,
   `test_qu1_queue_map` (map parts), `test_sw2_reach`.
 
@@ -648,8 +689,9 @@ list gets each deleted file, so consumers lose them on `--update`.
 #### P3.5 Four base templates (parallel-safe after P1.2; touches only `kit/templates/`, `kit/*/**.template.md` and `install.py`'s template section)
 - `kit/templates/{orchestrator,part,clerk,consultant}.md`, with capability blocks:
   `<!-- if board_io=artifact_mcp -->…<!-- end -->`, rendered by `install.py` through `platform.caps()`.
-- Map the 24 files into the 4 in the PR. `runner`, `takeover`, `BOARD`, `ORCHESTRATOR` and `AGENTS` become sections or
-  stay as single-file docs.
+- Map the 24 files into the 4 role templates in the PR. Five doc templates stay as their own files, with one copy
+  each and capability blocks inside: `BOARD.md`, `ORCHESTRATOR.md`, `runner.md` (read by `kit/up:160`), `AGENTS.md`,
+  `takeover.md`. That makes 9 files. The `<!-- start: -->` markers install relies on are preserved.
 - Delete the unused `kit/claude-cli/kit-cards.template.md` and `kit/skills/story/`.
 - **Tests:** one test renders each template for each platform and checks it names only existing `kit.py` commands
   (the generic form of `test_sw1` I6). Delete the prose tests listed in § 5.3.
@@ -679,6 +721,13 @@ distillation that never ran by itself.
      `distil_candidates`).
   2. **Cluster → entry.** A ripe cluster (3 members) becomes a ledger `F`/`O` entry, or a principle when it spans
      several, named by the `kit-distil` sub-agent, applied at once, with an owner veto tap.
+  **Order of switching on (Antigravity's review, 2026-12-05):** steps 1, 2 and 5 are on from P4.1. Steps 3 and 4
+  open parts on their own, and part-spawning machinery is what ran away this week. So they are switched on only after
+  P4.4, with config `kit.distil.open_parts` (default off until then), and are capped:
+  - at most 1 automatic part per day;
+  - none while P5.4's fix-takeover signal is up;
+  - every automatic part counted as `repairs`.
+  Until then, steps 3–4 put one line in the orchestrator's brief instead of opening a part.
   3. **Entry → enforceable code.** An entry with no `enforced_by` check opens a fix part, under the pillar it belongs
      to (P5.4 counts it as `repairs`). Owner rule D6: "fixed at once, never only logged". That part's `done` requires an
      `enforced_by` pointing at a real test or code anchor (`check_ledger`). This step is what EM2/EM3 meant to do and
@@ -750,6 +799,10 @@ guards took over the project).
   `carte`.
 - **Tests:** `tests/test_step0_architecture.py` on a fixture repo with a planted monolith, hotspot and twin.
 - **Accept:** run on `board` at its pre-cleanup commit `05e7ddea`, it names `scripts/kit.py` as the top problem.
+
+**When Phase 5 starts:** P5.1 is parallel-safe and may run any time after P1.1. P5.2–P5.4 start after P4.4, once the
+rebuilt kit has landed at least 10 real steps with no new self-policing train opened. They change how the
+orchestrator chooses work, so they must not ride on an unproven base.
 
 #### P5.2 Pillars and contributions
 - **`.board/memory/pillars.md`**: 3–8 pillars. Each has an id, a name, one line of what it means, the modules it owns
