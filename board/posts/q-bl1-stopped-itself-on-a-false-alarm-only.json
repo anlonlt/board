@@ -1,0 +1,17 @@
+{
+ "body": "BL1's new breach stop fired on its own test text. Its hold reads only the owner's chat, not the orchestrator's decision (BL1 fixes that next). Type this in BL1's session (BL1 Every breach a part or the orchestrator makes is logged from): BREACH continue: Done = send_message only\n\nAbout `bl1-every-breach-a-part-or-the-orchestrator`.",
+ "column": "question",
+ "created_at": "2026-12-05T06:05:36Z",
+ "deadline": "2026-12-05T12:00:00Z",
+ "default_option": "Leave BL1 stopped",
+ "from": "orchestrator",
+ "kind": "question",
+ "needs": "access",
+ "options": [
+  "Typed it",
+  "Leave BL1 stopped"
+ ],
+ "priority": 1,
+ "status": "open",
+ "title": "BL1 stopped itself on a false alarm; only your words in its chat free it"
+}
