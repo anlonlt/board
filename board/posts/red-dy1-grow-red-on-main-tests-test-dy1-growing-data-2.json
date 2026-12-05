@@ -10,11 +10,13 @@
  "planned_by": "orchestrator",
  "red_main_commit": "88daa73e104fbda761c3982648a33b8f51e50bc2",
  "red_on_main": "tests/test_dy1_growing_data.py",
+ "removed": true,
  "repo": "anlonlt/board",
- "status": "planned",
+ "result": "Closed by itself: tests/test_dy1_growing_data.py passed on main at 52e287692 (RM1).",
+ "status": "dropped",
  "task": "Goal: `tests/test_dy1_growing_data.py` fails on main at 88daa73e1, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_dy1_growing_data.py",
  "train": "green-main",
- "updated_at": "2026-12-05T06:06:31Z",
+ "updated_at": "2026-12-05T06:34:51Z",
  "work_branch": "bl1"
 }
