@@ -13391,6 +13391,7 @@ COMMANDS = [
     ("read the board", "board_cli.py inbox", "unread owner comments, Likes and option taps, compact"),
     ("write the board", "TaskCreate {train, part} (Claude Code) / kit.py step new", "plan a step: its post (the task, written once); launch generates docs/prompts/<id>.md from it, never by hand"),
     ("write the board", "kit.py step start|complete|drop", "move a step on its train"),
+    ("plan", "kit.py step link <post> [--after PART] [--independent PART \"<why>\"]", "R9: answer the comparison for a step planned before it: it builds on an alike open step, or why not (30+ characters, on its post); then launch it"),
     ("write the board", "kit.py adopt", "once: give posts made before the trains their train (from their part), then each post's pinned write"),
     ("write the board", "board_cli.py set|update|batch <coll> <id> --data JSON", "write a post or a comment on the local board"),
     ("write the board", "board_cli.py reply <post> <comment> --text T", "answer the owner's comment in the owner's thread (marks it read)"),

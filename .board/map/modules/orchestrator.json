@@ -118,7 +118,15 @@
     "scripts/kit.py::independent_lines",
     "scripts/kit.py::step_new",
     "kit/hooks/kit_task_train.py::on_create",
-    "test:tests/test_r9_similar_steps.py"
+    "test:tests/test_r9_similar_steps.py",
+    "scripts/kit.py::independent_map",
+    "scripts/kit.py::independent_rows",
+    "scripts/kit.py::similar_refusal",
+    "scripts/kit.py::similar_uncovered",
+    "scripts/kit.py::_sim_words",
+    "scripts/kit.py::_sim_parts_rx",
+    "scripts/kit.py::_sim_text",
+    "cmd:kit.py step link"
    ],
    "by": "r9-a-new-step-is-compared-with-every-open-a"
   }
