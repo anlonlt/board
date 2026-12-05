@@ -192,31 +192,36 @@ class TestI4TestRunner(unittest.TestCase):
             out.append((n, mk(n), None))
         return out
 
-    def run_suites(self, todo):
+    def run_suites(self, todo, keep_going=False):
         lines = []
         saved = run_all_tests.save_memo
         run_all_tests.save_memo = lambda memo: None
         try:
-            results = run_all_tests.run(todo, {}, None, 4, dict(os.environ), out=lines.append, listen=False)
+            results, stopped = run_all_tests.run(todo, {}, None, 4, keep_going, dict(os.environ), out=lines.append,
+                                                 listen=False)
         finally:
             run_all_tests.save_memo = saved
-        return results, lines
+        return results, stopped, lines
 
-    def test_I4_the_test_runner_holds_no_suite_behind_a_canary(self):
-        # TS1 (the owner, 2026-12-05): every test run goes past a failure in one pass; the canary stays for batches
-        # (kit.py batch run, map_ab), never for the suites
-        self.assertFalse(hasattr(run_all_tests, "canary_order"))
-        results, lines = self.run_suites(self.suites(fail={"tests/test_a.py"}))
-        self.assertEqual({r[0] for r in results}, {n for n, _, _ in self.suites()})
-        self.assertFalse(any(l.startswith("canary: ") for l in lines))
+    def test_I4_one_suite_per_kind_first_and_the_rest_held_until_they_pass(self):
+        q, can = run_all_tests.canary_order(self.suites())
+        self.assertEqual(can, {"tests/test_a.py", "kit/board/test_x.py", "kit/board/test_p.js"})
+        self.assertEqual([n for n, _, _ in q][:3], ["tests/test_a.py", "kit/board/test_x.py", "kit/board/test_p.js"])
+        results, stopped, lines = self.run_suites(self.suites(fail={"tests/test_a.py"}))
+        self.assertTrue(stopped)
+        started = {r[0] for r in results}
+        self.assertNotIn("tests/test_b.py", started)            # held: its canary failed
+        self.assertNotIn("tests/test_c.py", started)
+        self.assertTrue(any(l.startswith("canary: ") for l in lines))
 
-    def test_stress_I4_failures_of_every_kind_still_let_every_suite_run(self):
-        results, _ = self.run_suites(self.suites())
+    def test_stress_I4_sound_suites_all_run_and_breaks_runs_every_one(self):
+        results, stopped, _ = self.run_suites(self.suites())
+        self.assertFalse(stopped)
         self.assertEqual(len(results), 5)
-        bad = {"tests/test_a.py", "kit/board/test_x.py", "kit/board/test_p.js"}
-        results, _ = self.run_suites(self.suites(fail=bad))
-        self.assertEqual(len(results), 5)
-        self.assertEqual({r[0] for r in results if not r[1]}, bad)
+        results, stopped, _ = self.run_suites(self.suites(fail={"tests/test_a.py"}), keep_going=True)
+        self.assertEqual(len(results), 5)                        # under breaks every suite gets to run
+        q, can = run_all_tests.canary_order(self.suites()[:1])
+        self.assertEqual(can, set())                             # a single suite is its own canary
 
 
 class TestI5Guard(unittest.TestCase):

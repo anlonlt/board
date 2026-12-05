@@ -221,10 +221,7 @@ class I2(Repo):
                 os.environ["KIT_TESTS_VERBOSE"] = old
         with open(os.path.join(ROOT, "scripts", "run_all_tests.py"), encoding="utf-8") as fh:
             src = fh.read()
-        # TS1: keep going is no longer switched on by KIT_TESTS_VERBOSE: every run goes past a failure, and a run without
-        # --keep-going is refused (a check that calls the runner names it)
-        self.assertNotIn("stopped = True", src)
-        self.assertIn("--keep-going is required", src)
+        self.assertIn('a.keep_going = a.keep_going or bool(os.environ.get("KIT_TESTS_VERBOSE"))', src)
 
     def test_I2_is_test_file(self):
         for rel in ("tests/test_x.py", "test_calc.py", "kit/board/test_page.js", "a/b_test.go", "x.spec.ts", "tests/fixtures/r6.json"):

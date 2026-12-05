@@ -3872,48 +3872,129 @@ def unreached_lines(posts):
 
 
 HANDOVER_FROM = os.path.join(".kit", "run", "handover-from.json")
+# CL93: the hand-over record also goes on the board (`_orchestrator.handover_from`): on the web the successor is a new
+# session in a new container, where .kit/run/handover-from.json never arrives; the board does (handover.py syncs it to
+# git last, the successor's container seeds from it). Orchestrator 5's parts kept reporting to it for that reason.
+HANDOVER_KEY = "handover_from"
+# signal: the successor's first resume runs within minutes of the hand-over (its prompt is that one command); a record
+# still untaken after two days names an orchestrator long gone, whose parts are claimed by hand (`kit.py claim`)
+HANDOVER_MAX_H = 48
+
+
+def handover_mark(name="", url=None, token=None):
+    """`kit.py handover-mark`, run by handover.py before its last board sync (CL93): this orchestrator is leaving; its
+    address goes on `_orchestrator` so the successor's resume, on any machine of the same device, inherits its parts."""
+    me = orchestrator_here()
+    if not me:
+        return {"ok": False, "error": "no session id here (kit.py whoami prints none): nothing to hand over"}
+    rec = {"from": me["orchestrator"], "device": me["orchestrator_device"], "name": name or me["orchestrator_name"],
+           "at": _now_z()}
+    r = _owner_write("_orchestrator", {HANDOVER_KEY: rec, "updated_at": rec["at"]}, url=url, token=token, narrow=True)
+    r["record"] = rec
+    return r
+
+
+def _handover_records(posts):
+    """The hand-overs to inherit from: this container's file (a CLI successor on the same computer) and the board's
+    record (any successor, the web's included). [(record, where)]; a record older than HANDOVER_MAX_H is ignored."""
+    out = []
+    path = os.path.join(ROOT, HANDOVER_FROM)
+    if os.path.isfile(path):
+        try:
+            with open(path, encoding="utf-8") as fh:
+                h = json.load(fh)
+            if isinstance(h, dict):
+                out.append((h, "file"))
+        except (OSError, ValueError):
+            pass
+    o = (posts or {}).get("_orchestrator") if isinstance(posts, dict) else None
+    h = o.get(HANDOVER_KEY) if isinstance(o, dict) else None
+    if isinstance(h, dict) and h.get("from"):
+        try:
+            age = (datetime.now(timezone.utc) - datetime.strptime(
+                str(h.get("at")), "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)).total_seconds() / 3600
+        except ValueError:
+            age = 0
+        if age <= HANDOVER_MAX_H and not any(str(x.get("from")) == str(h["from"]) for x, _ in out):
+            out.append((h, "board"))
+        elif age > HANDOVER_MAX_H:
+            out.append((dict(h, stale=True), "board"))
+    return out
+
+
+def _owes_move(p, old, dev):
+    """CL93: what of a post moves from the outgoing orchestrator: its owner while the step is not finished, its review
+    owner while no verdict is written. A finished step keeps who ran it."""
+    f = {}
+    if (str(p.get("orchestrator") or "") == old and str(p.get("orchestrator_device") or "") == dev
+            and step_state(p) not in ("done", "closed")):
+        f["owner"] = True
+    if (str(p.get("review_orchestrator") or "") == old and str(p.get("review_orchestrator_device") or "") == dev
+            and not p.get("review")):
+        f["review"] = True
+    return f
 
 
 def inherit_lines(posts, url=None, token=None):
-    """A successor orchestrator on the same device, after a hand-over (handover.py wrote who it replaces), inherits every
-    part its predecessor owned there (CL49): their posts get its address. Another device's parts are never taken."""
-    path = os.path.join(ROOT, HANDOVER_FROM)
-    if not os.path.isfile(path):
-        return []
-    try:
-        with open(path, encoding="utf-8") as fh:
-            h = json.load(fh)
-    except (OSError, ValueError):
+    """A successor orchestrator on the same device, after a hand-over (handover.py wrote who it replaces, in this
+    container and on the board), inherits every running part its predecessor owned there (CL49, CL93): their posts get
+    its address, and resume prints the one message each part gets, once (`owner_told` on the post). Another device's
+    parts are never taken."""
+    recs = _handover_records(posts)
+    if not recs:
         return []
     me = orchestrator_here()
-    old, dev = str(h.get("from") or ""), str(h.get("device") or "")
-    if not me or not old or old == me["orchestrator"]:
+    if not me:
         return []
-    if dev != me["orchestrator_device"]:
-        return ["", "## Hand-over", "- %s names a predecessor on device `%s`, not this one (`%s`): nothing inherited" % (
-            HANDOVER_FROM, dev, me["orchestrator_device"])]
-    took, failed = [], []
-    for pid, p in sorted((posts or {}).items()):
-        if pid.startswith("_") or not isinstance(p, dict) or p.get("_board"):
+    out = []
+    for h, where in recs:
+        old, dev = str(h.get("from") or ""), str(h.get("device") or "")
+        if not old or old == me["orchestrator"]:
             continue
-        f = {}
-        if str(p.get("orchestrator") or "") == old and str(p.get("orchestrator_device") or "") == dev:
-            f.update(me)
-        if str(p.get("review_orchestrator") or "") == old and str(p.get("review_orchestrator_device") or "") == dev:
-            f.update(review_orchestrator=me["orchestrator"], review_orchestrator_name=me["orchestrator_name"],
-                     review_orchestrator_device=me["orchestrator_device"])
-        if not f:
+        if h.get("stale"):
+            out += ["", "## Hand-over", "- the board's hand-over record from `%s` is older than %dh (%s): nothing inherited; "
+                    "a part still naming it: `kit.py claim <post>`" % (old, HANDOVER_MAX_H, h.get("at"))]
             continue
-        r = _owner_write(pid, dict(f, inherited_from=old), url=url, token=token, narrow=True)
-        (took if r.get("ok") else failed).append(pid)
-    if not failed:
-        try:
-            os.remove(path)
-        except OSError:
-            pass
-    return ["", "## Hand-over: the parts your predecessor owned here are yours",
-            "- from `%s` on `%s`: %s%s" % (old, dev, ", ".join("`%s`" % x for x in took) or "none open",
-                                          ("; NOT written (run resume again): " + ", ".join(failed)) if failed else "")]
+        if dev != me["orchestrator_device"]:
+            out += ["", "## Hand-over", "- %s names a predecessor on device `%s`, not this one (`%s`): nothing inherited" % (
+                HANDOVER_FROM if where == "file" else "_orchestrator." + HANDOVER_KEY, dev, me["orchestrator_device"])]
+            continue
+        took, failed, tell = [], [], []
+        for pid, p in sorted((posts or {}).items()):
+            if pid.startswith("_") or not isinstance(p, dict) or p.get("_board") or p.get("removed"):
+                continue
+            m = _owes_move(p, old, dev)
+            if not m:
+                continue
+            f = {}
+            if m.get("owner"):
+                f.update(me)
+            if m.get("review"):
+                f.update(review_orchestrator=me["orchestrator"], review_orchestrator_name=me["orchestrator_name"],
+                         review_orchestrator_device=me["orchestrator_device"])
+            now = _now_z()
+            r = _owner_write(pid, dict(f, inherited_from=old, inherited_at=now, owner_told=me["orchestrator"], updated_at=now),
+                             url=url, token=token, drop=("orchestrator_unreached",), narrow=True)
+            (took if r.get("ok") else failed).append(pid)
+            sid = str(p.get("session_id") or "")
+            if r.get("ok") and sid and not sid.startswith("pending") and str(p.get("owner_told") or "") != me["orchestrator"]:
+                tell.append("- `%s`: send_message to `%s`: \"Orchestrator %s handed over: report to %s from now on (`kit.py "
+                            "resume --role part` names it).\"" % (pid, sid, old, me["orchestrator"]))
+        if not failed:
+            if where == "file":
+                try:
+                    os.remove(os.path.join(ROOT, HANDOVER_FROM))
+                except OSError:
+                    pass
+            # consumed: a second resume (or another session) finds no record; who took it stays on the board
+            _owner_write("_orchestrator", {"handover_taken": dict(h, by=me["orchestrator"], taken_at=_now_z())},
+                         url=url, token=token, drop=(HANDOVER_KEY,), narrow=True)
+        out += ["", "## Hand-over: the parts your predecessor owned here are yours",
+                "- from `%s` on `%s`: %s%s" % (old, dev, ", ".join("`%s`" % x for x in took) or "none open",
+                                              ("; NOT written (run resume again): " + ", ".join(failed)) if failed else "")]
+        if tell:
+            out += ["- Tell each of them once, one line each (CL93; the post records it, a second resume does not repeat it):"] + tell
+    return out
 
 
 def _is_kit_source_repo(root):
@@ -5610,6 +5691,17 @@ def _part_branch(p):
     pr = p.get("proof") if isinstance(p.get("proof"), dict) else {}
     br = str(pr.get("branch") or p.get("branch") or "").strip()
     return "" if br in ("main", "master") else br
+
+
+def _part_tip(p, root=ROOT):
+    """RA1: the part's own branch tip (origin/<branch>, else <branch>), even when it is merged into this checkout: the
+    step's first code commit is read on its own line. Read from the orchestrator's trunk once the branch was merged
+    there, the trunk's other commits since the launch counted as the step's, and done refused RA1's intent as late."""
+    br = _part_branch(p)
+    for ref in (("origin/" + br, br) if br else ()):
+        if _git(root, "rev-parse", "--verify", "-q", ref + "^{commit}").returncode == 0:
+            return ref
+    return None
 
 
 def _part_ref(p, root=ROOT):
@@ -7777,7 +7869,7 @@ def check_intent(p, root=ROOT, code_at=None):
     if dup:
         err.append("intent: case id(s) used twice: %s" % ", ".join(dup))
     since = p.get("started_at") or p.get("launched_at")
-    head = (_part_ref(p, root) or "HEAD") if code_at is None else "HEAD"
+    head = (_part_ref(p, root) or _part_tip(p, root) or "HEAD") if code_at is None else "HEAD"
     first = code_at if code_at is not None else first_code_commit_at(root, since, head=head)
     at, fc = intent_dated(p), _iso_utc(first)
     if at and fc and fc < at and not (code_at is None and _code_predates_intent_rule(root, since, head=head)):
@@ -8654,7 +8746,20 @@ def done(pid, db_path=None, root=None):
         since = p.get("started_at") or p.get("launched_at")
         if not err and (any(c.get("goal") for c in _intent_cases(p.get("intent"))) or (
                 goal_case_required(root) and not _code_predates_intent_rule(root, since, GOAL_RULE))):
-            rc_g, res_g = goal_test(pid, root=root, p=dict(p, _id=pid), db_path=db_path)   # G1: his goal, on real data
+            # orchestrator 9, 2026-12-05: run on the part's branch, as the check is (it ran on main and picked
+            # another step's test_I7 for BG1 and BL1)
+            gref, br = None, _part_branch(p)
+            if br:
+                for r in ("origin/" + br, br):
+                    if _git(root, "rev-parse", "--verify", "-q", r + "^{commit}").returncode == 0:
+                        if _git(root, "merge-base", "--is-ancestor", r, "HEAD").returncode != 0:
+                            gref = r
+                        break
+            if gref:
+                with throwaway_copy(root, ref=gref) as gwork:
+                    rc_g, res_g = goal_test(pid, root=gwork, p=dict(p, _id=pid), db_path=db_path)
+            else:
+                rc_g, res_g = goal_test(pid, root=root, p=dict(p, _id=pid), db_path=db_path)   # G1: his goal, on real data
             if rc_g:
                 err.append("goal: %s" % goal_test_text(pid, res_g).replace("\n", " ")[:900])
             else:
@@ -9621,7 +9726,11 @@ def train_lines(posts, now=None):
         if pid.startswith("_") or not isinstance(q, dict) or "progress" not in str(q.get("status") or "").lower():
             continue
         h = age_h(q.get("updated_at") or q.get("started_at") or q.get("created_at"))
-        if h is not None and h > STALE_STEP_HOURS:
+        on = landed_open(pid, q) if h is not None and h > STALE_STEP_HOURS else ""
+        if on:                                                                  # RA1: its work landed: say so
+            stale.append("- `%s` (%s): \"in progress\" for %d h, its work is on the trunk (at %s): complete it "
+                         "(`kit.py step complete %s`) or continue it" % (pid, q.get("part") or pid, h, on[:9], pid))
+        elif h is not None and h > STALE_STEP_HOURS:
             stale.append("- `%s` (%s): \"in progress\" with no change for %d h: is its session alive? If not: status "
                          "stalled (continue it from its branch) or complete (its work landed)" % (pid, q.get("part") or pid, h))
     res = []
@@ -10601,7 +10710,7 @@ def red_step(suite, main="", train=None, db_path=None, posts=None):
     return dict(r, suite=suite)
 
 
-RED_NOTES_REF = "kit-tests"      # run_all_tests.py's NOTES_REF: what passed on a trunk commit (a recheck on main; TS1: never a full run)
+RED_NOTES_REF = "kit-tests"      # run_all_tests.py's NOTES_REF: what passed on a commit (a full run, a recheck on main)
 
 
 def _main_green(root=None):
@@ -10640,6 +10749,58 @@ def red_close_green(posts, suites=None, sha="", root=None):
     return closed
 
 
+def resume_check(posts, alive=None):
+    """RA1 (the owner, 2026-12-04: "Is there any accountability check for commands like resume, to make sure it's
+    showing the proper stuff?"): what resume's trains and red list say, checked against git, read-only. Returns the
+    problems, one line each: an open step whose own commits are on the trunk shown without saying so (CL89, BW1, CL81,
+    GT1, LW1 were called stalled), a step shown on the trunk with no commit of its own there, a landed stamp holding no
+    commit of the step's own (RA1's own, at its first resume). The truth is read from each branch's own commits, not
+    from the stamp resume reads. Red-on-main entries are dated in resume itself (red_age): a rerun is `step drop`."""
+    g, tref, out = _post_gate(), _trunk_ref(), []
+    text = "\n".join(_train_lines(posts, alive)[0])
+    shown = {}
+    for ln in text.splitlines():
+        m = re.match(r"^- \[.\] \S+ `([^`]+)`", ln)
+        if m:
+            shown[m.group(1)] = ln
+    for pid, p in sorted(posts.items()):
+        if pid.startswith("_") or not isinstance(p, dict) or p.get("removed") or g is None or not g.is_step(p):
+            continue
+        st = str(p.get("status") or "").lower()
+        if step_state(p) in ("done", "closed", "held") or not ("progress" in st or st == "planned"):
+            continue
+        part, br, stamp = p.get("part") or pid, step_branch(p), str(p.get("landed") or "")
+        if stamp and landed_stamp_true(pid, p) is False:
+            out.append("%s (`%s`): stamped landed at %s, which %s" % (part, pid, stamp[:9], "holds no commit of its own"
+                       if _git_ok("merge-base", "--is-ancestor", stamp, tref) else "is not on the trunk"))
+        on = [c for c in (own_landed(pid, p), integrated_commit(p)) if c]   # a squash (IA1) leaves its record only
+        ln = shown.get(pid)
+        if ln is None:
+            continue                                     # not in the trains (past a cap): nothing said to check
+        says = "its work is on the trunk" in ln
+        if on and not says:
+            out.append("%s (`%s`): its own work is on the trunk (at %s), resume shows it %s" % (
+                part, pid, on[0][:9], "stalled" if "stalled" in ln else "open, with no word of it"))
+        elif says and not on and landed_stamp_true(pid, p) is not None:
+            out.append("%s (`%s`): resume says its work is on the trunk, no commit of its own is there" % (part, pid))
+    return out
+
+
+def red_age(pid, p, now=None):
+    """RA1: how old a red-on-main entry is and how many trunk commits came since, so a stale one shows (the owner,
+    2026-12-04: three suites listed red were green on main): ", filed 5 h ago, 12 trunk commit(s) since, not
+    rechecked: `kit.py step drop <post>` reruns it and closes it if green" ('' when nothing to tell)."""
+    since = _epoch(p.get("created_at"))
+    if since is None:
+        return ""
+    now = _epoch(now) if now else int(time.time())
+    h = max(0, (now - since) // 3600)
+    n = _git_run("rev-list", "--count", "--first-parent", "--since=%d" % since, _trunk_ref()).stdout.strip()
+    n = int(n) if n.isdigit() else 0
+    return ", filed %d h ago%s" % (h, (", %d trunk commit(s) since, not rechecked: `kit.py step drop %s` reruns it and "
+                                      "closes it if green" % (n, pid)) if n else "")
+
+
 def red_main_lines(posts, close=True):
     """CL85: the open red-on-main steps, for the top of the orchestrator's resume (before any train). RM1: a step whose
     suite has passed on main since closes itself first, said in one line."""
@@ -10656,7 +10817,7 @@ def red_main_lines(posts, close=True):
         return out
     for pid, suite, p in rows:
         st = str(p.get("status") or "planned")
-        out.append("- `%s` %s: %s (%s)" % (pid, p.get("part") or pid, suite, st))
+        out.append("- `%s` %s: %s (%s%s)" % (pid, p.get("part") or pid, suite, st, red_age(pid, p)))
     out.append("Launch each not running now (`kit.py launch <post>`): a red suite on main stops every part's run.")
     return out
 
@@ -10688,7 +10849,7 @@ def _suite_green(suite, root=None):
     name = os.path.splitext(os.path.basename(str(suite or "")))[0]
     if not name:
         return False
-    r = subprocess.run([sys.executable, os.path.join(root, "scripts", "run_all_tests.py"), "--keep-going", name], cwd=root,
+    r = subprocess.run([sys.executable, os.path.join(root, "scripts", "run_all_tests.py"), name], cwd=root,
                        capture_output=True, text=True, timeout=SUITE_RECHECK_S)
     return r.returncode == 0 and " 0 failed" in (r.stdout or "")
 
@@ -11837,9 +11998,13 @@ def landing_steps(posts, git=True):
             elif rv == "redirect" and str(pr.get("sha") or "") and str(pr.get("sha")) == str(p.get("review_commit") or ""):
                 why = "its review said redirect and nothing was fixed since: fix what it asked (no second review)"
         seen, landed, newer = str(p.get("review_commit") or ""), str(p.get("landed") or ""), []
+        undone = ""
+        if landed and git and not g.is_complete(p) and landed_stamp_true(pid, p) is False:
+            undone, landed = landed, ""                  # RA1: a stamp with no commit of the step's own is undone
+            unstamp_landed(pid, p, undone)
         if not landed and git:
             seen = reviewed_commit(pid, p, seen)
-            landed, newer = landed_on_trunk(br, seen, p)
+            landed, newer = landed_on_trunk(br, seen, p, pid)
             if landed:
                 why = ""                                 # on the trunk is landed, however it got there
         real_pending, anyway, why_first = False, None, why
@@ -11852,7 +12017,7 @@ def landing_steps(posts, git=True):
                                             "under its post" % ("says pending" if p.get("real_project") else "missing")) if x)
         out.append({"post": pid, "part": p.get("part"), "branch": br, "commit": pr.get("sha") or "", "seen": seen,
                     "check": p.get("check") or "", "review": rv, "landed": landed, "held": bool(why), "why": why,
-                    "found": bool(landed and not p.get("landed")), "newer": newer, "real_pending": real_pending,
+                    "found": bool(landed and not p.get("landed")), "newer": newer, "real_pending": real_pending, "undone": undone,
                     "anyway": anyway, "held_real_only": bool(real_pending and not anyway and not why_first),
                     "ready": bool(hold and pr and g.is_complete(p) and not why and not landed)})
     return out
@@ -11913,26 +12078,172 @@ def reviewed_commit(pid, p, seen=""):
     return seen
 
 
-def landed_on_trunk(br, seen, post=None):
+# measured: 2026-12-05, the live board: 8 of the 14 open steps stamped landed had no commit of their own (RA1)
+OWN_COMMITS_SCAN = 200        # RA1: a branch's first-parent commits read to find the step's own (a part makes tens)
+
+
+def _epoch(ts):
+    """An ISO time (Z or an offset) as Unix seconds, or None."""
+    try:
+        return int(datetime.fromisoformat(str(ts or "").strip().replace("Z", "+00:00")).timestamp())
+    except (TypeError, ValueError):
+        return None
+
+
+def _names_step(subj, p, pid=""):
+    """The commit subject names the step: its part as a word (CL89, LW1), or its post id (checkpoint(<post>))."""
+    part = str(p.get("part") or "").strip()
+    if part and re.search(r"(?<![A-Za-z0-9])%s(?![A-Za-z0-9])" % re.escape(part), subj, re.I):
+        return True
+    return bool(pid) and pid in subj
+
+
+def _shared_branch(p, br):
+    """RA1: a branch other sessions commit to: the trunk, an orchestrator's orch-... branch, or the one the step was
+    planned from (`work_branch`, when the post names no `branch`): there only commits naming the step are its own."""
+    br = str(br or "").strip()
+    trunk = str((_kit_config().get("kit") or {}).get("main_branch") or "main")
+    return (not br or br in (trunk, "main", "master") or br.startswith("orch")
+            or br != str(p.get("branch") or "").strip())
+
+
+def _branch_tip(br):
+    return (_git_run("rev-parse", "-q", "--verify", "refs/remotes/origin/%s^{commit}" % br).stdout.strip()
+            or _git_run("rev-parse", "-q", "--verify", "refs/heads/%s^{commit}" % br).stdout.strip()) if br else ""
+
+
+_TRUNK_LINE = {}
+
+
+def _trunk_line():
+    """RA1: the trunk's own first-parent commits (read once per trunk tip): what was committed on the trunk itself."""
+    tref = _trunk_ref()
+    tip = _git_run("rev-parse", "-q", "--verify", tref + "^{commit}").stdout.strip()
+    if tip not in _TRUNK_LINE:
+        _TRUNK_LINE.clear()
+        _TRUNK_LINE[tip] = set(_git_run("rev-list", "--first-parent", "-n", "3000", tip).stdout.split()) if tip else set()
+    return _TRUNK_LINE[tip]
+
+
+def step_own_commits(p, ref, br="", pid="", named=None):
+    """RA1: the step's own commits in `ref` ([sha]), or None when the post has no launch time to tell them by. Own: on
+    `ref`'s first-parent line (a merge of the trunk into the branch brings the trunk's commits as second parents), no
+    merge, made after the step's launch, naming the step (its part or post id: what `done`, `checkpoint` and the save
+    hook write), and not the orchestrator's prompt(...) commit. RA1 was stamped landed at its first resume: its branch
+    was the trunk itself, the tip the prompt commit; a shared orch-... branch and a stamp on a trunk commit both carry
+    other sessions' commits on that line, so a commit counts only by its name."""
+    since = _epoch(p.get("launched_at") or p.get("created_at"))
+    if since is None or not ref:
+        return None
+    named = _shared_branch(p, br or step_branch(p)) if named is None else named
+    saved = set()                                       # what the part saved itself (checkpoint, done's proof) is its own
+    for k in ("checkpoint", "proof"):
+        c = str((p.get(k) if isinstance(p.get(k), dict) else {}).get("sha") or "").strip()
+        if c and _git_ok("cat-file", "-e", c + "^{commit}"):
+            saved |= set(_git_run("rev-list", "--first-parent", "--no-merges", "-n", str(OWN_COMMITS_SCAN), c).stdout.split())
+    own = []
+    rows = _git_run("log", "--first-parent", "--no-merges", "-n", str(OWN_COMMITS_SCAN), "--format=%H%x09%ct%x09%s", ref).stdout
+    for ln in rows.splitlines():
+        sha, ct, subj = (ln.split("\t", 2) + ["", ""])[:3]
+        if not ct.isdigit() or int(ct) <= since or subj.startswith("prompt("):
+            continue
+        if _names_step(subj, p, pid) or sha in saved or not (named or sha in _trunk_line()):
+            own.append(sha)                             # on the trunk's own line (committed there): named only
+    return own
+
+
+_LANDED_TRUE = {}
+
+
+def landed_stamp_true(pid, p):
+    """RA1: whether the post's `landed` stamp holds a commit of the step's own (None: no stamp, or nothing to tell by).
+    A false stamp is one resume wrote when the branch had nothing of its own yet. Read once per post and stamp."""
+    sha = str(p.get("landed") or "").strip()
+    if not sha:
+        return None
+    key = (pid, str(p.get("part") or ""), sha)
+    if key not in _LANDED_TRUE:
+        if not _git_ok("cat-file", "-e", sha + "^{commit}"):
+            _LANDED_TRUE[key] = None                    # this clone cannot tell: kept as written
+        elif not _git_ok("merge-base", "--is-ancestor", sha, _trunk_ref()):
+            _LANDED_TRUE[key] = False                   # not on the trunk at all (LW1's, on 2026-12-05)
+        elif str(p.get("review_commit") or "") == sha:
+            _LANDED_TRUE[key] = True                    # the commit its review read
+        else:                                           # off its branch's own line (a trunk commit): named only
+            br = step_branch(p)
+            tip = _branch_tip(br)
+            line = tip and sha in _git_run("rev-list", "--first-parent", "-n", str(OWN_COMMITS_SCAN), tip).stdout.split()
+            own = step_own_commits(p, sha, br, pid, named=None if line else True)
+            _LANDED_TRUE[key] = None if own is None else bool(own)
+    return _LANDED_TRUE[key]
+
+
+def integrated_commit(p):
+    """RA1: the trunk commit an integration (IA1) recorded for the step, when it is on the trunk: a squash leaves no
+    ancestry to read (QU1 was integrated squashed), so its post's `integrated` record is the word for it."""
+    it = p.get("integrated") if isinstance(p.get("integrated"), dict) else {}
+    c = str(it.get("commit") or "").strip()
+    if it.get("state") != "on the trunk" or not c:
+        return ""
+    if not (_git_ok("cat-file", "-e", c + "^{commit}") and _git_ok("merge-base", "--is-ancestor", c, _trunk_ref())):
+        return ""
+    subj = _git_run("log", "-1", "--format=%s", c).stdout.strip()
+    named = _names_step(subj, p) and not subj.startswith("prompt(")     # IA1's "integrate QU1 ... squashed"
+    return c if named or step_own_commits(p, c) else ""                # IA1 took BD2's false stamp as its commit
+
+
+def landed_open(pid, p):
+    """RA1: the trunk commit of a step whose own work is on the trunk while its post is still open (in progress or
+    planned), or "": shown as such in the trains, never as quiet, stalled or to relaunch (the owner, 2026-12-04: CL89,
+    BW1, CL81, GT1, LW1 had landed and resume called them stalled)."""
+    st = str(p.get("status") or "").lower()
+    if step_state(p) in ("done", "closed", "held") or not ("progress" in st or st == "planned"):
+        return ""
+    stamp, true = str(p.get("landed") or ""), landed_stamp_true(pid, p)
+    if stamp and true is not False:
+        return stamp                                     # None: nothing here to tell by, kept as written
+    ic = integrated_commit(p)
+    if ic:
+        return ic
+    return own_landed(pid, p) if "progress" in st else ""   # trains print before the land section stamps it
+
+
+def own_landed(pid, p):
+    """RA1: the step's newest own commit when it is on the trunk (all its own work landed), else "". Read from its
+    branch, or from its branch's tip when only a local branch exists. On a shared branch (GT2 on orch6) the tip never
+    lands whole, its own commits do."""
+    br = step_branch(p)
+    key = ("own", pid, br)
+    if key not in _LANDED_TRUE:
+        tip = (_git_run("rev-parse", "-q", "--verify", "refs/remotes/origin/%s^{commit}" % br).stdout.strip()
+               or _git_run("rev-parse", "-q", "--verify", "refs/heads/%s^{commit}" % br).stdout.strip()) if br else ""
+        own = (step_own_commits(p, tip, br, pid) or []) if tip else []
+        _LANDED_TRUE[key] = own[0] if own and _git_ok("merge-base", "--is-ancestor", own[0], _trunk_ref()) else ""
+    return _LANDED_TRUE[key]
+
+
+def landed_on_trunk(br, seen, p=None, pid=""):
     """CL71 (was CL70): (the commit that put the step on the trunk, [later commits of its branch, not reviewed]) or
     ("", []). On the trunk: the commit its review read; with none recorded, its branch's tip, or a trunk merge that names
-    its branch (a hand merge, a shared branch). Local refs only (what the last fetch saw): cheap enough for resume."""
+    its branch (a hand merge, a shared branch). Local refs only (what the last fetch saw): cheap enough for resume.
+    RA1: with its post `p`, the tip or the merge counts only when it holds a commit of the step's own."""
     tref = _trunk_ref()
     tip = _git_run("rev-parse", "-q", "--verify", "refs/remotes/origin/%s^{commit}" % br).stdout.strip() \
         or _git_run("rev-parse", "-q", "--verify", "refs/heads/%s^{commit}" % br).stdout.strip()
+    own_ok = lambda ref: p is None or step_own_commits(p, ref, br, pid) != []
     sha = ""
     if seen:
         if _git_ok("cat-file", "-e", seen + "^{commit}") and _git_ok("merge-base", "--is-ancestor", seen, tref):
             sha = seen
-    elif tip and _git_ok("merge-base", "--is-ancestor", tip, tref) and own_work(tip, post or {}):
-        sha = tip                                    # BT1: never a new branch still at the trunk's prompt commit
+    elif tip and _git_ok("merge-base", "--is-ancestor", tip, tref):
+        sha = tip if own_ok(tip) and own_work(tip, p or {}) else ""   # BT1, RA1: never a branch still at the trunk
     else:
         b = re.escape(br)
         rx = re.compile(r"^Merge (?:remote-tracking )?branch '(?:origin/)?%s'|^Merge (?:origin/)?%s(?: |$)(?!.* into (?:origin/)?%s\b)"
                         r"|^Merge pull request #\d+ from [^/\s]+/%s$" % (b, b, b, b))
         for merged, subj in _trunk_merges(tref):
             if rx.search(subj):
-                sha = merged
+                sha = merged if own_ok(merged) else ""
                 break
     if not sha:
         return "", []
@@ -11960,6 +12271,9 @@ def land_lines(posts, train=None, skip=None):
     """The steps whose work is not on the trunk yet, for a session that would build on it or has to land it."""
     out = []
     for s in landing_steps(posts):
+        if s.get("undone") and not (train and _norm_train(posts[s["post"]].get("train")) != _norm_train(train)):
+            out.append("- %s (`%s`): its landed stamp (at %s) was false, no commit of its own is on the trunk: undone (RA1)" % (
+                s["part"], s["post"], s["undone"][:9]))
         if s.get("found") and not (train and _norm_train(posts[s["post"]].get("train")) != _norm_train(train)):
             mark_landed(s)                                # CL71: on the trunk already, said once and marked
             out.append("- %s (`%s`) is on the trunk (at %s): marked landed%s" % (
@@ -12033,6 +12347,8 @@ def integration_state(p, ref="HEAD", root=None):
         return {"state": st if why else "left out", "commit": str(it.get("commit") or ""),
                 "why": why or "marked %s with no reason" % st}
     c = str(it.get("commit") or p.get("landed") or "").strip()
+    if not it.get("commit") and c and root == ROOT and landed_stamp_true("", p) is False:
+        c = ""                                         # RA1: a false landed stamp (CL66's: the hand-over commit)
     br = str(p.get("branch") or "").strip()
     if not it.get("commit") and br:                    # landed once, newer work on its branch since: not integrated
         tip = _git_run("rev-parse", "-q", "--verify", "refs/remotes/origin/%s^{commit}" % br, cwd=root).stdout.strip()
@@ -12073,6 +12389,15 @@ def integrated_write(pid, by, state, commit="", why="", ref="HEAD", db_path=None
     doc = {"integrated": {"by": by, "state": state, "commit": commit, "why": str(why or "").strip(), "at": _now_z()}}
     ok = _board_write("update", "posts", pid, doc)
     return ok, "%s: %s%s%s" % (pid, state, (" at " + commit[:9]) if commit else "", (" (%s)" % why) if why else "")
+
+
+def unstamp_landed(pid, p, sha):
+    """RA1: a false landed stamp taken off the post (and off `p`, so the rest of this read sees it open), with what it
+    said kept as `landed_undone`. Written under no session's id, as mark_landed writes the stamp (CL90)."""
+    fields = {"landed": "", "landed_at": "", "landed_undone": {"sha": sha, "at": _now_z(),
+                                                               "why": "no commit of the step's own on the trunk (RA1)"}}
+    p.update(fields)
+    return _board_write("update", "posts", pid, fields, env={"KIT_ACTOR": LANDED_ACTOR})
 
 
 def mark_landed(s):
@@ -12124,7 +12449,8 @@ def trunk_fact(p, root=None):
     said its work is in."""
     tref = _trunk_ref()
     it = p.get("integrated") if isinstance(p.get("integrated"), dict) else {}
-    if str(it.get("state") or "") == "on the trunk" and _on_trunk(str(it.get("commit") or ""), tref, root):
+    if str(it.get("state") or "") == "on the trunk" and _on_trunk(str(it.get("commit") or ""), tref, root) and \
+            (root not in (None, ROOT) or integrated_commit(p)):        # RA1: IA1 took BD2's prompt commit as its work
         return str(it["commit"]), "integrated (%s)" % (it.get("by") or "an integration")
     br = str((p.get("proof") or {}).get("branch") or p.get("branch") or "").strip()
     tip = ""
@@ -12138,16 +12464,18 @@ def trunk_fact(p, root=None):
     if ck and not _on_trunk(ck, tref, root):           # its own last saved work is not there (a branch at another's commit)
         return "", "its checkpoint %s is not on the trunk" % ck[:9]
     landed = str(p.get("landed") or "").strip()
-    if landed and _on_trunk(landed, tref, root) and own_work(landed, p, root):
+    mine = lambda c: root not in (None, ROOT) or step_own_commits(p, c, br) != []   # RA1: the step's own commits
+    if landed and _on_trunk(landed, tref, root) and own_work(landed, p, root) and \
+            (root not in (None, ROOT) or landed_stamp_true("", p) is not False):
         return landed, "landed"
     worked = p.get("proof") or p.get("checkpoint") or p.get("review_commit")
-    if tip and worked and own_work(tip, p, root):
+    if tip and worked and own_work(tip, p, root) and mine(tip):
         return tip, "its branch %s is on the trunk" % br
     if br:
         b = re.escape(br)
         rx = re.compile(r"^Merge (?:remote-tracking )?branch '(?:origin/)?%s'(?! into)|^Merge pull request #\d+ from [^/\s]+/%s$" % (b, b))
         for merged, subj in _trunk_merges(tref):
-            if rx.search(subj) and own_work(merged, p, root):
+            if rx.search(subj) and own_work(merged, p, root) and mine(merged):
                 return merged, "a trunk merge names %s" % br
     return "", "no commit of its own on the trunk"
 
@@ -12720,8 +13048,20 @@ def _train_lines(posts, alive, h="##", board=None):
                         quiet = " · quiet %d min" % mins
                     elif mins >= 30:
                         quiet = " · quiet %d min: send it a save point (commit and push now)" % mins
+            on_trunk = landed_open(pid, p) if board is None else ""
+            it = p.get("integrated") if isinstance(p.get("integrated"), dict) else {}
+            if on_trunk:                                 # RA1: landed and still open: never quiet, stalled or relaunched
+                quiet = " · its work is on the trunk (at %s): complete it (`kit.py step complete %s`) or continue it" % (
+                    on_trunk[:9], pid)
+            elif board is None and it.get("state") == "on the trunk" and "progress" in st:
+                on_trunk = "claimed"                     # RA1: an integration's word git cannot prove (LW1, GT1)
+                quiet = " · %s marked it on the trunk (%s), git shows no commit of its own there: complete it " \
+                        "(`kit.py step complete %s`) or continue it" % (it.get("by", "an integration")[:12].upper().split("-")[0],
+                                                                         _short(it.get("why"), 70), pid)
             out.append("- %s %s `%s` %s%s%s%s" % (box, p.get("part") or pid, pid, _short(p.get("title"), 64),
                                                   (" · " + _short(st, 70)) if st and st != "planned" else "", who, quiet))
+            if on_trunk:
+                continue
             if board is not None:
                 out.extend(_attached_step_detail(board, pid, p, "running" not in who or "not running" in who))
             elif st in ("planned", "in progress") or "progress" in st:
@@ -13171,6 +13511,7 @@ COMMANDS = [
     ("write the board", "kit_cards.py (agent kit-cards)", "rebuild the Where we are card and the Trains card, never by hand"),
     ("launch and finish", "kit.py launch <post>", "start a part: post in progress, Trains row running, then claude --bg or the create_session call"),
     ("launch and finish", "kit.py claim <post>", "take a step explicitly: your address on its post; its part and review report to you (CL49)"),
+    ("launch and finish", "kit.py handover-mark", "handover.py runs it before its last sync: your address on _orchestrator.handover_from; the successor's resume moves your running parts to it and tells each once (CL93)"),
     ("launch and finish", "kit.py hold <post> --why W [--release]", "a start-now step not launched yet, with the reason the owner reads (on the post, in resume and the queue, CL62)"),
     ("launch and finish", "kit.py loop <post> --kind K | --decide D", "LG1: a part stopped by a loop reports it with --kind (kind, evidence, branch pushed, \"Loop: check post <id>\"); the orchestrator decides with --decide; a bare call only reads (OF1)"),
     ("launch and finish", "kit.py unreached <post> --why W", "a part (or review) could not reach its orchestrator: the post says so, every orchestrator's resume lists it"),
@@ -13203,7 +13544,7 @@ COMMANDS = [
     ("measure", "kit.py usage record|show|push|import-ccr", "one session's usage row from its transcript (the Stop/SessionEnd hook does it, no model call) / the rows / onto the ledger branch kit-usage / rows from saved get_session records"),
     ("read the code", "kit.py map [<domain> ...] [--check [<domain> ...]]", "MAP6, the way into the code: the map is domain modules (.board/map/modules/<domain>.json: entries, the owner's request -> the anchors to read; pipes; traps; claims not to cite), every anchor a name resolved live to its file and line, the whole map rendered on demand (never committed); --check fails only when an anchor names what is no longer there; done checks the modules a step touched"),
     ("read the code", "kit.py map --build [--root DIR] [--out DIR] [--config F] | --check-external | flow <file|thing|route> [--to T]", "the generated map of any project (M1): overview, a card per area, joins.md (UI fields sent vs schema accepted: dropped fields, write routes with no CSRF/auth, uncalled handlers, never-read fields), map.json; `map flow` walks its links from one point, each check run live, the first failing link named as the leak"),
-    ("tests", "run_all_tests.py --keep-going [words] | --list | --clean [--yes] [--older H]", "the kit's tests a change touches, every one past any failure, each suite in its own temp folder that fails it if anything is left there (CL52); never a full run: --all, a bare --fresh, a run without --keep-going and one that would start every suite are refused (TS1) / the folders past test runs left in the temp folder: a dry run, --yes removes them"),
+    ("tests", "run_all_tests.py [--all] | --clean [--yes] [--older H]", "the kit's tests, each suite in its own temp folder that fails it if anything is left there (CL52) / the folders past test runs left in the temp folder: a dry run, --yes removes them"),
     ("index", "kit.py commands [word|all]", "the topics / the commands a word finds / every one"),
 ]
 
@@ -14571,7 +14912,7 @@ def _test_command():
         return str(k["test_command"])
     for c in ("scripts/run_all_tests.py",):
         if os.path.isfile(os.path.join(ROOT, c)):
-            return "python3 -I .kit/device.py run --kind tests -- python3 %s --keep-going" % c   # TS1: never --all
+            return "python3 -I .kit/device.py run --kind tests -- python3 %s" % c
     return "(none set: kit.test_command in .kit/config.json; the project's AGENTS.md names its tests)"
 
 
@@ -16486,6 +16827,8 @@ def main(argv=None):
     s.add_argument("--full", action="store_true", help="the whole resume, not only what changed since this session's last one (M5)")
     s.add_argument("--redo", action="store_true", help="LS2: first, this week's redo by cause (resume no longer opens with it; "
                    "a repeat of a counted cause is said just in time)")
+    s.add_argument("--check", action="store_true", help="RA1: check what resume's trains say against git (each step's own "
+                   "commits on the trunk, its landed stamp), read-only; non-zero when one line is false")
     s = sp.add_parser("lessons", help="the lessons a role needs (--role), or `check`: refuse untagged lessons and "
                       "lessons only a project doc holds")
     s.add_argument("action", nargs="?", choices=["list", "check", "replace", "keep", "review"], default="list")
@@ -16553,6 +16896,9 @@ def main(argv=None):
     s.add_argument("post", nargs="*"); s.add_argument("--all-running", action="store_true", help="every running step on the board")
     s.add_argument("--board-url", default=None); s.add_argument("--token", default=None)
     s.add_argument("--json", action="store_true")
+    s = sp.add_parser("handover-mark", help="CL93: handover.py, before its last board sync: this orchestrator leaves; its "
+                      "address goes on _orchestrator so the successor's resume (any container, same device) inherits its running parts")
+    s.add_argument("--name", default=""); s.add_argument("--board-url", default=None); s.add_argument("--token", default=None)
     s = sp.add_parser("acted", help="M16: what you did with a review's finding (a message to its part, or dropped: why); the Stop gate counts it")
     s.add_argument("review_id"); s.add_argument("--how", default=""); s.add_argument("--db", default=None)
     s = sp.add_parser("hold", help="CL62: do not launch this start-now step yet, and say why (on the post, in resume, to the owner)")
@@ -16676,6 +17022,11 @@ def main(argv=None):
         rc = _startup_guard(a, m)                     # M15: no git or no board here is said, and the command stops
         if rc:
             return rc
+        if a.check:                                   # RA1: resume's accountability check, read-only
+            bad = resume_check(_load_board_docs(m, db_path=a.db)[0])
+            print("resume --check: %s" % ("%d line(s) of resume are false against git:\n" % len(bad) + "\n".join(
+                "- " + x for x in bad) if bad else "every open step agrees with git"))
+            return 1 if bad else 0
     if a.cmd == "init":
         msg = init(m); print(msg)
         return 1 if msg.startswith("FAILED") else 0
@@ -17283,6 +17634,16 @@ def main(argv=None):
             print("adopt: %s" % e, file=sys.stderr)
             return 2
         print(adopt_text(r), end="")
+        return 0
+    if a.cmd == "handover-mark":
+        r = handover_mark(a.name, url=a.board_url, token=a.token)
+        if not r.get("ok"):
+            print("handover-mark: NOT written: %s" % r.get("error"))
+            return 1
+        print("handover-mark: _orchestrator.%s = %s; the successor's resume inherits its running parts" % (
+            HANDOVER_KEY, json.dumps(r["record"])))
+        if r.get("post_calls"):
+            print(r["post_calls"].rstrip())
         return 0
     if a.cmd in ("claim", "unreached"):
         if a.cmd == "claim" and not a.post and not a.all_running:

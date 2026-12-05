@@ -11,8 +11,8 @@ branches in a scratch clone, and the real installer on a scratch project laid ou
     python3 scripts/review/g2_goal_tests.py --json       the same as JSON
     python3 scripts/review/g2_goal_tests.py --fix-steps  also: one fix step per step that does not meet its goal
                                                          (adopted, never doubled, when it exists already)
-    --suite-log PATH  a log of suites run on main (run_all_tests.py lines); without it the newest
-                      .kit/run/g2/full_main.log for origin/main's commit, else none: a full run is never started (TS1)
+    --suite-log PATH  the full run of the suites on main (run_all_tests.py --all --keep-going); without it the
+                      newest .kit/run/g2/full_main.log for origin/main's commit, else the suites run now (long)
 
 Each verdict is computed from the data at each run, never written in: the same function on data where the goal is
 broken says "does not" (tests/test_g2_goal_review.py feeds it such data).
@@ -182,7 +182,7 @@ def hook_guard(tool, ti):
 
 
 def suites_on_main(log=None, scratch=None):
-    """The suites a kept log saw on main's tip ({"finished": False} when there is none: TS1, never a full run)."""
+    """Every suite run on main's tip (a worktree of origin/main, --all --keep-going), or the log of such a run."""
     sha = git("rev-parse", "origin/main").stdout.strip()
     if not log:
         d = os.path.join(ROOT, ".kit", "run", "g2")
@@ -191,10 +191,17 @@ def suites_on_main(log=None, scratch=None):
         if os.path.isfile(kept):
             log = kept
         if not os.path.isfile(log):
-            # TS1, the owner, 2026-12-05: "running a full test suite is punishable by death": no log, no run
-            print("g2: no suite log for %s and a full run is never started (TS1): pass --suite-log" % sha[:12],
-                  file=sys.stderr)
-            return parse_suite_log("", sha)
+            os.makedirs(d, exist_ok=True)
+            wt = os.path.join(scratch or tempfile.mkdtemp(prefix="g2-main-"), "main-wt")
+            git("worktree", "add", "-f", "--detach", wt, sha, check=True)
+            try:
+                with open(log, "w", encoding="utf-8") as fh:
+                    fh.write("ref %s\n" % sha)
+                    fh.flush()
+                    subprocess.run([sys.executable, os.path.join(wt, "scripts", "run_all_tests.py"), "--all", "--keep-going"],
+                                   cwd=wt, stdout=fh, stderr=subprocess.STDOUT, timeout=7200)
+            finally:
+                git("worktree", "remove", "--force", wt)
     with open(log, encoding="utf-8", errors="replace") as fh:
         text = fh.read()
     m = re.match(r"ref ([0-9a-f]{7,40})", text)

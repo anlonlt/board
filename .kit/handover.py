@@ -162,6 +162,21 @@ def record_predecessor(name, env=None):
     return path
 
 
+def board_mark(name):
+    """CL93: the hand-over on the board (`kit.py handover-mark`), before the last sync carries it to git: on the web the
+    successor is a new container where .kit/run/handover-from.json never arrives; it reads the board. The line says
+    what happened (an Artifact write to make, or why nothing was written)."""
+    kit = os.path.join(ROOT, ".kit", "kit.py")
+    if not os.path.isfile(kit):
+        return "handover-mark: no .kit/kit.py here: the successor inherits only on this computer"
+    try:
+        r = subprocess.run([sys.executable, "-I", kit, "handover-mark", "--name", name], capture_output=True, text=True,
+                           timeout=120, cwd=ROOT)    # signal: the call's own exit decides; this only stops a hung write
+        return (r.stdout.strip() or r.stderr.strip()[-300:] or "handover-mark: no output")
+    except (OSError, subprocess.SubprocessError) as e:
+        return "handover-mark: NOT DONE: %s" % e
+
+
 def source_url(c=None):
     """M16 (F31: orchestrator 4 started orchestrator 5 with no source_url: no checkout, it could land nothing): the
     GitHub URL of this repo, from the config, else the origin remote (a proxy URL keeps its owner/name); '' if none."""
@@ -204,6 +219,7 @@ def main():
     prompt = successor_prompt(a.role, gen, cli=cli)
     if a.role == "orchestrator" and not a.dry_run:
         record_predecessor(name)
+        print("handover: " + board_mark(name))     # CL93: before the sync, so the record travels with the board
     if not a.dry_run:
         print("handover: board: " + final_board_sync())
 
@@ -224,8 +240,8 @@ def main():
             print(json.dumps(plan, indent=1))
             return 0
         print("handover: %s %d NOT STARTED by the kit (a web session cannot start one): call the claude-code-remote "
-              "`create_session` tool with %s, tell the sessions that reach this one its new id (skill "
-              "orchestrator-handoff), then end your turn; this session is not killed." % (
+              "`create_session` tool with %s, then end your turn; this session is not killed. Its first resume moves your "
+              "running parts to it and prints the one line each part gets (CL93: _orchestrator.handover_from)." % (
                   name, gen, json.dumps(call, ensure_ascii=False)))
         return 0
     if not shutil.which(cli) and not a.dry_run:
