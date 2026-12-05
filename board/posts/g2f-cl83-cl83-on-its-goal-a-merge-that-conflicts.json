@@ -69,8 +69,9 @@
   "updated_at": "2026-12-01T23:36:11Z"
  },
  "kept_on_train": "a G2 fix step goes on the train of the step it repairs",
- "landed": "c5780f9a737795470915003a72e32bec0fb24d44",
- "landed_at": "2026-12-01T23:32:55Z",
+ "landed": "e50381a9d6d7bcc3429233acc50264c8329d3df7",
+ "landed_at": "2026-12-05T06:13:40Z",
+ "landed_by": "kit: re-stamped at its own newest commit on the trunk (the stamp c5780f9a7 held none of its work)",
  "launched_at": "2026-12-01T23:32:04Z",
  "not_after": {
   "steps": [
@@ -132,7 +133,7 @@
  "task": "G2 goal test (scripts/review/g2_goal_tests.py): CL83 does not meet its goal on real data.\n\nGoal: during a stopped merge nothing is committed and each file with markers is named (the owner sees which file blocks)\nTest: every real branch merged with origin/main in a scratch clone, stopped on its conflict, then `kit.py checkpoint` there\nData: 11 real merges of origin/main stopped on a conflict; checkpoint committed in 0; named every conflicted file in 8 of 8 where it ran; crashed in 3 (the kit's own file holds the markers: cl79, cl80, wip/cl80)\nVerdict: partly\n\nFix: a merge that conflicts in the kit's own files (.kit/kit.py) crashes the checkpoint with a SyntaxError instead of naming the files. Done when `python3 scripts/review/g2_goal_tests.py` says works for CL83.",
  "title": "CL83 on its goal: a merge that conflicts in the kit's own files (.kit/kit.py) crashes the checkpoint with a ",
  "train": "green-main",
- "updated_at": "2026-12-02T00:22:03Z",
+ "updated_at": "2026-12-05T06:13:40Z",
  "verdict": "The goal test now says works for CL83: 12 of 12 real stopped merges named every conflicted file and committed nothing, including the 3 (cl79, cl80, wip/cl80) that crashed before.",
  "work_branch": "g2",
  "working_by": ""
