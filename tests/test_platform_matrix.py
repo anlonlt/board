@@ -209,6 +209,16 @@ EXPECTED_PLATFORM_RULES = {
     # EM3 (the owner, 2026-12-02): the session-end clustering runs in end_session.py on every platform (and the Stop hook
     # where hooks run); the routing at each Done and hand-over runs as: "agent" the kit-route agent (Agent tool),
     # "subagent" agy's invoke_subagent of kit-route, "command" `kit.py ledger route --apply` (no subagent runtime).
+    # BG1: the orchestrator's land, done and test runs: background where the Bash tool has run_in_background and the
+    # orchestrator guard refuses the foreground (hook.py TABLE: web, cli)
+    "long_calls": {
+        "web": "background",
+        "cli": "background",
+        "agy": "foreground",
+        "cloud": "foreground",
+        "arena": "foreground",
+        "generic": "foreground",
+    },
     "memory_routing": {
         "web": "agent",
         "cli": "agent",
