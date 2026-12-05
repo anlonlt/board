@@ -2607,6 +2607,9 @@ def _post_plan(pid, seen, url, token, again=False):
     if isinstance(base, dict):
         delta = {k: v for k, v in local.items() if base.get(k, _MISSING) != v}
         delta.update({k: {"__delete__": True} for k in base if k not in local})
+        mine = my_fields("posts", pid, url, token)
+        if mine is not None:                          # OW1: only what this session (or the kit's facts) wrote here
+            delta = {k: v for k, v in delta.items() if k in mine}
     else:
         delta = None
     # NL1: after a refusal that named the version, only my own changed fields go, pinned to it: theirs stand (CL91 I2)
@@ -2626,6 +2629,29 @@ def _post_plan(pid, seen, url, token, again=False):
             c["action"] = "update"
     return {"calls": [c], "local": local}
 
+
+def my_fields(coll, did, url, token):
+    """OW1 (the owner, 2026-12-05: "artifact post sends only fields this session changed, not every field differing
+    from an old copy"): the top-level fields of this document that this session wrote in the local copy (its own
+    changes in the board's log, and the kit's status facts, actor LANDED_ACTOR), or None when the log cannot say (a
+    board server from before OW1, or a change of mine with no fields recorded): then every changed field goes, as
+    before. A field another session wrote (it came through git) is never sent as this session's."""
+    me, out, since = session_actor(), set(), 0
+    while True:
+        r = _board_request(url, "changes?since=%d&limit=1000" % since, token=token) or {}
+        rows = r.get("changes") or []
+        for c in rows:
+            if c.get("collection") != coll or c.get("doc_id") != did:
+                continue
+            actor = str(c.get("actor") or "")
+            if not (change_is_mine(c, me) or actor.endswith("(%s)" % LANDED_ACTOR)):
+                continue
+            if "fields" not in c or not c.get("fields"):
+                return None                           # not recorded: the log cannot say which fields
+            out.update(f for f in str(c["fields"]).split(",") if f and f != "-")
+        if len(rows) < 1000:
+            return out
+        since = int(rows[-1].get("seq") or since + 1000)
 
 def _comment_calls(pids, seen, url, token):
     """CL91: the comments this session made under these posts since its first read, each a create (`set`)."""
