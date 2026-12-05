@@ -2,21 +2,42 @@
  "after": [
   "M17"
  ],
- "body": "The owner, 2026-12-05 (chat): \"was all that logged? Are all part problems and ignorance of rules or outright disobeying being logged?\" No (orchestrator 8, comment orch8-logging-gap-0540 under _orchestrator): today the kit logs only what a command refuses; a rule broken without a refusal, a false claim, a skipped stage leaves no trace, and the ledger has no row dated 2026-12-05.\n\n1. At each Done (and when a session ends), the part's transcript is read against LS4's skip list and the rules it was given: each breach (intent late, a full suite rerun where one test would do, a claim with nothing written, a piece marked done that done said was open, the orchestrator's comments unread before Done, a raw board write after a refusal) is one ledger row with the part's own fault, the post, and the transcript line.\n2. The orchestrator's own breaches the same way (BT1 marked complete on a false \"already on the trunk\"; MAP4 relaunched though dropped).\n3. Every correction the owner types in any chat, whichever session he types in, reaches the ledger.\n4. Measured on BT1's real transcript of 2026-12-05 03:08-05:17: every breach orchestrator 8 listed is found. M17 (say-it-once blocks) is one kind of row: build on it.\n",
+ "body": "Reading M17, CL89/RF1, LS4 and the ledger to design transcript breach logging",
+ "branch": "bl1",
  "column": "info",
  "created_at": "2026-12-05T05:23:51Z",
+ "differs": "EM2: EM2 turned the ledger's backlog into checks; BL1 fills the ledger in the first place, from each part's and the orchestrator's transcript at Done (breaches no command refused), and stops a breaching agent at once (extends CL89 and RF1's redo log).",
+ "first_resume": {
+  "alarms": [],
+  "at": "2026-12-05T05:35:38Z",
+  "bytes": 16084
+ },
  "from": "orchestrator",
+ "heartbeat": "2026-12-05T05:35:46Z",
  "kind": "bug",
+ "launched_at": "2026-12-05T05:34:50Z",
+ "launched_out_of_order": {
+  "at": "2026-12-05T05:34:50Z",
+  "was": "BL1 waits: M17 first (BL1 builds on it (names M17))",
+  "why": "the owner, 2026-12-05: expected it running; M17 is one kind of row BL1 extends"
+ },
  "not_after": {
   "steps": [
    "BT1"
   ],
   "why": "BT1"
  },
+ "orchestrator": "session_01AE1HGgUh8Sv1kgtfVmCydq",
+ "orchestrator_device": "web",
+ "orchestrator_name": "session_01AE1HGgUh8Sv1kgtfVmCydq",
  "part": "BL1",
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
- "status": "planned",
+ "runner": "claude-web",
+ "session_id": "session_01AE1HGj9jwjBNMBdDxws2ux",
+ "start_commit": "509aec2ff639afe673c91282a6d9e404d5689972",
+ "started_at": "2026-12-05T05:35:46Z",
+ "status": "in progress",
  "subtasks": [
   {
    "from": "task",
@@ -46,5 +67,7 @@
  "task": "The owner, 2026-12-05 (chat): \"was all that logged? Are all part problems and ignorance of rules or outright disobeying being logged?\" No (orchestrator 8, comment orch8-logging-gap-0540 under _orchestrator): today the kit logs only what a command refuses; a rule broken without a refusal, a false claim, a skipped stage leaves no trace, and the ledger has no row dated 2026-12-05.\n\n1. At each Done (and when a session ends), the part's transcript is read against LS4's skip list and the rules it was given: each breach (intent late, a full suite rerun where one test would do, a claim with nothing written, a piece marked done that done said was open, the orchestrator's comments unread before Done, a raw board write after a refusal) is one ledger row with the part's own fault, the post, and the transcript line.\n2. The orchestrator's own breaches the same way (BT1 marked complete on a false \"already on the trunk\"; MAP4 relaunched though dropped).\n3. Every correction the owner types in any chat, whichever session he types in, reaches the ledger.\n4. Measured on BT1's real transcript of 2026-12-05 03:08-05:17: every breach orchestrator 8 listed is found. M17 (say-it-once blocks) is one kind of row: build on it.\n",
  "title": "Every breach a part or the orchestrator makes is logged from its transcript, and every owner correction reaches the ledger",
  "train": "enforced-memory",
- "work_branch": "main"
+ "updated_at": "2026-12-05T05:35:46Z",
+ "work_branch": "main",
+ "working_by": "owner"
 }
