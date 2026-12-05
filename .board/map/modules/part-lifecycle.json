@@ -57,10 +57,24 @@
    "was": "gate:intent-tests-ran"
   },
   {
-   "ask": "CL77: a part's launch line names only `kit.py resume --role part --post <post>` (PART_LAUNCH, read by every hook in both forms); resume prints each task line once (task pieces as numbers); train skips the reader's own step; a fresh launch's own session id and new branch raise no warning",
+   "ask": "CL77: a part's launch line names only `kit.py resume --role part --post <post>` (PART_LAUNCH, read by every hook in both forms); resume prints each task line once (task pieces as numbers); train skips the reader's own step; a fresh launch's own session id and new branch raise no warning; LS4 (the owner, 2026-12-05): a part's session stage by stage, the gate that stops a skip, every role's stages and the recorded skips (scripts/part_stages.py)",
    "read": [
     "scripts/kit.py::my_session_ids",
-    "test:tests/test_cl77_task_once.py"
+    "test:tests/test_cl77_task_once.py",
+    "scripts/part_stages.py::STAGES",
+    "scripts/part_stages.py::HOOK_ROLES",
+    "scripts/part_stages.py::stage_of",
+    "scripts/part_stages.py::slice_resume",
+    "test:tests/test_ls4_part_stages.py",
+    "scripts/part_stages.py::gate",
+    "scripts/part_stages.py::stage_of_command",
+    "scripts/part_stages.py::hooks",
+    "scripts/part_stages.py::unmapped",
+    "scripts/part_stages.py::sections",
+    "scripts/part_stages.py::real_resume",
+    "scripts/part_stages.py::role_gaps",
+    "scripts/part_stages.py::skip_problems",
+    "scripts/part_stages.py::main"
    ],
    "by": "cl77-a-part-reads-its-task-once-the-launch-pr",
    "was": "rule:part-reads-task-once"
@@ -130,26 +144,6 @@
     "scripts/kit.py::parse_intent"
    ],
    "by": "map6-the-map-is-one-whole-made-of-domain-modu"
-  },
-  {
-   "ask": "LS4 (the owner, 2026-12-05): a part's session stage by stage, which hook can carry each stage's guidance and when, and how much of resume each stage needs (a measure; it changes nothing); a hook, resume section or skip outside the map fails its tests",
-   "read": [
-    "scripts/part_stages.py::STAGES",
-    "scripts/part_stages.py::HOOK_ROLES",
-    "scripts/part_stages.py::stage_of",
-    "scripts/part_stages.py::slice_resume",
-    "test:tests/test_ls4_part_stages.py",
-    "scripts/part_stages.py::gate",
-    "scripts/part_stages.py::stage_of_command",
-    "scripts/part_stages.py::hooks",
-    "scripts/part_stages.py::unmapped",
-    "scripts/part_stages.py::sections",
-    "scripts/part_stages.py::real_resume",
-    "scripts/part_stages.py::role_gaps",
-    "scripts/part_stages.py::skip_problems",
-    "scripts/part_stages.py::main"
-   ],
-   "by": "ls4-map-a-part-s-session-stage-by-stage-whic"
   }
  ],
  "pipes": [
