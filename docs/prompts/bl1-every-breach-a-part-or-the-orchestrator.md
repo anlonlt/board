@@ -15,3 +15,6 @@ The owner, 2026-12-05 (chat): "was all that logged? Are all part problems and ig
 
 ## What this step answers (the owner's words, or a review's)
 (none named: the task is the orchestrator's; ask under your post if it is unclear)
+
+## What this does differently
+EM2: EM2 turned the ledger's backlog into checks; BL1 fills the ledger in the first place, from each part's and the orchestrator's transcript at Done (breaches no command refused), and stops a breaching agent at once (extends CL89 and RF1's redo log).
