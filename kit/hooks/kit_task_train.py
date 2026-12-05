@@ -94,6 +94,14 @@ def on_create(root, st, ti, tr):
         args.append("--milestone")                 # SW1: a milestone step gets its own review under kit.review.auto milestone
     if meta.get("board"):                      # CL25: an attached board's train (repos/<id>/ in the Artifact)
         args += ["--board", str(meta["board"])]
+    after = meta.get("after")                  # R9 / M16: the answers `step new` asks for, from the task's metadata
+    for a in ([after] if isinstance(after, str) else after or []):
+        args += ["--after", str(a)]
+    ind = meta.get("independent")              # {PART: why} or [[PART, why], ...]
+    for k, why in (ind.items() if isinstance(ind, dict) else [tuple(x)[:2] for x in ind or [] if isinstance(x, (list, tuple)) and len(x) >= 2]):
+        args += ["--independent", str(k), str(why)]
+    if meta.get("no_after"):
+        args += ["--no-after", str(meta["no_after"])]
     res = kit(root, args)
     if res.get("error"):
         hint = ""
@@ -105,6 +113,9 @@ def on_create(root, st, ti, tr):
         if artifact_board(cfg) and on_web():
             hint = (" The board is an Artifact: start its local copy first (`python3 -I .kit/web_takeover.py`, then the "
                     "read `kit.py resume` prints), then TaskUpdate this task or create it again.")
+        if res.get("similar") or res.get("after_missing"):     # R9 / M16: the same answers, as this task's metadata
+            hint += (" From a task: create it again with metadata `after: [\"<PART>\"]` or `independent: {\"<PART>\": "
+                     "\"<why, 30+ characters>\"}` (or `no_after` for a step only named).")
         return "Task %s (train %s step %s): %s; it is only in your task list.%s" % (tid, train, part, res["error"], hint)
     st["tasks"][tid] = res["post"]
     if res.get("adopted"):

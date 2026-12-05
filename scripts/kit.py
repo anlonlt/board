@@ -56,6 +56,7 @@ import importlib.util
 import contextlib
 import hashlib
 import json
+import math
 import os
 import re
 import shutil
@@ -10430,8 +10431,213 @@ def after_missing(posts, task, part, after=(), title=""):
     return sorted(out, key=lambda r: r["part"])
 
 
+# ---------------------------------------------------------------- R9: a new step against every open one, by what it is about
+# signal: measured on the live board on 2026-12-05 (203 steps, 21 recorded `after` links, each step against the steps open
+# when it was planned): at 0.18, M14 is CL75's first match (0.209, its name removed), 62 of 191 past steps get a match (at
+# most 3), 8 of the 21 recorded afters are caught; 0.15 flags 94 of 191, 0.25 misses CL75. tests/test_r9_similar_steps.py
+SIMILAR_BAR = 0.18
+SIMILAR_MAX = 3            # signal: the most matches one past step had at 0.18 (same measurement)
+INDEPENDENT_MIN = 30       # the reason's length, as `step differs` asks
+_SIM_STOP = frozenset("""the and for that this with from when what which each step steps their there them they then than
+into only once never every does done post posts kit test tests check fails main change goal owner same says said make makes
+made where after before here have has been being were will would should could also more most other others another itself
+about just like""".split())
+
+
+def _sim_parts_rx(posts):
+    """A regex of every part and post id on the board: names are M16's check (after_missing), not what a step is about."""
+    names = {str(q.get("part") or "").strip() for q in (posts or {}).values() if isinstance(q, dict)} | \
+        {str(k) for k in (posts or {}) if not str(k).startswith("_")}
+    names = sorted((n for n in names if n), key=len, reverse=True)
+    return re.compile(r"(?<![\w-])(?:%s)(?![\w-])" % "|".join(re.escape(n) for n in names), re.I) if names else None
+
+
+def _sim_words(text, rx=None):
+    """The content words of a text: names removed, words of 4+ letters, common words out, a plural made singular."""
+    t = rx.sub(" ", str(text or "")) if rx else str(text or "")
+    out = []
+    for w in re.findall(r"[a-z][a-z_]{3,}", t.lower()):
+        if w in _SIM_STOP:
+            continue
+        if w.endswith("ies"):
+            w = w[:-3] + "y"
+        elif w.endswith("s") and not w.endswith("ss"):
+            w = w[:-1]
+        out.append(w)
+    return out
+
+
+def _sim_text(q):
+    return " ".join(str((q or {}).get(k) or "") for k in ("title", "task", "goal"))
+
+
+def similar_open(posts, title, task, part="", goal="", bar=None, skip=()):
+    """R9: the open and running steps (every train) whose title, task and goal share the new step's content words, each
+    word weighted by its rarity across the board's steps (tf-idf cosine): [{post, part, state, score, shared}], the
+    closest first, at most SIMILAR_MAX, each at `bar` (SIMILAR_BAR) or more. The step's own part, a finished step, a
+    question and an issue are never a match."""
+    bar = SIMILAR_BAR if bar is None else bar
+    steps = {pid: q for pid, q in (posts or {}).items() if isinstance(q, dict) and not str(pid).startswith("_")
+             and not q.get("removed") and str(q.get("train") or "").strip() and _q_is_step(q)}
+    rx = _sim_parts_rx(steps)
+    me = _sim_words(" ".join((title or "", task or "", goal or "")), rx)
+    if not me:
+        return []
+    words = {pid: _sim_words(_sim_text(q), rx) for pid, q in steps.items()}
+    df = {}
+    for ws in list(words.values()) + [me]:
+        for w in set(ws):
+            df[w] = df.get(w, 0) + 1
+    n = len(words) + 1
+
+    def vec(ws):
+        c = {}
+        for w in ws:
+            c[w] = c.get(w, 0) + 1
+        return {w: (1 + math.log(k)) * math.log((n + 1.0) / (df.get(w, 0) + 1)) for w, k in c.items()}
+
+    def norm(v):
+        return math.sqrt(sum(x * x for x in v.values()))
+    a = vec(me)
+    na = norm(a)
+    mine = str(part or "").strip().lower()
+    skip = {str(x).lower() for x in skip or ()}
+    out = []
+    for pid, q in steps.items():
+        pt = str(q.get("part") or pid).strip()
+        if pt.lower() == mine or pid.lower() in skip or not _step_open(q):
+            continue
+        b = vec(words[pid])
+        nb = norm(b)
+        if not na or not nb:
+            continue
+        shared = set(a) & set(b)
+        s = sum(a[w] * b[w] for w in shared) / (na * nb)
+        if s >= bar:
+            out.append({"post": pid, "part": pt, "state": step_state(q), "score": round(s, 3),
+                        "shared": sorted(shared, key=lambda w: -a[w] * b[w])[:6]})
+    return sorted(out, key=lambda r: -r["score"])[:SIMILAR_MAX]
+
+
+def independent_map(pairs):
+    """`--independent PART WHY` pairs (or a {PART: why} dict, a TaskCreate's metadata) as {part: why}, or {"error"}."""
+    got = {}
+    items = pairs.items() if isinstance(pairs, dict) else (pairs or ())
+    for it in items:
+        k, why = (list(it) + ["", ""])[:2]
+        k, why = str(k or "").strip(), re.sub(r"\s+", " ", str(why or "")).strip()
+        if not k:
+            continue
+        if len(why) < INDEPENDENT_MIN:
+            return {"error": "--independent %s needs a reason of %d characters or more (got %d): why this step does not "
+                             "build on %s" % (k, INDEPENDENT_MIN, len(why), k)}
+        got[k] = why
+    return got
+
+
+def similar_uncovered(matches, after=(), independent=None, not_after=None):
+    """The matches no answer covers: `--after`, `--independent` (by part or post id), or M16's `--no-after` steps."""
+    have = {str(x).strip().lower() for x in (after or ())}
+    have |= {str(x).strip().lower() for x in (independent or {})}
+    have |= {str(x).strip().lower() for x in ((not_after or {}).get("steps") or [])}
+    return [m for m in matches or () if m["part"].lower() not in have and m["post"].lower() not in have]
+
+
+def similar_refusal(part, left, fix):
+    """The words of R9's refusal: each match, how alike, the words they share, and the two answers."""
+    return ("step %s is about what open step%s %s %s about (R9): %s. If it builds on %s: %s; if not, say why: %s (recorded "
+            "on the post, shown to the owner)." % (
+                part, "" if len(left) == 1 else "s", ", ".join(m["part"] for m in left), "is" if len(left) == 1 else "are",
+                "; ".join("%s (%s, `%s`, %.2f alike: %s)" % (m["part"], m["state"], m["post"], m["score"], ", ".join(m["shared"]))
+                          for m in left),
+                "it" if len(left) == 1 else "one", " ".join("%s --after %s" % (fix, m["part"]) for m in left),
+                " ".join("%s --independent %s \"<why, %d+ characters>\"" % (fix, m["part"], INDEPENDENT_MIN) for m in left)))
+
+
+def independent_rows(matches, independent, at=None):
+    """What goes on the post: [{step, why, score, at}] for each independence given (the score of its match, if any)."""
+    sc = {}
+    for m in matches or ():
+        sc[m["part"].lower()] = sc[m["post"].lower()] = m["score"]
+    return [{"step": k, "why": v, "score": sc.get(k.lower()), "at": at or _now_z()} for k, v in (independent or {}).items()]
+
+
+def step_link(pid, after=(), independent=None, db_path=None):
+    """R9: `kit.py step link <post> --after PART | --independent PART WHY`: the answer for a step planned before the
+    comparison, written on its post; then the launch goes on."""
+    ind = independent_map(independent or ())
+    if ind.get("error"):
+        return ind
+    if not after and not ind:
+        return {"error": "step link needs --after <PART> or --independent <PART> \"<why>\""}
+    posts = _all_posts(db_path)
+    p = posts.get(pid)
+    if not isinstance(p, dict):
+        return {"error": "no post %s" % pid}
+    fields = {}
+    if after:
+        fields["after"] = list(dict.fromkeys([str(x) for x in (p.get("after") or [])] + [str(x) for x in after]))
+    if ind:
+        m = similar_open(posts, p.get("title"), p.get("task") or p.get("body"), p.get("part") or pid, p.get("goal") or "",
+                         skip=(pid,))
+        old = [r for r in (p.get("independent") or []) if isinstance(r, dict) and str(r.get("step")) not in ind]
+        fields["independent"] = old + independent_rows(m, ind)
+    if not _board_write("update", "posts", pid, fields):
+        return {"error": "the board did not take %s (is the board server running?)" % pid}
+    return {"post": pid, "ok": True, "written": sorted(fields), "next": "launch it again"}
+
+
+def similar_gate(posts, pid, post):
+    """R9 at launch: None, or why a step planned before the comparison (no `similar_checked` on its post) may not
+    start yet: it matches an open step it neither waits on nor says it is independent of."""
+    if post.get("similar_checked") or post.get("launched_at") or post.get("session_id"):
+        return None
+    ind = {str(r.get("step")): r.get("why") for r in (post.get("independent") or []) if isinstance(r, dict)}
+    m = similar_open(posts, post.get("title"), post.get("task") or post.get("body"), post.get("part") or pid,
+                     post.get("goal") or "", skip=(pid,))
+    left = similar_uncovered(m, post.get("after") or (), ind, post.get("not_after"))
+    return similar_refusal(post.get("part") or pid, left, "`python3 -I .kit/kit.py step link %s`" % pid) if left else None
+
+
+INDEPENDENT_SEEN = os.path.join(".kit", "run", "r9_independent_seen.json")
+
+
+def independent_lines(posts, root=None, mark=True):
+    """R9: each recorded independence not shown before, one line (the step, the one it says it does not build on, how
+    alike, why), then marked shown: resume says each call once, so the owner can see it was made."""
+    path = os.path.join(root or ROOT, INDEPENDENT_SEEN)
+    try:
+        with open(path, encoding="utf-8") as fh:
+            seen = set(json.load(fh))
+    except (OSError, ValueError, TypeError):
+        seen = set()
+    out, keys = [], []
+    for pid, q in sorted((posts or {}).items()):
+        if not isinstance(q, dict) or str(pid).startswith("_"):
+            continue
+        for r in q.get("independent") or []:
+            if not isinstance(r, dict) or not r.get("step"):
+                continue
+            k = "%s|%s|%s" % (pid, r.get("step"), r.get("at") or "")
+            if k in seen:
+                continue
+            keys.append(k)
+            out.append("- %s says it does not build on %s%s: %s" % (
+                q.get("part") or pid, r["step"], (" (%.2f alike)" % r["score"]) if isinstance(r.get("score"), (int, float)) else "",
+                _short(str(r.get("why") or ""), 160)))
+    if keys and mark:
+        try:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w", encoding="utf-8") as fh:
+                json.dump(sorted(seen | set(keys)), fh)
+        except OSError:
+            pass
+    return out
+
+
 def step_new(train, part, title, task="", parent=None, sources=(), model=None, review=True, db_path=None, cli=None,
-             board=None, keep_whole=None, keep_train=None, damage=None, after=(), kind=None, no_after=None, milestone=False):
+             board=None, keep_whole=None, keep_train=None, damage=None, after=(), kind=None, no_after=None, milestone=False,
+             independent=None):
     """A train step: its post (adopted when the train already has one for that part, never duplicated) and its
     generated prompt. Returns {post, adopted, prompt, prompt_written, launch} or {error}. On an attached board (CL25)
     also {board, artifact_write}: the post is a file under .kit/run/artifact/out/repos/<id>/posts/, sent by the one
@@ -10473,6 +10679,15 @@ def step_new(train, part, title, task="", parent=None, sources=(), model=None, r
                              part, "" if len(named) == 1 else "s", ", ".join("%s (%s, `%s`)" % (r["part"], r["state"], r["post"]) for r in named),
                              "it" if len(named) == 1 else "them", " ".join("--after %s" % r["part"] for r in named),
                              "it" if len(named) == 1 else "them"), "after_missing": named}
+    # R9: what it is about, against every open and running step of every train (not only the names M16 sees)
+    ind = independent_map(independent or ())
+    if ind.get("error"):
+        return {"error": "step %s: %s" % (part, ind["error"])}
+    similar = similar_open(posts, title, task, part)
+    na = {"steps": [r["part"] for r in named]} if named and str(no_after or "").strip() else None
+    left = similar_uncovered(similar, after, ind, na)
+    if left:
+        return {"error": similar_refusal(part, left, "add"), "similar": left}
     title = re.sub(r"^\s*%s\b[\s:.-]*" % re.escape(part), "", title or part, flags=re.I) or title or part
     base = "%s-%s" % (_slug(part, 12), _slug(title))
     pid, n = base, 2
@@ -10503,6 +10718,10 @@ def step_new(train, part, title, task="", parent=None, sources=(), model=None, r
         doc["not_after"] = {"steps": [r["part"] for r in named], "why": str(no_after)}
     if kind in ("bug", "feature"):
         doc["kind"] = kind
+    doc["similar_checked"] = {"at": doc["created_at"], "bar": SIMILAR_BAR,      # R9: launch does not compare it again
+                              "matches": [{"step": m["part"], "score": m["score"]} for m in similar]}
+    if ind:
+        doc["independent"] = independent_rows(similar, ind, at=doc["created_at"])
     if not att:                                    # CL54: where to work, in the post and so in its prompt
         here = _git_run("rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
         if here and here != "HEAD":
@@ -11582,7 +11801,8 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
             if sync.get("error"):
                 return dict(out, ok=False, error=sync["error"])
             out["prompt_sync"] = sync
-        why = _prompt_problem(rel) or circle_gate(lp, pid, post, os.path.join(ROOT, rel))
+        why = _prompt_problem(rel) or circle_gate(lp, pid, post, os.path.join(ROOT, rel)) or \
+            (None if (take or cont) else similar_gate(lp, pid, post))       # R9: a step planned before the comparison
         if why:
             return dict(out, ok=False, error=why)
         # R6: launched from the top of the queue; out of order only with the reason recorded
@@ -15844,6 +16064,9 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         nl = land_lines(posts)
         if nl:
             out += ["", "## " + LAND_HEADING] + nl
+        il = independent_lines(posts)
+        if il:                                        # R9: each call said once; it stays on its step's post
+            out += ["", "## Alike, said independent (each said once; on its post for the owner)"] + il
         gl = git_copy_lines(m, db_path)
         if gl:
             out += ["", "## The record is git, and it is behind"] + ["- " + x for x in gl]
@@ -16591,7 +16814,7 @@ def main(argv=None):
     s = sp.add_parser("pair"); s.add_argument("post"); s.add_argument("--answer", default=None); s.add_argument("--db", default=None)
     s = sp.add_parser("sections"); s.add_argument("--db", default=None)
     s = sp.add_parser("step", help="the train is the task list: new | start | complete | drop")
-    s.add_argument("action", choices=["new", "start", "complete", "gate", "drop", "open", "differs", "find", "prompt"]); s.add_argument("post", nargs="?")
+    s.add_argument("action", choices=["new", "start", "complete", "gate", "drop", "open", "differs", "find", "prompt", "link"]); s.add_argument("post", nargs="?")
     s.add_argument("--train"); s.add_argument("--part"); s.add_argument("--title", default="")
     s.add_argument("--task", default=""); s.add_argument("--task-file"); s.add_argument("--parent")
     s.add_argument("--source", action="append", default=[]); s.add_argument("--model")
@@ -16608,6 +16831,8 @@ def main(argv=None):
     s.add_argument("--no-after", default=None, help="M16: why this step does not wait on the open steps its words name "
                    "(recorded on the post); without it such a step new is refused")
     s.add_argument("--kind", choices=["bug", "feature"], default=None, help="R6: when the task's words do not say it")
+    s.add_argument("--independent", nargs=2, action="append", default=[], metavar=("PART", "WHY"),
+                   help="R9: an open step this one is alike but does not build on, and why (30+ characters, recorded)")
     s.add_argument("--cli", choices=["agy", "claude"], default=None)
     s.add_argument("--board", default=None, help="an attached board's id (repos/<id>/ in the Artifact): the step goes "
                    "on its train (default: this board, or the one attached board that holds the train)")
@@ -16921,7 +17146,8 @@ def main(argv=None):
                     task = fh.read()
             res = step_new(a.train, a.part, a.title or a.part, task=task, parent=a.parent, sources=a.source,
                            model=a.model, review=not a.no_review, db_path=a.db, cli=a.cli, board=a.board, keep_whole=a.keep_whole, keep_train=a.keep_train,
-                           damage=a.damage, after=a.after, kind=a.kind, no_after=a.no_after, milestone=a.milestone)
+                           damage=a.damage, after=a.after, kind=a.kind, no_after=a.no_after, milestone=a.milestone,
+                           independent=a.independent)
         elif a.action == "open":
             res = {"steps": step_open(a.db)}
         elif a.action == "find":
@@ -16930,6 +17156,8 @@ def main(argv=None):
             res = {"error": "step %s needs a post id" % a.action}
         elif a.action == "differs":
             res = step_differs(a.post, a.task, db_path=a.db)
+        elif a.action == "link":       # R9: --after / --independent for a step planned before the comparison
+            res = step_link(a.post, after=a.after, independent=a.independent, db_path=a.db)
         elif a.action == "start":
             res = step_start(a.post)
         elif a.action == "drop":
