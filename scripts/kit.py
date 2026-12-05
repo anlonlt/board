@@ -10438,6 +10438,9 @@ def after_missing(posts, task, part, after=(), title=""):
 SIMILAR_BAR = 0.18
 SIMILAR_MAX = 3            # signal: the refusal names the 3 closest; more is a list nobody answers line by line
 INDEPENDENT_MIN = 30       # the reason's length, as `step differs` asks
+# signal: rarity needs a board to measure it on: on 2 steps CL75 and M14 score 0.15, and two steps both titled "the
+# work" look alike by that word alone (test_m16's fixture); under 20 steps the planner reads them all instead
+SIMILAR_MIN_STEPS = 20
 _SIM_STOP = frozenset("""the and for that this with from when what which each step steps their there them they then than
 into only once never every does done post posts kit test tests check fails main change goal owner same says said make makes
 made where after before here have has been being were will would should could also more most other others another itself
@@ -10475,10 +10478,12 @@ def similar_open(posts, title, task, part="", goal="", bar=None, skip=()):
     """R9: the open and running steps (every train) whose title, task and goal share the new step's content words, each
     word weighted by its rarity across the board's steps (tf-idf cosine): [{post, part, state, score, shared}], the
     closest first, at most SIMILAR_MAX, each at `bar` (SIMILAR_BAR) or more. The step's own part, a finished step, a
-    question and an issue are never a match."""
+    question and an issue are never a match; a board of fewer than SIMILAR_MIN_STEPS steps is not compared."""
     bar = SIMILAR_BAR if bar is None else bar
     steps = {pid: q for pid, q in (posts or {}).items() if isinstance(q, dict) and not str(pid).startswith("_")
              and not q.get("removed") and str(q.get("train") or "").strip() and _q_is_step(q)}
+    if len(steps) < SIMILAR_MIN_STEPS:
+        return []
     rx = _sim_parts_rx(steps)
     me = _sim_words(" ".join((title or "", task or "", goal or "")), rx)
     if not me:

@@ -144,6 +144,12 @@ class I4NeverAMatch(unittest.TestCase):
         m = K.similar_open(then(), LIVE[M14]["title"], LIVE[M14]["task"], "M99")
         self.assertGreater(m[0]["score"], 0.9)
 
+    def test_stress_I4_a_board_too_small_to_weigh_words_is_not_compared(self):
+        small = {k: v for k, v in list(then().items())[:K.SIMILAR_MIN_STEPS - 2]}
+        small[M14] = then()[M14]
+        self.assertLess(len(small), K.SIMILAR_MIN_STEPS)
+        self.assertEqual(K.similar_open(small, LIVE[CL75]["title"], CL75_TASK, "CL75"), [])
+
     def test_stress_I2_names_alone_are_not_what_a_step_is_about(self):
         # M16 checks the names; R9 removes them, so a task that only names M14 is not alike by that
         self.assertEqual(K.similar_open(then(), "See M14", "M14 m14-the-usage-ledger-says-what-each-review-f", "X1"), [])

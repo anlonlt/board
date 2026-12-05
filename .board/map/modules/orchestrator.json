@@ -19,7 +19,9 @@
   "tests/test_train_and_task_train.py",
   "tests/test_trains.py",
   "tests/test_cl64_web_liveness.py",
-  "tests/test_dy1_growing_data.py"
+  "tests/test_dy1_growing_data.py",
+  "tests/test_r9_similar_steps.py",
+  "tests/data/r9_board_steps.json.gz"
  ],
  "entries": [
   {
@@ -106,6 +108,19 @@
     "scripts/kit.py::unnamed_open_steps"
    ],
    "by": "dy1-features-hold-on-growing-real-data-resum"
+  },
+  {
+   "ask": "R9: a new step is compared with every open and running step by what it is about (content words weighted by rarity); a close match is refused until --after or --independent \"<why>\"; launch compares a step planned before; resume says each independence once",
+   "read": [
+    "scripts/kit.py::similar_open",
+    "scripts/kit.py::similar_gate",
+    "scripts/kit.py::step_link",
+    "scripts/kit.py::independent_lines",
+    "scripts/kit.py::step_new",
+    "kit/hooks/kit_task_train.py::on_create",
+    "test:tests/test_r9_similar_steps.py"
+   ],
+   "by": "r9-a-new-step-is-compared-with-every-open-a"
   }
  ],
  "pipes": [
@@ -132,6 +147,12 @@
    "to": "scripts/kit.py::_board_write",
    "kind": "writes",
    "check": "test:tests/test_lr1_lean_resume.py"
+  },
+  {
+   "from": "scripts/kit.py::similar_open",
+   "to": "test:tests/test_r9_similar_steps.py",
+   "kind": "proved-by",
+   "check": "test:tests/test_r9_similar_steps.py::I9LiveBoard"
   }
  ],
  "traps": [
@@ -158,6 +179,12 @@
    "cause": "each red-on-main step trimmed lines by hand; nothing in resume adjusted to the board's size",
    "guard": "test:tests/test_dy1_growing_data.py::ResumeFits",
    "by": "dy1-features-hold-on-growing-real-data-resum"
+  },
+  {
+   "symptom": "CL75 planned at \"start now\" while M14, whose numbers it needs, was running; nothing linked them",
+   "cause": "the queue only knew explicit links (names, after, files); a step's subject was never compared",
+   "guard": "test:tests/test_r9_similar_steps.py::I1Replay",
+   "by": "r9-a-new-step-is-compared-with-every-open-a"
   }
  ],
  "known_false": []
