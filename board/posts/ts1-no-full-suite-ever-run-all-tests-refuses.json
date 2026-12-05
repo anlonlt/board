@@ -54,7 +54,7 @@
  },
  "from": "orchestrator",
  "goal_test": {
-  "at": "2026-12-05T06:20:06Z",
+  "at": "2026-12-05T07:06:21Z",
   "cases": {
    "I6": {
     "fixtures": [],
@@ -88,7 +88,7 @@
     "tests_pass": true
    }
   },
-  "commit": "29669352a",
+  "commit": "6309f2399",
   "pass": true
  },
  "handoff": "The orchestrator: run the real-project check (the WASTE hook changed). Any step check that calls the test runner must now say --keep-going (no current post's check does). A step that wants a broad run names its suites; land's --since run works as before.",
@@ -187,12 +187,12 @@
  "part": "TS1",
  "planned_by": "orchestrator",
  "proof": {
-  "at": "2026-12-05T06:20:06Z",
+  "at": "2026-12-05T07:06:22Z",
   "branch": "ts1",
-  "commit": "29669352a",
-  "key": "29fd6e416c791095",
-  "needs_real": true,
-  "sha": "29669352a68c503c3e622ebd9f892850da5c77a5"
+  "commit": "6309f2399",
+  "key": "714cc3e8a67a3031",
+  "needs_real": false,
+  "sha": "6309f2399548588fad07b0a9d08e2b57495274b7"
  },
  "real_project": {
   "command": "python3 -I <origin/ts1>/install.py <copy> --update; then looked for run_all_tests.py in the copy",
@@ -246,7 +246,7 @@
  "task": "The owner, 2026-12-05 (chat): \"running a full test suite is punishable by death. The suite command doesn't work if keep going is not added to it. Ever.\"\n\n1. scripts/run_all_tests.py refuses --all and --fresh (a full run), and refuses any run without --keep-going (--list stays a read); the refusal prints the command to use. land's own call (landing.py: --since --keep-going) keeps working.\n2. Every test that encodes the old behaviour (stop at the first failure, --all, resume a full run: tests/test_run_all_tests.py, test_cl85_red_on_main, test_rm1_red_confirmed, test_cn1_canary, ...) is rewritten to the new rule; none skipped.\n3. Every text that tells a session to run --all or a plain run (AGENTS.md step 1, kit/AGENTS*, guides, prompts, hooks, kit.py texts) says --keep-going and never --all; the WASTE hook counts a full run as a breach.\n4. The owner's rule goes into the ledger with this step's test as its check.\nRun only the suites you touch, with --keep-going. Never --all.\n",
  "title": "No full suite, ever: run_all_tests refuses --all and any run without --keep-going",
  "train": "tests-cheap",
- "updated_at": "2026-12-05T07:03:59Z",
+ "updated_at": "2026-12-05T07:06:22Z",
  "verdict": "Done: the test runner refuses every full run and any run without keep going, every test now runs past failures, the texts sessions read say so, and your rule is in the ledger with its test.",
  "work_branch": "main",
  "working_by": "owner"
