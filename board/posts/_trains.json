@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T05:26:54Z",
+ "created_at": "2026-12-05T05:28:09Z",
  "rows": [
   {
    "also": [],
@@ -120,7 +120,9 @@
     "q-resume-s-size-bar-keep-20-000-or-use-the",
     "FB1",
     "RED-IA1-INTEGRATED-4",
-    "RED-INSTALL-PRESENT-RUNT-4"
+    "RED-INSTALL-PRESENT-RUNT-4",
+    "RED-BD1-NEWER-BY-UPDATED",
+    "RED-CL54-PROMPT-FROM-POS-3"
    ],
    "parent": "",
    "part": "P-green-main",
@@ -345,19 +347,6 @@
    "parent": "",
    "part": "P-autonomy",
    "post": "qu2-shared-registries-can-never-conflict-and",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [
-    "BT2"
-   ],
-   "parent": "",
-   "part": "P-board-truth",
-   "post": "bt2-bt1-s-gaps-held-steps-follow-the-facts-o",
    "prompt": "",
    "session": "",
    "state": "idle",
@@ -1945,7 +1934,8 @@
    "also": [],
    "children": [
     "MAP2V",
-    "MAP5"
+    "MAP5",
+    "MAP4"
    ],
    "parent": "P-map",
    "part": "MAP2",
@@ -2816,6 +2806,41 @@
   {
    "also": [],
    "children": [],
+   "parent": "MAP2",
+   "part": "MAP4",
+   "post": "map4-the-french-game-s-surveyed-carte-measure",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-CL54-PROMPT-FROM-POS-3",
+   "post": "red-cl54-pro-red-on-main-tests-test-cl54-prompt-from-3",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [
+    "BT2"
+   ],
+   "parent": "",
+   "part": "P-board-truth",
+   "post": "bt2-bt1-s-gaps-held-steps-follow-the-facts-o",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
    "parent": "P-board-truth",
    "part": "BT2",
    "post": "bt2-bt1-s-gaps-held-steps-follow-the-facts-o",
@@ -2830,6 +2855,17 @@
    "parent": "P-enforced-memory",
    "part": "BL1",
    "post": "bl1-every-breach-a-part-or-the-orchestrator",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-BD1-NEWER-BY-UPDATED",
+   "post": "red-bd1-newe-red-on-main-tests-test-bd1-newer-by-upda",
    "prompt": "",
    "session": "",
    "state": "idle",
@@ -2859,5 +2895,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-05T05:26:54Z"
+ "updated_at": "2026-12-05T05:28:09Z"
 }
