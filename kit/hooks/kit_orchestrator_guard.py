@@ -19,6 +19,10 @@ from this text; their history is in git):
     at most 400 characters, only after `kit.py launch <post>` (its mark .kit/run/launch/<post>.json), from the step's
     repo (CL26); a tagged launch (`orchestrator`, `board-clerk`, `review`) only with the kit's prompt for its tag, and a
     successor orchestrator with its `source_url` (F31). The title is never read for this (CL24).
+  - the orchestrator's long calls in the foreground (BG1, long_call_refusal): `kit.py land`, `kit.py done`, `kit.py step
+    complete` without --land-bg, `end_session.py`, `run_all_tests.py`, `device.py run --kind tests` and a test suite
+    (unittest, pytest, a tests/test_*.py or kit/board/test_*.js script) run only with run_in_background, so the owner
+    and the parts always reach it (orchestrator 6, 2026-12-04, missed the parts' messages twice behind land and the suite).
 The owner's own sessions: KIT_ROLE=owner. Exit 2 with the reason on stderr.
 """
 import glob
@@ -501,9 +505,88 @@ def _artifact_board(data):
     return any("claude.ai/" in str(u or "") for u in (c.get("board_url"), k.get("artifact_url"), a.get("url")))
 
 
+# BG1: the calls that keep the orchestrator busy for minutes, by the program actually run (never by words in an echo,
+# a grep or a commit message); `--help` passes
+_SEGMENT = re.compile(r"&&|\|\||[;|\n]|(?<![>&])&(?![>&])")
+
+
+def _long_call(argv):
+    """What a command's words run, when it is a long call (BG1), else None."""
+    words = [w for w in argv if w]
+    while words and (re.match(r"^\w+=", words[0]) or words[0] in ("env", "nohup", "time", "exec", "command", "timeout")
+                     or re.match(r"^\d+[smh]?$", words[0]) or words[0].startswith("-") and words[0] != "-m"):
+        words = words[1:]              # VAR=x, env, nohup, time, timeout 600 ... in front of the program
+    if not words or "--help" in words or "-h" in words:
+        return None
+    prog = os.path.basename(words[0])
+    if prog in ("pytest", "py.test"):
+        return "a test suite (pytest)"
+    if prog == "node":
+        js = next((w for w in words[1:] if not w.startswith("-")), "")
+        return "a test suite (%s)" % os.path.basename(js) if re.search(r"(^|/)test_[\w.-]*\.js$", js) else None
+    if prog.endswith((".py",)) and not re.match(r"^python", prog):
+        words = ["python3"] + words    # ./scripts/kit.py land X
+        prog = "python3"
+    if not re.match(r"^python[\d.]*$", prog):
+        return None
+    rest = words[1:]
+    while rest and rest[0].startswith("-") and rest[0] != "-m":
+        rest = rest[1:]                # -I, -u, -B
+    if not rest:
+        return None
+    if rest[0] == "-m":
+        mod = rest[1] if len(rest) > 1 else ""
+        return "a test suite (python -m %s)" % mod if mod in ("unittest", "pytest") else None
+    script, args = rest[0], [a for a in rest[1:] if not a.startswith("-")]
+    base = os.path.basename(script)
+    if base == "kit.py":
+        sub = args[0] if args else ""
+        if sub in ("land", "done"):
+            return "kit.py %s" % sub
+        if sub == "step" and len(args) > 1 and args[1] == "complete" and "--land-bg" not in rest:
+            return "kit.py step complete (it lands)"
+        return None
+    if base in ("run_all_tests.py", "end_session.py"):
+        return base
+    if base == "device.py" and "run" in args and "tests" in rest:
+        return "a test run (device.py run --kind tests)"
+    if re.match(r"^test_[\w.-]*\.py$", base) and re.search(r"(^|/)(tests|kit/board|kit/hooks|kit)/", script) \
+            or re.match(r"^test_[\w.-]*\.py$", base) and "/" not in script:
+        return "a test suite (%s)" % base
+    return None
+
+
+def long_call_refusal(ti):
+    """BG1 (the owner, 2026-12-04: "Why isn't everything the orchestrator does run in the background so that it's
+    always available?"): the orchestrator's foreground Bash call that runs a long call is refused with the background
+    form; the same with run_in_background passes. A shell `&` or nohup is not that form: its output and notification
+    are lost."""
+    if not isinstance(ti, dict) or ti.get("run_in_background") is True:
+        return None
+    cmd = str(ti.get("command") or "")
+    import shlex
+    for seg in _SEGMENT.split(cmd):
+        seg = seg.strip().lstrip("({").strip()
+        if not seg:
+            continue
+        try:
+            argv = shlex.split(seg, comments=True)
+        except ValueError:
+            argv = seg.split()
+        what = _long_call(argv)
+        if what:
+            return ("%s runs for minutes: the orchestrator never waits in the foreground (BG1), so the owner and the parts "
+                    "always reach it. Make the same Bash call with `run_in_background: true` (not a shell `&` or nohup: "
+                    "their output is lost) and read its result on the notification that comes when it ends; meanwhile "
+                    "answer what arrives." % what)
+    return None
+
+
 def verdict(data, root, orch=True):
     name = str(data.get("tool_name") or "")
     ti = data.get("tool_input") or {}
+    if name == "Bash" and orch:
+        return long_call_refusal(ti)
     if name == "ArtifactData":
         return board_verdict(ti, root, orch)
     if name.endswith("create_session") and orch:
@@ -531,8 +614,9 @@ def main():
     why = verdict(data, project_dir(data), orch)
     if not why:
         return 0
-    print("REFUSED%s: " % (" for the orchestrator" if orch else " (the one board rule, every session, CL91)") + why +
-          " The kit does this for a fraction of the tokens (README § Artifact mode).", file=sys.stderr)
+    tail = "" if data.get("tool_name") == "Bash" else " The kit does this for a fraction of the tokens (README § Artifact mode)."
+    print("REFUSED%s: " % (" for the orchestrator" if orch else " (the one board rule, every session, CL91)") + why + tail,
+          file=sys.stderr)
     return 2
 
 

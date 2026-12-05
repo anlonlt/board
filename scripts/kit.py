@@ -1509,6 +1509,17 @@ PLATFORM_RULES = {
         "arena": "command",
         "generic": "command",
     },
+    # BG1 (the owner, 2026-12-04): the orchestrator's long calls (land, done, test runs) and how they run: "background"
+    # where the Bash tool has run_in_background and kit_orchestrator_guard refuses the foreground (hook.py TABLE: web,
+    # cli); "foreground" where no runtime gives a background call with a notification (agy run_command, the rest).
+    "long_calls": {
+        "web": "background",
+        "cli": "background",
+        "agy": "foreground",
+        "cloud": "foreground",
+        "arena": "foreground",
+        "generic": "foreground",
+    },
     # How a part/review/successor session is launched (CL26):
     "launcher": {
         "web": "create_session",
@@ -14620,7 +14631,15 @@ def _launch_workflow():
                     " (a change to compact, install, resume, hooks or artifact needs its real-project dry run)" if _attaches_repos() else "",
                     "TaskUpdate completed" if tlist == "claude_tasks" else "`python3 -I .kit/kit.py step complete <post>`",
                     "its review's prompt is written (`.kit/run`), and nothing else here can run it" if alone else "its review starts by itself"))
+    if _rule("long_calls", pl) == "background":
+        lines.append("7. " + BACKGROUND_FORM)
     return lines[:1] + [re.sub(r"^\d+\.", "%d." % n, x) for n, x in enumerate(lines[1:], 1)]
+
+
+# BG1: the one sentence the guides print where the orchestrator's long calls run in the background (PLATFORM_RULES long_calls)
+BACKGROUND_FORM = ("Never wait in the foreground (BG1): `kit.py land`, `kit.py done`, `kit.py step complete` (without --land-bg), "
+                   "`end_session.py`, `run_all_tests.py` and any test suite run as a Bash call with `run_in_background: true`; "
+                   "read the result on its notification and answer the owner and the parts meanwhile (the hook refuses the foreground).")
 
 
 def principles_for(role, train=None):
@@ -15032,7 +15051,8 @@ def guide(case=None):
         _, cases = guide_parts(fh.read())
     hit = [c for c in cases if c[0] == str(case or "").strip().lower()]
     if hit:
-        return "# %s\n%s\n" % (hit[0][1], hit[0][2])
+        bg = "\n" + BACKGROUND_FORM if hit[0][0] == "done" and _rule("long_calls") == "background" else ""
+        return "# %s\n%s%s\n" % (hit[0][1], hit[0][2], bg)
     return "\n".join(["%s: %s" % (c, t) for c, t, _ in cases] or ["(this guide has no cases: read %s)" % os.path.relpath(p, ROOT)]) + "\n"
 
 

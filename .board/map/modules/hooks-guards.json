@@ -32,7 +32,8 @@
     "kit/hooks/kit_brief_guard.py",
     ".kit/hooks/kit_brief_guard.py",
     "tests/test_rg2_cut_resume.py",
-    "tests/test_cl28_brief.py"
+    "tests/test_cl28_brief.py",
+    "tests/test_bg1_background.py"
   ],
   "entries": [
     {
@@ -99,6 +100,16 @@
       ],
       "by": "m13-every-hook-reads-the-orchestrator-role-o",
       "was": "hooks:one-role-reread"
+    },
+    {
+      "ask": "BG1: the orchestrator never blocks: a foreground Bash call of the orchestrator that runs kit.py land, done, step complete (no --land-bg), end_session.py, run_all_tests.py or a test suite is refused with the background form (run_in_background); a part's passes; the guides print the form where PLATFORM_RULES long_calls says background",
+      "read": [
+        "kit/hooks/kit_orchestrator_guard.py::long_call_refusal",
+        "kit/hooks/kit_orchestrator_guard.py::_long_call",
+        "scripts/kit.py::BACKGROUND_FORM",
+        "test:tests/test_bg1_background.py"
+      ],
+      "by": "bg1-the-orchestrator-never-blocks-land-done"
     }
   ],
   "pipes": [
@@ -137,6 +148,12 @@
       "to": "test:tests/test_em2_ledger_checks.py",
       "kind": "proved-by",
       "check": "text:tests/test_em2_ledger_checks.py::Puis-je pousser"
+    },
+    {
+      "from": "kit/hooks/kit_orchestrator_guard.py::long_call_refusal",
+      "to": "test:tests/test_bg1_background.py",
+      "kind": "proved-by",
+      "check": "text:tests/test_bg1_background.py::long_call_refusal"
     }
   ],
   "traps": [],
