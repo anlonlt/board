@@ -122,6 +122,11 @@
    "n": 4,
    "status": "open",
    "title": "Red on main closes on a later pass and is dated"
+  },
+  {
+   "n": 5,
+   "status": "open",
+   "title": "resume --check and a live board test"
   }
  ],
  "task": "1. At every resume (and after each step complete/drop), compare each open step with git: its work already in origin/main -> closed by itself (or flagged), never 'stalled'. 2. Each 'red on main' entry is re-run cheaply or dated: a suite green on main closes its red step. 3. A test on the live board copy fails when resume lists a landed step as open. Owner, 2026-12-04: 'Is there any accountability check for commands like resume, to make sure it's showing the proper stuff?'",
