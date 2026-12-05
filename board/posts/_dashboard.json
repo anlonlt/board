@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T06:18:23Z",
+ "created_at": "2026-12-05T06:24:28Z",
  "rows": [
   {
    "at": 16,
@@ -530,7 +530,7 @@
    "name": "Tests cheap",
    "note": "Next: No full suite, ever: run_all_tests refuses --all and any run without --keep-going",
    "post": "ts1-no-full-suite-ever-run-all-tests-refuses",
-   "state": "running",
+   "state": "done",
    "steps": [
     "No full suite, ever: run_all_tests refuses --all and any run without --keep-going"
    ],
@@ -538,5 +538,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-05T06:18:23Z"
+ "updated_at": "2026-12-05T06:24:28Z"
 }
