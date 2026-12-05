@@ -32,7 +32,10 @@
     "kit/hooks/kit_brief_guard.py",
     ".kit/hooks/kit_brief_guard.py",
     "tests/test_rg2_cut_resume.py",
-    "tests/test_cl28_brief.py"
+    "tests/test_cl28_brief.py",
+    "kit/hooks/kit_intent_gate.py",
+    ".kit/hooks/kit_intent_gate.py",
+    "tests/test_ig1_intent_gate.py"
   ],
   "entries": [
     {
@@ -99,6 +102,16 @@
       ],
       "by": "m13-every-hook-reads-the-orchestrator-role-o",
       "was": "hooks:one-role-reread"
+    },
+    {
+      "ask": "IG1: a part's first code edit (Edit, Write, MultiEdit, NotebookEdit, a file-writing Bash) is refused until its post carries an intent with a goal and cases; the refusal names `kit.py intent <post>`; the form, .kit/run, docs/prompts and files outside the project stay writable; the orchestrator, a review and a plain session are never gated",
+      "read": [
+        "kit/hooks/kit_intent_gate.py::decide",
+        "kit/hooks/kit_intent_gate.py::bash_targets",
+        "kit/hooks/kit_intent_gate.py::free_path",
+        "test:tests/test_ig1_intent_gate.py"
+      ],
+      "by": "ig1-a-part-cannot-write-code-before-its-inte"
     }
   ],
   "pipes": [
@@ -137,9 +150,22 @@
       "to": "test:tests/test_em2_ledger_checks.py",
       "kind": "proved-by",
       "check": "text:tests/test_em2_ledger_checks.py::Puis-je pousser"
+    },
+    {
+      "from": "kit/hooks/kit_intent_gate.py",
+      "to": "test:tests/test_ig1_intent_gate.py",
+      "kind": "enforced-by",
+      "check": "kit/hooks/kit_intent_gate.py::decide"
     }
   ],
-  "traps": [],
+  "traps": [
+    {
+      "symptom": "a part writes all its code, then its intent, and done refuses the step at the end (SW3, RA1)",
+      "cause": "the intent was checked only at done (CL76), never before the first edit",
+      "guard": "test:tests/test_ig1_intent_gate.py",
+      "by": "ig1-a-part-cannot-write-code-before-its-inte"
+    }
+  ],
   "known_false": [],
   "shared": {
     "name": "hooks",

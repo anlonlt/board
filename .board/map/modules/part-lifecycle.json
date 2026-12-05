@@ -146,6 +146,17 @@
     "scripts/kit.py::parse_intent"
    ],
    "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  },
+  {
+   "ask": "IG1: a step whose code was committed before the intent gate existed (RA1) is not refused at done for its late intent: one redo row names the breach and its cause, once; code after the gate is still refused",
+   "read": [
+    "scripts/kit.py::_code_predates_gate",
+    "scripts/kit.py::gate_at",
+    "scripts/kit.py::intent_breach",
+    "scripts/kit.py::check_intent",
+    "test:tests/test_ig1_intent_gate.py::I6History"
+   ],
+   "by": "ig1-a-part-cannot-write-code-before-its-inte"
   }
  ],
  "pipes": [

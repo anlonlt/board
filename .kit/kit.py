@@ -7748,8 +7748,12 @@ def _code_predates_gate(root, since=None, head="HEAD"):
     shas = [x.strip() for x in (r.stdout or "").splitlines() if x.strip()]
     if not shas:
         return False
-    parent = shas[-1] + "^"
-    return not any(_git_run("cat-file", "-e", "%s:%s" % (parent, f), cwd=root).returncode == 0 for f in INTENT_GATE_FILES)
+    return not gate_at(root, shas[-1] + "^")
+
+
+def gate_at(root, rev):
+    """True when the kit at commit `rev` of `root` has the intent gate hook (IG1)."""
+    return any(_git_run("cat-file", "-e", "%s:%s" % (rev, f), cwd=root).returncode == 0 for f in INTENT_GATE_FILES)
 
 
 def intent_breach(pid, intent_at, code_at, root=None, now=None):
