@@ -249,7 +249,12 @@ class I6GoalOnThisRepo(unittest.TestCase):
         self.assertIn("(decision, active)", entry)
         self.assertIn("enforced_by: test:tests/test_ts1_no_full_suite.py", entry)
 
-    def test_stress_I6_the_scanner_catches_each_old_spelling(self):
+    def test_stress_I6_the_scanner_catches_each_old_spelling_and_the_runners_own_help_passes_it(self):
+        # the texts printed to a session at run time, not only files: the runner's --help and the part's test command
+        self.assertEqual(bad_runs(rat.__doc__), [], rat.__doc__)
+        self.assertIn("--keep-going", rat.__doc__)
+        kit = _load("ts1_kit3", os.path.join(ROOT, "scripts", "kit.py"))
+        self.assertEqual(bad_runs(kit._test_command()), [])
         for t in ("python3 scripts/run_all_tests.py --all", "   python3 scripts/run_all_tests.py          # --list: what",
                   "run `python3 scripts/run_all_tests.py` and confirm", "run_all_tests.py [--all] | --clean",
                   "-- python3 scripts/run_all_tests.py (0 failed"):
