@@ -1,0 +1,818 @@
+# Board Kit Cleanup: development plan
+
+Status: **draft for the owner's approval** (2026-12-05). Written against `main` at `05e7ddea`. Every line number below
+refers to that commit; re-check it with `rg` before you edit, because the numbers drift as soon as a PR lands.
+
+This plan turns the earlier "Before vs After" blueprint into work that two agents can carry out one PR at a time:
+**Claude Code** (cloud/web sessions) and **Antigravity** (`agy`, local, on the owner's computer). It is meant to be
+followed literally. When the code and this plan disagree, stop and write the difference into the PR, not around it.
+
+---
+
+## 0. How to work from this plan (both agents)
+
+### 0.1 The rules
+
+1. **One baton.** Only one open PR may touch `scripts/kit.py`, `kit/kitcore/`, `kit/hook.py`, `kit/hooks/` or
+   `install.py` at a time. The status table (§ 0.3) says who holds it. A PR marked **parallel-safe** in § 4 may run
+   alongside it, because its files do not overlap.
+2. **Move PRs change no behaviour.** A PR whose title starts with `move:` only relocates code. Function bodies stay
+   byte-identical except for import lines and the module prefix on calls. Behaviour changes go in a separate PR, titled
+   `change:`. If a move needs a behaviour change to work, stop and split the PR.
+3. **Delete before you add.** A PR that adds a hook, guard or check also deletes everything that one replaces, in the
+   same PR. The total count of hooks, `done` checks and status functions must never go up between two PRs.
+4. **Tests.** Run the scoped runner the way `AGENTS.md` says:
+   `python3 scripts/run_all_tests.py --keep-going <words>`. Never use `--all`, and never start a run that would launch
+   every suite. Each PR lists its exact words in § 4. A test can only be deleted in the same PR that deletes the
+   mechanism it guards, and the PR description names that pairing.
+5. **Branch.** Use `cleanup/<PR id>-<slug>` (for example `cleanup/P1.2-platform`), cut from the latest `origin/main`.
+   Run `git merge origin/main` into the branch before you hand it to the verifier. Never force-push, never rebase a
+   shared branch.
+6. **Author and verifier.** Every PR has an author and a verifier, and they are the two different agents. The verifier
+   reruns the listed tests on *its own runtime* (`web` for Claude Code; `cli`/`agy` for Antigravity), runs the
+   acceptance checks, and approves in the PR. **The owner merges.**
+7. **The kit's own hooks during the cleanup.** Start cleanup sessions with `KIT_ROLE=owner`, which `kit_intent_gate`
+   already exempts (`kit_intent_gate.py:205-216`). Set `"wip": "off"` under `kit` in `.kit/config.json` until P2.3
+   deletes `kit_wip`. Do not open board steps for cleanup PRs (no `TaskCreate` with train metadata): the PR and this
+   file are the record.
+8. **Language and size.** Docstrings and PR text are plain English and short. No new prose rules in tests (§ 5.3).
+
+### 0.2 The PR description template (copy it into every PR)
+
+```markdown
+## <PR id> <title>
+Author: <Claude Code | Antigravity>   Verifier: <the other>
+Kind: move | change
+### Scope (files touched)
+### Symbols moved            (move PRs: from file:line → to module.symbol, one row each)
+### Behaviour changes        (move PRs: "none")
+### Tests run                (exact command + the last summary line, on each runtime)
+### Tests deleted / rewritten (each paired with the mechanism removed)
+### Acceptance checks        (copied from the plan, each ticked)
+### Metrics                  (`python3 scripts/cleanup_metrics.py` before → after)
+```
+
+### 0.3 Status table (update it in the PR that opens or lands each line)
+
+| PR | Title | Author | Verifier | Baton? | Status |
+|---|---|---|---|---|---|
+| P0.1 | Metrics baseline | Claude Code | Antigravity | no | todo |
+| P0.2 | Board hygiene (data, not code) | Antigravity | owner | no | todo |
+| P0.3 | Stop the bleeding (wrong-board writes, auto-RED, wip) | Claude Code | Antigravity | yes | todo |
+| P0.4 | Characterization tests for the status lies | Claude Code | Antigravity | no | todo |
+| P1.1 | `kitcore` package + `common.py` + boundary lint scaffold | Claude Code | Antigravity | yes | todo |
+| P1.2 | `platform.py` (capabilities first) | Claude Code | Antigravity | yes | todo |
+| P1.3a | `state.py`: one status vocabulary | Claude Code | Antigravity | yes | todo |
+| P1.3b | `state.py`: one "landed" fact | Claude Code | Antigravity | yes | todo |
+| P1.4 | `board_store.py` + repo-scope guard | Claude Code | Antigravity | yes | todo |
+| P1.5 | `review.py` | Antigravity | Claude Code | yes | todo |
+| P2.1 | `guard.py` | Claude Code | Antigravity | yes | todo |
+| P2.2 | `stage_gate.py` + `kit.py audit` | Claude Code | Antigravity | yes | todo |
+| P2.3 | `save_on_stop.py` | Antigravity | Claude Code | yes | todo |
+| P2.4 | `observe.py` + board side effects into `board_store` | Antigravity | Claude Code | yes | todo |
+| P2.5 | `task_sync.py` | Antigravity | Claude Code | yes | todo |
+| P2.6 | New hook table, install wiring, old hooks retired | Claude Code | Antigravity | yes | todo |
+| P3.1 | `landing.py` (launch → done → land) | Claude Code | Antigravity | yes | todo |
+| P3.2 | `resume.py` (< 3 KB brief) | Claude Code | Antigravity | yes | todo |
+| P3.3 | `carte.py`, map retired | Antigravity | Claude Code | yes | todo |
+| P3.4 | The rest of `kit.py` → modules; `kit.py` ≤ 200 lines | Claude Code | Antigravity | yes | todo |
+| P3.5 | 4 base templates | Antigravity | Claude Code | parallel-safe after P1.2 | todo |
+| P3.6 | `.kit/` self-copy check | Claude Code | Antigravity | no | todo |
+| P4.1 | `principles.md` + `decisions.md`; ledger retired | Claude Code | owner + Antigravity | yes | todo |
+| P4.2 | Scripts and meta-test pruning | Antigravity | Claude Code | yes | todo |
+| P4.3 | `install.py` migration + Harmonize dry run | Antigravity | Claude Code | yes | todo |
+| P4.4 | Final measurement and docs | Claude Code | owner | no | todo |
+
+Why the split: Antigravity runs on the owner's computer, with the local board server, a real browser, the `agy`
+runtime and the Harmonize checkout. It takes the PRs whose proof needs those, and verifies every PR on `cli`/`agy`.
+Claude Code takes the long extraction PRs in isolated containers, and verifies every PR on `web` (Artifact board).
+The owner may swap any author.
+
+---
+
+## 1. Decisions locked before work starts
+
+| # | Decision | Consequence in code |
+|---|---|---|
+| D1 | **Capabilities first.** A platform is only a name for a set of capability values. | `kitcore/platform.py` holds `CAPABILITIES` (each one typed and documented) and `PLATFORMS = {name: {capability: value}}`. Code asks `has("board_io", "artifact_mcp")`, never `platform == "web"`. A lint enforces this (§ 5.2, B2). |
+| D2 | **Option A: keep the shared Artifact board**, behind one module and a repo-scope guard. | Every board read and write goes through `kitcore/board_store.py`, which adds the prefix itself and refuses a write outside its own repo's scope (§ 3.4). `guard.py` refuses any raw `ArtifactData` write that `board_store` did not plan, and any write outside the scope. |
+| D3 | **Stage 1 is a hard block**, enforced by something mechanical. | `stage_gate.py` refuses a part's first code edit until `kit.py audit <post>` has recorded machine-generated `rg` hits, each one classified, plus a non-empty test plan (§ 4, P2.2). No essay and no form syntax. |
+| D4 | **Serial execution.** | § 0.1 rule 1. |
+| D5 | **New modules live in a package, `kitcore`.** | `kit/kitcore/*.py` is installed to `.kit/kitcore/`. `scripts/kit.py` and the hooks put their own parent (`.kit/` or `kit/`) on `sys.path` explicitly, because `python3 -I` adds neither the script's directory nor `PYTHONPATH`. The name `kitcore` avoids a clash with the folder `kit/` and with the existing flat `kit/landing.py` and siblings. |
+| D6 | **Shared run state is per session and redirectable.** | `common.run_dir()` = `$KIT_RUN_DIR` or `.kit/run`; per-session state goes under `run_dir()/s/<session_id>/`. `run_all_tests.py` sets `KIT_RUN_DIR` to a temp directory for every suite, so tests never touch the live `.kit/run/` (the `RA1`/`CL93` mislabelling). |
+| D7 | **`.kit/` in this repo stays a real copy**, not a symlink (Windows, `agy` and web clones must work the same), and is checked by a test. | P3.6: one test compares every file `install.py` would put in `.kit/` with what is there. `install.py . --update` refreshes it, in the same commit as the source change. |
+
+---
+
+## 2. What the code research changed in the blueprint
+
+These facts were checked in the code. The plan relies on them; the blueprint had them wrong or missing.
+
+1. **Hooks:** there are 22 hook scripts plus `kit_config.py`, which is a library (imported by `scripts/kit.py` via
+   `_kc()`, `kit.py:2160-2196`). `kit/hook.py` `TABLE` has 45 rows. Three scripts were missing from the blueprint's
+   list: `kit_session_start` (the start brief), `kit_stop` (push + ledger sweep) and `kit_pre_compact` (hand-over +
+   snapshot). All three carry features that must survive. The `Stop` row for `kit_board_guard` does nothing (its
+   `main()` handles only Post events).
+2. **LS4 is a model, not a gate.** `scripts/part_stages.py` is imported only by `tests/test_ls4_part_stages.py`. The
+   live gate is **IG1** (`kit_intent_gate.py`). Its useful core, `bash_targets()` (`:68-127`, which finds the files a
+   Bash command writes) and the role detection (`:205-216`), is reused by `stage_gate.py`. Its requirement (`intent.goal`
+   plus `I<n>` cases written in form syntax, after `kit.py train` and `kit.py map` have been run) is replaced.
+3. **`g2_goal_tests.py` is not called by `done`.** It is a standalone review script, used only by tests. The `done`
+   bureaucracy is the 20 checks in `done()` (`kit.py:8678`), listed and sorted keep/retire in Appendix B.
+4. **Auto-RED** comes from `scripts/run_all_tests.py` `on_red` → `record_red` (`:534-549`, `:1181`), which runs
+   `kit.py red <suite> --main <sha>`. It also fires during `land` through `kit/landing.py` `suites_gate` (`:296-330`).
+   `KIT_RED_NO_STEP` already turns it off.
+5. **Secrets are not refused by `kit_guard`.** They are caught in `kit/landing.py` `secret_hits` (`:513`) during the
+   WIP save. `guard.py` takes over the `SECRETS` list (`landing.py:40`).
+6. **`landing.py` ↔ `kit.py` is a circle of subprocesses:** `landing.steps()` (`:94`) runs `kit.py landing`, and
+   `kit.py` runs `.kit/landing.py`. P3.1 ends this.
+7. **The capability axes already exist**: `CAPABILITY_AXES` (`kit.py:1449`: host, board_io, repo_access, hooks, leader)
+   and `PLATFORM_PROFILES` (`:1450-1457`). But 12 of the 17 `PLATFORM_RULES` keys are literal per-platform rows, and
+   about 30 places sniff the environment directly (Appendix C). D1 finishes a design that was already started.
+8. **There are 9+ status vocabularies and about 15 "landed" functions** (Appendix D), including two different
+   trunk-merge regexes (`landed_on_trunk` `:12470`, `trunk_fact` `:12691`), two stall rules (30 min in `_train_lines`,
+   120 min `STALL_MIN` in `post_fact`), and a shadowed duplicate `_step_base` (`:7115` and `:7744`).
+9. **This morning's overwrite of Harmonize's cards** came from the kit-cards agent prompt using bare `posts`
+   (fixed in text only by `71c46cdd`). **The fix left a second bug:** ArtifactData `out_dir` saves to
+   `D/repos/board/posts/`, but `kit_cards.py --board D` reads `D/posts/`. So with the prefix, it sees 0 posts, and the
+   non-empty `_dashboard` safety check never runs. **Nothing anywhere refuses a write outside the session's own
+   prefix.** Other prompts still use bare collections: `kit/claude/orchestrator.template.md:4`,
+   `kit/claude/clerk.template.md:21,28`, `runner.template.md:6`, `kit_board_typing.py:32` (`typing/<post>`),
+   `SKILL.board.md:11`.
+10. **Tests patch `kit.py` globals:** `kit.ROOT =` (25 sites), `kit._board_write =` (13), `kit._all_posts =` (12),
+    `kit._board_request =` (4), `kit._get_post =` (3), `kit.CONFIG =` (1). After a move, those patches would no longer
+    reach the moved code. § 5.4 says how each move PR handles them.
+11. **The runner never runs** `kit/hooks/test_hooks.py` directly, `kit/test_end_session.py`, `kit/test_git_watch.py`,
+    `kit/clerk/test_clerk_pending.py`, `kit/import/test_kit_import.py`, `scripts/test_kit.py`, or 6 of the 10
+    `kit/board/*.js` tests. P1.1 adds the kit ones to `SCRIPTS`, so moved code stays covered.
+
+---
+
+## 3. Target architecture
+
+### 3.1 Layout
+
+```text
+kit/
+  kitcore/                 # new package, installed to .kit/kitcore/
+    __init__.py
+    common.py              # paths, config, time, text, ONE git wrapper, run_dir(), ensure_full_history()
+    platform.py            # capabilities + platforms + detect()                    (D1)
+    state.py               # status vocabulary, landed fact, stall rule, step facts, queue rank
+    board_store.py         # every board read/write; backends; repo scope; cards; notify; typing
+    review.py              # needs_review(post), review records
+    landing.py             # launch → done → land, checkpoint, pieces, take-branch   (absorbs kit/landing.py)
+    resume.py              # the brief (< 3 KB) and `--full` sections
+    carte.py               # generated module index
+    sessions.py            # whoami, liveness, claims, launcher choice
+    memory.py              # principles.md / decisions.md reader (replaces ledger.py glue)
+    doctor.py, welcome.py  # the two orphans of today's kit.py
+    cli.py                 # argparse + dispatch
+  hook.py                  # TABLE with 5 hooks
+  hooks/
+    guard.py  stage_gate.py  save_on_stop.py  observe.py  task_sync.py
+  templates/
+    orchestrator.md  part.md  clerk.md  consultant.md
+  board/ clerk/ import/ skills/          # kept
+  handover.py web_takeover.py append_merge.py end_session.py git_watch.py notify.py   # kept, rewired
+scripts/
+  kit.py                   # ≤ 200 lines: sys.path + `from kitcore.cli import main`
+  run_all_tests.py device.py usage.py step0_scan.py
+.board/memory/
+  principles.md  decisions.md
+tests/
+  test_boundaries.py ...
+```
+
+### 3.2 Module contracts (public API; everything else is private, with a leading `_`)
+
+| Module | Owns | Public API (first version) | Built from (kit.py ranges unless noted) |
+|---|---|---|---|
+| `common` | ROOT/CONFIG/BRANCH, config reads, time/text helpers, git | `root()`, `config()`, `cfg(path, default)`, `trunk()`, `git(*args, cwd=None, check=False)`, `run_dir()`, `session_dir(sid)`, `iso()`, `slug()`, `ensure_full_history()` | 51-169; `_kit_config` 5371; the 7 git wrappers (3069, 5685, 7109, 8283, 10983, 12102, 12106); the 19 copies of `main_branch") or "main"` |
+| `platform` | which runtime, what it can do | `CAPABILITIES`, `PLATFORMS`, `detect()`, `caps(p=None)`, `has(cap, value=True)`, `rule(name)` (temporary, for old call sites) | 1430-1754 |
+| `state` | what a step's status is, and whether it is landed | `Status` (constants), `status(post)`, `is_closed(post)`, `landed(post) → Landed(on_trunk, commit, how)`, `stalled(post, now)`, `step_facts(posts)`, `queue_rank(...)` | 2251-2254, 4310-4313, 9533, 9796-10661, 12025-12245, 12246-12658, 12659-12850, 13420-13730; `kit/board/kit_cards.py:219`, `post_gate.py:56-77`, `mcp_stdio.py:157`, `kit_orchestrator_guard.py:320`, `access.py:258` |
+| `board_store` | every board read and write, in every store | `scope()`, `get()`, `list()`, `put()`, `update()`, `batch()`, `comment()`, `ask()`, `plan_artifact()`, `rebuild_cards()`, `typing()`, `ensure_up()`, `sync()`, `reconcile()`, `leader_*()` | 170-1429, 1755-3067 (minus welcome), 5278, 9063-9103, 13843-14024 (attached boards), 15770, 16855 |
+| `review` | when a review is due, and its record | `needs_review(post)`, `start(post)`, `record(post, verdict, commit)` | `review` 8915, `review_mode`, `review_due` 13454, `prove_check` 5893, `pair` 5976, `reviewed` 12572 |
+| `landing` | launch, done, land | `launch(post)`, `done(post)`, `land(post)`, `checkpoint()`, `pieces(post)` | 5463-5656, 6773-6810, 6884-7083, 8522-8818, 10881-11999, 12851-12990, 15786-16278; `kit/landing.py` whole |
+| `resume` | what a session reads first | `brief(role, post=None) → str` (< 3 KB), `full(section)` | 13257-13333, 14025-14452, 15615-15769, 16382-16700 |
+| `carte` | where each concept lives | `index() → str`, `module(name)` | new (~150 lines) |
+
+### 3.3 Capabilities (D1, the first version, settled in P1.2 review)
+
+Platforms: `web`, `cli`, `agy`, `default`. The old names `cloud`, `arena` and `generic` become aliases of `default`
+unless P1.2's grep shows a consumer config uses them; then they stay as names with their own values (one row each,
+no code changes).
+
+| Capability | Values | web | cli | agy | default |
+|---|---|---|---|---|---|
+| `host` | computer / cloud | cloud | computer | computer | computer |
+| `board_io` | local_http / artifact_mcp / git_mirror | artifact_mcp | local_http | local_http | git_mirror |
+| `board_leader` | local / subordinate | subordinate | local | local | local |
+| `hooks` | claude / agy / none | claude | claude | agy | none |
+| `task_tool` | claude_tasks / agy_steps / none | claude_tasks | claude_tasks | agy_steps | none |
+| `launcher` | create_session / claude_bg / agy_p / none | create_session | claude_bg | agy_p | none |
+| `cards_builder` | server / agent | agent | server | server | server |
+| `notify_from` | server / hook | hook | server | server | server |
+| `shallow_clone` | true / false | true | false | false | false |
+| `session_id_env` | env var name | CLAUDE_CODE_REMOTE_SESSION_ID | CLAUDE_CODE_SESSION_ID | (agy conversationId) | none |
+
+Each of today's 17 `PLATFORM_RULES` keys becomes either a capability above or a small function of capabilities
+(for example `artifact_steps = has("board_io", "artifact_mcp")`). P1.2 lists the mapping for all 17 in its PR.
+Detection keeps today's order (`_runtime_label` `kit.py:1686`) and lives only in `detect()`.
+
+### 3.4 Repo scope on the shared Artifact board (D2, what was asked: "add that")
+
+1. **Identity.** `board_store.scope()` returns `Scope(repo_id, prefix, owns_artifact)`:
+   - `repo_id` = slug of `kit.github`'s repo name, or else of `project` (the same slug as `kit_artifact_sync.repo_id`, `:93`).
+   - `prefix` = `kit.artifact.prefix` if set, else `""` when this repo owns the Artifact, else `repos/<repo_id>/`.
+   - `owns_artifact` = `kit.artifact.primary == repo_id` in config, confirmed against `kit_repos/_index.primary.name`
+     whenever `board_store` has read the index. **If the config says this repo is primary but the index names another
+     repo, every write is refused with that sentence.** If the prefix is missing *and* `owns_artifact` is not true,
+     every write is refused: no more silent fallback to the root.
+2. **Every write is checked**, in `board_store` itself (`_check_target(collection)`), before any backend runs. A write
+   is allowed only if:
+   - the collection starts with `prefix` (attached repo), or
+   - `owns_artifact` is true and the collection is a root collection that is not under `repos/` (primary repo).
+   Shared indexes (`kit_repos/_index`) may only be written by the primary repo. Cards (`_dashboard`, `_trains`) are only
+   ever written under the session's own scope.
+3. **`guard.py` checks it again** at `PreToolUse ArtifactData`, so a prompt-driven agent (kit-cards, clerk) cannot get
+   around it:
+   - (a) A write whose collection is outside `scope()` → refused.
+   - (b) A write that does not match a call `board_store.plan_artifact()` recorded under `run_dir()/artifact/out/` →
+     refused, with the `kit.py` command that would plan it.
+   Reads are never refused for scope, because the cross-repo view needs them.
+4. **The cards reader is fixed** (P0.3): `kit_cards.py --board D` reads `D/<prefix>posts/`, with the prefix taken from
+   `scope()`. With 0 posts read while the Artifact has a `_dashboard`, it refuses instead of skipping the safety check.
+5. **Prompts carry no collection names.** The kit-cards agent, clerk, orchestrator, runner and the board skill call
+   `kit.py` commands that print the exact planned calls (as `kit.py artifact post` already does). A lint (B5) refuses
+   `ArtifactData` call examples with literal collections in `kit/**/*.md`.
+6. **Tests** (`tests/test_board_scope.py`, new in P0.3 and extended in P1.4):
+   - (1) A repo with prefix `repos/board/` writing `posts/_dashboard` is refused by `board_store` and by `guard.py`.
+   - (2) The same repo writing `repos/harmonize/posts/x` is refused.
+   - (3) The primary repo writes root `posts/x` and is allowed.
+   - (4) The primary repo writes `repos/board/posts/x` and is refused (it is not that board's owner).
+   - (5) A missing prefix with `owns_artifact` false refuses every write.
+   - (6) Config primary disagreeing with `_index` refuses.
+   - (7) Cards built under a prefix read the prefixed `out_dir`, and the safety check fires.
+   - (8) A read of another repo's posts is allowed.
+
+---
+
+## 4. The phases, PR by PR
+
+Each PR lists: **Goal**, **Files**, **Steps**, **Tests** (runner words; add the new test files), **Delete**,
+**Accept**. "Words" are the arguments to `run_all_tests.py --keep-going`.
+
+### Phase 0: baseline, hygiene, stop the bleeding
+
+#### P0.1 Metrics baseline (parallel-safe)
+- **Goal:** numbers to judge every later PR by.
+- **Files:** new `scripts/cleanup_metrics.py` (~150 lines), new `docs/cleanup/metrics.jsonl`.
+- **Steps:** The script reads only and prints one JSON line:
+  - `kit_py_lines`, `kitcore_lines`
+  - `hook_scripts`, `hook_rows` (from `kit/hook.py` TABLE)
+  - `done_checks` (count of `err` appends in `done()`)
+  - `status_functions` (from a fixed list of names; P1.3 updates it)
+  - `resume_bytes` per role (runs `kit.py resume --role X` into a temp file)
+  - `refusals_per_step`: median and p90 of refused rows per step in `.board/memory/redo/*.jsonl`
+  - `red_posts_open` (board git copy)
+  - `templates` (count of `*.template.md`)
+  - `tests` (count) and `test_seconds` for a fixed word set
+  Append the first line to `metrics.jsonl`.
+- **Tests:** `tests/test_cleanup_metrics.py`: runs on a fixture repo and checks that the keys exist. Words: `cleanup_metrics`.
+- **Accept:** baseline line committed; both agents get the same numbers (± test seconds).
+
+#### P0.2 Board hygiene (data only, no code; owner approves the list first)
+- **Goal:** a `resume` that tells the truth today.
+- **Steps:**
+  1. Antigravity lists the 10 open RED posts with `kit.py red --list`. Rerun each suite on a clean, unshallowed
+     `origin/main` worktree. Close the green ones with `kit.py red --green`.
+  2. Clear the stale Nov 27–30 "unreached" rows (`CL80`, `CL82`, `CL85`, `M12`, `M13`, `MAP1`). Close the finished loop
+     ghosts (`CU1`, `SW2`). Close the answered question `q-two-autonomy-settings-do-nothing-wire-th`. Archive `demo-info-1`.
+  3. Freeze the meta trains: no new `EM`/`BL`/`LS`/`SW`/`RED`/`MS` steps. Hold open steps on them with `kit.py hold`.
+- **Accept:** the owner has seen the list before step 2; `resume` shows no RED or unreached row that git contradicts.
+
+#### P0.3 Stop the bleeding (baton) — `change:`
+- **Goal:** end the three live harms now, before the refactor.
+- **Files:**
+  - `kit/board/kit_cards.py`: prefixed `out_dir`; refuse on 0 posts when the Artifact has a `_dashboard`.
+  - `kit/claude/kit-cards.md` and `.claude/agents/kit-cards.md`: use `kit.py cards --plan`, which prints the calls.
+  - `kit/hooks/kit_orchestrator_guard.py`: interim scope check (§ 3.4 rule 3a), moved to `guard.py` in P2.1.
+  - `scripts/kit.py`: `scope()` interim, inside `attached_board()` `:2083`. Refuse when the prefix is missing and
+    `kit.artifact.primary` is not this repo.
+  - `scripts/run_all_tests.py`: `record_red` is off unless `kit.red.auto_step` is true. The default is false, and the
+    run still prints "RED ON MAIN".
+  - `install.py` / `.kit/config.json`: `kit.wip` defaults to `off`.
+  - Run `.kit/` refresh with `install.py . --update`.
+- **Tests:** new `tests/test_board_scope.py` (cases 1, 2, 3, 5, 7 of § 3.4). Words:
+  `board_scope cards_command kit_cards orchestrator_guard cl85_red rm1_red run_all_tests cl55_wip`.
+- **Delete:** nothing yet. Update `test_cl85_red_on_main`/`test_rm1_red_confirmed` to set `kit.red.auto_step=true`.
+- **Accept:**
+  - A dry run of the kit-cards agent in this repo writes only under `repos/board/`.
+  - A raw `ArtifactData set posts/_dashboard` from this repo is refused by the hook.
+  - No RED post is created by a failing scoped run.
+
+#### P0.4 Characterization tests for the known lies (parallel-safe, tests only)
+- **Goal:** pin the bugs `state.py` must fix, as `expectedFailure` tests that P1.3 turns green.
+- **Files:** new `tests/test_state_truth.py`, with fixtures built from today's posts and a temp git repo:
+  - `BL1`: resume says both "loop" and "landed" for one step.
+  - `EM6`/`RF1`: a post with `status: "complete: landed at …"` is reported "not complete yet".
+  - `land` says "already on the trunk" for a step whose own commits are not on the trunk (`RA1`, `IG1`, `CL93`, `TS1`).
+  - The 30-min vs 120-min stall disagreement.
+- **Accept:** all tests marked `expectedFailure` with the reason; runner green.
+
+### Phase 1: the single-source-of-truth core
+
+#### P1.1 `kitcore` package, `common.py`, boundary lint scaffold (baton) — `move:`
+- **Files:**
+  - New `kit/kitcore/__init__.py` and `kit/kitcore/common.py`.
+  - `scripts/kit.py`: imports from common and removes the moved code.
+  - `install.py`: copy `kit/kitcore/` to `.kit/kitcore/`.
+  - New `tests/test_boundaries.py`.
+  - `scripts/run_all_tests.py`: `SCRIPTS` gets `kit/hooks/test_hooks.py`, `kit/test_end_session.py`,
+    `kit/test_git_watch.py`, `kit/clerk/test_clerk_pending.py`, `kit/import/test_kit_import.py`.
+- **Steps:**
+  1. Add the path bootstrap at the top of `scripts/kit.py`:
+     `_HERE = os.path.dirname(os.path.realpath(__file__)); sys.path.insert(0, _HERE if os.path.isdir(os.path.join(_HERE, "kitcore")) else os.path.join(os.path.dirname(_HERE), "kit"))`.
+     Do the same in `kit/hook.py`.
+  2. Move to `common`: `ROOT`, `CONFIG`, `BRANCH`, `configure()`, `_kit_config`, `_read_json*`, the time helpers, `_slug`,
+     `_short`. Merge the 7 git wrappers into `common.git()` (keep each old name as a one-line alias in `kit.py`; P3.4
+     removes them). Add `trunk()` and replace the 19 copies of `main_branch") or "main"`. Add `run_dir()`
+     (`$KIT_RUN_DIR` or `.kit/run`) and `session_dir()`. Add `ensure_full_history()`, moved from
+     `run_all_tests.unshallow()` (`:1050-1064`); the runner calls it.
+  3. Globals: `kit.ROOT` stays as a name, but `configure()` writes `common.ROOT`. Moved code reads `common.root()`. The
+     25 test sites that set `kit.ROOT =` are changed to `kit.configure(root)` (§ 5.4).
+  4. `run_all_tests.py` sets `KIT_RUN_DIR` to the suite's temp directory (D6).
+  5. Fix the shadowed `_step_base` (`:7115` vs `:7744`). This is the one allowed non-move: keep the 2-arg version,
+     and the PR lists its 4 callers.
+- **Lints added (B1):** no `subprocess` call running `git` outside `common.py`, `kit/landing.py` and the hooks (an
+  allowlist that shrinks in later PRs).
+- **Tests:** words: `boundaries kit landing install new_install kit_copies sw1 checkout_fresh cl37_usage board_token cl62`, plus `test_hooks`.
+- **Accept:** `kit.py` shrinks by at least 300 lines; `python3 -I .kit/kit.py resume` works from `.kit/` on both
+  runtimes; the runner sets `KIT_RUN_DIR`.
+
+#### P1.2 `platform.py`, capabilities first (baton) — `move:` then `change:` in two commits
+- **Steps:**
+  1. Move `PLATFORMS`, aliases, `CAPABILITY_AXES`, `PLATFORM_PROFILES`, `PLATFORM_RULES`, `_ancestor`, `_probe_host`,
+     `_runtime_label`, `_platform`, `_capabilities`, `_rule` and `_is_web` (it has no callers, so delete it) into
+     `kitcore/platform.py` (`kit.py:1430-1754`).
+  2. Rebuild them as § 3.3: `CAPABILITIES` + `PLATFORMS`. The 17 rules become capabilities or functions. `rule(name)`
+     stays as a thin adapter, so the 55 `_rule(...)` call sites keep working; they are converted module by module in
+     P3.x.
+  3. Replace every bypass in Appendix C with `detect()`/`caps()`/`has()`. That includes the hooks, which now
+     `from kitcore import platform`.
+- **Lint B2:** the strings `CLAUDE_CODE_REMOTE`, `AGY_PID`, `ANTIGRAVITY_`, `KIT_CLI`, `CLAUDECODE`, `LMARENA` and
+  `KIT_PLATFORM` may appear only in `kitcore/platform.py` (allowlist: `install.py`, tests). No `== "web"|"cli"|"agy"`
+  comparisons outside `platform.py`.
+- **Tests:** rewrite `tests/test_platform_matrix.py` (832 lines) as invariants:
+  - every platform has every capability, with an allowed value;
+  - every alias resolves;
+  - `detect()` is checked on a table of environments.
+  Delete its prose checks (`test_every_part_and_orchestrator_guide_names_platform_rules`,
+  `test_part_guides_and_k2_document_real_project_by_platform`). Words:
+  `platform pl1 cl44 launch_runtime sw1 sw2 boundaries welcome cl64 device_and_takeover`.
+- **Accept:** Appendix C's list is empty outside `platform.py`; resume on web shows no `agy` text, and on agy no web text.
+
+#### P1.3a `state.py`: one status vocabulary (baton) — `change:`
+- **Steps:**
+  1. Write `Status` with the full value set that is in use. Get it by scanning every post's `status` on the board git
+     copy and listing the distinct values in the PR.
+  2. `status(post)` normalizes, so `"complete: landed at …"` reads as `COMPLETE` + `landed_at`.
+  3. `is_closed()`.
+  4. Replace the 9 vocabularies (Appendix D, part 1) with imports. That includes `kit/board/kit_cards.py:219`,
+     `post_gate.py`, `mcp_stdio.py:157` and `access.py:258`. `kit_orchestrator_guard.py:320` is deleted in P2.6 anyway.
+- **Lint B3:** no `["status"]` / `.get("status")` reads outside `state.py` and `board_store.py` (allowlist:
+  `kit/board/board_server.py` storage code and `board.template.html`).
+- **Tests:** `test_state_truth.py`'s EM6/RF1 case turns green. Words:
+  `state_truth queue_rank kit_cards post_gate mcp bt1 bt2 lf1 resume ra1 lr1 boundaries`.
+
+#### P1.3b `state.py`: one "landed" fact (baton) — `change:`
+- **Steps:**
+  1. Write `landed(post)`. The step's own commits are `step_own_commits` (`:12192`), and their presence on the trunk
+     uses one merge regex (keep `trunk_fact`'s, `:12691`, and delete `landed_on_trunk`'s). It returns
+     `Landed(on_trunk, commit, how ∈ {merge, cherry, stamp, superseded})`.
+  2. `stalled(post, now)`: one rule (`STALL_MIN = 120` + session liveness); the 30-minute rule in `_train_lines` goes.
+  3. Point `landing_steps`, `post_fact`, `follow_facts`, `integration_state`, `resume_check`, `_train_lines` and
+     `kit/landing.py land()` at it.
+  4. Delete the functions Appendix D marks "→ landed()".
+- **Tests:** `test_state_truth.py` all green. Words: `state_truth landing land_message lf1 ia1 bt1 bt2 cu1 resume ra1 cl71 boundaries`.
+- **Accept:** the 15 functions are reduced to 1 public function plus at most 3 private helpers; `metrics.status_functions` drops accordingly.
+
+#### P1.4 `board_store.py` + repo scope (baton) — `move:` then `change:`
+- **Steps:**
+  1. Move the ranges in § 3.2. Welcome (`2847-3066`) goes to `welcome.py`.
+  2. Backends behind one interface: `LocalHttp` (the server at `kit.board_url`, through `board_cli`'s protocol),
+     `ArtifactPlan` (builds calls as `_post_plan`/`batch_calls` do today, records them under
+     `run_dir()/artifact/out/`, and prints them), `GitMirror`. `platform.caps()["board_io"]` picks the backend.
+  3. § 3.4 in full: `scope()`, `_check_target()`, the primary/index cross-check, config key `kit.artifact.primary`
+     (filled in by `install.py --attach` and `kit_artifact_sync.py boards`).
+  4. Card rebuild and notifications run inside `put`/`update`/`batch` (as the server's `_materialize_cards_locked`
+     does today): `rebuild_cards()` keeps the non-empty guard; `notify` goes through `kit/notify.py announce`.
+  5. Every `_board_write`, `_board_request` and `board_cli` subprocess call in `kit.py` (Appendix E) goes through
+     `board_store`.
+  6. `kit_artifact_sync.py`: the `assets` subparser gets `--repo` and goes through `scope()`; `boards` writes the root
+     index only when `owns_artifact`.
+- **Lints B4/B5:**
+  - B4: `ArtifactData`, `kit.artifact.prefix`, `repos/` and `127.0.0.1:8765` may appear only in `board_store.py`
+    (allowlist: `kit/board/*`, `kit/claude/*.js`, `kit_artifact_sync.py`, `web_takeover.py`, tests).
+  - B5: no literal collection in an `ArtifactData` example in `kit/**/*.md`.
+- **Tests:** `test_board_scope.py`, all 8 cases. Words:
+  `board_scope artifact cl90 cl91 lw1 mcp_artifact cb1 resume_attached step_attached local_leader reconcile kit_cards cards_command update_board`,
+  plus Chromium `test_artifact_repos.js` and `test_artifact_page.js` (run by `test_artifact_cross_repo`).
+- **Accept:**
+  - Everything in WHAT-NOT-TO-BREAK § 3 still works.
+  - `kit.py artifact post <id>` output is byte-identical on fixtures.
+  - Antigravity confirms that the local server path (`cli`) and the phone page are unchanged
+    (`test_board_local`, `test_page_*`).
+
+#### P1.5 `review.py` (baton) — `move:`
+- Move the ranges in § 3.2. `needs_review(post)` is the only rule (milestone steps only, at most one review per
+  milestone step: `RV1`). `done` and `land` call it.
+- Words: `rv1 review cl71 m14 landing boundaries`.
+
+### Phase 2: from 22 hooks to 4 + `task_sync`
+
+Each P2 PR adds the new hook *and* removes the old rows from `TABLE` in the same PR (rule 3). `install.py`'s `RETIRED`
+list gets each deleted file, so consumers lose them on `--update`.
+
+#### P2.1 `guard.py` (PreToolUse, stateless, < 50 ms)
+- **Refuses:**
+  - `kit_guard`'s rules 1–9 and 12 (destructive rm/find/inline rmtree outside `/tmp`, `git branch -D`, `git clean`,
+    `git reset --hard`, force push, remote branch delete, `never_add` paths, the device capacity gate).
+  - CN1 rules 10–11 (the canary and burst rules: the owner's standing rule).
+  - New: `git add` of a `SECRETS` path (from `landing.py:40`).
+  - New: § 3.4 rule 3a/3b on `ArtifactData`.
+  - From `kit_orchestrator_guard`, only the deterministic launch check: `create_session` must match a
+    `run_dir()/launch/<pid>.json` record written by `kit.py launch`.
+  - From `kit_say_it_once`, only the length rule: `send_message` > 200 characters, or containing a table or code block.
+- **Drops:** prose regexes (`asks_push`, `asks_choice`), the hand-completion and hand-loop checks (covered by 3b: only
+  planned writes pass), and `kit_brief_guard` (the brief is injected by P2.2).
+- **Delete:** `kit_guard.py`, `kit_orchestrator_guard.py`, `kit_brief_guard.py`, the PreToolUse row of `kit_say_it_once`.
+  Tests: fold `test_cn1_canary` and `test_orchestrator_guard`'s launch cases into `tests/test_guard_hook.py`. Delete
+  `test_rg2_cut_resume`, `test_cl28_brief`, `test_resume_delta` (brief parts), `test_asks_push_cases`,
+  `test_g2f_cl72_hand_completion`, and `test_orchestrator_guard::test_docstring_says_subagents_are_exempt`.
+- **Accept:** median hook time < 50 ms on 200 recorded Bash calls (Antigravity measures with `observe` off).
+
+#### P2.2 `stage_gate.py` + `kit.py audit` (SessionStart / UserPromptSubmit / PreToolUse / PostToolUse)
+- **SessionStart:** prints `resume.brief(role, post)` (until P3.2: today's `kit_session_start` lines plus the part's
+  post summary) and the say-it-once line as guidance only. It keeps `kit_session_start`'s `landing.py setup` and
+  `fresh` calls.
+- **The audit** (`kit.py audit <post> --query '<rg pattern>' [--query …]`):
+  - It runs `rg -n --no-heading` itself over the project (honouring `.gitignore`).
+  - It writes `run_dir()/form/<post>.audit.md` with one line per hit: `path:line | ??? | <text>`.
+  - The agent replaces each `???` with `change`, `helper` or `out`, and adds a `## tests` list. At least 1 test name is
+    required, and 1 must be marked `[cross-entry]`.
+  - `kit.py audit <post> --save` checks that every hit is classified and that the hit set still matches a fresh `rg`
+    run (± lines the session itself edited), then writes `audit: {queries, hits, classes, tests, at}` onto the post
+    through `board_store`.
+- **PreToolUse gate:** for a part session (role detection from `kit_intent_gate.py:205-216`, the `CR-` exemption kept),
+  a write to a project file (targets via `bash_targets()`, `kit_intent_gate.py:68-127`) is refused until the post has
+  `audit.at`. Free paths: outside the project, `run_dir()`, `docs/prompts/`. If the board cannot be read, the edit is
+  allowed and a line says so (as today).
+- **PostToolUse** on `kit.py audit --save`: inject the 5-line Stage 2 guide once.
+- **State:** `session_dir(sid)/stage.json`.
+- **Delete:**
+  - `kit_intent_gate.py`, `kit_session_start.py`, the UserPromptSubmit/Stop/PostToolUse rows of `kit_say_it_once`
+    (the file goes away).
+  - `kit.py intent`, `parse_intent`, `INTENT_FILL`, `unread_steps`, `post_intent`.
+  - `scripts/part_stages.py` and `tests/test_ls4_part_stages.py`.
+  - `tests/test_ig1_intent_gate.py` and `test_cl87_intent_gate.py` (rewritten into `tests/test_stage_gate.py`, which
+    reuses their `bash_targets` cases); `test_intent_first`, `test_intent_run`, `test_cl60_last_message`.
+- **Accept:** a scripted part session on each runtime is refused at the first edit and allowed after `audit --save`.
+  The refusal text is ≤ 4 lines and names the exact command.
+
+#### P2.3 `save_on_stop.py` (Stop / PreCompact / SessionEnd): the only hook that writes git
+- **One process, in this order on Stop:**
+  1. The usage row (`usage.py hook`, no git).
+  2. On web (`has("host", "cloud")`) and when the repo owns its board: `web_takeover.save()`.
+  3. If tracked files are dirty on a **step branch**: `landing.checkpoint(push=True)`. On the trunk it never commits;
+     it adds one line to the next prompt instead of blocking.
+  4. Push unpushed commits (`kit_stop`'s logic: two tries, never forced).
+  5. Usage branch push (the `kit-usage` plumbing).
+  6. The orchestrator's start-now reminder (`kit_queue_stop`) becomes a context line for the next prompt. It no longer
+     refuses the Stop.
+  7. At the context limit (orchestrator 380k, clerk 80k) it blocks **once** with the hand-over steps (kept from
+     `kit_pre_compact`).
+- **PreCompact:** the snapshot into `<memory_dir>/before-compaction.md` (kept).
+- **Delete:** `kit_wip.py`, `kit_stop.py`, `kit_web_save.py`, `kit_queue_stop.py`, `kit_usage.py`, `kit_pre_compact.py`.
+  Move `session_role` and `inspect_claude_transcript` to `kitcore/sessions.py` first; they are imported elsewhere.
+  Delete `kit.wip` config handling and `landing.save()`'s `refs/wip` path (`kit.py save` stays as a manual command
+  that calls `checkpoint`). Ledger `sweep`/`cluster` calls at Stop are dropped (the ledger is retired in P4.1).
+  Tests: `test_cl55_wip_public` deleted; `test_sw3_memory_sweep`, `test_rf1_redo_log` (Stop parts), `test_nl1_no_loops`
+  (Stop parts) and `test_cl62_start_now_stop` rewritten into `tests/test_save_on_stop.py`; `test_cl37_usage` kept
+  (hook entry point renamed).
+- **Accept:** 50 scripted Stop events while a `git commit` runs in parallel give 0 lock errors (Antigravity, locally).
+
+#### P2.4 `observe.py` + board side effects into `board_store`
+- **`observe.py`** (PostToolUse / PostToolUseFailure / SessionEnd; plain, fail-open):
+  - One JSONL line per call to `session_dir(sid)/observe.jsonl`: tool, ms, exit, error hash.
+  - The part's activity line: through `board_store.update(... activity)`, detached, at most every 15 s (from
+    `kit_activity`).
+  - **The loop breaker:** the same tool with the same args and the same non-zero error 5 times in a row → one context
+    line telling the session to run `kit.py loop --kind repeat` and stop. It never denies tools; `kit_loop`'s
+    tool-lockout is removed.
+- **`owner_signal`'s waste counters** go to the JSONL. It writes nothing to `.board/memory/`.
+- **Board side effects move out of hooks:**
+  - `kit_notify` → `board_store` notifies on its own writes (web plans include the notify call).
+  - `kit_cards_reminder` → `board_store` rebuilds cards on writes (`cards_builder=server`), or the plan includes the
+    kit-cards step (`agent`).
+  - `kit_board_up` → `board_store.ensure_up()`, run lazily on the first board call.
+  - `kit_board_typing` → the clerk sets `typing/<post>` (in its own scope) when it forwards the owner's comment, using
+    `board_store.typing()`.
+  - `kit_board_guard`'s version records → done inside `ArtifactPlan` when its plan's result is fed back
+    (`kit.py artifact ack`), plus a PostToolUseFailure branch in `observe.py` that records the refused version.
+- **Delete:** `kit_activity`, `kit_loop`, `kit_owner_signal`, `kit_notify`, `kit_cards_reminder`, `kit_board_up`,
+  `kit_board_typing`, `kit_board_guard`.
+  - Fold `test_lg1/2/3` into `tests/test_observe.py` (exact-repeat only).
+  - Delete `test_em6_swear_phrases`, `test_m19_found_work` (signal parts), `test_em5_one_rule_per_topic` (signal parts),
+    `test_ln1_launch_two_calls` (rewritten against `ArtifactPlan`), `test_ls2_redo_jit`, `test_bw1_board_up`
+    (→ `ensure_up` test), `test_ts1_no_full_suite` I6 and its stress variant (they read the live ledger).
+- **Accept:** notifications, typing dots, cards and the board server restart verified live on web (Claude Code) and on
+  cli/agy (Antigravity), using the WHAT-NOT-TO-BREAK steps.
+
+#### P2.5 `task_sync.py` (< 1 s, a pure mirror)
+- **Keep from `kit_task_train`:**
+  - Part: TaskCreate/TaskUpdate → `kit.py sub …`; agy `update_steps` matching.
+  - Orchestrator: TaskCreate `{train, part}` → `step new`; `in_progress` → `capacity --gate` + `step start`;
+    `deleted` → `step drop`.
+- **Remove:**
+  - `completed` → `step complete --land-bg` (no hidden landing; the orchestrator runs `kit.py done`/`land`).
+  - The `TaskCompleted` guard row.
+  - `land_relay`.
+  - Transcript parsing for the first prompt: the role now comes from `KIT_POST`/`KIT_ROLE`, set by `kit.py launch` in
+    the launched session's environment (add it there), with the branch name as fallback.
+- **State:** `session_dir(sid)/tasks.json`.
+- **Delete:** `kit_task_train.py`; rewrite `test_train_and_task_train`, `test_bg_step`, `test_cl77_task_once` into
+  `tests/test_task_sync.py`.
+
+#### P2.6 New hook table, install wiring
+- **`kit/hook.py` TABLE:** 5 hooks (guard, stage_gate, save_on_stop, observe, task_sync) plus `kit_memory_jit` until
+  P4.1, for web/cli/agy, including agy's `PreInvocation`/`PostInvocation` (stage_gate injects there).
+- **`install.py`:** `HOOKS`/`MEMORY_HOOKS`/`GUARD_HOOKS`/`HOOKS_ADDED` updated; every deleted hook added to `RETIRED`;
+  shims for 14 days, as today.
+- **Delete** `kit_config.py` after moving `read_refusal`/`seen_record` into `board_store`.
+- **Tests:** rewrite `tests/test_unified_hooks.py` for the new table; `test_install_present_runtimes`;
+  `test_cl88_hooks_outside_kit`; `test_cl44_agy_runtime` (agy parts). Words:
+  `unified_hooks install cl44 cl88 new_install guard_hook stage_gate save_on_stop observe task_sync`.
+- **Accept:** `metrics.hook_scripts` ≤ 6, `hook_rows` ≤ 16; a fresh install into a temp repo on each runtime starts a
+  session, gates, saves and stops cleanly.
+
+### Phase 3: finish the split
+
+#### P3.1 `landing.py` (baton)
+- Merge `kit/landing.py` and the landing ranges of `kit.py` into `kitcore/landing.py`. End the subprocess circle: it
+  imports `state`, `board_store`, `review`, `common` directly. Keep `kit/landing.py` as a 10-line forwarder for one
+  release (the pre-push hook calls `.kit/landing.py`).
+- **`done(post)` checks after the cleanup** (Appendix B gives each one's fate):
+  1. The post exists.
+  2. The audit is recorded.
+  3. `ensure_full_history()`.
+  4. The branch contains the trunk (`check_trunk_merged`).
+  5. The scoped suites for the branch's changes, plus `boundaries`, are green.
+  6. No secret in the diff.
+  7. Every piece is done or dropped.
+  8. The report field is filled.
+  Each refusal names one command.
+- **`land(post)`:**
+  1. `ensure_full_history()`.
+  2. `review.needs_review()`.
+  3. Merge once.
+  4. Verify with `state.landed()`.
+  5. Write the post through `board_store`.
+  6. Delete the merged branch.
+  A red suite on main stops landing and prints the suite. No RED post.
+- **The queue:** overlap is computed on real module paths (`kitcore/*.py`, not `scripts/kit.py`).
+- **Delete:** the retired checks and their tests (Appendix B). Remove `record_red`/`close_red` from `run_all_tests.py`.
+  `kit.py red` keeps only `--list` and `--green` for old posts, until P4.2.
+
+#### P3.2 `resume.py` (baton)
+- `brief(role, post)`, at most 3,000 bytes, with no folding:
+  - Part: task, train goal, owning modules (from `carte`), `principles.md` + `decisions.md` (until P4.1: the 10 lines
+    `_principle_lines` gives), audit status.
+  - Orchestrator: questions waiting on the owner, the owner's unanswered comments, steps ready to land, held or blocked
+    steps. One fact per line, every status from `state`.
+- `full(section)` for detail.
+- Delete `resume_fit`, the folding, and `RESUME_BYTES` (`kit.py:14121-14452`).
+- **Templates:** line 1 no longer says "run resume"; the brief arrives by itself.
+- **Tests:** rewrite `test_lr1_lean_resume`/`test_red_lr1_lean_resume_3` as one test: brief ≤ 3,000 bytes on the
+  fixture board, and every status in it equals `state.status`. Delete `test_ms1::test_I5_the_resume_bar`.
+
+#### P3.3 `carte.py`; the map retired
+- `kit.py carte` prints one line per module (docstring line 1 + public names) generated from `kitcore/`, `kit/board/`
+  and `kit/hooks/`. It replaces `kit.py map`.
+- **Delete:** `scripts/kit_map.py`, `scripts/map_modules.py`, `scripts/map_ab*.py/json`, `.board/map/modules/*.json`,
+  `check_map`, `check_reach`, `reach_map`, and the tests `test_map*`, `test_map_ab`, `test_workflow_map`,
+  `test_qu1_queue_map` (map parts), `test_sw2_reach`.
+
+#### P3.4 The rest of `kit.py` (baton)
+- Move the orphan ranges:
+  - `sessions.py`: whoami, claims, liveness, launcher.
+  - `doctor.py`.
+  - `welcome.py`.
+  - `memory.py`: ledger glue until P4.1.
+  - `board_store`: `ask`, `search_all`.
+  - `cli.py`: argparse and dispatch (`16966-18034`).
+- `scripts/kit.py` becomes the bootstrap plus `from kitcore.cli import main`, ≤ 200 lines.
+- Remove the git-wrapper aliases from P1.1. Convert the remaining `rule()` calls to `has()`/`caps()`.
+- **Accept:** `wc -l scripts/kit.py` ≤ 200; every `kitcore/*.py` ≤ 900 lines (aim for 600; a bigger one is split in
+  this PR, with a note).
+
+#### P3.5 Four base templates (parallel-safe after P1.2; touches only `kit/templates/`, `kit/*/**.template.md` and `install.py`'s template section)
+- `kit/templates/{orchestrator,part,clerk,consultant}.md`, with capability blocks:
+  `<!-- if board_io=artifact_mcp -->…<!-- end -->`, rendered by `install.py` through `platform.caps()`.
+- Map the 24 files into the 4 in the PR. `runner`, `takeover`, `BOARD`, `ORCHESTRATOR` and `AGENTS` become sections or
+  stay as single-file docs.
+- Delete the unused `kit/claude-cli/kit-cards.template.md` and `kit/skills/story/`.
+- **Tests:** one test renders each template for each platform and checks it names only existing `kit.py` commands
+  (the generic form of `test_sw1` I6). Delete the prose tests listed in § 5.3.
+
+#### P3.6 `.kit/` self-copy check
+- `tests/test_kit_copies_current.py` compares *every* file `install.py . --update --dry-run` would write with `.kit/`.
+- The failure message is the one command to run.
+
+### Phase 4: memory, scripts, consumers
+
+#### P4.1 `principles.md` + `decisions.md`; the ledger retired (the owner approves the text)
+- Claude Code drafts both files from `.board/memory/ledger.md` (290 lines), `archive/ledger.md`, `kit/lessons.md` and
+  `.board/memory/state/*`.
+  - `principles.md`: 10–15 lines.
+  - `decisions.md`: one line per owner module, each with its boundary-lint id (B1–B5…).
+  - Together they stay under 1.5 KB.
+  The owner edits and approves them in the PR.
+- `resume.brief` and `stage_gate` show both files, always.
+- **Delete:**
+  - `kit/ledger.py`; the `kit.py` commands `ledger`, `lesson`, `lessons`, `redo`, `acted`, `found_work`; `kit_memory_jit`.
+  - Ledger tests: `test_em1`, `em2`, `em3`, `em5`, `em6`, `red_em2_*`, `cu1` (ledger parts), `m10`,
+    `memory_checks`, `memory_replace`, `fields`, `sw3`, `cl89_redo`, `rf1_redo_log`, `ls2`, `g2f_cl89_redo_board`,
+    `streamline_doctor_memory` (ledger parts).
+- Move `.board/memory/redo/`, `routing.jsonl` and `ledger.md` to `.board/memory/archive/` (they are kept for reading,
+  never written).
+- Update the memory skill.
+
+#### P4.2 Scripts and meta-test pruning
+- **Archive to `scripts/archive/`** (not installed, not run):
+  - `closing_audit.py`, `kit_mutations.py`, `loop_replay.py`, `mirror_holes.py`, `token_probe.py`, `what_fills.py`
+  - `ledger_em2_consolidate.py`, `limits_audit.py`, `measure_limits.py`
+  - `review/g2_goal_tests.py`
+- **Delete** `test_ms1_measured_limits` and `test_g2_goal_review`. Delete the `kit.py red` command and `canary.py`'s
+  test-runner coupling, if any is left. The CN1 batch helper (`kit.py batch`, `canary.run_batch`) stays.
+- `usage.py` stays passive.
+
+#### P4.3 `install.py` migration + a Harmonize dry run (Antigravity)
+- `--update` on a consumer:
+  - puts `kitcore/`, the 5 hooks and the 4 templates in place;
+  - removes `RETIRED` files that are unchanged (and reports `KEPT` ones);
+  - rewrites the settings and `.agents/hooks.json` blocks;
+  - migrates config: `kit.artifact.primary` is set from `_index`; `kit.wip` and `kit.red.auto_step` are removed.
+- Dry run on a scratch clone of Harmonize, then WHAT-NOT-TO-BREAK § 5 (rebuild the page, the offline JS checks).
+  Republish only after the owner says so.
+
+#### P4.4 Final measurement and docs
+- Run `cleanup_metrics.py`, compare with the baseline, and append to `metrics.jsonl`.
+- Rewrite `docs/KIT-SCRIPTS.md`, `docs/WHAT-NOT-TO-BREAK.md` (new module names) and `AGENTS.md` (the `kitcore` layout,
+  the lints).
+
+---
+
+## 5. Tests and lints
+
+### 5.1 Words per area (for the runner)
+`platform`, `state_truth`, `board_scope`, `boundaries`, `guard_hook`, `stage_gate`, `save_on_stop`, `observe`,
+`task_sync`, `landing`, `resume`, `carte`, `install`, plus the existing UI suites (`board_local`, `page_layout`,
+`page_speed`, `page_ux`, `kit_cards`) whenever a PR touches `kit/board/`.
+
+### 5.2 `tests/test_boundaries.py` (each rule names its decision in `decisions.md`)
+| Id | Rule | Added in |
+|---|---|---|
+| B1 | `git` subprocesses only in `common.py` (shrinking allowlist) | P1.1 |
+| B2 | runtime env vars and platform-name comparisons only in `platform.py` | P1.2 |
+| B3 | `status` field reads only in `state.py` / `board_store.py`; trunk-merge regex only in `state.py` | P1.3 |
+| B4 | `ArtifactData`, prefixes, `repos/`, board URL only in `board_store.py` | P1.4 |
+| B5 | no literal collection in `ArtifactData` examples in `kit/**/*.md` | P1.4 |
+| B6 | no file writes under `.kit/run` except through `common.run_dir()` | P2.6 |
+| B7 | `kitcore` modules import only `common`, `platform`, `state`, `board_store` downward (no cycles) | P3.4 |
+| B8 | `kitcore/*.py` ≤ 900 lines | P3.4 |
+
+The lints are AST/regex scans over the source tree and run in under 2 s.
+
+### 5.3 Meta-tests to remove (when their mechanism goes, never before)
+- **Prose in guides:**
+  - `test_platform_matrix` prose checks, and `test_intent_first::test_reflect_*` and `:120-141` (P1.2/P2.2).
+  - `test_intent_run:329-335`, `test_cl28_brief:383`, `test_cl32_roles:380`, `test_cl49_orchestrator_owner::test_the_guides_never_send_a_report_to_the_fixed_name`,
+    `test_cl62_start_now_stop:192`, `test_landing:816`, `test_map6_modules:313` (P3.5).
+  - `test_launch_runtime::test_I3_*`, `::test_stress_I3_*`, `test_sw1::test_I9_*`, `::test_I6_*` (replaced by the
+    render test), `test_sw2_reach` (P3.3), `test_ts1::test_I6_*`, `test_new_install::test_no_session_is_sent_to_read_a_guide_resume_prints`,
+    `test_resume_one_prompt::test_the_guide_is_the_platforms` (P3.2/P3.5).
+- **Caps:** `test_map6_modules::test_I8_*` (the 200 lines, P3.3), `test_red_lr1_lean_resume_3`, `test_ms1::test_I5_*`,
+  `test_train_and_task_train::test_brief_is_two_lines_a_step` (P3.2/P2.5).
+- **Live ledger:** `test_em2::test_I8_*`, `test_red_em2_ledger_checks_3::test_I3_*`/`I6`, `test_cu1::test_stress_I7_*`,
+  `test_m10::test_I3_*`, `test_em1 I8`, `test_memory_checks::test_the_kits_lessons_name_their_checks` (P4.1).
+- **Retired mechanisms:** `test_ts1::test_stress_I3_*_failfast_is_gone`, `test_cl36_post_body::test_no_copy_of_the_old_wording`,
+  `test_sw1::test_stress_I6_*`, `test_cl30_kit_scripts::test_a_tag_no_longer_lets_an_inline_prompt_through`,
+  `test_cl77::test_I5_old_launch_form_still_read` (with their phases).
+
+### 5.4 Moved code and test patches
+When a function moves to module `M`, a test that patched `kit.<name>` changes to patch `M.<name>`. The moved code must
+call its collaborators through the module (`board_store.get(...)`, not a name it imported), so that one patch point
+works. For globals: tests call `kit.configure(root)` (it sets `common`), instead of assigning `kit.ROOT`. Each move PR
+lists the test files it had to edit for this, and nothing else.
+
+---
+
+## 6. Risks and what to do about them
+
+| Risk | Sign | Response |
+|---|---|---|
+| A move changes behaviour by accident | a fixture's output differs | Diff `resume`, `artifact post` and `queue` outputs on fixtures before and after (each move PR attaches them). |
+| Consumers (Harmonize) break mid-cleanup | the owner sees a broken page | Harmonize is updated only at P4.3. Until then, `--update` from `main` is not run on consumers (Antigravity checks before any republish). |
+| Tests that load `.kit/kit.py` by path miss `kitcore` | ImportError in a temp `.kit/` | The P1.1 bootstrap; temp-install helpers in tests copy `kit/kitcore/` too (P1.1 updates `test_board_token:164`, `test_checkout_fresh:167`, `test_cl62:206`, `test_cl37_usage:320`). |
+| The hard Stage 1 gate becomes the new refusal loop | `metrics.refusals_per_step` rises after P2.2 | The audit is machine-generated; the refusal says exactly one command. If the p90 exceeds 2, open a `change:` PR on the gate, not a new guard. |
+| The shared Artifact board is still hit by a prompt-driven agent | a write outside scope in `observe.jsonl` | `guard.py` 3a refuses it in all cases; P0.3 lands that before anything else. |
+| The cleanup sessions are blocked by the kit's own hooks | a refusal from an old hook | § 0.1 rule 7 (`KIT_ROLE=owner`, `wip` off). Report it in the PR; never work around it with `--no-verify` or by editing settings. |
+
+---
+
+## Appendix A: what happens to each hook
+
+| Today | Goes to | PR |
+|---|---|---|
+| kit_guard | guard.py | P2.1 |
+| kit_orchestrator_guard | guard.py (launch check, scope); the rest is dropped | P2.1 |
+| kit_brief_guard | dropped (brief injected) | P2.1 |
+| kit_say_it_once | guard.py (length only) + stage_gate (guidance line); the rest is dropped | P2.1/P2.2 |
+| kit_intent_gate | stage_gate.py | P2.2 |
+| kit_session_start | stage_gate.py (SessionStart) | P2.2 |
+| kit_wip | deleted | P2.3 |
+| kit_stop, kit_web_save, kit_usage, kit_pre_compact, kit_queue_stop | save_on_stop.py | P2.3 |
+| kit_activity, kit_loop, kit_owner_signal | observe.py | P2.4 |
+| kit_notify, kit_cards_reminder, kit_board_up, kit_board_typing, kit_board_guard | board_store / clerk | P2.4 |
+| kit_task_train | task_sync.py | P2.5 |
+| kit_memory_jit | kept, then deleted | P4.1 |
+| kit_config (library) | board_store | P2.6 |
+
+## Appendix B: what happens to each `done` check (`kit.py done()` `:8678`)
+
+| # | Check | Fate |
+|---|---|---|
+| 1 | `_get_post` | keep |
+| 2 | `send_form` (form syntax) | replace with `audit` recorded |
+| 3 | `check_done` | keep the "report filled" part only |
+| 4 | `check_asked` | retire |
+| 5 | `check_his_words`, `plain_notes` | retire |
+| 6 | `check_intent` | retire (replaced by the audit) |
+| 7 | `pieces_unchecked` / 12 `pieces_open` | keep, as one check |
+| 8 | `found_work_errors` | retire |
+| 9 | `record_step_fix` | retire |
+| 10 | `scan_fix_commits` (warn) | retire |
+| 11 | `decision_breaks` | retire (the boundary lints replace it) |
+| 13 | `check_real_project` | keep only where `platform` says a real-project run is the part's job |
+| 14 | `check_carried` | keep |
+| 15 | `check_trunk_merged` | keep |
+| 16 | `check_map` | retire (P3.3) |
+| 17 | `check_reach` | retire (P3.3) |
+| 18 | `git_copy_has` | keep only for `board_io=git_mirror` |
+| 19 | `prove_check`, `intent_coverage` | replace with "scoped suites + boundaries green" |
+| 20 | `goal_test` (G1) | retire; the `[cross-entry]` test from the audit takes its place |
+
+## Appendix C: the runtime sniffing to remove (P1.2)
+
+- **`scripts/kit.py`:** `ACTOR_ENV` 740, `whoami` 3339, `my_device` 3354, welcome 2928-2976 and `post_welcome` 3036,
+  `_active_cli` 8816, `_launcher` 8825-8835, `review` 8969-9050, `launch` 11635 and 11805, 10961, 16147, 16930,
+  `_launch_workflow` 15201, `guide` 15662, 16313, `main` 17839/17841.
+- **`kit/`:** `handover.py` 59/80/89/92/94/102/131/136/257, `web_takeover.py:94`, `landing.py:725`.
+- **`kit/hooks/`:** `kit_board_guard.py:45-49`, `kit_session_start.py:74`, `kit_task_train.py:73`,
+  `kit_web_save.py:15`, `kit_pre_compact.py:277`, `kit_cards_reminder.py:39`, `kit_intent_gate.py:180`,
+  `kit_memory_jit.py:55`.
+
+## Appendix D: status and "landed" functions (P1.3)
+
+1. **Vocabularies → `state.Status` / `state.is_closed`:**
+   - `_CLOSED` / `_status_rank` 2251/2254, `_CLOSED_CARD_STATUSES` / `_is_card_done` 4310/4313, `_step_open` 9533,
+     `_open_step` 10673, `STEP_DONE` / `CLOSED` / `HELD` + `step_state` 13423/13428, `step_box` 13445, `review_due`
+     13454 (→ review)
+   - `kit_cards.post_state` (`kit/board/kit_cards.py:219`), `post_gate.is_complete` / `is_step` / `proved`
+     (`kit/board/post_gate.py:56-77`), `mcp_stdio.py:157`, `access.py:258`, `kit_orchestrator_guard.py:320`
+   - `merged_branches` 3291, `step_facts` 10025
+2. **Landed → `state.landed`:**
+   - `landed_stamp_true` 12222, `own_on_trunk` 12311, `own_off_trunk` 12342, `stamp_holds_own` 12353, `stamp_fact`
+     12397, `integrated_commit` 12425, `landed_open` 12440, `own_landed` 12456, `landed_on_trunk` 12470,
+     `integration_state` 12584, `_on_trunk` 12673, `own_work` 12678, `trunk_fact` 12691, `post_fact` 12737
+   - `kit/landing.py` `land()` 363-384 and `_landed` 486
+   - `step_own_commits` 12192 stays as the private source.
+3. **Stall → `state.stalled`:** `_train_lines` 13310-13333 (30 min) and `post_fact` `STALL_MIN` (120).
+
+## Appendix E: board writers to route through `board_store` (P1.4)
+
+- **`_board_write` callers:** 3214, 4548, 4551, 6906, 6992, 8495, 8579, 8584, 8634, 8668, 8770, 8956, 9036, 9513,
+  9527, 9615, 10397, 10564, 10631, 10711, 10748, 10839, 10872, 10878, 12063, 12572, 12573, 12636, 12646, 12656, 12817,
+  12908, 12967, 12982, 13567, 15037, 15047, 15894, 15938, 16352, 17658, 17797.
+- **HTTP (`_board_request`):** `receive` 951, `reconcile` 1400/1412, `artifact_ingest` 2439, `post_welcome` 3054,
+  `cards` 9137, `_local_update` 11026, `_launch_in_clone` 11338, `outside_link` 11430.
+- **SQLite:** `_db_identity` 262-270, `sync_db` 313-447, `reconcile` 1355, `_copy_board_db` 5727.
+- **Git mirror:** `sync` 171, `publish` 959, `_ms_save` 1007, `mirror_write` 1191, `_write_leader_doc` 1918; `keep`
+  15770 and `launch_git_copy` 11910 (through `web_takeover.py save`).
+- **ArtifactData plans:** `read_calls` 2475, `_post_plan` 2569, `_comment_calls` 2630, `batch_calls` 2674,
+  `artifact_posts` 2703, `artifact_fields` 2780, `mark_new_post` 2551, `launch_mark` 2833; printed at 9690, 10625-10657,
+  11639, 11652, 12832, 17637.
+- **Outside `kit.py`:** `kit_artifact_sync.py` (`assets` `:622`, `boards` `:221-223`), `kit_board_typing.py:32`, and
+  the agent prompts in § 2 item 9.
