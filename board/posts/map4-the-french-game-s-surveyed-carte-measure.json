@@ -25,7 +25,7 @@
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
  "runner": "claude-web",
- "session_id": "pending: create_session (board-map4)",
+ "session_id": "session_01AE1HGgqW2zXAZWwEASAxiM",
  "status": "in progress",
  "subtasks": [
   {
@@ -63,7 +63,7 @@
  "task": "The French repo's game: M2's fixed brief wrote JEU-CARTE.md blind (it found the dropped `feuilles` field, 4 gestures with no screen, the measurement traps). Measure it the way MAP2 measured board: on the owner's own requests about the game.\n\n1. A key written before any run from the owner's jeu frustrations (`.story/` issues, lessons, handovers, the audits): his original requests, each check one fact a plan must show (command, file or behaviour), in `scripts/map_ab_jeu_key.json` (board repo; no French content copied into this public repo: paths and facts only).\n2. The harness runs on a copy of the French repo (attach `anlonlt/french`; trial folders hold no key and no carte but the arm's).\n3. Blind A/B, Haiku, 3 runs per pair, canary first: the surveyed JEU-CARTE.md vs no map vs the owner's real `docs/JEU-CARTE.md` vs an oracle.\n4. The result on this post; a run's French copy never committed anywhere.\n",
  "title": "The French game's surveyed carte, measured on the owner's own requests",
  "train": "map",
- "updated_at": "2026-12-05T05:10:13Z",
+ "updated_at": "2026-12-05T05:10:29Z",
  "work_branch": "map2",
  "working_by": "owner"
 }

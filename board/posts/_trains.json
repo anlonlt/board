@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T05:10:28Z",
+ "created_at": "2026-12-05T05:10:32Z",
  "rows": [
   {
    "also": [],
@@ -119,6 +119,7 @@
     "RED-LR1-LEAN-RESUME-3",
     "q-resume-s-size-bar-keep-20-000-or-use-the",
     "FB1",
+    "RED-CL54-PROMPT-FROM-POS-3",
     "RED-INSTALL-PRESENT-RUNT-3",
     "RED-DY1-GROWING-DATA",
     "RED-IA1-INTEGRATED-3",
@@ -2027,8 +2028,7 @@
    "parent": "P-memory",
    "part": "M17",
    "post": "m17-a-session-that-ignores-the-say-it-once-h",
-   "prompt": "docs/prompts/m17-a-session-that-ignores-the-say-it-once-h.md",
-   "runner": "claude-web",
+   "prompt": "",
    "session": "session_01AE1HGgxANLf4KFGVNhsn7a",
    "state": "running",
    "store": []
@@ -2172,7 +2172,7 @@
    "part": "MAP4",
    "post": "map4-the-french-game-s-surveyed-carte-measure",
    "prompt": "",
-   "session": "pending: create_session (board-map4)",
+   "session": "session_01AE1HGgqW2zXAZWwEASAxiM",
    "state": "running",
    "store": []
   },
@@ -2857,8 +2857,19 @@
    "session": "",
    "state": "held",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-CL54-PROMPT-FROM-POS-3",
+   "post": "red-cl54-pro-red-on-main-tests-test-cl54-prompt-from-3",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-05T05:10:28Z"
+ "updated_at": "2026-12-05T05:10:32Z"
 }
