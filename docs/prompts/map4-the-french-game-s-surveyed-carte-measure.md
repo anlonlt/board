@@ -15,3 +15,6 @@ The French repo's game: M2's fixed brief wrote JEU-CARTE.md blind (it found the 
 
 ## What this step answers (the owner's words, or a review's)
 (none named: the task is the orchestrator's; ask under your post if it is unclear)
+
+## What this does differently
+MAP2: MAP2 measured the carte on board's own requests; MAP4 measures the same A/B on another project, the French game, with a key written from the owner's own game frustrations before any run, so the carte's gain is shown off its home repo.
