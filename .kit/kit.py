@@ -11575,6 +11575,8 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
         if why:
             return dict(out, ok=False, error=why)
         # R6: launched from the top of the queue; out of order only with the reason recorded
+        if not (post.get("launched_at") or take or cont):
+            follow_facts({k: v for k, v in lp.items() if k != pid}, _alive_for(cli))    # BT1: the queue reads the facts
         late = None if (post.get("launched_at") or take or cont) else order_problem(dict(lp, **{pid: post}), pid)
         if late and not anyway:
             return dict(out, ok=False, error="out of order: %s. (Launch it anyway: `kit.py launch %s --anyway \"<why>\"`, "
@@ -11826,7 +11828,7 @@ def landing_steps(posts, git=True):
         seen, landed, newer = str(p.get("review_commit") or ""), str(p.get("landed") or ""), []
         if not landed and git:
             seen = reviewed_commit(pid, p, seen)
-            landed, newer = landed_on_trunk(br, seen)
+            landed, newer = landed_on_trunk(br, seen, p)
             if landed:
                 why = ""                                 # on the trunk is landed, however it got there
         real_pending, anyway, why_first = False, None, why
@@ -11900,7 +11902,7 @@ def reviewed_commit(pid, p, seen=""):
     return seen
 
 
-def landed_on_trunk(br, seen):
+def landed_on_trunk(br, seen, post=None):
     """CL71 (was CL70): (the commit that put the step on the trunk, [later commits of its branch, not reviewed]) or
     ("", []). On the trunk: the commit its review read; with none recorded, its branch's tip, or a trunk merge that names
     its branch (a hand merge, a shared branch). Local refs only (what the last fetch saw): cheap enough for resume."""
@@ -11911,8 +11913,8 @@ def landed_on_trunk(br, seen):
     if seen:
         if _git_ok("cat-file", "-e", seen + "^{commit}") and _git_ok("merge-base", "--is-ancestor", seen, tref):
             sha = seen
-    elif tip and _git_ok("merge-base", "--is-ancestor", tip, tref):
-        sha = tip
+    elif tip and _git_ok("merge-base", "--is-ancestor", tip, tref) and own_work(tip, post or {}):
+        sha = tip                                    # BT1: never a new branch still at the trunk's prompt commit
     else:
         b = re.escape(br)
         rx = re.compile(r"^Merge (?:remote-tracking )?branch '(?:origin/)?%s'|^Merge (?:origin/)?%s(?: |$)(?!.* into (?:origin/)?%s\b)"
@@ -12070,6 +12072,167 @@ def mark_landed(s):
     if s.get("newer"):
         fields["landed_newer"] = [c[:9] for c in s["newer"]]
     return _board_write("update", "posts", s["post"], fields, env={"KIT_ACTOR": LANDED_ACTOR})
+
+
+# ---------------------------------------------------------------- the board follows the facts (BT1)
+# The owner, 2026-12-05: "The board needs to reflect the current state of work [...] The board should not be slowing
+# down the work, the board should not be limiting the work, the board should not be lying either." 17 steps IA1 put on
+# the trunk still read "in progress"; the queue counted them as running and refused EM3 and IA2. A post's status now
+# follows the facts, written by the kit's own reads (orchestrator resume, queue, launch): on the trunk -> complete,
+# landed with that commit; its session dead with work not on the trunk -> stalled; its session alive -> in progress.
+# measured: 2026-12-05, the live board's 21 in-progress posts: the one live part (EM3) wrote 22 min ago, the dead ones
+# 498 to 881 min ago; a session with no list to ask (web, no fresh list_sessions record) is dead past this quiet time
+STALL_MIN = 120
+LANDED_STATUS = "complete: landed at "             # the kit's word; post_gate allows it only with the `landed` commit
+STALLED_STATUS = "stalled: "
+PROMPT_COMMIT = re.compile(r"^prompt\(")
+
+
+def _on_trunk(c, tref, root=None):
+    return bool(c) and _git_run("cat-file", "-e", c + "^{commit}", cwd=root).returncode == 0 and \
+        _git_run("merge-base", "--is-ancestor", c, tref, cwd=root).returncode == 0
+
+
+def own_work(sha, p, root=None):
+    """BT1: the commit holds the step's own work: never the trunk's prompt commit a new branch starts from, nor a
+    commit made before the step was launched (resume stamped BT1 "landed" at its launch: its branch tip was the trunk's
+    own prompt commit)."""
+    if not sha:
+        return False
+    when, _, subj = _git_run("show", "-s", "--format=%cI%x09%s", sha, cwd=root).stdout.strip().partition("\t")
+    if not when or PROMPT_COMMIT.match(subj):
+        return False
+    made = _utc(str(p.get("created_at") or ""))      # before its post was made, nothing on a branch was its work
+    return not made or (_utc(when) or "") >= made
+
+
+def trunk_fact(p, root=None):
+    """BT1: (commit, how) by which the step's work is on the trunk, or ("", why not). Any way counts: an integration's
+    commit (IA1's squash), the landed stamp, its branch's tip (a hand merge), a trunk merge naming its branch; never
+    while its branch holds newer commits the trunk lacks (EM3: landed once, worked on since), unless an integration
+    said its work is in."""
+    tref = _trunk_ref()
+    it = p.get("integrated") if isinstance(p.get("integrated"), dict) else {}
+    if str(it.get("state") or "") == "on the trunk" and _on_trunk(str(it.get("commit") or ""), tref, root):
+        return str(it["commit"]), "integrated (%s)" % (it.get("by") or "an integration")
+    br = str((p.get("proof") or {}).get("branch") or p.get("branch") or "").strip()
+    tip = ""
+    if br:
+        tip = _git_run("rev-parse", "-q", "--verify", "refs/remotes/origin/%s^{commit}" % br, cwd=root).stdout.strip() \
+            or _git_run("rev-parse", "-q", "--verify", "refs/heads/%s^{commit}" % br, cwd=root).stdout.strip()
+    if tip and not _on_trunk(tip, tref, root):
+        n = _git_run("rev-list", "--count", tip, "^" + tref, cwd=root).stdout.strip()
+        return "", "branch %s has %s commit(s) not on the trunk" % (br, n or "?")
+    landed = str(p.get("landed") or "").strip()
+    if landed and _on_trunk(landed, tref, root) and own_work(landed, p, root):
+        return landed, "landed"
+    worked = p.get("proof") or p.get("checkpoint") or p.get("review_commit")
+    if tip and worked and own_work(tip, p, root):
+        return tip, "its branch %s is on the trunk" % br
+    if br:
+        b = re.escape(br)
+        rx = re.compile(r"^Merge (?:remote-tracking )?branch '(?:origin/)?%s'(?! into)|^Merge pull request #\d+ from [^/\s]+/%s$" % (b, b))
+        for merged, subj in _trunk_merges(tref):
+            if rx.search(subj) and own_work(merged, p, root):
+                return merged, "a trunk merge names %s" % br
+    return "", "no commit of its own on the trunk"
+
+
+def _fact_candidate(p):
+    """A launched step whose status the facts decide: in progress, or stalled (by the kit or by hand)."""
+    st = str(p.get("status") or "").strip().lower()
+    g = _post_gate()
+    is_step = g.is_step(p) if g is not None else bool(p.get("train") and p.get("part"))
+    return is_step and not p.get("removed") and (step_state(p) == "running" or st.startswith("stalled"))
+
+
+def post_fact(p, alive=None, record=False, now=None, root=None):
+    """BT1: {state: landed | stalled | running, commit, why, fields}: what the post's status must say now, and the
+    fields that say it (empty when it already does). Alive: `claude agents`, a heartbeat under LIFE_MIN, or the web
+    record; "unknown" (a web part with no fresh record) is alive while it wrote within STALL_MIN, dead after."""
+    st = str(p.get("status") or "").strip()
+    commit, how = trunk_fact(p, root)
+    fields = {}
+    if commit:
+        if not (st.lower().startswith("complete") and str(p.get("landed") or "") == commit):
+            fields = {"status": LANDED_STATUS + commit[:9], "landed": commit, "landed_at": _now_z(),
+                      "landed_by": "kit: the work is on the trunk (%s)" % how}
+        return {"state": "landed", "commit": commit, "why": how, "fields": fields}
+    if p.get("landed") and not str(p.get("landed")) == commit:
+        lc = str(p.get("landed"))
+        subj = _git_run("show", "-s", "--format=%s", lc, cwd=root).stdout.strip()
+        if PROMPT_COMMIT.match(subj):                    # a stamp on the trunk's prompt commit (BT1's launch): no work
+            fields["landed"] = ""
+    life, label = session_life(p, alive, record=record, now=now)
+    quiet = heartbeat_mins(p, now)
+    if quiet is None:
+        quiet = _mins_since_at(p.get("launched_at") or p.get("started_at") or p.get("created_at"), now or _now_z())
+    dead = life in ("not running", "idle") or (life == "unknown" and (quiet is None or quiet >= STALL_MIN))
+    if dead:
+        br = str(p.get("branch") or "").strip()
+        ck = p.get("checkpoint") if isinstance(p.get("checkpoint"), dict) else {}
+        work = ("its work: branch %s, %s" % (br, how) + (", checkpoint %s" % str(ck.get("sha"))[:9] if ck.get("sha") else "")) \
+            if br else "no branch, no work on the trunk"
+        why = "%s (%s)" % ("its session ended" if life in ("not running", "idle") else
+                           "no sign of its session for %s min" % (quiet if quiet is not None else "?"), label)
+        if not st.lower().startswith("stalled"):
+            fields["status"] = STALLED_STATUS + why + "; " + work
+            fields["stalled_at"] = _now_z()
+        return {"state": "stalled", "commit": "", "why": why, "fields": fields}
+    if not st.lower().startswith(("in progress", "in-progress")):
+        fields["status"] = "in progress"
+    return {"state": "running", "commit": "", "why": label, "fields": fields}
+
+
+def follow_facts(posts, alive=None, record=False, now=None, write=True, root=None):
+    """BT1: each launched step's status set to the facts, in `posts` (so what reads them next, the queue included, sees
+    them) and on the board (written as LANDED_ACTOR: no session owns the change). [{post, part, from, to, why, ok}]."""
+    out = []
+    for pid, p in sorted((posts or {}).items()):
+        if pid.startswith("_") or not isinstance(p, dict) or p.get("_board") or not _fact_candidate(p):
+            continue
+        try:
+            f = post_fact(p, alive, record=record, now=now, root=root)
+        except (OSError, subprocess.SubprocessError):
+            continue
+        if not f["fields"]:
+            continue
+        old = str(p.get("status") or "")
+        p.update(f["fields"])
+        to = str(p.get("status") or "")
+        if to == old and f["fields"].get("landed") == "":
+            to += " (its landed stamp named the trunk's prompt commit, no work of its own: cleared)"
+        ok = _board_write("update", "posts", pid, f["fields"], env={"KIT_ACTOR": LANDED_ACTOR}) if write else None
+        out.append({"post": pid, "part": str(p.get("part") or pid), "from": old, "to": to,
+                    "state": f["state"], "why": f["why"], "ok": ok})
+    return out
+
+
+def facts_lines(changes, post=None):
+    """What follow_facts changed, for resume and the queue, then (Artifact board) the pinned write of each changed post,
+    so the page the owner reads says it too."""
+    if not changes:
+        return []
+    out = ["", "## The board follows the facts (written now, by the kit)"]
+    out += ["- %s `%s`: %s -> %s%s" % (c["part"], c["post"], _short(c["from"], 30) or "-", _short(c["to"], 110),
+                                       "" if c["ok"] is not False else " (the board did not take it)") for c in changes]
+    if artifact_url():
+        post = post or artifact_post
+        calls = []
+        for c in changes:
+            try:
+                text, _ = post(c["post"])
+            except Exception as e:  # noqa: BLE001 - said, never hidden
+                calls.append("- `%s`: no write printed (%s): `python3 -I .kit/kit.py artifact post %s`" % (c["post"], e, c["post"]))
+                continue
+            calls += [ln for ln in str(text).splitlines() if ln.startswith("- `ArtifactData`")]
+        if calls:
+            out += ["", "## Send those posts to the board page (each call as printed)"] + calls
+    return out
+
+
+def _alive_for(cli=None):
+    return _alive_sessions() if _rule("alive_check", _platform(cli)) == "claude_agents" else None
 
 
 def _landing(*args):
@@ -15546,7 +15709,16 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         first, then = alarm_lines()
         if first:                                     # M10: his rule said twice, a kind fixed three times: first
             out += ["## First: what keeps coming back (a check to plan, never another patch or memory line)"] + first + [""]
+        try:                                          # BT1: the board follows the facts before it is read
+            facts = follow_facts(posts, _alive_for(cli) if alive is None else alive, now=now)
+        except Exception as e:  # noqa: BLE001 - said, never hidden
+            facts = [{"post": "-", "part": "BT1", "from": "", "to": "the facts were not read: %s" % e, "state": "",
+                      "why": "", "ok": False}]
         out.append(resume(m, db_path=db_path, alive=alive, cli=cli, session=session, now=now).rstrip("\n"))
+        if not (lrole == "subordinate" and ldr.get("active")):
+            out += facts_lines(facts)
+        else:
+            out += facts_lines(facts, post=lambda pid: ("", []))
         st, txt = web_env_state(posts, comments)
         if txt:                                       # CL39: several repos on the web
             out += ["", "## Web environment (several repos)", txt]
@@ -16586,7 +16758,10 @@ def main(argv=None):
     if a.cmd == "queue":
         if not a.runner and not a.for_owner:          # R6: the steps, ranked, each place with its why
             posts = _all_posts(a.db)
+            fl = facts_lines(follow_facts(posts, _alive_for()))    # BT1: a dead session is never counted running
             print(queue_text(posts), end="")
+            if fl:
+                print("\n".join(fl))
             qcards = queue_cards(m, db_path=a.db, unblocked_only=a.unblocked)
             if not qcards.endswith(": 0 open cards"):
                 print("\n# Cards for a runner or a person\n" + qcards)

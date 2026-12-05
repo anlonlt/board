@@ -12102,7 +12102,7 @@ def own_work(sha, p, root=None):
     when, _, subj = _git_run("show", "-s", "--format=%cI%x09%s", sha, cwd=root).stdout.strip().partition("\t")
     if not when or PROMPT_COMMIT.match(subj):
         return False
-    made = _utc(str(p.get("launched_at") or p.get("started_at") or p.get("created_at") or ""))
+    made = _utc(str(p.get("created_at") or ""))      # before its post was made, nothing on a branch was its work
     return not made or (_utc(when) or "") >= made
 
 
@@ -12160,7 +12160,8 @@ def post_fact(p, alive=None, record=False, now=None, root=None):
         return {"state": "landed", "commit": commit, "why": how, "fields": fields}
     if p.get("landed") and not str(p.get("landed")) == commit:
         lc = str(p.get("landed"))
-        if not own_work(lc, p, root):                    # a stamp that named no work of its own (BT1's launch)
+        subj = _git_run("show", "-s", "--format=%s", lc, cwd=root).stdout.strip()
+        if PROMPT_COMMIT.match(subj):                    # a stamp on the trunk's prompt commit (BT1's launch): no work
             fields["landed"] = ""
     life, label = session_life(p, alive, record=record, now=now)
     quiet = heartbeat_mins(p, now)
@@ -12198,8 +12199,11 @@ def follow_facts(posts, alive=None, record=False, now=None, write=True, root=Non
             continue
         old = str(p.get("status") or "")
         p.update(f["fields"])
+        to = str(p.get("status") or "")
+        if to == old and f["fields"].get("landed") == "":
+            to += " (its landed stamp named the trunk's prompt commit, no work of its own: cleared)"
         ok = _board_write("update", "posts", pid, f["fields"], env={"KIT_ACTOR": LANDED_ACTOR}) if write else None
-        out.append({"post": pid, "part": str(p.get("part") or pid), "from": old, "to": str(p.get("status") or ""),
+        out.append({"post": pid, "part": str(p.get("part") or pid), "from": old, "to": to,
                     "state": f["state"], "why": f["why"], "ok": ok})
     return out
 
