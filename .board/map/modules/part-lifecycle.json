@@ -132,7 +132,7 @@
    "by": "map6-the-map-is-one-whole-made-of-domain-modu"
   },
   {
-   "ask": "LS4 (the owner, 2026-12-05): a part's session stage by stage, which hook can carry each stage's guidance and when, and how much of resume each stage needs (a measure; it changes nothing)",
+   "ask": "LS4 (the owner, 2026-12-05): a part's session stage by stage, which hook can carry each stage's guidance and when, and how much of resume each stage needs (a measure; it changes nothing); a hook, resume section or skip outside the map fails its tests",
    "read": [
     "scripts/part_stages.py::STAGES",
     "scripts/part_stages.py::HOOK_ROLES",
@@ -226,12 +226,6 @@
    "cause": "done applied no break: a check that cannot fail proves nothing",
    "guard": "test:tests/test_intent_run.py",
    "by": "map6-the-map-is-one-whole-made-of-domain-modu"
-  },
-  {
-   "symptom": "a hook added to .kit/hook.py TABLE, or a new resume section or How-you-work item, is missing from the stage map",
-   "cause": "the map lists hooks and resume pieces by hand (HOOK_ROLES, STAGES)",
-   "guard": "test:tests/test_ls4_part_stages.py::Hooks.test_stress_I1_a_hook_added_to_the_table_without_a_map_line_is_caught",
-   "by": "ls4-map-a-part-s-session-stage-by-stage-whic"
   }
  ],
  "known_false": [

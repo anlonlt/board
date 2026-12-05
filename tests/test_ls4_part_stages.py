@@ -189,13 +189,14 @@ class Slice(unittest.TestCase):
             len(v) if isinstance(v, str) else v for v in ps.sections(SAMPLE).values()))
         items = [i for s in ps.STAGES for i in s[4]]
         self.assertEqual(len(items), len(set(items)))                         # no item in two stages
-        self.assertEqual(set(items), {"0", "1", "1a", "2", "2a", "2b", "2c", "2d", "3", "3b", "3c", "4", "5"})
+        # the web brief's items, plus 6 (heavy commands through the device) that the computer's brief adds
+        self.assertEqual(set(items), {"0", "1", "1a", "2", "2a", "2b", "2c", "2d", "3", "3b", "3c", "4", "5", "6"})
 
     def test_stress_I3_a_new_section_or_item_resume_grows_is_reported_not_dropped(self):
-        grown = SAMPLE.replace("5. **Then stay available:**", "6. **A new rule** text\n5. **Then stay available:**")
+        grown = SAMPLE.replace("5. **Then stay available:**", "7. **A new rule** text\n5. **Then stay available:**")
         grown += "\n## A section nobody planned\n- text\n"
         sl = ps.slice_resume(grown)
-        self.assertIn("how:6", sl["orphans"])
+        self.assertIn("how:7", sl["orphans"])
         self.assertIn("A section nobody planned", sl["orphans"])
 
     def test_I4_the_first_stage_alone_is_at_most_a_third_of_a_full_resume(self):

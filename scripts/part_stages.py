@@ -26,7 +26,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STAGES = [
     ("S0", "start: board read, resume",
      "the launch prompt (one command) + SessionStart; resume itself is the S1 injection",
-     ["_head", "Where to work", "The task", "This step", "What this step answers", "Its pieces", "Waiting on the owner"],
+     ["_head", "Where to work", "The task", "This step", "What this step answers", "Its pieces", "Waiting on the owner",
+      "First: session", "This step names another session"],
      ["0"],
      "kit_session_start.py (SessionStart) keeps its 1.5k; resume shrinks to the task and S1"),
     ("S1", "post at turn 1",
@@ -47,7 +48,7 @@ STAGES = [
     ("S4", "code and tests",
      "PostToolUse Bash, `kit.py intent` exited 0 (the post's intent has its `at`)",
      ["Lessons that touch your files", "Your tests"],
-     ["2c", "2d", "3c"],
+     ["2c", "2d", "3c", "6"],
      "kit_memory_jit.py PreToolUse Edit (lessons per file, already just in time) + kit_wip.py"),
     ("S5", "done: form, map check, breaks",
      "PostToolUse Bash, first `git commit` on the branch after the intent, or Stop with commits ahead of the trunk and no done",
