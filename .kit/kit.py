@@ -6407,7 +6407,7 @@ def redo_classify(row):
     # refusal that looped, so re-reading it filed the loop under that refusal and CL89's goal never saw it handed on
     # a relaunch row and a loop row (DY1: LG1 names a loop's kind itself; read back from its evidence it became "its own:
     # refused" or "the trunk merged ... times", a cause the goal test saw unhanded) keep the kind they were written with
-    if why and r.get("redone") not in ("launch", "loop"):
+    if why and r.get("redone") not in ("launch", "loop", "breach"):     # IG1: a breach row keeps its kind
         r["fault"], r["kind"] = redo_fault(why), redo_kind(why)
     return r
 
@@ -7731,6 +7731,51 @@ def _code_predates_intent_rule(root, since=None, marker="def check_intent(", hea
     return False
 
 
+# IG1: the hook that refuses a part's first code edit until its intent is on its post. A step whose first code commit
+# came before this file was in its kit was never stopped by it: its late intent is logged once, not refused (RA1).
+INTENT_GATE_FILES = ("kit/hooks/kit_intent_gate.py", ".kit/hooks/kit_intent_gate.py")
+INTENT_BREACH_KIND = "intent after code, before the gate"
+INTENT_GATE_POST = "ig1-a-part-cannot-write-code-before-its-inte"
+
+
+def _code_predates_gate(root, since=None, head="HEAD"):
+    """True when the step's first code commit's parent has no intent gate hook (IG1): the gate could not stop it."""
+    base = _step_base(root) or _since_base(root, since)
+    if not base:
+        return False
+    r = _git_run("log", "--first-parent", "--no-merges", "--format=%H", "%s..%s" % (base, head), "--", ".",
+                 *[":!%s" % d.rstrip("/") for d in _NOT_CODE], cwd=root)
+    shas = [x.strip() for x in (r.stdout or "").splitlines() if x.strip()]
+    if not shas:
+        return False
+    parent = shas[-1] + "^"
+    return not any(_git_run("cat-file", "-e", "%s:%s" % (parent, f), cwd=root).returncode == 0 for f in INTENT_GATE_FILES)
+
+
+def intent_breach(pid, intent_at, code_at, root=None, now=None):
+    """IG1: a late intent from before the gate, settled: one redo row naming it and its cause (written once per step,
+    however often done runs), its cause marked as designed by IG1 so it never becomes a piece. -> the row, or None when
+    it was logged before."""
+    if _redo_off(root):
+        return None
+    try:
+        if any(r.get("step") == pid and r.get("redone") == "breach" for r in redo_rows(root)):
+            return None
+        t = float(now if now is not None else time.time())
+        row = {"step": pid, "redone": "breach", "fault": "the kit", "kind": INTENT_BREACH_KIND,
+               "why": "code committed %s, intent written %s: before the intent gate hook (IG1) refused a part's first "
+                      "code edit, so done settles it here instead of refusing it again" % (code_at, intent_at),
+               "refusals": 0, "minutes": 0.0, "tokens": 0, "at": _iso_at(t)}
+        _redo_write(row, root)
+        cause = redo_cause(row["fault"], row["kind"])
+        if cause not in _redo_designed(root):
+            with open(os.path.join(_redo_dir(root), "_designed.jsonl"), "a", encoding="utf-8") as fh:
+                fh.write(json.dumps({"cause": cause, "post": INTENT_GATE_POST, "at": _iso_at(t)}, sort_keys=True) + "\n")
+        return row
+    except Exception:  # noqa: BLE001 - a log that fails never refuses the step
+        return None
+
+
 def _iso_utc(s):
     try:
         return datetime.fromisoformat(str(s).replace("Z", "+00:00")).astimezone(timezone.utc)
@@ -7780,7 +7825,11 @@ def check_intent(p, root=ROOT, code_at=None):
     head = (_part_ref(p, root) or "HEAD") if code_at is None else "HEAD"
     first = code_at if code_at is not None else first_code_commit_at(root, since, head=head)
     at, fc = intent_dated(p), _iso_utc(first)
-    if at and fc and fc < at and not (code_at is None and _code_predates_intent_rule(root, since, head=head)):
+    late = at and fc and fc < at and not (code_at is None and _code_predates_intent_rule(root, since, head=head))
+    if late and code_at is None and _code_predates_gate(root, since, head=head):
+        late = False                                 # IG1: no gate stopped this code: settled, logged once (RA1)
+        intent_breach(pid, at.strftime("%Y-%m-%dT%H:%M:%SZ"), first, root=root)
+    if late:
         err.append("intent: written %s, after the step's first code commit (%s): the intent comes first, before any code" % (
             at.strftime("%Y-%m-%dT%H:%M:%SZ"), first))
     if cases and all(c.get("not_covered") for c in cases):

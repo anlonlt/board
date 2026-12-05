@@ -74,6 +74,7 @@ STAGE_IDS = [s[0] for s in STAGES]
 HOOK_ROLES = {
     "kit_session_start.py": ("S0", "SessionStart: BOARD, SESSION, WEB, LANGUAGE, END, WHERE THINGS STAND, KIT COMMANDS (1.5k)"),
     "kit_guard.py": ("all", "PreToolUse refusal only: destroying gestures, sub-agent bursts"),
+    "kit_intent_gate.py": ("S2 S3 S4", "PreToolUse refusal only: a code edit before the step's intent is on its post (IG1)"),
     "kit_memory_jit.py": ("S4", "PreToolUse Edit: the 1-3 ledger entries and lessons whose files: match the file edited"),
     "kit_say_it_once.py": ("S6 S7", "UserPromptSubmit 'SAY IT ONCE' line (0.2k); PreToolUse send refusal; Stop: summary refusal"),
     "kit_orchestrator_guard.py": ("all", "PreToolUse refusal only: board reads/writes not through the kit"),
