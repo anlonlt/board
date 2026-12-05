@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T06:59:51Z",
+ "created_at": "2026-12-05T07:03:03Z",
  "rows": [
   {
    "also": [],
@@ -132,6 +132,7 @@
     "RED-CU1-ONE-PASS",
     "RED-RED-EM2-LEDGER-CHECK",
     "RED-RED-EM2-BEHIND-TRUNK-3",
+    "RED-CB1-CLAIM-BATCH-3",
     "RED-RA1-RESUME-ACCURACY-2",
     "RED-DY1-GROWING-DATA-2",
     "RED-LS4-PART-STAGES-2",
@@ -2949,7 +2950,7 @@
    "post": "red-dy1-grow-red-on-main-tests-test-dy1-growing-data-2",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "idle",
    "store": []
   },
   {
@@ -3011,6 +3012,17 @@
    "also": [],
    "children": [],
    "parent": "P-green-main",
+   "part": "RED-CU1-ONE-PASS",
+   "post": "red-cu1-one-red-on-main-tests-test-cu1-one-pass-py",
+   "prompt": "",
+   "session": "",
+   "state": "held",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
    "part": "RED-EM2-LEDGER-CHECKS-5",
    "post": "red-em2-ledg-red-on-main-tests-test-em2-ledger-checks-5",
    "prompt": "",
@@ -3033,8 +3045,8 @@
    "also": [],
    "children": [],
    "parent": "P-green-main",
-   "part": "RED-CU1-ONE-PASS",
-   "post": "red-cu1-one-red-on-main-tests-test-cu1-one-pass-py",
+   "part": "RED-RED-EM2-BEHIND-TRUNK-3",
+   "post": "red-red-em2-red-on-main-tests-test-red-em2-behind-tr-3",
    "prompt": "",
    "session": "",
    "state": "held",
@@ -3055,8 +3067,8 @@
    "also": [],
    "children": [],
    "parent": "P-green-main",
-   "part": "RED-RED-EM2-BEHIND-TRUNK-3",
-   "post": "red-red-em2-red-on-main-tests-test-red-em2-behind-tr-3",
+   "part": "RED-CB1-CLAIM-BATCH-3",
+   "post": "red-cb1-clai-red-on-main-tests-test-cb1-claim-batch-p-3",
    "prompt": "",
    "session": "",
    "state": "held",
@@ -3070,10 +3082,10 @@
    "post": "red-ra1-resu-red-on-main-tests-test-ra1-resume-accura-2",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-05T06:59:51Z"
+ "updated_at": "2026-12-05T07:03:03Z"
 }

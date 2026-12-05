@@ -1,20 +1,26 @@
 {
- "body": "Goal: `tests/test_ra1_resume_accuracy.py` fails on main at 53673e240, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
+ "body": "Goal: `tests/test_ra1_resume_accuracy.py` fails on main at 8b4ad3f43, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "column": "info",
  "created_at": "2026-12-05T06:59:51Z",
  "damage": "tests/test_ra1_resume_accuracy.py is red on main (found by a test run, CL85)",
  "from": "orchestrator",
+ "held": {
+  "at": "2026-12-05T07:03:03Z",
+  "by": "session_01AE1HGgUh8Sv1kgtfVmCydq",
+  "why": "Filed by orchestrator 9's own run on a tree that still held the TS1 merge (reverted at 34b84bb5); rechecked on main after the LN1 merge run finishes."
+ },
+ "held_prev_status": "planned",
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
  "kind": "bug",
  "part": "RED-RA1-RESUME-ACCURACY-2",
  "planned_by": "orchestrator",
- "red_main_commit": "53673e2400415fa4a7fdaf268586f28735079de5",
+ "red_main_commit": "8b4ad3f432874133fcfb136c426c2f36b06ee7d7",
  "red_on_main": "tests/test_ra1_resume_accuracy.py",
  "repo": "anlonlt/board",
- "status": "planned",
- "task": "Goal: `tests/test_ra1_resume_accuracy.py` fails on main at 53673e240, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
+ "status": "held: Filed by orchestrator 9's own run on a tree that still held the TS1 merge (reverted at 34b84bb5); rechecked on main afte",
+ "task": "Goal: `tests/test_ra1_resume_accuracy.py` fails on main at 8b4ad3f43, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_ra1_resume_accuracy.py",
  "train": "green-main",
  "updated_at": "2026-12-05T06:59:52Z",
- "work_branch": "main"
+ "work_branch": "bt2"
 }
