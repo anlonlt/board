@@ -71,6 +71,9 @@ def is_step(p):
     return bool(p.get("train") and p.get("part")) and p.get("kind") not in ("question", "issue")
 
 
+LANDED_WORD = "complete: landed at "     # BT1: kit.py LANDED_STATUS; allowed with its `landed` commit, no proof needed
+
+
 def is_complete(p):
     return str(p.get("status") or "").strip().lower() in ("complete", "completed", "done")
 
@@ -84,6 +87,12 @@ def check_proof(doc_id, p, old=None, may_prove=False):
         return None
     if p.get("proof") and p["proof"] != old.get("proof") and not may_prove:
         return "`proof` is what `python3 -I .kit/kit.py done %s` leaves when it says OK, never written by hand" % doc_id
+    st = str(p.get("status") or "").strip().lower()
+    if st.startswith(LANDED_WORD) and st != str(old.get("status") or "").strip().lower() and \
+            not str(p.get("landed") or old.get("landed") or "").strip():
+        # BT1: the kit's own word for a step whose work is on the trunk; it names that commit, or it is no fact
+        return ("\"complete: landed at <commit>\" is the kit's word for a step whose work is on the trunk: it is "
+                "written with that commit in `landed`, never alone")
     if (is_step(p) or is_step(old)) and is_complete(p) and not is_complete(old) and not proved(p):
         return ("a step is complete only after `python3 -I .kit/kit.py done %s` says OK on the post as it is now "
                 "(its check passes, its break makes it fail, his comments are answered)" % doc_id)
