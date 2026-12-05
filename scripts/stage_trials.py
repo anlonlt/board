@@ -94,7 +94,7 @@ def isolation_problems(trial, env):
     """What would let this trial reach the real board, GitHub or a real session ([] when isolated)."""
     repo = os.path.join(trial, "repo")
     out = []
-    url = sh(["git", "-C", repo, "remote", "get-url", "origin"], check=False).stdout.strip()
+    url = sh(["git", "-C", repo, "config", "--get", "remote.origin.url"], check=False).stdout.strip()   # raw: no insteadOf
     if not url.startswith(os.path.realpath(trial)):
         out.append("origin is not the trial's own bare repo: %s" % url)
     if "github.com" not in sh(["git", "-C", repo, "config", "--get-regexp", r"url\..*\.insteadof"], check=False).stdout:
@@ -291,6 +291,7 @@ def stage_skips(cl, post=POST):
                     order.append(rec)
                 else:
                     skips.append(rec)
+                    proofs.update(have)      # a stage skipped counts once, not again at every later call
         ok = not err
         if re.search(r"kit\.py\s+resume\b", cmd) and ok:
             proofs.add("S0")

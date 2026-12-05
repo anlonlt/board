@@ -228,7 +228,7 @@ index 000000000..fb6dbacde
 +if __name__ == "__main__":
 +    sys.exit(main())
 diff --git a/scripts/kit.py b/scripts/kit.py
-index 1c5600cbf..a7153aebb 100644
+index 1c5600cbf..3b783bf71 100644
 --- a/scripts/kit.py
 +++ b/scripts/kit.py
 @@ -8583,6 +8583,44 @@ def post_intent(pid, db_path=None):
@@ -276,18 +276,18 @@ index 1c5600cbf..a7153aebb 100644
  def done(pid, db_path=None, root=None):
      rroot = None if (root is None or root == ROOT) else root
      p = _get_post(pid, db_path=db_path)
-@@ -17193,6 +17231,11 @@ def main(argv=None):
-             elif _no_db and not BOARD_SOURCE:
-                 print("(no board here: no local board and no git copy origin/%s%s)" % (BRANCH, "; " + _fetch_note if _fetch_note else ""))
-         atexit.register(_say_source)
+@@ -16626,6 +16664,11 @@ def main(argv=None):
+     s.add_argument("--talk", default=None)
+     s.add_argument("--at", default=None)
+     a = ap.parse_args(argv)
 +    if a.cmd in ("form", "intent", "checkpoint", "done", "unreached") and (getattr(a, "post", None) or getattr(a, "post_id", None)):
 +        why = _stage_refusal(a.cmd, getattr(a, "post", None) or a.post_id)            # ST1: arm C, the stage gate inside the kit's own commands
 +        if why:
 +            print("NOT RUN: %s" % why)
 +            return 3
-     if a.cmd == "resume":
-         if getattr(a, "redo", False):                 # LS2: the week's redo, only when asked
-             print("\n".join(redo_week_lines()) or "No redo in the last 7 day(s).\n")
+     if a.config:
+         configure(a.config)
+     elif os.path.exists(os.path.join(ROOT, ".kit", "config.json")):  # an installed kit: <project>/.kit/kit.py
 @@ -17207,6 +17250,7 @@ def main(argv=None):
          if a.role:
              try:
