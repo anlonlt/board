@@ -1,6 +1,12 @@
 {
- "body": "The owner, 2026-12-05 (chat): \"the in-progress thing is completely unacceptable. The board needs to reflect the current state of work, otherwise what does the board serve? The goal isn't to lock the orchestrator up. The goal is to make sure the orchestrator makes sure that the board reflects what is actually happening. The board should not be slowing down the work, the board should not be limiting the work, the board should not be lying either.\"\n\n## What was wrong (2026-12-05)\n17 steps whose work IA1 put on main still read \"in progress\"; the queue counted them as running and refused EM3 and IA2; closing them needed each part's `done` fields, so the board blocked the work it should only show.\n\n## Done means\nA post's status follows the facts, written by the kit as they happen, never waiting on a ceremony: work on the trunk (any way: land, squash into another step, hand merge) -> complete and landed with that commit; a session ended or dead with its work not on the trunk -> stalled, with its branch; a running session -> in progress. Resume, the queue and the cards read that state; the queue never counts a step as running unless its session is alive. Check: on the real board, after this lands, `kit.py integrated` of every in-progress post shows none already on the trunk, and the queue lists no dead session as running. Tests per case, each proved to fail under a break. No new gate on the orchestrator.\n",
+ "body": "Measuring which in-progress posts are already on the trunk and how the queue decides a step is running",
  "branch": "bt1",
+ "checkpoint": {
+  "at": "2026-12-05T03:16:27Z",
+  "branch": "bt1",
+  "pushed": true,
+  "sha": "ac1df90e"
+ },
  "column": "info",
  "created_at": "2026-12-05T02:41:16Z",
  "damage": "17 posts read in progress with their work on main; the queue blocked EM3 and IA2; found by the owner 2026-12-05",
@@ -10,6 +16,87 @@
   "bytes": 15142
  },
  "from": "orchestrator",
+ "heartbeat": "2026-12-05T03:16:27Z",
+ "intent": {
+  "at": "2026-12-05T03:12:20Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a step whose work reached the trunk by a squash into another step (IA1's integrated commit) reads complete, landed with that commit, with no done or land run"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a step whose branch was merged by hand (its tip on the trunk, no landed stamp) reads complete and landed at the tip"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a session that died (claude agents says not running, or the web record says failed/completed) with work on its branch reads stalled, naming its branch and commit; the queue does not count it running and offers it to relaunch"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a stalled step whose session comes back (a heartbeat under 30 min) reads in progress again"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": true,
+    "text": "a just-launched step whose branch is still the trunk's tip is NOT complete (the trunk check needs the step's own commit, not a prompt commit)"
+   },
+   {
+    "id": "I6",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a step landed once whose branch has newer commits not on the trunk is not complete (EM3): it follows its session"
+   },
+   {
+    "id": "I7",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the gate: a status \"complete: landed at x\" written without a landed commit on the post is refused; with it, written by the kit, it passes; done's proof is not needed for it"
+   },
+   {
+    "goal": true,
+    "id": "I8",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "on the live board's copy, after reconcile: `kit.py integrated` of every post still in progress shows none on the trunk, and the queue lists no dead session as running"
+   }
+  ],
+  "found": [
+   "measured on the live board 2026-12-05: 21 posts read \"in progress\"; 15 have their work on the trunk; only 1 (EM3, wrote 22 min ago) is a live session with work not landed; RED-BOARD-TOKEN (quiet 9 h, no commit) and CL93 (no work anywhere) are dead",
+   "the reverse lie: BT1 itself was stamped \"landed\" by resume at launch, because its new branch's tip is the trunk's own prompt commit: a just-launched step would be closed as complete; the trunk check must need work of the step's own",
+   "GT1 and LW1 carry an integrated commit that is not on origin/main (a clone whose main had diverged wrote it) while their branch tips are on it: the trunk is read from origin, and any of the ways (integrated commit, landed stamp, branch tip, a merge naming the branch) counts",
+   "the post gate refuses \"complete\" without done's proof: the kit's word is a distinct status, \"complete: landed at <commit>\", allowed only when the post carries that landed commit; a hand-typed one without it stays refused",
+   "the queue counts \"running\" from the status text alone (step_facts: \"progress\" in status): it must read the session's life (heartbeat, claude agents, list_sessions record)",
+   "\"unknown\" life (a web session with no fresh list_sessions record) is not death: a step quiet less than 2 h stays in progress and counted running (a relaunch would double a live part); past 2 h with no sign it is stalled"
+  ],
+  "goal": "\"The board needs to reflect the current state of work [...] The board should not be slowing down the work, the board should not be limiting the work, the board should not be lying either.\" / \"The goal isn't to lock the orchestrator up.\"",
+  "real": "the live board (Artifact Ek79P6H3WTPJjJVYPe9rsf, read into the local copy) against origin/main of this repo",
+  "rules": [
+   "AGENTS.md: run the tests before committing (scripts/run_all_tests.py; --all before a push or merge), confirm 0 failed",
+   "AGENTS.md: never overwrite a non-empty _dashboard with empty or placeholder rows (this step writes posts only, never the cards)",
+   "AGENTS.md: read docs/DESIGN-PRINCIPLES.md before any UI change (none here: no page change, only the status text the page already shows)",
+   "resume (CL59): a part pushes only its own post: the status writes run in the orchestrator's commands (resume --role orchestrator, queue, launch), never from a part"
+  ],
+  "updated_at": "2026-12-05T03:12:20Z"
+ },
+ "intent_first_call": "2026-12-05T03:12:20Z",
  "kept_on_train": "follows IA1: its steps still read running",
  "kind": "bug",
  "landed": "1c2bc86515e91d16c105cf963040d646d099d4d8",
@@ -35,11 +122,45 @@
  "repo": "anlonlt/board",
  "runner": "claude-web",
  "session_id": "session_01AE1HGiGRzYfEuhz9jXByzu",
+ "start_commit": "1c2bc86515e91d16c105cf963040d646d099d4d8",
+ "started_at": "2026-12-05T03:09:53Z",
  "status": "in progress",
+ "subtasks": [
+  {
+   "n": 1,
+   "status": "doing",
+   "title": "status follows the trunk: on it -> complete: landed"
+  },
+  {
+   "n": 2,
+   "status": "doing",
+   "title": "status follows the session: dead -> stalled, alive -> in progress"
+  },
+  {
+   "n": 3,
+   "status": "doing",
+   "title": "queue counts running only for a live session"
+  },
+  {
+   "n": 4,
+   "status": "doing",
+   "title": "gate allows the kit's landed-complete, refuses a forged one"
+  },
+  {
+   "n": 5,
+   "status": "doing",
+   "title": "tests per case + break"
+  },
+  {
+   "n": 6,
+   "status": "doing",
+   "title": "real board run and post"
+  }
+ ],
  "task": "The owner, 2026-12-05 (chat): \"the in-progress thing is completely unacceptable. The board needs to reflect the current state of work, otherwise what does the board serve? The goal isn't to lock the orchestrator up. The goal is to make sure the orchestrator makes sure that the board reflects what is actually happening. The board should not be slowing down the work, the board should not be limiting the work, the board should not be lying either.\"\n\n## What was wrong (2026-12-05)\n17 steps whose work IA1 put on main still read \"in progress\"; the queue counted them as running and refused EM3 and IA2; closing them needed each part's `done` fields, so the board blocked the work it should only show.\n\n## Done means\nA post's status follows the facts, written by the kit as they happen, never waiting on a ceremony: work on the trunk (any way: land, squash into another step, hand merge) -> complete and landed with that commit; a session ended or dead with its work not on the trunk -> stalled, with its branch; a running session -> in progress. Resume, the queue and the cards read that state; the queue never counts a step as running unless its session is alive. Check: on the real board, after this lands, `kit.py integrated` of every in-progress post shows none already on the trunk, and the queue lists no dead session as running. Tests per case, each proved to fail under a break. No new gate on the orchestrator.\n",
  "title": "The board never lies: a post's status follows the facts (on the trunk, session dead, running), written by the kit",
  "train": "integrate",
- "updated_at": "2026-12-05T03:09:27Z",
+ "updated_at": "2026-12-05T03:16:27Z",
  "work_branch": "main",
  "working_by": "owner"
 }
