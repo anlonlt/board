@@ -2,14 +2,31 @@
  "after": [
   "MAP2"
  ],
- "body": "The French repo's game: M2's fixed brief wrote JEU-CARTE.md blind (it found the dropped `feuilles` field, 4 gestures with no screen, the measurement traps). Measure it the way MAP2 measured board: on the owner's own requests about the game.\n\n1. A key written before any run from the owner's jeu frustrations (`.story/` issues, lessons, handovers, the audits): his original requests, each check one fact a plan must show (command, file or behaviour), in `scripts/map_ab_jeu_key.json` (board repo; no French content copied into this public repo: paths and facts only).\n2. The harness runs on a copy of the French repo (attach `anlonlt/french`; trial folders hold no key and no carte but the arm's).\n3. Blind A/B, Haiku, 3 runs per pair, canary first: the surveyed JEU-CARTE.md vs no map vs the owner's real `docs/JEU-CARTE.md` vs an oracle.\n4. The result on this post; a run's French copy never committed anywhere.\n",
+ "body": "Blocked before any work: every piece needs the anlonlt/french repo; a web part may not attach it and no copy is on the board. Asked in q-map4-needs-the-french-repo-which-this-we (default: run MAP4 where the repo is attached). Nothing changed.",
  "branch": "map4",
  "column": "info",
  "created_at": "2026-12-02T01:55:56Z",
  "differs": "MAP2: MAP2 measured the carte on board's own requests; MAP4 measures the same A/B on another project, the French game, with a key written from the owner's own game frustrations before any run, so the carte's gain is shown off its home repo.",
+ "first_resume": {
+  "alarms": [],
+  "at": "2026-12-05T05:11:10Z",
+  "bytes": 15196
+ },
  "from": "orchestrator",
- "held": null,
- "held_prev_status": null,
+ "heartbeat": "2026-12-05T05:11:55Z",
+ "held": {
+  "at": "2026-12-05T05:12:42Z",
+  "by": "session_01AE1HGgUh8Sv1kgtfVmCydq",
+  "why": "Superseded by MAP6 (2026-12-04). Closed, never to relaunch; the drop of a started step is refused by the kit."
+ },
+ "held_prev_status": "in progress",
+ "integrated": {
+  "at": "2026-12-05T05:12:41Z",
+  "by": "orchestrator 9",
+  "commit": "",
+  "state": "superseded",
+  "why": "replaced by MAP6 (the map in domain modules), 2026-12-04; relaunched by mistake 05:10 by orchestrator 9, stopped"
+ },
  "launched_at": "2026-12-05T05:10:13Z",
  "not_after": {
   "steps": [
@@ -28,7 +45,9 @@
  "result": "Dropped: replaced by MAP6 (the map in domain modules), 2026-12-04.",
  "runner": "claude-web",
  "session_id": "session_01AE1HGgqW2zXAZWwEASAxiM",
- "status": "in progress",
+ "start_commit": "a2f9ff54bb24594331236183a37d68c61a5f9715",
+ "started_at": "2026-12-05T05:11:55Z",
+ "status": "held: Superseded by MAP6 (2026-12-04). Closed, never to relaunch; the drop of a started step is refused by the kit.",
  "subtasks": [
   {
    "files": [
@@ -65,7 +84,7 @@
  "task": "The French repo's game: M2's fixed brief wrote JEU-CARTE.md blind (it found the dropped `feuilles` field, 4 gestures with no screen, the measurement traps). Measure it the way MAP2 measured board: on the owner's own requests about the game.\n\n1. A key written before any run from the owner's jeu frustrations (`.story/` issues, lessons, handovers, the audits): his original requests, each check one fact a plan must show (command, file or behaviour), in `scripts/map_ab_jeu_key.json` (board repo; no French content copied into this public repo: paths and facts only).\n2. The harness runs on a copy of the French repo (attach `anlonlt/french`; trial folders hold no key and no carte but the arm's).\n3. Blind A/B, Haiku, 3 runs per pair, canary first: the surveyed JEU-CARTE.md vs no map vs the owner's real `docs/JEU-CARTE.md` vs an oracle.\n4. The result on this post; a run's French copy never committed anywhere.\n",
  "title": "The French game's surveyed carte, measured on the owner's own requests",
  "train": "map",
- "updated_at": "2026-12-05T05:10:29Z",
+ "updated_at": "2026-12-05T05:12:41Z",
  "work_branch": "map2",
  "working_by": "owner"
 }

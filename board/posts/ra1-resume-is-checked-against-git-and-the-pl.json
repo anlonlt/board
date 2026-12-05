@@ -1,6 +1,8 @@
 {
  "artifacts": [
   ".board/map/modules/orchestrator.json",
+  ".board/map/modules/part-lifecycle.json",
+  ".board/memory/redo/ra1-resume-is-checked-against-git-and-the-pl.jsonl",
   "scripts/kit.py",
   "scripts/run_all_tests.py",
   "tests/test_cl16_board_in_git.py",
@@ -10,11 +12,11 @@
   "false landed stamps on open steps of the live board before the next resume: 12 of 15 stamped open steps (this one, BD2, BT1, GT1, GT2, LG3, LW1, MS1, QU1, RM1, SW2, SW3; LW1's is not on main at all); after one resume: 0 (resume --check on the live copy)",
   "open steps whose own work is on main, shown \"its work is on the trunk\" instead of quiet or stalled: 14 of 14 on the live copy (asked chat 2026-12-04)",
   "lines of resume false against git on the live board after a resume: 0 (test_I7_goal on the live copy)",
-  "resume --check runtime on the live board: 2 s",
+  "resume --check runtime on the live board: 2 s per run over the 204 posts of the live copy",
   "red-on-main lines dated with their age and the trunk commits since: 4 of 4",
-  "a red confirmed on a shallow clone that cannot fetch its history: 0 (it was how test_ia1_integrated became a false red; test_stress_I8)"
+  "reds confirmed on a shallow clone that cannot fetch its history: 0 of 1 run (it was how test_ia1_integrated became a false red; test_stress_I8)"
  ],
- "body": "Resume now checks itself against git. A step counts as landed only when commits of its own (made after its launch, naming it) are on main; the false \"landed\" marks resume used to write at launch are taken off, a step whose work landed while its post is still open says so instead of \"stalled\", and each red-on-main line says how old it is. A new check mode lists every line of resume that git contradicts and fails when there is one.\n\n### What was wrong (measured on the live board, 2026-12-05)\n- Resume stamped a step \"landed\" as soon as its branch tip was on main. A freshly launched step's branch is main itself, so resume stamped it at its first read: this step was stamped at 03:40 with the orchestrator's prompt commit. 8 open steps got their stamp that way.\n- A stamp was never rechecked, so a false one stayed. IA1's integration then reused BD2's and GT1's false stamps as their \"integrated\" commit.\n- A true landing changed nothing in the train view: a landed step still \"in progress\" showed as quiet or stalled, with relaunch lines.\n- Red-on-main lines carried no date, so a stale one looked like a fresh one.\n\n### What changed\n- A step's own commits: on its branch's first-parent line, no merges, made after its launch, naming its part or post id, and not a `prompt(...)` commit. Only these make it landed (`step_own_commits`). On a shared branch (GT2 on orch6) its newest own commit landing is enough: the tip never lands whole there.\n- A stamp is checked once per read: not on main, or holding no own commit, it is undone (`landed_undone` keeps what it said) and the step is checked against git again in the same read; a stamp that is the commit its review read stays.\n- An open step whose own work is on main (or whose IA1 squash record names it) shows \"its work is on the trunk (at X): complete it or continue it\", with no quiet, stalled or relaunch lines; an IA1 record git cannot prove says so on its line.\n- Each red line: \"filed N h ago, M trunk commit(s) since, not rechecked: `kit.py step drop <post>` reruns it and closes it if green\".\n- `kit.py resume --check`: read-only, prints each false line, exits 1 when there is one.\n\n- A red on main is confirmed only with the whole history: on a shallow clone the main check fetches it first (`--unshallow`); still shallow, it confirms nothing and the failure stays the run's (orchestrator 8: test_ia1_integrated failed on a web session's cut history and passed on a full clone).\n\n### Tried and kept out\n- RM1 closes a red step only on a pass noted on main's current tip (its stress test forbids a pass on an older commit); a history-based close was tried and reverted to keep RM1's design.",
+ "body": "Resume now checks itself against git. A step counts as landed only when commits of its own (made after its launch, naming it) are on main; the false \"landed\" marks resume used to write at launch are taken off, a step whose work landed while its post is still open says so instead of \"stalled\", and each red-on-main line says how old it is. A new check mode lists every line of resume that git contradicts and fails when there is one.\n\n### What was wrong (measured on the live board, 2026-12-05)\n- Resume stamped a step \"landed\" as soon as its branch tip was on main. A freshly launched step's branch is main itself, so resume stamped it at its first read: this step was stamped at 03:40 with the orchestrator's prompt commit. 8 open steps got their stamp that way.\n- A stamp was never rechecked, so a false one stayed. IA1's integration then reused BD2's and GT1's false stamps as their \"integrated\" commit.\n- A true landing changed nothing in the train view: a landed step still \"in progress\" showed as quiet or stalled, with relaunch lines.\n- Red-on-main lines carried no date, so a stale one looked like a fresh one.\n\n### What changed\n- A step's own commits: on its branch's first-parent line, no merges, made after its launch, naming its part or post id, and not a `prompt(...)` commit. Only these make it landed (`step_own_commits`). On a shared branch (GT2 on orch6) its newest own commit landing is enough: the tip never lands whole there.\n- A stamp is checked once per read: not on main, or holding no own commit, it is undone (`landed_undone` keeps what it said) and the step is checked against git again in the same read; a stamp that is the commit its review read stays.\n- An open step whose own work is on main (or whose IA1 squash record names it) shows \"its work is on the trunk (at X): complete it or continue it\", with no quiet, stalled or relaunch lines; an IA1 record git cannot prove says so on its line.\n- Each red line: \"filed N h ago, M trunk commit(s) since, not rechecked: `kit.py step drop <post>` reruns it and closes it if green\".\n- `kit.py resume --check`: read-only, prints each false line, exits 1 when there is one.\n\n- A red on main is confirmed only with the whole history: on a shallow clone the main check fetches it first (`--unshallow`); still shallow, it confirms nothing and the failure stays the run's (orchestrator 8: test_ia1_integrated failed on a web session's cut history and passed on a full clone).\n\n- BT1 (landed meanwhile) makes a post's status follow git; its trunk facts now read the same own-commit check, so it never re-stamps what RA1 undoes (BD2's IA1 record named the prompt commit).\n\n- `done` from the orchestrator's checkout: once a step's branch is merged there, its first code commit was read on the orchestrator's trunk (other steps' commits since the launch) and RA1's intent (03:42:49, first code commit 03:45:20 on its branch) was refused as late; it is now read on the step's own branch.\n\n### Tried and kept out\n- RM1 closes a red step only on a pass noted on main's current tip (its stress test forbids a pass on an older commit); a history-based close was tried and reverted to keep RM1's design.",
  "branch": "ra1",
  "breaks": "revert",
  "check": "python3 -I -m pytest -v -p no:cacheprovider tests/test_ra1_resume_accuracy.py",
@@ -34,7 +36,7 @@
  },
  "from": "orchestrator",
  "goal_test": {
-  "at": "2026-12-05T04:46:42Z",
+  "at": "2026-12-05T05:12:31Z",
   "cases": {
    "I7": {
     "fixtures": [],
@@ -55,7 +57,7 @@
     "why": "its tests read no real data, only nothing at all: a goal test runs on the live board, this repo's own files, Harmonize or the French repo, never only a fixture the step built"
    }
   },
-  "commit": "13f0cdb46",
+  "commit": "ae3d41956",
   "pass": true
  },
  "handoff": "The orchestrator: run `kit.py resume --role orchestrator` once on the live board: its land section undoes the 12 false stamps (one line each) and stamps the true ones; `kit.py resume --check` should then print \"every open step agrees with git\". The 14 open steps flagged \"its work is on the trunk\" need `kit.py step complete <post>` or a decision to continue. IA1 marked LW1 and GT1 on the trunk with commits that are not theirs (LW1's is not on main): their lines now say so. The real-project run on anlonlt/harmonize is yours (this touches resume). Found on the way: the save hook committed this step's work as `checkpoint(ls4-...)` (commit 70ae5b99f), naming another step: a commit named for the wrong step is not counted as that step's own by the new rule, so the save hook's post choice is worth a step of its own.",
@@ -121,6 +123,13 @@
     "not_covered": null,
     "outside": false,
     "text": "a red is confirmed on main only on a clone with its whole history: a shallow clone fetches it first, and one that stays shallow confirms nothing (orchestrator 8, comment orch8-resume-accuracy-0345)"
+   },
+   {
+    "id": "I9",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "done run from a checkout that already merged the step's branch reads the step's first code commit on that branch, never the trunk's own commits since the launch (orchestrator 9's refusal of RA1, 2026-12-05)"
    }
   ],
   "found": [
@@ -137,7 +146,7 @@
    "AGENTS.md: never overwrite a non-empty _dashboard with empty or placeholder rows",
    "AGENTS.md: read docs/DESIGN-PRINCIPLES.md before a UI change (this step changes no UI: resume text only)"
   ],
-  "updated_at": "2026-12-05T03:59:34Z"
+  "updated_at": "2026-12-05T05:12:00Z"
  },
  "intent_first_call": "2026-12-05T03:42:49Z",
  "kind": "bug",
@@ -149,6 +158,11 @@
   "why": "no commit of the step's own on the trunk (RA1)"
  },
  "launched_at": "2026-12-05T03:39:29Z",
+ "loop": {
+  "decided_at": "2026-12-05T05:13:58Z",
+  "decision": "fix-kit",
+  "note": "Intent written 03:42 after first code commit 02:37: no part can cure a past breach, so done refuses forever. IG1 (hook: no code before intent) also settles past breaches: logged once with cause, not refused again. RA1 waits on IG1."
+ },
  "not_checked": [
   "the platform side of \"stalled\": whether a web session is really dead still comes from list_sessions (CL64); this step only stops a landed step from being called stalled",
   "red suites are dated, not rerun by resume: RM1's design closes one only on a pass noted on main's tip; `kit.py step drop <post>` reruns one and closes it if green",
@@ -161,12 +175,12 @@
  "part": "RA1",
  "planned_by": "orchestrator",
  "proof": {
-  "at": "2026-12-05T04:43:03Z",
+  "at": "2026-12-05T05:12:32Z",
   "branch": "ra1",
-  "commit": "48e73d93b",
-  "key": "301f53fb81aac2c9",
+  "commit": "ae3d41956",
+  "key": "e5f38f538550cb1c",
   "needs_real": true,
-  "sha": "48e73d93b18cb4da390505ecc532e56d58d8f57f"
+  "sha": "ae3d419563774132141b5a7bf6755b9df4ffdc3d"
  },
  "repo": "anlonlt/board",
  "runner": "claude-web",
@@ -207,7 +221,7 @@
  "task": "1. At every resume (and after each step complete/drop), compare each open step with git: its work already in origin/main -> closed by itself (or flagged), never 'stalled'. 2. Each 'red on main' entry is re-run cheaply or dated: a suite green on main closes its red step. 3. A test on the live board copy fails when resume lists a landed step as open. Owner, 2026-12-04: 'Is there any accountability check for commands like resume, to make sure it's showing the proper stuff?'",
  "title": "Resume is checked against git and the platform: what it says is true or it fails",
  "train": "lean-start",
- "updated_at": "2026-12-05T04:46:43Z",
+ "updated_at": "2026-12-05T05:12:32Z",
  "verdict": "Yes: resume's step lines are now checked against git, false landed marks are undone, landed steps are flagged instead of stalled, and a check fails whenever resume shows a landed step as open.",
  "work_branch": "main",
  "working_by": "owner"
