@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T05:11:49Z",
+ "created_at": "2026-12-05T05:13:20Z",
  "rows": [
   {
    "also": [],
@@ -118,7 +118,11 @@
     "RED-RESUME-ATTACHED-BOAR-2",
     "RED-LR1-LEAN-RESUME-3",
     "q-resume-s-size-bar-keep-20-000-or-use-the",
-    "FB1"
+    "FB1",
+    "RED-LG2-LOOP-BOARD-URL-2",
+    "RED-INSTALL-PRESENT-RUNT-3",
+    "RED-IA1-INTEGRATED-3",
+    "RED-DY1-GROWING-DATA"
    ],
    "parent": "",
    "part": "P-green-main",
@@ -144,22 +148,6 @@
    "parent": "",
    "part": "P-lean-start",
    "post": "q-ls4-how-should-a-stage-be-enforced-so-no",
-   "prompt": "",
-   "session": "",
-   "state": "you",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [
-    "MAP1",
-    "MAP2",
-    "MAP6",
-    "q-map4-needs-the-french-repo-which-this-we"
-   ],
-   "parent": "",
-   "part": "P-map",
-   "post": "q-map4-needs-the-french-repo-which-this-we",
    "prompt": "",
    "session": "",
    "state": "you",
@@ -429,6 +417,23 @@
   {
    "also": [],
    "children": [
+    "MAP1",
+    "MAP2",
+    "MAP6",
+    "q-map4-needs-the-french-repo-which-this-we",
+    "RD-relaunch-the-part"
+   ],
+   "parent": "",
+   "part": "P-map",
+   "post": "q-map4-needs-the-french-repo-which-this-we",
+   "prompt": "",
+   "session": "",
+   "state": "you",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [
     "MS1"
    ],
    "parent": "",
@@ -510,7 +515,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D0",
-   "post": "demo-done-4",
+   "post": "demo-done",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -518,10 +523,12 @@
   },
   {
    "also": [],
-   "children": [],
+   "children": [
+    "R2"
+   ],
    "parent": "P-release",
    "part": "R1",
-   "post": "demo-done-3",
+   "post": "demo-info-1",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -565,7 +572,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D2",
-   "post": "demo-todo-3",
+   "post": "demo-info-2",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -587,7 +594,7 @@
    "children": [],
    "parent": "R1",
    "part": "R2",
-   "post": "demo-q-2",
+   "post": "demo-todo-2",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -622,7 +629,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D1",
-   "post": "demo-question",
+   "post": "demo-todo",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -1275,6 +1282,30 @@
   },
   {
    "also": [],
+   "children": [
+    "R2"
+   ],
+   "parent": "P-release",
+   "part": "R1",
+   "post": "demo-info-1",
+   "prompt": "",
+   "session": "",
+   "state": "done",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "R1",
+   "part": "R2",
+   "post": "demo-todo-2",
+   "prompt": "",
+   "session": "",
+   "state": "done",
+   "store": []
+  },
+  {
+   "also": [],
    "children": [],
    "parent": "P-runners",
    "part": "R3",
@@ -1724,10 +1755,10 @@
    "children": [],
    "parent": "P-runners",
    "part": "R9",
-   "post": "r9-a-new-step-is-compared-with-every-open-a",
+   "post": "r9-a-test-run-too-long-for-this-computer-ru",
    "prompt": "",
-   "session": "session_01AE1HGhUUGFxWxDSfXyD6S6",
-   "state": "running",
+   "session": "",
+   "state": "idle",
    "store": []
   },
   {
@@ -1914,7 +1945,8 @@
    "also": [],
    "children": [
     "MAP2V",
-    "MAP5"
+    "MAP5",
+    "MAP4"
    ],
    "parent": "P-map",
    "part": "MAP2",
@@ -2070,6 +2102,17 @@
   {
    "also": [],
    "children": [],
+   "parent": "P-map",
+   "part": "RD-relaunch-the-part",
+   "post": "rd-relaunch-redo-twice-the-kit-relaunch-the-part-s-s",
+   "prompt": "",
+   "session": "",
+   "state": "held",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
    "parent": "P-canary",
    "part": "CN1",
    "post": "cn1-every-batch-starts-with-a-canary-and-sto",
@@ -2120,6 +2163,17 @@
    "prompt": "",
    "session": "",
    "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "MAP2",
+   "part": "MAP4",
+   "post": "map4-the-french-game-s-surveyed-carte-measure",
+   "prompt": "",
+   "session": "",
+   "state": "held",
    "store": []
   },
   {
@@ -2763,6 +2817,50 @@
   {
    "also": [],
    "children": [],
+   "parent": "P-green-main",
+   "part": "RED-DY1-GROWING-DATA",
+   "post": "red-dy1-grow-red-on-main-tests-test-dy1-growing-data",
+   "prompt": "",
+   "session": "",
+   "state": "held",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-INSTALL-PRESENT-RUNT-3",
+   "post": "red-install-red-on-main-tests-test-install-present-r-3",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-LG2-LOOP-BOARD-URL-2",
+   "post": "red-lg2-loop-red-on-main-tests-test-lg2-loop-board-ur-2",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-IA1-INTEGRATED-3",
+   "post": "red-ia1-inte-red-on-main-tests-test-ia1-integrated-py-3",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
    "parent": "P-map",
    "part": "q-map4-needs-the-french-repo-which-this-we",
    "post": "q-map4-needs-the-french-repo-which-this-we",
@@ -2770,8 +2868,32 @@
    "session": "",
    "state": "you",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [
+    "RM2"
+   ],
+   "parent": "",
+   "part": "P-true-reds",
+   "post": "rm2-a-red-on-main-is-filed-only-when-main-re",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-true-reds",
+   "part": "RM2",
+   "post": "rm2-a-red-on-main-is-filed-only-when-main-re",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-05T05:11:49Z"
+ "updated_at": "2026-12-05T05:13:20Z"
 }
