@@ -12253,6 +12253,8 @@ def integration_state(p, ref="HEAD", root=None):
         return {"state": st if why else "left out", "commit": str(it.get("commit") or ""),
                 "why": why or "marked %s with no reason" % st}
     c = str(it.get("commit") or p.get("landed") or "").strip()
+    if not it.get("commit") and c and root == ROOT and landed_stamp_true("", p) is False:
+        c = ""                                         # RA1: a false landed stamp (CL66's: the hand-over commit)
     br = str(p.get("branch") or "").strip()
     if not it.get("commit") and br:                    # landed once, newer work on its branch since: not integrated
         tip = _git_run("rev-parse", "-q", "--verify", "refs/remotes/origin/%s^{commit}" % br, cwd=root).stdout.strip()
