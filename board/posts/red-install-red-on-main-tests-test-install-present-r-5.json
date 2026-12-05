@@ -1,6 +1,24 @@
 {
- "body": "Goal: `tests/test_install_present_runtimes.py` fails on main at 52e287692, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
+ "artifacts": [
+  ".board/map/modules/install-config.json",
+  "install.py",
+  "tests/test_install_present_runtimes.py"
+ ],
+ "bars": [
+  "11 of 11 tests pass in the suite, alone (was 2 failed of 4)",
+  "10 of 10 install suites touched pass, 0 failed (the runner with --keep-going on install, cl37, unified, cl39)",
+  "6 of 11 tests fail with the install change undone (the breaks)"
+ ],
+ "body": "The install suite is green on main again. It went red when the intent gate hook landed and the test was only half updated; I finished that update, and fixed a real gap it hid: a project updated from a web session's shallow kit copy did not get four newer kit hooks in its Claude Code folder.\n\n### Which commit turned it red\n- 9c2a3643c (IG1 checkpoint, added kit/hooks/kit_intent_gate.py): its parent passes 4 of 4, it fails 2 of 4 (each run in a worktree).\n- 599c9076a then added the hook to both file lists but left the settings line count at 23 (it is 24: one PreToolUse line) and left the hook out of the stale test's wired-hooks list. The code was right there; the test was wrong.\n\n### The gap the full-history run hid\nIn a shallow clone (every web session), the stale test failed differently: four hooks (board guard, board up, brief guard, queue stop) were missing. Install decides a hook is new when it was not at the baseline commit 911718f, and a shallow clone does not have that commit. install.py now records the baseline's hook list and uses it when the target's own kit commit is readable but the baseline is not. When neither is readable, CL37's date rule still decides (its test passes unchanged).\n\n### Tests added (tests/test_install_present_runtimes.py, class Cases)\nI1/stress I1: full history gives the hooks after the baseline; the recorded list equals the baseline's real tree. I2/stress I2: same answer with the baseline missing, and a real install from a depth-5 clone puts the new hooks in a hand-made .claude/hooks/kit/. I3: a hook in the manifest is still kept out. I4: a hook already at the baseline is never added. I5: this repo's own kit and history agree shallow or full.",
  "branch": "red-install-present-runt",
+ "breaks": "revert",
+ "check": "python3 -m pytest -v tests/test_install_present_runtimes.py",
+ "checkpoint": {
+  "at": "2026-12-05T07:18:11Z",
+  "branch": "red-install-present-runt",
+  "pushed": true,
+  "sha": "990160825"
+ },
  "column": "info",
  "created_at": "2026-12-05T06:14:09Z",
  "damage": "tests/test_install_present_runtimes.py is red on main (found by a test run, CL85)",
@@ -11,11 +29,70 @@
   "bytes": 20537
  },
  "from": "orchestrator",
+ "handoff": "Nothing waits on this. A new kit hook must be counted in tests/test_install_present_runtimes.py (its settings line count and wired-hooks list); the map's install-config trap says so.",
+ "heartbeat": "2026-12-05T07:18:11Z",
  "held": null,
  "held_prev_status": null,
+ "intent": {
+  "at": "2026-12-05T07:16:43Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a full-history clone: a present .claude runtime under cli agy gets every kit hook added since the baseline, wired once each, the intent gate included (the two failing tests)"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a shallow kit clone without the baseline commit: install still adds the hooks the kit added since the baseline to the present runtime"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": true,
+    "text": "a hook the project removed (in the manifest) is never put back, whatever the clone depth"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a hook that was already at the baseline (kit_pre_compact.py) is never added to a runtime that lacks it"
+   },
+   {
+    "goal": true,
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "on this repo's own kit (its real kit/hooks and its real git history, full or shallow), the hooks install treats as new since the baseline are exactly those not at 911718f, and the red suite passes alone Tests: test_I1_..., test_stress_I1_..., test_I2_..., test_stress_I2_..., test_I3_..., test_I4_..., test_I5_... in tests/test_install_present_runtimes.py"
+   }
+  ],
+  "found": [
+   "9c2a3643c (IG1's checkpoint adding kit_intent_gate.py) turned the suite red; 599c9076a updated the two file lists but not the settings-line count (23, now 24) nor the wired-hooks list of the stale test: the test is what is wrong there, the gate's one PreToolUse line is right",
+   "in a shallow kit clone (every web session) the stale test fails for another reason: HOOKS_BASELINE (911718f) is not in the clone, so new_since_install cannot tell that kit_board_guard, kit_board_up, kit_brief_guard, kit_queue_stop are new to a present .claude runtime, and install leaves them out: the code is what is wrong there"
+  ],
+  "goal": "\"Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.\"",
+  "real": "this repo's kit and history (test_I5); Harmonize's dry run: install's real-project dry run on Harmonize is the orchestrator's real-project dry run on Harmonize is the orchestrator's (CL38: a web part never attaches a repo)",
+  "rules": [
+   "AGENTS.md: run only the suites the change affects, with --keep-going, never a full run; confirm 0 failed",
+   "AGENTS.md: never overwrite a non-empty _dashboard (not touched here)"
+  ],
+  "updated_at": "2026-12-05T07:16:50Z"
+ },
+ "intent_first_call": "2026-12-05T07:16:43Z",
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
  "kind": "bug",
  "launched_at": "2026-12-05T07:14:13Z",
+ "not_checked": [
+  "the real-project dry run on Harmonize: the orchestrator's (web part, CL38)",
+  "the 33 other suites that only name install.py; the change is limited to new_since_install, which only these 10 exercise"
+ ],
  "orchestrator": "session_01AE1HGgUh8Sv1kgtfVmCydq",
  "orchestrator_device": "web",
  "orchestrator_name": "session_01AE1HGgUh8Sv1kgtfVmCydq",
@@ -25,12 +102,15 @@
  "red_on_main": "tests/test_install_present_runtimes.py",
  "repo": "anlonlt/board",
  "runner": "claude-web",
- "session_id": "pending: create_session (board-red-install-present-runt)",
+ "session_id": "session_01AE1HGkQNnWSnih3UNHthjJ",
+ "start_commit": "49c17e51907f923e1b851de07828bafe336ab4ed",
+ "started_at": "2026-12-05T07:15:19Z",
  "status": "in progress",
  "task": "Goal: `tests/test_install_present_runtimes.py` fails on main at 52e287692, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_install_present_runtimes.py",
  "train": "green-main",
- "updated_at": "2026-12-05T07:15:16Z",
+ "updated_at": "2026-12-05T07:20:10Z",
+ "verdict": "Green again: IG1's new intent-gate hook was counted in only half the test, and install now adds newer hooks to a present Claude runtime from a shallow kit clone too.",
  "work_branch": "bg1",
  "working_by": "owner"
 }

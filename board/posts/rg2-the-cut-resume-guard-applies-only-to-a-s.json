@@ -85,9 +85,14 @@
   "updated_at": "2026-12-04T12:30:31Z"
  },
  "kind": "bug",
- "landed": "3882aef1fbe1ec7c26354666eda5a9f13245ccce",
- "landed_at": "2026-12-05T04:22:34Z",
+ "landed": "",
+ "landed_at": "",
  "landed_by": "kit: the work is on the trunk (integrated (ia1-integrate-every-unfinished-part-onto-mai))",
+ "landed_undone": {
+  "at": "2026-12-05T07:20:22Z",
+  "sha": "3882aef1fbe1ec7c26354666eda5a9f13245ccce",
+  "why": "no commit of the step's own on the trunk (RA1)"
+ },
  "launched_at": "2026-12-04T12:27:03Z",
  "loop": {
   "at": "2026-12-04T12:50:50Z",
@@ -137,7 +142,7 @@
  "task": "1. kit_brief_guard.py refuses a resume cut by head/tail/grep or a redirect for every role and every run; the owner, 2026-12-04: it was only for truncated resumes at the start of an orchestrator session or a hand-over, and it keeps getting in the way. Refuse only the session's first resume (no stamp yet) and resume --role orchestrator at a takeover; later resumes may be piped. Test both.",
  "title": "The cut-resume guard applies only to a session's first resume and hand-overs",
  "train": "lean-start",
- "updated_at": "2026-12-05T04:22:34Z",
+ "updated_at": "2026-12-05T07:20:22Z",
  "work_branch": "main",
  "working_by": "owner"
 }

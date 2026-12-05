@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T07:15:25Z",
+ "created_at": "2026-12-05T07:20:14Z",
  "rows": [
   {
    "also": [],
@@ -131,8 +131,8 @@
     "RED-CB1-CLAIM-BATCH-3",
     "RED-RA1-RESUME-ACCURACY-2",
     "RED-RED-EM2-LEDGER-CHECK-2",
-    "RED-CU1-ONE-PASS-2",
     "RED-EM2-LEDGER-CHECKS-6",
+    "RED-CU1-ONE-PASS-2",
     "RED-RED-EM2-LEDGER-CHECK",
     "RED-MAP6-MODULES",
     "RED-EM2-LEDGER-CHECKS-5",
@@ -2964,7 +2964,7 @@
    "part": "RED-INSTALL-PRESENT-RUNT-5",
    "post": "red-install-red-on-main-tests-test-install-present-r-5",
    "prompt": "",
-   "session": "pending: create_session (board-red-install-present-runt)",
+   "session": "session_01AE1HGkQNnWSnih3UNHthjJ",
    "state": "running",
    "store": []
   },
@@ -3135,5 +3135,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-05T07:15:25Z"
+ "updated_at": "2026-12-05T07:20:14Z"
 }
