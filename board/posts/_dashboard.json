@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T03:06:28Z",
+ "created_at": "2026-12-05T03:08:40Z",
  "rows": [
   {
    "at": 15,
@@ -398,7 +398,7 @@
    "name": "Integrate",
    "note": "Next: Close the posts of the steps IA1 put on main, so the queue stops counting them as running",
    "post": "ia2-close-the-posts-of-the-steps-ia1-put-on",
-   "state": "ready",
+   "state": "running",
    "steps": [
     "Integrate every unfinished part onto main, each finished against its post",
     "Close the posts of the steps IA1 put on main, so the queue stops counting them as running",
@@ -511,5 +511,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-05T03:06:28Z"
+ "updated_at": "2026-12-05T03:08:40Z"
 }

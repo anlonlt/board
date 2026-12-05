@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T03:06:28Z",
+ "created_at": "2026-12-05T03:08:40Z",
  "rows": [
   {
    "also": [],
@@ -399,7 +399,7 @@
    "post": "ia2-close-the-posts-of-the-steps-ia1-put-on",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "running",
    "store": []
   },
   {
@@ -2827,9 +2827,10 @@
    "parent": "P-integrate",
    "part": "BT1",
    "post": "bt1-the-board-never-lies-a-post-s-status-fol",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
+   "prompt": "docs/prompts/bt1-the-board-never-lies-a-post-s-status-fol.md",
+   "runner": "claude-web",
+   "session": "pending: create_session (board-bt1)",
+   "state": "running",
    "store": []
   },
   {
@@ -2845,5 +2846,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-05T03:06:28Z"
+ "updated_at": "2026-12-05T03:08:40Z"
 }
