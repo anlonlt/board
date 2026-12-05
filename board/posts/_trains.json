@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T05:28:45Z",
+ "created_at": "2026-12-05T05:30:59Z",
  "rows": [
   {
    "also": [],
@@ -121,6 +121,7 @@
     "FB1",
     "RED-IA1-INTEGRATED-4",
     "RED-INSTALL-PRESENT-RUNT-4",
+    "RED-BD1-NEWER-BY-UPDATED",
     "RED-CL54-PROMPT-FROM-POS-3"
    ],
    "parent": "",
@@ -414,7 +415,7 @@
    "post": "bt1-the-board-never-lies-a-post-s-status-fol",
    "prompt": "",
    "session": "",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2766,7 +2767,7 @@
    "post": "bt1-the-board-never-lies-a-post-s-status-fol",
    "prompt": "",
    "session": "session_01AE1HGiGRzYfEuhz9jXByzu",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2775,9 +2776,10 @@
    "parent": "P-lean-start",
    "part": "ST1",
    "post": "st1-test-the-three-stage-options-on-fresh-se",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
+   "prompt": "docs/prompts/st1-test-the-three-stage-options-on-fresh-se.md",
+   "runner": "claude-web",
+   "session": "pending: create_session (board-st1)",
+   "state": "running",
    "store": []
   },
   {
@@ -2863,11 +2865,22 @@
    "also": [],
    "children": [],
    "parent": "P-green-main",
+   "part": "RED-BD1-NEWER-BY-UPDATED",
+   "post": "red-bd1-newe-red-on-main-tests-test-bd1-newer-by-upda",
+   "prompt": "",
+   "session": "",
+   "state": "held",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
    "part": "RED-IA1-INTEGRATED-4",
    "post": "red-ia1-inte-red-on-main-tests-test-ia1-integrated-py-4",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   },
   {
@@ -2878,10 +2891,10 @@
    "post": "red-install-red-on-main-tests-test-install-present-r-4",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-05T05:28:45Z"
+ "updated_at": "2026-12-05T05:30:59Z"
 }
