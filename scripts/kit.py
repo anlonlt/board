@@ -15115,12 +15115,6 @@ def situation(posts, comments, session=None, platform=None):
     o = posts.get("_orchestrator") if isinstance(posts.get("_orchestrator"), dict) else {}
     if session and (named == session or (g and session in {a["session_id"] for a in g.orchestrator_addresses(o)})):
         return out + ["same"]                          # this session is named already, whatever runtime it was filed under
-    if g and hasattr(g, "address_key"):
-        # CL66: what this session takes over is its own runtime's address, never the other orchestrator's
-        key = g.address_key(pl, my_device())
-        mine = o.get(key) if isinstance(o.get(key), dict) else None
-        named = ("" if mine.get("released_at") else str(mine.get("session_id") or "")) if mine else \
-            (named if g.legacy_key(o) == key else "")
     if named and session and named == session:
         return out + ["same"]
     return out + (["takeover"] if named or not out else [])

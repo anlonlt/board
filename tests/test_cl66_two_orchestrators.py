@@ -264,8 +264,10 @@ class Command(Base):
         only_agy = {"title": "Ask", "session_id": "agy-conv-1",
                     "addr_agy_owners-laptop": {"session_id": "agy-conv-1", "platform": "agy"}}
         with as_session(WEB4):
-            self.assertEqual(k.situation({"_orchestrator": only_agy}, {}, session="session_web4"), ["first"],
-                             "the agy orchestrator's address is not the web's to take over")
+            self.assertEqual(k.situation({"_orchestrator": only_agy}, {}, session="session_web4"), ["first", "takeover"],
+                             "a board run elsewhere: the web's first session here (its address joins, the agy one stays)")
+            self.assertEqual(k.situation({"_orchestrator": o}, {}, session="agy-conv-1"), ["first", "same"],
+                             "a session listed under any address is the same one, not a takeover")
         for rel in ("kit/claude/orchestrator.template.md", "kit/orchestrator.template.md", "kit/claude-cli/orchestrator.template.md"):
             text = (ROOT / rel).read_text(encoding="utf-8")
             self.assertIn("kit.py address", text, rel)
