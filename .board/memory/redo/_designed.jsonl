@@ -39,3 +39,4 @@
 {"at": "2026-12-05T06:12:19Z", "cause": "its own: breach: same test rerun", "handed": true, "post": "bt1-the-board-never-lies-a-post-s-status-fol"}
 {"at": "2026-12-05T06:12:19Z", "cause": "its own: breach: suite rerun with nothing changed", "handed": true, "post": "bt1-the-board-never-lies-a-post-s-status-fol"}
 {"at": "2026-12-05T06:12:19Z", "cause": "its own: breach: test run killed at its timeout", "handed": true, "post": "bt1-the-board-never-lies-a-post-s-status-fol"}
+{"at": "2026-12-05T06:35:16Z", "cause": "its own: breach: launched a dropped step", "linked": true, "post": "bl1-every-breach-a-part-or-the-orchestrator"}
