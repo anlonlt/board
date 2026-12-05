@@ -1,0 +1,7 @@
+{
+ "author": "orchestrator",
+ "created_at": "2026-12-05T05:55:00Z",
+ "post_id": "bg1-the-orchestrator-never-blocks-land-done",
+ "session_id": "session_01AE1HGgUh8Sv1kgtfVmCydq",
+ "text": "The owner, 2026-12-05 (chat): \"what do you not understand about always being available to me? You background any task that takes too long like landing. Add that to the orchestrator rules (in resume or hook).\" A hook refuses a foreground done, land or test run from the orchestrator; resume says it."
+}
