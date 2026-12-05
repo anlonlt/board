@@ -1,6 +1,8 @@
 {
  "artifacts": [
   ".board/map/modules/orchestrator.json",
+  ".board/memory/ledger.md",
+  ".board/memory/routing.jsonl",
   "kit/hooks/kit_board_guard.py",
   "kit/hooks/kit_cards_reminder.py",
   "kit/hooks/kit_orchestrator_guard.py",
@@ -12,7 +14,7 @@
  ],
  "bars": [
   "tool calls for a web launch: 2 (the launch command, then create_session) in the test session, against 5 measured for LN1's own launch today (orchestrator transcript, 05:56:30 to 05:57:07, 2 of them refused)",
-  "board writes by the orchestrator at a launch: 0 (was 1 pinned update plus 1 cards rebuild reminder); the part's turn-1 write carries status, launched_at, branch and session",
+  "board writes by the orchestrator per launch: 0 vs 1 before (a pinned update), plus 0 vs 1 cards-rebuild agent call; the part's turn-1 write carries status, launched_at, branch and session",
   "queue and launch agree on 19 of 19 open, unheld steps of the live board's git copy (all running steps stopped in a throwaway copy); its 1 start-now step (RG1) is refused by neither gate",
   "a refused --differs wording launches nothing: 4 of 4 bad wordings refused with the accepted forms, post left planned"
  ],
@@ -139,7 +141,7 @@
  "task": "The owner, 2026-12-05 (chat): \"Why is it so complicated for you to launch a part?\" Orchestrator 9 needed about 7 calls per launch today, with refusals: the differs gate (refused twice for wording), queue order (--anyway), create_session as a separate tool, a second `launch --session-id`, then an Artifact read and a pinned write.\n1. One command launches a part: it writes the differs line from the post (or asks for it once in the same call), starts the session (or prints ONE create_session call whose result it records by itself on the next resume or hook), and sends the post to the board in the same step.\n2. Measured on the live board: a launch is at most 2 tool calls, with no refusal for a step the queue says start now.\n",
  "title": "Launching a part is one command, two tool calls at most",
  "train": "autonomy",
- "updated_at": "2026-12-05T06:49:20Z",
+ "updated_at": "2026-12-05T06:51:07Z",
  "verdict": "A web launch is now one command and the session start (2 tool calls, was 5 for this very step), and a step the queue says start now is never refused for its place.",
  "work_branch": "main",
  "working_by": "owner"
