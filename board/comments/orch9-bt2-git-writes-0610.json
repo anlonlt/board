@@ -1,0 +1,7 @@
+{
+ "author": "orchestrator",
+ "created_at": "2026-12-05T06:10:00Z",
+ "post_id": "bt2-bt1-s-gaps-held-steps-follow-the-facts-o",
+ "session_id": "session_01AE1HGgUh8Sv1kgtfVmCydq",
+ "text": "The owner, 2026-12-05 (chat): \"Why does any command need to check git? If the board reflects git at all times, there would never be problems with the commands giving outdated information.\" BT2's goal becomes: git writes the board. Every merge and push (land, end_session, a part's push) writes the status of the steps its commits carry, at that moment; commands (land, done, resume) read the board only and never re-derive from git. Then land's lie (orch9-land-lies-0605) cannot happen."
+}

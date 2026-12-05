@@ -2,21 +2,38 @@
  "after": [
   "RA1"
  ],
- "body": "BT1 is on main (origin/bt1 has 0 commits main lacks) but left three gaps, found on the live board 2026-12-05:\n1. A held post is never a candidate (_fact_candidate), so steps whose work is on main stayed held for days (CL8 at c5fefc19; R1, R2). A held step whose own work is on the trunk reads complete: landed.\n2. A branch tip on the trunk counts as landed even when the step has no commit of its own (RA1's ra1-found-false-landed-0345: 8 of 14 landed stamps false; GT1 and LW1 stamped at a CL16 commit). Only the step's own commits count; false stamps already written are undone. RA1 (branch ra1) has this fix: build on it once it lands, never redo it.\n3. BT1's piece 6, the run on the real board, was marked done without running: run it on the live board and post what changed, post by post, against git.\nOrchestrator 8's transcript review: comment orch8-bt1-transcript-0530 under BT1. Orchestrator 9's: orch9-bt1-held-gap-0520.\n",
+ "body": "Reading BT1, RA1 and the land/fact code before writing the intent",
+ "branch": "bt2",
  "column": "info",
  "created_at": "2026-12-05T05:21:44Z",
- "from": "orchestrator",
- "held": {
-  "at": "2026-12-05T05:46:59Z",
-  "by": "session_01AE1HGgUh8Sv1kgtfVmCydq",
-  "why": "Builds on RA1's landed-stamp fix: RA1 is complete and its land is running now; BT2 launches from main the moment it lands."
+ "differs": "BT1: BT1 made a post follow the facts but skipped held posts and counted a branch tip as landed; BT2 covers held steps, counts only the step's own commits (on RA1's fix, now on main) and runs the real-board check BT1 skipped.",
+ "first_resume": {
+  "alarms": [],
+  "at": "2026-12-05T06:03:22Z",
+  "bytes": 14890
  },
- "held_prev_status": "planned",
+ "from": "orchestrator",
+ "heartbeat": "2026-12-05T06:03:28Z",
+ "held": null,
+ "held_prev_status": null,
  "kind": "bug",
+ "launched_at": "2026-12-05T06:02:27Z",
+ "launched_out_of_order": {
+  "at": "2026-12-05T06:02:27Z",
+  "was": "BT2 waits: TS1 runs (shares the landing ground (module landing: a step on it runs alone))",
+  "why": "RA1 landed; the owner, 2026-12-05: false landed stamps today"
+ },
+ "orchestrator": "session_01AE1HGgUh8Sv1kgtfVmCydq",
+ "orchestrator_device": "web",
+ "orchestrator_name": "session_01AE1HGgUh8Sv1kgtfVmCydq",
  "part": "BT2",
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
- "status": "held: Builds on RA1's landed-stamp fix: RA1 is complete and its land is running now; BT2 launches from main the moment it land",
+ "runner": "claude-web",
+ "session_id": "session_01AE1HGkNvEkdgYjnFzeqMx6",
+ "start_commit": "52e287692a3d327b42a396391fd6e2dc2aa6ad2e",
+ "started_at": "2026-12-05T06:03:28Z",
+ "status": "in progress",
  "subtasks": [
   {
    "from": "task",
@@ -40,5 +57,7 @@
  "task": "BT1 is on main (origin/bt1 has 0 commits main lacks) but left three gaps, found on the live board 2026-12-05:\n1. A held post is never a candidate (_fact_candidate), so steps whose work is on main stayed held for days (CL8 at c5fefc19; R1, R2). A held step whose own work is on the trunk reads complete: landed.\n2. A branch tip on the trunk counts as landed even when the step has no commit of its own (RA1's ra1-found-false-landed-0345: 8 of 14 landed stamps false; GT1 and LW1 stamped at a CL16 commit). Only the step's own commits count; false stamps already written are undone. RA1 (branch ra1) has this fix: build on it once it lands, never redo it.\n3. BT1's piece 6, the run on the real board, was marked done without running: run it on the live board and post what changed, post by post, against git.\nOrchestrator 8's transcript review: comment orch8-bt1-transcript-0530 under BT1. Orchestrator 9's: orch9-bt1-held-gap-0520.\n",
  "title": "BT1's gaps: held steps follow the facts, only a step's own commits land it, and the real-board run is done",
  "train": "board-truth",
- "work_branch": "main"
+ "updated_at": "2026-12-05T06:03:28Z",
+ "work_branch": "main",
+ "working_by": "owner"
 }
