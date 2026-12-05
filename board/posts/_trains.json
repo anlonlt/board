@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T06:37:12Z",
+ "created_at": "2026-12-05T06:43:24Z",
  "rows": [
   {
    "also": [],
@@ -123,8 +123,11 @@
     "RED-IA1-INTEGRATED-4",
     "RED-CL54-PROMPT-FROM-POS-4",
     "RED-LG3-DONE-ITERATIONS-4",
-    "RED-DY1-GROWING-DATA-2",
     "RED-INSTALL-PRESENT-RUNT-5",
+    "RED-G2-GOAL-REVIEW",
+    "RED-MAP6-MODULES",
+    "RED-DY1-GROWING-DATA-3",
+    "RED-DY1-GROWING-DATA-2",
     "RED-LS4-PART-STAGES-2",
     "RED-INSTALL-PRESENT-RUNT-4"
    ],
@@ -413,7 +416,8 @@
     "EM6",
     "GT2",
     "IG1",
-    "BL1"
+    "BL1",
+    "BL2"
    ],
    "parent": "",
    "part": "P-enforced-memory",
@@ -2950,10 +2954,54 @@
    "post": "red-install-red-on-main-tests-test-install-present-r-5",
    "prompt": "",
    "session": "",
+   "state": "held",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-G2-GOAL-REVIEW",
+   "post": "red-g2-goal-red-on-main-tests-test-g2-goal-review-py",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-MAP6-MODULES",
+   "post": "red-map6-mod-red-on-main-tests-test-map6-modules-py",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-DY1-GROWING-DATA-3",
+   "post": "red-dy1-grow-red-on-main-tests-test-dy1-growing-data-3",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-enforced-memory",
+   "part": "BL2",
+   "post": "bl2-a-breaching-agent-is-stopped-at-once-and",
+   "prompt": "",
+   "session": "",
    "state": "idle",
    "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-05T06:37:12Z"
+ "updated_at": "2026-12-05T06:43:24Z"
 }
