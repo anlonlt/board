@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T05:10:13Z",
+ "created_at": "2026-12-05T05:10:20Z",
  "rows": [
   {
    "at": 16,
@@ -130,7 +130,8 @@
     "Red on main: tests/test_lr1_lean_resume.py",
     "Tests from partial fixes and suites over 10 minutes are deleted",
     "Resume's size bar: keep 20,000 or use the measured 30,000?",
-    "A bug goes to the step that caused it or the open bug step on its module, never a new part"
+    "A bug goes to the step that caused it or the open bug step on its module, never a new part",
+    "Red on main: tests/test_cl54_prompt_from_post.py"
    ],
    "train": "P-green-main"
   },
@@ -160,7 +161,7 @@
    "name": "Memory",
    "note": "Next: Install draws the first map",
    "post": "m2-install-draws-the-first-map",
-   "state": "running",
+   "state": "ready",
    "steps": [
     "A map of any project, generated from its code",
     "Map readers beyond code: Power BI, documents, any folder",
@@ -258,7 +259,7 @@
    "name": "Runners",
    "note": "Next: The kit suggests where a step runs, from the devices and platforms it remembers",
    "post": "r3-the-kit-suggests-where-a-step-runs-from",
-   "state": "running",
+   "state": "ready",
    "steps": [
     "On a computer, a part runs its own real-project check before Done",
     "Every rule that differs by platform says where it applies, checked by a test",
@@ -300,7 +301,7 @@
   {
    "at": 0,
    "key": "M",
-   "name": "Orchestrator state (orchestrator 8 -> 9, 2026-12-05 04:30 UTC)",
+   "name": "Orchestrator state (orchestrator 6 -> 7, 2026-12-04 13:44 UTC)",
    "note": "",
    "post": "P-orchestrator",
    "state": "idle",
@@ -419,7 +420,7 @@
    "name": "Map",
    "note": "Next: An agy runner double-checks MAP2: keys, tables, a rerun, what was not proved",
    "post": "map2v-an-agy-runner-double-checks-map2-keys-ta",
-   "state": "running",
+   "state": "ready",
    "steps": [
     "Run water through the map: kit.py map flow walks the links from any point and runs thei...",
     "Agents judge the map: a blind A/B test, map vs no map, picks the format",
@@ -505,5 +506,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-05T05:10:13Z"
+ "updated_at": "2026-12-05T05:10:20Z"
 }
