@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T06:26:55Z",
+ "created_at": "2026-12-05T06:31:04Z",
  "rows": [
   {
    "also": [],
@@ -541,7 +541,7 @@
    "post": "ts1-no-full-suite-ever-run-all-tests-refuses",
    "prompt": "",
    "session": "",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2908,7 +2908,7 @@
    "post": "ts1-no-full-suite-ever-run-all-tests-refuses",
    "prompt": "",
    "session": "session_01AE1HGhw5RTj55ZRwFRdTe4",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2979,5 +2979,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-05T06:26:55Z"
+ "updated_at": "2026-12-05T06:31:04Z"
 }
