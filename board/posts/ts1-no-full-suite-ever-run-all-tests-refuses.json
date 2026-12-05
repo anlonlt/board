@@ -53,7 +53,7 @@
  },
  "from": "orchestrator",
  "goal_test": {
-  "at": "2026-12-05T06:27:41Z",
+  "at": "2026-12-05T06:20:06Z",
   "cases": {
    "I6": {
     "fixtures": [],
@@ -87,7 +87,7 @@
     "tests_pass": true
    }
   },
-  "commit": "a34deb0b8",
+  "commit": "29669352a",
   "pass": true
  },
  "handoff": "The orchestrator: run the real-project check (the WASTE hook changed). Any step check that calls the test runner must now say --keep-going (no current post's check does). A step that wants a broad run names its suites; land's --since run works as before.",
@@ -165,6 +165,8 @@
  "intent_first_call": "2026-12-05T05:52:32Z",
  "kept_whole": "the runner, its tests and the texts naming it change as one rule; split, main goes red between them",
  "kind": "bug",
+ "landed": "fccdf29d6d5251072157bdd52a4395c4ae75001b",
+ "landed_at": "2026-12-05T06:28:43Z",
  "launched_at": "2026-12-05T05:49:54Z",
  "launched_out_of_order": {
   "at": "2026-12-05T05:49:54Z",
@@ -183,12 +185,12 @@
  "part": "TS1",
  "planned_by": "orchestrator",
  "proof": {
-  "at": "2026-12-05T06:27:42Z",
+  "at": "2026-12-05T06:20:06Z",
   "branch": "ts1",
-  "commit": "a34deb0b8",
-  "key": "82a7a0f11fbe09d1",
+  "commit": "29669352a",
+  "key": "29fd6e416c791095",
   "needs_real": true,
-  "sha": "a34deb0b86fa77a1b14c4583bdc3adb54f2f72ed"
+  "sha": "29669352a68c503c3e622ebd9f892850da5c77a5"
  },
  "repo": "anlonlt/board",
  "runner": "claude-web",
@@ -236,7 +238,7 @@
  "task": "The owner, 2026-12-05 (chat): \"running a full test suite is punishable by death. The suite command doesn't work if keep going is not added to it. Ever.\"\n\n1. scripts/run_all_tests.py refuses --all and --fresh (a full run), and refuses any run without --keep-going (--list stays a read); the refusal prints the command to use. land's own call (landing.py: --since --keep-going) keeps working.\n2. Every test that encodes the old behaviour (stop at the first failure, --all, resume a full run: tests/test_run_all_tests.py, test_cl85_red_on_main, test_rm1_red_confirmed, test_cn1_canary, ...) is rewritten to the new rule; none skipped.\n3. Every text that tells a session to run --all or a plain run (AGENTS.md step 1, kit/AGENTS*, guides, prompts, hooks, kit.py texts) says --keep-going and never --all; the WASTE hook counts a full run as a breach.\n4. The owner's rule goes into the ledger with this step's test as its check.\nRun only the suites you touch, with --keep-going. Never --all.\n",
  "title": "No full suite, ever: run_all_tests refuses --all and any run without --keep-going",
  "train": "tests-cheap",
- "updated_at": "2026-12-05T06:27:42Z",
+ "updated_at": "2026-12-05T06:28:43Z",
  "verdict": "Done: the test runner refuses every full run and any run without keep going, every test now runs past failures, the texts sessions read say so, and your rule is in the ledger with its test.",
  "work_branch": "main",
  "working_by": "owner"
