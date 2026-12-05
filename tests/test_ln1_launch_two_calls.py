@@ -260,6 +260,26 @@ class LiveBoard(TwoCalls):
         said = self.hook_records(kk, pid, "session_01LIVE")
         self.assertEqual(calls_named(said), [], said)
 
+    def test_stress_I6_the_live_board_as_it_runs_and_a_bad_differs_on_a_real_post(self):
+        """The live board as it is (its running steps kept): the queue and launch still agree on every open, unheld
+        step; and a real post launched with a wording the gate refuses is refused with nothing written."""
+        posts = live_posts()
+        self.assertTrue(posts, "the board's git copy (origin/board-mirror) is not fetched")
+        k = tl.load_kit("kit_ln1_live_as_is")
+        for r in k.queue_rank(posts):
+            if not r["held"] and not r["running"]:
+                self.assertEqual(k.order_problem(posts, r["id"]) is None, r["can_start"], r)
+        cfg = json.loads((ROOT / ".kit" / "config.json").read_text())
+        real = dict(posts["ln1-launching-a-part-is-one-command-two-tool"], part="CL99", train="cli", status="planned")
+        for f in ("session_id", "launched_at", "branch", "differs"):
+            real.pop(f, None)
+        kk, pid = self.web_repo(config=dict(cfg, board_url="http://127.0.0.1:8765"), post=real)
+        self.done_train(kk, pid)
+        r = kk.launch(pid, url=self.url, token=TOKEN, differs="it is different, trust me, very different indeed")
+        self.assertFalse(r["ok"], r)
+        self.assertEqual(self.local("posts/" + pid)["data"]["status"], "planned")
+        self.assertNotIn("differs", self.local("posts/" + pid)["data"])
+
 
 if __name__ == "__main__":
     unittest.main()
