@@ -133,8 +133,9 @@
   "updated_at": "2026-12-04T12:32:48Z"
  },
  "kind": "bug",
- "landed": "",
- "landed_at": "",
+ "landed": "c2af500de4bbba180d4fa58d83a6e4178828d6d9",
+ "landed_at": "2026-12-05T04:22:34Z",
+ "landed_by": "kit: the work is on the trunk (landed)",
  "landed_undone": {
   "at": "2026-12-05T04:15:13Z",
   "sha": "95d9d06fafb2312b08a649493e6979ef5f3ba34e",
@@ -174,7 +175,7 @@
   "queue helper report 2026-12-04"
  ],
  "started_at": "2026-12-04T12:30:49Z",
- "status": "in progress",
+ "status": "complete: landed at c2af500de",
  "subtasks": [
   {
    "n": 1,
@@ -195,7 +196,7 @@
  "task": "1. run_all_tests MainCheck reruns a failing suite once, in the part's env, beside other suites: a slow suite (cl16, ~85 s) flakes and files a red step. Confirm twice, alone, on a clean origin/main worktree before record_red. 2. An open red step whose suite passes on main closes itself (at resume or the next main check). 3. step drop's recheck says it is running the suite (up to 1800 s) instead of looking hung.",
  "title": "A red on main is confirmed on a clean main before it becomes a step, and closes itself when main is green",
  "train": "redo-log",
- "updated_at": "2026-12-05T04:15:13Z",
+ "updated_at": "2026-12-05T04:22:34Z",
  "verdict": "A red on main is now confirmed twice, alone, on a clean fresh main before it becomes a step, closes itself once main is green, and step drop says what it runs.",
  "work_branch": "main",
  "working_by": "owner"
