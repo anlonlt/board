@@ -174,6 +174,17 @@ class Facts(unittest.TestCase):
         self.assertTrue(posts["s1"]["status"].startswith("stalled"), posts["s1"]["status"])
         self.assertNotEqual(posts["s1"].get("landed"), other)
 
+    def test_stress_I1_a_held_step_whose_work_is_on_the_trunk_reads_complete(self):
+        tip = self.r.branch("step", "work")                            # CL8 on 2026-12-05, found by orchestrator 9
+        git(self.r.w, "merge", "-q", "--ff-only", "step")
+        self.r.push("main")
+        posts = {"s1": step(status="held: waits for X", checkpoint={"sha": tip}),
+                 "s2": step(part="S2", branch="s2", status="held: the owner decides")}
+        self.r.branch("s2", "unlanded")
+        self.follow(posts)
+        self.assertEqual(posts["s1"]["status"], kit.LANDED_STATUS + tip[:9])
+        self.assertEqual(posts["s2"]["status"], "held: the owner decides")        # held and not landed: untouched
+
     # I3: dead session, work on its branch
     def test_I3_a_dead_session_reads_stalled_with_its_branch_and_the_queue_offers_it(self):
         tip = self.r.branch("step", "work")

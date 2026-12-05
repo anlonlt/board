@@ -12157,7 +12157,8 @@ def _fact_candidate(p):
     st = str(p.get("status") or "").strip().lower()
     g = _post_gate()
     is_step = g.is_step(p) if g is not None else bool(p.get("train") and p.get("part"))
-    return is_step and not p.get("removed") and (step_state(p) == "running" or st.startswith("stalled"))
+    # held too (orchestrator 9: CL8 sat held for days with its work on the trunk): a held step is closed by the trunk
+    return is_step and not p.get("removed") and (step_state(p) in ("running", "held") or st.startswith("stalled"))
 
 
 def post_fact(p, alive=None, record=False, now=None, root=None):
@@ -12172,6 +12173,8 @@ def post_fact(p, alive=None, record=False, now=None, root=None):
             fields = {"status": LANDED_STATUS + commit[:9], "landed": commit, "landed_at": _now_z(),
                       "landed_by": "kit: the work is on the trunk (%s)" % how}
         return {"state": "landed", "commit": commit, "why": how, "fields": fields}
+    if step_state(p) == "held":                          # held on purpose: only the trunk changes it
+        return {"state": "held", "commit": "", "why": how, "fields": {}}
     if p.get("landed") and not str(p.get("landed")) == commit:
         lc = str(p.get("landed"))
         subj = _git_run("show", "-s", "--format=%s", lc, cwd=root).stdout.strip()
