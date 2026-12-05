@@ -1,0 +1,139 @@
+{
+ "body": "reading run_all_tests.py and every test/text that names --all or a plain run",
+ "branch": "ts1",
+ "column": "info",
+ "created_at": "2026-12-05T05:49:45Z",
+ "first_resume": {
+  "alarms": [],
+  "at": "2026-12-05T05:50:44Z",
+  "bytes": 14649
+ },
+ "from": "orchestrator",
+ "heartbeat": "2026-12-05T05:50:47Z",
+ "intent": {
+  "at": "2026-12-05T05:52:32Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "`run_all_tests.py --all` in any spelling (with --keep-going, -j, --fresh, a device wrapper) is refused, exit 2, no suite starts, and the refusal prints the command to use"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a plain run, a named run and a --since run without --keep-going are refused the same way; --list and --clean (reads, no suite runs) still work"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a run with --keep-going runs every suite it chose past any failure in one pass: no canary hold, no \"stopped at the first failure\"; a failure is still never remembered as a pass"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "land's own call (--since --main --keep-going --max-seconds) and kit.py's callers (step-drop recheck, the part's \"Your tests\" command, the commands table) run and say --keep-going, never --all"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": true,
+    "text": "a full run that never goes through run_all_tests (`python3 -m unittest discover -s tests`, or a session typing `run_all_tests.py --all` anyway): the runner cannot refuse it, so the WASTE hook counts it as a breach the first time (said once, noted in the ledger under its own theme)"
+   },
+   {
+    "goal": true,
+    "id": "I6",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "on this repository as it is, no live text a session reads (AGENTS.md, README, kit templates, kit.py texts, hooks, guides) tells it to run --all or a run without --keep-going, and the owner's rule is in the ledger with this step's test as its check Tests: tests/test_ts1_no_full_suite.py (test_I1..I6 and test_stress_I1..I6), run by the check"
+   }
+  ],
+  "found": [
+   "the CN1 canary inside run_all_tests holds every other suite behind a failing canary: a stop at the first failure by another name; it leaves the runner (scripts/canary.py stays for batch runs)",
+   "KIT_TESTS_VERBOSE quietly switched keep-going on; now the flag itself must be written, or the run is refused",
+   "two callers run the suite the old way: kit.py's step-drop recheck (_suite_green: no --keep-going) and scripts/review/g2_goal_tests.py (--all --keep-going on main); both changed",
+   "the full-run note on a commit (resume a stopped --all) has no use once --all is refused; it leaves main(); RM1's note of what passed on main stays",
+   "the WASTE hint itself told sessions \"run_all_tests.py resumes at the first failure\"",
+   "--fresh with suite names re-runs only those suites, not a full run: kept (with --keep-going); a bare --fresh is refused"
+  ],
+  "goal": "\"running a full test suite is punishable by death. The suite command doesn't work if keep going is not added to it. Ever.\"",
+  "real": "this repository itself: its live texts are read by the I6 test, land's real command string comes from kit/landing.py, the ledger entry from .board/memory",
+  "rules": [
+   "AGENTS.md: run the tests before committing, only the suites the change affects (step 1); its \"--all before a push\" line is the very text this step rewrites, per the owner's newer word",
+   "AGENTS.md: read docs/DESIGN-PRINCIPLES.md before any UI change: no UI change here, so it does not bear further"
+  ],
+  "updated_at": "2026-12-05T05:52:32Z"
+ },
+ "intent_first_call": "2026-12-05T05:52:32Z",
+ "kept_whole": "the runner, its tests and the texts naming it change as one rule; split, main goes red between them",
+ "kind": "bug",
+ "launched_at": "2026-12-05T05:49:54Z",
+ "launched_out_of_order": {
+  "at": "2026-12-05T05:49:54Z",
+  "was": "TS1 waits: BL1 runs (shares the landing ground (module landing: a step on it runs alone)); CL66 runs (shares the landing ground (module landing: a step on it runs alone), module part-lifecycle: run_all_tests.py, module test-runner: run_all_tests.py, run_all_tests.py); IG1 runs (shares the landing ground (module landing: a step on it runs alone)); M17 runs (shares the landing ground (module landing: a step on it runs alone)); R9 runs (shares the landing ground (module landing: a step on it runs alone))",
+  "why": "the owner's order, 2026-12-05: no full suite ever"
+ },
+ "orchestrator": "session_01AE1HGgUh8Sv1kgtfVmCydq",
+ "orchestrator_device": "web",
+ "orchestrator_name": "session_01AE1HGgUh8Sv1kgtfVmCydq",
+ "part": "TS1",
+ "planned_by": "orchestrator",
+ "repo": "anlonlt/board",
+ "runner": "claude-web",
+ "session_id": "session_01AE1HGhw5RTj55ZRwFRdTe4",
+ "start_commit": "a6095396886b6400e4aff666580b671849aa0ec9",
+ "started_at": "2026-12-05T05:50:47Z",
+ "status": "in progress",
+ "subtasks": [
+  {
+   "files": [
+    "landing.py",
+    "scripts/run_all_tests.py"
+   ],
+   "from": "task",
+   "n": 1,
+   "status": "open",
+   "title": "scripts/run_all_tests.py refuses --all and --fresh (a full run), and refuses any run without..."
+  },
+  {
+   "files": [
+    "tests/test_run_all_tests.py"
+   ],
+   "from": "task",
+   "n": 2,
+   "status": "open",
+   "title": "Every test that encodes the old behaviour (stop at the first failure, --all, resume a full run"
+  },
+  {
+   "files": [
+    "AGENTS.md",
+    "kit.py"
+   ],
+   "from": "task",
+   "n": 3,
+   "status": "open",
+   "title": "Every text that tells a session to run --all or a plain run (AGENTS.md step 1, kit/AGENTS*, guides,..."
+  },
+  {
+   "from": "task",
+   "n": 4,
+   "status": "open",
+   "title": "The owner's rule goes into the ledger with this step's test as its check"
+  }
+ ],
+ "task": "The owner, 2026-12-05 (chat): \"running a full test suite is punishable by death. The suite command doesn't work if keep going is not added to it. Ever.\"\n\n1. scripts/run_all_tests.py refuses --all and --fresh (a full run), and refuses any run without --keep-going (--list stays a read); the refusal prints the command to use. land's own call (landing.py: --since --keep-going) keeps working.\n2. Every test that encodes the old behaviour (stop at the first failure, --all, resume a full run: tests/test_run_all_tests.py, test_cl85_red_on_main, test_rm1_red_confirmed, test_cn1_canary, ...) is rewritten to the new rule; none skipped.\n3. Every text that tells a session to run --all or a plain run (AGENTS.md step 1, kit/AGENTS*, guides, prompts, hooks, kit.py texts) says --keep-going and never --all; the WASTE hook counts a full run as a breach.\n4. The owner's rule goes into the ledger with this step's test as its check.\nRun only the suites you touch, with --keep-going. Never --all.\n",
+ "title": "No full suite, ever: run_all_tests refuses --all and any run without --keep-going",
+ "train": "tests-cheap",
+ "updated_at": "2026-12-05T05:52:32Z",
+ "work_branch": "main",
+ "working_by": "owner"
+}
