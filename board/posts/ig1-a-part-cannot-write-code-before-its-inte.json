@@ -17,7 +17,7 @@
   "3 of 3 sessions that are not a part (orchestrator, review, plain) never gated (test_I3)",
   "2 of 2 real calls through this repo's own hook entry on the local board decided right: 1 refused (no intent), 1 let through (this step's intent) (test_I8)"
  ],
- "body": "A part can no longer write its code first and its intent after: its first edit of a project file is refused until its intent is on its post, and the refusal says the one command to run. Steps that broke the rule before this guard are judged as before (no waiver, on the orchestrator's word).\n\n### How the guard decides\n1. The tool writes a file: Edit/Write/MultiEdit/NotebookEdit name it; a shell command's targets are read from `>`/`>>`, tee, sed -i, cp/mv/install/ln, touch/rm/mkdir, dd of=, python open(..., 'w') and Path(...).write_text with a literal path; git apply and patch write files they do not name, so they count as code.\n2. Free paths: .kit/run (the form is there), docs/prompts, anything outside the project (scratchpad, /tmp). Nothing else is free.\n3. Who is a part: the kit's existing reading (the launch prompt `--role part --post <id>`, KIT_POST, the branch); a review's CR- post, the orchestrator and plain sessions are never gated.\n4. The post: read once from the board; an intent with a goal and at least one case lets every later edit through with no board read. A board that cannot be read lets the edit through (done still judges the intent's date).\n\n### What was dropped\nA waiver for late intents already in history (RA1) was built from the orchestrator's first comment, then removed when it withdrew that point (05:41): done judges those steps exactly as before.\n\n### Piece 1\nDating the intent from its first call, a refused one included, was already on the trunk from CU1 (`_intent_first_call`, tested in test_cu1_one_pass): marked done, not rebuilt.",
+ "body": "Reading the PreToolUse hook and CL76's intent check to place the edit gate",
  "branch": "ig1",
  "breaks": "revert",
  "check": "python3 -m unittest tests.test_ig1_intent_gate -v",
@@ -37,22 +37,67 @@
  },
  "from": "orchestrator",
  "goal_test": {
-  "at": "2026-12-05T05:54:50Z",
+  "at": "2026-12-05T05:55:45Z",
   "cases": {
    "I8": {
-    "fixtures": [],
+    "fixtures": [
+     "a local server the test started (127.0.0.1:45805)",
+     "a local server the test started (127.0.0.1:48485)",
+     "tests/ms1_timeouts_baseline.json"
+    ],
     "pass": true,
-    "ran": 1,
+    "ran": 23,
     "real": [
-     ".claude/settings.json"
+     ".board/map/modules/artifact-board.json",
+     ".board/map/modules/board-store.json",
+     ".board/map/modules/board-ui.json",
+     ".board/map/modules/comments-clerk.json",
+     ".board/map/modules/git-merge.json",
+     ".board/map/modules/guides.json",
+     ".board/map/modules/hooks-guards.json",
+     ".board/map/modules/install-config.json",
+     ".board/map/modules/landing.json",
+     ".board/map/modules/map.json",
+     ".board/map/modules/memory.json",
+     ".board/map/modules/orchestrator.json",
+     ".board/map/modules/part-lifecycle.json",
+     ".board/map/modules/test-runner.json",
+     ".board/memory/ledger.md",
+     ".board/memory/redo/_designed.jsonl",
+     ".board/memory/redo/bd1-reconcile-and-save-never-put-back-an-old.jsonl",
+     ".board/memory/redo/bd2-receive-seeds-a-fresh-server-from-the-re.jsonl",
+     ".board/memory/redo/board.jsonl",
+     ".board/memory/redo/bt1-the-board-never-lies-a-post-s-status-fol.jsonl"
     ],
     "tests": [
-     "I8Goal.test_I8_goal_the_real_hook_refuses_then_lets_through"
+     "PartAndRelaunchAndPage.test_I8_a_part_sees_its_train_from_above_not_the_finished_steps_text",
+     "I8.test_I8_real_log_real_count",
+     "I8Goal.test_I8_real_ledger_no_unchecked_rule_or_decision_and_review_only_down_80",
+     "OnTheRealRepo.test_I8_a_real_suite_is_rechecked_on_the_real_origin_main_and_found_green",
+     "OnTheRealRepo.test_I8_the_live_boards_open_red_steps_are_checked_against_mains_record",
+     "Goal.test_I8_goal_no_post_left_in_progress_has_its_work_on_the_trunk",
+     "RealRepoTest.test_I8_goal_the_whole_map_on_demand_every_anchor_resolved",
+     "OnTheLiveBoard.test_I8_goal_on_the_live_board_no_web_part_is_stalled_from_the_empty_local_list",
+     "I8Themes.test_I8_spellings_of_one_theme_count_as_one_kind",
+     "BoardUp.test_I8_a_kit_command_on_a_stopped_board_starts_it_and_works",
+     "LedgerLoop.test_I8_hook_written_ledger_lines_alone_never_demand_a_commit",
+     "I8Goal.test_I8_goal_both_repeats_end_on_one_owning_step_by_cluster_and_route_only",
+     "TestRealMirror.test_I8_receive_into_a_fresh_server_seeded_from_this_repo_s_real_mirror",
+     "I8RealLedger.test_I8_real_ledger_refuses_stale_board_copy_on_cl90_and_accepts_cl90_s_test",
+     "I8GoalTestAfterLanding.test_I8_goal_test_finds_the_step_s_test_once_its_branch_is_in_the_trunk",
+     "ReplyRule.test_I8_board_changed_refused_with_the_delta_then_the_retry_goes",
+     "QueueMap.test_I8_real_modules_and_board_rank_with_waits_naming_the_map",
+     "Roles.test_I8_every_role_has_ordered_stages_each_with_its_proof_and_gate",
+     "I8Goal.test_I8_goal_every_named_limit_and_config_number_of_the_kit_has_a_source",
+     "I8Goal.test_I8_goal_the_measurements_recompute_on_the_real_data",
+     "EachCaseItsOwnStress.test_I8_one_failing_stress_test_no_longer_carries_every_case",
+     "Carried.test_I8_taken_past_the_hook_is_found_by_the_commit_b_names",
+     "I6Goal.test_I6_em2_ledger_checks_I1_and_I8_pass_on_the_real_ledger"
     ],
     "tests_pass": true
    }
   },
-  "commit": "46ee7fdd4",
+  "commit": "1e4516cd3",
   "pass": true
  },
  "handoff": "- install --update on other projects adds kit_intent_gate.py (HOOKS, HOOKS_ADDED) and NotebookEdit to the PreToolUse matcher; a real-project run on anlonlt/harmonize is the orchestrator's (hooks touched).\n- RA1 and other steps whose late intent is already in history are not waived (orchestrator, 05:41): they stay refused by done as before.\n- a program the part runs that writes code (python3 gen.py) is not seen by the guard (I7); done's late-intent check still catches it.",
@@ -153,12 +198,12 @@
  "part": "IG1",
  "planned_by": "orchestrator",
  "proof": {
-  "at": "2026-12-05T05:54:50Z",
-  "branch": "ig1",
-  "commit": "46ee7fdd4",
-  "key": "857feff702f7d293",
-  "needs_real": true,
-  "sha": "46ee7fdd44bbd99f2323678f83e594e7849a4629"
+  "at": "2026-12-05T05:56:27Z",
+  "branch": "main",
+  "commit": "78ae95015",
+  "key": "c5ab12bca8c55b92",
+  "needs_real": false,
+  "sha": "78ae95015f7048e58c7f2b605cdcfee04b3c6fc5"
  },
  "repo": "anlonlt/board",
  "runner": "claude-web",
@@ -176,7 +221,7 @@
  "task": "A part cannot write code before its intent is on its post. A PreToolUse hook (part role only) refuses Edit/Write/NotebookEdit and file-writing Bash on any file outside .kit/run, docs/prompts and the post form until the part's post carries an `intent` with a goal and cases (`kit.py intent <post>` ran), and says the one command to run. CL76 made the intent step but only checked it at `done` (check_intent compares the intent time with the first code commit), so a part could write all its code first and be refused at the end: SW3, 2026-12-04, wrote 1,270 lines at 12:56 and its intent at 12:57, then had to be redone. Tests: a part's Edit of scripts/kit.py with no intent is refused; after `kit.py intent` it passes; the orchestrator and a review are never refused; the form file is always writable.\n",
  "title": "A part cannot write code before its intent: a hook refuses the first edit, not done at the end",
  "train": "enforced-memory",
- "updated_at": "2026-12-05T05:54:50Z",
+ "updated_at": "2026-12-05T05:56:27Z",
  "verdict": "A part's first code edit is now refused until its intent is on its post, with the one command to run named in the refusal.",
  "work_branch": "orch6",
  "working_by": "owner"

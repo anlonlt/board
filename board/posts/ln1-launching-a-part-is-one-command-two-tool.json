@@ -2,6 +2,7 @@
  "body": "The owner, 2026-12-05 (chat): \"Why is it so complicated for you to launch a part?\" Orchestrator 9 needed about 7 calls per launch today, with refusals: the differs gate (refused twice for wording), queue order (--anyway), create_session as a separate tool, a second `launch --session-id`, then an Artifact read and a pinned write.\n1. One command launches a part: it writes the differs line from the post (or asks for it once in the same call), starts the session (or prints ONE create_session call whose result it records by itself on the next resume or hook), and sends the post to the board in the same step.\n2. Measured on the live board: a launch is at most 2 tool calls, with no refusal for a step the queue says start now.\n",
  "column": "info",
  "created_at": "2026-12-05T05:55:39Z",
+ "differs": "LS4: LS4 mapped a part's stages and which hook fires; LN1 maps the orchestrator's session the same way and folds every repeated multi-call sequence of either role into one command.",
  "from": "orchestrator",
  "kind": "bug",
  "part": "LN1",
@@ -25,5 +26,6 @@
  "task": "The owner, 2026-12-05 (chat): \"Why is it so complicated for you to launch a part?\" Orchestrator 9 needed about 7 calls per launch today, with refusals: the differs gate (refused twice for wording), queue order (--anyway), create_session as a separate tool, a second `launch --session-id`, then an Artifact read and a pinned write.\n1. One command launches a part: it writes the differs line from the post (or asks for it once in the same call), starts the session (or prints ONE create_session call whose result it records by itself on the next resume or hook), and sends the post to the board in the same step.\n2. Measured on the live board: a launch is at most 2 tool calls, with no refusal for a step the queue says start now.\n",
  "title": "Launching a part is one command, two tool calls at most",
  "train": "autonomy",
+ "updated_at": "2026-12-05T05:56:24Z",
  "work_branch": "main"
 }
