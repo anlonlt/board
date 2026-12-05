@@ -4,11 +4,23 @@
  ],
  "body": "Reading M17, CL89/RF1, LS4 and the ledger to design transcript breach logging",
  "branch": "bl1",
+ "breach": {
+  "at": "2026-12-05T06:00:06Z",
+  "decision": "pending",
+  "final": false,
+  "kinds": [
+   "comments unread before Done"
+  ],
+  "session": "a441ccc0-2513-52cf-bef3-0dbeeb361d08",
+  "why": [
+   "part session a441ccc0-2513-52cf-bef3-0dbeeb361d08: comment orch9-r19-to-bl1-0545 (orchestrator, 2026-12-05T05:45) under the post never read before Done"
+  ]
+ },
  "checkpoint": {
-  "at": "2026-12-05T05:51:22Z",
+  "at": "2026-12-05T05:56:36Z",
   "branch": "bl1",
   "pushed": true,
-  "sha": "2c928c99a"
+  "sha": "f43a4f503"
  },
  "column": "info",
  "created_at": "2026-12-05T05:23:51Z",
@@ -19,7 +31,7 @@
   "bytes": 16084
  },
  "from": "orchestrator",
- "heartbeat": "2026-12-05T05:51:22Z",
+ "heartbeat": "2026-12-05T05:56:36Z",
  "intent": {
   "at": "2026-12-05T05:45:25Z",
   "cases": [
@@ -144,7 +156,7 @@
  "task": "The owner, 2026-12-05 (chat): \"was all that logged? Are all part problems and ignorance of rules or outright disobeying being logged?\" No (orchestrator 8, comment orch8-logging-gap-0540 under _orchestrator): today the kit logs only what a command refuses; a rule broken without a refusal, a false claim, a skipped stage leaves no trace, and the ledger has no row dated 2026-12-05.\n\n1. At each Done (and when a session ends), the part's transcript is read against LS4's skip list and the rules it was given: each breach (intent late, a full suite rerun where one test would do, a claim with nothing written, a piece marked done that done said was open, the orchestrator's comments unread before Done, a raw board write after a refusal) is one ledger row with the part's own fault, the post, and the transcript line.\n2. The orchestrator's own breaches the same way (BT1 marked complete on a false \"already on the trunk\"; MAP4 relaunched though dropped).\n3. Every correction the owner types in any chat, whichever session he types in, reaches the ledger.\n4. Measured on BT1's real transcript of 2026-12-05 03:08-05:17: every breach orchestrator 8 listed is found. M17 (say-it-once blocks) is one kind of row: build on it.\n",
  "title": "Every breach a part or the orchestrator makes is logged from its transcript, and every owner correction reaches the ledger",
  "train": "enforced-memory",
- "updated_at": "2026-12-05T05:51:22Z",
+ "updated_at": "2026-12-05T06:00:31Z",
  "work_branch": "main",
  "working_by": "owner"
 }

@@ -28,6 +28,7 @@
   "sha": "4ffa3b0bd"
  },
  "column": "info",
+ "completed_at": "2026-12-05T05:58:02Z",
  "created_at": "2026-12-04T13:22:41Z",
  "differs": "None of them: they check rules at done or in the ledger; IG1 blocks a part's first code edit until its intent exists",
  "first_resume": {
@@ -181,6 +182,8 @@
   "updated_at": "2026-12-05T05:46:36Z"
  },
  "intent_first_call": "2026-12-05T05:17:04Z",
+ "landed": "fe2b74769d760ce6906fd3847216284aef7703d0",
+ "landed_at": "2026-12-05T05:58:04Z",
  "launched_at": "2026-12-05T05:14:11Z",
  "not_after": {
   "steps": [
@@ -205,12 +208,18 @@
   "needs_real": false,
   "sha": "78ae95015f7048e58c7f2b605cdcfee04b3c6fc5"
  },
+ "real_project": {
+  "command": "python3 -I <origin/ig1>/install.py <copy> --update; kit_intent_gate.py installed in .claude/hooks/kit and .agents/hooks/kit, wired in .claude/settings.json",
+  "output": "forks: 1 folded, 0 kept on purpose (kit.forks.keep), 4 unfolded and unkept\nREFUSED (CL61): 4 project hook(s) do a kit hook's job and cannot be folded into it, so a kit fix would not reach this project through them. They stay wired as they are until you fold them by hand or keep them on purpose with kit.forks.keep {\"<path>\": \"<why>\"} in .kit/config.json:\n  .claude/hooks/session-start.sh (session start, SessionStart) shadows the kit's kit_session_start.py and cannot be folded: runs a command the kit's hook does not: cd \"${CLAUDE_PROJECT_DIR:-.}\" || exit 0; runs a command the kit's hook does not: if command -v iconv >/dev/null 2>&1; then; runs a command the kit's hook does not: trim() { cut -c1-\"$1\" | iconv -c -f utf-8 -t utf-8; }; runs a command the kit's hook does not: trim() { cut -c1-\"$1\"; }; runs a command the kit's hook does not: for d in /opt/android-sdk /opt/android /usr/lib/android-sdk \"$HOME/Android/Sdk\";; runs a command the kit's hook does not: [ -d \"$d/platforms\" ] && { sdk=\"$d\"; break; }; runs a command the kit's hook does not: echo \"  Every chat turn then ends with a single \\\"·\\\"; to the orchestrator: \\\"Do; runs a command the kit's hook does not: echo \"BUILD — engine tes",
+  "project": "anlonlt/harmonize @0d020ef (throwaway copy /tmp/kit-harm-ig1)"
+ },
  "repo": "anlonlt/board",
+ "review_commit": "fe2b74769d760ce6906fd3847216284aef7703d0",
  "runner": "claude-web",
  "session_id": "session_01AE1HGjZPkPCPpy1XXLHbRm",
  "start_commit": "82c60dafd458d75b1923e53895ef926818d10d89",
  "started_at": "2026-12-05T05:15:17Z",
- "status": "in progress",
+ "status": "complete",
  "subtasks": [
   {
    "n": 1,
@@ -221,8 +230,8 @@
  "task": "A part cannot write code before its intent is on its post. A PreToolUse hook (part role only) refuses Edit/Write/NotebookEdit and file-writing Bash on any file outside .kit/run, docs/prompts and the post form until the part's post carries an `intent` with a goal and cases (`kit.py intent <post>` ran), and says the one command to run. CL76 made the intent step but only checked it at `done` (check_intent compares the intent time with the first code commit), so a part could write all its code first and be refused at the end: SW3, 2026-12-04, wrote 1,270 lines at 12:56 and its intent at 12:57, then had to be redone. Tests: a part's Edit of scripts/kit.py with no intent is refused; after `kit.py intent` it passes; the orchestrator and a review are never refused; the form file is always writable.\n",
  "title": "A part cannot write code before its intent: a hook refuses the first edit, not done at the end",
  "train": "enforced-memory",
- "updated_at": "2026-12-05T05:56:27Z",
+ "updated_at": "2026-12-05T05:58:04Z",
  "verdict": "A part's first code edit is now refused until its intent is on its post, with the one command to run named in the refusal.",
  "work_branch": "orch6",
- "working_by": "owner"
+ "working_by": ""
 }
