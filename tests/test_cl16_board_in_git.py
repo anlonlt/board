@@ -334,7 +334,8 @@ class Board(unittest.TestCase):
         env = dict(KIT_BOARD_URL=url, KIT_BOARD_TOKEN=TOKEN)
         pid = "cl16-the-board-travels-in-git-always-current"
         r = self.run_("board_cli.py", "--url", url, "--token", TOKEN, "update", "posts", pid, "--data",
-                      json.dumps({"status": "in progress", "session_id": "session_cl16_gone"}))
+                      json.dumps({"status": "in progress", "session_id": "session_cl16_gone",
+                                  "landed": ""}))           # RA1: a landed step still open is flagged, never "quiet"
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(self.kit("mirror-sync", "--final", KIT_MIRROR_SYNC="inline", **env).returncode, 0)
         got = None
