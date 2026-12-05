@@ -1,0 +1,17 @@
+{
+ "body": "BT1 landed: the 17 finished steps no longer read as running; 4 false reds dropped. FB1 and ST1 now wait only on CL86 and RG1, which are held and run nothing. The permission check refuses a launch past the queue without your word.",
+ "column": "question",
+ "created_at": "2026-12-05T04:24:45Z",
+ "deadline": "2026-12-05T08:00:00Z",
+ "default_option": "A: launch FB1 and ST1 now",
+ "from": "orchestrator",
+ "kind": "question",
+ "needs": "access",
+ "options": [
+  "A: launch FB1 and ST1 now",
+  "B: release CL86 first, then they follow in order"
+ ],
+ "priority": 1,
+ "status": "open",
+ "title": "FB1 and ST1 wait only on two held steps: may I launch them past the queue?"
+}
