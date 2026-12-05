@@ -1,10 +1,16 @@
 {
- "body": "1. After orchestrator 5 handed over, its claimed parts kept reporting to it (it was idle and had to forward each message): a takeover claims no part (CL49) and handover.py moves none. When handover.py starts the successor, every running post whose orchestrator is the outgoing one gets the successor's address, and each part is told once. 2. Test: two claimed parts, a hand-over, then both report to the new id. Owner, 2026-12-04: 'And why are you still receiving messages?'",
+ "body": "Reading handover.py and CL49 claim to see how running posts name their orchestrator",
  "branch": "cl93",
  "column": "info",
  "created_at": "2026-12-04T12:52:55Z",
  "differs": "CL49: claim moves one post by hand; CL93 makes the hand-over itself move every running part of the outgoing orchestrator to its successor, so no part keeps reporting to a dead orchestrator",
+ "first_resume": {
+  "alarms": [],
+  "at": "2026-12-05T04:26:37Z",
+  "bytes": 14277
+ },
  "from": "orchestrator",
+ "heartbeat": "2026-12-05T04:26:43Z",
  "integrated": {
   "at": "2026-12-04T21:33:22Z",
   "by": "ia1-integrate-every-unfinished-part-onto-mai",
@@ -27,11 +33,13 @@
   "chat 2026-12-04"
  ],
  "stalled_at": "2026-12-05T04:22:32Z",
+ "start_commit": "e0fcf0df2cc14a6c34e7b62fb9c7b5f467b72385",
+ "started_at": "2026-12-05T04:26:43Z",
  "status": "in progress",
  "task": "1. After orchestrator 5 handed over, its claimed parts kept reporting to it (it was idle and had to forward each message): a takeover claims no part (CL49) and handover.py moves none. When handover.py starts the successor, every running post whose orchestrator is the outgoing one gets the successor's address, and each part is told once. 2. Test: two claimed parts, a hand-over, then both report to the new id. Owner, 2026-12-04: 'And why are you still receiving messages?'",
  "title": "A hand-over moves the outgoing orchestrator's parts to its successor",
  "train": "takeover",
- "updated_at": "2026-12-05T04:26:01Z",
+ "updated_at": "2026-12-05T04:26:43Z",
  "work_branch": "main",
  "working_by": "owner"
 }
