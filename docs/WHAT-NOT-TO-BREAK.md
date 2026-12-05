@@ -7,7 +7,7 @@ one that touches the same files, can undo them silently. For every step (CL9 and
 
 1. **Merge `origin/main` into the step's branch first** (main moves several times an hour), never the other way
    round without it.
-2. **Run `python3 scripts/run_all_tests.py`: no new failure.** The suites that guard this work:
+2. **Run `python3 scripts/run_all_tests.py --keep-going` (the suites your change touches; never `--all`): no new failure.** The suites that guard this work:
    `tests/test_artifact_cross_repo.py`, `tests/test_artifact_mode.py`, `tests/test_reconcile.py`,
    `tests/test_install_update.py`, `tests/test_clerk_starts_orchestrator.py`, `tests/test_update_board.py`,
    `kit/hooks/test_hooks.py`, and in Chromium (`tests/test_artifact_cross_repo.py` PageSwitcher runs them):

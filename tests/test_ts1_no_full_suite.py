@@ -1,0 +1,261 @@
+"""TS1: no full suite, ever.
+
+The owner, 2026-12-05 (chat): "running a full test suite is punishable by death. The suite command doesn't work if keep
+going is not added to it. Ever."
+
+scripts/run_all_tests.py refuses --all, a bare --fresh, any run without --keep-going and an unnamed run that would start
+every suite, and prints the command to use; land's own call keeps working; every suite runs past any failure; the
+texts a session reads say --keep-going and never --all; the WASTE hook counts a full run as a breach the first time; the
+rule is in the ledger with this file as its check.
+"""
+import contextlib
+import importlib.util
+import io
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
+sys.path.insert(0, os.path.join(ROOT, "kit"))
+sys.path.insert(0, os.path.join(ROOT, "kit", "hooks"))
+import run_all_tests as rat  # noqa: E402
+import kit_owner_signal as sig  # noqa: E402
+
+RUNNER = os.path.join(ROOT, "scripts", "run_all_tests.py")
+
+
+def _load(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def main_of(argv):
+    """(exit code, what it printed): the runner's main in this process, the device queue and any suite start barred
+    (a refusal must come before both)."""
+    out = io.StringIO()
+    barred = mock.patch.object(rat, "through_device", side_effect=AssertionError("reached the device queue"))
+    no_run = mock.patch.object(rat, "run", side_effect=AssertionError("a suite was started"))
+    with barred, no_run, contextlib.redirect_stdout(out):
+        rc = rat.main(list(argv))
+    return rc, out.getvalue()
+
+
+def cli(*argv):
+    env = {k: v for k, v in os.environ.items() if k not in ("KIT_TESTS_VERBOSE", "PYTHONPATH")}
+    return subprocess.run([sys.executable, RUNNER] + list(argv), capture_output=True, text=True, env=env, timeout=120)
+
+
+class I1FullRunRefused(unittest.TestCase):
+    def test_I1_all_is_refused_with_the_command_to_use(self):
+        r = cli("--all")
+        self.assertEqual(r.returncode, 2, r.stdout)
+        self.assertIn("REFUSED: a full run never runs", r.stdout)
+        self.assertIn("punishable by death", r.stdout)
+        self.assertIn("python3 scripts/run_all_tests.py --keep-going", r.stdout)
+        self.assertNotIn("[PASS]", r.stdout)
+
+    def test_stress_I1_every_spelling_of_a_full_run_is_refused_before_the_device_queue(self):
+        for argv in (["--all", "--keep-going"], ["--keep-going", "-j", "3", "--all"], ["--al", "--keep-going"],
+                     ["--fresh"], ["--fresh", "--keep-going"], ["--fresh", "--keep-going", "-j", "2"],
+                     ["--all", "--list"], ["--all", "--since", "HEAD", "--keep-going"], ["--all", "--keep-going", "cl85"]):
+            rc, out = main_of(argv)
+            self.assertEqual(rc, 2, argv)
+            self.assertIn("REFUSED: a full run never runs", out, argv)
+            self.assertNotIn("--all", out.split("Run the suites", 1)[1], "the command to use never says --all: %r" % argv)
+
+
+class I2KeepGoingRequired(unittest.TestCase):
+    def test_I2_a_run_without_keep_going_is_refused_and_named_back_with_it(self):
+        for argv in ([], ["cl85"], ["--since", "HEAD"], ["-j", "1", "rm1", "lf1"]):
+            rc, out = main_of(argv)
+            self.assertEqual(rc, 2, argv)
+            self.assertIn("--keep-going is required", out, argv)
+            self.assertIn("python3 scripts/run_all_tests.py --keep-going" + "".join(" " + w for w in argv), out, argv)
+
+    def test_stress_I2_list_and_clean_still_read_and_keep_going_with_names_passes_the_gate(self):
+        a = rat.argparse.Namespace(all=False, fresh=False, words=[], keep_going=False, list=True)
+        self.assertEqual(rat.refusal(a, ["--list"]), "", "--list runs no suite: it stays a read")
+        a = rat.argparse.Namespace(all=False, fresh=True, words=["cl85"], keep_going=True, list=False)
+        self.assertEqual(rat.refusal(a, ["--fresh", "--keep-going", "cl85"]), "", "--fresh with names is no full run")
+        a = rat.argparse.Namespace(all=False, fresh=False, words=[], keep_going=False, list=False)
+        self.assertTrue(rat.refusal(a, []))
+        d = tempfile.mkdtemp(prefix="ts1-clean-")
+        self.addCleanup(shutil.rmtree, d, True)
+        r = cli("--clean", "--root", d)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertNotIn("REFUSED", r.stdout)
+
+
+def suites(fail=()):
+    return [(n, [sys.executable, "-c", "import sys; sys.exit(%d)" % (1 if n in fail else 0)], None)
+            for n in ("tests/test_a.py", "tests/test_b.py", "tests/test_c.py", "kit/board/test_x.py", "kit/board/test_p.js")]
+
+
+def drive(todo, memo=None):
+    lines, memo = [], {} if memo is None else memo
+    with mock.patch.object(rat, "save_memo", lambda m: None):
+        results = rat.run(todo, memo, None, 2, dict(os.environ), out=lines.append, listen=False)
+    return results, lines, memo
+
+
+class I3PastEveryFailure(unittest.TestCase):
+    def test_I3_every_suite_runs_whatever_failed_before_it(self):
+        results, lines, memo = drive(suites(fail={"tests/test_a.py"}))
+        self.assertEqual({r[0] for r in results}, {n for n, _, _ in suites()})
+        self.assertFalse(any("stopped" in l or l.startswith("canary") for l in lines), lines)
+        self.assertTrue(memo["tests/test_a.py"]["failed"], "a failure is never remembered as a pass")
+
+    def test_stress_I3_failures_of_every_kind_and_unittest_failfast_is_gone(self):
+        bad = {"tests/test_a.py", "kit/board/test_x.py", "kit/board/test_p.js", "tests/test_c.py"}
+        results, _, _ = drive(suites(fail=bad))
+        self.assertEqual(len(results), 5)
+        self.assertEqual({r[0] for r in results if not r[1]}, bad)
+        with mock.patch.dict(os.environ, {"KIT_TESTS_VERBOSE": ""}):
+            for name, cmd, _ in rat.suites():
+                if name.startswith("tests/"):
+                    self.assertNotIn("-f", cmd, "unittest -f stops a suite at its first failing test: %s" % name)
+
+
+class I4CallersSayKeepGoing(unittest.TestCase):
+    def test_I4_lands_call_passes_the_gate_and_the_parts_command_says_keep_going(self):
+        la = _load("ts1_landing", os.path.join(ROOT, "kit", "landing.py"))
+        cmd = la.suites_cmd(ROOT, "HEAD")
+        self.assertIn("--since HEAD", cmd)
+        self.assertIn("--keep-going", cmd)
+        argv = cmd.split("run_all_tests.py", 1)[1].split()
+        a = rat.argparse.Namespace(all=False, fresh=False, words=[], keep_going="--keep-going" in argv, list=False)
+        self.assertEqual(rat.refusal(a, argv), "")
+        kit = _load("ts1_kit", os.path.join(ROOT, "scripts", "kit.py"))
+        tc = kit._test_command()
+        self.assertIn("run_all_tests.py --keep-going", tc)
+        self.assertNotIn("--all", tc)
+
+    def test_stress_I4_step_drops_recheck_and_the_commands_table_never_run_a_plain_or_full_suite(self):
+        kit = _load("ts1_kit2", os.path.join(ROOT, "scripts", "kit.py"))
+        seen = []
+
+        def fake_run(cmd, **kw):
+            seen.append(cmd)
+            return subprocess.CompletedProcess(cmd, 0, "SUMMARY: 1 passed, 0 failed", "")
+        with mock.patch.object(kit.subprocess, "run", fake_run):
+            self.assertTrue(kit._suite_green("tests/test_cl85_red_on_main.py", root=ROOT))
+        self.assertIn("--keep-going", seen[0])
+        self.assertNotIn("--all", seen[0])
+        with open(os.path.join(ROOT, "scripts", "kit.py"), encoding="utf-8") as fh:
+            row = next(l for l in fh if l.strip().startswith('("tests", "run_all_tests.py'))
+        self.assertIn("--keep-going", row)
+        self.assertNotIn("[--all]", row)
+
+
+class I5HookBreach(unittest.TestCase):
+    def setUp(self):
+        self.root = tempfile.mkdtemp(prefix="ts1-hook-")
+        self.addCleanup(shutil.rmtree, self.root, True)
+        os.makedirs(os.path.join(self.root, ".board", "memory"))
+        self.state = tempfile.mkdtemp(prefix="ts1-hook-state-")
+        self.addCleanup(shutil.rmtree, self.state, True)
+        self.observed = []
+        p1 = mock.patch.object(sig, "_observe", lambda data, summary, quote, theme, **k: self.observed.append((theme, summary)))
+        p2 = mock.patch.object(sig, "_theme_checked", lambda data, theme: False)
+        p3 = mock.patch.dict(os.environ, {"KIT_SIGNAL_DIR": self.state})
+        for p in (p1, p2, p3):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def bash(self, cmd, sid="s1"):
+        return sig.on_tool({"hook_event_name": "PostToolUse", "tool_name": "Bash", "tool_input": {"command": cmd},
+                            "session_id": sid, "cwd": self.root})
+
+    def test_I5_a_full_run_is_a_breach_the_first_time(self):
+        said = self.bash("cd /x && python3 scripts/run_all_tests.py --all 2>&1 | tail -5")
+        self.assertIn("a full run of the suites", said)
+        self.assertIn("breach", said)
+        self.assertIn("--keep-going", said)
+        self.assertEqual([t for t, _ in self.observed], ["full-suite"])
+        said = self.bash("python3 -m unittest discover -s tests", sid="s2")
+        self.assertIn("a full run of the suites", said)
+
+    def test_stress_I5_what_is_and_is_not_a_full_run(self):
+        full = ["python3 scripts/run_all_tests.py", "timeout 900 python3 scripts/run_all_tests.py -j 4",
+                "python3 -I .kit/device.py run --kind tests -- python3 scripts/run_all_tests.py",
+                "python3 scripts/run_all_tests.py --fresh --keep-going -j 2", "python3 scripts/run_all_tests.py --keep-going --all",
+                "KIT_X=1 python3 -m unittest discover -s tests -v", "python3 scripts/run_all_tests.py cl85"]
+        fine = ["python3 scripts/run_all_tests.py --keep-going", "python3 scripts/run_all_tests.py --keep-going cl85 rm1",
+                "python3 scripts/run_all_tests.py --list", "python3 scripts/run_all_tests.py --clean --yes",
+                "python3 scripts/run_all_tests.py --fresh --keep-going cl85", "grep -n run_all_tests scripts/kit.py",
+                "python3 -m unittest discover -s tests -p test_ts1_no_full_suite.py", "git add scripts/run_all_tests.py",
+                "python3 scripts/run_all_tests.py --keep-going --since origin/main --main none --max-seconds 600"]
+        for c in full:
+            self.assertTrue(sig.full_run(c), c)
+        for c in fine:
+            self.assertFalse(sig.full_run(c), c)
+        self.assertEqual(sig._keys({"tool_name": "Bash", "tool_input": {"command": "python3 scripts/run_all_tests.py --list"}}), [],
+                         "--list is a read: no suite run, no waste")
+
+
+LIVE_TEXTS = ("AGENTS.md", "README.md", "CLAUDE.md", "kit/AGENTS.template.md", "kit/orchestrator.template.md",
+              "kit/claude-cli/orchestrator.template.md", "kit/ORCHESTRATOR.template.md", "scripts/kit.py", ".kit/kit.py",
+              "kit/landing.py", "kit", ".kit", "scripts", ".claude", "install.py", "docs/DESIGN-PRINCIPLES.md",
+              "docs/WHAT-NOT-TO-BREAK.md")   # docs/prompts/ are past steps' prompts as they were launched: history
+RUN_RX = re.compile(r"run_all_tests\.py\b([^\n`\"')]*)")
+
+
+def bad_runs(text):
+    """The run_all_tests invocations in a text that run a full suite or a run without --keep-going (TS1)."""
+    bad = []
+    for m in RUN_RX.finditer(text):
+        args = m.group(1).split("#", 1)[0]               # a shell comment after the command is no argument
+        if "--all" in args.split() or re.search(r"\[--all\]", args):
+            bad.append(m.group(0).strip())
+        elif re.search(r"python3?\s+(?:-I\s+)?\S*$", text[max(0, m.start() - 60):m.start()].split("\n")[-1]) and not re.search(
+                r"--keep-going|--list|--clean", args):
+            bad.append(m.group(0).strip())
+    return bad
+
+
+def live_files():
+    for rel in LIVE_TEXTS:
+        p = os.path.join(ROOT, rel)
+        if os.path.isfile(p):
+            yield rel, p
+        elif os.path.isdir(p):
+            for d, _, fs in os.walk(p):
+                for f in fs:
+                    if f.endswith((".md", ".py", ".json")) and "__pycache__" not in d and "/run/" not in d + "/" \
+                            and f != "test_ts1_no_full_suite.py":
+                        yield os.path.relpath(os.path.join(d, f), ROOT), os.path.join(d, f)
+
+
+class I6GoalOnThisRepo(unittest.TestCase):
+    def test_I6_no_live_text_tells_a_session_to_run_a_full_or_plain_suite_and_the_rule_is_in_the_ledger(self):
+        found = []
+        for rel, p in live_files():
+            with open(p, encoding="utf-8", errors="replace") as fh:
+                found += ["%s: %s" % (rel, b) for b in bad_runs(fh.read())]
+        self.assertEqual(found, [])
+        with open(os.path.join(ROOT, ".board", "memory", "ledger.md"), encoding="utf-8") as fh:
+            ledger = fh.read()
+        entry = next((e for e in ledger.split("\n## ") if "punishable by death" in e), "")
+        self.assertIn("(decision, active)", entry)
+        self.assertIn("enforced_by: test:tests/test_ts1_no_full_suite.py", entry)
+
+    def test_stress_I6_the_scanner_catches_each_old_spelling(self):
+        for t in ("python3 scripts/run_all_tests.py --all", "   python3 scripts/run_all_tests.py          # --list: what",
+                  "run `python3 scripts/run_all_tests.py` and confirm", "run_all_tests.py [--all] | --clean",
+                  "-- python3 scripts/run_all_tests.py (0 failed"):
+            self.assertTrue(bad_runs(t), t)
+        for t in ("python3 scripts/run_all_tests.py --keep-going", "python3 scripts/run_all_tests.py --list",
+                  "(scripts/run_all_tests.py writes .kit/run/tests.json)", "run_all_tests.py --keep-going [words] | --list"):
+            self.assertEqual(bad_runs(t), [], t)
+
+
+if __name__ == "__main__":
+    unittest.main()

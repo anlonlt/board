@@ -311,8 +311,13 @@ def read_trace(path, files, name=""):
         elif plain(c) in used or own:
             opened.add(c)
     opened = {p for p in opened if os.path.isfile(os.path.join(files.root, p))}
+    lists = set(got.get("list", ())) | (set(got.get("copylist", ())) if own else set())
+    if name.startswith("tests/"):
+        # TS1: `unittest discover -s tests` lists tests/ for every suite: counted, a new test file re-ran all 168
+        # suites, a full run by another way (and refused). A suite's own reads of tests/ are files it opened.
+        lists.discard("tests")
     return {"files": sorted(opened), "fns": {f: sorted(v) for f, v in sorted(fns.items()) if f not in opened},
-            "lists": sorted(set(got.get("list", ())) | (set(got.get("copylist", ())) if own else set()))}
+            "lists": sorted(lists)}
 
 
 def stamps(deps, files):

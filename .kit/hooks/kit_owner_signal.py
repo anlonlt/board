@@ -12,6 +12,9 @@ PostToolUse (ArtifactData, Bash, Read): counts, per session and turn, the board 
     the reads of one document; past WASTE_LIMITS the session is told ONCE per kind and turn, in one line, to say the
     cost to the owner and propose the cheaper rule, and the line goes to the ledger (theme `token-waste`) (the owner,
     2026-11-30: "Shouldn't you be aware of when your wasting away tokens and surface it ???????").
+    TS1: a full run of the suites (run_all_tests.py --all, a bare --fresh, any run of it without --keep-going, or
+    `unittest discover` with no -p) is a breach the FIRST time: said at once and written to the ledger (theme
+    `full-suite`) (the owner, 2026-12-05: "running a full test suite is punishable by death").
 """
 import hashlib
 import json
@@ -23,7 +26,8 @@ import tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit_config import memory_dir, project_dir  # noqa: E402
 
-WASTE_LIMITS = {"board": 6, "suite": 3, "reread": 3}     # more than 6 board calls; a suite or a document the 3rd time
+WASTE_LIMITS = {"board": 6, "suite": 3, "reread": 3, "fullrun": 1}  # more than 6 board calls; a suite or a document the
+# 3rd time; a full run of the suites the 1st (TS1)
 # a correction of the orchestrator, in English (his chat language on this board); matched on his words alone
 CORRECTION = re.compile("|".join((
     r"\bwhy (?:the \w+ )?(?:did|didn't|did not|do|don't|are|aren't|were|weren't|was|wasn't|have|haven't|has|hasn't|is|isn't|would|wouldn't)"
@@ -43,6 +47,21 @@ NOT_HIS = ("Board comment from the owner", "[SYSTEM NOTIFICATION", "<task-notifi
 # a file that only names a test (sed, git add, cat) is no run
 RUNNER = re.compile(r"^\s*(?:\w+=\S*\s+)*(?:timeout\s+\S+\s+)?((?:python3?|pytest|node)\b.*test.*)$", re.I)
 REDIRECT = re.compile(r"\s+\d?>.*$")
+
+
+def full_run(seg):
+    """TS1: this command segment runs the whole suite, or runs the runner without --keep-going (both refused by
+    scripts/run_all_tests.py; a session that types one anyway is in breach, whatever the runner answers)."""
+    seg = REDIRECT.sub("", str(seg or ""))
+    if re.search(r"\brun_all_tests(?:\.py)?\b", seg) and re.match(r"^\s*(?:\S*=\S*\s+)*(?:timeout\s+\S+\s+)?python", seg):
+        words = seg.split()
+        if "--list" in words or "--clean" in words:
+            return False
+        tail = words[next(i for i, w in enumerate(words) if "run_all_tests" in w) + 1:]
+        named = [w for i, w in enumerate(tail) if not w.startswith("-")
+                 and not (i and tail[i - 1] in ("-j", "--since", "--main", "--max-seconds"))]
+        return "--all" in tail or ("--fresh" in tail and not named) or "--keep-going" not in tail
+    return bool(re.search(r"\bunittest\s+discover\b", seg) and not re.search(r"\s-p\s|\s--pattern\b", seg))
 
 
 def correction_of(prompt):
@@ -265,8 +284,10 @@ def _keys(data):
         out.append(("reread", "%s:%s:%s" % (ti.get("file_path"), ti.get("offset") or "", ti.get("limit") or "")))
     elif tool == "Bash":
         for seg in re.split(r"&&|\|\||[;|&\n]", str(ti.get("command") or "")):
+            if full_run(seg):
+                out.append(("fullrun", re.sub(r"\s+", " ", REDIRECT.sub("", seg)).strip()))
             m = RUNNER.match(seg)
-            if m:
+            if m and not re.search(r"\brun_all_tests\S*\s.*--(?:list|clean)\b", seg):
                 out.append(("suite", re.sub(r"\s+", " ", REDIRECT.sub("", m.group(1))).strip()))
     return out
 
@@ -274,9 +295,12 @@ def _keys(data):
 def waste_line(kind, key, n):
     what = {"board": "%d board calls (ArtifactData) this turn" % n,
             "suite": "the same tests run %d times this turn (`%s`)" % (n, key[:60]),
-            "reread": "the same document read %d times this turn (%s)" % (n, key[:60])}[kind]
+            "reread": "the same document read %d times this turn (%s)" % (n, key[:60]),
+            "fullrun": "a full run of the suites (`%s`): a breach of the owner's rule (2026-12-05: \"running a full test "
+                       "suite is punishable by death\")" % key[:80]}[kind]
     cheaper = {"board": "batch them: `kit.py resume` makes the one filtered read, `kit.py artifact post <id>` the one pinned write (CL91)",
-               "suite": "run only the failing test until it passes, then the suite once (`run_all_tests.py` resumes at the first failure)",
+               "suite": "run only the failing test until it passes, then the suites your change touches once, with --keep-going",
+               "fullrun": "name the suites your change touches: `python3 scripts/run_all_tests.py --keep-going <words of their names>`",
                "reread": "read it once and keep what you need, or read only the part you need"}[kind]
     return ("WASTE: %s. Say the cost to the owner in one line and propose the cheaper rule (%s)." % (what, cheaper))
 
@@ -298,8 +322,9 @@ def on_tool(data):
             s["told"].append(kind)
             line = waste_line(kind, key, n)
             said.append(line)
-            if not _theme_checked(data, "token-waste"):    # EM2: the hook saying it IS the check (ledger O18)
-                _observe(data, line[:200], "", "token-waste")
+            theme = "full-suite" if kind == "fullrun" else "token-waste"
+            if not _theme_checked(data, theme):           # EM2: the hook saying it IS the check (ledger O18)
+                _observe(data, line[:200], "", theme)
     _save(data, s)
     return " ".join(said)
 
