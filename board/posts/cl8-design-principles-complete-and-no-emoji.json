@@ -12,12 +12,15 @@
   "state": "on the trunk",
   "why": "landed 2026-11-23 (consolidate-main)"
  },
+ "landed": "c5fefc19a60906661bbbbe985822879cbbfdb50f",
+ "landed_at": "2026-12-05T05:06:57Z",
+ "landed_by": "kit: the work is on the trunk (integrated (orchestrator 9))",
  "parent": "CL7",
  "part": "CL8",
  "planned_by": "orchestrator",
  "session_id": "board-cl8",
- "status": "in progress",
+ "status": "complete: landed at c5fefc19a",
  "title": "Design principles, complete, and no emoji Like",
  "train": "cli",
- "updated_at": "2026-12-05T05:05:28Z"
+ "updated_at": "2026-12-05T05:06:57Z"
 }
