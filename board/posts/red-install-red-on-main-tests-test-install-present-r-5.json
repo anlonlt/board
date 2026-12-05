@@ -108,6 +108,8 @@
  "intent_first_call": "2026-12-05T07:16:43Z",
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
  "kind": "bug",
+ "landed": "05e7ddea587f10e850df34ef176b028d093abd56",
+ "landed_at": "2026-12-05T07:27:02Z",
  "launched_at": "2026-12-05T07:14:13Z",
  "not_checked": [
   "the real-project dry run on Harmonize: the orchestrator's (web part, CL38)",
@@ -143,7 +145,7 @@
  "task": "Goal: `tests/test_install_present_runtimes.py` fails on main at 52e287692, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_install_present_runtimes.py",
  "train": "green-main",
- "updated_at": "2026-12-05T07:26:48Z",
+ "updated_at": "2026-12-05T07:27:02Z",
  "verdict": "Green again: IG1's new intent-gate hook was counted in only half the test, and install now adds newer hooks to a present Claude runtime from a shallow kit clone too.",
  "work_branch": "bg1",
  "working_by": ""
