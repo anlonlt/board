@@ -132,7 +132,14 @@
     "manual": null,
     "not_covered": null,
     "outside": false,
-    "text": "on this repository as it is, no live text a session reads (AGENTS.md, README, kit templates, kit.py texts, hooks, guides) tells it to run --all or a run without --keep-going, and the owner's rule is in the ledger with this step's test as its check Tests: tests/test_ts1_no_full_suite.py (test_I1..I6 and test_stress_I1..I6), run by the check"
+    "text": "on this repository as it is, no live text a session reads (AGENTS.md, README, kit templates, kit.py texts, hooks, guides) tells it to run --all or a run without --keep-going, and the owner's rule is in the ledger with this step's test as its check"
+   },
+   {
+    "id": "I7",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the owner's addition (via the orchestrator, 2026-12-05): a shallow clone is forbidden; the test runner and land unshallow first (git fetch --unshallow) or stop, refused, before any suite starts or anything merges Tests: tests/test_ts1_no_full_suite.py (test_I1..I6 and test_stress_I1..I6), run by the check"
    }
   ],
   "found": [
@@ -149,7 +156,7 @@
    "AGENTS.md: run the tests before committing, only the suites the change affects (step 1); its \"--all before a push\" line is the very text this step rewrites, per the owner's newer word",
    "AGENTS.md: read docs/DESIGN-PRINCIPLES.md before any UI change: no UI change here, so it does not bear further"
   ],
-  "updated_at": "2026-12-05T05:52:32Z"
+  "updated_at": "2026-12-05T06:21:57Z"
  },
  "intent_first_call": "2026-12-05T05:52:32Z",
  "kept_whole": "the runner, its tests and the texts naming it change as one rule; split, main goes red between them",
@@ -225,7 +232,7 @@
  "task": "The owner, 2026-12-05 (chat): \"running a full test suite is punishable by death. The suite command doesn't work if keep going is not added to it. Ever.\"\n\n1. scripts/run_all_tests.py refuses --all and --fresh (a full run), and refuses any run without --keep-going (--list stays a read); the refusal prints the command to use. land's own call (landing.py: --since --keep-going) keeps working.\n2. Every test that encodes the old behaviour (stop at the first failure, --all, resume a full run: tests/test_run_all_tests.py, test_cl85_red_on_main, test_rm1_red_confirmed, test_cn1_canary, ...) is rewritten to the new rule; none skipped.\n3. Every text that tells a session to run --all or a plain run (AGENTS.md step 1, kit/AGENTS*, guides, prompts, hooks, kit.py texts) says --keep-going and never --all; the WASTE hook counts a full run as a breach.\n4. The owner's rule goes into the ledger with this step's test as its check.\nRun only the suites you touch, with --keep-going. Never --all.\n",
  "title": "No full suite, ever: run_all_tests refuses --all and any run without --keep-going",
  "train": "tests-cheap",
- "updated_at": "2026-12-05T06:20:06Z",
+ "updated_at": "2026-12-05T06:21:57Z",
  "verdict": "Done: the test runner refuses every full run and any run without keep going, every test now runs past failures, the texts sessions read say so, and your rule is in the ledger with its test.",
  "work_branch": "main",
  "working_by": "owner"
