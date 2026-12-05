@@ -266,6 +266,251 @@ def session_launches(command: str) -> int:
     return n
 
 
+# ---- CN1: every batch starts with a canary ---------------------------------------------------------------------------
+# The owner (2026-12-02, after MAP2 run 8 spent 144 sessions on a check that matched itself): "That should come standard
+# in board". A shell loop of headless sessions, or a burst of more than 3 sub-agents, goes through `kit.py batch`: one item
+# per kind first, checked, then the rest under a threshold.
+LOOP_OPEN = {"for", "while", "until", "select"}
+FANOUT = {"xargs", "parallel"}
+LEAD = {"do", "then", "else", "{", "!"}
+# signal: CN1's task (2026-12-02) decides what a burst is, "more than 3 sub-agents at once"; 60 s only groups launches
+# made in one turn (CR-cn1 review 1 reproduced it: 3 launches pass, a 4th inside 60 s is refused). Not yet measured on
+# sub-agent launch data: the usage ledger holds none (LF1, 2026-12-04)
+BURST_S = 60
+BURST_MAX = 3         # signal: CN1's task (2026-12-02), "more than 3 sub-agents at once" go through the canary first
+CANARY_TTL_S = 7200   # signal: a canary burst that ended in this session decides; 2 hours only bounds its age (CN1 not_checked)
+BATCH_HOW = ("python3 -I .kit/kit.py batch run ITEMS.json (one item per kind first, checked, then the rest, stopped when "
+             "errors or flags pass the threshold); in Python: canary.run_batch(items, run_item, kind=...)")
+
+
+SHELLS = {"bash", "sh", "zsh", "dash"}
+FIND_EXEC = {"-exec", "-execdir", "-ok", "-okdir"}
+PYTHONS = re.compile(r"^python(\d+(\.\d+)?)?$")
+
+
+def _base(word: str) -> str:
+    return word.rsplit("/", 1)[-1]
+
+
+# options of a fan-out (xargs, parallel) or a wrapper that take their value as the next word (CN1 review 2: `-P 4`)
+VALUE_OPTS = {
+    "xargs": {"-P", "-n", "-I", "-a", "-L", "-s", "-d", "-E", "--max-procs", "--max-args", "--arg-file", "--delimiter",
+              "--eof", "--max-lines", "--max-chars", "--process-slot-var"},
+    "parallel": {"-P", "-n", "-N", "-I", "-a", "-j", "-S", "-C", "-d", "-E", "--jobs", "--max-args", "--arg-file",
+                 "--sshlogin", "--colsep", "--delimiter", "--joblog", "--results", "--timeout", "--delay"},
+    "timeout": {"-s", "-k", "--signal", "--kill-after"},
+    "nice": {"-n", "--adjustment"},
+    "stdbuf": {"-i", "-o", "-e", "--input", "--output", "--error"},
+    "sudo": {"-u", "-g", "-C", "-D", "-h", "-p", "-r", "-t", "-U", "--user", "--group"},
+    "env": {"-u", "-C", "-S", "--unset", "--chdir", "--split-string"},
+}
+SHELL_C = re.compile(r"^-[A-Za-z]*c$")             # -c, -lc, -ec, -xc: the next word is the command
+
+
+def _assign(word: str) -> bool:
+    return "=" in word and not word.startswith("-") and word.split("=")[0].isidentifier()
+
+
+def _command_words(words: list[str]) -> list[str]:
+    """The words of the command a line really runs: past `do`/`then`, VAR=x, env/sudo/nohup..., and past xargs,
+    parallel, timeout, nice, stdbuf with their options and the options' values (`xargs -P 4 -n 1 env A=1 claude`)."""
+    w = list(words)
+    while w and w[0] in LEAD:
+        w = w[1:]
+    while True:
+        before = w
+        while w and _assign(w[0]):
+            w = w[1:]
+        if w and (_base(w[0]) in FANOUT | {"timeout", "nice", "stdbuf"} or w[0] in WRAPPERS):
+            lead, w = _base(w[0]), w[1:]
+            while w and w[0].startswith("-") and w[0] not in ("--",):
+                opt, w = w[0], w[1:]
+                if opt in VALUE_OPTS.get(lead, ()) and w:
+                    w = w[1:]
+            if w and w[0] == "--":
+                w = w[1:]
+            if lead == "timeout" and w and re.match(r"^\d+(\.\d+)?[smhd]?$", w[0]):
+                w = w[1:]
+        if w == before:
+            return w
+
+
+def _headless(words: list[str]) -> bool:
+    """True when these words start a headless agent session: `claude -p|--print`, `agy -p|--print|--prompt`, also
+    through `npx|bunx [...]claude-code`."""
+    w = _command_words(words)
+    if w and _base(w[0]) in ("npx", "bunx", "pnpx"):
+        w = [x for x in w[1:] if not x.startswith("-") or x in ("-p", "--print", "--prompt")]
+        if w and "claude-code" in w[0]:
+            w = ["claude"] + w[1:]
+    if not w:
+        return False
+    exe, rest = _base(w[0]), set(w[1:])
+    return (exe == "claude" and bool({"-p", "--print"} & rest)) or (exe == "agy" and bool({"-p", "--print", "--prompt"} & rest))
+
+
+def _through_batch(seg: list[str]) -> bool:
+    """The command this segment RUNS is `kit.py batch` or canary.py (after env, wrappers, python and its options); a
+    word that only mentions them (a prompt, an echo) waives nothing (CN1 review)."""
+    w = list(seg)
+    while w and w[0] in LEAD:
+        w = w[1:]
+    w = strip_prefix(w)
+    if w and PYTHONS.match(_base(w[0])):
+        w = w[1:]
+        while w and w[0].startswith("-"):
+            w = w[1:]
+    if not w:
+        return False
+    return _base(w[0]) == "canary.py" or (_base(w[0]) == "kit.py" and len(w) > 1 and w[1] == "batch")
+
+
+def _inner_commands(seg: list[str]):
+    """(text or words, under_fanout) for each command this segment hands to another: `sh|bash -c '<cmd>'` anywhere
+    in it (after xargs, parallel or find -exec too), `eval ...`, and the words of `find ... -exec <cmd> ;`."""
+    fan = False
+    for i, x in enumerate(seg):
+        b = _base(x)
+        if b in FANOUT or x in FIND_EXEC:
+            fan = True
+        if b in SHELLS:
+            j = next((k for k in range(i + 1, len(seg)) if SHELL_C.match(seg[k])), None)
+            if j is not None and j + 1 < len(seg):
+                yield seg[j + 1], fan
+        if x in FIND_EXEC:
+            words = []
+            for y in seg[i + 1:]:
+                if y in (";", "\\;", "+"):
+                    break
+                words.append(y)
+            yield words, True
+    for i, x in enumerate(seg):            # GNU parallel runs its command, or its ::: arguments, through a shell
+        if _base(x) != "parallel":
+            continue
+        rest = seg[i + 1:]
+        while rest and rest[0].startswith("-") and rest[0] != "--":
+            opt, rest = rest[0], rest[1:]
+            if opt in VALUE_OPTS["parallel"] and rest:
+                rest = rest[1:]
+        if rest and rest[0] == "--":
+            rest = rest[1:]
+        if rest and rest[0] == ":::":          # no command: each argument is one
+            for a in rest[1:]:
+                if a in (":::", "::::", ":::+"):
+                    break
+                yield a, True
+        elif rest and " " in rest[0]:          # a quoted command: 'claude -p {}'
+            yield rest[0], True
+    w = strip_prefix([x for x in seg if x not in LEAD])
+    if w and w[0] == "eval" and len(w) > 1:
+        yield " ".join(w[1:]), False
+
+
+def batch_refusal(command: str, looped: bool = False) -> str | None:
+    """A shell loop (for/while/until, xargs, parallel, find -exec) of `claude -p` sessions, or more than 3 in one
+    command, without `kit.py batch`: the reason, else None. Only a segment that runs kit.py batch or canary.py is
+    waived; a loop inside `sh -c`, `eval` or a fan-out's command is looked into. `looped`: this text is itself run
+    once per item (the command of xargs, parallel or find -exec)."""
+    segs = []
+    for seg in segments(command):          # shlex keeps a run of operators as one word (`);`): split there too
+        cur = []
+        for t in seg:
+            if t and all(ch in ";&|()" for ch in t):
+                if cur:
+                    segs.append(cur)
+                cur = []
+            else:
+                cur.append(t)
+        if cur:
+            segs.append(cur)
+    depth, launches, loops = (1 if looped else 0), 0, 0
+    for seg in segs:
+        if _through_batch(seg):
+            continue
+        w = list(seg)
+        while w and w[0] in LEAD:
+            w = w[1:]
+        if w and w[0] in LOOP_OPEN:
+            depth += 1
+        if w and w[0] == "done":
+            depth = max(0, depth - 1)
+        for inner, fan in _inner_commands(seg):
+            if isinstance(inner, list):
+                if _headless(inner):
+                    loops += 1
+                continue
+            r = batch_refusal(inner, looped=bool(fan or depth))
+            if r:
+                return r
+        if _headless(seg):
+            launches += 1
+            lead = seg[:seg.index(next((t for t in seg if _base(t) in ("claude", "agy") or "claude-code" in t), seg[-1]))]
+            fan = any(_base(x) in FANOUT or x in FIND_EXEC for x in lead)
+            loops += bool(depth or fan)
+    if loops:
+        return "a loop of headless agent sessions (claude -p / agy -p) without the canary"
+    if launches > BURST_MAX:
+        return "%d headless agent sessions in one command without the canary" % launches
+    return None
+
+
+def _burst_file(root: str) -> str:
+    return os.path.join(root or ".", ".kit", "run", "agent_bursts.json")
+
+
+def burst_refusal(session: str, root: str, now: float | None = None, n: int = 1) -> str | None:
+    """CN1: a sub-agent launch that makes the current burst (launches under BURST_S apart) more than BURST_MAX, when no
+    canary burst (BURST_MAX or fewer, ended) ran in this session in the last CANARY_TTL_S: the reason. Records the launch
+    when it is let through."""
+    import time as _t
+    now = _t.time() if now is None else now
+    path = _burst_file(root)
+    try:
+        with open(path, encoding="utf-8") as fh:
+            st = json.load(fh)
+    except (OSError, ValueError):
+        st = {}
+    mine = st.get(session) or {"launches": [], "canary_at": 0}
+    times = [t for t in mine.get("launches", []) if now - t < CANARY_TTL_S]
+    burst = []
+    for t in sorted(times):                    # the last run of launches each under BURST_S after the one before
+        if burst and t - burst[-1] >= BURST_S:
+            if len(burst) <= BURST_MAX:
+                mine["canary_at"] = burst[-1]   # a small burst that ended: a canary
+            burst = []
+        burst.append(t)
+    if burst and now - burst[-1] >= BURST_S:
+        if len(burst) <= BURST_MAX:
+            mine["canary_at"] = burst[-1]
+        burst = []
+    proven = mine.get("canary_at") and now - mine["canary_at"] < CANARY_TTL_S
+    if len(burst) + n > BURST_MAX and not proven:
+        return ("sub-agent %d of one burst without the canary: launch one per brief first (%d at most), read what they "
+                "bring back, then the rest" % (len(burst) + n, BURST_MAX))
+    mine["launches"] = times + [now] * n
+    st[session] = mine
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(st, fh)
+    except OSError:
+        pass
+    return None
+
+
+def canary_message(reason: str) -> str:
+    return ("NOT STARTED: %s.\n\nEvery batch starts with a canary (CN1; the owner, after a run of 144 sessions spent on a "
+            "broken check: \"That should come standard in board\"). Use: %s." % (reason, BATCH_HOW))
+
+
+def agent_launch_count(tool_name: str, tool_input: dict) -> int:
+    """Claude Code: 1 for an Agent (Task) call that starts a sub-agent, 0 for the board's own light ones."""
+    if tool_name not in ("Agent", "Task"):
+        return 0
+    t = str((tool_input or {}).get("subagent_type") or "").strip().lower()
+    return 0 if t in ("kit-cards", "statusline-setup", "claude-code-guide") else 1
+
+
 def subagent_launch_count(tool_name: str, args: dict) -> int:
     """1 for an agy `invoke_subagent` that spawns a part/review session; 0 for lightweight kit-cards/clerk."""
     if tool_name != "invoke_subagent":
@@ -322,6 +567,18 @@ def main() -> int:
     tname = str(tc.get("name") or data.get("tool_name") or "")
     args = tc.get("args") or {}
     sub_n = subagent_launch_count(tname, args)
+    agents = sub_n or agent_launch_count(tname, data.get("tool_input") or {})
+    if agents:
+        session = str(data.get("session_id") or data.get("conversationId") or data.get("conversation_id") or "session")
+        burst = burst_refusal(session, project_dir(data), n=agents)
+        if burst:
+            if claude:
+                print(canary_message(burst), file=sys.stderr)
+                return 2
+            print(json.dumps({"decision": "deny", "reason": canary_message(burst)}, ensure_ascii=False))
+            return 0
+        if not sub_n:
+            return 0
     if sub_n:
         full = capacity_refusal("", project_dir(data), extra=sub_n)
         if full:
@@ -334,6 +591,13 @@ def main() -> int:
         return 0
     command = args.get("CommandLine") or args.get("command") or (data.get("tool_input") or {}).get("command") or ""
     reason = check(command, never_add, allow_add, cwd=project_dir(data))
+    loop = batch_refusal(command) if not reason else None
+    if loop:
+        if claude:
+            print(canary_message(loop), file=sys.stderr)
+            return 2
+        print(json.dumps({"decision": "deny", "reason": canary_message(loop)}, ensure_ascii=False))
+        return 0
     full = capacity_refusal(command, project_dir(data)) if not reason else None
     if full:
         msg = ("NOT LAUNCHED: %s.\n\nThe kit's guard keeps this device under its session cap (`python3 -I .kit/device.py`): "

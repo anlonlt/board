@@ -68,7 +68,7 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "Bash|Edit|Write|MultiEdit|mcp__claude-code-remote__send_message|SendMessage|ArtifactData",
+        "matcher": "Bash|Agent|Task|Edit|Write|MultiEdit|mcp__claude-code-remote__send_message|SendMessage|ArtifactData",
         "hooks": [
           {
             "type": "command",

@@ -1,151 +1,156 @@
 {
- "about": "the hooks that refuse or remind: startup errors, say-it-once, roles, hand completion",
- "files": [
-  ".kit/end_session.py",
-  ".kit/hooks/kit_orchestrator_guard.py",
-  ".kit/hooks/kit_pre_compact.py",
-  ".kit/hooks/kit_say_it_once.py",
-  ".kit/hooks/kit_task_train.py",
-  ".kit/kit.py",
-  "kit/end_session.py",
-  "kit/hooks/kit_orchestrator_guard.py",
-  "kit/hooks/kit_pre_compact.py",
-  "kit/hooks/kit_say_it_once.py",
-  "kit/hooks/kit_task_train.py",
-  "scripts/kit.py",
-  "tests/test_g2f_cl72_hand_completion.py",
-  "tests/test_m13_one_role.py",
-  "tests/test_m15_startup_errors.py",
-  "kit/hooks/kit_guard.py",
-  ".kit/hooks/kit_guard.py",
-  "kit/hooks/kit_loop.py",
-  ".kit/hooks/kit_loop.py",
-  "kit/hooks/kit_activity.py",
-  ".kit/hooks/kit_activity.py",
-  ".kit/hook.py",
-  "scripts/loop_replay.py",
-  "tests/test_lg1_loop_guard.py",
-  "tests/data/lg1_labels.json",
-  "tests/data/lg1_calls.json.gz",
-  "tests/test_lg2_loop_board_url.py",
-  "tests/test_lg3_done_iterations.py",
-  "kit/hooks/kit_brief_guard.py",
-  ".kit/hooks/kit_brief_guard.py",
-  "tests/test_rg2_cut_resume.py",
-  "tests/test_cl28_brief.py"
- ],
- "entries": [
-  {
-   "ask": "M15: the commands a session starts from (resume, launch, done, land, artifact sync, end_session) stop non-zero and say what failed (no git, no board, a refused read), never a task printed as if all were well",
-   "read": [
-    "test:tests/test_m15_startup_errors.py"
-   ],
-   "by": "m15-an-error-a-session-starts-from-is-said-a",
-   "was": "startup-guard"
-  },
-  {
-   "ask": "G2F-CL72 + R16: the guard refuses, for every session but the owner (subagents too), an ArtifactData write that completes a step by hand (status complete/done, the Done lane, or proof) or sets a post's `loop` by hand (R16: kit.py loop --decide is the way), unless its document is a file the kit wrote under .kit/run/artifact/out",
-   "read": [
-    "kit/hooks/kit_orchestrator_guard.py::hand_completion",
-    "test:tests/test_g2f_cl72_hand_completion.py",
-    "kit/hooks/kit_orchestrator_guard.py::hand_loop",
-    "test:tests/test_red_em2_ledger_checks_3.py::I1HandLoop"
-   ],
-   "by": "g2f-cl72-cl72-on-its-goal-a-hand-written-write-th",
-   "was": "rule:no-hand-completion"
-  },
-  {
-   "ask": "R6: the push-question refusal also catches French frames (je peux pousser, puis-je, est-ce que je, on pousse)",
-   "read": [
-    "text:kit/hooks/kit_say_it_once.py::puis-je",
-    "test:tests/test_em2_ledger_checks.py"
-   ],
-   "by": "em2-the-ledger-s-backlog-becomes-checks-dupl",
-   "was": "rule:push-question-in-french"
-  },
-  {
-   "ask": "a turn ends with a summary instead of a single dot; under full_auto a message asks the owner to choose (R17: refused at Stop, asks_choice)",
-   "read": [
-    "kit/hooks/kit_say_it_once.py",
-    "kit/hooks/kit_say_it_once.py::asks_choice",
-    "test:tests/test_red_em2_ledger_checks_3.py::I2ChatChoice",
-    "kit/hooks/kit_say_it_once.py::full_auto"
-   ],
-   "by": "map6-the-map-is-one-whole-made-of-domain-modu"
-  },
-  {
-   "ask": "the guard refuses the gestures that destroy work (rm -r outside /tmp, git clean, reset --hard, a force push, deleting a remote branch, never_add files); SW1: --no-verify and core.hooksPath are no longer refused (the kit's pre-push refuses nothing since 854a059d)",
-   "read": [
-    "kit/hooks/kit_guard.py::verdict",
-    "test:tests/test_sw1_switches.py"
-   ],
-   "by": "sw1-switched-behaviours-reach-every-text-hoo"
-  },
-  {
-   "ask": "M13: the one rule that makes a cached 'not the orchestrator' stale (takeover mark in new lines, 200 KB growth, the _orchestrator post naming another session), used by kit_orchestrator_guard (and through it kit_brief_guard, kit_cards_reminder) and kit_task_train; RG2: kit_brief_guard refuses a resume cut by a pipe or redirect only for the session's first resume and a takeover's first --role orchestrator one",
-   "read": [
-    "test:tests/test_m13_one_role.py",
-    "kit/hooks/kit_brief_guard.py::cut_resume_refused",
-    "test:tests/test_rg2_cut_resume.py::test_I3_takeover_first_orchestrator_resume_is_read_whole",
-    "kit/hooks/kit_brief_guard.py::board_delta",
-    "kit/hooks/kit_brief_guard.py::kit_py",
-    "kit/hooks/kit_brief_guard.py::prompt_context",
-    "kit/hooks/kit_brief_guard.py::stamp"
-   ],
-   "by": "m13-every-hook-reads-the-orchestrator-role-o",
-   "was": "hooks:one-role-reread"
-  }
- ],
- "pipes": [
-  {
-   "from": "kit/end_session.py",
-   "to": "test:tests/test_m15_startup_errors.py",
-   "kind": "enforced-by",
-   "check": "kit/end_session.py"
-  },
-  {
-   "from": "kit/hooks/kit_pre_compact.py",
-   "to": "test:tests/test_m13_one_role.py",
-   "kind": "enforced-by",
-   "check": "kit/hooks/kit_pre_compact.py"
-  },
-  {
-   "from": "kit/hooks/kit_orchestrator_guard.py",
-   "to": "kit/hooks/kit_orchestrator_guard.py::hand_completion",
-   "kind": "enforced-by",
-   "check": "kit/hooks/kit_orchestrator_guard.py::hand_completion"
-  },
-  {
-   "from": "kit/hooks/kit_orchestrator_guard.py::hand_completion",
-   "to": "test:tests/test_g2f_cl72_hand_completion.py",
-   "kind": "proved-by",
-   "check": "test:tests/test_g2f_cl72_hand_completion.py"
-  },
-  {
-   "from": "kit/hooks/kit_say_it_once.py",
-   "to": "text:kit/hooks/kit_say_it_once.py::puis-je",
-   "kind": "enforced-by",
-   "check": "text:kit/hooks/kit_say_it_once.py::puis-je"
-  },
-  {
-   "from": "text:kit/hooks/kit_say_it_once.py::puis-je",
-   "to": "test:tests/test_em2_ledger_checks.py",
-   "kind": "proved-by",
-   "check": "text:tests/test_em2_ledger_checks.py::Puis-je pousser"
-  }
- ],
- "traps": [],
- "known_false": [],
- "shared": {
-  "name": "hooks",
+  "about": "the hooks that refuse or remind: startup errors, say-it-once, roles, hand completion",
   "files": [
-   "kit/hooks/*.py",
-   ".kit/hooks/*.py",
-   "kit/hook.py",
-   ".kit/hook.py",
-   "kit/user_hooks.py",
-   ".kit/user_hooks.py"
+    ".kit/end_session.py",
+    ".kit/hooks/kit_orchestrator_guard.py",
+    ".kit/hooks/kit_pre_compact.py",
+    ".kit/hooks/kit_say_it_once.py",
+    ".kit/hooks/kit_task_train.py",
+    ".kit/kit.py",
+    "kit/end_session.py",
+    "kit/hooks/kit_orchestrator_guard.py",
+    "kit/hooks/kit_pre_compact.py",
+    "kit/hooks/kit_say_it_once.py",
+    "kit/hooks/kit_task_train.py",
+    "scripts/kit.py",
+    "tests/test_g2f_cl72_hand_completion.py",
+    "tests/test_m13_one_role.py",
+    "tests/test_m15_startup_errors.py",
+    "kit/hooks/kit_guard.py",
+    ".kit/hooks/kit_guard.py",
+    "kit/hooks/kit_loop.py",
+    ".kit/hooks/kit_loop.py",
+    "kit/hooks/kit_activity.py",
+    ".kit/hooks/kit_activity.py",
+    ".kit/hook.py",
+    "scripts/loop_replay.py",
+    "tests/test_lg1_loop_guard.py",
+    "tests/data/lg1_labels.json",
+    "tests/data/lg1_calls.json.gz",
+    "tests/test_lg2_loop_board_url.py",
+    "tests/test_lg3_done_iterations.py",
+    "kit/hooks/kit_brief_guard.py",
+    ".kit/hooks/kit_brief_guard.py",
+    "tests/test_rg2_cut_resume.py",
+    "tests/test_cl28_brief.py"
   ],
-  "why": "every session of every role runs these hooks: two steps changing them at once break each other's sessions"
- }
+  "entries": [
+    {
+      "ask": "M15: the commands a session starts from (resume, launch, done, land, artifact sync, end_session) stop non-zero and say what failed (no git, no board, a refused read), never a task printed as if all were well",
+      "read": [
+        "test:tests/test_m15_startup_errors.py"
+      ],
+      "by": "m15-an-error-a-session-starts-from-is-said-a",
+      "was": "startup-guard"
+    },
+    {
+      "ask": "G2F-CL72 + R16: the guard refuses, for every session but the owner (subagents too), an ArtifactData write that completes a step by hand (status complete/done, the Done lane, or proof) or sets a post's `loop` by hand (R16: kit.py loop --decide is the way), unless its document is a file the kit wrote under .kit/run/artifact/out",
+      "read": [
+        "kit/hooks/kit_orchestrator_guard.py::hand_completion",
+        "test:tests/test_g2f_cl72_hand_completion.py",
+        "kit/hooks/kit_orchestrator_guard.py::hand_loop",
+        "test:tests/test_red_em2_ledger_checks_3.py::I1HandLoop"
+      ],
+      "by": "g2f-cl72-cl72-on-its-goal-a-hand-written-write-th",
+      "was": "rule:no-hand-completion"
+    },
+    {
+      "ask": "R6: the push-question refusal also catches French frames (je peux pousser, puis-je, est-ce que je, on pousse)",
+      "read": [
+        "text:kit/hooks/kit_say_it_once.py::puis-je",
+        "test:tests/test_em2_ledger_checks.py"
+      ],
+      "by": "em2-the-ledger-s-backlog-becomes-checks-dupl",
+      "was": "rule:push-question-in-french"
+    },
+    {
+      "ask": "a turn ends with a summary instead of a single dot; under full_auto a message asks the owner to choose (R17: refused at Stop, asks_choice)",
+      "read": [
+        "kit/hooks/kit_say_it_once.py",
+        "kit/hooks/kit_say_it_once.py::asks_choice",
+        "test:tests/test_red_em2_ledger_checks_3.py::I2ChatChoice",
+        "kit/hooks/kit_say_it_once.py::full_auto"
+      ],
+      "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+    },
+    {
+      "ask": "the guard refuses the gestures that destroy work (rm -r outside /tmp, git clean, reset --hard, a force push, deleting a remote branch, never_add files); SW1: --no-verify and core.hooksPath are no longer refused (the kit's pre-push refuses nothing since 854a059d); CN1: a burst of agents or a batch of launches before a canary passed",
+      "read": [
+        "kit/hooks/kit_guard.py::verdict",
+        "test:tests/test_sw1_switches.py",
+        "kit/hooks/kit_guard.py::batch_refusal",
+        "kit/hooks/kit_guard.py::burst_refusal",
+        "kit/hooks/kit_guard.py::canary_message",
+        "kit/hooks/kit_guard.py::agent_launch_count",
+        "test:tests/test_cn1_canary.py"
+      ],
+      "by": "sw1-switched-behaviours-reach-every-text-hoo"
+    },
+    {
+      "ask": "M13: the one rule that makes a cached 'not the orchestrator' stale (takeover mark in new lines, 200 KB growth, the _orchestrator post naming another session), used by kit_orchestrator_guard (and through it kit_brief_guard, kit_cards_reminder) and kit_task_train; RG2: kit_brief_guard refuses a resume cut by a pipe or redirect only for the session's first resume and a takeover's first --role orchestrator one",
+      "read": [
+        "test:tests/test_m13_one_role.py",
+        "kit/hooks/kit_brief_guard.py::cut_resume_refused",
+        "test:tests/test_rg2_cut_resume.py::test_I3_takeover_first_orchestrator_resume_is_read_whole",
+        "kit/hooks/kit_brief_guard.py::board_delta",
+        "kit/hooks/kit_brief_guard.py::kit_py",
+        "kit/hooks/kit_brief_guard.py::prompt_context",
+        "kit/hooks/kit_brief_guard.py::stamp"
+      ],
+      "by": "m13-every-hook-reads-the-orchestrator-role-o",
+      "was": "hooks:one-role-reread"
+    }
+  ],
+  "pipes": [
+    {
+      "from": "kit/end_session.py",
+      "to": "test:tests/test_m15_startup_errors.py",
+      "kind": "enforced-by",
+      "check": "kit/end_session.py"
+    },
+    {
+      "from": "kit/hooks/kit_pre_compact.py",
+      "to": "test:tests/test_m13_one_role.py",
+      "kind": "enforced-by",
+      "check": "kit/hooks/kit_pre_compact.py"
+    },
+    {
+      "from": "kit/hooks/kit_orchestrator_guard.py",
+      "to": "kit/hooks/kit_orchestrator_guard.py::hand_completion",
+      "kind": "enforced-by",
+      "check": "kit/hooks/kit_orchestrator_guard.py::hand_completion"
+    },
+    {
+      "from": "kit/hooks/kit_orchestrator_guard.py::hand_completion",
+      "to": "test:tests/test_g2f_cl72_hand_completion.py",
+      "kind": "proved-by",
+      "check": "test:tests/test_g2f_cl72_hand_completion.py"
+    },
+    {
+      "from": "kit/hooks/kit_say_it_once.py",
+      "to": "text:kit/hooks/kit_say_it_once.py::puis-je",
+      "kind": "enforced-by",
+      "check": "text:kit/hooks/kit_say_it_once.py::puis-je"
+    },
+    {
+      "from": "text:kit/hooks/kit_say_it_once.py::puis-je",
+      "to": "test:tests/test_em2_ledger_checks.py",
+      "kind": "proved-by",
+      "check": "text:tests/test_em2_ledger_checks.py::Puis-je pousser"
+    }
+  ],
+  "traps": [],
+  "known_false": [],
+  "shared": {
+    "name": "hooks",
+    "files": [
+      "kit/hooks/*.py",
+      ".kit/hooks/*.py",
+      "kit/hook.py",
+      ".kit/hook.py",
+      "kit/user_hooks.py",
+      ".kit/user_hooks.py"
+    ],
+    "why": "every session of every role runs these hooks: two steps changing them at once break each other's sessions"
+  }
 }

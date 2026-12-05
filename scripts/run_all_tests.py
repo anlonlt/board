@@ -29,6 +29,19 @@ import shutil
 import signal
 import subprocess
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+try:
+    import canary  # noqa: E402  CN1: every batch starts with a canary
+except ImportError:  # a copy of this script alone (a test's scratch repo): the canary's order, inline
+    class canary:  # noqa: N801
+        @staticmethod
+        def plan(items, kind):
+            seen, first, rest = set(), [], []
+            for it in items:
+                (rest if kind(it) in seen else first).append(it)
+                seen.add(kind(it))
+            return first, rest
 import tempfile
 import time
 
@@ -724,6 +737,21 @@ def suite_limit(given=0):
     return min(g, SUITE_LIMIT) if g > 0 else SUITE_LIMIT
 
 
+def suite_kind(item):
+    """CN1: the kind of a suite, for the canary: a unittest file of tests/, a page test (node), or a script."""
+    name = item[0]
+    return "page" if name.endswith(".js") else ("unittest" if name.startswith("tests/") else "script")
+
+
+def canary_order(todo, keep_going=False):
+    """(the queue, the canaries' names): one suite per kind first; the rest wait until they have run. Not under
+    keep_going (breaks: every test must get to run) nor when every suite is a canary already."""
+    first, rest = canary.plan(todo, suite_kind)
+    if keep_going or not rest:
+        return list(todo), set()
+    return first + rest, {n for n, _, _ in first}
+
+
 def run(todo, memo, files, jobs, keep_going, env, out=print, listen=True, on_done=None, work=None, main=None, max_s=None,
         on_red=None):
     """(results, stopped): the suites run, at most `jobs` at once; the first failure stops the others. `on_done(name,
@@ -734,8 +762,11 @@ def run(todo, memo, files, jobs, keep_going, env, out=print, listen=True, on_don
     on. `max_s`: a suite past it is stopped, its result "slow" (the caller reruns it alone)."""
     own_work = work is None
     work = work or tempfile.mkdtemp(prefix="kit-tests-")
-    live, results, queue, stopped, ears, pending = {}, [], list(todo), False, Listeners(out), []
+    live, results, stopped, ears, pending = {}, [], False, Listeners(out), []
     cmds = {n: c for n, c, _ in todo}
+    queue, canaries = canary_order(todo, keep_going)
+    if canaries:
+        out("canary: %s first (one per kind); the other %d once they pass" % (", ".join(sorted(canaries)), len(queue) - len(canaries)))
 
     def start(name, cmd, folders):
         base = os.path.join(work, re.sub(r"\W+", "-", name))
@@ -799,9 +830,12 @@ def run(todo, memo, files, jobs, keep_going, env, out=print, listen=True, on_don
     try:
         while queue or live or pending:
             while queue and len(live) < jobs and not stopped and not pending:   # RM1: a main recheck waits alone
+                if queue[0][0] not in canaries and canaries - {r[0] for r in results}:
+                    break                                   # CN1: the rest waits for the canaries
                 name, cmd, folders = queue.pop(0)
                 if not shutil.which(cmd[0]) and not os.path.exists(cmd[0]):
                     out("SKIP %s: %s is not installed (say so; not a pass)" % (name, cmd[0]))
+                    canaries.discard(name)                  # a skipped canary holds nothing back
                     continue
                 start(name, cmd, folders)
             if pending and not live:                   # RM1: no other suite runs now: each failed one is rerun on main
