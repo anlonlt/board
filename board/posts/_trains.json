@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T05:26:38Z",
+ "created_at": "2026-12-05T05:26:46Z",
  "rows": [
   {
    "also": [],
@@ -352,6 +352,19 @@
   {
    "also": [],
    "children": [
+    "BT2"
+   ],
+   "parent": "",
+   "part": "P-board-truth",
+   "post": "bt2-bt1-s-gaps-held-steps-follow-the-facts-o",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [
     "CN1"
    ],
    "parent": "",
@@ -390,7 +403,8 @@
     "EM5",
     "EM6",
     "GT2",
-    "IG1"
+    "IG1",
+    "BL1"
    ],
    "parent": "",
    "part": "P-enforced-memory",
@@ -411,7 +425,7 @@
    "post": "bt1-the-board-never-lies-a-post-s-status-fol",
    "prompt": "",
    "session": "",
-   "state": "done",
+   "state": "running",
    "store": []
   },
   {
@@ -524,7 +538,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D0",
-   "post": "demo-done-4",
+   "post": "demo-done",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -532,10 +546,12 @@
   },
   {
    "also": [],
-   "children": [],
+   "children": [
+    "R2"
+   ],
    "parent": "P-release",
    "part": "R1",
-   "post": "demo-done-3",
+   "post": "demo-info-1",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -579,7 +595,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D2",
-   "post": "demo-todo-3",
+   "post": "demo-info-2",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -601,7 +617,7 @@
    "children": [],
    "parent": "R1",
    "part": "R2",
-   "post": "demo-q-2",
+   "post": "demo-todo-2",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -636,7 +652,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D1",
-   "post": "demo-question",
+   "post": "demo-todo",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -1738,10 +1754,10 @@
    "children": [],
    "parent": "P-runners",
    "part": "R9",
-   "post": "r9-a-new-step-is-compared-with-every-open-a",
+   "post": "r9-a-test-run-too-long-for-this-computer-ru",
    "prompt": "",
-   "session": "session_01AE1HGhUUGFxWxDSfXyD6S6",
-   "state": "running",
+   "session": "",
+   "state": "idle",
    "store": []
   },
   {
@@ -2617,7 +2633,7 @@
    "post": "cl93-a-hand-over-moves-the-outgoing-orchestra",
    "prompt": "",
    "session": "session_01AE1HGgoVjZ8y9FFGDzCY4x",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2760,7 +2776,7 @@
    "post": "bt1-the-board-never-lies-a-post-s-status-fol",
    "prompt": "",
    "session": "session_01AE1HGiGRzYfEuhz9jXByzu",
-   "state": "done",
+   "state": "running",
    "store": []
   },
   {
@@ -2799,6 +2815,28 @@
   {
    "also": [],
    "children": [],
+   "parent": "P-board-truth",
+   "part": "BT2",
+   "post": "bt2-bt1-s-gaps-held-steps-follow-the-facts-o",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-enforced-memory",
+   "part": "BL1",
+   "post": "bl1-every-breach-a-part-or-the-orchestrator",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
    "parent": "P-green-main",
    "part": "RED-IA1-INTEGRATED-4",
    "post": "red-ia1-inte-red-on-main-tests-test-ia1-integrated-py-4",
@@ -2809,5 +2847,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-05T05:26:38Z"
+ "updated_at": "2026-12-05T05:26:46Z"
 }
