@@ -202,6 +202,12 @@ def skip_problems(skips=None):
     return [(r, s, step) for r, s, step, _n, _g in skips if s not in known.get(r, set())]
 
 
+def agy_carriers(rows):
+    """The hooks that can put a stage's guidance in an agy part's context: PostInvocation (agy rejects context on
+    PreToolUse/PostToolUse/Stop, CL44)."""
+    return sorted({f for ev, f, on, _g in rows if ev == "PostInvocation" and "agy" in on})
+
+
 def unmapped(rows):
     """Hook files of the TABLE rows that HOOK_ROLES does not describe."""
     return sorted({f for _ev, f, _on, _g in rows} - set(HOOK_ROLES))

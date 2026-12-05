@@ -247,9 +247,19 @@ class Slice(unittest.TestCase):
 class Agy(unittest.TestCase):
     def test_I5_agy_has_a_stage_carrier_other_than_posttooluse(self):
         rows = ps.hooks()
-        post_inv = {f for ev, f, on, _g in rows if ev == "PostInvocation" and "agy" in on}
-        self.assertGreaterEqual(len(post_inv), 3)
+        self.assertGreaterEqual(len(ps.agy_carriers(rows)), 3)
         self.assertNotIn("agy", {r for ev, _f, on, _g in rows if ev == "PostToolUseFailure" for r in on})
+
+    def test_stress_I5_a_table_without_postinvocation_leaves_agy_with_no_carrier(self):
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp, True)
+        os.makedirs(os.path.join(tmp, ".kit"))
+        with open(os.path.join(ROOT, ".kit", "hook.py"), encoding="utf-8") as fh:
+            src = "".join(ln for ln in fh.read().splitlines(True) if '("PostInvocation"' not in ln)
+        with open(os.path.join(tmp, ".kit", "hook.py"), "w", encoding="utf-8") as fh:
+            fh.write(src)
+        self.assertEqual(ps.agy_carriers(ps.hooks(tmp)), [])
+        self.assertGreaterEqual(len(ps.hooks(tmp)), 30)       # the rest of the table still reads
 
 
 class Real(unittest.TestCase):
