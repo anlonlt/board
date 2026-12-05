@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T06:42:26Z",
+ "created_at": "2026-12-05T06:43:17Z",
  "rows": [
   {
    "at": 16,
@@ -424,7 +424,8 @@
     "goal-test counts a git subprocess on this repo as reading real data",
     "A part cannot write code before its intent: a hook refuses the first edit, not done at...",
     "A question's default is the owner's predicted choice, learnt from memory",
-    "Every breach a part or the orchestrator makes is logged from its transcript, and every..."
+    "Every breach a part or the orchestrator makes is logged from its transcript, and every...",
+    "A breaching agent is stopped at once and freed only by the orchestrator's decision on i..."
    ],
    "train": "P-enforced-memory"
   },
@@ -540,5 +541,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-05T06:42:26Z"
+ "updated_at": "2026-12-05T06:43:17Z"
 }

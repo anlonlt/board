@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T06:42:26Z",
+ "created_at": "2026-12-05T06:43:17Z",
  "rows": [
   {
    "also": [],
@@ -416,7 +416,8 @@
     "EM6",
     "GT2",
     "IG1",
-    "BL1"
+    "BL1",
+    "BL2"
    ],
    "parent": "",
    "part": "P-enforced-memory",
@@ -2988,8 +2989,19 @@
    "session": "",
    "state": "idle",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-enforced-memory",
+   "part": "BL2",
+   "post": "bl2-a-breaching-agent-is-stopped-at-once-and",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-05T06:42:26Z"
+ "updated_at": "2026-12-05T06:43:17Z"
 }
