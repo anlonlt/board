@@ -34,7 +34,7 @@
  },
  "from": "orchestrator",
  "handoff": "The orchestrator: run `kit.py resume --role orchestrator` once on the live board: its land section undoes the 12 false stamps (one line each) and stamps the true ones; `kit.py resume --check` should then print \"every open step agrees with git\". The 14 open steps flagged \"its work is on the trunk\" need `kit.py step complete <post>` or a decision to continue. IA1 marked LW1 and GT1 on the trunk with commits that are not theirs (LW1's is not on main): their lines now say so. The real-project run on anlonlt/harmonize is yours (this touches resume). Found on the way: the save hook committed this step's work as `checkpoint(ls4-...)` (commit 70ae5b99f), naming another step: a commit named for the wrong step is not counted as that step's own by the new rule, so the save hook's post choice is worth a step of its own.",
- "heartbeat": "2026-12-05T04:00:01Z",
+ "heartbeat": "2026-12-05T04:28:53Z",
  "held": null,
  "held_prev_status": null,
  "intent": {
@@ -161,20 +161,20 @@
    "title": "Landed but open is flagged, never stalled"
   },
   {
-   "n": 4,
-   "status": "done",
-   "title": "Red on main closes on a later pass and is dated"
-  },
-  {
    "n": 5,
    "status": "done",
    "title": "resume --check and a live board test"
+  },
+  {
+   "n": 6,
+   "status": "done",
+   "title": "Red lines dated; a red confirmed only with full history"
   }
  ],
  "task": "1. At every resume (and after each step complete/drop), compare each open step with git: its work already in origin/main -> closed by itself (or flagged), never 'stalled'. 2. Each 'red on main' entry is re-run cheaply or dated: a suite green on main closes its red step. 3. A test on the live board copy fails when resume lists a landed step as open. Owner, 2026-12-04: 'Is there any accountability check for commands like resume, to make sure it's showing the proper stuff?'",
  "title": "Resume is checked against git and the platform: what it says is true or it fails",
  "train": "lean-start",
- "updated_at": "2026-12-05T04:25:45Z",
+ "updated_at": "2026-12-05T04:28:53Z",
  "verdict": "Yes: resume's step lines are now checked against git, false landed marks are undone, landed steps are flagged instead of stalled, and a check fails whenever resume shows a landed step as open.",
  "work_branch": "main",
  "working_by": "owner"
