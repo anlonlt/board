@@ -18,3 +18,6 @@ Mechanical invariants need no owner confirmation; only taste or direction questi
 
 ## What this step answers (the owner's words, or a review's)
 (none named: the task is the orchestrator's; ask under your post if it is unclear)
+
+## What this does differently
+EM1, EM2 and EM5 built the ledger's checks and one-rule-per-topic, but every distil, propose and design still waits for the owner or the orchestrator to run it; EM3 makes it run by itself at each session end and routes repeats to a subagent, writing through EM5's rewrite path.
