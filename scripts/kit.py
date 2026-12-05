@@ -9621,9 +9621,10 @@ def train_lines(posts, now=None):
         if pid.startswith("_") or not isinstance(q, dict) or "progress" not in str(q.get("status") or "").lower():
             continue
         h = age_h(q.get("updated_at") or q.get("started_at") or q.get("created_at"))
-        if h is not None and h > STALE_STEP_HOURS and landed_open(pid, q):     # RA1: its work landed: say so
+        on = landed_open(pid, q) if h is not None and h > STALE_STEP_HOURS else ""
+        if on:                                                                  # RA1: its work landed: say so
             stale.append("- `%s` (%s): \"in progress\" for %d h, its work is on the trunk (at %s): complete it "
-                         "(`kit.py step complete %s`) or continue it" % (pid, q.get("part") or pid, h, q["landed"][:9], pid))
+                         "(`kit.py step complete %s`) or continue it" % (pid, q.get("part") or pid, h, on[:9], pid))
         elif h is not None and h > STALE_STEP_HOURS:
             stale.append("- `%s` (%s): \"in progress\" with no change for %d h: is its session alive? If not: status "
                          "stalled (continue it from its branch) or complete (its work landed)" % (pid, q.get("part") or pid, h))
