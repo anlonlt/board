@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T00:23:09Z",
+ "created_at": "2026-12-05T02:07:48Z",
  "rows": [
   {
    "at": 15,
@@ -406,7 +406,8 @@
     "Resume is checked against git and the platform: what it says is true or it fails",
     "The cut-resume guard applies only to a session's first resume and hand-overs",
     "A takeover reads only what changed since the last hand-over, not the whole board",
-    "The orchestrator never blocks: land, done and test runs go to the background, a hook re..."
+    "The orchestrator never blocks: land, done and test runs go to the background, a hook re...",
+    "Map a part's session stage by stage: which guidance and hook fire at which point"
    ],
    "train": "P-lean-start"
   },
@@ -503,5 +504,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-05T00:23:09Z"
+ "updated_at": "2026-12-05T02:07:48Z"
 }
