@@ -27,6 +27,7 @@
   "sha": "70ae5b99f"
  },
  "column": "info",
+ "completed_at": "2026-12-05T05:46:20Z",
  "created_at": "2026-12-04T12:05:03Z",
  "damage": "owner, 2026-12-04: resume showed 5 landed steps (CL89, BW1, CL81, GT1, LW1) as stalled and 3 red suites green on main; orchestrator 5 found it by hand",
  "first_resume": {
@@ -182,7 +183,13 @@
   "needs_real": true,
   "sha": "ae3d419563774132141b5a7bf6755b9df4ffdc3d"
  },
+ "real_project": {
+  "command": "origin/ra1:.kit/kit.py copied over harmonize/.kit/kit.py, KIT_STALE_OK=1 python3 -I .kit/kit.py resume (exit 0), then restored",
+  "output": "# Resume (from the board; nothing else carries over)\n\n## Train E (4/5 done)\n- [~] E11 `E11-window` E11: a window that sees the held note (his speaker, 16–20) · in progress · session session_01AE1HGkDHJ3eYTr7WCBZvjz (web: ask list_sessions) · quiet 30370 min\n\n## Train HL (5/8 done)\n- [~] HL3 `HL3-harmony-model` HL3 · the harmony model, trained on the store's lines (in progr… · in progress · session session_01AE1HGhDw9mE8swFtCVq3d6 (web: ask list_sessions) · quiet 25166 min\n- [?] HL5 `HL5-harmony-ai-question` The harmony AI: the app's line with the record's key? · session session_01AE1HGhL225zjEu5K7nTgcQ (web: ask list_sessions)\n- [h] HL6 `HL6-retrain-all` HL6 · One retrain of the harmony model on everything new, judge… · held: waits for vr5 · session session_01AE1HGkGJsEYVhw8EazZjUa (web: ask list_sessions)\n\n## Train F (2/3 done)\n- [?] F5 `F5-aids-in-the-night` The aids in the night: which do you keep? · open · session session_01AE1HGgZxPy5q1C74T7nqjV (web: ask list_sessions)\n\n## Train O (1/2 done)\n- [?] O56 `O56-board-from-turn-1` Every orchestrator starts with the board: one environment with… · session session_01AE1HGgjMh3wfzncDHvMuxe (web: ask list_sessions)\n\n## Train VR (7/9 done)\n- [?] VR2 `VR2-two-voice-reader-train` VR2 · Train the two-voice reader on Modal: about $5.8, at most… · done step a; priced, waiting your tap · session session_01AE1HGiCJT67tcsFDWdjZc6 (web: ask list_sessions)\n- [?] VR5 `VR5-second-run-question` The second reader run: buy nothing now, and HL6 ru",
+  "project": "anlonlt/harmonize @0d020ef (fresh clone)"
+ },
  "repo": "anlonlt/board",
+ "review_commit": "ae3d419563774132141b5a7bf6755b9df4ffdc3d",
  "runner": "claude-web",
  "session_id": "session_01AE1HGivQmQGcjoPigxJhUL",
  "sources": [
@@ -190,7 +197,7 @@
  ],
  "start_commit": "603474dbf8bb29b007a4fcf636912b0dad1280ab",
  "started_at": "2026-12-05T03:42:16Z",
- "status": "in progress",
+ "status": "complete",
  "subtasks": [
   {
    "n": 1,
@@ -221,8 +228,8 @@
  "task": "1. At every resume (and after each step complete/drop), compare each open step with git: its work already in origin/main -> closed by itself (or flagged), never 'stalled'. 2. Each 'red on main' entry is re-run cheaply or dated: a suite green on main closes its red step. 3. A test on the live board copy fails when resume lists a landed step as open. Owner, 2026-12-04: 'Is there any accountability check for commands like resume, to make sure it's showing the proper stuff?'",
  "title": "Resume is checked against git and the platform: what it says is true or it fails",
  "train": "lean-start",
- "updated_at": "2026-12-05T05:12:32Z",
+ "updated_at": "2026-12-05T05:46:20Z",
  "verdict": "Yes: resume's step lines are now checked against git, false landed marks are undone, landed steps are flagged instead of stalled, and a check fails whenever resume shows a landed step as open.",
  "work_branch": "main",
- "working_by": "owner"
+ "working_by": ""
 }

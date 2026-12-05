@@ -1048,6 +1048,11 @@
    "bt": "2026-12-01T20:39:18Z",
    "sig": "r5wcf2.m"
   },
+  "_train-tests-cheap": {
+   "at": "2026-12-05T05:50:16Z",
+   "bt": "2026-12-05T05:50:16Z",
+   "sig": "1ru5jq4.p"
+  },
   "_train-true-reds": {
    "at": "2026-12-05T05:14:29Z",
    "bt": "2026-12-05T05:14:29Z",
@@ -2053,6 +2058,11 @@
    "bt": "2026-12-04T12:45:32Z",
    "sig": "sm1y08.eg"
   },
+  "q-st1-the-fresh-session-trials-can-t-start": {
+   "at": "2026-12-05T05:50:16Z",
+   "bt": "2026-12-05T05:50:16Z",
+   "sig": "blm85n.ok"
+  },
   "q-two-autonomy-settings-do-nothing-wire-th": {
    "at": "2026-12-04T11:13:54Z",
    "bt": "2026-12-04T11:13:54Z",
@@ -2499,6 +2509,11 @@
    "at": "2026-11-20T03:08:38Z",
    "bt": "2026-11-20T03:08:38Z",
    "sig": "1sly7hp.6t"
+  },
+  "ts1-no-full-suite-ever-run-all-tests-refuses": {
+   "at": "2026-12-05T05:50:16Z",
+   "bt": "2026-12-05T05:50:16Z",
+   "sig": "19kh6rr.tv"
   }
  }
 }

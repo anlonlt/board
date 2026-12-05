@@ -1,0 +1,19 @@
+{
+ "body": "To answer your question (\"Have all three been tested on a new session?\"), ST1 built the three options (A refuse and guide by hook, B guide only, C refusals inside the kit commands) plus today's kit as D, and a harness that runs each one as a fresh part session on the same small fixture step, each fully isolated: its own copy of the repo, its own scratch board, no GitHub, no real board, no messages. Starting those sessions means running headless Claude sessions that skip permission prompts, and this web session's safety check refused that (it reads as getting around oversight). I did not work around it. Cost: at least 8 sessions (2 per arm), up to 24; a part session is 100 to 250 tool calls, so plan on a few dollars each.\n\nAbout `st1-test-the-three-stage-options-on-fresh-se`.",
+ "column": "question",
+ "created_at": "2026-12-05T05:41:12Z",
+ "deadline": "2026-12-08",
+ "default_option": "A: run them on your computer: the next orchestrator on a computer (Claude CLI) starts the batch with the kit's command, the harness is ready on branch st1",
+ "from": "orchestrator",
+ "kind": "question",
+ "needs": "access",
+ "options": [
+  "A: run them on your computer: the next orchestrator on a computer (Claude CLI) starts the batch with the kit's command, the harness is ready on branch st1",
+  "B: skip the trials: choose the LS4 option on LS4's map and model alone",
+  "C: run only the 2-per-arm canary (8 sessions) on your computer, then decide"
+ ],
+ "priority": 1,
+ "status": "open",
+ "title": "ST1: the fresh-session trials can't start from this web session: where should they run?",
+ "train": "lean-start"
+}
