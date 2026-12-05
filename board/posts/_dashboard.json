@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T03:02:00Z",
+ "created_at": "2026-12-05T03:02:51Z",
  "rows": [
   {
    "at": 15,
@@ -137,7 +137,7 @@
    "train": "P-green-main"
   },
   {
-   "at": 1,
+   "at": 2,
    "key": "E",
    "name": "Lean start",
    "note": "Next: LS4: how should a stage be enforced so no step is ever skipped?",
@@ -145,12 +145,12 @@
    "state": "you",
    "steps": [
     "resume --role orchestrator opens with the hand-over and the claim",
+    "Map a part's session stage by stage: which guidance and hook fire at which point",
     "Redo counts come just in time, not at the top of resume",
     "Resume is checked against git and the platform: what it says is true or it fails",
     "The cut-resume guard applies only to a session's first resume and hand-overs",
     "A takeover reads only what changed since the last hand-over, not the whole board",
     "The orchestrator never blocks: land, done and test runs go to the background, a hook re...",
-    "Map a part's session stage by stage: which guidance and hook fire at which point",
     "LS4: how should a stage be enforced so no step is ever skipped?"
    ],
    "train": "P-lean-start"
@@ -510,5 +510,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-05T03:02:00Z"
+ "updated_at": "2026-12-05T03:02:51Z"
 }
