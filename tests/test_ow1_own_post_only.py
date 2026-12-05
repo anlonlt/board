@@ -152,6 +152,9 @@ class OwnPostOnly(unittest.TestCase):
             "python3 -I .kit/kit.py artifact post %s" % OWN,
             "python3 -I .kit/board_cli.py update posts %s --data '{}'" % OWN,
             "python3 -I .kit/board_cli.py reply %s --text 'answered'" % OWN,
+            # found live (OW1's own form, 07:3x): a heredoc whose text names board.db, sqlite and "update" is no write
+            "python3 - <<'EOF'\ntext = 'a raw sqlite write of board.db: an update by hand'\nopen('.kit/run/form/x.md', 'w').write(text)\nEOF",
+            "grep -n 'sqlite3.connect' kit/hooks/*.py | grep board.db; echo update",
         ]
         for cmd in passed:
             self.assertIsNone(self.sh(cmd), cmd)

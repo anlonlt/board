@@ -418,7 +418,11 @@ def hand_completion(ti, root, attached_files_pass=False):
 # kit printed: a write is judged by the document it names, never by where its file came from).
 BOARD_FILES = re.compile(r"(?:^|[\s'\"=/])\.kit/board_data/")
 CLI_WRITE = re.compile(r"board_cli\.py['\"]?\s+(set|update|str-replace|batch|reply)\b((?:\s+(?:'[^']*'|\"[^\"]*\"|\S+))*)")
-SQL_WRITE = re.compile(r"\b(insert|update|delete|replace|drop|alter)\b", re.I)
+# a sqlite write of board.db as a command runs it (the sqlite3 CLI, or python's sqlite3 with a writing statement), never
+# text that only mentions the words (a heredoc writing the part's form said "board.db", "sqlite" and "update")
+SQL_VERB = r"['\"]?\s*(?:insert|update|delete|replace|drop|alter)\b"
+SQL_CLI_WRITE = re.compile(r"\bsqlite3\s+(?:-\S+\s+)*['\"]?\S*board\.db['\"]?\s+" + SQL_VERB, re.I)
+SQL_PY_WRITE = re.compile(r"sqlite3\.connect\([^)]*board\.db[^)]*\)[^\n]*?\.execute(?:many|script)?\(\s*" + SQL_VERB, re.I)
 HTTP_WRITE = re.compile(r"(?:-X\s*|--request\s+)(PUT|POST|PATCH|DELETE)\b|\s(?:-d|--data(?:-raw|-binary)?|--json)\s", re.I)
 
 
@@ -552,7 +556,7 @@ def foreign_shell_write(cmd, root, own):
             continue                                  # a create of its own comment, under its own post
         if coll in ("posts", "comments"):
             return "`board_cli.py %s %s %s` writes a document that is not yours (%s)" % (sub, coll, did, own)
-    if "board.db" in cmd and re.search(r"sqlite", cmd) and SQL_WRITE.search(cmd):
+    if SQL_CLI_WRITE.search(cmd) or SQL_PY_WRITE.search(cmd):
         return "a raw sqlite write of the board (board.db)"
     if re.search(r"\bcurl\b", cmd) and re.search(r"(127\.0\.0\.1|localhost):\d+/_api/", cmd) and HTTP_WRITE.search(cmd):
         if not re.search(r"/_api/(?:doc/)?posts/%s(?:[/?'\"\s]|$)" % re.escape(own), cmd):
