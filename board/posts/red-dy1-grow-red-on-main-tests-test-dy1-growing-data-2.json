@@ -4,6 +4,12 @@
  "created_at": "2026-12-05T06:06:30Z",
  "damage": "tests/test_dy1_growing_data.py is red on main (found by a test run, CL85)",
  "from": "orchestrator",
+ "held": {
+  "at": "2026-12-05T06:28:36Z",
+  "by": "session_01AE1HGgUh8Sv1kgtfVmCydq",
+  "why": "Being rechecked now (kit.py step drop reruns it in the background); filed by a run on a shallow clone before RA1's fix reached main."
+ },
+ "held_prev_status": "planned",
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
  "kind": "bug",
  "part": "RED-DY1-GROWING-DATA-2",
@@ -11,7 +17,7 @@
  "red_main_commit": "88daa73e104fbda761c3982648a33b8f51e50bc2",
  "red_on_main": "tests/test_dy1_growing_data.py",
  "repo": "anlonlt/board",
- "status": "planned",
+ "status": "held: Being rechecked now (kit.py step drop reruns it in the background); filed by a run on a shallow clone before RA1's fix r",
  "task": "Goal: `tests/test_dy1_growing_data.py` fails on main at 88daa73e1, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_dy1_growing_data.py",
  "train": "green-main",
