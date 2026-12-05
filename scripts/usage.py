@@ -1098,39 +1098,32 @@ def push_allowed(root, conf):
     return conf.get("push", True) is not False
 
 
-def orchestrator_session(root):
-    """The session id the board's `_orchestrator` post names (the local board's store), or None."""
+def _orchestrator_doc(root):
+    """The board's `_orchestrator` post (the local board's store), or {}."""
     try:
         import sqlite3
         db = os.path.join(root, ".kit", "board_data", "board.db")
         if not os.path.isfile(db):
-            return None
+            return {}
         con = sqlite3.connect("file:%s?mode=ro" % db, uri=True, timeout=2)
         try:
             got = con.execute("select data from docs where collection='posts' and doc_id='_orchestrator'").fetchone()
         finally:
             con.close()
-        return (json.loads(got[0]) or {}).get("session_id") if got else None
+        return (json.loads(got[0]) or {}) if got else {}
     except Exception:
-        return None
+        return {}
+
+
+def orchestrator_session(root):
+    """The session id the board's `_orchestrator` post names (the local board's store), or None."""
+    return _orchestrator_doc(root).get("session_id") or None
 
 
 def orchestrator_sessions(root):
     """CL66: every session the board's `_orchestrator` names: its `session_id` and each live `addr_*` address (two
     orchestrators run at once, and one that keeps out of `session_id` is still the orchestrator)."""
-    try:
-        import sqlite3
-        db = os.path.join(root, ".kit", "board_data", "board.db")
-        if not os.path.isfile(db):
-            return set()
-        con = sqlite3.connect("file:%s?mode=ro" % db, uri=True, timeout=2)
-        try:
-            got = con.execute("select data from docs where collection='posts' and doc_id='_orchestrator'").fetchone()
-        finally:
-            con.close()
-        o = (json.loads(got[0]) or {}) if got else {}
-    except Exception:
-        return set()
+    o = _orchestrator_doc(root)
     out = {str(o.get("session_id") or "")}
     out |= {str(v.get("session_id") or "") for k, v in o.items()
             if str(k).startswith("addr_") and isinstance(v, dict) and not v.get("released_at")}
