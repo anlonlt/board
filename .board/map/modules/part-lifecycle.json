@@ -138,7 +138,16 @@
     "scripts/part_stages.py::HOOK_ROLES",
     "scripts/part_stages.py::stage_of",
     "scripts/part_stages.py::slice_resume",
-    "test:tests/test_ls4_part_stages.py"
+    "test:tests/test_ls4_part_stages.py",
+    "scripts/part_stages.py::gate",
+    "scripts/part_stages.py::stage_of_command",
+    "scripts/part_stages.py::hooks",
+    "scripts/part_stages.py::unmapped",
+    "scripts/part_stages.py::sections",
+    "scripts/part_stages.py::real_resume",
+    "scripts/part_stages.py::role_gaps",
+    "scripts/part_stages.py::skip_problems",
+    "scripts/part_stages.py::main"
    ],
    "by": "ls4-map-a-part-s-session-stage-by-stage-whic"
   }

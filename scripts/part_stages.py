@@ -26,7 +26,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STAGES = [
     ("S0", "start: board read, resume",
      "the launch prompt (one command) + SessionStart; resume itself is the S1 injection",
-     ["_head", "Where to work", "The task", "This step", "What this step answers", "Its pieces"],
+     ["_head", "Where to work", "The task", "This step", "What this step answers", "Its pieces", "Waiting on the owner"],
      ["0"],
      "kit_session_start.py (SessionStart) keeps its 1.5k; resume shrinks to the task and S1"),
     ("S1", "post at turn 1",
