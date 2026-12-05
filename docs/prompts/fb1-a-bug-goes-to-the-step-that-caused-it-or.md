@@ -20,3 +20,6 @@ Replay the last 7 days of steps from the board and git: count how many bug steps
 
 ## What this step answers (the owner's words, or a review's)
 (none named: the task is the orchestrator's; ask under your post if it is unclear)
+
+## What this does differently
+CL83, CL85 and RM1 turned a red suite into a step and confirmed it; FB1 sends a bug back to the step that caused it or folds it into the open bug step on its module, and closes the leaks of the rules already set, so bugs stop becoming new parts.
