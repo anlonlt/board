@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T05:10:20Z",
+ "created_at": "2026-12-05T05:13:20Z",
  "rows": [
   {
    "also": [],
@@ -119,7 +119,6 @@
     "RED-LR1-LEAN-RESUME-3",
     "q-resume-s-size-bar-keep-20-000-or-use-the",
     "FB1",
-    "RED-CL54-PROMPT-FROM-POS-3",
     "RED-LG2-LOOP-BOARD-URL-2",
     "RED-INSTALL-PRESENT-RUNT-3",
     "RED-IA1-INTEGRATED-3",
@@ -182,7 +181,7 @@
    "post": "m2-install-draws-the-first-map",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "running",
    "store": []
   },
   {
@@ -421,14 +420,15 @@
     "MAP1",
     "MAP2",
     "MAP6",
+    "q-map4-needs-the-french-repo-which-this-we",
     "RD-relaunch-the-part"
    ],
    "parent": "",
    "part": "P-map",
-   "post": "map2v-an-agy-runner-double-checks-map2-keys-ta",
+   "post": "q-map4-needs-the-french-repo-which-this-we",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "you",
    "store": []
   },
   {
@@ -1945,8 +1945,8 @@
    "also": [],
    "children": [
     "MAP2V",
-    "MAP4",
-    "MAP5"
+    "MAP5",
+    "MAP4"
    ],
    "parent": "P-map",
    "part": "MAP2",
@@ -2029,8 +2029,8 @@
    "part": "M17",
    "post": "m17-a-session-that-ignores-the-say-it-once-h",
    "prompt": "",
-   "session": "",
-   "state": "idle",
+   "session": "session_01AE1HGgxANLf4KFGVNhsn7a",
+   "state": "running",
    "store": []
   },
   {
@@ -2173,7 +2173,7 @@
    "post": "map4-the-french-game-s-surveyed-carte-measure",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   },
   {
@@ -2822,18 +2822,7 @@
    "post": "red-dy1-grow-red-on-main-tests-test-dy1-growing-data",
    "prompt": "",
    "session": "",
-   "state": "idle",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-green-main",
-   "part": "RED-IA1-INTEGRATED-3",
-   "post": "red-ia1-inte-red-on-main-tests-test-ia1-integrated-py-3",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   },
   {
@@ -2862,8 +2851,43 @@
    "also": [],
    "children": [],
    "parent": "P-green-main",
-   "part": "RED-CL54-PROMPT-FROM-POS-3",
-   "post": "red-cl54-pro-red-on-main-tests-test-cl54-prompt-from-3",
+   "part": "RED-IA1-INTEGRATED-3",
+   "post": "red-ia1-inte-red-on-main-tests-test-ia1-integrated-py-3",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-map",
+   "part": "q-map4-needs-the-french-repo-which-this-we",
+   "post": "q-map4-needs-the-french-repo-which-this-we",
+   "prompt": "",
+   "session": "",
+   "state": "you",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [
+    "RM2"
+   ],
+   "parent": "",
+   "part": "P-true-reds",
+   "post": "rm2-a-red-on-main-is-filed-only-when-main-re",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-true-reds",
+   "part": "RM2",
+   "post": "rm2-a-red-on-main-is-filed-only-when-main-re",
    "prompt": "",
    "session": "",
    "state": "idle",
@@ -2871,5 +2895,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-05T05:10:20Z"
+ "updated_at": "2026-12-05T05:13:20Z"
 }
