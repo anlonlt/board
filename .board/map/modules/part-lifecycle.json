@@ -34,7 +34,10 @@
   "tests/test_sw2_reach.py",
   "scripts/part_stages.py",
   "tests/test_ls4_part_stages.py",
-  "tests/data/ls4_resume_part.txt"
+  "tests/data/ls4_resume_part.txt",
+  "kit/hooks/kit_intent_gate.py",
+  ".kit/hooks/kit_intent_gate.py",
+  "tests/test_ig1_intent_gate.py"
  ],
  "entries": [
   {
@@ -46,13 +49,23 @@
    "was": "prompts"
   },
   {
-   "ask": "CL80: done counts an intent case only when a test named for it (test_I1_..., test_stress_I1_...) ran in the post's check and passed, and a stress test failed under breaks; `revert` keeps the step's tests; CU1: the intent is dated from its first call carrying a filled intent, a refused one included",
+   "ask": "IG1: a part's first code edit is refused by a hook until its intent is on its post. CL80: done counts an intent case only when a test named for it (test_I1_..., test_stress_I1_...) ran in the post's check and passed, and a stress test failed under breaks; `revert` keeps the step's tests; CU1: the intent is dated from its first call carrying a filled intent, a refused one included",
    "read": [
     "scripts/kit.py::intent_coverage",
     "test:tests/test_intent_run.py",
     "scripts/kit.py::intent_dated",
     "test:tests/test_cu1_one_pass.py::IntentFirstCall",
-    "scripts/kit.py::_part_tip"
+    "scripts/kit.py::_part_tip",
+    "kit/hooks/kit_intent_gate.py::decide",
+    "kit/hooks/kit_intent_gate.py::bash_targets",
+    "kit/hooks/kit_intent_gate.py::free_path",
+    "kit/hooks/kit_intent_gate.py::edit_targets",
+    "kit/hooks/kit_intent_gate.py::has_intent",
+    "kit/hooks/kit_intent_gate.py::part_of",
+    "kit/hooks/kit_intent_gate.py::read_post",
+    "kit/hooks/kit_intent_gate.py::refusal",
+    "kit/hooks/kit_intent_gate.py::main",
+    "test:tests/test_ig1_intent_gate.py"
    ],
    "by": "cl80-intent-cases-count-only-when-a-named-tes",
    "was": "gate:intent-tests-ran"
