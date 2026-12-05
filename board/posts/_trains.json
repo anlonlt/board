@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T05:49:45Z",
+ "created_at": "2026-12-05T05:50:06Z",
  "rows": [
   {
    "also": [],
@@ -2782,7 +2782,7 @@
    "post": "st1-test-the-three-stage-options-on-fresh-se",
    "prompt": "",
    "session": "session_01AE1HGjdYHDCDLx5x8Badfc",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2951,7 +2951,7 @@
    "post": "ts1-no-full-suite-ever-run-all-tests-refuses",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "running",
    "store": []
   },
   {
@@ -2960,12 +2960,13 @@
    "parent": "P-tests-cheap",
    "part": "TS1",
    "post": "ts1-no-full-suite-ever-run-all-tests-refuses",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
+   "prompt": "docs/prompts/ts1-no-full-suite-ever-run-all-tests-refuses.md",
+   "runner": "claude-web",
+   "session": "session_01AE1HGhw5RTj55ZRwFRdTe4",
+   "state": "running",
    "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-05T05:49:45Z"
+ "updated_at": "2026-12-05T05:50:06Z"
 }
