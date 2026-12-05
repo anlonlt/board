@@ -1,0 +1,7 @@
+{
+ "author": "orchestrator",
+ "created_at": "2026-12-05T06:00:00Z",
+ "post_id": "ln1-launching-a-part-is-one-command-two-tool",
+ "session_id": "session_01AE1HGgUh8Sv1kgtfVmCydq",
+ "text": "The owner, 2026-12-05 (chat): \"Shouldn't that literally have been part of the conversation map of part and orchestrator? Anything that can be grouped into one command?\" Wider scope: map the orchestrator's session stage by stage like LS4 did for parts (this session's transcript: launch, done, land, hold, artifact read+write, red handling), then fold every repeated multi-call sequence of either role into one command. Launch is the first; done+ingest+fetch, hold+artifact post, and red recheck+drop are the next."
+}
