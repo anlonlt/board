@@ -6498,14 +6498,21 @@ def redo_raise(root=None, db_path=None, train=""):
         # the last step that hit it AND is on the board (a branch name or a lost local post is nobody to hand it to)
         # an open step first (it can still act on the piece), else the last one that hit it
         cand = [s for s in list(reversed(c["steps"])) + list(reversed(c.get("named") or [])) if s != "board"]
+        brk = str(c.get("kind") or "").startswith("breach:")
         target = next((s for s in cand if _redo_on_board(s, db_path, open_only=True)), "") or \
-            next((s for s in cand if _redo_on_board(s, db_path)), "")
+            ("" if brk else next((s for s in cand if _redo_on_board(s, db_path)), ""))
+        if not target and brk:                      # BL1: a breach goes to a step still open, never onto a finished one
+            out.append({"cause": c["cause"], "waits": "no open step hit it: handed at its next breach by an open step"})
+            continue
         if not target:
             out.append({"cause": c["cause"], "error": "no step on the board hit it by name: nobody to hand it to "
                                                       "(D6: never a new step)"})
             continue
         piece = ("Redone %d times for one cause, %s: %s (%.0f min, %d tokens): make it impossible here (a check before the "
                  "work starts, a kit fix), never a third redo" % (c["count"], c["fault"], c["kind"], c["minutes"], c["tokens"]))
+        if brk:
+            piece = ("Breached %d times, %s (%s): make it impossible here (a refusal before the work, a kit fix), never a "
+                     "third time (`kit.py breach show` has each one)" % (c["count"], c["kind"][len("breach: "):], c["fault"]))
         try:
             made = subtask(target, piece, "open", db_path=db_path)
         except Exception as e:  # noqa: BLE001

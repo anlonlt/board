@@ -141,8 +141,13 @@ def _raw_events(src):
 def events(src):
     """The main thread of one session, oldest first, one dict a block: {i, t, at, k: human|text|call|result, uuid,
     typed (a human message he typed), tool, in, id, err, x}. A subagent's events (parent_tool_use_id) never count."""
-    rows = []
+    rows, raw = [], []
     for e in _raw_events(src):
+        if isinstance(e, dict) and isinstance(e.get("events"), list):     # a saved scan (tests/fixtures/bl1): as it is
+            if all(isinstance(x, dict) and "k" in x for x in e["events"]):
+                return [dict(x, i=n) for n, x in enumerate(e["events"])]
+        raw.append(e)
+    for e in raw:
         if not isinstance(e, dict):
             continue
         at = e.get("created_at") or e.get("timestamp") or ""
@@ -499,7 +504,7 @@ def d_owner(ev):
         hit = sig.correction_of(p) if sig else ""
         if not hit:
             continue
-        b = _row("owner correction", r, "the owner: \"%s\"" % (said_of(p) or re.sub(r"\s+", " ", p)[:200]), p)
+        b = _row("owner correction", r, "the owner: \"%s\"" % (said_of(p) or "(insults only: nothing to do or fix named)"), p)
         b["uuid"], b["line"] = "h:" + hashlib.sha256(re.sub(r"\s+", " ", p).strip().encode("utf-8")).hexdigest()[:16], "owner"
         out.append(b)
     return out
