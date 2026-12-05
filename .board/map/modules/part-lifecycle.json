@@ -31,7 +31,10 @@
   "tests/test_intent_run.py",
   "tests/test_launch.py",
   "tests/test_post_gate.py",
-  "tests/test_sw2_reach.py"
+  "tests/test_sw2_reach.py",
+  "scripts/part_stages.py",
+  "tests/test_ls4_part_stages.py",
+  "tests/data/ls4_resume_part.txt"
  ],
  "entries": [
   {
@@ -54,10 +57,26 @@
    "was": "gate:intent-tests-ran"
   },
   {
-   "ask": "CL77: a part's launch line names only `kit.py resume --role part --post <post>` (PART_LAUNCH, read by every hook in both forms); resume prints each task line once (task pieces as numbers); train skips the reader's own step; a fresh launch's own session id and new branch raise no warning",
+   "ask": "CL77: a part's launch line names only `kit.py resume --role part --post <post>` (PART_LAUNCH, read by every hook in both forms); resume prints each task line once (task pieces as numbers); train skips the reader's own step; a fresh launch's own session id and new branch raise no warning; LS4 (the owner, 2026-12-05): a part's session stage by stage, the gate that stops a skip, every role's stages and the recorded skips (scripts/part_stages.py)",
    "read": [
     "scripts/kit.py::my_session_ids",
-    "test:tests/test_cl77_task_once.py"
+    "test:tests/test_cl77_task_once.py",
+    "scripts/part_stages.py::STAGES",
+    "scripts/part_stages.py::HOOK_ROLES",
+    "scripts/part_stages.py::stage_of",
+    "scripts/part_stages.py::slice_resume",
+    "test:tests/test_ls4_part_stages.py",
+    "scripts/part_stages.py::gate",
+    "scripts/part_stages.py::stage_of_command",
+    "scripts/part_stages.py::hooks",
+    "scripts/part_stages.py::unmapped",
+    "scripts/part_stages.py::sections",
+    "scripts/part_stages.py::real_resume",
+    "scripts/part_stages.py::role_gaps",
+    "scripts/part_stages.py::skip_problems",
+    "scripts/part_stages.py::main",
+    "scripts/part_stages.py::intent_gaps",
+    "scripts/part_stages.py::agy_carriers"
    ],
    "by": "cl77-a-part-reads-its-task-once-the-launch-pr",
    "was": "rule:part-reads-task-once"
