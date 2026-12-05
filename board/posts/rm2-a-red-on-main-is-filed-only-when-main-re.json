@@ -6,6 +6,7 @@
  "kind": "bug",
  "part": "RM2",
  "planned_by": "orchestrator",
+ "removed": true,
  "repo": "anlonlt/board",
  "status": "planned",
  "subtasks": [
@@ -34,5 +35,6 @@
  "task": "Five \"red on main\" steps were filed on 2026-12-05 between 04:40 and 05:12 (dy1_growing_data, ia1_integrated, lg2_loop_board_url, install_present_runtimes, cl54_prompt_from_post); every one passed on a clean origin/main worktree, alone, and through run_all_tests minutes later. RM1's recheck (MainCheck in scripts/run_all_tests.py: twice, alone, clean worktree, main_env) still filed them.\n\n1. Find, from those five, what made MainCheck.red() say True when the suite passes on main (a shared /tmp or git worktree another process changed, the env, a part's container under load, a stale fetch): a test reproduces one false red.\n2. A red step is filed only on a failure the recheck can show (its last lines on the post); a suite that passes when the step is dropped is never filed again by the same cause.\n3. Measured on the real board: no false red in a day of parts' runs.\n",
  "title": "A red on main is filed only when main really fails: five false reds in one hour",
  "train": "true-reds",
+ "updated_at": "2026-12-05T05:20:04Z",
  "work_branch": "main"
 }

@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T05:14:38Z",
+ "created_at": "2026-12-05T05:21:10Z",
  "rows": [
   {
    "at": 16,
@@ -409,9 +409,9 @@
    "at": 1,
    "key": "T",
    "name": "Integrate",
-   "note": "Next: The board never lies: a post's status follows the facts (on the trunk, session dead, ru...",
+   "note": "Next: The board never lies: a post's status follows the facts (on the trunk, session dead, running), written by the kit",
    "post": "bt1-the-board-never-lies-a-post-s-status-fol",
-   "state": "done",
+   "state": "running",
    "steps": [
     "Integrate every unfinished part onto main, each finished against its post",
     "The board never lies: a post's status follows the facts (on the trunk, session dead, ru..."
@@ -517,5 +517,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-05T05:14:38Z"
+ "updated_at": "2026-12-05T05:21:10Z"
 }

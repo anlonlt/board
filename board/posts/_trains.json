@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T05:14:38Z",
+ "created_at": "2026-12-05T05:21:10Z",
  "rows": [
   {
    "also": [],
@@ -118,7 +118,8 @@
     "RED-RESUME-ATTACHED-BOAR-2",
     "RED-LR1-LEAN-RESUME-3",
     "q-resume-s-size-bar-keep-20-000-or-use-the",
-    "FB1"
+    "FB1",
+    "RED-CL54-PROMPT-FROM-POS-3"
    ],
    "parent": "",
    "part": "P-green-main",
@@ -155,7 +156,8 @@
     "MAP1",
     "MAP2",
     "MAP6",
-    "q-map4-needs-the-french-repo-which-this-we"
+    "q-map4-needs-the-french-repo-which-this-we",
+    "RD-relaunch-the-part"
    ],
    "parent": "",
    "part": "P-map",
@@ -410,7 +412,7 @@
    "post": "bt1-the-board-never-lies-a-post-s-status-fol",
    "prompt": "",
    "session": "",
-   "state": "done",
+   "state": "running",
    "store": []
   },
   {
@@ -523,7 +525,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D0",
-   "post": "demo-done-4",
+   "post": "demo-done",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -531,10 +533,12 @@
   },
   {
    "also": [],
-   "children": [],
+   "children": [
+    "R2"
+   ],
    "parent": "P-release",
    "part": "R1",
-   "post": "demo-done-3",
+   "post": "demo-info-1",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -578,7 +582,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D2",
-   "post": "demo-todo-3",
+   "post": "demo-info-2",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -600,7 +604,7 @@
    "children": [],
    "parent": "R1",
    "part": "R2",
-   "post": "demo-q-2",
+   "post": "demo-todo-2",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -635,7 +639,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D1",
-   "post": "demo-question",
+   "post": "demo-todo",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -1737,10 +1741,10 @@
    "children": [],
    "parent": "P-runners",
    "part": "R9",
-   "post": "r9-a-new-step-is-compared-with-every-open-a",
+   "post": "r9-a-test-run-too-long-for-this-computer-ru",
    "prompt": "",
-   "session": "session_01AE1HGhUUGFxWxDSfXyD6S6",
-   "state": "running",
+   "session": "",
+   "state": "idle",
    "store": []
   },
   {
@@ -1927,7 +1931,8 @@
    "also": [],
    "children": [
     "MAP2V",
-    "MAP5"
+    "MAP5",
+    "MAP4"
    ],
    "parent": "P-map",
    "part": "MAP2",
@@ -2759,7 +2764,7 @@
    "post": "bt1-the-board-never-lies-a-post-s-status-fol",
    "prompt": "",
    "session": "session_01AE1HGiGRzYfEuhz9jXByzu",
-   "state": "done",
+   "state": "running",
    "store": []
   },
   {
@@ -2794,8 +2799,41 @@
    "session": "",
    "state": "you",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "MAP2",
+   "part": "MAP4",
+   "post": "map4-the-french-game-s-surveyed-carte-measure",
+   "prompt": "",
+   "session": "",
+   "state": "held",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-CL54-PROMPT-FROM-POS-3",
+   "post": "red-cl54-pro-red-on-main-tests-test-cl54-prompt-from-3",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-map",
+   "part": "RD-relaunch-the-part",
+   "post": "rd-relaunch-redo-twice-the-kit-relaunch-the-part-s-s",
+   "prompt": "",
+   "session": "",
+   "state": "held",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-05T05:14:38Z"
+ "updated_at": "2026-12-05T05:21:10Z"
 }
