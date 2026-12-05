@@ -1,6 +1,12 @@
 {
  "body": "Finding the commit that turned tests/test_install_present_runtimes.py red",
  "branch": "red-install-present-runt",
+ "checkpoint": {
+  "at": "2026-12-05T07:18:11Z",
+  "branch": "red-install-present-runt",
+  "pushed": true,
+  "sha": "990160825"
+ },
  "column": "info",
  "created_at": "2026-12-05T06:14:09Z",
  "damage": "tests/test_install_present_runtimes.py is red on main (found by a test run, CL85)",
@@ -11,7 +17,7 @@
   "bytes": 20537
  },
  "from": "orchestrator",
- "heartbeat": "2026-12-05T07:15:19Z",
+ "heartbeat": "2026-12-05T07:18:11Z",
  "held": null,
  "held_prev_status": null,
  "intent": {
@@ -86,7 +92,7 @@
  "task": "Goal: `tests/test_install_present_runtimes.py` fails on main at 52e287692, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_install_present_runtimes.py",
  "train": "green-main",
- "updated_at": "2026-12-05T07:16:50Z",
+ "updated_at": "2026-12-05T07:18:11Z",
  "work_branch": "bg1",
  "working_by": "owner"
 }
