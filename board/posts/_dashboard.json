@@ -1,9 +1,9 @@
 {
  "column": "info",
- "created_at": "2026-12-05T04:27:30Z",
+ "created_at": "2026-12-05T04:29:28Z",
  "rows": [
   {
-   "at": 16,
+   "at": 15,
    "key": "A",
    "name": "Board data",
    "note": "Next: end_session says why a push failed",
@@ -17,7 +17,6 @@
     "A session on a computer never writes to the Artifact",
     "Tests clean up after themselves",
     "An outside AI gets one link, the owner's invite with the post's drop box",
-    "A part pushes only its own post; a pull never deadlocks on waiting batches",
     "No merge friction: generated files out of git, a reviewed step lands without another re...",
     "One way to touch the board: the kit prints every call, the guard refuses anything else,...",
     "The stop check counts only what this session changed: never 361 old copies of other posts",
@@ -27,6 +26,7 @@
     "receive seeds a fresh server from the real mirror without a 409, and redo prints no war...",
     "BD1 and CN1 land: their branches take main and land",
     "end_session says why a push failed",
+    "A part pushes only its own post; a pull never deadlocks on waiting batches",
     "A real-project run is done where Harmonize already is: the computer orchestrator, never..."
    ],
    "train": "P-board-data"
@@ -508,5 +508,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-05T04:27:30Z"
+ "updated_at": "2026-12-05T04:29:28Z"
 }
