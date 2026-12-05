@@ -10297,7 +10297,8 @@ def start_now_refusal(rows):
     for r in rows:
         out.append("- %s `%s` (place %d, %s): `python3 -I .kit/kit.py launch %s`" % (r["part"], r["id"], r["place"],
                                                                                   _short(r["why"], 80), r["id"]))
-    out.append("Launch each (on the web `launch` prints the create_session call, then `launch <post> --session-id <id>`), "
+    out.append("Launch each (on the web `launch` prints the one create_session call to make, the launch's last; a step "
+               "asked what it does differently: `launch <post> --differs \"<PART>: ...\"`), "
                "or hold it with the reason the owner will read: `python3 -I .kit/kit.py hold <post> --why \"...\"`. "
                "A hand-over line or your own plan never overrides the queue.")
     return "\n".join(out)
@@ -11726,16 +11727,16 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
     tr = _local_update(url, token, "posts", "_trains", lambda t: _trains_mark(t, pid, dict(post, **fields), sess, rel))
     out["session_id"] = sess
     out["trains"] = tr is not None
+    if recorded:                               # LN1: the hook after create_session: the local copy and git, nothing to make
+        out["recorded"] = True
+        out["git_copy"] = launch_git_copy(wait=False) if artifact_here() else "follows by itself"
+        return out
     if artifact_here():                        # CL51: on a computer, launch sends nothing to the Artifact
         if str(sess).startswith("pending: create_session"):
             # LN1: no write of the orchestrator's: the post goes to git now, before create_session, so the part's
             # container starts from it and its own turn-1 write carries it to the board
             out["git_copy"] = launch_git_copy(wait=True)
             out["post_deferred"] = "the part's own first write carries the post to the board"
-            return out
-        if recorded:                           # LN1: the hook after create_session: the local copy and git, nothing to make
-            out["recorded"] = True
-            out["git_copy"] = launch_git_copy(wait=False)
             return out
         try:                                   # CL91: the post's own pinned write (CL67: the Trains card is the kit-cards rebuild's)
             out["post_calls"] = artifact_post(pid, url=url, token=token)[0]

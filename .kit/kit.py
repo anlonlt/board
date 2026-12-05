@@ -10126,11 +10126,12 @@ def order_problem(posts, pid, areas=None, modules=None):
     open step, or it shares files with a running one. The step to launch instead is named."""
     rows = queue_rank(posts, areas, modules)
     me = next((r for r in rows if r["id"] == pid), None)
-    if me is None or me["running"]:
-        return None
-    if me["waits"]:
-        return "%s waits: %s" % (me["part"], "; ".join(me["waits"]))
+    if me is None or me["running"] or me["can_start"]:
+        return None                    # LN1: a step the queue says [start now] is never refused, whatever its place
     first = next((r for r in rows if r["place"] < me["place"] and r["can_start"]), None)
+    if me["waits"]:
+        return "%s waits: %s%s" % (me["part"], "; ".join(me["waits"]), ("; launch `%s` (%s, start now)" % (first["id"], first["part"]))
+                                    if first else "")
     if first:
         return "%s goes first (place %d, %s is %d): %s; launch `%s`" % (first["part"], first["place"], me["part"], me["place"],
                                                                       first["why"], first["id"])
@@ -10296,7 +10297,8 @@ def start_now_refusal(rows):
     for r in rows:
         out.append("- %s `%s` (place %d, %s): `python3 -I .kit/kit.py launch %s`" % (r["part"], r["id"], r["place"],
                                                                                   _short(r["why"], 80), r["id"]))
-    out.append("Launch each (on the web `launch` prints the create_session call, then `launch <post> --session-id <id>`), "
+    out.append("Launch each (on the web `launch` prints the one create_session call to make, the launch's last; a step "
+               "asked what it does differently: `launch <post> --differs \"<PART>: ...\"`), "
                "or hold it with the reason the owner will read: `python3 -I .kit/kit.py hold <post> --why \"...\"`. "
                "A hand-over line or your own plan never overrides the queue.")
     return "\n".join(out)
@@ -11441,13 +11443,18 @@ def nothing_to_continue(post, branch, root=None):
 
 
 def launch(pid, url=None, token=None, web=None, session_id=None, model=None, reset=False, gate=True, cli=None, post_file=None,
-           take=False, anyway=None, cont=False, why=""):
+           take=False, anyway=None, cont=False, why="", differs=None, recorded=False):
     """`kit.py launch <post>`: the one way a part starts (CL13, CL17, R7). Writes status in progress, session_id, runner,
     launched_at and branch on its post and marks its Trains row running (the local copy; with an attached Artifact
     board, the batch that carries both there), then starts it: CLI, `claude --bg` inside a worktree made from the
     current branch; agy, checks device capacity, prepares or adopts the step branch, and prints `invoke_subagent`;
     web, the create_session call to make (a script cannot call it), and `launch <post> --session-id <id>` once it
-    answered. Refuses a prompt that is not committed."""
+    answered. Refuses a prompt that is not committed.
+    LN1 (the owner, 2026-12-05: "Why is it so complicated for you to launch a part?"): on the web a launch is two tool
+    calls, this command and create_session. `differs` writes the step's differs line in the same call; the post goes to
+    git before create_session (the part's copy keeps it over the older Artifact post, and its turn-1 write carries it
+    to the board: no write of the orchestrator's); the hook after create_session runs `--session-id <id> --recorded`
+    (`recorded`: the local copy and git only, nothing printed to make)."""
     url = url or local_board_url()
     token = _resolve_board_token(token)
     pl = _platform(cli)
@@ -11488,6 +11495,19 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
         runner = "claude-web" if str(session_id).startswith("session_") else str(post.get("runner") or "")
     part = str(post.get("part") or pid)
     rel = "docs/prompts/%s.md" % pid
+    if differs and not session_id and not isinstance(given, dict):
+        # LN1: the differs line in the launch call itself; a wording the circle gate refuses is refused here, once
+        dtext = re.sub(r"\s+", " ", str(differs)).strip()
+        rows = [(q, dd) for q, dd in train_steps(_launch_posts(post), post.get("train") or "") if q != pid
+                and step_state(dd) == "done" and (dd.get("verdict") or dd.get("body"))]
+        bad = differs_problem(dtext, rows) if rows else (None if len(dtext) >= 30 else "a sentence of at least 30 characters")
+        if bad:
+            return {"ok": False, "post": pid, "part": part, "error": "--differs refused (missing: %s). Accepted: a sentence "
+                    "that names an earlier step of train %s by its part (%s), or one that starts \"None of them\"; nothing "
+                    "was launched" % (bad, _norm_train(post.get("train")), ", ".join(str(dd.get("part") or q) for q, dd in rows[-6:]) or "none done")}
+        if str(post.get("differs") or "").strip() != dtext:
+            _local_update(url, token, "posts", pid, {"differs": dtext})
+            post = dict(post, differs=dtext)
     branch = str(post.get("branch") or "").strip() if (session_id or take or cont) else ""
     branch = branch or _slug(part, 24)
     c = _kit_config()
@@ -11707,11 +11727,16 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
     tr = _local_update(url, token, "posts", "_trains", lambda t: _trains_mark(t, pid, dict(post, **fields), sess, rel))
     out["session_id"] = sess
     out["trains"] = tr is not None
+    if recorded:                               # LN1: the hook after create_session: the local copy and git, nothing to make
+        out["recorded"] = True
+        out["git_copy"] = launch_git_copy(wait=False) if artifact_here() else "follows by itself"
+        return out
     if artifact_here():                        # CL51: on a computer, launch sends nothing to the Artifact
         if str(sess).startswith("pending: create_session"):
-            # the owner, 2026-12-02: one write per launch, not two: the session id comes from create_session, and
-            # `launch <post> --session-id <id>` sends the post once, with it
-            out["post_deferred"] = "the post goes to the board with `--session-id` (one write)"
+            # LN1: no write of the orchestrator's: the post goes to git now, before create_session, so the part's
+            # container starts from it and its own turn-1 write carries it to the board
+            out["git_copy"] = launch_git_copy(wait=True)
+            out["post_deferred"] = "the part's own first write carries the post to the board"
             return out
         try:                                   # CL91: the post's own pinned write (CL67: the Trains card is the kit-cards rebuild's)
             out["post_calls"] = artifact_post(pid, url=url, token=token)[0]
@@ -11720,9 +11745,30 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
     return out
 
 
+def launch_git_copy(wait=True):
+    """LN1: the board's git copy (board-mirror) follows the launch: `web_takeover.py save`, waited for before
+    create_session (the part's container is seeded from it), in the background after it. A short word, never raises."""
+    ok, why = mirror_push_allowed()
+    tool = os.path.join(ROOT, ".kit", "web_takeover.py")
+    if not ok or not os.path.isfile(tool) or os.environ.get("KIT_LAUNCH_NO_GIT"):
+        return "not sent (%s)" % (why or ("no %s" % os.path.relpath(tool, ROOT) if not os.path.isfile(tool) else "KIT_LAUNCH_NO_GIT"))
+    cmd = [sys.executable, "-I", tool, "save"]
+    try:
+        if not wait:
+            subprocess.Popen(cmd, cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+            return "sent in the background"
+        r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=120)
+    except (OSError, subprocess.SubprocessError) as e:
+        return "not sent (%s)" % str(e)[:160]
+    return "sent" if r.returncode == 0 else "not sent (%s)" % ((r.stderr or r.stdout).strip()[-200:] or "save failed")
+
+
 def launch_text(r):
     if not r.get("ok"):
         return "Not launched: %s\n" % r.get("error")
+    if r.get("recorded"):
+        return "%s: session %s recorded on post %s (git copy %s). Nothing else to do: the part sends its post at its turn 1.\n" % (
+            r["part"], r["session_id"], r["post"], r.get("git_copy") or "unchanged")
     runner_note = (", runner %s" % r["runner"]) if r.get("runner") else ""
     lines = ["%s launched: post %s in progress, session %s, branch %s%s%s." % (
         r["part"], r["post"], r["session_id"], r["branch"], runner_note,
@@ -11753,12 +11799,17 @@ def launch_text(r):
     if r.get("invoke_subagent"):
         lines.append("Now start it: %s" % r["invoke_subagent"])
     if r.get("create_session"):
-        lines.append("Now start it: the claude-code-remote `create_session` tool with %s; then "
-                     "`python3 -I .kit/kit.py launch %s --session-id <the session_id it returned>`."
-                     % (json.dumps(r["create_session"], ensure_ascii=False), r["post"]))
+        if r.get("post_deferred"):             # LN1: the hook after create_session records its id: that call is the last
+            lines.append("Now start it, the launch's last call: the claude-code-remote `create_session` tool with %s. The hook "
+                         "records the session it returns on the post; the part's first write carries the post to the board "
+                         "(git copy %s)." % (json.dumps(r["create_session"], ensure_ascii=False), r.get("git_copy") or "-"))
+        else:
+            lines.append("Now start it: the claude-code-remote `create_session` tool with %s; then "
+                         "`python3 -I .kit/kit.py launch %s --session-id <the session_id it returned>`."
+                         % (json.dumps(r["create_session"], ensure_ascii=False), r["post"]))
     if r.get("artifact_write"):
         lines.append("Then the post on the Artifact: `ArtifactData` %s." % json.dumps(r["artifact_write"], ensure_ascii=False))
-    if r.get("post_deferred"):
+    if r.get("post_deferred") and not r.get("create_session"):
         lines.append("The board: " + r["post_deferred"] + ".")
     if r.get("post_calls"):
         lines.append(r["post_calls"].rstrip())
@@ -12938,7 +12989,7 @@ def circle_gate(posts, pid, post, path):
     if not why:
         return None
     return ("train %s has already found:\n%s\nBefore this step starts, say which of these it builds on and what it does differently "
-            "(missing: %s): `python3 -I .kit/kit.py step differs %s --task \"<PART>: ...\"` (it goes on the post), launch again. If it "
+            "(missing: %s): `python3 -I .kit/kit.py launch %s --differs \"<PART>: ...\"` (it goes on the post and launches, one call). If it "
             "repeats one of them, do not launch it." % (
                 _norm_train(post.get("train")), "\n".join("- %s: %s" % (d.get("part") or q, _short(
                     d.get("verdict") or _first_summary_line(d.get("body")), 130)) for q, d in rows), why, pid))
@@ -16546,6 +16597,9 @@ def main(argv=None):
     s.add_argument("--continue", dest="cont", action="store_true", help="CL17: a crashed part, again on its own branch "
                    "(its work and checkpoints), told to continue from the checklist in its post")
     s.add_argument("--why", default="", help="CL89: why a step is launched again (its redo row's cause; none: the kit)")
+    s.add_argument("--differs", default=None, help="LN1: the step's differs line (what it does differently from the train's "
+                   "done steps), written on the post in this same call")
+    s.add_argument("--recorded", action="store_true", help=argparse.SUPPRESS)     # LN1: the create_session hook's call
     s.add_argument("--board-url", default=None); s.add_argument("--token", default=None); s.add_argument("--json", action="store_true")
     s.add_argument("--post-file", default=None, help=argparse.SUPPRESS)
     s = sp.add_parser("claim", help="this orchestrator takes steps: its address on each post, their parts and reviews report to it "
@@ -17306,7 +17360,8 @@ def main(argv=None):
         return redo_cli(a)
     if a.cmd == "launch":
         r = launch(a.post, url=a.board_url, token=a.token, web=a.web, session_id=a.session_id, model=a.model, reset=a.reset,
-                   cli=a.cli, post_file=a.post_file, take=a.take, anyway=a.anyway, cont=a.cont, why=a.why)
+                   cli=a.cli, post_file=a.post_file, take=a.take, anyway=a.anyway, cont=a.cont, why=a.why,
+                   differs=a.differs, recorded=a.recorded)
         print(field_text("launch", "orchestrator"), file=sys.stderr)
         print(json.dumps(r, ensure_ascii=False, indent=1) if a.json else launch_text(r), end="" if not a.json else "\n")
         return 0 if r.get("ok") else 1

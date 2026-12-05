@@ -19,7 +19,8 @@
   "tests/test_train_and_task_train.py",
   "tests/test_trains.py",
   "tests/test_cl64_web_liveness.py",
-  "tests/test_dy1_growing_data.py"
+  "tests/test_dy1_growing_data.py",
+  "tests/test_ln1_launch_two_calls.py"
  ],
  "entries": [
   {
@@ -106,6 +107,17 @@
     "scripts/kit.py::unnamed_open_steps"
    ],
    "by": "dy1-features-hold-on-growing-real-data-resum"
+  },
+  {
+   "ask": "LN1: a web launch is two tool calls: `kit.py launch <post> [--differs ...]` (the post in progress, in git before create_session), then create_session, whose hook records the session id (`launch --session-id --recorded`); the part's turn-1 write carries the post to the board; a step the queue says start now is never refused for order",
+   "read": [
+    "scripts/kit.py::launch",
+    "scripts/kit.py::launch_git_copy",
+    "scripts/kit.py::order_problem",
+    "kit/hooks/kit_board_guard.py::record_launch",
+    "test:tests/test_ln1_launch_two_calls.py"
+   ],
+   "by": "ln1-launching-a-part-is-one-command-two-tool"
   }
  ],
  "pipes": [
