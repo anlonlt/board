@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T05:55:39Z",
+ "created_at": "2026-12-05T05:56:49Z",
  "rows": [
   {
    "at": 16,
@@ -351,7 +351,7 @@
    "name": "Autonomy",
    "note": "Next: Shared registries can never conflict, and a new one a part adds is caught before it can",
    "post": "qu2-shared-registries-can-never-conflict-and",
-   "state": "ready",
+   "state": "running",
    "steps": [
     "The queue orders and runs steps by map modules, commands and shared ground",
     "Any loop is caught, measured on the real loops first: the part stops, pushes and hands...",
@@ -537,5 +537,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-05T05:55:39Z"
+ "updated_at": "2026-12-05T05:56:49Z"
 }
