@@ -157,6 +157,23 @@ class RealHook(unittest.TestCase):
     """I7 [goal]: this repo's own hook entry, as the live orchestrator's Claude Code calls it."""
 
     def test_I7_the_real_hook_refuses_the_foreground_land_and_passes_the_background_one(self):
+        # this repo's own settings and installed copy, read here: Bash reaches .kit/hook.py, whose table sends it to the
+        # installed orchestrator guard on web, and that guard refuses the foreground land
+        settings = json.loads((ROOT / ".claude" / "settings.json").read_text(encoding="utf-8"))
+        pre = settings["hooks"]["PreToolUse"]
+        self.assertTrue(any("Bash" in m.get("matcher", "") and ".kit/hook.py" in json.dumps(m) for m in pre))
+        spec = importlib.util.spec_from_file_location("kit_hook_installed", ROOT / ".kit" / "hook.py")
+        table = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(table)
+        self.assertTrue(any(ev == "PreToolUse" and s == "kit_orchestrator_guard.py" and "Bash" in m.get("web", "")
+                            for ev, s, m, *_ in table.TABLE))
+        spec = importlib.util.spec_from_file_location("kit_guard_installed", ROOT / ".kit" / "hooks" / "kit_orchestrator_guard.py")
+        installed = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(installed)
+        call = lambda ti: installed.verdict({"tool_name": "Bash", "tool_input": ti}, str(ROOT), True)
+        self.assertIn("run_in_background: true", call({"command": LAND}) or "")
+        self.assertIsNone(call({"command": LAND, "run_in_background": True}))
+        self.assertIsNone(installed.verdict({"tool_name": "Bash", "tool_input": {"command": LAND}}, str(ROOT), False))
         rc, err = hook({"command": LAND}, "orchestrator")
         self.assertEqual(rc, 2, err)
         self.assertIn("run_in_background: true", err)
