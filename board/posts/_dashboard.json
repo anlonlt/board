@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T07:20:14Z",
+ "created_at": "2026-12-05T07:20:46Z",
  "rows": [
   {
    "at": 16,
@@ -43,7 +43,8 @@
     "claim takes several posts and prints one batch: one read, one write",
     "The orchestrator's commands do not fail: its writes never lose to a part's, a bare loop...",
     "Every Artifact write the kit prints has its db_write fallback",
-    "OF1 is built and tested; may it move to a clean branch?"
+    "OF1 is built and tested; may it move to a clean branch?",
+    "A part writes only its own post: CL59 brought onto main, and a hook refuses every other..."
    ],
    "train": "P-board-writes"
   },
@@ -545,5 +546,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-05T07:20:14Z"
+ "updated_at": "2026-12-05T07:20:46Z"
 }

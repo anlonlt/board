@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T07:20:14Z",
+ "created_at": "2026-12-05T07:20:46Z",
  "rows": [
   {
    "also": [],
@@ -38,7 +38,8 @@
     "DW1",
     "CB1",
     "OF1",
-    "q-of1-is-built-and-tested-may-it-move-to-a"
+    "q-of1-is-built-and-tested-may-it-move-to-a",
+    "OW1"
    ],
    "parent": "",
    "part": "P-board-writes",
@@ -3132,8 +3133,19 @@
    "session": "",
    "state": "idle",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-board-writes",
+   "part": "OW1",
+   "post": "ow1-a-part-writes-only-its-own-post-cl59-bro",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-05T07:20:14Z"
+ "updated_at": "2026-12-05T07:20:46Z"
 }
