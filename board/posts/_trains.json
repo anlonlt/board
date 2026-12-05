@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T07:21:36Z",
+ "created_at": "2026-12-05T07:21:54Z",
  "rows": [
   {
    "also": [],
@@ -370,10 +370,10 @@
    ],
    "parent": "",
    "part": "P-board-truth",
-   "post": "bt3-the-board-follows-the-facts-in-one-write",
+   "post": "bt2-bt1-s-gaps-held-steps-follow-the-facts-o",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "running",
    "store": []
   },
   {
@@ -2822,7 +2822,7 @@
    "post": "bt2-bt1-s-gaps-held-steps-follow-the-facts-o",
    "prompt": "",
    "session": "session_01AE1HGkNvEkdgYjnFzeqMx6",
-   "state": "done",
+   "state": "running",
    "store": []
   },
   {
@@ -3025,5 +3025,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-05T07:21:36Z"
+ "updated_at": "2026-12-05T07:21:54Z"
 }
