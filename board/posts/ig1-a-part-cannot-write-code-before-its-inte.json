@@ -1,6 +1,12 @@
 {
- "body": "A part cannot write code before its intent is on its post. A PreToolUse hook (part role only) refuses Edit/Write/NotebookEdit and file-writing Bash on any file outside .kit/run, docs/prompts and the post form until the part's post carries an `intent` with a goal and cases (`kit.py intent <post>` ran), and says the one command to run. CL76 made the intent step but only checked it at `done` (check_intent compares the intent time with the first code commit), so a part could write all its code first and be refused at the end: SW3, 2026-12-04, wrote 1,270 lines at 12:56 and its intent at 12:57, then had to be redone. Tests: a part's Edit of scripts/kit.py with no intent is refused; after `kit.py intent` it passes; the orchestrator and a review are never refused; the form file is always writable.\n",
+ "body": "Reading the PreToolUse hook and CL76's intent check to place the edit gate",
  "branch": "ig1",
+ "checkpoint": {
+  "at": "2026-12-05T05:24:10Z",
+  "branch": "ig1",
+  "pushed": true,
+  "sha": "4ffa3b0bd"
+ },
  "column": "info",
  "created_at": "2026-12-04T13:22:41Z",
  "differs": "None of them: they check rules at done or in the ledger; IG1 blocks a part's first code edit until its intent exists",
@@ -10,12 +16,93 @@
   "bytes": 15005
  },
  "from": "orchestrator",
+ "heartbeat": "2026-12-05T05:24:10Z",
  "held": {
   "at": "2026-12-04T13:23:37Z",
   "by": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
   "why": "Planned on the owner's word; queue place 56 behind the red suites, and jumping it was refused by the permission check. Launches the moment he says go first."
  },
  "held_prev_status": "planned",
+ "intent": {
+  "at": "2026-12-05T05:17:04Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a part's Edit of scripts/kit.py (and a Write, a MultiEdit, a NotebookEdit) with no intent on its post is refused, the refusal names `python3 -I .kit/kit.py intent <post>`"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "after `kit.py intent <post>` succeeded (the post carries intent with a goal and cases) the same Edit passes, with no board read on each call once seen"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the orchestrator, a review (CR- post) and a session that is no part are never refused"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the form file, .kit/run/**, docs/prompts/** and files outside the project (scratchpad, /tmp) are always writable by a part with no intent"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a file-writing Bash (`> scripts/x.py`, `tee`, `sed -i`, `cp a b`, `python3 -c \"open('k.py','w')\"`, `git apply`) on code is refused before the intent; a read-only Bash (`cat`, `grep`, `git log`, `kit.py ...`, `> /dev/null`, `2>&1`) is not"
+   },
+   {
+    "id": "I6",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a step whose code was committed before the gate existed (RA1) is not refused at done for its late intent: one redo row names the breach and its cause, written once however often done runs; a step whose code came after the gate is still refused"
+   },
+   {
+    "id": "I7",
+    "manual": null,
+    "not_covered": "a PreToolUse hook sees the command, not what a program does; done's check_intent (CL76) still refuses the late intent at the end",
+    "outside": true,
+    "text": "a part that runs a script it wrote earlier (`python3 tools/gen.py` writing code) is not caught by the hook"
+   },
+   {
+    "goal": true,
+    "id": "I8",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "on this repo, through the real entry `.kit/hook.py cli PreToolUse` that .claude/settings.json runs, a part's Edit of scripts/kit.py with no intent is refused and is let through once the intent is there; and this repo's real git history: a code commit from before the gate counts as pre-gate, one after it does not"
+   }
+  ],
+  "found": [
+   "the late intent is not rare: 4 steps (CL16, LS1, QU1, SW3) were refused at done for an intent written after their code (redo log), and RA1 is a 5th, stuck for good (orchestrator comment); each was a redo the hook would have stopped at the first edit.",
+   "piece 1 (the intent dated from its first call, a refused one included) is already on the trunk from CU1 (scripts/kit.py::_intent_first_call, tests/test_cu1_one_pass.py::IntentFirstCall): marked done, not rebuilt.",
+   "the part is known to every hook already (kit_task_train.part_post: KIT_POST, the launch prompt `--role part --post <id>`, the branch); a review's prompt names a CR- post and is excluded, the orchestrator's prompt names none: the gate reuses that, never a new role guess.",
+   "Edit/Write are not the only way code is written: Bash `>`/`>>`, tee, sed -i, cp/mv, patch/git apply and python open(..., \"w\") write too; a script the part runs that writes files is invisible to a PreToolUse hook (the [outside] case).",
+   "NotebookEdit is not in the settings matcher today (.claude/settings.json PreToolUse matcher lists Edit|Write|MultiEdit only): the TABLE row adds it so install builds it in.",
+   "settling history needs a date line: a step whose first code commit came before the gate existed in its kit (the hook file absent at that commit's parent, as CL76's _code_predates_intent_rule does for check_intent) is logged once in the redo log with its cause, then not refused; one whose code came after the gate is still refused (the hook was there to stop it)."
+  ],
+  "goal": "\"A part cannot write code before its intent is on its post ... refuses Edit/Write/NotebookEdit and file-writing Bash ... until the part's post carries an `intent` ... and says the one command to run\" (the task); the orchestrator's comment orch9-ig1-ra1-0520: \"(1) refuse the code before the intent, by hook, and (2) settle a breach already in history: logged once with its cause, not refused again, so RA1 can land\"; train goal: \"Every repeated problem and every rule of the owner ends as a check that runs and fails when it comes back\".",
+  "real": "this repo: the unified hook line from .claude/settings.json and git history of this repo (the commit adding the gate); RA1's own branch is the orchestrator's to land after",
+  "rules": [
+   "AGENTS.md: run the tests before committing (`scripts/run_all_tests.py`, `--all` before a push or merge), 0 failed",
+   "AGENTS.md: read docs/DESIGN-PRINCIPLES.md before any UI change (none here: no UI touched)",
+   "AGENTS.md: never overwrite a non-empty `_dashboard` (not touched)",
+   "scripts/part_stages.py: a hook added to .kit/hook.py TABLE gets its HOOK_ROLES line (test_I1 of LS4 fails otherwise)"
+  ],
+  "updated_at": "2026-12-05T05:17:04Z"
+ },
+ "intent_first_call": "2026-12-05T05:17:04Z",
  "launched_at": "2026-12-05T05:14:11Z",
  "not_after": {
   "steps": [
@@ -31,18 +118,20 @@
  "repo": "anlonlt/board",
  "runner": "claude-web",
  "session_id": "session_01AE1HGjZPkPCPpy1XXLHbRm",
+ "start_commit": "82c60dafd458d75b1923e53895ef926818d10d89",
+ "started_at": "2026-12-05T05:15:17Z",
  "status": "in progress",
  "subtasks": [
   {
    "n": 1,
-   "status": "open",
+   "status": "done",
    "title": "The intent gate dates a step's intent from its first intent call, a refused one included (SW3: save-hook checkpoint 12:5"
   }
  ],
  "task": "A part cannot write code before its intent is on its post. A PreToolUse hook (part role only) refuses Edit/Write/NotebookEdit and file-writing Bash on any file outside .kit/run, docs/prompts and the post form until the part's post carries an `intent` with a goal and cases (`kit.py intent <post>` ran), and says the one command to run. CL76 made the intent step but only checked it at `done` (check_intent compares the intent time with the first code commit), so a part could write all its code first and be refused at the end: SW3, 2026-12-04, wrote 1,270 lines at 12:56 and its intent at 12:57, then had to be redone. Tests: a part's Edit of scripts/kit.py with no intent is refused; after `kit.py intent` it passes; the orchestrator and a review are never refused; the form file is always writable.\n",
  "title": "A part cannot write code before its intent: a hook refuses the first edit, not done at the end",
  "train": "enforced-memory",
- "updated_at": "2026-12-05T05:14:57Z",
+ "updated_at": "2026-12-05T05:24:10Z",
  "work_branch": "orch6",
  "working_by": "owner"
 }

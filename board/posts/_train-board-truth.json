@@ -1,0 +1,10 @@
+{
+ "column": "info",
+ "created_at": "2026-12-05T05:21:43Z",
+ "from": "orchestrator",
+ "goal": "The board says what git says: every post's status follows the step's own commits on the trunk, held or not",
+ "kind": "train",
+ "status": "open",
+ "title": "Train board-truth",
+ "train": "board-truth"
+}
