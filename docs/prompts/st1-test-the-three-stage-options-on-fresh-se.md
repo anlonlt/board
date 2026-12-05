@@ -13,3 +13,6 @@ The three options from LS4's question, each built on a branch of this step only 
 
 ## What this step answers (the owner's words, or a review's)
 - comment `c18pvyvn030mtdhtb55o`: read it with `python3 -I .kit/board_cli.py get comments c18pvyvn030mtdhtb55o --out-dir /tmp/src`
+
+## What this does differently
+LS4 mapped the stages and modelled the three options from transcripts; ST1 builds each option on its own branch and measures it on fresh part sessions (tokens, skips, done runs), which nothing in the train did.
