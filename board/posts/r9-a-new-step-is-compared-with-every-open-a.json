@@ -2,14 +2,105 @@
  "after": [
   "R6"
  ],
- "body": "R6 ranks a new step against open ones only by explicit links (one names the other, `after`, a shared file). On 2026-11-27 the orchestrator planned CL75 (review only what a test cannot judge) and CL74 (a part starts its own review) while M14 (the ledger says what each review found) was running; CL75 needs M14's numbers, nothing linked them, the queue put CL75 at \"start now\", and the owner caught it. `kit.py launch` already refuses until a step says how it differs from the train's DONE steps; nothing does that against OPEN and RUNNING steps of every train.\n\nChange: `kit.py step new` (and the TaskCreate hook) compares the new task with every open and running step on every train (title, task, goal: the content words they share, weighted by rarity across posts) and, for each close match, refuses until the planner records one of: `--after <PART>` (it builds on it), or `--independent <PART> \"<why, 30+ chars>\"` (recorded on the post). `kit.py launch` re-runs the comparison for steps planned before this check. Resume shows each recorded independence once, so the owner can see the call.\n\nCheck: replay today's case: with M14 open, planning CL75's task is refused naming M14; with `--after M14` it goes in and the queue puts it after M14; an unrelated task (a board-page colour) passes with no match. Fails on main.\n",
+ "body": "Reading the train, the map and step new/launch to design the comparison",
  "branch": "r9",
  "column": "info",
  "created_at": "2026-11-27T08:34:40Z",
  "differs": "R6: R6 re-ranks the queue and keeps same-file steps apart by the files they name; R9 compares a NEW step with every open and running step by what it is about (its task text), so a near-duplicate is caught before it is planned, not only when files overlap.",
+ "first_resume": {
+  "alarms": [],
+  "at": "2026-12-05T05:09:59Z",
+  "bytes": 15439
+ },
  "from": "orchestrator",
+ "heartbeat": "2026-12-05T05:10:03Z",
  "held": null,
  "held_prev_status": null,
+ "intent": {
+  "at": "2026-12-05T05:12:24Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "CL75's task (its M14 sentence removed) planned with M14 running is refused, naming M14 and the two flags; with `--after M14` it goes in and the queue puts it after M14"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "an unrelated task (a board-page colour) passes with no match"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "`--independent M14 \"<why, 30+ chars>\"` lets it in and records step, why and score on the post; a reason under 30 characters is refused; an independence for a step that did not match does not cover the one that did"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a finished step with the same words, a question post, and the step's own part are never a match"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "`kit.py launch` of a step planned before this check re-runs the comparison against the steps open now and refuses naming the match; `kit.py step link <post> --after|--independent` records the answer and the launch goes on"
+   },
+   {
+    "id": "I6",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "TaskCreate metadata `after` and `independent` reach `step new`"
+   },
+   {
+    "id": "I7",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "`resume --role orchestrator` shows each recorded independence once; the next resume does not repeat it"
+   },
+   {
+    "id": "I8",
+    "manual": null,
+    "not_covered": "words cannot see it; the name check (M16) and the planner remain",
+    "outside": true,
+    "text": "a step that builds on another but shares almost none of its words (CL64 after CL81) is not caught"
+   },
+   {
+    "goal": true,
+    "id": "I9",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "on a snapshot of the live board's real steps, CL75 (unnamed) matches M14 first, and re-planning each open step against the others flags at most 3 matches each"
+   }
+  ],
+  "found": [
+   "M16's name check (after_missing) already refuses CL75's literal task, because its last sentence names M14; the task's check as written passes on main. The replay must remove that sentence, so only what CL75 is about links it to M14.",
+   "measured on the live board (203 steps, 21 recorded `after` links): content words weighted by rarity (tf-idf cosine, part names stripped) put M14 first of the 46 steps open when CL75 was planned (0.209). A bar of 0.18 flags 62 of 191 past steps (mean 0.43 matches, at most 3) and catches 8 of 21 recorded afters; 0.15 catches 11 but flags 94 of 191; 0.25 flags 16 and misses CL75. Chosen: 0.18, at most 3 matches named.",
+   "the TaskCreate hook passes neither `after` nor `no_after` from a task's metadata, so a planner using TaskCreate could not answer even M16's refusal; it now passes after, independent and no_after.",
+   "13 of the 21 recorded afters share too few words to be seen (CL64 after CL81: 0.063): words alone cannot replace the planner's knowledge; I8 says so.",
+   "the queue already waits on `after` (R6): no queue change, only a test that CL75 --after M14 ranks behind M14."
+  ],
+  "goal": "\"A new step is compared with every open and running step by what it is about, not only by names: a close match needs --after or a stated reason.\" (the orchestrator's task; the owner caught CL75 planned at \"start now\" while M14, whose numbers it needs, was running)",
+  "real": "a snapshot of the live board's steps (titles, tasks, states: tests/data/r9_board_steps.json, from the Artifact board copy on 2026-12-05)",
+  "rules": [
+   "AGENTS.md: run `python3 scripts/run_all_tests.py` before committing (0 failed), `--all` before a push or merge",
+   "docs/DESIGN-PRINCIPLES.md: cost rules, say it once: a recorded independence is shown once in resume, and a refusal names each match with the one flag that answers it",
+   "scripts/kit.py PLATFORM_RULES: no platform check added (the comparison is the same on every platform)"
+  ],
+  "updated_at": "2026-12-05T05:12:24Z"
+ },
+ "intent_first_call": "2026-12-05T05:12:24Z",
  "kind": "bug",
  "launched_at": "2026-12-05T05:09:14Z",
  "orchestrator": "session_01AE1HGgUh8Sv1kgtfVmCydq",
@@ -20,11 +111,13 @@
  "repo": "anlonlt/board",
  "runner": "claude-web",
  "session_id": "session_01AE1HGhUUGFxWxDSfXyD6S6",
+ "start_commit": "a40affc37c56387a9d18cb9c69f1754bfa122e5c",
+ "started_at": "2026-12-05T05:10:03Z",
  "status": "in progress",
  "task": "R6 ranks a new step against open ones only by explicit links (one names the other, `after`, a shared file). On 2026-11-27 the orchestrator planned CL75 (review only what a test cannot judge) and CL74 (a part starts its own review) while M14 (the ledger says what each review found) was running; CL75 needs M14's numbers, nothing linked them, the queue put CL75 at \"start now\", and the owner caught it. `kit.py launch` already refuses until a step says how it differs from the train's DONE steps; nothing does that against OPEN and RUNNING steps of every train.\n\nChange: `kit.py step new` (and the TaskCreate hook) compares the new task with every open and running step on every train (title, task, goal: the content words they share, weighted by rarity across posts) and, for each close match, refuses until the planner records one of: `--after <PART>` (it builds on it), or `--independent <PART> \"<why, 30+ chars>\"` (recorded on the post). `kit.py launch` re-runs the comparison for steps planned before this check. Resume shows each recorded independence once, so the owner can see the call.\n\nCheck: replay today's case: with M14 open, planning CL75's task is refused naming M14; with `--after M14` it goes in and the queue puts it after M14; an unrelated task (a board-page colour) passes with no match. Fails on main.\n",
  "title": "A new step is compared with every open and running step by what it is about, not only by names: a close match needs --after or a stated reason",
  "train": "runners",
- "updated_at": "2026-12-05T05:09:24Z",
+ "updated_at": "2026-12-05T05:12:24Z",
  "work_branch": "main",
  "working_by": "owner"
 }
