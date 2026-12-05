@@ -94,6 +94,110 @@ HOOK_ROLES = {
 }
 
 
+# ---------------------------------------------------------------- every role (asked orch8-ls4-scope-0215)
+# role -> [(stage, the proof it leaves, its gate today: file::function, or "text only")]. From the roles' resume, templates
+# and hooks (LS4 post, "Every role").
+ROLE_STAGES = {
+    "orchestrator": [
+        ("takeover", "_orchestrator.session_id; local lease on a computer", "scripts/kit.py::leader_claim (computer); web: text only"),
+        ("read the board", ".kit/run/brief/<sid>.orchestrator", "kit_brief_guard.py: refuses a reply to the owner only; launching before resume: text only"),
+        ("cards", "_dashboard and _trains docs", "kit_cards_reminder.py: a reminder, no refusal"),
+        ("task list", "one post per TaskCreate", "kit_task_train.py adopts a post; one task per open step: text only"),
+        ("launch", ".kit/run/launch/<pid>.json; post session_id", "kit.py order_problem; kit_orchestrator_guard.py::launch_verdict; kit_queue_stop.py"),
+        ("watch parts", "sessions record age", "text only"),
+        ("owner's words", "reply comment", "kit_brief_guard.py (fresh delta); kit_say_it_once.py"),
+        ("done", "post proof and status complete", "kit.py done; kit_task_train.py step_gate; kit_orchestrator_guard.py::hand_completion"),
+        ("start the review", ".kit/run/CR-<pid>.md; review_orchestrator", "kit.py review; the create_session call itself: text only"),
+        ("act on the verdict", "kit.py acted / a step citing it", "kit.py unacted_reviews via kit_queue_stop.py"),
+        ("real project, land", "real_project; landed", "kit.py landing_steps; landing.py::land"),
+        ("hand-over", "the successor's session", "kit_pre_compact.py (380k); launch_verdict (source_url); telling the parts: text only"),
+    ],
+    "review": [
+        ("read prompt and resume", "none", "text only"),
+        ("intent cases first", "the comment text", "text only"),
+        ("does the Done hold", "scripts/review/<id>-*.py (optional)", "text only"),
+        ("real-project check", "post real_project", "kit.py landing_steps (real_run_pending) holds the land"),
+        ("verdict comment", "comment CR-<pid>", "post_gate.py exempts kind=review: text only"),
+        ("record the verdict", "post review, review_commit", "land refused without a verdict; the commit: text only"),
+        ("report", "send_message or unreached", "kit_say_it_once.py (size); that it was sent: text only"),
+    ],
+    "runner": [
+        ("read workflow, preferences, BOARD", "none (no resume role)", "text only"),
+        ("arm the watcher", "a background task", "text only"),
+        ("pull cards", "/tmp/runner files", "kit_config.read_refusal via kit_orchestrator_guard.py"),
+        ("do the card", "none", "text only (publish, send or pay only if approved: no gate)"),
+        ("answer, card to done", "comment; post status", "board_cli.py -> post_gate.py check_target/check_post/check_comment"),
+        ("state file, push", ".board/memory/state/<project>.md; commit", "kit_stop.py; kit_wip.py"),
+        ("end with a dot", "none", "kit_say_it_once.py::stop_verdict"),
+    ],
+    "clerk": [
+        ("set-up: watcher, clerk ready", "watcher flag on the board", "text only"),
+        ("arm the waiter", "a background task", "text only"),
+        ("route, mark read, ack", "comment read_at, ack, pending.txt", "board_cli.py comments next (writes 'Passed to' before the send)"),
+        ("forward verbatim", "send_message", "kit_say_it_once.py never cuts it; verbatim: text only"),
+        ("act on pending", "waiting_note, schedule", "clerk_pending.py computes; doing it: text only"),
+        ("rotate at 80k", "message to the orchestrator", "kit_pre_compact.py (denies Stop once)"),
+    ],
+}
+
+
+def role_gaps(roles=None):
+    """[(role, stage)] whose proof or gate is missing (an empty field), and the count of text-only stages per role."""
+    roles = ROLE_STAGES if roles is None else roles
+    bad = [(r, s) for r, rows in roles.items() for s, proof, g in rows if not proof or not g]
+    text_only = {r: sum(1 for _s, _p, g in rows if g and "text only" in g) for r, rows in roles.items()}
+    return bad, text_only
+
+
+# Every skip found in the record (redo log, ledger, reviews, loop labels, hook docstrings): (role, stage, the step skipped,
+# times seen, gated today by). Counts overlap across sources: rough.
+SKIPS = [
+    ("part", "S1", "post not kept current while working", 2, "text only"),
+    ("part", "S2", "train and map not read (run with output thrown away)", 6, "kit.py post_intent (ran, not read)"),
+    ("part", "S2", "what exists not read before coding", 2, "kit.py check_intent (found: line)"),
+    ("part", "S3", "found: and rule: lines not written", 5, "kit.py check_intent (warning, after the fact)"),
+    ("part", "S3", "intent written after the code", 8, "kit.py check_intent (code_at)"),
+    ("part", "S3", "wrong test plan, no [goal] case", 3, "kit.py check_intent"),
+    ("part", "S4", "no canary before a batch", 1, "kit_guard.py::batch_refusal"),
+    ("part", "S4", "carried another step's work", 7, "landing.py carried (pre-push)"),
+    ("part", "S4", "trunk merged over and over", 12, "kit_loop.py trunk chase"),
+    ("part", "S4", "step not committed on its own branch: breaks has nothing to revert", 12, "kit.py prove_check (at done)"),
+    ("part", "S4", "map module not updated / over the 200-line cap", 6, "kit.py reach_map (at done)"),
+    ("part", "S5", "pieces left open or marked done unchecked", 14, "kit.py done"),
+    ("part", "S5", "verdict missing, artifact missing", 6, "kit.py check_done"),
+    ("part", "S5", "no stress test that fails under breaks", 9, "kit.py prove_check (at done)"),
+    ("part", "S5", "check output names no test (pytest -q)", 2, "kit.py done"),
+    ("part", "S5", "found work not made into steps", 3, "kit.py found_work_errors"),
+    ("part", "S5", "done retried blindly", 25, "kit_loop.py refused again"),
+    ("part", "S5", "post not on the board before Done", 39, "done writes the post itself (F51)"),
+    ("part", "S5", "real-project run not done", 9, "kit.py landing_steps real_run_pending"),
+    ("part", "S6", "session ended before done or push", 9, "text only (work saved by kit_stop/kit_wip, end not prevented)"),
+    ("part", "S6", "Done message over 200 characters", 3, "kit_say_it_once.py (refusal)"),
+    ("part", "S6", "results never reported to the orchestrator", 2, "text only"),
+    ("part", "S6", "end_session refused: done's redo row not committed", 2, "end_session.py (refusal)"),
+    ("part", "S6", "long closing message instead of a dot", 3, "kit_say_it_once.py::stop_verdict"),
+    ("part", "S7", "owner comment left unanswered", 1, "kit.py check_his_words"),
+    ("orchestrator", "read the board", "no fresh resume before acting", 2, "kit_brief_guard.py (replies only)"),
+    ("orchestrator", "launch", "start-now step not launched", 2, "kit_queue_stop.py"),
+    ("orchestrator", "launch", "raw queries and inline launch prompts", 3, "kit_orchestrator_guard.py::launch_verdict"),
+    ("orchestrator", "act on the verdict", "review redirect not acted on", 2, "kit.py unacted_reviews"),
+    ("orchestrator", "cards", "cards not rebuilt after Done", 1, "text only (reminder)"),
+    ("orchestrator", "owner's words", "hand-over comment unread", 2, "text only"),
+    ("orchestrator", "start the review", "question post a review asked for never posted", 5, "text only"),
+    ("orchestrator", "watch parts", "stalled part or unlaunched review not noticed", 2, "text only"),
+    ("orchestrator", "real project, land", "real-project run it owed not done", 10, "kit.py landing_steps holds the land"),
+    ("review", "does the Done hold", "reran what done proves instead of testing beyond", 35, "text only (measured by test_m14)"),
+]
+
+
+def skip_problems(skips=None):
+    """Skips whose stage is not a stage of their role."""
+    skips = SKIPS if skips is None else skips
+    known = {r: {s for s, _p, _g in rows} for r, rows in ROLE_STAGES.items()}
+    known["part"] = set(STAGE_IDS)
+    return [(r, s, step) for r, s, step, _n, _g in skips if s not in known.get(r, set())]
+
+
 def unmapped(rows):
     """Hook files of the TABLE rows that HOOK_ROLES does not describe."""
     return sorted({f for _ev, f, _on, _g in rows} - set(HOOK_ROLES))
@@ -205,6 +309,9 @@ PROOF = {
     "S5": "done said OK (the post's done_at)",
     "S6": "the Done message sent to the orchestrator, or `kit.py unreached` (reported_at / unreached)",
 }
+
+ROLE_STAGES["part"] = [(sid, PROOF.get(sid, "none (the last stage)"), "gate() / COMMAND_STAGE (the model; today: "
+                        "kit.py intent and done refusals only)") for sid in STAGE_IDS]
 
 # (pattern on a Bash command or a tool name, the stage that command belongs to). A command may run only once the
 # session's stage has reached it: the stage before it has left its proof.

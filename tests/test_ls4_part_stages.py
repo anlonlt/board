@@ -148,6 +148,39 @@ class Gate(unittest.TestCase):
         self.assertEqual(ps.stage_of_command("kit.py map part-lifecycle"), "S2")
 
 
+class Roles(unittest.TestCase):
+    """I8/I9 (asked orch8-ls4-scope-0215): "see to what extent that same process could happen for an orchestrator, or a
+    runner, etc." and "list every step a part has skipped before"."""
+
+    def test_I8_every_role_has_ordered_stages_each_with_its_proof_and_gate(self):
+        self.assertEqual(set(ps.ROLE_STAGES), {"part", "orchestrator", "review", "runner", "clerk"})
+        for role, rows in ps.ROLE_STAGES.items():
+            self.assertGreaterEqual(len(rows), 6, role)
+        bad, text_only = ps.role_gaps()
+        self.assertEqual(bad, [])
+        self.assertGreaterEqual(text_only["orchestrator"], 4)   # the stages no code gates today are counted, not hidden
+        self.assertEqual([s for s, _p, _g in ps.ROLE_STAGES["part"]], ps.STAGE_IDS)
+
+    def test_stress_I8_a_stage_with_no_proof_or_no_gate_is_reported(self):
+        roles = {"runner": [("arm", "", "text only"), ("pull", "files", ""), ("ok", "x", "text only, partly")]}
+        bad, text_only = ps.role_gaps(roles)
+        self.assertEqual(bad, [("runner", "arm"), ("runner", "pull")])
+        self.assertEqual(text_only["runner"], 2)
+
+    def test_I9_every_recorded_skip_sits_in_a_stage_of_its_role(self):
+        self.assertEqual(ps.skip_problems(), [])
+        self.assertGreaterEqual(len(ps.SKIPS), 30)
+        self.assertEqual({r for r, *_ in ps.SKIPS} - set(ps.ROLE_STAGES), set())
+        # the skips no code gates today are named, so the build can start from them
+        ungated = [s for s in ps.SKIPS if "text only" in s[4]]
+        self.assertGreaterEqual(len(ungated), 5)
+
+    def test_stress_I9_a_skip_in_a_stage_its_role_does_not_have_is_caught(self):
+        odd = [("part", "S9", "x", 1, "text only"), ("clerk", "launch", "y", 1, "text only"),
+               ("ghost", "S1", "z", 1, "text only")]
+        self.assertEqual(len(ps.skip_problems(odd)), 3)
+
+
 class Slice(unittest.TestCase):
     def test_I3_every_section_and_how_item_belongs_to_one_stage(self):
         sl = ps.slice_resume(SAMPLE)
