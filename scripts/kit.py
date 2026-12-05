@@ -10624,23 +10624,127 @@ def _main_green(root=None):
     return sha, set((d.get("passed") or {}) if isinstance(d, dict) else {})
 
 
+# measured: 2026-12-05, the repo held 3 test notes, all from 2026-11-27; a trunk moves tens of commits a day (RA1)
+MAIN_NOTES_SCAN = 500         # RA1: trunk commits (first parent) read for a test note since a red step was filed
+
+
+def _main_notes(root=None):
+    """RA1: [(commit time, sha, passed, failed)] of the trunk's first-parent commits that carry a test note, newest
+    first. RM1 read the note of origin/<trunk>'s tip alone: the tip moves at each commit, so a suite seen passing on
+    main an hour after it was filed stayed red. Local only: no fetch."""
+    root = root or ROOT
+    trunk = str((_kit_config().get("kit") or {}).get("main_branch") or "main")
+    try:
+        r = subprocess.run(["git", "-C", root, "notes", "--ref", RED_NOTES_REF, "list"], capture_output=True, text=True, timeout=10)
+        noted = {ln.split()[1]: ln.split()[0] for ln in r.stdout.splitlines() if len(ln.split()) == 2}
+        if not noted:
+            return []
+        r = subprocess.run(["git", "-C", root, "log", "--first-parent", "-n", str(MAIN_NOTES_SCAN), "--format=%H %ct",
+                            "origin/%s" % trunk], capture_output=True, text=True, timeout=10)
+        out = []
+        for ln in r.stdout.splitlines():
+            sha, _, ct = ln.partition(" ")
+            if sha in noted and ct.isdigit():
+                n = subprocess.run(["git", "-C", root, "cat-file", "-p", noted[sha]], capture_output=True, text=True, timeout=10)
+                d = json.loads(n.stdout) if n.returncode == 0 and n.stdout.strip() else {}
+                if isinstance(d, dict):
+                    out.append((int(ct), sha, set(d.get("passed") or {}), set(d.get("failed") or [])))
+        return out
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return []
+
+
+def red_green_since(p, suite, notes):
+    """RA1: the trunk commit where `suite` was last seen, if that was a pass after the red step was filed, else ""."""
+    since = _epoch(p.get("created_at")) or 0
+    for ct, sha, passed, failed in notes:                 # newest first: the latest word on the suite decides
+        if ct <= since:
+            break
+        if suite in failed:
+            return ""
+        if suite in passed:
+            return sha
+    return ""
+
+
 def red_close_green(posts, suites=None, sha="", root=None):
     """RM1: the open red-on-main steps whose suite passed on main close themselves (the owner, 2026-12-04: tests/
     test_cl16_board_in_git.py filed four red steps in a day, and two were dropped by hand once green again).
     `suites`: the ones seen passing on `sha`; None: what origin/<trunk>'s commit has noted as passed. Each closed post
     is updated in `posts` too, so the rest of a resume reads it closed. Returns [(post id, suite)]."""
+    notes = None
     if suites is None:
         sha, suites = _main_green(root)
+        notes = _main_notes(root)                         # RA1: a pass on any trunk commit since it was filed
     suites, closed = set(suites or ()), []
     for pid, suite, p in red_steps(posts):
-        if suite not in suites:
+        at = sha if suite in suites else (red_green_since(p, suite, notes) if notes else "")
+        if not at:
             continue
         fields = {"removed": True, "status": "dropped",
-                  "result": "Closed by itself: %s passed on main%s (RM1)." % (suite, (" at %s" % sha[:9]) if sha else "")}
+                  "result": "Closed by itself: %s passed on main%s (RM1)." % (suite, (" at %s" % at[:9]) if at else "")}
         if _board_write("update", "posts", pid, fields):
             p.update(fields)
             closed.append((pid, suite))
     return closed
+
+
+def resume_check(posts, alive=None):
+    """RA1 (the owner, 2026-12-04: "Is there any accountability check for commands like resume, to make sure it's
+    showing the proper stuff?"): what resume's trains and red list say, checked against git, read-only. Returns the
+    problems, one line each: an open step whose own commits are on the trunk shown without saying so (CL89, BW1, CL81,
+    GT1, LW1 were called stalled), a step shown on the trunk with no commit of its own there, a landed stamp holding no
+    commit of the step's own (RA1's own, at its first resume), a red-on-main entry whose suite passed on the trunk since
+    it was filed. The truth is read from each branch's own commits, not from the stamp resume reads."""
+    g, tref, out = _post_gate(), _trunk_ref(), []
+    text = "\n".join(_train_lines(posts, alive)[0])
+    shown = {}
+    for ln in text.splitlines():
+        m = re.match(r"^- \[.\] \S+ `([^`]+)`", ln)
+        if m:
+            shown[m.group(1)] = ln
+    for pid, p in sorted(posts.items()):
+        if pid.startswith("_") or not isinstance(p, dict) or p.get("removed") or g is None or not g.is_step(p):
+            continue
+        st = str(p.get("status") or "").lower()
+        if step_state(p) in ("done", "closed", "held") or not ("progress" in st or st == "planned"):
+            continue
+        part, br, stamp = p.get("part") or pid, step_branch(p), str(p.get("landed") or "")
+        if stamp and landed_stamp_true(pid, p) is False:
+            out.append("%s (`%s`): stamped landed at %s, which %s" % (part, pid, stamp[:9], "holds no commit of its own"
+                       if _git_ok("merge-base", "--is-ancestor", stamp, tref) else "is not on the trunk"))
+        on = [c for c in (own_landed(pid, p), integrated_commit(p)) if c]   # a squash (IA1) leaves its record only
+        ln = shown.get(pid)
+        if ln is None:
+            continue                                     # not in the trains (past a cap): nothing said to check
+        says = "its work is on the trunk" in ln
+        if on and not says:
+            out.append("%s (`%s`): its own work is on the trunk (at %s), resume shows it %s" % (
+                part, pid, on[0][:9], "stalled" if "stalled" in ln else "open, with no word of it"))
+        elif says and not on and landed_stamp_true(pid, p) is not None:
+            out.append("%s (`%s`): resume says its work is on the trunk, no commit of its own is there" % (part, pid))
+    notes = _main_notes()
+    for pid, suite, p in red_steps(posts):
+        at = red_green_since(p, suite, notes) if notes else ""
+        if at:
+            out.append("%s (`%s`): listed red on main, %s passed on the trunk at %s since" % (p.get("part") or pid, pid, suite, at[:9]))
+    return out
+
+
+def red_age(p, now=None):
+    """RA1: how old a red-on-main entry is and how many trunk commits came since, so a stale one shows: ", filed 5 h
+    ago, 12 trunk commits since: rerun `python3 scripts/run_all_tests.py <suite>`" ('' when nothing to tell)."""
+    since = _epoch(p.get("created_at"))
+    if since is None:
+        return ""
+    now = _epoch(now) if now else int(time.time())
+    h = max(0, (now - since) // 3600)
+    n = _git_run("rev-list", "--count", "--first-parent", "--since=%d" % since, _trunk_ref(), timeout=10).stdout.strip()
+    n = int(n) if n.isdigit() else 0
+    suite = _red_suite(p)
+    stem = os.path.splitext(os.path.basename(suite))[0]
+    return ", filed %d h ago%s" % (h, (", %d trunk commit(s) since: rerun it on the trunk (`python3 scripts/run_all_tests.py "
+                                      "%s`), green there: `kit.py red --green %s`" % (n, stem, suite)) if n else "")
 
 
 def red_main_lines(posts, close=True):
@@ -10659,7 +10763,7 @@ def red_main_lines(posts, close=True):
         return out
     for pid, suite, p in rows:
         st = str(p.get("status") or "planned")
-        out.append("- `%s` %s: %s (%s)" % (pid, p.get("part") or pid, suite, st))
+        out.append("- `%s` %s: %s (%s%s)" % (pid, p.get("part") or pid, suite, st, red_age(p)))
     out.append("Launch each not running now (`kit.py launch <post>`): a red suite on main stops every part's run.")
     return out
 
@@ -11938,33 +12042,24 @@ def _names_step(subj, p, pid=""):
     return bool(pid) and pid in subj
 
 
-def _shared_branch(p, br):
-    """A branch that is not the step's own: the trunk, an orchestrator's orch-... branch, or the one it was planned from
-    (`work_branch`, when the post names no `branch`). Other sessions commit there: only commits naming the step count."""
-    br = str(br or "").strip()
-    trunk = str((_kit_config().get("kit") or {}).get("main_branch") or "main")
-    return (not br or br in (trunk, "main", "master") or br.startswith("orch")
-            or br != str(p.get("branch") or "").strip())
-
-
 def step_own_commits(p, ref, br="", pid=""):
     """RA1: the step's own commits in `ref` ([sha]), or None when the post has no launch time to tell them by. Own: on
     `ref`'s first-parent line (a merge of the trunk into the branch brings the trunk's commits as second parents), no
-    merge, made after the step's launch, not the orchestrator's prompt(...) commit; on a shared branch, also naming the
-    step. RA1 was stamped landed at its first resume: its branch was the trunk itself, the tip the prompt commit."""
+    merge, made after the step's launch, naming the step (its part or post id: what `done`, `checkpoint` and the save
+    hook write), and not the orchestrator's prompt(...) commit. RA1 was stamped landed at its first resume: its branch
+    was the trunk itself, the tip the prompt commit; a shared orch-... branch and a stamp on a trunk commit both carry
+    other sessions' commits on that line, so a commit counts only by its name."""
     since = _epoch(p.get("launched_at") or p.get("created_at"))
     if since is None or not ref:
         return None
-    shared = _shared_branch(p, br or step_branch(p))
     own = []
     rows = _git_run("log", "--first-parent", "--no-merges", "-n", str(OWN_COMMITS_SCAN), "--format=%H%x09%ct%x09%s", ref).stdout
     for ln in rows.splitlines():
         sha, ct, subj = (ln.split("\t", 2) + ["", ""])[:3]
         if not ct.isdigit() or int(ct) <= since or subj.startswith("prompt("):
             continue
-        if shared and not _names_step(subj, p, pid):
-            continue
-        own.append(sha)
+        if _names_step(subj, p, pid):
+            own.append(sha)
     return own
 
 
@@ -11979,12 +12074,30 @@ def landed_stamp_true(pid, p):
         return None
     key = (pid, sha)
     if key not in _LANDED_TRUE:
-        if str(p.get("review_commit") or "") == sha or not _git_ok("cat-file", "-e", sha + "^{commit}"):
-            _LANDED_TRUE[key] = None                    # a review read it, or this clone cannot tell: kept as written
+        if not _git_ok("cat-file", "-e", sha + "^{commit}"):
+            _LANDED_TRUE[key] = None                    # this clone cannot tell: kept as written
+        elif not _git_ok("merge-base", "--is-ancestor", sha, _trunk_ref()):
+            _LANDED_TRUE[key] = False                   # not on the trunk at all (LW1's, on 2026-12-05)
+        elif str(p.get("review_commit") or "") == sha:
+            _LANDED_TRUE[key] = True                    # the commit its review read
         else:
             own = step_own_commits(p, sha, pid=pid)
             _LANDED_TRUE[key] = None if own is None else bool(own)
     return _LANDED_TRUE[key]
+
+
+def integrated_commit(p):
+    """RA1: the trunk commit an integration (IA1) recorded for the step, when it is on the trunk: a squash leaves no
+    ancestry to read (QU1 was integrated squashed), so its post's `integrated` record is the word for it."""
+    it = p.get("integrated") if isinstance(p.get("integrated"), dict) else {}
+    c = str(it.get("commit") or "").strip()
+    if it.get("state") != "on the trunk" or not c:
+        return ""
+    if not (_git_ok("cat-file", "-e", c + "^{commit}") and _git_ok("merge-base", "--is-ancestor", c, _trunk_ref())):
+        return ""
+    subj = _git_run("log", "-1", "--format=%s", c).stdout.strip()
+    named = _names_step(subj, p) and not subj.startswith("prompt(")     # IA1's "integrate QU1 ... squashed"
+    return c if named or step_own_commits(p, c) else ""                # IA1 took BD2's false stamp as its commit
 
 
 def landed_open(pid, p):
@@ -11995,14 +12108,25 @@ def landed_open(pid, p):
     if step_state(p) in ("done", "closed", "held") or not ("progress" in st or st == "planned"):
         return ""
     stamp, true = str(p.get("landed") or ""), landed_stamp_true(pid, p)
-    if stamp:
-        return stamp if true is not False else ""        # None: nothing here to tell by, kept as written
+    if stamp and true is not False:
+        return stamp                                     # None: nothing here to tell by, kept as written
+    ic = integrated_commit(p)
+    if ic:
+        return ic
+    return own_landed(pid, p) if "progress" in st else ""   # trains print before the land section stamps it
+
+
+def own_landed(pid, p):
+    """RA1: the step's newest own commit when it is on the trunk (all its own work landed), else "". Read from its
+    branch, or from its branch's tip when only a local branch exists. On a shared branch (GT2 on orch6) the tip never
+    lands whole, its own commits do."""
     br = step_branch(p)
-    if "progress" not in st or not br:
-        return ""
-    key = ("unstamped", pid, br)                         # trains print before the land section stamps it: found here
+    key = ("own", pid, br)
     if key not in _LANDED_TRUE:
-        _LANDED_TRUE[key] = landed_on_trunk(br, str(p.get("review_commit") or ""), p, pid)[0]
+        tip = (_git_run("rev-parse", "-q", "--verify", "refs/remotes/origin/%s^{commit}" % br).stdout.strip()
+               or _git_run("rev-parse", "-q", "--verify", "refs/heads/%s^{commit}" % br).stdout.strip()) if br else ""
+        own = (step_own_commits(p, tip, br, pid) or []) if tip else []
+        _LANDED_TRUE[key] = own[0] if own and _git_ok("merge-base", "--is-ancestor", own[0], _trunk_ref()) else ""
     return _LANDED_TRUE[key]
 
 
@@ -12664,9 +12788,15 @@ def _train_lines(posts, alive, h="##", board=None):
                     elif mins >= 30:
                         quiet = " · quiet %d min: send it a save point (commit and push now)" % mins
             on_trunk = landed_open(pid, p) if board is None else ""
+            it = p.get("integrated") if isinstance(p.get("integrated"), dict) else {}
             if on_trunk:                                 # RA1: landed and still open: never quiet, stalled or relaunched
                 quiet = " · its work is on the trunk (at %s): complete it (`kit.py step complete %s`) or continue it" % (
                     on_trunk[:9], pid)
+            elif board is None and it.get("state") == "on the trunk" and "progress" in st:
+                on_trunk = "claimed"                     # RA1: an integration's word git cannot prove (LW1, GT1)
+                quiet = " · %s marked it on the trunk (%s), git shows no commit of its own there: complete it " \
+                        "(`kit.py step complete %s`) or continue it" % (it.get("by", "an integration")[:12].upper().split("-")[0],
+                                                                         _short(it.get("why"), 70), pid)
             out.append("- %s %s `%s` %s%s%s%s" % (box, p.get("part") or pid, pid, _short(p.get("title"), 64),
                                                   (" · " + _short(st, 70)) if st and st != "planned" else "", who, quiet))
             if on_trunk:
@@ -16425,6 +16555,8 @@ def main(argv=None):
     s.add_argument("--full", action="store_true", help="the whole resume, not only what changed since this session's last one (M5)")
     s.add_argument("--redo", action="store_true", help="LS2: first, this week's redo by cause (resume no longer opens with it; "
                    "a repeat of a counted cause is said just in time)")
+    s.add_argument("--check", action="store_true", help="RA1: check what resume says against git (each step's own commits, "
+                   "the trunk's test notes), read-only; non-zero when one line is false")
     s = sp.add_parser("lessons", help="the lessons a role needs (--role), or `check`: refuse untagged lessons and "
                       "lessons only a project doc holds")
     s.add_argument("action", nargs="?", choices=["list", "check", "replace", "keep", "review"], default="list")
@@ -16614,6 +16746,11 @@ def main(argv=None):
         rc = _startup_guard(a, m)                     # M15: no git or no board here is said, and the command stops
         if rc:
             return rc
+        if a.check:                                   # RA1: resume's accountability check, read-only
+            bad = resume_check(_load_board_docs(m, db_path=a.db)[0])
+            print("resume --check: %s" % ("%d line(s) of resume are false against git:\n" % len(bad) + "\n".join(
+                "- " + x for x in bad) if bad else "every open step and red entry agrees with git"))
+            return 1 if bad else 0
     if a.cmd == "init":
         msg = init(m); print(msg)
         return 1 if msg.startswith("FAILED") else 0
