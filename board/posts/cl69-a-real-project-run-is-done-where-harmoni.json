@@ -6,12 +6,8 @@
  "column": "info",
  "created_at": "2026-11-27T03:40:30Z",
  "from": "orchestrator",
- "held": {
-  "at": "2026-12-05T04:25:56Z",
-  "by": "session_01AE1HGkfTeLZT6YJnJ9Dst5",
-  "why": "hand-over at 391k: its launch needs a differs line against the board-data train's done steps; orchestrator 9 writes it and launches"
- },
- "held_prev_status": "planned",
+ "held": null,
+ "held_prev_status": null,
  "kind": "bug",
  "part": "CL69",
  "planned_by": "orchestrator",
