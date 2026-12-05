@@ -53,7 +53,9 @@ def full_run(seg):
     """TS1: this command segment runs the whole suite, or runs the runner without --keep-going (both refused by
     scripts/run_all_tests.py; a session that types one anyway is in breach, whatever the runner answers)."""
     seg = REDIRECT.sub("", str(seg or ""))
-    if re.search(r"\brun_all_tests(?:\.py)?\b", seg) and re.match(r"^\s*(?:\S*=\S*\s+)*(?:timeout\s+\S+\s+)?python", seg):
+    if not re.match(r"^\s*(?:\S*=\S*\s+)*(?:timeout\s+\S+\s+)?python", seg):
+        return False                                   # a text that only names a runner (a heredoc, an echo) runs nothing
+    if re.search(r"\brun_all_tests(?:\.py)?\b", seg):
         words = seg.split()
         if "--list" in words or "--clean" in words:
             return False

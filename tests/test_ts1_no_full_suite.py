@@ -192,7 +192,9 @@ class I5HookBreach(unittest.TestCase):
                 "python3 scripts/run_all_tests.py --list", "python3 scripts/run_all_tests.py --clean --yes",
                 "python3 scripts/run_all_tests.py --fresh --keep-going cl85", "grep -n run_all_tests scripts/kit.py",
                 "python3 -m unittest discover -s tests -p test_ts1_no_full_suite.py", "git add scripts/run_all_tests.py",
-                "python3 scripts/run_all_tests.py --keep-going --since origin/main --main none --max-seconds 600"]
+                "python3 scripts/run_all_tests.py --keep-going --since origin/main --main none --max-seconds 600",
+                "`kit_owner_signal.py`: a full run (`run_all_tests.py --all`, or `unittest discover` with no `-p`)",
+                "echo python3 scripts/run_all_tests.py --all"]
         for c in full:
             self.assertTrue(sig.full_run(c), c)
         for c in fine:
