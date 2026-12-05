@@ -13185,6 +13185,7 @@ COMMANDS = [
     ("launch and finish", "handover.py --role R", "a context reset: a fresh session under the same name"),
     ("Artifact and web", "web_takeover.py [save]", "a web session: the board from git and the steps to continue / the board back to git"),
     ("Artifact and web", "kit.py artifact post <id> [--again]", "CL91: your own post (and your comments under it) to the Artifact: an update pinned to the version the last reply named; a refusal re-reads that one document and retries once"),
+    ("Artifact and web", "kit.py artifact where", "the Artifact's url and its collection prefix (`<prefix>posts`, `<prefix>comments`): an attached board's documents live under repos/<id>/, never the host project's top-level posts"),
     ("Artifact and web", "kit.py artifact read", "CL91: the board read a session starts from (posts changed since this copy, comments since; filtered, to files), then what it saved into the local copy"),
     ("Artifact and web", "kit.py reconcile", "the board here vs its git copy: the newer copy of each document wins"),
     ("Artifact and web", "kit.py leader [status|claim|heartbeat|release]", "the local-leader lease (board/leader.json on board-mirror, 60 min): while a computer's orchestrator leads, the web one only takes steps it has not and writes git, not the Artifact"),
@@ -16518,8 +16519,9 @@ def main(argv=None):
     s = sp.add_parser("adopt", help="once: give every post made before the kit's trains its train (from its part)")
     s.add_argument("--dry-run", action="store_true"); s.add_argument("--db", default=None)
     s = sp.add_parser("artifact", help="an Artifact board (CL91, no sync layer): post <id> (your post's pinned write) | "
-                      "read (the board read a session starts from, then what it saved into the local copy)")
-    s.add_argument("action", choices=["post", "read"]); s.add_argument("args", nargs="*")
+                      "read (the board read a session starts from, then what it saved into the local copy) | "
+                      "where (the url and collection prefix every write uses: `<prefix>posts`)")
+    s.add_argument("action", choices=["post", "read", "where"]); s.add_argument("args", nargs="*")
     s.add_argument("--again", action="store_true", help="post: after REFUSED TWICE, re-read once more")
     s.add_argument("--board-url", default=None); s.add_argument("--token", default=None)
     s = sp.add_parser("reconcile", help="the board here vs its git copy: the newer copy of each post and comment wins")
@@ -17035,6 +17037,15 @@ def main(argv=None):
             print("not on a computer: the Artifact is the Claude Code web session's. Here the local board is the board "
                   "(the git copy, board-mirror, carries it).")
             return 2
+        if a.action == "where":
+            # the kit-cards agent wrote Harmonize's top-level posts/_dashboard from the kit repo (prefix ignored)
+            b = attached_board()
+            if not b:
+                print("no Artifact board here (no kit.artifact and no claude.ai board_url)")
+                return 1
+            print("url %s\nprefix %s\nposts %sposts\ncomments %scomments" % (b["url"], b["prefix"] or "(none)",
+                                                                       b["prefix"], b["prefix"]))
+            return 0
         try:
             if a.action == "post":
                 if not a.args:
