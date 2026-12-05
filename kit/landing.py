@@ -472,7 +472,11 @@ def _landed(pid, br, t, sha):
             if out("ls-remote", "--heads", "origin", "refs/heads/" + b) and git("push", "-q", "origin", "--delete", b).returncode == 0:
                 gone.append(b)
     git("fetch", "-q", "origin", "+refs/heads/%s:refs/remotes/origin/%s" % (t, t))
-    return 0, "land %s: on %s at %s%s" % (pid, t, sha[:9], ("; origin dropped " + ", ".join(gone)) if gone else "")
+    f = subprocess.run([sys.executable, "-I", os.path.join(ROOT, ".kit", "kit.py"), "facts"], capture_output=True,
+                       text=True, timeout=300, cwd=ROOT)        # BT2: git writes the board at the land, every step it carried
+    facts = "\n".join(ln for ln in (f.stdout or "").splitlines() if ln.strip() and not ln.startswith("facts: the board already"))
+    return 0, "land %s: on %s at %s%s%s" % (pid, t, sha[:9], ("; origin dropped " + ", ".join(gone)) if gone else "",
+                                           ("\n" + facts) if facts else "")
 
 
 # ---------------------------------------------------------------- save

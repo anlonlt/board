@@ -80,7 +80,7 @@
    "was": "rule:land-holds-pending-real-run"
   },
   {
-   "ask": "BT1, BT2: a post's status follows the step's own commits, held posts too; a landed stamp holding none of its work is re-set or cleared, never judged on a shallow clone (on the trunk -> \"complete: landed at <commit>\", session dead -> stalled, alive -> in progress), written by resume, queue and launch; a reviewed step's branch onto the trunk; IA1: `kit.py integrated` says where each step stands against it (on it by the commit its post names and nothing newer on its branch, or superseded / missing with why), exit 1 naming any left out",
+   "ask": "BT1, BT2: git writes the board at each trunk push (kit.py facts, from end_session and land); a post's status follows the step's own commits, held posts too; land never says on the trunk for work off it; a landed stamp holding none of its work is re-set or cleared, never judged on a shallow clone (on the trunk -> \"complete: landed at <commit>\", session dead -> stalled, alive -> in progress), written by resume, queue and launch; a reviewed step's branch onto the trunk; IA1: `kit.py integrated` says where each step stands against it (on it by the commit its post names and nothing newer on its branch, or superseded / missing with why), exit 1 naming any left out",
    "read": [
     "scripts/kit.py::follow_facts",
     "scripts/kit.py::post_fact",
@@ -89,6 +89,9 @@
     "scripts/kit.py::own_on_trunk",
     "scripts/kit.py::own_subject",
     "scripts/kit.py::deepen_history",
+    "cmd:kit.py facts",
+    "scripts/kit.py::own_off_trunk",
+    "kit/end_session.py::write_facts",
     "test:tests/test_bt2_held_and_own_stamps.py",
     "scripts/kit.py::own_work",
     "scripts/kit.py::facts_lines",

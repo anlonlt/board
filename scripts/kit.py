@@ -11989,6 +11989,15 @@ def landing_steps(posts, git=True):
         if landed and git and not g.is_complete(p) and landed_stamp_true(pid, p) is False:
             undone, landed = landed, ""                  # RA1: a stamp with no commit of the step's own is undone
             unstamp_landed(pid, p, undone)
+        if landed and git:                               # BT2: complete or not, the stamp land reads is git's word
+            fx = stamp_fact(pid, p)                      # (land said "already on the trunk" for RA1, IG1, CL93)
+            if fx:
+                undone = landed
+                p.update(fx)
+                _board_write("update", "posts", pid, fx, env={"KIT_ACTOR": LANDED_ACTOR})
+                landed = str(p.get("landed") or "")
+            if landed and own_off_trunk(pid, p):         # its own work since is not there: land it, whatever the stamp
+                undone, landed = undone or landed, ""
         if not landed and git:
             seen = reviewed_commit(pid, p, seen)
             landed, newer = landed_on_trunk(br, seen, p, pid)
@@ -12155,8 +12164,8 @@ def landed_stamp_true(pid, p):
         elif not _git_ok("merge-base", "--is-ancestor", sha, _trunk_ref()):
             # not on the trunk at all (LW1's, on 2026-12-05); BT2: a shallow clone cannot tell (its history stops)
             _LANDED_TRUE[key] = False if history_full() else None
-        elif str(p.get("review_commit") or "") == sha:
-            _LANDED_TRUE[key] = True                    # the commit its review read
+        elif str(p.get("review_commit") or "") == sha and not PROMPT_COMMIT.match(_git_run("show", "-s", "--format=%s", sha).stdout):
+            _LANDED_TRUE[key] = True                    # the commit its review read (BT2: IG1's review read a prompt commit)
         else:                                           # off its branch's own line (a trunk commit): named only
             br = step_branch(p)
             tip = _branch_tip(br)
@@ -12235,7 +12244,8 @@ def own_on_trunk(pid, p, root=None):
     tref, out = _trunk_ref(), []
     for k in ("checkpoint", "proof"):
         c = str((p.get(k) if isinstance(p.get(k), dict) else {}).get("sha") or "").strip()
-        if c and _on_trunk(c, tref, root):
+        if c and _on_trunk(c, tref, root) and not PROMPT_COMMIT.match(   # IG1's proof named the trunk's prompt commit
+                _git_run("show", "-s", "--format=%s", c, cwd=root).stdout.strip()):
             out.append(_git_run("rev-parse", c + "^{commit}", cwd=root).stdout.strip() or c)
     ic = str((p.get("integrated") if isinstance(p.get("integrated"), dict) else {}).get("commit") or "").strip()
     if ic and _on_trunk(ic, tref, root):
@@ -12259,6 +12269,17 @@ def own_on_trunk(pid, p, root=None):
     return sorted(uniq, key=when, reverse=True)
 
 
+def own_off_trunk(pid, p, root=None):
+    """BT2: the step's own commits on its branch the trunk lacks ([sha]): work done since a landing, or never landed."""
+    br = step_branch(p)
+    tip = _branch_tip(br) if root in (None, ROOT) else ""
+    if not tip or _on_trunk(tip, _trunk_ref(), root):
+        return []
+    own = step_own_commits(p, tip, br, pid) or []
+    tref = _trunk_ref()
+    return [c for c in own if not _on_trunk(c, tref, root)]
+
+
 def stamp_holds_own(pid, p, sha, root=None):
     """BT2: a stamp on the trunk is true when it is a merge or commit naming the step ("Land CL48 (...)", "Merge cl44
     ..."), never a prompt(...) one, or when its history holds a commit of the step's own; false when it holds none (BW1
@@ -12274,7 +12295,7 @@ def stamp_holds_own(pid, p, sha, root=None):
                for c in own_on_trunk(pid, p, root))
 
 
-STAMPS_OK = os.path.join(".kit", "run", "stamps-ok.json")    # BT2: stamps found true, never read again
+STAMPS_OK = os.path.join(".kit", "run", "stamps-ok-2.json")  # BT2: stamps found true (bump with the rule)
 _STAMPS = {}
 
 
@@ -12386,7 +12407,8 @@ def landed_on_trunk(br, seen, p=None, pid=""):
     own_ok = lambda ref: p is None or step_own_commits(p, ref, br, pid) != []
     sha = ""
     if seen:
-        if _git_ok("cat-file", "-e", seen + "^{commit}") and _git_ok("merge-base", "--is-ancestor", seen, tref):
+        if _git_ok("cat-file", "-e", seen + "^{commit}") and _git_ok("merge-base", "--is-ancestor", seen, tref) and \
+                (p is None or stamp_holds_own(pid, p, seen)):    # BT2: a reviewed prompt commit holds no work (IG1)
             sha = seen
     elif tip and _git_ok("merge-base", "--is-ancestor", tip, tref):
         sha = tip if own_ok(tip) and own_work(tip, p or {}) else ""   # BT1, RA1: never a branch still at the trunk
@@ -13647,6 +13669,7 @@ COMMANDS = [
     ("read the board", "kit.py guide [case]", "one case of the orchestrator's guide, when it comes up (resume lists them)"),
     ("ask him", "kit.py ask --title T --option A --option B --default A --deadline D [--needs N]", "one question post in his lane, whole; never a question in a thread"),
     ("launch and finish", "kit.py acted <review id> --how H", "M16: what you did with a review's finding (a message to its part, or dropped: why); the orchestrator's Stop counts it"),
+    ("launch and finish", "kit.py facts", "BT2: git writes the board: each step's status and landed stamp set from its own commits on the trunk (held and complete posts too); end_session and land run it after their trunk push"),
     ("launch and finish", "kit.py integrated <post>... [--state on the trunk|superseded|missing --commit SHA --why W --by P]", "IA1: where each step stands against the trunk (exit 1 naming any left out); with --state, said on its post: on the trunk with the commit that holds it, or superseded / missing with why"),
     ("launch and finish", "kit.py land <post>", "a reviewed step's branch onto the trunk, its check and every suite its changes touch run on the two together; never forced (CL85); held while its real-project run is pending unless the owner wrote `--anyway` under its post (G1); `land --all --said \"<his words>\"`: his \"merge everything\", each step landing without its real run named on the board first"),
     ("write the board", "kit.py red <suite> [--main SHA] | --list", "a suite red on main as one planned damage step (never a second while one is open); run_all_tests.py calls it on a red-on-main sighting (CL85)"),
@@ -16978,6 +17001,8 @@ def main(argv=None):
     s = sp.add_parser("reviewed", help="a review's verdict, with the commit it read (CL71)"); s.add_argument("post")
     s.add_argument("verdict", choices=("continue", "redirect", "stop")); s.add_argument("--review-id", required=True)
     s.add_argument("--commit", default=None, help="the commit the review read (default: its branch's tip on origin)")
+    s = sp.add_parser("facts", help="BT2: git writes the board: each step's status and landed stamp from its own commits on the trunk")
+    s.add_argument("--dry", action="store_true"); s.add_argument("--db", default=None)
     s = sp.add_parser("integrated", help="IA1: where each step stands against the trunk: on it, superseded or missing (with why)")
     s.add_argument("posts", nargs="+"); s.add_argument("--by", default=""); s.add_argument("--ref", default="HEAD")
     s.add_argument("--state", choices=INTEGRATED_STATES, default=None); s.add_argument("--commit", default="")
@@ -17661,6 +17686,15 @@ def main(argv=None):
         rc, txt = _landing("save")
         print(txt)
         return rc
+    if a.cmd == "facts":                                 # BT2: run at each trunk push, so the board says what git says
+        posts = _all_posts(a.db)
+        if not posts:
+            print("facts: the board cannot be read here; nothing written")
+            return 1
+        ch = follow_facts(posts, _alive_for(), write=not a.dry)
+        print("\n".join(facts_lines(ch) if not a.dry else ["- %s `%s`: %s -> %s" % (c["part"], c["post"], c["from"], c["to"]) for c in ch])
+              or "facts: the board already says what git says")
+        return 1 if any(c["ok"] is False for c in ch) else 0
     if a.cmd == "integrated":                            # IA1: no step left out, each said where it stands
         if a.state:
             rc = 0

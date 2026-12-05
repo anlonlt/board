@@ -250,5 +250,118 @@ class Goal(unittest.TestCase):
         self.assertEqual(changes, [], "the board's stamps the facts still change: %s" % [c["part"] for c in changes])
 
 
+class LandReadsGit(Base):
+    """I7: land reads the stamp from git (orch9-land-lies-0605): "already on the trunk" only for the step's own work."""
+
+    def test_I7_a_complete_step_with_its_own_work_off_the_trunk_is_not_landed(self):
+        tip = self.r.branch("s1", "S1: the work")
+        land = self.merge("s1", "Land S1 (s1-a-step), reviewed")
+        git(self.r.w, "checkout", "-q", "s1")
+        self.r.commit("s1.txt", "S1: work after the landing")       # RA1 on 2026-12-05: 12 commits off main
+        self.r.push("s1")
+        git(self.r.w, "checkout", "-q", "main")
+        posts = {"s1": step(status="complete", landed=land, checkpoint={"sha": tip})}
+        got, = kit.landing_steps(posts)
+        self.assertEqual(got["landed"], "")
+        self.assertEqual(got["undone"], land)
+
+    def test_stress_I7_a_true_landing_with_nothing_newer_stays_landed_and_a_prompt_stamp_does_not(self):
+        tip = self.r.branch("s1", "S1: the work")
+        land = self.merge("s1", "Land S1 (s1-a-step), reviewed")
+        pr = self.prompt("S2")
+        self.r.branch("s2", "S2: work never merged")
+        posts = {"s1": step(status="complete", landed=land, checkpoint={"sha": tip}),
+                 "s2": step(part="S2", branch="s2", status="complete", landed=pr, review_commit=pr, proof={"sha": pr})}
+        got = {x["post"]: x for x in kit.landing_steps(posts)}
+        self.assertEqual(got["s1"]["landed"], land)
+        self.assertEqual(got["s2"]["landed"], "")                  # IG1's: stamp, review and proof at a prompt commit
+        self.assertEqual(posts["s2"]["landed"], "")
+        self.assertEqual([a[2] for a, k in self.writes], ["s2"])
+
+
+class LandTodayReal(unittest.TestCase):
+    """I7 on the real thing: RA1, IG1, CL93 read at the trunk just before orchestrator 9 merged them by hand."""
+    BEFORE = "fe2b74769"
+    STEPS = ("ra1-resume-is-checked-against-git-and-the-pl", "ig1-a-part-cannot-write-code-before-its-inte",
+             "cl93-a-hand-over-moves-the-outgoing-orchestra")
+
+    def setUp(self):
+        posts = board_posts()
+        self.posts = {k: posts[k] for k in self.STEPS if k in posts}
+        full = kit._git_run("rev-parse", "-q", "--verify", self.BEFORE + "^{commit}").stdout.strip()
+        if len(self.posts) < 3 or not full:
+            self.skipTest("no copy of the live board or of the trunk before 88daa73e1 here")
+        fresh_caches()
+        self.writes = []
+        self.patches = [mock.patch.object(kit, "_trunk_ref", return_value=full),
+                        mock.patch.object(kit, "_stamps_ok", lambda root=None: {"ok": set(), "new": False}),
+                        mock.patch.object(kit, "_board_write", side_effect=lambda *a, **k: self.writes.append(a) or True)]
+        for p in self.patches:
+            p.start()
+
+    def tearDown(self):
+        for p in self.patches:
+            p.stop()
+        fresh_caches()
+
+    def test_I7_ra1_ig1_cl93_are_not_already_on_the_trunk_before_the_hand_merge(self):
+        got = {x["post"]: x for x in kit.landing_steps(self.posts)}
+        self.assertEqual({k: got[k]["landed"][:9] for k in self.STEPS}, {k: "" for k in self.STEPS})
+
+    def test_stress_I7_after_the_hand_merge_they_read_landed_again(self):
+        self.patches[0].stop()
+        full = kit._git_run("rev-parse", "88daa73e1").stdout.strip()
+        self.patches[0] = mock.patch.object(kit, "_trunk_ref", return_value=full)
+        self.patches[0].start()
+        fresh_caches()
+        got = {x["post"]: x for x in kit.landing_steps(self.posts)}
+        self.assertTrue(all(got[k]["landed"] for k in self.STEPS), {k: got[k]["landed"] for k in self.STEPS})
+
+
+class GitWritesTheBoard(unittest.TestCase):
+    """I8: the kit's trunk pushes write the board from git at that moment (orch9-bt2-git-writes-0610)."""
+
+    def setUp(self):
+        self.d = tempfile.mkdtemp(prefix="bt2-push-")
+        os.makedirs(os.path.join(self.d, ".kit"))
+        self.log = os.path.join(self.d, "calls")
+        with open(os.path.join(self.d, ".kit", "kit.py"), "w") as fh:
+            fh.write("import sys\nopen(%r, 'a').write(' '.join(sys.argv[1:]) + '\\n')\nprint('- S1 `s1`: in progress -> complete: landed at abc')\n" % self.log)
+
+    def tearDown(self):
+        shutil.rmtree(self.d, ignore_errors=True)
+
+    def calls(self):
+        return open(self.log).read().split("\n") if os.path.exists(self.log) else []
+
+    def load(self, name):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("bt2_" + name, os.path.join(ROOT, "kit", name + ".py"))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+
+    def test_I8_end_session_writes_the_board_after_its_trunk_push(self):
+        es = self.load("end_session")
+        with mock.patch.object(es, "ROOT", self.d), mock.patch.object(es, "git", return_value=mock.Mock(returncode=0, stdout="", stderr="")), \
+                mock.patch("builtins.print") as pr:
+            es.write_facts()
+        self.assertIn("facts", self.calls())
+        self.assertIn("complete: landed at abc", " ".join(str(c) for c in pr.call_args_list))
+
+    def test_stress_I8_land_writes_the_board_after_its_merge_and_end_session_after_a_trunk_push_only(self):
+        ld = self.load("landing")
+        with mock.patch.object(ld, "ROOT", self.d), mock.patch.object(ld, "kit_cfg", return_value={"keep_branches": True}), \
+                mock.patch.object(ld, "git", return_value=mock.Mock(returncode=0, stdout="", stderr="")):
+            code, txt = ld._landed("s1", "s1", "main", "a" * 40)
+        self.assertEqual(code, 0)
+        self.assertIn("facts", self.calls())
+        self.assertIn("complete: landed at abc", txt)
+        src = open(os.path.join(ROOT, "kit", "end_session.py")).read()
+        push_ok = src.index("if tp.returncode == 0:")
+        self.assertLess(push_ok, src.index("write_facts()", push_ok))          # written after the push took, never before
+        self.assertLess(src.index("write_facts()", push_ok), src.index("return 0", push_ok))
+
+
 if __name__ == "__main__":
     unittest.main()
