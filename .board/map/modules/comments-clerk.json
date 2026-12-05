@@ -30,6 +30,20 @@
     "kit/clerk/clerk_pending.py::answered"
    ],
    "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+  },
+  {
+   "ask": "two orchestrators run at once (agy and web): whose are the owner's words, and does a takeover keep the other's address (CL66)",
+   "read": [
+    "kit/board/post_gate.py::orchestrator_targets",
+    "kit/board/post_gate.py::address_fields",
+    "kit/board/post_gate.py::orchestrator_addresses",
+    "kit/board/board_cli.py::_route_thread",
+    "cmd:kit.py address",
+    "scripts/kit.py::address",
+    "scripts/kit.py::situation",
+    "test:tests/test_cl66_two_orchestrators.py"
+   ],
+   "by": "cl66-two-orchestrators-each-keep-their-addres"
   }
  ],
  "pipes": [
@@ -41,6 +55,13 @@
    "by": "map6-the-map-is-one-whole-made-of-domain-modu"
   }
  ],
- "traps": [],
+ "traps": [
+  {
+   "symptom": "the web orchestrator gets the Antigravity orchestrator's messages after a takeover",
+   "cause": "every guide wrote its own id into _orchestrator.session_id, the one address the clerk used",
+   "guard": "test:tests/test_cl66_two_orchestrators.py",
+   "by": "cl66-two-orchestrators-each-keep-their-addres"
+  }
+ ],
  "known_false": []
 }

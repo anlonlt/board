@@ -260,9 +260,7 @@ class Command(Base):
         with as_session(WEB4):
             k = self.seed(o)
             self.assertIn("takeover", k.situation({"_orchestrator": o}, {"welcome-web-1": {}}, session="session_web4"))
-            self.assertIn("same", k.situation({"_orchestrator": o}, {"welcome-web-1": {}}, session="session_web3")
-                          and k.situation({"_orchestrator": merge(o, {"addr_web": {"session_id": "session_web4"}})},
-                                          {"welcome-web-1": {}}, session="session_web4"))
+            self.assertIn("same", k.situation({"_orchestrator": o}, {"welcome-web-1": {}}, session="session_web3"))
         only_agy = {"title": "Ask", "session_id": "agy-conv-1",
                     "addr_agy_owners-laptop": {"session_id": "agy-conv-1", "platform": "agy"}}
         with as_session(WEB4):

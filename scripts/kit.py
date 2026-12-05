@@ -3457,7 +3457,7 @@ def address(release=False, url=None, token=None, platform=None):
     """CL66: `kit.py address [--release]`: this orchestrator writes (or gives back) its own address on `_orchestrator`,
     one field per runtime and device (post_gate.address_fields): a takeover replaces only its own runtime's entry, never
     the other orchestrator's, and `session_id` moves to it only when no other live orchestrator holds it."""
-    g = _post_gate()
+    g = _addr_gate()
     me = orchestrator_here()
     if not me:
         return {"ok": False, "error": "no session id here (kit.py whoami prints none): an address needs your own id"}
@@ -5393,6 +5393,23 @@ def _post_gate():
             mod = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(mod)
             return mod
+    return None
+
+
+def _addr_gate():
+    """CL66: the post_gate with the orchestrators' addresses: the project's own, else the one beside this kit.py (a
+    project installed before CL66 still routes and writes addresses the same way)."""
+    g = _post_gate()
+    if g and hasattr(g, "address_fields"):
+        return g
+    here = os.path.dirname(os.path.abspath(__file__))
+    for p in (os.path.join(here, "post_gate.py"), os.path.join(here, "..", "kit", "board", "post_gate.py")):
+        if os.path.isfile(p):
+            spec = importlib.util.spec_from_file_location("kit_post_gate_addr", p)
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            if hasattr(mod, "address_fields"):
+                return mod
     return None
 
 
@@ -15094,7 +15111,7 @@ def situation(posts, comments, session=None, platform=None):
     # a board older than the welcome has none: the session it names says a session of this platform was here
     was_here = {"web": named.startswith(("session_", "cse_")), "cli": named.endswith("-orchestrator")}.get(pl, False)
     out = [] if was_here or any(re.match(r"welcome-%s-\d+$" % re.escape(rt), str(k)) for k in comments) else ["first"]
-    g = _post_gate()
+    g = _addr_gate()
     o = posts.get("_orchestrator") if isinstance(posts.get("_orchestrator"), dict) else {}
     if g and hasattr(g, "address_key"):
         # CL66: what this session takes over is its own runtime's address, never the other orchestrator's
@@ -16039,7 +16056,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
                 "- reach it on this device (`%s`) only: a row with the same name on another machine, or a stale one, is not it; "
                 "the send fails: reply in the comment's thread \"Not passed: no orchestrator reached\" (`board_cli.py comments reply`) and go on" % (
                     here.get("orchestrator_device") or my_device())]
-        g = _post_gate()
+        g = _addr_gate()
         addrs = g.orchestrator_addresses(od) if g and hasattr(g, "orchestrator_addresses") else []
         if len(addrs) > 1:
             out.append("- CL66: %d orchestrators run at once: %s. Words for \"the orchestrator\" on a post go to the one its "

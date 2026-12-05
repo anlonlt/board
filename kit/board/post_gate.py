@@ -275,7 +275,8 @@ def orchestrator_addresses(orch, live=True):
     if sid and not any(a["session_id"] == sid for a in out) and legacy_key(o) not in {a["key"] for a in out}:
         out.append({"key": legacy_key(o), "session_id": sid, "device": str(o.get("device") or ""), "legacy": True})
     if live:
-        out = [a for a in out if not a.get("released_at")]
+        gone = {a["session_id"] for a in out if a.get("released_at")}
+        out = [a for a in out if not a.get("released_at") and a["session_id"] not in gone]
     return sorted(out, key=lambda a: str(a.get("at") or ""))
 
 
@@ -294,7 +295,7 @@ def address_fields(orch, me, platform, device="", name="", now="", release=False
     fields = {}
     lk = legacy_key(o)
     held = {str(v.get("session_id") or "") for k, v in o.items() if str(k).startswith(ADDR_PREFIX) and isinstance(v, dict)}
-    if sid and sid not in held and lk and lk != key and not isinstance(o.get(lk), dict):
+    if sid and sid != me and sid not in held and lk and lk != key and not isinstance(o.get(lk), dict):
         fields[lk] = {"session_id": sid, "device": str(o.get("device") or ""), "at": str(o.get("updated_at") or now),
                       "legacy": True}
     if release:
