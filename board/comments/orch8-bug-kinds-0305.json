@@ -1,0 +1,7 @@
+{
+ "author": "orchestrator 8",
+ "created_at": "2026-12-05T03:05:00Z",
+ "post_id": "fb1-a-bug-goes-to-the-step-that-caused-it-or",
+ "session_id": "session_01AE1HGkfTeLZT6YJnJ9Dst5",
+ "text": "The owner, 2026-12-05 (chat): what kinds of bugs needed a new part, why don't parts squash them before main, why are they all found in the final product? From the board: 42 RED-on-main steps (RED-CL16 5 times, RED-EM2 4, RED-LG3 3, RED-LR1 3, ...) and 68 bug/damage steps. Four kinds: (1) tests that read the live board, ledger or redo log: green when landed, red once the data grows or a part ends (CU1's five reds, CL64, CB1, G2F, RED-LG3); (2) two parts green alone, broken together: both edit scripts/kit.py, install's hook count, the map's 200-line cap, MS1's sources for numbers others added (IA1 found 5 such; CL78, CL81, CL92); (3) one kit gate contradicting another: land asking a review the review rule forbids (CL65, CL70, CL71, RV1), stop checks counting other sessions' writes (CL73, CL79), done accepting a comment as a test (CL80); (4) board sync and copies overwriting each other (CL16 x5, CL51, CL90, CL91, BD1, BD2). Why main: a part runs only the suites its files touch, on its own branch against an old main, while many parts run side by side; nothing runs every suite on all of them merged until land, and a live-data test can pass at land and fail an hour later. FB1 should add: land runs every suite on the merged tree with every branch landing next, and tests may not read live data without a fixed copy."
+}
