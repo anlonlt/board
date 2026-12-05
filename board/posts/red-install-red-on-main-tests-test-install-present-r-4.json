@@ -8,10 +8,13 @@
  "kind": "bug",
  "part": "RED-INSTALL-PRESENT-RUNT-4",
  "planned_by": "orchestrator",
+ "red_main_commit": "22f79cf6f483ca39b8a298e71ed67e34a3b4cbc8",
+ "red_on_main": "tests/test_install_present_runtimes.py",
  "repo": "anlonlt/board",
  "status": "planned",
  "task": "Goal: `tests/test_install_present_runtimes.py` fails on main at 22f79cf6f, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_install_present_runtimes.py",
  "train": "green-main",
+ "updated_at": "2026-12-05T05:26:55Z",
  "work_branch": "m17"
 }
