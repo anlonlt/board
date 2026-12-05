@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T05:32:34Z",
+ "created_at": "2026-12-05T05:41:12Z",
  "rows": [
   {
    "also": [],
@@ -142,11 +142,12 @@
     "BG1",
     "LS4",
     "q-ls4-how-should-a-stage-be-enforced-so-no",
-    "ST1"
+    "ST1",
+    "q-st1-the-fresh-session-trials-can-t-start"
    ],
    "parent": "",
    "part": "P-lean-start",
-   "post": "q-ls4-how-should-a-stage-be-enforced-so-no",
+   "post": "q-st1-the-fresh-session-trials-can-t-start",
    "prompt": "",
    "session": "",
    "state": "you",
@@ -2842,8 +2843,19 @@
    "session": "",
    "state": "idle",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-lean-start",
+   "part": "q-st1-the-fresh-session-trials-can-t-start",
+   "post": "q-st1-the-fresh-session-trials-can-t-start",
+   "prompt": "",
+   "session": "",
+   "state": "you",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-05T05:32:34Z"
+ "updated_at": "2026-12-05T05:41:12Z"
 }
