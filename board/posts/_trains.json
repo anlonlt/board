@@ -267,7 +267,7 @@
    "post": "r3-the-kit-suggests-where-a-step-runs-from",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "running",
    "store": []
   },
   {
@@ -1901,10 +1901,11 @@
    "children": [],
    "parent": "P-runners",
    "part": "R9",
-   "post": "r9-a-test-run-too-long-for-this-computer-ru",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
+   "post": "r9-a-new-step-is-compared-with-every-open-a",
+   "prompt": "docs/prompts/r9-a-new-step-is-compared-with-every-open-a.md",
+   "runner": "claude-web",
+   "session": "pending: create_session (board-r9)",
+   "state": "running",
    "store": []
   },
   {
@@ -2859,5 +2860,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-05T05:08:54Z"
+ "updated_at": "2026-12-05T05:09:14Z"
 }
