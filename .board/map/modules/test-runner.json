@@ -22,7 +22,11 @@
     "tests/test_ms1_measured_limits.py",
     "tests/ms1_timeouts_baseline.json",
     "scripts/canary.py",
-    "tests/test_lf1_landed.py"
+    "tests/test_lf1_landed.py",
+    "tests/test_ts1_no_full_suite.py",
+    "tests/test_run_all_tests.py",
+    "kit/hooks/kit_owner_signal.py",
+    "scripts/review/g2_goal_tests.py"
   ],
   "entries": [
     {
@@ -59,12 +63,10 @@
       "was": "rule:test-board-never-on-8765"
     },
     {
-      "ask": "which suites run for my change, and all of them before a push; CN1: one canary per kind first, the rest once it passes",
+      "ask": "which suites run for my change (never all of them: TS1); CN1's canary stays for batches (kit.py batch run, map_ab), not for the suites",
       "read": [
         "scripts/run_all_tests.py",
         "scripts/run_all_tests.py::suite_limit",
-        "scripts/run_all_tests.py::canary_order",
-        "scripts/run_all_tests.py::suite_kind",
         "scripts/canary.py::Stopped",
         "scripts/canary.py::main",
         "scripts/canary.py::plan",
@@ -122,6 +124,19 @@
       ],
       "by": "em2-the-ledger-s-backlog-becomes-checks-dupl",
       "was": "rule:suite-capped-ten-minutes"
+    },
+    {
+      "ask": "TS1: no full suite, ever: run_all_tests refuses --all, a bare --fresh, any run without --keep-going and an unnamed run that would start every suite, printing the command to use; a suite with no record here runs only when it names a changed file; every suite runs past any failure; the WASTE hook counts a full run as a breach the first time",
+      "read": [
+        "scripts/run_all_tests.py::refusal",
+        "scripts/run_all_tests.py::static_hit",
+        "scripts/run_all_tests.py::changed_here",
+        "scripts/run_all_tests.py::run",
+        "kit/hooks/kit_owner_signal.py::full_run",
+        "test:tests/test_ts1_no_full_suite.py",
+        "test:tests/test_run_all_tests.py"
+      ],
+      "by": "ts1-no-full-suite-ever-run-all-tests-refuses"
     }
   ],
   "pipes": [
@@ -166,6 +181,18 @@
       "to": "test:tests/test_em2_ledger_checks.py",
       "kind": "proved-by",
       "check": "text:tests/test_em2_ledger_checks.py::suite_limit"
+    },
+    {
+      "from": "scripts/run_all_tests.py",
+      "to": "scripts/run_all_tests.py::refusal",
+      "kind": "enforced-by",
+      "check": "text:scripts/run_all_tests.py::refusal(a, argv)"
+    },
+    {
+      "from": "scripts/run_all_tests.py::refusal",
+      "to": "test:tests/test_ts1_no_full_suite.py",
+      "kind": "proved-by",
+      "check": "text:tests/test_ts1_no_full_suite.py::REFUSED"
     }
   ],
   "traps": [

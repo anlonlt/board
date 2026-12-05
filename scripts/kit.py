@@ -10697,7 +10697,7 @@ def red_step(suite, main="", train=None, db_path=None, posts=None):
     return dict(r, suite=suite)
 
 
-RED_NOTES_REF = "kit-tests"      # run_all_tests.py's NOTES_REF: what passed on a commit (a full run, a recheck on main)
+RED_NOTES_REF = "kit-tests"      # run_all_tests.py's NOTES_REF: what passed on a trunk commit (a recheck on main; TS1: never a full run)
 
 
 def _main_green(root=None):
@@ -10836,7 +10836,7 @@ def _suite_green(suite, root=None):
     name = os.path.splitext(os.path.basename(str(suite or "")))[0]
     if not name:
         return False
-    r = subprocess.run([sys.executable, os.path.join(root, "scripts", "run_all_tests.py"), name], cwd=root,
+    r = subprocess.run([sys.executable, os.path.join(root, "scripts", "run_all_tests.py"), "--keep-going", name], cwd=root,
                        capture_output=True, text=True, timeout=SUITE_RECHECK_S)
     return r.returncode == 0 and " 0 failed" in (r.stdout or "")
 
@@ -13531,7 +13531,7 @@ COMMANDS = [
     ("measure", "kit.py usage record|show|push|import-ccr", "one session's usage row from its transcript (the Stop/SessionEnd hook does it, no model call) / the rows / onto the ledger branch kit-usage / rows from saved get_session records"),
     ("read the code", "kit.py map [<domain> ...] [--check [<domain> ...]]", "MAP6, the way into the code: the map is domain modules (.board/map/modules/<domain>.json: entries, the owner's request -> the anchors to read; pipes; traps; claims not to cite), every anchor a name resolved live to its file and line, the whole map rendered on demand (never committed); --check fails only when an anchor names what is no longer there; done checks the modules a step touched"),
     ("read the code", "kit.py map --build [--root DIR] [--out DIR] [--config F] | --check-external | flow <file|thing|route> [--to T]", "the generated map of any project (M1): overview, a card per area, joins.md (UI fields sent vs schema accepted: dropped fields, write routes with no CSRF/auth, uncalled handlers, never-read fields), map.json; `map flow` walks its links from one point, each check run live, the first failing link named as the leak"),
-    ("tests", "run_all_tests.py [--all] | --clean [--yes] [--older H]", "the kit's tests, each suite in its own temp folder that fails it if anything is left there (CL52) / the folders past test runs left in the temp folder: a dry run, --yes removes them"),
+    ("tests", "run_all_tests.py --keep-going [words] | --list | --clean [--yes] [--older H]", "the kit's tests a change touches, every one past any failure, each suite in its own temp folder that fails it if anything is left there (CL52); never a full run: --all, a bare --fresh, a run without --keep-going and one that would start every suite are refused (TS1) / the folders past test runs left in the temp folder: a dry run, --yes removes them"),
     ("index", "kit.py commands [word|all]", "the topics / the commands a word finds / every one"),
 ]
 
@@ -14899,7 +14899,7 @@ def _test_command():
         return str(k["test_command"])
     for c in ("scripts/run_all_tests.py",):
         if os.path.isfile(os.path.join(ROOT, c)):
-            return "python3 -I .kit/device.py run --kind tests -- python3 %s" % c
+            return "python3 -I .kit/device.py run --kind tests -- python3 %s --keep-going" % c   # TS1: never --all
     return "(none set: kit.test_command in .kit/config.json; the project's AGENTS.md names its tests)"
 
 

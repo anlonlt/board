@@ -71,10 +71,18 @@ class Repo(unittest.TestCase):
         self.git("commit", "-qm", msg)
         return self.git("rev-parse", "HEAD")
 
+    def args(self, a):
+        """TS1: every run says --keep-going, and names its suites (this small repo has no trunk to diff against, and a
+        run that would start every suite unnamed is a full run, refused)."""
+        a = list(a)
+        if "--keep-going" not in a:
+            a.append("--keep-going")
+        return a + sorted(p.name for p in (self.d / "tests").glob("test_*.py"))
+
     def run_(self, *a):
         env = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "KIT_TESTS_VERBOSE", "KIT_BREAKS_COPY", "KIT_RED_NO_STEP")}
         env["KIT_RED_KIT"] = str(self.fake_kit)
-        return subprocess.run([sys.executable, str(self.d / "scripts" / "run_all_tests.py"), "-j", "1"] + list(a),
+        return subprocess.run([sys.executable, str(self.d / "scripts" / "run_all_tests.py"), "-j", "1"] + self.args(a),
                               capture_output=True, text=True, env=env, timeout=240)
 
     def red_calls(self):
@@ -112,7 +120,7 @@ class RedOnMain(Repo):
             self.assertIn("[PASS] tests/test_%s.py" % n, r.stdout)
         self.assertEqual(self.red_calls(), ["red tests/test_b.py --main " + main], "e is the branch's: no step for it")
 
-    def test_I4_a_suite_red_only_on_the_branch_stops_the_run_and_makes_no_step(self):
+    def test_I4_a_suite_red_only_on_the_branch_fails_the_run_makes_no_step_and_the_rest_still_runs(self):
         main = self.git("rev-parse", "HEAD")
         self.write("lib/b.py", "def b():\n    return 5\n")
         self.suite("z", "self.assertTrue(True)")
@@ -121,7 +129,8 @@ class RedOnMain(Repo):
         self.assertEqual(r.returncode, 1, r.stdout)
         self.assertIn("[FAIL] tests/test_b.py", r.stdout)
         self.assertNotIn("RED ON MAIN", r.stdout)
-        self.assertIn("stopped at the first failure", r.stdout)
+        self.assertIn("[PASS] tests/test_z.py", r.stdout, "TS1: a failure never stops the others")
+        self.assertNotIn("stopped at the first failure", r.stdout)
         self.assertEqual(self.red_calls(), [])
 
     def test_stress_I4_a_failing_suite_main_does_not_have_is_the_branchs(self):
@@ -139,7 +148,7 @@ class RedOnMain(Repo):
         main = self.commit("b red on main")
         env = dict(os.environ, KIT_BREAKS_COPY="1", KIT_RED_KIT=str(self.fake_kit))
         env.pop("KIT_TESTS_VERBOSE", None)
-        r = subprocess.run([sys.executable, str(self.d / "scripts" / "run_all_tests.py"), "-j", "1", "--main", main],
+        r = subprocess.run([sys.executable, str(self.d / "scripts" / "run_all_tests.py"), "-j", "1"] + self.args(["--main", main]),
                            capture_output=True, text=True, env=env, timeout=240)
         self.assertEqual(r.returncode, 1, r.stdout)
         self.assertNotIn("RED ON MAIN", r.stdout)
@@ -237,8 +246,10 @@ class Land(Repo):
     def test_stress_I1_a_suite_already_red_on_the_trunk_does_not_hold_the_landing(self):
         self.write("lib/b.py", "def b():\n    return 3\n")
         self.base = self.commit("trunk: b red")
+        # TS1: a suite with no record here runs only when it names a changed file: the step touches b (still red) and a
+        self.write("lib/b.py", "def b():\n    return 1 + 2\n")
         self.write("lib/a.py", "def a():\n    return 2 - 1\n")
-        self.commit("step changes a")
+        self.commit("step changes a and b")
         refused, notes = self.gate()
         self.assertEqual(refused, "")
         self.assertIn("tests/test_b.py", " ".join(notes))

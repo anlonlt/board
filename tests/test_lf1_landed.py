@@ -32,43 +32,39 @@ def suites(fail=()):
     return [(n, [sys.executable, "-c", "import sys; sys.exit(%d)" % (1 if n in fail else 0)], None) for n in NAMES]
 
 
-def run(todo, main=None, keep_going=False):
+def run(todo, main=None):
     lines, saved = [], run_all_tests.save_memo
     run_all_tests.save_memo = lambda memo: None
     try:
-        results, stopped = run_all_tests.run(todo, {}, None, 4, keep_going, dict(os.environ), out=lines.append,
-                                             listen=False, main=main)
+        results = run_all_tests.run(todo, {}, None, 4, dict(os.environ), out=lines.append, listen=False, main=main)
     finally:
         run_all_tests.save_memo = saved
-    return results, stopped, lines
+    return results, lines
 
 
 class I1BothBehaviours(unittest.TestCase):
-    def test_I1_a_red_on_main_canary_is_rechecked_there_and_the_rest_then_runs(self):
+    def test_I1_a_red_on_main_suite_is_rechecked_there_and_the_rest_runs(self):
         main = FakeMain(red=True)
-        results, stopped, lines = run(suites(fail={"tests/test_a.py"}), main=main)
-        self.assertTrue(any(l.startswith("canary: ") for l in lines), lines)        # CN1: canaries first
+        results, lines = run(suites(fail={"tests/test_a.py"}), main=main)
+        self.assertFalse(any(l.startswith("canary: ") for l in lines), lines)       # TS1: no canary holds the rest
         self.assertIn("tests/test_a.py", main.asked)                                  # RM1: rechecked on main
         tags = {r[0]: r[3] for r in results}
         self.assertEqual(tags.get("tests/test_a.py"), "red-main")
-        self.assertFalse(stopped)                                                     # red on main: the run goes on
-        self.assertEqual(set(tags), set(NAMES))                                       # and the held suites then ran
+        self.assertEqual(set(tags), set(NAMES))                                       # and every other suite ran
 
-    def test_stress_I1_a_canary_red_only_here_holds_every_other_suite(self):
+    def test_stress_I1_a_suite_red_only_here_fails_and_every_other_suite_still_runs(self):
         main = FakeMain(red=False)
-        results, stopped, lines = run(suites(fail={"tests/test_a.py"}), main=main)
+        results, lines = run(suites(fail={"tests/test_a.py"}), main=main)
         self.assertIn("tests/test_a.py", main.asked)
-        self.assertTrue(stopped)
-        started = {r[0] for r in results}
-        for held in ("tests/test_b.py", "tests/test_c.py"):                           # never started: canary failed
-            self.assertNotIn(held, started)
+        ok = {r[0]: r[1] for r in results}
+        self.assertFalse(ok["tests/test_a.py"])                                       # the branch's own failure
+        self.assertEqual(set(ok), set(NAMES), "TS1: no suite is held back by a failure")
 
-    def test_stress_I1_a_canary_held_back_while_the_recheck_waits_alone(self):
-        # two failing canaries of different kinds: each waits for a recheck alone, none of the rest starts before
+    def test_stress_I1_two_failures_each_wait_for_their_recheck_alone_and_the_rest_runs(self):
         main = FakeMain(red=False)
-        results, stopped, _ = run(suites(fail={"tests/test_a.py", "kit/board/test_x.py"}), main=main)
-        self.assertTrue(stopped)
-        self.assertNotIn("tests/test_b.py", {r[0] for r in results})
+        results, _ = run(suites(fail={"tests/test_a.py", "kit/board/test_x.py"}), main=main)
+        self.assertEqual(sorted(main.asked), ["kit/board/test_x.py", "tests/test_a.py"])
+        self.assertEqual({r[0] for r in results}, set(NAMES))
 
 
 class I2GeneratedStayOut(unittest.TestCase):
