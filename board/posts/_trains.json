@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T04:25:46Z",
+ "created_at": "2026-12-05T04:26:01Z",
  "rows": [
   {
    "also": [],
@@ -1660,7 +1660,7 @@
    "post": "cl69-a-real-project-run-is-done-where-harmoni",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   },
   {
@@ -2660,7 +2660,7 @@
    "post": "cl93-a-hand-over-moves-the-outgoing-orchestra",
    "prompt": "docs/prompts/cl93-a-hand-over-moves-the-outgoing-orchestra.md",
    "runner": "claude-web",
-   "session": "pending: create_session (board-cl93)",
+   "session": "session_01AE1HGgoVjZ8y9FFGDzCY4x",
    "state": "running",
    "store": []
   },
@@ -2886,5 +2886,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-05T04:25:46Z"
+ "updated_at": "2026-12-05T04:26:01Z"
 }
