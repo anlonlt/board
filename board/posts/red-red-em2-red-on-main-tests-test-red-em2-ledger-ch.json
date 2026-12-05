@@ -1,0 +1,26 @@
+{
+ "body": "Goal: `tests/test_red_em2_ledger_checks_3.py` fails on main at 53673e240, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
+ "column": "info",
+ "created_at": "2026-12-05T06:48:32Z",
+ "damage": "tests/test_red_em2_ledger_checks_3.py is red on main (found by a test run, CL85)",
+ "from": "orchestrator",
+ "held": {
+  "at": "2026-12-05T06:49:30Z",
+  "by": "session_01AE1HGgUh8Sv1kgtfVmCydq",
+  "why": "Filed right after the TS1 merge reached main; orchestrator 9 is checking now whether TS1 broke them (same suites before and after the merge). If TS1 did, the merge is reverted and these close."
+ },
+ "held_prev_status": "planned",
+ "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
+ "kind": "bug",
+ "part": "RED-RED-EM2-LEDGER-CHECK",
+ "planned_by": "orchestrator",
+ "red_main_commit": "53673e2400415fa4a7fdaf268586f28735079de5",
+ "red_on_main": "tests/test_red_em2_ledger_checks_3.py",
+ "repo": "anlonlt/board",
+ "status": "held: Filed right after the TS1 merge reached main; orchestrator 9 is checking now whether TS1 broke them (same suites before ",
+ "task": "Goal: `tests/test_red_em2_ledger_checks_3.py` fails on main at 53673e240, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
+ "title": "Red on main: tests/test_red_em2_ledger_checks_3.py",
+ "train": "green-main",
+ "updated_at": "2026-12-05T06:48:33Z",
+ "work_branch": "main"
+}
