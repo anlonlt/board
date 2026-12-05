@@ -493,9 +493,9 @@ def d_owner(ev):
     sig = _signal()
     out = []
     for r in ev:
-        if r["k"] != "human" or not r.get("typed"):
-            continue
         p = r.get("x") or ""
+        if r["k"] != "human" or not r.get("typed") or p.lstrip().startswith(NOT_TYPED):
+            continue
         hit = sig.correction_of(p) if sig else ""
         if not hit:
             continue

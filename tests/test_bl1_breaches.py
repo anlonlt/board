@@ -225,7 +225,8 @@ class OrchestratorBreaches(unittest.TestCase):
         d = tempfile.mkdtemp()
         try:
             f = os.path.join(d, "post.json")
-            json.dump({"part": "D1", "train": "t", "status": "in progress", "result": "Dropped: replaced by D2."}, open(f, "w"))
+            with open(f, "w") as fh:
+                json.dump({"part": "D1", "train": "t", "status": "in progress", "result": "Dropped: replaced by D2."}, fh)
             r = kit.launch("d1-gone", post_file=f, web=True)
             self.assertFalse(r["ok"])
             self.assertIn("dropped", r["error"])
@@ -261,7 +262,8 @@ class OwnerCorrections(unittest.TestCase):
         out = []
         d = os.path.join(self.root, ".board", "memory", "redo")
         for f in os.listdir(d) if os.path.isdir(d) else []:
-            out += [json.loads(x) for x in open(os.path.join(d, f)) if x.strip()]
+            with open(os.path.join(d, f)) as fh:
+                out += [json.loads(x) for x in fh if x.strip()]
         return out
 
     def prompt(self, p, sid="s1"):

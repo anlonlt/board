@@ -533,7 +533,7 @@ def on_post(root, data, ev, claude=True):
 def breach_pre(root, data):
     """BL1 (R19, the owner 2026-12-05: "an agent that breaches a rule is stopped at once"): a part held for a breach makes
     only the calls that report it, until the orchestrator's decision reaches it (kit/breach.py)."""
-    for d in (os.path.join(root, ".kit"), os.path.join(root, "kit")):
+    for d in (os.path.join(root, ".kit"), os.path.join(root, "kit"), os.path.dirname(os.path.dirname(os.path.abspath(__file__)))):
         if os.path.isfile(os.path.join(d, "breach.py")):
             if d not in sys.path:
                 sys.path.insert(0, d)
