@@ -11998,6 +11998,8 @@ def landing_steps(posts, git=True):
                 landed = str(p.get("landed") or "")
             if landed and own_off_trunk(pid, p):         # its own work since is not there: land it, whatever the stamp
                 undone, landed = undone or landed, ""
+                if not g.is_complete(p) and history_full():
+                    unstamp_landed(pid, p, undone)       # an open step's stamp is no fact then (BL1, 18 commits off main)
         if not landed and git:
             seen = reviewed_commit(pid, p, seen)
             landed, newer = landed_on_trunk(br, seen, p, pid)
