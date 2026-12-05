@@ -1,5 +1,5 @@
 {
- "body": "1. At every resume (and after each step complete/drop), compare each open step with git: its work already in origin/main -> closed by itself (or flagged), never 'stalled'. 2. Each 'red on main' entry is re-run cheaply or dated: a suite green on main closes its red step. 3. A test on the live board copy fails when resume lists a landed step as open. Owner, 2026-12-04: 'Is there any accountability check for commands like resume, to make sure it's showing the proper stuff?'",
+ "body": "Measuring how resume misreports steps against git: false 'landed' stamps at launch and landed steps shown as stalled",
  "branch": "ra1",
  "column": "info",
  "created_at": "2026-12-04T12:05:03Z",
@@ -10,8 +10,80 @@
   "bytes": 14629
  },
  "from": "orchestrator",
+ "heartbeat": "2026-12-05T03:42:16Z",
  "held": null,
  "held_prev_status": null,
+ "intent": {
+  "at": "2026-12-05T03:42:49Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a step launched on a branch equal to the trunk (no commit of its own yet) is never shown landed (this step, RA1)"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a step whose own commits reached the trunk while its post still says in progress is shown \"on the trunk: complete it or continue it\", never stalled nor relaunched"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a false landed stamp already on the board is undone by the next resume, said in one line, and the step is checked against git again"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "on a shared branch (an orchestrator's orch-... branch), the orchestrator's own commits after a launch are not the step's work"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a red step whose suite was noted passing on any trunk commit after it was filed closes by itself, even after the trunk moved on; an open red line says how old it is and how many trunk commits came since"
+   },
+   {
+    "id": "I6",
+    "manual": null,
+    "not_covered": "git ancestry cannot see it and a patch-id search on every resume is too costly",
+    "outside": true,
+    "text": "work that reached the trunk by squash or cherry-pick (a new commit, no merge, no ancestry)"
+   },
+   {
+    "goal": true,
+    "id": "I7",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "on the live board copy and this repo, `kit.py resume --check` finds no open step whose own work is on the trunk shown without the flag, and no landed stamp without a commit of the step's own; it exits non-zero when one is"
+   }
+  ],
+  "found": [
+   "resume stamped this very step (RA1) \"landed\" at its first read: its branch had no commit of its own yet, so the branch tip was the trunk itself; 8 of the 14 open steps with a landed stamp on the live board got it that way (bd2, bt1, gt1, lg3, ms1, ra1, rm1, sw3: the stamped commit is the orchestrator's prompt commit, made before launch)",
+   "once stamped, a step is never checked against git again (landing_steps skips a post with `landed`), so a false stamp is permanent and hides the step's real work from land",
+   "a true stamp changes nothing in the train view: step_state ignores `landed`, so a landed step still \"in progress\" shows as running, quiet, stalled, with relaunch lines (lw1, lg2, ls2, sw2, qu1 today)",
+   "red on main closes only on a pass noted on origin/main's exact tip: the tip moves at every commit, so a suite that passed on main an hour after it was filed stays red; the only 3 notes in the repo are from November, on checkpoints",
+   "the four red steps open now (ia1, install-present-runtimes, lg2-loop, ls4-part-stages) are truly red in this container (1 test failing each, 2 to 4 s per suite)"
+  ],
+  "goal": "\"Is there any accountability check for commands like resume, to make sure it's showing the proper stuff?\" (the owner, 2026-12-04, after resume showed landed steps as stalled and green suites as red)",
+  "real": "the live board copy (board-mirror, read this session) against origin/main of anlonlt/board",
+  "rules": [
+   "AGENTS.md: run scripts/run_all_tests.py before committing (0 failed), --all before a push or merge",
+   "AGENTS.md: never overwrite a non-empty _dashboard with empty or placeholder rows",
+   "AGENTS.md: read docs/DESIGN-PRINCIPLES.md before a UI change (this step changes no UI: resume text only)"
+  ],
+  "updated_at": "2026-12-05T03:42:55Z"
+ },
+ "intent_first_call": "2026-12-05T03:42:49Z",
  "kind": "bug",
  "landed": "603474dbf8bb29b007a4fcf636912b0dad1280ab",
  "landed_at": "2026-12-05T03:40:17Z",
@@ -27,11 +99,40 @@
  "sources": [
   "chat 2026-12-04"
  ],
+ "start_commit": "603474dbf8bb29b007a4fcf636912b0dad1280ab",
+ "started_at": "2026-12-05T03:42:16Z",
  "status": "in progress",
+ "subtasks": [
+  {
+   "n": 1,
+   "status": "open",
+   "title": "Own commits only count as landed"
+  },
+  {
+   "n": 2,
+   "status": "open",
+   "title": "Undo false landed stamps"
+  },
+  {
+   "n": 3,
+   "status": "open",
+   "title": "Landed but open is flagged, never stalled"
+  },
+  {
+   "n": 4,
+   "status": "open",
+   "title": "Red on main closes on a later pass and is dated"
+  },
+  {
+   "n": 5,
+   "status": "open",
+   "title": "resume --check and a live board test"
+  }
+ ],
  "task": "1. At every resume (and after each step complete/drop), compare each open step with git: its work already in origin/main -> closed by itself (or flagged), never 'stalled'. 2. Each 'red on main' entry is re-run cheaply or dated: a suite green on main closes its red step. 3. A test on the live board copy fails when resume lists a landed step as open. Owner, 2026-12-04: 'Is there any accountability check for commands like resume, to make sure it's showing the proper stuff?'",
  "title": "Resume is checked against git and the platform: what it says is true or it fails",
  "train": "lean-start",
- "updated_at": "2026-12-05T03:40:18Z",
+ "updated_at": "2026-12-05T03:43:09Z",
  "work_branch": "main",
  "working_by": "owner"
 }
