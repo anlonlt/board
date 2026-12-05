@@ -17,7 +17,8 @@ import subprocess
 NAME = os.path.join(".kit", "manifest.json")
 # the paths install.py writes the kit's own files to; what a project writes there itself is not in them
 PREFIXES = (".kit/", ".agents/hooks/kit/", ".claude/hooks/kit/", ".agents/skills/board/", ".agents/skills/memory/",
-            ".claude/skills/board/", ".claude/skills/memory/", ".claude/agents/kit-cards.md")
+            ".claude/skills/board/", ".claude/skills/memory/", ".claude/agents/kit-cards.md",
+            ".claude/agents/kit-route.md")
 # under .kit/ but not the kit's install: the project's settings, run state, the board's copy, generated maps
 NOT_KIT = (".kit/config.json", ".kit/manifest.json", ".kit/run/", ".kit/board_data/", ".kit/artifact-files/",
            ".kit/handover.flag", ".kit/handover.log", ".kit/handover-", ".kit/__pycache__/", ".kit/hooks/__pycache__/")

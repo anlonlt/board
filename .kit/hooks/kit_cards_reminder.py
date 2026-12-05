@@ -92,6 +92,29 @@ def why(event, data):
     return ""
 
 
+ROUTE = ("ROUTE: %s. Route the memory now: Agent tool, subagent_type \"kit-route\", prompt \"route the memory\" (it runs "
+         "`kit.py ledger route --apply` and reports one line); never route it yourself.")
+
+
+def route_due(data):
+    """EM3: at a part's Done, why the session-end counter asks a routing ('' when it does not, or no ledger here)."""
+    root = str((data or {}).get("cwd") or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd())
+    try:
+        import importlib.util
+        for d in (os.path.join(root, ".kit"), os.path.join(root, "kit")):
+            f = os.path.join(d, "ledger.py")
+            if os.path.isfile(f):
+                spec = importlib.util.spec_from_file_location("kit_ledger_route", f)
+                led = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(led)
+                md = next((os.path.join(root, c) for c in (".board/memory", ".story")
+                           if os.path.isfile(os.path.join(root, c, "ledger.md"))), "")
+                return (led.routing_counter(md).get("due") or "") if md and hasattr(led, "routing_counter") else ""
+    except Exception:  # noqa: BLE001 - a broken ledger never breaks the reminder (resume says it)
+        return ""
+    return ""
+
+
 def main():
     try:
         data = json.load(sys.stdin)
@@ -115,7 +138,12 @@ def main():
         open(last, "w").write(reason)
     except OSError:
         pass
-    print(json.dumps({"hookSpecificOutput": {"hookEventName": event, "additionalContext": REMINDER % reason}}))
+    text = REMINDER % reason
+    if "reported Done" in reason:
+        due = route_due(data)
+        if due:
+            text += "\n" + ROUTE % due
+    print(json.dumps({"hookSpecificOutput": {"hookEventName": event, "additionalContext": text}}))
     return 0
 
 
