@@ -58,7 +58,7 @@ class Confirmed(Repo):
             self.suite(n, line)
         self.commit("branch")
 
-    # I1: a flake on main (fails once, passes the second time) files no step; the branch's failure still stops the run
+    # I1: a flake on main (fails once, passes the second time) files no step; the branch's failure still fails the run
     def test_I1_a_flake_on_main_files_no_red_step(self):
         log = self.aux / "main-runs.txt"
         main = self.main_with_b(counted(log, 1))
@@ -152,7 +152,7 @@ class Confirmed(Repo):
     def _run_env(self, extra, *a):
         env = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "KIT_TESTS_VERBOSE", "KIT_BREAKS_COPY", "KIT_RED_NO_STEP")}
         env.update(extra, KIT_RED_KIT=str(self.fake_kit))
-        return subprocess.run([sys.executable, str(self.d / "scripts" / "run_all_tests.py"), "-j", "1"] + list(a),
+        return subprocess.run([sys.executable, str(self.d / "scripts" / "run_all_tests.py"), "-j", "1"] + self.args(a),
                               capture_output=True, text=True, env=env, timeout=240)
 
     # I4: really red on main (both times) still files exactly one step and the run goes on

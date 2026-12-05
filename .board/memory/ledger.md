@@ -278,3 +278,19 @@ design_check: test:tests/test_cu1_one_pass.py::R18Measured
 design_breaks: sed -i 's/^TOOL_OUTPUT_FITS_CHARS = 30000/TOOL_OUTPUT_FITS_CHARS = 50000/' scripts/kit.py .kit/kit.py
 design_proved: 5a9393406868 origin/cu1
 created_at: 2026-12-04T12:35:39Z
+
+## D7 (decision, active): No full test suite, ever: scripts/run_all_tests.py refuses --all, a bare --fresh, any run without --keep-going and an unnamed run that would start every suite, and prints the command to use; every suite runs past any failure; a session that types a full run anyway is in breach (the WASTE hook says it at once)
+scope: project
+enforced_by: test:tests/test_ts1_no_full_suite.py
+theme: no full suite
+quote: running a full test suite is punishable by death. The suite command doesn't work if keep going is not added to it. Ever.
+source: ts1-no-full-suite-ever-run-all-tests-refuses
+because: 2026-12-05, the owner in chat; a fresh container then picked all 168 of 168 suites for any unnamed run (measured by TS1), so the rule is a refusal in the runner, not a text
+created_at: 2026-12-05T06:04:49Z
+
+## O90 (observation, active): WASTE: a full run of the suites (``kit_owner_signal.py`: a full run (`run_all_tests.py --all`, a bare `--fresh`, a`): a breach of the owner's rule (2026-12-05: "running a full test suite is punishable
+scope: project
+enforced_by: open
+theme: full-suite
+source: session eb0b5bfb-19ad-5a4e-9be9-f1301b68dbef
+created_at: 2026-12-05T06:14:42Z

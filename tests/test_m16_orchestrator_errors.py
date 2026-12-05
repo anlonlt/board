@@ -420,10 +420,10 @@ class I10Waste(unittest.TestCase):
         self.assertEqual(len(self.waste()), 1)
 
     def test_I10_a_suite_three_times_and_a_reread_three_times(self):
-        cmd = "cd /x && python3 scripts/run_all_tests.py --all 2>&1 | tail -5"
+        cmd = "cd /x && python3 scripts/run_all_tests.py --keep-going cl85 2>&1 | tail -5"
         said = [self.tool("Bash", {"command": cmd}) for _ in range(3)]
         self.assertEqual([bool(x) for x in said], [False, False, True])
-        self.assertIn("run_all_tests.py --all", said[2])
+        self.assertIn("run_all_tests.py --keep-going cl85", said[2])
         self.assertEqual(sig._keys({"tool_name": "Bash", "tool_input": {"command": "timeout 60 python3 -m unittest tests.test_a 2>&1 | tail"}}),
                          [("suite", "python3 -m unittest tests.test_a")])
         said = [self.tool("Read", {"file_path": "/x/kit.py"}) for _ in range(3)]
