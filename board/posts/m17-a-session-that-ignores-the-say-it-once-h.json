@@ -1,24 +1,112 @@
 {
- "body": "The owner (chat, 2026-11-30): ignored hooks are logged automatically. Today the say-it-once Stop hook (kit_say_it_once.py) makes a session retry the turn when its closing message is too long, but writes nothing to the ledger: F59 had to be logged by hand.\n\n1. Each time the Stop hook blocks a too-long closing message, it writes one ledger row (kit.py ledger fix: session, role, post, characters vs limit), at most one per turn, on Claude Code and on agy.\n2. A cause seen twice becomes a step, as the redo log does (CL89).\n3. Test: a non-owner turn ending in 2,293 characters adds one row; a single \"·\" adds none; an owner turn within its 600 characters adds none.",
+ "body": "Reading F59, the say-it-once Stop hook and the redo log to design the automatic ledger row",
+ "branch": "m17",
+ "checkpoint": {
+  "at": "2026-12-05T05:16:03Z",
+  "branch": "m17",
+  "pushed": true,
+  "sha": "3b301845a"
+ },
  "column": "info",
  "created_at": "2026-11-30T03:45:00Z",
+ "differs": "M19: M19 logs corrections said by the owner for every role; M17 logs a hook's own block, the say-it-once Stop hook refusing a too-long closing message, as one ledger row per turn with no one writing it by hand.",
  "first_resume": {
   "alarms": [],
   "at": "2026-12-04T07:57:38Z",
   "bytes": 15602
  },
  "from": "orchestrator",
+ "heartbeat": "2026-12-05T05:16:03Z",
  "held": null,
  "held_prev_status": null,
+ "intent": {
+  "at": "2026-12-05T05:13:01Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a part (KIT_ROLE part, on a post) closing a turn a session opened with 2,293 characters gets exactly one row with session, role, post, 2293 characters vs limit 1, on Claude Code and on agy transcripts"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the retry of that same turn (blocked once already) adds no second row, even with the hook's /tmp mark gone"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a single \"·\", an empty closing, and the owner's own turn (within 600 or over it: never retried) add no row"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the second row of the cause, from another step, hands one piece to the step that hit it last; a third row hands nothing more"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": "no Stop event fires, closing_audit's replay is the only witness",
+    "outside": true,
+    "text": "a part that ends its turn with a tool call and no text, or a session killed before Stop runs, is never seen by the Stop hook"
+   },
+   {
+    "id": "I6",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the hook never fails or slows the turn when the kit script is missing or the board is down: the block still happens, the row is skipped"
+   },
+   {
+    "goal": true,
+    "id": "I7",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "replayed on the real M12 end (tests/fixtures/cl60, its 2,872-character first closing) the hook writes 1 row, and 0 for the same end closing with \"·\""
+   }
+  ],
+  "found": [
+   "EM2 (test_em2_ledger_checks I1) allows ONE live ledger entry per theme and says \"a refusal of a checked theme adds no ledger line: the redo log counts it\"; \"say it once\" is already F60, enforced by this hook. So each block is one row in the redo log (.board/memory/redo, the memory's counted rows), written by the new `kit.py redo say-once`, and `ledger fix` is asked too but adds a line only while the theme has no check (record_refusal's rule): a ledger.md line per block would turn EM2 red on the first block",
+   "\"a cause seen twice becomes a step\" is, since D6 (the owner, 2026-12-01), \"handed as a piece to the step that hit it last, never a new step\": the second say-it-once row runs redo_raise, which does exactly that",
+   "the Stop hook already blocks at most once per turn (its kit-say-<session> mark holds the turn's opener); a lost mark (a /tmp cleanup) would log twice, so the row is also keyed by session + turn and written once",
+   "the hook blocks two other closings (a push question CL89, a choice under full_auto R17); the task names only the too-long one, so only that is logged here",
+   "a session with no step (the orchestrator, the clerk) has no post to hand a piece to: its row goes under \"board\", counted, never handed (D6 says so)"
+  ],
+  "goal": "\"ignored hooks are logged automatically\" (the owner, chat, 2026-11-30): F60 (a part's 2,293-character closing on a turn he did not type) had to be logged by hand.",
+  "real": "the real M12 transcript (tests/fixtures/cl60) through the real hook into a copy of the project",
+  "rules": [
+   "AGENTS.md: run the tests before committing (scripts/run_all_tests.py, the affected suites; --all before a push or merge), 0 failed",
+   "AGENTS.md: never overwrite a non-empty _dashboard with placeholder rows (this step writes no card)",
+   "docs/DESIGN-PRINCIPLES.md: cost rules, say it once: the row is written by the hook, nobody types it"
+  ],
+  "updated_at": "2026-12-05T05:13:01Z"
+ },
+ "intent_first_call": "2026-12-05T05:13:00Z",
  "kept_on_train": "the owner asked for it from M13's chat; it extends the memory ledger (F59); closing the train is the orchestrator's call",
  "kind": "bug",
+ "launched_at": "2026-12-05T05:10:09Z",
+ "orchestrator": "session_01AE1HGgUh8Sv1kgtfVmCydq",
+ "orchestrator_device": "web",
+ "orchestrator_name": "session_01AE1HGgUh8Sv1kgtfVmCydq",
  "part": "M17",
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
+ "runner": "claude-web",
+ "session_id": "session_01AE1HGgxANLf4KFGVNhsn7a",
  "sources": [
   "F59"
  ],
- "status": "planned",
+ "start_commit": "a2f9ff54bb24594331236183a37d68c61a5f9715",
+ "started_at": "2026-12-05T05:11:10Z",
+ "status": "in progress",
  "subtasks": [
   {
    "files": [
@@ -45,6 +133,7 @@
  "task": "The owner (chat, 2026-11-30): ignored hooks are logged automatically. Today the say-it-once Stop hook (kit_say_it_once.py) makes a session retry the turn when its closing message is too long, but writes nothing to the ledger: F59 had to be logged by hand.\n\n1. Each time the Stop hook blocks a too-long closing message, it writes one ledger row (kit.py ledger fix: session, role, post, characters vs limit), at most one per turn, on Claude Code and on agy.\n2. A cause seen twice becomes a step, as the redo log does (CL89).\n3. Test: a non-owner turn ending in 2,293 characters adds one row; a single \"·\" adds none; an owner turn within its 600 characters adds none.",
  "title": "A session that ignores the say-it-once hook is logged by itself",
  "train": "memory",
- "updated_at": "2026-12-04T07:57:39Z",
- "work_branch": "m13"
+ "updated_at": "2026-12-05T05:16:03Z",
+ "work_branch": "m13",
+ "working_by": "owner"
 }
