@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T06:35:10Z",
+ "created_at": "2026-12-05T06:37:12Z",
  "rows": [
   {
    "at": 16,
@@ -135,9 +135,8 @@
     "Red on main: tests/test_ia1_integrated.py",
     "Red on main: tests/test_cl54_prompt_from_post.py",
     "Red on main: tests/test_lg3_done_iterations.py",
-    "Red on main: tests/test_install_present_runtimes.py",
-    "Red on main: tests/test_g2_goal_review.py",
-    "Red on main: tests/test_map6_modules.py"
+    "Red on main: tests/test_dy1_growing_data.py",
+    "Red on main: tests/test_install_present_runtimes.py"
    ],
    "train": "P-green-main"
   },
@@ -304,7 +303,7 @@
    "name": "Takeover",
    "note": "Next: Two orchestrators each keep their address: a takeover never replaces the other one's",
    "post": "cl66-two-orchestrators-each-keep-their-addres",
-   "state": "running",
+   "state": "ready",
    "steps": [
     "A crashed part is continued from its last checkpoint",
     "A part reports to the orchestrator that started it, unless another claimed it",
@@ -539,5 +538,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-05T06:35:10Z"
+ "updated_at": "2026-12-05T06:37:12Z"
 }
