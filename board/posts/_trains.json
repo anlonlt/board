@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T07:03:03Z",
+ "created_at": "2026-12-05T07:06:11Z",
  "rows": [
   {
    "also": [],
@@ -371,7 +371,8 @@
   {
    "also": [],
    "children": [
-    "BT2"
+    "BT2",
+    "BT3"
    ],
    "parent": "",
    "part": "P-board-truth",
@@ -3084,8 +3085,19 @@
    "session": "",
    "state": "held",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-board-truth",
+   "part": "BT3",
+   "post": "bt3-the-board-follows-the-facts-in-one-write",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-05T07:03:03Z"
+ "updated_at": "2026-12-05T07:06:11Z"
 }

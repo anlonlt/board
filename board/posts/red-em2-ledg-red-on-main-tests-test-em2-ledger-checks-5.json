@@ -16,11 +16,13 @@
  "planned_by": "orchestrator",
  "red_main_commit": "53673e2400415fa4a7fdaf268586f28735079de5",
  "red_on_main": "tests/test_em2_ledger_checks.py",
+ "removed": true,
  "repo": "anlonlt/board",
- "status": "held: Filed right after the TS1 merge reached main; orchestrator 9 is checking now whether TS1 broke them (same suites before ",
+ "result": "Closed by itself: tests/test_em2_ledger_checks.py passed on main at 8b4ad3f43 (RM1).",
+ "status": "dropped",
  "task": "Goal: `tests/test_em2_ledger_checks.py` fails on main at 53673e240, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_em2_ledger_checks.py",
  "train": "green-main",
- "updated_at": "2026-12-05T06:47:39Z",
+ "updated_at": "2026-12-05T06:52:09Z",
  "work_branch": "main"
 }
