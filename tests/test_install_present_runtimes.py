@@ -219,34 +219,59 @@ class Cases(unittest.TestCase):
         for h in ("kit_board_guard.py", "kit_board_up.py", "kit_brief_guard.py", "kit_queue_stop.py", "kit_intent_gate.py"):
             self.assertIn(h, self._new(True))
 
+    def _shallow_install(self, removed=()):
+        """A real install from a depth-5 kit clone (no baseline commit): a hand-made .claude/hooks/kit/ under cli agy,
+        then --update; `removed`: kit hooks the project's manifest records as installed then removed."""
+        d = tempfile.mkdtemp(prefix="kit-shallow-")
+        self.addCleanup(__import__("shutil").rmtree, d, True)
+        kit = Path(d) / "kit"
+        r = subprocess.run(["git", "clone", "-q", "--depth", "5", "file://" + str(ROOT), str(kit)], capture_output=True, text=True)
+        if r.returncode:
+            self.skipTest("cannot make a shallow clone here: " + r.stderr)
+        if not subprocess.run(["git", "-C", str(kit), "cat-file", "-e", "911718f^{commit}"], capture_output=True).returncode:
+            self.skipTest("the shallow clone still holds the baseline")
+        (kit / "install.py").write_bytes((ROOT / "install.py").read_bytes())   # this work tree's install.py
+        t = Path(d) / "proj"
+        t.mkdir()
+        subprocess.run(["git", "init", "-q", str(t)], check=True)
+        run = lambda *a: subprocess.run([sys.executable, "-I", str(kit / "install.py"), str(t), "--no-cmd", *a],
+                                        capture_output=True, text=True, env=ENV, timeout=600)
+        r = run("--quick", "--project", "Proj", "--runtime", "agy", "--cli", "agy")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        cl = t / ".claude" / "hooks" / "kit"
+        cl.mkdir(parents=True)
+        (cl / "kit_config.py").write_text((HOOKS / "kit_config.py").read_text())
+        if removed:
+            man_p = t / ".kit" / "manifest.json"
+            man = json.loads(man_p.read_text())
+            for h in removed:
+                man[".claude/hooks/kit/" + h] = "0" * 64
+            man_p.write_text(json.dumps(man))
+        r = run("--update")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        return {p.name for p in cl.iterdir()}
+
     def test_stress_I2_shallow_install_puts_the_new_hooks_in_a_present_claude_runtime(self):
-        # the whole install run, with a kit whose history lacks the baseline: a hand-made .claude/hooks/kit/ under cli agy
-        with tempfile.TemporaryDirectory() as d:
-            kit = Path(d) / "kit"
-            r = subprocess.run(["git", "clone", "-q", "--depth", "5", "file://" + str(ROOT), str(kit)],
-                               capture_output=True, text=True)
-            if r.returncode:
-                self.skipTest("cannot make a shallow clone here: " + r.stderr)
-            if not subprocess.run(["git", "-C", str(kit), "cat-file", "-e", "911718f^{commit}"], capture_output=True).returncode:
-                self.skipTest("the shallow clone still holds the baseline")
-            for f in ("install.py",):                 # this work tree's install.py, the kit's other files at HEAD
-                (kit / f).write_bytes((ROOT / f).read_bytes())
-            t = Path(d) / "proj"
-            t.mkdir()
-            subprocess.run(["git", "init", "-q", str(t)], check=True)
-            run = lambda *a: subprocess.run([sys.executable, "-I", str(kit / "install.py"), str(t), "--no-cmd", *a],
-                                            capture_output=True, text=True, env=ENV, timeout=600)
-            r = run("--quick", "--project", "Proj", "--runtime", "agy", "--cli", "agy")
-            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-            cl = t / ".claude" / "hooks" / "kit"
-            cl.mkdir(parents=True)
-            (cl / "kit_config.py").write_text((HOOKS / "kit_config.py").read_text())
-            r = run("--update")
-            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-            got = {p.name for p in cl.iterdir()}
-            for h in ("kit_board_guard.py", "kit_board_up.py", "kit_brief_guard.py", "kit_queue_stop.py", "kit_intent_gate.py"):
-                self.assertIn(h, got)
-            self.assertNotIn("kit_pre_compact.py", got)           # I4 under a shallow clone too
+        got = self._shallow_install()
+        for h in ("kit_board_guard.py", "kit_board_up.py", "kit_brief_guard.py", "kit_queue_stop.py", "kit_intent_gate.py"):
+            self.assertIn(h, got)
+
+    def test_stress_I3_shallow_install_never_puts_back_a_removed_hook(self):
+        got = self._shallow_install(removed=("kit_brief_guard.py", "kit_intent_gate.py"))
+        self.assertNotIn("kit_brief_guard.py", got)
+        self.assertNotIn("kit_intent_gate.py", got)
+        self.assertIn("kit_board_guard.py", got)                # the others still arrive: the fix is not undone
+
+    def test_stress_I4_no_baseline_hook_is_new_shallow_or_full(self):
+        orig = self.ins._in_kit_at
+        for fake in (orig, _shallow(self.ins)[1]):
+            self.ins._in_kit_at = fake
+            try:
+                for h in self.ins.HOOKS_AT_BASELINE:
+                    self.assertFalse(self.ins.new_since_install(h, HEAD, "2026-12-05T07:00:00+00:00"), h)
+            finally:
+                self.ins._in_kit_at = orig
+        self.assertNotIn("kit_pre_compact.py", self._shallow_install())
 
     def test_I3_a_removed_hook_is_not_put_back_in_a_shallow_clone(self):
         # install's own guard: a hook in the manifest is never re-added; here new_since_install says True,
@@ -265,6 +290,17 @@ class Cases(unittest.TestCase):
         self.assertEqual(self._new(True), set(LATER) - self.ins.HOOKS_AT_BASELINE)
         if self.ins._in_kit_at(self.ins.HOOKS_BASELINE, "kit_config.py") is not None:
             self.assertEqual(self._new(True), self._new(False))
+
+    def test_stress_I5_no_recorded_kit_commit_adds_nothing(self):
+        # CL22 on this repo's real hooks: a target with no recorded kit commit gets no hook added, shallow or full
+        orig = self.ins._in_kit_at
+        for fake in (orig, _shallow(self.ins)[1]):
+            self.ins._in_kit_at = fake
+            try:
+                for prev in ("", "unknown"):
+                    self.assertEqual({h for h in LATER if self.ins.new_since_install(h, prev, "2026-11-01T00:00:00+00:00")}, set())
+            finally:
+                self.ins._in_kit_at = orig
 
 
 if __name__ == "__main__":
