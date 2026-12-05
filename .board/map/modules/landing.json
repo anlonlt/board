@@ -80,8 +80,16 @@
    "was": "rule:land-holds-pending-real-run"
   },
   {
-   "ask": "a reviewed step's branch onto the trunk; IA1: `kit.py integrated` says where each step stands against it (on it by the commit its post names and nothing newer on its branch, or superseded / missing with why), exit 1 naming any left out",
+   "ask": "BT1: a post's status follows the facts (on the trunk -> \"complete: landed at <commit>\", session dead -> stalled, alive -> in progress), written by resume, queue and launch; a reviewed step's branch onto the trunk; IA1: `kit.py integrated` says where each step stands against it (on it by the commit its post names and nothing newer on its branch, or superseded / missing with why), exit 1 naming any left out",
    "read": [
+    "scripts/kit.py::follow_facts",
+    "scripts/kit.py::post_fact",
+    "scripts/kit.py::trunk_fact",
+    "scripts/kit.py::own_work",
+    "scripts/kit.py::facts_lines",
+    "scripts/kit.py::landed_on_trunk",
+    "kit/board/post_gate.py::check_proof",
+    "test:tests/test_bt1_board_follows_facts.py",
     "cmd:kit.py land",
     "kit/landing.py::land_all",
     "kit/landing.py::land_message",
