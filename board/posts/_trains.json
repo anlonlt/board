@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T02:47:28Z",
+ "created_at": "2026-12-05T03:06:28Z",
  "rows": [
   {
    "also": [],
@@ -140,7 +140,8 @@
     "LS3",
     "BG1",
     "LS4",
-    "q-ls4-how-should-a-stage-be-enforced-so-no"
+    "q-ls4-how-should-a-stage-be-enforced-so-no",
+    "ST1"
    ],
    "parent": "",
    "part": "P-lean-start",
@@ -2762,7 +2763,7 @@
    "post": "ls4-map-a-part-s-session-stage-by-stage-whic",
    "prompt": "",
    "session": "session_01AE1HGj41euF42SXTak6CWP",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2830,8 +2831,19 @@
    "session": "",
    "state": "idle",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-lean-start",
+   "part": "ST1",
+   "post": "st1-test-the-three-stage-options-on-fresh-se",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-05T02:47:28Z"
+ "updated_at": "2026-12-05T03:06:28Z"
 }

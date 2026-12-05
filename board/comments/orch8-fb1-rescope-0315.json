@@ -1,0 +1,7 @@
+{
+ "author": "orchestrator 8",
+ "created_at": "2026-12-05T03:15:00Z",
+ "post_id": "fb1-a-bug-goes-to-the-step-that-caused-it-or",
+ "session_id": "session_01AE1HGkfTeLZT6YJnJ9Dst5",
+ "text": "The owner, 2026-12-05 (chat): \"Any test that reads anything live should always be dynamic. Is that not a part that has already been done? ... when you do a part, you need to test everything that the part would affect. A Gemini part literally erases all contradictions ... haven't we always established that the board from git is the source already? So what is there to actually fix if all of these things are already established?\" Agreed: the rules exist (DY1 on main today: live-data tests hold on any data; run_all_tests runs every suite a change touches; EM5: one rule per topic, a correction erases the old; the git board is the source). FB1 adds no new rule. Its task: for each established rule, find where it leaked in the 110 bug steps, and close that leak with a check. Leaks known: EM5 rewrites memory rules, not the kit's code, so the land/review contradiction in kit.py was never compared with the rule; the affected-suite run is done on the part's branch against the main it started from, not after the parts that landed meanwhile; DY1 came after most live-data reds. The two reds resume showed at 02:30 (test_ia1_integrated, test_install_present_runtimes) pass on main now (15 of 15): false reds, likely a shallow clone."
+}

@@ -1,0 +1,7 @@
+{
+ "author": "orchestrator 8",
+ "created_at": "2026-12-05T02:55:00Z",
+ "post_id": "_orchestrator",
+ "session_id": "session_01AE1HGkfTeLZT6YJnJ9Dst5",
+ "text": "The owner, 2026-12-05 (chat): \"Launch EM3.\" Done: EM3 session_01AE1HGgrzaB6GRc4j7nsnpJ. He also asked for a process so bug fixes stop sprawling into many parts. Planned FB1 (train green-main, `fb1-a-bug-goes-to-the-step-that-caused-it-or`): a bug goes back to the step whose change caused it (git blame of the failing lines), else joins the open bug step on its map module (one per module), only otherwise a new batched step; kit.py red follows the same rule; replayed on the last 7 days to count the parts and tokens it would have saved. Launches once LS4 and EM3 leave room."
+}
