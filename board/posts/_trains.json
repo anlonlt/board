@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T05:18:02Z",
+ "created_at": "2026-12-05T05:18:46Z",
  "rows": [
   {
    "also": [],
@@ -156,8 +156,7 @@
     "MAP1",
     "MAP2",
     "MAP6",
-    "q-map4-needs-the-french-repo-which-this-we",
-    "RD-relaunch-the-part"
+    "q-map4-needs-the-french-repo-which-this-we"
    ],
    "parent": "",
    "part": "P-map",
@@ -2621,7 +2620,7 @@
    "post": "cl93-a-hand-over-moves-the-outgoing-orchestra",
    "prompt": "",
    "session": "session_01AE1HGgoVjZ8y9FFGDzCY4x",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2808,7 +2807,7 @@
    "post": "map4-the-french-game-s-surveyed-carte-measure",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "idle",
    "store": []
   },
   {
@@ -2821,19 +2820,8 @@
    "session": "",
    "state": "idle",
    "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-map",
-   "part": "RD-relaunch-the-part",
-   "post": "rd-relaunch-redo-twice-the-kit-relaunch-the-part-s-s",
-   "prompt": "",
-   "session": "",
-   "state": "held",
-   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-05T05:18:02Z"
+ "updated_at": "2026-12-05T05:18:46Z"
 }

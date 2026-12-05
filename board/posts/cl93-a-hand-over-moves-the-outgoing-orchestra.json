@@ -27,6 +27,7 @@
   "sha": "e86eccde"
  },
  "column": "info",
+ "completed_at": "2026-12-05T05:18:45Z",
  "created_at": "2026-12-04T12:52:55Z",
  "differs": "CL49: claim moves one post by hand; CL93 makes the hand-over itself move every running part of the outgoing orchestrator to its successor, so no part keeps reporting to a dead orchestrator",
  "first_resume": {
@@ -227,6 +228,7 @@
   "sha": "10dab0968c437c4768fb13e48535f5f0eb381b36"
  },
  "repo": "anlonlt/board",
+ "review_commit": "6876ce25febd74e05b49c31b67bc6b57c27edef9",
  "runner": "claude-web",
  "session_id": "session_01AE1HGgoVjZ8y9FFGDzCY4x",
  "sources": [
@@ -235,7 +237,7 @@
  "stalled_at": "2026-12-05T04:22:32Z",
  "start_commit": "e0fcf0df2cc14a6c34e7b62fb9c7b5f467b72385",
  "started_at": "2026-12-05T04:26:43Z",
- "status": "in progress",
+ "status": "complete",
  "subtasks": [
   {
    "n": 1,
@@ -246,8 +248,8 @@
  "task": "1. After orchestrator 5 handed over, its claimed parts kept reporting to it (it was idle and had to forward each message): a takeover claims no part (CL49) and handover.py moves none. When handover.py starts the successor, every running post whose orchestrator is the outgoing one gets the successor's address, and each part is told once. 2. Test: two claimed parts, a hand-over, then both report to the new id. Owner, 2026-12-04: 'And why are you still receiving messages?'",
  "title": "A hand-over moves the outgoing orchestrator's parts to its successor",
  "train": "takeover",
- "updated_at": "2026-12-05T05:18:41Z",
+ "updated_at": "2026-12-05T05:18:46Z",
  "verdict": "Yes: a hand-over now moves every running part and running review of the outgoing orchestrator to its successor, on the web too, and each part is told once; another orchestrator's or device's parts are never taken.",
  "work_branch": "main",
- "working_by": "owner"
+ "working_by": ""
 }
