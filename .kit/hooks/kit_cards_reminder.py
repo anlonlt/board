@@ -9,7 +9,7 @@ Fires (PostToolUse / UserPromptSubmit), only in the orchestrator's session (it w
   - a post is written with column "done" or priority 1 (ArtifactData set/update/batch on posts);
   - a train with several steps is planned: one ArtifactData batch writes 2+ posts naming a train, or a post with
     `parent` (a step that continues another);
-  - a part is launched (create_session).
+  - (LN1: no longer at a launch: a web launch is two tool calls, the card follows at the next Done).
 Silent otherwise. At most once per 2 minutes, so a burst of writes gives one reminder."""
 import json
 import os
@@ -75,7 +75,7 @@ def why(event, data):
         return "part %s reported Done" % m.group(1) if m else ""
     name = str(data.get("tool_name") or "")
     if name.endswith("create_session"):
-        return "a part was launched"
+        return ""          # LN1: a launch is two calls; the Trains card follows at the next Done (it was one more per launch)
     if name != "ArtifactData":
         return ""
     ws = post_writes(data.get("tool_input"))

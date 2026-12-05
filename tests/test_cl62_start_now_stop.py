@@ -123,7 +123,11 @@ class StartNowGate(unittest.TestCase):
             kit._board_request, kit._owner_write, kit._resolve_board_token = saved
 
     def test_the_out_of_order_refusal_stays_and_never_names_a_held_step(self):
-        posts = board()
+        posts = board()      # LN1: s2 really waits (it shares v.py with s1); a step the queue says start now is never refused
+        for pid, f in (("s1", "v.py"), ("s2", "v.py")):
+            posts[pid]["subtasks"] = [{"n": 1, "title": pid, "files": [f]}]
+        posts["s3"] = step("S3", "Third step", "Adds a log.", created="2026-11-27T01:10:00Z")
+        posts["s3"]["subtasks"] = [{"n": 1, "title": "s3", "files": ["w.py"]}]
         self.assertIn("goes first", self.kit.order_problem(posts, "s2", areas={}) or "")
         posts["s1"]["held"] = {"why": "the owner asked to wait for his tests"}
         self.assertIsNone(self.kit.order_problem(posts, "s2", areas={}))
