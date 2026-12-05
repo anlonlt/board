@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T05:10:13Z",
+ "created_at": "2026-12-05T05:10:28Z",
  "rows": [
   {
    "also": [],
@@ -2027,8 +2027,9 @@
    "parent": "P-memory",
    "part": "M17",
    "post": "m17-a-session-that-ignores-the-say-it-once-h",
-   "prompt": "",
-   "session": "pending: create_session (board-m17)",
+   "prompt": "docs/prompts/m17-a-session-that-ignores-the-say-it-once-h.md",
+   "runner": "claude-web",
+   "session": "session_01AE1HGgxANLf4KFGVNhsn7a",
    "state": "running",
    "store": []
   },
@@ -2170,8 +2171,7 @@
    "parent": "MAP2",
    "part": "MAP4",
    "post": "map4-the-french-game-s-surveyed-carte-measure",
-   "prompt": "docs/prompts/map4-the-french-game-s-surveyed-carte-measure.md",
-   "runner": "claude-web",
+   "prompt": "",
    "session": "pending: create_session (board-map4)",
    "state": "running",
    "store": []
@@ -2860,5 +2860,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-05T05:10:14Z"
+ "updated_at": "2026-12-05T05:10:28Z"
 }
