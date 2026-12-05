@@ -31,6 +31,30 @@
   "bytes": 15142
  },
  "from": "orchestrator",
+ "goal_test": {
+  "at": "2026-12-05T04:18:05Z",
+  "cases": {
+   "I8": {
+    "fixtures": [],
+    "pass": true,
+    "ran": 1,
+    "real": [
+     ".kit/board_data/board.db",
+     "this repo through git (cat-file)",
+     "this repo through git (log)",
+     "this repo through git (merge-base)",
+     "this repo through git (rev-list)",
+     "this repo through git (show)"
+    ],
+    "tests": [
+     "Goal.test_I8_goal_no_post_left_in_progress_has_its_work_on_the_trunk"
+    ],
+    "tests_pass": true
+   }
+  },
+  "commit": "716b0d1b1",
+  "pass": true
+ },
  "handoff": "- IA2 is no longer needed: the orchestrator's next `kit.py resume --role orchestrator` (or `kit.py queue`) writes the 15 completes and 3 stalls itself and prints the Artifact writes to send.\n- GT1 and LW1 read stalled, not complete: IA1 marked them on the trunk at a3afa36d, a commit on a 432-commit history origin/main does not hold (CL16's land is in it; main and it split 379 commits ago). Decide whether that history goes to main or those steps are relaunched.\n- CL93 reads stalled: no work anywhere (IA1 said missing): relaunch it.",
  "heartbeat": "2026-12-05T03:53:56Z",
  "intent": {
@@ -138,6 +162,14 @@
  "orchestrator_name": "session_01AE1HGkfTeLZT6YJnJ9Dst5",
  "part": "BT1",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-12-05T04:18:05Z",
+  "branch": "bt1",
+  "commit": "716b0d1b1",
+  "key": "813289423ab41676",
+  "needs_real": true,
+  "sha": "716b0d1b1ad0987a25017b4e32cda3a569c7fe14"
+ },
  "repo": "anlonlt/board",
  "runner": "claude-web",
  "session_id": "session_01AE1HGiGRzYfEuhz9jXByzu",
@@ -179,7 +211,7 @@
  "task": "The owner, 2026-12-05 (chat): \"the in-progress thing is completely unacceptable. The board needs to reflect the current state of work, otherwise what does the board serve? The goal isn't to lock the orchestrator up. The goal is to make sure the orchestrator makes sure that the board reflects what is actually happening. The board should not be slowing down the work, the board should not be limiting the work, the board should not be lying either.\"\n\n## What was wrong (2026-12-05)\n17 steps whose work IA1 put on main still read \"in progress\"; the queue counted them as running and refused EM3 and IA2; closing them needed each part's `done` fields, so the board blocked the work it should only show.\n\n## Done means\nA post's status follows the facts, written by the kit as they happen, never waiting on a ceremony: work on the trunk (any way: land, squash into another step, hand merge) -> complete and landed with that commit; a session ended or dead with its work not on the trunk -> stalled, with its branch; a running session -> in progress. Resume, the queue and the cards read that state; the queue never counts a step as running unless its session is alive. Check: on the real board, after this lands, `kit.py integrated` of every in-progress post shows none already on the trunk, and the queue lists no dead session as running. Tests per case, each proved to fail under a break. No new gate on the orchestrator.\n",
  "title": "The board never lies: a post's status follows the facts (on the trunk, session dead, running), written by the kit",
  "train": "integrate",
- "updated_at": "2026-12-05T04:15:26Z",
+ "updated_at": "2026-12-05T04:18:05Z",
  "verdict": "Done: the kit writes each step's status from the facts (on main, session dead, running) whenever the orchestrator reads the board, the queue or launches; 15 finished steps close, 3 dead ones read stalled, nothing waits on a ceremony.",
  "work_branch": "main",
  "working_by": "owner"
