@@ -1,6 +1,12 @@
 {
  "body": "Reading the ledger, EM1/EM5 code and the map before writing the intent",
  "branch": "em3",
+ "checkpoint": {
+  "at": "2026-12-05T02:37:44Z",
+  "branch": "em3",
+  "pushed": true,
+  "sha": "43590815"
+ },
  "column": "info",
  "created_at": "2026-12-02T01:14:09Z",
  "differs": "EM1, EM2 and EM5 built the ledger's checks and one-rule-per-topic, but every distil, propose and design still waits for the owner or the orchestrator to run it; EM3 makes it run by itself at each session end and routes repeats to a subagent, writing through EM5's rewrite path.",
@@ -10,9 +16,89 @@
   "bytes": 16043
  },
  "from": "orchestrator",
- "heartbeat": "2026-12-05T02:30:04Z",
+ "heartbeat": "2026-12-05T02:37:44Z",
  "held": null,
  "held_prev_status": null,
+ "intent": {
+  "at": "2026-12-05T02:34:19Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a new entry on a theme that already has an open live entry (a repeat) makes `ledger route --due` say due at once, at the next Done"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "one or two plain one-offs (no repeat, not an owner rule) after a recent routing never make it due; five do; a 24 h old routing with one new entry does"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a new owner rule (his words in quote) with no check makes it due at once, and routing puts it on one live step as a pending design (EM1's check still required: pending reopens in 24 h)"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a theme already owned by a live step (pending design) or enforced by a proved check is never routed to a second step; two routings in a row give the same owner, no second piece"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "routing picks the live step its entries name most (their source/scope); else the live step whose title and task share the most words; else one proposed step (title and task), never one per entry"
+   },
+   {
+    "id": "I6",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the session end runs the clustering on every platform: end_session.py (all) and the Stop hook (hook platforms); a broken ledger never fails either, and the log rides with the session's own commit"
+   },
+   {
+    "id": "I7",
+    "manual": null,
+    "not_covered": "clustering reads the ledger; redo causes already go to their step by D6's redo_raise; a transcript is not in git",
+    "outside": true,
+    "text": "a repeat that only lives in a redo log or a transcript (never written to the ledger) is not seen by clustering"
+   },
+   {
+    "goal": true,
+    "id": "I8",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "replay of the real ledger at 0531a5ab (2026-12-02 02:37, before the orchestrator's hand assignment to CL90) with the board's real posts as they stood then, plus the port-8765 leak logged as a session would have: stale board copy and port 8765 each end on exactly one live owning step with a pending design (check required), by cluster + route only, no `ledger design` typed; then one more non-repeat entry: route --due says not due Tests named test_I<n>_... and test_stress_I<n>_..., run by the check"
+   }
+  ],
+  "found": [
+   "the \"leaked port 8765\" repeat is in no ledger at any commit (git -G8765 on the ledger and archive: nothing); it was seen in a transcript (m15 suite run, EM2's task text) and its kin are CL48/CL52 (tests write to the real board). The replay adds it as the two fix entries a session would have logged; stale board copy is real: 22 fix entries in the ledger at 0531a5ab (2026-12-02 02:37), routed by hand to CL90 by the orchestrator (77c71635), which is the command EM3 removes",
+   "the session-end state must travel between containers: a file in .kit/run would be lost on every web session; `.board/memory/redo/_routing.jsonl` is union-merged (.gitattributes), skipped by redo_rows (leading _), and hook-owned (the Stop hook never demands a commit for it)",
+   "end_session refuses a dirty tree, so its clustering commits only its own routing log, alone",
+   "ledger.mark_designed covers only fix and rule members; a theme of observations (orchestrator-error: 20 live on 12-02) could never be routed: routing marks observations too",
+   "first run: no routing row exists, so everything would be \"new\" and the first stop would fire the subagent on 145 entries; the first clustering is a baseline (filed, counted only where the theme is open)"
+  ],
+  "goal": "\"the owner never has to ask \\\"why isn't this enforced\\\"\" (owner, 2026-12-02); train goal: \"Every repeated problem and every rule of the owner ends as a check that runs and fails when it comes back, without anyone asking\"",
+  "real": "the real ledger at 0531a5ab read from this repo's git and the live board's posts (board-mirror copy), in the test itself",
+  "rules": [
+   "AGENTS.md: run the tests your change affects before committing (scripts/run_all_tests.py), all of them with --all before a push or merge, 0 failed",
+   "AGENTS.md: never overwrite a non-empty _dashboard with empty rows (routing writes no card; the subagent never touches _dashboard)",
+   "launch prompt (PLATFORM_RULES): a change made for one platform names its row; the session-end clustering and the routing trigger get a `memory_routing` row, no platform guessed from config",
+   "EM5 handoff: write through the rewrite path, never a second rule on a topic (routing records designs and pieces, adds no ledger rule)",
+   "D6 (ledger): a problem goes to the live step with the most information on it, never a new step when one owns it; never two steps for one theme"
+  ],
+  "updated_at": "2026-12-05T02:34:19Z"
+ },
+ "intent_first_call": "2026-12-05T02:34:19Z",
  "landed": "2aa4eec2d44bee6584a72e02f04dde03324786f1",
  "landed_at": "2026-12-05T02:29:51Z",
  "launched_at": "2026-12-05T02:28:59Z",
@@ -32,10 +118,37 @@
  "start_commit": "2aa4eec2d44bee6584a72e02f04dde03324786f1",
  "started_at": "2026-12-05T02:30:04Z",
  "status": "in progress",
+ "subtasks": [
+  {
+   "n": 1,
+   "status": "open",
+   "title": "Clustering at session end (ledger.cluster, routing log, end_session + Stop hook)"
+  },
+  {
+   "n": 2,
+   "status": "doing",
+   "title": "Routing trigger and plan (ledger route --due / --apply, owner choice, never two steps)"
+  },
+  {
+   "n": 3,
+   "status": "open",
+   "title": "kit-route subagent + Done/hand-over reminder + PLATFORM_RULES row"
+  },
+  {
+   "n": 4,
+   "status": "open",
+   "title": "Tests (I1-I8) incl. the real-ledger replay"
+  },
+  {
+   "n": 5,
+   "status": "open",
+   "title": "Map module, copies, full suite, done"
+  }
+ ],
  "task": "Priority P2, after EM1 (shares kit/ledger.py). Today distil/propose wait for the owner, `ledger design` waits for the orchestrator, and nothing runs in the background.\n\nGoal (extended): the owner never has to ask \"why isn't this enforced\". Three layers, each where it is cheapest and best informed (owner, 2026-12-02):\n1. Clustering, every session end (end_session / Stop hook, every role and platform, PLATFORM_RULES row): a script, no model call. It files each new entry under a theme and counts what is new since the last routing: new entries, new repeats (an entry matching an existing theme), owner rules without a check.\n2. Routing, an orchestrator subagent (like kit-cards; Sonnet, medium effort): runs at each Done and at hand-over, only when the counter says so: any repeat or new owner rule at once; else 5 or more new unrouted entries; else 24 h since the last run with at least one new entry. One or two plain one-offs never trigger it. It reads the ledger and the open steps and routes each theme, per D6, to the open step that owns that code (else proposes one step), with EM1's check required. It never enters the orchestrator's context: its report is one line.\n3. Writing the check: the owning part, which knows that code best.\nMechanical invariants need no owner confirmation; only taste or direction questions go to him (one question post). Never two steps for one theme.\n\n[goal] case: replay tonight's real ledger and transcripts: the stale-board-copy and leaked-port-8765 repeats each end on one owning step with a required check, with no orchestrator command; a session adding one non-repeat entry triggers no subagent run.\n",
  "title": "Distillation runs by itself: clustering at every session end, routing by a subagent when repeats appear",
  "train": "enforced-memory",
- "updated_at": "2026-12-05T02:30:04Z",
+ "updated_at": "2026-12-05T02:37:44Z",
  "work_branch": "main",
  "working_by": "owner"
 }
