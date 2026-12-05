@@ -10,7 +10,7 @@
  ],
  "bars": [
   "2 of 2 claimed parts report to the new id after a web hand-over with no file carried over (test_I1, asked chat 2026-12-04)",
-  "2 send lines on the first resume, 0 on the second (each part told once: test_I2, test_stress_I2)",
+  "2 of 2 parts told on the first resume, 0 of 2 on the second (each part told once: test_I2, test_stress_I2)",
   "0 finished steps rewritten; 1 of 1 running review moved (test_I3)",
   "0 parts taken from another orchestrator, another device, a stale (>48h) record or one's own (test_I4, test_stress_I4)",
   "live board's git copy: the replay moves 1 of 1 running post of the outgoing orchestrator, 0 of its finished ones (test_I6); before: 0 posts on the board ever carried inherited_from",
@@ -143,7 +143,7 @@
  "task": "1. After orchestrator 5 handed over, its claimed parts kept reporting to it (it was idle and had to forward each message): a takeover claims no part (CL49) and handover.py moves none. When handover.py starts the successor, every running post whose orchestrator is the outgoing one gets the successor's address, and each part is told once. 2. Test: two claimed parts, a hand-over, then both report to the new id. Owner, 2026-12-04: 'And why are you still receiving messages?'",
  "title": "A hand-over moves the outgoing orchestrator's parts to its successor",
  "train": "takeover",
- "updated_at": "2026-12-05T05:11:29Z",
+ "updated_at": "2026-12-05T05:12:14Z",
  "verdict": "Yes: a hand-over now moves every running part and running review of the outgoing orchestrator to its successor, on the web too, and each part is told once; another orchestrator's or device's parts are never taken.",
  "work_branch": "main",
  "working_by": "owner"
