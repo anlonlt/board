@@ -18,6 +18,71 @@
   "state": "missing",
   "why": "no work on any branch: only its prompt was committed (f9fa7921, 42717bb2); the hand-over still leaves parts reporting to the old orchestrator on the web: it needs a fresh launch"
  },
+ "intent": {
+  "at": "2026-12-05T04:28:36Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "two running parts launched by the outgoing web orchestrator; it runs handover.py; a successor in a fresh container (no .kit/run file) runs resume: both posts now name the successor, and resume prints one message line per part."
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the successor runs resume a second time: nothing is moved or told again (each part told once), and the board's hand-over record is consumed."
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a part whose review is running (review_orchestrator = outgoing) moves its review owner too; a done step owned by the outgoing orchestrator is not rewritten."
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a part launched by another orchestrator (another device, or a different web orchestrator still alive, CL66) is never taken; a hand-over recorded on another device takes nothing."
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": "that one is fixed once by `kit.py claim`, and from now on every hand-over moves its parts so no new chain forms.",
+    "outside": true,
+    "text": "a part still naming an orchestrator two hand-overs back (orchestrator 7's red-board post while 9 runs: 8 never inherited it) is not moved by this mechanism, which follows one hand-over at a time"
+   },
+   {
+    "goal": true,
+    "id": "I6",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "on the live board's copy, replaying a hand-over from orchestrator 9 to a successor moves exactly its running posts (ra1 and cl93) and no other. Tests named test_I1_... and test_stress_I1_..., run by the check."
+   }
+  ],
+  "found": [
+   "the CL49 mechanism exists (handover.py writes .kit/run/handover-from.json, the successor's resume inherits), but on the web the successor is a new session in a new container: the file stays in the old container, so nothing was ever inherited. On the live board 0 posts carry `inherited_from` while 9 orchestrators handed over.",
+   "on the live board one running post (red-board-to-red-on-main-tests-test-board-token-py) still names orchestrator 7 (session_01AE1HGhTv3BZfVoa4KNB3Sk) while orchestrator 9 runs: the exact symptom, still live.",
+   "on the web handover.py cannot know the successor's id (create_session returns it after), so the move must happen on the successor's side, from a record that travels in the board (git board-mirror, which handover.py already syncs last), not in .kit/run.",
+   "\"each part is told once\" was only a guide sentence (\"tell the running sessions its id\"); re-pointing the post is not enough for a part that never re-runs resume: the successor's resume must print one message line per inherited part, and the post records that it was told so a second resume does not repeat it.",
+   "inherit_lines moved every matching post, done ones included (rewriting history on finished steps and costing Artifact writes); only running steps (and a review still owed) should move."
+  ],
+  "goal": "\"And why are you still receiving messages?\" (the owner, 2026-12-04, to orchestrator 5 after its hand-over): once an orchestrator hands over, its parts report to the successor, never to the one that left.",
+  "real": "the live board's copy (board-mirror read into the local board): a replay on a copy of it, never a write to the real board (CL48).",
+  "rules": [
+   "AGENTS.md: run the tests before committing (run_all_tests.py, the affected suites; `--all` before a push or merge), 0 failed.",
+   "AGENTS.md: never overwrite a non-empty `_dashboard` with empty rows: this step writes only `_orchestrator`'s hand-over field and parts' owner fields, never the cards.",
+   "AGENTS.md: docs/DESIGN-PRINCIPLES.md before a UI change: none here (no UI touched).",
+   "scripts/kit.py PLATFORM_RULES: a change for one platform names its row: the board record works the same on every platform (no platform branch added)."
+  ],
+  "updated_at": "2026-12-05T04:28:36Z"
+ },
+ "intent_first_call": "2026-12-05T04:28:36Z",
  "kept_on_train": "hand-over, the train's own goal",
  "kind": "bug",
  "launched_at": "2026-12-05T04:25:46Z",
@@ -39,7 +104,7 @@
  "task": "1. After orchestrator 5 handed over, its claimed parts kept reporting to it (it was idle and had to forward each message): a takeover claims no part (CL49) and handover.py moves none. When handover.py starts the successor, every running post whose orchestrator is the outgoing one gets the successor's address, and each part is told once. 2. Test: two claimed parts, a hand-over, then both report to the new id. Owner, 2026-12-04: 'And why are you still receiving messages?'",
  "title": "A hand-over moves the outgoing orchestrator's parts to its successor",
  "train": "takeover",
- "updated_at": "2026-12-05T04:26:43Z",
+ "updated_at": "2026-12-05T04:28:36Z",
  "work_branch": "main",
  "working_by": "owner"
 }
