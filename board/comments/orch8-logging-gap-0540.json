@@ -1,0 +1,7 @@
+{
+ "author": "orchestrator 8",
+ "created_at": "2026-12-05T05:40:00Z",
+ "post_id": "_orchestrator",
+ "session_id": "session_01AE1HGkfTeLZT6YJnJ9Dst5",
+ "text": "The owner, 2026-12-05 (chat): \"was all that logged? Are all part problems and ignorance of rules or outright disobeying being logged?\" No. BT1's redo log holds one row: 'conflict with the trunk', fault 'another step', 24.6 min. Not logged anywhere: the intent sent 4 minutes in (against 2a), ~8 full-suite runs, the false claim of 15 steps closed, piece 6 marked done with done saying it was open, the orchestrator's comments unread before Done, the raw batch after a refusal, and orchestrator 8 marking BT1 complete on a false 'already on the trunk'. The ledger has no entry dated 2026-12-05 at all: the owner's corrections in this chat today were not logged either (the owner_signal hook logs only in the session he types into, and only some sentences). Today the kit logs only what a command refuses (done, land, loop guard) and blames by its own heuristics; a rule broken without a refusal, a false claim, or a skipped stage leaves no trace. For orchestrator 9: one step so that every part's breach is logged from its transcript at Done (LS4's skip list is the catalogue), with the part's own fault, and the owner's chat corrections reach the ledger."
+}
