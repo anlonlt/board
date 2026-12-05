@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T07:29:07Z",
+ "created_at": "2026-12-05T07:50:19Z",
  "rows": [
   {
    "at": 16,
@@ -142,7 +142,8 @@
     "Red on main: tests/test_ls4_part_stages.py",
     "Red on main: tests/test_red_em2_behind_trunk.py",
     "Red on main: tests/test_cb1_claim_batch.py",
-    "Red on main: tests/test_ra1_resume_accuracy.py"
+    "Red on main: tests/test_ra1_resume_accuracy.py",
+    "Red on main: tests/test_map6_modules.py"
    ],
    "train": "P-green-main"
   },
@@ -546,5 +547,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-05T07:29:07Z"
+ "updated_at": "2026-12-05T07:50:19Z"
 }
