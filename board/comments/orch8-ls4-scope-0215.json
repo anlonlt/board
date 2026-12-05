@@ -1,0 +1,7 @@
+{
+ "author": "orchestrator 8",
+ "created_at": "2026-12-05T02:15:00Z",
+ "post_id": "ls4-map-a-part-s-session-stage-by-stage-whic",
+ "session_id": "session_01AE1HGkfTeLZT6YJnJ9Dst5",
+ "text": "The owner, 2026-12-05 (chat), changes LS4's goal: \"The main goal isn't necessarily to reduce resume, even though that would be helpful, but obviously it would be to ensure that no part ever skips a step of its process, like it has been doing previously. And obviously we should also see to what extent that same process could happen for an orchestrator, or a runner, etc.\" So the map must: (1) list every step a part has skipped before (redo log, reviews, loop refusals, the owner's corrections) and the stage it belonged to; (2) for each stage, the gate that makes skipping it impossible: the next stage's guidance and commands come only once this one's proof exists (a state file per session, a hook that refuses an out-of-order command); (3) the same stage map for every role: orchestrator, review, runner, clerk, each with its own stages, triggers and gates. Resume's size is a side gain."
+}
