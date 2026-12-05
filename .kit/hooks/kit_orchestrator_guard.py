@@ -417,7 +417,10 @@ def hand_completion(ti, root, attached_files_pass=False):
 # of the orchestrator's comments. Every one of those writes is refused now, whatever printed it (the 22 were files the
 # kit printed: a write is judged by the document it names, never by where its file came from).
 BOARD_FILES = re.compile(r"(?:^|[\s'\"=/])\.kit/board_data/")
-CLI_WRITE = re.compile(r"board_cli\.py['\"]?\s+(set|update|str-replace|batch|reply)\b((?:\s+(?:'[^']*'|\"[^\"]*\"|\S+))*)")
+# board_cli as a command runs it (python, or the script by its path), never text that only names it (this part's own
+# heredoc quoting "`board_cli.py set posts %s`" was refused, 07:41)
+CLI_WRITE = re.compile(r"(?:\bpython3?(?:\.\d+)?\s+(?:-\S+\s+)*['\"]?|(?:^|[;&|(\s])['\"]?(?:\.{0,2}/)?)"
+                       r"(?:[\w.~/-]*/)?board_cli\.py['\"]?\s+(set|update|str-replace|batch|reply)\b((?:\s+(?:'[^']*'|\"[^\"]*\"|\S+))*)")
 # a sqlite write of board.db as a command runs it (the sqlite3 CLI, or python's sqlite3 with a writing statement), never
 # text that only mentions the words (a heredoc writing the part's form said "board.db", "sqlite" and "update")
 SQL_VERB = r"['\"]?\s*(?:insert|update|delete|replace|drop|alter)\b"
@@ -590,6 +593,10 @@ def foreign_shell_write(cmd, root, own):
                 return "`board_cli.py reply %s` comments under a post that is not yours (%s)" % (target, own)
             continue
         coll, did = (args + ["", ""])[:2]
+        if coll == "posts" and sub == "set":
+            # the owner, 2026-12-05: a whole-document set by a part is refused, its own post included (it puts back
+            # every field of an old copy over what others wrote since)
+            return "a whole post replaced by hand (board_cli set posts %s)" % did
         if coll == "posts" and did == own:
             continue
         if coll == "comments" and sub == "set" and re.fullmatch(r"[\w.-]+", did or "") and \

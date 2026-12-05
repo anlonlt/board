@@ -2607,6 +2607,12 @@ def _post_plan(pid, seen, url, token, again=False):
     if isinstance(base, dict):
         delta = {k: v for k, v in local.items() if base.get(k, _MISSING) != v}
         delta.update({k: {"__delete__": True} for k in base if k not in local})
+        mine = my_fields("posts", pid, url, token)
+        if mine is not None:                          # OW1: only what this session (or the kit's facts) wrote here
+            kept = {k: v for k, v in delta.items() if k in mine and k != "updated_at"}   # a stamp alone is no change
+            if kept and "updated_at" in delta:        # the server stamps updated_at on an update: it goes with them
+                kept["updated_at"] = delta["updated_at"]
+            delta = kept
     else:
         delta = None
     # NL1: after a refusal that named the version, only my own changed fields go, pinned to it: theirs stand (CL91 I2)
@@ -2626,6 +2632,32 @@ def _post_plan(pid, seen, url, token, again=False):
             c["action"] = "update"
     return {"calls": [c], "local": local}
 
+
+def my_fields(coll, did, url, token):
+    """OW1 (the owner, 2026-12-05: "artifact post sends only fields this session changed, not every field differing
+    from an old copy"): the top-level fields of this document whose LAST write in the local copy was this session's
+    own (its changes in the board's log, or the kit's status facts, actor LANDED_ACTOR), or None when the log cannot
+    say (a write of mine with no fields recorded: a board server from before OW1): then every changed field goes, as
+    before. A field another session wrote last (it came through git) is never sent as this session's."""
+    me, last, since = session_actor(), {}, 0
+    while True:
+        r = _board_request(url, "changes?since=%d&limit=1000" % since, token=token) or {}
+        rows = r.get("changes") or []
+        for c in rows:
+            if c.get("collection") != coll or c.get("doc_id") != did or c.get("op") not in MINE_OPS:
+                continue
+            actor = str(c.get("actor") or "")
+            mine = change_is_mine(c, me) or actor.endswith("(%s)" % LANDED_ACTOR)
+            if not c.get("fields"):
+                if mine:
+                    return None                       # not recorded: the log cannot say which fields
+                continue
+            for f in str(c["fields"]).split(","):
+                if f and f != "-":
+                    last[f] = mine
+        if len(rows) < 1000:
+            return {f for f, m in last.items() if m}
+        since = int(rows[-1].get("seq") or since + 1000)
 
 def _comment_calls(pids, seen, url, token):
     """CL91: the comments this session made under these posts since its first read, each a create (`set`)."""

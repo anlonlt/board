@@ -154,6 +154,27 @@ def _deep_merge_doc(dst, src, doc_id=None):
             dst[k] = v
 
 
+def _json_obj(raw):
+    try:
+        d = json.loads(raw)
+    except (TypeError, ValueError):
+        return {}
+    return d if isinstance(d, dict) else {}
+
+
+def _changed_keys(prev, data):
+    """OW1: the top-level keys a whole-document write changed (added, removed or with another value)."""
+    prev, data = prev if isinstance(prev, dict) else {}, data if isinstance(data, dict) else {}
+    return [k for k in set(prev) | set(data) if prev.get(k, _ABSENT) != data.get(k, _ABSENT)]
+
+
+def _patch_keys(patch):
+    return list(patch) if isinstance(patch, dict) else []
+
+
+_ABSENT = object()
+
+
 def utc_now():
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -303,6 +324,10 @@ class BoardStore:
         )
         try:
             self.conn.execute("ALTER TABLE changes ADD COLUMN actor TEXT NOT NULL DEFAULT ''")
+        except sqlite3.OperationalError:
+            pass
+        try:   # OW1: the fields each write changed, so `artifact post` sends only the fields its own session wrote
+            self.conn.execute("ALTER TABLE changes ADD COLUMN fields TEXT NOT NULL DEFAULT ''")
         except sqlite3.OperationalError:
             pass
         self.conn.execute(
@@ -834,10 +859,12 @@ class BoardStore:
             next_cursor = str(start + lim) if (start + lim) < len(docs) else None
         return {"docs": page, "next_cursor": next_cursor, "total": len(docs)}
 
-    def _record_change(self, collection, doc_id, op, version, now):
+    def _record_change(self, collection, doc_id, op, version, now, fields=None):
+        """fields (OW1): the top-level keys this write changed ('' when not known: an old row, a card rebuild)."""
+        keys = (",".join(sorted(str(k) for k in fields))[:4000] or "-") if fields is not None else ""
         cur = self.conn.execute(
-            "INSERT INTO changes(collection, doc_id, op, version, at, actor) VALUES (?, ?, ?, ?, ?, ?)",
-            (collection, doc_id, op, version, now, str(getattr(ACTOR, "name", "") or "")[:80]),
+            "INSERT INTO changes(collection, doc_id, op, version, at, actor, fields) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (collection, doc_id, op, version, now, str(getattr(ACTOR, "name", "") or "")[:80], keys),
         )
         seq = cur.lastrowid or 0
         if self.MAX_CHANGES_LOG and seq > self.MAX_CHANGES_LOG and (seq % 100 == 0 or self.MAX_CHANGES_LOG < 200):
@@ -847,11 +874,12 @@ class BoardStore:
     def list_changes(self, since=0, limit=1000):
         with self.lock:
             rows = self.conn.execute(
-                "SELECT seq, collection, doc_id, op, version, at, actor FROM changes WHERE seq>? ORDER BY seq ASC LIMIT ?",
+                "SELECT seq, collection, doc_id, op, version, at, actor, fields FROM changes WHERE seq>? ORDER BY seq ASC LIMIT ?",
                 (int(since or 0), max(1, int(limit or 1000))),
             ).fetchall()
             latest = self.conn.execute("SELECT COALESCE(MAX(seq), 0) FROM changes").fetchone()[0]
-        items = [{"seq": r[0], "collection": r[1], "doc_id": r[2], "op": r[3], "version": r[4], "at": r[5], "actor": r[6]} for r in rows]
+        items = [{"seq": r[0], "collection": r[1], "doc_id": r[2], "op": r[3], "version": r[4], "at": r[5], "actor": r[6],
+                  "fields": r[7]} for r in rows]
         return {"changes": items, "latest_seq": latest}
 
     def comment_counts(self):
@@ -1083,12 +1111,13 @@ class BoardStore:
         extra_notifies = []
         with self.lock:
             row = self.conn.execute(
-                "SELECT version FROM docs WHERE collection=? AND doc_id=?",
+                "SELECT version, data FROM docs WHERE collection=? AND doc_id=?",
                 (collection, doc_id),
             ).fetchone()
             cur_ver = row[0] if row else 0
             if if_version is not None and int(if_version) != cur_ver:
                 return None, cur_ver
+            prev = _json_obj(row[1]) if row else {}
             new_ver = cur_ver + 1
             self.conn.execute(
                 "INSERT INTO docs(collection, doc_id, version, data, updated_at) VALUES (?, ?, ?, ?, ?) "
@@ -1096,7 +1125,7 @@ class BoardStore:
                 (collection, doc_id, new_ver, json.dumps(data, ensure_ascii=False), now),
             )
             self._ack_thread_if_seen(collection, data)
-            self._record_change(collection, doc_id, "set", new_ver, now)
+            self._record_change(collection, doc_id, "set", new_ver, now, _changed_keys(prev, data))
             if collection == "posts" and not doc_id.startswith("_"):
                 extra_notifies = self._sync_post_link_and_cards(doc_id, data, now)
             self.conn.commit()
@@ -1127,7 +1156,7 @@ class BoardStore:
                 (collection, doc_id, new_ver, json.dumps(cur_data, ensure_ascii=False), now),
             )
             self._ack_thread_if_seen(collection, cur_data)
-            self._record_change(collection, doc_id, "update", new_ver, now)
+            self._record_change(collection, doc_id, "update", new_ver, now, _patch_keys(patch))
             if collection == "posts" and not doc_id.startswith("_"):
                 extra_notifies = self._sync_post_link_and_cards(doc_id, cur_data, now)
             self.conn.commit()
@@ -1160,7 +1189,7 @@ class BoardStore:
                 "UPDATE docs SET version=?, data=?, updated_at=? WHERE collection=? AND doc_id=?",
                 (new_ver, json.dumps(cur_data, ensure_ascii=False), now, collection, doc_id),
             )
-            self._record_change(collection, doc_id, "str_replace", new_ver, now)
+            self._record_change(collection, doc_id, "str_replace", new_ver, now, [field])
             self.conn.commit()
         self.notify_sse(collection, doc_id)
         return {"id": doc_id, "version": new_ver, "data": cur_data}, None
@@ -1187,12 +1216,15 @@ class BoardStore:
                             return None, ("conflict", doc_id, cur_ver)
                         new_ver = cur_ver + 1
                         data = w.get("data", {})
+                        prev_row = self.conn.execute("SELECT data FROM docs WHERE collection=? AND doc_id=?",
+                                                     (coll, doc_id)).fetchone()
+                        prev = _json_obj(prev_row[0]) if prev_row else {}
                         self.conn.execute(
                             "INSERT INTO docs(collection, doc_id, version, data, updated_at) VALUES (?, ?, ?, ?, ?) "
                             "ON CONFLICT(collection, doc_id) DO UPDATE SET version=excluded.version, data=excluded.data, updated_at=excluded.updated_at",
                             (coll, doc_id, new_ver, json.dumps(data, ensure_ascii=False), now),
                         )
-                        self._record_change(coll, doc_id, "set", new_ver, now)
+                        self._record_change(coll, doc_id, "set", new_ver, now, _changed_keys(prev, data))
                     elif op == "update":
                         row = self.conn.execute(
                             "SELECT version, data FROM docs WHERE collection=? AND doc_id=?",
@@ -1214,7 +1246,7 @@ class BoardStore:
                             (coll, doc_id, new_ver, json.dumps(cur_data, ensure_ascii=False), now),
                         )
                         self._ack_thread_if_seen(coll, cur_data)
-                        self._record_change(coll, doc_id, "update", new_ver, now)
+                        self._record_change(coll, doc_id, "update", new_ver, now, _patch_keys(patch))
                     elif op == "str_replace":
                         row = self.conn.execute(
                             "SELECT version, data FROM docs WHERE collection=? AND doc_id=?",
@@ -1240,7 +1272,7 @@ class BoardStore:
                             "UPDATE docs SET version=?, data=?, updated_at=? WHERE collection=? AND doc_id=?",
                             (new_ver, json.dumps(cur_data, ensure_ascii=False), now, coll, doc_id),
                         )
-                        self._record_change(coll, doc_id, "str_replace", new_ver, now)
+                        self._record_change(coll, doc_id, "str_replace", new_ver, now, [w["field"]])
                     else:
                         self.conn.rollback()
                         return None, ("unknown_op", doc_id, str(op))

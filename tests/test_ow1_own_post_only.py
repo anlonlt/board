@@ -326,5 +326,28 @@ class OwnPostOnly(unittest.TestCase):
                 self.assertIn("bt2-", ti["command"])
         self.assertEqual(len([w for w, _ in own if w["tool_input"].get("doc_id") == OWN]), 6)
 
+    # ---- I8: the owner, 07:36 (through the orchestrator): "board_cli set (whole doc) by a part is refused"
+    def test_I8_board_cli_set_of_a_whole_post_is_refused_even_its_own(self):
+        """I8: `board_cli.py set posts <its own post>` (a whole document over what others wrote) is refused for a part;
+        `update` of its own post passes."""
+        why = self.sh("python3 -I .kit/board_cli.py set posts %s --data '{\"title\": \"x\"}'" % OWN)
+        self.assertIsNotNone(why)
+        self.assertIn("whole post", why)
+        self.assertIn(ALLOWED, why)
+        self.assertIsNone(self.sh("python3 -I .kit/board_cli.py update posts %s --data '{\"lead\": \"x\"}'" % OWN))
+
+    def test_stress_I8_set_by_path_variable_or_file_is_refused_and_text_is_not(self):
+        """I8 stress: the set run by its path, with a --file, after `cd`, in a loop, is refused; a heredoc or an echo
+        that only quotes the words is no write."""
+        for cmd in ("./.kit/board_cli.py set posts %s --file /tmp/p.json" % OWN,
+                    "cd /home/user/board && python3 .kit/board_cli.py set posts %s --file p.json" % OWN,
+                    "for p in %s; do python3 -I .kit/board_cli.py set posts $p --data '{}'; done" % OWN,
+                    "/usr/bin/python3 -I /home/user/board/.kit/board_cli.py set posts %s --data '{}'" % OWN):
+            self.assertIsNotNone(self.sh(cmd), cmd)
+        for cmd in ("python3 - <<'EOF'\nprint('a part: `board_cli.py set posts x` is refused')\nEOF",
+                    "echo 'never run `board_cli.py set posts %s`'" % OWN):
+            self.assertIsNone(self.sh(cmd), cmd)
+
+
 if __name__ == "__main__":
     unittest.main()

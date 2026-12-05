@@ -593,6 +593,10 @@ def foreign_shell_write(cmd, root, own):
                 return "`board_cli.py reply %s` comments under a post that is not yours (%s)" % (target, own)
             continue
         coll, did = (args + ["", ""])[:2]
+        if coll == "posts" and sub == "set":
+            # the owner, 2026-12-05: a whole-document set by a part is refused, its own post included (it puts back
+            # every field of an old copy over what others wrote since)
+            return "a whole post replaced by hand (board_cli set posts %s)" % did
         if coll == "posts" and did == own:
             continue
         if coll == "comments" and sub == "set" and re.fullmatch(r"[\w.-]+", did or "") and \
