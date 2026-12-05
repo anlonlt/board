@@ -1,6 +1,25 @@
 {
- "body": "Measuring today's launches: which calls and refusals a part launch costs, before the intent",
+ "artifacts": [
+  ".board/map/modules/orchestrator.json",
+  "kit/hooks/kit_board_guard.py",
+  "kit/hooks/kit_cards_reminder.py",
+  "kit/hooks/kit_orchestrator_guard.py",
+  "scripts/kit.py",
+  "tests/test_cl62_start_now_stop.py",
+  "tests/test_ln1_launch_two_calls.py",
+  "tests/test_platform_matrix.py",
+  "tests/test_queue_rank.py"
+ ],
+ "bars": [
+  "tool calls for a web launch: 2 (the launch command, then create_session) in the test session, against 5 measured for LN1's own launch today (orchestrator transcript, 05:56:30 to 05:57:07, 2 of them refused)",
+  "board writes by the orchestrator at a launch: 0 (was 1 pinned update plus 1 cards rebuild reminder); the part's turn-1 write carries status, launched_at, branch and session",
+  "queue and launch agree on 19 of 19 open, unheld steps of the live board's git copy (all running steps stopped in a throwaway copy); its 1 start-now step (RG1) is refused by neither gate",
+  "a refused --differs wording launches nothing: 4 of 4 bad wordings refused with the accepted forms, post left planned"
+ ],
+ "body": "Launching a part on the web is now two steps for the orchestrator instead of five to seven: one command, then starting the session. The orchestrator no longer writes the post to the board at launch: the part's own first update carries it there, about a minute later.\n\n### What a launch costs now\n1. `kit.py launch <post>` (add `--differs \"<PART>: ...\"` when the train asks): the gates, the prompt, the post in progress in the local copy, the board's git copy pushed (waited for), then ONE create_session call printed.\n2. create_session. Its PostToolUse hook runs `launch <post> --session-id <id> --recorded`: the session on the post, the mark settled, git again in the background. It names the manual command only when that run fails.\n\nThe post reaches the board through the part: its container starts from the git copy (newer than the Artifact's post, so kept), and the fields changed since the Artifact's copy (status, launched_at, branch, orchestrator, session) ride its own turn-1 write.\n\n### What else was found\n- The queue and launch disagreed: with two [start now] steps, launching the second first was refused \"X goes first\". Now a start-now step is never refused; a real wait still is, and names the step to launch instead.\n- The cards reminder asked one more agent call after every launch.\n- The circle-gate refusal now points to the one-call fix (`launch --differs`).",
  "branch": "ln1",
+ "breaks": "revert",
+ "check": "python3 -m unittest tests.test_ln1_launch_two_calls tests.test_queue_rank tests.test_cl62_start_now_stop tests.test_lw1_one_board_write -v",
  "checkpoint": {
   "at": "2026-12-05T06:37:29Z",
   "branch": "ln1",
@@ -16,7 +35,8 @@
   "bytes": 14889
  },
  "from": "orchestrator",
- "heartbeat": "2026-12-05T06:37:29Z",
+ "handoff": "- the next folds, one step each (the orchestrator's 06:00 comment): done + ingest + fetch; hold + artifact post; red recheck + drop; and the part's turn-1 chain (resume, takeover, two reads, resume again, form, artifact post: 7 calls today, 3 would do)\n- `kit.py launch <post> --differs \"...\"` replaces `step differs` before a launch; `launch --session-id` by hand still works (and still prints its one write), the hook passes `--recorded`\n- the cards reminder no longer fires on create_session: the Trains card follows at the next Done",
+ "heartbeat": "2026-12-05T06:46:18Z",
  "intent": {
   "at": "2026-12-05T06:01:29Z",
   "cases": [
@@ -87,6 +107,10 @@
   "was": "LN1 waits: BG1 runs (shares command kit.py launch, module orchestrator: kit.py::launch); R9 runs (shares command kit.py launch, module orchestrator: kit.py::launch); TS1 runs (shares the landing ground (module landing: a step on it runs alone))",
   "why": "the owner, 2026-12-05: asked why launching is so complicated"
  },
+ "not_checked": [
+  "a real create_session on the live board: the hook's own run is tested in-process (its subprocess faked); the first real launch after this lands is the live proof, and the orchestrator's real-project run (hooks touched) is pending",
+  "the part container's git fetch racing the board-mirror push: launch waits for the push (about 4 s here) before printing create_session, so the push is done before the session exists; not measured on a slow network"
+ ],
  "orchestrator": "session_01AE1HGgUh8Sv1kgtfVmCydq",
  "orchestrator_device": "web",
  "orchestrator_name": "session_01AE1HGgUh8Sv1kgtfVmCydq",
@@ -102,20 +126,21 @@
   {
    "from": "task",
    "n": 1,
-   "status": "open",
+   "status": "done",
    "title": "One command launches a part"
   },
   {
    "from": "task",
    "n": 2,
-   "status": "open",
+   "status": "done",
    "title": "Measured on the live board"
   }
  ],
  "task": "The owner, 2026-12-05 (chat): \"Why is it so complicated for you to launch a part?\" Orchestrator 9 needed about 7 calls per launch today, with refusals: the differs gate (refused twice for wording), queue order (--anyway), create_session as a separate tool, a second `launch --session-id`, then an Artifact read and a pinned write.\n1. One command launches a part: it writes the differs line from the post (or asks for it once in the same call), starts the session (or prints ONE create_session call whose result it records by itself on the next resume or hook), and sends the post to the board in the same step.\n2. Measured on the live board: a launch is at most 2 tool calls, with no refusal for a step the queue says start now.\n",
  "title": "Launching a part is one command, two tool calls at most",
  "train": "autonomy",
- "updated_at": "2026-12-05T06:37:29Z",
+ "updated_at": "2026-12-05T06:46:24Z",
+ "verdict": "A web launch is now one command and the session start (2 tool calls, was 5 for this very step), and a step the queue says start now is never refused for its place.",
  "work_branch": "main",
  "working_by": "owner"
 }
