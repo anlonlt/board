@@ -45,12 +45,16 @@
       "was": "startup-guard"
     },
     {
-      "ask": "G2F-CL72 + R16: the guard refuses, for every session but the owner (subagents too), an ArtifactData write that completes a step by hand (status complete/done, the Done lane, or proof) or sets a post's `loop` by hand (R16: kit.py loop --decide is the way), unless its document is a file the kit wrote under .kit/run/artifact/out",
+      "ask": "G2F-CL72 + R16: the guard refuses, for every session but the owner (subagents too), an ArtifactData write that completes a step by hand (status complete/done, the Done lane, or proof) or sets a post's `loop` by hand (R16: kit.py loop --decide is the way), unless its document is a file the kit wrote under .kit/run/artifact/out; BG1: the orchestrator's foreground Bash call that runs land, done, step complete, end_session, run_all_tests or a test suite is refused with the run_in_background form (a part's passes)",
       "read": [
         "kit/hooks/kit_orchestrator_guard.py::hand_completion",
         "test:tests/test_g2f_cl72_hand_completion.py",
         "kit/hooks/kit_orchestrator_guard.py::hand_loop",
-        "test:tests/test_red_em2_ledger_checks_3.py::I1HandLoop"
+        "test:tests/test_red_em2_ledger_checks_3.py::I1HandLoop",
+        "kit/hooks/kit_orchestrator_guard.py::long_call_refusal",
+        "kit/hooks/kit_orchestrator_guard.py::_long_call",
+        "scripts/kit.py::BACKGROUND_FORM",
+        "test:tests/test_bg1_background.py"
       ],
       "by": "g2f-cl72-cl72-on-its-goal-a-hand-written-write-th",
       "was": "rule:no-hand-completion"
@@ -100,16 +104,6 @@
       ],
       "by": "m13-every-hook-reads-the-orchestrator-role-o",
       "was": "hooks:one-role-reread"
-    },
-    {
-      "ask": "BG1: the orchestrator never blocks: a foreground Bash call of the orchestrator that runs kit.py land, done, step complete (no --land-bg), end_session.py, run_all_tests.py or a test suite is refused with the background form (run_in_background); a part's passes; the guides print the form where PLATFORM_RULES long_calls says background",
-      "read": [
-        "kit/hooks/kit_orchestrator_guard.py::long_call_refusal",
-        "kit/hooks/kit_orchestrator_guard.py::_long_call",
-        "scripts/kit.py::BACKGROUND_FORM",
-        "test:tests/test_bg1_background.py"
-      ],
-      "by": "bg1-the-orchestrator-never-blocks-land-done"
     }
   ],
   "pipes": [
@@ -148,12 +142,6 @@
       "to": "test:tests/test_em2_ledger_checks.py",
       "kind": "proved-by",
       "check": "text:tests/test_em2_ledger_checks.py::Puis-je pousser"
-    },
-    {
-      "from": "kit/hooks/kit_orchestrator_guard.py::long_call_refusal",
-      "to": "test:tests/test_bg1_background.py",
-      "kind": "proved-by",
-      "check": "text:tests/test_bg1_background.py::long_call_refusal"
     }
   ],
   "traps": [],
