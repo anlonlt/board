@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T06:02:40Z",
+ "created_at": "2026-12-05T06:03:01Z",
  "rows": [
   {
    "also": [],
@@ -122,9 +122,7 @@
     "RED-BD1-NEWER-BY-UPDATED",
     "RED-IA1-INTEGRATED-4",
     "RED-CL54-PROMPT-FROM-POS-4",
-    "RED-LG3-DONE-ITERATIONS-4",
-    "RED-RA1-RESUME-ACCURACY",
-    "RED-LS4-PART-STAGES-2"
+    "RED-LG3-DONE-ITERATIONS-4"
    ],
    "parent": "",
    "part": "P-green-main",
@@ -545,7 +543,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D0",
-   "post": "demo-done",
+   "post": "demo-done-4",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -553,12 +551,10 @@
   },
   {
    "also": [],
-   "children": [
-    "R2"
-   ],
+   "children": [],
    "parent": "P-release",
    "part": "R1",
-   "post": "demo-info-1",
+   "post": "demo-done-3",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -602,7 +598,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D2",
-   "post": "demo-info-2",
+   "post": "demo-todo-3",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -624,7 +620,7 @@
    "children": [],
    "parent": "R1",
    "part": "R2",
-   "post": "demo-todo-2",
+   "post": "demo-q-2",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -659,7 +655,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D1",
-   "post": "demo-todo",
+   "post": "demo-question",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -1761,10 +1757,10 @@
    "children": [],
    "parent": "P-runners",
    "part": "R9",
-   "post": "r9-a-test-run-too-long-for-this-computer-ru",
+   "post": "r9-a-new-step-is-compared-with-every-open-a",
    "prompt": "",
-   "session": "",
-   "state": "idle",
+   "session": "session_01AE1HGhUUGFxWxDSfXyD6S6",
+   "state": "running",
    "store": []
   },
   {
@@ -2814,8 +2810,7 @@
    "parent": "P-board-truth",
    "part": "BT2",
    "post": "bt2-bt1-s-gaps-held-steps-follow-the-facts-o",
-   "prompt": "docs/prompts/bt2-bt1-s-gaps-held-steps-follow-the-facts-o.md",
-   "runner": "claude-web",
+   "prompt": "",
    "session": "session_01AE1HGkNvEkdgYjnFzeqMx6",
    "state": "running",
    "store": []
@@ -2848,17 +2843,6 @@
    "parent": "P-green-main",
    "part": "RED-IA1-INTEGRATED-4",
    "post": "red-ia1-inte-red-on-main-tests-test-ia1-integrated-py-4",
-   "prompt": "",
-   "session": "",
-   "state": "held",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-green-main",
-   "part": "RED-LS4-PART-STAGES-2",
-   "post": "red-ls4-part-red-on-main-tests-test-ls4-part-stages-p-2",
    "prompt": "",
    "session": "",
    "state": "held",
@@ -2918,19 +2902,8 @@
    "session": "session_01AE1HGjvJ6axHpxoRwxxFdF",
    "state": "running",
    "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-green-main",
-   "part": "RED-RA1-RESUME-ACCURACY",
-   "post": "red-ra1-resu-red-on-main-tests-test-ra1-resume-accura",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
-   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-05T06:02:40Z"
+ "updated_at": "2026-12-05T06:03:01Z"
 }
