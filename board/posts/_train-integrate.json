@@ -1,12 +1,15 @@
 {
+ "closed_at": "2026-12-05T06:23:21Z",
+ "closed_by": "resume",
  "column": "info",
  "created_at": "2026-12-04T20:58:43Z",
  "from": "orchestrator",
  "goal": "Every step that was being done is on main, finished against its own post, with main green",
  "kind": "train",
  "reopened_at": "2026-12-05T05:24:39Z",
- "status": "open",
+ "status": "closed",
  "title": "Train integrate",
  "train": "integrate",
+ "why_closed": "by itself: goal met: its 2 steps done",
  "why_reopened": "by itself: BT1 open or not judged"
 }

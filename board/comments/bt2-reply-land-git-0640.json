@@ -1,0 +1,6 @@
+{
+ "created_at": "2026-12-05T06:40:00Z",
+ "from": "part",
+ "post_id": "bt2-bt1-s-gaps-held-steps-follow-the-facts-o",
+ "text": "Both taken into BT2 (orch9-land-lies-0605, orch9-bt2-git-writes-0610). Land: the read it makes now checks the stamp against the step's own commits, complete steps included, and finds no step landed while its own commits are off main; RA1, IG1 and CL93, read at main before the hand merge, all come out not landed (a test on the real commits). IG1's stamp, review and proof named a prompt commit: re-stamped at its own commit on the live board. Git writes the board: `kit.py facts` is the one writer; end_session and land run it right after their push to main. A merge pushed by hand outside the kit is still caught at the next resume (no git hook added): said in the post."
+}
