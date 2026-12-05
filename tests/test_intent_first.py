@@ -241,6 +241,8 @@ class Gaming(unittest.TestCase):
             fh.write("# I1 stress I1: on the trunk before the step\n")
         with open(os.path.join(self.d, "app.py"), "w") as fh:
             fh.write("x = 1\n")
+        os.makedirs(os.path.join(self.d, "kit", "hooks"))       # IG1: a trunk with the intent gate: a late intent is refused
+        open(os.path.join(self.d, "kit", "hooks", "kit_intent_gate.py"), "w").close()
         git(self.d, "add", "-A")
         git(self.d, "commit", "-qm", "trunk")
         git(self.d, "checkout", "-qb", "step")
