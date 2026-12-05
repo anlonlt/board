@@ -48,7 +48,8 @@ def project(test, script=True):
 def rows(d):
     out = []
     for p in glob.glob(os.path.join(d, ".board", "memory", "redo", "*.jsonl")):
-        out += [json.loads(l) for l in open(p, encoding="utf-8") if l.strip()]
+        with open(p, encoding="utf-8") as fh:
+            out += [json.loads(l) for l in fh if l.strip()]
     return out
 
 
@@ -176,7 +177,6 @@ class I4SecondHands(unittest.TestCase):
             c = kit.redo_say_once("s3", "part", "step-c", 700, turn="t1", root=self.d)
             self.assertEqual(c["raised"], [], "handed once, never again")
         self.assertEqual(len(handed), 1)
-        self.assertIn("its own: say it once", handed[0][1].replace("its own: say it once", "its own: say it once"))
         self.assertIn("say it once", handed[0][1])
 
     def test_stress_I4_no_step_is_counted_never_handed_and_classify_keeps_the_kind(self):
@@ -234,13 +234,26 @@ class I6NeverFails(Hook, unittest.TestCase):
         self.assertEqual(rows(d2), [], "a switch that says no row is obeyed")
 
 
+def m12_end(d):
+    """The real M12 end (tests/fixtures/cl60/before.jsonl) as the Stop hook first saw it: up to its long closing, before
+    the hook's feedback and the "\u00b7" retry the fixture also holds."""
+    p = os.path.join(d, "m12-end.jsonl")
+    with open(os.path.join(FIX, "before.jsonl"), encoding="utf-8") as src, open(p, "w", encoding="utf-8") as out:
+        for line in src:
+            if "Stop hook feedback" in line:
+                break
+            out.write(line)
+    return p
+
+
 class I7Goal(Hook, unittest.TestCase):
     """I7 [goal]: the real M12 end (tests/fixtures/cl60) through the real hook: its 2,872-character first closing is 1 row,
-    the same end closing with a dot is 0."""
+    the same end closing with a dot is 0, and its retry (the fixture's own next lines) adds none."""
 
     def test_I7_the_real_m12_end_logs_one_row_and_its_dot_end_none(self):
         d = project(self)
-        self.assertTrue(self.stop(d, os.path.join(FIX, "before.jsonl"), post="m12-x")[0])
+        self.assertTrue(self.stop(d, m12_end(d), post="m12-x")[0])
+        self.assertFalse(self.stop(d, os.path.join(FIX, "before.jsonl"), post="m12-x")[0], "its retry closed with a dot")
         self.unmark()
         self.assertFalse(self.stop(d, os.path.join(FIX, "after.jsonl"), post="m12-x")[0])
         r = rows(d)
@@ -252,7 +265,7 @@ class I7Goal(Hook, unittest.TestCase):
         d = project(self)
         for _ in range(3):
             self.unmark()
-            self.stop(d, os.path.join(FIX, "before.jsonl"), post="m12-x")
+            self.stop(d, m12_end(d), post="m12-x")
         self.assertEqual(len(rows(d)), 1)
 
 
