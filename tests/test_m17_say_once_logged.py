@@ -232,6 +232,11 @@ class I6NeverFails(Hook, unittest.TestCase):
         self.assertTrue(self.stop(d2, claude_tp(d2, "[SYSTEM NOTIFICATION] x", "task-notification", LONG),
                                   extra_env={"KIT_NO_REDO": "1"})[0])
         self.assertEqual(rows(d2), [], "a switch that says no row is obeyed")
+        d3 = project(self)                                 # the board down (a dead port): the row is still written
+        self.unmark()
+        blocked, p = self.stop(d3, claude_tp(d3, "[SYSTEM NOTIFICATION] x", "task-notification", LONG))
+        self.assertTrue(blocked)
+        self.assertEqual([x["chars"] for x in rows(d3)], [2293], "the board down never loses the row")
 
 
 def m12_end(d):
