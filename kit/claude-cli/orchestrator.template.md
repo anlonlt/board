@@ -4,7 +4,7 @@
 0. Ensure the local board server is running: `curl -sf {{BOARD_URL}}/_api/health`; if not, start `python3 -I .kit/board_server.py` with `Bash` `run_in_background: true`, then check again.
 
 <!-- start: first, takeover -->
-1. `python3 -I .kit/board_cli.py get posts _orchestrator --out-dir /tmp/orch-{{SLUG}}`, then `python3 -I .kit/board_cli.py update posts _orchestrator --if-version <V> --data '{"session_id":"{{SLUG}}-orchestrator"}'`.
+1. `python3 -I .kit/kit.py address` (CL66): it writes your own address (`addr_cli_<this computer>`) on `_orchestrator` and replaces only this computer's CLI entry, never the web's or agy's: two orchestrators run at once, and the clerk sends the owner's words on a post to the one that owns it, else to each address listed. Never write `session_id` there by hand.
 
 <!-- start: first, takeover -->
 2. **The clerk** (if `claude agents --json` shows no running `{{SLUG}}-clerk`): `KIT_ROLE=clerk claude --bg -n {{SLUG}}-clerk --model {{CLI_CLERK_MODEL}} --autocompact {{CLERK_AUTOCOMPACT}} --permission-mode {{CLAUDE_MODE}} "Your prompt is .kit/claude-cli/clerk.md: read it and follow it."`. It answers "board clerk ready, watching".

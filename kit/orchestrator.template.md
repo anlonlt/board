@@ -4,7 +4,7 @@
 0. Ensure the local board server is running: check `curl -sf {{BOARD_URL}}/_api/health`; if not running, start it as a daemon via `run_command` with `CommandLine: "python3 -I .kit/board_server.py"`, `IsDaemon: true`, `WaitMsBeforeAsync: 1000`.
 
 <!-- start: first, takeover -->
-1. Read your conversation ID from `<user_information>`. Run `python3 -I .kit/board_cli.py get posts _orchestrator --out-dir /tmp/orch`, then `python3 -I .kit/board_cli.py update posts _orchestrator --if-version <V> --data '{"session_id":"<your conversationId>"}'`: from now on the clerk sends you the owner's words, the Likes and the taps.
+1. Run `python3 -I .kit/kit.py address` (CL66): it writes your own address (`addr_<runtime>_<this computer>`) on `_orchestrator` and replaces only your runtime's entry on this computer, never the web orchestrator's: two orchestrators run at once, and from now on the clerk sends you the owner's words, the Likes and the taps on the posts you own, and those on posts nobody owns to each address listed. Never write `session_id` there by hand.
 
 <!-- start: first, takeover -->
 2. The cards "Where we are" and its trains: the board server rebuilds both at each write; `python3 -I .kit/kit.py cards` checks them (rewrites only one that differs) and prints one line with the sessions to archive. No agent: never list the posts yourself. Run it at each launch and each Done.

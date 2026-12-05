@@ -231,6 +231,107 @@ def other_owner(post_id, post, orch=None, me=""):
     return ""
 
 
+# CL66 (the owner, 2026-11-27: "Why are you taking over antigravity orchestrator messages?"): two orchestrators can run
+# at once (agy on a computer, one on the web). `_orchestrator.session_id` was one field each new orchestrator overwrote,
+# so the clerk sent the agy one's words to the web one. Each orchestrator now keeps its own address, one top-level field
+# per runtime and device (`addr_web`, `addr_agy_<device>`, `addr_cli_<device>`): an ArtifactData `update` merges
+# top-level fields, so writing one's own never drops the other's, whatever version the writer read.
+ADDR_PREFIX = "addr_"
+
+
+def address_key(platform, device=""):
+    """The `_orchestrator` field holding one orchestrator's address: one per runtime, and per device off the web (two
+    computers' CLI orchestrators are two addresses; a cloud session is reached by its id from anywhere: one `web`)."""
+    pl = re.sub(r"[^a-z0-9]+", "-", str(platform or "generic").lower()).strip("-") or "generic"
+    dev = re.sub(r"[^A-Za-z0-9]+", "-", str(device or "")).strip("-").lower()
+    return ADDR_PREFIX + (pl if not dev or dev == pl else "%s_%s" % (pl, dev))
+
+
+def legacy_key(orch):
+    """The address field a board from before CL66 means by its lone `session_id`, read from the id's own shape
+    (never from config): a cloud session id is the web's, `<slug>-orchestrator` a computer CLI's, anything else
+    (an agy conversation id) is kept as `addr_legacy`, so no successor of another runtime replaces it."""
+    o = orch if isinstance(orch, dict) else {}
+    sid = str(o.get("session_id") or "")
+    if not sid:
+        return ""
+    if sid.startswith(("session_", "cse_")):
+        return address_key("web")
+    if sid.endswith("-orchestrator") and o.get("device"):
+        return address_key("cli", o.get("device"))
+    return ADDR_PREFIX + "legacy"
+
+
+def orchestrator_addresses(orch, live=True):
+    """[{key, session_id, platform, device, name, at, released_at}] from `_orchestrator`, oldest first; `live`: without
+    the released ones. A lone `session_id` no entry holds (a board from before CL66, or an orchestrator that has not
+    run `kit.py address` yet) is listed as its legacy entry, so it is never dropped on a takeover."""
+    o = orch if isinstance(orch, dict) else {}
+    out = []
+    for k, v in sorted(o.items()):
+        if str(k).startswith(ADDR_PREFIX) and isinstance(v, dict) and str(v.get("session_id") or "").strip():
+            out.append(dict(v, key=str(k), session_id=str(v["session_id"]).strip()))
+    sid = str(o.get("session_id") or "").strip()
+    if sid and not any(a["session_id"] == sid for a in out) and legacy_key(o) not in {a["key"] for a in out}:
+        out.append({"key": legacy_key(o), "session_id": sid, "device": str(o.get("device") or ""), "legacy": True})
+    if live:
+        out = [a for a in out if not a.get("released_at")]
+    return sorted(out, key=lambda a: str(a.get("at") or ""))
+
+
+def address_fields(orch, me, platform, device="", name="", now="", release=False):
+    """The fields `kit.py address` writes on `_orchestrator` for orchestrator `me`: its own `addr_*` field only (set, or
+    released), the lone legacy `session_id` kept as its own entry when it is another runtime's, and `session_id` (what
+    older readers still use) moved to `me` only when it named nobody, this one's own predecessor, or a released address;
+    another live orchestrator's stays. Release: `session_id` passes to another live orchestrator, if any."""
+    o = orch if isinstance(orch, dict) else {}
+    me = str(me or "").strip()
+    if not me:
+        raise ValueError("no session id: an address needs this orchestrator's own id")
+    key = address_key(platform, device)
+    prev = o.get(key) if isinstance(o.get(key), dict) else {}
+    sid = str(o.get("session_id") or "").strip()
+    fields = {}
+    lk = legacy_key(o)
+    held = {str(v.get("session_id") or "") for k, v in o.items() if str(k).startswith(ADDR_PREFIX) and isinstance(v, dict)}
+    if sid and sid not in held and lk and lk != key and not isinstance(o.get(lk), dict):
+        fields[lk] = {"session_id": sid, "device": str(o.get("device") or ""), "at": str(o.get("updated_at") or now),
+                      "legacy": True}
+    if release:
+        fields[key] = dict(prev or {"session_id": me}, released_at=now)
+        if sid == me:
+            others = [a for a in orchestrator_addresses(o) if a["key"] != key and a["session_id"] != me]
+            fields["session_id"] = others[-1]["session_id"] if others else ""
+        return fields
+    fields[key] = {"session_id": me, "platform": str(platform or ""), "device": str(device or ""),
+                   "name": str(name or me), "at": now}
+    released = {str(v.get("session_id") or "") for k, v in o.items()
+                if str(k).startswith(ADDR_PREFIX) and isinstance(v, dict) and v.get("released_at")}
+    if not sid or sid == me or sid == str(prev.get("session_id") or "") or sid in released or (sid not in held and lk == key):
+        fields["session_id"] = me
+    return fields
+
+
+def orchestrator_targets(post_id, post, orch):
+    """CL66: the session ids the owner's words meant for "the orchestrator" go to, for a comment on `post_id`: the
+    orchestrator that owns that post (its `orchestrator`, CL49, else the split on `_orchestrator`), else every live
+    orchestrator `_orchestrator` lists (its `addr_*` fields and a lone legacy `session_id`). `_orchestrator` itself is
+    everyone's: its own `orchestrator` field (a claim's mark) never narrows it."""
+    p = post if isinstance(post, dict) else {}
+    o = orch if isinstance(orch, dict) else {}
+    if str(post_id) != "_orchestrator":
+        own = str(p.get("orchestrator") or "").strip()
+        if own:
+            return [own]
+        sp = o.get("split")
+        keys = {str(post_id).lower(), str(p.get("part") or "").strip().lower()} - {""}
+        for who, items in (sp.items() if isinstance(sp, dict) else []):
+            lst = items if isinstance(items, list) else [items]
+            if keys & {str(x).strip().lower() for x in lst}:
+                return [str(who)]
+    return list(dict.fromkeys(a["session_id"] for a in orchestrator_addresses(o)))
+
+
 # CL62 (the owner, 2026-11-27 03:15 and 03:18: "Why was there a handover instead of it just asking you to run the resume
 # command?"): no free-text hand-over. A step-state claim ("M2 and M3 wait on M1") under _orchestrator went stale within
 # minutes and a successor followed it over the queue; resume computes step state from the board, so it is never written.
