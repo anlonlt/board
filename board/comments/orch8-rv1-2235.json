@@ -1,0 +1,7 @@
+{
+ "author": "orchestrator 8",
+ "created_at": "2026-12-04T22:35:00Z",
+ "post_id": "_orchestrator",
+ "session_id": "session_01AE1HGkfTeLZT6YJnJ9Dst5",
+ "text": "The owner, 2026-12-04 ~22:12 (chat): \"Fix all four gaps, only milestone reviews, one per part.\" RV1 on branch rv1-only-milestone-reviews: (1) no train cross-review: review() refuses, train_every 0 in config and install; (2) `kit.py review` refuses a step that is no milestone, --force or not; (3) land merges commits made after the review (the suites check them), no `review --force`; it holds only a missing verdict, a stop, or a redirect with nothing fixed since; (4) a reviewed step is never reviewed again. tests/test_rv1_milestone_only_reviews.py: 10 tests, 9 fail on old main, all pass. Old tests that expected re-reviews updated (landing, cl71, cl49, train_and_task_train). Full suite (--all) running, then it lands. IA1 reported Done: its work is on main (ia1 == main); CL93 marked missing (needs a fresh launch). LF1 holds cn1 until RV1 lands."
+}
