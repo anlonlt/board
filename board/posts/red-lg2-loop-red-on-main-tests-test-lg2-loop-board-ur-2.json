@@ -16,11 +16,13 @@
  "planned_by": "orchestrator",
  "red_main_commit": "ef6c8abbfabc9fe8f30d5ce5a722a300e49d5963",
  "red_on_main": "tests/test_lg2_loop_board_url.py",
+ "removed": true,
  "repo": "anlonlt/board",
- "status": "held: Not red on main: green at 05:0x on a clean origin/main worktree, alone in this checkout, and through run_all_tests (2 pa",
+ "result": "Closed by itself: tests/test_lg2_loop_board_url.py passed on main at 71c46cdd3 (RM1).",
+ "status": "dropped",
  "task": "Goal: `tests/test_lg2_loop_board_url.py` fails on main at ef6c8abbf, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_lg2_loop_board_url.py",
  "train": "green-main",
- "updated_at": "2026-12-05T04:43:57Z",
+ "updated_at": "2026-12-05T04:59:20Z",
  "work_branch": "cl93"
 }
