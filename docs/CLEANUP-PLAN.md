@@ -78,10 +78,14 @@ Kind: move | change
 | P3.4 | The rest of `kit.py` → modules; `kit.py` ≤ 200 lines | Claude Code | Antigravity | yes | todo |
 | P3.5 | 4 base templates | Antigravity | Claude Code | parallel-safe after P1.2 | todo |
 | P3.6 | `.kit/` self-copy check | Claude Code | Antigravity | no | todo |
-| P4.1 | `principles.md` + `decisions.md`; ledger retired | Claude Code | owner + Antigravity | yes | todo |
+| P4.1 | `distil.py` (EM3 core, automatic) + `principles.md` / `decisions.md`; the rest of the ledger retired | Claude Code | owner + Antigravity | yes | todo |
 | P4.2 | Scripts and meta-test pruning | Antigravity | Claude Code | yes | todo |
 | P4.3 | `install.py` migration + Harmonize dry run | Antigravity | Claude Code | yes | todo |
 | P4.4 | Final measurement and docs | Claude Code | owner | no | todo |
+| P5.1 | Step 0 architecture survey | Antigravity | Claude Code | no | todo |
+| P5.2 | Pillars: `pillars.md`, contributions recorded at `land` | Claude Code | Antigravity | yes | todo |
+| P5.3 | Automatic pillar distillation (same engine as P4.1) | Claude Code | Antigravity | yes | todo |
+| P5.4 | Orchestrator priority by pillar; sprawl and fix-takeover signals | Claude Code | Antigravity | yes | todo |
 
 Why the split: Antigravity runs on the owner's computer, with the local board server, a real browser, the `agy`
 runtime and the Harmonize checkout. It takes the PRs whose proof needs those, and verifies every PR on `cli`/`agy`.
@@ -101,6 +105,7 @@ The owner may swap any author.
 | D5 | **New modules live in a package, `kitcore`.** | `kit/kitcore/*.py` is installed to `.kit/kitcore/`. `scripts/kit.py` and the hooks put their own parent (`.kit/` or `kit/`) on `sys.path` explicitly, because `python3 -I` adds neither the script's directory nor `PYTHONPATH`. The name `kitcore` avoids a clash with the folder `kit/` and with the existing flat `kit/landing.py` and siblings. |
 | D6 | **Shared run state is per session and redirectable.** | `common.run_dir()` = `$KIT_RUN_DIR` or `.kit/run`; per-session state goes under `run_dir()/s/<session_id>/`. `run_all_tests.py` sets `KIT_RUN_DIR` to a temp directory for every suite, so tests never touch the live `.kit/run/` (the `RA1`/`CL93` mislabelling). |
 | D7 | **`.kit/` in this repo stays a real copy**, not a symlink (Windows, `agy` and web clones must work the same), and is checked by a test. | P3.6: one test compares every file `install.py` would put in `.kit/` with what is there. `install.py . --update` refreshes it, in the same commit as the source change. |
+| D8 | **Memory distillation is automatic from end to end** (EM3 never got to run on its own: clustering only started at Stop on 2026-12-05 02:47, and nothing called the proposing step). The same engine makes principles and pillars. | `kitcore/distil.py` keeps EM3's clustering core. `kit.py land` runs it after every landing and applies the result with no one having to call it. The owner vetoes with one tap on the board instead of approving each change (§ 4, P4.1 and Phase 5). |
 
 ---
 
@@ -166,6 +171,7 @@ kit/
     carte.py               # generated module index
     sessions.py            # whoami, liveness, claims, launcher choice
     memory.py              # principles.md / decisions.md reader (replaces ledger.py glue)
+    distil.py              # EM3 clustering core, automatic at land: principles and pillars (D8)
     doctor.py, welcome.py  # the two orphans of today's kit.py
     cli.py                 # argparse + dispatch
   hook.py                  # TABLE with 5 hooks
@@ -179,7 +185,7 @@ scripts/
   kit.py                   # ≤ 200 lines: sys.path + `from kitcore.cli import main`
   run_all_tests.py device.py usage.py step0_scan.py
 .board/memory/
-  principles.md  decisions.md
+  principles.md  decisions.md  pillars.md  architecture.md
 tests/
   test_boundaries.py ...
 ```
@@ -497,7 +503,8 @@ list gets each deleted file, so consumers lose them on `--update`.
 - **Delete:** `kit_wip.py`, `kit_stop.py`, `kit_web_save.py`, `kit_queue_stop.py`, `kit_usage.py`, `kit_pre_compact.py`.
   Move `session_role` and `inspect_claude_transcript` to `kitcore/sessions.py` first; they are imported elsewhere.
   Delete `kit.wip` config handling and `landing.save()`'s `refs/wip` path (`kit.py save` stays as a manual command
-  that calls `checkpoint`). Ledger `sweep`/`cluster` calls at Stop are dropped (the ledger is retired in P4.1).
+  that calls `checkpoint`). Ledger `sweep`/`cluster` calls move out of Stop: from P4.1, distillation runs at `land`
+  (D8). Until P4.1 lands, `save_on_stop` keeps calling `ledger.cluster` exactly as `kit_stop` does today.
   Tests: `test_cl55_wip_public` deleted; `test_sw3_memory_sweep`, `test_rf1_redo_log` (Stop parts), `test_nl1_no_loops`
   (Stop parts) and `test_cl62_start_now_stop` rewritten into `tests/test_save_on_stop.py`; `test_cl37_usage` kept
   (hook entry point renamed).
@@ -632,21 +639,41 @@ list gets each deleted file, so consumers lose them on `--update`.
 
 ### Phase 4: memory, scripts, consumers
 
-#### P4.1 `principles.md` + `decisions.md`; the ledger retired (the owner approves the text)
-- Claude Code drafts both files from `.board/memory/ledger.md` (290 lines), `archive/ledger.md`, `kit/lessons.md` and
-  `.board/memory/state/*`.
-  - `principles.md`: 10–15 lines.
-  - `decisions.md`: one line per owner module, each with its boundary-lint id (B1–B5…).
-  - Together they stay under 1.5 KB.
-  The owner edits and approves them in the PR.
-- `resume.brief` and `stage_gate` show both files, always.
-- **Delete:**
-  - `kit/ledger.py`; the `kit.py` commands `ledger`, `lesson`, `lessons`, `redo`, `acted`, `found_work`; `kit_memory_jit`.
-  - Ledger tests: `test_em1`, `em2`, `em3`, `em5`, `em6`, `red_em2_*`, `cu1` (ledger parts), `m10`,
-    `memory_checks`, `memory_replace`, `fields`, `sw3`, `cl89_redo`, `rf1_redo_log`, `ls2`, `g2f_cl89_redo_board`,
-    `streamline_doctor_memory` (ledger parts).
-- Move `.board/memory/redo/`, `routing.jsonl` and `ledger.md` to `.board/memory/archive/` (they are kept for reading,
-  never written).
+#### P4.1 `distil.py`, automatic distillation; `principles.md` + `decisions.md`; the rest of the ledger retired
+- **Keep EM3's core** and move it to `kitcore/distil.py` (target ≤ 500 lines):
+  - Clustering: `cluster` (`kit/ledger.py:2730`), `distil_candidates` (`:557`), the theme index, and `_theme_open`/`_theme_state3`.
+  - Proposing: `propose_principle` (`:782`).
+  - Everything else in `ledger.py` goes: fields, moves, fix kinds, sweep, routing, `check_ledger`, the EM1 checks.
+- **Inputs, outside git:** `distil.py` reads observations from `observe.jsonl` (P2.4), refusals, and the owner's
+  corrections. The file `run_dir()/memory/observations.jsonl` is append-only and never committed.
+- **Automatic run (D8):**
+  1. `kit.py land`, after a successful landing, runs `distil.run()`.
+  2. Clustering is deterministic, with no model call. When a cluster reaches its threshold (3 members, as today), the
+     naming step runs. `land` launches the light sub-agent `kit-distil` (exempt from the CN1 burst rule, like
+     `kit-cards`), or on `agy` an `invoke_subagent`. The sub-agent writes one principle line, which replaces its members.
+  3. The result is applied at once to `principles.md`, as one commit on the landing.
+  4. The board's "Where we are" card shows the new line with a veto tap. A veto reverts that line and marks the
+     cluster `vetoed`, so it is never proposed again.
+- **No model available** (`default` platform): the cluster waits, and the next landing on a platform that has one runs
+  it. The brief says how many clusters are waiting, in one line.
+- **Seeding the files:**
+  - First run: Claude Code seeds `principles.md` from `.board/memory/ledger.md`, `archive/ledger.md`,
+    `kit/lessons.md` and `.board/memory/state/*`, using the same engine on the whole history, then hand-checks it.
+  - `decisions.md`: one line per owner module, each with its boundary-lint id (B1–B8). It is written by hand, not
+    distilled.
+  - The owner reads both in the PR once, as the seed. After that, D8 applies.
+- `resume.brief` and `stage_gate` show `principles.md` + `decisions.md`, always (≤ 1.5 KB; past that, the lowest-ranked
+  principle line is moved to `principles-archive.md` automatically).
+- **Delete:** the rest of `kit/ledger.py`; the `kit.py` commands `ledger` (except `ledger show` → `kit.py memory`),
+  `lesson`, `lessons`, `redo`, `acted`, `found_work`; `kit_memory_jit`. Ledger tests: `test_em1`, `em2`, `em5`, `em6`,
+  `red_em2_*`, `cu1` (ledger parts), `m10`, `memory_checks`, `memory_replace`, `fields`, `sw3`, `cl89_redo`,
+  `rf1_redo_log`, `ls2`, `g2f_cl89_redo_board`, `streamline_doctor_memory` (ledger parts). **`test_em3_distillation`
+  is kept, rewritten against `distil.py`**, plus `tests/test_distil_auto.py`:
+  - a landing with a ripe cluster produces a principle line and a commit;
+  - a veto reverts it and the cluster is never proposed again;
+  - no model available leaves it waiting;
+  - nothing is written to git outside the landing commit.
+- Move `.board/memory/redo/`, `routing.jsonl` and `ledger.md` to `.board/memory/archive/` (read-only).
 - Update the memory skill.
 
 #### P4.2 Scripts and meta-test pruning
@@ -671,6 +698,76 @@ list gets each deleted file, so consumers lose them on `--update`.
 - Run `cleanup_metrics.py`, compare with the baseline, and append to `metrics.jsonl`.
 - Rewrite `docs/KIT-SCRIPTS.md`, `docs/WHAT-NOT-TO-BREAK.md` (new module names) and `AGENTS.md` (the `kitcore` layout,
   the lints).
+
+### Phase 5: pillars (the board helps with the project's architecture)
+
+A **pillar** is a lasting part of what the project is: what it must be good at. It never closes. A **train** is one
+goal under a pillar, and it closes. A **part** is one step of a train. A train with no pillar, or one that never
+closes, is a signal, not a normal state. Pillars give the orchestrator its priority order, limit feature sprawl, define
+the project's identity, and stop fixes from turning into a pillar of their own (this week, fixes to the kit's own
+guards took over the project).
+
+#### P5.1 Step 0 architecture survey (parallel-safe: `scripts/step0_scan.py`, `step0/`)
+- **A mechanical survey** for coding projects, added to `step0_scan.py`, with no model call. It reports:
+  - **size outliers:** files over 2,000 lines, or over 5× the project's median;
+  - **hotspots:** the files touched by the largest share of commits in the last 30 days (`git log --name-only`);
+  - **duplicate concepts:** the same regex or literal found in more than 3 files, such as status words, trunk names and
+    env sniffing (the same scans as the boundary lints);
+  - **churn without growth:** files edited often with little net change;
+  - **twin copies:** byte-identical files (`scripts/kit.py` vs `.kit/kit.py`).
+- **Output:** `.board/memory/architecture.md` (≤ 40 lines), plus a seed set of module owners for `decisions.md` and
+  `carte`.
+- **Tests:** `tests/test_step0_architecture.py` on a fixture repo with a planted monolith, hotspot and twin.
+- **Accept:** run on `board` at its pre-cleanup commit `05e7ddea`, it names `scripts/kit.py` as the top problem.
+
+#### P5.2 Pillars and contributions
+- **`.board/memory/pillars.md`**: 3–8 pillars. Each has an id, a name, one line of what it means, the modules it owns
+  (from `carte`), its rank, and its last contributions.
+- **Every train** gets a `pillar` field (`kit.py trains new <id> --goal … --pillar <P>`). A train opened with no pillar
+  gets the one P5.3 assigns, shown in the brief.
+- **Contributions:** at `land`, the part's post gets
+  `contribution: {pillar, kind: strengthens|repairs|extends, what: "<one line>"}`, which `kit.py done` asks for in the
+  report.
+  - **A fix is `repairs` on the pillar it repairs, never a pillar of its own.**
+  - "Bugs", "fixes" and "kit guards" are not allowed as pillar names (a fixed list in `distil.py`).
+- **Pillar strength is what was added, not how many parts there were.** `state.pillar_view()` lists each pillar's
+  contributions over the last 30 days by kind. The card shows the `what` lines, not counts.
+
+#### P5.3 Automatic pillar distillation (the D8 engine)
+- **When:** `distil.run()` (P4.1) gets a second job, run at every landing.
+- **What it clusters:** the contributions' `what` lines, train goals, and the modules each part touched.
+- **When it proposes:**
+  - a new pillar, when a cluster of at least 3 contributions over at least 2 trains fits no existing pillar;
+  - a merge, when two pillars share most modules;
+  - retiring a pillar, when it has had no contribution in 60 days.
+- **How it applies:** at once, to `pillars.md`, as one commit on the landing, with a veto tap on the card (as for
+  principles).
+- **Ranking:**
+  - It adapts: the owner's explicit order first (a drag on the card, recorded as `owner_rank`), then how recently the
+    owner talked about the pillar (comments, Likes, questions).
+  - Part counts never raise a pillar's rank.
+- **First run:** seeds the pillars from `architecture.md` (P5.1), the README and the last 90 days of trains.
+- **Tests:** `tests/test_pillars_distil.py`:
+  - a new pillar is proposed after 3 contributions across 2 trains;
+  - a "bugs" cluster is folded into the pillars it repairs;
+  - a veto is never re-proposed;
+  - rank ignores counts.
+
+#### P5.4 Priority by pillar; sprawl and fix-takeover signals
+- **The queue ranks parts by pillar** (`state.queue_rank`, P1.3). For each part it uses:
+  - the rank of the pillar it strengthens;
+  - how weak that pillar is (few `strengthens` lately);
+  - the owner's explicit priority, which always wins.
+- **Three signals**, each one line in the orchestrator's brief, never a refusal:
+  1. **Sprawl:** a new train or part whose pillar is unknown, or a pillar outside the top 5 starting its third train
+     this month.
+  2. **Fix takeover:** `repairs` > 40% of all contributions over 7 days, or one pillar's repairs larger than its
+     strengthens for 2 weeks. The line names the module most repaired, and the step 0 survey checks it again
+     (the monolith case).
+  3. **Identity drift:** most contributions in 30 days go to a pillar the owner ranks below 3.
+- **Tests:** `tests/test_pillar_queue.py`:
+  - ranking follows the pillar order and owner overrides;
+  - each signal fires on a fixture of this week's real posts, where meta trains dominate.
 
 ---
 
