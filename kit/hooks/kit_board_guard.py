@@ -101,8 +101,9 @@ def record_launch(root, pid, sid):
     if not os.path.isfile(tool):
         return False, "no .kit/kit.py"
     try:
-        r = subprocess.run([sys.executable, "-I", tool, "launch", pid, "--session-id", sid, "--recorded"], cwd=root,
-                           capture_output=True, text=True, timeout=60)
+        cmd = [sys.executable, "-I", tool, "launch", pid, "--session-id", sid, "--recorded"]
+        # signal: the call's own exit decides; the timeout only stops a launch record that hangs (local writes, ~1 s)
+        r = subprocess.run(cmd, cwd=root, capture_output=True, text=True, timeout=60)
     except (OSError, subprocess.SubprocessError) as e:
         return False, str(e)[:160]
     line = (r.stdout or "").strip().splitlines()

@@ -11758,6 +11758,7 @@ def launch_git_copy(wait=True):
         if not wait:
             subprocess.Popen(cmd, cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
             return "sent in the background"
+        # measured: 2026-12-05, `web_takeover.py save` took 3.6 s here; the exit decides, the timeout only stops a hung push
         r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=120)
     except (OSError, subprocess.SubprocessError) as e:
         return "not sent (%s)" % str(e)[:160]
