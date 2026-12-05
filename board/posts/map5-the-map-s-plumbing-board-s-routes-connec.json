@@ -160,8 +160,9 @@
  },
  "kept_whole": "three small fixes to the map's own readers, one test file each, found by one review",
  "kind": "bug",
- "landed": "c162f9394cebbea8284a4dcdd2bfad1be4f60c68",
- "landed_at": "2026-12-02T02:01:49Z",
+ "landed": "1892bc6c301c874af52bad28c0f36ab79a85e3e2",
+ "landed_at": "2026-12-05T06:13:42Z",
+ "landed_by": "kit: re-stamped at its own newest commit on the trunk (the stamp c162f9394 held none of its work)",
  "launched_at": "2026-12-02T02:00:29Z",
  "launched_out_of_order": {
   "at": "2026-12-02T02:00:29Z",
@@ -243,7 +244,7 @@
  "task": "MAP2V (agy, 2026-12-02) and MAP2 left these in the map's plumbing.\n\n1. Board's own routes on the map: `kit.py map` finds 0 routes on board though `kit/board/board_server.py` serves dozens of `/_api/` routes; read its path branches so the join checks (dropped fields, writes with no auth, uncalled handlers) cover board itself.\n2. `.board/map-added.json` as connected pipes: each added thing names `from -> to` links with their check, not a flat file list; `done` refuses a thing with no link.\n3. `kit.py map flow <file> --flows` says NO FLOW for a file with subcommands (`scripts/kit.py`): it lists that file's commands instead.\n4. Tests for each, in tests/test_map.py and tests/test_map_flow.py.\n",
  "title": "The map's plumbing: board's routes, connected map-added, flow on a command file",
  "train": "map",
- "updated_at": "2026-12-04T01:50:02Z",
+ "updated_at": "2026-12-05T06:13:42Z",
  "verdict": "Done: board's 68 routes are on the map with their callers and guards, every added thing is a checked pipe that done refuses when unlinked, and --flows on a command file lists its commands.",
  "work_branch": "map2",
  "working_by": ""
