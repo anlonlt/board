@@ -10,3 +10,6 @@ The orchestrator stays available: a hook refuses, for the orchestrator role only
 
 ## What this step answers (the owner's words, or a review's)
 (none named: the task is the orchestrator's; ask under your post if it is unclear)
+
+## What this does differently
+SW1: SW1 made land run in its own process from the task hook; BG1 makes every long orchestrator call (done, land, test runs) background by rule, refused by hook in the foreground, and said in resume.
