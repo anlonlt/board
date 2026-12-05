@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T05:59:01Z",
+ "created_at": "2026-12-05T06:03:00Z",
  "rows": [
   {
    "at": 16,
@@ -366,7 +366,7 @@
    "name": "Board truth",
    "note": "Next: BT1's gaps: held steps follow the facts, only a step's own commits land it, and the real-board run is done",
    "post": "bt2-bt1-s-gaps-held-steps-follow-the-facts-o",
-   "state": "ready",
+   "state": "running",
    "steps": [
     "BT1's gaps: held steps follow the facts, only a step's own commits land it, and the rea..."
    ],
@@ -536,5 +536,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-05T05:59:01Z"
+ "updated_at": "2026-12-05T06:03:00Z"
 }
