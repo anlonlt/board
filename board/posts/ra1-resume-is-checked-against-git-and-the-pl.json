@@ -34,22 +34,28 @@
  },
  "from": "orchestrator",
  "goal_test": {
-  "at": "2026-12-05T04:45:56Z",
+  "at": "2026-12-05T04:46:42Z",
   "cases": {
    "I7": {
     "fixtures": [],
-    "pass": false,
+    "pass": true,
     "ran": 1,
-    "real": [],
-    "tests": [
-     "Gate.test_I7_each_skip_seen_in_real_parts_is_refused_with_the_missing_proof"
+    "real": [
+     ".kit/board_data/board.db",
+     "the live board (127.0.0.1:8765)",
+     "this repo through git (cat-file)",
+     "this repo through git (log)",
+     "this repo through git (merge-base)",
+     "this repo through git (rev-list)"
     ],
-    "tests_pass": true,
-    "why": "its tests read no real data, only nothing at all: a goal test runs on the live board, this repo's own files, Harmonize or the French repo, never only a fixture the step built"
+    "tests": [
+     "LiveBoard.test_I7_goal_the_live_board_after_a_resume_has_no_line_false_against_git"
+    ],
+    "tests_pass": true
    }
   },
-  "commit": "ef6c8abbf",
-  "pass": false
+  "commit": "13f0cdb46",
+  "pass": true
  },
  "handoff": "The orchestrator: run `kit.py resume --role orchestrator` once on the live board: its land section undoes the 12 false stamps (one line each) and stamps the true ones; `kit.py resume --check` should then print \"every open step agrees with git\". The 14 open steps flagged \"its work is on the trunk\" need `kit.py step complete <post>` or a decision to continue. IA1 marked LW1 and GT1 on the trunk with commits that are not theirs (LW1's is not on main): their lines now say so. The real-project run on anlonlt/harmonize is yours (this touches resume). Found on the way: the save hook committed this step's work as `checkpoint(ls4-...)` (commit 70ae5b99f), naming another step: a commit named for the wrong step is not counted as that step's own by the new rule, so the save hook's post choice is worth a step of its own.",
  "heartbeat": "2026-12-05T04:28:53Z",
@@ -153,6 +159,14 @@
  "orchestrator_name": "session_01AE1HGkfTeLZT6YJnJ9Dst5",
  "part": "RA1",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-12-05T04:43:03Z",
+  "branch": "ra1",
+  "commit": "48e73d93b",
+  "key": "301f53fb81aac2c9",
+  "needs_real": true,
+  "sha": "48e73d93b18cb4da390505ecc532e56d58d8f57f"
+ },
  "repo": "anlonlt/board",
  "runner": "claude-web",
  "session_id": "session_01AE1HGivQmQGcjoPigxJhUL",
@@ -192,7 +206,7 @@
  "task": "1. At every resume (and after each step complete/drop), compare each open step with git: its work already in origin/main -> closed by itself (or flagged), never 'stalled'. 2. Each 'red on main' entry is re-run cheaply or dated: a suite green on main closes its red step. 3. A test on the live board copy fails when resume lists a landed step as open. Owner, 2026-12-04: 'Is there any accountability check for commands like resume, to make sure it's showing the proper stuff?'",
  "title": "Resume is checked against git and the platform: what it says is true or it fails",
  "train": "lean-start",
- "updated_at": "2026-12-05T04:45:56Z",
+ "updated_at": "2026-12-05T04:46:43Z",
  "verdict": "Yes: resume's step lines are now checked against git, false landed marks are undone, landed steps are flagged instead of stalled, and a check fails whenever resume shows a landed step as open.",
  "work_branch": "main",
  "working_by": "owner"
