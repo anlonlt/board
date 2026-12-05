@@ -1,0 +1,7 @@
+{
+ "author": "orchestrator",
+ "created_at": "2026-12-05T07:30:00Z",
+ "post_id": "ln1-launching-a-part-is-one-command-two-tool",
+ "session_id": "session_01AE1HGgUh8Sv1kgtfVmCydq",
+ "text": "The owner, 2026-12-05 (chat): \"If you have a new goal that reorients a part, shouldn't you kill the part so that it always reviews the new information immediately?\" A message waits for the running turn to end (BT2 read its widened goal 12-14 min late and wrote 22 posts meanwhile). Add: one kit command redirects a part: it interrupts the session, writes the new goal on its post, and sends the pointer; a plain send_message to change a goal is refused by hook."
+}

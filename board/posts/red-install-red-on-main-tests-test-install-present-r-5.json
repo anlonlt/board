@@ -20,6 +20,7 @@
   "sha": "990160825"
  },
  "column": "info",
+ "completed_at": "2026-12-05T07:26:48Z",
  "created_at": "2026-12-05T06:14:09Z",
  "damage": "tests/test_install_present_runtimes.py is red on main (found by a test run, CL85)",
  "differs": "None of them: those fixed resume and attached boards; this fixes install's hook refresh (a hook new since the install never reaches the present Claude runtime; stale hooks under cli agy), red on main since before 34b84bb5.",
@@ -30,7 +31,7 @@
  },
  "from": "orchestrator",
  "goal_test": {
-  "at": "2026-12-05T07:23:58Z",
+  "at": "2026-12-05T07:25:36Z",
   "cases": {
    "I5": {
     "fixtures": [],
@@ -45,7 +46,7 @@
     "tests_pass": true
    }
   },
-  "commit": "a5176d5f2",
+  "commit": "c573cd179",
   "pass": true
  },
  "handoff": "Nothing waits on this. A new kit hook must be counted in tests/test_install_present_runtimes.py (its settings line count and wired-hooks list); the map's install-config trap says so.",
@@ -107,6 +108,8 @@
  "intent_first_call": "2026-12-05T07:16:43Z",
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
  "kind": "bug",
+ "landed": "05e7ddea587f10e850df34ef176b028d093abd56",
+ "landed_at": "2026-12-05T07:27:02Z",
  "launched_at": "2026-12-05T07:14:13Z",
  "not_checked": [
   "the real-project dry run on Harmonize: the orchestrator's (web part, CL38)",
@@ -118,26 +121,32 @@
  "part": "RED-INSTALL-PRESENT-RUNT-5",
  "planned_by": "orchestrator",
  "proof": {
-  "at": "2026-12-05T07:23:58Z",
-  "branch": "red-install-present-runt",
-  "commit": "a5176d5f2",
+  "at": "2026-12-05T07:25:37Z",
+  "branch": "main",
+  "commit": "a68b41426",
   "key": "77ce2c875e870388",
-  "needs_real": true,
-  "sha": "a5176d5f27cc895c89fbc166356c88eee921c024"
+  "needs_real": false,
+  "sha": "a68b4142698866c48db4e93889b788330845abbc"
+ },
+ "real_project": {
+  "command": "python3 -I <origin/red-install-present-runt>/install.py <copy> --update",
+  "output": "install ran: 91 files updated; the 4 project hooks that shadow kit hooks reported as before. Merged onto main after tests/test_install_present_runtimes.py passed there (orchestrator 9).",
+  "project": "anlonlt/harmonize @0d020ef (throwaway copy /tmp/kit-harm-ins)"
  },
  "red_main_commit": "52e287692a3d327b42a396391fd6e2dc2aa6ad2e",
  "red_on_main": "tests/test_install_present_runtimes.py",
  "repo": "anlonlt/board",
+ "review_commit": "05e7ddea587f10e850df34ef176b028d093abd56",
  "runner": "claude-web",
  "session_id": "session_01AE1HGkQNnWSnih3UNHthjJ",
  "start_commit": "49c17e51907f923e1b851de07828bafe336ab4ed",
  "started_at": "2026-12-05T07:15:19Z",
- "status": "in progress",
+ "status": "complete",
  "task": "Goal: `tests/test_install_present_runtimes.py` fails on main at 52e287692, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_install_present_runtimes.py",
  "train": "green-main",
- "updated_at": "2026-12-05T07:23:58Z",
+ "updated_at": "2026-12-05T07:27:02Z",
  "verdict": "Green again: IG1's new intent-gate hook was counted in only half the test, and install now adds newer hooks to a present Claude runtime from a shallow kit clone too.",
  "work_branch": "bg1",
- "working_by": "owner"
+ "working_by": ""
 }
