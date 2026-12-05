@@ -299,6 +299,22 @@ class Command(Base):
         self.assertEqual(route(posts, {"post_id": "cl99", "like": True, "text": "\U0001f44d Like: he approves this"})
                          ["target_session_ids"], ["agy-conv-1"])
 
+    def test_stress_I8_the_live_doc_s_claim_mark_never_narrows_and_a_stale_agy_write_keeps_web(self):
+        live = live_orchestrator_doc()
+        # agy computes its address from the live doc as it was; the web successor lands first
+        agy = G.address_fields(live, "agy-conv-1", "agy", "owners-laptop", "", "t1")
+        k = self.seed(live)
+        with as_session(WEB4):
+            self.assertTrue(k.address(url=self.url, token=TOKEN)["ok"])
+        landed = merge(self.orch(), agy)
+        ids = sorted(a["session_id"] for a in G.orchestrator_addresses(landed))
+        self.assertIn("agy-conv-1", ids)
+        self.assertIn("session_web4", ids)
+        posts = {"_orchestrator": landed}
+        r = route(posts, {"post_id": "_orchestrator", "like": True, "text": "\U0001f44d Like: he approves this"})
+        self.assertNotEqual(r["target_session_ids"], [live.get("orchestrator")], "a claim's mark on Ask never narrows it")
+        self.assertIn("agy-conv-1", r["target_session_ids"])
+
 
 class Roles(unittest.TestCase):
     def board(self, orch):

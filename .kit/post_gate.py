@@ -255,11 +255,21 @@ def legacy_key(orch):
     sid = str(o.get("session_id") or "")
     if not sid:
         return ""
+    # its own `addr_legacy_*` key, never the runtime's: another orchestrator's write made from a stale read must never
+    # replace a newer real address of that runtime (found by test_stress_I8)
     if sid.startswith(("session_", "cse_")):
-        return address_key("web")
-    if sid.endswith("-orchestrator") and o.get("device"):
-        return address_key("cli", o.get("device"))
+        return ADDR_PREFIX + "legacy_web"
+    if sid.endswith("-orchestrator"):
+        return ADDR_PREFIX + "legacy_cli"
     return ADDR_PREFIX + "legacy"
+
+
+def _runtime_of(key, entry):
+    """The runtime an address belongs to: its `platform`, or a legacy key's suffix."""
+    k = str(key)
+    if k.startswith(ADDR_PREFIX + "legacy"):
+        return k[len(ADDR_PREFIX + "legacy_"):] if k != ADDR_PREFIX + "legacy" else ""
+    return str((entry or {}).get("platform") or "")
 
 
 def orchestrator_addresses(orch, live=True):
@@ -277,6 +287,9 @@ def orchestrator_addresses(orch, live=True):
     if live:
         gone = {a["session_id"] for a in out if a.get("released_at")}
         out = [a for a in out if not a.get("released_at") and a["session_id"] not in gone]
+        # a legacy id (web, cli) is its runtime's predecessor once that runtime wrote a real address
+        real = {_runtime_of(a["key"], a) for a in out if not str(a["key"]).startswith(ADDR_PREFIX + "legacy")}
+        out = [a for a in out if not (str(a["key"]).startswith(ADDR_PREFIX + "legacy_") and _runtime_of(a["key"], a) in real)]
     return sorted(out, key=lambda a: str(a.get("at") or ""))
 
 
@@ -295,7 +308,8 @@ def address_fields(orch, me, platform, device="", name="", now="", release=False
     fields = {}
     lk = legacy_key(o)
     held = {str(v.get("session_id") or "") for k, v in o.items() if str(k).startswith(ADDR_PREFIX) and isinstance(v, dict)}
-    if sid and sid != me and sid not in held and lk and lk != key and not isinstance(o.get(lk), dict):
+    if sid and sid != me and sid not in held and lk and _runtime_of(lk, {}) != str(platform or "") \
+            and not isinstance(o.get(lk), dict):
         fields[lk] = {"session_id": sid, "device": str(o.get("device") or ""), "at": str(o.get("updated_at") or now),
                       "legacy": True}
     if release:
@@ -308,7 +322,8 @@ def address_fields(orch, me, platform, device="", name="", now="", release=False
                    "name": str(name or me), "at": now}
     released = {str(v.get("session_id") or "") for k, v in o.items()
                 if str(k).startswith(ADDR_PREFIX) and isinstance(v, dict) and v.get("released_at")}
-    if not sid or sid == me or sid == str(prev.get("session_id") or "") or sid in released or (sid not in held and lk == key):
+    mine_legacy = sid not in held and _runtime_of(lk, {}) == str(platform or "")
+    if not sid or sid == me or sid == str(prev.get("session_id") or "") or sid in released or mine_legacy:
         fields["session_id"] = me
     return fields
 
