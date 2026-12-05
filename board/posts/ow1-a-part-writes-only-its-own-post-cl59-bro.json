@@ -26,21 +26,9 @@
   "why": "the owner, 2026-12-05"
  },
  "loop": {
-  "at": "2026-12-05T07:24:54Z",
-  "checkpoint": {
-   "branch": "ow1"
-  },
-  "decision": "pending",
-  "evidence": [
-   "07:24:01 S=/tmp/claude-0/s/413536240732/scratchpad; T=/root/.claude/projects/-home-user-b",
-   "07:24:07 S=/tmp/claude-0/s/413536240732/scratchpad; T=/root/.claude/projects/-home-user-b",
-   "07:24:13 S=/tmp/claude-0/s/413536240732/scratchpad; T=/root/.claude/projects/-home-user-b",
-   "07:24:18 S=/tmp/claude-0/s/413536240732/scratchpad; T=/root/.claude/projects/-home-user-b",
-   "07:24:24 S=/tmp/claude-0/s/413536240732/scratchpad; T=/root/.claude/projects/-home-user-b"
-  ],
-  "kind": "same call",
-  "session": "c89397ce-96e4-5f69-b646-17ab6dfff4d6",
-  "why": "the same Bash call, same input, 5 times in a row"
+  "decided_at": "2026-12-05T07:25:21Z",
+  "decision": "continue",
+  "note": "Read the other part's transcript once (list_events, kinds user/assistant), never in a polling loop; then build the hook."
  },
  "orchestrator": "session_01AE1HGgUh8Sv1kgtfVmCydq",
  "orchestrator_device": "web",
@@ -74,11 +62,6 @@
    "n": 3,
    "status": "open",
    "title": "Measured on today's transcript of that part (session_01AE1HGkNvEkdgYjnFzeqMx6)"
-  },
-  {
-   "n": 4,
-   "status": "open",
-   "title": "Redone 2 times for one cause, its own: loop: same call (0 min, 0 tokens): make it impossible here (a check before the wo"
   }
  ],
  "task": "The owner, 2026-12-05 (chat): \"How many times have we said they only write the new stuff they post - the post of their part. Why are they touching other stuff?\" A part wrote 22 other posts and rewrote two of the orchestrator's comments (06:13-06:22). Nothing refuses it: kit_board_guard.py \"never refuses a tool\". CL59's work (commit 37f55ab8, tests/test_cl59_part_push.py) never reached main: it sits on branches bd1, bd2, bg1, bl1 and conflicts with today's scripts/kit.py.\n1. Bring CL59's change onto today's main (rewrite it where kit.py moved; its tests pass).\n2. A hook refuses any board write by a part (ArtifactData set/update/batch, board_cli set/update, a raw sqlite or file write of the board) to a document that is not its own post or a comment it creates under its own post; the refusal names the one allowed write.\n3. Measured on today's transcript of that part (session_01AE1HGkNvEkdgYjnFzeqMx6): each of its 22 foreign writes is refused.\n",
