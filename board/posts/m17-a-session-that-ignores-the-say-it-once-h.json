@@ -8,12 +8,8 @@
   "bytes": 15602
  },
  "from": "orchestrator",
- "held": {
-  "at": "2026-12-01T19:08:35Z",
-  "by": "session_01AE1HGkkDtko8kXS2SzhH9c",
-  "why": "This session only answered the owner's question about merge loops; launching new work waits for the owner's go."
- },
- "held_prev_status": "planned",
+ "held": null,
+ "held_prev_status": null,
  "kept_on_train": "the owner asked for it from M13's chat; it extends the memory ledger (F59); closing the train is the orchestrator's call",
  "kind": "bug",
  "part": "M17",
@@ -22,7 +18,7 @@
  "sources": [
   "F59"
  ],
- "status": "held: This session only answered the owner's question about merge loops; launching new work waits for the owner's go.",
+ "status": "planned",
  "subtasks": [
   {
    "files": [
