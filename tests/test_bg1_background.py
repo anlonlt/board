@@ -118,6 +118,11 @@ class Guard(unittest.TestCase):
                     "python3 -c 'print(\"run_all_tests.py\")'", "sed -n 1,5p tests/test_bg1_background.py | head",
                     "printf 'a && python3 scripts/run_all_tests.py'"):
             self.assertIsNone(self.v(cmd), cmd)
+        # the same words, run instead of named, are refused: the hook reads the program, not the text
+        for named, run in (("ls  # then python3 -I .kit/kit.py land x", "ls; python3 -I .kit/kit.py land x"),
+                           ("printf 'a && python3 scripts/run_all_tests.py'", "printf a && python3 scripts/run_all_tests.py")):
+            self.assertIsNone(self.v(named), named)
+            self.assertTrue(self.v(run), run)
 
     def test_I6_the_guides_print_the_background_form_on_web_and_cli_only(self):
         kit = kit_module()
