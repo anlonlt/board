@@ -81,6 +81,15 @@
     "test:tests/test_sw1_switches.py"
    ],
    "by": "sw1-switched-behaviours-reach-every-text-hoo"
+  },
+  {
+   "ask": "a hook the kit added since reaches a project's present Claude Code runtime (cli agy), even from a shallow kit clone",
+   "read": [
+    "install.py::new_since_install",
+    "text:install.py::HOOKS_AT_BASELINE",
+    "test:tests/test_install_present_runtimes.py::Cases"
+   ],
+   "by": "red-install-red-on-main-tests-test-install-present-r-5"
   }
  ],
  "pipes": [
@@ -127,6 +136,19 @@
    "check": "text:tests/test_cl88_hooks_outside_kit.py::_kc_candidates("
   }
  ],
- "traps": [],
+ "traps": [
+  {
+   "symptom": "a present .claude/hooks/kit/ under cli agy misses kit_board_guard, kit_board_up, kit_brief_guard, kit_queue_stop when install runs from a shallow kit clone",
+   "cause": "HOOKS_BASELINE (911718f) is not in a shallow clone, so new_since_install could not tell those hooks were new",
+   "guard": "test:tests/test_install_present_runtimes.py::Cases",
+   "by": "red-install-red-on-main-tests-test-install-present-r-5"
+  },
+  {
+   "symptom": "tests/test_install_present_runtimes.py red after a new kit hook lands",
+   "cause": "a new hook adds settings.json lines: the test's line count (now 24) and its wired-hooks list must name it (IG1's kit_intent_gate.py was missed)",
+   "guard": "test:tests/test_install_present_runtimes.py::PresentRuntimes",
+   "by": "red-install-red-on-main-tests-test-install-present-r-5"
+  }
+ ],
  "known_false": []
 }
