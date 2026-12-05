@@ -226,6 +226,18 @@ class Real(unittest.TestCase):
         for sid in ("S2", "S3", "S4", "S6"):
             self.assertGreater(sl["stages"][sid], 0, sid)
 
+    def test_stress_I6_a_section_the_live_resume_grows_is_caught_not_counted_in_a_stage(self):
+        # what happened while LS4 ran: main added "Waiting on the owner, on this train" to resume; the live test caught it
+        text = ps.real_resume(POST)
+        if "## How you work" not in text:
+            self.skipTest("no board copy in this clone (resume printed no part brief)")
+        grown = text + "\n## A section main adds tomorrow\n- a line every part now reads\n"
+        sl = ps.slice_resume(grown)
+        self.assertEqual(sl["orphans"], ["A section main adds tomorrow"])
+        before = ps.slice_resume(text)["stages"]
+        for sid in ps.STAGE_IDS:                 # the last section gains the joining newline, nothing else moves
+            self.assertLessEqual(abs(sl["stages"][sid] - before[sid]), 1, sid)
+
 
 if __name__ == "__main__":
     unittest.main()
