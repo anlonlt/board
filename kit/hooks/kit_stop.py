@@ -90,11 +90,11 @@ def hook_written(root, data, dirty):
         mem = os.path.relpath(os.path.abspath(memory_dir(data)), os.path.abspath(root)).replace(os.sep, "/").rstrip("/")
     except (OSError, ValueError, TypeError):
         mem = ".board/memory"
-    own = (mem + "/ledger.md", mem + "/redo/", mem + "/archive/ledger.md", mem + "/routing.jsonl")   # EM3: the clustering    # SW3: the sweep's closes move rows there
+    own = (mem + "/ledger.md", mem + "/redo/", mem + "/archive/ledger.md", mem + "/routing.jsonl")   # SW3: the sweep's closes move rows there; EM3: the clustering
     out = []
     for line in dirty.splitlines():
         path = line.strip().split(None, 1)[-1].strip('"').split(" -> ")[-1]   # git() strips the first line's lead space
-        if path in (own[0], own[2]) or path.startswith(own[1]):
+        if path in (own[0], own[2], own[3]) or path.startswith(own[1]):
             continue
         out.append(line)
     return "\n".join(out)
