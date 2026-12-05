@@ -36,6 +36,10 @@ followed literally. When the code and this plan disagree, stop and write the dif
    deletes `kit_wip`. Do not open board steps for cleanup PRs (no `TaskCreate` with train metadata): the PR and this
    file are the record.
 8. **Language and size.** Docstrings and PR text are plain English and short. No new prose rules in tests (§ 5.3).
+9. **No rule is lost by a deletion.** Before deleting or rewriting a test, a hook or a code anchor, run
+   `python3 -I .kit/kit.py ledger check`. Every active entry in `.board/memory/ledger.md` whose `enforced_by` names it
+   must be re-pointed in the same PR to the test or code that now carries it. An entry can only be retired if the owner
+   agrees in the PR. P0.3 makes this a test (`tests/test_rules_kept.py`) that fails the PR otherwise.
 
 ### 0.2 The PR description template (copy it into every PR)
 
@@ -78,7 +82,7 @@ Kind: move | change
 | P3.4 | The rest of `kit.py` → modules; `kit.py` ≤ 200 lines | Claude Code | Antigravity | yes | todo |
 | P3.5 | 4 base templates | Antigravity | Claude Code | parallel-safe after P1.2 | todo |
 | P3.6 | `.kit/` self-copy check | Claude Code | Antigravity | no | todo |
-| P4.1 | `distil.py` (EM3 core, automatic) + `principles.md` / `decisions.md`; the rest of the ledger retired | Claude Code | owner + Antigravity | yes | todo |
+| P4.1 | Ledger slimmed and kept; automatic flow failures → entries → checks (`memory.py`, `distil.py`) | Claude Code | owner + Antigravity | yes | todo |
 | P4.2 | Scripts and meta-test pruning | Antigravity | Claude Code | yes | todo |
 | P4.3 | `install.py` migration + Harmonize dry run | Antigravity | Claude Code | yes | todo |
 | P4.4 | Final measurement and docs | Claude Code | owner | no | todo |
@@ -170,7 +174,7 @@ kit/
     resume.py              # the brief (< 3 KB) and `--full` sections
     carte.py               # generated module index
     sessions.py            # whoami, liveness, claims, launcher choice
-    memory.py              # principles.md / decisions.md reader (replaces ledger.py glue)
+    memory.py              # the slimmed ledger: rules, decisions, fixes, observations, failure log, enforced_by checks
     distil.py              # EM3 clustering core, automatic at land: principles and pillars (D8)
     doctor.py, welcome.py  # the two orphans of today's kit.py
     cli.py                 # argparse + dispatch
@@ -310,7 +314,10 @@ Each PR lists: **Goal**, **Files**, **Steps**, **Tests** (runner words; add the 
     run still prints "RED ON MAIN".
   - `install.py` / `.kit/config.json`: `kit.wip` defaults to `off`.
   - Run `.kit/` refresh with `install.py . --update`.
-- **Tests:** new `tests/test_board_scope.py` (cases 1, 2, 3, 5, 7 of § 3.4). Words:
+- **Also:** new `tests/test_rules_kept.py`. It fails if any active ledger entry's `enforced_by` names a test id,
+  file or `code:` anchor that no longer exists. It is built on `ledger.check_ledger` (`kit/ledger.py:1052`), which
+  already resolves these.
+- **Tests:** new `tests/test_board_scope.py` (cases 1, 2, 3, 5, 7 of § 3.4) and `rules_kept`. Words:
   `board_scope cards_command kit_cards orchestrator_guard cl85_red rm1_red run_all_tests cl55_wip`.
 - **Delete:** nothing yet. Update `test_cl85_red_on_main`/`test_rm1_red_confirmed` to set `kit.red.auto_step=true`.
 - **Accept:**
@@ -456,11 +463,13 @@ list gets each deleted file, so consumers lose them on `--update`.
   `save_on_stop.py`'s Stop pass with `asks_choice` (`kit_say_it_once.py:231-257`) unchanged. It refuses **at most once
   per turn**, and never a turn where the owner's own question was answered. `tests/test_r17_ask_choice.py` carries
   its cases.
-- **Drops:** the other prose regexes (`asks_push`, the closing-length "·" retry), the hand-completion and hand-loop checks (covered by 3b: only
+- **Keeps R6** the same way (owner rule, quoted: "everything is pushed, always, without asking"): `asks_push`,
+  refused once at Stop. `test_asks_push_cases` is kept.
+- **Drops:** the closing-length "·" retry (F60 is re-pointed to the guard's length rule on `send_message`), the hand-completion and hand-loop checks (covered by 3b: only
   planned writes pass), and `kit_brief_guard` (the brief is injected by P2.2).
 - **Delete:** `kit_guard.py`, `kit_orchestrator_guard.py`, `kit_brief_guard.py`, the PreToolUse row of `kit_say_it_once`.
   Tests: fold `test_cn1_canary` and `test_orchestrator_guard`'s launch cases into `tests/test_guard_hook.py`. Delete
-  `test_rg2_cut_resume`, `test_cl28_brief`, `test_resume_delta` (brief parts), `test_asks_push_cases`,
+  `test_rg2_cut_resume`, `test_cl28_brief`, `test_resume_delta` (brief parts),
   `test_g2f_cl72_hand_completion`, and `test_orchestrator_guard::test_docstring_says_subagents_are_exempt`.
 - **Accept:** median hook time < 50 ms on 200 recorded Bash calls (Antigravity measures with `observe` off).
 
@@ -500,8 +509,9 @@ list gets each deleted file, so consumers lose them on `--update`.
      it adds one line to the next prompt instead of blocking.
   4. Push unpushed commits (`kit_stop`'s logic: two tries, never forced).
   5. Usage branch push (the `kit-usage` plumbing).
-  6. The orchestrator's start-now reminder (`kit_queue_stop`) becomes a context line for the next prompt. It no longer
-     refuses the Stop.
+  6. The orchestrator's start-now gate (`kit_queue_stop`, ledger F33) keeps refusing the Stop **once per turn**
+     while a start-now step is neither launched nor held. R6, R17 and F33 are the only Stop refusals left; each refuses
+     at most once per turn.
   7. At the context limit (orchestrator 380k, clerk 80k) it blocks **once** with the hand-over steps (kept from
      `kit_pre_compact`).
 - **PreCompact:** the snapshot into `<memory_dir>/before-compaction.md` (kept).
@@ -523,7 +533,10 @@ list gets each deleted file, so consumers lose them on `--update`.
   - **The loop breaker:** the same tool with the same args and the same non-zero error 5 times in a row → one context
     line telling the session to run `kit.py loop --kind repeat` and stop. It never denies tools; `kit_loop`'s
     tool-lockout is removed.
-- **`owner_signal`'s waste counters** go to the JSONL. It writes nothing to `.board/memory/`.
+- **`owner_signal` keeps its two jobs**, inside `observe.py` (UserPromptSubmit + PostToolUse):
+  - The owner's corrections still become ledger observations in git (M16): this is how the owner's rules enter memory.
+  - Waste is still said in one line, once a turn (ledger O18: a board call past 6, a suite run 3 times, 3 rereads).
+  The raw counters go to the JSONL.
 - **Board side effects move out of hooks:**
   - `kit_notify` → `board_store` notifies on its own writes (web plans include the notify call).
   - `kit_cards_reminder` → `board_store` rebuilds cards on writes (`cards_builder=server`), or the plan includes the
@@ -536,7 +549,7 @@ list gets each deleted file, so consumers lose them on `--update`.
 - **Delete:** `kit_activity`, `kit_loop`, `kit_owner_signal`, `kit_notify`, `kit_cards_reminder`, `kit_board_up`,
   `kit_board_typing`, `kit_board_guard`.
   - Fold `test_lg1/2/3` into `tests/test_observe.py` (exact-repeat only).
-  - Delete `test_em6_swear_phrases`, `test_m19_found_work` (signal parts), `test_em5_one_rule_per_topic` (signal parts),
+  - Keep `test_em6_swear_phrases` (rewritten against `observe.py`). Delete `test_m19_found_work` (signal parts), `test_em5_one_rule_per_topic` (signal parts),
     `test_ln1_launch_two_calls` (rewritten against `ArtifactPlan`), `test_ls2_redo_jit`, `test_bw1_board_up`
     (→ `ensure_up` test), `test_ts1_no_full_suite` I6 and its stress variant (they read the live ledger).
 - **Accept:** notifications, typing dots, cards and the board server restart verified live on web (Claude Code) and on
@@ -644,41 +657,51 @@ list gets each deleted file, so consumers lose them on `--update`.
 
 ### Phase 4: memory, scripts, consumers
 
-#### P4.1 `distil.py`, automatic distillation; `principles.md` + `decisions.md`; the rest of the ledger retired
-- **Keep EM3's core** and move it to `kitcore/distil.py` (target ≤ 500 lines):
-  - Clustering: `cluster` (`kit/ledger.py:2730`), `distil_candidates` (`:557`), the theme index, and `_theme_open`/`_theme_state3`.
-  - Proposing: `propose_principle` (`:782`).
-  - Everything else in `ledger.py` goes: fields, moves, fix kinds, sweep, routing, `check_ledger`, the EM1 checks.
-- **Inputs, outside git:** `distil.py` reads observations from `observe.jsonl` (P2.4), refusals, and the owner's
-  corrections. The file `run_dir()/memory/observations.jsonl` is append-only and never committed.
-- **Automatic run (D8):**
-  1. `kit.py land`, after a successful landing, runs `distil.run()`.
-  2. Clustering is deterministic, with no model call. When a cluster reaches its threshold (3 members, as today), the
-     naming step runs. `land` launches the light sub-agent `kit-distil` (exempt from the CN1 burst rule, like
-     `kit-cards`), or on `agy` an `invoke_subagent`. The sub-agent writes one principle line, which replaces its members.
-  3. The result is applied at once to `principles.md`, as one commit on the landing.
-  4. The board's "Where we are" card shows the new line with a veto tap. A veto reverts that line and marks the
-     cluster `vetoed`, so it is never proposed again.
-- **No model available** (`default` platform): the cluster waits, and the next landing on a platform that has one runs
-  it. The brief says how many clusters are waiting, in one line.
-- **Seeding the files:**
-  - First run: Claude Code seeds `principles.md` from `.board/memory/ledger.md`, `archive/ledger.md`,
-    `kit/lessons.md` and `.board/memory/state/*`, using the same engine on the whole history, then hand-checks it.
-  - `decisions.md`: one line per owner module, each with its boundary-lint id (B1–B8). It is written by hand, not
-    distilled.
-  - The owner reads both in the PR once, as the seed. After that, D8 applies.
-- `resume.brief` and `stage_gate` show `principles.md` + `decisions.md`, always (≤ 1.5 KB; past that, the lowest-ranked
-  principle line is moved to `principles-archive.md` automatically).
-- **Delete:** the rest of `kit/ledger.py`; the `kit.py` commands `ledger` (except `ledger show` → `kit.py memory`),
-  `lesson`, `lessons`, `redo`, `acted`, `found_work`; `kit_memory_jit`. Ledger tests: `test_em1`, `em2`, `em5`, `em6`,
-  `red_em2_*`, `cu1` (ledger parts), `m10`, `memory_checks`, `memory_replace`, `fields`, `sw3`, `cl89_redo`,
-  `rf1_redo_log`, `ls2`, `g2f_cl89_redo_board`, `streamline_doctor_memory` (ledger parts). **`test_em3_distillation`
-  is kept, rewritten against `distil.py`**, plus `tests/test_distil_auto.py`:
-  - a landing with a ripe cluster produces a principle line and a commit;
-  - a veto reverts it and the cluster is never proposed again;
-  - no model available leaves it waiting;
-  - nothing is written to git outside the landing commit.
-- Move `.board/memory/redo/`, `routing.jsonl` and `ledger.md` to `.board/memory/archive/` (read-only).
+#### P4.1 The memory ledger, slimmed and kept, with its flow made automatic
+The ledger's layers and its flow into enforceable code **stay**. What goes is the machinery nobody used, and the
+reasons the ledger failed: everything written in git on every session, rules hidden once a test existed, and
+distillation that never ran by itself.
+
+- **What stays, in git:**
+  - **`.board/memory/ledger.md`**, same format, same ids. The owner's rules (`R*`, with `quote`), decisions (`D*`, with
+    `because` and `rejected`), fixes (`F*`) and observations (`O*`), each with `enforced_by`. It is written only by
+    kit commands: at `land` (one batch per landing), by `ledger observe`, and by `observe.py` for the owner's
+    corrections. Merges keep the append-merge driver (CL92). The SW3 sweep's archive is kept.
+  - **The failure log**, `.board/memory/redo/<step>.jsonl`: one file per step, union-merged, written by `done`/`land`
+    refusals and `kit.py redo` (owner rule R7: "a session redoing work because of another's fault is a failure and
+    is logged"). Raw telemetry (latency, cost, every tool call) stays outside git, in `observe.jsonl`.
+  - **`principles.md`** (distilled) and **`decisions.md`** (owner modules + boundary lints), as before.
+- **The flow, automatic from end to end (D8), run by `distil.run()` after every landing:**
+  1. **Failures → clusters.** Redo rows, refusals and the owner's corrections are clustered by theme (EM3 `cluster`,
+     `distil_candidates`).
+  2. **Cluster → entry.** A ripe cluster (3 members) becomes a ledger `F`/`O` entry, or a principle when it spans
+     several, named by the `kit-distil` sub-agent, applied at once, with an owner veto tap.
+  3. **Entry → enforceable code.** An entry with no `enforced_by` check opens a fix part, under the pillar it belongs
+     to (P5.4 counts it as `repairs`). Owner rule D6: "fixed at once, never only logged". That part's `done` requires an
+     `enforced_by` pointing at a real test or code anchor (`check_ledger`). This step is what EM2/EM3 meant to do and
+     never ran.
+  4. **Repeat of an enforced entry → its check is too narrow.** A new failure clustered under an entry that already has
+     a check opens a fix part named "widen the check for <id>", instead of a new entry.
+  5. **Nothing is hidden because a test exists.** The brief always shows every active `R*` and `D*` title, one line
+     each. `F*`/`O*` entries reach the session just in time, when it first edits a file in their `scope`
+     (`kit_memory_jit`'s job, moved into `stage_gate` PreToolUse).
+- **Code:** `kitcore/memory.py` (≤ 600 lines) keeps parse/render, `observe`, `record_fix`, `check_ledger`, `for_files`
+  and the sweep. `kitcore/distil.py` (≤ 500 lines) keeps `cluster`, `distil_candidates`, `propose_principle` and the
+  theme index, plus the steps above.
+  - **Removed:** the unused `field` layer (0 entries), `moves`, the routing to steps through the `kit-route` agent
+    (replaced by flow steps 3–4), fix-kind bookkeeping beyond `record_fix`, and `ledger` subcommands nobody runs. P4.1
+    lists them from `kit.py commands ledger` with a usage count from the redo and usage logs.
+- **Seeding:** the 33 active entries carry over unchanged. Claude Code seeds `principles.md` by running the engine once
+  on `ledger.md` + `archive/ledger.md` + `kit/lessons.md`, then hand-checks it. The owner reads the seed once in the PR.
+- **Tests:**
+  - Kept and rewritten against the new modules: `test_em1` (enforcement), `test_em3_distillation`, `test_m10`
+    (record_fix), `test_cl89_redo` (R7), `test_rf1_redo_log`, `test_cl92_append_merge`, `test_sw3_memory_sweep`.
+  - Deleted: the tests that read the live ledger as fixtures (§ 5.3) and the routing-agent tests.
+  - New: `tests/test_distil_auto.py`. A landing with a ripe cluster writes the entry and a commit. An entry with no
+    check opens a fix part. A repeat of an enforced entry opens a "widen" part. A veto is never re-proposed. Nothing is
+    written to git outside landings and the owner's corrections.
+- **Delete:** the `kit.py` commands `lesson`/`lessons` (folded into `ledger`), `acted`, `found_work`, and the
+  `kit_memory_jit` hook (its job is now in `stage_gate`).
 - Update the memory skill.
 
 #### P4.2 Scripts and meta-test pruning
@@ -808,7 +831,7 @@ The lints are AST/regex scans over the source tree and run in under 2 s.
 - **Caps:** `test_map6_modules::test_I8_*` (the 200 lines, P3.3), `test_red_lr1_lean_resume_3`, `test_ms1::test_I5_*`,
   `test_train_and_task_train::test_brief_is_two_lines_a_step` (P3.2/P2.5).
 - **Live ledger:** `test_em2::test_I8_*`, `test_red_em2_ledger_checks_3::test_I3_*`/`I6`, `test_cu1::test_stress_I7_*`,
-  `test_m10::test_I3_*`, `test_em1 I8`, `test_memory_checks::test_the_kits_lessons_name_their_checks` (P4.1).
+  `test_m10::test_I3_*`, `test_em1 I8`, `test_memory_checks::test_the_kits_lessons_name_their_checks` (P4.1); their job, "no active entry without a live check", moves to `tests/test_rules_kept.py`, which checks the ledger's links, not its wording.
 - **Retired mechanisms:** `test_ts1::test_stress_I3_*_failfast_is_gone`, `test_cl36_post_body::test_no_copy_of_the_old_wording`,
   `test_sw1::test_stress_I6_*`, `test_cl30_kit_scripts::test_a_tag_no_longer_lets_an_inline_prompt_through`,
   `test_cl77::test_I5_old_launch_form_still_read` (with their phases).
@@ -849,7 +872,7 @@ lists the test files it had to edit for this, and nothing else.
 | kit_activity, kit_loop, kit_owner_signal | observe.py | P2.4 |
 | kit_notify, kit_cards_reminder, kit_board_up, kit_board_typing, kit_board_guard | board_store / clerk | P2.4 |
 | kit_task_train | task_sync.py | P2.5 |
-| kit_memory_jit | kept, then deleted | P4.1 |
+| kit_memory_jit | stage_gate PreToolUse (just-in-time entries) | P4.1 |
 | kit_config (library) | board_store | P2.6 |
 
 ## Appendix B: what happens to each `done` check (`kit.py done()` `:8678`)
