@@ -1,0 +1,504 @@
+{
+ "session": "session_01AE1HGkNvEkdgYjnFzeqMx6",
+ "post": "bt2-bt1-s-gaps-held-steps-follow-the-facts-o",
+ "source": "list_events of the session, 2026-12-05 06:02-07:23 UTC: every board write it made (ArtifactData writes and board_cli writes)",
+ "writes": [
+  {
+   "at": "2026-12-05T06:03:37.653Z",
+   "tool_name": "ArtifactData",
+   "tool_input": {
+    "action": "update",
+    "collection": "repos/board/posts",
+    "doc_id": "bt2-bt1-s-gaps-held-steps-follow-the-facts-o",
+    "file_path": "/home/user/board/.kit/run/artifact/out/posts/bt2-bt1-s-gaps-held-steps-follow-the-facts-o.json",
+    "if_version": 3,
+    "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf"
+   }
+  },
+  {
+   "at": "2026-12-05T06:06:52.127Z",
+   "tool_name": "ArtifactData",
+   "tool_input": {
+    "action": "set",
+    "collection": "repos/board/comments",
+    "data": {
+     "created_at": "2026-12-05T06:10:00Z",
+     "from": "part",
+     "post_id": "bt2-bt1-s-gaps-held-steps-follow-the-facts-o",
+     "text": "Found before coding (changes the task): 1) A web session's clone is shallow (here 326 of 1982 trunk commits), so every older commit reads 'not on the trunk'. RA1's stamp check, run there, calls 72 complete posts' stamps false; with the full history, 44. Undoing stamps in a shallow clone would erase true landings, so the kit deepens the history first, or judges nothing. 2) Most of those 44 are true landings RA1's rule misses ('Land CL48 (...), reviewed', 'Merge cl44 ...', a trunk merge holding the step's checkpoint). Only a stamp whose history holds none of the step's own work is false (BW1, CL64, EM3, LR1, LG1, SW1: stamped at prompt commits made before their work). So BT2 also widens RA1's rule to keep those, and checks complete posts' stamps, not only open ones. 3) The open steps' false stamps RA1 found are already gone; CL8, R1, R2 are no longer held: the held cases are tested on fixtures, the live run covers what is left."
+    },
+    "doc_id": "bt2-found-shallow-0610",
+    "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf"
+   }
+  },
+  {
+   "at": "2026-12-05T06:07:04.436Z",
+   "tool_name": "ArtifactData",
+   "tool_input": {
+    "action": "update",
+    "collection": "repos/board/posts",
+    "doc_id": "bt2-bt1-s-gaps-held-steps-follow-the-facts-o",
+    "file_path": "/home/user/board/.kit/run/artifact/out/posts/bt2-bt1-s-gaps-held-steps-follow-the-facts-o.json",
+    "if_version": 4,
+    "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf"
+   }
+  },
+  {
+   "at": "2026-12-05T06:07:06.683Z",
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python3 -I .kit/board_cli.py set comments bt2-found-shallow-0610 --data \"$(python3 -c \"import json;print(json.dumps({'created_at':'2026-12-05T06:10:00Z','from':'part','post_id':'bt2-bt1-s-gaps-held-steps-follow-the-facts-o','text':'Found before coding (changes the task): see the Artifact copy of this comment: shallow web clones misjudge landings (72 vs 44 false by RA1 rule); most of the 44 are true landings RA1 misses; BT2 deepens history first, widens the rule, checks complete posts too.'}))\")\" 2>&1 | tail -2"
+   }
+  },
+  {
+   "at": "2026-12-05T06:07:15.774Z",
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "cat > /tmp/claude-0/s/056572277348/scratchpad/c.json <<'EOF'\n{\"created_at\": \"2026-12-05T06:10:00Z\", \"from\": \"part\", \"post_id\": \"bt2-bt1-s-gaps-held-steps-follow-the-facts-o\", \"text\": \"Found before coding (changes the task): 1) A web session's clone is shallow (here 326 of 1982 trunk commits), so every older commit reads 'not on the trunk'. RA1's stamp check, run there, calls 72 complete posts' stamps false; with the full history, 44. Undoing stamps in a shallow clone would erase true landings, so the kit deepens the history first, or judges nothing. 2) Most of those 44 are true landings RA1's rule misses ('Land CL48 (...), reviewed', 'Merge cl44 ...', a trunk merge holding the step's checkpoint). Only a stamp whose history holds none of the step's own work is false (BW1, CL64, EM3, LR1, LG1, SW1: stamped at prompt commits made before their work). So BT2 also widens RA1's rule to keep those, and checks complete posts' stamps, not only open ones. 3) The open steps' false stamps RA1 found are already gone; CL8, R1, R2 are no longer held: the held cases are tested on fixtures, the live run covers what is left.\"}\nEOF\npython3 -I .kit/board_cli.py set comments bt2-found-shallow-0610 --data \"$(cat /tmp/claude-0/s/056572277348/scratchpad/c.json)\" | tail -1; python3 -I .kit/kit.py checkpoint bt2-bt1-s-gaps-held-steps-follow-the-facts-o 2>&1 | tail -3"
+   }
+  },
+  {
+   "at": "2026-12-05T06:13:24.627Z",
+   "tool_name": "ArtifactData",
+   "tool_input": {
+    "action": "update",
+    "collection": "repos/board/posts",
+    "doc_id": "bt2-bt1-s-gaps-held-steps-follow-the-facts-o",
+    "file_path": "/home/user/board/.kit/run/artifact/out/posts/bt2-bt1-s-gaps-held-steps-follow-the-facts-o.json",
+    "if_version": 5,
+    "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf"
+   }
+  },
+  {
+   "at": "2026-12-05T06:13:53.076Z",
+   "tool_name": "ArtifactData",
+   "tool_input": {
+    "action": "update",
+    "collection": "repos/board/posts",
+    "doc_id": "bw1-each-role-writes-only-its-own-fields-a-q",
+    "file_path": "/home/user/board/.kit/run/artifact/out/posts/bw1-each-role-writes-only-its-own-fields-a-q.json",
+    "if_version": 8,
+    "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf"
+   }
+  },
+  {
+   "at": "2026-12-05T06:13:54.979Z",
+   "tool_name": "ArtifactData",
+   "tool_input": {
+    "action": "update",
+    "collection": "repos/board/posts",
+    "doc_id": "cb1-claim-takes-several-posts-and-prints-one",
+    "file_path": "/home/user/board/.kit/run/artifact/out/posts/cb1-claim-takes-several-posts-and-prints-one.json",
+    "if_version": 5,
+    "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf"
+   }
+  },
+  {
+   "at": "2026-12-05T06:13:56.979Z",
+   "tool_name": "ArtifactData",
+   "tool_input": {
+    "action": "update",
+    "collection": "repos/board/posts",
+    "doc_id": "cl64-resume-sees-whether-a-web-part-is-alive",
+    "file_path": "/home/user/board/.kit/run/artifact/out/posts/cl64-resume-sees-whether-a-web-part-is-alive.json",
+    "if_version": 14,
+    "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf"
+   }
+  },
+  {
+   "at": "2026-12-05T06:13:58.880Z",
+   "tool_name": "ArtifactData",
+   "tool_input": {
+    "action": "update",
+    "collection": "repos/board/posts",
+    "doc_id": "cl81-a-part-is-refused-only-for-work-it-took",
+    "file_path": "/home/user/board/.kit/run/artifact/out/posts/cl81-a-part-is-refused-only-for-work-it-took.json",
+    "if_version": 11,
+    "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf"
+   }
+  },
+  {
+   "at": "2026-12-05T06:14:00.781Z",
+   "tool_name": "ArtifactData",
+   "tool_input": {
+    "action": "update",
+    "collection": "repos/board/posts",
+    "doc_id": "cu1-one-pass-main-green-again-the-five-live",
+    "file_path": "/home/user/board/.kit/run/artifact/out/posts/cu1-one-pass-main-green-again-the-five-live.json",
+    "if_version": 9,
+    "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf"
+   }
+  },
+  {
+   "at": "2026-12-05T06:14:02.731Z",
+   "tool_name": "ArtifactData",
+   "tool_input": {
+    "action": "update",
+    "collection": "repos/board/posts",
+    "doc_id": "em3-distillation-runs-by-itself-at-every-ses",
+    "file_path": "/home/user/board/.kit/run/artifact/out/posts/em3-distillation-runs-by-itself-at-every-ses.json",
+    "if_version": 8,
+    "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf"
+   }
+  },
+  {
+   "at": "2026-12-05T06:14:04.582Z",
+   "tool_name": "ArtifactData",
+   "tool_input": {
+    "action": "update",
+    "collection": "repos/board/posts",
+    "doc_id": "em5-one-rule-per-topic-a-correction-rewrites",
+    "file_path": "/home/user/board/.kit/run/artifact/out/posts/em5-one-rule-per-topic-a-correction-rewrites.json",
+    "if_version": 5,
+    "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf"
+   }
+  },
+  {
+   "at": "2026-12-05T06:14:06.681Z",
+   "tool_name": "ArtifactData",
+   "tool_input": {
+    "action": "update",
+    "collection": "repos/board/posts",
+    "doc_id": "g2f-cl83-cl83-on-its-goal-a-merge-that-conflicts",
+    "file_path": "/home/user/board/.kit/run/artifact/out/posts/g2f-cl83-cl83-on-its-goal-a-merge-that-conflicts.json",
+    "if_version": 9,
+    "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf"
+   }
+  },
+  {
+   "at": "2026-12-05T06:14:08.632Z",
+   "tool_name": "ArtifactData",
+   "tool_input": {
+    "action": "update",
+    "collection": "repos/board/posts",
+    "doc_id": "ia1-integrate-every-unfinished-part-onto-mai",
+    "file_path": "/home/user/board/.kit/run/artifact/out/posts/ia1-integrate-every-unfinished-part-onto-mai.json",
+    "if_version": 6,
+    "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf"
+   }
+  },
+  {
+   "at": "2026-12-05T06:14:10.681Z",
+   "tool_name": "ArtifactData",
+   "tool_input": {
+    "action": "update",
+    "collection": "repos/board/posts",
+    "doc_id": "lf1-bd1-and-cn1-land-their-branches-take-mai",
+    "file_path": "/home/user/board/.kit/run/artifact/out/posts/lf1-bd1-and-cn1-land-their-branches-take-mai.json",
+    "if_version": 8,
+    "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf"
+   }
+  },
+  {
+   "at": "2026-12-05T06:14:12.631Z",
+   "tool_name": "ArtifactData",
+   "tool_input": {
+    "action": "update",
+    "collection": "repos/board/posts",
+    "doc_id": "lg1-any-loop-is-caught-measured-on-the-real",
+    "file_path": "/home/user/board/.kit/run/artifact/out/posts/lg1-any-loop-is-caught-measured-on-the-real.json",
+    "if_version": 10,
+    "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf"
+   }
+  },
+  {
+   "at": "2026-12-05T06:14:14.681Z",
+   "tool_name": "ArtifactData",
+   "tool_input": {
+    "action": "update",
+    "collection": "repos/board/posts",
+    "doc_id": "lr1-resume-is-a-bird-s-eye-view-the-rest-is",
+    "file_path": "/home/user/board/.kit/run/artifact/out/posts/lr1-resume-is-a-bird-s-eye-view-the-rest-is.json",
+    "if_version": 15,
+    "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf"
+   }
+  },
+  {
+   "at": "2026-12-05T06:14:16.681Z",
+   "tool_name": "ArtifactData",
+   "tool_input": {
+    "action": "update",
+    "collection": "repos/board/posts",
+    "doc_id": "ls4-map-a-part-s-session-stage-by-stage-whic",
+    "file_path": "/home/user/board/.kit/run/artifact/out/posts/ls4-map-a-part-s-session-stage-by-stage-whic.json",
+    "if_version": 5,
+    "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf"
+   }
+  },
+  {
+   "at": "2026-12-05T06:14:18.634Z",
+   "tool_name": "ArtifactData",
+   "tool_input": {
+    "action": "update",
+    "collection": "repos/board/posts",
+    "doc_id": "m19-any-role-s-correction-is-logged-and-foun",
+    "file_path": "/home/user/board/.kit/run/artifact/out/posts/m19-any-role-s-correction-is-logged-and-foun.json",
+    "if_version": 4,
+    "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf"
+   }
+  },
+  {
+   "at": "2026-12-05T06:14:20.681Z",
+   "tool_name": "ArtifactData",
+   "tool_input": {
+    "action": "update",
+    "collection": "repos/board/posts",
+    "doc_id": "map5-the-map-s-plumbing-board-s-routes-connec",
+    "file_path": "/home/user/board/.kit/run/artifact/out/posts/map5-the-map-s-plumbing-board-s-routes-connec.json",
+    "if_version": 7,
+    "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf"
+   }
+  },
+  {
+   "at": "2026-12-05T06:14:22.831Z",
+   "tool_name": "ArtifactData",
+   "tool_input": {
+    "action": "update",
+    "collection": "repos/board/posts",
+    "doc_id": "red-cl16-boa-red-on-main-tests-test-cl16-board-in-git-2",
+    "file_path": "/home/user/board/.kit/run/artifact/out/posts/red-cl16-boa-red-on-main-tests-test-cl16-board-in-git-2.json",
+    "if_version": 5,
+    "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf"
+   }
+  },
+  {
+   "at": "2026-12-05T06:14:24.981Z",
+   "tool_name": "ArtifactData",
+   "tool_input": {
+    "action": "update",
+    "collection": "repos/board/posts",
+    "doc_id": "red-em2-ledg-red-on-main-tests-test-em2-ledger-checks-2",
+    "file_path": "/home/user/board/.kit/run/artifact/out/posts/red-em2-ledg-red-on-main-tests-test-em2-ledger-checks-2.json",
+    "if_version": 7,
+    "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf"
+   }
+  },
+  {
+   "at": "2026-12-05T06:14:27.131Z",
+   "tool_name": "ArtifactData",
+   "tool_input": {
+    "action": "update",
+    "collection": "repos/board/posts",
+    "doc_id": "red-lr1-lean-red-on-main-tests-test-lr1-lean-resume-p",
+    "file_path": "/home/user/board/.kit/run/artifact/out/posts/red-lr1-lean-red-on-main-tests-test-lr1-lean-resume-p.json",
+    "if_version": 4,
+    "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf"
+   }
+  },
+  {
+   "at": "2026-12-05T06:14:29.331Z",
+   "tool_name": "ArtifactData",
+   "tool_input": {
+    "action": "update",
+    "collection": "repos/board/posts",
+    "doc_id": "red-lr1-lean-red-on-main-tests-test-lr1-lean-resume-p-3",
+    "file_path": "/home/user/board/.kit/run/artifact/out/posts/red-lr1-lean-red-on-main-tests-test-lr1-lean-resume-p-3.json",
+    "if_version": 8,
+    "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf"
+   }
+  },
+  {
+   "at": "2026-12-05T06:14:31.381Z",
+   "tool_name": "ArtifactData",
+   "tool_input": {
+    "action": "update",
+    "collection": "repos/board/posts",
+    "doc_id": "red-resume-a-red-on-main-tests-test-resume-attached-b",
+    "file_path": "/home/user/board/.kit/run/artifact/out/posts/red-resume-a-red-on-main-tests-test-resume-attached-b.json",
+    "if_version": 6,
+    "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf"
+   }
+  },
+  {
+   "at": "2026-12-05T06:14:33.531Z",
+   "tool_name": "ArtifactData",
+   "tool_input": {
+    "action": "update",
+    "collection": "repos/board/posts",
+    "doc_id": "red-resume-a-red-on-main-tests-test-resume-attached-b-2",
+    "file_path": "/home/user/board/.kit/run/artifact/out/posts/red-resume-a-red-on-main-tests-test-resume-attached-b-2.json",
+    "if_version": 6,
+    "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf"
+   }
+  },
+  {
+   "at": "2026-12-05T06:14:35.532Z",
+   "tool_name": "ArtifactData",
+   "tool_input": {
+    "action": "update",
+    "collection": "repos/board/posts",
+    "doc_id": "sw1-switched-behaviours-reach-every-text-hoo",
+    "file_path": "/home/user/board/.kit/run/artifact/out/posts/sw1-switched-behaviours-reach-every-text-hoo.json",
+    "if_version": 8,
+    "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf"
+   }
+  },
+  {
+   "at": "2026-12-05T06:17:13.141Z",
+   "tool_name": "ArtifactData",
+   "tool_input": {
+    "action": "update",
+    "collection": "repos/board/posts",
+    "doc_id": "bt2-bt1-s-gaps-held-steps-follow-the-facts-o",
+    "file_path": "/home/user/board/.kit/run/artifact/out/posts/bt2-bt1-s-gaps-held-steps-follow-the-facts-o.json",
+    "if_version": 6,
+    "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf"
+   }
+  },
+  {
+   "at": "2026-12-05T06:21:45.871Z",
+   "tool_name": "ArtifactData",
+   "tool_input": {
+    "action": "update",
+    "collection": "repos/board/posts",
+    "doc_id": "ig1-a-part-cannot-write-code-before-its-inte",
+    "file_path": "/home/user/board/.kit/run/artifact/out/posts/ig1-a-part-cannot-write-code-before-its-inte.json",
+    "if_version": 8,
+    "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf"
+   }
+  },
+  {
+   "at": "2026-12-05T06:22:32.722Z",
+   "tool_name": "ArtifactData",
+   "tool_input": {
+    "action": "update",
+    "collection": "repos/board/posts",
+    "doc_id": "bt2-bt1-s-gaps-held-steps-follow-the-facts-o",
+    "file_path": "/home/user/board/.kit/run/artifact/out/posts/bt2-bt1-s-gaps-held-steps-follow-the-facts-o.json",
+    "if_version": 7,
+    "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf"
+   }
+  },
+  {
+   "at": "2026-12-05T06:22:36.921Z",
+   "tool_name": "ArtifactData",
+   "tool_input": {
+    "action": "set",
+    "collection": "repos/board/comments",
+    "data": {
+     "created_at": "2026-12-05T06:40:00Z",
+     "from": "part",
+     "post_id": "bt2-bt1-s-gaps-held-steps-follow-the-facts-o",
+     "text": "Both taken into BT2 (orch9-land-lies-0605, orch9-bt2-git-writes-0610). Land: the read it makes now checks the stamp against the step's own commits, complete steps included, and finds no step landed while its own commits are off main; RA1, IG1 and CL93, read at main before the hand merge, all come out not landed (a test on the real commits). IG1's stamp, review and proof named a prompt commit: re-stamped at its own commit on the live board. Git writes the board: `kit.py facts` is the one writer; end_session and land run it right after their push to main. A merge pushed by hand outside the kit is still caught at the next resume (no git hook added): said in the post."
+    },
+    "doc_id": "bt2-reply-land-git-0640",
+    "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf"
+   }
+  },
+  {
+   "at": "2026-12-05T06:22:43.454Z",
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "for f in orch9-land-lies-0605 orch9-bt2-git-writes-0610; do python3 -I .kit/board_cli.py set comments $f --data \"$(cat /tmp/claude-0/s/056572277348/scratchpad/cm/repos/board/comments/$f.json | python3 -c 'import json,sys;d=json.load(sys.stdin);d=d.get(\"data\",d);[d.pop(k,None) for k in (\"id\",\"version\",\"__name__\")];print(json.dumps(d))')\" | tail -1; done; head -c 300 /tmp/claude-0/s/056572277348/scratchpad/cm/repos/board/comments/orch9-land-lies-0605.json"
+   }
+  },
+  {
+   "at": "2026-12-05T06:22:48.645Z",
+   "tool_name": "Bash",
+   "tool_input": {
+    "command": "python3 -I .kit/board_cli.py set comments bt2-reply-land-git-0640 --data '{\"created_at\": \"2026-12-05T06:40:00Z\", \"from\": \"part\", \"post_id\": \"bt2-bt1-s-gaps-held-steps-follow-the-facts-o\", \"text\": \"Both taken into BT2 (orch9-land-lies-0605, orch9-bt2-git-writes-0610). Land: the read it makes now checks the stamp against the step'\"'\"'s own commits, complete steps included, and finds no step landed while its own commits are off main; RA1, IG1 and CL93, read at main before the hand merge, all come out not landed (a test on the real commits). IG1'\"'\"'s stamp, review and proof named a prompt commit: re-stamped at its own commit on the live board. Git writes the board: `kit.py facts` is the one writer; end_session and land run it right after their push to main. A merge pushed by hand outside the kit is still caught at the next resume (no git hook added): said in the post.\"}' | tail -1"
+   }
+  },
+  {
+   "at": "2026-12-05T06:37:17.403Z",
+   "tool_name": "ArtifactData",
+   "tool_input": {
+    "action": "update",
+    "collection": "repos/board/posts",
+    "doc_id": "ts1-no-full-suite-ever-run-all-tests-refuses",
+    "file_path": "/home/user/board/.kit/run/artifact/out/posts/ts1-no-full-suite-ever-run-all-tests-refuses.json",
+    "if_version": 3,
+    "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf"
+   }
+  },
+  {
+   "at": "2026-12-05T06:37:19.506Z",
+   "tool_name": "ArtifactData",
+   "tool_input": {
+    "action": "update",
+    "collection": "repos/board/posts",
+    "doc_id": "cl66-two-orchestrators-each-keep-their-addres",
+    "file_path": "/home/user/board/.kit/run/artifact/out/posts/cl66-two-orchestrators-each-keep-their-addres.json",
+    "if_version": 11,
+    "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf"
+   }
+  },
+  {
+   "at": "2026-12-05T06:38:04.842Z",
+   "tool_name": "ArtifactData",
+   "tool_input": {
+    "action": "update",
+    "collection": "repos/board/posts",
+    "doc_id": "ts1-no-full-suite-ever-run-all-tests-refuses",
+    "file_path": "/home/user/board/.kit/run/artifact/out/posts/ts1-no-full-suite-ever-run-all-tests-refuses.json",
+    "if_version": 6,
+    "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf"
+   }
+  },
+  {
+   "at": "2026-12-05T06:49:11.373Z",
+   "tool_name": "ArtifactData",
+   "tool_input": {
+    "action": "update",
+    "collection": "repos/board/posts",
+    "doc_id": "gt1-goal-test-finds-a-case-s-tests-when-they",
+    "file_path": "/home/user/board/.kit/run/artifact/out/posts/gt1-goal-test-finds-a-case-s-tests-when-they.json",
+    "if_version": 6,
+    "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf"
+   }
+  },
+  {
+   "at": "2026-12-05T07:04:16.455Z",
+   "tool_name": "ArtifactData",
+   "tool_input": {
+    "action": "update",
+    "collection": "repos/board/posts",
+    "data": {
+     "landed": "",
+     "landed_at": ""
+    },
+    "doc_id": "bl1-every-breach-a-part-or-the-orchestrator",
+    "if_version": 5,
+    "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf"
+   }
+  },
+  {
+   "at": "2026-12-05T07:04:18.007Z",
+   "tool_name": "ArtifactData",
+   "tool_input": {
+    "action": "update",
+    "collection": "repos/board/posts",
+    "data": {
+     "landed": "",
+     "landed_at": ""
+    },
+    "doc_id": "ln1-launching-a-part-is-one-command-two-tool",
+    "if_version": 4,
+    "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf"
+   }
+  },
+  {
+   "at": "2026-12-05T07:08:07.170Z",
+   "tool_name": "ArtifactData",
+   "tool_input": {
+    "action": "set",
+    "collection": "repos/board/posts",
+    "doc_id": "bt3-the-board-follows-the-facts-in-one-write",
+    "file_path": "/home/user/board/.kit/run/artifact/out/posts/bt3-the-board-follows-the-facts-in-one-write.json",
+    "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf"
+   }
+  },
+  {
+   "at": "2026-12-05T07:08:08.916Z",
+   "tool_name": "ArtifactData",
+   "tool_input": {
+    "action": "update",
+    "collection": "repos/board/posts",
+    "doc_id": "bt2-bt1-s-gaps-held-steps-follow-the-facts-o",
+    "file_path": "/home/user/board/.kit/run/artifact/out/posts/bt2-bt1-s-gaps-held-steps-follow-the-facts-o.json",
+    "if_version": 8,
+    "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf"
+   }
+  }
+ ]
+}

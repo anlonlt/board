@@ -38,7 +38,9 @@ TABLE = [
     # M11: "cli" too: a repo installed for a computer (this kit's own) also works its Artifact board on the web, and its
     # sessions' ArtifactData calls never reached the guard
     # CL72: Bash too (a raw `board_cli.py get|list|query posts` on an Artifact board)
-    ("PreToolUse", "kit_orchestrator_guard.py", {"web": "ArtifactData|Bash|" + SESSION, "cli": "ArtifactData|Bash"}, GUARD, 25),
+    # OW1: Edit/Write too: a part's file write of the local board (.kit/board_data) is refused like its other board writes
+    ("PreToolUse", "kit_orchestrator_guard.py", {"web": "ArtifactData|Bash|Edit|Write|MultiEdit|NotebookEdit|" + SESSION,
+                                                 "cli": "ArtifactData|Bash|Edit|Write|MultiEdit|NotebookEdit"}, GUARD, 25),
     ("PreToolUse", "kit_brief_guard.py", {"web": "ArtifactData|Bash", "cli": "Bash", "agy": "run_command"}, GUARD, 25),
     # CL60: a part's last steps (Bash: kit.py done, end_session.py, unreached; the send to its orchestrator) get the
     # "next and last message is a single ·" line here, before the closing message is written

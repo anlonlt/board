@@ -1,0 +1,270 @@
+"""OW1: a part writes only its own post; a hook refuses every other board write, naming the one allowed write.
+
+The owner, 2026-12-05 (chat): "How many times have we said they only write the new stuff they post - the post of their
+part. Why are they touching other stuff?" BT2 (session_01AE1HGkNvEkdgYjnFzeqMx6) wrote 22 other step posts between
+06:13:53 and 06:14:35, 8 more later, and rewrote two of the orchestrator's comments with `board_cli.py set`; nothing
+refused it. tests/fixtures/ow1_bt2_writes.json holds every board write of that transcript (read once with list_events);
+I6 replays it through the guard.
+
+Run via: python3 -m unittest tests.test_ow1_own_post_only -v
+"""
+import json
+import os
+import shutil
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+HOOKS = ROOT / "kit" / "hooks"
+sys.path.insert(0, str(HOOKS))
+import kit_orchestrator_guard as guard  # noqa: E402
+
+FIX = json.loads((ROOT / "tests" / "fixtures" / "ow1_bt2_writes.json").read_text())
+OWN = FIX["post"]                                   # bt2-bt1-s-gaps-held-steps-follow-the-facts-o
+URL = "https://claude.ai/artifact/test"
+PRE = "repos/board/"
+OTHER = "bw1-each-role-writes-only-its-own-fields-a-q"
+ALLOWED = "kit.py artifact post %s" % OWN
+PART_OPEN = "Your prompt is printed by `python3 -I .kit/kit.py resume --role part --post %s`: run it and do it." % OWN
+
+
+class OwnPostOnly(unittest.TestCase):
+    def setUp(self):
+        self.root = tempfile.mkdtemp(prefix="ow1-")
+        os.makedirs(os.path.join(self.root, ".kit", "board_data"))
+        c = sqlite3.connect(os.path.join(self.root, ".kit", "board_data", "board.db"))
+        c.execute("CREATE TABLE docs (collection TEXT NOT NULL, doc_id TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 1,"
+                  " data TEXT NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY (collection, doc_id))")
+        rows = [("posts", OWN, {"train": "board-writes", "part": "BT2", "status": "in progress"}),
+                ("posts", OTHER, {"train": "board-writes", "part": "BW1", "status": "complete"}),
+                ("posts", "q-may-it-move", {"kind": "question", "title": "may it?", "column": "question"}),
+                ("comments", "orch9-land-lies-0605", {"post_id": OWN, "from": "orchestrator", "text": "land lies"}),
+                ("comments", "orch9-bt2-git-writes-0610", {"post_id": OWN, "from": "orchestrator", "text": "git"})]
+        for coll, did, d in rows:
+            c.execute("insert into docs values (?, ?, 1, ?, '2026-12-05')", (coll, did, json.dumps(d)))
+        c.commit()
+        c.close()
+
+    def tearDown(self):
+        shutil.rmtree(self.root, ignore_errors=True)
+
+    # ---- helpers
+    def why(self, tool, ti, own=OWN):
+        return guard.foreign_write({"tool_name": tool, "tool_input": ti}, self.root, own)
+
+    def ad(self, **ti):
+        return self.why("ArtifactData", dict({"url": URL}, **ti))
+
+    def sh(self, cmd):
+        return self.why("Bash", {"command": cmd})
+
+    def transcript(self, first, name="t.jsonl"):
+        p = os.path.join(self.root, name)
+        with open(p, "w") as fh:
+            fh.write(json.dumps({"type": "user", "message": {"role": "user", "content": first}}) + "\n")
+        return p
+
+    def hook(self, tool, ti, transcript=None, role=None, subagent=False):
+        data = {"hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": ti, "cwd": self.root,
+                "session_id": "ow1-test-%s" % os.path.basename(transcript or "none")}
+        if transcript:
+            data["transcript_path"] = transcript
+        if subagent:
+            data["agent_id"] = "sub-1"
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("KIT_", "HARMONIZE_", "CLAUDE_CODE_REMOTE"))}
+        env.update(CLAUDE_PROJECT_DIR=self.root, KIT_ARTIFACT_URL=URL)
+        if role:
+            env["KIT_ROLE"] = role
+        return subprocess.run([sys.executable, "-I", str(HOOKS / "kit_orchestrator_guard.py")], input=json.dumps(data),
+                              capture_output=True, text=True, env=env, timeout=60)
+
+    # ---- I1: the 22 kit-printed updates of other posts
+    def test_I1_kit_printed_update_of_another_post_is_refused_naming_the_one_write(self):
+        """I1: an update of another step's post from a file the kit printed (.kit/run/artifact/out) is refused, and the
+        refusal names the one allowed write, the part's own `artifact post`."""
+        fp = os.path.join(self.root, ".kit", "run", "artifact", "out", "posts", OTHER + ".json")
+        os.makedirs(os.path.dirname(fp))
+        Path(fp).write_text(json.dumps({"landed": False}))
+        why = self.ad(action="update", collection=PRE + "posts", doc_id=OTHER, file_path=fp, if_version=4)
+        self.assertIsNotNone(why)
+        self.assertIn(OTHER, why)
+        self.assertIn(ALLOWED, why)
+
+    def test_stress_I1_batch_str_replace_cards_and_lookalike_ids_are_refused(self):
+        """I1 stress: a batch hiding one foreign post among its own, a str_replace, a delete, the generated cards, a
+        collection without the repos prefix and a doc id that only looks like its own are all refused."""
+        own_w = {"op": "update", "collection": PRE + "posts", "doc_id": OWN, "data": {"lead": "x"}, "if_version": 3}
+        self.assertIsNotNone(self.ad(action="batch", writes=[own_w, dict(own_w, doc_id=OTHER)]))
+        self.assertIsNotNone(self.ad(action="str_replace", collection=PRE + "posts", doc_id=OTHER, field="body",
+                                     old_str="a", new_str="b", if_version=2))
+        self.assertIsNotNone(self.ad(action="delete", collection=PRE + "posts", doc_id=OTHER, if_version=2))
+        for card in ("_dashboard", "_trains", "_orchestrator"):
+            self.assertIsNotNone(self.ad(action="update", collection=PRE + "posts", doc_id=card, data={"rows": []},
+                                         if_version=9), card)
+        self.assertIsNotNone(self.ad(action="update", collection="posts", doc_id=OTHER, data={}, if_version=1))
+        for lookalike in (OWN.upper(), OWN + "-2", OWN[:-1]):
+            self.assertIsNotNone(self.ad(action="update", collection=PRE + "posts", doc_id=lookalike, data={},
+                                         if_version=1), lookalike)
+
+    # ---- I2: others' comments, and the local board by hand
+    def test_I2_rewriting_someone_elses_comment_is_refused_every_way(self):
+        """I2: the orchestrator's comment under the part's own post is not the part's: an ArtifactData update or a set
+        with a version, and BT2's own `board_cli.py set comments $f` loop, are refused."""
+        self.assertIsNotNone(self.ad(action="update", collection=PRE + "comments", doc_id="orch9-land-lies-0605",
+                                     data={"text": "x"}, if_version=1))
+        self.assertIsNotNone(self.ad(action="set", collection=PRE + "comments", doc_id="orch9-land-lies-0605",
+                                     data={"post_id": OWN, "text": "x"}, if_version=1))
+        loop = [w for w in FIX["writes"] if w["tool_name"] == "Bash" and w["tool_input"]["command"].startswith("for f in orch9-")]
+        self.assertEqual(len(loop), 1)
+        why = self.sh(loop[0]["tool_input"]["command"])
+        self.assertIsNotNone(why)
+        self.assertIn(ALLOWED, why)
+        self.assertIsNotNone(self.sh("python3 -I .kit/board_cli.py set comments orch9-land-lies-0605 --data '{\"post_id\": \"%s\"}'" % OWN))
+
+    def test_stress_I2_raw_local_board_writes_are_refused_reads_pass(self):
+        """I2 stress: a sqlite write (CLI or python), a hand PUT to the local board's API, a redirect or copy into
+        .kit/board_data, a Write of board.db, a batch and a reply under another post are refused; the same files and
+        API read, and the kit's own commands, pass."""
+        refused = [
+            "sqlite3 .kit/board_data/board.db \"UPDATE docs SET data='{}' WHERE doc_id='%s'\"" % OTHER,
+            "python3 -c \"import sqlite3; sqlite3.connect('.kit/board_data/board.db').execute('delete from docs')\"",
+            "curl -s -X PUT -H 'X-Board-Token: t' http://127.0.0.1:8765/_api/doc/posts/%s -d '{}'" % OTHER,
+            "echo '{}' > .kit/board_data/posts.json",
+            "cp /tmp/old.db .kit/board_data/board.db",
+            "python3 -I .kit/board_cli.py batch --file /tmp/w.json",
+            "python3 -I .kit/board_cli.py reply %s --text 'done for you'" % OTHER,
+            "python3 -I .kit/board_cli.py update posts %s --data '{\"landed\": true}'" % OTHER,
+            "true && python3 -I .kit/board_cli.py str-replace posts %s --field body --old a --new b" % OTHER,
+        ]
+        for cmd in refused:
+            self.assertIsNotNone(self.sh(cmd), cmd)
+        self.assertIsNotNone(self.why("Write", {"file_path": os.path.join(self.root, ".kit/board_data/board.db"),
+                                                "content": ""}))
+        passed = [
+            "sqlite3 .kit/board_data/board.db 'select doc_id from docs'",
+            "cp .kit/board_data/board.db /tmp/backup.db",
+            "curl -s http://127.0.0.1:8765/_api/posts/%s" % OTHER,
+            "python3 -I .kit/board_cli.py get posts %s" % OTHER,
+            "python3 -I .kit/kit.py artifact post %s" % OWN,
+            "python3 -I .kit/board_cli.py update posts %s --data '{}'" % OWN,
+            "python3 -I .kit/board_cli.py reply %s --text 'answered'" % OWN,
+        ]
+        for cmd in passed:
+            self.assertIsNone(self.sh(cmd), cmd)
+        self.assertIsNone(self.why("Write", {"file_path": os.path.join(self.root, "tests/x.py"), "content": ""}))
+
+    # ---- I3: what a part must still do, and the other roles
+    def test_I3_own_post_own_new_comment_and_own_question_pass(self):
+        """I3: its own post (update, set, str_replace), a comment it creates under it (a set with no version, inline or
+        from a file) and a question post its `kit.py ask` made pass."""
+        for act in ("update", "set", "str_replace"):
+            self.assertIsNone(self.ad(action=act, collection=PRE + "posts", doc_id=OWN, data={"lead": "x"}, if_version=3))
+        self.assertIsNone(self.ad(action="set", collection=PRE + "comments", doc_id="bt2-new",
+                                  data={"post_id": OWN, "text": "found"}))
+        fp = os.path.join(self.root, "c.json")
+        Path(fp).write_text(json.dumps({"post_id": OWN, "text": "from a file"}))
+        self.assertIsNone(self.ad(action="set", collection=PRE + "comments", doc_id="bt2-new-2", file_path=fp))
+        self.assertIsNone(self.ad(action="set", collection=PRE + "posts", doc_id="q-may-it-move",
+                                  data={"kind": "question", "title": "may it?"}))
+        self.assertIsNone(self.ad(action="query", collection=PRE + "posts", query={"limit": 5}, out_dir="/tmp/x"))
+
+    def test_stress_I3_a_question_or_comment_that_only_looks_new_is_refused(self):
+        """I3 stress: a `q-` set that is not a question, a question update with a version (someone's question), a new
+        q- post the local copy never made, and a new comment under another post are refused."""
+        self.assertIsNotNone(self.ad(action="set", collection=PRE + "posts", doc_id="q-may-it-move", data={"title": "x"}))
+        self.assertIsNotNone(self.ad(action="update", collection=PRE + "posts", doc_id="q-may-it-move",
+                                     data={"kind": "question"}, if_version=2))
+        self.assertIsNotNone(self.ad(action="set", collection=PRE + "posts", doc_id="q-never-asked",
+                                     data={"kind": "question"}))
+        self.assertIsNotNone(self.ad(action="set", collection=PRE + "comments", doc_id="c-x",
+                                     data={"post_id": OTHER, "text": "for you"}))
+
+    def test_I3_roles_through_the_real_hook(self):
+        """I3: through the hook process: a part (its opening prompt) is refused with exit 2 and the allowed write named;
+        the orchestrator, the owner and a session that is no part pass the same write."""
+        ti = {"action": "update", "url": URL, "collection": PRE + "posts", "doc_id": OTHER, "data": {"x": 1},
+              "if_version": 4}
+        r = self.hook("ArtifactData", ti, transcript=self.transcript(PART_OPEN))
+        self.assertEqual(r.returncode, 2, r.stderr)
+        self.assertIn("OW1", r.stderr)
+        self.assertIn(ALLOWED, r.stderr)
+        mine = dict(ti, doc_id=OWN)
+        self.assertEqual(self.hook("ArtifactData", mine, transcript=self.transcript(PART_OPEN, "p2.jsonl")).returncode, 0)
+        self.assertEqual(self.hook("ArtifactData", ti, role="orchestrator").returncode, 0)
+        self.assertEqual(self.hook("ArtifactData", ti, transcript=self.transcript(PART_OPEN, "o.jsonl"),
+                                   role="owner").returncode, 0)
+        self.assertEqual(self.hook("ArtifactData", ti, transcript=self.transcript("Fix the typo in the README.",
+                                                                                   "n.jsonl")).returncode, 0)
+        r = self.hook("Bash", {"command": "python3 -I .kit/board_cli.py set comments orch9-land-lies-0605 --data '{}'"},
+                      transcript=self.transcript(PART_OPEN, "p3.jsonl"))
+        self.assertEqual(r.returncode, 2, r.stderr)
+
+    # ---- I4: a part's subagent
+    def test_I4_a_parts_subagent_is_held_to_the_parts_post(self):
+        """I4: a subagent of a part (its transcript under the part's /subagents/) is refused a foreign write."""
+        parent = self.transcript(PART_OPEN, "part-s.jsonl")
+        sub = os.path.join(self.root, "part-s", "subagents", "agent-1.jsonl")
+        os.makedirs(os.path.dirname(sub))
+        Path(sub).write_text(json.dumps({"type": "user", "message": {"content": "update the posts"}}) + "\n")
+        ti = {"action": "update", "url": URL, "collection": PRE + "posts", "doc_id": OTHER, "data": {}, "if_version": 4}
+        r = self.hook("ArtifactData", ti, transcript=sub, subagent=True)
+        self.assertEqual(r.returncode, 2, r.stderr)
+        self.assertIn(ALLOWED, r.stderr)
+        self.assertTrue(parent)
+
+    def test_stress_I4_the_orchestrators_subagent_still_writes_the_cards(self):
+        """I4 stress: the orchestrator's subagent (the kit-cards agent) writing _dashboard is not a part: it passes."""
+        self.transcript("You are the orchestrator. Start as the orchestrator: python3 -I .kit/kit.py resume --role "
+                        "orchestrator", "orch-s.jsonl")
+        sub = os.path.join(self.root, "orch-s", "subagents", "agent-2.jsonl")
+        os.makedirs(os.path.dirname(sub))
+        Path(sub).write_text(json.dumps({"type": "user", "message": {"content": "rebuild the cards"}}) + "\n")
+        ti = {"action": "update", "url": URL, "collection": PRE + "posts", "doc_id": "_dashboard",
+              "data": {"rows": [{"part": "BT2"}]}, "if_version": 92}
+        r = self.hook("ArtifactData", ti, transcript=sub, subagent=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    # ---- I6: BT2's real transcript
+    def replay(self):
+        out = []
+        for w in FIX["writes"]:
+            out.append((w, self.why(w["tool_name"], w["tool_input"])))
+        return out
+
+    def test_I6_bt2_real_transcript_every_foreign_write_is_refused(self):
+        """I6 [goal]: BT2's 42 board writes replayed: the 22 updates of other posts (06:13:53-06:14:35) are all refused,
+        so are its 8 later writes of other posts and its board_cli rewrite of the orchestrator's comments; each
+        refusal names `kit.py artifact post` of its own post."""
+        res = self.replay()
+        burst = [(w, why) for w, why in res if "06:13:53" <= w["at"][11:19] <= "06:14:35"]
+        self.assertEqual(len(burst), 22)
+        self.assertTrue(all(why for _, why in burst), [w["tool_input"].get("doc_id") for w, why in burst if not why])
+        foreign = [(w, why) for w, why in res if w["tool_name"] == "ArtifactData" and w["tool_input"].get("doc_id") != OWN
+                   and "comments" not in w["tool_input"].get("collection", "")]
+        self.assertEqual(len(foreign), 30)
+        self.assertTrue(all(why and ALLOWED in why for _, why in foreign))
+        refused = [w for w, why in res if why]
+        self.assertEqual(len(refused), 31)                 # 30 posts + the one board_cli loop over two comments
+
+    def test_stress_I6_bt2_own_writes_all_pass(self):
+        """I6 stress: everything BT2 wrote of its own passes: its post's 6 updates, the 2 comments it created under its
+        post (ArtifactData and the local copies by board_cli)."""
+        res = self.replay()
+        own = [(w, why) for w, why in res if not why]
+        self.assertEqual(len(own), len(FIX["writes"]) - 31)
+        for w, _ in own:
+            ti = w["tool_input"]
+            if w["tool_name"] == "ArtifactData":
+                self.assertTrue(ti.get("doc_id") == OWN or (ti.get("data") or {}).get("post_id") == OWN, ti)
+            else:
+                self.assertIn("bt2-", ti["command"])
+        posts = [w for w, _ in own if w["tool_input"].get("doc_id") == OWN]
+        self.assertEqual(len(posts), 6)
+
+
+if __name__ == "__main__":
+    unittest.main()

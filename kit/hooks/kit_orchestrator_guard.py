@@ -19,6 +19,9 @@ from this text; their history is in git):
     at most 400 characters, only after `kit.py launch <post>` (its mark .kit/run/launch/<post>.json), from the step's
     repo (CL26); a tagged launch (`orchestrator`, `board-clerk`, `review`) only with the kit's prompt for its tag, and a
     successor orchestrator with its `source_url` (F31). The title is never read for this (CL24).
+  - a part (and its subagents): any board write outside its own post (OW1, foreign_write): ArtifactData writes, the
+    `board_cli.py` writes, a raw sqlite or HTTP write of the local board, a file written under .kit/board_data; its
+    own post, a comment it creates under it and a question post it creates pass, and the refusal names that one write.
 The owner's own sessions: KIT_ROLE=owner. Exit 2 with the reason on stderr.
 """
 import glob
@@ -409,6 +412,174 @@ def hand_completion(ti, root, attached_files_pass=False):
     return None
 
 
+# OW1 (the owner, 2026-12-05: "How many times have we said they only write the new stuff they post - the post of their
+# part. Why are they touching other stuff?"): a part (BT2) wrote 22 other step posts in 42 s, then 8 more, and rewrote two
+# of the orchestrator's comments. Every one of those writes is refused now, whatever printed it (the 22 were files the
+# kit printed: a write is judged by the document it names, never by where its file came from).
+BOARD_FILES = re.compile(r"(?:^|[\s'\"=/])\.kit/board_data/")
+CLI_WRITE = re.compile(r"board_cli\.py['\"]?\s+(set|update|str-replace|batch|reply)\b((?:\s+(?:'[^']*'|\"[^\"]*\"|\S+))*)")
+SQL_WRITE = re.compile(r"\b(insert|update|delete|replace|drop|alter)\b", re.I)
+HTTP_WRITE = re.compile(r"(?:-X\s*|--request\s+)(PUT|POST|PATCH|DELETE)\b|\s(?:-d|--data(?:-raw|-binary)?|--json)\s", re.I)
+
+
+def own_way(own):
+    return ("a part writes only its own post: the one allowed write is the call `python3 -I .kit/kit.py artifact post %s` "
+            "prints (that post, and the comments this session creates under it); a question for the owner: `python3 -I "
+            ".kit/kit.py ask`; work another post needs: say it under your own post (OW1)" % own)
+
+
+def _parent_data(data):
+    """A subagent's hook input -> its parent session's (the transcript before /subagents/)."""
+    tp = str(data.get("transcript_path") or "")
+    i = tp.find("/subagents/")
+    if i < 0:
+        return None
+    return dict(data, transcript_path=tp[:i] + ".jsonl", agent_id=None, agent_type=None)
+
+
+def own_post(data):
+    """OW1: the post of the part this session is (a part's subagent: its parent's), or "" for every other role: the
+    owner, the orchestrator and its subagents, a clerk, a review. kit_task_train.part_post reads the opening prompt
+    (`Your prompt is printed by ... resume --role part --post <id>`), KIT_POST, or the branch."""
+    if (os.environ.get("KIT_ROLE") or "") == "owner":
+        return ""
+    sub = data.get("agent_id") or data.get("agent_type") or "/subagents/" in str(data.get("transcript_path") or "")
+    if sub:
+        data = _parent_data(data)
+        if not data:
+            return ""
+    if is_orchestrator(data):
+        return ""
+    try:
+        import kit_task_train
+        return str(kit_task_train.part_post(data, {}) or "")
+    except Exception:  # noqa: BLE001 - no part known: nothing to hold it to
+        return ""
+
+
+def _local_doc(root, coll, did):
+    """The document as the local copy holds it, or None when it is not there."""
+    import sqlite3
+    db = os.path.join(root or "", ".kit", "board_data", "board.db")
+    if not root or not did or not os.path.isfile(db):
+        return None
+    try:
+        c = sqlite3.connect("file:%s?mode=ro" % db, uri=True, timeout=2)
+        try:
+            row = c.execute("select data from docs where collection=? and doc_id=?", (coll, did)).fetchone()
+        finally:
+            c.close()
+        return json.loads(row[0]) if row else None
+    except Exception:
+        return None
+
+
+def _write_doc(w):
+    """The document a set/update carries (inline data or its file), {} when unreadable."""
+    d = w.get("data")
+    if d is None and w.get("file_path"):
+        d = _read(str(w.get("file_path")))
+    return d if isinstance(d, dict) else {}
+
+
+def foreign_artifact_write(ti, root, own):
+    """OW1: why this ArtifactData write touches a board document that is not the part's own, or None. Passes: its own
+    post (any write op); a comment it creates under its own post (a `set` with no version, post_id its own); a question
+    post it creates (`kit.py ask`: a `set` with no version of a new `q-` post, kind question). Everything else on posts
+    and comments, `_` cards included, is refused."""
+    act = str(ti.get("action") or "")
+    if act not in WRITE_OPS + ("batch",):
+        return None
+    for w in (ti.get("writes") if act == "batch" else [dict(ti, op=act)]) or []:
+        if not isinstance(w, dict):
+            continue
+        m = BOARD_COLL.match(str(w.get("collection") or ""))
+        if not m:
+            continue
+        kind, did, op = m.group(2), str(w.get("doc_id") or ""), str(w.get("op") or w.get("action") or "")
+        create = op == "set" and not w.get("if_version")
+        if kind == "posts":
+            if did == own:
+                continue
+            if create and did.startswith("q-") and _write_doc(w).get("kind") == "question" and \
+                    _local_doc(root, "posts", did) is not None:
+                continue                              # its `kit.py ask` made it in the local copy first
+            return "%s/%s is not your post %s (%s)" % (w.get("collection"), did, own, op)
+        if create and str(_write_doc(w).get("post_id") or "") == own:
+            continue
+        return "%s/%s is not a comment you create under your post %s (%s)" % (w.get("collection"), did, own, op)
+    return None
+
+
+def _cli_args(rest):
+    out = []
+    for t in re.findall(r"'[^']*'|\"[^\"]*\"|\S+", rest or ""):
+        if t in ("|", "||", "&&", ";", ">", ">>") or t.startswith((";", "|", "&")):
+            break
+        out.append(t[1:-1] if t[:1] in "'\"" and t[-1:] == t[:1] else t)
+    return out
+
+
+def _files_name(cmd, own):
+    """The JSON file a board_cli write takes (`--file f`, `--data "$(cat f)"`) carries post_id `own`."""
+    for f in re.findall(r"(?:--file\s+|\$\(cat\s+)['\"]?([^\s'\")]+)", cmd):
+        d = _read(f)
+        if isinstance(d, dict) and str(d.get("post_id") or "") == own:
+            return True
+    return False
+
+
+def foreign_shell_write(cmd, root, own):
+    """OW1: why this shell command writes a board document that is not the part's own, or None: `board_cli.py set |
+    update | str-replace | batch | reply` (a document id in a shell variable counts as foreign: it cannot be shown to be
+    the part's), a raw sqlite write of the board, a write to the local board's HTTP API, a file written under
+    .kit/board_data. The kit's own commands (kit.py, board_cli.py reads, comment replies) pass."""
+    cmd = str(cmd or "")
+    for m in CLI_WRITE.finditer(cmd):
+        sub, args = m.group(1), _cli_args(m.group(2))
+        if sub == "batch":
+            return "`board_cli.py batch` writes documents by hand"
+        if sub == "reply":
+            target = args[0] if args else ""
+            if target != own:
+                return "`board_cli.py reply %s` comments under a post that is not yours (%s)" % (target, own)
+            continue
+        coll, did = (args + ["", ""])[:2]
+        if coll == "posts" and did == own:
+            continue
+        if coll == "comments" and sub == "set" and re.fullmatch(r"[\w.-]+", did or "") and \
+                _local_doc(root, "comments", did) is None and (own in cmd or _files_name(cmd, own)):
+            continue                                  # a create of its own comment, under its own post
+        if coll in ("posts", "comments"):
+            return "`board_cli.py %s %s %s` writes a document that is not yours (%s)" % (sub, coll, did, own)
+    if "board.db" in cmd and re.search(r"sqlite", cmd) and SQL_WRITE.search(cmd):
+        return "a raw sqlite write of the board (board.db)"
+    if re.search(r"\bcurl\b", cmd) and re.search(r"(127\.0\.0\.1|localhost):\d+/_api/", cmd) and HTTP_WRITE.search(cmd):
+        if not re.search(r"/_api/(?:doc/)?posts/%s(?:[/?'\"\s]|$)" % re.escape(own), cmd):
+            return "a write to the local board's API by hand"
+    m = re.search(r"(?:>>?|\btee(?:\s+-a)?)\s*['\"]?(\S*\.kit/board_data/[^\s'\"]*)", cmd) or \
+        re.search(r"\b(?:cp|mv)\b[^|;&]*\s['\"]?(\S*\.kit/board_data/[^\s'\"|;&]*)['\"]?\s*(?:$|[|;&])", cmd)
+    if m:
+        return "a file write of the board (%s)" % m.group(1)
+    return None
+
+
+def foreign_write(data, root, own):
+    """OW1: the refusal of a part's write outside its own post, or None."""
+    name = str(data.get("tool_name") or "")
+    ti = data.get("tool_input") or {}
+    if name == "ArtifactData":
+        why = foreign_artifact_write(ti, root, own)
+    elif name == "Bash":
+        why = foreign_shell_write(ti.get("command"), root, own)
+    elif name in ("Write", "Edit", "MultiEdit", "NotebookEdit"):
+        fp = str(ti.get("file_path") or ti.get("notebook_path") or "")
+        why = "a file write of the board (%s)" % fp if BOARD_FILES.search(fp) else None
+    else:
+        why = None
+    return "%s: %s." % (why, own_way(own)) if why else None
+
+
 INLINE = re.compile(r"^Your prompt follows; first commit it to docs/prompts/([\w.-]+)\.md on your branch")
 
 
@@ -522,6 +693,8 @@ def main():
         owner = (os.environ.get("KIT_ROLE") or "") == "owner"
         why = ((None if owner else (hand_completion(ti, root, attached_files_pass=True) or hand_loop(ti, root))) or subagent_verdict(ti, root)) \
             if data.get("tool_name") == "ArtifactData" else None
+        own = "" if owner or why else own_post(data)          # OW1: a part's subagent writes with the part's rights
+        why = why or (foreign_write(data, root, own) if own else None)
         if why:
             print("REFUSED: " + why, file=sys.stderr)
         return 2 if why else 0
@@ -529,6 +702,12 @@ def main():
         return 0
     orch = is_orchestrator(data)
     why = verdict(data, project_dir(data), orch)
+    if not why and not orch:
+        own = own_post(data)                                   # OW1: a part writes only its own post
+        why = foreign_write(data, project_dir(data), own) if own else None
+        if why:
+            print("REFUSED (a part's write outside its own post, OW1): " + why, file=sys.stderr)
+            return 2
     if not why:
         return 0
     print("REFUSED%s: " % (" for the orchestrator" if orch else " (the one board rule, every session, CL91)") + why +
