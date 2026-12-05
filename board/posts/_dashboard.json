@@ -1,9 +1,9 @@
 {
  "column": "info",
- "created_at": "2026-12-05T05:10:13Z",
+ "created_at": "2026-12-05T05:10:20Z",
  "rows": [
   {
-   "at": 15,
+   "at": 16,
    "key": "A",
    "name": "Board data",
    "note": "Next: end_session says why a push failed",
@@ -17,6 +17,7 @@
     "A session on a computer never writes to the Artifact",
     "Tests clean up after themselves",
     "An outside AI gets one link, the owner's invite with the post's drop box",
+    "A part pushes only its own post; a pull never deadlocks on waiting batches",
     "No merge friction: generated files out of git, a reviewed step lands without another re...",
     "One way to touch the board: the kit prints every call, the guard refuses anything else,...",
     "The stop check counts only what this session changed: never 361 old copies of other posts",
@@ -26,7 +27,6 @@
     "receive seeds a fresh server from the real mirror without a 409, and redo prints no war...",
     "BD1 and CN1 land: their branches take main and land",
     "end_session says why a push failed",
-    "A part pushes only its own post; a pull never deadlocks on waiting batches",
     "A real-project run is done where Harmonize already is: the computer orchestrator, never..."
    ],
    "train": "P-board-data"
@@ -48,7 +48,7 @@
    "train": "P-board-writes"
   },
   {
-   "at": 45,
+   "at": 46,
    "key": "C",
    "name": "Cli",
    "note": "Next: The Trains view: task lists (A) or the old flow map (B)?",
@@ -62,6 +62,7 @@
     "Automatic reviews, said once on the board",
     "Collapsible sections that learn",
     "Say it once: the leaks closed",
+    "Design principles, complete, and no emoji Like",
     "Board UI: text never runs off screen, badge clears when seen, Done steps stay in the tr...",
     "Chat ends with a single · in every session the owner did not type in",
     "Step 0 measures each device; never more sessions than it can hold",
@@ -100,7 +101,6 @@
     "Fix agy runtime gaps: Artifact STALE gate, empty board.db shadowing, worktree MCP confi...",
     "The board's flowchart draws the post's graph: each node once, every edge",
     "A delta resume still shows the web environment: CL39's test green with a session id",
-    "Design principles, complete, and no emoji Like",
     "The Trains view: task lists (A) or the old flow map (B)?"
    ],
    "train": "P-cli"
@@ -131,10 +131,6 @@
     "Tests from partial fixes and suites over 10 minutes are deleted",
     "Resume's size bar: keep 20,000 or use the measured 30,000?",
     "A bug goes to the step that caused it or the open bug step on its module, never a new part",
-    "Red on main: tests/test_dy1_growing_data.py",
-    "Red on main: tests/test_ia1_integrated.py",
-    "Red on main: tests/test_install_present_runtimes.py",
-    "Red on main: tests/test_lg2_loop_board_url.py",
     "Red on main: tests/test_cl54_prompt_from_post.py"
    ],
    "train": "P-green-main"
@@ -261,16 +257,14 @@
    "at": 4,
    "key": "K",
    "name": "Runners",
-   "note": "Next: Antigravity on the web: how far it runs the board kit, and its profile",
-   "post": "r1-antigravity-on-the-web-how-far-it-runs-t",
+   "note": "Next: The kit suggests where a step runs, from the devices and platforms it remembers",
+   "post": "r3-the-kit-suggests-where-a-step-runs-from",
    "state": "ready",
    "steps": [
     "On a computer, a part runs its own real-project check before Done",
     "Every rule that differs by platform says where it applies, checked by a test",
     "Every new step is measured against every open one: queue order and what runs together",
     "kit.py launch updates runner on takeover and supports agy launches",
-    "Antigravity on the web: how far it runs the board kit, and its profile",
-    "Gemini tasks: how far it runs the board kit, and its profile",
     "The kit suggests where a step runs, from the devices and platforms it remembers",
     "macOS Install Guide & Script: Connecting GitHub to Antigravity Desktop App",
     "Antigravity desktop app (local computer, NOT web) — Direct kit support patch & review b...",
@@ -433,7 +427,6 @@
     "The map's plumbing: board's routes, connected map-added, flow on a command file",
     "The map is one whole made of domain modules that parts update, anchored by name, render...",
     "An agy runner double-checks MAP2: keys, tables, a rerun, what was not proved",
-    "Redo twice: the kit: relaunch: the part s session ended before done",
     "The French game's surveyed carte, measured on the owner's own requests"
    ],
    "train": "P-map"
@@ -513,5 +506,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-05T05:10:13Z"
+ "updated_at": "2026-12-05T05:10:20Z"
 }

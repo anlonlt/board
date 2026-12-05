@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T05:10:13Z",
+ "created_at": "2026-12-05T05:10:20Z",
  "rows": [
   {
    "also": [],
@@ -119,11 +119,11 @@
     "RED-LR1-LEAN-RESUME-3",
     "q-resume-s-size-bar-keep-20-000-or-use-the",
     "FB1",
-    "RED-DY1-GROWING-DATA",
-    "RED-IA1-INTEGRATED-3",
-    "RED-INSTALL-PRESENT-RUNT-3",
+    "RED-CL54-PROMPT-FROM-POS-3",
     "RED-LG2-LOOP-BOARD-URL-2",
-    "RED-CL54-PROMPT-FROM-POS-3"
+    "RED-INSTALL-PRESENT-RUNT-3",
+    "RED-IA1-INTEGRATED-3",
+    "RED-DY1-GROWING-DATA"
    ],
    "parent": "",
    "part": "P-green-main",
@@ -255,8 +255,6 @@
   {
    "also": [],
    "children": [
-    "R1",
-    "R2",
     "R3",
     "R4",
     "R5",
@@ -267,7 +265,7 @@
    ],
    "parent": "",
    "part": "P-runners",
-   "post": "r1-antigravity-on-the-web-how-far-it-runs-t",
+   "post": "r3-the-kit-suggests-where-a-step-runs-from",
    "prompt": "",
    "session": "",
    "state": "idle",
@@ -422,8 +420,8 @@
    "children": [
     "MAP1",
     "MAP2",
-    "RD-relaunch-the-part",
-    "MAP6"
+    "MAP6",
+    "RD-relaunch-the-part"
    ],
    "parent": "",
    "part": "P-map",
@@ -517,7 +515,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D0",
-   "post": "demo-done-4",
+   "post": "demo-done",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -525,10 +523,12 @@
   },
   {
    "also": [],
-   "children": [],
+   "children": [
+    "R2"
+   ],
    "parent": "P-release",
    "part": "R1",
-   "post": "demo-done-3",
+   "post": "demo-info-1",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -572,7 +572,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D2",
-   "post": "demo-todo-3",
+   "post": "demo-info-2",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -594,7 +594,7 @@
    "children": [],
    "parent": "R1",
    "part": "R2",
-   "post": "demo-q-2",
+   "post": "demo-todo-2",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -613,7 +613,9 @@
   },
   {
    "also": [],
-   "children": [],
+   "children": [
+    "R2"
+   ],
    "parent": "P-release",
    "part": "R1",
    "post": "demo-info-1",
@@ -627,7 +629,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D1",
-   "post": "demo-question",
+   "post": "demo-todo",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -745,7 +747,7 @@
    "post": "cl8-design-principles-complete-and-no-emoji",
    "prompt": "",
    "session": "board-cl8",
-   "state": "held",
+   "state": "done",
    "store": []
   },
   {
@@ -1198,7 +1200,7 @@
    "post": "m2-install-draws-the-first-map",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "idle",
    "store": []
   },
   {
@@ -1283,23 +1285,23 @@
    "children": [
     "R2"
    ],
-   "parent": "P-runners",
+   "parent": "P-release",
    "part": "R1",
-   "post": "r1-antigravity-on-the-web-how-far-it-runs-t",
+   "post": "demo-info-1",
    "prompt": "",
-   "session": "6319c198-c54b-4220-bce1-3cde2b58cf98",
-   "state": "held",
+   "session": "",
+   "state": "done",
    "store": []
   },
   {
    "also": [],
    "children": [],
-   "parent": "P-runners",
+   "parent": "R1",
    "part": "R2",
-   "post": "r2-gemini-tasks-how-far-it-runs-the-board-k",
+   "post": "demo-todo-2",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "done",
    "store": []
   },
   {
@@ -1310,7 +1312,7 @@
    "post": "r3-the-kit-suggests-where-a-step-runs-from",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "idle",
    "store": []
   },
   {
@@ -1332,7 +1334,7 @@
    "post": "cl46-end-session-says-why-a-push-failed",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "idle",
    "store": []
   },
   {
@@ -1567,7 +1569,7 @@
    "post": "cl59-a-part-pushes-only-its-own-post-a-pull-n",
    "prompt": "",
    "session": "session_01AE1HGhkLW2xJ5o7XZbq77K",
-   "state": "held",
+   "state": "done",
    "store": []
   },
   {
@@ -1699,7 +1701,7 @@
    "post": "r8-queue-and-launch-enforce-cross-step-prer",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "idle",
    "store": []
   },
   {
@@ -1745,7 +1747,7 @@
    "post": "cl75-review-only-what-a-test-cannot-judge-no",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "idle",
    "store": []
   },
   {
@@ -1753,10 +1755,10 @@
    "children": [],
    "parent": "P-runners",
    "part": "R9",
-   "post": "r9-a-new-step-is-compared-with-every-open-a",
+   "post": "r9-a-test-run-too-long-for-this-computer-ru",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "idle",
    "store": []
   },
   {
@@ -1914,7 +1916,7 @@
    "post": "cl86-tests-from-partial-fixes-and-suites-over",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "idle",
    "store": []
   },
   {
@@ -2028,7 +2030,7 @@
    "post": "m17-a-session-that-ignores-the-say-it-once-h",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "idle",
    "store": []
   },
   {
@@ -2094,7 +2096,7 @@
    "post": "map2v-an-agy-runner-double-checks-map2-keys-ta",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "idle",
    "store": []
   },
   {
@@ -2160,7 +2162,7 @@
    "post": "em4-a-question-s-default-is-the-owner-s-pred",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "idle",
    "store": []
   },
   {
@@ -2171,7 +2173,7 @@
    "post": "map4-the-french-game-s-surveyed-carte-measure",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "idle",
    "store": []
   },
   {
@@ -2193,7 +2195,7 @@
    "post": "m18-the-ledger-s-repeated-fixes-become-valve",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "idle",
    "store": []
   },
   {
@@ -2303,7 +2305,7 @@
    "post": "rg1-a-part-s-end-session-never-merges-onto-m",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "idle",
    "store": []
   },
   {
@@ -2358,7 +2360,7 @@
    "post": "rv1-a-step-s-intent-decides-its-review-manua",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "idle",
    "store": []
   },
   {
@@ -2468,7 +2470,7 @@
    "post": "dw1-every-artifact-write-the-kit-prints-has",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "idle",
    "store": []
   },
   {
@@ -2869,5 +2871,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-05T05:10:13Z"
+ "updated_at": "2026-12-05T05:10:20Z"
 }
