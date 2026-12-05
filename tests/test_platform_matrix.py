@@ -206,6 +206,17 @@ EXPECTED_PLATFORM_RULES = {
         "arena": "arena",
         "generic": "generic",
     },
+    # EM3 (the owner, 2026-12-02): the session-end clustering runs in end_session.py on every platform (and the Stop hook
+    # where hooks run); the routing at each Done and hand-over runs as: "agent" the kit-route agent (Agent tool),
+    # "subagent" agy's invoke_subagent of kit-route, "command" `kit.py ledger route --apply` (no subagent runtime).
+    "memory_routing": {
+        "web": "agent",
+        "cli": "agent",
+        "agy": "subagent",
+        "cloud": "command",
+        "arena": "command",
+        "generic": "command",
+    },
     "owner_surface": {
         "web": (
             ["on the board page, usually from his phone: " + _EXPECTED_OWNER_PAGE],

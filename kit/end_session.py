@@ -119,6 +119,31 @@ def waits_for_review(branch):
     return next(((s["post"], s.get("why") or "held") for s in got if s["held"]), None)
 
 
+def memory_cluster():
+    """EM3 layer 1 (the owner, 2026-12-02: clustering at every session end, every role and platform, no model call):
+    `kit.py ledger cluster` files the ledger's new entries under their themes in the routing log; that log is committed
+    here, alone (the tree was clean before), so it travels with this session's push. Never fails the end."""
+    kit = os.path.join(ROOT, ".kit", "kit.py")
+    if not os.path.isfile(kit) or os.environ.get("KIT_MEMORY_CLUSTER") == "0":
+        return ""
+    try:
+        r = subprocess.run([sys.executable, "-I", kit, "ledger", "cluster"], capture_output=True, text=True, timeout=120,
+                           cwd=ROOT)
+    except (OSError, subprocess.SubprocessError) as e:
+        return "memory clustering could not run (%s)" % e
+    line = (r.stdout.strip().splitlines() or [r.stderr.strip()[-200:] or "no output"])[-1]
+    if r.returncode:
+        return "memory clustering failed: %s" % line
+    logs = [l[3:].strip().strip('"') for l in git("status", "--porcelain", "--untracked-files=all").stdout.splitlines()
+            if l[3:].strip().strip('"').endswith("redo/_routing.jsonl")]
+    if logs:
+        git("add", "--", *logs)
+        c = git("commit", "-q", "-m", "memory: session-end clustering (EM3)", "--", *logs)
+        if c.returncode:
+            return "%s; its log NOT committed: %s" % (line, (c.stderr or c.stdout).strip()[-200:])
+    return line
+
+
 def release_lease():
     """CL82: an orchestrator signing out releases its local-leader lease (board/leader.json), so the web session makes
     the Artifact sync; `--mine`: a part's or anyone else's end leaves a lease it does not hold untouched."""
@@ -161,6 +186,9 @@ def main(argv=None):
         print("end-session: changes are not committed; commit them by name, then run again:\n" + "\n".join(
             "    " + l for l in dirty.splitlines()[:20]))
         return 1
+    mc = memory_cluster()                             # EM3: the clustering's log rides with this push
+    if mc:
+        print("end-session: " + mc)
     usage = os.path.join(ROOT, ".kit", "usage.py")
     if os.path.isfile(usage):  # CL37: this session's usage rows onto the ledger branch (the working tree is untouched)
         try:  # this session's own row first (a two-repo session runs no project hook), then the ledger push
