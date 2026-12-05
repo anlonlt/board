@@ -11719,6 +11719,8 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
         fields["relaunched"] = {"at": now, "from": str(post.get("session_id") or ""), "n": int((post.get("relaunched") or {}).get("n") or 0) + 1
                                 if isinstance(post.get("relaunched"), dict) else 1}
     out["session_id"] = sess
+    if recorded:
+        out["recorded"] = True                 # LN1: launch_text says it in one line, nothing to make
     if isinstance(given, dict):
         return dict(out, trains=False)
     if owner and post.get("orchestrator_unreached"):
@@ -11727,11 +11729,10 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
     tr = _local_update(url, token, "posts", "_trains", lambda t: _trains_mark(t, pid, dict(post, **fields), sess, rel))
     out["session_id"] = sess
     out["trains"] = tr is not None
-    if recorded:                               # LN1: the hook after create_session: the local copy and git, nothing to make
-        out["recorded"] = True
-        out["git_copy"] = launch_git_copy(wait=False) if artifact_here() else "follows by itself"
-        return out
     if artifact_here():                        # CL51: on a computer, launch sends nothing to the Artifact
+        if recorded:                           # LN1: the hook after create_session: the local copy and git, nothing to make
+            out["git_copy"] = launch_git_copy(wait=False)
+            return out
         if str(sess).startswith("pending: create_session"):
             # LN1: no write of the orchestrator's: the post goes to git now, before create_session, so the part's
             # container starts from it and its own turn-1 write carries it to the board
