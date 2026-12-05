@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T05:10:04Z",
+ "created_at": "2026-12-05T05:10:09Z",
  "rows": [
   {
    "also": [],
@@ -181,7 +181,7 @@
    "post": "m2-install-draws-the-first-map",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "running",
    "store": []
   },
   {
@@ -2027,9 +2027,10 @@
    "parent": "P-memory",
    "part": "M17",
    "post": "m17-a-session-that-ignores-the-say-it-once-h",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
+   "prompt": "docs/prompts/m17-a-session-that-ignores-the-say-it-once-h.md",
+   "runner": "claude-web",
+   "session": "pending: create_session (board-m17)",
+   "state": "running",
    "store": []
   },
   {
@@ -2859,5 +2860,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-05T05:10:04Z"
+ "updated_at": "2026-12-05T05:10:10Z"
 }

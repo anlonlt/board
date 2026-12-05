@@ -1,5 +1,6 @@
 {
  "body": "The owner (chat, 2026-11-30): ignored hooks are logged automatically. Today the say-it-once Stop hook (kit_say_it_once.py) makes a session retry the turn when its closing message is too long, but writes nothing to the ledger: F59 had to be logged by hand.\n\n1. Each time the Stop hook blocks a too-long closing message, it writes one ledger row (kit.py ledger fix: session, role, post, characters vs limit), at most one per turn, on Claude Code and on agy.\n2. A cause seen twice becomes a step, as the redo log does (CL89).\n3. Test: a non-owner turn ending in 2,293 characters adds one row; a single \"·\" adds none; an owner turn within its 600 characters adds none.",
+ "branch": "m17",
  "column": "info",
  "created_at": "2026-11-30T03:45:00Z",
  "differs": "M19: M19 logs corrections said by the owner for every role; M17 logs a hook's own block, the say-it-once Stop hook refusing a too-long closing message, as one ledger row per turn with no one writing it by hand.",
@@ -13,13 +14,19 @@
  "held_prev_status": null,
  "kept_on_train": "the owner asked for it from M13's chat; it extends the memory ledger (F59); closing the train is the orchestrator's call",
  "kind": "bug",
+ "launched_at": "2026-12-05T05:10:09Z",
+ "orchestrator": "session_01AE1HGgUh8Sv1kgtfVmCydq",
+ "orchestrator_device": "web",
+ "orchestrator_name": "session_01AE1HGgUh8Sv1kgtfVmCydq",
  "part": "M17",
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
+ "runner": "claude-web",
+ "session_id": "pending: create_session (board-m17)",
  "sources": [
   "F59"
  ],
- "status": "planned",
+ "status": "in progress",
  "subtasks": [
   {
    "files": [
@@ -46,6 +53,7 @@
  "task": "The owner (chat, 2026-11-30): ignored hooks are logged automatically. Today the say-it-once Stop hook (kit_say_it_once.py) makes a session retry the turn when its closing message is too long, but writes nothing to the ledger: F59 had to be logged by hand.\n\n1. Each time the Stop hook blocks a too-long closing message, it writes one ledger row (kit.py ledger fix: session, role, post, characters vs limit), at most one per turn, on Claude Code and on agy.\n2. A cause seen twice becomes a step, as the redo log does (CL89).\n3. Test: a non-owner turn ending in 2,293 characters adds one row; a single \"·\" adds none; an owner turn within its 600 characters adds none.",
  "title": "A session that ignores the say-it-once hook is logged by itself",
  "train": "memory",
- "updated_at": "2026-12-05T05:10:04Z",
- "work_branch": "m13"
+ "updated_at": "2026-12-05T05:10:09Z",
+ "work_branch": "m13",
+ "working_by": "owner"
 }
