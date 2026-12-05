@@ -105,8 +105,9 @@
  },
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
  "kind": "bug",
- "landed": "cfcc538fc0344317ac2562bc7281c6ec7bf1d80a",
- "landed_at": "2026-12-04T11:48:58Z",
+ "landed": "2e06209a9cf33109f74c8a8d47821b2a3836afd9",
+ "landed_at": "2026-12-05T06:13:43Z",
+ "landed_by": "kit: re-stamped at its own newest commit on the trunk (the stamp cfcc538fc held none of its work)",
  "launched_at": "2026-12-04T11:48:05Z",
  "loop": {
   "at": "2026-12-04T12:07:56Z",
@@ -156,7 +157,7 @@
  "task": "Goal: `tests/test_resume_attached_boards.py` fails on main at d1b59439b, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_resume_attached_boards.py",
  "train": "green-main",
- "updated_at": "2026-12-04T12:17:17Z",
+ "updated_at": "2026-12-05T06:13:43Z",
  "verdict": "Already green on main (the lean-resume step's merge fixed it); this step adds only tests proving the comparison still fails on a stray resume line and survives a reworded trains note.",
  "work_branch": "bd1",
  "working_by": ""

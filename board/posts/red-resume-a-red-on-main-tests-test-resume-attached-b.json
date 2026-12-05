@@ -158,8 +158,9 @@
  },
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
  "kind": "bug",
- "landed": "9d67b934ae60a26c6a6a34a03b5dce020962af20",
- "landed_at": "2026-12-04T11:06:14Z",
+ "landed": "cfcc538fc0344317ac2562bc7281c6ec7bf1d80a",
+ "landed_at": "2026-12-05T06:13:43Z",
+ "landed_by": "kit: re-stamped at its own newest commit on the trunk (the stamp 9d67b934a held none of its work)",
  "launched_at": "2026-12-04T11:05:35Z",
  "not_checked": [
   "the orchestrator's clean-copy failure of I5 was not reproduced here (clean worktree, trunk tip, copied board): I5 now also opens the board as an immutable file and skips when it cannot read it; if it fails again, its traceback is needed",
@@ -197,7 +198,7 @@
  "task": "Goal: `tests/test_resume_attached_boards.py` fails on main at 2014679a, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_resume_attached_boards.py",
  "train": "green-main",
- "updated_at": "2026-12-04T11:27:07Z",
+ "updated_at": "2026-12-05T06:13:43Z",
  "verdict": "Fixed in the test: it asked for an agy resume while running inside a Claude Code session, whose own markers win by design, so it now clears them first and passes on any host.",
  "work_branch": "main",
  "working_by": ""

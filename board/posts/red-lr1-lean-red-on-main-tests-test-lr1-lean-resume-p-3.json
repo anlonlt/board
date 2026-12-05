@@ -120,8 +120,9 @@
  },
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
  "kind": "bug",
- "landed": "3130af740e3e388c4cc8bf03172daef700188e89",
- "landed_at": "2026-12-04T12:34:13Z",
+ "landed": "1b941f9b280d07afa4cc6c3656df830e27df8ea5",
+ "landed_at": "2026-12-05T06:13:43Z",
+ "landed_by": "kit: re-stamped at its own newest commit on the trunk (the stamp 3130af740 held none of its work)",
  "launched_at": "2026-12-04T12:33:33Z",
  "loop": {
   "at": "2026-12-04T13:05:56Z",
@@ -174,7 +175,7 @@
  "task": "Goal: `tests/test_lr1_lean_resume.py` fails on main at 072fb69c4, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_lr1_lean_resume.py",
  "train": "green-main",
- "updated_at": "2026-12-04T17:55:39Z",
+ "updated_at": "2026-12-05T06:13:43Z",
  "verdict": "Resume's trains part now has a fixed ceiling: a few steps per train and a byte budget for whole trains, the rest one line naming them, so the live board's resume is 16,064 bytes and stays under 20,000 as it grows.",
  "working_by": ""
 }
