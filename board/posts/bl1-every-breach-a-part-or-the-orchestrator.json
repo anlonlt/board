@@ -158,8 +158,8 @@
  },
  "intent_first_call": "2026-12-05T05:45:25Z",
  "kind": "bug",
- "landed": "",
- "landed_at": "",
+ "landed": "05e7ddea587f10e850df34ef176b028d093abd56",
+ "landed_at": "2026-12-05T07:36:46Z",
  "landed_undone": {
   "at": "2026-12-05T07:36:36Z",
   "sha": "05e7ddea587f10e850df34ef176b028d093abd56",
@@ -231,7 +231,7 @@
  "task": "The owner, 2026-12-05 (chat): \"was all that logged? Are all part problems and ignorance of rules or outright disobeying being logged?\" No (orchestrator 8, comment orch8-logging-gap-0540 under _orchestrator): today the kit logs only what a command refuses; a rule broken without a refusal, a false claim, a skipped stage leaves no trace, and the ledger has no row dated 2026-12-05.\n\n1. At each Done (and when a session ends), the part's transcript is read against LS4's skip list and the rules it was given: each breach (intent late, a full suite rerun where one test would do, a claim with nothing written, a piece marked done that done said was open, the orchestrator's comments unread before Done, a raw board write after a refusal) is one ledger row with the part's own fault, the post, and the transcript line.\n2. The orchestrator's own breaches the same way (BT1 marked complete on a false \"already on the trunk\"; MAP4 relaunched though dropped).\n3. Every correction the owner types in any chat, whichever session he types in, reaches the ledger.\n4. Measured on BT1's real transcript of 2026-12-05 03:08-05:17: every breach orchestrator 8 listed is found. M17 (say-it-once blocks) is one kind of row: build on it.\n",
  "title": "Every breach a part or the orchestrator makes is logged from its transcript, and every owner correction reaches the ledger",
  "train": "enforced-memory",
- "updated_at": "2026-12-05T07:36:36Z",
+ "updated_at": "2026-12-05T07:36:46Z",
  "verdict": "Every breach is now logged from the session's own transcript as its own fault and every correction you type is a row; on today's real transcripts all 8 real breaches are found. The stop is deleted, as you ordered.",
  "work_branch": "main",
  "working_by": "owner"
