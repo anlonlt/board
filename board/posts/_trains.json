@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T07:14:05Z",
+ "created_at": "2026-12-05T07:14:15Z",
  "rows": [
   {
    "also": [],
@@ -130,6 +130,9 @@
     "RED-RED-EM2-BEHIND-TRUNK-3",
     "RED-CB1-CLAIM-BATCH-3",
     "RED-RA1-RESUME-ACCURACY-2",
+    "RED-EM2-LEDGER-CHECKS-6",
+    "RED-CU1-ONE-PASS-2",
+    "RED-RED-EM2-LEDGER-CHECK-2",
     "RED-RED-EM2-LEDGER-CHECK",
     "RED-MAP6-MODULES",
     "RED-EM2-LEDGER-CHECKS-5",
@@ -365,7 +368,7 @@
    "post": "qu2-shared-registries-can-never-conflict-and",
    "prompt": "",
    "session": "",
-   "state": "running",
+   "state": "idle",
    "store": []
   },
   {
@@ -379,7 +382,7 @@
    "post": "bt2-bt1-s-gaps-held-steps-follow-the-facts-o",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "running",
    "store": []
   },
   {
@@ -2830,7 +2833,7 @@
    "post": "bt2-bt1-s-gaps-held-steps-follow-the-facts-o",
    "prompt": "",
    "session": "session_01AE1HGkNvEkdgYjnFzeqMx6",
-   "state": "held",
+   "state": "running",
    "store": []
   },
   {
@@ -2929,7 +2932,7 @@
    "post": "ln1-launching-a-part-is-one-command-two-tool",
    "prompt": "",
    "session": "session_01AE1HGjvJ6axHpxoRwxxFdF",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2961,8 +2964,8 @@
    "part": "RED-INSTALL-PRESENT-RUNT-5",
    "post": "red-install-red-on-main-tests-test-install-present-r-5",
    "prompt": "",
-   "session": "",
-   "state": "idle",
+   "session": "pending: create_session (board-red-install-present-runt)",
+   "state": "running",
    "store": []
   },
   {
@@ -3096,8 +3099,41 @@
    "session": "",
    "state": "idle",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-CU1-ONE-PASS-2",
+   "post": "red-cu1-one-red-on-main-tests-test-cu1-one-pass-py-2",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-EM2-LEDGER-CHECKS-6",
+   "post": "red-em2-ledg-red-on-main-tests-test-em2-ledger-checks-6",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-RED-EM2-LEDGER-CHECK-2",
+   "post": "red-red-em2-red-on-main-tests-test-red-em2-ledger-ch-2",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-05T07:14:05Z"
+ "updated_at": "2026-12-05T07:14:15Z"
 }
