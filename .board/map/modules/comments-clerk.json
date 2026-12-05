@@ -41,7 +41,13 @@
     "cmd:kit.py address",
     "scripts/kit.py::address",
     "scripts/kit.py::situation",
-    "test:tests/test_cl66_two_orchestrators.py"
+    "test:tests/test_cl66_two_orchestrators.py",
+    "kit/board/post_gate.py::address_key",
+    "kit/board/post_gate.py::legacy_key",
+    "scripts/kit.py::address_text",
+    "scripts/kit.py::_addr_gate",
+    "scripts/usage.py::orchestrator_sessions",
+    "kit/hooks/kit_pre_compact.py::_named_orchestrator"
    ],
    "by": "cl66-two-orchestrators-each-keep-their-addres"
   }
