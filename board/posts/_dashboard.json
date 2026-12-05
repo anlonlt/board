@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T05:10:35Z",
+ "created_at": "2026-12-05T05:10:55Z",
  "rows": [
   {
    "at": 16,
@@ -130,8 +130,7 @@
     "Red on main: tests/test_lr1_lean_resume.py",
     "Tests from partial fixes and suites over 10 minutes are deleted",
     "Resume's size bar: keep 20,000 or use the measured 30,000?",
-    "A bug goes to the step that caused it or the open bug step on its module, never a new part",
-    "Red on main: tests/test_cl54_prompt_from_post.py"
+    "A bug goes to the step that caused it or the open bug step on its module, never a new part"
    ],
    "train": "P-green-main"
   },
@@ -505,5 +504,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-05T05:10:35Z"
+ "updated_at": "2026-12-05T05:10:55Z"
 }
