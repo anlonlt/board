@@ -127,6 +127,7 @@ def memory_cluster():
     if not os.path.isfile(kit) or os.environ.get("KIT_MEMORY_CLUSTER") == "0":
         return ""
     try:
+        # signal: the call's own exit decides; the timeout only stops a clustering that hangs (it takes 0.07 s)
         r = subprocess.run([sys.executable, "-I", kit, "ledger", "cluster"], capture_output=True, text=True, timeout=120,
                            cwd=ROOT)
     except (OSError, subprocess.SubprocessError) as e:

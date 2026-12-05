@@ -2616,6 +2616,7 @@ ROUTE_KINDS = ("observation", "rule", "fix", "lesson")   # decisions, principles
 # measured: the owner's numbers (2026-12-02, EM3's task): five new unrouted entries, or 24 h with one, start a routing;
 # one or two plain one-offs never do
 ROUTE_NEW = 5
+# measured: the owner's number (2026-12-02, EM3's task): 24 h since the last routing with at least one new entry
 ROUTE_IDLE_H = 24
 
 
