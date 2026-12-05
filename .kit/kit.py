@@ -3876,6 +3876,8 @@ HANDOVER_FROM = os.path.join(".kit", "run", "handover-from.json")
 # session in a new container, where .kit/run/handover-from.json never arrives; the board does (handover.py syncs it to
 # git last, the successor's container seeds from it). Orchestrator 5's parts kept reporting to it for that reason.
 HANDOVER_KEY = "handover_from"
+# signal: the successor's first resume runs within minutes of the hand-over (its prompt is that one command); a record
+# still untaken after two days names an orchestrator long gone, whose parts are claimed by hand (`kit.py claim`)
 HANDOVER_MAX_H = 48
 
 

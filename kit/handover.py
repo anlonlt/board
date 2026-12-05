@@ -171,7 +171,7 @@ def board_mark(name):
         return "handover-mark: no .kit/kit.py here: the successor inherits only on this computer"
     try:
         r = subprocess.run([sys.executable, "-I", kit, "handover-mark", "--name", name], capture_output=True, text=True,
-                           timeout=120, cwd=ROOT)
+                           timeout=120, cwd=ROOT)    # signal: the call's own exit decides; this only stops a hung write
         return (r.stdout.strip() or r.stderr.strip()[-300:] or "handover-mark: no output")
     except (OSError, subprocess.SubprocessError) as e:
         return "handover-mark: NOT DONE: %s" % e
