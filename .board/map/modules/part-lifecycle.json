@@ -49,7 +49,7 @@
    "was": "prompts"
   },
   {
-   "ask": "IG1: a part's first code edit is refused by a hook until its intent is on its post; a late intent from before that hook is logged once, not refused (RA1). CL80: done counts an intent case only when a test named for it (test_I1_..., test_stress_I1_...) ran in the post's check and passed, and a stress test failed under breaks; `revert` keeps the step's tests; CU1: the intent is dated from its first call carrying a filled intent, a refused one included",
+   "ask": "IG1: a part's first code edit is refused by a hook until its intent is on its post. CL80: done counts an intent case only when a test named for it (test_I1_..., test_stress_I1_...) ran in the post's check and passed, and a stress test failed under breaks; `revert` keeps the step's tests; CU1: the intent is dated from its first call carrying a filled intent, a refused one included",
    "read": [
     "scripts/kit.py::intent_coverage",
     "test:tests/test_intent_run.py",
@@ -64,9 +64,6 @@
     "kit/hooks/kit_intent_gate.py::read_post",
     "kit/hooks/kit_intent_gate.py::refusal",
     "kit/hooks/kit_intent_gate.py::main",
-    "scripts/kit.py::_code_predates_gate",
-    "scripts/kit.py::gate_at",
-    "scripts/kit.py::intent_breach",
     "test:tests/test_ig1_intent_gate.py"
    ],
    "by": "cl80-intent-cases-count-only-when-a-named-tes",

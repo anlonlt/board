@@ -1,7 +1,7 @@
 """IG1: a part cannot write code before its intent is on its post. Each test is named for its intent case on the post
 `ig1-a-part-cannot-write-code-before-its-inte` (I1..I8), with a stress variant. Fixtures live in throwaway folders; the
 real-data case (I8) runs the real hook entry of this repo (`.kit/hook.py cli PreToolUse`, as .claude/settings.json does)
-against the local board and reads this repo's git history; it writes only its own state file, removed after.
+against the local board; it writes only its own state file, removed after.
 
     python3 -m unittest tests.test_ig1_intent_gate -v
 """
@@ -22,6 +22,7 @@ import kit  # noqa: E402
 import kit_intent_gate as gate  # noqa: E402
 
 PID = "p-x"
+IG1_POST = "ig1-a-part-cannot-write-code-before-its-inte"
 WITH = {"intent": {"goal": "his words", "cases": [{"id": "I1", "text": "a"}], "at": "2026-12-05T05:00:00Z"}}
 
 
@@ -168,70 +169,6 @@ class I5Bash(Fixture):
         self.assertEqual(self.call("Bash", {"command": "patch -p1 < fix.diff"}, tp, post={})[1], "no intent")
 
 
-def _git(root, *a):
-    return subprocess.run(["git", "-C", root] + list(a), capture_output=True, text=True, check=True).stdout.strip()
-
-
-class I6History(unittest.TestCase):
-    """I6: a step whose code came before the gate is settled at done, logged once; one after it is still refused."""
-
-    def repo(self, gate_on_trunk):
-        d = tempfile.mkdtemp(prefix="ig1-hist-")
-        self.addCleanup(shutil.rmtree, d, True)
-        _git(d, "init", "-q", "-b", "main")
-        _git(d, "config", "user.email", "t@t")
-        _git(d, "config", "user.name", "t")
-        os.makedirs(os.path.join(d, "scripts"))
-        with open(os.path.join(d, "scripts", "kit.py"), "w") as fh:
-            fh.write("def check_intent(): pass\n")
-        if gate_on_trunk:
-            os.makedirs(os.path.join(d, "kit", "hooks"))
-            open(os.path.join(d, "kit", "hooks", "kit_intent_gate.py"), "w").close()
-        _git(d, "add", "-A")
-        _git(d, "commit", "-qm", "base")
-        _git(d, "checkout", "-qb", "step")
-        with open(os.path.join(d, "src.py"), "w") as fh:
-            fh.write("x = 1\n")
-        _git(d, "add", "-A")
-        env = dict(os.environ, GIT_COMMITTER_DATE="2026-12-05T02:37:00Z", GIT_AUTHOR_DATE="2026-12-05T02:37:00Z")
-        subprocess.run(["git", "-C", d, "commit", "-qm", "code"], env=env, check=True, capture_output=True)
-        return d
-
-    POST = {"_id": "ra1-x", "started_at": "2026-12-05T02:00:00Z",
-            "intent": {"goal": "g", "cases": [{"id": "I1"}], "at": "2026-12-05T03:42:00Z", "real": "none: t"}}
-
-    def late(self, root):
-        with mock.patch.dict(os.environ, {k: v for k, v in os.environ.items() if k not in ("KIT_NO_LEDGER", "KIT_NO_REDO")},
-                             clear=True), mock.patch.object(kit, "_test_board", return_value=""):
-            errs = kit.check_intent(dict(self.POST), root=root)
-        return [e for e in errs if "after the step's first code commit" in e]
-
-    def rows(self, root):
-        p = os.path.join(root, ".board", "memory", "redo", "ra1-x.jsonl")
-        if not os.path.isfile(p):
-            return []
-        with open(p) as fh:
-            return [json.loads(x) for x in fh if x.strip()]
-
-    def test_I6_code_before_the_gate_is_settled_and_logged_once(self):
-        d = self.repo(gate_on_trunk=False)
-        for _ in range(3):
-            self.assertEqual(self.late(d), [], "not refused again")
-        rows = self.rows(d)
-        self.assertEqual(len(rows), 1, "logged once, however often done runs")
-        self.assertEqual(rows[0]["redone"], "breach")
-        self.assertEqual(rows[0]["kind"], kit.INTENT_BREACH_KIND)
-        self.assertIn("2026-12-05T03:42:00Z", rows[0]["why"])
-        designed = kit._redo_designed(d)
-        self.assertEqual(designed.get(kit.redo_cause("the kit", kit.INTENT_BREACH_KIND)), kit.INTENT_GATE_POST)
-        self.assertEqual(kit.redo_classify(rows[0])["kind"], kit.INTENT_BREACH_KIND, "the row keeps its cause")
-
-    def test_stress_I6_code_after_the_gate_is_still_refused(self):
-        d = self.repo(gate_on_trunk=True)
-        self.assertTrue(self.late(d), "the gate was there to stop it")
-        self.assertEqual(self.rows(d), [])
-
-
 class I7Outside(Fixture):
     def test_I7_a_program_that_writes_files_is_not_seen_by_the_hook(self):
         """[outside], not covered: the hook sees the command, not what a program does; done's check_intent judges it."""
@@ -242,7 +179,7 @@ class I7Outside(Fixture):
 
 
 class I8Goal(unittest.TestCase):
-    """I8 [goal]: this repo's real hook entry and board, and this repo's git history."""
+    """I8 [goal]: this repo's real hook entry and its local board."""
 
     def hook(self, pid, sid):
         d = tempfile.mkdtemp(prefix="ig1-goal-")
@@ -264,23 +201,15 @@ class I8Goal(unittest.TestCase):
         with open(os.path.join(ROOT, ".claude", "settings.json")) as fh:
             line = json.dumps(json.load(fh)["hooks"]["PreToolUse"])
         self.assertIn("NotebookEdit", line, "settings.json routes NotebookEdit to the hooks")
-        if gate.read_post(ROOT, kit.INTENT_GATE_POST) is None:
+        if gate.read_post(ROOT, IG1_POST) is None:
             self.skipTest("no local board server here")
         none = "ig1-goal-no-intent-%s" % uuid.uuid4().hex[:8]
         r = self.hook(none, "ig1-goal-" + uuid.uuid4().hex[:8])
         self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
         self.assertIn("python3 -I .kit/kit.py intent %s" % none, r.stderr)
-        r = self.hook(kit.INTENT_GATE_POST, "ig1-goal-" + uuid.uuid4().hex[:8])
+        r = self.hook(IG1_POST, "ig1-goal-" + uuid.uuid4().hex[:8])
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertNotIn("NOT YET", r.stderr)
-
-    def test_I8_goal_this_repos_history_dates_the_gate(self):
-        add = subprocess.run(["git", "-C", ROOT, "log", "--format=%H", "--diff-filter=A", "--", "kit/hooks/kit_intent_gate.py"],
-                             capture_output=True, text=True).stdout.split()
-        self.assertTrue(add, "the gate is committed in this repo")
-        first = add[-1]
-        self.assertTrue(kit.gate_at(ROOT, first), "the commit that adds it has it")
-        self.assertFalse(kit.gate_at(ROOT, first + "^"), "the code before it was never stopped by it")
 
     def test_stress_I8_the_hook_is_wired_in_every_runtime(self):
         sys.path.insert(0, os.path.join(ROOT, "kit"))
