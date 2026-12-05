@@ -3872,48 +3872,127 @@ def unreached_lines(posts):
 
 
 HANDOVER_FROM = os.path.join(".kit", "run", "handover-from.json")
+# CL93: the hand-over record also goes on the board (`_orchestrator.handover_from`): on the web the successor is a new
+# session in a new container, where .kit/run/handover-from.json never arrives; the board does (handover.py syncs it to
+# git last, the successor's container seeds from it). Orchestrator 5's parts kept reporting to it for that reason.
+HANDOVER_KEY = "handover_from"
+HANDOVER_MAX_H = 48
+
+
+def handover_mark(name="", url=None, token=None):
+    """`kit.py handover-mark`, run by handover.py before its last board sync (CL93): this orchestrator is leaving; its
+    address goes on `_orchestrator` so the successor's resume, on any machine of the same device, inherits its parts."""
+    me = orchestrator_here()
+    if not me:
+        return {"ok": False, "error": "no session id here (kit.py whoami prints none): nothing to hand over"}
+    rec = {"from": me["orchestrator"], "device": me["orchestrator_device"], "name": name or me["orchestrator_name"],
+           "at": _now_z()}
+    r = _owner_write("_orchestrator", {HANDOVER_KEY: rec, "updated_at": rec["at"]}, url=url, token=token, narrow=True)
+    r["record"] = rec
+    return r
+
+
+def _handover_records(posts):
+    """The hand-overs to inherit from: this container's file (a CLI successor on the same computer) and the board's
+    record (any successor, the web's included). [(record, where)]; a record older than HANDOVER_MAX_H is ignored."""
+    out = []
+    path = os.path.join(ROOT, HANDOVER_FROM)
+    if os.path.isfile(path):
+        try:
+            with open(path, encoding="utf-8") as fh:
+                h = json.load(fh)
+            if isinstance(h, dict):
+                out.append((h, "file"))
+        except (OSError, ValueError):
+            pass
+    o = (posts or {}).get("_orchestrator") if isinstance(posts, dict) else None
+    h = o.get(HANDOVER_KEY) if isinstance(o, dict) else None
+    if isinstance(h, dict) and h.get("from"):
+        try:
+            age = (datetime.now(timezone.utc) - datetime.strptime(
+                str(h.get("at")), "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)).total_seconds() / 3600
+        except ValueError:
+            age = 0
+        if age <= HANDOVER_MAX_H and not any(str(x.get("from")) == str(h["from"]) for x, _ in out):
+            out.append((h, "board"))
+        elif age > HANDOVER_MAX_H:
+            out.append((dict(h, stale=True), "board"))
+    return out
+
+
+def _owes_move(p, old, dev):
+    """CL93: what of a post moves from the outgoing orchestrator: its owner while the step is not finished, its review
+    owner while no verdict is written. A finished step keeps who ran it."""
+    f = {}
+    if (str(p.get("orchestrator") or "") == old and str(p.get("orchestrator_device") or "") == dev
+            and step_state(p) not in ("done", "closed")):
+        f["owner"] = True
+    if (str(p.get("review_orchestrator") or "") == old and str(p.get("review_orchestrator_device") or "") == dev
+            and not p.get("review")):
+        f["review"] = True
+    return f
 
 
 def inherit_lines(posts, url=None, token=None):
-    """A successor orchestrator on the same device, after a hand-over (handover.py wrote who it replaces), inherits every
-    part its predecessor owned there (CL49): their posts get its address. Another device's parts are never taken."""
-    path = os.path.join(ROOT, HANDOVER_FROM)
-    if not os.path.isfile(path):
-        return []
-    try:
-        with open(path, encoding="utf-8") as fh:
-            h = json.load(fh)
-    except (OSError, ValueError):
+    """A successor orchestrator on the same device, after a hand-over (handover.py wrote who it replaces, in this
+    container and on the board), inherits every running part its predecessor owned there (CL49, CL93): their posts get
+    its address, and resume prints the one message each part gets, once (`owner_told` on the post). Another device's
+    parts are never taken."""
+    recs = _handover_records(posts)
+    if not recs:
         return []
     me = orchestrator_here()
-    old, dev = str(h.get("from") or ""), str(h.get("device") or "")
-    if not me or not old or old == me["orchestrator"]:
+    if not me:
         return []
-    if dev != me["orchestrator_device"]:
-        return ["", "## Hand-over", "- %s names a predecessor on device `%s`, not this one (`%s`): nothing inherited" % (
-            HANDOVER_FROM, dev, me["orchestrator_device"])]
-    took, failed = [], []
-    for pid, p in sorted((posts or {}).items()):
-        if pid.startswith("_") or not isinstance(p, dict) or p.get("_board"):
+    out = []
+    for h, where in recs:
+        old, dev = str(h.get("from") or ""), str(h.get("device") or "")
+        if not old or old == me["orchestrator"]:
             continue
-        f = {}
-        if str(p.get("orchestrator") or "") == old and str(p.get("orchestrator_device") or "") == dev:
-            f.update(me)
-        if str(p.get("review_orchestrator") or "") == old and str(p.get("review_orchestrator_device") or "") == dev:
-            f.update(review_orchestrator=me["orchestrator"], review_orchestrator_name=me["orchestrator_name"],
-                     review_orchestrator_device=me["orchestrator_device"])
-        if not f:
+        if h.get("stale"):
+            out += ["", "## Hand-over", "- the board's hand-over record from `%s` is older than %dh (%s): nothing inherited; "
+                    "a part still naming it: `kit.py claim <post>`" % (old, HANDOVER_MAX_H, h.get("at"))]
             continue
-        r = _owner_write(pid, dict(f, inherited_from=old), url=url, token=token, narrow=True)
-        (took if r.get("ok") else failed).append(pid)
-    if not failed:
-        try:
-            os.remove(path)
-        except OSError:
-            pass
-    return ["", "## Hand-over: the parts your predecessor owned here are yours",
-            "- from `%s` on `%s`: %s%s" % (old, dev, ", ".join("`%s`" % x for x in took) or "none open",
-                                          ("; NOT written (run resume again): " + ", ".join(failed)) if failed else "")]
+        if dev != me["orchestrator_device"]:
+            out += ["", "## Hand-over", "- %s names a predecessor on device `%s`, not this one (`%s`): nothing inherited" % (
+                HANDOVER_FROM if where == "file" else "_orchestrator." + HANDOVER_KEY, dev, me["orchestrator_device"])]
+            continue
+        took, failed, tell = [], [], []
+        for pid, p in sorted((posts or {}).items()):
+            if pid.startswith("_") or not isinstance(p, dict) or p.get("_board") or p.get("removed"):
+                continue
+            m = _owes_move(p, old, dev)
+            if not m:
+                continue
+            f = {}
+            if m.get("owner"):
+                f.update(me)
+            if m.get("review"):
+                f.update(review_orchestrator=me["orchestrator"], review_orchestrator_name=me["orchestrator_name"],
+                         review_orchestrator_device=me["orchestrator_device"])
+            now = _now_z()
+            r = _owner_write(pid, dict(f, inherited_from=old, inherited_at=now, owner_told=me["orchestrator"], updated_at=now),
+                             url=url, token=token, drop=("orchestrator_unreached",), narrow=True)
+            (took if r.get("ok") else failed).append(pid)
+            sid = str(p.get("session_id") or "")
+            if r.get("ok") and sid and not sid.startswith("pending") and str(p.get("owner_told") or "") != me["orchestrator"]:
+                tell.append("- `%s`: send_message to `%s`: \"Orchestrator %s handed over: report to %s from now on (`kit.py "
+                            "resume --role part` names it).\"" % (pid, sid, old, me["orchestrator"]))
+        if not failed:
+            if where == "file":
+                try:
+                    os.remove(os.path.join(ROOT, HANDOVER_FROM))
+                except OSError:
+                    pass
+            # consumed: a second resume (or another session) finds no record; who took it stays on the board
+            _owner_write("_orchestrator", {"handover_taken": dict(h, by=me["orchestrator"], taken_at=_now_z())},
+                         url=url, token=token, drop=(HANDOVER_KEY,), narrow=True)
+        out += ["", "## Hand-over: the parts your predecessor owned here are yours",
+                "- from `%s` on `%s`: %s%s" % (old, dev, ", ".join("`%s`" % x for x in took) or "none open",
+                                              ("; NOT written (run resume again): " + ", ".join(failed)) if failed else "")]
+        if tell:
+            out += ["- Tell each of them once, one line each (CL93; the post records it, a second resume does not repeat it):"] + tell
+    return out
 
 
 def _is_kit_source_repo(root):
@@ -16551,6 +16630,9 @@ def main(argv=None):
     s.add_argument("post", nargs="*"); s.add_argument("--all-running", action="store_true", help="every running step on the board")
     s.add_argument("--board-url", default=None); s.add_argument("--token", default=None)
     s.add_argument("--json", action="store_true")
+    s = sp.add_parser("handover-mark", help="CL93: handover.py, before its last board sync: this orchestrator leaves; its "
+                      "address goes on _orchestrator so the successor's resume (any container, same device) inherits its running parts")
+    s.add_argument("--name", default=""); s.add_argument("--board-url", default=None); s.add_argument("--token", default=None)
     s = sp.add_parser("acted", help="M16: what you did with a review's finding (a message to its part, or dropped: why); the Stop gate counts it")
     s.add_argument("review_id"); s.add_argument("--how", default=""); s.add_argument("--db", default=None)
     s = sp.add_parser("hold", help="CL62: do not launch this start-now step yet, and say why (on the post, in resume, to the owner)")
@@ -17272,6 +17354,16 @@ def main(argv=None):
             print("adopt: %s" % e, file=sys.stderr)
             return 2
         print(adopt_text(r), end="")
+        return 0
+    if a.cmd == "handover-mark":
+        r = handover_mark(a.name, url=a.board_url, token=a.token)
+        if not r.get("ok"):
+            print("handover-mark: NOT written: %s" % r.get("error"))
+            return 1
+        print("handover-mark: _orchestrator.%s = %s; the successor's resume inherits its running parts" % (
+            HANDOVER_KEY, json.dumps(r["record"])))
+        if r.get("post_calls"):
+            print(r["post_calls"].rstrip())
         return 0
     if a.cmd in ("claim", "unreached"):
         if a.cmd == "claim" and not a.post and not a.all_running:
