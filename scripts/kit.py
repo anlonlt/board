@@ -6550,16 +6550,17 @@ def redo_link(cause, post, root=None, db_path=None):
 # `kit.py redo say-once`, never by hand (F60 was). EM2: the theme "say it once" is checked (the hook), so the ledger gets
 # no line per block (record_refusal's rule); the redo log counts it and its second row hands a piece (D6).
 SAY_ONCE_KIND = "say it once"
+SAY_ONCE_CLOSING = "\u00b7"                      # the one closing that passes on a turn the owner did not type
 
 
-def redo_say_once(session, role, post, chars, limit=1, turn="", root=None, db_path=None, now=None):
+def redo_say_once(session, role, post, chars, limit=None, turn="", root=None, db_path=None, now=None):
     """One row for one blocked turn: {step, redone: "closing", fault: its own, kind: say it once, session, role, chars,
     limit, turn}. The same session and turn twice writes nothing (the hook's /tmp mark lost). Then the ledger's fix
     (a line only while the theme has no check, EM2) and redo_raise (the second row hands a piece, D6). -> the row,
     {"redo": None, "same turn": True}, {"redo": None, "skipped": why} or {"error"}."""
     session, role, turn = str(session or "").strip(), str(role or "").strip() or "session", str(turn or "").strip()
     try:
-        chars, limit = int(chars or 0), int(limit or 1)
+        chars, limit = int(chars or 0), int(limit or len(SAY_ONCE_CLOSING))
     except (TypeError, ValueError):
         return {"error": "--chars and --limit are numbers"}
     if chars <= limit:
@@ -16615,7 +16616,7 @@ def main(argv=None):
                       "pre-push hook refuses nothing since 854a059d) / relaunch / raise: hand each cause hit twice with no step on the board / reclassify: rows filed under an old kind")
     s.add_argument("action", choices=["show", "refused", "passed", "relaunch", "raise", "reclassify", "jit", "link", "say-once"]); s.add_argument("--post", default="")
     s.add_argument("--role", default="", help="say-once (M17): the session's role"); s.add_argument("--chars", type=int, default=0, help="say-once: the closing message's length")
-    s.add_argument("--limit", type=int, default=1, help="say-once: its limit (1: a single \u00b7)"); s.add_argument("--turn", default="", help="say-once: the turn's opener id (one row a turn)")
+    s.add_argument("--limit", type=int, default=None, help="say-once: its limit (1: a single \u00b7)"); s.add_argument("--turn", default="", help="say-once: the turn's opener id (one row a turn)")
     s.add_argument("--cause", default="", help="jit: \"<fault>: <kind>\"; prints its line once a session, or nothing (LS2); link: the cause a step covers (CU1)")
     s.add_argument("--session", default=None, help="jit: the session the line is said to")
     s.add_argument("--cmd", dest="redo_cmd", default="done", choices=["done", "sync", "push"]); s.add_argument("--why", default="")
