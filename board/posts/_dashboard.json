@@ -1,9 +1,9 @@
 {
  "column": "info",
- "created_at": "2026-12-05T05:07:09Z",
+ "created_at": "2026-12-05T05:08:53Z",
  "rows": [
   {
-   "at": 15,
+   "at": 16,
    "key": "A",
    "name": "Board data",
    "note": "Next: end_session says why a push failed",
@@ -17,6 +17,7 @@
     "A session on a computer never writes to the Artifact",
     "Tests clean up after themselves",
     "An outside AI gets one link, the owner's invite with the post's drop box",
+    "A part pushes only its own post; a pull never deadlocks on waiting batches",
     "No merge friction: generated files out of git, a reviewed step lands without another re...",
     "One way to touch the board: the kit prints every call, the guard refuses anything else,...",
     "The stop check counts only what this session changed: never 361 old copies of other posts",
@@ -26,7 +27,6 @@
     "receive seeds a fresh server from the real mirror without a 409, and redo prints no war...",
     "BD1 and CN1 land: their branches take main and land",
     "end_session says why a push failed",
-    "A part pushes only its own post; a pull never deadlocks on waiting batches",
     "A real-project run is done where Harmonize already is: the computer orchestrator, never..."
    ],
    "train": "P-board-data"
@@ -48,7 +48,7 @@
    "train": "P-board-writes"
   },
   {
-   "at": 45,
+   "at": 46,
    "key": "C",
    "name": "Cli",
    "note": "Next: The Trains view: task lists (A) or the old flow map (B)?",
@@ -62,6 +62,7 @@
     "Automatic reviews, said once on the board",
     "Collapsible sections that learn",
     "Say it once: the leaks closed",
+    "Design principles, complete, and no emoji Like",
     "Board UI: text never runs off screen, badge clears when seen, Done steps stay in the tr...",
     "Chat ends with a single · in every session the owner did not type in",
     "Step 0 measures each device; never more sessions than it can hold",
@@ -100,7 +101,6 @@
     "Fix agy runtime gaps: Artifact STALE gate, empty board.db shadowing, worktree MCP confi...",
     "The board's flowchart draws the post's graph: each node once, every edge",
     "A delta resume still shows the web environment: CL39's test green with a session id",
-    "Design principles, complete, and no emoji Like",
     "The Trains view: task lists (A) or the old flow map (B)?"
    ],
    "train": "P-cli"
@@ -300,7 +300,7 @@
   {
    "at": 0,
    "key": "M",
-   "name": "Orchestrator state (orchestrator 6 -> 7, 2026-12-04 13:44 UTC)",
+   "name": "Orchestrator state (orchestrator 8 -> 9, 2026-12-05 04:30 UTC)",
    "note": "",
    "post": "P-orchestrator",
    "state": "idle",
@@ -505,5 +505,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-05T05:07:09Z"
+ "updated_at": "2026-12-05T05:08:53Z"
 }
