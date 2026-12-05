@@ -177,12 +177,12 @@ with tempfile.TemporaryDirectory() as d:
           "claude --bg -n harmonize-clerk --model haiku --autocompact 120000 --permission-mode \"$(python3 -I .kit/kit.py permission-mode)\"" in orch_cli
           and '"train": "<project id>", "part": "<PART>"' in orch_cli and "380k" in orch_cli and "kit.py resume" in orch_cli
           and "kit.py launch <post id>" in orch_cli and "claude --bg -n harmonize-<part>" in orch_cli  # CL13
-          and "session_id\":\"harmonize-orchestrator\"" in orch_cli and "welcome --runtime claude-cli" in orch_cli
+          and "kit.py address" in orch_cli and "welcome --runtime claude-cli" in orch_cli
           and not any(x in orch_cli + clerk_cli for x in ("invoke_subagent", "run_command", "send_message", "WaitMsBeforeAsync", "{{"))
           and cards_cli and "kit.py cards" in orch_cli and "kit-cards" not in orch_cli)
     check("the Claude Code CLI clerk listens in the background and forwards by session name",
           "comments next --timeout 300" in clerk_cli and "run_in_background: true" in clerk_cli
-          and "SendMessage` to `target_session_id`" in clerk_cli and "harmonize-orchestrator" in clerk_cli)
+          and "SendMessage` to each of `target_session_ids`" in clerk_cli and "harmonize-orchestrator" in clerk_cli)
     up_loc = open(os.path.join(t_loc, ".kit", "up"), encoding="utf-8").read()
     check("the launcher can open either CLI", "--permission-mode" in up_loc and "agy --mode auto" in up_loc and "--claude" in up_loc)
     r_ss = subprocess.run([sys.executable, "-I", os.path.join(t_loc, ".claude", "hooks", "kit", "kit_session_start.py")],
