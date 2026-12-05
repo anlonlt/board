@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T03:02:51Z",
+ "created_at": "2026-12-05T03:06:28Z",
  "rows": [
   {
    "at": 15,
@@ -151,7 +151,8 @@
     "The cut-resume guard applies only to a session's first resume and hand-overs",
     "A takeover reads only what changed since the last hand-over, not the whole board",
     "The orchestrator never blocks: land, done and test runs go to the background, a hook re...",
-    "LS4: how should a stage be enforced so no step is ever skipped?"
+    "LS4: how should a stage be enforced so no step is ever skipped?",
+    "Test the three stage options on fresh sessions: token cost and steps followed"
    ],
    "train": "P-lean-start"
   },
@@ -510,5 +511,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-05T03:02:51Z"
+ "updated_at": "2026-12-05T03:06:28Z"
 }
