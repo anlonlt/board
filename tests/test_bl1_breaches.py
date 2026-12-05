@@ -23,7 +23,13 @@ sys.path.insert(0, os.path.join(ROOT, "kit"))
 sys.path.insert(0, os.path.join(ROOT, "kit", "hooks"))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 os.environ.setdefault("KIT_TEST", "1")
-import breach  # noqa: E402
+try:
+    import breach  # noqa: E402
+except ImportError:                          # under `breaks: revert` the module is gone: each test fails on its own
+    class _Gone:
+        def __getattr__(self, name):
+            raise AssertionError("kit/breach.py is missing (%s)" % name)
+    breach = _Gone()
 import kit_loop  # noqa: E402
 import kit_owner_signal as sig  # noqa: E402
 
