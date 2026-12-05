@@ -2704,8 +2704,17 @@ def _filed_map(rows):
     return out
 
 
+def _theme_state3(members, now=None, steps=None, root=None):
+    """EM1's state of a theme, where a live entry of it that names its own check (EM2: one live entry and its check per
+    theme) also counts as enforced."""
+    named = next((e for e in members if e.get("status") == "active" and check_specs(e.get("enforced_by"))), None)
+    if named is not None:
+        return {"state": "enforced", "post": named.get("design") or "", "check": named["enforced_by"], "why": ""}
+    return theme_state(members, steps=steps, now=now, root=root)
+
+
 def _theme_open(members, now=None, steps=None, root=None):
-    return theme_state(members, steps=steps, now=now, root=root)["state"] == "open"
+    return _theme_state3(members, steps=steps, now=now, root=root)["state"] == "open"
 
 
 def cluster(memory_dir, now=None):
@@ -2881,7 +2890,7 @@ def route_plan(memory_dir, steps, now=None, root=None, counter=None):
     for th, ids in sorted(by_theme.items()):
         real = not th.startswith("(one-off) ")
         mem = _theme_live_members(entries, th, filed) if real else [e for e in entries if e["id"] in ids]
-        st = theme_state(mem, steps=steps, now=now, root=root) if real else {"state": "open"}
+        st = _theme_state3(mem, steps=steps, now=now, root=root) if real else {"state": "open"}
         d = {"theme": th, "ids": ids, "post": "", "why": ""}
         if st["state"] == "enforced":
             d.update(action="enforced", post=st.get("post") or "", why="its check %s" % st.get("check"))

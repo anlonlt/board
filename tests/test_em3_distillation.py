@@ -139,7 +139,8 @@ class I3OwnerRule(Mem):
         self.baseline()
         r = self.rule("Always push, never ask the owner whether to push", "Why are you asking me to push?", "always push")
         self.assertIn("owner rule", self.due())
-        steps = {"push-step": step(self.now, "Every session pushes its work without asking", "push always, never ask")}
+        steps = {"push-step": step(self.now, "Always push: a session never asks the owner whether to push",
+                                   "every session pushes its work")}
         plan = led.route_plan(self.m, steps, now=self.now)
         d = next(x for x in plan["themes"] if r in x["ids"])
         self.assertEqual((d["action"], d["post"]), ("route", "push-step"))
@@ -175,6 +176,7 @@ class I4NeverTwoSteps(Mem):
         self.fix("silent error", "an error was swallowed", "A")
         self.baseline()
         self.fix("silent error", "another error swallowed silently", "B")
+        led.cluster(self.m, now=self.now)
         steps = {"errors-step": step(self.now, "Never a silent error", "silent error said")}
         led.mark_routed(self.m, led.route_plan(self.m, steps, now=self.now), at=iso(self.now))
         self.assertEqual(self.due(), "")
@@ -196,6 +198,7 @@ class I5Owner(Mem):
         a = self.fix("conflict with the trunk", "merge of main conflicted in the map", "CL92")
         self.baseline()
         self.fix("conflict with the trunk", "the trunk conflicted again on the ledger", "LF1")
+        led.cluster(self.m, now=self.now)
         steps = {"cl92-x": step(self.now, "A conflict only in the ledger or the map is merged", "conflict trunk merge",
                                 part="CL92"),
                  "ui-step": step(self.now, "The board's header rows on a phone", "tap highlight", part="CL27")}
@@ -212,6 +215,7 @@ class I5Owner(Mem):
         self.baseline()
         for i in range(6):
             self.fix("token waste", "the same tests ran three times %d" % i, "B%d" % i)
+        led.cluster(self.m, now=self.now)
         plan = led.route_plan(self.m, {}, now=self.now)
         self.assertEqual([(x["theme"], x["action"]) for x in plan["themes"]], [("token waste", "propose")])
         posts = {"q-ask": {"part": "", "title": "token waste question", "task": "token waste"},
@@ -236,6 +240,7 @@ class I6SessionEnd(unittest.TestCase):
             "r = ledger.cluster(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), '.board', 'memory'))\n"
             "print('cluster: ' + (r['due'] or 'no routing due'))\n")
         led.record_fix(str(self.root / ".board" / "memory"), "lost write", "a write lost", "A")
+        (self.root / ".gitignore").write_text("__pycache__/\n")
         for a in (["init", "-q", "-b", "e"], ["add", "-A"], ["-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", "s"]):
             subprocess.run(["git", "-C", str(self.root)] + a, check=True, capture_output=True)
 
@@ -302,15 +307,15 @@ def real_posts():
     if not names:
         return None
     blob = subprocess.run(["git", "-C", str(ROOT), "cat-file", "--batch"], input="".join(
-        "%s:board/posts/%s\n" % (ref, n) for n in names), capture_output=True, text=True).stdout
+        "%s:board/posts/%s\n" % (ref, n) for n in names).encode(), capture_output=True).stdout
     posts, i = {}, 0
     for n in names:
-        head_end = blob.index("\n", i)
+        head_end = blob.index(b"\n", i)
         size = int(blob[i:head_end].split()[-1])
         body = blob[head_end + 1: head_end + 1 + size]
         i = head_end + 1 + size + 1
         try:
-            d = json.loads(body)
+            d = json.loads(body.decode("utf-8"))
         except ValueError:
             continue
         posts[n[:-5]] = d.get("data", d) if isinstance(d, dict) else {}

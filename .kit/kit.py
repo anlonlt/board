@@ -14729,7 +14729,7 @@ def memory_route(apply=False, db_path=None, now=None, steps=None, force=False):
     plan = led.route_plan(mdir, route_steps(db_path) if steps is None else steps, now=now, root=ROOT, counter=c)
     if not apply:
         return plan
-    rec = led.mark_routed(mdir, plan)
+    rec = led.mark_routed(mdir, plan, at=(time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now)) if now else None))
     pieces, sends = [], []
     for d in plan["themes"]:
         if d["action"] != "route":
