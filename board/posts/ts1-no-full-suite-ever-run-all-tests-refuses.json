@@ -45,6 +45,7 @@
   "sha": "fccdf29d6"
  },
  "column": "info",
+ "completed_at": "2026-12-05T06:24:27Z",
  "created_at": "2026-12-05T05:49:45Z",
  "first_resume": {
   "alarms": [],
@@ -193,7 +194,13 @@
   "needs_real": true,
   "sha": "29669352a68c503c3e622ebd9f892850da5c77a5"
  },
+ "real_project": {
+  "command": "python3 -I <origin/ts1>/install.py <copy> --update; then looked for run_all_tests.py in the copy",
+  "output": "install ran (89 files updated; 4 project hooks reported as shadowing kit hooks, as before). Harmonize carries no scripts/run_all_tests.py: the runner is the kit repo's own, so its --all/--keep-going refusals touch no project.",
+  "project": "anlonlt/harmonize @0d020ef (throwaway copy /tmp/kit-harm-ts1)"
+ },
  "repo": "anlonlt/board",
+ "review_commit": "52e287692a3d327b42a396391fd6e2dc2aa6ad2e",
  "runner": "claude-web",
  "session_id": "session_01AE1HGhw5RTj55ZRwFRdTe4",
  "start_commit": "a6095396886b6400e4aff666580b671849aa0ec9",
