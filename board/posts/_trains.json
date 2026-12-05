@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T05:53:36Z",
+ "created_at": "2026-12-05T05:53:40Z",
  "rows": [
   {
    "also": [],
@@ -121,11 +121,10 @@
     "FB1",
     "RED-BD1-NEWER-BY-UPDATED",
     "RED-IA1-INTEGRATED-4",
+    "RED-LS4-PART-STAGES-2",
     "RED-CL54-PROMPT-FROM-POS-4",
     "RED-LG3-DONE-ITERATIONS-4",
-    "RED-LS4-PART-STAGES-2",
-    "RED-INSTALL-PRESENT-RUNT-4",
-    "RED-CL54-PROMPT-FROM-POS-3"
+    "RED-INSTALL-PRESENT-RUNT-4"
    ],
    "parent": "",
    "part": "P-green-main",
@@ -359,6 +358,19 @@
   {
    "also": [],
    "children": [
+    "BT2"
+   ],
+   "parent": "",
+   "part": "P-board-truth",
+   "post": "bt2-bt1-s-gaps-held-steps-follow-the-facts-o",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [
     "CN1"
    ],
    "parent": "",
@@ -517,14 +529,14 @@
   {
    "also": [],
    "children": [
-    "RM2"
+    "TS1"
    ],
    "parent": "",
-   "part": "P-true-reds",
-   "post": "rm2-a-red-on-main-is-filed-only-when-main-re",
+   "part": "P-tests-cheap",
+   "post": "ts1-no-full-suite-ever-run-all-tests-refuses",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "running",
    "store": []
   },
   {
@@ -1938,8 +1950,7 @@
    "also": [],
    "children": [
     "MAP2V",
-    "MAP5",
-    "MAP4"
+    "MAP5"
    ],
    "parent": "P-map",
    "part": "MAP2",
@@ -2788,58 +2799,12 @@
   {
    "also": [],
    "children": [],
-   "parent": "P-true-reds",
-   "part": "RM2",
-   "post": "rm2-a-red-on-main-is-filed-only-when-main-re",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
    "parent": "P-map",
    "part": "q-map4-needs-the-french-repo-which-this-we",
    "post": "q-map4-needs-the-french-repo-which-this-we",
    "prompt": "",
    "session": "",
    "state": "you",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "MAP2",
-   "part": "MAP4",
-   "post": "map4-the-french-game-s-surveyed-carte-measure",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-green-main",
-   "part": "RED-CL54-PROMPT-FROM-POS-3",
-   "post": "red-cl54-pro-red-on-main-tests-test-cl54-prompt-from-3",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [
-    "BT2"
-   ],
-   "parent": "",
-   "part": "P-board-truth",
-   "post": "bt2-bt1-s-gaps-held-steps-follow-the-facts-o",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
    "store": []
   },
   {
@@ -2901,8 +2866,8 @@
    "also": [],
    "children": [],
    "parent": "P-green-main",
-   "part": "RED-CL54-PROMPT-FROM-POS-4",
-   "post": "red-cl54-pro-red-on-main-tests-test-cl54-prompt-from-4",
+   "part": "RED-LS4-PART-STAGES-2",
+   "post": "red-ls4-part-red-on-main-tests-test-ls4-part-stages-p-2",
    "prompt": "",
    "session": "",
    "state": "held",
@@ -2912,8 +2877,8 @@
    "also": [],
    "children": [],
    "parent": "P-green-main",
-   "part": "RED-LS4-PART-STAGES-2",
-   "post": "red-ls4-part-red-on-main-tests-test-ls4-part-stages-p-2",
+   "part": "RED-CL54-PROMPT-FROM-POS-4",
+   "post": "red-cl54-pro-red-on-main-tests-test-cl54-prompt-from-4",
    "prompt": "",
    "session": "",
    "state": "held",
@@ -2943,19 +2908,6 @@
   },
   {
    "also": [],
-   "children": [
-    "TS1"
-   ],
-   "parent": "",
-   "part": "P-tests-cheap",
-   "post": "ts1-no-full-suite-ever-run-all-tests-refuses",
-   "prompt": "",
-   "session": "",
-   "state": "running",
-   "store": []
-  },
-  {
-   "also": [],
    "children": [],
    "parent": "P-tests-cheap",
    "part": "TS1",
@@ -2967,5 +2919,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-05T05:53:36Z"
+ "updated_at": "2026-12-05T05:53:40Z"
 }
