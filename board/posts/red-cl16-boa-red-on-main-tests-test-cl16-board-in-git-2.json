@@ -128,8 +128,9 @@
  },
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
  "kind": "bug",
- "landed": "f0f1995994b34d31dfbaec570e1f0f6f85bbb84e",
- "landed_at": "2026-12-04T11:07:29Z",
+ "landed": "678efc1b8c283bc261efa647d2230a9ad3013752",
+ "landed_at": "2026-12-05T06:13:42Z",
+ "landed_by": "kit: re-stamped at its own newest commit on the trunk (the stamp f0f199599 held none of its work)",
  "launched_at": "2026-12-04T11:06:42Z",
  "not_checked": [
   "the failing run of 2026-12-04 itself: its output was not kept, so the cause is inferred from resume's output and reproduced by placing the reads on a minute boundary, not from that run's log",
@@ -163,7 +164,7 @@
  "task": "Goal: `tests/test_cl16_board_in_git.py` fails on main at 08dffbc76, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_cl16_board_in_git.py",
  "train": "green-main",
- "updated_at": "2026-12-04T11:55:18Z",
+ "updated_at": "2026-12-05T06:13:42Z",
  "verdict": "Fixed: the CL16 failure was the test comparing two summaries a few seconds apart that print minute ages; both now read one clock, and a real difference between the copies still fails.",
  "work_branch": "bw1",
  "working_by": ""
