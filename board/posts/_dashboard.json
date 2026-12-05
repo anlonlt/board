@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T06:35:10Z",
+ "created_at": "2026-12-05T06:38:01Z",
  "rows": [
   {
    "at": 16,
@@ -304,7 +304,7 @@
    "name": "Takeover",
    "note": "Next: Two orchestrators each keep their address: a takeover never replaces the other one's",
    "post": "cl66-two-orchestrators-each-keep-their-addres",
-   "state": "running",
+   "state": "ready",
    "steps": [
     "A crashed part is continued from its last checkpoint",
     "A part reports to the orchestrator that started it, unless another claimed it",
@@ -539,5 +539,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-05T06:35:10Z"
+ "updated_at": "2026-12-05T06:38:01Z"
 }
