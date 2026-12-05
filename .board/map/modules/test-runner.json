@@ -122,15 +122,6 @@
       ],
       "by": "em2-the-ledger-s-backlog-becomes-checks-dupl",
       "was": "rule:suite-capped-ten-minutes"
-    },
-    {
-      "ask": "RA1: a red is confirmed on main only with the whole history (a shallow web clone confirmed a false red)",
-      "read": [
-        "scripts/run_all_tests.py::full_history",
-        "scripts/run_all_tests.py::MainCheck",
-        "test:tests/test_ra1_resume_accuracy.py::ShallowClone"
-      ],
-      "by": "ra1-resume-is-checked-against-git-and-the-pl"
     }
   ],
   "pipes": [

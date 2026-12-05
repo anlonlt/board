@@ -10690,7 +10690,7 @@ def red_age(pid, p, now=None):
         return ""
     now = _epoch(now) if now else int(time.time())
     h = max(0, (now - since) // 3600)
-    n = _git_run("rev-list", "--count", "--first-parent", "--since=%d" % since, _trunk_ref(), timeout=10).stdout.strip()
+    n = _git_run("rev-list", "--count", "--first-parent", "--since=%d" % since, _trunk_ref()).stdout.strip()
     n = int(n) if n.isdigit() else 0
     return ", filed %d h ago%s" % (h, (", %d trunk commit(s) since, not rechecked: `kit.py step drop %s` reruns it and "
                                       "closes it if green" % (n, pid)) if n else "")

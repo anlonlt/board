@@ -41,7 +41,7 @@
    "was": "lease:local-leader"
   },
   {
-   "ask": "where things stand, for the orchestrator; whether each part runs (CL64: a web part is never \"not running\" from this container's claude agents: the list_sessions record from `kit.py sessions record` and the part's own heartbeat decide)",
+   "ask": "where things stand, for the orchestrator; whether each part runs (CL64: a web part is never \"not running\" from this container's claude agents: the list_sessions record from `kit.py sessions record` and the part's own heartbeat decide); RA1: checked against git: a step's own commits decide landed (false stamps undone, landed-but-open flagged, never stalled), red lines dated, `kit.py resume --check`, a red confirmed only with full history",
    "read": [
     "scripts/kit.py::resume_role",
     "cmd:kit.py resume",
@@ -52,7 +52,13 @@
     "scripts/kit.py::_train_lines",
     "scripts/kit.py::step_holder",
     "cmd:kit.py sessions",
-    "test:tests/test_cl64_web_liveness.py"
+    "test:tests/test_cl64_web_liveness.py",
+    "scripts/kit.py::step_own_commits",
+    "scripts/kit.py::landed_open",
+    "scripts/kit.py::resume_check",
+    "scripts/kit.py::red_age",
+    "scripts/run_all_tests.py::full_history",
+    "test:tests/test_ra1_resume_accuracy.py"
    ],
    "by": "map6-the-map-is-one-whole-made-of-domain-modu"
   },
@@ -107,21 +113,6 @@
     "scripts/kit.py::unnamed_open_steps"
    ],
    "by": "dy1-features-hold-on-growing-real-data-resum"
-  },
-  {
-   "ask": "RA1: is resume telling the truth? each open step against git (its own commits: after launch, naming it, not prompt(...)): a false landed stamp undone, a landed step still open flagged never stalled, red entries dated; `kit.py resume --check` says every false line",
-   "read": [
-    "scripts/kit.py::step_own_commits",
-    "scripts/kit.py::landed_stamp_true",
-    "scripts/kit.py::landed_open",
-    "scripts/kit.py::own_landed",
-    "scripts/kit.py::integrated_commit",
-    "scripts/kit.py::unstamp_landed",
-    "scripts/kit.py::resume_check",
-    "scripts/kit.py::red_age",
-    "test:tests/test_ra1_resume_accuracy.py"
-   ],
-   "by": "ra1-resume-is-checked-against-git-and-the-pl"
   }
  ],
  "pipes": [
@@ -174,12 +165,6 @@
    "cause": "each red-on-main step trimmed lines by hand; nothing in resume adjusted to the board's size",
    "guard": "test:tests/test_dy1_growing_data.py::ResumeFits",
    "by": "dy1-features-hold-on-growing-real-data-resum"
-  },
-  {
-   "symptom": "a step stamped landed at its first resume, before any commit of its own (RA1, BD2, BT1, MS1, SW3...)",
-   "cause": "its branch was the trunk itself, so the tip was already on the trunk; the stamp was never rechecked",
-   "guard": "test:tests/test_ra1_resume_accuracy.py::LaunchedOnTheTrunk",
-   "by": "ra1-resume-is-checked-against-git-and-the-pl"
   }
  ],
  "known_false": []
