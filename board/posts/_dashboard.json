@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T05:32:40Z",
+ "created_at": "2026-12-05T05:33:55Z",
  "rows": [
   {
    "at": 16,
@@ -131,9 +131,10 @@
     "Tests from partial fixes and suites over 10 minutes are deleted",
     "Resume's size bar: keep 20,000 or use the measured 30,000?",
     "A bug goes to the step that caused it or the open bug step on its module, never a new part",
-    "Red on main: tests/test_bd1_newer_by_updated_at.py",
     "Red on main: tests/test_ia1_integrated.py",
-    "Red on main: tests/test_install_present_runtimes.py"
+    "Red on main: tests/test_install_present_runtimes.py",
+    "Red on main: tests/test_bd1_newer_by_updated_at.py",
+    "Red on main: tests/test_cl54_prompt_from_post.py"
    ],
    "train": "P-green-main"
   },
@@ -521,5 +522,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-05T05:32:40Z"
+ "updated_at": "2026-12-05T05:33:55Z"
 }

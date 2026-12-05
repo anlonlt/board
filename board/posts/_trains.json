@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T05:32:40Z",
+ "created_at": "2026-12-05T05:33:55Z",
  "rows": [
   {
    "also": [],
@@ -119,9 +119,11 @@
     "RED-LR1-LEAN-RESUME-3",
     "q-resume-s-size-bar-keep-20-000-or-use-the",
     "FB1",
-    "RED-BD1-NEWER-BY-UPDATED",
     "RED-IA1-INTEGRATED-4",
-    "RED-INSTALL-PRESENT-RUNT-4"
+    "RED-INSTALL-PRESENT-RUNT-4",
+    "RED-BD1-NEWER-BY-UPDATED",
+    "RED-CL54-PROMPT-FROM-POS-4",
+    "RED-CL54-PROMPT-FROM-POS-3"
    ],
    "parent": "",
    "part": "P-green-main",
@@ -346,19 +348,6 @@
    "parent": "",
    "part": "P-autonomy",
    "post": "qu2-shared-registries-can-never-conflict-and",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [
-    "BT2"
-   ],
-   "parent": "",
-   "part": "P-board-truth",
-   "post": "bt2-bt1-s-gaps-held-steps-follow-the-facts-o",
    "prompt": "",
    "session": "",
    "state": "idle",
@@ -1946,7 +1935,8 @@
    "also": [],
    "children": [
     "MAP2V",
-    "MAP5"
+    "MAP5",
+    "MAP4"
    ],
    "parent": "P-map",
    "part": "MAP2",
@@ -2817,6 +2807,41 @@
   {
    "also": [],
    "children": [],
+   "parent": "MAP2",
+   "part": "MAP4",
+   "post": "map4-the-french-game-s-surveyed-carte-measure",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-CL54-PROMPT-FROM-POS-3",
+   "post": "red-cl54-pro-red-on-main-tests-test-cl54-prompt-from-3",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [
+    "BT2"
+   ],
+   "parent": "",
+   "part": "P-board-truth",
+   "post": "bt2-bt1-s-gaps-held-steps-follow-the-facts-o",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
    "parent": "P-board-truth",
    "part": "BT2",
    "post": "bt2-bt1-s-gaps-held-steps-follow-the-facts-o",
@@ -2855,7 +2880,7 @@
    "post": "red-ia1-inte-red-on-main-tests-test-ia1-integrated-py-4",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   },
   {
@@ -2866,10 +2891,21 @@
    "post": "red-install-red-on-main-tests-test-install-present-r-4",
    "prompt": "",
    "session": "",
+   "state": "held",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-CL54-PROMPT-FROM-POS-4",
+   "post": "red-cl54-pro-red-on-main-tests-test-cl54-prompt-from-4",
+   "prompt": "",
+   "session": "",
    "state": "idle",
    "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-05T05:32:40Z"
+ "updated_at": "2026-12-05T05:33:55Z"
 }
