@@ -324,7 +324,7 @@ class I6TaskCreate(Board):
         h = load("task_train_r9", "kit/hooks/kit_task_train.py")
         st = {"tasks": {}}
         ti = {"subject": "CL75 " + LIVE[CL75]["title"], "description": CL75_TASK, "metadata": dict({"train": "t", "part": "CL75"}, **meta)}
-        with mock.patch.dict(os.environ, {"KIT_BOARD_URL": self.url, "KIT_BOARD_TOKEN": TOKEN, "KIT_NO_LAUNCH": "1"}):
+        with mock.patch.dict(os.environ, self.env, clear=True):        # the fixture's env only, as run_ gives kit.py
             return h.on_create(str(self.d), st, ti, {"task": {"id": "7"}}), st
 
     def test_I6_task_metadata_after_reaches_step_new(self):
