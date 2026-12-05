@@ -29,6 +29,25 @@
   "bytes": 20537
  },
  "from": "orchestrator",
+ "goal_test": {
+  "at": "2026-12-05T07:23:58Z",
+  "cases": {
+   "I5": {
+    "fixtures": [],
+    "pass": true,
+    "ran": 1,
+    "real": [
+     "this repo through git (cat-file)"
+    ],
+    "tests": [
+     "Cases.test_I5_this_repos_kit_and_history_agree"
+    ],
+    "tests_pass": true
+   }
+  },
+  "commit": "a5176d5f2",
+  "pass": true
+ },
  "handoff": "Nothing waits on this. A new kit hook must be counted in tests/test_install_present_runtimes.py (its settings line count and wired-hooks list); the map's install-config trap says so.",
  "heartbeat": "2026-12-05T07:18:11Z",
  "held": null,
@@ -98,6 +117,14 @@
  "orchestrator_name": "session_01AE1HGgUh8Sv1kgtfVmCydq",
  "part": "RED-INSTALL-PRESENT-RUNT-5",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-12-05T07:23:58Z",
+  "branch": "red-install-present-runt",
+  "commit": "a5176d5f2",
+  "key": "77ce2c875e870388",
+  "needs_real": true,
+  "sha": "a5176d5f27cc895c89fbc166356c88eee921c024"
+ },
  "red_main_commit": "52e287692a3d327b42a396391fd6e2dc2aa6ad2e",
  "red_on_main": "tests/test_install_present_runtimes.py",
  "repo": "anlonlt/board",
@@ -109,7 +136,7 @@
  "task": "Goal: `tests/test_install_present_runtimes.py` fails on main at 52e287692, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_install_present_runtimes.py",
  "train": "green-main",
- "updated_at": "2026-12-05T07:23:05Z",
+ "updated_at": "2026-12-05T07:23:58Z",
  "verdict": "Green again: IG1's new intent-gate hook was counted in only half the test, and install now adds newer hooks to a present Claude runtime from a shallow kit clone too.",
  "work_branch": "bg1",
  "working_by": "owner"
