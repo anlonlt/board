@@ -207,6 +207,8 @@
  "intent_first_call": "2026-12-05T04:28:36Z",
  "kept_on_train": "hand-over, the train's own goal",
  "kind": "bug",
+ "landed": "6876ce25febd74e05b49c31b67bc6b57c27edef9",
+ "landed_at": "2026-12-05T06:03:18Z",
  "launched_at": "2026-12-05T04:25:46Z",
  "not_checked": [
   "a real hand-over between two live web sessions: the next orchestrator hand-over is the first real run (its successor's resume should show \"Hand-over: the parts your predecessor owned here are yours\")",
@@ -248,7 +250,7 @@
  "task": "1. After orchestrator 5 handed over, its claimed parts kept reporting to it (it was idle and had to forward each message): a takeover claims no part (CL49) and handover.py moves none. When handover.py starts the successor, every running post whose orchestrator is the outgoing one gets the successor's address, and each part is told once. 2. Test: two claimed parts, a hand-over, then both report to the new id. Owner, 2026-12-04: 'And why are you still receiving messages?'",
  "title": "A hand-over moves the outgoing orchestrator's parts to its successor",
  "train": "takeover",
- "updated_at": "2026-12-05T05:18:46Z",
+ "updated_at": "2026-12-05T06:03:18Z",
  "verdict": "Yes: a hand-over now moves every running part and running review of the outgoing orchestrator to its successor, on the web too, and each part is told once; another orchestrator's or device's parts are never taken.",
  "work_branch": "main",
  "working_by": ""
