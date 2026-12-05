@@ -5,9 +5,9 @@
  "damage": "tests/test_dy1_growing_data.py is red on main (found by a test run, CL85)",
  "from": "orchestrator",
  "held": {
-  "at": "2026-12-05T04:54:36Z",
+  "at": "2026-12-05T04:49:29Z",
   "by": "session_01AE1HGgUh8Sv1kgtfVmCydq",
-  "why": "Not red on main: orchestrator 9 ran it on a clean origin/main worktree at 04:5x: 13 tests OK (142 s). Red only inside a run that overlapped manual git-worktree checks. Reopens only if a run with nothing else running files it again."
+  "why": "Not red on main: orchestrator 9 ran it at 04:5x on a clean origin/main worktree: OK (dy1 13 tests 142 s, ia1 11, lg2 10), and alone in this checkout: OK. Red only inside a parallel run_all_tests under load (a flake, not damage); RM1's clean-main confirmation should have caught it."
  },
  "held_prev_status": "planned",
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
@@ -18,11 +18,11 @@
  "red_on_main": "tests/test_dy1_growing_data.py",
  "removed": true,
  "repo": "anlonlt/board",
- "result": "Dropped: tests/test_dy1_growing_data.py is green again on 71c46cdd3.",
+ "result": "Closed by itself: tests/test_dy1_growing_data.py passed on main at 71c46cdd3 (RM1).",
  "status": "dropped",
  "task": "Goal: `tests/test_dy1_growing_data.py` fails on main at ef6c8abbf, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_dy1_growing_data.py",
  "train": "green-main",
- "updated_at": "2026-12-05T05:05:19Z",
+ "updated_at": "2026-12-05T05:06:50Z",
  "work_branch": "cl93"
 }

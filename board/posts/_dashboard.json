@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T05:06:57Z",
+ "created_at": "2026-12-05T05:07:09Z",
  "rows": [
   {
    "at": 15,
@@ -48,7 +48,7 @@
    "train": "P-board-writes"
   },
   {
-   "at": 46,
+   "at": 45,
    "key": "C",
    "name": "Cli",
    "note": "Next: The Trains view: task lists (A) or the old flow map (B)?",
@@ -62,7 +62,6 @@
     "Automatic reviews, said once on the board",
     "Collapsible sections that learn",
     "Say it once: the leaks closed",
-    "Design principles, complete, and no emoji Like",
     "Board UI: text never runs off screen, badge clears when seen, Done steps stay in the tr...",
     "Chat ends with a single · in every session the owner did not type in",
     "Step 0 measures each device; never more sessions than it can hold",
@@ -101,6 +100,7 @@
     "Fix agy runtime gaps: Artifact STALE gate, empty board.db shadowing, worktree MCP confi...",
     "The board's flowchart draws the post's graph: each node once, every edge",
     "A delta resume still shows the web environment: CL39's test green with a session id",
+    "Design principles, complete, and no emoji Like",
     "The Trains view: task lists (A) or the old flow map (B)?"
    ],
    "train": "P-cli"
@@ -300,7 +300,7 @@
   {
    "at": 0,
    "key": "M",
-   "name": "Orchestrator state (orchestrator 8 -> 9, 2026-12-05 04:30 UTC)",
+   "name": "Orchestrator state (orchestrator 6 -> 7, 2026-12-04 13:44 UTC)",
    "note": "",
    "post": "P-orchestrator",
    "state": "idle",
@@ -505,5 +505,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-05T05:06:57Z"
+ "updated_at": "2026-12-05T05:07:09Z"
 }
