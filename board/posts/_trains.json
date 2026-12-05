@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T04:22:32Z",
+ "created_at": "2026-12-05T04:22:35Z",
  "rows": [
   {
    "also": [],
@@ -333,10 +333,10 @@
    ],
    "parent": "",
    "part": "P-autonomy",
-   "post": "qu1-the-queue-orders-and-runs-steps-by-map-m",
+   "post": "qu2-shared-registries-can-never-conflict-and",
    "prompt": "",
    "session": "",
-   "state": "running",
+   "state": "idle",
    "store": []
   },
   {
@@ -387,7 +387,7 @@
    "post": "em4-a-question-s-default-is-the-owner-s-pred",
    "prompt": "",
    "session": "",
-   "state": "running",
+   "state": "idle",
    "store": []
   },
   {
@@ -444,7 +444,7 @@
    "post": "ms1-every-number-in-the-kit-names-its-measur",
    "prompt": "",
    "session": "",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -494,10 +494,10 @@
    ],
    "parent": "",
    "part": "P-redo-log",
-   "post": "rf1-the-redo-log-blames-the-right-side-and-n",
+   "post": "rm1-a-red-on-main-is-confirmed-on-a-clean-ma",
    "prompt": "",
    "session": "",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2231,7 +2231,7 @@
    "post": "lw1-one-board-write-per-launch-and-per-new-s",
    "prompt": "",
    "session": "session_01AE1HGjL2pQwd5rL74yhWde",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2242,7 +2242,7 @@
    "post": "gt1-goal-test-finds-a-case-s-tests-when-they",
    "prompt": "",
    "session": "session_01AE1HGgqig3emZmeT5aWkMF",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2341,7 +2341,7 @@
    "post": "ls2-redo-counts-come-just-in-time-not-at-the",
    "prompt": "",
    "session": "session_01AE1HGgpr6GjWss4eNuikdw",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2385,7 +2385,7 @@
    "post": "sw2-a-part-s-change-reaches-the-commands-ind",
    "prompt": "",
    "session": "session_01AE1HGixXWRJMvxTB3hgXfM",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2396,7 +2396,7 @@
    "post": "sw3-memory-ledger-and-rules-that-name-what-a",
    "prompt": "",
    "session": "session_01AE1HGkcbVsxRAc8oEMLv5a",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2407,7 +2407,7 @@
    "post": "qu1-the-queue-orders-and-runs-steps-by-map-m",
    "prompt": "",
    "session": "session_01AE1HGjAaYhReW1ybgHowaC",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2539,7 +2539,7 @@
    "post": "lg2-kit-py-loop-honours-board-url-and-the-tr",
    "prompt": "",
    "session": "session_01AE1HGjuhsHRQJU5wA8AhHA",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2550,7 +2550,7 @@
    "post": "rf1-the-redo-log-blames-the-right-side-and-n",
    "prompt": "",
    "session": "session_01AE1HGgt8HEciuPQysB56wE",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2561,7 +2561,7 @@
    "post": "rg2-the-cut-resume-guard-applies-only-to-a-s",
    "prompt": "",
    "session": "session_01AE1HGiBfktjMRd5ub9CpAF",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2572,7 +2572,7 @@
    "post": "rm1-a-red-on-main-is-confirmed-on-a-clean-ma",
    "prompt": "",
    "session": "session_01AE1HGm6dEANpsgotkXx4G5",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2594,7 +2594,7 @@
    "post": "ms1-every-number-in-the-kit-names-its-measur",
    "prompt": "",
    "session": "session_01AE1HGkjtnjnrtMmL6KAoXa",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2616,7 +2616,7 @@
    "post": "em6-the-swear-filter-keeps-the-sentence-whol",
    "prompt": "",
    "session": "session_01AE1HGkUCE8UyPtMLCTJh5Z",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2638,7 +2638,7 @@
    "post": "gt2-goal-test-counts-a-git-subprocess-on-thi",
    "prompt": "",
    "session": "session_01AE1HGgkZs4ZbCm8x5y5oeQ",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2682,7 +2682,7 @@
    "post": "of1-the-orchestrator-s-commands-do-not-fail",
    "prompt": "",
    "session": "session_01AE1HGin9fcp9VsKbF9bFi2",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2715,7 +2715,7 @@
    "post": "lg3-a-part-iterating-on-done-is-never-stoppe",
    "prompt": "",
    "session": "session_01AE1HGktAP5x3G7C7UAkjjG",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2885,5 +2885,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-05T04:22:32Z"
+ "updated_at": "2026-12-05T04:22:35Z"
 }

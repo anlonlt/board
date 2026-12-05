@@ -161,7 +161,8 @@
  },
  "kind": "feature",
  "landed": "6853a784ded484e5e040b195c28410dfde004a58",
- "landed_at": "2026-12-04T17:52:38Z",
+ "landed_at": "2026-12-05T04:22:33Z",
+ "landed_by": "kit: the work is on the trunk (integrated (ia1-integrate-every-unfinished-part-onto-mai))",
  "loop": {
   "at": "2026-12-04T12:28:31Z",
   "checkpoint": {
@@ -212,7 +213,7 @@
   "owner, 2026-12-04 chat with orchestrator 4"
  ],
  "started_at": "2026-12-04T12:06:31Z",
- "status": "in progress",
+ "status": "complete: landed at 6853a784d",
  "subtasks": [
   {
    "n": 1,
@@ -228,7 +229,7 @@
  "task": "CL89 prints this week's redo counts by cause at the top of every resume (53 redos, 29,680 min for orchestrator 4): history a taking-over session cannot act on. The owner: redo information should be just in time, shown when a command or call is being repeated. Done when: resume no longer opens with the redo block (kept behind a flag or command); when a session repeats the same command, launch or write that the redo log already counts for that cause (a relaunch of a step, a refused board write retried, a done refused again), the hook that sees the repeat shows that cause's count and remedy at that moment, once; and a repeated cause still becomes a step as CL89 does. Tests: a fixture where a second relaunch of one step shows the line, a first one does not, and resume has no redo block.",
  "title": "Redo counts come just in time, not at the top of resume",
  "train": "lean-start",
- "updated_at": "2026-12-04T21:33:19Z",
+ "updated_at": "2026-12-05T04:22:33Z",
  "verdict": "Redo counts now appear just in time, once, when a counted cause repeats (relaunch, done, board write), and no longer at the top of resume; the week stays one flag away.",
  "work_branch": "main"
 }

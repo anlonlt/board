@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T04:22:32Z",
+ "created_at": "2026-12-05T04:22:35Z",
  "rows": [
   {
    "at": 16,
@@ -32,7 +32,7 @@
    "train": "P-board-data"
   },
   {
-   "at": 2,
+   "at": 3,
    "key": "B",
    "name": "Board writes",
    "note": "Next: OF1 is built and tested; may it move to a clean branch?",
@@ -41,8 +41,8 @@
    "steps": [
     "Each role writes only its own fields: a queue merged by a zero-token script, or field m...",
     "claim takes several posts and prints one batch: one read, one write",
-    "Every Artifact write the kit prints has its db_write fallback",
     "The orchestrator's commands do not fail: its writes never lose to a part's, a bare loop...",
+    "Every Artifact write the kit prints has its db_write fallback",
     "OF1 is built and tested; may it move to a clean branch?"
    ],
    "train": "P-board-writes"
@@ -139,7 +139,7 @@
    "train": "P-green-main"
   },
   {
-   "at": 2,
+   "at": 4,
    "key": "E",
    "name": "Lean start",
    "note": "Next: LS4: how should a stage be enforced so no step is ever skipped?",
@@ -147,10 +147,10 @@
    "state": "you",
    "steps": [
     "resume --role orchestrator opens with the hand-over and the claim",
-    "Map a part's session stage by stage: which guidance and hook fire at which point",
     "Redo counts come just in time, not at the top of resume",
-    "Resume is checked against git and the platform: what it says is true or it fails",
     "The cut-resume guard applies only to a session's first resume and hand-overs",
+    "Map a part's session stage by stage: which guidance and hook fire at which point",
+    "Resume is checked against git and the platform: what it says is true or it fails",
     "A takeover reads only what changed since the last hand-over, not the whole board",
     "The orchestrator never blocks: land, done and test runs go to the background, a hook re...",
     "LS4: how should a stage be enforced so no step is ever skipped?",
@@ -189,7 +189,7 @@
    "train": "P-memory"
   },
   {
-   "at": 1,
+   "at": 2,
    "key": "G",
    "name": "No loops",
    "note": "Next: NL1: may the kit open and merge a pull request on GitHub for each land?",
@@ -197,13 +197,13 @@
    "state": "you",
    "steps": [
     "Every merge and sync loop killed at its source: done sends its own post, versions from...",
-    "NL1: may the kit open and merge a pull request on GitHub for each land?",
-    "A part iterating on done is never stopped as a loop, and done fills its own breaks"
+    "A part iterating on done is never stopped as a loop, and done fills its own breaks",
+    "NL1: may the kit open and merge a pull request on GitHub for each land?"
    ],
    "train": "P-no-loops"
   },
   {
-   "at": 1,
+   "at": 3,
    "key": "H",
    "name": "No sleeping work",
    "note": "Next: Two autonomy settings do nothing: wire them or remove them?",
@@ -329,17 +329,17 @@
    "train": "P-agy"
   },
   {
-   "at": 1,
+   "at": 3,
    "key": "O",
    "name": "Autonomy",
-   "note": "Next: The queue orders and runs steps by map modules, commands and shared ground",
-   "post": "qu1-the-queue-orders-and-runs-steps-by-map-m",
-   "state": "running",
+   "note": "Next: Shared registries can never conflict, and a new one a part adds is caught before it can",
+   "post": "qu2-shared-registries-can-never-conflict-and",
+   "state": "ready",
    "steps": [
-    "Any loop is caught, measured on the real loops first: the part stops, pushes and hands...",
     "The queue orders and runs steps by map modules, commands and shared ground",
-    "Shared registries can never conflict, and a new one a part adds is caught before it can",
-    "kit.py loop honours --board-url and the trunk-chase rule is tested on real history"
+    "Any loop is caught, measured on the real loops first: the part stops, pushes and hands...",
+    "kit.py loop honours --board-url and the trunk-chase rule is tested on real history",
+    "Shared registries can never conflict, and a new one a part adds is caught before it can"
    ],
    "train": "P-autonomy"
   },
@@ -374,22 +374,22 @@
    "train": "P-demo"
   },
   {
-   "at": 4,
+   "at": 8,
    "key": "R",
    "name": "Enforced memory",
    "note": "Next: A question's default is the owner's predicted choice, learnt from memory; matched categories stop being asked",
    "post": "em4-a-question-s-default-is-the-owner-s-pred",
-   "state": "running",
+   "state": "ready",
    "steps": [
     "Distillation runs by itself: clustering at every session end, routing by a subagent whe...",
     "The ledger's backlog becomes checks: duplicates merged, the owner's rules enforced, the...",
     "A memory entry is closed only by a check that runs and fails when the problem returns",
-    "One rule per topic: a correction rewrites the rule it refines",
-    "A question's default is the owner's predicted choice, learnt from memory",
     "One board write per launch and per new step",
     "goal-test finds a case's tests when they exist (EM1's I8 missed)",
+    "One rule per topic: a correction rewrites the rule it refines",
     "The swear filter keeps the sentence whole, and the lessons count line points where they...",
     "goal-test counts a git subprocess on this repo as reading real data",
+    "A question's default is the owner's predicted choice, learnt from memory",
     "A part cannot write code before its intent: a hook refuses the first edit, not done at..."
    ],
    "train": "P-enforced-memory"
@@ -444,7 +444,7 @@
    "name": "Measured",
    "note": "Next: Every number in the kit names its measurement; a guessed one is refused",
    "post": "ms1-every-number-in-the-kit-names-its-measur",
-   "state": "running",
+   "state": "done",
    "steps": [
     "Every number in the kit names its measurement; a guessed one is refused"
    ],
@@ -487,12 +487,12 @@
    "train": "P-real-data"
   },
   {
-   "at": 0,
+   "at": 1,
    "key": "Z",
    "name": "Redo log",
-   "note": "Next: The redo log blames the right side and never goes silent",
-   "post": "rf1-the-redo-log-blames-the-right-side-and-n",
-   "state": "running",
+   "note": "Next: A red on main is confirmed on a clean main before it becomes a step, and closes itself...",
+   "post": "rm1-a-red-on-main-is-confirmed-on-a-clean-ma",
+   "state": "done",
    "steps": [
     "The redo log blames the right side and never goes silent",
     "A red on main is confirmed on a clean main before it becomes a step, and closes itself..."
@@ -513,5 +513,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-05T04:22:32Z"
+ "updated_at": "2026-12-05T04:22:35Z"
 }
