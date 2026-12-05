@@ -1,15 +1,9 @@
 {
  "body": "Goal: `tests/test_ia1_integrated.py` fails on main at 22f79cf6f, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "column": "info",
- "created_at": "2026-12-05T05:26:38Z",
+ "created_at": "2026-12-05T05:28:32Z",
  "damage": "tests/test_ia1_integrated.py is red on main (found by a test run, CL85)",
  "from": "orchestrator",
- "held": {
-  "at": "2026-12-05T05:28:35Z",
-  "by": "session_01AE1HGgUh8Sv1kgtfVmCydq",
-  "why": "A false red: web sessions' main is a shallow clone, so the main recheck fails where a full clone passes (5 such reds today, all green on a clean main). RA1 (case I8, branch ra1) fixes the recheck; this closes when RA1 lands."
- },
- "held_prev_status": "planned",
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
  "kind": "bug",
  "part": "RED-IA1-INTEGRATED-4",
@@ -17,10 +11,10 @@
  "red_main_commit": "22f79cf6f483ca39b8a298e71ed67e34a3b4cbc8",
  "red_on_main": "tests/test_ia1_integrated.py",
  "repo": "anlonlt/board",
- "status": "held: A false red: web sessions' main is a shallow clone, so the main recheck fails where a full clone passes (5 such reds tod",
+ "status": "planned",
  "task": "Goal: `tests/test_ia1_integrated.py` fails on main at 22f79cf6f, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_ia1_integrated.py",
  "train": "green-main",
- "updated_at": "2026-12-05T05:26:38Z",
- "work_branch": "m17"
+ "updated_at": "2026-12-05T05:28:33Z",
+ "work_branch": "r9"
 }
