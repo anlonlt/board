@@ -134,6 +134,16 @@ class Stamps(Base):
         self.assertTrue(posts["s1"]["status"].startswith(kit.STALLED_STATUS), posts["s1"]["status"])
         self.assertEqual(len(ch), 1)
 
+    def test_stress_I3_a_running_step_stamped_while_its_branch_is_ahead_loses_the_stamp(self):
+        old = self.r.commit("other.txt", "S9: another step's work")       # BL1 on 2026-12-05 06:51: 18 commits off main
+        self.r.push("main")
+        self.r.branch("s1", "S1: work 1", "S1: work 2")
+        posts = {"s1": step(landed=old)}
+        ch = self.follow(posts, alive={"loc-1"})
+        self.assertEqual(posts["s1"]["landed"], "")
+        self.assertEqual(posts["s1"]["status"], "in progress")
+        self.assertIn("landed stamp cleared", ch[0]["to"])
+
     # I4: a true landing stamp is kept as written
     def test_I4_a_land_merge_naming_the_step_and_a_merge_holding_its_checkpoint_are_kept(self):
         tip = self.r.branch("s1", "S1: the work")

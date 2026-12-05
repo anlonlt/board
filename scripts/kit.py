@@ -12681,10 +12681,9 @@ def post_fact(p, alive=None, record=False, now=None, root=None):
     if step_state(p) == "held":                          # BT2: a held step lands on its own work, else it stays held
         return {"state": "held", "commit": "", "why": how, "fields": {}}
     if p.get("landed") and not str(p.get("landed")) == commit:
-        lc = str(p.get("landed"))
-        subj = _git_run("show", "-s", "--format=%s", lc, cwd=root).stdout.strip()
-        if PROMPT_COMMIT.match(subj):                    # a stamp on the trunk's prompt commit (BT1's launch): no work
-            fields["landed"] = ""
+        lc = str(p.get("landed"))                        # BT2: git says its work is not on the trunk, so no stamp holds
+        if history_full(root) or PROMPT_COMMIT.match(_git_run("show", "-s", "--format=%s", lc, cwd=root).stdout.strip()):
+            fields["landed"] = ""                        # (BL1 stamped at 06:51 with 18 commits off main)
     life, label = session_life(p, alive, record=record, now=now)
     quiet = heartbeat_mins(p, now)
     if quiet is None:
@@ -12739,7 +12738,9 @@ def follow_facts(posts, alive=None, record=False, now=None, write=True, root=Non
         old = str(p.get("status") or "")
         p.update(f["fields"])
         to = str(p.get("status") or "")
-        if to == old and "landed" in f["fields"] and f["state"] == "stamp":
+        if to == old and f["fields"].get("landed") == "" and f["state"] == "running":
+            to += " (its landed stamp cleared: its own work is not on the trunk)"
+        elif to == old and "landed" in f["fields"] and f["state"] == "stamp":
             lw = f["fields"]["landed"]
             to += (" (landed stamp re-set at its own commit %s)" % lw[:9]) if lw else \
                 " (its landed stamp held none of its own work: cleared)"
