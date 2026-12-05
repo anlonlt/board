@@ -416,14 +416,22 @@ class Goal(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.board = board_posts()
-        if not cls.board.get("posts"):              # a throwaway checkout: the fields the goal reads, saved from the live copy
-            cls.board = fixture("facts")
-        cls.bt1_comments = [c for c in cls.board["comments"] if c.get("post_id") == BT1]
-        cls.bt1 = breach.scan(fixture("bt1")["events"], role="part", post=BT1, comments=cls.bt1_comments,
-                              posts=cls.board["posts"])
-        cls.o8 = breach.scan(fixture("o8")["events"], role="orchestrator", posts=cls.board["posts"])
-        cls.o9 = breach.scan(fixture("o9")["events"], role="orchestrator", posts=cls.board["posts"])
+        cls.why = ""
+        try:
+            cls.board = board_posts()
+            if not cls.board.get("posts"):          # a throwaway checkout: the fields the goal reads, saved from the live copy
+                cls.board = fixture("facts")
+            cls.bt1_comments = [c for c in cls.board["comments"] if c.get("post_id") == BT1]
+            cls.bt1 = breach.scan(fixture("bt1")["events"], role="part", post=BT1, comments=cls.bt1_comments,
+                                  posts=cls.board["posts"])
+            cls.o8 = breach.scan(fixture("o8")["events"], role="orchestrator", posts=cls.board["posts"])
+            cls.o9 = breach.scan(fixture("o9")["events"], role="orchestrator", posts=cls.board["posts"])
+        except Exception as e:  # noqa: BLE001 - the scan or its data gone (the revert): each test below fails, none is skipped
+            cls.why = "%s: %s" % (type(e).__name__, e)
+
+    def setUp(self):
+        if self.why:
+            self.fail("the goal could not run: %s" % self.why)
 
     def kinds(self, rows):
         return [b["kind"] for b in rows]
