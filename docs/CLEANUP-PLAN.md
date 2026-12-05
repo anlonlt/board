@@ -7,6 +7,8 @@ refers to that commit; re-check it with `rg` before you edit, because the number
 review default, P2.1 clerk forwards + MCP brief stamp + F31, P2.2 brief timing on web/agy, P2.3 leader lease + secret
 checks + crash backup kept at Stop, P2.4 web couplings, P2.5 role detection/timeout/keys, P3.3 scanners kept for step 0
 and Harmonize, P3.5 the 5 doc templates). D8's part-opening steps and Phase 5's P5.2–P5.4 are sequenced after P4.4.
+**Revision 3:** `agy_web` and generic `cloud` are separate platforms; P1.5 and P3.1 are split into move and change
+PRs; `kit_brief_guard` is deleted in P2.2 with its MCP stamp.
 
 This plan turns the earlier "Before vs After" blueprint into work that two agents can carry out one PR at a time:
 **Claude Code** (cloud/web sessions) and **Antigravity** (`agy`, local, on the owner's computer). It is meant to be
@@ -74,14 +76,16 @@ Kind: move | change
 | P1.3a | `state.py`: one status vocabulary | Claude Code | Antigravity | yes | todo |
 | P1.3b | `state.py`: one "landed" fact | Claude Code | Antigravity | yes | todo |
 | P1.4 | `board_store.py` + repo-scope guard | Claude Code | Antigravity | yes | todo |
-| P1.5 | `review.py` | Antigravity | Claude Code | yes | todo |
+| P1.5a | `review.py` (move) | Antigravity | Claude Code | yes | todo |
+| P1.5b | Review rules: CL74, CL75, RV1, CL65 (change) | Antigravity | Claude Code | yes | todo |
 | P2.1 | `guard.py` | Claude Code | Antigravity | yes | todo |
 | P2.2 | `stage_gate.py` + `kit.py audit` | Claude Code | Antigravity | yes | todo |
 | P2.3 | `save_on_stop.py` | Antigravity | Claude Code | yes | todo |
 | P2.4 | `observe.py` + board side effects into `board_store` | Antigravity | Claude Code | yes | todo |
 | P2.5 | `task_sync.py` | Antigravity | Claude Code | yes | todo |
 | P2.6 | New hook table, install wiring, old hooks retired | Claude Code | Antigravity | yes | todo |
-| P3.1 | `landing.py` (launch → done → land) | Claude Code | Antigravity | yes | todo |
+| P3.1a | `landing.py`: merge + unified done/land (move, then the Appendix B check pruning) | Claude Code | Antigravity | yes | todo |
+| P3.1b | Landing features: BG1 `--bg`, RG1, R8 `blocked_by`, CL63 `--take` (change) | Claude Code | Antigravity | yes | todo |
 | P3.2 | `resume.py` (< 3 KB brief) | Claude Code | Antigravity | yes | todo |
 | P3.3 | `carte.py`, map retired | Antigravity | Claude Code | yes | todo |
 | P3.4 | The rest of `kit.py` → modules; `kit.py` ≤ 200 lines | Claude Code | Antigravity | yes | todo |
@@ -216,26 +220,26 @@ tests/
 
 ### 3.3 Capabilities (D1, the first version, settled in P1.2 review)
 
-Platforms: `web`, `cli`, `agy`, `cloud`, `default`. `cloud` stays first-class: a cloud VM or devbox detects as it, and `default`'s values would misclassify it. The old names `arena` and `generic` become aliases of `default`
+Platforms: `web`, `cli`, `agy`, `agy_web`, `cloud`, `default`. `agy_web` is Antigravity's cloud devbox (Appendix F, `r1`). `cloud` is a generic cloud VM (Jules, Codex Cloud) with no kit hooks or task tool. Both stay first-class because `default`'s values would misclassify them. The old names `arena` and `generic` become aliases of `default`
 unless P1.2's grep shows a consumer config uses them; then they stay as names with their own values (one row each,
 no code changes).
 
-| Capability | Values | web | cli | agy | cloud | default |
-|---|---|---|---|---|---|---|
-| `host` | computer / cloud | cloud | computer | computer | cloud | computer |
-| `board_io` | local_http / artifact_mcp / git_mirror | artifact_mcp | local_http | local_http | git_mirror | git_mirror |
-| `board_leader` | local / subordinate | subordinate | local | local | subordinate | local |
-| `hooks` | claude / agy / none | claude | claude | agy | claude | none |
-| `task_tool` | claude_tasks / agy_steps / none | claude_tasks | claude_tasks | agy_steps | claude_tasks | none |
-| `launcher` | create_session / claude_bg / agy_p / none | create_session | claude_bg | agy_p | none | none |
-| `cards_builder` | server / agent | agent | server | server | server | server |
-| `notify_from` | server / hook | hook | server | server | server | server |
-| `shallow_clone` | true / false | true | false | false | true | false |
-| `session_id_env` | env var name | CLAUDE_CODE_REMOTE_SESSION_ID | CLAUDE_CODE_SESSION_ID | (agy conversationId) | CLAUDE_CODE_SESSION_ID | none |
+| Capability | Values | web | cli | agy | agy_web | cloud | default |
+|---|---|---|---|---|---|---|---|
+| `host` | computer / cloud | cloud | computer | computer | cloud | cloud | computer |
+| `board_io` | local_http / artifact_mcp / git_mirror | artifact_mcp | local_http | local_http | git_mirror | git_mirror | git_mirror |
+| `board_leader` | local / subordinate | subordinate | local | local | subordinate | subordinate | local |
+| `hooks` | claude / agy / none | claude | claude | agy | none | none | none |
+| `task_tool` | claude_tasks / agy_steps / none | claude_tasks | claude_tasks | agy_steps | none | none | none |
+| `launcher` | create_session / claude_bg / agy_p / invoke_subagent / none | create_session | claude_bg | agy_p | invoke_subagent | none | none |
+| `cards_builder` | server / agent | agent | server | server | server | server | server |
+| `notify_from` | server / hook | hook | server | server | server | server | server |
+| `shallow_clone` | true / false | true | false | false | true | true | false |
+| `session_id_env` | env var name | CLAUDE_CODE_REMOTE_SESSION_ID | CLAUDE_CODE_SESSION_ID | (agy conversationId) | none | none | none |
 
 Each of today's 17 `PLATFORM_RULES` keys becomes either a capability above or a small function of capabilities
 (for example `artifact_steps = has("board_io", "artifact_mcp")`). P1.2 lists the mapping for all 17 in its PR.
-Detection keeps today's order (`_runtime_label` `kit.py:1686`, `_probe_host` `:1666`) and lives only in `detect()`. The `cloud` column's values are confirmed in P1.2 on Antigravity's cloud devbox, which detects as `cloud` today.
+Detection keeps today's order (`_runtime_label` `kit.py:1686`, `_probe_host` `:1666`) and lives only in `detect()`. The `agy_web` column's values are confirmed in P1.2 on Antigravity's cloud devbox, which detects as `cloud` today; `detect()` must tell the two apart (agy markers + cloud host).
 
 ### 3.4 Repo scope on the shared Artifact board (D2, what was asked: "add that")
 
@@ -448,12 +452,23 @@ Each PR lists: **Goal**, **Files**, **Steps**, **Tests** (runner words; add the 
   - Antigravity confirms that the local server path (`cli`) and the phone page are unchanged
     (`test_board_local`, `test_page_*`).
 
-#### P1.5 `review.py` (baton) — `move:`
+#### P1.5a `review.py` (baton) — `move:`
 - `install.py` `_review_auto_default()` (`:87-90`) regex-reads `REVIEW_AUTO_DEFAULT` from `scripts/kit.py` and exits
   if it is missing. This PR moves the constant to `kitcore/review.py` and points `install.py` there in the same commit.
 - Move the ranges in § 3.2. `needs_review(post)` is the only rule (milestone steps only, at most one review per
   milestone step: `RV1`). `done` and `land` call it.
 - Words: `rv1 review cl71 m14 landing boundaries`.
+- No behaviour change: today's rules move as they are.
+
+#### P1.5b Review rules from the open steps (baton) — `change:`
+- `needs_review` follows Appendix F's review steps:
+  - `cl75`: no review when `done` passes, unless the step is a milestone, the audit marks a manual case, or it touches
+    a module another pillar owns;
+  - `rv1`: the inputs come from the audit, not the intent.
+- `cl74`: `done` starts the part's own review; a redirect goes back to that part's session; only a continue reaches
+  the orchestrator.
+- `cl65`: `review.record(commit)`; `land` checks that exact commit.
+- Words: `rv1 review cl71 m14 cl57 landing boundaries`, plus a new `tests/test_review_rules.py` with one case per step.
 
 ### Phase 2: from 22 hooks to 4 + `task_sync`
 
@@ -482,13 +497,12 @@ list gets each deleted file, so consumers lose them on `--update`.
 - **Keeps R6** the same way (owner rule, quoted: "everything is pushed, always, without asking"): `asks_push`,
   refused once at Stop. `test_asks_push_cases` is kept.
 - **Drops:** the closing-length "·" retry (F60 is re-pointed to the guard's length rule on `send_message`), the hand-completion and hand-loop checks (covered by 3b: only
-  planned writes pass), and `kit_brief_guard` (the brief is injected by P2.2).
-- **Same PR, coupled code:** `kit/board/mcp_stdio.py` `_brief_refusal` (`:198-233`) reads `.kit/run/brief/last`, which
+  planned writes pass). `kit_brief_guard` is deleted in P2.2, not here, together with the MCP stamp it feeds.
+- **In P2.2, not here (it needs `stage_gate`), coupled code:** `kit/board/mcp_stdio.py` `_brief_refusal` (`:198-233`) reads `.kit/run/brief/last`, which
   `kit_brief_guard` stamps. agy's MCP `board_reply` breaks unless this PR has `stage_gate`'s brief write the stamp at
   `run_dir()/brief/last`, and points `_brief_refusal` at `common.run_dir()`.
-- **Delete:** `kit_guard.py`, `kit_orchestrator_guard.py`, `kit_brief_guard.py`, the PreToolUse row of `kit_say_it_once`.
+- **Delete:** `kit_guard.py`, `kit_orchestrator_guard.py`, the PreToolUse row of `kit_say_it_once`.
   Tests: fold `test_cn1_canary` and `test_orchestrator_guard`'s launch cases into `tests/test_guard_hook.py`. Delete
-  `test_rg2_cut_resume`, `test_cl28_brief`, `test_resume_delta` (brief parts),
   `test_g2f_cl72_hand_completion`, and `test_orchestrator_guard::test_docstring_says_subagents_are_exempt`.
 - **Accept:** median hook time < 50 ms on 200 recorded Bash calls (Antigravity measures with `observe` off).
 
@@ -517,9 +531,11 @@ list gets each deleted file, so consumers lose them on `--update`.
   injected at the next `PostInvocation`, as `kit_loop` and `kit_memory_jit` already do.
 - **State:** `session_dir(sid)/stage.json`.
 - **Delete:**
-  - `kit_intent_gate.py`, `kit_session_start.py`, the UserPromptSubmit/Stop/PostToolUse rows of `kit_say_it_once`
+  - `kit_brief_guard.py` (with the `mcp_stdio.py` stamp change described under P2.1), `kit_intent_gate.py`,
+    `kit_session_start.py`, the UserPromptSubmit/Stop/PostToolUse rows of `kit_say_it_once`
     (the file goes away).
   - `kit.py intent`, `parse_intent`, `INTENT_FILL`, `unread_steps`, `post_intent`.
+  - Tests of the brief guard: `test_rg2_cut_resume`, `test_cl28_brief`, `test_resume_delta` (brief parts).
   - `scripts/part_stages.py` and `tests/test_ls4_part_stages.py`.
   - `tests/test_ig1_intent_gate.py` and `test_cl87_intent_gate.py` (rewritten into `tests/test_stage_gate.py`, which
     reuses their `bash_targets` cases); `test_intent_first`, `test_intent_run`, `test_cl60_last_message`.
@@ -623,7 +639,7 @@ list gets each deleted file, so consumers lose them on `--update`.
 
 ### Phase 3: finish the split
 
-#### P3.1 `landing.py` (baton)
+#### P3.1a `landing.py` (baton) — `move:` commit, then one `change:` commit for the check pruning
 - Merge `kit/landing.py` and the landing ranges of `kit.py` into `kitcore/landing.py`. End the subprocess circle: it
   imports `state`, `board_store`, `review`, `common` directly. Keep `kit/landing.py` as a 10-line forwarder for one
   release (the pre-push hook calls `.kit/landing.py`).
@@ -648,6 +664,15 @@ list gets each deleted file, so consumers lose them on `--update`.
 - **The queue:** overlap is computed on real module paths (`kitcore/*.py`, not `scripts/kit.py`).
 - **Delete:** the retired checks and their tests (Appendix B). Remove `record_red`/`close_red` from `run_all_tests.py`.
   `kit.py red` keeps only `--list` and `--green` for old posts, until P4.2.
+
+#### P3.1b Landing features from the open steps (baton) — `change:`
+- `bg1`: `kit.py land --bg` and `done --bg` run detached; the result is written to `run_dir()/land/<pid>.json`, and
+  `resume.brief` shows it once. Nothing is triggered by a task checkbox.
+- `rg1`: `end_session.py` for a part pushes its branch and never merges onto main; `land` is the only way onto main.
+- `r8`: `state.queue_rank` reads `blocked_by`, and `launch` refuses a step whose prerequisite has not landed.
+- `cl63`: `kit.py launch --take` records the runner on the post.
+- Words: `landing land_message end_session queue_rank launch cl63 bg_step boundaries`, plus a new
+  `tests/test_landing_features.py` with one case per step.
 
 #### P3.2 `resume.py` (baton)
 - `brief(role, post)`, at most 3,000 bytes, with no folding:
