@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T04:43:56Z",
+ "created_at": "2026-12-05T04:44:32Z",
  "rows": [
   {
    "also": [],
@@ -121,7 +121,6 @@
     "FB1",
     "RED-DY1-GROWING-DATA",
     "RED-IA1-INTEGRATED-3",
-    "RED-INSTALL-PRESENT-RUNT-3",
     "RED-LG2-LOOP-BOARD-URL-2"
    ],
    "parent": "",
@@ -2837,17 +2836,6 @@
    "also": [],
    "children": [],
    "parent": "P-green-main",
-   "part": "RED-INSTALL-PRESENT-RUNT-3",
-   "post": "red-install-red-on-main-tests-test-install-present-r-3",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-green-main",
    "part": "RED-LG2-LOOP-BOARD-URL-2",
    "post": "red-lg2-loop-red-on-main-tests-test-lg2-loop-board-ur-2",
    "prompt": "",
@@ -2857,5 +2845,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-05T04:43:56Z"
+ "updated_at": "2026-12-05T04:44:32Z"
 }
