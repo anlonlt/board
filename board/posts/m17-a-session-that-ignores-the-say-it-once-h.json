@@ -34,24 +34,46 @@
  },
  "from": "orchestrator",
  "goal_test": {
-  "at": "2026-12-05T05:48:09Z",
+  "at": "2026-12-05T05:49:30Z",
   "cases": {
    "I7": {
     "fixtures": [
      "tests/fixtures/cl60/before.jsonl"
     ],
-    "pass": false,
-    "ran": 1,
-    "real": [],
+    "pass": true,
+    "ran": 2,
+    "real": [
+     ".board/memory/ledger.md",
+     ".board/memory/redo/_designed.jsonl",
+     ".board/memory/redo/bd1-reconcile-and-save-never-put-back-an-old.jsonl",
+     ".board/memory/redo/bd2-receive-seeds-a-fresh-server-from-the-re.jsonl",
+     ".board/memory/redo/board.jsonl",
+     ".board/memory/redo/bt1-the-board-never-lies-a-post-s-status-fol.jsonl",
+     ".board/memory/redo/bw1-each-role-writes-only-its-own-fields-a-q.jsonl",
+     ".board/memory/redo/cb1-claim-takes-several-posts-and-prints-one.jsonl",
+     ".board/memory/redo/cl16-the-board-travels-in-git-always-current.jsonl",
+     ".board/memory/redo/cl35-why-the-owner-doesn-t-see-agents-board-w.jsonl",
+     ".board/memory/redo/cl64-resume-sees-whether-a-web-part-is-alive.jsonl",
+     ".board/memory/redo/cl67-the-orchestrator-s-push-never-sends-the.jsonl",
+     ".board/memory/redo/cl81-a-part-is-refused-only-for-work-it-took.jsonl",
+     ".board/memory/redo/cl85-a-suite-red-on-main-becomes-a-step-at-on.jsonl",
+     ".board/memory/redo/cl88-on-a-project-whose-kit-hooks-live-outsid.jsonl",
+     ".board/memory/redo/cl89-every-redo-is-logged-with-its-cause-and.jsonl",
+     ".board/memory/redo/cl91-the-artifact-without-the-sync-layer-plai.jsonl",
+     ".board/memory/redo/cl92-a-conflict-only-in-the-ledger-or-the-map.jsonl",
+     ".board/memory/redo/cn1-every-batch-starts-with-a-canary-and-sto.jsonl",
+     ".board/memory/redo/cu1-one-pass-main-green-again-the-five-live.jsonl"
+    ],
     "tests": [
-     "I7Goal.test_I7_the_real_m12_end_logs_one_row_and_its_dot_end_none"
+     "I7Goal.test_I7_the_real_m12_end_logs_one_row_and_its_dot_end_none",
+     "I7Goal.test_I7_goal_on_this_repos_real_memory_one_row_one_cause_no_ledger_line"
     ],
     "tests_pass": true,
     "why": "its tests read no real data, only tests/fixtures/cl60/before.jsonl: a goal test runs on the live board, this repo's own files, Harmonize or the French repo, never only a fixture the step built (it ran /usr/local/bin/python3 -I /home/user/board/kit/hooks/kit_say_it_once.py; /usr/local/bin/python3 -I /home/user/board/kit/hooks/kit_say_it_once.py: a test that reads the data in another process is not seen; read it in the test itself)"
    }
   },
-  "commit": "875f13b90",
-  "pass": false
+  "commit": "dc02e59cf",
+  "pass": true
  },
  "handoff": "- `kit.py redo say-once --session S --role R --post P --chars N --limit L --turn T` (scripts/kit.py `redo_say_once`): one row, kind \"say it once\", redone \"closing\", keyed by session and turn; then the ledger fix (no line while the theme is checked, EM2) and redo_raise (D6)\n- `kit_say_it_once.log_block(data, cid, opener, chars)`: called once a turn at the Stop block of a too-long closing on a turn the owner did not type (not for the push question or the full_auto choice, which block too and are not logged here)\n- redo_classify keeps a \"closing\" row's kind (it would otherwise re-read its why as a refusal)",
  "heartbeat": "2026-12-05T05:46:15Z",
@@ -140,6 +162,14 @@
  "orchestrator_name": "session_01AE1HGgUh8Sv1kgtfVmCydq",
  "part": "M17",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-12-05T05:49:31Z",
+  "branch": "m17",
+  "commit": "dc02e59cf",
+  "key": "3b0fcd38c563b9d5",
+  "needs_real": true,
+  "sha": "dc02e59cfcbb906ebf85ebecade9510145682793"
+ },
  "repo": "anlonlt/board",
  "runner": "claude-web",
  "session_id": "session_01AE1HGgxANLf4KFGVNhsn7a",
@@ -175,7 +205,7 @@
  "task": "The owner (chat, 2026-11-30): ignored hooks are logged automatically. Today the say-it-once Stop hook (kit_say_it_once.py) makes a session retry the turn when its closing message is too long, but writes nothing to the ledger: F59 had to be logged by hand.\n\n1. Each time the Stop hook blocks a too-long closing message, it writes one ledger row (kit.py ledger fix: session, role, post, characters vs limit), at most one per turn, on Claude Code and on agy.\n2. A cause seen twice becomes a step, as the redo log does (CL89).\n3. Test: a non-owner turn ending in 2,293 characters adds one row; a single \"·\" adds none; an owner turn within its 600 characters adds none.",
  "title": "A session that ignores the say-it-once hook is logged by itself",
  "train": "memory",
- "updated_at": "2026-12-05T05:48:47Z",
+ "updated_at": "2026-12-05T05:49:31Z",
  "verdict": "Yes: each blocked too-long closing is one row written by the hook (session, role, step, characters vs limit), once a turn, on Claude Code and agy; the second hands a piece to that step.",
  "work_branch": "m13",
  "working_by": "owner"
