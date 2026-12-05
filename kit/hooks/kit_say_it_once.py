@@ -263,6 +263,63 @@ def stop_verdict(text, human, data):
             "message is %d characters. The result is in your board post: end the turn with a single \"·\"." % len(t))
 
 
+def _kit_script(data):
+    """The kit's command line script for this project: its installed .kit/kit.py, else the kit repo's scripts/kit.py."""
+    try:
+        from kit_config import project_dir
+        root = project_dir(data)
+    except Exception:  # noqa: BLE001
+        root = os.getcwd()
+    for rel in ((".kit", "kit.py"), ("scripts", "kit.py")):
+        p = os.path.join(root, *rel)
+        if os.path.isfile(p):
+            return root, p
+    return root, ""
+
+
+def _who(data):
+    """(role, post) of this session, read the way the other hooks read them (M19's role_of, the part's own step)."""
+    post = role = ""
+    try:
+        import kit_task_train
+        post = kit_task_train.part_post(data, {}) or ""
+    except Exception:  # noqa: BLE001
+        post = os.environ.get("KIT_POST") or ""
+    try:
+        import kit_owner_signal
+        role = kit_owner_signal.role_of(data)
+    except Exception:  # noqa: BLE001
+        role = os.environ.get("KIT_ROLE") or ""
+    if post and role in ("", "session"):
+        role = "part"
+    return role or "session", post
+
+
+# measured: 2026-12-05, `kit.py redo show` runs in 0.35 s here; the row's write plus a board read for the hand-over stays
+# well under this, and a hook that waits longer is a turn the session cannot end
+LOG_TIMEOUT_S = 20
+
+
+def log_block(data, cid, opener, chars):
+    """M17: the block just said is one redo row (`kit.py redo say-once`), written here, never by hand. Never fails the
+    hook: no kit script, a timeout or a refusal leaves the block as it was. -> the command's JSON, or {"skipped": why}."""
+    root, script = _kit_script(data)
+    if not script:
+        return {"skipped": "no kit script in %s" % root}
+    role, post = _who(data)
+    cmd = [sys.executable, "-I", script, "redo", "say-once", "--session", str(cid), "--role", role, "--post", post,
+           "--chars", str(int(chars)), "--limit", "1", "--turn", str(opener)]
+    try:
+        import subprocess
+        p = subprocess.run(cmd, capture_output=True, text=True, cwd=root, timeout=LOG_TIMEOUT_S)
+        try:
+            return json.loads((p.stdout or "").strip().splitlines()[-1])
+        except (ValueError, IndexError):
+            return {"skipped": "no answer from the kit (%s)" % (p.stderr or "").strip()[-200:]}
+    except Exception as e:  # noqa: BLE001
+        return {"skipped": str(e)}
+
+
 def inject(text):
     print(json.dumps({"injectSteps": [{"systemMessage": {"systemMessage": text}}]}, ensure_ascii=False))
 
@@ -453,6 +510,8 @@ def main():
             open(mark, "w", encoding="utf-8").write(opener)
         except OSError:
             pass
+        if not human and reason not in (ASK_PUSH_REASON, ASK_CHOICE_REASON):
+            log_block(data, cid, opener, len(closing_text(tp).strip()))     # M17: once a turn, by the hook itself
         if reason == ASK_PUSH_REASON:
             full = reason + ("\nYOUR RETRY: push, then tell the owner in words that it is pushed (or why not), no question."
                              if human else "\nYOUR RETRY: push, then a single \"\u00b7\".")

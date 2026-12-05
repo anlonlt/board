@@ -6407,7 +6407,7 @@ def redo_classify(row):
     # refusal that looped, so re-reading it filed the loop under that refusal and CL89's goal never saw it handed on
     # a relaunch row and a loop row (DY1: LG1 names a loop's kind itself; read back from its evidence it became "its own:
     # refused" or "the trunk merged ... times", a cause the goal test saw unhanded) keep the kind they were written with
-    if why and r.get("redone") not in ("launch", "loop"):
+    if why and r.get("redone") not in ("launch", "loop", "closing"):     # M17: a say-it-once row keeps its kind
         r["fault"], r["kind"] = redo_fault(why), redo_kind(why)
     return r
 
@@ -6545,6 +6545,54 @@ def redo_link(cause, post, root=None, db_path=None):
     return row
 
 
+# M17 (the owner, chat, 2026-11-30: "ignored hooks are logged automatically"): the say-it-once Stop hook blocking a
+# closing message too long on a turn the owner did not type is one row of the redo log, written by the hook through
+# `kit.py redo say-once`, never by hand (F60 was). EM2: the theme "say it once" is checked (the hook), so the ledger gets
+# no line per block (record_refusal's rule); the redo log counts it and its second row hands a piece (D6).
+SAY_ONCE_KIND = "say it once"
+
+
+def redo_say_once(session, role, post, chars, limit=1, turn="", root=None, db_path=None, now=None):
+    """One row for one blocked turn: {step, redone: "closing", fault: its own, kind: say it once, session, role, chars,
+    limit, turn}. The same session and turn twice writes nothing (the hook's /tmp mark lost). Then the ledger's fix
+    (a line only while the theme has no check, EM2) and redo_raise (the second row hands a piece, D6). -> the row,
+    {"redo": None, "same turn": True}, {"redo": None, "skipped": why} or {"error"}."""
+    session, role, turn = str(session or "").strip(), str(role or "").strip() or "session", str(turn or "").strip()
+    try:
+        chars, limit = int(chars or 0), int(limit or 1)
+    except (TypeError, ValueError):
+        return {"error": "--chars and --limit are numbers"}
+    if chars <= limit:
+        return {"redo": None, "why": "%d characters is within the limit of %d: nothing was blocked" % (chars, limit)}
+    if not session:
+        return {"error": "a say-once row names its session (--session)"}
+    skip = _redo_skip(root)
+    if skip:
+        return {"redo": None, "skipped": skip}
+    pid = _redo_post_for(post, db_path=db_path) if str(post or "").strip() else "board"
+    key = "%s|%s" % (session, turn)
+    for r in redo_rows(root):
+        if r.get("redone") == "closing" and "%s|%s" % (r.get("session") or "", r.get("turn") or "") == key:
+            return {"redo": None, "same turn": True, "row": r}
+    t = float(now if now is not None else time.time())
+    why = ("%s session %s%s closed a turn the owner did not type with %d characters (limit %d: a single \u00b7)"
+           % (role, session, " on " + pid if pid != "board" else "", chars, limit))
+    row = {"step": pid, "redone": "closing", "fault": "its own", "kind": SAY_ONCE_KIND, "why": why, "refusals": 1,
+           "minutes": 0.0, "tokens": 0, "at": _iso_at(t), "session": session, "role": role, "chars": chars,
+           "limit": limit, "turn": turn}
+    try:
+        _redo_write(row, root)
+    except OSError as e:
+        return {"error": "the redo row was not written: %s" % e}
+    out = dict(row)
+    out["ledger"] = record_refusal(pid, why, kind=SAY_ONCE_KIND, root=root)
+    try:
+        out["raised"] = redo_raise(root=root, db_path=db_path)
+    except Exception as e:  # noqa: BLE001 - the row is written; a board down never loses it
+        out["raised"] = [{"error": str(e)}]
+    return out
+
+
 def _redo_post_for(post, db_path=None):
     """The step a branch name or post id means: a post id as given; a branch, the post whose branch it is."""
     post = str(post or "").strip()
@@ -6579,6 +6627,10 @@ def redo_cli(a):
         return 0
     if a.action == "link":
         r = redo_link(a.cause, a.post, db_path=a.db)
+        print(json.dumps(r, ensure_ascii=False))
+        return 1 if r.get("error") else 0
+    if a.action == "say-once":                       # M17: the say-it-once Stop hook's block, one row a turn
+        r = redo_say_once(a.session or "", a.role, a.post, a.chars, limit=a.limit, turn=a.turn, db_path=a.db)
         print(json.dumps(r, ensure_ascii=False))
         return 1 if r.get("error") else 0
     if a.action == "raise":
@@ -16561,7 +16613,9 @@ def main(argv=None):
     s = sp.add_parser("redo", help="CL89: the redo log: show the rows by cause / refused|passed a command for a step (the "
                       "kit calls these itself: done, launch --continue; `sync` and `push` rows are older: CL91 removed artifact sync and the "
                       "pre-push hook refuses nothing since 854a059d) / relaunch / raise: hand each cause hit twice with no step on the board / reclassify: rows filed under an old kind")
-    s.add_argument("action", choices=["show", "refused", "passed", "relaunch", "raise", "reclassify", "jit", "link"]); s.add_argument("--post", default="")
+    s.add_argument("action", choices=["show", "refused", "passed", "relaunch", "raise", "reclassify", "jit", "link", "say-once"]); s.add_argument("--post", default="")
+    s.add_argument("--role", default="", help="say-once (M17): the session's role"); s.add_argument("--chars", type=int, default=0, help="say-once: the closing message's length")
+    s.add_argument("--limit", type=int, default=1, help="say-once: its limit (1: a single \u00b7)"); s.add_argument("--turn", default="", help="say-once: the turn's opener id (one row a turn)")
     s.add_argument("--cause", default="", help="jit: \"<fault>: <kind>\"; prints its line once a session, or nothing (LS2); link: the cause a step covers (CU1)")
     s.add_argument("--session", default=None, help="jit: the session the line is said to")
     s.add_argument("--cmd", dest="redo_cmd", default="done", choices=["done", "sync", "push"]); s.add_argument("--why", default="")
