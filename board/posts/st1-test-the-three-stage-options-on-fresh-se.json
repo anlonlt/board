@@ -1,6 +1,12 @@
 {
  "body": "Blocked on you: arms A, B, C and the baseline are built and the isolated trial harness passes 12 of 12 tests, but starting fresh sessions from this web session was refused (permission check). Where they run: q-st1-the-fresh-session-trials-can-t-start.",
  "branch": "st1",
+ "checkpoint": {
+  "at": "2026-12-05T06:24:49Z",
+  "branch": "st1",
+  "pushed": true,
+  "sha": "0276965c7"
+ },
  "column": "info",
  "created_at": "2026-12-05T03:06:28Z",
  "differs": "LS4 mapped the stages and modelled the three options from transcripts; ST1 builds each option on its own branch and measures it on fresh part sessions (tokens, skips, done runs), which nothing in the train did.",
@@ -10,7 +16,7 @@
   "bytes": 16477
  },
  "from": "orchestrator",
- "heartbeat": "2026-12-05T05:45:55Z",
+ "heartbeat": "2026-12-05T06:24:49Z",
  "kept_on_train": "LS4's question, same train",
  "kind": "feature",
  "landed": "",
