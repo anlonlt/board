@@ -1,0 +1,20 @@
+{
+ "body": "Goal: `tests/test_ls4_part_stages.py` fails on main at 22f79cf6f, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
+ "column": "info",
+ "created_at": "2026-12-05T05:33:48Z",
+ "damage": "tests/test_ls4_part_stages.py is red on main (found by a test run, CL85)",
+ "from": "orchestrator",
+ "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
+ "kind": "bug",
+ "part": "RED-LS4-PART-STAGES-2",
+ "planned_by": "orchestrator",
+ "red_main_commit": "22f79cf6f483ca39b8a298e71ed67e34a3b4cbc8",
+ "red_on_main": "tests/test_ls4_part_stages.py",
+ "repo": "anlonlt/board",
+ "status": "planned",
+ "task": "Goal: `tests/test_ls4_part_stages.py` fails on main at 22f79cf6f, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
+ "title": "Red on main: tests/test_ls4_part_stages.py",
+ "train": "green-main",
+ "updated_at": "2026-12-05T05:33:49Z",
+ "work_branch": "ig1"
+}
