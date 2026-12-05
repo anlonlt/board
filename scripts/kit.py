@@ -10624,65 +10624,19 @@ def _main_green(root=None):
     return sha, set((d.get("passed") or {}) if isinstance(d, dict) else {})
 
 
-# measured: 2026-12-05, the repo held 3 test notes, all from 2026-11-27; a trunk moves tens of commits a day (RA1)
-MAIN_NOTES_SCAN = 500         # RA1: trunk commits (first parent) read for a test note since a red step was filed
-
-
-def _main_notes(root=None):
-    """RA1: [(commit time, sha, passed, failed)] of the trunk's first-parent commits that carry a test note, newest
-    first. RM1 read the note of origin/<trunk>'s tip alone: the tip moves at each commit, so a suite seen passing on
-    main an hour after it was filed stayed red. Local only: no fetch."""
-    root = root or ROOT
-    trunk = str((_kit_config().get("kit") or {}).get("main_branch") or "main")
-    try:
-        r = subprocess.run(["git", "-C", root, "notes", "--ref", RED_NOTES_REF, "list"], capture_output=True, text=True, timeout=10)
-        noted = {ln.split()[1]: ln.split()[0] for ln in r.stdout.splitlines() if len(ln.split()) == 2}
-        if not noted:
-            return []
-        r = subprocess.run(["git", "-C", root, "log", "--first-parent", "-n", str(MAIN_NOTES_SCAN), "--format=%H %ct",
-                            "origin/%s" % trunk], capture_output=True, text=True, timeout=10)
-        out = []
-        for ln in r.stdout.splitlines():
-            sha, _, ct = ln.partition(" ")
-            if sha in noted and ct.isdigit():
-                n = subprocess.run(["git", "-C", root, "cat-file", "-p", noted[sha]], capture_output=True, text=True, timeout=10)
-                d = json.loads(n.stdout) if n.returncode == 0 and n.stdout.strip() else {}
-                if isinstance(d, dict):
-                    out.append((int(ct), sha, set(d.get("passed") or {}), set(d.get("failed") or [])))
-        return out
-    except (OSError, subprocess.SubprocessError, ValueError):
-        return []
-
-
-def red_green_since(p, suite, notes):
-    """RA1: the trunk commit where `suite` was last seen, if that was a pass after the red step was filed, else ""."""
-    since = _epoch(p.get("created_at")) or 0
-    for ct, sha, passed, failed in notes:                 # newest first: the latest word on the suite decides
-        if ct <= since:
-            break
-        if suite in failed:
-            return ""
-        if suite in passed:
-            return sha
-    return ""
-
-
 def red_close_green(posts, suites=None, sha="", root=None):
     """RM1: the open red-on-main steps whose suite passed on main close themselves (the owner, 2026-12-04: tests/
     test_cl16_board_in_git.py filed four red steps in a day, and two were dropped by hand once green again).
     `suites`: the ones seen passing on `sha`; None: what origin/<trunk>'s commit has noted as passed. Each closed post
     is updated in `posts` too, so the rest of a resume reads it closed. Returns [(post id, suite)]."""
-    notes = None
     if suites is None:
         sha, suites = _main_green(root)
-        notes = _main_notes(root)                         # RA1: a pass on any trunk commit since it was filed
     suites, closed = set(suites or ()), []
     for pid, suite, p in red_steps(posts):
-        at = sha if suite in suites else (red_green_since(p, suite, notes) if notes else "")
-        if not at:
+        if suite not in suites:
             continue
         fields = {"removed": True, "status": "dropped",
-                  "result": "Closed by itself: %s passed on main%s (RM1)." % (suite, (" at %s" % at[:9]) if at else "")}
+                  "result": "Closed by itself: %s passed on main%s (RM1)." % (suite, (" at %s" % sha[:9]) if sha else "")}
         if _board_write("update", "posts", pid, fields):
             p.update(fields)
             closed.append((pid, suite))
@@ -10694,8 +10648,8 @@ def resume_check(posts, alive=None):
     showing the proper stuff?"): what resume's trains and red list say, checked against git, read-only. Returns the
     problems, one line each: an open step whose own commits are on the trunk shown without saying so (CL89, BW1, CL81,
     GT1, LW1 were called stalled), a step shown on the trunk with no commit of its own there, a landed stamp holding no
-    commit of the step's own (RA1's own, at its first resume), a red-on-main entry whose suite passed on the trunk since
-    it was filed. The truth is read from each branch's own commits, not from the stamp resume reads."""
+    commit of the step's own (RA1's own, at its first resume). The truth is read from each branch's own commits, not
+    from the stamp resume reads. Red-on-main entries are dated in resume itself (red_age): a rerun is `step drop`."""
     g, tref, out = _post_gate(), _trunk_ref(), []
     text = "\n".join(_train_lines(posts, alive)[0])
     shown = {}
@@ -10723,17 +10677,13 @@ def resume_check(posts, alive=None):
                 part, pid, on[0][:9], "stalled" if "stalled" in ln else "open, with no word of it"))
         elif says and not on and landed_stamp_true(pid, p) is not None:
             out.append("%s (`%s`): resume says its work is on the trunk, no commit of its own is there" % (part, pid))
-    notes = _main_notes()
-    for pid, suite, p in red_steps(posts):
-        at = red_green_since(p, suite, notes) if notes else ""
-        if at:
-            out.append("%s (`%s`): listed red on main, %s passed on the trunk at %s since" % (p.get("part") or pid, pid, suite, at[:9]))
     return out
 
 
-def red_age(p, now=None):
-    """RA1: how old a red-on-main entry is and how many trunk commits came since, so a stale one shows: ", filed 5 h
-    ago, 12 trunk commits since: rerun `python3 scripts/run_all_tests.py <suite>`" ('' when nothing to tell)."""
+def red_age(pid, p, now=None):
+    """RA1: how old a red-on-main entry is and how many trunk commits came since, so a stale one shows (the owner,
+    2026-12-04: three suites listed red were green on main): ", filed 5 h ago, 12 trunk commit(s) since, not
+    rechecked: `kit.py step drop <post>` reruns it and closes it if green" ('' when nothing to tell)."""
     since = _epoch(p.get("created_at"))
     if since is None:
         return ""
@@ -10741,10 +10691,8 @@ def red_age(p, now=None):
     h = max(0, (now - since) // 3600)
     n = _git_run("rev-list", "--count", "--first-parent", "--since=%d" % since, _trunk_ref(), timeout=10).stdout.strip()
     n = int(n) if n.isdigit() else 0
-    suite = _red_suite(p)
-    stem = os.path.splitext(os.path.basename(suite))[0]
-    return ", filed %d h ago%s" % (h, (", %d trunk commit(s) since: rerun it on the trunk (`python3 scripts/run_all_tests.py "
-                                      "%s`), green there: `kit.py red --green %s`" % (n, stem, suite)) if n else "")
+    return ", filed %d h ago%s" % (h, (", %d trunk commit(s) since, not rechecked: `kit.py step drop %s` reruns it and "
+                                      "closes it if green" % (n, pid)) if n else "")
 
 
 def red_main_lines(posts, close=True):
@@ -10763,7 +10711,7 @@ def red_main_lines(posts, close=True):
         return out
     for pid, suite, p in rows:
         st = str(p.get("status") or "planned")
-        out.append("- `%s` %s: %s (%s%s)" % (pid, p.get("part") or pid, suite, st, red_age(p)))
+        out.append("- `%s` %s: %s (%s%s)" % (pid, p.get("part") or pid, suite, st, red_age(pid, p)))
     out.append("Launch each not running now (`kit.py launch <post>`): a red suite on main stops every part's run.")
     return out
 
@@ -16555,8 +16503,8 @@ def main(argv=None):
     s.add_argument("--full", action="store_true", help="the whole resume, not only what changed since this session's last one (M5)")
     s.add_argument("--redo", action="store_true", help="LS2: first, this week's redo by cause (resume no longer opens with it; "
                    "a repeat of a counted cause is said just in time)")
-    s.add_argument("--check", action="store_true", help="RA1: check what resume says against git (each step's own commits, "
-                   "the trunk's test notes), read-only; non-zero when one line is false")
+    s.add_argument("--check", action="store_true", help="RA1: check what resume's trains say against git (each step's own "
+                   "commits on the trunk, its landed stamp), read-only; non-zero when one line is false")
     s = sp.add_parser("lessons", help="the lessons a role needs (--role), or `check`: refuse untagged lessons and "
                       "lessons only a project doc holds")
     s.add_argument("action", nargs="?", choices=["list", "check", "replace", "keep", "review"], default="list")
@@ -16749,7 +16697,7 @@ def main(argv=None):
         if a.check:                                   # RA1: resume's accountability check, read-only
             bad = resume_check(_load_board_docs(m, db_path=a.db)[0])
             print("resume --check: %s" % ("%d line(s) of resume are false against git:\n" % len(bad) + "\n".join(
-                "- " + x for x in bad) if bad else "every open step and red entry agrees with git"))
+                "- " + x for x in bad) if bad else "every open step agrees with git"))
             return 1 if bad else 0
     if a.cmd == "init":
         msg = init(m); print(msg)
