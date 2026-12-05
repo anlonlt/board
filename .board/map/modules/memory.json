@@ -41,12 +41,29 @@
    "was": "lessons:kit"
   },
   {
-   "ask": "EM1: a theme of the ledger is enforced only by a check proved to fail under its break and still on main or the design step's branch; open themes stop launch, land and Stop; resume counts open entries by theme; R18: a size limit is the measured tool cap (30,000 characters inline), never a picked number",
+   "ask": "EM1: a theme of the ledger is enforced only by a check proved to fail under its break and still on main or the design step's branch; open themes stop launch, land and Stop; resume counts open entries by theme; R18: a size limit is the measured tool cap (30,000 characters inline), never a picked number; EM3: every session end files new entries by theme (no model call) and, when repeats or his unchecked rules appear, the kit-route agent routes each theme to the live step that owns it (pending design, check required), never two steps",
    "read": [
     "kit/ledger.py::theme_state",
     "test:tests/test_em1_enforced_memory.py",
     "text:scripts/kit.py::TOOL_OUTPUT_FITS_CHARS = 30000",
-    "test:tests/test_cu1_one_pass.py::R18Measured"
+    "test:tests/test_cu1_one_pass.py::R18Measured",
+    "kit/ledger.py::cluster",
+    "kit/ledger.py::routing_counter",
+    "kit/ledger.py::routing_due",
+    "kit/ledger.py::route_plan",
+    "kit/ledger.py::route_owner",
+    "kit/ledger.py::mark_routed",
+    "kit/ledger.py::entry_theme",
+    "kit/ledger.py::read_routing",
+    "kit/ledger.py::routing_log_path",
+    "scripts/kit.py::memory_route",
+    "scripts/kit.py::route_line",
+    "scripts/kit.py::route_steps",
+    "kit/end_session.py::memory_cluster",
+    "kit/hooks/kit_stop.py::memory_cluster",
+    "test:tests/test_em3_distillation.py",
+    "scripts/kit.py::route_due_lines",
+    "kit/hooks/kit_cards_reminder.py::route_due"
    ],
    "by": "em1-a-memory-entry-is-closed-only-by-a-check",
    "was": "memory:design-gate"
@@ -118,29 +135,6 @@
     "test:tests/test_dy1_growing_data.py::LedgerRefuses"
    ],
    "by": "dy1-features-hold-on-growing-real-data-resum"
-  },
-  {
-   "ask": "EM3: distillation runs by itself: every session end files the ledger's new entries under a theme and counts repeats and unchecked owner rules (no model call); at a Done or hand-over the kit-route agent routes them, only when due, to the live step that owns them as a pending design plus a piece on its post; never two steps for one theme",
-   "read": [
-    "kit/ledger.py::cluster",
-    "kit/ledger.py::routing_counter",
-    "kit/ledger.py::routing_due",
-    "kit/ledger.py::route_plan",
-    "kit/ledger.py::route_owner",
-    "kit/ledger.py::mark_routed",
-    "kit/ledger.py::entry_theme",
-    "kit/ledger.py::read_routing",
-    "kit/ledger.py::routing_log_path",
-    "scripts/kit.py::memory_route",
-    "scripts/kit.py::route_line",
-    "scripts/kit.py::route_steps",
-    "kit/end_session.py::memory_cluster",
-    "kit/hooks/kit_stop.py::memory_cluster",
-    "test:tests/test_em3_distillation.py",
-    "scripts/kit.py::route_due_lines",
-    "kit/hooks/kit_cards_reminder.py::route_due"
-   ],
-   "by": "em3-distillation-runs-by-itself-at-every-ses"
   }
  ],
  "pipes": [
@@ -203,18 +197,6 @@
    "to": "test:tests/test_em2_ledger_checks.py",
    "kind": "proved-by",
    "check": "text:tests/test_em2_ledger_checks.py::REFUSED (D6)"
-  },
-  {
-   "from": "kit/hooks/kit_stop.py::memory_cluster",
-   "to": "kit/ledger.py::cluster",
-   "kind": "calls",
-   "check": "test:tests/test_em3_distillation.py"
-  },
-  {
-   "from": "kit/end_session.py::memory_cluster",
-   "to": "kit/ledger.py::cluster",
-   "kind": "calls",
-   "check": "test:tests/test_em3_distillation.py"
   }
  ],
  "traps": [
