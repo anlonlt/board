@@ -2597,6 +2597,344 @@ def sweep_report(root, res):
     return new
 
 
+# ---------------------------------------------------------------- EM3: distillation runs by itself
+# The owner, 2026-12-02: "the owner never has to ask 'why isn't this enforced'". Three layers, each where it is cheapest:
+#   1. clustering, at every session end (end_session.py, the Stop hook): this script, no model call. Each new live entry
+#      is filed under a theme (its own, else the theme whose name and rows share its words, else none: a one-off), and
+#      the routing log counts what is new since the last routing: new entries, repeats (a new entry on a theme that
+#      already has another entry and nothing enforcing or owning it) and owner rules with no check.
+#   2. routing, the orchestrator's kit-route subagent at each Done and hand-over, only when `routing_due` says so; it
+#      runs `kit.py ledger route --apply`: each counted theme goes to the live step that owns it (D6), as a pending
+#      design (EM1: the check is still required, it reopens in 24 h with none) and a piece on that step's post; a
+#      repeat nobody owns is proposed as one step. A theme already owned or enforced is never routed again.
+#   3. the check itself: the owning part.
+# The log is `<memory>/redo/_routing.jsonl`: union-merged in git (.gitattributes), skipped by the redo counts (leading _),
+# and among the files hooks write (the Stop hook never asks a commit for it alone).
+ROUTE_LOG = os.path.join("redo", "_routing.jsonl")
+ROUTE_KINDS = ("observation", "rule", "fix", "lesson")   # decisions, principles and fields are design, not problems
+# measured: the owner's numbers (2026-12-02, EM3's task): five new unrouted entries, or 24 h with one, start a routing;
+# one or two plain one-offs never do
+ROUTE_NEW = 5
+ROUTE_IDLE_H = 24
+
+
+def routing_log_path(memory_dir):
+    return os.path.join(memory_dir, ROUTE_LOG)
+
+
+def read_routing(memory_dir):
+    """The routing log's rows, oldest first (a union merge may interleave two sessions' lines: sorted by `at`)."""
+    out = []
+    try:
+        with open(routing_log_path(memory_dir), encoding="utf-8") as fh:
+            for line in fh:
+                try:
+                    r = json.loads(line)
+                except ValueError:
+                    continue
+                if isinstance(r, dict) and r.get("kind") in ("cluster", "route"):
+                    out.append(r)
+    except OSError:
+        pass
+    return sorted(out, key=lambda r: str(r.get("at") or ""))
+
+
+def _append_routing(memory_dir, row):
+    p = routing_log_path(memory_dir)
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, "a", encoding="utf-8", newline="\n") as fh:
+        fh.write(json.dumps(row, sort_keys=True, ensure_ascii=False) + "\n")
+    return p
+
+
+def _own_entries(memory_dir):
+    """This project's ledger rows (never the kit-global one) and its archive."""
+    mine = ledger_path(memory_dir)
+    return [e for e in load_entries(memory_dir) if e.get("_file") in ("", mine)], load_archive(memory_dir)
+
+
+def _entry_own_theme(e):
+    return _rule_theme(e) if e.get("kind") == "rule" else kind_key(e.get("theme"))
+
+
+def _theme_index(entries):
+    """{theme: {"name": words of its name, "rows": words of its rows, "ids": [ids]}} of every themed entry given."""
+    idx = {}
+    for e in entries:
+        th = kind_key(e.get("theme")) or (_rule_theme(e) if e.get("kind") == "rule" and e.get("theme") else "")
+        if not th:
+            continue
+        d = idx.setdefault(th, {"name": _keywords(th.replace("-", " ")) | {_stem(w) for w in _keywords(th)},
+                                "rows": set(), "ids": []})
+        d["rows"] |= {_stem(w) for w in _keywords("%s %s" % (e.get("summary"), e.get("quote")))}
+        d["ids"].append(e["id"])
+    return idx
+
+
+def entry_theme(e, index):
+    """(theme, how) of an entry: its own theme ('own'); else the theme whose name it shares a word with and whose rows
+    share at least two more ('matched'); else ('', 'one-off')."""
+    th = _entry_own_theme(e)
+    if th and (e.get("theme") or e.get("kind") != "rule"):
+        return th, "own"
+    words = {_stem(w) for w in _keywords("%s %s" % (e.get("summary"), e.get("quote")))}
+    best, score = "", 0
+    for name, d in sorted(index.items()):
+        named = len(words & d["name"])
+        sc = 2 * named + len(words & d["rows"])
+        if named >= 1 and sc >= 4 and sc > score:
+            best, score = name, sc
+    if best:
+        return best, "matched"
+    return (th, "own") if th else ("", "one-off")
+
+
+def _theme_live_members(entries, th, filed=None):
+    """The live entries of one theme (its own, or filed under it by the clustering)."""
+    filed = filed or {}
+    return [e for e in entries if e.get("status") in ("active", "subsumed") and e.get("kind") in ROUTE_KINDS and (
+        _entry_own_theme(e) == th or filed.get(e["id"]) == th)]
+
+
+def _filed_map(rows):
+    out = {}
+    for r in rows:
+        if r.get("kind") == "cluster":
+            out.update(r.get("filed") or {})
+    return out
+
+
+def _theme_open(members, now=None, steps=None, root=None):
+    return theme_state(members, steps=steps, now=now, root=root)["state"] == "open"
+
+
+def cluster(memory_dir, now=None):
+    """EM3 layer 1, at every session end: file each live entry the log has not seen under a theme, and write one log
+    row naming the new ones, the repeats among them and the owner's rules with no check. The first run is a baseline:
+    every entry is filed, and only open repeats and unchecked rules count (never 145 entries "new" at once).
+    -> the counter (`routing_counter`) plus {wrote: bool}. No model call, no test run, no git."""
+    import time as _time
+    now = _time.time() if now is None else now
+    with _locked(memory_dir):
+        rows = read_routing(memory_dir)
+        filed = _filed_map(rows)
+        entries, arch = _own_entries(memory_dir)
+        live = [e for e in entries if e.get("status") == "active" and e.get("kind") in ROUTE_KINDS]
+        new = [e for e in live if e["id"] not in filed]
+        if not new:
+            return dict(routing_counter(memory_dir, rows=rows, now=now), wrote=False)
+        baseline = not any(r.get("kind") == "cluster" for r in rows)
+        known = [e for e in entries + arch if e["id"] not in {x["id"] for x in new}]
+        index = _theme_index(known + new)
+        got = {}
+        for e in new:
+            got[e["id"]] = entry_theme(e, index)[0]
+        allf = dict(filed, **got)
+        repeats, rules = [], []
+        for e in new:
+            th = got[e["id"]]
+            mem = _theme_live_members(entries, th, allf) if th else [e]
+            if e.get("kind") == "rule" and str(e.get("quote") or "").strip() and not check_specs(e.get("enforced_by")) \
+                    and _theme_open(mem, now=now):
+                rules.append(e["id"])
+                continue
+            if not th or not _theme_open(mem, now=now):
+                continue
+            others = [x for x in index.get(th, {}).get("ids", []) if x != e["id"]] + \
+                [i for i, t in allf.items() if t == th and i != e["id"]]
+            if others:
+                repeats.append(e["id"])
+        row = {"at": datetime.fromtimestamp(now, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "kind": "cluster",
+               "filed": got, "repeats": repeats, "owner_rules": rules}
+        if baseline:
+            row["baseline"] = True
+        _append_routing(memory_dir, row)
+        rows.append(row)
+        return dict(routing_counter(memory_dir, rows=rows, now=now), wrote=True)
+
+
+def routing_counter(memory_dir, rows=None, now=None):
+    """What is new since the last routing: {since, new, repeats, owner_rules (ids still live and not routed), themes
+    ({id: theme}), due (why a routing runs now, '' when it does not)}."""
+    import time as _time
+    now = _time.time() if now is None else now
+    rows = read_routing(memory_dir) if rows is None else sorted(rows, key=lambda r: str(r.get("at") or ""))
+    routed = set()
+    last = ""
+    for r in rows:
+        if r.get("kind") == "route":
+            routed |= set(r.get("entries") or [])
+            last = max(last, str(r.get("at") or ""))
+    first = next((str(r.get("at") or "") for r in rows if r.get("kind") == "cluster"), "")
+    entries, _ = _own_entries(memory_dir)
+    live = {e["id"] for e in entries if e.get("status") == "active"}
+    new, rep, rul, themes = [], [], [], {}
+    for r in rows:
+        if r.get("kind") != "cluster":
+            continue
+        for i, th in (r.get("filed") or {}).items():
+            themes[i] = th
+            if i in live and i not in routed and not r.get("baseline") and i not in new:
+                new.append(i)
+        rep += [i for i in r.get("repeats") or [] if i in live and i not in routed and i not in rep]
+        rul += [i for i in r.get("owner_rules") or [] if i in live and i not in routed and i not in rul]
+    c = {"since": last or first, "new": new, "repeats": rep, "owner_rules": rul, "themes": themes}
+    c["due"] = routing_due(c, now)
+    return c
+
+
+def routing_due(c, now=None):
+    """EM3: why the routing subagent runs now ('' : it does not). Any repeat or new owner rule at once; else 5 or more
+    new unrouted entries; else 24 h since the last routing with at least one new entry."""
+    import time as _time
+    now = _time.time() if now is None else now
+    if c.get("repeats"):
+        return "%d repeat(s): %s" % (len(c["repeats"]), ", ".join(c["repeats"][:6]))
+    if c.get("owner_rules"):
+        return "%d owner rule(s) with no check: %s" % (len(c["owner_rules"]), ", ".join(c["owner_rules"][:6]))
+    n = len(c.get("new") or [])
+    if n >= ROUTE_NEW:
+        return "%d new unrouted entries" % n
+    t = _ts(c.get("since"))
+    if n and t is not None and now - t >= ROUTE_IDLE_H * 3600:
+        return "%d new entr%s and %d h since the last routing" % (n, "y" if n == 1 else "ies", ROUTE_IDLE_H)
+    return ""
+
+
+_PART_RX = re.compile(r"\b([A-Za-z]{1,4}\d{1,3}[a-z]?)\b")
+
+
+def _step_words(st):
+    return {_stem(w) for w in _keywords("%s %s" % (st.get("title"), st.get("task")))}
+
+
+def _named_steps(members, live):
+    """{post: times named} by the theme's rows (source, scope, design, summary): a post id, or its part code (CL90)."""
+    by_part = {}
+    for pid, st in live.items():
+        if st.get("part"):
+            by_part.setdefault(str(st["part"]).lower(), pid)
+    hits = {}
+    for e in members:
+        text = " ".join(str(e.get(k) or "") for k in ("source", "summary", "design", "because")) + " " + scope_text(e.get("scope"))
+        seen = set()
+        for pid in live:
+            if pid in text:
+                seen.add(pid)
+        for m in _PART_RX.findall(text):
+            pid = by_part.get(m.lower())
+            if pid:
+                seen.add(pid)
+        for pid in seen:
+            hits[pid] = hits.get(pid, 0) + 1
+    return hits
+
+
+def route_owner(members, th, live):
+    """(post, why) of the live step that owns a theme (D6: the one with the most information on it): its title and task
+    name the theme (each word of the theme's name counts 3), its rows name it (source, scope, summary: 2 each, up to 3),
+    and its title and task share the rows' words (1 each, the tie-break). It must name a word of the theme or be named
+    by its rows; else ('', '')."""
+    hits = _named_steps(members, live)
+    name = {_stem(w) for w in _keywords(th)}
+    rows = set()
+    for e in members:
+        rows |= {_stem(w) for w in _keywords("%s %s" % (e.get("summary"), e.get("quote")))}
+    rows -= name
+    best, key = "", None
+    for pid, st in sorted(live.items()):
+        w = _step_words(st)
+        nm, hit, rw = len(w & name), min(hits.get(pid, 0), 3), len(w & rows)
+        if not (nm >= 2 or hit >= 2 or (nm >= 1 and (hit or rw >= 3)) or (hit and rw >= 3)):
+            continue
+        k = (3 * nm + 2 * hit, rw, str(st.get("active_at") or ""))
+        if key is None or k > key:
+            best, key = pid, k
+    if not best:
+        return "", ""
+    nm, hit = len(_step_words(live[best]) & name), hits.get(best, 0)
+    why = []
+    if nm:
+        why.append("its title and task name %d word(s) of the theme" % nm)
+    if hit:
+        why.append("named by %d of its %d entries" % (hit, len(members)))
+    return best, ", ".join(why) or "its title and task share the rows' words"
+
+
+def route_plan(memory_dir, steps, now=None, root=None, counter=None):
+    """EM3 layer 2: what the routing does with each theme the counter holds (repeats, owner rules; every new entry's
+    theme when the count or the 24 h started it). `steps`: {post: {complete, active_at, branch, title, task, part}}.
+    -> {due, entries, themes: [{theme, ids, action: enforced|owned|route|propose|one-off, post, why, title, task}]}."""
+    import time as _time
+    now = _time.time() if now is None else now
+    c = counter or routing_counter(memory_dir, now=now)
+    entries, _ = _own_entries(memory_dir)
+    filed = c["themes"]
+    count_all = bool(c["due"]) and not c["repeats"] and not c["owner_rules"]
+    picked = list(c["repeats"]) + list(c["owner_rules"]) + (list(c["new"]) if count_all else [])
+    live_steps = {p: st for p, st in (steps or {}).items() if step_phase(st, now) == "live"}
+    by_theme = {}
+    for i in picked:
+        th = filed.get(i) or ""
+        by_theme.setdefault(th or "(one-off) " + i, []).append(i)
+    plan = []
+    for th, ids in sorted(by_theme.items()):
+        real = not th.startswith("(one-off) ")
+        mem = _theme_live_members(entries, th, filed) if real else [e for e in entries if e["id"] in ids]
+        st = theme_state(mem, steps=steps, now=now, root=root) if real else {"state": "open"}
+        d = {"theme": th, "ids": ids, "post": "", "why": ""}
+        if st["state"] == "enforced":
+            d.update(action="enforced", post=st.get("post") or "", why="its check %s" % st.get("check"))
+        elif st["state"] == "pending":
+            d.update(action="owned", post=st.get("post") or "", why=st.get("why") or "")
+        else:
+            post, why = route_owner(mem, th if real else "", live_steps)
+            repeat = any(i in c["repeats"] or i in c["owner_rules"] for i in ids)
+            if post:
+                d.update(action="route", post=post, why=why)
+            elif repeat:
+                name = th if real else mem[0]["summary"][:60]
+                d.update(action="propose", why="no live step owns it",
+                         title="%s: a check that fails when it comes back" % name[:1].upper() + name[1:],
+                         task="Seen %d times (%s): %s. Make it impossible: a test, a hook or a refusal that fails when "
+                              "it comes back; record it with `kit.py ledger design \"%s\" --post <this step> --check ... "
+                              "--breaks ...`." % (len(mem), ", ".join(e["id"] for e in mem[:8]),
+                                                  "; ".join(e["summary"][:90] for e in mem[:3]), name))
+            else:
+                d.update(action="one-off", why="no live step owns it and it is not a repeat")
+        plan.append(d)
+    return {"due": c["due"], "entries": picked, "themes": plan}
+
+
+def mark_routed(memory_dir, plan, at=None):
+    """Record a routing: each `route` theme's live entries (observations too) name their step as a pending design
+    (`mark_designed`'s fields; EM1 still needs its check), and one log row says what went where, so the counted
+    entries are not counted again. -> {ok, row, designed: {theme: ids}}."""
+    at = at or _now_iso()
+    designed = {}
+    with _locked(memory_dir):
+        entries = load_entries(memory_dir)
+        mine = [e for e in entries if e.get("_file") == ledger_path(memory_dir)]
+        filed = _filed_map(read_routing(memory_dir))
+        for d in plan.get("themes") or []:
+            if d.get("action") != "route" or d["theme"].startswith("(one-off) "):
+                continue
+            hit = []
+            for e in _theme_live_members(mine, d["theme"], filed):
+                if e.get("design_proved"):
+                    continue
+                e["design"], e["design_at"] = d["post"], at
+                e["design_check"] = e["design_breaks"] = e["design_proved"] = ""
+                hit.append(e["id"])
+            designed[d["theme"]] = hit
+        if any(designed.values()):
+            save_entries(memory_dir, mine)
+        row = {"at": at, "kind": "route", "entries": list(plan.get("entries") or []), "due": plan.get("due") or "",
+               "themes": {d["theme"]: {"action": d["action"], "post": d.get("post") or ""} for d in plan.get("themes") or []}}
+        _append_routing(memory_dir, row)
+    return {"ok": True, "row": row, "designed": designed}
+
+
 if __name__ == "__main__":       # EM1: `ledger.py run-check <spec>`, the command `kit.py ledger design` proves under a break
     import sys as _sys
     if len(_sys.argv) == 3 and _sys.argv[1] == "run-check":

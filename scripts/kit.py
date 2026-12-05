@@ -14658,6 +14658,84 @@ def plan_design(theme, post="", train="", db_path=None, check="", breaks="", now
     return res
 
 
+def route_steps(db_path=None, posts=None):
+    """EM3: the board's steps as the routing reads them: {post: {complete, active_at, branch, title, task, part}}."""
+    posts = _all_posts(db_path) if posts is None else posts
+    ds = _DesignSteps(posts)
+    out = {}
+    for pid, p in (posts or {}).items():
+        if str(pid).startswith("_") or not isinstance(p, dict) or p.get("removed") or not p.get("part") or not p.get("train"):
+            continue                       # a step is a train's: a question, a demo or a card owns no code
+        st = dict(ds.get(pid) or {})
+        st.update(title=str(p.get("title") or ""), task=str(p.get("task") or ""), part=str(p.get("part") or ""))
+        out[pid] = st
+    return out
+
+
+ROUTE_AGENT_LINE = ("ROUTE: %s. Route the memory now: Agent tool, subagent_type \"kit-route\", prompt \"route the memory\" "
+                    "(it runs `kit.py ledger route --apply` and reports one line); never route it yourself.")
+
+
+def memory_route(apply=False, db_path=None, now=None, steps=None, force=False):
+    """EM3 layer 2 (`kit.py ledger route [--apply] [--force]`): the routing the counter asks for. Not due: says why and
+    does nothing. With --apply: each `route` theme becomes a pending design on its live step (EM1: the check is still
+    required) and a piece on that step's post; a `propose` is left for the kit-route agent to plan as one step (never
+    one per entry); the log row marks the counted entries routed. -> {due, themes, applied?, pieces?, error?}."""
+    led = _load_ledger_mod()
+    if led is None or not hasattr(led, "route_plan"):
+        return {"error": "ledger.py has no routing (an old copy)"}
+    mdir = _resolve_memory_dir()
+    c = led.routing_counter(mdir, now=now)
+    if not c["due"] and not force:
+        return {"due": "", "themes": [], "line": "route: not due (%d new, 0 repeats, 0 owner rules since %s)"
+                % (len(c["new"]), c["since"] or "the start")}
+    if not c["due"]:
+        c["due"] = "forced"
+        c["new"] = list(c["new"])
+    plan = led.route_plan(mdir, route_steps(db_path) if steps is None else steps, now=now, root=ROOT, counter=c)
+    if not apply:
+        return plan
+    rec = led.mark_routed(mdir, plan)
+    pieces, sends = [], []
+    for d in plan["themes"]:
+        if d["action"] != "route":
+            continue
+        piece = ("Came back (%s): %s. Write the check that fails when it returns, then `kit.py ledger design \"%s\" --post %s "
+                 "--check ... --breaks ...` (EM3 routed it here: %s)" % (", ".join(d["ids"][:6]), d["theme"], d["theme"],
+                                                                         d["post"], d["why"]))
+        try:
+            made = subtask(d["post"], piece, "open", db_path=db_path)
+        except Exception as e:  # noqa: BLE001
+            made = {"error": str(e)}
+        pieces.append({"post": d["post"], "theme": d["theme"], "error": made.get("error", "")})
+        try:
+            if not made.get("error") and artifact_here():
+                sends.append("python3 -I .kit/kit.py artifact post %s" % d["post"])
+        except Exception:  # noqa: BLE001
+            pass
+    plan.update(applied=rec.get("designed", {}), pieces=pieces)
+    if sends:
+        plan["send"] = sorted(set(sends))
+    return plan
+
+
+def route_line(plan):
+    """The kit-route agent's whole report: one line."""
+    if plan.get("error"):
+        return "route: FAILED %s" % plan["error"]
+    if not plan.get("due"):
+        return plan.get("line") or "route: not due"
+    parts = []
+    for d in plan.get("themes") or []:
+        if d["action"] == "route":
+            parts.append("%s -> %s" % (d["theme"], d["post"]))
+        elif d["action"] == "propose":
+            parts.append("%s -> PROPOSE one step" % d["theme"])
+        elif d["action"] in ("owned", "enforced"):
+            parts.append("%s already %s (%s)" % (d["theme"], d["action"], d.get("post") or "-"))
+    return "route (%s): %s" % (plan["due"], "; ".join(parts) or "nothing to route")
+
+
 def observe_rule(led, mdir, summary, kind, a, now=None):
     """`kit.py ledger observe|decide` (DY1): an owner's rule with no check enters only with `--post <step>`, a step live
     on the board that will write its check; the same write records that design (`ledger design`'s pending state), so it
@@ -16115,7 +16193,7 @@ def main(argv=None):
     s = sp.add_parser("doctor"); s.add_argument("--db", default=None); s.add_argument("--fix", action="store_true", help="repair missing add_repo, hook drift, and stale sibling portfolio paths")
     s = sp.add_parser("ledger", help="3-layer memory ledger: show|observe|decide|distil|propose|confirm|check|init")
     s.add_argument("action", choices=["show", "observe", "decide", "distil", "propose", "field", "broke", "moves", "open", "confirm", "check", "init",
-                                       "fix", "kinds", "design", "scan"])
+                                       "fix", "kinds", "design", "scan", "cluster", "route"])
     s.add_argument("--post", default="", help="design: the step that knows most about that kind (D6: never a new step)"); s.add_argument("--train", default="")
     s.add_argument("--since", default="", help="scan: the commits after this ref (default: this branch's own)")
     s.add_argument("--keeps", default="", help="propose: exact rows that stay, under the principle"); s.add_argument("--not-for", dest="not_for", default="")
@@ -16133,6 +16211,9 @@ def main(argv=None):
     s.add_argument("--widen", action="store_true", help="propose: a scope wider than the rows'")
     s.add_argument("--by", default="", help="confirm: the id of the owner's comment or Like that says yes"); s.add_argument("--db", default=None)
     s.add_argument("--json", dest="as_json", action="store_true")
+    s.add_argument("--due", action="store_true", help="route: only say whether a routing is due (exit 0 due, 1 not)")
+    s.add_argument("--apply", action="store_true", help="route: record it (pending designs, pieces, the log row)")
+    s.add_argument("--force", action="store_true", help="route: plan even when the counter says it is not due")
     s = sp.add_parser("attach"); s.add_argument("repo"); s.add_argument("--no-clone", action="store_true")
     s = sp.add_parser("web-env"); s.add_argument("action", nargs="?", choices=["ask"]); s.add_argument("--id", dest="env_id")
     s = sp.add_parser("branches"); s.add_argument("--delete", action="store_true")
@@ -16511,6 +16592,22 @@ def main(argv=None):
                    "decisions": [{"id": d["id"], "summary": d["summary"], "check": d["check"], "files": d["files"]} for d in led.decisions(mdir, kit_root=ROOT)]}
         elif a.action == "scan":
             res = scan_fix_commits(since=a.since or None)
+        elif a.action == "cluster":                      # EM3 layer 1: session end, no model call
+            res = led.cluster(mdir)
+            if not a.as_json:
+                print("cluster: %s%s" % ("filed new entries; " if res.get("wrote") else "", ("routing due: " + res["due"]) if res["due"] else "no routing due"))
+                return 0
+        elif a.action == "route":                        # EM3 layer 2: the kit-route agent's command
+            if a.due:
+                c = led.routing_counter(mdir)
+                print(ROUTE_AGENT_LINE % c["due"] if c["due"] else "route: not due")
+                return 0 if c["due"] else 1
+            res = memory_route(apply=a.apply, db_path=a.db, force=a.force)
+            if not a.as_json:
+                print(route_line(res))
+                for x in res.get("send") or []:
+                    print("then: " + x)
+                return 1 if res.get("error") else 0
         elif a.action == "design":
             res = plan_design(a.target or a.theme, post=a.post, train=a.train, db_path=a.db, check=a.design_check,
                               breaks=a.design_breaks)
