@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T05:21:10Z",
+ "created_at": "2026-12-05T05:21:24Z",
  "rows": [
   {
    "at": 16,
@@ -291,7 +291,7 @@
    "train": "P-runners"
   },
   {
-   "at": 11,
+   "at": 12,
    "key": "M",
    "name": "Takeover",
    "note": "Next: Two orchestrators each keep their address: a takeover never replaces the other one's",
@@ -309,8 +309,8 @@
     "The orchestrator cannot end a turn with a start-now step not launched or held",
     "Resume sees whether a web part is alive: never 'stalled' from an empty local list",
     "The local orchestrator leads, CLI included: the lease is claimed and renewed by resume,...",
-    "Two orchestrators each keep their address: a takeover never replaces the other one's",
-    "A hand-over moves the outgoing orchestrator's parts to its successor"
+    "A hand-over moves the outgoing orchestrator's parts to its successor",
+    "Two orchestrators each keep their address: a takeover never replaces the other one's"
    ],
    "train": "P-takeover"
   },
@@ -502,20 +502,8 @@
     "A part's end_session never merges onto main: its work lands after its review"
    ],
    "train": "P-review-gate"
-  },
-  {
-   "at": 0,
-   "key": "27",
-   "name": "True reds",
-   "note": "Next: A red on main is filed only when main really fails: five false reds in one hour",
-   "post": "rm2-a-red-on-main-is-filed-only-when-main-re",
-   "state": "ready",
-   "steps": [
-    "A red on main is filed only when main really fails: five false reds in one hour"
-   ],
-   "train": "P-true-reds"
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-05T05:21:10Z"
+ "updated_at": "2026-12-05T05:21:24Z"
 }
