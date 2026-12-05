@@ -389,10 +389,26 @@ def _commits_ahead(root):
 # ---------------------------------------------------------------- main
 
 def real_resume(post):
-    r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, ".kit", "kit.py"), "resume", "--role", "part",
-                        "--post", post, "--full"], capture_output=True, text=True, timeout=300, cwd=ROOT,
-                       env=dict(os.environ, KIT_STALE_OK="1"))
-    return r.stdout
+    """`kit.py resume --role part --post <post> --full`, read in this process (the live board copy, this repo)."""
+    import contextlib
+    import io
+    sys.path.insert(0, os.path.join(ROOT, "scripts"))
+    import kit  # noqa: E402  (the kit's own commands, run here so the read is this process's)
+    buf = io.StringIO()
+    old = os.environ.get("KIT_STALE_OK")
+    os.environ["KIT_STALE_OK"] = "1"
+    try:
+        with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(io.StringIO()):
+            try:
+                kit.main(["resume", "--role", "part", "--post", post, "--full"])
+            except SystemExit:
+                pass
+    finally:
+        if old is None:
+            os.environ.pop("KIT_STALE_OK", None)
+        else:
+            os.environ["KIT_STALE_OK"] = old
+    return buf.getvalue()
 
 
 def main(argv):
