@@ -54,7 +54,7 @@
    {
     "id": "I6",
     "manual": null,
-    "not_covered": "git ancestry cannot see it and a patch-id search on every resume is too costly; the audit names it only when the step's subject words are on the trunk",
+    "not_covered": "git ancestry cannot see it and a patch-id search on every resume is too costly",
     "outside": true,
     "text": "work that reached the trunk by squash or cherry-pick (a new commit, no merge, no ancestry)"
    },
@@ -81,7 +81,7 @@
    "AGENTS.md: never overwrite a non-empty _dashboard with empty or placeholder rows",
    "AGENTS.md: read docs/DESIGN-PRINCIPLES.md before a UI change (this step changes no UI: resume text only)"
   ],
-  "updated_at": "2026-12-05T03:42:49Z"
+  "updated_at": "2026-12-05T03:42:55Z"
  },
  "intent_first_call": "2026-12-05T03:42:49Z",
  "kind": "bug",
@@ -105,7 +105,7 @@
  "task": "1. At every resume (and after each step complete/drop), compare each open step with git: its work already in origin/main -> closed by itself (or flagged), never 'stalled'. 2. Each 'red on main' entry is re-run cheaply or dated: a suite green on main closes its red step. 3. A test on the live board copy fails when resume lists a landed step as open. Owner, 2026-12-04: 'Is there any accountability check for commands like resume, to make sure it's showing the proper stuff?'",
  "title": "Resume is checked against git and the platform: what it says is true or it fails",
  "train": "lean-start",
- "updated_at": "2026-12-05T03:42:50Z",
+ "updated_at": "2026-12-05T03:42:56Z",
  "work_branch": "main",
  "working_by": "owner"
 }
