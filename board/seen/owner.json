@@ -1093,6 +1093,11 @@
    "bt": "2026-12-05T05:31:19Z",
    "sig": "1uio8or.11h"
   },
+  "bl2-a-breaching-agent-is-stopped-at-once-and": {
+   "at": "2026-12-05T07:14:41Z",
+   "bt": "2026-12-05T07:14:41Z",
+   "sig": "fgwx23.rp"
+  },
   "board-cards-safety-tests": {
    "at": "2026-11-21T04:44:16.220Z",
    "sig": "1mr6idd.29g"
@@ -1127,6 +1132,11 @@
    "at": "2026-12-05T05:31:19Z",
    "bt": "2026-12-05T05:31:19Z",
    "sig": "rkjnl0.t1"
+  },
+  "bt3-the-board-follows-the-facts-in-one-write": {
+   "at": "2026-12-05T07:14:41Z",
+   "bt": "2026-12-05T07:14:41Z",
+   "sig": "dsz4s7.c8"
   },
   "bw1-each-role-writes-only-its-own-fields-a-q": {
    "at": "2026-12-04T08:55:37Z",
@@ -1758,6 +1768,11 @@
    "bt": "2026-12-04T12:45:32Z",
    "sig": "1vjcv2d.bk"
   },
+  "failures-2026-12-05": {
+   "at": "2026-12-05T07:14:41Z",
+   "bt": "2026-12-05T07:14:41Z",
+   "sig": "8ypcq3.1d9c"
+  },
   "fb1-a-bug-goes-to-the-step-that-caused-it-or": {
    "at": "2026-12-05T03:08:55Z",
    "bt": "2026-12-05T03:08:55Z",
@@ -2028,6 +2043,11 @@
    "bt": "2026-12-02T02:19:40Z",
    "sig": "iv5yej.lz"
   },
+  "q-bl1-stopped-itself-on-a-false-alarm-only": {
+   "at": "2026-12-05T07:14:41Z",
+   "bt": "2026-12-05T07:14:41Z",
+   "sig": "udlpdb.bl"
+  },
   "q-cl77-done-attach-anlonlt-harmonize-so-i": {
    "at": "2026-12-01T20:39:18Z",
    "bt": "2026-12-01T20:39:18Z",
@@ -2185,6 +2205,11 @@
    "bt": "2026-12-04T18:56:36Z",
    "sig": "1xgtmix.b3"
   },
+  "red-cb1-clai-red-on-main-tests-test-cb1-claim-batch-p-3": {
+   "at": "2026-12-05T07:14:41Z",
+   "bt": "2026-12-05T07:14:41Z",
+   "sig": "ppkr1u.b3"
+  },
   "red-cl16-boa-red-on-main-tests-test-cl16-board-in-git": {
    "at": "2026-12-04T08:12:59Z",
    "bt": "2026-12-04T08:12:59Z",
@@ -2250,10 +2275,30 @@
    "bt": "2026-12-02T02:44:22Z",
    "sig": "lv41go.b7"
   },
+  "red-cu1-one-red-on-main-tests-test-cu1-one-pass-py": {
+   "at": "2026-12-05T07:14:41Z",
+   "bt": "2026-12-05T07:14:41Z",
+   "sig": "ud7fm4.ax"
+  },
+  "red-cu1-one-red-on-main-tests-test-cu1-one-pass-py-2": {
+   "at": "2026-12-05T07:14:41Z",
+   "bt": "2026-12-05T07:14:41Z",
+   "sig": "yds29r.ax"
+  },
   "red-dy1-grow-red-on-main-tests-test-dy1-growing-data": {
    "at": "2026-12-05T05:09:13Z",
    "bt": "2026-12-05T05:09:13Z",
    "sig": "11thuxu.b5"
+  },
+  "red-dy1-grow-red-on-main-tests-test-dy1-growing-data-2": {
+   "at": "2026-12-05T07:14:41Z",
+   "bt": "2026-12-05T07:14:41Z",
+   "sig": "6mwgf3.b5"
+  },
+  "red-dy1-grow-red-on-main-tests-test-dy1-growing-data-3": {
+   "at": "2026-12-05T07:14:41Z",
+   "bt": "2026-12-05T07:14:41Z",
+   "sig": "6044p8.b5"
   },
   "red-em2-ledg-red-on-main-tests-test-em2-ledger-checks": {
    "at": "2026-12-03T00:47:07Z",
@@ -2274,6 +2319,21 @@
    "at": "2026-12-04T18:56:36Z",
    "bt": "2026-12-04T18:56:36Z",
    "sig": "17meaix.b7"
+  },
+  "red-em2-ledg-red-on-main-tests-test-em2-ledger-checks-5": {
+   "at": "2026-12-05T07:14:41Z",
+   "bt": "2026-12-05T07:14:41Z",
+   "sig": "1eipqa4.b7"
+  },
+  "red-em2-ledg-red-on-main-tests-test-em2-ledger-checks-6": {
+   "at": "2026-12-05T07:14:41Z",
+   "bt": "2026-12-05T07:14:41Z",
+   "sig": "1ijacxr.b7"
+  },
+  "red-g2-goal-red-on-main-tests-test-g2-goal-review-py": {
+   "at": "2026-12-05T07:14:41Z",
+   "bt": "2026-12-05T07:14:41Z",
+   "sig": "1ozjckp.b1"
   },
   "red-g2f-cl89-red-on-main-tests-test-g2f-cl89-redo-boa": {
    "at": "2026-12-04T12:25:52Z",
@@ -2324,6 +2384,11 @@
    "at": "2026-12-05T05:31:19Z",
    "bt": "2026-12-05T05:31:19Z",
    "sig": "mrtpo6.bl"
+  },
+  "red-install-red-on-main-tests-test-install-present-r-5": {
+   "at": "2026-12-05T07:14:41Z",
+   "bt": "2026-12-05T07:14:41Z",
+   "sig": "ipbfqh.bl"
   },
   "red-landing-red-on-main-tests-test-landing-py": {
    "at": "2026-12-03T00:47:07Z",
@@ -2390,6 +2455,11 @@
    "bt": "2026-12-05T05:35:01Z",
    "sig": "1u9tdsm.b3"
   },
+  "red-ls4-part-red-on-main-tests-test-ls4-part-stages-p-3": {
+   "at": "2026-12-05T07:14:41Z",
+   "bt": "2026-12-05T07:14:41Z",
+   "sig": "1nfml64.b3"
+  },
   "red-m10-fix-red-on-main-tests-test-m10-fix-kinds-py": {
    "at": "2026-12-02T02:44:22Z",
    "bt": "2026-12-02T02:44:22Z",
@@ -2415,6 +2485,11 @@
    "bt": "2026-12-03T00:47:07Z",
    "sig": "jmkjt7.ar"
   },
+  "red-map6-mod-red-on-main-tests-test-map6-modules-py": {
+   "at": "2026-12-05T07:14:41Z",
+   "bt": "2026-12-05T07:14:41Z",
+   "sig": "es6fm4.ax"
+  },
   "red-pl1-capa-red-on-main-tests-test-pl1-capabilities": {
    "at": "2026-12-04T11:48:17Z",
    "bt": "2026-12-04T11:48:17Z",
@@ -2435,6 +2510,11 @@
    "bt": "2026-12-05T06:02:48Z",
    "sig": "voxhpb.bb"
   },
+  "red-ra1-resu-red-on-main-tests-test-ra1-resume-accura-2": {
+   "at": "2026-12-05T07:14:41Z",
+   "bt": "2026-12-05T07:14:41Z",
+   "sig": "2prnw2.bb"
+  },
   "red-red-em2-red-on-main-tests-test-red-em2-behind-tr": {
    "at": "2026-12-04T12:25:52Z",
    "bt": "2026-12-04T12:25:52Z",
@@ -2444,6 +2524,21 @@
    "at": "2026-12-04T18:56:36Z",
    "bt": "2026-12-04T18:56:36Z",
    "sig": "5mi9jd.bd"
+  },
+  "red-red-em2-red-on-main-tests-test-red-em2-behind-tr-3": {
+   "at": "2026-12-05T07:14:41Z",
+   "bt": "2026-12-05T07:14:41Z",
+   "sig": "citpak.bd"
+  },
+  "red-red-em2-red-on-main-tests-test-red-em2-ledger-ch": {
+   "at": "2026-12-05T07:14:41Z",
+   "bt": "2026-12-05T07:14:41Z",
+   "sig": "1nkapzg.bj"
+  },
+  "red-red-em2-red-on-main-tests-test-red-em2-ledger-ch-2": {
+   "at": "2026-12-05T07:14:41Z",
+   "bt": "2026-12-05T07:14:41Z",
+   "sig": "1vxwklb.bj"
   },
   "red-resume-a-red-on-main-tests-test-resume-attached-b": {
    "at": "2026-12-04T11:05:52Z",
