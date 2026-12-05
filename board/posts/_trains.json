@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T05:56:54Z",
+ "created_at": "2026-12-05T05:57:02Z",
  "rows": [
   {
    "also": [],
@@ -121,10 +121,9 @@
     "FB1",
     "RED-BD1-NEWER-BY-UPDATED",
     "RED-IA1-INTEGRATED-4",
-    "RED-CL54-PROMPT-FROM-POS-4",
-    "RED-LG3-DONE-ITERATIONS-4",
     "RED-LS4-PART-STAGES-2",
-    "RED-INSTALL-PRESENT-RUNT-4"
+    "RED-CL54-PROMPT-FROM-POS-4",
+    "RED-LG3-DONE-ITERATIONS-4"
    ],
    "parent": "",
    "part": "P-green-main",
@@ -353,7 +352,7 @@
    "post": "qu2-shared-registries-can-never-conflict-and",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "running",
    "store": []
   },
   {
@@ -545,7 +544,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D0",
-   "post": "demo-done",
+   "post": "demo-done-4",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -553,12 +552,10 @@
   },
   {
    "also": [],
-   "children": [
-    "R2"
-   ],
+   "children": [],
    "parent": "P-release",
    "part": "R1",
-   "post": "demo-info-1",
+   "post": "demo-done-3",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -602,7 +599,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D2",
-   "post": "demo-info-2",
+   "post": "demo-todo-3",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -624,7 +621,7 @@
    "children": [],
    "parent": "R1",
    "part": "R2",
-   "post": "demo-todo-2",
+   "post": "demo-q-2",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -659,7 +656,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D1",
-   "post": "demo-todo",
+   "post": "demo-question",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -1761,10 +1758,10 @@
    "children": [],
    "parent": "P-runners",
    "part": "R9",
-   "post": "r9-a-test-run-too-long-for-this-computer-ru",
+   "post": "r9-a-new-step-is-compared-with-every-open-a",
    "prompt": "",
-   "session": "",
-   "state": "idle",
+   "session": "session_01AE1HGhUUGFxWxDSfXyD6S6",
+   "state": "running",
    "store": []
   },
   {
@@ -2913,23 +2910,13 @@
    "parent": "P-autonomy",
    "part": "LN1",
    "post": "ln1-launching-a-part-is-one-command-two-tool",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-green-main",
-   "part": "RED-INSTALL-PRESENT-RUNT-4",
-   "post": "red-install-red-on-main-tests-test-install-present-r-4",
-   "prompt": "",
-   "session": "",
-   "state": "held",
+   "prompt": "docs/prompts/ln1-launching-a-part-is-one-command-two-tool.md",
+   "runner": "claude-web",
+   "session": "session_01AE1HGjvJ6axHpxoRwxxFdF",
+   "state": "running",
    "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-05T05:56:54Z"
+ "updated_at": "2026-12-05T05:57:02Z"
 }
