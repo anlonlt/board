@@ -426,21 +426,40 @@ def dropped(p):
     return st.startswith("dropped") or res.startswith("dropped")
 
 
+FOR_LOOP = re.compile(r"\bfor\s+(\w+)\s+in\s+([^;\n]+?)\s*;\s*do\b(.*?)\bdone\b", re.S)
+
+
+def expand(cmd):
+    """A command with each `for x in A B; do ... $x ...; done` written out once per item (the orchestrators launch and
+    complete steps in such loops), the command itself first."""
+    out = [cmd]
+    for m in FOR_LOOP.finditer(cmd or ""):
+        var, items, body = m.group(1), m.group(2).split(), m.group(3)
+        out += [re.sub(r"\$\{?%s\}?" % var, it, body) for it in items]
+    return "\n".join(out)
+
+
 def d_orchestrator(ev, posts=None):
-    out, posts = [], posts or {}
+    out, posts, said = [], posts or {}, set()
     for c, r in calls(ev):
-        cmd, x = cmd_of(c), str(r.get("x") or "")
+        cmd, x = expand(cmd_of(c)), str(r.get("x") or "")
         for m in re.finditer(r"kit\.py\s+(?:step\s+complete|land)\s+([\w.-]+)", cmd):
             p = posts.get(m.group(1)) or {}
-            if p and not r.get("err") and re.search(r'"ok":\s*true|already on the trunk|landed', x) and _real_owed(p):
+            if p and not r.get("err") and re.search(r'"ok":\s*true|already on the trunk|landed', x) and _real_owed(p) \
+                    and ("real", m.group(1)) not in said:
+                said.add(("real", m.group(1)))
                 out.append(_row("completed with its real run owed", c, "%s completed/landed while its real-project run is "
                                 "owed (proof.needs_real, no real_project run, no leave of the owner)" % m.group(1), cmd))
-        for m in re.finditer(r"kit\.py\s+launch\s+([\w.-]+)(?![^\n;|&]*--session-id)", cmd):
-            p = posts.get(m.group(1)) or {}
-            if p and dropped(p) and not r.get("err") and re.search(r"\blaunched\b|create_session", x) and \
-                    not re.search(r"Not launched", x[:200]):
+        # a launch is done once its session exists: create_session with the part's prompt, or `launch <post> --session-id`
+        launched = re.findall(r"kit\.py\s+launch\s+([\w.-]+)[^\n;|&]*--session-id", cmd)
+        if str(c.get("tool") or "").endswith("create_session") and not r.get("err"):
+            launched += re.findall(r"--post\s+([\w.-]+)", json.dumps(c.get("in") or {}))
+        for pid in launched:
+            p = posts.get(pid) or {}
+            if p and dropped(p) and ("drop", pid) not in said:
+                said.add(("drop", pid))
                 out.append(_row("launched a dropped step", c, "%s launched though its post says %s" % (
-                    m.group(1), (p.get("result") or p.get("status"))[:80]), cmd))
+                    pid, str(p.get("result") or p.get("status"))[:80]), cmd_of(c) or json.dumps(c.get("in"))[:200]))
     return out
 
 
