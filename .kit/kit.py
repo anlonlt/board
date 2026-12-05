@@ -12365,7 +12365,8 @@ def integrated_commit(p):
         return ""
     subj = _git_run("log", "-1", "--format=%s", c).stdout.strip()
     named = _names_step(subj, p) and not subj.startswith("prompt(")     # IA1's "integrate QU1 ... squashed"
-    return c if named or step_own_commits(p, c) else ""                # IA1 took BD2's false stamp as its commit
+    return c if named or stamp_holds_own("", p, c) else ""             # IA1 took BD2's false stamp as its commit;
+    # BT2: and GT1's at a CL16 commit (its history held no commit of GT1's own): one rule with the stamps
 
 
 def landed_open(pid, p):
