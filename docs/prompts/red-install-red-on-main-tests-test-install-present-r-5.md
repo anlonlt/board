@@ -10,3 +10,6 @@ Goal: `tests/test_install_present_runtimes.py` fails on main at 52e287692, seen 
 
 ## What this step answers (the owner's words, or a review's)
 (none named: the task is the orchestrator's; ask under your post if it is unclear)
+
+## What this does differently
+None of them: those fixed resume and attached boards; this fixes install's hook refresh (a hook new since the install never reaches the present Claude runtime; stale hooks under cli agy), red on main since before 34b84bb5.
