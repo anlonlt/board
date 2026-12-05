@@ -158,7 +158,20 @@
     "scripts/stage_trials.py::stage_skips",
     "scripts/stage_trials.py::measure",
     "test:tests/test_st1_stage_trials.py",
-    "text:tests/data/st1_arms.patch::kit_stage_gate.py"
+    "text:tests/data/st1_arms.patch::kit_stage_gate.py",
+    "scripts/stage_trials.py::sh",
+    "scripts/stage_trials.py::trunk_sha",
+    "scripts/stage_trials.py::free_port",
+    "scripts/stage_trials.py::trial_env",
+    "scripts/stage_trials.py::_now",
+    "scripts/stage_trials.py::run",
+    "scripts/stage_trials.py::events",
+    "scripts/stage_trials.py::calls",
+    "scripts/stage_trials.py::command_of",
+    "scripts/stage_trials.py::fixture_check",
+    "scripts/stage_trials.py::table",
+    "scripts/stage_trials.py::round_",
+    "scripts/stage_trials.py::main"
    ],
    "by": "st1-test-the-three-stage-options-on-fresh-se"
   }
