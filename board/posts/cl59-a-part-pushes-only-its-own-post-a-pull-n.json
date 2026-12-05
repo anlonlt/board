@@ -27,6 +27,12 @@
  "differs": "CL59: builds on CL16 (the board travels in git) and CL45 (web reconcile); neither lets a part push only its own post nor stops a pull deadlocking on waiting batches. CL59 adds both.",
  "from": "orchestrator",
  "handoff": "- A part's turn 1: after `artifact pull --post <id>`, run `artifact load posts/<id>=<N>` with the version the get reply names; then `artifact push --post <id>` builds only that post's writes, already pinned.\n- The orchestrator's sync no longer writes conflict comments on _dashboard or _trains; any already on the board can be deleted by hand.\n- An earlier load used to mark a document this copy created but had not sent yet as a git seed and never send it. That is now fixed for the documents of dropped batches and for creates under a part's own post; on a whole-board copy, a create made before a load is still treated that way.\n\n- `done` refused every step: the code behind decision D1 (the AI link's drop box, commit 75a4f41) was only on feat/streamline-doctor-memory, never on main. In full-auto mode its default applied: CL59 cherry-picked 75a4f41, so it reaches main with this step. That branch's other commits are untouched.",
+ "held": {
+  "at": "2026-12-05T04:29:28Z",
+  "by": "session_01AE1HGgUh8Sv1kgtfVmCydq",
+  "why": "Not landed: origin/cl59 is gone and its commit 37f55ab8 (with tests/test_cl59_part_push.py) is not on main; its review said redirect (CR-cl59, 11-27) and was never acted on. Check whether CL72's push rewrite covers it before relaunching from 37f55ab8."
+ },
+ "held_prev_status": "complete",
  "integrated": {
   "at": "2026-12-04T21:33:21Z",
   "by": "ia1-integrate-every-unfinished-part-onto-mai",
@@ -69,7 +75,7 @@
  "review_started": "2026-11-27T03:48:43Z",
  "session_id": "session_01AE1HGhkLW2xJ5o7XZbq77K",
  "started_at": "2026-11-27T03:02:25Z",
- "status": "complete",
+ "status": "held: Not landed: origin/cl59 is gone and its commit 37f55ab8 (with tests/test_cl59_part_push.py) is not on main; its review s",
  "subtasks": [
   {
    "files": [
