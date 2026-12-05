@@ -14,4 +14,4 @@ The owner, 2026-12-05 (chat): "Why is it so complicated for you to launch a part
 (none named: the task is the orchestrator's; ask under your post if it is unclear)
 
 ## What this does differently
-LS4: LS4 mapped a part's stages and which hook fires; LN1 maps the orchestrator's session the same way and folds every repeated multi-call sequence of either role into one command.
+None of them: those fix loops and queues; LN1 maps the orchestrator's session like LS4 mapped a part's and folds every repeated multi-call sequence of either role into one command, launch first.
