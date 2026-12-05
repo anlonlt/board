@@ -51,7 +51,8 @@
     "tests": [
      "LiveBoard.test_I7_goal_the_live_board_after_a_resume_has_no_line_false_against_git"
     ],
-    "tests_pass": true
+    "tests_pass": true,
+    "why": "its tests read no real data, only nothing at all: a goal test runs on the live board, this repo's own files, Harmonize or the French repo, never only a fixture the step built"
    }
   },
   "commit": "13f0cdb46",
