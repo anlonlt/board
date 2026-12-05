@@ -161,6 +161,46 @@ def memory_cluster(root, data):
     return ""
 
 
+def _breach_mod(root):
+    for d in (os.path.join(root, ".kit"), os.path.join(root, "kit")):
+        if os.path.isfile(os.path.join(d, "breach.py")):
+            if d not in sys.path:
+                sys.path.insert(0, d)
+            import breach  # noqa: E402
+            return breach
+    return None
+
+
+# measured: 2026-12-05, `kit.py breach scan --write --hold` on BT1's whole transcript (315 events, 130 min) runs in 1.1 s
+# here, board read included; the limit only stops a scan that hangs, a turn's end never waits longer
+BREACH_TIMEOUT_S = 60
+
+
+def breach_scan(root, data):
+    """BL1 (the owner, 2026-12-05: "Are all part problems and ignorance of rules or outright disobeying being logged?"):
+    at each turn's end the session's own transcript is read for breaches (`kit.py breach scan --write --hold`): each new
+    one is a redo row, fault its own, and a part's stops it (R19) until the orchestrator decides. -> the lines to say,
+    '' when none. Never fails the stop."""
+    if os.environ.get("KIT_BREACH") == "0":
+        return ""
+    tp = str(data.get("transcriptPath") or data.get("transcript_path") or "")
+    sid = str(data.get("session_id") or data.get("conversationId") or "")
+    script = next((p for p in (os.path.join(root, ".kit", "kit.py"), os.path.join(root, "scripts", "kit.py"))
+                   if os.path.isfile(p)), "")
+    if not (tp and os.path.isfile(tp) and sid and script):
+        return ""
+    try:
+        b = _breach_mod(root)
+        role, post = b.who(data) if b else ("session", "")
+        cmd = [sys.executable, "-I", script, "breach", "scan"] + ([post] if post else []) + [
+            "--transcript", tp, "--session", sid, "--role", role if role in ("part", "orchestrator", "review", "clerk")
+            else "session", "--write", "--hold"]
+        r = subprocess.run(cmd, capture_output=True, text=True, cwd=root, timeout=BREACH_TIMEOUT_S)
+        return "\n".join(ln for ln in (r.stdout or "").splitlines() if ln.startswith(("BREACH", "STOPPED")))[:1500]
+    except Exception as e:  # noqa: BLE001 - said, never hidden, and never blocks the stop
+        return "Breach scan could not run: %s" % e
+
+
 def main():
     try:
         data = json.load(sys.stdin)
@@ -176,6 +216,8 @@ def main():
     note = memory_sweep(root, data)
     mc = memory_cluster(root, data)
     note = (note + "\n" + mc).strip() if mc else note
+    bn = breach_scan(root, data)
+    note = (note + "\n" + bn).strip() if bn else note
     try:
         rc, _ = git(root, "rev-parse", "--is-inside-work-tree")
         if rc:

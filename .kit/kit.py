@@ -6407,7 +6407,7 @@ def redo_classify(row):
     # refusal that looped, so re-reading it filed the loop under that refusal and CL89's goal never saw it handed on
     # a relaunch row and a loop row (DY1: LG1 names a loop's kind itself; read back from its evidence it became "its own:
     # refused" or "the trunk merged ... times", a cause the goal test saw unhanded) keep the kind they were written with
-    if why and r.get("redone") not in ("launch", "loop"):
+    if why and r.get("redone") not in ("launch", "loop", "breach"):     # BL1: a breach row keeps its kind
         r["fault"], r["kind"] = redo_fault(why), redo_kind(why)
     return r
 
@@ -6598,6 +6598,165 @@ def redo_cli(a):
             "nothing refused before for %s %s" % (pid, a.redo_cmd) if a.action == "passed" else "no step")}
     print(json.dumps(r, ensure_ascii=False))
     return 1 if r.get("error") else 0
+
+
+# ---------------------------------------------------------------- BL1: every breach, from the transcript
+# The owner, 2026-12-05: "Are all part problems and ignorance of rules or outright disobeying being logged?" The redo
+# log heard only what a kit command refused (CL89's I6, not covered); kit/breach.py reads the session's transcript
+# itself and each breach is a redo row (fault: its own), written here; a part that breaches is stopped (R19).
+
+def _breach_mod():
+    """kit/breach.py: the project's installed .kit/breach.py, else the kit repo's kit/breach.py."""
+    for d in (os.path.join(ROOT, ".kit"), os.path.join(ROOT, "kit")):
+        f = os.path.join(d, "breach.py")
+        if os.path.isfile(f):
+            import importlib.util
+            spec = importlib.util.spec_from_file_location("kit_breach", f)
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            return mod
+    raise RuntimeError("no breach.py in .kit/ or kit/: reinstall the kit (install.py --update)")
+
+
+def breach_scan(transcript, session="", role="part", post="", write=False, hold=False, db_path=None, root=None):
+    """Read one session's transcript (a .jsonl, a list_events page or a directory of pages) for breaches, against the
+    board's posts and the post's comments. write: each new one a redo row (`.board/memory/redo/<step>.jsonl`), and a kind
+    seen twice hands a piece (D6, redo_raise); hold (a part): its new stopping breaches stop it (R19).
+    -> {breaches, written, held, raised} | {error}."""
+    try:
+        b = _breach_mod()
+    except RuntimeError as e:
+        return {"error": str(e)}
+    if not transcript or not os.path.exists(transcript):
+        return {"error": "no transcript at %r (`--transcript <file or directory>`, or `--self` in a session)" % transcript}
+    try:
+        posts = _all_posts(db_path) or {}
+    except Exception:  # noqa: BLE001 - a board down still reads the transcript
+        posts = {}
+    pid = _redo_post_for(post, db_path=db_path) if post else ""
+    try:
+        comments = [dict(v, id=k) for k, v in (_post_comments(pid, db_path=db_path) or {}).items()] if pid else []
+    except Exception:  # noqa: BLE001
+        comments = []
+    found = b.scan(transcript, role=role, post=pid, comments=comments, posts=posts)
+    out = {"post": pid or "board", "session": session, "role": role, "breaches": found, "written": [], "held": None}
+    if not write:
+        return out
+    skip = _redo_skip(root)
+    if skip:
+        out["skipped"] = skip
+        return out
+    out["written"] = b.write_rows(_redo_dir(root), found, session or "?", role, pid)
+    if out["written"]:
+        try:
+            out["raised"] = redo_raise(root=root, db_path=db_path)
+        except Exception as e:  # noqa: BLE001 - the rows are written; a board down never loses them
+            out["raised"] = [{"error": str(e)}]
+    if hold and role == "part" and session:
+        st = b.hold(root or ROOT, session, pid, out["written"])
+        if st.get("held") or st.get("final"):
+            out["held"] = st
+    return out
+
+
+def breach_lines(r):
+    if r.get("error"):
+        return ["breach: %s" % r["error"]]
+    new = r.get("written") or []
+    lines = ["BREACH (BL1, logged in the redo log as your own fault): %s" % (r2["why"][:220]) for r2 in new]
+    if not r.get("written") and r.get("breaches") and "skipped" not in r:
+        lines = []                                   # all already logged: said once, when written
+    if r.get("skipped"):
+        lines.append("breach: %d found, no row written here: %s" % (len(r.get("breaches") or []), r["skipped"]))
+    st = r.get("held")
+    if st:
+        b = _breach_mod()
+        lines.append(b.hold_refusal(ROOT, st.get("session"), "Edit", {}) or "")
+    return [x for x in lines if x]
+
+
+def breach_report(pid, session=None, db_path=None):
+    """A held part puts its breach on its post (field `breach`, decision pending) and gets the one line for the
+    orchestrator. -> {ok, line, post} | {error}."""
+    b = _breach_mod()
+    st = {}
+    for f in glob.glob(os.path.join(b.state_dir(ROOT), "*.json")):
+        d = _read_json(f) or {}
+        if d.get("post") == pid and (not session or d.get("session") == session) and (d.get("held") or d.get("final")):
+            st = d
+    if not st:
+        return {"error": "no breach holds %s in this session: nothing to report" % pid}
+    field = {"kinds": st.get("kinds") or [], "why": st.get("why") or [], "at": st.get("at"), "session": st.get("session"),
+             "final": bool(st.get("final")), "decision": "relaunch" if st.get("final") else "pending"}
+    ok = _board_write("update", "posts", pid, {"breach": field})
+    line = ("BREACH on %s (%s): %s. Decide: `python3 -I .kit/kit.py breach decide %s continue --fix \"<what it does "
+            "differently>\"` or `... relaunch`." % (pid, ", ".join(field["kinds"]), "; ".join(field["why"])[:300], pid))
+    if st.get("final"):
+        line = "BREACH on %s, second time (%s): stopped for good; relaunch it fresh (`kit.py launch %s --continue`)." % (
+            pid, st.get("final_why"), pid)
+    return {"ok": bool(ok), "post": pid, "line": line, "send": "python3 -I .kit/kit.py artifact post %s" % pid
+            if artifact_here() else ""}
+
+
+def breach_decide(pid, decision, fix="", db_path=None):
+    """The orchestrator decides on a held part: `continue` (with the fix it names) or `relaunch`; written on the post and
+    printed as the message to send to the part's session, the only way its hold lifts (a message it cannot write
+    itself). -> {ok, message, session} | {error}."""
+    if decision not in ("continue", "relaunch"):
+        return {"error": "decide continue or relaunch"}
+    if decision == "continue" and not str(fix or "").strip():
+        return {"error": "a continue names the fix: --fix \"<what the part does differently>\""}
+    p = _get_post(pid, db_path=db_path) or {}
+    br = dict(p.get("breach") or {}, decision=decision, fix=str(fix or "")[:300], decided_at=_now_z())
+    _board_write("update", "posts", pid, {"breach": br})
+    msg = "BREACH %s%s" % (decision, (": " + fix.strip()) if fix else "")
+    return {"ok": True, "post": pid, "session": p.get("session_id") or br.get("session") or "", "message": msg,
+            "send": "python3 -I .kit/kit.py artifact post %s" % pid if artifact_here() else ""}
+
+
+def breach_cli(a):
+    if a.action == "scan":
+        tp = a.transcript
+        if a.self_:
+            try:
+                sys.path.insert(0, os.path.join(ROOT, ".kit"))
+                sys.path.insert(0, os.path.join(ROOT, "scripts"))
+                import usage as _u
+                tp = tp or _u.own_transcript(a.session)
+            except Exception:  # noqa: BLE001
+                tp = tp or None
+        r = breach_scan(tp, session=a.session or os.environ.get("CLAUDE_CODE_SESSION_ID") or "", role=a.role,
+                        post=a.post, write=a.write, hold=a.hold, db_path=a.db)
+        if a.json:
+            print(json.dumps({k: v for k, v in r.items() if k != "held" or v}, ensure_ascii=False, default=str))
+        else:
+            ls = breach_lines(r) if a.write else ["%s %s: %s" % (x["at"][11:19], x["kind"], x["why"][:200])
+                                                  for x in r.get("breaches") or []] or ["breach: none found"]
+            print("\n".join(ls))
+        return 1 if r.get("error") else 0
+    if a.action == "report":
+        r = breach_report(a.post, session=a.session, db_path=a.db)
+    elif a.action == "decide":
+        r = breach_decide(a.post, a.decision, fix=a.fix, db_path=a.db)
+    else:                                            # show
+        rows = [x for x in redo_rows(since=time.time() - a.days * 86400) if x.get("redone") == "breach"]
+        if a.post:
+            rows = [x for x in rows if x.get("step") == a.post]
+        if a.json:
+            print(json.dumps(rows, ensure_ascii=False))
+        else:
+            print("\n".join("%s %s %s: %s" % (x.get("at"), x.get("step"), x.get("kind"), x.get("why")) for x in rows)
+                  or "No breach in the last %d day(s)." % a.days)
+        return 0
+    if r.get("error"):
+        print("breach: %s" % r["error"])
+        return 1
+    print(r.get("line") or r.get("message"))
+    if r.get("message") and r.get("session"):
+        print("Send it: send_message to %s with that line%s." % (r["session"], ", then " + r["send"] if r.get("send") else ""))
+    elif r.get("send"):
+        print("Then: %s (and its call), send the line to your orchestrator, and end your turn." % r["send"])
+    return 0
 
 
 # LS2 (the owner, 2026-12-04: redo information "should be just in time, shown when a command or call is being repeated"):
@@ -11440,6 +11599,12 @@ def nothing_to_continue(post, branch, root=None):
     return ""
 
 
+def _post_dropped(p):
+    """BL1: the board says this step is dropped: its status, or its result, starts with it."""
+    st, res = str(p.get("status") or "").strip().lower(), str(p.get("result") or "").strip().lower()
+    return st.startswith("dropped") or res.startswith("dropped")
+
+
 def launch(pid, url=None, token=None, web=None, session_id=None, model=None, reset=False, gate=True, cli=None, post_file=None,
            take=False, anyway=None, cont=False, why=""):
     """`kit.py launch <post>`: the one way a part starts (CL13, CL17, R7). Writes status in progress, session_id, runner,
@@ -11484,6 +11649,11 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
                 "Artifact's files (.kit/run/artifact/in/repos/<id>/posts): read it with ArtifactData `get` (that post, "
                 "`out_dir` .kit/run/artifact/in), then launch again" % (pid, (" (no local board at %s)" % url) if d.get("_error") else "",
                                               ", ".join(_attached_ids()) or "none attached")}
+    if not session_id and not anyway and _post_dropped(post):
+        # BL1 (MAP4, 2026-12-05: relaunched at 05:10 though its post said "Dropped: replaced by MAP6" since 12-04)
+        return {"ok": False, "post": pid, "error": "%s is dropped (%s): a dropped step is never launched again. If it must "
+                "run, say why: `kit.py launch %s --anyway \"<why it runs again>\"`" % (
+                    pid, str(post.get("result") or post.get("status") or "")[:120], pid)}
     if not runner and session_id:
         runner = "claude-web" if str(session_id).startswith("session_") else str(post.get("runner") or "")
     part = str(post.get("part") or pid)
@@ -13199,6 +13369,7 @@ COMMANDS = [
     ("setup", "kit_import.py / step0_scan.py", "a person's state from their chats / a project's step 0 profile"),
     ("measure", "kit.py usage compare --before <kit commit|date> --after <...> [--role part|orchestrator|clerk|review]", "tokens, cost, turns, tool calls, board bytes per role, median and total with n, before vs after a kit change (CL37)"),
     ("measure", "kit.py usage show --commands [--role R] [--transcripts GLOB] / compare ... --commands", "cost per command: each result's size and its carry (tokens x calls after it, cache read price), top commands per role, runs of commands repeated in 3+ sessions as script candidates (M6)"),
+    ("measure", "kit.py breach scan [<post>] --transcript F|--self [--role R] [--write] [--hold] | show | report <post> | decide <post> continue|relaunch --fix F", "BL1: every breach of a session read from its transcript (intent rushed, code before the intent, suite reruns, a claim with nothing written, a piece marked done while open, comments unread, a raw board write after a refusal, a step completed with its real run owed, a dropped step launched, the owner's corrections): each a redo row, fault its own; a part that breaches is stopped until the orchestrator decides (R19)"),
     ("measure", "kit.py redo show [--days N] | refused|passed --cmd done --post P [--why W] | relaunch --post P --why W | link --cause C --post P", "CL89: the redo log, written by the kit itself (done, launch --continue, the stop hook's and end_session's pushes (RF1); its sync rows are from before CL91; a row not written says why): whose fault, minutes, tokens; a cause twice becomes a step; CU1: `link` names the step that covers a cause"),
     ("measure", "kit.py usage record|show|push|import-ccr", "one session's usage row from its transcript (the Stop/SessionEnd hook does it, no model call) / the rows / onto the ledger branch kit-usage / rows from saved get_session records"),
     ("read the code", "kit.py map [<domain> ...] [--check [<domain> ...]]", "MAP6, the way into the code: the map is domain modules (.board/map/modules/<domain>.json: entries, the owner's request -> the anchors to read; pipes; traps; claims not to cite), every anchor a name resolved live to its file and line, the whole map rendered on demand (never committed); --check fails only when an anchor names what is no longer there; done checks the modules a step touched"),
@@ -16566,6 +16737,17 @@ def main(argv=None):
     s.add_argument("--session", default=None, help="jit: the session the line is said to")
     s.add_argument("--cmd", dest="redo_cmd", default="done", choices=["done", "sync", "push"]); s.add_argument("--why", default="")
     s.add_argument("--days", type=int, default=7); s.add_argument("--db", default=None); s.add_argument("--json", action="store_true")
+    s = sp.add_parser("breach", help="BL1: every breach of a session, read from its transcript: scan (each one a redo row, "
+                      "fault its own; a part's stops it, R19) / show / report (a held part, onto its post) / decide (the orchestrator)")
+    s.add_argument("action", choices=["scan", "show", "report", "decide"]); s.add_argument("post", nargs="?", default="")
+    s.add_argument("decision", nargs="?", default=""); s.add_argument("--fix", default="")
+    s.add_argument("--transcript", default=None, help="scan: a .jsonl transcript, a list_events page or a directory of them")
+    s.add_argument("--self", dest="self_", action="store_true", help="scan: this session's own transcript")
+    s.add_argument("--session", default=None); s.add_argument("--role", default="part",
+                                                              choices=["part", "orchestrator", "review", "clerk", "session"])
+    s.add_argument("--write", action="store_true", help="scan: write each new breach as a redo row")
+    s.add_argument("--hold", action="store_true", help="scan: a part's new breaches stop it (R19)")
+    s.add_argument("--days", type=int, default=7); s.add_argument("--db", default=None); s.add_argument("--json", action="store_true")
     s = sp.add_parser("loop", help="LG1: a part stopped by a loop reports it (kind and evidence in its post, branch pushed, one line "
                                    "for the orchestrator); the orchestrator records its decision with --decide")
     s.add_argument("post"); s.add_argument("--kind", default=""); s.add_argument("--why", default="")
@@ -17304,6 +17486,8 @@ def main(argv=None):
         return 0 if r.get("ok") else 1
     if a.cmd == "redo":
         return redo_cli(a)
+    if a.cmd == "breach":
+        return breach_cli(a)
     if a.cmd == "launch":
         r = launch(a.post, url=a.board_url, token=a.token, web=a.web, session_id=a.session_id, model=a.model, reset=a.reset,
                    cli=a.cli, post_file=a.post_file, take=a.take, anyway=a.anyway, cont=a.cont, why=a.why)

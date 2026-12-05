@@ -35,6 +35,13 @@ CORRECTION = re.compile("|".join((
     r"\b(?:i|we) (?:already |just )?(?:told|said|asked|showed) (?:you|this|that|it)\b|\bhow many times\b",
     r"\bshould (?:never|always|already)\b|\bnever (?:again|do that)\b|\bstop (?:doing|asking|making)\b",
     r"\b(?:fuck\w*|wtf|dumb|stupid|idiot\w*|moron\w*|useless|bullshit|shit\w*|lazy|incompetent)\b",
+    # BL1 (the owner, 2026-12-05, none of them logged: "And so was all that logged ?", "I did specifically ask for
+    # punishment", "No loops allowed", "did you launch the part o8 talked about ?"): blame with no "why did you"
+    r"\b(?:i|we) (?:did |had )?(?:specifically|explicitly|clearly|already) (?:ask|asked|said|told|wanted|requested)\b",
+    r"\b(?:was|were|is|are|has|have) (?:all |any of )?(?:that|this|it|everything|they|those|these) (?:\w+ )?(?:logged|recorded|"
+    r"done|pushed|tested|fixed|launched|landed|merged)\s*\?",
+    r"\bdid you (?:not |even |ever )?(?:launch|read|see|run|push|log|check|test|look|follow|listen)\b",
+    r"\bno \w+ (?:are |is )?allowed\b|\bnot allowed\b|\b(?:it'?s|that'?s) (?:\w+ )?illegal\b|\bthat'?s (?:a |an )?(?:\w+ )?loop\b",
 )), re.I)
 THANKS = re.compile(r"^\s*(?:thanks?|thank you|ok(?:ay)?|great|perfect|nice|good|go|yes|no|launch\b|do it)\b[\s.!]*$", re.I)
 NOT_HIS = ("Board comment from the owner", "[SYSTEM NOTIFICATION", "<task-notification>", "<cross-session", "<webhook-payload",
@@ -70,7 +77,8 @@ SWEAR_PHRASE = re.compile(
     r"(?:god ?)?(?:damn|dammit|damnit|goddammit|fuck|f\*+|screw|sod|bugger)(?:ed|ing)? (?:it|this|that|me|you|off|all)(?: all)?(?![\w'’])|"
     r"(?:god ?)?dam+n?it|goddam+n?it|"
     r"(?:holy|bloody|fucking|fuckin['’]?) (?:shit|crap|hell|cow|fuck|christ|god|moly)\w*|"
-    r"you (?:(?:fucking|fuckin|dumb|stupid|little|absolute|retarded|bloody) )*(?:bitch|cunt|idiot|moron|retard|asshole|dumbass|pussy)\w*|"
+    r"you (?:(?:fucking|fuckin|dumb|stupid|little|absolute|retarded|bloody|worthless|useless) )*(?:bitch|cunt|idiot|moron|retard|asshole|dumbass|pussy|whore)\w*|"
+    r"(?:(?:you|a|an|the) )?(?:(?:fucking|useless|worthless|retarded|bloody|stupid|dumb|lazy) )*piece of (?:shit|crap|garbage|junk)|"
     r"(?:oh )?my (?:fucking )?(?:god|gosh|lord)|oh (?:god|shit|fuck|crap|lord|man)|"
     r"(?:putain|bordel) de (?:merde|bordel|dieu)|nom d['’e] ?dieu|bon dieu(?: de merde)?|"
     r"putains? d['’e] ?|"
@@ -230,6 +238,40 @@ def role_of(data):
     return role if role in ROLES else "session"
 
 
+def _breach():
+    """kit/breach.py (BL1), from the project's .kit or the kit repo's kit/, or None."""
+    root_dirs = [os.path.dirname(os.path.dirname(os.path.abspath(__file__)))]
+    for d in root_dirs + [os.path.join(os.path.dirname(d), "kit") for d in root_dirs]:
+        if os.path.isfile(os.path.join(d, "breach.py")):
+            if d not in sys.path:
+                sys.path.insert(0, d)
+            try:
+                import breach  # noqa: E402
+                return breach
+            except Exception:  # noqa: BLE001 - a broken module never blocks a prompt
+                return None
+    return None
+
+
+def _breach_prompt(data, prompt, hit):
+    """BL1: a prompt the owner typed that corrects the session is one redo row (fault: its own), even when its ledger
+    theme already names a check (EM2 kept those out of the ledger, so 2026-12-05 had no row at all); and a held part
+    hears the orchestrator's `BREACH continue|relaunch` here. Never fails the prompt."""
+    b = _breach()
+    if b is None:
+        return None
+    root, sid = project_dir(data), str(data.get("session_id") or data.get("conversationId") or "")
+    try:
+        b.release_from_prompt(root, sid, prompt)
+        row = b.owner_breach(prompt) if hit else None
+        if not row:
+            return None
+        role, post = b.who(data)
+        return b.write_rows(os.path.join(memory_dir(data), "redo"), [row], sid, role, post)
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def on_prompt(data):
     """A new turn; on every session (M19), his correction to the ledger with the role. Returns the entry written, or None."""
     p = str(data.get("prompt") or "")
@@ -239,6 +281,7 @@ def on_prompt(data):
     mistake = mistake_of(p) if hit else ""
     entry = None
     h = hashlib.sha256(p.encode("utf-8")).hexdigest()[:16]
+    _breach_prompt(data, p, bool(hit))
     if hit and mistake and h not in s["seen"]:
         role = role_of(data)
         # EM2: a theme whose live entry already names a check (F27, orchestrator error) gets no second entry: the

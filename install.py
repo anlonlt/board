@@ -1405,6 +1405,7 @@ def main(argv=None):
     ins.put(".kit/usage.py", rd("scripts", "usage.py"))       # CL37: the usage ledger (kit.py usage)
     ins.put(".kit/kit_manifest.py", rd("kit", "kit_manifest.py"))  # CL71: the manifest, rebuilt where git has none
     ins.put(".kit/ledger.py", rd("kit", "ledger.py"))        # 3-layer memory ledger (observations -> principles)
+    ins.put(".kit/breach.py", rd("kit", "breach.py"))        # BL1: every breach of a session, from its transcript
     ins.put(".kit/kit_import.py", rd("kit", "import", "kit_import.py"))
     # the Artifact board's tools, whatever runs the sessions: its docs mirror and (Artifact mode) the local copy's server
     ins.put(".kit/kit_artifact_sync.py", rd("kit", "claude", "kit_artifact_sync.py"))

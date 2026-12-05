@@ -530,8 +530,29 @@ def on_post(root, data, ev, claude=True):
     return msg
 
 
+def breach_pre(root, data):
+    """BL1 (R19, the owner 2026-12-05: "an agent that breaches a rule is stopped at once"): a part held for a breach makes
+    only the calls that report it, until the orchestrator's decision reaches it (kit/breach.py)."""
+    for d in (os.path.join(root, ".kit"), os.path.join(root, "kit")):
+        if os.path.isfile(os.path.join(d, "breach.py")):
+            if d not in sys.path:
+                sys.path.insert(0, d)
+            try:
+                import breach  # noqa: E402
+            except Exception:  # noqa: BLE001
+                return ""
+            tc = data.get("toolCall") if isinstance(data.get("toolCall"), dict) else {}
+            name = str(data.get("tool_name") or tc.get("name") or "")
+            ti = data.get("tool_input") if isinstance(data.get("tool_input"), dict) else tc.get("args") if isinstance(tc.get("args"), dict) else {}
+            return breach.hold_refusal(root, _sid(data), name, ti)
+    return ""
+
+
 def on_pre(root, data):
-    """PreToolUse: a part stopped by a loop makes only the calls that report it."""
+    """PreToolUse: a part stopped by a loop (or held for a breach, BL1) makes only the calls that report it."""
+    held = breach_pre(root, data)
+    if held:
+        return held
     st = _load(state_path(root, data))
     if not st.get("stopped"):
         return ""

@@ -481,7 +481,8 @@ def said_of(prompt):
     if sig is None:
         return re.sub(r"\s+", " ", str(prompt or ""))[:300]
     parts = []
-    for sent in re.findall(r"[^.!?\n]+[.!?]*", re.sub(r"```.*?```", " ", str(prompt or ""), flags=re.S)):
+    body = re.sub(r"['’\"`]{2,}", " ", re.sub(r"```.*?```", " ", str(prompt or ""), flags=re.S))
+    for sent in re.findall(r"[^.!?\n]+[.!?]*", body):
         m = sig.mistake_of(sent)
         if m and m not in parts:
             parts.append(m)
