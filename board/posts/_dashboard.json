@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T06:06:30Z",
+ "created_at": "2026-12-05T06:06:35Z",
  "rows": [
   {
    "at": 16,
@@ -351,7 +351,7 @@
    "name": "Autonomy",
    "note": "Next: Shared registries can never conflict, and a new one a part adds is caught before it can",
    "post": "qu2-shared-registries-can-never-conflict-and",
-   "state": "ready",
+   "state": "running",
    "steps": [
     "The queue orders and runs steps by map modules, commands and shared ground",
     "Any loop is caught, measured on the real loops first: the part stops, pushes and hands...",
@@ -367,7 +367,7 @@
    "name": "Board truth",
    "note": "Next: BT1's gaps: held steps follow the facts, only a step's own commits land it, and the real-board run is done",
    "post": "bt2-bt1-s-gaps-held-steps-follow-the-facts-o",
-   "state": "ready",
+   "state": "running",
    "steps": [
     "BT1's gaps: held steps follow the facts, only a step's own commits land it, and the rea..."
    ],
@@ -404,7 +404,7 @@
    "train": "P-demo"
   },
   {
-   "at": 8,
+   "at": 9,
    "key": "T",
    "name": "Enforced memory",
    "note": "Next: A question's default is the owner's predicted choice, learnt from memory; matched categories stop being asked",
@@ -419,8 +419,8 @@
     "One rule per topic: a correction rewrites the rule it refines",
     "The swear filter keeps the sentence whole, and the lessons count line points where they...",
     "goal-test counts a git subprocess on this repo as reading real data",
-    "A question's default is the owner's predicted choice, learnt from memory",
     "A part cannot write code before its intent: a hook refuses the first edit, not done at...",
+    "A question's default is the owner's predicted choice, learnt from memory",
     "Every breach a part or the orchestrator makes is logged from its transcript, and every..."
    ],
    "train": "P-enforced-memory"
@@ -537,5 +537,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-05T06:06:30Z"
+ "updated_at": "2026-12-05T06:06:35Z"
 }
