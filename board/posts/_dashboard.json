@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T05:46:26Z",
+ "created_at": "2026-12-05T05:49:45Z",
  "rows": [
   {
    "at": 16,
@@ -522,8 +522,20 @@
     "A part's end_session never merges onto main: its work lands after its review"
    ],
    "train": "P-review-gate"
+  },
+  {
+   "at": 0,
+   "key": "28",
+   "name": "Tests cheap",
+   "note": "Next: No full suite, ever: run_all_tests refuses --all and any run without --keep-going",
+   "post": "ts1-no-full-suite-ever-run-all-tests-refuses",
+   "state": "ready",
+   "steps": [
+    "No full suite, ever: run_all_tests refuses --all and any run without --keep-going"
+   ],
+   "train": "P-tests-cheap"
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-05T05:46:26Z"
+ "updated_at": "2026-12-05T05:49:45Z"
 }

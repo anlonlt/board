@@ -1,6 +1,23 @@
 {
- "body": "Reading F59, the say-it-once Stop hook and the redo log to design the automatic ledger row",
+ "artifacts": [
+  ".board/map/modules/memory.json",
+  "kit/hooks/kit_say_it_once.py",
+  "scripts/kit.py",
+  "tests/test_m17_say_once_logged.py"
+ ],
+ "bars": [
+  "1 row for a part's 2,293-character closing on a turn a session opened, with session, role, step, 2293 vs limit 1: test I1, on Claude Code and on agy",
+  "0 rows of 6 closings that must pass: a single dot, an empty one, the owner's turn within 600 characters and over it, agy's dot, a turn within the limit: test I3",
+  "1 row per turn: 1 of 2 Stops of a blocked turn writes, and 1 of 3 replays with the hook's /tmp mark lost: tests I2, I7",
+  "the real M12 end (tests/fixtures/cl60): 1 row of 3 Stops (its 2,872-character first closing; 0 for its retry and for the same end closing with a dot): test I7",
+  "the 2nd row of the cause hands 1 piece to the step that hit it last, the 3rd hands none, 0 new steps: test I4",
+  "0 new lines vs the real ledger's live entries before a block (its theme \"say it once\" is F60's, checked by this hook; EM2 keeps one line a theme): test I5",
+  "4 of 4 failure cases still block the turn (no kit script, a crashing one, KIT_NO_REDO set, the board down), and the board down still writes its 1 row: test I6"
+ ],
+ "body": "When a session ignores the rule to close with a single dot on a turn you did not type, the hook now writes it down by itself: which session, its role, its step and how many characters it sent. Nobody logs it by hand any more, and the second time it happens the step that did it gets a piece to fix it.\n\n### What happens now\nThe Stop hook already refused a closing message longer than a single dot on a turn the owner did not type, once a turn. Now, right where it refuses, it runs the kit's `redo say-once`, which writes one row to the memory's redo log: the session, its role (read the way M19 reads it), its step (or \"board\" when it has none), the characters it sent and the limit (1, the dot). A second refusal of the same turn writes nothing, even if the hook's mark in /tmp was cleaned.\n\n### Why the redo log and not a ledger line\nThe task said `ledger fix`. EM2 keeps one live ledger line per theme, and \"say it once\" already has F60, checked by this very hook; a line per block would turn EM2's test red at the first block. EM2's own rule is that a refusal of a checked theme is the check working, counted by the redo log. So the ledger is asked (it adds a line only while the theme has no check), and the redo log holds the count. Said under the post before the first commit.\n\n### Twice becomes work\nThe owner's D6 (2026-12-01) replaced \"a new step\" with \"the step that knows most\": the second row runs redo_raise, which puts one piece on the post of the step that hit it last; a third adds nothing. A session with no step (orchestrator, clerk) is counted, never handed.",
  "branch": "m17",
+ "breaks": "revert",
+ "check": "python3 -m unittest -v tests.test_m17_say_once_logged tests.test_cl60_last_message tests.test_em2_ledger_checks",
  "checkpoint": {
   "at": "2026-12-05T05:16:03Z",
   "branch": "m17",
@@ -16,7 +33,50 @@
   "bytes": 15602
  },
  "from": "orchestrator",
- "heartbeat": "2026-12-05T05:16:03Z",
+ "goal_test": {
+  "at": "2026-12-05T05:49:30Z",
+  "cases": {
+   "I7": {
+    "fixtures": [
+     "tests/fixtures/cl60/before.jsonl"
+    ],
+    "pass": true,
+    "ran": 2,
+    "real": [
+     ".board/memory/ledger.md",
+     ".board/memory/redo/_designed.jsonl",
+     ".board/memory/redo/bd1-reconcile-and-save-never-put-back-an-old.jsonl",
+     ".board/memory/redo/bd2-receive-seeds-a-fresh-server-from-the-re.jsonl",
+     ".board/memory/redo/board.jsonl",
+     ".board/memory/redo/bt1-the-board-never-lies-a-post-s-status-fol.jsonl",
+     ".board/memory/redo/bw1-each-role-writes-only-its-own-fields-a-q.jsonl",
+     ".board/memory/redo/cb1-claim-takes-several-posts-and-prints-one.jsonl",
+     ".board/memory/redo/cl16-the-board-travels-in-git-always-current.jsonl",
+     ".board/memory/redo/cl35-why-the-owner-doesn-t-see-agents-board-w.jsonl",
+     ".board/memory/redo/cl64-resume-sees-whether-a-web-part-is-alive.jsonl",
+     ".board/memory/redo/cl67-the-orchestrator-s-push-never-sends-the.jsonl",
+     ".board/memory/redo/cl81-a-part-is-refused-only-for-work-it-took.jsonl",
+     ".board/memory/redo/cl85-a-suite-red-on-main-becomes-a-step-at-on.jsonl",
+     ".board/memory/redo/cl88-on-a-project-whose-kit-hooks-live-outsid.jsonl",
+     ".board/memory/redo/cl89-every-redo-is-logged-with-its-cause-and.jsonl",
+     ".board/memory/redo/cl91-the-artifact-without-the-sync-layer-plai.jsonl",
+     ".board/memory/redo/cl92-a-conflict-only-in-the-ledger-or-the-map.jsonl",
+     ".board/memory/redo/cn1-every-batch-starts-with-a-canary-and-sto.jsonl",
+     ".board/memory/redo/cu1-one-pass-main-green-again-the-five-live.jsonl"
+    ],
+    "tests": [
+     "I7Goal.test_I7_the_real_m12_end_logs_one_row_and_its_dot_end_none",
+     "I7Goal.test_I7_goal_on_this_repos_real_memory_one_row_one_cause_no_ledger_line"
+    ],
+    "tests_pass": true,
+    "why": "its tests read no real data, only tests/fixtures/cl60/before.jsonl: a goal test runs on the live board, this repo's own files, Harmonize or the French repo, never only a fixture the step built (it ran /usr/local/bin/python3 -I /home/user/board/kit/hooks/kit_say_it_once.py; /usr/local/bin/python3 -I /home/user/board/kit/hooks/kit_say_it_once.py: a test that reads the data in another process is not seen; read it in the test itself)"
+   }
+  },
+  "commit": "dc02e59cf",
+  "pass": true
+ },
+ "handoff": "- `kit.py redo say-once --session S --role R --post P --chars N --limit L --turn T` (scripts/kit.py `redo_say_once`): one row, kind \"say it once\", redone \"closing\", keyed by session and turn; then the ledger fix (no line while the theme is checked, EM2) and redo_raise (D6)\n- `kit_say_it_once.log_block(data, cid, opener, chars)`: called once a turn at the Stop block of a too-long closing on a turn the owner did not type (not for the push question or the full_auto choice, which block too and are not logged here)\n- redo_classify keeps a \"closing\" row's kind (it would otherwise re-read its why as a refusal)",
+ "heartbeat": "2026-12-05T05:46:15Z",
  "held": null,
  "held_prev_status": null,
  "intent": {
@@ -70,7 +130,7 @@
     "manual": null,
     "not_covered": null,
     "outside": false,
-    "text": "replayed on the real M12 end (tests/fixtures/cl60, its 2,872-character first closing) the hook writes 1 row, and 0 for the same end closing with \"·\""
+    "text": "on this repo's real memory (its ledger, where F60 was logged by hand, and its redo log, copied and read in the test), the real M12 end's 2,872-character first closing (tests/fixtures/cl60) adds 1 row and 1 count to its cause and 0 ledger lines; through the real hook, 1 row and 0 for its dot retry"
    }
   ],
   "found": [
@@ -87,17 +147,29 @@
    "AGENTS.md: never overwrite a non-empty _dashboard with placeholder rows (this step writes no card)",
    "docs/DESIGN-PRINCIPLES.md: cost rules, say it once: the row is written by the hook, nobody types it"
   ],
-  "updated_at": "2026-12-05T05:13:01Z"
+  "updated_at": "2026-12-05T05:48:47Z"
  },
  "intent_first_call": "2026-12-05T05:13:00Z",
  "kept_on_train": "the owner asked for it from M13's chat; it extends the memory ledger (F59); closing the train is the orchestrator's call",
  "kind": "bug",
  "launched_at": "2026-12-05T05:10:09Z",
+ "not_checked": [
+  "a live run on Harmonize (the orchestrator runs the real-project check: the hook changed)",
+  "a session killed before its Stop hook runs, or a turn that ends on a tool call with no text: no Stop event, nothing to log (I5 in the intent, not covered)"
+ ],
  "orchestrator": "session_01AE1HGgUh8Sv1kgtfVmCydq",
  "orchestrator_device": "web",
  "orchestrator_name": "session_01AE1HGgUh8Sv1kgtfVmCydq",
  "part": "M17",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-12-05T05:49:31Z",
+  "branch": "m17",
+  "commit": "dc02e59cf",
+  "key": "3b0fcd38c563b9d5",
+  "needs_real": true,
+  "sha": "dc02e59cfcbb906ebf85ebecade9510145682793"
+ },
  "repo": "anlonlt/board",
  "runner": "claude-web",
  "session_id": "session_01AE1HGgxANLf4KFGVNhsn7a",
@@ -114,26 +186,27 @@
    ],
    "from": "task",
    "n": 1,
-   "status": "open",
+   "status": "done",
    "title": "Each time the Stop hook blocks a too-long closing message, it writes one ledger row (kit.py ledger..."
   },
   {
    "from": "task",
    "n": 2,
-   "status": "open",
+   "status": "done",
    "title": "A cause seen twice becomes a step, as the redo log does (CL89)"
   },
   {
    "from": "task",
    "n": 3,
-   "status": "open",
+   "status": "done",
    "title": "Test"
   }
  ],
  "task": "The owner (chat, 2026-11-30): ignored hooks are logged automatically. Today the say-it-once Stop hook (kit_say_it_once.py) makes a session retry the turn when its closing message is too long, but writes nothing to the ledger: F59 had to be logged by hand.\n\n1. Each time the Stop hook blocks a too-long closing message, it writes one ledger row (kit.py ledger fix: session, role, post, characters vs limit), at most one per turn, on Claude Code and on agy.\n2. A cause seen twice becomes a step, as the redo log does (CL89).\n3. Test: a non-owner turn ending in 2,293 characters adds one row; a single \"·\" adds none; an owner turn within its 600 characters adds none.",
  "title": "A session that ignores the say-it-once hook is logged by itself",
  "train": "memory",
- "updated_at": "2026-12-05T05:16:03Z",
+ "updated_at": "2026-12-05T05:49:31Z",
+ "verdict": "Yes: each blocked too-long closing is one row written by the hook (session, role, step, characters vs limit), once a turn, on Claude Code and agy; the second hands a piece to that step.",
  "work_branch": "m13",
  "working_by": "owner"
 }
