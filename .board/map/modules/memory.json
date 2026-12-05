@@ -136,7 +136,9 @@
     "scripts/kit.py::route_steps",
     "kit/end_session.py::memory_cluster",
     "kit/hooks/kit_stop.py::memory_cluster",
-    "test:tests/test_em3_distillation.py"
+    "test:tests/test_em3_distillation.py",
+    "scripts/kit.py::route_due_lines",
+    "kit/hooks/kit_cards_reminder.py::route_due"
    ],
    "by": "em3-distillation-runs-by-itself-at-every-ses"
   }
