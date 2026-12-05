@@ -248,6 +248,11 @@ class I6GoalOnThisRepo(unittest.TestCase):
         entry = next((e for e in ledger.split("\n## ") if "punishable by death" in e), "")
         self.assertIn("(decision, active)", entry)
         self.assertIn("enforced_by: test:tests/test_ts1_no_full_suite.py", entry)
+        # the hook's breach theme is this checked entry's: a breach is said in the turn, never added again unchecked
+        # (a false positive of the hook's first version landed as an unchecked O90 and turned the ledger suites red)
+        self.assertIn("theme: full-suite", entry)
+        self.assertTrue(sig._theme_checked({"cwd": ROOT, "session_id": "ts1"}, "full-suite"))
+        self.assertNotIn("theme: full-suite\nsource: session", ledger.replace(entry, ""), "no unchecked full-suite observation")
 
     def test_stress_I6_the_scanner_catches_each_old_spelling_and_the_runners_own_help_passes_it(self):
         # the texts printed to a session at run time, not only files: the runner's --help and the part's test command
