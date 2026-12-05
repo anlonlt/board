@@ -14,3 +14,6 @@ The owner (chat, 2026-11-30): ignored hooks are logged automatically. Today the 
 
 ## What this step answers (the owner's words, or a review's)
 - comment `F59`: read it with `python3 -I .kit/board_cli.py get comments F59 --out-dir /tmp/src`
+
+## What this does differently
+M19: M19 logs corrections said by the owner for every role; M17 logs a hook's own block, the say-it-once Stop hook refusing a too-long closing message, as one ledger row per turn with no one writing it by hand.
