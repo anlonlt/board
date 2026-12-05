@@ -99,11 +99,14 @@
    "was": "rule:ledger-one-entry-per-theme"
   },
   {
-   "ask": "D6 (the owner, 2026-12-01): a redo cause seen twice is handed to the step that hit it as a piece on its post, never a new step; `kit.py ledger design` needs --post; BD2: redo_kind keeps apostrophes (the part's session), no DeprecationWarning",
+   "ask": "D6 (the owner, 2026-12-01): a redo cause seen twice is handed to the step that hit it as a piece on its post, never a new step; `kit.py ledger design` needs --post; BD2: redo_kind keeps apostrophes (the part's session), no DeprecationWarning; M17: the say-it-once Stop hook's block is one such row a turn (session, role, post, characters vs limit)",
    "read": [
     "text:scripts/kit.py::REFUSED (D6)",
     "test:tests/test_em2_ledger_checks.py",
-    "scripts/kit.py::redo_kind"
+    "scripts/kit.py::redo_kind",
+    "scripts/kit.py::redo_say_once",
+    "kit/hooks/kit_say_it_once.py::log_block",
+    "test:tests/test_m17_say_once_logged.py::I7Goal"
    ],
    "by": "em2-the-ledger-s-backlog-becomes-checks-dupl",
    "was": "rule:d6-no-new-step"
@@ -136,16 +139,6 @@
     "test:tests/test_dy1_growing_data.py::LedgerRefuses"
    ],
    "by": "dy1-features-hold-on-growing-real-data-resum"
-  },
-  {
-   "ask": "M17 (the owner, 2026-11-30: ignored hooks are logged automatically): the say-it-once Stop hook's block of a too-long closing on a turn the owner did not type is one redo row a turn (session, role, post, characters vs limit), written by the hook; the second row hands a piece (D6)",
-   "read": [
-    "kit/hooks/kit_say_it_once.py::log_block",
-    "scripts/kit.py::redo_say_once",
-    "cmd:kit.py redo",
-    "test:tests/test_m17_say_once_logged.py::I1OneRow"
-   ],
-   "by": "m17-a-session-that-ignores-the-say-it-once-h"
   }
  ],
  "pipes": [
@@ -208,12 +201,6 @@
    "to": "test:tests/test_em2_ledger_checks.py",
    "kind": "proved-by",
    "check": "text:tests/test_em2_ledger_checks.py::REFUSED (D6)"
-  },
-  {
-   "from": "kit/hooks/kit_say_it_once.py::log_block",
-   "to": "scripts/kit.py::redo_say_once",
-   "kind": "calls",
-   "check": "test:tests/test_m17_say_once_logged.py::I7Goal"
   }
  ],
  "traps": [
