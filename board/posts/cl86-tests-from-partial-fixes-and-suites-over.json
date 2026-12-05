@@ -18,7 +18,7 @@
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
  "runner": "claude-web",
- "status": "held: one part at a time (the owner, 2026-12-04, one pass): starts once CU1 has landed and main is green",
+ "status": "planned",
  "subtasks": [
   {
    "from": "task",

@@ -1,28 +1,35 @@
 {
- "body": "The owner (chat, 2026-11-30): ignored hooks are logged automatically. Today the say-it-once Stop hook (kit_say_it_once.py) makes a session retry the turn when its closing message is too long, but writes nothing to the ledger: F59 had to be logged by hand.\n\n1. Each time the Stop hook blocks a too-long closing message, it writes one ledger row (kit.py ledger fix: session, role, post, characters vs limit), at most one per turn, on Claude Code and on agy.\n2. A cause seen twice becomes a step, as the redo log does (CL89).\n3. Test: a non-owner turn ending in 2,293 characters adds one row; a single \"·\" adds none; an owner turn within its 600 characters adds none.",
+ "body": "Reading F59, the say-it-once Stop hook and the redo log to design the automatic ledger row",
+ "branch": "m17",
  "column": "info",
  "created_at": "2026-11-30T03:45:00Z",
+ "differs": "M19: M19 logs corrections said by the owner for every role; M17 logs a hook's own block, the say-it-once Stop hook refusing a too-long closing message, as one ledger row per turn with no one writing it by hand.",
  "first_resume": {
   "alarms": [],
   "at": "2026-12-04T07:57:38Z",
   "bytes": 15602
  },
  "from": "orchestrator",
- "held": {
-  "at": "2026-12-01T19:08:35Z",
-  "by": "session_01AE1HGkkDtko8kXS2SzhH9c",
-  "why": "This session only answered the owner's question about merge loops; launching new work waits for the owner's go."
- },
- "held_prev_status": "planned",
+ "heartbeat": "2026-12-05T05:11:10Z",
+ "held": null,
+ "held_prev_status": null,
  "kept_on_train": "the owner asked for it from M13's chat; it extends the memory ledger (F59); closing the train is the orchestrator's call",
  "kind": "bug",
+ "launched_at": "2026-12-05T05:10:09Z",
+ "orchestrator": "session_01AE1HGgUh8Sv1kgtfVmCydq",
+ "orchestrator_device": "web",
+ "orchestrator_name": "session_01AE1HGgUh8Sv1kgtfVmCydq",
  "part": "M17",
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
+ "runner": "claude-web",
+ "session_id": "session_01AE1HGgxANLf4KFGVNhsn7a",
  "sources": [
   "F59"
  ],
- "status": "held: This session only answered the owner's question about merge loops; launching new work waits for the owner's go.",
+ "start_commit": "a2f9ff54bb24594331236183a37d68c61a5f9715",
+ "started_at": "2026-12-05T05:11:10Z",
+ "status": "in progress",
  "subtasks": [
   {
    "files": [
@@ -49,6 +56,7 @@
  "task": "The owner (chat, 2026-11-30): ignored hooks are logged automatically. Today the say-it-once Stop hook (kit_say_it_once.py) makes a session retry the turn when its closing message is too long, but writes nothing to the ledger: F59 had to be logged by hand.\n\n1. Each time the Stop hook blocks a too-long closing message, it writes one ledger row (kit.py ledger fix: session, role, post, characters vs limit), at most one per turn, on Claude Code and on agy.\n2. A cause seen twice becomes a step, as the redo log does (CL89).\n3. Test: a non-owner turn ending in 2,293 characters adds one row; a single \"·\" adds none; an owner turn within its 600 characters adds none.",
  "title": "A session that ignores the say-it-once hook is logged by itself",
  "train": "memory",
- "updated_at": "2026-12-04T07:57:39Z",
- "work_branch": "m13"
+ "updated_at": "2026-12-05T05:11:10Z",
+ "work_branch": "m13",
+ "working_by": "owner"
 }

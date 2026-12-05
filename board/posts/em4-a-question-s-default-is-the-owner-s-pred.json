@@ -6,12 +6,8 @@
  "column": "info",
  "created_at": "2026-12-02T01:47:57Z",
  "from": "orchestrator",
- "held": {
-  "at": "2026-12-02T01:48:02Z",
-  "by": "session_01AE1HGjngCSZsRyaHZCYS62",
-  "why": "Waits on EM3 (uses its routing subagent and memory records)"
- },
- "held_prev_status": "planned",
+ "held": null,
+ "held_prev_status": null,
  "kind": "feature",
  "not_after": {
   "steps": [
@@ -22,7 +18,7 @@
  "part": "EM4",
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
- "status": "held: Waits on EM3 (uses its routing subagent and memory records)",
+ "status": "planned",
  "subtasks": [
   {
    "files": [

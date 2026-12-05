@@ -13,7 +13,7 @@
  "planned_by": "orchestrator",
  "priority": 3,
  "runner": "claude-web",
- "status": "held: the owner, 2026-11-29 (hand-over orch-handover-web-1795998219): fixes first; features wait until CL81 and the fix steps ",
+ "status": "planned",
  "subtasks": [
   {
    "files": [

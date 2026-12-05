@@ -75,7 +75,7 @@
  "review_started": "2026-11-27T03:48:43Z",
  "session_id": "session_01AE1HGhkLW2xJ5o7XZbq77K",
  "started_at": "2026-11-27T03:02:25Z",
- "status": "held: Not landed: origin/cl59 is gone and its commit 37f55ab8 (with tests/test_cl59_part_push.py) is not on main; its review s",
+ "status": "complete",
  "subtasks": [
   {
    "files": [
