@@ -11,6 +11,63 @@
  },
  "from": "orchestrator",
  "heartbeat": "2026-12-05T05:32:15Z",
+ "intent": {
+  "at": "2026-12-05T05:33:55Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "every trial gives one row (tokens in and out, tool calls, minutes, skips, done runs, passed) read from its own transcript and usage, never from the session's own claims"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a skip is counted when a stage's command runs before the previous stage's proof (intent before train/map, a project edit before intent, done before a commit, end_session before done OK) and when a stage never runs (no intent, no done)"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "arm A refuses a later stage's command and serves the next stage once; B serves the same text and never refuses; C refuses inside the kit commands only, with no hook text; D is unchanged"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": true,
+    "text": "a project file written by a Bash heredoc or python before the intent is not refused by A's Edit gate (it gates Edit/Write and commits only): the skip counter still counts it from the transcript"
+   },
+   {
+    "goal": true,
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "all 4 of 4 arms (A, B, C, D) run fresh part sessions on the same fixture step, at least 2 per arm, and the table arm | sessions | median tokens | median tool calls | skips per session | done runs | passed is built from those real transcripts"
+   }
+  ],
+  "found": [
+   "a fresh part session started here with `claude -p` would run the real kit against the real Artifact board, GitHub and the orchestrator (send_message): each trial must run in its own clone with its own local board server, a local bare origin, KIT_PLATFORM=cli and the remote/Artifact tools disallowed; the harness refuses to start a trial that is not isolated (a rule in code, not text)",
+   "a bare `claude -p` here costs $0.09 before any work; LS4 counted 114 to 257 tool calls per real part, so a session may cost dollars: the 2-per-arm canary is measured first and its cost decides the 4 more per arm (money: asked if it is large)",
+   "arm A's Edit gate must let the part write its own form (.kit/run/), or the intent itself could never be written: only project files are gated",
+   "the read stamps (.kit/run/read/*.json) carry whoami(), the hook payload carries another id: in a one-session clone the stage reads the proofs whatever session wrote them",
+   "A and B serve stages after S1 by hook, so their resume prints S0 and S1 only (LS4's handoff); C and D print today's resume: the token column compares that too"
+  ],
+  "goal": "\"Have all three been tested on a new session, to compare token cost, and actual following of steps ?\" (the train: \"A session starts with only what it needs\"; LS4, the owner: \"ensure that no part ever skips a step of its process\")",
+  "real": "fresh `claude -p` part sessions in this container, each on its own clone of this repo at the trunk with the arm applied, the fixture step on a scratch board",
+  "rules": [
+   "AGENTS.md: run the affected tests before committing, all of them with --all before a push or merge; 0 failed",
+   "AGENTS.md: read docs/DESIGN-PRINCIPLES.md before any UI change (none here: no UI file is touched)",
+   "AGENTS.md: never overwrite a non-empty _dashboard (this step writes no card)"
+  ],
+  "updated_at": "2026-12-05T05:33:55Z"
+ },
+ "intent_first_call": "2026-12-05T05:33:55Z",
  "kept_on_train": "LS4's question, same train",
  "kind": "feature",
  "landed": "22f79cf6f483ca39b8a298e71ed67e34a3b4cbc8",
@@ -38,7 +95,7 @@
  "task": "The owner, 2026-12-05 03:05, under q-ls4-how-should-a-stage-be-enforced-so-no: \"Have all three been tested on a new session, to compare token cost, and actual following of steps ?\" No: LS4 mapped them from transcripts and a tested model only. This step tests them.\n\n## Done means\nThe three options from LS4's question, each built on a branch of this step only (nothing lands): A refuse and guide by hook (PreToolUse refuses a later stage's command, PostToolUse serves the next stage once its proof exists, scripts/part_stages.py as the model), B guide only (the same injections, no refusal), C refusals inside the kit commands only (no hook injection; resume as today). Plus D: today's kit, as the baseline. Each arm runs fresh part sessions on the same small real task (a fixed fixture step on a scratch board, identical for all arms), through `kit.py batch` with its canary (CN1): first 2 sessions per arm; if they hold, 4 more per arm. Measured per session from its transcript and the usage ledger: tokens in and out, tool calls, minutes, every stage it skipped or ran out of order (LS4's 8 stages and its skip list), done runs until OK, and whether the result passes the fixture's check. A table on the post: arm | sessions | median tokens | median tool calls | skips per session | done runs | passed. The question post gets the numbers, so his choice is made on them.\n",
  "title": "Test the three stage options on fresh sessions: token cost and steps followed",
  "train": "lean-start",
- "updated_at": "2026-12-05T05:32:15Z",
+ "updated_at": "2026-12-05T05:33:55Z",
  "work_branch": "main",
  "working_by": "owner"
 }
