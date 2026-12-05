@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T06:49:22Z",
+ "created_at": "2026-12-05T06:58:46Z",
  "rows": [
   {
    "also": [],
@@ -132,6 +132,7 @@
     "RED-CU1-ONE-PASS",
     "RED-RED-EM2-LEDGER-CHECK",
     "RED-RED-EM2-BEHIND-TRUNK-3",
+    "RED-CB1-CLAIM-BATCH-3",
     "RED-DY1-GROWING-DATA-2",
     "RED-LS4-PART-STAGES-2",
     "RED-INSTALL-PRESENT-RUNT-4"
@@ -3060,8 +3061,19 @@
    "session": "",
    "state": "idle",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-CB1-CLAIM-BATCH-3",
+   "post": "red-cb1-clai-red-on-main-tests-test-cb1-claim-batch-p-3",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-05T06:49:22Z"
+ "updated_at": "2026-12-05T06:58:46Z"
 }
