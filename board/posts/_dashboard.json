@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T04:39:15Z",
+ "created_at": "2026-12-05T04:42:52Z",
  "rows": [
   {
    "at": 15,
@@ -130,7 +130,10 @@
     "Red on main: tests/test_lr1_lean_resume.py",
     "Tests from partial fixes and suites over 10 minutes are deleted",
     "Resume's size bar: keep 20,000 or use the measured 30,000?",
-    "A bug goes to the step that caused it or the open bug step on its module, never a new part"
+    "A bug goes to the step that caused it or the open bug step on its module, never a new part",
+    "Red on main: tests/test_dy1_growing_data.py",
+    "Red on main: tests/test_ia1_integrated.py",
+    "Red on main: tests/test_lg2_loop_board_url.py"
    ],
    "train": "P-green-main"
   },
@@ -302,7 +305,7 @@
   {
    "at": 0,
    "key": "M",
-   "name": "Orchestrator state (orchestrator 6 -> 7, 2026-12-04 13:44 UTC)",
+   "name": "Orchestrator state (orchestrator 8 -> 9, 2026-12-05 04:30 UTC)",
    "note": "",
    "post": "P-orchestrator",
    "state": "idle",
@@ -508,5 +511,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-05T04:39:15Z"
+ "updated_at": "2026-12-05T04:42:52Z"
 }
