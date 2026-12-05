@@ -27,6 +27,7 @@
   "scripts/kit.py",
   "scripts/ledger_em2_consolidate.py",
   "tests/fixtures/bl1/bt1.json",
+  "tests/fixtures/bl1/facts.json",
   "tests/fixtures/bl1/o8.json",
   "tests/fixtures/bl1/o9.json",
   "tests/test_bl1_breaches.py",

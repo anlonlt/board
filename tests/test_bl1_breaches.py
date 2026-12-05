@@ -298,6 +298,9 @@ class OwnerCorrections(unittest.TestCase):
                   "Thanks, go ahead", "Can you add a button?"):
             self.prompt(p, sid="s-%d" % len(p))
         self.assertEqual(self.rows(), [])
+        with mock.patch.object(sig, "_theme_checked", return_value=True):       # and among them, his real one counts
+            self.prompt("Did you not see orchestrator 9's comments ?", sid="s-real")
+        self.assertEqual([r["kind"] for r in self.rows()], ["breach: owner correction"])
 
     def test_I3_every_owner_message_in_a_transcript_is_a_row_with_every_sentence_that_says_something(self):
         t = T().human("What the fuck are you talking about ???? Did you not see orchestrator 9's comments ?'''")
@@ -414,8 +417,8 @@ class Goal(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.board = board_posts()
-        if not cls.board.get("posts"):
-            raise unittest.SkipTest("no copy of the live board in this checkout (.kit/board_data/board.db)")
+        if not cls.board.get("posts"):              # a throwaway checkout: the fields the goal reads, saved from the live copy
+            cls.board = fixture("facts")
         cls.bt1_comments = [c for c in cls.board["comments"] if c.get("post_id") == BT1]
         cls.bt1 = breach.scan(fixture("bt1")["events"], role="part", post=BT1, comments=cls.bt1_comments,
                               posts=cls.board["posts"])
