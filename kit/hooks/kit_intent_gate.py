@@ -163,9 +163,9 @@ def read_post(root, pid):
     if not os.path.isfile(cli):
         return None
     try:
-        # measured: 2026-12-05, 10 reads of this step's post from the local board took 0.07 to 0.09 s (board_cli get, this
-        # session); 12 s stays inside the hook's 25 s in the table with room for a board that answers slowly
         r = subprocess.run([sys.executable, "-I", cli, "get", "posts", pid], capture_output=True, text=True,
+                           # measured: 2026-12-05, 10 reads of this step's post from the local board took 0.07 to 0.09 s
+                           # (board_cli get, this session); 12 s stays inside the hook's 25 s in the table
                            timeout=12, cwd=root)
         if r.returncode != 0 or not r.stdout.strip():
             return None
