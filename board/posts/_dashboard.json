@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T05:41:12Z",
+ "created_at": "2026-12-05T05:41:32Z",
  "rows": [
   {
    "at": 16,
@@ -133,12 +133,15 @@
     "A bug goes to the step that caused it or the open bug step on its module, never a new part",
     "Red on main: tests/test_bd1_newer_by_updated_at.py",
     "Red on main: tests/test_ia1_integrated.py",
-    "Red on main: tests/test_install_present_runtimes.py"
+    "Red on main: tests/test_install_present_runtimes.py",
+    "Red on main: tests/test_ls4_part_stages.py",
+    "Red on main: tests/test_cl54_prompt_from_post.py",
+    "Red on main: tests/test_lg3_done_iterations.py"
    ],
    "train": "P-green-main"
   },
   {
-   "at": 4,
+   "at": 5,
    "key": "E",
    "name": "Lean start",
    "note": "Next: ST1: the fresh-session trials can't start from this web session: where should they run?",
@@ -149,11 +152,11 @@
     "Redo counts come just in time, not at the top of resume",
     "The cut-resume guard applies only to a session's first resume and hand-overs",
     "Map a part's session stage by stage: which guidance and hook fire at which point",
+    "Test the three stage options on fresh sessions: token cost and steps followed",
     "Resume is checked against git and the platform: what it says is true or it fails",
     "A takeover reads only what changed since the last hand-over, not the whole board",
     "The orchestrator never blocks: land, done and test runs go to the background, a hook re...",
     "LS4: how should a stage be enforced so no step is ever skipped?",
-    "Test the three stage options on fresh sessions: token cost and steps followed",
     "ST1: the fresh-session trials can't start from this web session: where should they run?"
    ],
    "train": "P-lean-start"
@@ -522,5 +525,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-05T05:41:12Z"
+ "updated_at": "2026-12-05T05:41:32Z"
 }
