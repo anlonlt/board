@@ -18,7 +18,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_handoff import ROOT, TOKEN  # noqa: E402
-from test_launch import POST, TRAINS, Base, make_repo  # noqa: E402
+from test_launch import POST, TRAINS, Base, api_req, make_repo  # noqa: E402
 from test_cl49_orchestrator_owner import as_session  # noqa: E402
 
 OLD = {"CLAUDE_CODE_REMOTE_SESSION_ID": "cse_0rch5"}           # the outgoing web orchestrator
@@ -27,8 +27,8 @@ OLD_ID, NEW_ID = "session_0rch5", "session_0rch6"
 
 
 def owned(part, sid, by=OLD_ID, dev="web", **kw):
-    return dict(POST, part=part, status="in progress", session_id=sid, orchestrator=by, orchestrator_name=by,
-                orchestrator_device=dev, **kw)
+    return dict(POST, **dict(dict(part=part, status="in progress", session_id=sid, orchestrator=by, orchestrator_name=by,
+                                  orchestrator_device=dev), **kw))
 
 
 class Handover(Base):
@@ -46,12 +46,8 @@ class Handover(Base):
         return k
 
     def board(self):
-        r = self._req("GET", "/_api/db/posts?limit=500") if hasattr(self, "_req") else None
-        if r is None:
-            ids = ["_orchestrator", "cl91-a", "cl92-b", "cl90-done", "cl89-review", "cl88-other", "cl87-pending", "cl86-desk"]
-            return {i: self.local("posts/" + i)["data"] for i in ids if self.local("posts/" + i).get("exists", True)
-                    and self.local("posts/" + i).get("data")}
-        return {d["id"]: d["data"] for d in r["docs"]}
+        r = api_req(self.url, "db/posts?limit=500", token=TOKEN)
+        return {d["id"]: d.get("data") or {} for d in r.get("docs") or []}
 
     def hand_over(self, k):
         with as_session(OLD):
@@ -106,7 +102,7 @@ class Handover(Base):
         self.hand_over(k)
         self.assertEqual(self.succeed(k).count("send_message to"), 2)
         o = self.board()["_orchestrator"]
-        self.assertNotIn("handover_from", o)
+        self.assertIsNone(o.get("handover_from"))                     # null reads as absent
         self.assertEqual(o["handover_taken"]["by"], NEW_ID)
         self.assertEqual(self.succeed(k), "")
 

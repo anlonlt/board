@@ -19,7 +19,8 @@
   "tests/test_train_and_task_train.py",
   "tests/test_trains.py",
   "tests/test_cl64_web_liveness.py",
-  "tests/test_dy1_growing_data.py"
+  "tests/test_dy1_growing_data.py",
+  "tests/test_cl93_handover_moves_parts.py"
  ],
  "entries": [
   {
@@ -106,6 +107,17 @@
     "scripts/kit.py::unnamed_open_steps"
    ],
    "by": "dy1-features-hold-on-growing-real-data-resum"
+  },
+  {
+   "ask": "CL93: after a hand-over the old orchestrator still receives its parts' messages (the owner, 2026-12-04: \"And why are you still receiving messages?\"): handover.py writes `_orchestrator.handover_from` (kit.py handover-mark) before its last board sync; the successor's resume (inherit_lines, any container, same device) re-points each running post and running review to itself and prints the one line each part gets, once (owner_told)",
+   "read": [
+    "scripts/kit.py::inherit_lines",
+    "scripts/kit.py::handover_mark",
+    "kit/handover.py::board_mark",
+    "cmd:kit.py handover-mark",
+    "test:tests/test_cl93_handover_moves_parts.py"
+   ],
+   "by": "cl93-a-hand-over-moves-the-outgoing-orchestra"
   }
  ],
  "pipes": [
@@ -132,6 +144,12 @@
    "to": "scripts/kit.py::_board_write",
    "kind": "writes",
    "check": "test:tests/test_lr1_lean_resume.py"
+  },
+  {
+   "from": "kit/handover.py",
+   "to": "scripts/kit.py::inherit_lines",
+   "kind": "board record (_orchestrator.handover_from, via git board-mirror)",
+   "check": "test:tests/test_cl93_handover_moves_parts.py::test_I1_two_claimed_parts_report_to_the_successor_after_a_web_hand_over"
   }
  ],
  "traps": [
@@ -158,6 +176,12 @@
    "cause": "each red-on-main step trimmed lines by hand; nothing in resume adjusted to the board's size",
    "guard": "test:tests/test_dy1_growing_data.py::ResumeFits",
    "by": "dy1-features-hold-on-growing-real-data-resum"
+  },
+  {
+   "symptom": "a web orchestrator hands over and keeps receiving its parts' Done messages; 0 posts on the live board ever carried inherited_from",
+   "cause": "the hand-over record was only .kit/run/handover-from.json, which stays in the old container; the web successor starts in a new one",
+   "guard": "test:tests/test_cl93_handover_moves_parts.py",
+   "by": "cl93-a-hand-over-moves-the-outgoing-orchestra"
   }
  ],
  "known_false": []
