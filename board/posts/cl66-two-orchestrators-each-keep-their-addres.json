@@ -2,8 +2,33 @@
  "after": [
   "CL81"
  ],
- "body": "Designing per-platform orchestrator addresses on _orchestrator and the clerk's routing to them",
+ "artifacts": [
+  ".board/map/modules/comments-clerk.json",
+  "kit/board/board_cli.py",
+  "kit/board/post_gate.py",
+  "kit/claude-cli/ORCHESTRATOR.template.md",
+  "kit/claude-cli/clerk.template.md",
+  "kit/claude-cli/orchestrator.template.md",
+  "kit/claude/clerk.template.md",
+  "kit/claude/orchestrator.template.md",
+  "kit/clerk/clerk.template.md",
+  "kit/hooks/kit_pre_compact.py",
+  "kit/orchestrator.template.md",
+  "scripts/kit.py",
+  "scripts/usage.py",
+  "test_install.py",
+  "tests/test_cl66_two_orchestrators.py"
+ ],
+ "bars": [
+  "0 of 2 addresses lost on a web takeover after an agy one wrote its own (test I1, on a real local board; before: 1 of 2, the agy id overwritten)",
+  "2 of 2 live orchestrators get a comment under \"Ask the orchestrator\" (test I3; before: 1, the last to write session_id)",
+  "1 of 1 Like on an agy-owned post goes to agy only, after a web takeover (test I4; before: it went to the web one)",
+  "18 of 18 tests in the step's test file pass"
+ ],
+ "body": "Each orchestrator now keeps its own address on the board: when the web orchestrator takes over, it replaces only the previous web one, and the Antigravity one keeps getting your words on the posts it runs. Words meant for \"the orchestrator\" on a post go to the one that owns that post; on \"Ask the orchestrator\" or a post nobody owns, they go to both.\n\n### What changed\n- `_orchestrator` holds one field per orchestrator, `addr_web`, `addr_agy_<computer>`, `addr_cli_<computer>`, each with its session id, runtime, computer and time. An Artifact update merges top-level fields, so writing one's own never drops the other's, even from a stale read.\n- `kit.py address` writes this orchestrator's own field (and prints the Artifact write on the web). `session_id`, still read by older code, moves to it only when it named nobody, its own predecessor or a released address; another live orchestrator's stays.\n- A board from before: the lone `session_id` of another runtime is kept as its own entry (`addr_legacy` for an agy id), never dropped.\n- The clerk's router: Likes, Answers, `@o` and comments with no part go to the post's `orchestrator` (CL49), else the split, else every live address. \"Ask the orchestrator\" itself is everyone's, even though a claim left an `orchestrator` field on it.\n- Resume's \"Your start\" tells each platform's orchestrator to run the address step, and a session already listed under any address resumes as \"same\", never as a takeover.\n- The role hooks count every listed orchestrator as the orchestrator, so one that stays out of `session_id` keeps its guards.\n\n### Cases\nI1 web takeover keeps agy · I2 old board keeps the agy id · I3 both get words under Ask · I4 agy-owned post goes to agy only · I5 two computers' CLI orchestrators · I6 a released address gets nothing · I7 role hooks · I8 the live board's `_orchestrator` replayed",
  "branch": "cl66",
+ "breaks": "revert",
+ "check": "python3 -I .kit/device.py run --kind tests -- python3 -m unittest -v tests.test_cl66_two_orchestrators",
  "checkpoint": {
   "at": "2026-12-05T04:36:58Z",
   "branch": "cl66",
@@ -18,6 +43,7 @@
   "bytes": 15459
  },
  "from": "orchestrator",
+ "handoff": "Each orchestrator runs `python3 -I .kit/kit.py address` at its start (the three guides say so), `--release` to stop getting words. `comments next` now returns `target_session_ids`: the clerk sends to each. CL93 (hand-over moves parts) can reuse `post_gate.orchestrator_addresses` to find the live successor of the same runtime.",
  "heartbeat": "2026-12-05T04:36:58Z",
  "intent": {
   "at": "2026-12-05T04:31:20Z",
@@ -107,6 +133,11 @@
   "why": "no commit of the step's own on the trunk (RA1)"
  },
  "launched_at": "2026-12-05T04:28:31Z",
+ "not_checked": [
+  "the web clerk follows written steps, not the router: its guide text is updated, only a live clerk run would show it reads the addresses",
+  "an agy orchestrator's real address run on the owner's computer (its id comes from KIT_SESSION_ID there); tested with that environment faked",
+  "the installed copies under .kit/ are refreshed by the kit update, not by this step"
+ ],
  "orchestrator": "session_01AE1HGgUh8Sv1kgtfVmCydq",
  "orchestrator_device": "web",
  "orchestrator_name": "session_01AE1HGgUh8Sv1kgtfVmCydq",
@@ -150,6 +181,7 @@
  "task": "Owner, 2026-11-27 in chat: \"Why are you taking over antigravity orchestrator messages?\" Earlier (02:31, q-two-orchestrators): two orchestrators can run at once, the agy one handles the parts it took, the web one the others.\n\nFound: `kit.py resume --role orchestrator` \"Your start\" tells every new orchestrator to write its own id into `_orchestrator.session_id`, so the clerk routes the owner's words to it alone. Web orchestrator 3 did that at 03:26 and took the Antigravity orchestrator's messages until 03:50.\n\nDone when:\n1. `_orchestrator` holds one address per live orchestrator (by runtime/device), and the takeover step adds or replaces only its own platform's entry.\n2. The clerk sends the owner's words to the orchestrator that owns the post the comment is on (the part's `orchestrator` field, CL49), else to every live orchestrator listed.\n3. Resume's \"Your start\" says so, and a test shows a web takeover leaves the agy entry in place. `python3 scripts/run_all_tests.py` green.\n",
  "title": "Two orchestrators each keep their address: a takeover never replaces the other one's",
  "train": "takeover",
- "updated_at": "2026-12-05T05:12:00Z",
+ "updated_at": "2026-12-05T05:23:15Z",
+ "verdict": "Yes: a web takeover now writes only the web's own address, the Antigravity entry stays, and the clerk routes your words to the post's own orchestrator or, when none owns it, to every live one.",
  "working_by": "owner"
 }
