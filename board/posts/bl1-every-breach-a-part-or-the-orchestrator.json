@@ -2,7 +2,32 @@
  "after": [
   "M17"
  ],
- "body": "Reading M17, CL89/RF1, LS4 and the ledger to design transcript breach logging",
+ "artifacts": [
+  ".board/map/modules/memory.json",
+  ".board/memory/ledger.md",
+  ".board/memory/redo/_designed.jsonl",
+  ".board/memory/redo/bl1-every-breach-a-part-or-the-orchestrator.jsonl",
+  ".board/memory/redo/board.jsonl",
+  ".board/memory/redo/bt1-the-board-never-lies-a-post-s-status-fol.jsonl",
+  "install.py",
+  "kit/breach.py",
+  "kit/hooks/kit_owner_signal.py",
+  "kit/hooks/kit_stop.py",
+  "scripts/kit.py",
+  "tests/fixtures/bl1/bt1.json",
+  "tests/fixtures/bl1/o8.json",
+  "tests/fixtures/bl1/o9.json",
+  "tests/test_bl1_breaches.py"
+ ],
+ "bars": [
+  "8 of 8 breaches orchestrator 8 listed that hold against git and the board are found on the real transcripts of 2026-12-05: 6 in BT1's (intent at 3.5 min, 4 suite reruns, the PL1 reruns, the \"closes 15 steps\" claim, piece 6, the raw batch), 1 in orchestrator 8's (BT1 completed with its real run owed), 1 in orchestrator 9's (MAP4 launched though dropped)",
+  "0 rows for the 1 of 9 listed that does not hold (BT1 had no orchestrator comment before its Done: the 3 under its post are dated after it)",
+  "4 of 4 suite reruns the owner counted in BT1 (\"running the full suite four times\") found as reruns with nothing changed",
+  "22 of 24 messages the owner typed in BT1's and the two orchestrators' chats are rows (9 of 9 in BT1's), vs 0 of 24 logged before (the EM2 skip dropped them); the 2 left are questions that blame nobody (\"Have there been any loops?\")",
+  "42 redo rows dated 2026-12-05 in the redo log, vs 6 before (36 breaches written from the three transcripts)",
+  "37 of 37 tests of the 7 cases pass; with the code reverted they fail"
+ ],
+ "body": "Yes, from now on. Every session's own conversation is read at the end of each turn, and each rule it broke without being refused is written down as its own fault: rushing the intent, rerunning the suite with nothing changed, claiming what it did not do, marking a piece done that done said was open, writing the board by hand after a refusal, and on the orchestrator's side completing a step whose real-project run is owed or launching a dropped one. There is no stop: the one I first built trapped this very session on a false match and needed you to type in its chat to free it, so it is deleted, as you ordered. Everything you type that corrects a session is written down too: until now the kit threw your corrections away whenever their topic already had a check, which is why nothing of today was logged.\n\n### What runs, and when\n- At each turn's end (the Stop hook, kit_stop.py), the session's own transcript is read by `kit.py breach scan --write --hold` (kit/breach.py, no model call, about 1 s on BT1's 130 minutes). Each breach not yet logged is one row in the redo log (`.board/memory/redo/<step>.jsonl`, CL89's file): fault \"its own\", kind \"breach: <kind>\", the rule it breaks, the transcript time and line, its words. A second scan of the same session writes nothing new.\n- No stop (deleted on the owner's order, 2026-12-05): a breach is logged and said at the turn's end, never refused.\n- Every prompt the owner types that corrects the session is a row at once (owner-signal hook), whatever its ledger theme; the transcript scan finds the same message and does not write it twice.\n- `kit.py launch` refuses a post whose status or result says Dropped, unless `--anyway \"<why>\"` records why it runs again.\n\n### What it catches\n| kind | the rule | who |\n|---|---|---|\n| intent rushed | 2a: the intent less than 5 min after the start | part |\n| code before the intent | 2a | part |\n| suite rerun with nothing changed | AGENTS.md 1, LG1 (a rerun after a killed run is its cure, not a breach) | part |\n| test run killed at its timeout | long runs go to the background | part |\n| same test rerun | one test file run 3 times with nothing changed | part |\n| claim with nothing written | a count of steps or posts changed, said with no board write to any other post | part |\n| piece marked done while open | marked within 10 min of done saying it was open, no call touching its words between | part |\n| comments unread before Done | an orchestrator's comment dated before the Done message, never in any result | part |\n| raw board write after a refusal | a hand-made write after a refused one (the kit's printed write is fine) | part |\n| completed with its real run owed | orchestrator: step complete or land while proof.needs_real and no run | orchestrator |\n| launched a dropped step | orchestrator: create_session or launch --session-id for a dropped post | orchestrator; launch refuses it |\n| owner correction | anything he types that blames the session | any session |\n\n### Measured on 2026-12-05\nRead with list_events and saved trimmed under tests/fixtures/bl1/: BT1 (session ..GiGRzY, 03:08-05:17, 315 events), orchestrator 8 (..GkfTeL, 03:39-05:28, 186), orchestrator 9 (..GgUh8S, 05:05-05:45, 420).\n\nOrchestrator 8's list, checked against git and the board:\n- intent 4 minutes in: found, 3.5 min (03:08:45 to 03:12:18)\n- about 8 full-suite runs, two killed at 595 s: 4 reruns with nothing changed (03:37, 03:41, 03:42, 04:03) and 2 killed runs (03:20, 04:03); the other runs each followed a change\n- the PL1 test run 7 times: found, 4 runs with nothing changed by 03:39:28\n- \"closes 15 steps\" with nothing written: found at 03:35:51\n- piece 6 marked done while done said open: found at 03:53:56, 42 s after\n- the orchestrator's comments unread before Done: does not hold. Its Done went at 04:18:41; the 3 comments under BT1's post are orchestrator 9's, written after the 04:27 hand-over. What is true: nothing told the idle part they had come.\n- a hand-written batch refused, then a raw 2-write batch: found at 05:13:23\n- orchestrator 8 completed BT1 on a false \"already on the trunk\": the trunk part does not hold (ab246cd06, BT1's merge, is on main's first-parent line at 04:18:31, pushed by BT1's own end_session), but completing it does breach G1: proof.needs_real true, no real_project run. Found at 04:22:21.\n- MAP4 relaunched though dropped: found at 05:10:18, by orchestrator 9 (not 8): its post said \"Dropped: replaced by MAP6\" since 12-04.\n\nWhy none of today's corrections reached the ledger: the owner-signal hook skipped every correction whose theme (`part-error`, `orchestrator-error`) already had a check (EM2's rule, through O86). All 9 of BT1's were dropped there; 4 more in the orchestrators' chats never matched the pattern at all (\"was all that logged?\", \"I did specifically ask\", \"No loops allowed\", \"did you launch the part\"). Now each is a redo row, with every sentence of his that says something, the swearing out.\n\nOf the board's 75 intents, 68 came under 4 minutes after their first resume: the 5-minute line will log, and stop, most parts until intents slow down.\n\n### Not breaches of a rule\nBT1's branch-tip \"landed\" rule, and GT1 and LW1 stamped landed at a CL16 commit, are bugs in its work, not rules broken in the session: they went to BT2 (orchestrator 9, comment orch9-bt1-git-0525). A transcript cannot show them (I6, outside).",
  "branch": "bl1",
  "breach": {
   "at": "2026-12-05T06:00:06Z",
@@ -16,6 +41,8 @@
    "part session a441ccc0-2513-52cf-bef3-0dbeeb361d08: comment orch9-r19-to-bl1-0545 (orchestrator, 2026-12-05T05:45) under the post never read before Done"
   ]
  },
+ "breaks": "revert",
+ "check": "python3 -I tests/test_bl1_breaches.py -v",
  "checkpoint": {
   "at": "2026-12-05T05:56:36Z",
   "branch": "bl1",
@@ -31,6 +58,31 @@
   "bytes": 16084
  },
  "from": "orchestrator",
+ "goal_test": {
+  "at": "2026-12-05T06:39:05Z",
+  "cases": {
+   "I7": {
+    "fixtures": [
+     "tests/fixtures/bl1/bt1.json",
+     "tests/fixtures/bl1/o8.json",
+     "tests/fixtures/bl1/o9.json"
+    ],
+    "pass": true,
+    "ran": 2,
+    "real": [
+     ".kit/board_data/board.db"
+    ],
+    "tests": [
+     "Goal.test_I7_goal_all_8_breaches_that_hold_are_found",
+     "Goal.test_I7_goal_all_9_of_9_owner_messages_in_bt1s_chat_are_rows"
+    ],
+    "tests_pass": true
+   }
+  },
+  "commit": "9340b9ee4",
+  "pass": true
+ },
+ "handoff": "- `kit.py breach show [--days N]` lists every breach row; `kit.py breach scan <post> --transcript <file or list_events pages> --role part|orchestrator --write` logs any session after the fact (how today's 36 rows were written).\n- M17 (branch m17, not on the trunk): its say-it-once row is one more breach kind; once it lands, `redo say-once` and the breach rows share the redo log and its causes.\n- IG1 (open): the intent timing (\"intent rushed\", 5 min) is logged and stops a part; a refusal of `kit.py intent` inside the first 5 minutes would prevent it instead of punishing it.\n- A breach cause seen twice goes as a piece to an OPEN step that hit it, never onto a finished one (today's 4 repeated causes all hit BT1, complete: they wait).",
  "heartbeat": "2026-12-05T06:23:44Z",
  "intent": {
   "at": "2026-12-05T05:45:25Z",
@@ -59,9 +111,9 @@
    {
     "id": "I4",
     "manual": null,
-    "not_covered": null,
+    "not_covered": "the owner had R19's stop deleted on 2026-12-05 after it trapped this session on a false match and only his typing could free it; a stop he never has to free is R19's, for the orchestrator to plan",
     "outside": false,
-    "text": "a part that breaches is stopped at once: its edits, commits, pushes and board writes are refused until the orchestrator decides (`kit.py breach decide <post> continue|relaunch`, delivered as a message the part cannot write itself); a second breach of the same kind after a continue stops it for good"
+    "text": "a session with breaches is logged, never stopped: no hook refuses its work, and the words \"Done. Check post\" in a file or a refused send are not a Done"
    },
    {
     "id": "I5",
@@ -100,7 +152,7 @@
    "AGENTS.md: read docs/DESIGN-PRINCIPLES.md before any UI change (none here: no board page change)",
    "AGENTS.md: never overwrite a non-empty _dashboard (this step writes no card)"
   ],
-  "updated_at": "2026-12-05T05:45:47Z"
+  "updated_at": "2026-12-05T06:37:04Z"
  },
  "intent_first_call": "2026-12-05T05:45:25Z",
  "kind": "bug",
@@ -116,11 +168,25 @@
   ],
   "why": "BT1"
  },
+ "not_checked": [
+  "agy transcripts (USER_INPUT / PLANNER_RESPONSE lines) are not read by the breach scan: Claude Code's .jsonl and list_events pages are",
+  "no stop: R19's \"stopped at once\" is not built. The first version held a breaching part until the orchestrator decided; it trapped BL1 itself on a false match (\"Done. Check post\" inside its own test file read as a Done), the orchestrator's decision could not reach it (it arrives as a notification, the hold read only prompts), and only the owner typing in its chat freed it. He had it deleted. A stop he never has to free needs the decision to reach the part some way the part cannot fake: R19's next step, for the orchestrator to plan.",
+  "tests/test_ls4_part_stages.py fails its 2 live-resume tests (\"Settled Decisions\" orphan) on this branch's start commit too: not this change; tests/test_cl16_board_in_git.py's stress I5 failed on the live board's minute boundary (\"quiet 30 min\" in the resume), a clock flake, not this change",
+  "the Stop hook's scan was run here on saved transcripts and in tests, not yet inside a live part's turn end: the real-project run on anlonlt/harmonize is the orchestrator's (done keeps it pending)"
+ ],
  "orchestrator": "session_01AE1HGgUh8Sv1kgtfVmCydq",
  "orchestrator_device": "web",
  "orchestrator_name": "session_01AE1HGgUh8Sv1kgtfVmCydq",
  "part": "BL1",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-12-05T06:39:06Z",
+  "branch": "bl1",
+  "commit": "9340b9ee4",
+  "key": "6fca7a2d3ab74060",
+  "needs_real": true,
+  "sha": "9340b9ee4c00a02c7a903852a4f9099b57e01ee8"
+ },
  "repo": "anlonlt/board",
  "runner": "claude-web",
  "session_id": "session_01AE1HGj9jwjBNMBdDxws2ux",
@@ -157,6 +223,7 @@
  "title": "Every breach a part or the orchestrator makes is logged from its transcript, and every owner correction reaches the ledger",
  "train": "enforced-memory",
  "updated_at": "2026-12-05T06:23:45Z",
+ "verdict": "Every breach is now logged from the session's own transcript as its own fault and every correction you type is a row; on today's real transcripts all 8 real breaches are found. The stop is deleted, as you ordered.",
  "work_branch": "main",
  "working_by": "owner"
 }
