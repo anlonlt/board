@@ -12219,6 +12219,16 @@ def _trunk_commits(root=None):
     return _TRUNK_NAMED[(root, tip)]
 
 
+def own_subject(subj, p, pid=""):
+    """BT2: the subject is the step's own commit by its name: it starts with its part ("CL48: ...", "Land CL48 (...)",
+    "Merge cl44: ..."), never inside a longer name (LR1 in "RED-LR1-LEAN-RESUME-3: ..."), or it is the save hook's
+    checkpoint(<its post>). A commit of another step that only mentions it ("memory: ... closing M19, EM1") is not."""
+    part = str(p.get("part") or "").strip()
+    if subj.startswith("checkpoint(") and pid and subj.startswith("checkpoint(%s)" % pid):
+        return True
+    return bool(part) and re.match(r"^(?:Land |Merge )?%s(?![A-Za-z0-9]|-[A-Za-z0-9])" % re.escape(part), subj, re.I) is not None
+
+
 def own_on_trunk(pid, p, root=None):
     """BT2: the step's own commits on the trunk ([sha], newest first): what it saved itself (checkpoint, done's proof, the
     commit its review read) and every trunk commit naming it made after its launch, never a prompt(...) commit."""
@@ -12227,6 +12237,11 @@ def own_on_trunk(pid, p, root=None):
         c = str((p.get(k) if isinstance(p.get(k), dict) else {}).get("sha") or "").strip()
         if c and _on_trunk(c, tref, root):
             out.append(_git_run("rev-parse", c + "^{commit}", cwd=root).stdout.strip() or c)
+    ic = str((p.get("integrated") if isinstance(p.get("integrated"), dict) else {}).get("commit") or "").strip()
+    if ic and _on_trunk(ic, tref, root):
+        subj = _git_run("show", "-s", "--format=%s", ic, cwd=root).stdout.strip()
+        if subj and not PROMPT_COMMIT.match(subj) and _names_step(subj, p, pid):
+            out.append(_git_run("rev-parse", ic + "^{commit}", cwd=root).stdout.strip() or ic)
     rc = str(p.get("review_commit") or "").strip()
     if rc and _on_trunk(rc, tref, root) and not PROMPT_COMMIT.match(
             _git_run("show", "-s", "--format=%s", rc, cwd=root).stdout.strip()):
@@ -12234,7 +12249,7 @@ def own_on_trunk(pid, p, root=None):
     since = _epoch(p.get("launched_at") or p.get("created_at"))
     if since is not None:
         out += [sha for sha, ct, subj in _trunk_commits(root)
-                if ct > since and not PROMPT_COMMIT.match(subj) and _names_step(subj, p, pid)]
+                if ct > since and not PROMPT_COMMIT.match(subj) and own_subject(subj, p, pid)]
     seen, uniq = set(), []
     for c in out:
         if c and c not in seen:
@@ -12249,12 +12264,43 @@ def stamp_holds_own(pid, p, sha, root=None):
     ..."), never a prompt(...) one, or when its history holds a commit of the step's own; false when it holds none (BW1
     stamped at its own launch's prompt commit, before any work)."""
     subj = _git_run("show", "-s", "--format=%s", sha, cwd=root).stdout.strip()
-    if not subj or PROMPT_COMMIT.match(subj):
-        subj = ""
-    elif _names_step(subj, p, pid):
+    if subj and not PROMPT_COMMIT.match(subj) and own_subject(subj, p, pid):
         return True
+    it = p.get("integrated") if isinstance(p.get("integrated"), dict) else {}
+    if str(it.get("commit") or "").strip() and sha.startswith(str(it["commit"]).strip()[:9]) and \
+            subj and not PROMPT_COMMIT.match(subj) and _names_step(subj, p, pid):
+        return True                                     # an integration's squash naming it ("IA1: integrate OF1 ...")
     return any(c == sha or _git_run("merge-base", "--is-ancestor", c, sha, cwd=root).returncode == 0
                for c in own_on_trunk(pid, p, root))
+
+
+STAMPS_OK = os.path.join(".kit", "run", "stamps-ok.json")    # BT2: stamps found true, never read again
+_STAMPS = {}
+
+
+def _stamps_ok(root=None):
+    k = root or ROOT
+    if k not in _STAMPS:
+        try:
+            with open(os.path.join(k, STAMPS_OK)) as fh:
+                _STAMPS[k] = {"ok": set(json.load(fh).get("ok") or []), "new": False}
+        except (OSError, ValueError, AttributeError):
+            _STAMPS[k] = {"ok": set(), "new": False}
+    return _STAMPS[k]
+
+
+def _stamps_save(root=None):
+    st = _stamps_ok(root)
+    if not st["new"]:
+        return
+    try:
+        path = os.path.join(root or ROOT, STAMPS_OK)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w") as fh:
+            json.dump({"ok": sorted(st["ok"])}, fh)
+        st["new"] = False
+    except OSError:
+        pass                                            # a cache: the next read checks them again
 
 
 def stamp_fact(pid, p, root=None):
@@ -12262,12 +12308,15 @@ def stamp_fact(pid, p, root=None):
     or {}: re-stamped at the step's newest own commit on the trunk, cleared when it has none; a status naming the false
     commit names the true one (or says stalled, nothing of its own being there). Never on a shallow clone."""
     sha = str(p.get("landed") or "").strip()
-    if not sha or not history_full(root):
-        return {}
+    seen = _stamps_ok(root)
+    if not sha or "%s %s" % (pid, sha) in seen["ok"] or not history_full(root):
+        return {}                                       # a commit holding its work on the trunk always will
     tref = _trunk_ref()
     if _git_run("cat-file", "-e", sha + "^{commit}", cwd=root).returncode != 0:
         return {}                                       # this clone cannot tell: kept as written
     if _on_trunk(sha, tref, root) and stamp_holds_own(pid, p, sha, root):
+        seen["ok"].add("%s %s" % (pid, sha))
+        seen["new"] = True
         return {}
     own = own_on_trunk(pid, p, root)
     new = own[0] if own else ""
@@ -12636,23 +12685,45 @@ def follow_facts(posts, alive=None, record=False, now=None, write=True, root=Non
     """BT1: each launched step's status set to the facts, in `posts` (so what reads them next, the queue included, sees
     them) and on the board (written as LANDED_ACTOR: no session owns the change). [{post, part, from, to, why, ok}]."""
     out = []
+    g = _post_gate()
+    stamped = lambda q: bool(q.get("landed")) and not q.get("removed") and (   # noqa: E731
+        g.is_step(q) if g is not None else bool(q.get("train") and q.get("part")))
+    full, why = True, ""
+    if any(isinstance(q, dict) and not k.startswith("_") and stamped(q) for k, q in (posts or {}).items()):
+        full, why = deepen_history(root)                 # BT2: never judge a landing on a cut history
+        if not full:
+            out.append({"post": "-", "part": "BT2", "from": "", "to": "landed stamps not checked: " + why,
+                        "state": "", "why": why, "ok": None})
     for pid, p in sorted((posts or {}).items()):
-        if pid.startswith("_") or not isinstance(p, dict) or p.get("_board") or not _fact_candidate(p):
+        if pid.startswith("_") or not isinstance(p, dict) or p.get("_board"):
             continue
-        try:
-            f = post_fact(p, alive, record=record, now=now, root=root)
-        except (OSError, subprocess.SubprocessError):
-            continue
+        if not _fact_candidate(p):
+            if not (full and stamped(p)):
+                continue
+            try:                                         # BT2: a complete, held or planned post's stamp follows git too
+                f = {"fields": stamp_fact(pid, p, root), "state": "stamp", "why": "its landed stamp held none of its own work"}
+            except (OSError, subprocess.SubprocessError):
+                continue
+        else:
+            try:
+                f = post_fact(p, alive, record=record, now=now, root=root)
+            except (OSError, subprocess.SubprocessError):
+                continue
         if not f["fields"]:
             continue
         old = str(p.get("status") or "")
         p.update(f["fields"])
         to = str(p.get("status") or "")
-        if to == old and f["fields"].get("landed") == "":
+        if to == old and "landed" in f["fields"] and f["state"] == "stamp":
+            lw = f["fields"]["landed"]
+            to += (" (landed stamp re-set at its own commit %s)" % lw[:9]) if lw else \
+                " (its landed stamp held none of its own work: cleared)"
+        elif to == old and f["fields"].get("landed") == "":
             to += " (its landed stamp named the trunk's prompt commit, no work of its own: cleared)"
         ok = _board_write("update", "posts", pid, f["fields"], env={"KIT_ACTOR": LANDED_ACTOR}) if write else None
         out.append({"post": pid, "part": str(p.get("part") or pid), "from": old, "to": to,
                     "state": f["state"], "why": f["why"], "ok": ok})
+    _stamps_save(root)
     return out
 
 
@@ -12668,6 +12739,8 @@ def facts_lines(changes, post=None):
         post = post or artifact_post
         calls = []
         for c in changes:
+            if c["post"] == "-" or c["ok"] is None and not c.get("state"):
+                continue                                 # a line said, no post changed
             try:
                 text, _ = post(c["post"])
             except Exception as e:  # noqa: BLE001 - said, never hidden
