@@ -10432,11 +10432,11 @@ def after_missing(posts, task, part, after=(), title=""):
 
 
 # ---------------------------------------------------------------- R9: a new step against every open one, by what it is about
-# signal: measured on the live board on 2026-12-05 (203 steps, 21 recorded `after` links, each step against the steps open
-# when it was planned): at 0.18, M14 is CL75's first match (0.209, its name removed), 62 of 191 past steps get a match (at
-# most 3), 8 of the 21 recorded afters are caught; 0.15 flags 94 of 191, 0.25 misses CL75. tests/test_r9_similar_steps.py
+# signal: measured on the live board on 2026-12-05 (261 steps; each of 249 replayed against the steps open when it was
+# planned, tests/data/r9_board_steps.json.gz): at 0.18, M14 is CL75's first match (0.217, its name removed) and 84 of 249
+# past steps get a match; 0.15 flags 132, 0.22 flags 44 and misses CL75. tests/test_r9_similar_steps.py replays it
 SIMILAR_BAR = 0.18
-SIMILAR_MAX = 3            # signal: the most matches one past step had at 0.18 (same measurement)
+SIMILAR_MAX = 3            # signal: the refusal names the 3 closest; more is a list nobody answers line by line
 INDEPENDENT_MIN = 30       # the reason's length, as `step differs` asks
 _SIM_STOP = frozenset("""the and for that this with from when what which each step steps their there them they then than
 into only once never every does done post posts kit test tests check fails main change goal owner same says said make makes
@@ -10494,7 +10494,8 @@ def similar_open(posts, title, task, part="", goal="", bar=None, skip=()):
         c = {}
         for w in ws:
             c[w] = c.get(w, 0) + 1
-        return {w: (1 + math.log(k)) * math.log((n + 1.0) / (df.get(w, 0) + 1)) for w, k in c.items()}
+        # rarity: ln(1 + n/df), never 0, so a board of two steps still weighs the words they share
+        return {w: (1 + math.log(k)) * math.log(1.0 + float(n) / max(df.get(w, 0), 1)) for w, k in c.items()}
 
     def norm(v):
         return math.sqrt(sum(x * x for x in v.values()))
@@ -10550,8 +10551,8 @@ def similar_refusal(part, left, fix):
                 part, "" if len(left) == 1 else "s", ", ".join(m["part"] for m in left), "is" if len(left) == 1 else "are",
                 "; ".join("%s (%s, `%s`, %.2f alike: %s)" % (m["part"], m["state"], m["post"], m["score"], ", ".join(m["shared"]))
                           for m in left),
-                "it" if len(left) == 1 else "one", " ".join("%s --after %s" % (fix, m["part"]) for m in left),
-                " ".join("%s --independent %s \"<why, %d+ characters>\"" % (fix, m["part"], INDEPENDENT_MIN) for m in left)))
+                "it" if len(left) == 1 else "one", " ".join("`%s--after %s`" % (fix, m["part"]) for m in left),
+                " ".join("`%s--independent %s \"<why, %d+ characters>\"`" % (fix, m["part"], INDEPENDENT_MIN) for m in left)))
 
 
 def independent_rows(matches, independent, at=None):
@@ -10596,7 +10597,7 @@ def similar_gate(posts, pid, post):
     m = similar_open(posts, post.get("title"), post.get("task") or post.get("body"), post.get("part") or pid,
                      post.get("goal") or "", skip=(pid,))
     left = similar_uncovered(m, post.get("after") or (), ind, post.get("not_after"))
-    return similar_refusal(post.get("part") or pid, left, "`python3 -I .kit/kit.py step link %s`" % pid) if left else None
+    return similar_refusal(post.get("part") or pid, left, "python3 -I .kit/kit.py step link %s " % pid) if left else None
 
 
 INDEPENDENT_SEEN = os.path.join(".kit", "run", "r9_independent_seen.json")
@@ -10687,7 +10688,7 @@ def step_new(train, part, title, task="", parent=None, sources=(), model=None, r
     na = {"steps": [r["part"] for r in named]} if named and str(no_after or "").strip() else None
     left = similar_uncovered(similar, after, ind, na)
     if left:
-        return {"error": similar_refusal(part, left, "add"), "similar": left}
+        return {"error": similar_refusal(part, left, ""), "similar": left}
     title = re.sub(r"^\s*%s\b[\s:.-]*" % re.escape(part), "", title or part, flags=re.I) or title or part
     base = "%s-%s" % (_slug(part, 12), _slug(title))
     pid, n = base, 2
