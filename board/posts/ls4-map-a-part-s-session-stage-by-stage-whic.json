@@ -10,6 +10,68 @@
  },
  "from": "orchestrator",
  "heartbeat": "2026-12-05T02:09:24Z",
+ "intent": {
+  "at": "2026-12-05T02:12:19Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "every hook in .kit/hook.py TABLE is in the map's inventory, and a hook added to the table without a map row is caught"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the stage of a part's session is derived from existing state files in order, and a file present out of order (a done_at with no intent) still names the earliest stage left"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "every section of a real part resume and every \"How you work\" item belongs to exactly one stage: nothing is dropped when resume is cut by stage"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the measured gain: the first stage alone (start + post) is at most a third of today's resume for a part"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": "this map is Claude Code's; agy's stage carrier is named in the table, not measured",
+    "outside": true,
+    "text": "an agy part: PostToolUse cannot inject there (CL44), only PostInvocation"
+   },
+   {
+    "goal": true,
+    "id": "I6",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "on the live board's resume for this step (and the open part posts), the stage slices add up to the whole resume with no orphan section, and the first-stage share is printed from it Tests: tests/test_ls4_part_stages.py (test_I1_..., test_stress_I1_..., I2, I3, I4, I6), run by the check."
+   }
+  ],
+  "found": [
+   "a part's session is ONE user turn then 65 to 390 tool calls (usage audit, 40 parts): UserPromptSubmit fires once, so only PostToolUse (after a kit command exits) and Stop can carry a later stage; agy has no PostToolUse injection (CL44) and needs PostInvocation instead",
+   "resume for a part is 16.2k chars and 9.4k of it is the same \"How you work\" block for every part; the intent item alone (2a) is 2.3k",
+   "the redo log's most frequent part-side causes are found at done (breaks 12, pieces still open, verdict missing, found work not planned, map check): stage-late guidance costs reruns, so some done rules belong in the intent stage (breaks must make a stress test fail), not after the code",
+   "the stage a session is in can be derived from files the kit already writes (resume stamp, form, train/map read stamps, the post's intent `at` and done_at): no new state file is needed"
+  ],
+  "goal": "\"To what extent would it be possible to actually have turn-by-turn hooks instead of the whole list of things a part needs to do right from the start? ... map out every part of a part's conversation to see in what sequence every hook should happen? Like, at what turn is that possible?\"",
+  "real": "the live Artifact board read into this container (resume --role part on this post), plus 6 real part transcripts (LR1, LS2, RG2, IA1, CU1, LG3) read with list_events",
+  "rules": [
+   "AGENTS.md: run the tests before committing (only the suites the change affects; --all before a push or merge), 0 failed",
+   "task: do not change resume or the hooks in this step; the owner decides the build from the map (one question post if a choice is his)"
+  ],
+  "updated_at": "2026-12-05T02:12:19Z"
+ },
+ "intent_first_call": "2026-12-05T02:12:19Z",
  "kind": "feature",
  "landed": "51540b128ff2347ea8501b50bd037ea1e75ff7c2",
  "landed_at": "2026-12-05T02:09:17Z",
@@ -74,7 +136,7 @@
  "task": "The owner, 2026-12-05 (chat): \"resume might be giving a bit too much information, and the very fact that we've had to add hooks proves that. To what extent would it be possible to actually have turn-by-turn hooks instead of the whole list of things a part needs to do right from the start? ... Would it be possible to try and map out every part of a part's conversation to see in what sequence every hook should happen? Like, at what turn is that possible?\"\n\n## This step is the map, not the build\nDeliver, on this post, the sequence of a part's session as it really runs, stage by stage, and what each stage needs to be told and when:\n1. From real part transcripts (at least 5 recent parts: list_events of their sessions, the redo log, `kit.py usage audit`), the stages every part goes through in order: board read and train, intent (the question process), map, code, tests, done, push, report. Name where parts actually spend turns and where they go wrong.\n2. For each stage: what `kit.py resume --role part` prints today that it needs, what it prints that only a later stage needs, and which existing hook already fires there (list every hook in kit/hooks/ with its event and what it injects).\n3. Which Claude Code hook events can carry each stage's guidance: a part's session is mostly ONE user turn followed by many tool calls, so UserPromptSubmit fires once; PostToolUse (after a kit command ran) and Stop can inject the next stage. Say for each stage the trigger that is real (e.g. \"after `kit.py resume` exits 0: inject the intent stage\"), and what state file says which stage a session is in.\n4. A table: stage | trigger event and condition | what is injected (with its size in characters) | what leaves resume | which hook it replaces or merges with. Plus a diagram of the sequence.\n5. The measured gain: resume's size for a part today vs the first stage alone, from the real board.\n\nDo not change resume or the hooks in this step: the owner decides the build from the map. One question post at the end if a choice is his.\n",
  "title": "Map a part's session stage by stage: which guidance and hook fire at which point",
  "train": "lean-start",
- "updated_at": "2026-12-05T02:09:24Z",
+ "updated_at": "2026-12-05T02:12:19Z",
  "work_branch": "main",
  "working_by": "owner"
 }
