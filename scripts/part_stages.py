@@ -159,6 +159,9 @@ SKIPS = [
     ("part", "S3", "found: and rule: lines not written", 5, "kit.py check_intent (warning, after the fact)"),
     ("part", "S3", "intent written after the code", 8, "kit.py check_intent (code_at)"),
     ("part", "S3", "wrong test plan, no [goal] case", 3, "kit.py check_intent"),
+    ("part", "S3", "cases shrank to the instance: the [goal] case tests the few red tests, not the whole set the goal names "
+     "(DY1: every live-data test; EM5: every rule in ledger, guides and code)", 2, "text only"),
+    ("part", "S3", "a `not covered` line ends there, no step planned for it (EM5 I5)", 1, "text only"),
     ("part", "S4", "no canary before a batch", 1, "kit_guard.py::batch_refusal"),
     ("part", "S4", "carried another step's work", 7, "landing.py carried (pre-push)"),
     ("part", "S4", "trunk merged over and over", 12, "kit_loop.py trunk chase"),
@@ -325,6 +328,26 @@ COMMAND_STAGE = [
     (r"kit\.py\s+map\s+--check\b|kit\.py\s+done\b", "S5"),
     (r"end_session\.py|send_message.*Done\. Check post|kit\.py\s+unreached\b", "S6"),
 ]
+
+
+def intent_gaps(intent_text):
+    """The intent stage's gate on its content (the owner, 2026-12-05, orch8-intent-gap-0330): the [goal] case names the
+    whole set the goal covers, counted (`all N <things>`, `every ... (N)`, `N of N`), not the instance that was red; a
+    `not covered` line names the step that covers it (a post id or a PART id). Returns the refusals, [] when it holds."""
+    out = []
+    lines = [ln.strip() for ln in intent_text.splitlines() if ln.strip().startswith("- I")]
+    goal = [ln for ln in lines if re.match(r"- I\d+[a-z]?\s*(\[[a-z]+\]\s*)*\[goal\]", ln)]
+    if not goal:
+        out.append("no [goal] case")
+    for ln in goal:
+        if not re.search(r"\b(all|every|each)\b[^|]*\b\d+\b|\b(\d+) of \2\b", ln, re.I):
+            out.append("the [goal] case does not count the whole set it covers (write: all N <things>, every <thing> (N), "
+                       "N of N): " + ln[:80])
+    for ln in lines:
+        m = re.search(r"\|\s*not covered:(.*)$", ln)
+        if m and not re.search(r"\b[a-z]+\d+[a-z]?-[a-z0-9-]+\b|\bstep\s+[A-Z]+\d+\b|\b[A-Z]{1,4}\d{1,3}\b", m.group(1)):
+            out.append("a `not covered` line names no step that covers it: " + ln[:80])
+    return out
 
 
 def stage_of_command(cmd):

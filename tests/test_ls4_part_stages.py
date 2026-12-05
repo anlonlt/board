@@ -181,6 +181,32 @@ class Roles(unittest.TestCase):
         self.assertEqual(len(ps.skip_problems(odd)), 3)
 
 
+class IntentGate(unittest.TestCase):
+    """I10 (asked orch8-intent-gap-0330): the intent stage let cases shrink to the instance (DY1, EM5)."""
+
+    def test_I10_the_real_dy1_and_em5_intents_are_refused_and_a_counted_goal_passes(self):
+        dy1 = "- I6 [goal]: the four red goal tests pass on the live board\n- I2: resume fits its budget"
+        em5 = ("- I8 [goal]: one rule per topic on the real ledger\n"
+               "- I5: two differently-worded rules on one topic | not covered: needs judgment")
+        self.assertTrue(any("does not count the whole set" in r for r in ps.intent_gaps(dy1)))
+        r = ps.intent_gaps(em5)
+        self.assertTrue(any("does not count" in x for x in r) and any("names no step" in x for x in r), r)
+        ok = ("- I6 [goal]: every test that reads live data (23 of 23) adjusts to the data as it grows\n"
+              "- I5: judged contradictions | not covered: step BT1 covers it")
+        self.assertEqual(ps.intent_gaps(ok), [])
+
+    def test_stress_I10_a_goal_tag_in_another_case_or_a_count_of_the_instance_is_not_enough(self):
+        # [goal] quoted inside another case is not a goal case; "the 4 red tests" counts the instance, not the set
+        self.assertIn("no [goal] case", ps.intent_gaps("- I10: the [goal] case must count\n- I2: x"))
+        self.assertTrue(ps.intent_gaps("- I6 [goal]: the 4 red tests pass"))
+        self.assertTrue(ps.intent_gaps("- I1 [goal]: all of them | not covered: later"))
+        # this step's own intent passes its own rule
+        with open(os.path.join(ROOT, ".kit", "run", "form", POST + ".md"), encoding="utf-8") as fh:
+            form = fh.read()
+        if "## intent" in form:
+            self.assertEqual(ps.intent_gaps(form.split("## intent", 1)[1].split("\n## ", 1)[0]), [])
+
+
 class Slice(unittest.TestCase):
     def test_I3_every_section_and_how_item_belongs_to_one_stage(self):
         sl = ps.slice_resume(SAMPLE)
@@ -213,6 +239,14 @@ class Slice(unittest.TestCase):
         self.assertEqual(sl["orphans"], [])
         self.assertGreater(sl["stages"]["S3"], 0)
         self.assertGreater(sl["stages"]["S6"], 0)
+
+
+class Agy(unittest.TestCase):
+    def test_I5_agy_has_a_stage_carrier_other_than_posttooluse(self):
+        rows = ps.hooks()
+        post_inv = {f for ev, f, on, _g in rows if ev == "PostInvocation" and "agy" in on}
+        self.assertGreaterEqual(len(post_inv), 3)
+        self.assertNotIn("agy", {r for ev, _f, on, _g in rows if ev == "PostToolUseFailure" for r in on})
 
 
 class Real(unittest.TestCase):
