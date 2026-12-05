@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T05:31:12Z",
+ "created_at": "2026-12-05T05:31:30Z",
  "rows": [
   {
    "also": [],
@@ -119,10 +119,9 @@
     "RED-LR1-LEAN-RESUME-3",
     "q-resume-s-size-bar-keep-20-000-or-use-the",
     "FB1",
-    "RED-IA1-INTEGRATED-4",
-    "RED-INSTALL-PRESENT-RUNT-4",
     "RED-BD1-NEWER-BY-UPDATED",
-    "RED-CL54-PROMPT-FROM-POS-3"
+    "RED-IA1-INTEGRATED-4",
+    "RED-INSTALL-PRESENT-RUNT-4"
    ],
    "parent": "",
    "part": "P-green-main",
@@ -355,6 +354,19 @@
   {
    "also": [],
    "children": [
+    "BT2"
+   ],
+   "parent": "",
+   "part": "P-board-truth",
+   "post": "bt2-bt1-s-gaps-held-steps-follow-the-facts-o",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [
     "CN1"
    ],
    "parent": "",
@@ -415,7 +427,7 @@
    "post": "bt1-the-board-never-lies-a-post-s-status-fol",
    "prompt": "",
    "session": "",
-   "state": "done",
+   "state": "running",
    "store": []
   },
   {
@@ -512,23 +524,10 @@
   },
   {
    "also": [],
-   "children": [
-    "RM2"
-   ],
-   "parent": "",
-   "part": "P-true-reds",
-   "post": "rm2-a-red-on-main-is-filed-only-when-main-re",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
-   "store": []
-  },
-  {
-   "also": [],
    "children": [],
    "parent": "P-demo",
    "part": "D0",
-   "post": "demo-done",
+   "post": "demo-done-4",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -536,12 +535,10 @@
   },
   {
    "also": [],
-   "children": [
-    "R2"
-   ],
+   "children": [],
    "parent": "P-release",
    "part": "R1",
-   "post": "demo-info-1",
+   "post": "demo-done-3",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -585,7 +582,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D2",
-   "post": "demo-info-2",
+   "post": "demo-todo-3",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -607,7 +604,7 @@
    "children": [],
    "parent": "R1",
    "part": "R2",
-   "post": "demo-todo-2",
+   "post": "demo-q-2",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -642,7 +639,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D1",
-   "post": "demo-todo",
+   "post": "demo-question",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -1744,10 +1741,10 @@
    "children": [],
    "parent": "P-runners",
    "part": "R9",
-   "post": "r9-a-test-run-too-long-for-this-computer-ru",
+   "post": "r9-a-new-step-is-compared-with-every-open-a",
    "prompt": "",
-   "session": "",
-   "state": "idle",
+   "session": "session_01AE1HGhUUGFxWxDSfXyD6S6",
+   "state": "running",
    "store": []
   },
   {
@@ -1934,8 +1931,7 @@
    "also": [],
    "children": [
     "MAP2V",
-    "MAP5",
-    "MAP4"
+    "MAP5"
    ],
    "parent": "P-map",
    "part": "MAP2",
@@ -2767,7 +2763,7 @@
    "post": "bt1-the-board-never-lies-a-post-s-status-fol",
    "prompt": "",
    "session": "session_01AE1HGiGRzYfEuhz9jXByzu",
-   "state": "done",
+   "state": "running",
    "store": []
   },
   {
@@ -2776,18 +2772,6 @@
    "parent": "P-lean-start",
    "part": "ST1",
    "post": "st1-test-the-three-stage-options-on-fresh-se",
-   "prompt": "docs/prompts/st1-test-the-three-stage-options-on-fresh-se.md",
-   "runner": "claude-web",
-   "session": "session_01AE1HGjdYHDCDLx5x8Badfc",
-   "state": "running",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-true-reds",
-   "part": "RM2",
-   "post": "rm2-a-red-on-main-is-filed-only-when-main-re",
    "prompt": "",
    "session": "",
    "state": "idle",
@@ -2802,41 +2786,6 @@
    "prompt": "",
    "session": "",
    "state": "you",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "MAP2",
-   "part": "MAP4",
-   "post": "map4-the-french-game-s-surveyed-carte-measure",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-green-main",
-   "part": "RED-CL54-PROMPT-FROM-POS-3",
-   "post": "red-cl54-pro-red-on-main-tests-test-cl54-prompt-from-3",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [
-    "BT2"
-   ],
-   "parent": "",
-   "part": "P-board-truth",
-   "post": "bt2-bt1-s-gaps-held-steps-follow-the-facts-o",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
    "store": []
   },
   {
@@ -2880,7 +2829,7 @@
    "post": "red-ia1-inte-red-on-main-tests-test-ia1-integrated-py-4",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "idle",
    "store": []
   },
   {
@@ -2891,10 +2840,10 @@
    "post": "red-install-red-on-main-tests-test-install-present-r-4",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "idle",
    "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-05T05:31:12Z"
+ "updated_at": "2026-12-05T05:31:30Z"
 }
