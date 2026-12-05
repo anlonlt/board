@@ -2215,6 +2215,11 @@
    "bt": "2026-12-05T05:10:35Z",
    "sig": "1o116qk.bf"
   },
+  "red-cl54-pro-red-on-main-tests-test-cl54-prompt-from-4": {
+   "at": "2026-12-05T05:35:01Z",
+   "bt": "2026-12-05T05:35:01Z",
+   "sig": "1wmhqb.bf"
+  },
   "red-cl64-web-red-on-main-tests-test-cl64-web-liveness": {
    "at": "2026-12-04T13:10:52Z",
    "bt": "2026-12-04T13:10:52Z",
@@ -2335,6 +2340,11 @@
    "bt": "2026-12-05T02:08:35Z",
    "sig": "fvphb2.bb"
   },
+  "red-lg3-done-red-on-main-tests-test-lg3-done-iteratio-4": {
+   "at": "2026-12-05T05:35:01Z",
+   "bt": "2026-12-05T05:35:01Z",
+   "sig": "90mkmb.bb"
+  },
   "red-lr1-lean-red-on-main-tests-test-lr1-lean-resume-p": {
    "at": "2026-12-04T11:13:54Z",
    "bt": "2026-12-04T11:13:54Z",
@@ -2359,6 +2369,11 @@
    "at": "2026-12-05T03:39:42Z",
    "bt": "2026-12-05T03:39:42Z",
    "sig": "19gb1w5.b3"
+  },
+  "red-ls4-part-red-on-main-tests-test-ls4-part-stages-p-2": {
+   "at": "2026-12-05T05:35:01Z",
+   "bt": "2026-12-05T05:35:01Z",
+   "sig": "1u9tdsm.b3"
   },
   "red-m10-fix-red-on-main-tests-test-m10-fix-kinds-py": {
    "at": "2026-12-02T02:44:22Z",
