@@ -385,10 +385,14 @@ def static_hit(name, changed, root=REPO_ROOT):
 
 def changed_here(root=REPO_ROOT):
     """TS1: the files this branch changed: since where it left the trunk (origin/<trunk>), uncommitted and new ones
-    included; since HEAD when there is no trunk here."""
+    included; since HEAD when there is no trunk here; every file when there is no commit yet."""
     r = subprocess.run(["git", "-C", root, "merge-base", "HEAD", "origin/" + trunk_name(root)], capture_output=True, text=True)
     base = r.stdout.strip() if r.returncode == 0 and r.stdout.strip() else "HEAD"
-    return changed_since(base, root) or []
+    got = changed_since(base, root)
+    if got is None:
+        u = subprocess.run(["git", "-C", root, "ls-files", "-co", "--exclude-standard"], capture_output=True, text=True)
+        got = sorted({f for f in u.stdout.splitlines() if f and not NOISE.search(f)})
+    return got
 
 
 def why_since(memo, name, changed):
@@ -1083,8 +1087,11 @@ def main(argv=None):
     # signal: a suite's last measured time orders the run; a suite never timed counts as the longest, so it starts
     # first
     todo.sort(key=lambda x: (not (memo.get(x[0][0]) or {}).get("failed"), -float((memo.get(x[0][0]) or {}).get("seconds") or 999)))
-    # TS1: a run that would start every suite, with none named, is a full run by another way: refused
-    full = not a.words and len(all_suites) > 1 and len(todo) == len(all_suites)
+    # TS1: a run that would start every suite, with none named, is a full run by another way: refused (a word every
+    # suite's name has, "test" or "py", names none of them). Not land's --since run: there each suite was chosen for a
+    # file the step changed (static_hit included), and land must keep working
+    named = [w for w in a.words if sum(w in x[0] for x in all_suites) < len(all_suites)]
+    full = not a.since and not named and len(all_suites) > 1 and len(todo) == len(all_suites)
     if a.list:
         for s, reason in todo:
             print("%-44s %s" % (s[0], reason))
