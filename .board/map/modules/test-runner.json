@@ -63,8 +63,17 @@
       "was": "rule:test-board-never-on-8765"
     },
     {
-      "ask": "which suites run for my change (never all of them: TS1); CN1's canary stays for batches (kit.py batch run, map_ab), not for the suites",
+      "ask": "which suites run for my change; TS1: no full suite, ever: run_all_tests refuses --all, a bare --fresh, any run without --keep-going and an unnamed run that would start every suite, printing the command to use; a suite with no record here runs only when it names a changed file; every suite runs past any failure; the WASTE hook counts a full run as a breach the first time; a shallow clone is made whole first (git fetch --unshallow) or the runner and land refuse; CN1's canary stays for batches (kit.py batch run, map_ab), not for the suites",
       "read": [
+        "scripts/run_all_tests.py::refusal",
+        "scripts/run_all_tests.py::static_hit",
+        "scripts/run_all_tests.py::changed_here",
+        "scripts/run_all_tests.py::run",
+        "kit/hooks/kit_owner_signal.py::full_run",
+        "test:tests/test_ts1_no_full_suite.py",
+        "test:tests/test_run_all_tests.py",
+        "scripts/run_all_tests.py::unshallow",
+        "kit/landing.py::unshallow",
         "scripts/run_all_tests.py",
         "scripts/run_all_tests.py::suite_limit",
         "scripts/canary.py::Stopped",
@@ -77,7 +86,7 @@
         "test:tests/test_cn1_canary.py",
         "test:tests/test_lf1_landed.py"
       ],
-      "by": "map6-the-map-is-one-whole-made-of-domain-modu"
+      "by": "ts1-no-full-suite-ever-run-all-tests-refuses"
     },
     {
       "ask": "resume reads attached boards; the suite that checks it on any host",
@@ -124,19 +133,6 @@
       ],
       "by": "em2-the-ledger-s-backlog-becomes-checks-dupl",
       "was": "rule:suite-capped-ten-minutes"
-    },
-    {
-      "ask": "TS1: no full suite, ever: run_all_tests refuses --all, a bare --fresh, any run without --keep-going and an unnamed run that would start every suite, printing the command to use; a suite with no record here runs only when it names a changed file; every suite runs past any failure; the WASTE hook counts a full run as a breach the first time",
-      "read": [
-        "scripts/run_all_tests.py::refusal",
-        "scripts/run_all_tests.py::static_hit",
-        "scripts/run_all_tests.py::changed_here",
-        "scripts/run_all_tests.py::run",
-        "kit/hooks/kit_owner_signal.py::full_run",
-        "test:tests/test_ts1_no_full_suite.py",
-        "test:tests/test_run_all_tests.py"
-      ],
-      "by": "ts1-no-full-suite-ever-run-all-tests-refuses"
     }
   ],
   "pipes": [
@@ -181,18 +177,6 @@
       "to": "test:tests/test_em2_ledger_checks.py",
       "kind": "proved-by",
       "check": "text:tests/test_em2_ledger_checks.py::suite_limit"
-    },
-    {
-      "from": "scripts/run_all_tests.py",
-      "to": "scripts/run_all_tests.py::refusal",
-      "kind": "enforced-by",
-      "check": "text:scripts/run_all_tests.py::refusal(a, argv)"
-    },
-    {
-      "from": "scripts/run_all_tests.py::refusal",
-      "to": "test:tests/test_ts1_no_full_suite.py",
-      "kind": "proved-by",
-      "check": "text:tests/test_ts1_no_full_suite.py::REFUSED"
     }
   ],
   "traps": [

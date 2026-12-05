@@ -343,8 +343,28 @@ def suites_gate(w, base, s, pid="", timeout=None):
     return "", notes
 
 
+def unshallow(root):
+    """TS1, the owner (via the orchestrator, 2026-12-05): a shallow clone is forbidden: tests and land never run on
+    one. "" when the clone is whole, or was made whole now (`git fetch --unshallow`); else why it stays shallow."""
+    r = subprocess.run(["git", "-C", root, "rev-parse", "--is-shallow-repository"], capture_output=True, text=True)
+    if r.returncode != 0 or r.stdout.strip() != "true":
+        return ""
+    try:
+        f = subprocess.run(["git", "-C", root, "fetch", "-q", "--unshallow", "origin"], capture_output=True, text=True,
+                           timeout=900)   # signal: the fetch's own exit decides; 900 s only stops one that hangs
+    except subprocess.TimeoutExpired:
+        return "a shallow clone, and `git fetch --unshallow origin` gave no answer in 900 s"
+    again = subprocess.run(["git", "-C", root, "rev-parse", "--is-shallow-repository"], capture_output=True, text=True)
+    if f.returncode == 0 and again.stdout.strip() == "false":
+        return ""
+    return "a shallow clone, and `git fetch --unshallow origin` failed: %s" % ((f.stderr or f.stdout).strip()[-200:] or "no reason given")
+
+
 def land(pid):
     """(exit code, text). Merged on the trunk as it is now, never forced, nothing pushed on a conflict."""
+    shallow = unshallow(ROOT)
+    if shallow:
+        return 1, "land %s: NOT LANDED: %s (a shallow clone is forbidden: TS1); run `git fetch --unshallow origin`" % (pid, shallow)
     pre = steps("--post", pid)                          # its branch, to fetch before the board is read again
     br0 = next((x.get("branch") or "" for x in (pre or []) if x["post"] == pid), "")
     _fetch(trunk())                                     # CL71: kit.py landing reads the trunk as fetched now

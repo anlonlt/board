@@ -263,6 +263,61 @@ class I6GoalOnThisRepo(unittest.TestCase):
                   "(scripts/run_all_tests.py writes .kit/run/tests.json)", "run_all_tests.py --keep-going [words] | --list"):
             self.assertEqual(bad_runs(t), [], t)
 
+GIT = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "-c", "protocol.file.allow=always"]
+
+
+class I7NeverOnAShallowClone(unittest.TestCase):
+    """The owner, added to TS1 (via the orchestrator, 2026-12-05): a shallow clone is forbidden too; the kit refuses to
+    run tests or land on one: it unshallows first or stops."""
+
+    def setUp(self):
+        self.d = tempfile.mkdtemp(prefix="ts1-shallow-")
+        self.addCleanup(shutil.rmtree, self.d, True)
+        self.origin = os.path.join(self.d, "origin")
+        subprocess.run(GIT + ["init", "-q", "-b", "main", self.origin], check=True)
+        for i in range(3):
+            with open(os.path.join(self.origin, "f.txt"), "w") as fh:
+                fh.write("%d\n" % i)
+            subprocess.run(GIT + ["-C", self.origin, "add", "-A"], check=True)
+            subprocess.run(GIT + ["-C", self.origin, "commit", "-qm", "c%d" % i], check=True)
+        self.clone = os.path.join(self.d, "clone")
+        subprocess.run(GIT + ["clone", "-q", "--depth", "1", "file://" + self.origin, self.clone], check=True)
+
+    def shallow(self):
+        return subprocess.run(["git", "-C", self.clone, "rev-parse", "--is-shallow-repository"], capture_output=True,
+                              text=True).stdout.strip()
+
+    def test_I7_a_shallow_clone_is_made_whole_before_any_test_runs(self):
+        self.assertEqual(self.shallow(), "true")
+        self.assertEqual(rat.unshallow(self.clone), "")
+        self.assertEqual(self.shallow(), "false")
+        la = _load("ts1_landing7", os.path.join(ROOT, "kit", "landing.py"))
+        self.assertEqual(la.unshallow(self.clone), "", "a whole clone: land goes on")
+
+    def test_stress_I7_a_shallow_clone_that_cannot_be_made_whole_stops_tests_and_land(self):
+        shutil.rmtree(self.origin)                      # origin gone: the unshallow fails
+        why = rat.unshallow(self.clone)
+        self.assertIn("shallow clone", why)
+        self.assertEqual(self.shallow(), "true")
+        # the runner, copied into the shallow clone, refuses to start a suite there
+        os.makedirs(os.path.join(self.clone, "scripts"))
+        os.makedirs(os.path.join(self.clone, "tests"))
+        shutil.copy(RUNNER, os.path.join(self.clone, "scripts", "run_all_tests.py"))
+        with open(os.path.join(self.clone, "tests", "test_x.py"), "w") as fh:
+            fh.write("import unittest\n\n\nclass T(unittest.TestCase):\n    def test(self):\n        pass\n")
+        env = {k: v for k, v in os.environ.items() if k not in ("KIT_TESTS_VERBOSE", "PYTHONPATH")}
+        r = subprocess.run([sys.executable, os.path.join(self.clone, "scripts", "run_all_tests.py"), "--keep-going", "test_x"],
+                           capture_output=True, text=True, env=env, timeout=120)
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn("shallow clone is forbidden", r.stdout)
+        self.assertNotIn("[PASS]", r.stdout)
+        la = _load("ts1_landing7b", os.path.join(ROOT, "kit", "landing.py"))
+        with mock.patch.object(la, "ROOT", self.clone), mock.patch.object(la, "steps", side_effect=AssertionError("read the board")):
+            rc, txt = la.land("some-step")
+        self.assertEqual(rc, 1)
+        self.assertIn("NOT LANDED", txt)
+        self.assertIn("shallow clone is forbidden", txt)
+
 
 if __name__ == "__main__":
     unittest.main()

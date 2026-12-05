@@ -1029,6 +1029,23 @@ def refusal(a, argv):
     return ""
 
 
+def unshallow(root):
+    """TS1, the owner (via the orchestrator, 2026-12-05): a shallow clone is forbidden: tests and land never run on
+    one. "" when the clone is whole, or was made whole now (`git fetch --unshallow`); else why it stays shallow."""
+    r = subprocess.run(["git", "-C", root, "rev-parse", "--is-shallow-repository"], capture_output=True, text=True)
+    if r.returncode != 0 or r.stdout.strip() != "true":
+        return ""
+    try:
+        f = subprocess.run(["git", "-C", root, "fetch", "-q", "--unshallow", "origin"], capture_output=True, text=True,
+                           timeout=900)   # signal: the fetch's own exit decides; 900 s only stops one that hangs
+    except subprocess.TimeoutExpired:
+        return "a shallow clone, and `git fetch --unshallow origin` gave no answer in 900 s"
+    again = subprocess.run(["git", "-C", root, "rev-parse", "--is-shallow-repository"], capture_output=True, text=True)
+    if f.returncode == 0 and again.stdout.strip() == "false":
+        return ""
+    return "a shallow clone, and `git fetch --unshallow origin` failed: %s" % ((f.stderr or f.stdout).strip()[-200:] or "no reason given")
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if "--clean" in argv:
@@ -1047,6 +1064,11 @@ def main(argv=None):
     no = refusal(a, argv)
     if no:
         print(no, flush=True)
+        return 2
+    shallow = "" if a.list else unshallow(REPO_ROOT)
+    if shallow:
+        print("REFUSED: no test runs on %s (a shallow clone is forbidden: TS1). Make it whole, then run again:\n"
+              "    git fetch --unshallow origin" % shallow, flush=True)
         return 2
     rc = through_device(argv)
     if rc is not None:
