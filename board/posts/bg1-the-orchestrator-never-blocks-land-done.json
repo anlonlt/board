@@ -1,14 +1,112 @@
 {
- "body": "The orchestrator stays available: a hook refuses, for the orchestrator role only, any foreground Bash call that runs `kit.py land`, `kit.py done`, `run_all_tests.py` or a test suite, and says the background form (run_in_background, result read on its notification). The guides (`kit.py guide done`, resume's \"How you launch\") print the background form. Check: a test feeds the hook a foreground `kit.py land X` from the orchestrator (refused) and the same with run_in_background (passes), and a part's foreground call (passes). Cause: orchestrator 6, 2026-12-04, ran land and the full suite in the foreground and missed the parts' messages twice; the owner: \"Why isn't everything the orchestrator does run in the background so that it's always available?\"\n",
+ "body": "Reading the orchestrator hooks and the guides to add a background-only guard for land, done and test runs",
+ "branch": "bg1",
+ "checkpoint": {
+  "at": "2026-12-05T05:58:06Z",
+  "branch": "bg1",
+  "pushed": true,
+  "sha": "8a0524408"
+ },
  "column": "info",
  "created_at": "2026-12-04T13:05:24Z",
+ "differs": "None of them: those make a part follow its stages; BG1 keeps the orchestrator free for the owner: every long call (done, land, test runs) goes to the background, refused by hook in the foreground, and resume says so.",
+ "first_resume": {
+  "alarms": [],
+  "at": "2026-12-05T05:54:41Z",
+  "bytes": 15506
+ },
  "from": "orchestrator",
+ "heartbeat": "2026-12-05T05:58:06Z",
+ "intent": {
+  "at": "2026-12-05T05:56:11Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the orchestrator runs `python3 -I .kit/kit.py land X` in the foreground: refused, and the refusal prints the same command with run_in_background"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the same call with run_in_background true passes; a part's (not the orchestrator's) foreground call passes"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "`kit.py done P`, `run_all_tests.py`, `device.py run --kind tests -- ...`, `python3 -m unittest tests.x`, `pytest`, `node kit/board/test_page_ux.js`, `kit.py step complete P` are refused in the foreground; `step complete P --land-bg` passes"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a command that only names them passes: `grep -n \"kit.py land\" scripts/kit.py`, `git commit -m \"run_all_tests.py fixed\"`, `kit.py guide done`, `kit.py done --help`"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": "the hook refuses what it can name; the guide says every long call goes to the background",
+    "outside": true,
+    "text": "a long call the hook cannot name (a big `git push`, a `sleep 300` loop, a custom script) still blocks the orchestrator"
+   },
+   {
+    "id": "I6",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the guides print the background form: `kit.py guide done` and resume's \"How you launch\" on web and cli say run_in_background for done, land and test runs; agy's says nothing of it"
+   },
+   {
+    "goal": true,
+    "id": "I7",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "on this repo, the real orchestrator hook entry (kit/hook.py's PreToolUse table on web) refuses the foreground land and passes the background one, run through hook.py as Claude Code calls it"
+   }
+  ],
+  "found": [
+   "the orchestrator guard already runs on every Bash call on web and cli (kit/hook.py TABLE), so the refusal belongs there; agy has no run_in_background on run_command, so agy and the others keep the foreground (their PLATFORM_RULES row says so)",
+   "the same blocking comes from more than the four names: `kit.py step complete` without --land-bg (it lands), `device.py run --kind tests`, `python3 -m unittest`, `pytest`, `node kit/board/test_*.js`, a `tests/test_*.py` script and `end_session.py`; the hook refuses all of them, by the program actually run, never by words in an echo, a grep or a commit message",
+   "a shell `&` or nohup in a foreground call is not the background form: its output and its notification are lost, so it is refused with the same message"
+  ],
+  "goal": "\"Why isn't everything the orchestrator does run in the background so that it's always available?\"",
+  "real": "this repo's hook.py dispatch (the one the live orchestrator runs); the orchestrator runs the harmonize dry run (hooks touched)",
+  "rules": [
+   "AGENTS.md: run the tests your change affects before committing (scripts/run_all_tests.py, 0 failed); all of them with --all before a push or merge",
+   "AGENTS.md: read docs/DESIGN-PRINCIPLES.md before any UI change (none here: hooks and guide text only)",
+   "scripts/kit.py: a change made for one platform names its row in PLATFORM_RULES (the guide's background line reads a new row, long_calls)"
+  ],
+  "updated_at": "2026-12-05T05:56:11Z"
+ },
+ "intent_first_call": "2026-12-05T05:56:11Z",
+ "launched_at": "2026-12-05T05:53:54Z",
+ "launched_out_of_order": {
+  "at": "2026-12-05T05:53:54Z",
+  "was": "BG1 waits: CL66 first (a bug in what BG1 builds (run_all_tests.py)); CL69 first (a bug in what BG1 builds (run_all_tests.py)); CL86 first (a bug in what BG1 builds (run_all_tests.py)); R9 first (a bug in what BG1 builds (command kit.py launch, module orchestrator: kit.py::launch)); RG1 first (a bug in what BG1 builds (the landing ground (module landing: a step on it runs alone))); TS1 first (a bug in what BG1 builds (run_all_tests.py)); CL66 runs (shares module part-lifecycle: run_all_tests.py, module test-runner: run_all_tests.py, run_all_tests.py); IG1 runs (shares command kit.py done, command kit.py form, module part-lifecycle: kit.py::done, module part-lifecycle: kit.py::form); R9 runs (shares command kit.py launch, module orchestrator: kit.py::launch); TS1 runs (shares the landing ground (module landing: a step on it runs alone), module part-lifecycle: run_all_tests.py, module test-runner: run_all_tests.py, run_all_tests.py)",
+  "why": "the owner, 2026-12-05: the orchestrator must always be available"
+ },
+ "orchestrator": "session_01AE1HGgUh8Sv1kgtfVmCydq",
+ "orchestrator_device": "web",
+ "orchestrator_name": "session_01AE1HGgUh8Sv1kgtfVmCydq",
  "part": "BG1",
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
- "status": "planned",
+ "runner": "claude-web",
+ "session_id": "session_01AE1HGi8xHrw5tj7C1DocNr",
+ "start_commit": "1e4516cd3b81aa2c031a3e683366b5067a650999",
+ "started_at": "2026-12-05T05:54:47Z",
+ "status": "in progress",
  "task": "The orchestrator stays available: a hook refuses, for the orchestrator role only, any foreground Bash call that runs `kit.py land`, `kit.py done`, `run_all_tests.py` or a test suite, and says the background form (run_in_background, result read on its notification). The guides (`kit.py guide done`, resume's \"How you launch\") print the background form. Check: a test feeds the hook a foreground `kit.py land X` from the orchestrator (refused) and the same with run_in_background (passes), and a part's foreground call (passes). Cause: orchestrator 6, 2026-12-04, ran land and the full suite in the foreground and missed the parts' messages twice; the owner: \"Why isn't everything the orchestrator does run in the background so that it's always available?\"\n",
  "title": "The orchestrator never blocks: land, done and test runs go to the background, a hook refuses the foreground",
  "train": "lean-start",
- "work_branch": "orch6"
+ "updated_at": "2026-12-05T05:58:06Z",
+ "work_branch": "orch6",
+ "working_by": "owner"
 }
