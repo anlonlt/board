@@ -89,6 +89,8 @@
     "scripts/kit.py::own_on_trunk",
     "scripts/kit.py::own_subject",
     "scripts/kit.py::deepen_history",
+    "scripts/kit.py::history_full",
+    "scripts/kit.py::stamp_holds_own",
     "cmd:kit.py facts",
     "scripts/kit.py::own_off_trunk",
     "kit/end_session.py::write_facts",
