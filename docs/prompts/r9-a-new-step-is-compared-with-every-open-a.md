@@ -14,3 +14,6 @@ Check: replay today's case: with M14 open, planning CL75's task is refused namin
 
 ## What this step answers (the owner's words, or a review's)
 (none named: the task is the orchestrator's; ask under your post if it is unclear)
+
+## What this does differently
+R6: R6 re-ranks the queue and keeps same-file steps apart by the files they name; R9 compares a NEW step with every open and running step by what it is about (its task text), so a near-duplicate is caught before it is planned, not only when files overlap.
