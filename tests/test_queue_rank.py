@@ -122,9 +122,11 @@ class QueueRank(unittest.TestCase):
         kit = self.kit
         posts = {
             "d": step("D1", "Repair", "The sync wiped the comments.", created="2026-11-26T12:00:00Z", files=["sync.py"]),
-            "f": step("F1", "Feature", "A new view.", created="2026-11-26T08:00:00Z", files=["view.js"]),
-        }
+            "f": step("F1", "Feature", "A new view.", created="2026-11-26T08:00:00Z", files=["sync.py"]),
+            "g": step("G1", "Other", "An other view.", created="2026-11-26T09:00:00Z", files=["other.js"]),
+        }   # LN1: F1 really waits (it shares sync.py); a step the queue says start now is never refused
         self.assertIn("D1 goes first", kit.order_problem(posts, "f", areas={}))
+        self.assertIsNone(kit.order_problem(posts, "g", areas={}))
         self.assertIn("launch `d`", kit.order_problem(posts, "f", areas={}))
         self.assertIsNone(kit.order_problem(posts, "d", areas={}))
         # through `kit.py launch` itself: refused, then --anyway goes on and writes why on the post

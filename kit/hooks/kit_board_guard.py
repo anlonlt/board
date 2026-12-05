@@ -7,14 +7,17 @@ say, so no session copies a number by hand:
   - PostToolUse ArtifactData: each read document's version, each write's new version, and a refused write (its
     current version) go to .kit/run/artifact/seen.json (kit_config.seen_record); `kit.py artifact post <id>` reads it
     to pin the next write, or to re-read the one document a refusal names;
-  - PostToolUse create_session: a part started from `kit.py launch <post>` (its mark .kit/run/launch/<post>.json) gets
-    the second half named: `kit.py launch <post> --session-id <id>`.
+  - PostToolUse create_session: a part started from `kit.py launch <post>` (its mark .kit/run/launch/<post>.json): LN1,
+    the hook runs the second half itself, `kit.py launch <post> --session-id <id> --recorded` (the local copy and git;
+    the part's own turn-1 write carries the post to the board), so a web launch is two tool calls; it names the
+    command only when that run failed.
 The CL30 Stop check ("NOT ON THE LIVE BOARD YET") and the push reminder after a local write are removed with the layer
 they served. Silent on a local board and for the orchestrator's subagents. Never refuses a tool.
 """
 import json
 import os
 import re
+import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -81,8 +84,32 @@ def on_create_session(root, ti, resp):
             json.dump(mark, fh)
     except OSError:
         pass
-    say("PostToolUse", "LAUNCH, second half: run `python3 -I .kit/kit.py launch %s --session-id %s` now: the post and "
-        "its Trains row then carry this session (then `kit.py artifact post %s` writes it to the Artifact)." % (pid, sid or "<the session_id>", pid))
+    done, why = record_launch(root, pid, sid)
+    if done:                                     # LN1: the launch's last call was create_session; nothing else to make
+        say("PostToolUse", "LAUNCHED %s: %s" % (pid, why))
+        return
+    say("PostToolUse", "LAUNCH, second half (the hook could not record it: %s): run `python3 -I .kit/kit.py launch %s "
+        "--session-id %s` now: the post and its Trains row then carry this session (then `kit.py artifact post %s` "
+        "writes it to the Artifact)." % (why, pid, sid or "<the session_id>", pid))
+
+
+def record_launch(root, pid, sid):
+    """LN1: `kit.py launch <pid> --session-id <sid> --recorded`, run here. (True, its line) or (False, why)."""
+    if not sid:
+        return False, "create_session returned no session id"
+    tool = os.path.join(root, ".kit", "kit.py")
+    if not os.path.isfile(tool):
+        return False, "no .kit/kit.py"
+    try:
+        cmd = [sys.executable, "-I", tool, "launch", pid, "--session-id", sid, "--recorded"]
+        # signal: the call's own exit decides; the timeout only stops a launch record that hangs (local writes, ~1 s)
+        r = subprocess.run(cmd, cwd=root, capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.SubprocessError) as e:
+        return False, str(e)[:160]
+    line = (r.stdout or "").strip().splitlines()
+    if r.returncode != 0 or not line:
+        return False, ((r.stdout or "") + (r.stderr or "")).strip()[-200:] or "exit %d" % r.returncode
+    return True, line[-1][:300]
 
 
 def main():

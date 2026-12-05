@@ -746,9 +746,9 @@ class LaunchAndStepNewMatrix(Base):
                     self.assertIn("their real-project run is yours (CL38)", k.launch_text(r))
                     self.assertEqual(r["runner"], "claude-web")
                     self.assertEqual(self.local("posts/" + pid)["data"]["runner"], "claude-web")
-                    # the owner, 2026-12-02: one write per launch: the post goes with `--session-id`, never here too
+                    # LN1: no write of the orchestrator's at all: the part's own first write carries the post
                     self.assertEqual(pushed, [])
-                    self.assertIn("--session-id", r.get("post_deferred", ""))
+                    self.assertIn("the part's own first write", r.get("post_deferred", ""))
                 elif lmode == "claude_bg":
                     self.assertTrue(r["ok"], r)
                     self.assertIn("worktree", r)

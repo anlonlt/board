@@ -287,3 +287,10 @@ quote: running a full test suite is punishable by death. The suite command doesn
 source: ts1-no-full-suite-ever-run-all-tests-refuses
 because: 2026-12-05, the owner in chat; a fresh container then picked all 168 of 168 suites for any unnamed run (measured by TS1), so the rule is a refusal in the runner, not a text
 created_at: 2026-12-05T06:04:49Z
+
+## O91 (observation, active): WASTE: a full run of the suites (`python3 -I .kit/device.py run --kind tests -- python3 scripts/run_all_tests.py`): a breach of the owner's rule (2026-12-05: "running a full test suite is punishable b
+scope: project
+enforced_by: open
+theme: full-suite
+source: session 101b9dab-dc67-5de0-b5bd-e2178a265654
+created_at: 2026-12-05T06:46:56Z

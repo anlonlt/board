@@ -450,8 +450,8 @@ def launch_verdict(ti, root):
         pid = part_of(prompt)
         if not launch_marked(pid, prompt, root):
             return ("a part started without the kit's launch: run `python3 -I .kit/kit.py launch %s` first (it puts the "
-                    "post in progress and its Trains row running, and prints this create_session call), then `kit.py "
-                    "launch %s --session-id <the id create_session returns>`." % (pid, pid))
+                    "post in progress and its Trains row running, and prints this create_session call; the hook after it records "
+                    "the session: two calls in all)." % pid)
         return None
     m = INLINE.match(prompt)          # CL40: the board could not be pushed, `kit.py launch` wrote this text and marked it
     if m and launch_marked(m.group(1), prompt, root, inline=True):
