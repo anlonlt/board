@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T02:41:16Z",
+ "created_at": "2026-12-05T02:47:28Z",
  "rows": [
   {
    "also": [],
@@ -118,7 +118,9 @@
     "RED-RESUME-ATTACHED-BOAR-2",
     "RED-LR1-LEAN-RESUME-3",
     "q-resume-s-size-bar-keep-20-000-or-use-the",
-    "FB1"
+    "FB1",
+    "RED-IA1-INTEGRATED",
+    "RED-INSTALL-PRESENT-RUNT-2"
    ],
    "parent": "",
    "part": "P-green-main",
@@ -2799,6 +2801,28 @@
   {
    "also": [],
    "children": [],
+   "parent": "P-green-main",
+   "part": "RED-IA1-INTEGRATED",
+   "post": "red-ia1-inte-red-on-main-tests-test-ia1-integrated-py",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-INSTALL-PRESENT-RUNT-2",
+   "post": "red-install-red-on-main-tests-test-install-present-r-2",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
    "parent": "P-integrate",
    "part": "BT1",
    "post": "bt1-the-board-never-lies-a-post-s-status-fol",
@@ -2809,5 +2833,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-05T02:41:16Z"
+ "updated_at": "2026-12-05T02:47:28Z"
 }
