@@ -15113,6 +15113,8 @@ def situation(posts, comments, session=None, platform=None):
     out = [] if was_here or any(re.match(r"welcome-%s-\d+$" % re.escape(rt), str(k)) for k in comments) else ["first"]
     g = _addr_gate()
     o = posts.get("_orchestrator") if isinstance(posts.get("_orchestrator"), dict) else {}
+    if session and (named == session or (g and session in {a["session_id"] for a in g.orchestrator_addresses(o)})):
+        return out + ["same"]                          # this session is named already, whatever runtime it was filed under
     if g and hasattr(g, "address_key"):
         # CL66: what this session takes over is its own runtime's address, never the other orchestrator's
         key = g.address_key(pl, my_device())
