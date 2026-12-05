@@ -280,6 +280,18 @@ class Real(unittest.TestCase):
         for sid in ("S2", "S3", "S4", "S6"):
             self.assertGreater(sl["stages"][sid], 0, sid)
 
+    def test_I6_every_state_section_the_kit_can_print_for_a_part_is_claimed(self):
+        # resume prints some sections only on some board states (orchestrator 8, 2026-12-05: I6 red on main when the
+        # step's branch was brought in): every such title in the kit's source belongs to a stage, whatever the state
+        import re
+        with open(os.path.join(ROOT, "scripts", "kit.py"), encoding="utf-8") as fh:
+            src = fh.read()
+        titles = set(re.findall(r"[\"'](## (?:FIRST|First|Your step|Started from your step|This step names)[^\"'%(]*)", src))
+        self.assertGreaterEqual(len(titles), 5)
+        for t in titles:
+            sl = ps.slice_resume(t + "\n- a line\n")
+            self.assertEqual(sl["orphans"], [], t)
+
     def test_stress_I6_a_section_the_live_resume_grows_is_caught_not_counted_in_a_stage(self):
         # what happened while LS4 ran: main added "Waiting on the owner, on this train" to resume; the live test caught it
         text = ps.real_resume(POST)
