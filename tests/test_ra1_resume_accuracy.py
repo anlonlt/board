@@ -279,6 +279,47 @@ class TheCheck(Repo):
         self.assertIn("B2 (`b2-post`): stamped landed at %s, which holds no commit of its own" % prompt[:9], r.stdout + r.stderr)
 
 
+class IntentReadOnTheStepsBranch(Repo):
+    """I9 (orchestrator 9's refusal, 2026-12-05): done run from a checkout that already merged the step's branch reads
+    the step's first code commit on that branch, never the trunk's own commits since the launch."""
+
+    def code(self, name, msg, date, branch="main"):
+        self.git("checkout", "-q", branch)
+        Path(self.d, name).write_text(msg + "\n")
+        self.git("add", name)
+        self.git("commit", "-q", "-m", msg, date=date)
+        if branch != "main":
+            self.git("update-ref", "refs/remotes/origin/%s" % branch, branch)
+        self.git("checkout", "-q", "main")
+
+    def post(self):
+        p = self.step("S1", branch="s1", started_at=LAUNCH,
+                      intent={"at": "2026-01-01T01:30:00Z", "goal": "g", "real": "none: test",
+                              "found": ["f"], "rules": ["r"],
+                              "cases": [{"id": "I1", "text": "a"}, {"id": "I2", "text": "b"},
+                                        {"id": "I3", "text": "c", "outside": True}]})
+        p["_id"] = "s1-post"
+        return p
+
+    def late(self, p):
+        return [e for e in kit.check_intent(p, root=self.d) if "after the step's first code commit" in e]
+
+    def test_I9_a_merged_step_is_judged_on_its_own_branch(self):
+        self.trunk()
+        self.branch("s1")
+        self.code("other.py", "OTHER: trunk code by another step", "2026-01-01T01:10:00Z")   # before the intent
+        self.code("mine.py", "S1: my code", AFTER, branch="s1")                              # after the intent
+        self.merge("s1", LATER)                                                              # the orchestrator merged it
+        self.assertEqual(self.late(self.post()), [])
+
+    def test_stress_I9_code_before_the_intent_on_its_branch_is_still_refused(self):
+        self.trunk()
+        self.branch("s1")
+        self.code("mine.py", "S1: code before the intent", "2026-01-01T01:10:00Z", branch="s1")
+        self.merge("s1", LATER)
+        self.assertEqual(len(self.late(self.post())), 1)
+
+
 class LiveBoard(unittest.TestCase):
     def test_I7_goal_the_live_board_after_a_resume_has_no_line_false_against_git(self):
         """(asked chat 2026-12-04) The live board copy and this repo: once resume has run (its land section undoes

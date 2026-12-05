@@ -51,7 +51,8 @@
     "scripts/kit.py::intent_coverage",
     "test:tests/test_intent_run.py",
     "scripts/kit.py::intent_dated",
-    "test:tests/test_cu1_one_pass.py::IntentFirstCall"
+    "test:tests/test_cu1_one_pass.py::IntentFirstCall",
+    "scripts/kit.py::_part_tip"
    ],
    "by": "cl80-intent-cases-count-only-when-a-named-tes",
    "was": "gate:intent-tests-ran"

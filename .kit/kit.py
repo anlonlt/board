@@ -5612,6 +5612,17 @@ def _part_branch(p):
     return "" if br in ("main", "master") else br
 
 
+def _part_tip(p, root=ROOT):
+    """RA1: the part's own branch tip (origin/<branch>, else <branch>), even when it is merged into this checkout: the
+    step's first code commit is read on its own line. Read from the orchestrator's trunk once the branch was merged
+    there, the trunk's other commits since the launch counted as the step's, and done refused RA1's intent as late."""
+    br = _part_branch(p)
+    for ref in (("origin/" + br, br) if br else ()):
+        if _git(root, "rev-parse", "--verify", "-q", ref + "^{commit}").returncode == 0:
+            return ref
+    return None
+
+
 def _part_ref(p, root=ROOT):
     """The part's branch tip (origin/<branch>, else <branch>) when `done` runs from another checkout (the orchestrator's
     main): the check then runs on the part's work, never on the checker's tree (owner, 2026-11-30: "a part should never
@@ -7777,7 +7788,7 @@ def check_intent(p, root=ROOT, code_at=None):
     if dup:
         err.append("intent: case id(s) used twice: %s" % ", ".join(dup))
     since = p.get("started_at") or p.get("launched_at")
-    head = (_part_ref(p, root) or "HEAD") if code_at is None else "HEAD"
+    head = (_part_ref(p, root) or _part_tip(p, root) or "HEAD") if code_at is None else "HEAD"
     first = code_at if code_at is not None else first_code_commit_at(root, since, head=head)
     at, fc = intent_dated(p), _iso_utc(first)
     if at and fc and fc < at and not (code_at is None and _code_predates_intent_rule(root, since, head=head)):
