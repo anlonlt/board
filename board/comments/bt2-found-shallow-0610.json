@@ -1,0 +1,6 @@
+{
+ "created_at": "2026-12-05T06:10:00Z",
+ "from": "part",
+ "post_id": "bt2-bt1-s-gaps-held-steps-follow-the-facts-o",
+ "text": "Found before coding (changes the task): 1) A web session's clone is shallow (here 326 of 1982 trunk commits), so every older commit reads 'not on the trunk'. RA1's stamp check, run there, calls 72 complete posts' stamps false; with the full history, 44. Undoing stamps in a shallow clone would erase true landings, so the kit deepens the history first, or judges nothing. 2) Most of those 44 are true landings RA1's rule misses ('Land CL48 (...), reviewed', 'Merge cl44 ...', a trunk merge holding the step's checkpoint). Only a stamp whose history holds none of the step's own work is false (BW1, CL64, EM3, LR1, LG1, SW1: stamped at prompt commits made before their work). So BT2 also widens RA1's rule to keep those, and checks complete posts' stamps, not only open ones. 3) The open steps' false stamps RA1 found are already gone; CL8, R1, R2 are no longer held: the held cases are tested on fixtures, the live run covers what is left."
+}
