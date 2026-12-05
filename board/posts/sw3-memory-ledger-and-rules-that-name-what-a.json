@@ -122,8 +122,8 @@
  "intent_first_call": "2026-12-04T12:56:45Z",
  "intent_first_call_source": "CU1: no time was recorded for SW3 first kit.py intent call (refused: train and map unread); the usage ledger (kit-usage usage/2026-12-04.jsonl, session_01AE1HGkcbVsxRAc8oEMLv5a) puts it at command 42, before the first Write at 64, so it was at or before the save hook code checkpoint of 12:56:45 (an upper bound, used as the time)",
  "kind": "feature",
- "landed": "",
- "landed_at": "",
+ "landed": "ad59d6a5d44deacef63ca3579480cd806634855c",
+ "landed_at": "2026-12-05T04:43:23Z",
  "landed_by": "kit: the work is on the trunk (integrated (ia1-integrate-every-unfinished-part-onto-mai))",
  "landed_undone": {
   "at": "2026-12-05T04:28:45Z",
@@ -185,7 +185,7 @@
  "task": "Memory that names something a part already fixed is noise that steers sessions wrong. `kit.py lessons check` covers the memory entries (today: K5 fails its own check, test_launch AttachedBoardFromConfig; K3 has no check). Extend it to the ledger (.board/memory/ledger.md and archive), the rules the hooks and guides print, and the workflow file: an entry whose check passes because the problem is fixed in code is closed (moved to archive with the commit that fixed it); one that names a file, function, command or config key that no longer exists is flagged; one with no check is listed. Run it at session end (the stop hook, zero model tokens) and print only changes. Fix K5 (its test or the entry) and give K3 a check. Tests: a fixture ledger with a fixed entry, a dead reference and an unchecked one.\n",
  "title": "Memory, ledger and rules that name what a part fixed are closed or flagged by themselves",
  "train": "no-sleeping-work",
- "updated_at": "2026-12-05T04:28:45Z",
+ "updated_at": "2026-12-05T04:43:23Z",
  "verdict": "Done: the stop hook sweeps the memory with no model call, closing fixed rows and flagging dead names and unchecked entries once; K5 and K3 now pass their checks and this repo shows no dead name.",
  "work_branch": "main",
  "working_by": "owner"
