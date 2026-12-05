@@ -9,6 +9,13 @@
   "why": "its work landed on main on 2026-11-23 (c5fefc19, consolidate-main); the post was never updated; close it, do not relaunch"
  },
  "held_prev_status": "in progress",
+ "integrated": {
+  "at": "2026-12-05T05:05:28Z",
+  "by": "orchestrator 9",
+  "commit": "c5fefc19a60906661bbbbe985822879cbbfdb50f",
+  "state": "on the trunk",
+  "why": "landed 2026-11-23 (consolidate-main)"
+ },
  "parent": "CL7",
  "part": "CL8",
  "planned_by": "orchestrator",
@@ -16,5 +23,5 @@
  "status": "held: its work landed on main on 2026-11-23 (c5fefc19, consolidate-main); the post was never updated; close it, do not relaunc",
  "title": "Design principles, complete, and no emoji Like",
  "train": "cli",
- "updated_at": "2026-11-22T22:41:53Z"
+ "updated_at": "2026-12-05T05:05:28Z"
 }
