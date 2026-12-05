@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T05:13:20Z",
+ "created_at": "2026-12-05T05:14:38Z",
  "rows": [
   {
    "at": 16,
@@ -390,7 +390,7 @@
    "name": "Enforced memory",
    "note": "Next: A question's default is the owner's predicted choice, learnt from memory; matched categories stop being asked",
    "post": "em4-a-question-s-default-is-the-owner-s-pred",
-   "state": "ready",
+   "state": "running",
    "steps": [
     "Distillation runs by itself: clustering at every session end, routing by a subagent whe...",
     "The ledger's backlog becomes checks: duplicates merged, the owner's rules enforced, the...",
@@ -517,5 +517,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-05T05:13:20Z"
+ "updated_at": "2026-12-05T05:14:38Z"
 }

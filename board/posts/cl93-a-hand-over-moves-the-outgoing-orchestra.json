@@ -1,6 +1,25 @@
 {
- "body": "Reading handover.py and CL49 claim to see how running posts name their orchestrator",
+ "artifacts": [
+  ".board/map/modules/orchestrator.json",
+  "kit/claude-cli/orchestrator.template.md",
+  "kit/claude/orchestrator.template.md",
+  "kit/handover.py",
+  "kit/orchestrator.template.md",
+  "scripts/kit.py",
+  "tests/test_cl93_handover_moves_parts.py"
+ ],
+ "bars": [
+  "2 of 2 claimed parts report to the new id after a web hand-over with no file carried over (test_I1, asked chat 2026-12-04)",
+  "2 of 2 parts told on the first resume, 0 of 2 on the second (each part told once: test_I2, test_stress_I2)",
+  "0 finished steps rewritten; 1 of 1 running review moved (test_I3)",
+  "0 parts taken from another orchestrator, another device, a stale (>48h) record or one's own (test_I4, test_stress_I4)",
+  "live board's git copy: the replay moves 1 of 1 running post of the outgoing orchestrator, 0 of its finished ones (test_I6); before: 0 posts on the board ever carried inherited_from",
+  "167 of 167 suites pass with --all, 0 failed (2 red on main, steps of their own: dy1, cl54)"
+ ],
+ "body": "After a hand-over, the parts now report to the new orchestrator, not the one that left. The new orchestrator's first resume moves every running part of its predecessor to itself and tells each part once; on the web this never happened before, because the note saying who handed over stayed behind in the old container.\n\n### Why the parts kept reporting to orchestrator 5\nCL49 already had the successor inherit its predecessor's parts, from a note handover.py writes in `.kit/run/handover-from.json`. On the web a successor is a new session in a new container: that file never reaches it, so nothing was ever inherited (0 posts on the live board carry `inherited_from`, after 9 hand-overs).\n\n### What changed\n- `handover.py` now also writes the note on the board, `_orchestrator.handover_from` (new `kit.py handover-mark`), before its last board sync, so it travels in git with the board.\n- The successor's resume (`inherit_lines`) reads the note from the board or the local file, and on the same device moves each running step's owner and each review still without a verdict to itself (finished steps keep who ran them), writes `inherited_from` and `owner_told` on each post, prints one message line per part, then consumes the note (`handover_taken` keeps who took it). A second resume moves and tells nothing.\n- The orchestrator guides no longer ask the outgoing orchestrator to tell each session by hand.\n\n### Cases\nI1 two claimed parts move, told once each; I2 a second resume tells nobody; I3 a running review moves, a finished step does not; I4 another orchestrator's or device's parts stay; I5 (outside) a part two hand-overs back is claimed by hand; I6 replay on the live board's git copy.",
  "branch": "cl93",
+ "breaks": "revert",
+ "check": "python3 -m unittest -v tests.test_cl93_handover_moves_parts tests.test_cl49_orchestrator_owner",
  "checkpoint": {
   "at": "2026-12-05T04:32:19Z",
   "branch": "cl93",
@@ -16,6 +35,27 @@
   "bytes": 14277
  },
  "from": "orchestrator",
+ "goal_test": {
+  "at": "2026-12-05T05:13:38Z",
+  "cases": {
+   "I6": {
+    "fixtures": [],
+    "pass": true,
+    "ran": 1,
+    "real": [
+     "this repo through git (ls-tree)",
+     "this repo through git (show)"
+    ],
+    "tests": [
+     "LiveBoard.test_I6_goal_replay_moves_exactly_the_outgoing_orchestrators_running_posts"
+    ],
+    "tests_pass": true
+   }
+  },
+  "commit": "10dab0968",
+  "pass": true
+ },
+ "handoff": "The orchestrator: nothing to do by hand at a hand-over beyond `handover.py --role orchestrator` (on the web it now also prints one Artifact write for `_orchestrator.handover_from`: make it before create_session). The successor's resume prints, under \"Hand-over\", the parts it took and one send_message line per part: send each. CL66 (two orchestrators keep their addresses) can rely on `_orchestrator.handover_taken` naming who took which hand-over. One live post (red-board-to-red-on-main-tests-test-board-token-py) still names orchestrator 7: claim it once.",
  "heartbeat": "2026-12-05T04:32:19Z",
  "integrated": {
   "at": "2026-12-04T21:33:22Z",
@@ -92,11 +132,25 @@
  "kept_on_train": "hand-over, the train's own goal",
  "kind": "bug",
  "launched_at": "2026-12-05T04:25:46Z",
+ "not_checked": [
+  "a real hand-over between two live web sessions: the next orchestrator hand-over is the first real run (its successor's resume should show \"Hand-over: the parts your predecessor owned here are yours\")",
+  "two web orchestrators alive at once (CL66, open): a second one whose resume runs before the successor's would take the record; the record is consumed by the first taker",
+  "found while testing (not this step's code): tests/test_ls4_part_stages.py runs a real part resume for LS4 in this clone, which rewrites .kit/run/part-branch.json and .kit/run/step: three of my save-hook commits were labelled LS4. It needs a step (the test should run resume in a copy)",
+  "I5: a part still naming an orchestrator two hand-overs back (on the live board, red-board-to-red... names orchestrator 7) is not moved: claim it once"
+ ],
  "orchestrator": "session_01AE1HGkfTeLZT6YJnJ9Dst5",
  "orchestrator_device": "web",
  "orchestrator_name": "session_01AE1HGkfTeLZT6YJnJ9Dst5",
  "part": "CL93",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-12-05T05:13:39Z",
+  "branch": "cl93",
+  "commit": "10dab0968",
+  "key": "96cb33b631f1c016",
+  "needs_real": false,
+  "sha": "10dab0968c437c4768fb13e48535f5f0eb381b36"
+ },
  "repo": "anlonlt/board",
  "runner": "claude-web",
  "session_id": "session_01AE1HGgoVjZ8y9FFGDzCY4x",
@@ -117,7 +171,8 @@
  "task": "1. After orchestrator 5 handed over, its claimed parts kept reporting to it (it was idle and had to forward each message): a takeover claims no part (CL49) and handover.py moves none. When handover.py starts the successor, every running post whose orchestrator is the outgoing one gets the successor's address, and each part is told once. 2. Test: two claimed parts, a hand-over, then both report to the new id. Owner, 2026-12-04: 'And why are you still receiving messages?'",
  "title": "A hand-over moves the outgoing orchestrator's parts to its successor",
  "train": "takeover",
- "updated_at": "2026-12-05T04:45:07Z",
+ "updated_at": "2026-12-05T05:13:39Z",
+ "verdict": "Yes: a hand-over now moves every running part and running review of the outgoing orchestrator to its successor, on the web too, and each part is told once; another orchestrator's or device's parts are never taken.",
  "work_branch": "main",
  "working_by": "owner"
 }

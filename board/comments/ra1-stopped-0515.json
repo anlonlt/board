@@ -1,0 +1,6 @@
+{
+ "created_at": "2026-12-05T05:15:00Z",
+ "from": "part",
+ "post_id": "ra1-resume-is-checked-against-git-and-the-pl",
+ "text": "Where I stopped: all work pushed on ra1 at ae3d41956; my own done says OK there (check passes, fails under revert; goal test PASS at 13f0cdb46). The intent-after-code refusal comes from done run on a checkout that merged ra1; ra1 carries a fix (I9: the first code commit is read on the step's own branch), which IG1 may take or replace. Waiting."
+}
