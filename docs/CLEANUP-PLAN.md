@@ -7,6 +7,9 @@ refers to that commit; re-check it with `rg` before you edit, because the number
 review default, P2.1 clerk forwards + MCP brief stamp + F31, P2.2 brief timing on web/agy, P2.3 leader lease + secret
 checks + crash backup kept at Stop, P2.4 web couplings, P2.5 role detection/timeout/keys, P3.3 scanners kept for step 0
 and Harmonize, P3.5 the 5 doc templates). D8's part-opening steps and Phase 5's P5.2–P5.4 are sequenced after P4.4.
+**Revision 10:** the glossary is plain words first: one list, with an agent word only where the plain word
+already means something else to the agents (Task, Step, Plan, Test, Map, Memory …); screen words live in
+`strings.en.json`; a three-card welcome and a legend.
 **Revision 9:** Phase V rewritten with Antigravity's three audits: no `_job/<id>` cards (fields on posts), the
 enhancer range corrected, `S 576` kept for the Artifact builder, an optimistic overlay for the owner's taps, V1b split
 in three, steady You (§ 12), a one-row header, two-line Job rows, Playbook and Blueprint in the Library (document
@@ -31,23 +34,36 @@ followed literally. When the code and this plan disagree, stop and write the dif
 
 ## Glossary (the kit's permanent names)
 
-| Concept | Name | Meaning | Today's word (wire keys, CLI, code until the rename PR) |
-|---|---|---|---|
-| UI | **Board** | the shared wall / phone UI | board |
-| Lasting area, never closes | **Domain** | what the project must be good at (Phase 5's "pillar") | pillar |
-| Goal-scoped effort, closes | **Track** | one goal under a Domain | train |
-| One isolated branch/deliverable | **Job** | one step, one branch | part / step / post |
-| Checklist box | **Item** | `3 of 5` | piece / sub |
-| A Job's lifecycle | **Stage**: Brief → Survey → Build → Check → Land | what `stage_gate.py` enforces (Survey = the call-site audit) | stage (LS4) |
-| Coordinator | **Lead** | plans, launches, lands | orchestrator |
-| Executes one Job | **Specialist** | | part |
-| Relays the owner's phone replies | **Clerk** | | clerk |
-| Milestone reviewer | **Inspector** | | consultant / review |
-| Remote agent pulling Jobs from machines/browsers the Lead can't reach | **Outpost** | | runner |
-| Runtime = named capability set | **Desk** | `web`, `cli`, `agy`, `agy_web`, `cloud`, `default`, or a local/browser Desk | platform |
-| Project map | **Blueprint** | generated index + cross-layer scanners | map / carte |
-| Memory | **Playbook** | `principles.md`, `decisions.md`, `ledger.md`, failure log | memory / ledger |
-| Continuity | **Handover** | passing the Lead baton at the context limit | handover |
+**Plain words first (revision 10).** The Board is read by people who have never managed a project or worked with
+AI, so every name the owner sees is an everyday word. Agents and code use the same word, except where the plain
+word already means something else to them (a Claude Code tool, a kit command, a Python builtin). Only then does the
+concept keep a separate **agent word**, and the reason is written next to it. One list, two names only where needed.
+
+| Concept | On screen (plain) | Agent word (code, briefs, CLI) | Why the agent word differs | Today's word (until P3.7) |
+|---|---|---|---|---|
+| The shared wall / phone UI | **Board** | Board | | board |
+| Lasting area, never closes (Phase 5's "pillar") | **Area** | Domain | "area" is too loose in briefs; Domain names the Phase 5 object | pillar |
+| One goal under an Area, closes | **Goal** | Track | "goal" is already the G1/G2 goal tests | train |
+| One isolated branch/deliverable | **Task** | Job | "Task" is Claude Code's task tool, and posts have a `task` field | part / step / post |
+| Checklist box (`3 of 5`) | **Step** | Item | "step" is today's kit word for a part | piece / sub |
+| A Job's lifecycle | **Plan · Explore · Build · Test · Deliver** | Stage: Brief → Survey → Build → Check → Land | "Plan" is plan mode, "Explore" is the Explore agent, "Test" is the test runner, `land` is the CLI | stage (LS4) |
+| Coordinator | **Lead** (its tab: **Chat**) | Lead | | orchestrator |
+| Executes one Job | **Task AI** | Specialist | "Task AI" reads as a tool name in briefs | part |
+| Relays the owner's phone replies | **Messenger** | Clerk | | clerk |
+| Milestone reviewer | **Quality check** (verdict: **Passed** / **Redo**) | Inspector (Pass / Rework) | "check" is a `done` check and a Playbook Check | consultant / review |
+| Agent pulling Jobs from machines the Lead can't reach | **Remote helper** | Outpost | | runner |
+| Runtime = named capability set | **Where it runs**: Cloud · My computer · Browser | Desk (`web`, `cli`, `agy`, `agy_web`, `cloud`, `default`) | the capability names are code | platform |
+| Project map | **Map** | Blueprint | `map` is a Python builtin (`kitcore/map.py` would shadow it) | map / carte |
+| Memory | **Memory** | Playbook | "memory" is Claude's own memory and the `memory` skill | memory / ledger |
+| Passing the Lead baton | **Handover** | Handover | | handover |
+| Owner's yes on a post | **Approve** | Like (costs a yes) | the stored key stays `like` | like |
+| Unstick a looping Job | **Try another way** | Nudge | | nudge |
+| Tracks with nothing running | **Up next** | (folded Tracks) | | |
+
+**Screen words live in one place:** `kit/board/strings.en.json` (the strings file the page already loads). No
+template, card or brief hard-codes a screen word; `test_strings.py` fails on a screen word written inline. A first
+visit shows three welcome cards (what the Board is · where to type · what the colours mean), and one legend button
+explains every dot and icon in words (no colour or icon is ever the only signal).
 
 **Every role has its own Stages** (one word, one list per role; today's `scripts/part_stages.py` `ROLE_STAGES`).
 `stage_gate.py` enforces only the Job's; the others are the role's checklist in its template and brief.
@@ -66,7 +82,7 @@ followed literally. When the code and this plan disagree, stop and write the dif
 |---|---|---|
 | **State** (what the owner sees: colour, card, task list), DESIGN-PRINCIPLES § 12 | **You** (orange, waits on the owner) · **Running** (blue, blinks) · **Default** (purple, applies by itself at its due time) · **Done** (green) · **Later** (grey, waiting on another Job or Track) | the 15 `status` values on the board today: complete, dropped, planned, open, merged, held, closed, done, in progress, stalled, ready to merge, checked, answered, waiting…; `state.Status` (P1.3a) keeps a stored status but **every display reads one of these 5** through `state.view(post)` |
 | **Status** (stored, `state.Status`) | planned · running · held · done · landed · dropped | the same 15 values, normalized in P1.3a (`complete`/`merged`/`closed` → done or landed by git; `in progress` → running; `stalled` is a flag, not a status) |
-| **Board columns** | Action · Your call · Updates · Done | keys `todo`/`question`/`info`/`done` (`post_gate.LANES`, `board.template.html:1145`); the keys stay. "Decisions" is renamed "Your call" in P3.7, so it cannot be confused with a Playbook Decision (`D*`) |
+| **Board columns** | To do · Waiting for you · Updates · Done (agents: Action · Your call · Updates · Done) | keys `todo`/`question`/`info`/`done` (`post_gate.LANES`, `board.template.html:1145`); the keys stay. "Decisions" is renamed "Your call" in P3.7, so it cannot be confused with a Playbook Decision (`D*`) |
 | **Post kinds** | Job · Track · Question · Bug · Feature · Update · Card | `kind` values bug/feature/train/question and none; cards are `_dashboard` ("Where we are") and `_trains` (shown as "Tracks") |
 | **Owner signals** | Comment · Like (costs a yes) · Tap (one-tap answer) · Question (asked with `kit.py ask`, has a Default and a due time) · Drop box (files for a post, reached by the Link for AI) | "words", "tapped answer", "ask", "post's drop box" |
 | **Inspection** | Inspection (milestone Jobs only) · Verdict: **Pass** or **Rework** | review, CR- post, consultant; the stored values stay `continue`/`redirect` |
@@ -84,7 +100,7 @@ followed literally. When the code and this plan disagree, stop and write the dif
 - **Code identifiers, wire/JSON keys** (`posts`, `train`, `status`, `part`) **and CLI commands** (`land`, `done`,
   `resume`) keep today's words until one rename PR, **P3.7**, right after P3.5. Each concept has exactly one word in
   code at any moment; two vocabularies side by side are the duplicate-concept problem this plan removes.
-- P3.7 changes the UI labels and adds CLI aliases (`kit.py job`, `kit.py track` …), and keeps the old words working as
+- P3.7 moves every screen word into `strings.en.json` (the "On screen" column), adds CLI aliases (`kit.py job`, `kit.py track` …), and keeps the old words working as
   aliases. Renaming wire keys is out of scope: the stored posts never change shape.
 - "Phase" means only this plan's Phases 0–5. A Job's lifecycle is a **Stage**, to match `stage_gate.py`.
 - The earlier "Before vs After" document is called "the v1 blueprint" below, so it is not confused with the
