@@ -268,7 +268,7 @@ class Cases(unittest.TestCase):
         for fake in (orig, _shallow(self.ins)[1]):
             self.ins._in_kit_at = fake
             try:
-                for h in self.ins.HOOKS_AT_BASELINE:
+                for h in self.ins.HOOKS_AT_BASELINE - set(self.ins.RETIRED_HOOKS):   # Phase 2: a retired hook is never installed
                     self.assertFalse(self.ins.new_since_install(h, HEAD, "2026-12-05T07:00:00+00:00"), h)
             finally:
                 self.ins._in_kit_at = orig
