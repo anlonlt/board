@@ -7,6 +7,7 @@ refers to that commit; re-check it with `rg` before you edit, because the number
 review default, P2.1 clerk forwards + MCP brief stamp + F31, P2.2 brief timing on web/agy, P2.3 leader lease + secret
 checks + crash backup kept at Stop, P2.4 web couplings, P2.5 role detection/timeout/keys, P3.3 scanners kept for step 0
 and Harmonize, P3.5 the 5 doc templates). D8's part-opening steps and Phase 5's P5.2–P5.4 are sequenced after P4.4.
+**Revision 8:** what the redesign keeps from today's page, and V1b (clean the page before new screens).
 **Revision 7:** Phase V merged with Antigravity's proposal (Track-first Home with a "Your call" strip, Desk icon
 and active-Item line, Blueprint view); vocabulary: Land (not Ship), "Your call" column, Pass / Rework.
 **Revision 6:** Phase V, a Board redesign so every state, Stage, Item and Playbook change is visible (V0–V6).
@@ -166,6 +167,7 @@ Kind: move | change
 | P4.4 | Final measurement and docs | Claude Code | owner | no | todo |
 | V0 | Board redesign mockup (no code) | Antigravity | owner + Claude Code | no (parallel-safe now) | todo |
 | V1 | View cards: `_now`, `_domains`, `_playbook`, `_job/<id>` built by `board_store` | Claude Code | Antigravity | yes | todo |
+| V1b | Clean the page before new screens: one design system, one icon registry, dead code out | Antigravity | Claude Code | no (`kit/board/` only) | todo |
 | V2 | Home: "Your call" strip + Domain → Track → Job rows | Antigravity | Claude Code | no (`kit/board/` only) | todo |
 | V3 | Job card: Stage stepper, Items, two layers | Antigravity | Claude Code | no | todo |
 | V4 | Domain micro-bars (strengthens vs repairs), after P5.2 | Antigravity | Claude Code | no | todo |
@@ -906,11 +908,83 @@ and autistic brains. A Board nobody looks at fails its first goal (KIT-GOALS § 
   Python, so views are materialized as cards by `board_store` (as `_dashboard` is today) and only rendered by the
   page. The local server and the Artifact page show the same thing.
 
+#### What the redesign keeps from today's page (inventory of 2026-12-06; T = `kit/board/board.template.html`, S = `kit/board/shim.js`)
+
+The redesign is new screens on the existing engine, not a rewrite. Every V PR reuses these.
+
+**Kept as is (the engine):**
+- **The host abstraction:** `window.claude.use("db"|"comments"|"assets"|…)`. Locally, S 377-436/565-574 provides it;
+  on the web, `artifact_adapter.js` does. It keeps local and web on one code path.
+- **Live data:**
+  - S 173-218 EventSource, with reload guarded while typing;
+  - `liveQuery()` (T 3641-3714): backoff, 15 s polling of newer documents, refresh on focus;
+  - `_`-prefixed posts arrive in `state.special` (T 3777), the slot where the view cards (V1) plug in.
+- **Redraw batching:** `later()`/`flushSoon()` (T 1741-1761), which never redraws behind an open sheet.
+- **Cross-repo boards:** `__KIT_WRAP_DB__`, `__KIT_REPOS__`, `prefixFor` (T 3494-3499) and the local repo switcher.
+- **The rest of the plumbing:**
+  - the token and `/_api/me`, the offline outbox (S 15-43);
+  - seen marks + "New below" (T 3308-3407), typing dots and the activity line (T 1685-1736);
+  - `sendToClaude` with its reason table (T 3472-3515), drafts kept per post;
+  - the hash router (T 4954-5018, S 898-1050);
+  - gestures: lanes swipe, long-press, Focus swipe, zoom swipe, edge drawers, the Android back trap;
+  - the window framework (S 735-1522), sheets, keyboard pinning (`html.kit-kbd`, T 3828-3866);
+  - `renderBody` with its learnt `##` folds (T 1506-1683), Mermaid/SVG (S 1832-2093);
+  - image zoom, uploads (T 3516-3548), push setup (S 5614-5650), the strings/i18n table.
+
+**Kept, from the design system:**
+- The 5-state colour tokens (T 6-24, light + dark). A `--later` token is added (today `--muted` doubles as it).
+- The `kit-blink`/`kit-fade` animations (T 161-162).
+- The anti-overflow base rule (T 26-37).
+- Monochrome `currentColor` SVG icons; `.btn`, `.kit-icon-btn`, `.kit-pick-sq`, `.badge`, `.newdot`.
+- **The segmented bar `.dash .segs/.seg` (T 173-175) is the new 5-segment Stage bar.**
+
+**Reused with changes:**
+- **"Where we are" rows** (`renderDash`, T 1985-2057): name, segment bar, current step, state label, due-date
+  alternation. They are the closest thing to the new Job row and become it.
+- **The Trains task lists** (`renderHorizontalTrains`/`buildTl`, T 4070-4482): the state dot, done/total, folding
+  done steps with remembered folds, and the `addSec` audit sections. They become Home's Track blocks and the Job
+  sheet's folded layer.
+- **Subtasks** (`p.subtasks`, T 4348-4357): drawn as text today, they become the live Item checklist and the Item bar.
+- **Focus** (`renderFocusView`, swipe right = default/Like/Done, left = defer): the "Your call" strip's answer
+  gestures.
+- **Options** (`renderOpts`, T 3408-3430): `default_option` exists; add the countdown to its due time.
+- **The post sheet, comment threads** (delivery states, moved threads, orchestrator discussions), **Like**,
+  **multi-select** and **`waitRow`** are all reused inside the new screens.
+- **Lanes and Feed** stay as secondary views.
+
+**Removed** (in V1b, before any new screen):
+- **Three stacked design systems** (base T 1-369, "Padlet × Reddit × Facebook" T 371-948, CL27 overrides T 949-1035):
+  one tokens block, one rule per selector. `.composer`, `.replies`, `.tab`, `.card`, `.like` and `.newjump` are each
+  defined 2–3 times today. The second font set is never loaded, so the stack falls back to system fonts on purpose.
+- **The JS "progressive enhancer"** (T 3795-5214) that rewrites static buttons into icons after load: the markup is
+  written with its icons from the start, from one `ICON` registry (today `ICON` holds 4, and ~96 SVGs are pasted
+  inline).
+- **Dead code:** the hidden `#waiting` and the unreachable `#wsheet`/`openWaiting`/`renderWaitPage`; the "All trains"
+  map built and never attached (T 4132-4164); the `tnet-matrix` view (T 493-536, 4483); the duplicate column switcher
+  (S 677-697).
+- **Duplicates kept once:**
+  - one section-folding mechanism (`renderBody`'s), not also `enhanceRenderedBody`'s regex;
+  - one composer;
+  - one markdown renderer;
+  - one blink/glow keyframe set (S `kitTlBlink`/`kitTlGlow` duplicate T's).
+- **Off-palette priority colours** (red/amber/green at T 441-443, 471-474, 785-787), per § 12 ("hide all the Ps").
+- **Keyboard shortcuts** (S 576-595, T 5175-5188), which contradict T 3431's "No keyboard shortcuts". This is the
+  owner's call in V0; the default follows the written rule.
+- **The body-wide MutationObservers** (T 5190, 5197-5199) and the hourly `setInterval`s, replaced by redraws from
+  `flushSoon`.
+- `prefers-reduced-motion` is extended to every animation.
+
+**Tests kept as the safety net:** `test_page.js`, `test_page_layout.js`, `test_page_speed.js`, `test_page_body.js`,
+`test_page_ux.js` (33 CL27 checks), the server-driven phone checks, `test_strings.py`, `test_no_emoji.py`,
+`test_sections.py` and `test_checklist_features.py`. V1b must leave them all green (they are why the cleanup is safe).
+V2–V7 update only the cases whose screen they replace, and say so in the PR.
+
 #### V0 Mockup (no code; parallel-safe; can start now)
 - A clickable phone mockup (one HTML file, real data from the board git copy as of today), published as a private
   artifact. It shows the four screens: Home, Job, Playbook, Blueprint, at phone and desktop widths.
 - The owner reacts on the phone; the mockup is revised until the owner says it is the one. Each owner comment is kept
   in `docs/design/board-v2.md`, with its quote, as DESIGN-PRINCIPLES does.
+- It uses the kept pieces above (same tokens, icons, segment bar, sheet), so the mockup is buildable as drawn.
 - It starts from both proposals (Claude Code's Phase V and Antigravity's Tracks-first home, 2026-12-06), merged below.
 - **Accept:** the owner approves the mockup. Nothing is coded before this.
 
