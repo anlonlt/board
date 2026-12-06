@@ -289,12 +289,12 @@ because: 2026-12-05, the owner in chat; a fresh container then picked all 168 of
 replaces: O91
 created_at: 2026-12-05T06:04:49Z
 
-## O92 (observation, active): The owner corrected the session: "What do you think of this feedback : Viewed board_v0_7_mockup."
+## O92 (observation, active): The owner corrected the session: "Well then why don't we just use that as the glossary instead?"
 scope: project
 enforced_by: open
 theme: session-error
-quote: What do you think of this feedback : Viewed board_v0_7_mockup.html:1-800 Viewed board_v0_7_mockup.html:676-1475 Viewed board_v0_7_mockup.html:1601-2400 Viewed board_v0_7_mockup.html:1470-1605 Viewed board_v0_7_mockup.html:2290-2537 Putting myself in those shoes — opening [board_v0_7_mockup.html](file:///home/antigravity/board_v0_7_mockup.html) cold, with ADHD/ASD, little AI experience, and burnout from repeating myself and babysitting AI chats — here is my honest first-time reaction. --- ### 1. How familiar does this layout feel? There is a sharp split between **how it feels spatially** (very
+quote: Well then why don't we just use that as the glossary instead ?
 source: session a1e97626-7700-554c-bcd3-0682ed32906a (session)
 created_at: 2026-12-06T01:16:15Z
-rewritten_at: 2026-12-06T09:48:03Z
-said: 2
+rewritten_at: 2026-12-06T09:52:06Z
+said: 3
