@@ -7,6 +7,7 @@ refers to that commit; re-check it with `rg` before you edit, because the number
 review default, P2.1 clerk forwards + MCP brief stamp + F31, P2.2 brief timing on web/agy, P2.3 leader lease + secret
 checks + crash backup kept at Stop, P2.4 web couplings, P2.5 role detection/timeout/keys, P3.3 scanners kept for step 0
 and Harmonize, P3.5 the 5 doc templates). D8's part-opening steps and Phase 5's P5.2–P5.4 are sequenced after P4.4.
+**Revision 6:** Phase V, a Board redesign so every state, Stage, Item and Playbook change is visible (V0–V6).
 **Revision 5:** every role's Stages and the rest of the kit's vocabulary (states, statuses, columns, kinds, owner
 signals, inspection, landing, safety, Playbook entries, contributions, boards across repos, situations).
 **Revision 4 (2026-12-06):** the glossary (Board, Domain, Track, Job, Item, Stage, Lead, Specialist, Clerk, Inspector,
@@ -161,6 +162,13 @@ Kind: move | change
 | P4.2 | Scripts and meta-test pruning | Antigravity | Claude Code | yes | todo |
 | P4.3 | `install.py` migration + Harmonize dry run | Antigravity | Claude Code | yes | todo |
 | P4.4 | Final measurement and docs | Claude Code | owner | no | todo |
+| V0 | Board redesign mockup (no code) | Claude Code | owner + Antigravity | no (parallel-safe now) | todo |
+| V1 | View cards: `_now`, `_domains`, `_playbook`, `_job/<id>` built by `board_store` | Claude Code | Antigravity | yes | todo |
+| V2 | "Now" home screen | Antigravity | Claude Code | no (`kit/board/` only) | todo |
+| V3 | Job card: Stage stepper, Items, two layers | Antigravity | Claude Code | no | todo |
+| V4 | Domains → Tracks → Jobs view (the train view, grown up) | Antigravity | Claude Code | no | todo |
+| V5 | Playbook view: memory changes and the failure → check flow | Antigravity | Claude Code | no | todo |
+| V6 | "Nothing invisible" lint + phone checks | Claude Code | Antigravity | no | todo |
 | P5.1 | Step 0 architecture survey | Antigravity | Claude Code | no | todo |
 | P5.2 | Pillars: `pillars.md`, contributions recorded at `land` | Claude Code | Antigravity | yes | todo |
 | P5.3 | Automatic pillar distillation (same engine as P4.1) | Claude Code | Antigravity | yes | todo |
@@ -871,6 +879,81 @@ distillation that never ran by itself.
 - Run `cleanup_metrics.py`, compare with the baseline, and append to `metrics.jsonl`.
 - Rewrite `docs/KIT-SCRIPTS.md`, `docs/WHAT-NOT-TO-BREAK.md` (new module names) and `AGENTS.md` (the `kitcore` layout,
   the lints).
+
+### Phase V: a Board the owner actually looks at
+
+**Why.** The page has hardly changed while the kit grew. Memory changes, the memory flow, each Job's status and Stage,
+and Item progress either have no visual form or sit inside long post bodies. The owner has not opened the Board in two
+weeks, except the train view. The Board exists for full transparency and easy project management, including for ADHD
+and autistic brains. A Board nobody looks at fails its first goal (KIT-GOALS § 0, goals 1, 2 and 6).
+
+**Design rules** (on top of DESIGN-PRINCIPLES, which every V PR reads first, per AGENTS.md):
+- **V-a. One screen answers "what needs me now"**, at 390 px wide, with no scrolling: the You items, then Running,
+  then what landed since the owner last looked.
+- **V-b. Calm by default.** At most one moving thing on screen (the most urgent You item). Grey stays grey.
+  Everything else is still until it changes. The same thing is always in the same place (predictable layout).
+- **V-c. Progress is drawn, not written.** A Job shows a 5-dot Stage stepper (Brief · Survey · Build · Check · Ship)
+  and an Item bar (`3 of 5`). A Track shows its Jobs as a row of state dots. A Domain shows its last contributions as
+  short lines, never a count.
+- **V-d. At most 7 things per group**; the rest fold under "N more". Post bodies are closed by default and show only
+  their lead line (DESIGN-PRINCIPLES § 9).
+- **V-e. Nothing invisible.** Every piece of state the kit stores and the owner could care about has a visual form,
+  or is listed as audit-only (V6 enforces this).
+- **V-f. One source for every view.** The page never re-derives state in JavaScript. The web Artifact page cannot run
+  Python, so views are materialized as cards by `board_store` (as `_dashboard` is today) and only rendered by the
+  page. The local server and the Artifact page show the same thing.
+
+#### V0 Mockup (no code; parallel-safe; can start now)
+- A clickable phone mockup (one HTML file, real data from the board git copy as of today), published as a private
+  artifact. It shows the four screens: Now, Job, Domains/Tracks, Playbook.
+- The owner reacts on the phone; the mockup is revised until the owner says it is the one. Each owner comment is kept
+  in `docs/design/board-v2.md`, with its quote, as DESIGN-PRINCIPLES does.
+- **Accept:** the owner approves the mockup. Nothing is coded before this.
+
+#### V1 View cards (baton; after P1.3a and P1.4)
+- `board_store.rebuild_cards()` also writes `_now`, `_domains` (`_trains` until P5.2), `_playbook` and
+  `_job/<id>` summaries.
+  - Each is small: lead lines, state from `state.view`, Stage and Items, at most 7 per group plus "N more".
+  - They are rebuilt on the writes that change them.
+- `_playbook` lists the Playbook's changes: new or changed Rules/Decisions/Fixes/Principles, checks added or widened,
+  failures clustered, vetoes. It reads the ledger's git history plus `distil.run()`'s results.
+- **Tests:** `tests/test_view_cards.py`: every state shown equals `state.view`; sizes are capped; a rebuild is
+  idempotent.
+
+#### V2 "Now" home screen (`kit/board/` only)
+- **V-a's screen** becomes the page's default view. Lanes stay one swipe away.
+- **You items:**
+  - Questions show their Default and its due time as a shrinking ring.
+  - Likes and Taps are answered in place.
+- **Running Jobs** show their stepper and Item bar. "Landed since you looked" uses the existing seen marks.
+- **Focus mode** (one tap) shows only You items.
+
+#### V3 Job card
+- **Header:** state colour, the Stage stepper, the Item bar, Track and Domain chips.
+- **Body:** the lead paragraph, then the folded audit sections (§ 9).
+- Items are listed as a real checklist, live (from `task_sync`).
+- The Inspection verdict appears as one chip (continue / redirect).
+
+#### V4 Domains → Tracks → Jobs (the train view, grown up)
+- **A Domain** shows a one-line meaning, its last contributions (strengthens / repairs / extends), and its Tracks.
+  Repairs are drawn in a different shade, so a Domain being eaten by fixes is visible at a glance (P5.4's signal).
+- **A Track** shows its Jobs as a row of state dots; tapping a dot opens the Job card.
+- Until P5.2, Domains are absent and this is the Track view, already improved.
+
+#### V5 Playbook view
+- **A feed** of the `_playbook` card, newest first. Each line has a veto tap where D8 allows one.
+- **A small flow strip** with counts for this week: failures → clustered → entries → checks, and "widen" Jobs opened.
+- **Rules (`R*`) and Decisions (`D*`)** are always listed, one line each, with a check mark when a check enforces them.
+
+#### V6 "Nothing invisible" lint + phone checks
+- **`tests/test_nothing_invisible.py`:** every post field written by `kitcore` appears either in a view card or in
+  `kit/board/audit_fields.json` (the explicit audit-only list). A new field fails the test until it is placed.
+- **Phone checks:**
+  - `test_page_layout.js` / `test_page_ux.js` cases for V-a (Now fits at 390 px), V-b (at most one animated element)
+    and V-d (≤ 7 per group).
+  - `test_page_speed.js` on the new views.
+- **When:** V0 now. V1 after P1.4. V2–V5 after V1, in parallel with Phase 2–3 (they touch only `kit/board/`). V6 with
+  V5. The labels use the glossary's words from the start (the page is new UI text, so P3.7's rule allows it).
 
 ### Phase 5: pillars (the board helps with the project's architecture)
 
