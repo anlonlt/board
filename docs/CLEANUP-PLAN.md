@@ -7,6 +7,11 @@ refers to that commit; re-check it with `rg` before you edit, because the number
 review default, P2.1 clerk forwards + MCP brief stamp + F31, P2.2 brief timing on web/agy, P2.3 leader lease + secret
 checks + crash backup kept at Stop, P2.4 web couplings, P2.5 role detection/timeout/keys, P3.3 scanners kept for step 0
 and Harmonize, P3.5 the 5 doc templates). D8's part-opening steps and Phase 5's P5.2–P5.4 are sequenced after P4.4.
+**Revision 9:** Phase V rewritten with Antigravity's three audits: no `_job/<id>` cards (fields on posts), the
+enhancer range corrected, `S 576` kept for the Artifact builder, an optimistic overlay for the owner's taps, V1b split
+in three, steady You (§ 12), a one-row header, two-line Job rows, Playbook and Blueprint in the Library (document
+viewer), Focus folded into "Your call", quiet Domains, and a positive owner-fields contract instead of the
+"nothing invisible" lint.
 **Revision 8:** what the redesign keeps from today's page, and V1b (clean the page before new screens).
 **Revision 7:** Phase V merged with Antigravity's proposal (Track-first Home with a "Your call" strip, Desk icon
 and active-Item line, Blueprint view); vocabulary: Land (not Ship), "Your call" column, Pass / Rework.
@@ -165,15 +170,16 @@ Kind: move | change
 | P4.2 | Scripts and meta-test pruning | Antigravity | Claude Code | yes | todo |
 | P4.3 | `install.py` migration + Harmonize dry run | Antigravity | Claude Code | yes | todo |
 | P4.4 | Final measurement and docs | Claude Code | owner | no | todo |
-| V0 | Board redesign mockup (no code) | Antigravity | owner + Claude Code | no (parallel-safe now) | todo |
-| V1 | View cards: `_now`, `_domains`, `_playbook`, `_job/<id>` built by `board_store` | Claude Code | Antigravity | yes | todo |
-| V1b | Clean the page before new screens: one design system, one icon registry, dead code out | Antigravity | Claude Code | no (`kit/board/` only) | todo |
-| V2 | Home: "Your call" strip + Domain → Track → Job rows | Antigravity | Claude Code | no (`kit/board/` only) | todo |
-| V3 | Job card: Stage stepper, Items, two layers | Antigravity | Claude Code | no | todo |
-| V4 | Domain micro-bars (strengthens vs repairs), after P5.2 | Antigravity | Claude Code | no | todo |
-| V5 | Playbook view: memory changes and the failure → check flow | Antigravity | Claude Code | no | todo |
-| V6 | "Nothing invisible" lint + phone checks | Claude Code | Antigravity | no | todo |
-| V7 | Blueprint view: modules, size, churn, Jobs on each, hotspot flags | Antigravity | Claude Code | no | todo |
+| V0 | Board mockup at 390 / 1280 px (no code) | Antigravity | owner + Claude Code | no (parallel-safe now) | todo |
+| V1b-1 | Page cleanup: one CSS system, dead code, 4 live bugs | Antigravity | Claude Code | no (`kit/board/` only) | todo |
+| V1b-2 | Page cleanup: one icon registry, icons in markup | Antigravity | Claude Code | no | todo |
+| V1b-3 | Page cleanup: observers, the write shortcut, reduced motion | Antigravity | Claude Code | no | todo |
+| V1 | Owner-facing fields on posts + `_now`/`_playbook`/`_blueprint` cards | Claude Code | Antigravity | yes | todo |
+| V2 | Home: Tracks + "Your call" strip + two-line Job rows + one-row header | Antigravity | Claude Code | no | todo |
+| V3 | Job card in the sheet / OS window | Antigravity | Claude Code | no | todo |
+| V6 | Owner-fields contract + phone checks | Claude Code | Antigravity | no | todo |
+| V5 | The Library: Playbook + Blueprint in the document viewer | Antigravity | Claude Code | no | todo |
+| V4 | Domains on Home (after P5.2) | Antigravity | Claude Code | no | todo |
 | P5.1 | Step 0 architecture survey | Antigravity | Claude Code | no | todo |
 | P5.2 | Pillars: `pillars.md`, contributions recorded at `land` | Claude Code | Antigravity | yes | todo |
 | P5.3 | Automatic pillar distillation (same engine as P4.1) | Claude Code | Antigravity | yes | todo |
@@ -889,168 +895,186 @@ distillation that never ran by itself.
 
 **Why.** The page has hardly changed while the kit grew. Memory changes, the memory flow, each Job's status and Stage,
 and Item progress either have no visual form or sit inside long post bodies. The owner has not opened the Board in two
-weeks, except the train view. The Board exists for full transparency and easy project management, including for ADHD
-and autistic brains. A Board nobody looks at fails its first goal (KIT-GOALS § 0, goals 1, 2 and 6).
+weeks, except the Trains view. The Board exists for full transparency and easy project management, including for
+ADHD and autistic brains (KIT-GOALS § 0, goals 1, 2 and 6). This phase was written with two audits of 2026-12-06:
+Claude Code's inventory of the page, and Antigravity's three audits (live browser at 390 and 1280 px, code, UX
+against DESIGN-PRINCIPLES).
 
 **Design rules** (on top of DESIGN-PRINCIPLES, which every V PR reads first, per AGENTS.md):
-- **V-a. One screen answers "what needs me now"**, at 390 px wide, with no scrolling: the You items, then Running,
-  then what landed since the owner last looked.
-- **V-b. Calm by default.** At most one moving thing on screen (the most urgent You item). Grey stays grey.
-  Everything else is still until it changes. The same thing is always in the same place (predictable layout).
-- **V-c. Progress is drawn, not written.** A Job shows a 5-dot Stage stepper (Brief · Survey · Build · Check · Land)
-  and an Item bar (`3 of 5`). A Track shows its Jobs as a row of state dots. A Domain shows its last contributions as
-  short lines, never a count.
-- **V-d. At most 7 things per group**; the rest fold under "N more". Post bodies are closed by default and show only
-  their lead line (DESIGN-PRINCIPLES § 9).
-- **V-e. Nothing invisible.** Every piece of state the kit stores and the owner could care about has a visual form,
-  or is listed as audit-only (V6 enforces this).
-- **V-f. One source for every view.** The page never re-derives state in JavaScript. The web Artifact page cannot run
-  Python, so views are materialized as cards by `board_store` (as `_dashboard` is today) and only rendered by the
-  page. The local server and the Artifact page show the same thing.
+- **V-a. Home answers "what needs me now".** Home is the Track view. The "Your call" strip at the top holds only You
+  and Default items. When it is empty, it becomes one calm line: "Nothing needs you · 2 running · 3 landed since you
+  looked". Tapping "3 landed" unfolds just those.
+- **V-b. Motion follows § 12, and nothing else moves.** You stays **steady** orange, Running blinks blue, Default fades
+  purple. No other element animates. `prefers-reduced-motion` stops every animation. In V0 the owner may choose a
+  calmer variant (a slow, synchronized pulse for Running/Default); § 12 is the default.
+- **V-c. One progress grammar: the existing segment bar** (`.dash .segs/.seg`).
+  - Job row: 5 segments = the 5 Stages.
+  - Track header: 1 segment per Job, capped at 12 + "+N" (this fixes `Cli`'s 46 bars spilling over "you" at 390 px).
+  - Playbook cluster: 3 segments, filling 1/3 → 2/3 → 3/3 before it becomes an entry.
+- **V-d. Two-line Job rows, progressive.**
+  - Line 1 (every Job): state dot · full-width title · monochrome Desk icon.
+  - Line 2 (Running and You Jobs only): Stage bar · Item bar `3/5` · the activity line (`actText()`, including its
+    "repeating the same action" loop warning), with the typing dots while a Specialist answers.
+  - Later and Done Jobs have no line 2. A Later Job's line 1 ends with why it waits ("waits on board_store.py · held
+    by P2.1").
+  - At most 7 Jobs per group; the rest fold under "N more".
+- **V-e. A one-row header on a phone** (today: 3 rows, 153 px). The bar holds only Home, Search, Filter (with the role
+  filter folded in), the Library (Book icon) and Ask the Lead. Lanes and Feed are revealed from the active view pill
+  (§ 4). There are no new top-level tabs.
+- **V-f. One source for state, plus an optimistic overlay for the owner's own taps.** The page does not re-derive
+  state in JavaScript.
+  - Owner-facing fields (`view_state`, `stage`, `items`, `waits_on`) are written onto each post by `board_store`.
+  - Cross-post views are materialized as a few small cards.
+  - The one exception: after the owner's own tap (Like, Done, answer, veto), the page shows that result until a
+    card newer than the tap arrives. On the web Artifact no Python runs until an agent wakes, and without this the
+    tap would look dead.
+- **V-g. Playbook and Blueprint live in the Library, not in tabs.** The existing document viewer (edge drawers § 5,
+  OS window § 7, scroll containment § 6, typography § 11, Mermaid, size memory § 8) becomes the **Library**.
+  - **Left drawer:**
+    - **Playbook:** the flow strip and recent changes with veto taps; Principles; Decisions with folding
+      because/rejected/quote; Rules and log.
+    - **Blueprint:** architecture with its Mermaid diagram and P5.1 flags; module cards (size, churn, chips for the
+      Jobs touching each); Domains.
+    - **Project docs:** folded; `archive/` behind a muted toggle.
+  - **Right drawer:** the section outline.
+  - A vetoable Playbook or Domain change **also** appears in "Your call" as a Default row, so nothing depends on
+    remembering to open the Library. One quiet `.newdot` on the Book icon marks unread Playbook changes. No counters.
+- **V-h. Reuse before adding.**
+  - Focus's swipe gestures (right = default/approve/Like, left = defer) work on the "Your call" rows; an expand icon
+    opens them full screen when there are 4 or more. Focus stops being a separate view.
+  - § 8's learnt folds extend to Domains and Track history.
+  - In a Job sheet, only the section of the Job's **current Stage** opens by itself; the rest stay folded with the
+    one-line fade preview.
+  - Long-press multi-select works on "Your call" and on Track rows, for batch approve, hold and drop.
+  - Ask the Lead opens `_orchestrator` in the existing floating window, beside anything else on a desktop.
+- **V-i. Quiet Domains.** A Domain header shows its name and one-line meaning only. Strengthens vs repairs appears
+  when it is unfolded, in the 5-state palette (no amber). A calm signal shows on the header only while P5.4's
+  fix-takeover signal is up.
 
-#### What the redesign keeps from today's page (inventory of 2026-12-06; T = `kit/board/board.template.html`, S = `kit/board/shim.js`)
+#### What the redesign keeps from today's page (T = `kit/board/board.template.html`, S = `kit/board/shim.js`)
 
-The redesign is new screens on the existing engine, not a rewrite. Every V PR reuses these.
+The redesign is new screens on the existing engine, not a rewrite. The visual feel stays: warm off-white canvas, white
+cards, terracotta accent, the vertical Trains rail, dimmed Later rows, Focus's one-tap default pills.
 
 **Kept as is (the engine):**
-- **The host abstraction:** `window.claude.use("db"|"comments"|"assets"|…)`. Locally, S 377-436/565-574 provides it;
-  on the web, `artifact_adapter.js` does. It keeps local and web on one code path.
-- **Live data:**
-  - S 173-218 EventSource, with reload guarded while typing;
-  - `liveQuery()` (T 3641-3714): backoff, 15 s polling of newer documents, refresh on focus;
-  - `_`-prefixed posts arrive in `state.special` (T 3777), the slot where the view cards (V1) plug in.
-- **Redraw batching:** `later()`/`flushSoon()` (T 1741-1761), which never redraws behind an open sheet.
-- **Cross-repo boards:** `__KIT_WRAP_DB__`, `__KIT_REPOS__`, `prefixFor` (T 3494-3499) and the local repo switcher.
+- **The host abstraction:** `window.claude.use(...)` (S 377-436/565-574 locally, `artifact_adapter.js` on the web).
+- **Live data:** the EventSource (S 173-218), `liveQuery()` (T 3641-3714), and `state.special` for `_` documents
+  (T 3777).
+- **Redraw batching:** `later()`/`flushSoon()` (T 1741-1761).
+- **Cross-repo boards:** `__KIT_WRAP_DB__`/`__KIT_REPOS__`/`prefixFor` (T 3494-3499) and the repo switcher.
 - **The rest of the plumbing:**
-  - the token and `/_api/me`, the offline outbox (S 15-43);
-  - seen marks + "New below" (T 3308-3407), typing dots and the activity line (T 1685-1736);
-  - `sendToClaude` with its reason table (T 3472-3515), drafts kept per post;
+  - token, `/_api/me`, offline outbox (S 15-43);
+  - seen marks + "New below" (T 3308-3407), typing dots and `actText()` (T 1685-1736);
+  - `sendToClaude` (T 3472-3515), drafts;
   - the hash router (T 4954-5018, S 898-1050);
-  - gestures: lanes swipe, long-press, Focus swipe, zoom swipe, edge drawers, the Android back trap;
-  - the window framework (S 735-1522), sheets, keyboard pinning (`html.kit-kbd`, T 3828-3866);
-  - `renderBody` with its learnt `##` folds (T 1506-1683), Mermaid/SVG (S 1832-2093);
-  - image zoom, uploads (T 3516-3548), push setup (S 5614-5650), the strings/i18n table.
+  - all gestures, windows (S 735-1522), sheets, keyboard pinning (T 3828-3866);
+  - `renderBody` and `renderRichDocMarkdown` (both: tests slice them out of T and S, so they are not merged);
+  - Mermaid/SVG, image zoom, uploads, push setup, strings/i18n;
+  - the 2.4 s due-date flip (T 5148) and the other `setInterval`s (they are paint ticks, not waste).
 
-**Kept, from the design system:**
-- The 5-state colour tokens (T 6-24, light + dark). A `--later` token is added (today `--muted` doubles as it).
-- The `kit-blink`/`kit-fade` animations (T 161-162).
-- The anti-overflow base rule (T 26-37).
-- Monochrome `currentColor` SVG icons; `.btn`, `.kit-icon-btn`, `.kit-pick-sq`, `.badge`, `.newdot`.
-- **The segmented bar `.dash .segs/.seg` (T 173-175) is the new 5-segment Stage bar.**
+**Kept from the design system:**
+- The 5-state tokens (T 6-24), plus a new `--later` token.
+- `kit-blink`/`kit-fade`, the anti-overflow rule (T 26-37).
+- Monochrome `currentColor` SVGs, `.btn`, `.kit-icon-btn`, `.kit-pick-sq`, `.badge`, `.newdot`, and the segment bar.
 
 **Reused with changes:**
-- **"Where we are" rows** (`renderDash`, T 1985-2057): name, segment bar, current step, state label, due-date
-  alternation. They are the closest thing to the new Job row and become it.
-- **The Trains task lists** (`renderHorizontalTrains`/`buildTl`, T 4070-4482): the state dot, done/total, folding
-  done steps with remembered folds, and the `addSec` audit sections. They become Home's Track blocks and the Job
-  sheet's folded layer.
-- **Subtasks** (`p.subtasks`, T 4348-4357): drawn as text today, they become the live Item checklist and the Item bar.
-- **Focus** (`renderFocusView`, swipe right = default/Like/Done, left = defer): the "Your call" strip's answer
-  gestures.
-- **Options** (`renderOpts`, T 3408-3430): `default_option` exists; add the countdown to its due time.
-- **The post sheet, comment threads** (delivery states, moved threads, orchestrator discussions), **Like**,
-  **multi-select** and **`waitRow`** are all reused inside the new screens.
-- **Lanes and Feed** stay as secondary views.
+- "Where we are" rows (`renderDash`, T 1985-2057) and the Trains task lists (`renderHorizontalTrains`/`buildTl`,
+  T 4070-4482) merge into Home's Track blocks and Job rows. The separate 17-row `#dash` wall above the Tracks goes,
+  and finished or duplicate Tracks leave the active list.
+- Subtasks (T 4348-4357) → live Item checklist + Item bar.
+- Focus → "Your call" gestures.
+- `renderOpts` gets the Default countdown.
+- The post sheet / OS window is the Job card (V3).
+- Comments, Like, multi-select and `waitRow` are reused.
+- Lanes and Feed stay as secondary views.
 
-**Removed** (in V1b, before any new screen):
-- **Three stacked design systems** (base T 1-369, "Padlet × Reddit × Facebook" T 371-948, CL27 overrides T 949-1035):
-  one tokens block, one rule per selector. `.composer`, `.replies`, `.tab`, `.card`, `.like` and `.newjump` are each
-  defined 2–3 times today. The second font set is never loaded, so the stack falls back to system fonts on purpose.
-- **The JS "progressive enhancer"** (T 3795-5214) that rewrites static buttons into icons after load: the markup is
-  written with its icons from the start, from one `ICON` registry (today `ICON` holds 4, and ~96 SVGs are pasted
-  inline).
-- **Dead code:** the hidden `#waiting` and the unreachable `#wsheet`/`openWaiting`/`renderWaitPage`; the "All trains"
-  map built and never attached (T 4132-4164); the `tnet-matrix` view (T 493-536, 4483); the duplicate column switcher
-  (S 677-697).
-- **Duplicates kept once:**
-  - one section-folding mechanism (`renderBody`'s), not also `enhanceRenderedBody`'s regex;
-  - one composer;
-  - one markdown renderer;
-  - one blink/glow keyframe set (S `kitTlBlink`/`kitTlGlow` duplicate T's).
-- **Off-palette priority colours** (red/amber/green at T 441-443, 471-474, 785-787), per § 12 ("hide all the Ps").
-- **Keyboard shortcuts** (S 576-595, T 5175-5188), which contradict T 3431's "No keyboard shortcuts". This is the
-  owner's call in V0; the default follows the written rule.
-- **The body-wide MutationObservers** (T 5190, 5197-5199) and the hourly `setInterval`s, replaced by redraws from
-  `flushSoon`.
-- `prefers-reduced-motion` is extended to every animation.
+#### V0 Mockup (no code; parallel-safe; can start now; Antigravity)
+- A clickable mockup at 390 px and 1280 px, real data from the board git copy, published as a private artifact.
+- **Screens:** Home (with the "Your call" strip and its empty state), the Job sheet/window, the Library with Playbook
+  and Blueprint.
+- It uses only the kept pieces above, so it is buildable as drawn.
+- **Two choices are put to the owner on the mockup:** the motion variant (V-b), and whether the read-only Cmd+K / Esc
+  shortcuts stay (S 577-594).
+- Owner comments are kept with their quotes in `docs/design/board-v2.md`.
+- **Accept:** the owner approves it. Nothing is coded before.
 
-**Tests kept as the safety net:** `test_page.js`, `test_page_layout.js`, `test_page_speed.js`, `test_page_body.js`,
-`test_page_ux.js` (33 CL27 checks), the server-driven phone checks, `test_strings.py`, `test_no_emoji.py`,
-`test_sections.py` and `test_checklist_features.py`. V1b must leave them all green (they are why the cleanup is safe).
-V2–V7 update only the cases whose screen they replace, and say so in the PR.
+#### V1 Owner-facing fields + view cards (baton; after P1.3a and P1.4)
+- **`board_store` writes onto each post** `view_state` (from `state.view`), `stage`, `items` (`{done, total, now}`) and
+  `waits_on`, on the writes that change them. **No per-Job card documents:** a `_job/<id>` id would be encoded on the
+  Artifact, rejected by the server's routes and dropped by `kit_artifact_sync.py:147`, and it would double the posts.
+- **Cross-post cards:** `_now`, `_playbook` and `_blueprint` (and `_domains` after P5.2). They are small (lead lines,
+  ≤ 7 per group + "N more") and rebuilt when their inputs change.
+- **All boards:** in "all" mode, `board_server.py` and `artifact_repos.js` merge each repo's special documents per
+  repo, so attached boards never overwrite each other in `state.special`.
+- **Tests:** `tests/test_view_fields.py`: every shown state equals `state.view`; sizes are capped; a rebuild is
+  idempotent; all-boards mode keeps each repo's cards.
 
-#### V0 Mockup (no code; parallel-safe; can start now)
-- A clickable phone mockup (one HTML file, real data from the board git copy as of today), published as a private
-  artifact. It shows the four screens: Home, Job, Playbook, Blueprint, at phone and desktop widths.
-- The owner reacts on the phone; the mockup is revised until the owner says it is the one. Each owner comment is kept
-  in `docs/design/board-v2.md`, with its quote, as DESIGN-PRINCIPLES does.
-- It uses the kept pieces above (same tokens, icons, segment bar, sheet), so the mockup is buildable as drawn.
-- It starts from both proposals (Claude Code's Phase V and Antigravity's Tracks-first home, 2026-12-06), merged below.
-- **Accept:** the owner approves the mockup. Nothing is coded before this.
+#### V1b Clean the page, in three PRs (parallel-safe; `kit/board/` only; Antigravity)
+Each one must leave every page test green (listed under V6).
+- **V1b-1 CSS and dead code:**
+  - One tokens block and one rule per selector. Today the base, "Padlet × Reddit × Facebook" and CL27 layers are
+    stacked; `.composer` is defined 29 times and `.card` 18.
+  - Remove the off-palette priority colours.
+  - Remove dead code: the hidden `#waiting`, the unreachable `#wsheet`/`openWaiting`/`renderWaitPage`, the unattached
+    "All trains" map, the `tnet-matrix` view, the duplicate column switcher (S 677-697).
+  - One section-folding mechanism (`renderBody`'s), not also `enhanceRenderedBody`'s.
+  - Fix the four live bugs Antigravity saw at 390 px: the dead "Ask the orchestrator" button (wired in V-h), `Cli`'s
+    overflowing bars (V-c), the post sheet's horizontal scroll on long inline code, and duplicate or completed trains
+    in the active Trains.
+- **V1b-2 Icons and static markup:**
+  - One `ICON` registry instead of 97 pasted SVGs.
+  - Write the buttons with their icons in the markup, removing only the button-rewriting parts of the enhancer
+    (T 3796-3827, 3902-3950, 5046-5122, about 160 lines). **The rest of T 3795-5214 is the app** (Trains, Feed, Focus,
+    Lanes swipe, keyboard pinning, router) **and stays.**
+- **V1b-3 Observers and shortcuts:**
+  - Replace the body-wide MutationObservers (T 5190, 5197-5199) with `flushSoon` redraws.
+  - Remove the Focus ArrowRight **write** shortcut (T 5187-5200), which breaks "no keyboard shortcuts" (T 3431). The
+    read-only Cmd+K / Esc follow the owner's V0 choice.
+  - **`S 576`'s `/* UX enhancements` comment stays:** `build_artifact_page.py:23,62` slices the page at it. Any edit
+    there updates the builder in the same PR.
+  - Extend `prefers-reduced-motion` to every animation.
 
-#### V1 View cards (baton; after P1.3a and P1.4)
-- `board_store.rebuild_cards()` also writes `_now`, `_domains` (`_trains` until P5.2), `_playbook` and
-  `_job/<id>` summaries.
-  - Each is small: lead lines, state from `state.view`, Stage and Items, at most 7 per group plus "N more".
-  - They are rebuilt on the writes that change them.
-- `_playbook` lists the Playbook's changes: new or changed Rules/Decisions/Fixes/Principles, checks added or widened,
-  failures clustered, vetoes. It reads the ledger's git history plus `distil.run()`'s results.
-- **Tests:** `tests/test_view_cards.py`: every state shown equals `state.view`; sizes are capped; a rebuild is
-  idempotent.
+#### V2 Home (after V1 and V1b; Antigravity)
+- V-a, V-c, V-d, V-e, V-h on today's Trains view:
+  - the "Your call" strip with Focus gestures and the empty-state line;
+  - Track blocks with capped segment headers;
+  - two-line Job rows with the reason a Later Job waits;
+  - the one-row header.
+- The Stage bar fills in from P2.2; until then it shows Brief and Land only.
 
-#### V2 Home: "Your call" strip + Domain → Track → Job rows (`kit/board/` only)
-- **The Track view becomes Home.** It is the one view the owner still opens, because it is spatial, colour-coded and
-  low-noise. The feed and Lanes stay one swipe away, with closed and superseded posts folded under each Track's
-  history.
-- **The "Your call" strip** is at the top: only You (orange) and Default (purple, with a countdown bar) items. Likes,
-  Taps and vetoes are answered in place. When nothing needs the owner, the strip folds to zero height.
-- **Track → Job rows, one line per Job:**
-  - the 5-state dot;
-  - the title;
-  - the 5-segment Stage bar;
-  - a thin Item bar (`3/5`) with one muted line naming the active Item (from `activity/<post>`);
-  - a monochrome Desk icon (computer / cloud / Outpost).
-  Tapping a row opens the Job card (V3). Later Jobs are grey and semi-transparent (§ 4), so the eye goes only to
-  blue, orange and purple.
-- "Landed since you looked" is a folded line under each Track, using the existing seen marks. Focus mode (one tap)
-  shows only the strip.
-- **Data:** states, Items and activity are available after V1. The Stage bar fills in from P2.2. Until then it shows
-  only Brief and Land.
+#### V3 Job card (Antigravity)
+- In the existing post sheet (phone) or OS window (desktop), never a separate screen.
+- **Layer 1** stays open: state, Stage bar, Item checklist (live), Track and Domain chips, the lead paragraph, the
+  verdict chip (Pass / Rework).
+- **Layer 2** is the folded audit sections. Only the current Stage's section opens by itself (V-h).
 
-#### V3 Job card
-- **Header:** state colour, the Stage stepper, the Item bar, Track and Domain chips.
-- **Body:** the lead paragraph, then the folded audit sections (§ 9).
-- Items are listed as a real checklist, live (from `task_sync`).
-- The Inspection verdict appears as one chip (Pass / Rework).
+#### V5 The Library: Playbook and Blueprint in the document viewer (after P4.1 for Playbook, P3.3 for Blueprint; Antigravity)
+- V-g: the drawers, the sections, the flow strip with 3-segment clusters, veto taps, Decisions that fold to
+  because/rejected/quote, Blueprint module cards with Job chips and P5.1 flags.
+- **The one new capability the viewer needs:** interactive structured sections (strip, pills, veto buttons, Job
+  chips) rendered beside Markdown.
+- Vetoable changes are mirrored into "Your call"; there is a `.newdot` on the Book icon.
 
-#### V4 Domain micro-bars (after P5.2)
-- Home groups Tracks under their Domain. Each Domain header shows a one-line meaning and a small proportional bar:
-  strengthens (green) vs repairs (amber). A Domain being eaten by fixes is visible at a glance (P5.4's signal), with
-  no report to read.
+#### V4 Domains on Home (after P5.2; Antigravity)
+- V-i: Tracks grouped under quiet Domain headers, strengthens vs repairs when unfolded, with learnt folds.
 
-#### V5 Playbook view
-- **A feed** of the `_playbook` card, newest first. Each line has a veto tap where D8 allows one.
-- **A small flow strip** with counts for this week: failures → clustered → entries → checks, and "widen" Jobs opened.
-- **Rules (`R*`) and Decisions (`D*`)** are always listed, one line each, with a check mark when a check enforces them.
-  A tap unfolds `because`, `rejected` and the source quote.
-- **The funnel** shows the clusters filling up (1/3, 2/3, 3/3) before they become entries.
+#### V6 The owner-fields contract + phone checks (with V2; Claude Code)
+- **`tests/test_owner_fields.py`:** a positive contract over an explicit `OWNER_FIELDS` list (about 12–15 fields:
+  `view_state`, `stage`, `items`, `waits_on`, `title`, `lead`, `train`, `domain`, `default_option`, `due`, `verdict`,
+  `activity`…). Each must be written by `board_store` **and** rendered in the DOM. Internal bookkeeping keys (117
+  distinct keys live today) are not listed and not policed, so this does not become another busywork test.
+- **Phone checks, added to the existing page tests:**
+  - `test_page_ux.js`/`test_page_layout.js`: the header is 1 row at 390 px (V-e); only the § 12 animations run (V-b);
+    ≤ 7 Jobs per group, and line 2 only on Running/You (V-d); the empty "Your call" line (V-a); the own-tap overlay
+    (V-f).
+  - `test_page_speed.js` on Home.
+- **Kept safety net:** `test_page.js`, `test_page_layout.js`, `test_page_speed.js`, `test_page_body.js`,
+  `test_page_ux.js`, the server-driven phone checks, `test_strings.py`, `test_no_emoji.py`, `test_sections.py`,
+  `test_checklist_features.py` (which slices `renderBody` out of T, as `tests/sections_render.js` does).
 
-#### V7 Blueprint view (after P3.3; hotspot flags after P5.1)
-- **Module cards:** file size, recent churn, which queued or running Jobs touch that module, and P5.1's
-  monolith/hotspot/twin flags.
-- **The point:** the owner sees why a Job is Later (it waits on a module another Job holds) instead of reading a hold
-  reason.
-
-#### V6 "Nothing invisible" lint + phone checks
-- **`tests/test_nothing_invisible.py`:** every post field written by `kitcore` appears either in a view card or in
-  `kit/board/audit_fields.json` (the explicit audit-only list). A new field fails the test until it is placed.
-- **Phone checks:**
-  - `test_page_layout.js` / `test_page_ux.js` cases for V-a (Now fits at 390 px), V-b (at most one animated element)
-    and V-d (≤ 7 per group).
-  - `test_page_speed.js` on the new views.
-- **When:** V0 now. V1 after P1.4. V2, V3 and V6 right after V1, in parallel with Phases 2–3 (they touch only
-  `kit/board/`), so the owner can watch the cleanup itself on the Board. V5 after P4.1. V7 after P3.3. V4 after P5.2.
-  Each screen ships when its data exists, never with placeholder data. The labels use the glossary's words from the start (the page is new UI text, so P3.7's rule allows it).
+**When:** V0 now. V1b any time (parallel-safe). V1 after P1.4. V2, V3, V6 after V1 and V1b, alongside Phases 2–3, so
+the owner can watch the cleanup on the Board. V5 after P4.1 (Playbook) and P3.3 (Blueprint). V4 after P5.2. Each
+screen ships when its data exists, never with placeholder data. Labels use the glossary's words from the start.
 
 ### Phase 5: pillars (the board helps with the project's architecture)
 
