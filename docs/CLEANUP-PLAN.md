@@ -7,6 +7,8 @@ refers to that commit; re-check it with `rg` before you edit, because the number
 review default, P2.1 clerk forwards + MCP brief stamp + F31, P2.2 brief timing on web/agy, P2.3 leader lease + secret
 checks + crash backup kept at Stop, P2.4 web couplings, P2.5 role detection/timeout/keys, P3.3 scanners kept for step 0
 and Harmonize, P3.5 the 5 doc templates). D8's part-opening steps and Phase 5's P5.2–P5.4 are sequenced after P4.4.
+**Revision 5:** every role's Stages and the rest of the kit's vocabulary (states, statuses, columns, kinds, owner
+signals, inspection, landing, safety, Playbook entries, contributions, boards across repos, situations).
 **Revision 4 (2026-12-06):** the glossary (Board, Domain, Track, Job, Item, Stage, Lead, Specialist, Clerk, Inspector,
 Outpost, Desk, Blueprint, Playbook, Handover) and its rollout rule; P3.7 added.
 **Revision 3:** `agy_web` and generic `cloud` are separate platforms; P1.5 and P3.1 are split into move and change
@@ -37,6 +39,34 @@ followed literally. When the code and this plan disagree, stop and write the dif
 | Project map | **Blueprint** | generated index + cross-layer scanners | map / carte |
 | Memory | **Playbook** | `principles.md`, `decisions.md`, `ledger.md`, failure log | memory / ledger |
 | Continuity | **Handover** | passing the Lead baton at the context limit | handover |
+
+**Every role has its own Stages** (one word, one list per role; today's `scripts/part_stages.py` `ROLE_STAGES`).
+`stage_gate.py` enforces only the Job's; the others are the role's checklist in its template and brief.
+
+| Role | Its Stages (today's wording in brackets) |
+|---|---|
+| Specialist (a Job) | Brief → Survey → Build → Check → Ship |
+| Lead | Takeover → Read the Board → Plan (task list + cards) → Launch → Watch → Answer the owner → Done check → Inspect → Act on the verdict → Land → Handover |
+| Inspector | Read → Survey the intent → Does the Done hold → Real-project check → Verdict → Record → Report |
+| Outpost | Read the Desk's rules → Arm the watcher → Pull Jobs → Do the Job → Answer and close |
+| Clerk | Watch → Forward (with typing dots) → Rotate at its context limit |
+
+**Other vocabulary that already exists, now with one word each** (found in code, posts and docs on 2026-12-06):
+
+| Area | One word set | Today's variants it replaces |
+|---|---|---|
+| **State** (what the owner sees: colour, card, task list), DESIGN-PRINCIPLES § 12 | **You** (orange, waits on the owner) · **Running** (blue, blinks) · **Default** (purple, applies by itself at its due time) · **Done** (green) · **Later** (grey, waiting on another Job or Track) | the 15 `status` values on the board today: complete, dropped, planned, open, merged, held, closed, done, in progress, stalled, ready to merge, checked, answered, waiting…; `state.Status` (P1.3a) keeps a stored status but **every display reads one of these 5** through `state.view(post)` |
+| **Status** (stored, `state.Status`) | planned · running · held · done · landed · dropped | the same 15 values, normalized in P1.3a (`complete`/`merged`/`closed` → done or landed by git; `in progress` → running; `stalled` is a flag, not a status) |
+| **Board columns** | Action · Decisions · Updates · Done | keys `todo`/`question`/`info`/`done` (`post_gate.LANES`, `board.template.html:1145`); the keys stay, the names are already these |
+| **Post kinds** | Job · Track · Question · Bug · Feature · Update · Card | `kind` values bug/feature/train/question and none; cards are `_dashboard` ("Where we are") and `_trains` (shown as "Tracks") |
+| **Owner signals** | Comment · Like (costs a yes) · Tap (one-tap answer) · Question (asked with `kit.py ask`, has a Default and a due time) · Drop box (files for a post, reached by the Link for AI) | "words", "tapped answer", "ask", "post's drop box" |
+| **Inspection** | Inspection (milestone Jobs only) · Verdict: **continue** or **redirect** | review, CR- post, consultant |
+| **Getting work to main** | Trunk (= `main`) · Land (merge onto the trunk, once) · Queue (Jobs ready to launch, ranked) · **Start now** (top of the queue) · Blocked by (a prerequisite Job) · Hold (with a reason) | "integrated", "landed stamp", "superseded", `after`, `not_after`, `blocked_by`, "held" |
+| **Safety & continuity** | Checkpoint (a save on the Job's branch) · Backup (the Stop-only `refs/wip` save) · Lease (which Lead leads on a computer) · Slot (a free device seat, `device.py`) · Canary (one of each kind first, CN1) · Loop (an exact repeat, stopped) | wip, save, leader, capacity, burst |
+| **Playbook entries** | Rule (`R`, the owner's words) · Decision (`D`, with because/rejected) · Fix (`F`) · Observation (`O`) · Principle (distilled) · Check (what `enforced_by` names) · Failure (a redo row) | lesson, invariant, field (retired), redo |
+| **Domain contributions** | strengthens · repairs · extends | (new in P5.2) |
+| **Boards across repos** | Home board (the repo that owns the Artifact) · Attached board (`repos/<id>/`) · Portfolio (the repos one owner runs) · Consumer (a repo the kit is installed into) | primary, attached, portfolio, consumers |
+| **Lead's situations** (`kit.py guide <case>`) | Outposts · Like · Words · Done · Away · Archive · Attached · Handover | as today (they are already one word each) |
 
 **Rollout rule (no churn during Phases 0–3):**
 - **New files** take their permanent name on day 1. Examples: `kitcore/blueprint.py` (was `carte.py` in this plan),
