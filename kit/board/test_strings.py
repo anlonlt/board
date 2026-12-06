@@ -36,7 +36,7 @@ ids = lambda p: sorted(re.findall(r'\bid="([^"]+)"', p))
 check("ids unchanged", ids(out) == ids(page))
 for keep in ('"Answer: "', '"\\uD83D\\uDC4D Like: he approves this"', '" [post "', '"_orchestrator"', 'from: state.isOwner ? "owner" : "viewer"'):
     check("kept as is: " + keep, keep in out)
-check("the visible words changed", ">⟦Waiting for you⟧<" in out and 'placeholder="⟦Write a comment⟧"' in out)
+check("the visible words changed", ">⟦Where we are⟧<" in out and 'placeholder="⟦Write a comment⟧"' in out)
 check("an empty translation changes nothing", strings.apply(page, table, {})[0] == page)
 check("the table is current: a fresh extract finds no visible string it lacks",
       not ({(r["en"], r["kind"]) for r in strings.extract(page)} - {(r["en"], r["kind"]) for r in table}

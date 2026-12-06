@@ -24,10 +24,6 @@
   "kind": "html"
  },
  {
-  "en": "Waiting for you",
-  "kind": "html"
- },
- {
   "en": "Where we are",
   "kind": "html"
  },
@@ -308,26 +304,6 @@
   "kind": "js"
  },
  {
-  "en": "For: ",
-  "kind": "js"
- },
- {
-  "en": "Show everything",
-  "kind": "js"
- },
- {
-  "en": "Nothing listed for this row.",
-  "kind": "js"
- },
- {
-  "en": "Nothing waits on you.",
-  "kind": "js"
- },
- {
-  "en": "Everything else that waits on you (",
-  "kind": "js"
- },
- {
   "en": "  · also after ",
   "kind": "js"
  },
@@ -364,7 +340,7 @@
   "kind": "js"
  },
  {
-  "en": "The orchestrator's thread is not there yet.",
+  "en": "Ask the orchestrator",
   "kind": "js"
  },
  {
@@ -812,10 +788,6 @@
   "kind": "js"
  },
  {
-  "en": "Ask the orchestrator",
-  "kind": "js"
- },
- {
   "en": "Import",
   "kind": "js"
  },
@@ -833,14 +805,6 @@
  },
  {
   "en": "(pointer: coarse)",
-  "kind": "js"
- },
- {
-  "en": "All trains",
-  "kind": "js"
- },
- {
-  "en": "View train as tasklist",
   "kind": "js"
  },
  {
@@ -992,18 +956,6 @@
   "kind": "js"
  },
  {
-  "en": "Forked from ",
-  "kind": "js"
- },
- {
-  "en": "Branched from ",
-  "kind": "js"
- },
- {
-  "en": "Checks (",
-  "kind": "js"
- },
- {
   "en": "Write a comment",
   "kind": "js"
  },
@@ -1013,6 +965,10 @@
  },
  {
   "en": "Send comment",
+  "kind": "js"
+ },
+ {
+  "en": "Nothing waits on you.",
   "kind": "js"
  },
  {

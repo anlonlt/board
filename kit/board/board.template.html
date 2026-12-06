@@ -3,24 +3,37 @@
 <style>
 /* Layout: a board of four lanes (one at a time on a phone, side by side when wide); a post opens as a full sheet over it. */
 :root {
-  --bg: #eef2f6; --surface: #ffffff; --sunk: #e2e8ef; --ink: #1b2433; --muted: #465162;
-  --line: #cfd7e1; --ember: #b8561c; --ember-ink: #ffffff; --good: #2f7a4f; --warn: #a33b2b;
-  --todo: #b8561c; --question: #6a4fb3; --info: #2b6c9e; --done: #2f7a4f;
+  --bg: #f3f5f9; --surface: #ffffff; --sunk: #e8ecf3; --ink: #1b2433; --muted: #465162;
+  --line: #dde3ee; --ember: #b8561c; --ember-ink: #ffffff; --good: #2f7a4f; --warn: #a33b2b;
+  --todo: #b8561c; --question: #6a4fb3; --info: #2b6c9e; --done: #2f7a4f; --later: #465162;
   --scrim: rgba(18, 24, 38, .55);
-  --display: "Alegreya", Georgia, "Times New Roman", serif;
-  --text: "Alegreya Sans", "Segoe UI", system-ui, sans-serif;
-  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --shadow: 0 2px 10px rgba(15, 23, 42, .06);
+  --shadow-lg: 0 12px 32px rgba(15, 23, 42, .12);
+  --glass: rgba(243, 245, 249, .82);
+  --display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --text: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #111826; --surface: #1a2335; --sunk: #0c121d; --ink: #e6ebf2; --muted: #aab6c8;
-  --line: #2c3850; --ember: #e8894a; --ember-ink: #1a1206; --good: #6cc492; --warn: #f08a78;
-  --todo: #e8894a; --question: #a993ee; --info: #78b4e3; --done: #6cc492;
-  --scrim: rgba(0, 0, 0, .6); color-scheme: dark; } }
+  --bg: #0b111e; --surface: #141d2e; --sunk: #0f1726; --ink: #e6ebf2; --muted: #aab6c8;
+  --line: #233049; --ember: #e8894a; --ember-ink: #1a1206; --good: #6cc492; --warn: #f08a78;
+  --todo: #e8894a; --question: #a993ee; --info: #78b4e3; --done: #6cc492; --later: #aab6c8;
+  --scrim: rgba(0, 0, 0, .6);
+  --shadow: 0 2px 12px rgba(0, 0, 0, .28);
+  --shadow-lg: 0 14px 36px rgba(0, 0, 0, .48);
+  --glass: rgba(11, 17, 30, .82);
+  color-scheme: dark;
+} }
 :root[data-theme="dark"] {
-  --bg: #111826; --surface: #1a2335; --sunk: #0c121d; --ink: #e6ebf2; --muted: #aab6c8;
-  --line: #2c3850; --ember: #e8894a; --ember-ink: #1a1206; --good: #6cc492; --warn: #f08a78;
-  --todo: #e8894a; --question: #a993ee; --info: #78b4e3; --done: #6cc492;
-  --scrim: rgba(0, 0, 0, .6); color-scheme: dark; }
+  --bg: #0b111e; --surface: #141d2e; --sunk: #0f1726; --ink: #e6ebf2; --muted: #aab6c8;
+  --line: #233049; --ember: #e8894a; --ember-ink: #1a1206; --good: #6cc492; --warn: #f08a78;
+  --todo: #e8894a; --question: #a993ee; --info: #78b4e3; --done: #6cc492; --later: #aab6c8;
+  --scrim: rgba(0, 0, 0, .6);
+  --shadow: 0 2px 12px rgba(0, 0, 0, .28);
+  --shadow-lg: 0 14px 36px rgba(0, 0, 0, .48);
+  --glass: rgba(11, 17, 30, .82);
+  color-scheme: dark;
+}
 
 * { box-sizing: border-box; }
 /* CL12, the base layer (his 22:03: "headers, buttons, titles run off the screen... make sure it never happens again,
@@ -179,15 +192,16 @@ button:focus-visible, textarea:focus-visible, .card:focus-visible, img:focus-vis
 .badge.rev { background: var(--good); color: var(--surface); border-color: var(--good); }
 @keyframes kit-blink { 0%, 100% { opacity: 1; } 50% { opacity: .32; } }
 @keyframes kit-fade { 0%, 100% { opacity: 1; } 50% { opacity: .28; } }
-@keyframes kit-live-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, .55); } 60% { box-shadow: 0 0 0 5px rgba(16, 185, 129, 0); } }
+@keyframes kit-live-pulse { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--good) 55%, transparent); } 60% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--good) 0%, transparent); } }
 .dash { margin-top: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; }
 .dash summary { cursor: pointer; font-family: var(--display); font-size: 1.15rem; font-weight: 700; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
 .dash summary .sub { font-family: var(--text); font-size: .85rem; font-weight: 400; color: var(--muted); }
 .dash-rows { margin-top: 6px; }
 .dash-row { --st-c: var(--muted); display: grid; grid-template-columns: minmax(0, 8.5em) auto minmax(0, 1fr) auto; gap: 0 8px; align-items: center; padding: 5px 0; border-top: 1px solid var(--line); font-size: .9rem; cursor: pointer; }
 .dash .name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dash .segs { display: flex; gap: 2px; }
-.dash .seg { width: 8px; height: 10px; border-radius: 2px; border: 1px solid var(--muted); }
+.dash .segs { display: flex; gap: 2px; align-items: center; }
+.dash .seg { width: 8px; height: 10px; border-radius: 2px; border: 1px solid var(--muted); flex: none; }
+.dash .seg-n { font-size: .72rem; color: var(--muted); font-variant-numeric: tabular-nums; margin-left: 3px; white-space: nowrap; }
 .dash .seg.was { background: var(--done); border-color: var(--done); }
 .dash .seg.now { background: var(--st-c); border-color: var(--st-c); }
 .dash .cur { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -203,8 +217,7 @@ button:focus-visible, textarea:focus-visible, .card:focus-visible, img:focus-vis
 .dash-row.open .what { display: block; }
 .dash .what .go { margin-left: 8px; color: var(--ember); font-weight: 700; white-space: nowrap; }
 @media (min-width: 960px) { .dash-rows { columns: 2; column-gap: 28px; } .dash-row { break-inside: avoid; } }
-/* BD4: "Waiting for you" (posts/_waiting), above the dashboard; one line each, a tap opens the post. */
-.wait { border-color: var(--todo); }
+/* Waiting items inside an expanded dashboard row */
 .dash .dwait { margin-top: 6px; width: 100%; columns: 1; }
 .dash .dwait .wait-row .wtext { display: block; white-space: normal; -webkit-line-clamp: unset; }
 .wait-row { display: grid; grid-template-columns: 5.2em minmax(0, 1fr) auto; gap: 0 8px; align-items: center; width: 100%; text-align: left;
@@ -253,38 +266,12 @@ button.wait-row:hover .wtext { text-decoration: underline; }
 .disc.unread .dw { color: var(--ember); font-weight: 700; }
 .disc .d2 { margin-left: 16px; color: var(--muted); font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* BD8 (R76): the changes discussion's 2-line clamp (opened by a tap) is gone: every message there shows whole. */
-/* BD7: the dashboard first; its first line opens the Waiting page; a row's mark opens it filtered; a row shows its train. */
-.wait-line { display: flex; gap: 10px; align-items: baseline; width: 100%; margin: 8px 0 4px; padding: 7px 10px; border: 1px solid var(--todo); border-radius: 8px;
-  background: var(--surface); color: var(--ink); font: inherit; font-size: .95rem; text-align: left; cursor: pointer; }
-.wait-line .wl-t { font-weight: 700; color: var(--todo); }
-.wait-line .wl-w { color: var(--muted); font-size: .82rem; }
-.wait-line .go { margin-left: auto; color: var(--ember); font-weight: 700; }
-.dash .wmark { border: 1px solid var(--todo); border-radius: 999px; background: none; padding: 1px 7px; font: inherit; font-size: .76rem; font-weight: 700; color: var(--todo); cursor: pointer; }
-@media (max-width: 600px) { .dash .wmark .wm-w { display: none; } }
 .dash .dtrain { margin-top: 6px; }
 .dash .dtrain > .note { font-weight: 700; }
 .tnode.here > .tline { background: var(--sunk); border-radius: 6px; }
 .tnode.here > .tline .tp { color: var(--ember); }
 .dash > .trains { margin-top: 6px; border-top: 1px solid var(--line); padding-top: 6px; }
 .dash > .trains > summary { font-family: var(--text); font-size: .95rem; }
-.wfilter .chip { font: inherit; font-size: .88rem; border: 1px solid var(--todo); color: var(--todo); background: var(--surface); border-radius: 999px; padding: 3px 10px; cursor: pointer; }
-.wcards { display: flex; flex-direction: column; gap: 10px; }
-.wcard { text-align: left; width: 100%; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--muted);
-  border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
-button.wcard { cursor: pointer; }
-.wcard .wtop { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
-.wcard .kind { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
-.wcard .wt { font-weight: 700; overflow-wrap: anywhere; }
-.wcard .wpost { font-size: .9rem; color: var(--ink); overflow-wrap: anywhere; }
-.wcard .wpost b { font-weight: 400; color: var(--ember); }
-.wcard .first { color: var(--muted); font-size: .88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wcard.k-phone { border-left-color: var(--todo); } .wcard.k-phone .kind { color: var(--todo); }
-.wcard.k-ear { border-left-color: var(--question); } .wcard.k-ear .kind { color: var(--question); }
-.wcard.k-choice { border-left-color: var(--info); } .wcard.k-choice .kind { color: var(--info); }
-.wcard.k-money, .wcard.k-gate { border-left-color: var(--warn); } .wcard.k-money .kind, .wcard.k-gate .kind { color: var(--warn); }
-.wcard.k-machine { border-left-color: var(--good); } .wcard.k-machine .kind { color: var(--good); }
-.wrest summary { cursor: pointer; font-weight: 700; padding: 6px 0; }
-.wrest .wcards { margin-top: 6px; }
 /* BD4: a thread that became a post: one line in its old place; the post shows it folded at its top. */
 .moved { display: block; width: 100%; text-align: left; margin: 6px 0; padding: 8px 10px; border: 1px dashed var(--line); border-radius: 8px;
   background: var(--sunk); color: var(--ink); font: inherit; font-size: .92rem; cursor: pointer; }
@@ -368,28 +355,7 @@ input, textarea, select, .body, .cmt .txt, .peek .body, .cap { -webkit-user-sele
 .discrow { display: flex; gap: 6px; align-items: center; } .discrow > .disc { flex: 1; min-width: 0; }
 .cmt > .rm { align-self: flex-end; width: auto; margin-top: 2px; opacity: .6; font-size: .8rem; padding: 2px 8px; }
 
-/* === Modern Padlet × Reddit × Facebook Design System === */
-:root {
-  --display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
-  --text: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
-  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
-  --bg: #f3f5f9; --surface: #ffffff; --sunk: #e8ecf3; --line: #dde3ee;
-  --shadow: 0 2px 10px rgba(15, 23, 42, .06);
-  --shadow-lg: 0 12px 32px rgba(15, 23, 42, .12);
-  --glass: rgba(243, 245, 249, .82);
-}
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #0b111e; --surface: #141d2e; --sunk: #0f1726; --line: #233049;
-  --shadow: 0 2px 12px rgba(0, 0, 0, .28);
-  --shadow-lg: 0 14px 36px rgba(0, 0, 0, .48);
-  --glass: rgba(11, 17, 30, .82);
-} }
-:root[data-theme="dark"] {
-  --bg: #0b111e; --surface: #141d2e; --sunk: #0f1726; --line: #233049;
-  --shadow: 0 2px 12px rgba(0, 0, 0, .28);
-  --shadow-lg: 0 14px 36px rgba(0, 0, 0, .48);
-  --glass: rgba(11, 17, 30, .82);
-}
+/* === Modern Layout & Card Styling === */
 body {
   background: radial-gradient(circle at 12% 0%, color-mix(in srgb, var(--ember) 7%, transparent), transparent 40%),
               radial-gradient(circle at 88% 0%, color-mix(in srgb, var(--question) 8%, transparent), transparent 42%),
@@ -419,7 +385,7 @@ h1 { font-weight: 800; letter-spacing: -0.025em; font-size: 1.65rem; }
 .done-more { margin-top: 4px; width: 100%; text-align: center; font-size: .84rem; color: var(--muted); }
 .badge.runner { font-family: var(--mono); background: color-mix(in srgb, var(--info) 16%, var(--surface)); color: var(--ink); border: 1px solid color-mix(in srgb, var(--info) 38%, var(--line)); }
 .badge.for-owner { background: color-mix(in srgb, var(--question) 14%, var(--surface)); color: var(--ink); border: 1px solid color-mix(in srgb, var(--question) 36%, var(--line)); }
-.badge.aging { background: rgba(245, 158, 11, .2); color: var(--warn); border: 1px solid rgba(245, 158, 11, .5); font-weight: 700; }
+.badge.aging { background: color-mix(in srgb, var(--warn) 16%, var(--surface)); color: var(--warn); border: 1px solid color-mix(in srgb, var(--warn) 48%, var(--line)); font-weight: 700; }
 .tabs { display: flex; width: 100%; gap: 8px; margin-block: 14px 12px; }
 /* CL12: never narrower than its label and counts (the base rule's min-width:0 let "Decisions 1 new" run into itself at
    411 px); when the four do not fit, the row scrolls sideways as before */
@@ -438,9 +404,9 @@ h1 { font-weight: 800; letter-spacing: -0.025em; font-size: 1.65rem; }
   padding: 13px 15px; gap: 7px;
   transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
 }
-.card[data-prio="1"] { --p-edge: #ef4444; }
-.card[data-prio="2"] { --p-edge: #f59e0b; }
-.card[data-prio="3"] { --p-edge: #10b981; }
+.card[data-prio="1"] { --p-edge: var(--warn); }
+.card[data-prio="2"] { --p-edge: var(--todo); }
+.card[data-prio="3"] { --p-edge: var(--done); }
 .card:hover { transform: translateY(-2px); box-shadow: inset 1px 0 0 rgba(255, 255, 255, .25), var(--shadow-lg); border-color: color-mix(in srgb, var(--c) 55%, var(--line)); border-left-color: var(--p-edge); }
 .card .t { font-weight: 700; font-size: 1.02rem; line-height: 1.32; letter-spacing: -0.01em; }
 .card .first { font-size: .88rem; line-height: 1.4; opacity: .9; }
@@ -467,11 +433,10 @@ h1 { font-weight: 800; letter-spacing: -0.025em; font-size: 1.65rem; }
 #ask.icon-msg svg { width: 18px; height: 18px; display: block; flex: none; }
 #ask.icon-msg .newdot { position: absolute; top: -2px; right: -2px; margin: 0; width: 10px; height: 10px; border: 2px solid var(--bg); }
 
-/* Traffic-light priority badges (P1 red, P2 amber, P3 emerald) with universal contrast border */
-.badge.prio[data-prio="1"], .prio-1 { background: rgba(239, 68, 68, .18) !important; color: #ef4444 !important; border: 1px solid rgba(239, 68, 68, .48); font-weight: 700; }
-.badge.prio[data-prio="2"], .prio-2 { background: rgba(245, 158, 11, .18) !important; color: #d97706 !important; border: 1px solid rgba(245, 158, 11, .48); font-weight: 700; }
-.badge.prio[data-prio="3"], .prio-3 { background: rgba(16, 185, 129, .18) !important; color: #10b981 !important; border: 1px solid rgba(16, 185, 129, .48); font-weight: 700; }
-:root[data-theme="dark"] .badge.prio[data-prio="2"], @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .badge.prio[data-prio="2"] { color: #fbbf24 !important; } }
+/* Palette-safe priority badges (P1 warn, P2 todo, P3 done) */
+.badge.prio[data-prio="1"], .prio-1 { background: color-mix(in srgb, var(--warn) 18%, transparent) !important; color: var(--warn) !important; border: 1px solid color-mix(in srgb, var(--warn) 48%, transparent); font-weight: 700; }
+.badge.prio[data-prio="2"], .prio-2 { background: color-mix(in srgb, var(--todo) 18%, transparent) !important; color: var(--todo) !important; border: 1px solid color-mix(in srgb, var(--todo) 48%, transparent); font-weight: 700; }
+.badge.prio[data-prio="3"], .prio-3 { background: color-mix(in srgb, var(--done) 18%, transparent) !important; color: var(--done) !important; border: 1px solid color-mix(in srgb, var(--done) 48%, transparent); font-weight: 700; }
 
 /* Rich Hover Peek Comments */
 .peek-cmts { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
@@ -490,50 +455,8 @@ h1 { font-weight: 800; letter-spacing: -0.025em; font-size: 1.65rem; }
 [data-view="feed"] #kit-open-feed { display: flex; flex-direction: column; gap: 18px; max-width: 780px; margin: 16px auto 0; }
 [data-view="focus"] #kit-focus-view { display: flex; flex-direction: column; gap: 16px; max-width: 760px; margin: 16px auto 0; }
 
-/* Edge-to-edge Trains Flowchart + Clean Cards (uses standard Where we are #dash card above) */
+/* Trains view layout */
 [data-view="trains"].wrap { max-width: none !important; }
-.tnet-map {
-  margin-bottom: 14px; background: var(--surface); border: 1px solid var(--line);
-  border-radius: 16px; padding: 10px 14px; box-shadow: var(--shadow);
-}
-.tnet-map summary { cursor: pointer; font-family: var(--display); font-size: 1.1rem; font-weight: 700; display: flex; align-items: baseline; gap: 10px; }
-.tnet-map summary .sub { font-family: var(--text); font-size: .82rem; font-weight: 400; color: var(--muted); }
-.tnet-map-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px 18px; margin-top: 8px; }
-.tnet-map-row { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 5px 0; border-top: 1px solid var(--line); font-size: .84rem; }
-.tnet-map-row b { font-weight: 700; margin-right: 4px; color: var(--ink); }
-.tnet-map-chip {
-  font-family: var(--mono); font-size: .72rem; font-weight: 700; border: 1px solid var(--line);
-  border-radius: 6px; padding: 1px 6px; background: var(--sunk); color: var(--ink); cursor: pointer;
-}
-.tnet-map-chip.st-you { border-color: var(--todo); color: var(--todo); }
-.tnet-map-chip.st-running { border-color: var(--info); color: var(--info); animation: kit-blink 1.5s ease-in-out infinite; }
-.tnet-map-chip.st-default { border-color: var(--question); color: var(--question); animation: kit-fade 2.4s ease-in-out infinite; }
-.tnet-map-chip.st-done { border-color: var(--done); color: var(--done); opacity: .7; }
-.tnet-map-chip:hover { background: var(--ember); color: var(--ember-ink); border-color: var(--ember); }
-
-.tnet-matrix { container-type: inline-size; overflow-x: auto; overflow-y: visible; padding: 6px 0 18px; -webkit-overflow-scrolling: touch; border: 0; border-radius: 0; background: transparent; }
-.tnet-rows { display: flex; flex-direction: column; gap: 18px; width: max-content; min-width: 100%; }
-.tnet-row { display: flex; flex-direction: column; align-items: stretch; gap: 6px; min-width: 100%; }
-/* CL12: at most the width of the box that scrolls (100cqw), not of the screen: the matrix sits scrolled to its right
-   end, and a name wider than its box ran off to the left (his 22:03, "titles continue to the left") */
-.tnet-label { position: sticky; left: 0; z-index: 2; width: fit-content; max-width: 100cqw; display: inline-flex; align-items: center; gap: 8px; padding: 2px 0; background: transparent; border: 0; box-shadow: none; }
-.tnet-label b { font-size: .9rem; line-height: 1.2; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tnet-label > span { flex: none; }
-.tnet-label span { font-size: .74rem; color: var(--muted); white-space: nowrap; }
-.tnet-chain { display: flex; align-items: stretch; justify-content: flex-end; gap: 6px; flex: none; }
-.tnet-node { width: 256px !important; min-width: 256px !important; max-width: 256px !important; min-height: 92px; height: auto !important; flex: 0 0 256px !important; justify-content: space-between; overflow: visible; margin: 0 !important; gap: 8px; transition: box-shadow .25s ease, transform .25s ease; }
-.tnet-node.is-running { animation: kit-blink 2s ease-in-out infinite; }
-.tnet-node.tnet-flash { box-shadow: 0 0 0 3px var(--ember), var(--shadow-lg) !important; transform: scale(1.03); }
-.tnet-node .t { flex: none; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.tnet-node .meta { flex-wrap: nowrap; overflow: hidden; gap: 6px; align-items: center; }
-.tnet-node .tnet-st { font-size: .74rem; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
-.tnet-node .tnet-st.st-you { color: var(--todo); }
-.tnet-node .tnet-st.st-running { color: var(--info); }
-.tnet-node .tnet-st.st-default { color: var(--question); animation: kit-fade 2.4s ease-in-out infinite; }
-.tnet-node .tnet-st.st-done { color: var(--done); }
-.tnet-node .first { display: none; }
-.tnet-arrow { display: flex; align-items: center; justify-content: center; color: var(--muted); font-weight: 800; font-size: 1rem; width: 22px; flex: 0 0 22px; user-select: none; }
-.tnet-arrow.fork { color: var(--ember); font-size: 1.1rem; }
 
 /* Open Feed Card (discreet ...see more, tap anywhere to expand, persistent expanded state) & Focus Swipe Deck */
 .ffeed-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
@@ -546,9 +469,9 @@ h1 { font-weight: 800; letter-spacing: -0.025em; font-size: 1.65rem; }
   border-radius: 18px; padding: 16px 18px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 10px;
   touch-action: pan-y; transition: transform .22s ease, opacity .22s ease;
 }
-.ffeed-card[data-prio="1"] { --p-edge: #ef4444; }
-.ffeed-card[data-prio="2"] { --p-edge: #f59e0b; }
-.ffeed-card[data-prio="3"] { --p-edge: #10b981; }
+.ffeed-card[data-prio="1"] { --p-edge: var(--warn); }
+.ffeed-card[data-prio="2"] { --p-edge: var(--todo); }
+.ffeed-card[data-prio="3"] { --p-edge: var(--done); }
 .ffeed-card h3 { margin: 0; font-family: var(--display); font-size: 1.28rem; cursor: pointer; }
 .ffeed-card h3:hover { color: var(--ember); }
 .ffeed-body-wrap.clamped { cursor: pointer; }
@@ -557,8 +480,6 @@ h1 { font-weight: 800; letter-spacing: -0.025em; font-size: 1.65rem; }
 .ffeed-seemore { color: var(--muted); font-weight: 600; font-size: .88rem; margin-left: 4px; cursor: pointer; }
 .ffeed-seemore:hover { color: var(--ember); text-decoration: underline; }
 .kit-callout { border-left: 4px solid var(--ember); background: color-mix(in srgb, var(--ember) 12%, var(--surface)); padding: 8px 12px; border-radius: 8px; margin: 6px 0; }
-.kit-audit { background: var(--sunk); border: 1px dashed var(--line); border-radius: 10px; padding: 6px 12px; font-size: .84rem; color: var(--muted); }
-.kit-audit summary { cursor: pointer; font-weight: 600; user-select: none; }
 .ffeed-imgs { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; }
 .ffeed-imgs img { max-height: 220px; border-radius: 10px; border: 1px solid var(--line); cursor: pointer; }
 .ffeed-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid var(--line); }
@@ -585,7 +506,6 @@ h1 { font-weight: 800; letter-spacing: -0.025em; font-size: 1.65rem; }
 .focus-counter { position: absolute; top: 14px; right: 16px; font-size: .78rem; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; background: var(--sunk); border: 1px solid var(--line); border-radius: 999px; padding: 2px 9px; }
 
 /* Focus View zen header: hide all clutter (including board name), center Focus (reveal other views on hover), semi-transparent X on top-right */
-#waiting { display: none !important; }
 [data-view="feed"] #sel-toggle { display: none !important; }
 [data-view="focus"] header.top h1,
 [data-view="focus"] #dash,
@@ -624,16 +544,7 @@ header.top h1:focus { border-color: var(--ember); background: var(--surface); bo
 .ffeed-card.picked .feed-pick-zone .kit-pick-sq,
 .ffeed-card .feed-pick-zone .kit-pick-sq.on { opacity: 1; }
 .ffeed-card.picked { box-shadow: 0 0 0 2px var(--ember), var(--shadow); }
-.tnet-label .train-pick-zone { display: inline-flex; align-items: center; gap: 5px; margin-left: 4px; }
-.tnet-label .train-pick-zone .kit-pick-sq,
-.tnet-label .train-pick-zone .train-dl-btn { opacity: 0; transition: opacity .15s ease; }
-.tnet-label:hover .train-pick-zone .kit-pick-sq,
-.tnet-label:hover .train-pick-zone .train-dl-btn,
-.tnet-label.tools-open .train-pick-zone .kit-pick-sq,
-.tnet-label.tools-open .train-pick-zone .train-dl-btn,
-.tnet-label .train-pick-zone .kit-pick-sq.on { opacity: 1; }
 @media (hover: none), (pointer: coarse) {
-  .tnet-label .train-pick-zone .train-tl-btn { opacity: .72; }
   .cmt > .rm { opacity: .38; }
 }
 .disc-new-row {
@@ -682,8 +593,8 @@ details.md-sec:not([open]) > summary.md-sec-h > .md-sec-peek { display: block; }
   margin: .85em 0; padding: 12px 14px; border-radius: 10px; background: var(--sunk);
   border: 1px solid var(--line); overflow-x: auto; font-family: var(--mono); font-size: .84rem; line-height: 1.5;
 }
-.body pre code, .cmt .txt.md pre code { background: none; padding: 0; border-radius: 0; font-size: inherit; }
-.body code, .cmt .txt.md code { font-family: var(--mono); font-size: .86em; background: var(--sunk); padding: 1px 5px; border-radius: 5px; }
+.body code, .cmt .txt.md code { font-family: var(--mono); font-size: .86em; background: var(--sunk); padding: 1px 5px; border-radius: 5px; overflow-wrap: anywhere; word-break: break-word; }
+.body pre code, .cmt .txt.md pre code { background: none; padding: 0; border-radius: 0; font-size: inherit; overflow-wrap: normal; word-break: normal; }
 .body hr, .cmt .txt.md hr { border: 0; border-top: 1px solid var(--line); margin: 1.2em 0; }
 .sheet.orch-popup #p-th { display: none !important; }
 .sheet.orch-popup #p-title[contenteditable="true"] {
@@ -700,10 +611,10 @@ details.md-sec:not([open]) > summary.md-sec-h > .md-sec-peek { display: block; }
 /* Header Live pulsing dot, icon-only Sort & Lanes Edit/Checklist, and icon-only Selection Bar */
 #status.kit-live-dot {
   width: 10px; height: 10px; border-radius: 999px; font-size: 0 !important; padding: 0;
-  display: inline-block; flex: none; background: #10b981; animation: kit-live-pulse 2.2s infinite;
+  display: inline-block; flex: none; background: var(--good); animation: kit-live-pulse 2.2s infinite;
 }
-#status.kit-live-dot.bad { background: #ef4444; animation: none; }
-#status.kit-live-dot.warn { background: #f59e0b; animation: none; }
+#status.kit-live-dot.bad { background: var(--warn); animation: none; }
+#status.kit-live-dot.warn { background: var(--todo); animation: none; }
 #sort.kit-hidden-select { display: none !important; }
 .selbar .kit-icon-btn { width: 34px; height: 34px; }
 .zoom .zbar { justify-content: flex-end; position: relative; }
@@ -782,9 +693,9 @@ details.md-sec:not([open]) > summary.md-sec-h > .md-sec-peek { display: block; }
 .bar .prio { position: relative; display: inline-flex; align-items: center; gap: 4px; padding: 3px 6px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); flex: none; }
 .bar .prio .pdot-btn { width: 22px; height: 22px; border-radius: 999px; border: 2px solid transparent; background: transparent; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
 .bar .prio .pdot { width: 12px; height: 12px; border-radius: 999px; display: block; }
-.bar .prio .pdot-1 { background: #ef4444; }
-.bar .prio .pdot-2 { background: #f59e0b; }
-.bar .prio .pdot-3 { background: #10b981; }
+.bar .prio .pdot-1 { background: var(--warn); }
+.bar .prio .pdot-2 { background: var(--todo); }
+.bar .prio .pdot-3 { background: var(--done); }
 .bar .prio .pdot-0 { background: var(--line); }
 .bar .prio .pdot-btn.on { border-color: var(--ink); transform: scale(1.08); }
 .bar .prio .pdot-trig { display: none; }
@@ -818,7 +729,7 @@ details.md-sec:not([open]) > summary.md-sec-h > .md-sec-peek { display: block; }
    the phone when its words can; headers stay on one line, nothing breaks mid-word, and a table that still cannot fit
    scrolls sideways in its own box */
 .tbl td { white-space: normal; min-width: 5.5em; }
-.tbl td code { white-space: nowrap; }
+.tbl td code { white-space: normal; overflow-wrap: anywhere; }
 .tbl th:last-child, .tbl td:last-child { border-right: 0; }
 .tbl tr:last-child td { border-bottom: 0; }
 .sheet h2 { font-weight: 800; letter-spacing: -0.02em; line-height: 1.24; }
@@ -1041,8 +952,6 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
     <h1>{{PROJECT}} board</h1>
     <span class="row tools"><input type="search" id="q" placeholder="Search posts or a part" aria-label="Search posts"><select id="runner-filter" aria-label="Filter by runner" hidden></select><select id="sort" aria-label="Order of the posts"><option value="new">Newest first</option><option value="prio">By priority</option></select><button class="btn small" id="sel-toggle" type="button">Select posts</button><button class="btn small" id="imp-btn" type="button" title="Import a Markdown or JSON card">Import</button><input type="file" id="imp-file" accept=".md,.json,text/markdown,application/json" hidden><span id="status" class="status">Connecting to the board...</span><button class="btn ember small" id="ask" type="button" title="Write to the orchestrator: a question, a correction, anything">Ask the orchestrator</button></span>
   </header>
-  <!-- BD8 (his 02:26, R74): the Waiting card back as before BD7, one sentence per item, a tap opens its post. -->
-  <details class="dash wait" id="waiting" hidden><summary><span>Waiting for you</span><span class="sub" id="wait-sub"></span></summary><div class="wait-rows" id="wait-rows"></div></details>
   <details class="dash" id="dash" hidden><summary><span>Where we are</span><span class="sub" id="dash-sub"></span></summary>
     <div class="dash-rows" id="dash-rows"></div>
     <details class="trains" id="trains" hidden><summary><span>All trains</span><span class="sub" id="trains-sub"></span></summary><label class="tlive"><input type="checkbox" id="trains-live" checked> Only the trains still moving</label><div id="trains-tree"></div></details>
@@ -1113,18 +1022,6 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
         </div>
       </form>
     </section>
-  </div>
-</section>
-
-<!-- BD7: "Waiting for you" is a page of the posts that wait on him, opened from the dashboard. -->
-<section class="sheet" id="wsheet" hidden aria-modal="true" role="dialog" aria-labelledby="w-title">
-  <div class="sheet-in">
-    <div class="bar"><button class="btn" id="w-back" type="button">&larr; Board</button></div>
-    <h2 id="w-title">Waiting for you</h2>
-    <div class="note" id="w-sub"></div>
-    <div id="w-filter" class="wfilter" hidden></div>
-    <div id="w-list" class="wcards"></div>
-    <details class="wrest" id="w-rest" hidden><summary id="w-rest-sum"></summary><div id="w-rest-list" class="wcards"></div></details>
   </div>
 </section>
 
@@ -1785,7 +1682,7 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
   function renderBoard() {
     soon.board = false;
     renderRunnerFilter();
-    renderWaiting(); renderDash(); renderAsk();
+    renderDash(); renderAsk();
     var tabs = $("tabs"), lanes = $("lanes");
     var ae = document.activeElement, fc = ae && ae.closest ? ae.closest(".card") : null, focusId = fc ? fc.dataset.id : "";
     tabs.textContent = ""; lanes.textContent = ""; hidePeek();
@@ -1952,17 +1849,23 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
   }
   function dashRows() {
     var d = state.special._dashboard, base = d && Array.isArray(d.rows) ? d.rows.slice() : [];
-    var known = {}; base.forEach(function (r) { if (r.train) known[str(r.train)] = true; });
+    var known = {};
+    base.forEach(function (r) {
+      if (r.train) {
+        known[str(r.train)] = true;
+        known[str(r.train).replace(/^P-/i, "").toLowerCase()] = true;
+      }
+    });
     var byTrain = {};
     resolveClientLinks().forEach(function (lk) {
       if (!lk.train) return;
-      var rk = "P-" + lk.train;
-      if (known[rk]) return;
-      (byTrain[lk.train] = byTrain[lk.train] || []).push(lk);
+      var rk = "P-" + lk.train, lkNorm = lk.train.toLowerCase();
+      if (known[rk] || known[lkNorm]) return;
+      (byTrain[lkNorm] = byTrain[lkNorm] || { label: lk.train, lks: [] }).lks.push(lk);
     });
     var keys = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-    Object.keys(byTrain).sort().forEach(function (tr) {
-      var lks = byTrain[tr], rk = "P-" + tr;
+    Object.keys(byTrain).sort().forEach(function (trNorm) {
+      var grp = byTrain[trNorm], tr = grp.label, lks = grp.lks, rk = "P-" + tr;
       var steps = lks.map(function (x) { return str(x.post.title || x.part).slice(0, 80); });
       var doneN = lks.filter(function (x) { return colOf(x.post) === "done"; }).length;
       var hasYou = lks.some(function (x) { var c = colOf(x.post); return c === "question" || c === "todo"; });
@@ -1985,12 +1888,8 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
   function renderDash() {
     var d = state.special._dashboard, box = $("dash"), rows = dashRows().slice(), items = waitItems(), T = trains();
     box.hidden = !rows.length && !items.length && !T.rows.length; if (box.hidden) return;
-    /* Done trains with no planned next step belong in All trains, not the active Where we are list */
-    var activeRows = rows.filter(function (r) {
-      var steps = Array.isArray(r.steps) ? r.steps : [], at = Number(r.at);
-      var hasPlannedNext = steps.length > at + 1;
-      return r.state !== "done" || hasPlannedNext;
-    });
+    /* Done trains belong in All trains, not the active Where we are list */
+    var activeRows = rows.filter(function (r) { return r.state !== "done"; });
     var you = activeRows.filter(function (r) { return r.state === "you"; }).length, run = activeRows.filter(function (r) { return r.state === "running"; }).length;
     $("dash-sub").textContent = activeRows.length ? you + " waiting on you · " + run + " running" + (d && d.updated_at ? " · " + when(d.updated_at) : "") : "";
     var g = $("dash-rows"); g.textContent = "";
@@ -2003,7 +1902,21 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
       var nm = el("span", "name", str(r.name)); nm.title = str(r.name);
       row.appendChild(nm);
       var sg = el("span", "segs"), at = Number(r.at), steps = Array.isArray(r.steps) ? r.steps : [];
-      steps.forEach(function (s, i) { var x = el("span", "seg" + (i < at ? " was" : (i === at ? " now" : ""))); x.title = str(s); sg.appendChild(x); });
+      var maxSegs = 8, startIdx = 0, endIdx = steps.length;
+      if (steps.length > maxSegs) {
+        startIdx = Math.max(0, Math.min(steps.length - maxSegs, at - Math.floor(maxSegs / 2)));
+        endIdx = startIdx + maxSegs;
+      }
+      for (var si = startIdx; si < endIdx; si++) {
+        var x = el("span", "seg" + (si < at ? " was" : (si === at ? " now" : "")));
+        x.title = str(steps[si]);
+        sg.appendChild(x);
+      }
+      if (steps.length > maxSegs) {
+        var extra = el("span", "seg-n", "+" + (steps.length - maxSegs));
+        extra.title = steps.length + " steps";
+        sg.appendChild(extra);
+      }
       row.appendChild(sg);
       row.appendChild(el("span", "cur", str(steps[at] || "")));
       var stEl = el("span", "st", stLabel);
@@ -2069,63 +1982,6 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
     if (has) { row.type = "button"; row.appendChild(el("span", "go", "\u203a")); row.addEventListener("click", function (e) { e.stopPropagation(); openPost(pid); }); }
     return row;
   }
-  /* BD8 (his 02:26: "Revert the waiting for you change"): the card as before BD7, one sentence per item; the page
-     below (BD7) is no longer opened. */
-  function renderWaiting() {
-    var d = state.special._waiting, box = $("waiting"), items = waitItems();
-    box.hidden = !items.length; if (!items.length) return;
-    $("wait-sub").textContent = items.length + (items.length === 1 ? " thing" : " things") + (d.updated_at ? " \u00b7 " + when(d.updated_at) : "");
-    var g = $("wait-rows"); g.textContent = "";
-    items.forEach(function (it) { g.appendChild(waitRow(it)); });
-  }
-  function openWaiting(key) {
-    state.waitOpen = true; state.waitFor = key || null; hidePeek();
-    $("wsheet").hidden = false; $("wsheet").scrollTop = 0; document.body.style.overflow = "hidden";
-    renderWaitPage(); $("w-back").focus({ preventScroll: true });
-  }
-  function closeWaiting() {
-    state.waitOpen = false; state.waitFor = null; $("wsheet").hidden = true; document.body.style.overflow = ""; renderBoard();
-  }
-  function dayOf(iso) { var d = new Date(str(iso)); return isNaN(d) ? str(iso) : d.toLocaleDateString(undefined, { month: "short", day: "numeric" }); }
-  function waitCard(it) {
-    var k = KINDS[str(it.kind)] ? str(it.kind) : "choice", pid = str(it.post);
-    var p = pid && state.posts.filter(function (q) { return q.id === pid; })[0];
-    var c = el(p ? "button" : "div", "wcard k-" + k); if (p) c.type = "button"; c.dataset.key = str(it.key);
-    var top = el("div", "wtop"); top.appendChild(el("span", "kind", KINDS[k]));
-    var since = str(it.since), dl = str(it.deadline);
-    if (since || dl) top.appendChild(el("span", "note", (since ? "since " + when(since) : "") + (since && dl ? " · " : "") + (dl ? "by " + dayOf(dl) : "")));
-    c.appendChild(top);
-    c.appendChild(el("div", "wt", str(it.text)));
-    if (p) {
-      var pl = el("div", "wpost");
-      if (isNew(p)) pl.appendChild(el("span", "newdot"));
-      pl.appendChild(el("b", null, str(p.title) || p.id));
-      c.appendChild(pl);
-      var f = firstLine(p.body); if (f) c.appendChild(el("div", "first", f));
-      c.addEventListener("click", function () { state.fromWait = true; $("wsheet").hidden = true; openPost(pid); });
-    }
-    return c;
-  }
-  function renderWaitPage() {
-    if (!state.waitOpen) return;
-    var items = waitItems(), d = state.special._waiting, row = null;
-    if (state.waitFor) row = dashRows().filter(function (r) { return str(r.key) === state.waitFor; })[0] || null;
-    var mine = row ? itemsFor(row) : items, rest = row ? items.filter(function (it) { return mine.indexOf(it) < 0; }) : [];
-    $("w-sub").textContent = items.length + (items.length === 1 ? " thing waits" : " things wait") + " on you" + (d && d.updated_at ? " · " + when(d.updated_at) : "");
-    var f = $("w-filter"); f.textContent = ""; f.hidden = !row;
-    if (row) {
-      var chip = el("button", "chip", "For: " + str(row.name) + " ×"); chip.type = "button"; chip.title = "Show everything";
-      chip.addEventListener("click", function () { state.waitFor = null; renderWaitPage(); });
-      f.appendChild(chip);
-    }
-    var l = $("w-list"); l.textContent = "";
-    if (!mine.length) l.appendChild(el("div", "note", row ? "Nothing listed for this row." : "Nothing waits on you."));
-    mine.forEach(function (it) { l.appendChild(waitCard(it)); });
-    var rd = $("w-rest"), rl = $("w-rest-list"); rd.hidden = !rest.length; rl.textContent = "";
-    $("w-rest-sum").textContent = "Everything else that waits on you (" + rest.length + ")";
-    rest.forEach(function (it) { rl.appendChild(waitCard(it)); });
-  }
-  $("w-back").addEventListener("click", closeWaiting);
   /* BD4. "Trains": posts/_trains {rows: [{part, parent, also, children, post, prompt, session, state, store}], updated_at},
      from scripts/board-trains.py. Each part under its parent; "Only the trains still moving" keeps a tree with a part
      running or waiting on him. A tap on a line shows its prompt, session and store, and opens its post.
@@ -2216,9 +2072,13 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
     $("dash").open = open;
     $("dash").addEventListener("toggle", function (e) { if (e.target !== this) return; try { localStorage.setItem("board-dash", this.open ? "open" : "closed"); } catch (er) {} });
     $("ask").addEventListener("click", function () {
-      if (state.openId === ORCH) closePost();
-      else if (state.special._orchestrator) openPost("_orchestrator");
-      else $("status").textContent = "The orchestrator's thread is not there yet.";
+      if (state.openId === ORCH) { closePost(); return; }
+      if (!state.special._orchestrator) {
+        var doc = { id: ORCH, title: "Ask the orchestrator", column: "info", created_at: new Date().toISOString() };
+        state.special._orchestrator = doc;
+        if (db) db.doc("posts/" + ORCH).set(doc).catch(function () {});
+      }
+      openPost(ORCH);
     });
   })();
   function renderAsk() {
@@ -2656,9 +2516,6 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
     var _w = document.querySelector(".wrap"); if (_w) _w.classList.remove("kit-blurred");
     var _bd = document.getElementById("kit-overlay-backdrop"); if (_bd) _bd.hidden = true;
     document.body.style.overflow = ""; renderBoard();
-    /* BD7: a post opened from the Waiting page goes back to it */
-    if (state.fromWait && state.waitOpen) { state.fromWait = false; $("wsheet").hidden = false; document.body.style.overflow = "hidden"; renderWaitPage(); }
-    state.fromWait = false;
   }
   function picLabel(p, n) { return str(p.title) + " [post " + p.id + "] image " + n; }
   function postImages(p) { return (Array.isArray(p.images) ? p.images : []).map(str); }
@@ -4104,9 +3961,7 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
         return urgencyScore(lastA) - urgencyScore(lastB) || (a < b ? -1 : 1);
       });
 
-      /* Interactive All-Trains Map at top of Trains view (replaces Where we are; clicking any acronym centers on that post) */
       var T = trains();
-      var nodeMap = {};
       var successorOf = {};
       activePosts.forEach(function (ap) {
         var par = str(ap.parent).trim();
@@ -4129,385 +3984,249 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
         if (hasSuccessor(p)) return "done";
         return "done";
       }
-      var mapDet = el("details", "tnet-map"); mapDet.open = true;
-      var mapSum = el("summary");
-      mapSum.appendChild(el("span", null, "All trains"));
-      mapSum.appendChild(el("span", "sub", trainKeys.length + " · " + activePosts.length));
-      mapDet.appendChild(mapSum);
-      var mapGrid = el("div", "tnet-map-grid");
 
-      /* Single shared horizontal scroll matrix edge-to-edge: rightmost (most recent) posts align vertically */
-      var matrix = el("div", "tnet-matrix");
-      var listBox = el("div", "kit-tl-list");
-      var rowsBox = el("div", "tnet-rows");
-
+      /* Deduplicate trains that resolve to the same display name (V1b-1 live bug #4) */
+      var mergedOrder = [], mergedByNorm = {};
       trainKeys.forEach(function (trKey) {
         var tPosts = byTrain[trKey];
         tPosts.sort(function (a, b) { return str(a.created_at) < str(b.created_at) ? -1 : 1; });
         var hName = humanTrainName(trKey, tMap, tPosts);
-
-        var mRow = el("div", "tnet-map-row");
-        mRow.appendChild(el("b", null, hName));
+        var norm = hName.toLowerCase();
+        if (!mergedByNorm[norm]) {
+          mergedByNorm[norm] = { name: hName, posts: [], seen: {}, ids: {} };
+          mergedOrder.push(mergedByNorm[norm]);
+        }
+        var bucket = mergedByNorm[norm];
+        Object.keys(trainIds[trKey] || {}).forEach(function (k) { bucket.ids[k] = true; });
         tPosts.forEach(function (p) {
-          var stK = postStateKey(p);
-          var code = str(p.part) || p.id.slice(0, 8);
-          var chip = el("button", "tnet-map-chip st-" + stK, code); chip.type = "button"; chip.title = str(p.title);
-          chip.addEventListener("click", function () {
-            var target = nodeMap[p.id];
-            if (!target) return;
-            target.scrollIntoView({ behavior: "smooth", inline: "center", block: "center" });
-            target.classList.add("tnet-flash");
-            setTimeout(function () { target.classList.remove("tnet-flash"); }, 1400);
-          });
-          mRow.appendChild(chip);
+          if (!bucket.seen[p.id]) { bucket.seen[p.id] = true; bucket.posts.push(p); }
         });
-        mapGrid.appendChild(mRow);
+      });
 
-        var row = el("div", "tnet-row");
-        var lbl = el("div", "tnet-label");
-        lbl.appendChild(el("b", null, hName));
-        lbl.appendChild(el("span", null, tPosts.length + (tPosts.length === 1 ? " post" : " posts")));
-        var allPicked = tPosts.length > 0 && tPosts.every(function (p) { return !!state.picked[p.id]; });
-        var tpz = el("span", "train-pick-zone");
-        var tsq = el("button", "kit-pick-sq" + (allPicked ? " on" : "")); tsq.type = "button";
-        tsq.title = "Select posts"; tsq.setAttribute("aria-label", "Select posts");
-        tsq.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
-        tsq.addEventListener("click", function (ev) {
-          ev.stopPropagation();
-          var turnOn = !tPosts.every(function (p) { return !!state.picked[p.id]; });
-          tPosts.forEach(function (p) { if (turnOn) state.picked[p.id] = true; else delete state.picked[p.id]; });
-          state.picking = pickedIds().length > 0;
-          renderPick(); renderHorizontalTrains();
-        });
-        var tdl = el("button", "btn small kit-icon-btn train-dl-btn"); tdl.type = "button";
+      var listBox = el("div", "kit-tl-list");
+      mergedOrder.forEach(function (bucket) {
+        var tPosts = bucket.posts;
+        tPosts.sort(function (a, b) { return str(a.created_at) < str(b.created_at) ? -1 : 1; });
+        var hName = bucket.name;
+        var allInTrain = trainPosts(bucket.ids, tPosts);
+        /* CL27 (his 08:55): done means what the green dot says (the Done column, or a step the train has moved past) */
+        var doneCnt = allInTrain.filter(function (p) { return colOf(p) === "done" || postStateKey(p) === "done"; }).length;
+        /* V1b-1 live bug #4: skip completed trains with no remaining open steps in the active Trains list */
+        if (allInTrain.length > 0 && doneCnt >= allInTrain.length) return;
+
+        var tdl = el("button", "btn small kit-icon-btn train-dl-btn kit-tl-dl"); tdl.type = "button";
         tdl.title = "Export as Markdown"; tdl.setAttribute("aria-label", "Export as Markdown");
         tdl.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>';
         tdl.addEventListener("click", function (ev) { ev.stopPropagation(); share(tPosts, $("status")); });
-        var ttl = el("button", "btn small kit-icon-btn train-dl-btn train-tl-btn"); ttl.type = "button";
-        ttl.title = "View train as tasklist"; ttl.setAttribute("aria-label", "View train as tasklist");
-        ttl.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><polyline points="3 6 4 7 6 5"/><polyline points="3 12 4 13 6 11"/><polyline points="3 18 4 19 6 17"/></svg>';
-        ttl.addEventListener("click", function (ev) { ev.stopPropagation(); buildTl(null); });
-        /* CL27: the same task list either as a window (the button above) or drawn in the Trains view itself (mount) */
-        function buildTl(mount) {
-          var ids = trainIds[trKey] || {};
-          var allInTrain = trainPosts(ids, tPosts);
-          var ov = mount ? null : document.getElementById("kit-tl-modal");
-          if (ov) ov.remove();
-          var SVG_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
-          var SVG_CMT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><line x1="12" y1="8" x2="12" y2="14"/><line x1="9" y1="11" x2="15" y2="11"/></svg>';
-          var SVG_CHK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
-          var SVG_OPEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>';
-          /* CL27 (his 08:55): done means what the green dot says (the Done column, or a step the train has moved past) */
-          var doneCnt = allInTrain.filter(function (p) { return colOf(p) === "done" || postStateKey(p) === "done"; }).length;
-          ov = mount || document.createElement("section");
-          if (!mount) { ov.id = "kit-tl-modal"; ov.className = "kit-tl-win"; }
-          ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", hName + " tasklist");
-          var hdr = document.createElement("div"); hdr.className = "kit-tl-hdr";
-          var bEl = document.createElement("b"); bEl.textContent = hName;
-          var subEl = document.createElement("span"); subEl.className = "tlsub"; subEl.textContent = doneCnt + " / " + allInTrain.length + " done";
-          var cmtAll = document.createElement("button"); cmtAll.type = "button"; cmtAll.className = "btn small kit-icon-btn ember";
-          cmtAll.title = "Comment on train " + hName; cmtAll.setAttribute("aria-label", cmtAll.title); cmtAll.innerHTML = SVG_CMT;
-          cmtAll.addEventListener("click", function () {
-            if (typeof window._kitOpenOrchNew === "function") window._kitOpenOrchNew("Re train `" + hName + "`:\n");
+
+        var ov = document.createElement("section");
+        ov.className = "kit-tl-inline"; ov.dataset.train = hName;
+        ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", hName + " tasklist");
+        var SVG_CMT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><line x1="12" y1="8" x2="12" y2="14"/><line x1="9" y1="11" x2="15" y2="11"/></svg>';
+        var SVG_CHK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
+        var SVG_OPEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>';
+        var hdr = document.createElement("div"); hdr.className = "kit-tl-hdr";
+        var bEl = document.createElement("b"); bEl.textContent = hName;
+        var subEl = document.createElement("span"); subEl.className = "tlsub"; subEl.textContent = doneCnt + " / " + allInTrain.length + " done";
+        var cmtAll = document.createElement("button"); cmtAll.type = "button"; cmtAll.className = "btn small kit-icon-btn ember";
+        cmtAll.title = "Comment on train " + hName; cmtAll.setAttribute("aria-label", cmtAll.title); cmtAll.innerHTML = SVG_CMT;
+        cmtAll.addEventListener("click", function () {
+          if (typeof window._kitOpenOrchNew === "function") window._kitOpenOrchNew("Re train `" + hName + "`:\n");
+        });
+        function openPostAny(id) {
+          if (typeof window._kitOpenPostWindow === "function" && window.innerWidth >= 720) window._kitOpenPostWindow(id);
+          else { openPost(id); var sh = $("sheet"); if (sh) { window._kitTopZ = Math.max(window._kitTopZ || 60, 60) + 2; sh.style.zIndex = String(window._kitTopZ); } }
+        }
+        /* A review is a check on a step, not a step: a chip in the 5-state colors (continue = done, redirect or stop
+           = you). Its full text is the review comment; a tap opens the post it is under. */
+        function reviewChip(verdict, title, postId) {
+          var v = str(verdict).toLowerCase(), ch = document.createElement("button");
+          ch.type = "button"; ch.className = "kit-rv-chip rv-" + (v === "continue" ? "done" : "you");
+          ch.textContent = v || "review"; ch.title = title; ch.setAttribute("aria-label", title);
+          ch.addEventListener("click", function (aev) { aev.stopPropagation(); if (postId) openPostAny(postId); });
+          return ch;
+        }
+        var ids = bucket.ids;
+        var trReview = (state.comments || []).filter(function (c) {
+          return c.kind === "review" && !c.removed && !!ids[str(c.train).replace(/^P-/i, "").toLowerCase()];
+        }).sort(function (a, b) { return str(b.created_at).localeCompare(str(a.created_at)); })[0];
+        hdr.appendChild(bEl); hdr.appendChild(subEl);
+        if (trReview) hdr.appendChild(reviewChip(trReview.verdict, "Review of the whole train: " + (str(trReview.verdict) || "?") + (str(trReview.suggestion) ? ". " + str(trReview.suggestion) : ""), trReview.post_id));
+        hdr.appendChild(cmtAll);
+        hdr.appendChild(tdl);
+        /* CL27 (his 08:30): a train card shows its name and its open steps; a tap on the name pulls the done steps out
+           above them, and again folds them. Each train remembers it, on this device. */
+        var foldKey = "kit-tl-open:" + hName, wasOpen = false;
+        try { wasOpen = localStorage.getItem(foldKey) === "1"; } catch (e) {}
+        ov.classList.toggle("tl-collapsed", !wasOpen);
+        bEl.setAttribute("role", "button"); bEl.tabIndex = 0; bEl.setAttribute("aria-expanded", wasOpen ? "true" : "false");
+        bEl.title = "Show or hide the done steps";
+        var toggleDone = function () {
+          var nowOpen = ov.classList.contains("tl-collapsed");
+          ov.classList.toggle("tl-collapsed", !nowOpen);
+          bEl.setAttribute("aria-expanded", nowOpen ? "true" : "false");
+          try { if (nowOpen) localStorage.setItem(foldKey, "1"); else localStorage.removeItem(foldKey); } catch (e) {}
+        };
+        bEl.addEventListener("click", toggleDone); subEl.addEventListener("click", toggleDone);
+        bEl.addEventListener("keydown", function (kev) { if (kev.key === "Enter" || kev.key === " ") { kev.preventDefault(); toggleDone(); } });
+        ov.appendChild(hdr);
+        var list = document.createElement("div"); list.className = "kit-tl-body";
+        var stateColors = { you: "var(--todo)", running: "var(--info)", default: "var(--question)", done: "var(--done)", idle: "var(--muted)" };
+        var stateLabels = { you: "Waiting on you", running: "Running", default: "Ready / Default", done: "Done", idle: "Queued / Idle" };
+        allInTrain.forEach(function (p) {
+          var c = colOf(p), isDone = c === "done", stK = postStateKey(p);
+          var stColor = stateColors[stK] || "var(--" + c + ")";
+          var item = document.createElement("div");
+          item.className = "kit-tl-item" + (isDone || stK === "done" ? " is-done" : "") + (stK === "idle" ? " is-later" : "");
+          item.style.setProperty("--st-c", stColor);
+
+          var dot = document.createElement("button"); dot.type = "button";
+          dot.className = "kit-tl-dot st-" + stK;
+          dot.title = isDone ? "Reopen step" : "Mark step Done";
+          dot.setAttribute("aria-label", dot.title);
+          dot.addEventListener("click", function (cev) {
+            cev.stopPropagation();
+            if (!db) return;
+            var nextCol = isDone ? (str(p.column_before) || "todo") : "done";
+            var patch = { column: nextCol };
+            if (nextCol === "done") { patch.done_at = new Date().toISOString(); patch.column_before = c; }
+            db.doc("posts/" + p.id).update(patch).then(function () {
+              p.column = nextCol;
+              item.classList.toggle("is-done", nextCol === "done");
+              dot.className = "kit-tl-dot st-" + postStateKey(p);
+              item.style.setProperty("--st-c", stateColors[postStateKey(p)] || "var(--" + nextCol + ")");
+              var dc2 = allInTrain.filter(function (q) { return colOf(q) === "done" || postStateKey(q) === "done"; }).length;
+              subEl.textContent = dc2 + " / " + allInTrain.length + " done";
+            }).catch(function () {});
           });
-          var clsB = document.createElement("button"); clsB.type = "button"; clsB.className = "btn small kit-icon-btn";
-          clsB.title = "Close"; clsB.setAttribute("aria-label", "Close"); clsB.innerHTML = SVG_X;
-          clsB.addEventListener("click", function () { ov.remove(); });
-          function openPostAny(id) {
-            if (typeof window._kitOpenPostWindow === "function" && window.innerWidth >= 720) window._kitOpenPostWindow(id);
-            else { openPost(id); var sh = $("sheet"); if (sh) { window._kitTopZ = Math.max(window._kitTopZ || 60, 60) + 2; sh.style.zIndex = String(window._kitTopZ); } }
+          item.appendChild(dot);
+
+          /* Always-visible 2 core sections: (1) Task (part + title) & (2) Verdict/Outcome */
+          var head = document.createElement("div"); head.className = "kit-tl-head";
+          if (p.part) {
+            var prt = document.createElement("span"); prt.className = "kit-tl-part"; prt.textContent = p.part;
+            head.appendChild(prt);
           }
-          /* A review is a check on a step, not a step: a chip in the 5-state colors (continue = done, redirect or stop
-             = you). Its full text is the review comment; a tap opens the post it is under. */
-          function reviewChip(verdict, title, postId) {
-            var v = str(verdict).toLowerCase(), ch = document.createElement("button");
-            ch.type = "button"; ch.className = "kit-rv-chip rv-" + (v === "continue" ? "done" : "you");
-            ch.textContent = v || "review"; ch.title = title; ch.setAttribute("aria-label", title);
-            ch.addEventListener("click", function (aev) { aev.stopPropagation(); if (postId) openPostAny(postId); });
-            return ch;
+          var tSpan = document.createElement("span"); tSpan.className = "kit-tl-title"; tSpan.textContent = str(p.title) || p.id;
+          head.appendChild(tSpan);
+          item.appendChild(head);
+
+          var pieces = (Array.isArray(p.subtasks) ? p.subtasks : []).filter(function (x) { return x && str(x.title); });
+          var piecesDone = pieces.filter(function (x) { return x.status === "done"; }).length;
+          var piecesAll = pieces.filter(function (x) { return x.status !== "dropped"; }).length;
+          var verdictTxt = str(p.verdict) || ((pieces.length ? piecesDone + " of " + piecesAll + " · " : "") + (firstLine(p.body) || "No summary yet."));
+          var vDiv = document.createElement("div"); vDiv.className = "kit-tl-verdict"; vDiv.textContent = verdictTxt;
+          item.appendChild(vDiv);
+          if (isRunning(p)) item.appendChild(actNode(p));
+
+          /* Unfolds on hover (desktop) or tap (mobile) to reveal all 5 sections */
+          var fold = document.createElement("div"); fold.className = "kit-tl-fold";
+          var foldIn = document.createElement("div"); foldIn.className = "kit-tl-fold-in";
+          function addSec(label, valNode) {
+            var s = document.createElement("div"); s.className = "kit-tl-sec";
+            var k = document.createElement("span"); k.className = "k"; k.textContent = label;
+            var v = document.createElement("div"); v.className = "v";
+            if (typeof valNode === "string") v.textContent = valNode;
+            else v.appendChild(valNode);
+            s.appendChild(k); s.appendChild(v); foldIn.appendChild(s);
           }
-          var trReview = (state.comments || []).filter(function (c) {
-            return c.kind === "review" && !c.removed && !!ids[str(c.train).replace(/^P-/i, "").toLowerCase()];
-          }).sort(function (a, b) { return str(b.created_at).localeCompare(str(a.created_at)); })[0];
-          hdr.appendChild(bEl); hdr.appendChild(subEl);
-          if (trReview) hdr.appendChild(reviewChip(trReview.verdict, "Review of the whole train: " + (str(trReview.verdict) || "?") + (str(trReview.suggestion) ? ". " + str(trReview.suggestion) : ""), trReview.post_id));
-          hdr.appendChild(cmtAll);
-          if (mount) { tdl.classList.add("kit-tl-dl"); hdr.appendChild(tdl); } else hdr.appendChild(clsB);
-          /* CL27 (his 08:30): a train card shows its name and its open steps; a tap on the name pulls the done steps out
-             above them, and again folds them. Each train remembers it, on this device. */
-          if (mount) {
-            var foldKey = "kit-tl-open:" + hName, wasOpen = false;
-            try { wasOpen = localStorage.getItem(foldKey) === "1"; } catch (e) {}
-            ov.classList.toggle("tl-collapsed", !wasOpen);
-            bEl.setAttribute("role", "button"); bEl.tabIndex = 0; bEl.setAttribute("aria-expanded", wasOpen ? "true" : "false");
-            bEl.title = "Show or hide the done steps";
-            var toggleDone = function () {
-              var nowOpen = ov.classList.contains("tl-collapsed");
-              ov.classList.toggle("tl-collapsed", !nowOpen);
-              bEl.setAttribute("aria-expanded", nowOpen ? "true" : "false");
-              try { if (nowOpen) localStorage.setItem(foldKey, "1"); else localStorage.removeItem(foldKey); } catch (e) {}
-            };
-            bEl.addEventListener("click", toggleDone); subEl.addEventListener("click", toggleDone);
-            bEl.addEventListener("keydown", function (kev) { if (kev.key === "Enter" || kev.key === " ") { kev.preventDefault(); toggleDone(); } });
+          var stTxt = (stateLabels[stK] || c) + (p.parent ? " · after " + p.parent : "") + (p.created_at ? " · " + postWhen(p) : "");
+          if (str(p.review)) {
+            var stBox = document.createElement("span"); stBox.textContent = stTxt + " ";
+            var rvC = (state.comments || []).filter(function (x) { return x.kind === "review" && x.post_id === p.id && !x.removed; })
+              .sort(function (a, b) { return str(b.created_at).localeCompare(str(a.created_at)); })[0];
+            stBox.appendChild(reviewChip(p.review, "Review: " + str(p.review) + (rvC && str(rvC.suggestion) ? ". " + str(rvC.suggestion) : ""), p.id));
+            addSec("Status", stBox);
+          } else addSec("Status", stTxt);
+          addSec("Verdict", verdictTxt);
+          var artList = Array.isArray(p.artifacts) ? p.artifacts.slice() : [];
+          if (!artList.length && p.body) {
+            var am, aRe = /`([A-Za-z0-9_./-]+\.(?:md|html?|png|jpe?g|gif|webp|svg))`/gi;
+            while ((am = aRe.exec(String(p.body))) !== null && artList.length < 5) {
+              if (artList.indexOf(am[1]) < 0) artList.push(am[1]);
+            }
           }
-          ov.appendChild(hdr);
-          var list = document.createElement("div"); list.className = "kit-tl-body";
-          var stateColors = { you: "var(--todo)", running: "var(--info)", default: "var(--question)", done: "var(--done)", idle: "var(--muted)" };
-          var stateLabels = { you: "Waiting on you", running: "Running", default: "Ready / Default", done: "Done", idle: "Queued / Idle" };
-          allInTrain.forEach(function (p) {
-            var c = colOf(p), isDone = c === "done", stK = postStateKey(p);
-            var stColor = stateColors[stK] || "var(--" + c + ")";
-            var item = document.createElement("div");
-            item.className = "kit-tl-item" + (isDone || stK === "done" ? " is-done" : "") + (stK === "idle" ? " is-later" : "");
-            item.style.setProperty("--st-c", stColor);
-
-            var dot = document.createElement("button"); dot.type = "button";
-            dot.className = "kit-tl-dot st-" + stK;
-            dot.title = isDone ? "Reopen step" : "Mark step Done";
-            dot.setAttribute("aria-label", dot.title);
-            dot.addEventListener("click", function (cev) {
-              cev.stopPropagation();
-              if (!db) return;
-              var nextCol = isDone ? (str(p.column_before) || "todo") : "done";
-              var patch = { column: nextCol };
-              if (nextCol === "done") { patch.done_at = new Date().toISOString(); patch.column_before = c; }
-              db.doc("posts/" + p.id).update(patch).then(function () {
-                p.column = nextCol;
-                item.classList.toggle("is-done", nextCol === "done");
-                dot.className = "kit-tl-dot st-" + postStateKey(p);
-                item.style.setProperty("--st-c", stateColors[postStateKey(p)] || "var(--" + nextCol + ")");
-                var dc2 = allInTrain.filter(function (q) { return colOf(q) === "done" || postStateKey(q) === "done"; }).length;
-                subEl.textContent = dc2 + " / " + allInTrain.length + " done";
-              }).catch(function () {});
-            });
-            item.appendChild(dot);
-
-            /* Always-visible 2 core sections: (1) Task (part + title) & (2) Verdict/Outcome */
-            var head = document.createElement("div"); head.className = "kit-tl-head";
-            if (p.part) {
-              var prt = document.createElement("span"); prt.className = "kit-tl-part"; prt.textContent = p.part;
-              head.appendChild(prt);
-            }
-            var tSpan = document.createElement("span"); tSpan.className = "kit-tl-title"; tSpan.textContent = str(p.title) || p.id;
-            head.appendChild(tSpan);
-            item.appendChild(head);
-
-            var pieces = (Array.isArray(p.subtasks) ? p.subtasks : []).filter(function (x) { return x && str(x.title); });
-            var piecesDone = pieces.filter(function (x) { return x.status === "done"; }).length;
-            var piecesAll = pieces.filter(function (x) { return x.status !== "dropped"; }).length;
-            var verdictTxt = str(p.verdict) || ((pieces.length ? piecesDone + " of " + piecesAll + " · " : "") + (firstLine(p.body) || "No summary yet."));
-            var vDiv = document.createElement("div"); vDiv.className = "kit-tl-verdict"; vDiv.textContent = verdictTxt;
-            item.appendChild(vDiv);
-            if (isRunning(p)) item.appendChild(actNode(p));
-
-            /* Unfolds on hover (desktop) or tap (mobile) to reveal all 5 sections */
-            var fold = document.createElement("div"); fold.className = "kit-tl-fold";
-            var foldIn = document.createElement("div"); foldIn.className = "kit-tl-fold-in";
-            function addSec(label, valNode) {
-              var s = document.createElement("div"); s.className = "kit-tl-sec";
-              var k = document.createElement("span"); k.className = "k"; k.textContent = label;
-              var v = document.createElement("div"); v.className = "v";
-              if (typeof valNode === "string") v.textContent = valNode;
-              else v.appendChild(valNode);
-              s.appendChild(k); s.appendChild(v); foldIn.appendChild(s);
-            }
-            /* 1. Status */
-            var stTxt = (stateLabels[stK] || c) + (p.parent ? " · after " + p.parent : "") + (p.created_at ? " · " + postWhen(p) : "");
-            if (str(p.review)) {
-              var stBox = document.createElement("span"); stBox.textContent = stTxt + " ";
-              var rvC = (state.comments || []).filter(function (x) { return x.kind === "review" && x.post_id === p.id && !x.removed; })
-                .sort(function (a, b) { return str(b.created_at).localeCompare(str(a.created_at)); })[0];
-              stBox.appendChild(reviewChip(p.review, "Review: " + str(p.review) + (rvC && str(rvC.suggestion) ? ". " + str(rvC.suggestion) : ""), p.id));
-              addSec("Status", stBox);
-            } else addSec("Status", stTxt);
-            /* 2. Verdict */
-            addSec("Verdict", verdictTxt);
-            /* 3. Artifacts (clickable into Document/Image/HTML Viewer) */
-            var artList = Array.isArray(p.artifacts) ? p.artifacts.slice() : [];
-            if (!artList.length && p.body) {
-              var am, aRe = /`([A-Za-z0-9_./-]+\.(?:md|html?|png|jpe?g|gif|webp|svg))`/gi;
-              while ((am = aRe.exec(String(p.body))) !== null && artList.length < 5) {
-                if (artList.indexOf(am[1]) < 0) artList.push(am[1]);
-              }
-            }
-            if (artList.length) {
-              var artWrap = document.createDocumentFragment();
-              artList.slice(0, 6).forEach(function (aPath) {
-                var ch = document.createElement("button"); ch.type = "button"; ch.className = "kit-tl-chip";
-                ch.textContent = aPath; ch.title = "Open " + aPath + " in Viewer";
-                ch.addEventListener("click", function (aev) {
-                  aev.stopPropagation();
-                  if (typeof window._kitOpenRepoDoc === "function") window._kitOpenRepoDoc(aPath, "", undefined, { newWindow: !!(aev.shiftKey && window.innerWidth >= 720) });
-                });
-                artWrap.appendChild(ch);
+          if (artList.length) {
+            var artWrap = document.createDocumentFragment();
+            artList.slice(0, 6).forEach(function (aPath) {
+              var ch = document.createElement("button"); ch.type = "button"; ch.className = "kit-tl-chip";
+              ch.textContent = aPath; ch.title = "Open " + aPath + " in Viewer";
+              ch.addEventListener("click", function (aev) {
+                aev.stopPropagation();
+                if (typeof window._kitOpenRepoDoc === "function") window._kitOpenRepoDoc(aPath, "", undefined, { newWindow: !!(aev.shiftKey && window.innerWidth >= 720) });
               });
-              addSec("Artifacts", artWrap);
+              artWrap.appendChild(ch);
+            });
+            addSec("Artifacts", artWrap);
+          } else {
+            addSec("Artifacts", "None linked");
+          }
+          if (pieces.length) {
+            var pl = document.createElement("div");
+            pieces.forEach(function (x, i) {
+              var row = document.createElement("div");
+              row.textContent = (x.status === "done" ? "Done: " : x.status === "doing" || pieceNow(p, x, i) ? "Now: " : x.status === "dropped" ? "Not needed: " : "Next: ") + str(x.title) + (x.status === "dropped" && str(x.why) ? " (" + str(x.why) + ")" : "");
+              pl.appendChild(row);
+            });
+            addSec("Pieces (" + piecesDone + " of " + piecesAll + ")", pl);
+          }
+          var barsList = Array.isArray(p.bars) && p.bars.length ? p.bars.join(" · ") : "None recorded";
+          addSec("Bars", barsList);
+          if (str(p.check)) addSec("Check", str(p.check));
+          if (str(p.breaks)) addSec("Breaks", str(p.breaks));
+          var cmtsN = commentsFor(p.id).filter(function (x) { return !x.like && !x.removed; }).length;
+          var notChk = Array.isArray(p.not_checked) ? p.not_checked : (str(p.not_checked) ? [str(p.not_checked)] : []);
+          var issTxt = (Array.isArray(p.issues) && p.issues.length ? p.issues.join(" · ") : "No open issues") +
+            (notChk.length ? " · Not checked: " + notChk.join(" · ") : "") + (cmtsN ? " · " + cmtsN + " comment" + (cmtsN === 1 ? "" : "s") : "");
+          addSec("Issues", issTxt);
+          if (str(p.handoff)) addSec("Handoff", str(p.handoff));
+
+          var acts = document.createElement("div"); acts.className = "kit-tl-acts";
+          var bChk = document.createElement("button"); bChk.type = "button"; bChk.className = "btn small kit-icon-btn";
+          bChk.title = isDone ? "Reopen step" : "Mark Done"; bChk.innerHTML = SVG_CHK;
+          bChk.addEventListener("click", function (aev) { aev.stopPropagation(); dot.click(); });
+          var bCmt = document.createElement("button"); bCmt.type = "button"; bCmt.className = "btn small kit-icon-btn";
+          bCmt.title = "Comment on " + (p.part || p.id); bCmt.innerHTML = SVG_CMT;
+          bCmt.addEventListener("click", function (aev) {
+            aev.stopPropagation();
+            if (typeof window._kitOpenOrchNew === "function") window._kitOpenOrchNew("Re `" + p.id + "` (" + (str(p.title) || p.part) + "):\n");
+          });
+          var bOpen = document.createElement("button"); bOpen.type = "button"; bOpen.className = "btn small kit-icon-btn";
+          bOpen.title = "Open post in window"; bOpen.innerHTML = SVG_OPEN;
+          bOpen.addEventListener("click", function (aev) {
+            aev.stopPropagation();
+            if (typeof window._kitOpenPostWindow === "function" && window.innerWidth >= 720) {
+              window._kitOpenPostWindow(p.id);
             } else {
-              addSec("Artifacts", "None linked");
-            }
-            /* A part's own task list: the pieces of its step */
-            if (pieces.length) {
-              var pl = document.createElement("div");
-              pieces.forEach(function (x, i) {
-                var row = document.createElement("div");
-                row.textContent = (x.status === "done" ? "Done: " : x.status === "doing" || pieceNow(p, x, i) ? "Now: " : x.status === "dropped" ? "Not needed: " : "Next: ") + str(x.title) + (x.status === "dropped" && str(x.why) ? " (" + str(x.why) + ")" : "");
-                pl.appendChild(row);
-              });
-              addSec("Pieces (" + piecesDone + " of " + piecesAll + ")", pl);
-            }
-            /* 4. Bars / Checks */
-            var barsList = Array.isArray(p.bars) && p.bars.length ? p.bars.join(" · ") : "None recorded";
-            addSec("Bars", barsList);
-            /* The command that reproduces the main number (the orchestrator reruns it at Done) */
-            if (str(p.check)) addSec("Check", str(p.check));
-            /* How to make that check fail: kit.py done applies it in a throwaway copy, or the review does by hand */
-            if (str(p.breaks)) addSec("Breaks", str(p.breaks));
-            /* 5. Issues & Comments */
-            var cmtsN = commentsFor(p.id).filter(function (x) { return !x.like && !x.removed; }).length;
-            var notChk = Array.isArray(p.not_checked) ? p.not_checked : (str(p.not_checked) ? [str(p.not_checked)] : []);
-            var issTxt = (Array.isArray(p.issues) && p.issues.length ? p.issues.join(" · ") : "No open issues") +
-              (notChk.length ? " · Not checked: " + notChk.join(" · ") : "") + (cmtsN ? " · " + cmtsN + " comment" + (cmtsN === 1 ? "" : "s") : "");
-            addSec("Issues", issTxt);
-            /* What the next step needs from this one */
-            if (str(p.handoff)) addSec("Handoff", str(p.handoff));
-
-            var acts = document.createElement("div"); acts.className = "kit-tl-acts";
-            var bChk = document.createElement("button"); bChk.type = "button"; bChk.className = "btn small kit-icon-btn";
-            bChk.title = isDone ? "Reopen step" : "Mark Done"; bChk.innerHTML = SVG_CHK;
-            bChk.addEventListener("click", function (aev) { aev.stopPropagation(); dot.click(); });
-            var bCmt = document.createElement("button"); bCmt.type = "button"; bCmt.className = "btn small kit-icon-btn";
-            bCmt.title = "Comment on " + (p.part || p.id); bCmt.innerHTML = SVG_CMT;
-            bCmt.addEventListener("click", function (aev) {
-              aev.stopPropagation();
-              if (typeof window._kitOpenOrchNew === "function") window._kitOpenOrchNew("Re `" + p.id + "` (" + (str(p.title) || p.part) + "):\n");
-            });
-            var bOpen = document.createElement("button"); bOpen.type = "button"; bOpen.className = "btn small kit-icon-btn";
-            bOpen.title = "Open post in window"; bOpen.innerHTML = SVG_OPEN;
-            bOpen.addEventListener("click", function (aev) {
-              aev.stopPropagation();
-              if (typeof window._kitOpenPostWindow === "function" && window.innerWidth >= 720) {
-                window._kitOpenPostWindow(p.id);
-              } else {
-                openPost(p.id);
-                var sh = $("sheet");
-                if (sh) {
-                  window._kitTopZ = Math.max(window._kitTopZ || 60, 60) + 2;
-                  sh.style.zIndex = String(window._kitTopZ);
-                }
+              openPost(p.id);
+              var sh = $("sheet");
+              if (sh) {
+                window._kitTopZ = Math.max(window._kitTopZ || 60, 60) + 2;
+                sh.style.zIndex = String(window._kitTopZ);
               }
-            });
-            acts.appendChild(bChk); acts.appendChild(bCmt); acts.appendChild(bOpen);
-            foldIn.appendChild(acts);
-            fold.appendChild(foldIn);
-            item.appendChild(fold);
-
-            item.addEventListener("click", function () {
-              var wasOpen = item.classList.contains("open");
-              var openOnes = list.querySelectorAll(".kit-tl-item.open");
-              for (var oi = 0; oi < openOnes.length; oi++) openOnes[oi].classList.remove("open");
-              if (!wasOpen) item.classList.add("open");
-            });
-            list.appendChild(item);
+            }
           });
-          ov.appendChild(list);
-          if (mount) return ov;
-          document.body.appendChild(ov);
-          if (typeof window._kitMakeWindow === "function") window._kitMakeWindow(ov, hdr, { minW: 340, minH: 260, winKey: "tasklist" });
-          if (typeof window._kitPlaceWindow === "function") window._kitPlaceWindow(ov, 640, 680, "tasklist", "tasklist", 340, 260);
-        }
-        if (trainsAsLists()) {
-          var tlSec = document.createElement("section"); tlSec.className = "kit-tl-inline"; tlSec.dataset.train = hName;
-          listBox.appendChild(buildTl(tlSec));
-        }
-        tpz.appendChild(tsq); tpz.appendChild(ttl); tpz.appendChild(tdl); lbl.appendChild(tpz);
-        lbl.addEventListener("click", function (lev) {
-          if (lev.target && lev.target.closest && lev.target.closest("button")) return;
-          lbl.classList.toggle("tools-open");
-        });
-        row.appendChild(lbl);
+          acts.appendChild(bChk); acts.appendChild(bCmt); acts.appendChild(bOpen);
+          foldIn.appendChild(acts);
+          fold.appendChild(foldIn);
+          item.appendChild(fold);
 
-        var chain = el("div", "tnet-chain");
-        tPosts.forEach(function (p, idx) {
-          var prt = str(p.part), par = str(p.parent) || (prt && T.by[prt] ? str(T.by[prt].parent) : "");
-          var isFork = par && (parentCounts[par] > 1 || (T.by[par] && (T.by[par].children || []).length > 1));
-          if (idx > 0) {
-            var arr = el("span", "tnet-arrow" + (isFork ? " fork" : ""), isFork ? "\u251c\u25b6" : "\u2500\u25b6");
-            if (isFork && par) arr.title = "Forked from " + par;
-            chain.appendChild(arr);
-          } else if (isFork) {
-            var forkBadge = el("span", "tnet-arrow fork", "\u2570\u25b6");
-            forkBadge.title = "Branched from " + par;
-            chain.appendChild(forkBadge);
-          }
-          var colObj = COLUMNS.filter(function (c) { return c.key === colOf(p); })[0] || COLUMNS[2];
-          var stK = postStateKey(p);
-          var node = el("div", "card tnet-node" + (stK === "running" ? " is-running" : "") + (state.picked[p.id] ? " pick on" : ""));
-          node.tabIndex = 0; node.setAttribute("role", "button"); node.dataset.id = p.id;
-          node.style.setProperty("--c", colObj.c);
-          if (prioOf(p)) node.setAttribute("data-prio", String(prioOf(p)));
-          var tt = el("span", "t");
-          if (isNew(p)) { var nd = el("span", "newdot"); nd.title = "New since you last opened it"; tt.appendChild(nd); }
-          tt.appendChild(document.createTextNode(str(p.title) || "(untitled)"));
-          node.appendChild(tt);
-          var m = el("span", "meta");
-          m.appendChild(el("span", "tnet-st st-" + stK, CHIP[stK] || stK));
-          var pcs = commentsFor(p.id);
-          if (pcs.some(function (x) { return x.kind === "review"; })) m.appendChild(iconEl("span", "badge rev", "check", "reviewed"));
-          node.appendChild(m);
-          node.addEventListener("click", function () { openPost(p.id); });
-          var holdT = 0;
-          node.addEventListener("touchstart", function () {
-            clearTimeout(holdT);
-            holdT = setTimeout(function () {
-              if (state.picked[p.id]) delete state.picked[p.id]; else state.picked[p.id] = true;
-              state.picking = pickedIds().length > 0;
-              renderPick(); renderHorizontalTrains();
-            }, 460);
-          }, { passive: true });
-          node.addEventListener("touchend", function () { clearTimeout(holdT); }, { passive: true });
-          node.addEventListener("touchmove", function () { clearTimeout(holdT); }, { passive: true });
-          nodeMap[p.id] = node;
-          chain.appendChild(node);
+          item.addEventListener("click", function () {
+            var wasOpen = item.classList.contains("open");
+            var openOnes = list.querySelectorAll(".kit-tl-item.open");
+            for (var oi = 0; oi < openOnes.length; oi++) openOnes[oi].classList.remove("open");
+            if (!wasOpen) item.classList.add("open");
+          });
+          list.appendChild(item);
         });
-        row.appendChild(chain);
-        rowsBox.appendChild(row);
+        ov.appendChild(list);
+        listBox.appendChild(ov);
       });
-      if (trainsAsLists()) { trainNetEl.appendChild(listBox); return; }
-      matrix.appendChild(rowsBox);
-      trainNetEl.appendChild(matrix);
-      setTimeout(function () { matrix.scrollLeft = matrix.scrollWidth; }, 0);
-    }
-    /* CL27 (his 07:08: "the train view that kind of looks half baked, with the task list becoming essentially a more
-       informative, less scroll heavy view"): the Trains view is each train's task list. The old flow map stays one
-       setting away (localStorage kit-trains-view = "map") until he picks (the question on post CL27). */
-    function trainsAsLists() { try { return localStorage.getItem("kit-trains-view") !== "map"; } catch (e) { return true; } }
-
-    function enhanceRenderedBody(container) {
-      /* Auto-highlight 'For you:' / 'My suggestion:' callouts and auto-fold 'Not checked:' / 'Turn 1:' agent audit blocks */
-      var paras = Array.prototype.slice.call(container.querySelectorAll("p"));
-      var auditNodes = [];
-      var inAudit = false;
-      paras.forEach(function (p) {
-        var txt = (p.textContent || "").trim();
-        if (/^(For you|My suggestion|What I would choose|Proposal|What you do|1\.\s*Does the Done hold)/i.test(txt)) {
-          p.className = (p.className ? p.className + " " : "") + "kit-callout";
-          inAudit = false;
-        } else if (/^(Not checked|NOT checked|Turn 1\b|What I checked|Commits\b|Read:|Where:)/i.test(txt)) {
-          inAudit = true;
-          auditNodes.push(p);
-        } else if (inAudit) {
-          auditNodes.push(p);
-        }
-      });
-      if (auditNodes.length >= 1 && paras.length > auditNodes.length) {
-        var det = el("details", "kit-audit");
-        det.appendChild(el("summary", null, "Checks (" + auditNodes.length + ")"));
-        var firstNode = auditNodes[0];
-        if (firstNode.parentNode === container) {
-          container.insertBefore(det, firstNode);
-          auditNodes.forEach(function (n) { det.appendChild(n); });
-        }
+      if (!listBox.childNodes.length) {
+        trainNetEl.appendChild(el("div", "empty", "Nothing here."));
+        return;
       }
+      trainNetEl.appendChild(listBox);
     }
 
     function defaultOptionFor(p) {
@@ -4584,7 +4303,6 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
       var bodyWrap = el("div", "ffeed-body-wrap" + (isClamped ? " clamped" : ""));
       var body = el("div", "body");
       body.innerHTML = renderBody(rawBody);
-      enhanceRenderedBody(body);
       body.dataset.seenPost = p.id; body.dataset.seenK = "body";   /* CL21: read here counts (hidden while clamped) */
       bodyWrap.appendChild(body);
       var prev = null;
@@ -4766,7 +4484,6 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
           item.appendChild(cm);
           var cb = el("div", "body");
           cb.innerHTML = renderBody(c.text);
-          enhanceRenderedBody(cb);
           item.appendChild(cb);
           det.appendChild(item);
         });
@@ -5153,7 +4870,7 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
       }
     }, 2400);
 
-    var AV_COLORS = { you: "#e8894a", owner: "#e8894a", orchestrator: "#8b5cf6", consultant: "#10b981", clerk: "#64748b" };
+    var AV_COLORS = { you: "var(--todo)", owner: "var(--todo)", orchestrator: "var(--question)", consultant: "var(--done)", clerk: "var(--muted)" };
     function decorateComments() {
       var list = document.querySelectorAll(".cmt .meta, .peek-cmt .meta, .ffeed-cmt-item .meta");
       for (var i = 0; i < list.length; i++) {
@@ -5166,7 +4883,7 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
         var av = document.createElement("span");
         av.className = "kit-av";
         av.textContent = label.slice(0, 2).toUpperCase();
-        av.style.background = AV_COLORS[key] || "#3b82f6";
+        av.style.background = AV_COLORS[key] || "var(--info)";
         m.insertBefore(av, m.firstChild);
       }
       var rails = document.querySelectorAll(".replies");

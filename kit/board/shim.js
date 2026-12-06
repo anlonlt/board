@@ -665,34 +665,10 @@
       return;
     }
     var moveBtn = document.getElementById("move");
-    var existingSel = document.getElementById("kit-col-move");
     if (!postId || postId.charAt(0) === "_" || (moveBtn && moveBtn.hidden)) {
-      if (existingSel) existingSel.hidden = true;
       var oldG2 = document.getElementById("kit-git-diff"); if (oldG2) oldG2.remove();
       var bEl2 = document.getElementById("p-body"); if (bEl2) bEl2.dataset.kitDiffPost = "";
       return;
-    }
-    if (existingSel) existingSel.hidden = false;
-
-    /* 1-tap column switcher (fallback when native split-button #kit-move-wrap is absent) */
-    var bar = sheet.querySelector(".p-actions, .bar") || sheet.firstElementChild;
-    var barRow = (bar && bar.querySelector(".row")) || bar;
-    if (barRow && !existingSel && !document.getElementById("kit-move-wrap")) {
-      var sel = document.createElement("select");
-      sel.id = "kit-col-move";
-      sel.title = "Move card to column";
-      sel.style.cssText = "background:var(--surface,#1a2335);color:var(--ink,#e6ebf2);border:1px solid var(--line,#2c3850);border-radius:10px;padding:5px 10px;font:inherit;font-size:.82rem;cursor:pointer;flex:none;";
-      [["", "Move column…"], ["todo", "For you to do"], ["question", "Waiting on you"], ["info", "News"], ["done", "Done"]].forEach(function (pair) {
-        var o = document.createElement("option"); o.value = pair[0]; o.textContent = pair[1]; sel.appendChild(o);
-      });
-      sel.addEventListener("change", function () {
-        var col = sel.value; if (!col) return;
-        var pid = ""; try { pid = sessionStorage.getItem("board-open") || ""; } catch (e) {}
-        if (!pid) return;
-        db.doc("posts/" + pid).update({ column: col }).catch(function () {});
-        sel.value = "";
-      });
-      barRow.appendChild(sel);
     }
 
     /* Inline git diff loader: only shown when the post body names a real commit in this repo */
