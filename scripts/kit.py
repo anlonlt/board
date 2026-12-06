@@ -110,6 +110,7 @@ from kitcore import common as _common  # noqa: E402
 from kitcore import state as _state  # noqa: E402
 from kitcore import board_store as _board_store  # noqa: E402
 from kitcore import welcome as _welcome  # noqa: E402
+from kitcore import review as _review  # noqa: E402
 
 CONFIG = {}
 BRANCH = _common.BRANCH
@@ -117,6 +118,16 @@ STAMPS = _common.STAMPS
 OVERLAP = _common.OVERLAP
 _common.register_root_getter(lambda: ROOT)
 _common.register_config_getter(lambda: CONFIG)
+_review.register_config_getter(lambda: _kit_config())
+_review.register_hooks(
+    get_post=lambda: _get_post,
+    get_comment=lambda: _get_comment,
+    post_comments=lambda: _post_comments,
+    board_write=lambda: _board_write,
+    record_refusal=lambda: record_refusal,
+    refusal_kind=lambda: refusal_kind,
+    needs_review=lambda: _step_needs_review,
+)
 
 
 def configure(path):
@@ -8185,53 +8196,13 @@ NO_RUNTIME = ("NOT STARTED: no runtime to start a session here (not a Claude Cod
 
 
 def review_sample(bars, seed=None):
-    """The bars a step review reruns: one in five picked at random (at least one), plus every bar marked [visual].
-    The part cannot know which, so cutting corners on any claim does not pay; the review stays a few thousand tokens."""
-    import random
-    bars = [str(b).strip() for b in _as_list(bars) if str(b).strip()]
-    if seed is None and os.environ.get("KIT_SAMPLE_SEED"):
-        seed = int(os.environ["KIT_SAMPLE_SEED"])
-    rng = random.Random(seed) if seed is not None else random.SystemRandom()
-    visual = [b for b in bars if "[visual]" in b.lower()]
-    rest = [b for b in bars if b not in visual]
-    n = max(1, (len(rest) + 4) // 5) if rest else 0
-    picked = set(rng.sample(rest, n)) if rest else set()
-    return [b for b in bars if b in picked or b in visual]
+    """P1.5a: delegated to kitcore.review.review_sample."""
+    return _review.review_sample(bars, seed=seed)
 
 
 def review_brief(p, seed=None):
-    """What a step review rechecks, written into its prompt: first whether it does what he meant (his intent and its
-    cases, CL76), then his words (`asked`) and the sampled bars."""
-    lines = []
-    it = p.get("intent") if isinstance(p.get("intent"), dict) else {}
-    cases = [c for c in _as_list(it.get("cases")) if isinstance(c, dict) and c.get("id")]
-    lines.append("Ask FIRST, before any rerun of the tests: does it do what he meant? Try these cases as he would, the [outside] "
-                 "ones first, and one of your own that nothing below names; a miss is `redirect` whatever the tests say.")
-    if it.get("goal"):
-        lines.append("- his goal: %s" % str(it["goal"]).strip())
-    lines += ["- %s%s: %s%s" % (c["id"], " [outside]" if c.get("outside") else "", str(c.get("text") or "").strip(),
-                                (" (not covered: %s)" % c["not_covered"]) if c.get("not_covered") else
-                                (" (manual, do it by hand: %s)" % c["manual"]) if c.get("manual") else "") for c in cases]
-    if cases:
-        lines.append("- a case counts as tested only when a test named for it (test_I1_..., test_stress_I1_...) ran in the "
-                     "post's check and passed, and a stress test failed under breaks (CL80; done checked that): read those "
-                     "tests and judge whether they test what he meant; a `manual` case you perform yourself")
-    if it.get("real"):
-        lines.append("- real data: %s" % str(it["real"]).strip())
-    if not cases:
-        lines.append("- (no intent written on the post: judge it against his words and the task's purpose, not its tests)")
-    asked = [a for a in _as_list(p.get("asked")) if isinstance(a, dict)]
-    if asked:
-        lines.append("His words that started this step (judge the work against them, not against the post's summary):")
-        lines += ['- "%s" (comment %s)' % (str(a.get("quote") or "").strip(), a.get("id")) for a in asked]
-    picked = review_sample(p.get("bars"), seed=seed)
-    if picked:
-        lines.append("Recheck these claims (a random sample: one bar in five, and every [visual] one); rerun, do not reread:")
-        lines += ["- recheck: %s" % b for b in picked]
-    if str(p.get("shot") or "").strip():
-        lines.append("Visual: run `python3 -I .kit/kit.py pair %s`, look at the two pictures blind, answer with "
-                     "`--answer A|B`, and say what you saw." % (p.get("_id") or "<post>"))
-    return "\n" + "\n".join(lines) if lines else ""
+    """P1.5a: delegated to kitcore.review.review_brief."""
+    return _review.review_brief(p, seed=seed)
 
 
 def _review_branch(name, rel, text, bases):
@@ -11322,10 +11293,9 @@ def launch_text(r):
     return "\n".join(lines) + "\n"
 
 
-# SW1: the one default of kit.review.auto (install.py reads it from here; the guides say "milestone"). The code read
-# "all" in four places while install and every guide said "milestone": a config with no `auto` key got the opposite.
-REVIEW_AUTO_DEFAULT = "milestone"
-REVIEW_MODES = ("all", "milestone", "off")
+# SW1 / P1.5a: single source of truth moved to kitcore/review.py (install.py reads kitcore/review.py).
+REVIEW_AUTO_DEFAULT = _review.REVIEW_AUTO_DEFAULT
+REVIEW_MODES = _review.REVIEW_MODES
 # SW1: every mode a .kit/config.json switch may take; tests/test_sw1_switches.py has a probe for each, so a mode added
 # here without the branch it selects being reached fails the suites.
 CONFIG_MODES = {
@@ -11336,30 +11306,22 @@ CONFIG_MODES = {
 
 
 def review_mode(cfg=None):
-    """kit.review.auto as the code acts on it: one of REVIEW_MODES; missing or unknown -> REVIEW_AUTO_DEFAULT."""
-    rv = ((cfg or _kit_config()).get("kit") or {}).get("review") or {}
-    mode = str(rv.get("auto") or REVIEW_AUTO_DEFAULT).strip().lower()
-    return mode if mode in REVIEW_MODES else REVIEW_AUTO_DEFAULT
+    """P1.5a: delegated to kitcore.review.review_mode."""
+    return _review.review_mode(cfg)
+
+
+def needs_review(p, cfg=None):
+    """P1.5a: delegated to kitcore.review.needs_review."""
+    return _review.needs_review(p, cfg)
 
 
 def _step_needs_review(p, cfg=None):
-    """True when step `p` gets an automatic per-step review under kit.review.auto (review_mode):
-    'all' = every step unless review_auto is False; 'milestone' (the default) = only steps with review_auto is True,
-    a milestone step (`step new --milestone`; batched train cross-reviews still run every train_every steps); 'off' = none."""
-    mode = review_mode(cfg)
-    if mode == "off":
-        return False
-    if mode == "milestone":
-        return p.get("review_auto") is True
-    return p.get("review_auto") is not False
+    return needs_review(p, cfg)
 
 
 def lands_after_review():
-    """Work reaches the trunk after its review (kit.land), where the kit may push the trunk and reviews run."""
-    k = _kit_config().get("kit") or {}
-    if k.get("land"):
-        return k["land"] == "after_review"
-    return bool(k.get("trunk_push")) and review_mode() != "off"
+    """P1.5a: delegated to kitcore.review.lands_after_review."""
+    return _review.lands_after_review()
 
 
 def landing_steps(posts, git=True):
@@ -11465,21 +11427,8 @@ def _trunk_merges(tref):
 
 
 def reviewed_commit(pid, p, seen=""):
-    """CL71 (was CL65): the commit the step's last review read: its post's review_commit, or the `commit` of its newest
-    review comment (CR-<post>, CR-<post>-2, ...) when that one is newer (a re-review whose commit never reached the post)."""
-    try:
-        cs = _post_comments(pid)
-    except Exception:  # noqa: BLE001
-        cs = {}
-    rows = sorted((str(c.get("created_at") or ""), str(c.get("commit") or "")) for i, c in cs.items()
-                  if isinstance(c, dict) and (str(i).startswith("CR-") or c.get("kind") == "review") and c.get("commit"))
-    for _, c in reversed(rows):
-        if not _git_ok("cat-file", "-e", c + "^{commit}"):
-            continue
-        if not seen or (c != seen and _git_ok("merge-base", "--is-ancestor", seen, c)):
-            return c
-        break
-    return seen
+    """P1.5a: delegated to kitcore.review.reviewed_commit."""
+    return _review.reviewed_commit(pid, p, seen=seen)
 
 
 # measured: 2026-12-05, the live board: 8 of the 14 open steps stamped landed had no commit of their own (RA1)
@@ -11888,31 +11837,8 @@ def _manifest(root):
 
 
 def reviewed(pid, verdict, review_id, commit=None):
-    """CL71 (was CL65): a review's verdict on its step's post, with the commit it read, whatever started the review:
-    `review_commit` on the post and `commit` on its comment, so `land` merges what was read (CL57 needed a third review
-    because the second's commit was never recorded)."""
-    p = _get_post(pid) or {}
-    if not p:
-        return {"ok": False, "why": "no post %s on this board" % pid}
-    br = str((p.get("proof") or {}).get("branch") or p.get("branch") or "")
-    sha = ""
-    if commit:
-        sha = _git_run("rev-parse", "-q", "--verify", commit + "^{commit}").stdout.strip()
-        if not sha:
-            return {"ok": False, "why": "%s is no commit here (fetch it first)" % commit}
-    elif br:
-        _git_run("fetch", "-q", "origin", "+refs/heads/%s:refs/remotes/origin/%s" % (br, br), timeout=300)
-        sha = _git_run("rev-parse", "-q", "--verify", "refs/remotes/origin/%s^{commit}" % br).stdout.strip()
-    fields = {"review": verdict, "review_id": review_id}
-    if str(verdict or "").lower() == "redirect":         # CL78 (M10): a redirect is counted by its kind, by itself
-        c = _get_comment(review_id) or {}
-        record_refusal(pid, c.get("text") or "", refusal_kind(c.get("text")) or "review redirect")
-    if sha:
-        fields["review_commit"] = sha
-    ok = _board_write("update", "posts", pid, fields)
-    c_ok = _board_write("update", "comments", review_id, {"commit": sha}) if sha else False
-    return {"ok": bool(ok), "post": pid, "review": verdict, "review_commit": sha, "comment_marked": bool(c_ok),
-            "why": "" if sha else "its post names no branch: no commit recorded"}
+    """P1.5a: delegated to kitcore.review.record."""
+    return _review.record(pid, verdict, review_id, commit=commit)
 
 
 LANDED_ACTOR = "kit-landed"     # CL90: the label of the stamp a read command leaves: no session's id
@@ -12778,15 +12704,8 @@ def step_box(p):
 
 
 def review_due(p):
-    """A finished step whose review never started: its orchestrator was replaced before it ticked the task (its task
-    list dies with it) and the next one, shown open steps only, had nothing to tick. Only steps made since
-    kit.review.since (install.py stamps it): a project's past is not reviewed again."""
-    rv = (_kit_config().get("kit") or {}).get("review") or {}
-    since = str(rv.get("since") or "")
-    return bool(since and review_mode() != "off" and str(p.get("created_at") or "") >= since
-                and step_state(p) == "done" and str(p.get("column") or "") not in ("done", "question", "todo")
-                and (p.get("session_id") or p.get("verdict")) and _step_needs_review(p)
-                and not (p.get("review") or p.get("review_id") or p.get("review_started")))
+    """P1.5a: delegated to kitcore.review.review_due."""
+    return _review.review_due(p)
 
 
 def step_brief(pid, p, width=150):

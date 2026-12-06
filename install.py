@@ -84,10 +84,10 @@ REMOVED_AUTONOMY_KEYS = ("auto_consultant", "park_tangents")   # SW1: the owner'
 
 
 def _review_auto_default():
-    """SW1: kit.review.auto's one default lives in scripts/kit.py (REVIEW_AUTO_DEFAULT); install writes that value."""
-    m = re.search(r'^REVIEW_AUTO_DEFAULT = "(\w+)"', open(os.path.join(KIT, "scripts", "kit.py"), encoding="utf-8").read(), re.M)
+    """SW1 / P1.5a: kit.review.auto's one default lives in kit/kitcore/review.py (REVIEW_AUTO_DEFAULT)."""
+    m = re.search(r'^REVIEW_AUTO_DEFAULT = "(\w+)"', open(os.path.join(KIT, "kit", "kitcore", "review.py"), encoding="utf-8").read(), re.M)
     if not m:
-        raise SystemExit("install: scripts/kit.py names no REVIEW_AUTO_DEFAULT")
+        raise SystemExit("install: kit/kitcore/review.py names no REVIEW_AUTO_DEFAULT")
     return m.group(1)
 
 
