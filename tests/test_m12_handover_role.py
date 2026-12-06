@@ -165,7 +165,7 @@ class HandOverHowever(unittest.TestCase):
         mods = {}
         sys.path.insert(0, str(HOOK.parent))
         try:
-            for name in ("kit_orchestrator_guard", "kit_brief_guard", "kit_cards_reminder"):
+            for name in ("guard", "kit_brief_guard", "kit_cards_reminder"):
                 sp = importlib.util.spec_from_file_location(name, HOOK.parent / (name + ".py"))
                 mods[name] = importlib.util.module_from_spec(sp)
                 sys.modules[name] = mods[name]
@@ -196,19 +196,19 @@ class HandOverHowever(unittest.TestCase):
         """CR-m12 redirect: kit_orchestrator_guard, kit_brief_guard and kit_cards_reminder use session_role: the
         takeover fixture (an owner question, then `kit.py resume --role orchestrator`) reads `orchestrator` in all three,
         even launched as a part (KIT_ROLE=part); a question alone and a part read `other`."""
-        both = {"kit_orchestrator_guard": "orchestrator", "kit_brief_guard": "orchestrator",
+        both = {"guard": "orchestrator", "kit_brief_guard": "orchestrator",
                 "kit_cards_reminder": "orchestrator"}
         self.assertEqual(self._roles(QUESTION, [TAKEOVER]), both)
         self.assertEqual(self._roles(QUESTION, [TAKEOVER], {"KIT_ROLE": "part"}), both)
         self.assertEqual(set(self._roles(QUESTION, ["ls"]).values()), {"other"})
         self.assertEqual(set(self._roles("Your prompt is docs/prompts/m12-x.md: read it and do it.",
                                          ["python3 -I .kit/kit.py resume --role part --post m12-x"]).values()), {"other"})
-        for f in ("kit_orchestrator_guard.py",):
+        for f in ("guard_rules.py",):
             self.assertIn("session_role", (HOOK.parent / f).read_text(), f)
 
     def test_a_no_is_read_again_after_a_takeover(self):
         """The guard caches a no until the transcript's new lines hold a takeover's mark."""
-        g = self._guard_hooks()["kit_orchestrator_guard"]
+        g = self._guard_hooks()["guard"]
         with tempfile.TemporaryDirectory() as d:
             root = project(d)
             clean = {k: v for k, v in os.environ.items() if k not in ("KIT_ROLE", "HARMONIZE_ROLE")}

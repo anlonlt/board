@@ -76,7 +76,7 @@ def main():
     if term not in ("", "NO_TOOL_CALL") or in_setup(data):
         return _allow(claude)
     try:
-        if not _load("kit_orchestrator_guard").is_orchestrator(data):
+        if not _load("guard").is_orchestrator(data):
             return _allow(claude)
     except Exception:
         return _allow(claude)

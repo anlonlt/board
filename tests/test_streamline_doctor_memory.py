@@ -77,7 +77,7 @@ class MemoryLedgerFlow(unittest.TestCase):
 
     def test_hook_enforced_invariants_not_dumped_in_resume_and_decisions_shown(self):
         ledger.observe(str(self.mdir), "Never force-push main", kind="rule", scope="all",
-                       enforced_by="hook:kit_guard.py")
+                       enforced_by="hook:kit_memory_jit.py")
         ledger.observe(str(self.mdir), "Store dates in UTC", kind="decision", scope="project",
                        because="two time zones", rejected="local time")
         res = ledger.for_resume(str(self.mdir), "part")
@@ -294,15 +294,15 @@ class ExtendedDoctor(unittest.TestCase):
 
     def test_doctor_detects_drift_conflicts_stale_portfolio_and_unsent_batches_then_fixes(self):
         # Plant hook drift
-        (self.proj / ".claude" / "hooks" / "kit" / "kit_guard.py").write_text("# v2\n")
-        (self.proj / ".agents" / "hooks" / "kit" / "kit_guard.py").write_text("# v1\n")
+        (self.proj / ".claude" / "hooks" / "kit" / "kit_memory_jit.py").write_text("# v2\n")
+        (self.proj / ".agents" / "hooks" / "kit" / "kit_memory_jit.py").write_text("# v1\n")
         # the kit recorded v2; the old copy has the newer date, as after a checkout
-        os.utime(self.proj / ".claude" / "hooks" / "kit" / "kit_guard.py", (1000, 1000))
+        os.utime(self.proj / ".claude" / "hooks" / "kit" / "kit_memory_jit.py", (1000, 1000))
         sha = hashlib.sha256(b"# v2\n").hexdigest()
         (self.proj / ".kit" / "manifest.json").write_text(json.dumps({
-            ".claude/hooks/kit/kit_guard.py": sha, ".agents/hooks/kit/kit_guard.py": sha}))
+            ".claude/hooks/kit/kit_memory_jit.py": sha, ".agents/hooks/kit/kit_memory_jit.py": sha}))
         # Plant unwired guard + overlapping legacy stop.sh + missing add_repo
-        (self.proj / ".claude" / "hooks" / "kit" / "kit_orchestrator_guard.py").write_text("# g\n")
+        (self.proj / ".claude" / "hooks" / "kit" / "guard.py").write_text("# g\n")
         (self.proj / ".claude" / "settings.json").write_text(json.dumps({
             "hooks": {
                 "Stop": [
@@ -344,10 +344,10 @@ class ExtendedDoctor(unittest.TestCase):
         self.assertIn("hooks parity: FIXED", out_fix)
         self.assertIn("portfolio: FIXED", out_fix)
         self.assertEqual(
-            (self.proj / ".claude" / "hooks" / "kit" / "kit_guard.py").read_bytes(),
+            (self.proj / ".claude" / "hooks" / "kit" / "kit_memory_jit.py").read_bytes(),
             b"# v2\n",
         )
-        self.assertEqual((self.proj / ".agents" / "hooks" / "kit" / "kit_guard.py").read_bytes(), b"# v2\n")
+        self.assertEqual((self.proj / ".agents" / "hooks" / "kit" / "kit_memory_jit.py").read_bytes(), b"# v2\n")
         cfg = json.loads((self.proj / ".kit" / "config.json").read_text())
         self.assertEqual(cfg["portfolio"][0]["path"], str(sib))
         s = json.loads((self.proj / ".claude" / "settings.json").read_text())
@@ -355,7 +355,7 @@ class ExtendedDoctor(unittest.TestCase):
 
 
     def test_fix_touches_no_copy_it_cannot_vouch_for(self):
-        c, a = (self.proj / d / "hooks" / "kit" / "kit_guard.py" for d in (".claude", ".agents"))
+        c, a = (self.proj / d / "hooks" / "kit" / "kit_memory_jit.py" for d in (".claude", ".agents"))
         c.write_text("# his change\n")
         a.write_text("# another\n")
         (self.proj / ".claude" / "hooks" / "kit" / "kit_mine.py").write_text("# one runtime only: his choice\n")
@@ -363,7 +363,7 @@ class ExtendedDoctor(unittest.TestCase):
         (self.proj / ".kit" / "config.json").write_text(json.dumps({     # an attached repo: add_repo is needed
             "project": "P", "portfolio": [{"name": "o", "path": str(self.base), "github": "o/o"}]}))
         out, _ = kit.doctor(str(self.base / "no-mirror"), fix=True, root=str(self.proj))
-        self.assertIn("NOT FIXED 1 file(s) (kit_guard.py)", out)
+        self.assertIn("NOT FIXED 1 file(s) (kit_memory_jit.py)", out)
         self.assertEqual((c.read_text(), a.read_text()), ("# his change\n", "# another\n"))
         self.assertFalse((self.proj / ".agents" / "hooks" / "kit" / "kit_mine.py").exists())
         self.assertEqual((self.proj / ".claude" / "settings.json").read_text(), "{ not json")

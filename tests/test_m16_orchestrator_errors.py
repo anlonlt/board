@@ -57,7 +57,7 @@ def load_or_missing(name, rel):
 g = load("pg_m16", "kit/board/post_gate.py")
 sys.path.insert(0, str(ROOT / "kit" / "hooks"))
 sig = load_or_missing("sig_m16", "kit/hooks/kit_owner_signal.py")
-guard = load("guard_m16", "kit/hooks/kit_orchestrator_guard.py")
+guard = load("guard_m16", "kit/hooks/guard.py")
 hand = load("hand_m16", "kit/handover.py")
 K = load("kit_m16", "scripts/kit.py")
 

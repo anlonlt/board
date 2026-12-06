@@ -41,7 +41,7 @@ class InstallUpdate(unittest.TestCase):
 
     def test_refreshes_keeps_and_adds(self):
         kit = self.t / ".kit" / "kit.py"
-        guard = self.t / ".agents" / "hooks" / "kit" / "kit_guard.py"
+        guard = self.t / ".agents" / "hooks" / "kit" / "guard.py"
         guard.write_text(guard.read_text() + "\n# the project's own rule\n")       # changed in the project
         kit.unlink()                                                             # gone: comes back
         cfg_p = self.t / ".kit" / "config.json"

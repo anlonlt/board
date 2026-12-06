@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 HOOKS = ROOT / "kit" / "hooks"
 sys.path.insert(0, str(HOOKS))
-import kit_orchestrator_guard as guard  # noqa: E402
+import guard  # noqa: E402
 
 URL = "https://claude.ai/artifact/test"
 PRE = "repos/board/"
@@ -57,7 +57,7 @@ class HandCompletion(unittest.TestCase):
         env.pop("KIT_ROLE", None)
         if role:
             env["KIT_ROLE"] = role
-        return subprocess.run([sys.executable, "-I", str(HOOKS / "kit_orchestrator_guard.py")], input=json.dumps(data),
+        return subprocess.run([sys.executable, "-I", str(HOOKS / "guard.py")], input=json.dumps(data),
                               capture_output=True, text=True, env=env, timeout=60)
 
     def out_file(self, name, d, where=None):

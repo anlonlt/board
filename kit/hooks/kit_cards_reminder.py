@@ -43,7 +43,7 @@ def is_orchestrator(data=None):
     # never wrote the mark (every web one) was never reminded
     try:
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-        import kit_orchestrator_guard
+        import guard as kit_orchestrator_guard
         return bool(data) and kit_orchestrator_guard.is_orchestrator(data)
     except Exception:  # noqa: BLE001 - a missing guard never breaks the reminder
         return False

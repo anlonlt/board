@@ -1,11 +1,8 @@
 #!/usr/bin/env python3
 """Say it once (agy): a session's result lives in its board post, not in three copies.
 
-One script, five agy events (dispatched by `hookEventName`):
-  PreToolUse (matcher: send_message; Claude Code: SendMessage and mcp__claude-code-remote__send_message): a message
-      over `kit.limits.message_chars` (a "Done." pointer: over `done_message_chars`), never more than 200 (CL38), or
-      one holding a table, a quote or a code block, is denied: the detail goes in the post. The clerk's verbatim forward of the
-      owner's words ("Board comment from the owner ...") is never cut.
+One script, four agy events (dispatched by `hookEventName`):
+  (PreToolUse on send_message moved to guard.py in P2.1: the length and shape rule, and asking whether to push.)
   PreInvocation: when the owner typed a new prompt, injects a systemMessage reminder (once per prompt)
       to answer in at most `chat_answer_chars`, in `language.talk`.
   PostToolUse (matcher: send_message|run_command; Claude Code: SendMessage|Bash|ArtifactData): records a marker when `send_message` or a `board_cli.py`
@@ -27,24 +24,10 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit_config import config, in_setup, is_claude_payload, limit  # noqa: E402
+# CL89 (the owner, 2026-11-30: "everything should always be pushed"): no session asks him whether to push, merge or
+# commit. The rule lives in guard.py (P2.1), which refuses it on send_message; here it is the Stop half.
+from guard import ASK_PUSH_REASON, FORWARD, MESSAGE_CEILING, asks_push, message_shape  # noqa: E402,F401
 
-FORWARD = "Board comment from the owner"
-# measured: 2026-12-04, the owner's own board comments run p50 104, p90 263 characters (87 comments); sessions' chat
-# messages p50 130 (usage ledger, 140 sessions; measure_limits.py messages): 200 holds a message as long as the ones he writes
-MESSAGE_CEILING = 200
-TABLE_RE = re.compile(r"^\s*\|.*\|\s*$", re.M)
-QUOTE_RE = re.compile(r"^\s*>", re.M)
-
-
-def message_shape(msg):
-    """What a message between sessions must not carry (CL38): a table, a quoted block or a code block."""
-    if TABLE_RE.search(msg):
-        return "a table"
-    if QUOTE_RE.search(msg):
-        return "a quote"
-    if "```" in msg:
-        return "a code block"
-    return ""
 # Sessions the kit launches in the background (the clerk, parts, consultants, the cards agent, reviews): the owner never
 # types in their chat, even though Claude Code marks their launch prompt with origin "human". Only the orchestrator
 # (and a session started by hand, no KIT_ROLE) has the owner typing.
@@ -180,35 +163,6 @@ def chat_verbose(data):
     return bool(config(data).get("kit", {}).get("limits", {}).get("chat_verbose"))
 
 
-# CL89 (the owner, 2026-11-30: "everything should always be pushed"): no session asks him whether to push, merge or
-# commit; the stop hook pushes by itself. A question of that shape is refused, in his chat too.
-_VERB = r"(?:push|merge|commit|land)\b(?!\s+(?:message|strategy|page|request))"
-_VERB_FR = r"(?:pousse|push|merge|fusionne|commit)\w*"
-# CR-train-green-main-4: the push verb must be the thing asked for, right after the asking frame (not "explain how land
-# works", not "the commit message"), in English and in French; a question that only starts with the verb counts too.
-ASK_PUSH_RE = re.compile(
-    r"(?:\b(?:should|shall|can|may|do)\s+(?:i|we)|\bwant\s+me\s+to|\bfor\s+me\s+to|\bok(?:ay)?\s+(?:if\s+i|to)|\bready\s+to)"
-    r"\s+(?:go\s+ahead\s+and\s+)?" + _VERB + r"[^?]{0,80}\?"
-    r"|^\s*" + _VERB + r"[^?]{0,40}\?"
-    r"|\b(?:je|on)\s+(?:peux\s+|peut\s+|vais\s+|dois\s+)?(?:l[ea]\s+|les\s+|l')?" + _VERB_FR + r"[^?]{0,80}\?"
-    r"|\b(?:puis-je|peut-on|est-ce\s+que\s+(?:je|j'|on))\s*(?:peux\s+|peut\s+|dois\s+)?(?:l[ea]\s+|les\s+|l')?" + _VERB_FR + r"[^?]{0,80}\?"
-    r"|\b(?:dois-je|veux-tu\s+que\s+je|voulez-vous\s+que\s+je|tu\s+veux\s+que\s+je)\s+(?:\S+\s+){0,3}?" + _VERB_FR + r"[^?]{0,80}\?",
-    re.I)
-
-
-def asks_push(text):
-    """True when a message asks the owner whether to push (merge, commit, land): a question the kit answers itself.
-    Read sentence by sentence, so a statement before a question ("I pushed it. Next: should we add a test?") is not read
-    as one."""
-    for sent in re.split(r"(?<=[.!?])\s+|\n", str(text or "")):
-        if sent.strip().endswith("?") and ASK_PUSH_RE.search(sent):
-            return True
-    return False
-
-
-ASK_PUSH_REASON = ("REFUSED (CL89): your message asks the owner whether to push. Never ask: everything is always pushed "
-                   "(the stop hook pushes your commits itself, or names why it cannot). Push now (`python3 -I "
-                   ".kit/end_session.py`), and say that it is pushed, or why it could not be.")
 
 
 # R17 (the owner, 2026-12-04: "Why the fuck are you asking be the question??? Are you not on fucking auto mode ????"):
@@ -304,39 +258,6 @@ def main():
             print("{}")
         return 0
 
-    if ev == "PreToolUse":
-        tc = data.get("toolCall") or {}
-        args = tc.get("args") or {}
-        ti = data.get("tool_input") or {}
-        msg = args.get("Message") or args.get("message") or ti.get("message") or ""
-        if not isinstance(msg, str) or msg.startswith(FORWARD):
-            if not claude:
-                print(json.dumps({"decision": "allow"}))
-            return 0
-        # CL38 (the owner, 02:14: messages between sessions wasted his usage): every message between sessions is a
-        # pointer, at most MESSAGE_CEILING characters whatever the config says, and never a table or a quote: the
-        # detail is said once, in a post or a comment, and the message names where.
-        cap = min(limit("done_message_chars", 240, data) if msg.lstrip().startswith("Done.") else limit("message_chars", 600, data),
-                  MESSAGE_CEILING)
-        if asks_push(msg):
-            if claude:
-                print(ASK_PUSH_REASON, file=sys.stderr)
-                return 2
-            print(json.dumps({"decision": "deny", "reason": ASK_PUSH_REASON}, ensure_ascii=False))
-            return 0
-        shape = message_shape(msg)
-        if len(msg) > cap or shape:
-            reason = ("REFUSED: this message %s. Say it once: put the detail in a board post or comment and send a "
-                      "pointer (\"Done. Check post <id>.\", \"Gaps under your post.\")." % (
-                          ("holds %s" % shape) if shape else "is %d characters (limit %d)" % (len(msg), cap)))
-            if claude:
-                print(reason, file=sys.stderr)
-                return 2
-            print(json.dumps({"decision": "deny", "reason": reason}, ensure_ascii=False))
-            return 0
-        if not claude:
-            print(json.dumps({"decision": "allow"}))
-        return 0
 
     if ev in ("PreInvocation", "UserPromptSubmit"):
         p = str(data.get("lastUserInput") or data.get("prompt") or "")

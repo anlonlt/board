@@ -3476,7 +3476,7 @@ def _doctor_hook_parity(root, issues, lines, fix=False):
             ((cfg.get("kit") or {}).get("artifact") or {}).get("url")))
         # the installer wires the orchestrator guard for the web hooks only (never in --runtime local)
         web = is_art and (cfg.get("kit") or {}).get("runtime") != "local"
-        guards = ("kit_brief_guard.py", "kit_board_guard.py") + (("kit_orchestrator_guard.py",) if web else ())
+        guards = ("kit_brief_guard.py", "kit_board_guard.py") + (("guard.py",) if web else ())
         missing_g = [g for g in guards if os.path.isfile(os.path.join(c_dir, g))
                      and not any(g in cmd for _, cmd in all_cmds)]
         if missing_g:

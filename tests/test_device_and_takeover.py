@@ -21,7 +21,7 @@ def load(name, rel):
 
 device = load("kit_device_t", "scripts/device.py")
 sys.path.insert(0, os.path.join(ROOT, "kit", "hooks"))
-guard = load("kit_guard_t", "kit/hooks/kit_guard.py")
+guard = load("kit_guard_t", "kit/hooks/guard.py")
 takeover = load("kit_takeover_t", "kit/web_takeover.py")
 
 CHROMEBOOK = {"total_mb": 2779, "available_mb": 2300, "swap_total_mb": 0, "swap_free_mb": 0}

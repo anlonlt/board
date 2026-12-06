@@ -27,7 +27,7 @@ import temp_cleanup  # noqa: E402,F401  CL52: the folders this file makes go at 
 
 ROOT = Path(__file__).resolve().parent.parent
 HOOKS = ROOT / "kit" / "hooks"
-GUARD = HOOKS / "kit_orchestrator_guard.py"
+GUARD = HOOKS / "guard.py"
 BOARD_GUARD = HOOKS / "kit_board_guard.py"
 WEB = {"KIT_PLATFORM": "web"}       # a web launch (77b37ba0: the guard acts only where Artifact steps run)
 BRIEF = HOOKS / "kit_brief_guard.py"
@@ -138,14 +138,14 @@ class Gap2ReplyNeedsAFreshResume(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         cl = t / ".claude" / "hooks" / "kit"
         cl.mkdir(parents=True)
-        for h in ("kit_config.py", "kit_brief_guard.py", "kit_orchestrator_guard.py", "kit_cards_reminder.py",
+        for h in ("kit_config.py", "kit_brief_guard.py", "guard.py", "guard_rules.py", "kit_cards_reminder.py",
                   "kit_task_train.py", "kit_pre_compact.py"):
             (cl / h).write_bytes((HOOKS / h).read_bytes())
         cmd = 'python3 -I "$CLAUDE_PROJECT_DIR/.claude/hooks/kit/%s"'
         # Harmonize's settings.json on 3138c3f8: the brief guard on Bash only, the cards reminder nowhere, no env
         harm = {"hooks": {
             "PreToolUse": [{"matcher": "ArtifactData|mcp__claude-code-remote__create_session",
-                            "hooks": [{"type": "command", "command": cmd % "kit_orchestrator_guard.py"}]},
+                            "hooks": [{"type": "command", "command": cmd % "guard.py"}]},
                            {"matcher": "Bash", "hooks": [{"type": "command", "command": cmd % "kit_brief_guard.py"}]}],
             "PostToolUse": [{"matcher": "TaskCreate|TaskUpdate", "hooks": [{"type": "command", "command": cmd % "kit_task_train.py"}]},
                             {"matcher": "Bash", "hooks": [{"type": "command", "command": cmd % "kit_brief_guard.py"}]}],

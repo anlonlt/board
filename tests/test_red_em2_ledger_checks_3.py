@@ -22,7 +22,7 @@ from unittest import mock
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "kit", "hooks"))
 sys.path.insert(0, os.path.join(ROOT, "kit"))
-import kit_orchestrator_guard as guard  # noqa: E402
+import guard  # noqa: E402
 import kit_say_it_once as say  # noqa: E402
 import ledger as led  # noqa: E402
 

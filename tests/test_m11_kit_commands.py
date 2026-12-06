@@ -158,7 +158,7 @@ class Pull(unittest.TestCase):
 class GuardBeforeTheCall(unittest.TestCase):
     """(asked: piece 5, the owner via the orchestrator 2026-11-26) a raw read of a whole collection is refused before
     it runs, naming `kit.py artifact pull`; the calls a pull printed pass."""
-    HOOK = ROOT / "kit" / "hooks" / "kit_orchestrator_guard.py"
+    HOOK = ROOT / "kit" / "hooks" / "guard.py"
 
     def hook(self, proj, ti, role="part"):
         env = {k: v for k, v in os.environ.items() if k not in ("KIT_ROLE", "KIT_ARTIFACT_DIR")}
@@ -171,7 +171,7 @@ class GuardBeforeTheCall(unittest.TestCase):
 class GuardReviewCases(unittest.TestCase):
     """CR-m11 (redirect): each printed call passes once, whole; a broad query is not a printed `where` query; while a
     batch of `artifact push` is out only `get` of its ids passes; the review's own script's rows 2 and 3 refused."""
-    HOOK = ROOT / "kit" / "hooks" / "kit_orchestrator_guard.py"
+    HOOK = ROOT / "kit" / "hooks" / "guard.py"
     C = "repos/board/comments"
 
     def setUp(self):

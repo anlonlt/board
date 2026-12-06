@@ -63,13 +63,13 @@ with tempfile.TemporaryDirectory() as d:
               "find . -ok sh -c 'rm -rf {}' \\;",
               "python3 -c \"import shutil; shutil.rmtree('src')\"",
               "node -e \"fs.rmSync('src', {recursive: true})\""]:
-        rc, out, _ = run("kit_guard.py", B(c), proj)
+        rc, out, _ = run("guard.py", B(c), proj)
         check("guard refuses: " + c, rc == 0 and out.get("decision") == "deny")
     for c in ["rm -rf /tmp/x", "git commit -m 'never rm -rf src'", "git clean -n", "git push -u origin main",
               "git add dev-debug.keystore", "git reset --soft HEAD~1", "rm file.txt",
               "git branch -d merged-feature", "find /tmp/scratch -delete", "find /tmp/scratch -exec rm -rf {} \\;",
               "python3 -c \"import shutil; shutil.rmtree('/tmp/scratch')\""]:
-        rc, out, _ = run("kit_guard.py", B(c), proj)
+        rc, out, _ = run("guard.py", B(c), proj)
         check("guard allows: " + c, rc == 0 and out.get("decision") == "allow")
 
     # P1-3: broad git add (. / -A / --all / dir) refused when a never_add secret file is present
@@ -78,22 +78,22 @@ with tempfile.TemporaryDirectory() as d:
     open(os.path.join(proj, "sub", "app.keystore"), "w").write("secret")
     open(os.path.join(proj, "dev-debug.keystore"), "w").write("ok")
     for c in ["git add .", "git add -A", "git add --all", "git add sub/"]:
-        rc, out, _ = run("kit_guard.py", B(c), proj)
+        rc, out, _ = run("guard.py", B(c), proj)
         check("guard refuses broad add with secret present: " + c, rc == 0 and out.get("decision") == "deny")
     os.remove(os.path.join(proj, "release.keystore"))
     os.remove(os.path.join(proj, "sub", "app.keystore"))
     for c in ["git add .", "git add -A"]:
-        rc, out, _ = run("kit_guard.py", B(c), proj)
+        rc, out, _ = run("guard.py", B(c), proj)
         check("guard allows broad add when only allowed files exist: " + c, rc == 0 and out.get("decision") == "allow")
     os.remove(os.path.join(proj, "dev-debug.keystore"))
 
     RUN = os.urandom(4).hex()
     S = lambda m: {"hookEventName": "PreToolUse", "toolCall": {"name": "send_message", "args": {"Message": m}}}
-    check("say: a long message is refused", run("kit_say_it_once.py", S("x" * 51), proj)[1].get("decision") == "deny")
-    check("say: a short message passes", run("kit_say_it_once.py", S("x" * 50), proj)[1].get("decision") == "allow")
-    check("say: a long Done pointer is refused", run("kit_say_it_once.py", S("Done. " + "x" * 30), proj)[1].get("decision") == "deny")
+    check("say: a long message is refused", run("guard.py", S("x" * 51), proj)[1].get("decision") == "deny")
+    check("say: a short message passes", run("guard.py", S("x" * 50), proj)[1].get("decision") == "allow")
+    check("say: a long Done pointer is refused", run("guard.py", S("Done. " + "x" * 30), proj)[1].get("decision") == "deny")
     check("say: the clerk's verbatim forward is never cut",
-          run("kit_say_it_once.py", S("Board comment from the owner " + "x" * 900), proj)[1].get("decision") == "allow")
+          run("guard.py", S("Board comment from the owner " + "x" * 900), proj)[1].get("decision") == "allow")
 
     rc, out, _ = run("kit_say_it_once.py", {"hookEventName": "PreInvocation", "conversationId": "p1-" + RUN, "lastUserInput": "hi"}, proj)
     check("say: the owner's prompt gets the limit from config", "123" in injected_text(out))
@@ -307,7 +307,7 @@ with tempfile.TemporaryDirectory() as d:
           injected_text(run("kit_say_it_once.py", {"hookEventName": "PostInvocation", "conversationId": "setup-p-" + RUN}, proj)[1]) == "")
     check("setup: no reminder on the owner's prompt",
           injected_text(run("kit_say_it_once.py", {"hookEventName": "PreInvocation", "conversationId": "setup-u-" + RUN, "lastUserInput": "hi"}, proj)[1]) == "")
-    check("setup: the guard still refuses", run("kit_guard.py", B("git reset --hard"), proj)[1].get("decision") == "deny")
+    check("setup: the guard still refuses", run("guard.py", B("git reset --hard"), proj)[1].get("decision") == "deny")
     rc, out, _ = run("kit_session_start.py", {"hookEventName": "SessionStart"}, proj)
     check("setup: the start says the install is in progress", "SETUP" in injected_text(out))
     c["kit"]["setup"] = False; json.dump(c, open(cfgp, "w"))
@@ -335,9 +335,9 @@ with tempfile.TemporaryDirectory() as d:
                            capture_output=True, text=True, env=env, timeout=30)
         return r.returncode, r.stdout, r.stderr
 
-    rc_cg, _, err_cg = run_claude("kit_guard.py", {"tool_input": {"command": "rm -rf src"}})
+    rc_cg, _, err_cg = run_claude("guard.py", {"tool_input": {"command": "rm -rf src"}})
     check("claude hook: guard refuses with exit 2 and stderr", rc_cg == 2 and "REFUSED" in err_cg)
-    rc_cg_ok, out_cg_ok, _ = run_claude("kit_guard.py", {"tool_input": {"command": "rm -rf /tmp/x"}})
+    rc_cg_ok, out_cg_ok, _ = run_claude("guard.py", {"tool_input": {"command": "rm -rf /tmp/x"}})
     check("claude hook: guard allows with exit 0", rc_cg_ok == 0 and out_cg_ok.strip() == "")
     rc_cs, out_cs, _ = run_claude("kit_session_start.py", {"hook_event_name": "SessionStart"})
     check("claude hook: SessionStart prints plain text stdout",
@@ -345,8 +345,8 @@ with tempfile.TemporaryDirectory() as d:
     rc_ct, out_ct, _ = run_claude("kit_board_typing.py", {"hook_event_name": "UserPromptSubmit", "prompt": "Board comment from the owner on your post P1-x, thread t, 10:00, verbatim: \"a\""})
     check("claude hook: board_typing emits hookSpecificOutput with ArtifactData",
           rc_ct == 0 and "hookSpecificOutput" in out_ct and "ArtifactData" in out_ct)
-    rc_csay, _, err_csay = run_claude("kit_say_it_once.py", {"hook_event_name": "PreToolUse", "tool_input": {"message": "x" * 51}})
-    check("claude hook: say_it_once PreToolUse refuses long message with exit 2", rc_csay == 2 and "REFUSED" in err_csay)
+    rc_csay, _, err_csay = run_claude("guard.py", {"hook_event_name": "PreToolUse", "tool_name": "SendMessage", "tool_input": {"message": "x" * 51}})
+    check("claude hook: guard PreToolUse send refuses long message with exit 2", rc_csay == 2 and "REFUSED" in err_csay)
     rc_cup, out_cup, _ = run_claude("kit_say_it_once.py", {"hook_event_name": "UserPromptSubmit", "prompt": "hi"})
     check("claude hook: say_it_once UserPromptSubmit emits hookSpecificOutput", rc_cup == 0 and "hookSpecificOutput" in out_cup and "123" in out_cup)
     for label, prompt in (("a launch prompt (a web part has no KIT_ROLE)", "Your prompt is docs/prompts/cl9-x.md: read it and do it."),

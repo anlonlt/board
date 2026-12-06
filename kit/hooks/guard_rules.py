@@ -1,0 +1,1394 @@
+"""The rules of the kit's one PreToolUse guard (P2.1; guard.py runs them): stateless, it refuses and never writes but its CN1 burst record.
+
+  Bash / agy run_command: the gestures that destroy work (a recursive rm, find -delete or inline rmtree outside /tmp;
+      git clean; git reset --hard; git branch -D; a force push; deleting a remote branch); git add of a path in
+      `kit.guard.never_add` or landing.SECRETS; a loop or a burst of headless sessions without the canary (CN1); a
+      launch past the device's session cap. The command is parsed with shlex, so a commit message that MENTIONS
+      rm -rf is not refused (a guard that refuses too much gets disabled).
+  Agent / Task / agy invoke_subagent: more than 3 sub-agents in one burst without a canary burst first (CN1).
+  ArtifactData (§ 3.4): (a) a write outside this repo's scope; (b) a hand-written write of the fields only the kit
+      writes on a step post (a completion: status complete/done, the Done lane, `proof`; a `loop`) unless its document
+      is a file the kit planned (.kit/run/artifact/out) or a call board_store.plan_artifact() recorded; CL91's read rule
+      (a board read goes to files and is bounded).
+  create_session (the orchestrator): a part only from the record `kit.py launch` wrote, from its step's repo (CL26); a
+      tagged launch only with the kit's prompt; a successor orchestrator with its `source_url` (F31).
+  send_message / SendMessage: more than 200 characters, or a table, a quote or a code block (CL38), and asking the
+      owner whether to push (R6); the clerk's verbatim forward ("Board comment from the owner ...") passes at any length.
+
+Claude Code: exit 2 with the reason on stderr. agy: {"decision": "allow"|"deny", "reason": ...}. The owner's own
+sessions (KIT_ROLE=owner) pass the board and launch rules, never the destructive ones.
+"""
+import fnmatch
+import glob
+import importlib.util
+import json
+import os
+import re
+import shlex
+import subprocess
+import sys
+import tempfile
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from kit_config import config, in_setup, is_claude_payload, limit, project_dir  # noqa: E402,F401
+import kit_config as kc  # noqa: E402
+
+OPERATORS = {";", "&&", "||", "|", "&", "(", ")", "|&", ";;", "\n"}
+WRAPPERS = {"sudo", "command", "env", "nohup", "time", "exec", "builtin"}
+DESTRUCTIVE_EXEC = {"rm", "unlink", "shred", "sh", "bash", "zsh", "dash"}
+INLINE_TREE_DELETE_RE = re.compile(
+    r"(?:\bshutil\.rmtree|\.rmSync|\.rmdirSync|\bfs\.promises\.rm|\bFileUtils\.rm_rf)\s*\(\s*(?:(['\"])([^'\"]*)\1)?"
+)
+
+
+def _is_under_tmp(path: str, cwd: str | None = None) -> bool:
+    if not path or not os.path.isabs(path):
+        return False
+    norm = os.path.normpath(path)
+    real = os.path.realpath(path)
+    tmp_real = os.path.realpath("/tmp")
+    return (norm.startswith("/tmp/") or norm.startswith(tmp_real + os.sep)) and real.startswith(tmp_real + os.sep)
+
+
+def _matches_never_add(path: str, never_add, allow_add) -> bool:
+    norm = path.lstrip("./")
+    base = os.path.basename(norm)
+    if any(norm.endswith(x) or base == x for x in allow_add):
+        return False
+    return any(fnmatch.fnmatch(norm, g) or fnmatch.fnmatch(base, g) or fnmatch.fnmatch(path, g) for g in never_add)
+
+
+def _git_add_candidates(base_dir: str, targets: list[str], all_mode: bool, update_mode: bool) -> list[str]:
+    if not base_dir or not os.path.isdir(base_dir):
+        return []
+    r = subprocess.run(["git", "-C", base_dir, "status", "--porcelain", "-uall"], capture_output=True, text=True, timeout=10)
+    files = []
+    if r.returncode == 0:
+        for line in r.stdout.splitlines():
+            if len(line) < 4:
+                continue
+            status = line[:2]
+            if update_mode and not all_mode and status == "??":
+                continue
+            p = line[3:].strip()
+            if " -> " in p:
+                p = p.split(" -> ", 1)[1]
+            p = p.strip('"')
+            files.append(p)
+    else:
+        for root, dirs, fnames in os.walk(base_dir):
+            dirs[:] = [d for d in dirs if d != ".git"]
+            for fn in fnames:
+                files.append(os.path.relpath(os.path.join(root, fn), base_dir))
+    if all_mode or not targets or any(t in (".", "./", "..", "*") for t in targets):
+        return files
+    norm_targets = [os.path.normpath(t).rstrip("/") for t in targets]
+    out = []
+    for f in files:
+        nf = os.path.normpath(f)
+        if any(nf == nt or nf.startswith(nt + os.sep) for nt in norm_targets):
+            out.append(f)
+    return out
+
+
+def segments(command: str) -> list[list[str]]:
+    lexer = shlex.shlex(command.replace("\n", " ; "), posix=True, punctuation_chars=";&|()")
+    lexer.whitespace_split = True
+    out, cur = [], []
+    try:
+        tokens = list(lexer)
+    except ValueError:  # an unbalanced quote: let the shell report it, judge the words we have
+        tokens = command.split()
+    for t in tokens:
+        if t in OPERATORS:
+            if cur:
+                out.append(cur)
+            cur = []
+        else:
+            cur.append(t)
+    if cur:
+        out.append(cur)
+    return out
+
+
+def strip_prefix(words: list[str]) -> list[str]:
+    while words and ("=" in words[0] and not words[0].startswith("-") and words[0].split("=")[0].isidentifier()):
+        words = words[1:]  # FOO=bar cmd
+    while words and words[0] in WRAPPERS:
+        words = words[1:]
+        while words and words[0].startswith("-"):
+            words = words[1:]
+    if words and words[0] == "xargs":
+        words = words[1:]
+        while words and words[0].startswith("-"):
+            words = words[1:]
+    return words
+
+
+def verdict(words: list[str], never_add=(), allow_add=(), cwd: str | None = None) -> str | None:
+    words = strip_prefix(words)
+    if not words:
+        return None
+    cmd = words[0].rsplit("/", 1)[-1]
+    args = words[1:]
+
+    if cmd in ("bash", "sh", "zsh") and "-c" in args:
+        i = args.index("-c")
+        if i + 1 < len(args):
+            return check(args[i + 1], never_add, allow_add, cwd=cwd)
+        return None
+    if cmd in ("bash", "sh", "zsh") and args and not args[0].startswith("-"):
+        return verdict(args, never_add, allow_add, cwd=cwd)
+
+    if cmd.startswith(("python", "pypy")) or cmd in ("node", "nodejs", "bun", "deno", "ruby", "perl"):
+        # only the code right after -c/-e is code: a "-c" after a script name (or "-", stdin) is the script's own
+        # argument (2026-11-23: `python3 - <<EOF` whose text named "-c" was refused)
+        for k, flag in enumerate(args):
+            if flag in ("-c", "-e", "--eval"):
+                for m in INLINE_TREE_DELETE_RE.finditer(args[k + 1] if k + 1 < len(args) else ""):
+                    target = m.group(2) or ""
+                    if not _is_under_tmp(target, cwd):
+                        return f"inline {cmd} {flag} recursive delete outside /tmp ({target or 'dynamic target'})"
+                break
+            if not flag.startswith("-") or flag == "-":
+                break
+
+    if cmd == "rm":
+        flags, targets, after_dd = [], [], False
+        for a in args:
+            if not after_dd and a == "--":
+                after_dd = True
+                continue
+            if not after_dd and a.startswith("-"):
+                flags.append(a)
+            else:
+                targets.append(a)
+        recursive = any(a in ("--recursive",) or (not a.startswith("--") and set("rR") & set(a[1:])) for a in flags)
+        outside = [t for t in targets if not _is_under_tmp(t, cwd)]
+        if recursive and (outside or not targets):
+            return f"a recursive rm outside /tmp ({' '.join(outside[:3]) or 'targets from stdin'})"
+        return None
+
+    if cmd == "find":
+        roots = []
+        for a in args:
+            if a.startswith("-") or a in ("!", "(", ")"):
+                break
+            roots.append(a)
+        all_in_tmp = bool(roots) and all(_is_under_tmp(r, cwd) for r in roots)
+        if "-delete" in args and not all_in_tmp:
+            return "find -delete outside /tmp"
+        for idx, a in enumerate(args):
+            if a in ("-exec", "-execdir", "-ok", "-okdir"):
+                sub = []
+                for tok in args[idx + 1:]:
+                    if tok in (";", "+"):
+                        break
+                    sub.append(tok)
+                sub_clean = strip_prefix(sub)
+                if not sub_clean:
+                    continue
+                scmd = sub_clean[0].rsplit("/", 1)[-1]
+                if scmd == "rm" and all_in_tmp:
+                    continue
+                if scmd in DESTRUCTIVE_EXEC:
+                    return f"find {a} {scmd} outside /tmp"
+                v = verdict(sub_clean, never_add, allow_add, cwd=cwd)
+                if v:
+                    return f"find {a}: {v}"
+        return None
+
+    if cmd == "git":
+        i = 0
+        git_cwd = cwd
+        while i < len(args) and args[i].startswith("-"):
+            if args[i] == "-C" and i + 1 < len(args):
+                val = args[i + 1]
+                git_cwd = val if os.path.isabs(val) else os.path.join(git_cwd or os.getcwd(), val)
+                i += 2
+            elif args[i] in ("-c", "--git-dir", "--work-tree", "--namespace"):
+                i += 2
+            else:
+                i += 1
+        if i >= len(args):
+            return None
+        sub, rest = args[i], args[i + 1:]
+        if sub == "branch" and ("-D" in rest or ("--delete" in rest and "--force" in rest)):
+            return "git branch -D (force-deleting a branch)"
+        if sub == "clean" and not ({"-n", "--dry-run"} & set(rest)) and not any(
+                a.startswith("-") and not a.startswith("--") and "n" in a for a in rest):
+            return "git clean"
+        if sub == "reset" and "--hard" in rest:
+            return "git reset --hard"
+        # SW1: --no-verify and core.hooksPath are not refused: the kit's pre-push refuses nothing since 854a059d (the
+        # owner, 2026-12-02: "kill the hook"), so a refusal here guarded nothing and said what is no longer true
+        if sub == "push":
+            if any(a in ("--force", "-f", "--force-with-lease", "--force-if-includes") or a.startswith("--force-with-lease=")
+                   or (a.startswith("-") and not a.startswith("--") and "f" in a[1:]) for a in rest):
+                return "a force push"
+            if any(a.startswith("+") for a in rest):
+                return "a force push (a +refspec)"
+            if any(a == "--delete" or (a.startswith("-") and not a.startswith("--") and "d" in a[1:])
+                   or (a.startswith(":") and len(a) > 1) for a in rest):
+                return "deleting a remote branch (the owner's call)"
+        if sub == "add" and never_add:
+            flags, targets, after_dd = [], [], False
+            for a in rest:
+                if not after_dd and a == "--":
+                    after_dd = True
+                    continue
+                if not after_dd and a.startswith("-"):
+                    flags.append(a)
+                else:
+                    targets.append(a)
+            bad = [a for a in targets if _matches_never_add(a, never_add, allow_add)]
+            if bad:
+                return f"git add of a file the config never lets in ({' '.join(bad)})"
+            all_mode = any(f in ("-A", "--all") or (not f.startswith("--") and "A" in f[1:]) for f in flags)
+            update_mode = any(f in ("-u", "--update") or (not f.startswith("--") and "u" in f[1:]) for f in flags)
+            base_dir = git_cwd or os.getcwd()
+            has_broad = all_mode or update_mode or any(
+                t in (".", "./", "..", "*") or os.path.isdir(os.path.join(base_dir, t))
+                for t in targets
+            )
+            if has_broad:
+                cands = _git_add_candidates(base_dir, targets, all_mode, update_mode)
+                hits = [f for f in cands if _matches_never_add(f, never_add, allow_add)]
+                if hits:
+                    return f"git add would stage a file the config never lets in ({' '.join(hits[:5])})"
+    return None
+
+
+def check(command: str, never_add=(), allow_add=(), cwd: str | None = None) -> str | None:
+    for seg in segments(command):
+        v = verdict(seg, never_add, allow_add, cwd=cwd)
+        if v:
+            return v
+    return None
+
+
+def session_launches(command: str) -> int:
+    """How many new agent sessions a command starts: `claude ... --bg` or `agy ... -p/--print`, counted per segment."""
+    n = 0
+    for seg in segments(command):
+        w = strip_prefix(seg)
+        if not w:
+            continue
+        exe = w[0].rsplit("/", 1)[-1]
+        if exe == "claude" and "--bg" in w[1:]:
+            n += 1
+        elif exe == "agy" and ({"-p", "--print", "--prompt"} & set(w[1:])):
+            n += 1
+    return n
+
+
+# ---- CN1: every batch starts with a canary ---------------------------------------------------------------------------
+# The owner (2026-12-02, after MAP2 run 8 spent 144 sessions on a check that matched itself): "That should come standard
+# in board". A shell loop of headless sessions, or a burst of more than 3 sub-agents, goes through `kit.py batch`: one item
+# per kind first, checked, then the rest under a threshold.
+LOOP_OPEN = {"for", "while", "until", "select"}
+FANOUT = {"xargs", "parallel"}
+LEAD = {"do", "then", "else", "{", "!"}
+# signal: CN1's task (2026-12-02) decides what a burst is, "more than 3 sub-agents at once"; 60 s only groups launches
+# made in one turn (CR-cn1 review 1 reproduced it: 3 launches pass, a 4th inside 60 s is refused). Not yet measured on
+# sub-agent launch data: the usage ledger holds none (LF1, 2026-12-04)
+BURST_S = 60
+BURST_MAX = 3         # signal: CN1's task (2026-12-02), "more than 3 sub-agents at once" go through the canary first
+CANARY_TTL_S = 7200   # signal: a canary burst that ended in this session decides; 2 hours only bounds its age (CN1 not_checked)
+BATCH_HOW = ("python3 -I .kit/kit.py batch run ITEMS.json (one item per kind first, checked, then the rest, stopped when "
+             "errors or flags pass the threshold); in Python: canary.run_batch(items, run_item, kind=...)")
+
+
+SHELLS = {"bash", "sh", "zsh", "dash"}
+FIND_EXEC = {"-exec", "-execdir", "-ok", "-okdir"}
+PYTHONS = re.compile(r"^python(\d+(\.\d+)?)?$")
+
+
+def _base(word: str) -> str:
+    return word.rsplit("/", 1)[-1]
+
+
+# options of a fan-out (xargs, parallel) or a wrapper that take their value as the next word (CN1 review 2: `-P 4`)
+VALUE_OPTS = {
+    "xargs": {"-P", "-n", "-I", "-a", "-L", "-s", "-d", "-E", "--max-procs", "--max-args", "--arg-file", "--delimiter",
+              "--eof", "--max-lines", "--max-chars", "--process-slot-var"},
+    "parallel": {"-P", "-n", "-N", "-I", "-a", "-j", "-S", "-C", "-d", "-E", "--jobs", "--max-args", "--arg-file",
+                 "--sshlogin", "--colsep", "--delimiter", "--joblog", "--results", "--timeout", "--delay"},
+    "timeout": {"-s", "-k", "--signal", "--kill-after"},
+    "nice": {"-n", "--adjustment"},
+    "stdbuf": {"-i", "-o", "-e", "--input", "--output", "--error"},
+    "sudo": {"-u", "-g", "-C", "-D", "-h", "-p", "-r", "-t", "-U", "--user", "--group"},
+    "env": {"-u", "-C", "-S", "--unset", "--chdir", "--split-string"},
+}
+SHELL_C = re.compile(r"^-[A-Za-z]*c$")             # -c, -lc, -ec, -xc: the next word is the command
+
+
+def _assign(word: str) -> bool:
+    return "=" in word and not word.startswith("-") and word.split("=")[0].isidentifier()
+
+
+def _command_words(words: list[str]) -> list[str]:
+    """The words of the command a line really runs: past `do`/`then`, VAR=x, env/sudo/nohup..., and past xargs,
+    parallel, timeout, nice, stdbuf with their options and the options' values (`xargs -P 4 -n 1 env A=1 claude`)."""
+    w = list(words)
+    while w and w[0] in LEAD:
+        w = w[1:]
+    while True:
+        before = w
+        while w and _assign(w[0]):
+            w = w[1:]
+        if w and (_base(w[0]) in FANOUT | {"timeout", "nice", "stdbuf"} or w[0] in WRAPPERS):
+            lead, w = _base(w[0]), w[1:]
+            while w and w[0].startswith("-") and w[0] not in ("--",):
+                opt, w = w[0], w[1:]
+                if opt in VALUE_OPTS.get(lead, ()) and w:
+                    w = w[1:]
+            if w and w[0] == "--":
+                w = w[1:]
+            if lead == "timeout" and w and re.match(r"^\d+(\.\d+)?[smhd]?$", w[0]):
+                w = w[1:]
+        if w == before:
+            return w
+
+
+def _headless(words: list[str]) -> bool:
+    """True when these words start a headless agent session: `claude -p|--print`, `agy -p|--print|--prompt`, also
+    through `npx|bunx [...]claude-code`."""
+    w = _command_words(words)
+    if w and _base(w[0]) in ("npx", "bunx", "pnpx"):
+        w = [x for x in w[1:] if not x.startswith("-") or x in ("-p", "--print", "--prompt")]
+        if w and "claude-code" in w[0]:
+            w = ["claude"] + w[1:]
+    if not w:
+        return False
+    exe, rest = _base(w[0]), set(w[1:])
+    return (exe == "claude" and bool({"-p", "--print"} & rest)) or (exe == "agy" and bool({"-p", "--print", "--prompt"} & rest))
+
+
+def _through_batch(seg: list[str]) -> bool:
+    """The command this segment RUNS is `kit.py batch` or canary.py (after env, wrappers, python and its options); a
+    word that only mentions them (a prompt, an echo) waives nothing (CN1 review)."""
+    w = list(seg)
+    while w and w[0] in LEAD:
+        w = w[1:]
+    w = strip_prefix(w)
+    if w and PYTHONS.match(_base(w[0])):
+        w = w[1:]
+        while w and w[0].startswith("-"):
+            w = w[1:]
+    if not w:
+        return False
+    return _base(w[0]) == "canary.py" or (_base(w[0]) == "kit.py" and len(w) > 1 and w[1] == "batch")
+
+
+def _inner_commands(seg: list[str]):
+    """(text or words, under_fanout) for each command this segment hands to another: `sh|bash -c '<cmd>'` anywhere
+    in it (after xargs, parallel or find -exec too), `eval ...`, and the words of `find ... -exec <cmd> ;`."""
+    fan = False
+    for i, x in enumerate(seg):
+        b = _base(x)
+        if b in FANOUT or x in FIND_EXEC:
+            fan = True
+        if b in SHELLS:
+            j = next((k for k in range(i + 1, len(seg)) if SHELL_C.match(seg[k])), None)
+            if j is not None and j + 1 < len(seg):
+                yield seg[j + 1], fan
+        if x in FIND_EXEC:
+            words = []
+            for y in seg[i + 1:]:
+                if y in (";", "\\;", "+"):
+                    break
+                words.append(y)
+            yield words, True
+    for i, x in enumerate(seg):            # GNU parallel runs its command, or its ::: arguments, through a shell
+        if _base(x) != "parallel":
+            continue
+        rest = seg[i + 1:]
+        while rest and rest[0].startswith("-") and rest[0] != "--":
+            opt, rest = rest[0], rest[1:]
+            if opt in VALUE_OPTS["parallel"] and rest:
+                rest = rest[1:]
+        if rest and rest[0] == "--":
+            rest = rest[1:]
+        if rest and rest[0] == ":::":          # no command: each argument is one
+            for a in rest[1:]:
+                if a in (":::", "::::", ":::+"):
+                    break
+                yield a, True
+        elif rest and " " in rest[0]:          # a quoted command: 'claude -p {}'
+            yield rest[0], True
+    w = strip_prefix([x for x in seg if x not in LEAD])
+    if w and w[0] == "eval" and len(w) > 1:
+        yield " ".join(w[1:]), False
+
+
+def batch_refusal(command: str, looped: bool = False) -> str | None:
+    """A shell loop (for/while/until, xargs, parallel, find -exec) of `claude -p` sessions, or more than 3 in one
+    command, without `kit.py batch`: the reason, else None. Only a segment that runs kit.py batch or canary.py is
+    waived; a loop inside `sh -c`, `eval` or a fan-out's command is looked into. `looped`: this text is itself run
+    once per item (the command of xargs, parallel or find -exec)."""
+    segs = []
+    for seg in segments(command):          # shlex keeps a run of operators as one word (`);`): split there too
+        cur = []
+        for t in seg:
+            if t and all(ch in ";&|()" for ch in t):
+                if cur:
+                    segs.append(cur)
+                cur = []
+            else:
+                cur.append(t)
+        if cur:
+            segs.append(cur)
+    depth, launches, loops = (1 if looped else 0), 0, 0
+    for seg in segs:
+        if _through_batch(seg):
+            continue
+        w = list(seg)
+        while w and w[0] in LEAD:
+            w = w[1:]
+        if w and w[0] in LOOP_OPEN:
+            depth += 1
+        if w and w[0] == "done":
+            depth = max(0, depth - 1)
+        for inner, fan in _inner_commands(seg):
+            if isinstance(inner, list):
+                if _headless(inner):
+                    loops += 1
+                continue
+            r = batch_refusal(inner, looped=bool(fan or depth))
+            if r:
+                return r
+        if _headless(seg):
+            launches += 1
+            lead = seg[:seg.index(next((t for t in seg if _base(t) in ("claude", "agy") or "claude-code" in t), seg[-1]))]
+            fan = any(_base(x) in FANOUT or x in FIND_EXEC for x in lead)
+            loops += bool(depth or fan)
+    if loops:
+        return "a loop of headless agent sessions (claude -p / agy -p) without the canary"
+    if launches > BURST_MAX:
+        return "%d headless agent sessions in one command without the canary" % launches
+    return None
+
+
+def _burst_file(root: str) -> str:
+    return os.path.join(root or ".", ".kit", "run", "agent_bursts.json")
+
+
+def burst_refusal(session: str, root: str, now: float | None = None, n: int = 1) -> str | None:
+    """CN1: a sub-agent launch that makes the current burst (launches under BURST_S apart) more than BURST_MAX, when no
+    canary burst (BURST_MAX or fewer, ended) ran in this session in the last CANARY_TTL_S: the reason. Records the launch
+    when it is let through."""
+    import time as _t
+    now = _t.time() if now is None else now
+    path = _burst_file(root)
+    try:
+        with open(path, encoding="utf-8") as fh:
+            st = json.load(fh)
+    except (OSError, ValueError):
+        st = {}
+    mine = st.get(session) or {"launches": [], "canary_at": 0}
+    times = [t for t in mine.get("launches", []) if now - t < CANARY_TTL_S]
+    burst = []
+    for t in sorted(times):                    # the last run of launches each under BURST_S after the one before
+        if burst and t - burst[-1] >= BURST_S:
+            if len(burst) <= BURST_MAX:
+                mine["canary_at"] = burst[-1]   # a small burst that ended: a canary
+            burst = []
+        burst.append(t)
+    if burst and now - burst[-1] >= BURST_S:
+        if len(burst) <= BURST_MAX:
+            mine["canary_at"] = burst[-1]
+        burst = []
+    proven = mine.get("canary_at") and now - mine["canary_at"] < CANARY_TTL_S
+    if len(burst) + n > BURST_MAX and not proven:
+        return ("sub-agent %d of one burst without the canary: launch one per brief first (%d at most), read what they "
+                "bring back, then the rest" % (len(burst) + n, BURST_MAX))
+    mine["launches"] = times + [now] * n
+    st[session] = mine
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(st, fh)
+    except OSError:
+        pass
+    return None
+
+
+def canary_message(reason: str) -> str:
+    return ("NOT STARTED: %s.\n\nEvery batch starts with a canary (CN1; the owner, after a run of 144 sessions spent on a "
+            "broken check: \"That should come standard in board\"). Use: %s." % (reason, BATCH_HOW))
+
+
+def agent_launch_count(tool_name: str, tool_input: dict) -> int:
+    """Claude Code: 1 for an Agent (Task) call that starts a sub-agent, 0 for the board's own light ones."""
+    if tool_name not in ("Agent", "Task"):
+        return 0
+    t = str((tool_input or {}).get("subagent_type") or "").strip().lower()
+    return 0 if t in ("kit-cards", "kit-route", "statusline-setup", "claude-code-guide") else 1
+
+
+def subagent_launch_count(tool_name: str, args: dict) -> int:
+    """1 for an agy `invoke_subagent` that spawns a part/review session; 0 for lightweight kit-cards/clerk."""
+    if tool_name != "invoke_subagent":
+        return 0
+    tname = str(args.get("TypeName") or "").strip().lower()
+    role = str(args.get("Role") or "").strip().lower()
+    if tname in ("kit-cards", "kit-route") or "board cards" in role or "board clerk" in role:
+        return 0
+    return 1
+
+
+def _device_module(root: str):
+    import importlib.util
+    for rel in (".kit/device.py", "scripts/device.py"):
+        path = os.path.join(root or ".", rel)
+        if os.path.isfile(path):
+            spec = importlib.util.spec_from_file_location("kit_device", path)
+            mod = importlib.util.module_from_spec(spec)
+            try:
+                spec.loader.exec_module(mod)
+                return mod
+            except Exception:
+                return None
+    return None
+
+
+def capacity_refusal(command: str, root: str, survey=None, extra: int | None = None) -> str | None:
+    """CL15: refuse a launch that would run more sessions than this device holds (never blocks without the module)."""
+    n = session_launches(command) if extra is None else extra
+    if not n:
+        return None
+    d = _device_module(root)
+    if d is None:
+        return None
+    try:
+        s = survey if survey is not None else d.survey()
+        ok, why = d.gate(s, extra=n)
+    except Exception:
+        return None
+    return None if ok else why
+
+
+def bash_main(data, claude) -> int:
+    """kit_guard's rules 1-12 (destructive gestures, CN1 canary and burst, the device cap) on a Bash/Agent call."""
+    g = config(data).get("kit", {}).get("guard", {})
+    never_add = list(g.get("never_add", [])) + list(secrets())
+    allow_add = g.get("allow_add", [])
+    tc = data.get("toolCall") or {}
+    tname = str(tc.get("name") or data.get("tool_name") or "")
+    args = tc.get("args") or {}
+    sub_n = subagent_launch_count(tname, args)
+    agents = sub_n or agent_launch_count(tname, data.get("tool_input") or {})
+    if agents:
+        session = str(data.get("session_id") or data.get("conversationId") or data.get("conversation_id") or "session")
+        burst = burst_refusal(session, project_dir(data), n=agents)
+        if burst:
+            if claude:
+                print(canary_message(burst), file=sys.stderr)
+                return 2
+            print(json.dumps({"decision": "deny", "reason": canary_message(burst)}, ensure_ascii=False))
+            return 0
+        if not sub_n:
+            return 0
+    if sub_n:
+        full = capacity_refusal("", project_dir(data), extra=sub_n)
+        if full:
+            msg = ("NOT LAUNCHED: %s.\n\nThe kit's guard keeps this device under its session cap (`python3 -I .kit/device.py`): "
+                   "past it the computer runs out of memory and every session crashes. Leave the step planned (do not mark it "
+                   "in progress) and launch it when a part ends." % full)
+            print(json.dumps({"decision": "deny", "reason": msg}, ensure_ascii=False))
+            return 0
+        print(json.dumps({"decision": "allow"}))
+        return 0
+    command = args.get("CommandLine") or args.get("command") or (data.get("tool_input") or {}).get("command") or ""
+    reason = check(command, never_add, allow_add, cwd=project_dir(data))
+    loop = batch_refusal(command) if not reason else None
+    if loop:
+        if claude:
+            print(canary_message(loop), file=sys.stderr)
+            return 2
+        print(json.dumps({"decision": "deny", "reason": canary_message(loop)}, ensure_ascii=False))
+        return 0
+    full = capacity_refusal(command, project_dir(data)) if not reason else None
+    if full:
+        msg = ("NOT LAUNCHED: %s.\n\nThe kit's guard keeps this device under its session cap (`python3 -I .kit/device.py`): "
+               "past it the computer runs out of memory and every session crashes. Leave the step planned (do not mark it "
+               "in progress) and launch it when a part ends." % full)
+        if claude:
+            print(msg, file=sys.stderr)
+            return 2
+        print(json.dumps({"decision": "deny", "reason": msg}, ensure_ascii=False))
+        return 0
+    if not reason:
+        if not claude:
+            print(json.dumps({"decision": "allow"}))
+        return 0
+    hook_path = os.path.relpath(os.path.abspath(__file__), project_dir(data))
+    msg = (
+        f"REFUSED: {reason}.\n\n"
+        f"The kit's guard ({hook_path}): work lost to a deletion cannot be recovered. The ways out:\n"
+        "  - a tracked file or folder: git rm <path>, in a commit of its own;\n"
+        "  - a commit to undo: git revert <commit> (history stays; nothing is forced);\n"
+        "  - scratch files: keep them under /tmp, where rm -r is allowed.\n"
+        "If the owner explicitly asked for this exact command, say so and ask them to run it."
+    )
+    if claude:
+        print(msg, file=sys.stderr)
+        return 2
+    print(json.dumps({"decision": "deny", "reason": msg}, ensure_ascii=False))
+    return 0
+
+
+
+def secrets():
+    """landing.SECRETS: what a save never commits, so `git add` of it is refused here first (P2.1)."""
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    for p in (os.path.join(here, "landing.py"), os.path.join(here, "..", "kit", "landing.py")):
+        try:
+            src = open(p, encoding="utf-8").read()
+        except OSError:
+            continue
+        m = re.search(r"^SECRETS = (\([^)]*\))", src, re.M | re.S)
+        if m:
+            import ast
+            try:
+                return tuple(ast.literal_eval(m.group(1)))
+            except (ValueError, SyntaxError):
+                pass
+    return ()
+
+
+# ---- ArtifactData and create_session (from kit_orchestrator_guard, P2.1) ---------------------------------------------
+BOARD_COLL = re.compile(r"^(repos/[^/]+/)?(posts|comments)$")
+PART_PROMPT = re.compile(r"^Your prompt is (?:docs/prompts/(?P<file>[\w.-]+)\.md\b|printed by `python3 -I \.kit/kit\.py resume "
+                         r"--role part --post (?P<post>[\w.-]+)`)")   # CL77: the launch names resume only (old form still read)
+
+
+def part_of(prompt):
+    m = PART_PROMPT.match(prompt)
+    return (m.group("file") or m.group("post")) if m else None
+# measured: 2026-12-04, the launch prompts in the usage ledger run p50 261, max 300 characters (134 sessions): 400
+# lets every real launch line through and refuses a pasted prompt
+PROMPT_MAX = 400
+PASS_TAGS = ("orchestrator", "board-clerk", "review")
+# CL30: what each tag's prompt must be (a tag alone used to let any prompt through)
+TAG_PROMPTS = {
+    "orchestrator": (re.compile(r"\.kit/(?:claude-cli/|claude/)?(?:orchestrator|takeover)\.md\b"), 1200,
+                     "names the kit's guide (.kit/claude-cli/orchestrator.md, .kit/orchestrator.md or takeover.md): "
+                     "`python3 -I .kit/handover.py --role orchestrator` prints the call"),
+    "board-clerk": (re.compile(r"^Your prompt is \.kit/(?:claude-cli/|claude/)?clerk\.md\b"), PROMPT_MAX,
+                    "starts `Your prompt is .kit/claude-cli/clerk.md` (or .kit/clerk.md): `python3 -I .kit/handover.py "
+                    "--role clerk` prints the call"),
+    "review": (re.compile(r"^Your prompt is (?:\.kit/run|docs/prompts)/[\w.-]+\.md\b"), PROMPT_MAX,
+               "starts `Your prompt is .kit/run/<review id>.md`: `python3 -I .kit/kit.py review <post>` writes it and "
+               "prints the call"),
+}
+WRITE_OPS = ("set", "update", "str_replace", "delete")
+# fields with no kit command on the Artifact: the clerk's marks on a comment, a new session on _orchestrator
+MARK_FIELDS = {"read", "read_at", "seen", "seen_at", "waiting_note", "acked", "acked_at"}
+ORCH_FIELDS = {"session_id", "started_by", "started_at"}
+# measured: 2026-12-04, a launched part starts p50 1.0, p90 3.9 minutes after its launch (75 posts with launched_at
+# and started_at): a launch mark 6 h old has no part still coming
+LAUNCH_MAX_AGE_S = 6 * 3600
+ORCH_TEXT = re.compile(r"start as the orchestrator|claude-cli/orchestrator\.md|\.kit/orchestrator\.md|"
+                       r"you are the [\w-]+ orchestrator|you are the orchestrator", re.I)
+
+
+def first_prompt(path):
+    try:
+        with open(path, encoding="utf-8") as fh:
+            for line in fh:
+                try:
+                    e = json.loads(line)
+                except ValueError:
+                    continue
+                if e.get("type") == "user" and not e.get("isMeta") and not e.get("isSidechain"):
+                    c = (e.get("message") or {}).get("content")
+                    if isinstance(c, list):
+                        c = " ".join(x.get("text") or "" for x in c if isinstance(x, dict))
+                    c = str(c or "")
+                    if c and not c.lstrip().startswith("<"):
+                        return c[:4000]
+    except OSError:
+        pass
+    return ""
+
+
+# M12: what in a transcript's new lines can make a session the orchestrator (a takeover mid-session): only then is the
+# transcript read again by the one role function
+def is_orchestrator(data):
+    """M12: THE orchestrator test of every hook (this guard, kit_brief_guard, kit_cards_reminder): kit_pre_compact's
+    `session_role` (usage.py `role_of`, the usage row's): the `_orchestrator` post's session_id, a hand-over, a takeover
+    mid-session all count, KIT_ROLE when nothing says. Plus HARMONIZE_ROLE and the orchestrator branch prefix. A yes is
+    kept for the session; M13: a no is read again by kit_pre_compact's `role_stale` (a takeover's mark in the new lines,
+    200 KB of growth, the `_orchestrator` post naming another session), the rule kit_task_train keeps too."""
+    data = data or {}
+    if os.environ.get("HARMONIZE_ROLE") == "orchestrator":
+        return True
+    tp = str(data.get("transcript_path") or data.get("transcriptPath") or "")
+    env = os.environ.get("KIT_ROLE") or ""
+    if not tp or not os.path.isfile(tp):
+        if env:
+            return env == "orchestrator"
+    root = project_dir(data)
+    sid = re.sub(r"[^A-Za-z0-9._-]", "_", str(data.get("session_id") or "x"))
+    cache = os.path.join(tempfile.gettempdir(), "kit-orch-role-%s.json" % sid)
+    try:
+        from kit_pre_compact import role_marks, role_stale
+    except Exception:  # noqa: BLE001 - without it, read every time
+        role_marks = role_stale = None
+    try:
+        with open(cache, encoding="utf-8") as fh:
+            seen = json.load(fh)
+    except (OSError, ValueError):
+        seen = {}
+    seen = seen if isinstance(seen, dict) else {}
+    if seen.get("env") == env and seen.get("root") == root:
+        if seen.get("role") == "orchestrator":
+            return True
+        if seen.get("role") == "other" and role_stale:
+            stale, marks = role_stale(tp, root, seen.get("marks"))
+            if not stale:
+                if marks != seen.get("marks"):
+                    _write_cache(cache, dict(seen, marks=marks))
+                return False
+    marks = role_marks(tp, root) if role_marks else {}
+    found = False
+    prefix = str((config(data).get("kit") or {}).get("orchestrator_branch_prefix") or "")
+    if prefix:
+        try:
+            br = subprocess.run(["git", "-C", root, "rev-parse", "--abbrev-ref", "HEAD"],
+                                capture_output=True, text=True, timeout=5).stdout.strip()
+            found = br.startswith(prefix)
+        except (OSError, subprocess.SubprocessError):
+            pass
+    if not found:
+        first = "orchestrator" if ORCH_TEXT.search(first_prompt(tp)) else None
+        try:
+            from kit_pre_compact import session_role
+            found = session_role(data, root, first) == "orchestrator"
+        except Exception:  # noqa: BLE001 - the role function failing falls back to the first prompt, then KIT_ROLE
+            found = (env or first) == "orchestrator"
+    _write_cache(cache, {"role": "orchestrator" if found else "other", "env": env, "root": root, "marks": marks})
+    return found
+
+
+def _write_cache(path, obj):
+    try:
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(obj, fh)
+    except OSError:
+        pass
+
+
+def under(path, root, *parts):
+    if not path:
+        return False
+    base = os.path.realpath(os.path.join(root, *parts))
+    p = os.path.realpath(path if os.path.isabs(path) else os.path.join(root, path))
+    return p == base or p.startswith(base + os.sep)
+
+
+STEP_WAY = ("plan the step with TaskCreate, metadata {\"train\": ..., \"part\": ...}: the task-train hook writes its post "
+            "(the task, written once) and answers with the launch line; `kit.py launch` generates docs/prompts/<id>.md from it; the post goes to the Artifact "
+            "with `python3 -I .kit/kit.py artifact post <id>`")
+LAUNCH_WAY = ("launch a part from its prompt file: TaskCreate {train, part} first (the hook writes "
+              "its post), `python3 -I .kit/kit.py launch <id>` (it generates and commits docs/prompts/<id>.md from the post, and prints the call), then create_session with the prompt it prints (\"Your prompt is printed by "
+              "`python3 -I .kit/kit.py resume --role part --post <id>`: run it and do it.\") (at most %d characters, starting so; a successor orchestrator: tag `orchestrator`; a clerk: "
+              "tag `board-clerk`; a review: tag `review`; the title is not read)" % PROMPT_MAX)
+
+
+def gh_repo(u):
+    """owner/name of a GitHub URL or slug (lower case), '' if none."""
+    u = str(u or "").strip()
+    m = re.search(r"(?:github\.com[/:])?([\w.-]+/[\w.-]+?)(?:\.git)?/?$", u)
+    return m.group(1).lower() if u and m else ""
+
+
+def _read(path):
+    try:
+        with open(path, encoding="utf-8") as fh:
+            return json.load(fh)
+    except (OSError, ValueError):
+        return None
+
+
+def known_repos(root):
+    """{owner/name: local clone or None}: this repo, the config's portfolio and the Artifact's kit_repos/_index (as an
+    ArtifactData read saved it in the local copy's in/ folder, CL91), with a clone next to this repo when there is one."""
+    cfg = _read(os.path.join(root, ".kit", "config.json")) or {}
+    k = cfg.get("kit") or {}
+    own = gh_repo(k.get("github") or cfg.get("github"))
+    if not own:
+        try:
+            own = gh_repo(subprocess.run(["git", "-C", root, "remote", "get-url", "origin"], capture_output=True,
+                                         text=True, timeout=5).stdout)
+        except (OSError, subprocess.SubprocessError):
+            own = ""
+    repos, ids = {}, {}
+    if own:
+        repos[own] = root
+    rows = [r for r in (cfg.get("portfolio") or []) if isinstance(r, dict)]
+    idx = _read(os.path.join(art_in(root), "kit_repos", "_index.json")) or {}
+    idx = idx.get("data") if isinstance(idx.get("data"), dict) else idx
+    rows += [r for r in (idx.get("repos") or []) if isinstance(r, dict)]
+    up = os.path.dirname(os.path.abspath(root))
+    for r in rows:
+        gh = gh_repo(str(r.get("github") or "").replace("github:", ""))
+        if not gh:
+            continue
+        cands = [r.get("path"), os.path.join(up, gh.split("/")[1])]
+        clone = next((c for c in cands if c and os.path.isdir(os.path.join(c, ".git"))), None)
+        repos[gh] = repos.get(gh) or clone
+        for key in (r.get("id"), r.get("name")):
+            if key:
+                ids[re.sub(r"[^a-z0-9_-]+", "-", str(key).lower()).strip("-")] = gh
+    return own, repos, ids
+
+
+def kit_roots(root):
+    """This repo and the clones of the boards attached to it (K1: a step or an answer on an attached board runs the kit
+    from that board's clone, so its pull and push live under the clone's .kit/run/artifact)."""
+    try:
+        clones = [c for c in known_repos(root)[1].values() if c]
+    except Exception:
+        clones = []
+    return [root] + [c for c in clones if os.path.abspath(c) != os.path.abspath(root)]
+
+
+def art_in(root):
+    return os.path.join(os.environ.get("KIT_ARTIFACT_DIR") or os.path.join(root, ".kit", "run", "artifact"), "in")
+
+
+def launch_repo(prompt, src, root):
+    """CL26: a part's session clones the repo of its step. None, or why this source_url is the wrong one."""
+    m = PART_PROMPT.match(prompt)
+    if not m:
+        return None
+    pid = m.group("file") or m.group("post")
+    rel = "docs/prompts/%s.md" % pid
+    own, repos, ids = known_repos(root)
+    target = gh_repo(src) or own
+    if not target:
+        return None
+    # the step's board: its post in the local copy of an attached board (repos/<id>/posts/<pid>.json)
+    for f in glob.glob(os.path.join(art_in(root), "repos", "*", "posts", pid + ".json")):
+        step = ids.get(os.path.basename(os.path.dirname(os.path.dirname(f))))
+        if step and step != target:
+            return ("step %s is on the board of %s, so its session clones that repo: source_url "
+                    "\"https://github.com/%s\" (its prompt %s must be committed there: write it with `kit.py step "
+                    "new` run in that repo's clone)" % (pid, step, step, rel))
+        if step:
+            return None
+    holders = [r for r, c in repos.items() if c and os.path.isfile(os.path.join(c, rel))]
+    if holders and target not in holders and repos.get(target):
+        return ("its prompt %s is in %s, not in %s: launch from %s" % (rel, ", ".join(holders), target, holders[0]))
+    return None
+
+
+def _repo_slug(name):
+    s = str(name or "").strip()
+    if "/" in s:
+        s = s.rsplit("/", 1)[-1]
+    return re.sub(r"[^a-z0-9_-]+", "-", s.lower()).strip("-")
+
+
+def _load_board_store(root):
+    for base in (
+        os.path.join(root, ".kit") if root else "",
+        os.path.join(root, "kit") if root else "",
+        os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    ):
+        if base and os.path.isfile(os.path.join(base, "kitcore", "board_store.py")):
+            if base not in sys.path:
+                sys.path.insert(0, base)
+            try:
+                from kitcore import board_store
+                return board_store
+            except Exception:  # noqa: BLE001
+                return None
+    return None
+
+
+def scope_verdict(ti, root):
+    """P1.4 repo-scope guard (§ 3.4 rule 3a, moved to guard.py in P2.1).
+    Refuses any ArtifactData write outside this repo's scope (including Case 6 _index mismatch); reads pass."""
+    act = str(ti.get("action") or "")
+    if act not in ("set", "update", "str_replace", "delete", "batch"):
+        return None
+    cfg = _read(os.path.join(root, ".kit", "config.json")) if root else None
+    cfg = cfg if isinstance(cfg, dict) else {}
+    k = cfg.get("kit") or {}
+    a = k.get("artifact") if isinstance(k.get("artifact"), dict) else {}
+    env_pre = os.environ.get("KIT_ARTIFACT_PREFIX")
+    if not a and not env_pre:
+        return None
+
+    writes = (ti.get("writes") if act == "batch" else [dict(ti, op=act)]) or []
+    bs = _load_board_store(root)
+    if bs is not None:
+        idx = _read(os.path.join(art_in(root), "kit_repos", "_index.json")) if root else None
+        if isinstance(idx, dict) and isinstance(idx.get("data"), dict):
+            idx = idx["data"]
+        for w in writes:
+            if not isinstance(w, dict):
+                continue
+            op = str(w.get("op") or w.get("action") or act)
+            if op not in WRITE_OPS:
+                continue
+            coll = str(w.get("collection") or "").strip().lstrip("/")
+            if not coll:
+                continue
+            why = bs.check_write_scope(coll, cfg=cfg, index=idx, repo_root=root)
+            if why:
+                return "repo scope violation: " + why
+        return None
+
+    repo_id = _repo_slug(k.get("github") or cfg.get("project") or (os.path.basename(os.path.abspath(root)) if root else ""))
+    prefix = env_pre if env_pre is not None else a.get("prefix")
+    if prefix is None and a.get("repo"):
+        prefix = "repos/%s/" % _repo_slug(a["repo"])
+    prefix = str(prefix or "").strip()
+    if prefix and not prefix.endswith("/"):
+        prefix += "/"
+    primary = _repo_slug(a.get("primary")) if a.get("primary") else ""
+    owns = bool(primary and repo_id and primary == repo_id)
+
+    for w in writes:
+        if not isinstance(w, dict):
+            continue
+        op = str(w.get("op") or w.get("action") or act)
+        if op not in WRITE_OPS:
+            continue
+        coll = str(w.get("collection") or "").strip().lstrip("/")
+        if not coll:
+            continue
+        if prefix:
+            if not coll.startswith(prefix):
+                return (
+                    "repo scope violation: this repo (%s) is scoped to prefix %r; refusing ArtifactData %s on %r"
+                    % (repo_id or "this repo", prefix, op, coll)
+                )
+        elif owns:
+            if coll.startswith("repos/"):
+                return (
+                    "repo scope violation: primary repo (%s) cannot write into attached collection %r"
+                    % (repo_id, coll)
+                )
+        else:
+            return (
+                "repo scope violation: kit.artifact has no prefix and kit.artifact.primary (%r) is not this repo (%r); "
+                "refusing ArtifactData %s on %r"
+                % (primary or "", repo_id or "unknown", op, coll)
+            )
+    return None
+
+
+def board_verdict(ti, root=None, orch=False):
+    """CL91 (the owner's design, 2026-11-29/30): the one board rule, every role: a read goes to files and is bounded
+    (kit_config.read_refusal). Writes, targeted reads and everything else pass: the printed-call ledger (CL72) is gone,
+    except one write (G2F-CL72): a step completed by hand (hand_completion), plus P0.3 repo scope (scope_verdict)."""
+    why = scope_verdict(ti, root)
+    if why:
+        return why
+    why = kc.read_refusal(ti)
+    if why:
+        return "%s: %s." % (why, kc.READ_WAY)
+    return hand_completion(ti, root) or hand_loop(ti, root)
+
+
+LOOP_WAY = ("a loop's report and decision go only through the kit: `python3 -I .kit/kit.py loop <post>` (the part) and "
+            "`python3 -I .kit/kit.py loop <post> --decide wait|rebase|owner|fix-kit|continue` (the orchestrator), then the call "
+            "`kit.py artifact post <post>` prints. A guard of the kit that misfires is fixed in the kit, never worked around (R16)")
+
+
+def hand_loop(ti, root):
+    """R16 (the owner, 2026-12-04: "why are you skipping over the broken loop guard instead of fixing it?"): why this
+    ArtifactData write sets a post's `loop` (LG1's report or decision) by hand, or None. Every write op counts (set, update,
+    str_replace, batch); a document the kit wrote (.kit/run/artifact/out of this repo or an attached board's clone) and
+    a `_` card pass. The way is `kit.py loop`, never a raw write."""
+    act = str(ti.get("action") or "")
+    if act not in ("set", "update", "str_replace", "batch"):
+        return None
+    roots = None
+    for w in (ti.get("writes") if act == "batch" else [dict(ti, op=act)]) or []:
+        if not isinstance(w, dict):
+            continue
+        m = BOARD_COLL.match(str(w.get("collection") or ""))
+        did = str(w.get("doc_id") or "")
+        if not m or m.group(2) != "posts" or not did or did.startswith("_"):
+            continue
+        op = str(w.get("op") or w.get("action") or "")
+        if op == "str_replace":
+            hit = str(w.get("field") or "").strip() == "loop"
+        elif op in ("set", "update"):
+            if _planned(w, root):          # § 3.4 rule 3b: a write the kit planned
+                continue
+            fp = str(w.get("file_path") or "")
+            if fp:
+                if roots is None:
+                    roots = kit_roots(root) if root else []
+                if any(under(fp, r, ".kit", "run", "artifact", "out") for r in roots):
+                    continue
+                art = os.environ.get("KIT_ARTIFACT_DIR")      # IA1: the kit's artifact dir moved (kit._art_dir): its out/ too
+                if art and under(fp, art, "out"):
+                    continue
+                d = _read(fp)
+            else:
+                d = w.get("data")
+            hit = isinstance(d, dict) and "loop" in d
+        else:
+            continue
+        if hit:
+            return "%s/%s: a hand-written `loop` on a post: %s" % (w.get("collection"), did, LOOP_WAY)
+    return None
+
+
+
+def _planned(w, root):
+    """§ 3.4 rule 3b: this write is one board_store.plan_artifact() recorded (run_dir()/artifact/out/<tag>.json, under
+    LAUNCH_MAX_AGE_S old): same collection, doc_id and op."""
+    want = (str(w.get("collection") or "").strip("/"), str(w.get("doc_id") or ""), str(w.get("op") or w.get("action") or ""))
+    dirs = [os.path.join(r, ".kit", "run", "artifact", "out") for r in ([root] if root else [])]
+    if os.environ.get("KIT_RUN_DIR"):
+        dirs.append(os.path.join(os.environ["KIT_RUN_DIR"], "artifact", "out"))
+    if os.environ.get("KIT_ARTIFACT_DIR"):
+        dirs.append(os.path.join(os.environ["KIT_ARTIFACT_DIR"], "out"))
+    for f in [x for d in dirs for x in glob.glob(os.path.join(d, "*.json"))]:
+        d = _read(f)
+        if not isinstance(d, dict) or not isinstance(d.get("calls"), list):
+            continue
+        try:
+            if time.time() - os.path.getmtime(f) > LAUNCH_MAX_AGE_S:
+                continue
+        except OSError:
+            continue
+        for c in d["calls"]:
+            act = str((c or {}).get("action") or (c or {}).get("op") or "") if isinstance(c, dict) else ""
+            for x in ((c.get("writes") or []) if act == "batch" else [c]) if act else []:
+                if isinstance(x, dict) and (str(x.get("collection") or "").strip("/"), str(x.get("doc_id") or ""),
+                                            str(x.get("op") or x.get("action") or act)) == want:
+                    return True
+    return False
+
+
+DONE_STATUS = ("complete", "completed", "done")
+COMPLETE_WAY = ("a step completes only through the kit: `python3 -I .kit/kit.py done <id>` (its check and break), then "
+                "`kit.py step complete <id>`; a post goes to the Artifact by the call `python3 -I .kit/kit.py artifact post <id>` "
+                "prints (a file under .kit/run/artifact/out)")
+
+
+def _local_post(root, did):
+    """The post as the local copy holds it (.kit/board_data/board.db), {} when unknown."""
+    import sqlite3
+    db = os.path.join(root or "", ".kit", "board_data", "board.db")
+    if not root or not did or not os.path.isfile(db):
+        return {}
+    try:
+        c = sqlite3.connect("file:%s?mode=ro" % db, uri=True, timeout=2)
+        try:
+            row = c.execute("select data from docs where collection='posts' and doc_id=?", (did,)).fetchone()
+        finally:
+            c.close()
+        d = json.loads(row[0]) if row else {}
+    except Exception:
+        return {}
+    return d if isinstance(d, dict) else {}
+
+
+def _completes(d):
+    """The completion fields this write itself carries (never what the post already holds)."""
+    got = []
+    if str(d.get("status") or "").strip().lower() in DONE_STATUS:
+        got.append("status %r" % d["status"])
+    if str(d.get("column") or "").strip().lower() == "done":
+        got.append("the Done lane")
+    if "proof" in d:
+        got.append("`proof`")
+    return got
+
+
+def hand_completion(ti, root, attached_files_pass=False):
+    """G2F-CL72 (G2 found on the live board: a hand-written 'complete' on another session's post passed the guard): why
+    this ArtifactData write completes a step by hand, or None. A write to posts (or repos/<id>/posts) that itself carries
+    a completion (status complete/done, the Done lane, or `proof`) on a step post (train and part, by the write or the
+    local copy; a post the local copy does not know counts as one unless the write calls it a question or an issue) is
+    refused, whoever owns the post, unless its document is a file the kit wrote (.kit/run/artifact/out of this repo or
+    an attached board's clone). `_` cards pass. `attached_files_pass`: a subagent's sync of an attached board's files."""
+    act = str(ti.get("action") or "")
+    if act not in ("set", "update", "str_replace", "batch"):
+        return None
+    roots = None
+    for w in (ti.get("writes") if act == "batch" else [dict(ti, op=act)]) or []:
+        if not isinstance(w, dict):
+            continue
+        m = BOARD_COLL.match(str(w.get("collection") or ""))
+        did = str(w.get("doc_id") or "")
+        if not m or m.group(2) != "posts" or not did or did.startswith("_"):
+            continue
+        op = str(w.get("op") or w.get("action") or "")
+        if op == "str_replace":
+            field, val = str(w.get("field") or ""), str(w.get("new_str") or "")
+            d = {field: val.strip()} if field in ("status", "column", "proof") else {}
+            if field in ("status", "column") and re.search(r"\b(complete|completed|done)\b", val, re.I):
+                d = {"status": "complete"} if field == "status" else {"column": "done"}
+        elif op in ("set", "update"):
+            if _planned(w, root):          # § 3.4 rule 3b: a write the kit planned
+                continue
+            fp = str(w.get("file_path") or "")
+            if fp:
+                if roots is None:
+                    roots = kit_roots(root) if root else []
+                if any(under(fp, r, ".kit", "run", "artifact", "out") for r in roots):
+                    continue
+                if attached_files_pass and m.group(1):
+                    continue
+                d = _read(fp)
+            else:
+                d = w.get("data")
+        else:
+            continue
+        if not isinstance(d, dict):
+            continue
+        got = _completes(d)
+        if not got:
+            continue
+        old = _local_post(root, did)
+        # a post the local copy knows is judged as it is there: the write cannot relabel a step a question to close it
+        base = old if old else d
+        step = bool(base.get("train") and base.get("part")) and base.get("kind") not in ("question", "issue") \
+            if old or d.get("train") or d.get("kind") else True
+        if not step:
+            continue
+        who = str(old.get("session_id") or old.get("working_by") or "")
+        return ("%s/%s: a hand-written write that completes a step (%s)%s: %s" % (
+            w.get("collection"), did, ", ".join(got), " on a post of session %s" % who[:12] if who else "", COMPLETE_WAY))
+    return None
+
+
+INLINE = re.compile(r"^Your prompt follows; first commit it to docs/prompts/([\w.-]+)\.md on your branch")
+
+
+def launch_marked(pid, prompt, root, inline=False):
+    """CL30: `kit.py launch <post>` ran for this part (its mark in .kit/run/launch/ of this repo or the step's clone)."""
+    _, repos, _ = known_repos(root)
+    for r in [root] + [c for c in repos.values() if c and c != root]:
+        d = _read(os.path.join(r, ".kit", "run", "launch", pid + ".json"))
+        if not isinstance(d, dict):
+            continue
+        try:
+            fresh = time.time() - float(d.get("at") or 0) <= LAUNCH_MAX_AGE_S
+        except (TypeError, ValueError):
+            fresh = False
+        if fresh and str(d.get("prompt") or "").strip() == prompt and bool(d.get("inline")) == inline:
+            return True
+    return False
+
+
+def launch_verdict(ti, root):
+    prompt = str(ti.get("prompt") or "").strip()
+    tags = [str(t) for t in (ti.get("tags") or [])]
+    for t in tags:
+        if t in TAG_PROMPTS:
+            rx, cap, way = TAG_PROMPTS[t]
+            if rx.search(prompt) and len(prompt) <= cap:
+                if t == "orchestrator" and not gh_repo(ti.get("source_url")) and known_repos(root)[0]:
+                    # M16 (F31): orchestrator 4 started orchestrator 5 with no source_url: no checkout, nothing landed
+                    return ("a successor orchestrator with no `source_url`: its session would have no checkout and could "
+                            "land nothing (F31). Use the call `python3 -I .kit/handover.py --role orchestrator` prints "
+                            "(it carries source_url \"https://github.com/%s\")" % known_repos(root)[0])
+                return None
+            return "a launch tagged `%s` whose prompt is not the kit's (the tag no longer lets any prompt through): it " \
+                   "%s, at most %d characters." % (t, way, cap)
+    if PART_PROMPT.match(prompt) and len(prompt) <= PROMPT_MAX:
+        why = launch_repo(prompt, ti.get("source_url"), root)
+        if why:
+            return "a part launched from the wrong repo: %s." % why
+        pid = part_of(prompt)
+        if not launch_marked(pid, prompt, root):
+            return ("a part started without the kit's launch: run `python3 -I .kit/kit.py launch %s` first (it puts the "
+                    "post in progress and its Trains row running, and prints this create_session call; the hook after it records "
+                    "the session: two calls in all)." % pid)
+        return None
+    m = INLINE.match(prompt)          # CL40: the board could not be pushed, `kit.py launch` wrote this text and marked it
+    if m and launch_marked(m.group(1), prompt, root, inline=True):
+        return None
+    return "a part launched with an inline prompt: %s." % LAUNCH_WAY
+
+
+def subagent_verdict(ti, root):
+    """A subagent reads and writes the board raw (it keeps a dump out of the orchestrator's context), but what it writes
+    by hand under the owner's eyes is gated like anyone's: a question in a thread, an unknown lane, a step completed
+    without proof. A sync's files of an attached board (history, copied as it is) pass."""
+    p = next((x for x in (os.path.join(root, ".kit", "post_gate.py"), os.path.join(root, "kit", "board", "post_gate.py")) if os.path.isfile(x)), None)
+    if not p:
+        return None
+    spec = importlib.util.spec_from_file_location("kit_post_gate", p)
+    g = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(g)
+    act = str(ti.get("action") or "")
+    for w in (ti.get("writes") if act == "batch" else [dict(ti, op=act)]) or []:
+        m = isinstance(w, dict) and BOARD_COLL.match(str(w.get("collection") or ""))
+        if not m or str(w.get("op") or w.get("action") or "") not in ("set", "update"):
+            continue
+        fp = str(w.get("file_path") or "")
+        if fp and (m.group(1) or any(under(fp, r, ".kit", "run", "artifact", "out") for r in kit_roots(root))):
+            continue
+        d = w.get("data") if isinstance(w.get("data"), dict) else _read(fp) if fp else None
+        if not isinstance(d, dict):
+            continue
+        did = str(w.get("doc_id") or "")
+        if m.group(2) == "comments":
+            why = g.check_comment(did, d) if "text" in d else None
+        else:
+            why = None if did.startswith("_") else "lane %r does not exist: %s" % (d["column"], ", ".join(g.LANES)) if d.get("column") and d["column"] not in g.LANES \
+                else "a step is completed by `kit.py step complete`, after `kit.py done`" if g.is_complete(d) and not g.proved(d) and d.get("column") != "done" \
+                else "`proof` is what `kit.py done` leaves, never written by hand" if "proof" in d and act != "batch" else None
+        if why:
+            return "%s/%s: %s" % (w.get("collection"), did, why)
+    return None
+
+
+def _artifact_board(data):
+    if os.environ.get("KIT_ARTIFACT_URL"):
+        return True
+    c = config(data)
+    k = c.get("kit") or {}
+    a = k.get("artifact") if isinstance(k.get("artifact"), dict) else {}
+    return any("claude.ai/" in str(u or "") for u in (c.get("board_url"), k.get("artifact_url"), a.get("url")))
+
+
+def call_verdict(data, root, orch=True):
+    name = str(data.get("tool_name") or "")
+    ti = data.get("tool_input") or {}
+    if name == "ArtifactData":
+        return board_verdict(ti, root, orch)
+    if name.endswith("create_session") and orch:
+        return launch_verdict(ti, root)
+    return None
+
+
+
+def board_main(data, claude):
+    """ArtifactData and create_session: Claude Code only (agy has neither)."""
+    # a subagent of the orchestrator (board-cards, board-publish, a check) exists to keep a dump out of its context
+    if data.get("agent_id") or data.get("agent_type") or "/subagents/" in str(data.get("transcript_path") or ""):
+        ti, root = data.get("tool_input") or {}, project_dir(data)
+        owner = (os.environ.get("KIT_ROLE") or "") == "owner"
+        why = (scope_verdict(ti, root) or (None if owner else (hand_completion(ti, root, attached_files_pass=True)
+               or hand_loop(ti, root))) or subagent_verdict(ti, root)) if data.get("tool_name") == "ArtifactData" else None
+        if why:
+            print("REFUSED: " + why, file=sys.stderr)
+        return 2 if why else 0
+    if (os.environ.get("KIT_ROLE") or "") == "owner":
+        return 0
+    orch = is_orchestrator(data)
+    why = call_verdict(data, project_dir(data), orch)
+    if not why:
+        return 0
+    print("REFUSED%s: " % (" for the orchestrator" if orch else " (the one board rule, every session, CL91)") + why +
+          " The kit does this for a fraction of the tokens (README § Artifact mode).", file=sys.stderr)
+    return 2
+
+
+# ---- messages between sessions (from kit_say_it_once, P2.1) ----------------------------------------------------------
+FORWARD = "Board comment from the owner"
+# measured: 2026-12-04, the owner's own board comments run p50 104, p90 263 characters (87 comments); sessions' chat
+# messages p50 130 (usage ledger, 140 sessions; measure_limits.py messages): 200 holds a message as long as the ones he writes
+MESSAGE_CEILING = 200
+TABLE_RE = re.compile(r"^\s*\|.*\|\s*$", re.M)
+QUOTE_RE = re.compile(r"^\s*>", re.M)
+SEND_TOOLS = ("SendMessage", "mcp__claude-code-remote__send_message", "send_message")
+
+
+def message_shape(msg):
+    """What a message between sessions must not carry (CL38): a table, a quoted block or a code block."""
+    if TABLE_RE.search(msg):
+        return "a table"
+    if QUOTE_RE.search(msg):
+        return "a quote"
+    if "```" in msg:
+        return "a code block"
+    return ""
+
+
+_VERB = r"(?:push|merge|commit|land)\b(?!\s+(?:message|strategy|page|request))"
+_VERB_FR = r"(?:pousse|push|merge|fusionne|commit)\w*"
+
+# CR-train-green-main-4: the push verb must be the thing asked for, right after the asking frame (not "explain how land
+# works", not "the commit message"), in English and in French; a question that only starts with the verb counts too.
+ASK_PUSH_RE = re.compile(
+    r"(?:\b(?:should|shall|can|may|do)\s+(?:i|we)|\bwant\s+me\s+to|\bfor\s+me\s+to|\bok(?:ay)?\s+(?:if\s+i|to)|\bready\s+to)"
+    r"\s+(?:go\s+ahead\s+and\s+)?" + _VERB + r"[^?]{0,80}\?"
+    r"|^\s*" + _VERB + r"[^?]{0,40}\?"
+    r"|\b(?:je|on)\s+(?:peux\s+|peut\s+|vais\s+|dois\s+)?(?:l[ea]\s+|les\s+|l')?" + _VERB_FR + r"[^?]{0,80}\?"
+    r"|\b(?:puis-je|peut-on|est-ce\s+que\s+(?:je|j'|on))\s*(?:peux\s+|peut\s+|dois\s+)?(?:l[ea]\s+|les\s+|l')?" + _VERB_FR + r"[^?]{0,80}\?"
+    r"|\b(?:dois-je|veux-tu\s+que\s+je|voulez-vous\s+que\s+je|tu\s+veux\s+que\s+je)\s+(?:\S+\s+){0,3}?" + _VERB_FR + r"[^?]{0,80}\?",
+    re.I)
+
+
+def asks_push(text):
+    """True when a message asks the owner whether to push (merge, commit, land): a question the kit answers itself.
+    Read sentence by sentence, so a statement before a question ("I pushed it. Next: should we add a test?") is not read
+    as one."""
+    for sent in re.split(r"(?<=[.!?])\s+|\n", str(text or "")):
+        if sent.strip().endswith("?") and ASK_PUSH_RE.search(sent):
+            return True
+    return False
+
+
+ASK_PUSH_REASON = ("REFUSED (CL89): your message asks the owner whether to push. Never ask: everything is always pushed "
+                   "(the stop hook pushes your commits itself, or names why it cannot). Push now (`python3 -I "
+                   ".kit/end_session.py`), and say that it is pushed, or why it could not be.")
+
+
+
+def send_main(data, claude):
+    """A message between sessions is a pointer (CL38) and never asks whether to push (CL89)."""
+    args = (data.get("toolCall") or {}).get("args") or {}
+    ti = data.get("tool_input") or {}
+    msg = args.get("Message") or args.get("message") or ti.get("message") or ""
+    if not isinstance(msg, str) or msg.startswith(FORWARD):
+        return _allow(claude)
+    cap = min(limit("done_message_chars", 240, data) if msg.lstrip().startswith("Done.") else limit("message_chars", 600, data),
+              MESSAGE_CEILING)
+    if asks_push(msg):
+        return _deny(claude, ASK_PUSH_REASON)
+    shape = message_shape(msg)
+    if len(msg) > cap or shape:
+        return _deny(claude, "REFUSED: this message %s. Say it once: put the detail in a board post or comment and send a "
+                     "pointer (\"Done. Check post <id>.\", \"Gaps under your post.\")." % (
+                         ("holds %s" % shape) if shape else "is %d characters (limit %d)" % (len(msg), cap)))
+    return _allow(claude)
+
+
+def _allow(claude):
+    if not claude:
+        print(json.dumps({"decision": "allow"}))
+    return 0
+
+
+def _deny(claude, reason):
+    if claude:
+        print(reason, file=sys.stderr)
+        return 2
+    print(json.dumps({"decision": "deny", "reason": reason}, ensure_ascii=False))
+    return 0
+
+
+def main() -> int:
+    try:
+        data = json.load(sys.stdin)
+    except (ValueError, OSError):
+        print(json.dumps({"decision": "allow"}))
+        return 0
+    if not isinstance(data, dict):
+        return _allow(False)
+    claude = is_claude_payload(data)
+    name = str((data.get("toolCall") or {}).get("name") or data.get("tool_name") or "")
+    if name in SEND_TOOLS:
+        return send_main(data, claude)
+    if name == "ArtifactData" or name.endswith("create_session"):
+        return board_main(data, claude)
+    return bash_main(data, claude)

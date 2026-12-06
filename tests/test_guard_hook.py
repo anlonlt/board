@@ -1,5 +1,6 @@
-"""kit_orchestrator_guard.py: the orchestrator works the board through the kit (raw board reads, hand-written step
-posts and inline-prompt launches are refused for it, and only for it).
+"""guard.py (P2.1), the one PreToolUse guard: the board and launch rules (from kit_orchestrator_guard: raw board reads,
+hand-written step completions and inline-prompt launches), and the rules P2.1 added (git add of a secret, a planned
+write, the send rule moved from kit_say_it_once).
 
 Run via: python3 -m unittest discover -s tests -v
 """
@@ -15,7 +16,7 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import temp_cleanup  # noqa: E402,F401  CL52: the folders this file makes go at exit
 
-HOOK = Path(__file__).resolve().parent.parent / "kit" / "hooks" / "kit_orchestrator_guard.py"
+HOOK = Path(__file__).resolve().parent.parent / "kit" / "hooks" / "guard.py"
 
 
 class Project(unittest.TestCase):
@@ -120,12 +121,6 @@ class OrchestratorGuard(Project):
         for tag in ("review", "board-clerk", "orchestrator"):
             self.assertEqual(self.run_hook(cs, {"prompt": "Do CL22 inline...", "tags": [tag]})[0], 2, tag)
 
-    def test_docstring_says_subagents_are_exempt(self):
-        """CL24 gap 5: the exemption of the orchestrator's subagents is by design and written down."""
-        doc = HOOK.read_text(encoding="utf-8").split('"""')[1]
-        self.assertIn("subagents are exempt", doc)
-        self.assertIn("by design", doc)
-
     def test_its_subagents_pass(self):
         env = dict(os.environ, CLAUDE_PROJECT_DIR=self.proj, KIT_ROLE="orchestrator")
         data = {"tool_name": "ArtifactData", "tool_input": {"action": "list", "collection": "posts"}, "agent_id": "a1",
@@ -201,6 +196,54 @@ class LaunchRepo(Project):
     def test_unknown_step_and_no_clone_passes(self):
         self.attach_board()
         self.assertEqual(self.launch("https://github.com/anlonlt/board")[0], 0)   # nothing here to check against
+
+
+
+class AddedInP21(Project):
+    """What P2.1 put in the guard beyond the three hooks it replaces."""
+
+    def bash(self, cmd, role="part"):
+        return self.run_hook("Bash", {"command": cmd}, role=role)
+
+    def test_git_add_of_a_secret_is_refused(self):
+        subprocess.run(["git", "init", "-q", self.proj], check=True)
+        for f in (".env", "deploy.pem", "app/keystore.properties"):
+            os.makedirs(os.path.dirname(os.path.join(self.proj, f)), exist_ok=True)
+            open(os.path.join(self.proj, f), "w").write("x")
+            rc, err = self.bash("git add " + f)
+            self.assertEqual(rc, 2, f)
+            self.assertIn("never lets in", err)
+        rc, err = self.bash("git -C %s add -A" % self.proj)
+        self.assertEqual(rc, 2, err)
+        self.assertEqual(self.bash("git add README.md")[0], 0)
+
+    def test_send_rule_moved_here(self):
+        send = "mcp__claude-code-remote__send_message"
+        self.assertEqual(self.run_hook(send, {"message": "Done. Check post cl22."})[0], 0)
+        rc, err = self.run_hook(send, {"message": "x" * 201})
+        self.assertEqual(rc, 2)
+        self.assertIn("characters", err)
+        self.assertEqual(self.run_hook(send, {"message": "a\n| x | y |\n"})[0], 2)
+        self.assertEqual(self.run_hook(send, {"message": "Board comment from the owner " + "x" * 900})[0], 0)
+        self.assertEqual(self.run_hook(send, {"message": "Should I push it?"})[0], 2)
+
+    def test_a_planned_write_passes_and_a_hand_completion_does_not(self):
+        """§ 3.4 rule 3b: a completion of a step post passes only as a write the kit planned."""
+        w = {"action": "update", "collection": "posts", "doc_id": "cl22-x",
+             "data": {"train": "t", "part": "CL22", "status": "complete"}}
+        rc, err = self.run_hook("ArtifactData", w, role="part")
+        self.assertEqual(rc, 2, err)
+        self.assertIn("completes a step", err)
+        out = os.path.join(self.proj, ".kit", "run", "artifact", "out")
+        os.makedirs(out, exist_ok=True)
+        json.dump({"at": "now", "calls": [{"action": "update", "collection": "posts", "doc_id": "cl22-x"}]},
+                  open(os.path.join(out, "done-plan.json"), "w"))
+        self.assertEqual(self.run_hook("ArtifactData", w, role="part")[0], 0)
+
+    def test_the_destructive_rules_hold_for_the_owner_too(self):
+        self.assertEqual(self.bash("git reset --hard", role="owner")[0], 2)
+        self.assertEqual(self.bash("rm -rf src", role="owner")[0], 2)
+        self.assertEqual(self.bash("rm -rf /tmp/x", role="owner")[0], 0)
 
 
 if __name__ == "__main__":

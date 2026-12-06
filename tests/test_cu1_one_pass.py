@@ -89,7 +89,7 @@ class R16R17Recorded(unittest.TestCase):
 
     def test_stress_I1_a_hand_loop_write_and_a_choice_question_are_refused(self):
         sys.path.insert(0, os.path.join(ROOT, "kit", "hooks"))
-        import kit_orchestrator_guard as g
+        import guard as g
         import kit_say_it_once as s
         ti = {"action": "update", "collection": "repos/board/posts", "doc_id": "lg1-x", "data": {"loop": {"decision": "continue"}}}
         self.assertTrue(g.hand_loop(ti, ROOT))

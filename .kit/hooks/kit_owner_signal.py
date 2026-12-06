@@ -227,7 +227,7 @@ def _theme_checked(data, theme):
 
 def _is_orchestrator(data):
     try:
-        import kit_orchestrator_guard
+        import guard as kit_orchestrator_guard
         return kit_orchestrator_guard.is_orchestrator(data)
     except Exception:  # noqa: BLE001 - the guard missing never blocks a prompt
         return (os.environ.get("KIT_ROLE") or "") == "orchestrator"

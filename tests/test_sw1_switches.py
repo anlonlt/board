@@ -161,12 +161,12 @@ class I2RealHold(unittest.TestCase):
         with mock.patch.object(kit, "_kit_config", return_value=cfg(review={"auto": "off"})):
             self.assertEqual(kit.ready_label(dict(STEP)), "complete (reviews are off)")
         # the guard no longer refuses a way round a hook that refuses nothing, and says nothing about it
-        kg = load("sw1_kg", "kit/hooks/kit_guard.py")
+        kg = load("sw1_kg", "kit/hooks/guard.py")
         for c in ("git push --no-verify origin main", "git config core.hooksPath /dev/null"):
             self.assertIsNone(kg.verdict(c.split()), c)
         la = load("sw1_la", "kit/landing.py")
         self.assertEqual(la.pre_push(["refs/heads/main abc refs/heads/main def"]), (0, ""))
-        for rel in ("kit/hooks/kit_guard.py", "kit/landing.py"):
+        for rel in ("kit/hooks/guard_rules.py", "kit/landing.py"):
             self.assertNotIn("keeps unreviewed work off the trunk", read(os.path.join(ROOT, rel)), rel)
         self.assertIn("refuses nothing since 854a059d", la.__doc__)
         self.assertNotIn("it lands after its review)", read(os.path.join(ROOT, "scripts", "kit.py")))
@@ -431,7 +431,7 @@ class I6NamedCommands(unittest.TestCase):
     def test_stress_I6_the_scan_catches_the_removed_commands(self):
         cap = parser_commands()
         # the real files that named them before (the orchestrator guard's docstring, the sync's comment, README)
-        for rel in ("kit/hooks/kit_orchestrator_guard.py", "kit/claude/kit_artifact_sync.py", "README.md"):
+        for rel in ("kit/hooks/guard_rules.py", "kit/claude/kit_artifact_sync.py", "README.md"):
             self.assertEqual(missing_commands(read(os.path.join(ROOT, rel)), cap), [], rel)
         for t in ("then `python3 -I .kit/kit.py artifact push` and its batch", "after `kit.py artifact pull` / `load`",
                   "`kit.py artifact status` says what is unsent", "run `python3 -I .kit/kit.py sync-now`"):
@@ -499,7 +499,7 @@ class I9Goal(unittest.TestCase):
         # the kit's own repo runs its installed copies (.kit/): a fix only in the source would sleep here
         for src, inst in (("scripts/kit.py", ".kit/kit.py"), ("kit/landing.py", ".kit/landing.py"), ("kit/ledger.py", ".kit/ledger.py"),
                           ("kit/end_session.py", ".kit/end_session.py"), ("kit/hooks/kit_task_train.py", ".kit/hooks/kit_task_train.py"),
-                          ("kit/hooks/kit_guard.py", ".kit/hooks/kit_guard.py")):
+                          ("kit/hooks/guard.py", ".kit/hooks/guard.py"), ("kit/hooks/guard_rules.py", ".kit/hooks/guard_rules.py")):
             a, b = os.path.join(ROOT, src), os.path.join(ROOT, inst)
             if os.path.isfile(b):
                 self.assertEqual(read(a), read(b), "%s differs from %s" % (inst, src))

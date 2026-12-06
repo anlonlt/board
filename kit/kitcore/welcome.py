@@ -94,14 +94,14 @@ def _runtime_capability_lines(runtime, board_url, cmd, mem_rel):
     if runtime == "agy":
         return [
             "- **Local board + phone access:** served by `board_server.py` at `%s` with Tailscale/PWA access (Android Private DNS / NextDNS users: use the direct Tailscale IP link if `*.ts.net` does not resolve)." % board_url,
-            "- **One-word launcher:** type `%s` in any terminal to start the board, print your link, and launch `agy --mode auto` with `kit_guard.py` (unattended mode — destructive commands stay blocked)." % cmd,
+            "- **One-word launcher:** type `%s` in any terminal to start the board, print your link, and launch `agy --mode auto` with `guard.py` (unattended mode — destructive commands stay blocked)." % cmd,
             "- **Live forwarding & parallel workers:** a `flash_lite` clerk auto-forwards your comments, Likes, and tapped answers; parallel git-worktree subagents (`Workspace=\"share\"`) isolate each part's edits.",
             "- **Warm Git sync:** `kit.py receive` / `kit.py publish` sync board state cleanly with other runtimes.",
         ]
     if runtime == "claude-cli":
         return [
             "- **Local board + phone access:** served by `board_server.py` at `%s` with Tailscale/PWA access (Android Private DNS / NextDNS users: use the direct Tailscale IP link if `*.ts.net` does not resolve)." % board_url,
-            "- **One-word launcher:** type `%s` in any terminal to start the board, print your link, and open Claude Code (every check off once you accepted Claude Code's bypass mode yourself, else auto: `kit.py permission-mode`) as the orchestrator, with `kit_guard.py` guarding every command (destructive commands stay blocked); `%s --agy` opens agy instead." % (cmd, cmd),
+            "- **One-word launcher:** type `%s` in any terminal to start the board, print your link, and open Claude Code (every check off once you accepted Claude Code's bypass mode yourself, else auto: `kit.py permission-mode`) as the orchestrator, with `guard.py` guarding every command (destructive commands stay blocked); `%s --agy` opens agy instead." % (cmd, cmd),
             "- **Live forwarding & parallel workers:** a background listener wakes the orchestrator (0 tokens while waiting) on your comments, 👍 Likes, and tapped answers and passes them to the part that wrote the post; parts run as subagents in their own git worktrees.",
             "- **Warm Git sync:** `kit.py receive` / `kit.py publish` sync board state cleanly with other runtimes.",
         ]

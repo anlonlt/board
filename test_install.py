@@ -55,7 +55,7 @@ with tempfile.TemporaryDirectory() as d:
     s = json.load(open(os.path.join(t, ".agents", "hooks.json")))
     check("hooks.json: the project's own named hook kept", s.get("my-linter") == mine["my-linter"])
     cmds = all_hook_cmds(s)
-    check("hooks.json: 25 kit handlers merged into kit-board", sum("hooks/kit/" in c for c in cmds) == 25)   # IG1: + the intent gate on PreToolUse   # CL44: + update_steps, PostInvocation memory JIT, Stop usage; CL62: Stop queue
+    check("hooks.json: 24 kit handlers merged into kit-board", sum("hooks/kit/" in c for c in cmds) == 24)   # P2.1: guard.py is kit_guard + the say-it-once PreToolUse   # IG1: + the intent gate on PreToolUse   # CL44: + update_steps, PostInvocation memory JIT, Stop usage; CL62: Stop queue
     check("a project's own skill is not overwritten", open(os.path.join(t, ".agents", "skills", "memory", "SKILL.md")).read() == "my own memory skill\n"
           and "KEPT" in out)
     page = open(os.path.join(t, ".kit", "board.html"), encoding="utf-8").read()
@@ -140,21 +140,23 @@ with tempfile.TemporaryDirectory() as d:
     check("the default runtime `local` installs agy and Claude Code CLI configs on the local board",
           rc == 0 and cfg_loc["runtime"] == "local"
           and os.path.isfile(os.path.join(t_loc, ".agents", "hooks.json"))
-          and os.path.isfile(os.path.join(t_loc, ".claude", "hooks", "kit", "kit_guard.py"))
+          and os.path.isfile(os.path.join(t_loc, ".claude", "hooks", "kit", "guard.py"))
           and os.path.isfile(os.path.join(t_loc, ".kit", "board_server.py"))
           and cfg_loc["cli"] in ("agy", "claude")
           and all(os.path.isfile(os.path.join(t_loc, ".kit", "claude-cli", f + ".md")) for f in ("orchestrator", "ORCHESTRATOR", "consultant", "clerk")))
     # CL38: the message cap covers both send tools (a local-runtime repo, the kit's own, is also worked on the web)
     say_pre = "mcp__claude-code-remote__send_message|SendMessage"
+    guard_m = "Bash|Agent|Task|ArtifactData|" + say_pre   # P2.1: the one guard, the send rule included
     check("`local` maps the agy hooks onto Claude Code tools (Bash, SendMessage), no Artifact or other cloud-session matchers",
-          ("PreToolUse", "Bash") in loc_matchers and ("PreToolUse", say_pre) in loc_matchers
+          ("PreToolUse", "Bash") in loc_matchers and ("PreToolUse", guard_m) in loc_matchers
           and ("PostToolUse", "Bash|" + say_pre) in loc_matchers and ("PreCompact", None) in loc_matchers   # CL60: the send's "·" line
           and not any(m and ((("Artifact" in m) and (ev, m) not in (("PreToolUse", "ArtifactData"),   # M11: the board guard
                                                                      ("PreToolUse", "ArtifactData|Bash"),   # CL72: + raw post reads
                                                                      ("PostToolUse", "Bash|ArtifactData"),   # CL72: versions read
                                                                      ("PostToolUseFailure", "ArtifactData"),   # BW1: a refusal read
-                                                                     ("PostToolUse", "ArtifactData|Bash|Read")))  # M16: waste counted
-                              or ("claude-code-remote" in m and m not in (say_pre, "Bash|" + say_pre))) for ev, m in loc_matchers))
+                                                                     ("PostToolUse", "ArtifactData|Bash|Read"),  # M16: waste counted
+                                                                     ("PreToolUse", guard_m)))   # P2.1
+                              or ("claude-code-remote" in m and m not in (say_pre, "Bash|" + say_pre, guard_m))) for ev, m in loc_matchers))
     st_loc_all = json.load(open(os.path.join(t_loc, ".claude", "settings.json")))
     check("the Claude Code CLI install: context reset (.kit/handover.py, Stop hook) and the task list as the train (hook + task tools on)",
           os.path.isfile(os.path.join(t_loc, ".kit", "handover.py"))

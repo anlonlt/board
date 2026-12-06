@@ -144,7 +144,7 @@ def stamp(data):
 def is_orchestrator(data):
     """M12: the guard's test, `session_role` (a takeover mid-session counts; KIT_ROLE only when nothing says)."""
     try:
-        import kit_orchestrator_guard
+        import guard as kit_orchestrator_guard
         return kit_orchestrator_guard.is_orchestrator(data)
     except Exception:  # noqa: BLE001 - the guard module missing or failing never blocks a reply
         return False

@@ -16,7 +16,7 @@ try:
     import canary  # noqa: E402
 except ImportError:  # the work undone (breaks): each test then fails on its own, by name
     canary = None
-import kit_guard  # noqa: E402
+import guard as kit_guard  # noqa: E402
 import map_ab  # noqa: E402
 import run_all_tests  # noqa: E402
 
@@ -349,7 +349,7 @@ class TestI5Guard(unittest.TestCase):
         d = tempfile.mkdtemp(prefix="cn1_hook_")
         self.addCleanup(shutil.rmtree, d, ignore_errors=True)
         os.makedirs(os.path.join(d, ".kit"))
-        hook = os.path.join(ROOT, "kit", "hooks", "kit_guard.py")
+        hook = os.path.join(ROOT, "kit", "hooks", "guard.py")
         env = dict(os.environ, CLAUDE_PROJECT_DIR=d)
         env.pop("KIT_PROJECT_DIR", None)
 

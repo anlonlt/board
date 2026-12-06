@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "kit" / "hooks"))
 import kit  # noqa: E402
-import kit_orchestrator_guard as guard  # noqa: E402
+import guard  # noqa: E402
 
 KIT_CARDS = ROOT / "kit" / "board" / "kit_cards.py"
 ART_URL = "https://claude.ai/artifact/TESTSHARED"
@@ -67,7 +67,7 @@ class BoardScopeTest(unittest.TestCase):
             # Subagent (kit-cards) is also refused via hook main()
             payload = {"tool_name": "ArtifactData", "tool_input": ti, "agent_type": "kit-cards", "cwd": d}
             r = subprocess.run(
-                [sys.executable, "-I", str(ROOT / "kit" / "hooks" / "kit_orchestrator_guard.py")],
+                [sys.executable, "-I", str(ROOT / "kit" / "hooks" / "guard.py")],
                 input=json.dumps(payload), capture_output=True, text=True,
                 env={k: v for k, v in os.environ.items() if k != "KIT_ARTIFACT_PREFIX"},
             )

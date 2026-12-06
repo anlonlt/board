@@ -620,7 +620,7 @@ class NoWayRound(unittest.TestCase):
         self.assertIsNotNone(g.check_post("q", dict(q, **{"from": "kit x"}), None, FULL)[2])
 
     def test_a_subagent_is_gated_where_it_writes(self):
-        og = load("og_pg", "kit/hooks/kit_orchestrator_guard.py")
+        og = load("og_pg", "kit/hooks/guard.py")
         w = lambda **k: og.subagent_verdict(dict({"action": "set", "collection": "comments", "doc_id": "c"}, **k), str(ROOT))      # noqa: E731
         self.assertIn("in a thread", w(data={"from": "a", "text": "Should I?"}))
         self.assertIsNone(w(data={"from": "a", "text": "Done."}))
@@ -633,14 +633,14 @@ class NoWayRound(unittest.TestCase):
             Path(f).write_text(json.dumps({"from": "a", "text": "Should I?"}))
             self.assertIn("in a thread", w(file_path=f))
             self.assertIsNone(w(collection="repos/x/comments", file_path=f))                         # a sync's copy of history
-            r = subprocess.run([sys.executable, "-I", str(ROOT / "kit" / "hooks" / "kit_orchestrator_guard.py")], capture_output=True, text=True,
+            r = subprocess.run([sys.executable, "-I", str(ROOT / "kit" / "hooks" / "guard.py")], capture_output=True, text=True,
                                input=json.dumps({"tool_name": "ArtifactData", "agent_id": "s", "cwd": str(ROOT), "tool_input": {
                                    "action": "set", "collection": "comments", "doc_id": "c", "data": {"text": "Should I?"}}}),
                                env=dict(os.environ, CLAUDE_PROJECT_DIR=str(ROOT)))
             self.assertEqual(r.returncode, 2, r.stderr)
 
     def test_the_kits_inline_launch_passes_its_own_guard(self):
-        og = load("og_pg2", "kit/hooks/kit_orchestrator_guard.py")
+        og = load("og_pg2", "kit/hooks/guard.py")
         with tempfile.TemporaryDirectory() as d, mock.patch.object(kit, "ROOT", d):
             pr = kit._inline_prompt("Your prompt is docs/prompts/x.md: read it and do it.", "docs/prompts/x.md", "A task. " * 90)
             self.assertIn("inline prompt", og.launch_verdict({"prompt": pr}, d))                     # not marked: refused

@@ -29,19 +29,18 @@ ANY = None                        # an event without tools
 # on a computer with the local board; agy. PreInvocation and PostInvocation are agy's own events.
 TABLE = [
     ("SessionStart", "kit_session_start.py", {"web": ANY, "cli": ANY, "agy": ANY}, PLAIN, 50),
-    # CN1: Agent/Task too: a burst of more than 3 sub-agents needs a canary burst first
-    ("PreToolUse", "kit_guard.py", {"web": "Bash|Agent|Task", "cli": "Bash|Agent|Task", "agy": "run_command|invoke_subagent"}, GUARD, 25),
+    # P2.1: the one PreToolUse guard. Bash: destructive gestures; Agent/Task: CN1's canary; send: CL38's pointer rule;
+    # ArtifactData (M11: "cli" too, a computer's repo also works its Artifact board on the web): § 3.4 scope and planned
+    # writes, CL91's read rule; create_session: the kit's launch record
+    ("PreToolUse", "guard.py", {"web": "Bash|Agent|Task|ArtifactData|" + SEND + "|" + SESSION,
+                                "cli": "Bash|Agent|Task|ArtifactData|" + SEND,
+                                "agy": "run_command|invoke_subagent|send_message"}, GUARD, 25),
     ("PreToolUse", "kit_memory_jit.py", {"web": "Edit|Write|MultiEdit", "cli": "Edit|Write|MultiEdit",
                                          "agy": "edit_file|write_file"}, PLAIN, 25),
-    ("PreToolUse", "kit_say_it_once.py", {"web": SEND, "cli": SEND, "agy": "send_message"}, GUARD, 25),
     # IG1: a part's first code edit (Edit/Write/NotebookEdit, a file-writing Bash) is refused until its intent is on its post
     ("PreToolUse", "kit_intent_gate.py", {"web": "Edit|Write|MultiEdit|NotebookEdit|Bash",
                                           "cli": "Edit|Write|MultiEdit|NotebookEdit|Bash",
                                           "agy": "edit_file|write_file|run_command"}, GUARD, 25),
-    # M11: "cli" too: a repo installed for a computer (this kit's own) also works its Artifact board on the web, and its
-    # sessions' ArtifactData calls never reached the guard
-    # CL72: Bash too (a raw `board_cli.py get|list|query posts` on an Artifact board)
-    ("PreToolUse", "kit_orchestrator_guard.py", {"web": "ArtifactData|Bash|" + SESSION, "cli": "ArtifactData|Bash"}, GUARD, 25),
     ("PreToolUse", "kit_brief_guard.py", {"web": "ArtifactData|Bash", "cli": "Bash", "agy": "run_command"}, GUARD, 25),
     # CL60: a part's last steps (Bash: kit.py done, end_session.py, unreached; the send to its orchestrator) get the
     # "next and last message is a single ·" line here, before the closing message is written

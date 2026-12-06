@@ -37,7 +37,7 @@ def _load(name, path):
     return mod
 
 
-guard = _load("kit_orchestrator_guard_cl91", HOOKS / "kit_orchestrator_guard.py")
+guard = _load("kit_orchestrator_guard_cl91", HOOKS / "guard.py")
 URL = "https://claude.ai/artifact/TESTBOARD"
 PRE = "repos/board/"
 PID = "cl91-test-step"
@@ -321,7 +321,7 @@ class Guard(unittest.TestCase):
         def run(ti):
             data = {"hook_event_name": "PreToolUse", "tool_name": "ArtifactData", "tool_input": dict({"url": URL}, **ti),
                     "cwd": str(ROOT)}
-            return subprocess.run([sys.executable, "-I", str(HOOKS / "kit_orchestrator_guard.py")], input=json.dumps(data),
+            return subprocess.run([sys.executable, "-I", str(HOOKS / "guard.py")], input=json.dumps(data),
                                   capture_output=True, text=True, env=dict(os.environ, KIT_ROLE="part"), timeout=60)
         r = run({"action": "query", "collection": "repos/harmonize/comments", "query": {"limit": 1000}})
         self.assertEqual(r.returncode, 2, r.stderr)

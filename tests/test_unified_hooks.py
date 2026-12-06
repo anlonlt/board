@@ -206,11 +206,11 @@ class Parity(unittest.TestCase):
     def test_the_table_is_what_each_runtime_had(self):
         """The lines as they were written by hand before the table (53f23c4): no hook gained, lost or narrowed."""
         count = {rt: len(hook.rows(rt)) for rt in hook.RUNTIMES}
-        self.assertEqual(count, {"web": 40, "cli": 37, "agy": 27})          # IG1: + kit_intent_gate.py PreToolUse (each runtime);          # RG2: + kit_brief_guard.py UserPromptSubmit (web, cli); LG1: + kit_loop.py PreToolUse, PostToolUse, PostToolUseFailure (web, cli), agy Pre/Post with PostInvocation moved from kit_activity; BW1: + PostToolUseFailure board guard and the UserPromptSubmit board-up check, web and cli; M16: + kit_owner_signal.py on web and cli (UserPromptSubmit, PostToolUse); cli 27 (M11: + the board guard on ArtifactData; no cards reminder: server builds cards), web 30 (CL41), agy 23 (CL43/CL44: + PostInvocation loop & memory JIT + PostToolUse update_steps + Stop kit_usage), each + 1 (CL62: Stop kit_queue_stop)
+        self.assertEqual(count, {"web": 38, "cli": 35, "agy": 26})          # P2.1: guard.py replaces kit_guard, kit_orchestrator_guard and the say-it-once PreToolUse (web -2, cli -2, agy -1)          # IG1: + kit_intent_gate.py PreToolUse (each runtime);          # RG2: + kit_brief_guard.py UserPromptSubmit (web, cli); LG1: + kit_loop.py PreToolUse, PostToolUse, PostToolUseFailure (web, cli), agy Pre/Post with PostInvocation moved from kit_activity; BW1: + PostToolUseFailure board guard and the UserPromptSubmit board-up check, web and cli; M16: + kit_owner_signal.py on web and cli (UserPromptSubmit, PostToolUse); cli 27 (M11: + the board guard on ArtifactData; no cards reminder: server builds cards), web 30 (CL41), agy 23 (CL43/CL44: + PostInvocation loop & memory JIT + PostToolUse update_steps + Stop kit_usage), each + 1 (CL62: Stop kit_queue_stop)
         self.assertEqual([r[2] for r in hook.rows("cli", "Stop")].count("kit_web_save.py"), 1)
         self.assertEqual([r[2] for r in hook.rows("cli", "Stop")].count("kit_pre_compact.py"), 1)
         self.assertTrue(all(g == (ev in ("PreToolUse", "TaskCompleted")) or f in ("kit_memory_jit.py", "kit_activity.py", "kit_loop.py") for ev, f, _, g, _ in hook.TABLE))  # they inform, never refuse (LG1: kit_loop refuses only a stopped part, and a crash of it blocks nothing)
-        files = {f.name for f in (ROOT / "kit" / "hooks").glob("kit_*.py")} - {"kit_config.py"}
+        files = {f.name for f in (ROOT / "kit" / "hooks").glob("*.py") if not f.name.startswith("test_")} - {"kit_config.py", "guard_rules.py"}
         self.assertEqual({f for _, f, _, _, _ in hook.TABLE}, files)         # a hook installed is a hook wired
 
 
@@ -225,11 +225,11 @@ class Failing(unittest.TestCase):
         (self.p.kit / "hook.py").write_text(re.sub(r"(GUARD|PLAIN), \d+\)", r"\1, 2)", src))
 
     def plant(self, **bodies):
-        for f in (self.p.kit / "hooks").glob("kit_*.py"):
+        for f in list((self.p.kit / "hooks").glob("kit_*.py")) + [self.p.kit / "hooks" / "guard.py"]:
             if f.name != "kit_config.py":
                 f.write_text("")
-        for name, body in bodies.items():
-            (self.p.kit / "hooks" / ("kit_%s.py" % name)).write_text("import sys, json, time\n" + body)
+        for name, body in bodies.items():   # P2.1: the guard is guard.py, the others still kit_<name>.py
+            (self.p.kit / "hooks" / ("guard.py" if name == "guard" else "kit_%s.py" % name)).write_text("import sys, json, time\n" + body)
 
     def go(self, event, payload, runtime="web"):
         return self.p.unified(runtime, event, dict(payload, **({"hook_event_name": event} if runtime != "agy" else {})), "")
@@ -242,14 +242,14 @@ class Failing(unittest.TestCase):
             t0 = time.time()
             rc, out, err = self.go("PreToolUse", self.BASH)
             self.assertEqual((rc, out), (2, ""), body)
-            self.assertIn("kit_guard.py did not decide", err)
+            self.assertIn("guard.py did not decide", err)
             self.assertIn(why, err)
             self.assertLess(time.time() - t0, 15)
             rc, out, _ = self.go("PreToolUse", agy("run_command", {"CommandLine": "ls"}), "agy")
             self.assertEqual(json.loads(out)["decision"], "deny")
-        (self.p.kit / "hooks" / "kit_guard.py").unlink()
+        (self.p.kit / "hooks" / "guard.py").unlink()
         self.assertEqual(self.go("PreToolUse", self.BASH)[0], 0)              # a part that was never installed
-        (self.p.kit / "manifest.json").write_text(json.dumps({".kit/hooks/kit_guard.py": "x"}))
+        (self.p.kit / "manifest.json").write_text(json.dumps({".kit/hooks/guard.py": "x"}))
         rc, _, err = self.go("PreToolUse", self.BASH)
         self.assertEqual(rc, 2)
         self.assertIn("file missing", err)
@@ -350,7 +350,7 @@ class Install(unittest.TestCase):
         self.assertEqual(sorted(e for e, c in cmds if ".kit/hook.py" in c), sorted(hook.events("cli")))
         agy = json.loads((self.t / ".agents" / "hooks.json").read_text())["kit-board"]
         self.assertEqual({k: len(v) for k, v in agy.items()}, {e: 1 for e in hook.events("agy")})
-        self.assertTrue((self.t / ".kit" / "hooks" / "kit_guard.py").is_file())
+        self.assertTrue((self.t / ".kit" / "hooks" / "guard.py").is_file())
         kept = self.settings()
         rc, out = self.install("--update")                       # the choice is kept, and a rerun changes nothing
         self.assertEqual((rc, self.settings()), (0, kept), out)
@@ -360,8 +360,8 @@ class Install(unittest.TestCase):
         self.assertEqual(sorted(self.cmds()), before)
         self.assertEqual(json.loads((self.t / ".agents" / "hooks.json").read_text()), agy_before)
         self.assertFalse((self.t / ".kit" / "hook.py").exists())
-        self.assertFalse((self.t / ".kit" / "hooks" / "kit_guard.py").exists())
-        self.assertEqual((self.t / ".claude" / "hooks" / "kit" / "kit_guard.py").read_bytes(), (ROOT / "kit" / "hooks" / "kit_guard.py").read_bytes())
+        self.assertFalse((self.t / ".kit" / "hooks" / "guard.py").exists())
+        self.assertEqual((self.t / ".claude" / "hooks" / "kit" / "guard.py").read_bytes(), (ROOT / "kit" / "hooks" / "guard.py").read_bytes())
         self.assertIn(" ok, 0 modified, 0 missing", self.verify())
 
     def verify(self):
@@ -414,7 +414,7 @@ class Install(unittest.TestCase):
                                env=dict(BASE_ENV, CLAUDE_PROJECT_DIR=str(self.t), KIT_BOARD_URL="http://127.0.0.1:9"))
             self.assertNotIn("No such file", r.stderr, c)
             self.assertNotIn("Traceback", r.stderr, c)
-        guard = next(c for c in old if "kit_guard.py" in c)
+        guard = next(c for c in old if "guard.py" in c)
         r = subprocess.run(["sh", "-c", guard], text=True, capture_output=True, timeout=60, env=dict(BASE_ENV, CLAUDE_PROJECT_DIR=str(self.t)),
                            input=json.dumps(dict(claude("Bash", {"command": "rm -rf src"}), hook_event_name="PreToolUse")).replace("@ROOT@", str(self.t)))
         self.assertEqual(r.returncode, 2)                       # and the guard still guards it
@@ -429,7 +429,7 @@ class Install(unittest.TestCase):
         g = self.t / ".claude" / "hooks" / "kit" / "kit_stop.py"
         g.write_text(g.read_text() + "# my change\n")
         s = self.settings()
-        s["hooks"]["Stop"].append({"hooks": [{"type": "command", "command": "FOO=1 python3 .claude/hooks/kit/kit_guard.py"}]})
+        s["hooks"]["Stop"].append({"hooks": [{"type": "command", "command": "FOO=1 python3 .claude/hooks/kit/guard.py"}]})
         (self.t / ".claude" / "settings.json").write_text(json.dumps(s))
 
         def snap():

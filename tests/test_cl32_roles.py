@@ -109,7 +109,7 @@ class UpPrompt(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         prompts = [m for m in re.findall(r'PROMPT="([^"]*)"', (root / "kit" / "up").read_text()) if "start as the orchestrator" in m]
         self.assertEqual(len(prompts), 3)
-        guard = (root / "kit" / "hooks" / "kit_orchestrator_guard.py").read_text()
+        guard = (root / "kit" / "hooks" / "guard_rules.py").read_text()
         rx = re.compile("start as the orchestrator")
         self.assertIn(rx.pattern, guard)
         for q in prompts:

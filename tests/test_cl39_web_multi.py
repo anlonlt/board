@@ -90,24 +90,24 @@ class InstallMultiRepo(unittest.TestCase):
     def test_user_hooks_33_idempotent_user_lines_kept(self):
         r = self.uh("install")
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertIn("43 hooks", r.stdout)   # IG1: + kit_intent_gate.py PreToolUse; RG2: + kit_brief_guard.py UserPromptSubmit; LG1: + kit_loop.py PreToolUse, PostToolUse, PostToolUseFailure; M16: kit_owner_signal.py on UserPromptSubmit and PostToolUse; BW1: PostToolUseFailure
+        self.assertIn("41 hooks", r.stdout)   # P2.1: guard.py replaces kit_guard, the orchestrator guard and the say-it-once PreToolUse (-2); IG1: + kit_intent_gate.py PreToolUse; RG2: + kit_brief_guard.py UserPromptSubmit; LG1: + kit_loop.py PreToolUse, PostToolUse, PostToolUseFailure; M16: kit_owner_signal.py on UserPromptSubmit and PostToolUse; BW1: PostToolUseFailure
         first = self.user.read_bytes()
         s = json.loads(first)
-        self.assertEqual(n_hooks(s), 43 + 1)   # IG1: + kit_intent_gate.py
+        self.assertEqual(n_hooks(s), 41 + 1)   # P2.1: -2 (guard.py); IG1: + kit_intent_gate.py
         self.assertEqual(s["model"], "opus")
         self.assertIn("echo mine", json.dumps(s))
         r = self.uh("install")
         self.assertIn("0 changed", r.stdout)
         self.assertEqual(self.user.read_bytes(), first)
         r = self.uh("remove")
-        self.assertIn("43 lines", r.stdout)
+        self.assertIn("41 lines", r.stdout)
         s = json.loads(self.user.read_text())
         self.assertEqual(n_hooks(s), 1)
 
     def _say(self, project_dir, chars=300):
         self.uh("install")
         s = json.loads(self.user.read_text())
-        cmd = next(h["command"] for g in s["hooks"]["PreToolUse"] for h in g["hooks"] if "kit_say_it_once.py" in h["command"])
+        cmd = next(h["command"] for g in s["hooks"]["PreToolUse"] for h in g["hooks"] if "guard.py" in h["command"])
         inp = json.dumps({"hook_event_name": "PreToolUse", "tool_name": "SendMessage",
                           "tool_input": {"to": "x", "message": "y" * chars}, "cwd": str(project_dir)})
         return subprocess.run(["sh", "-c", cmd], input=inp, capture_output=True, text=True, cwd=str(project_dir),

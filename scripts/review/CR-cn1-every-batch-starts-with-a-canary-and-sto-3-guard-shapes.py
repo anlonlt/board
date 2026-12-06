@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CN1 review 3: feed the branch's guard hook (kit/hooks/kit_guard.py) a Bash PreToolUse, as a session would,
+"""CN1 review 3: feed the branch's guard hook (kit/hooks/guard.py) a Bash PreToolUse, as a session would,
 with shapes neither the task nor the two earlier reviews named. Usage: this.py <checkout of cn1>.
 Prints each miss; exit 1 when one shape is judged wrongly."""
 import json, os, shutil, subprocess, sys, tempfile
@@ -44,7 +44,7 @@ def verdict(hook, cmd, proj):
 
 def main():
     root = os.path.abspath(sys.argv[1])
-    hook = os.path.join(root, "kit/hooks/kit_guard.py")
+    hook = os.path.join(root, "kit/hooks/guard.py")
     proj = tempfile.mkdtemp(prefix="cr3_guard_")
     misses = 0
     try:

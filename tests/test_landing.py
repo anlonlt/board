@@ -797,7 +797,7 @@ class WebReview(Board):
         self.assertTrue(self.has("docs/prompts/CR-s1.md", "review-s1"))
         self.assertTrue(self.has("new.txt", "review-s1"))                        # and the work it reviews
         self.assertEqual((self.g("status", "--porcelain").stdout, self.g("rev-parse", "HEAD").stdout), before)
-        og = load("og_l", "kit/hooks/kit_orchestrator_guard.py")
+        og = load("og_l", "kit/hooks/guard.py")
         self.assertIsNone(og.launch_verdict({"prompt": "Your prompt is docs/prompts/CR-s1.md: read it and do it.", "tags": ["review"]}, self.d))
         self.patch(review="continue")
         self.land()
@@ -822,7 +822,7 @@ class Told(unittest.TestCase):
 
     def test_the_guard_no_longer_guards_a_dead_hook(self):
         # SW1: the kit's pre-push refuses nothing since 854a059d, so going round it is not refused either
-        kg = load("kg_l", "kit/hooks/kit_guard.py")
+        kg = load("kg_l", "kit/hooks/guard.py")
         for c in ("git push --no-verify origin main", "git -c core.hooksPath=/dev/null push origin main", "git config core.hooksPath /dev/null",
                   "git push origin main", "git config core.hooksPath", "git config user.name x"):
             self.assertIsNone(kg.verdict(c.split()), c)

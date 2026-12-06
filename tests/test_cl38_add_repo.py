@@ -123,7 +123,7 @@ class DoctorAndAttach(unittest.TestCase):
         self.assertEqual(sum(1 for x in port if x.get("github") == "anlonlt/harmonize"), 1)
 
 
-HOOK = ROOT / "kit" / "hooks" / "kit_say_it_once.py"
+HOOK = ROOT / "kit" / "hooks" / "guard.py"   # P2.1: the send rule moved here
 
 
 def say(msg, tool="mcp__claude-code-remote__send_message"):
@@ -157,7 +157,7 @@ class MessagesArePointers(unittest.TestCase):
         sys.path.insert(0, str(ROOT))
         import importlib
         inst = importlib.import_module("install")
-        pre = [m for ev, m, f in inst.CLAUDE_CLI_SETTINGS if ev == "PreToolUse" and f == "kit_say_it_once.py"]
+        pre = [m for ev, m, f in inst.CLAUDE_CLI_SETTINGS if ev == "PreToolUse" and f == "guard.py"]
         self.assertIn("mcp__claude-code-remote__send_message", pre[0].split("|"))
         self.assertIn("SendMessage", pre[0].split("|"))
 
@@ -303,10 +303,14 @@ class O55Gaps(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
             self.assertTrue((hk / "kit_say_it_once.py").is_file())
             s = settings(t)
+            self.assertTrue((hk / "guard.py").is_file())
+            pre = [(ev, g.get("matcher")) for ev, gs in s["hooks"].items() for g in gs
+                   for h in g["hooks"] if "kit/guard.py" in h["command"]]
+            self.assertEqual([e for e, _ in pre], ["PreToolUse"])   # P2.1: wired whole (CL30), send tools included
+            self.assertTrue({"mcp__claude-code-remote__send_message", "SendMessage"} <= set(pre[0][1].split("|")), pre)
             kit_evs = [(ev, g.get("matcher")) for ev, gs in s["hooks"].items() for g in gs
                        for h in g["hooks"] if "kit/kit_say_it_once.py" in h["command"]]
-            self.assertEqual(kit_evs[0], ("PreToolUse", "mcp__claude-code-remote__send_message|SendMessage"))
-            self.assertEqual([e for e, _ in kit_evs[1:]], ["PostToolUse"])   # CL60: the "·" line after last steps
+            self.assertEqual([e for e, _ in kit_evs], ["PostToolUse"])   # CL60: the "·" line after last steps
             self.assertEqual(s["hooks"]["Stop"][0]["hooks"][0]["command"], own)     # its own hook kept
             lim = json.loads(cp.read_text())["kit"]["limits"]
             self.assertEqual((lim["message_chars"], lim["done_message_chars"]), (200, 200))

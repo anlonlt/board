@@ -50,7 +50,7 @@ class TestWelcomeRender(unittest.TestCase):
                 "board_server.py",
                 "Tailscale",
                 "myproj",
-                "kit_guard.py",
+                "guard.py",
                 "flash_lite",
                 "kit.py receive",
             ],

@@ -43,11 +43,11 @@ forks = importlib.util.module_from_spec(_fspec)
 _fspec.loader.exec_module(forks)
 
 PARTS = ("memory", "board", "clerk", "orchestrator")
-MEMORY_HOOKS = {"kit_config.py", "kit_guard.py", "kit_session_start.py", "kit_stop.py", "kit_pre_compact.py", "kit_usage.py",
+MEMORY_HOOKS = {"kit_config.py", "guard.py", "guard_rules.py", "kit_session_start.py", "kit_stop.py", "kit_pre_compact.py", "kit_usage.py",
                 "kit_memory_jit.py", "kit_wip.py", "test_hooks.py"}
-HOOKS = ["kit_web_save.py", "kit_config.py", "kit_guard.py", "kit_session_start.py", "kit_stop.py", "kit_pre_compact.py",
+HOOKS = ["kit_web_save.py", "kit_config.py", "guard.py", "guard_rules.py", "kit_session_start.py", "kit_stop.py", "kit_pre_compact.py",
          "kit_say_it_once.py", "kit_board_typing.py", "kit_cards_reminder.py", "kit_notify.py", "kit_task_train.py",
-         "kit_orchestrator_guard.py", "kit_brief_guard.py", "kit_board_guard.py", "kit_board_up.py", "kit_memory_jit.py", "kit_usage.py", "kit_wip.py",
+         "kit_brief_guard.py", "kit_board_guard.py", "kit_board_up.py", "kit_memory_jit.py", "kit_usage.py", "kit_wip.py",
          "kit_activity.py", "kit_loop.py", "kit_queue_stop.py", "kit_owner_signal.py", "kit_intent_gate.py", "test_hooks.py"]
 # CL30: the kit's guards. One whose file is in a present Claude Code runtime but that has no settings.json line (or a
 # narrower matcher than the kit's) is a hole, not a choice (Harmonize: kit_cards_reminder.py wired nowhere, the brief
@@ -58,7 +58,7 @@ SEND_TOOLS = "mcp__claude-code-remote__send_message|SendMessage"
 # measured: 2026-12-04, the owner's own board comments run p50 104, p90 263 characters (87 comments); sessions' chat
 # messages p50 130 (usage ledger, 140 sessions; measure_limits.py messages): 200 holds a message as long as the ones he writes
 MESSAGE_CEILING = 200   # CL38: kit_say_it_once.py's ceiling; a config limit above it is lowered at install/--update
-GUARD_HOOKS = ("kit_orchestrator_guard.py", "kit_brief_guard.py", "kit_board_guard.py", "kit_task_train.py",
+GUARD_HOOKS = ("guard.py", "kit_brief_guard.py", "kit_board_guard.py", "kit_task_train.py",
                "kit_cards_reminder.py")
 # agy runs hook commands with working directory = .agents/ (the directory containing hooks.json)
 CMD = "python3 -I hooks/kit/%s"
@@ -218,7 +218,8 @@ def _in_kit_at(commit, hook):
 HOOKS_ADDED = {"kit_usage.py": "2026-11-24T01:55:00+00:00", "kit_memory_jit.py": "2026-11-24T06:00:00+00:00",
                "kit_wip.py": "2026-11-24T11:48:41+00:00", "kit_activity.py": "2026-11-25T23:30:00+00:00",
                "kit_owner_signal.py": "2026-11-30T03:30:00+00:00", "kit_loop.py": "2026-12-04T12:00:00+00:00",
-               "kit_intent_gate.py": "2026-12-05T06:00:00+00:00"}
+               "kit_intent_gate.py": "2026-12-05T06:00:00+00:00", "guard.py": "2026-12-06T23:30:00+00:00",
+               "guard_rules.py": "2026-12-06T23:30:00+00:00"}
 
 
 def new_since_install(hook, prev_kit, prev_date=None):
@@ -246,6 +247,11 @@ def present_runtimes(t):
 # Files the kit once installed and no longer does where this run did not put them (an update would otherwise leave the old
 # copy behind for ever): removed when unchanged since the kit wrote them, else KEPT and named.
 RETIRED = {".kit/agents/kit-cards.md": "the board server builds the cards; `kit.py cards` checks them"}
+# Phase 2 (CLEANUP-PLAN): each hook folded into one of the five, in every runtime's hook folder
+RETIRED_HOOKS = {"kit_guard.py": "P2.1: guard.py", "kit_orchestrator_guard.py": "P2.1: guard.py"}
+for _h, _why in RETIRED_HOOKS.items():
+    for _d in (".kit/hooks/",) + tuple(RUNTIME_HOOK_DIRS.values()):
+        RETIRED[_d + _h] = _why
 
 
 def append_merge_setup(t, mdir, dry, log):
@@ -1477,6 +1483,8 @@ def main(argv=None):
     message_guard = False
     if also_claude and parts["board"]:
         ins.put(RUNTIME_HOOK_DIRS["claude"] + MESSAGE_GUARD, rd("kit", "hooks", MESSAGE_GUARD), past_kit_blobs("kit/hooks/" + MESSAGE_GUARD))
+        for _g in ("guard.py", "guard_rules.py"):   # P2.1: the send rule; say-it-once imports it
+            ins.put(RUNTIME_HOOK_DIRS["claude"] + _g, rd("kit", "hooks", _g))
         message_guard = True
     if want_agy:
         ins.put(".agents/skills/memory/SKILL.md", rd("kit", "skills", "memory", "SKILL.md"))
@@ -1739,7 +1747,7 @@ def main(argv=None):
                             "### Evaluation Criteria\n"
                             "1. **Visual & mobile UX:** desktop + phone layout, dark/light themes, floating multi-window workflow, and one-tap approval ergonomics.\n"
                             "2. **Architecture & durability:** zero-dependency footprint (Python 3 stdlib + single-file HTML), local SQLite + `board-mirror` Git backup, and sandbox/iframe embed support.\n"
-                            "3. **Agent contract & token economics:** compact `kit.py` reads, `SessionStart` `.board/memory/` injection, automatic context-limit handovers, and `kit_guard` safety hooks.\n"
+                            "3. **Agent contract & token economics:** compact `kit.py` reads, `SessionStart` `.board/memory/` injection, automatic context-limit handovers, and `guard.py` safety hooks.\n"
                             "4. **Honest gaps & roadmap:** where competitors win (e.g. built-in execution plane, multi-user RBAC, integrations) and the top prioritized upgrades for `board`.\n\n"
                             "Post your scorecard, screenshots, and prioritized recommendations directly as a reply below or a new report card."
                         ),
@@ -1827,7 +1835,7 @@ def main(argv=None):
                     ("demo-demo-later", {"title": "Planned: Configure daily ntfy digest", "column": "info", "status": "later", "part": "D4", "train": "demo", "parent": "D3", "priority": 3, "created_at": ts(2), "verdict": "Scheduled after workflow mode is confirmed.", "body": "Optional push summary when questions wait longer than 30 minutes."}),
                     ("demo-release-later", {"title": "Planned: Tag v0.2 & publish release notes", "column": "info", "status": "later", "part": "R5", "train": "release", "parent": "R4", "priority": 3, "created_at": ts(1), "verdict": "Waiting on v0.1 checklist and Done window sign-off.", "body": "Cut signed tag and publish SHA-256 manifest."}),
                     ("demo-done", {"title": "Board kit installed", "column": "done", "part": "D0", "train": "demo", "priority": 3, "created_at": ts(280), "done_at": ts(275), "body": "SQLite board store, local server, and single-file UI are ready."}),
-                    ("demo-done-2", {"title": "Safety hooks verified (kit_guard)", "column": "done", "part": "R0", "train": "release", "priority": 3, "created_at": ts(300), "done_at": ts(290), "body": "Destructive `rm -rf`, `git reset --hard`, force-push, and secret staging all blocked cleanly."}),
+                    ("demo-done-2", {"title": "Safety hooks verified (guard.py)", "column": "done", "part": "R0", "train": "release", "priority": 3, "created_at": ts(300), "done_at": ts(290), "body": "Destructive `rm -rf`, `git reset --hard`, force-push, and secret staging all blocked cleanly."}),
                     ("demo-done-3", {"title": "Gzip & security headers enabled", "column": "done", "part": "R1", "train": "release", "parent": "R0", "priority": 3, "created_at": ts(240), "done_at": ts(230), "body": "HTML payload compressed ~75% with `Referrer-Policy` and minimal CSP active."}),
                     ("demo-done-4", {"title": "Accessibility pass complete", "column": "done", "part": "D0b", "train": "demo", "priority": 3, "created_at": ts(260), "done_at": ts(250), "body": "Added `<html lang>`, un-nested card like buttons, and raised muted-text contrast ≥ 4.5:1."}),
                 ]
@@ -1878,8 +1886,8 @@ def main(argv=None):
         web = ("claude.ai/" in str(c.get("board_url") or "") or bool((c["kit"].get("artifact") or {}).get("url"))
                or "ArtifactData" in cur_st or "kit_orchestrator_guard.py" in cur_st)
         spec = [x for x in (CLAUDE_SETTINGS if web else CLAUDE_CLI_SETTINGS) if x[2] in added_h]
-        if message_guard and not any(x[2] == MESSAGE_GUARD and x[0] == "PreToolUse" for x in spec):
-            spec.append(("PreToolUse", SEND_TOOLS, MESSAGE_GUARD))
+        if message_guard and not any(x[2] == "guard.py" and x[0] == "PreToolUse" for x in spec):
+            spec.append(("PreToolUse", SEND_TOOLS, "guard.py"))   # P2.1: the send rule lives in guard.py
         # CL60: the "·" line after a part's last steps (Harmonize's --update left this PostToolUse on its old tools);
         # only that line: a project's own Stop or prompt hook is kept, never doubled
         if os.path.isfile(os.path.join(t, RUNTIME_HOOK_DIRS["claude"], MESSAGE_GUARD)):

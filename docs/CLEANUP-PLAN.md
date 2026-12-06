@@ -204,7 +204,7 @@ Kind: move | change
 | P1.4 | `board_store.py` + repo-scope guard | Claude Code | Antigravity | yes | done |
 | P1.5a | `review.py` (move) | Antigravity | Claude Code | yes | done |
 | P1.5b | Review rules: CL74, CL75, RV1, CL65 (change) | Antigravity | Claude Code | yes | done |
-| P2.1 | `guard.py` | Claude Code | Antigravity | yes | todo |
+| P2.1 | `guard.py` | Claude Code | Antigravity | yes | done |
 | P2.2 | `stage_gate.py` + `kit.py audit` | Claude Code | Antigravity | yes | todo |
 | P2.3 | `save_on_stop.py` | Antigravity | Claude Code | yes | todo |
 | P2.4 | `observe.py` + board side effects into `board_store` | Antigravity | Claude Code | yes | todo |
@@ -644,6 +644,21 @@ list gets each deleted file, so consumers lose them on `--update`.
   Tests: fold `test_cn1_canary` and `test_orchestrator_guard`'s launch cases into `tests/test_guard_hook.py`. Delete
   `test_g2f_cl72_hand_completion`, and `test_orchestrator_guard::test_docstring_says_subagents_are_exempt`.
 - **Accept:** median hook time < 50 ms on 200 recorded Bash calls (Antigravity measures with `observe` off).
+
+- **As built (2026-12-06):**
+  - `guard.py` is a 15-line entry; the rules are in `guard_rules.py`, a module, so Python caches its bytecode (one
+    1,400-line script compiled at every call ran a 61 ms median; split, 46 ms against the old `kit_guard.py`'s 41 ms on
+    the same container, 100 Bash calls). `cleanup_metrics` counts it as a library, like `kit_config.py`.
+  - **3b is narrower than written.** Refusing every unplanned ArtifactData write would refuse what the clerk, the
+    orchestrator and the parts write raw today (read marks, `waiting_note`, `_orchestrator`, replies, typing dots,
+    `kit_artifacts`). 3b refuses what `hand_completion`/`hand_loop` refused (a completion, `proof`, `loop` on a step
+    post) unless the write is a kit file or a call `plan_artifact()` recorded. So `test_g2f_cl72_hand_completion` is
+    kept, not deleted. Widening 3b waits for P2.4/V1 to route those writes through `board_store`.
+  - CL91's read rule (a board read goes to files and is bounded) is kept in the guard: the plan's list left it out,
+    but the templates and `usage.py`'s audit rely on it.
+  - The guard's subagent path (scope, then 3b, then `subagent_verdict`) is kept as it was.
+  - `test_cn1_canary` is kept as it is (it tests `canary.py` too); `test_orchestrator_guard` became
+    `tests/test_guard_hook.py`, plus the P2.1 cases (secrets, send rule, planned write, the owner and destructive rules).
 
 #### P2.2 `stage_gate.py` + `kit.py audit` (SessionStart / UserPromptSubmit / PreToolUse / PostToolUse)
 - **SessionStart:** prints the project lines (today's `kit_session_start`) and the say-it-once line as guidance only.

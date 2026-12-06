@@ -83,7 +83,7 @@ def memory_dir(data=None):
 # ---------------------------------------------------------------- CL91: plain ArtifactData calls, a light guard
 # The owner, 2026-11-29/30: the sync layer (pull/load/reconcile/sync/pins/printed-call guard) is gone; a session
 # reads what it needs and writes its own post with the plain ArtifactData calls. One rule is policed, here, read by
-# the guard (kit_orchestrator_guard.py) and the audit (usage.py):
+# the guard (guard.py) and the audit (usage.py):
 #   - a board read (get/list/query of posts, comments...) goes to files (`out_dir`), and a list or query is bounded
 #     (a `where` or a `limit`): the reply then holds a file list, not the board (~20 tokens a document inline).
 # Nothing else about reads, and nothing about writes: each write is pinned to the version its last read or write reply

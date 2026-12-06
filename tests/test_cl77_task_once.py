@@ -28,7 +28,7 @@ def _load(name, path):
 
 
 board_guard = _load("cl77_board_guard", HOOKS / "kit_board_guard.py")
-orch_guard = _load("cl77_orch_guard", HOOKS / "kit_orchestrator_guard.py")
+orch_guard = _load("cl77_orch_guard", HOOKS / "guard.py")
 task_train = _load("cl77_task_train", HOOKS / "kit_task_train.py")
 say_once = _load("cl77_say_once", HOOKS / "kit_say_it_once.py")
 usage = _load("cl77_usage", Path(ROOT) / "scripts" / "usage.py")

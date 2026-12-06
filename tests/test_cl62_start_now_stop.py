@@ -204,7 +204,7 @@ class StopHook(unittest.TestCase):
         (self.tmp / ".kit" / "hooks").mkdir(parents=True)
         (self.tmp / ".kit" / "board_data").mkdir(parents=True)
         shutil.copy(ROOT / "scripts" / "kit.py", self.tmp / ".kit" / "kit.py")
-        for h in ("kit_queue_stop.py", "kit_config.py", "kit_orchestrator_guard.py", "kit_stop.py"):
+        for h in ("kit_queue_stop.py", "kit_config.py", "guard.py", "guard_rules.py", "kit_stop.py"):
             shutil.copy(ROOT / "kit" / "hooks" / h, self.tmp / ".kit" / "hooks" / h)
         (self.tmp / ".kit" / "config.json").write_text(json.dumps({"project": "fixture", "kit": {}}))
         subprocess.run(["git", "init", "-q", str(self.tmp)], check=True)

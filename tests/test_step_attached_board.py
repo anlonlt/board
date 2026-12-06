@@ -42,7 +42,7 @@ def make_db(path, posts):
 class StepOnAttachedBoard(unittest.TestCase):
     def setUp(self):
         self.kit = load("kit_step_att", os.path.join(ROOT, "scripts", "kit.py"))
-        self.guard = load("kit_guard_att", os.path.join(ROOT, "kit", "hooks", "kit_orchestrator_guard.py"))
+        self.guard = load("kit_guard_att", os.path.join(ROOT, "kit", "hooks", "guard.py"))
         self.proj = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.proj, True)
         os.makedirs(os.path.join(self.proj, ".kit", "board_data"))
@@ -87,9 +87,9 @@ class StepOnAttachedBoard(unittest.TestCase):
         # CL54: the post only; the launch generates the prompt from it (in the board's clone)
         self.assertFalse(os.path.exists(os.path.join(self.proj, res["prompt"])))
         # the guard lets this kit-made file through, and (CL91: writes are not policed) the same post written inline too
-        self.assertIsNone(self.guard.verdict({"tool_name": "ArtifactData", "tool_input": w}, self.proj))
+        self.assertIsNone(self.guard.call_verdict({"tool_name": "ArtifactData", "tool_input": w}, self.proj))
         hand = {"action": "set", "url": "u", "collection": "repos/board/posts", "doc_id": pid, "data": doc}
-        self.assertIsNone(self.guard.verdict({"tool_name": "ArtifactData", "tool_input": hand}, self.proj))
+        self.assertIsNone(self.guard.call_verdict({"tool_name": "ArtifactData", "tool_input": hand}, self.proj))
         return pid
 
     def test_board_named(self):

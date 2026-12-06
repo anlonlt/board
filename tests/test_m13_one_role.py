@@ -27,7 +27,7 @@ HOOKS = ROOT / "kit" / "hooks"
 QUESTION = "Are there any posts for a Claude code web runners?"          # M12's fixture: 9919b5f1's first words
 TAKEOVER = "cd /home/user/board && python3 -I .kit/kit.py resume --role orchestrator"
 PART_PROMPT = "Your prompt is printed by `python3 -I .kit/kit.py resume --role part --post m13-x`: run it and do it."
-SIX = ("kit_pre_compact", "kit_session_start", "kit_task_train", "kit_orchestrator_guard", "kit_brief_guard",
+SIX = ("kit_pre_compact", "kit_session_start", "kit_task_train", "guard", "kit_brief_guard",
        "kit_cards_reminder")
 
 
@@ -111,7 +111,7 @@ class SixHooks:
 
     def __init__(self, tmp):
         self.tmp = tmp
-        self.mods = {n: _load(n) for n in ("kit_pre_compact", "kit_task_train", "kit_orchestrator_guard",
+        self.mods = {n: _load(n) for n in ("kit_pre_compact", "kit_task_train", "guard",
                                            "kit_brief_guard", "kit_cards_reminder")}
 
     def _env(self, s):
@@ -144,7 +144,7 @@ class SixHooks:
         with mock.patch.dict(os.environ, self._env(s), clear=True), mock.patch.object(tempfile, "tempdir", self.tmp), \
                 mock.patch.object(self.mods["kit_cards_reminder"], "MARK", os.path.join(self.tmp, "no-mark")):
             out["kit_task_train"] = self.mods["kit_task_train"].is_orchestrator(s.payload("PostToolUse"), s.st)
-            for n in ("kit_orchestrator_guard", "kit_brief_guard", "kit_cards_reminder"):
+            for n in ("guard", "kit_brief_guard", "kit_cards_reminder"):
                 out[n] = bool(self.mods[n].is_orchestrator(s.payload("PreToolUse")))
         return out
 

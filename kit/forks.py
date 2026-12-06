@@ -215,6 +215,8 @@ def fold(root, fork, kit_dir):
     if not src:
         return {}, ["its script %s cannot be read" % fork["path"]]
     kit_text = _read(os.path.join(kit_dir, "kit", "hooks", fork["kit"]))
+    if fork["kit"] == "kit_say_it_once.py":   # P2.1: its PreToolUse half (the message shape and push rules) is guard.py's
+        kit_text += "\n" + _read(os.path.join(kit_dir, "kit", "hooks", "guard_rules.py"))
     if fork["job"] == "hand-over":
         return fold_handover(src, kit_text, "py" if fork["path"].endswith(".py") else "sh")
     return fold_plain(src, kit_text, "py" if fork["path"].endswith(".py") else "sh")
