@@ -162,6 +162,7 @@ class TestBoardToken(Sandbox):
         shutil.copy(os.path.join(ROOT, "kit", "board", "board_token.py"), os.path.join(wt, ".kit", "board_token.py"))
         shutil.copy(os.path.join(ROOT, "kit", "board", "board_cli.py"), os.path.join(wt, ".kit", "board_cli.py"))
         shutil.copy(os.path.join(ROOT, "scripts", "kit.py"), os.path.join(wt, ".kit", "kit.py"))
+        shutil.copytree(os.path.join(ROOT, "kit", "kitcore"), os.path.join(wt, ".kit", "kitcore"), dirs_exist_ok=True)
         mtok = board_token.machine_token(self.env)
         env = dict(os.environ, HOME=self.home)
         env.pop("XDG_CONFIG_HOME", None)

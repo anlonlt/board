@@ -98,23 +98,29 @@ _TEST_GUARD = _test_guard()
 
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_HERE = os.path.dirname(os.path.realpath(__file__))
+_KITCORE_PARENT = _HERE if os.path.isdir(os.path.join(_HERE, "kitcore")) else os.path.join(os.path.dirname(_HERE), "kit")
+if not os.path.isdir(os.path.join(_KITCORE_PARENT, "kitcore")) and os.environ.get("KIT_TEST_GUARD"):
+    _tg_dir = os.path.dirname(os.path.realpath(os.environ["KIT_TEST_GUARD"]))
+    if os.path.isdir(os.path.join(_tg_dir, "kitcore")):
+        _KITCORE_PARENT = _tg_dir
+if os.path.isdir(os.path.join(_KITCORE_PARENT, "kitcore")) and _KITCORE_PARENT not in sys.path:
+    sys.path.insert(0, _KITCORE_PARENT)
+from kitcore import common as _common  # noqa: E402
+
 CONFIG = {}
-BRANCH = "board-mirror"
-STAMPS = ("created_at", "read_at", "delivered_at", "arrived_at", "updated_at")
-OVERLAP = timedelta(hours=1)
+BRANCH = _common.BRANCH
+STAMPS = _common.STAMPS
+OVERLAP = _common.OVERLAP
+_common.register_root_getter(lambda: ROOT)
+_common.register_config_getter(lambda: CONFIG)
 
 
 def configure(path):
     """--config config/<project>.json: the mirror's branch, path, overlap and the stamps a sync reads by."""
     global CONFIG, BRANCH, STAMPS, OVERLAP
-    with open(path, encoding="utf-8") as fh:
-        CONFIG = json.load(fh)
-    f, mi = CONFIG.get("fields", {}), CONFIG.get("mirror", {})
-    BRANCH = mi.get("branch", BRANCH)
-    STAMPS = tuple([f.get("created", "created_at")] + list(f.get("later_stamps", STAMPS[1:])))
-    # signal: a post is kept by its updated_at (the newer wins); the 1 h overlap only re-reads the last hour of stamps
-    # so a clock skew between machines loses nothing
-    OVERLAP = timedelta(hours=mi.get("overlap_hours", 1))
+    CONFIG = _common.configure(path)
+    BRANCH, STAMPS, OVERLAP = _common.BRANCH, _common.STAMPS, _common.OVERLAP
 
 
 def mirror_dir(a):
@@ -136,27 +142,13 @@ def board_docs(m, coll):
     return posts if coll == "posts" else comments
 
 
-def load_dir(d, coll):
-    out = {}
-    for f in glob.glob(os.path.join(d, coll, "*.json")):
-        with open(f, encoding="utf-8") as fh:
-            out[os.path.basename(f)[:-5]] = json.load(fh)
-    return out
-
-
-def write_doc(path, doc):
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8") as fh:
-        json.dump(doc, fh, ensure_ascii=False, indent=1, sort_keys=True)
-        fh.write("\n")
-
-
-def iso(s):
-    return datetime.fromisoformat(s.replace("Z", "+00:00")[:19]).replace(tzinfo=timezone.utc)
-
-
-def zstamp(t):
-    return t.strftime("%Y-%m-%dT%H:%M:%SZ")
+load_dir = _common.load_dir
+write_doc = _common.write_doc
+iso = _common.iso
+zstamp = _common.zstamp
+run_dir = _common.run_dir
+session_dir = _common.session_dir
+ensure_full_history = _common.ensure_full_history
 
 
 def read_state(m):
@@ -1301,15 +1293,7 @@ def _git_board_docs(repo, ref):
     return {k: (v[0], v[1]) for k, v in docs.items()}
 
 
-def _utc(ts):
-    """An ISO time as UTC 'YYYY-MM-DDTHH:MM:SSZ' (comparable as text); '' if unreadable."""
-    try:
-        t = datetime.fromisoformat(str(ts).strip().replace("Z", "+00:00"))
-    except ValueError:
-        return ""
-    if t.tzinfo is None:
-        t = t.replace(tzinfo=timezone.utc)
-    return t.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+_utc = _common.utc
 
 
 def reconcile(m, url=None, token=None, branch=None, db_path=None, push=True):
@@ -2207,12 +2191,7 @@ def _base_path(coll, did):
     return os.path.join(_art_dir(), "base", coll, did + ".json")
 
 
-def _read_json(p):
-    try:
-        with open(p, encoding="utf-8") as fh:
-            return json.load(fh)
-    except (OSError, ValueError):
-        return None
+_read_json = _common.read_json
 
 
 # ---------------------------------------------------------------- CL91: the Artifact without the sync layer
@@ -3140,7 +3119,7 @@ def post_welcome(runtime=None, url=None, token=None, project=None, memory_dir=No
 
 # ---------------------------------------------------------------- init / commit
 def git(m, *args):
-    return subprocess.run(["git", "-C", m] + list(args), capture_output=True, text=True)
+    return _common.git(*args, cwd=m)
 
 
 @contextlib.contextmanager
@@ -5441,16 +5420,10 @@ def _first_summary_line(body):
 DENOM = re.compile(r"\d\s*/\s*\d|\bof\b|\bout of\b|\bper\b|\bvs\.?\b|[<>=\u2264\u2265]")
 
 
-def _kit_config():
-    try:
-        with open(os.path.join(ROOT, ".kit", "config.json"), encoding="utf-8") as fh:
-            return json.load(fh)
-    except (OSError, ValueError):
-        return CONFIG or {}
+_kit_config = _common.config
 
 
-def _slug(s, n=40):
-    return re.sub(r"[^a-z0-9]+", "-", str(s).lower()).strip("-")[:n].strip("-") or "x"
+_slug = _common.slug
 
 
 def _get_post(pid, db_path=None):
@@ -5756,7 +5729,8 @@ def _as_command(v):
 
 
 def _git(root, *args, **kw):
-    return subprocess.run(["git", "-C", root] + list(args), capture_output=True, **kw)
+    text = kw.pop("text", False)
+    return _common.git(*args, cwd=root, text=text, **kw)
 
 
 def _part_branch(p):
@@ -5878,7 +5852,7 @@ def _revert_base(root, arg=None):
     """The commit a step's work started from: `arg` when given, else where HEAD left the trunk (kit.main_branch)."""
     if arg:
         return arg
-    trunk = (_kit_config().get("kit") or {}).get("main_branch") or "main"
+    trunk = _common.trunk()
     for ref in ("origin/" + trunk, trunk):
         r = _git(root, "merge-base", "HEAD", ref, text=True)
         if r.returncode == 0 and r.stdout.strip():
@@ -6879,7 +6853,7 @@ def check_trunk_merged(root=ROOT, check="", warn=None):
     # signal: the call's own exit decides; the timeout only stops a call that hangs
     def g(*a, timeout=60):
         return subprocess.run(["git", "-C", root] + list(a), capture_output=True, text=True, timeout=timeout)
-    trunk = str((_kit_config().get("kit") or {}).get("main_branch") or "main")
+    trunk = _common.trunk()
     try:
         if g("remote", "get-url", "origin").returncode:
             return []
@@ -7116,7 +7090,7 @@ def _step_changed(root):
     """M3: the files this step changed: its commits since it left the trunk, and what is not committed yet. None when
     there is no trunk to compare with (a repo with no trunk ref, the trunk itself)."""
     g = lambda *a: subprocess.run(["git", "-C", root] + list(a), capture_output=True, text=True, timeout=60)  # noqa: E731
-    trunk = str((_kit_config().get("kit") or {}).get("main_branch") or "main")
+    trunk = _common.trunk()
     try:
         if g("rev-parse", "--abbrev-ref", "HEAD").stdout.strip() == trunk:
             return None
@@ -7186,8 +7160,12 @@ def _rgit(root, *a):
 
 
 def _step_base(root, head=None):
-    """The commit this step left the trunk at (merge-base of HEAD, or `head`, and the trunk); None when there is none."""
-    trunk = str((_kit_config().get("kit") or {}).get("main_branch") or "main")
+    """The commit this step left the trunk at (merge-base of HEAD, or `head`, and the trunk); None when on trunk or missing."""
+    trunk = _common.trunk()
+    if head is None:
+        cur = _rgit(root, "rev-parse", "--abbrev-ref", "HEAD")
+        if cur and cur.strip() == trunk:
+            return None
     for ref in ("origin/" + trunk, trunk):
         b = _rgit(root, "merge-base", head or "HEAD", ref)
         if b and b.strip():
@@ -7814,21 +7792,6 @@ def stamp_intent(new, old):
     return out
 
 
-def _step_base(root):
-    g = lambda *a: subprocess.run(["git", "-C", root] + list(a), capture_output=True, text=True, timeout=60)  # noqa: E731
-    trunk = str((_kit_config().get("kit") or {}).get("main_branch") or "main")
-    try:
-        if g("rev-parse", "--abbrev-ref", "HEAD").stdout.strip() == trunk:
-            return None
-        for ref in ("origin/" + trunk, trunk):
-            r = g("merge-base", "HEAD", ref)
-            if r.returncode == 0 and r.stdout.strip():
-                return r.stdout.strip()
-    except (OSError, subprocess.SubprocessError):
-        return None
-    return None
-
-
 _NOT_CODE = ("docs/", ".kit/", ".board/", ".claude/", ".agents/")
 
 
@@ -8316,7 +8279,7 @@ def goal_tests(it, root=ROOT, since=None, branch=""):
     if base:                                                     # its own new test files first: an older suite it edited
         new = {f for f in _git_run("diff", "--name-only", "--diff-filter=A", "%s..HEAD" % base, cwd=root).stdout.split() if f}
         new |= {f for f in _git_run("ls-files", "--others", "--exclude-standard", cwd=root).stdout.split() if f}
-        trunk = str((_kit_config().get("kit") or {}).get("main_branch") or "main")
+        trunk = _common.trunk()
         on_trunk = set(_git_run("ls-tree", "-r", "--name-only", "origin/%s" % trunk, cwd=root).stdout.split())
         new -= on_trunk                                          # MS1: a test file the trunk added came in by a merge
         if any(os.path.basename(f).startswith("test") and f.endswith(".py") for f in new):
@@ -9124,8 +9087,7 @@ def review(pid=None, train=None, dry_run=False, force=False, db_path=None, cli=N
 
 
 # ---------------------------------------------------------------- steps: the train is the task list (any CLI)
-def _now_z():
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+_now_z = _common.now_z
 
 
 def _norm_train(t):
@@ -10828,7 +10790,7 @@ RED_NOTES_REF = "kit-tests"      # run_all_tests.py's NOTES_REF: what passed on 
 def _main_green(root=None):
     """RM1: (origin/<trunk>'s commit, the suites noted as passed on it), or ("", set()). Local only: no fetch."""
     root = root or ROOT
-    trunk = str((_kit_config().get("kit") or {}).get("main_branch") or "main")
+    trunk = _common.trunk()
     try:
         sha = subprocess.run(["git", "-C", root, "rev-parse", "-q", "--verify", "origin/%s^{commit}" % trunk],
                              capture_output=True, text=True, timeout=10).stdout.strip()
@@ -11091,7 +11053,7 @@ def checkout_fresh_once(session=None, root=None, now=None):
 
 # signal: the call's own exit decides; the timeout only stops a call that hangs on the network
 def _git_run(*args, cwd=None, timeout=60):
-    return subprocess.run(["git", "-C", cwd or ROOT] + list(args), capture_output=True, text=True, timeout=timeout)
+    return _common.git(*args, cwd=cwd or ROOT, timeout=timeout)
 
 
 def _trains_mark(trains, pid, post, session, prompt_rel):
@@ -11692,7 +11654,7 @@ def nothing_to_continue(post, branch, root=None):
     root = root or ROOT
     if step_state(post) == "done":                # LR1: the post says done; git is read below for what it says landed
         return "its post says %s: it is finished (start a new step for what is left)" % (post.get("status") or "done")
-    trunk = "origin/" + ((_kit_config().get("kit") or {}).get("main_branch") or "main")
+    trunk = "origin/" + _common.trunk()
     if _git(root, "rev-parse", "--is-shallow-repository", text=True).stdout.strip() == "true":
         _git(root, "fetch", "-q", "--unshallow", "origin")
     for key in ("landed", "review_commit"):       # LR1: a commit the post names, looked up in git, not taken on trust
@@ -12214,7 +12176,7 @@ def _git_ok(*a):
 
 
 def _trunk_ref():
-    t = str((_kit_config().get("kit") or {}).get("main_branch") or "main")
+    t = _common.trunk()
     return ("origin/" + t) if _git_ok("rev-parse", "-q", "--verify", "refs/remotes/origin/" + t) else t
 
 
@@ -12276,7 +12238,7 @@ def _shared_branch(p, br):
     """RA1: a branch other sessions commit to: the trunk, an orchestrator's orch-... branch, or the one the step was
     planned from (`work_branch`, when the post names no `branch`): there only commits naming the step are its own."""
     br = str(br or "").strip()
-    trunk = str((_kit_config().get("kit") or {}).get("main_branch") or "main")
+    trunk = _common.trunk()
     return (not br or br in (trunk, "main", "master") or br.startswith("orch")
             or br != str(p.get("branch") or "").strip())
 
@@ -12373,7 +12335,7 @@ def deepen_history(root=None):
     """BT2: (full, why) after one `git fetch --unshallow` of the trunk when the clone is shallow; nothing to do else."""
     if history_full(root):
         return True, ""
-    t = str((_kit_config().get("kit") or {}).get("main_branch") or "main")
+    t = _common.trunk()
     try:
         # signal: git's own exit decides; the timeout only stops a fetch that hangs (about 10 s for 1982 commits here)
         r = _git_run("fetch", "-q", "--unshallow", "origin", t, cwd=root, timeout=240)
@@ -13249,7 +13211,7 @@ def session_life(p, alive, record=False, now=None):
 def _step_work_locations(pid, p):
     """CL44 (item 11): find where a step's work actually lives: matching local/remote branches, last checkpoint commit,
     and any worktree (including agy subagent worktrees) holding uncommitted changes for this step."""
-    trunk = str((_kit_config().get("kit") or {}).get("main_branch") or "main")
+    trunk = _common.trunk()
     part_slug = _slug(str(p.get("part") or ""), 24)
     named_br = str(p.get("branch") or "").strip()
     pat = re.compile(r"(^|[-/_])%s($|[-/_])" % re.escape(part_slug), re.I) if len(part_slug) >= 2 else None
@@ -13729,9 +13691,7 @@ def _age(stamp, now):
     return "%dd %dh" % (h // 24, h % 24) if h >= 24 else "%dh" % h if h else "%dmin" % max(0, int(d.total_seconds() // 60))
 
 
-def _short(s, n):
-    s = re.sub(r"\s+", " ", str(s or "")).strip()
-    return s if len(s) <= n else s[:n - 1].rstrip() + "\u2026"
+_short = _common.short
 
 
 # measured: 2026-12-04, a step goes from created to completed p50 2.2 h, p90 50 h (64 steps on the board): 3 days of
@@ -15176,7 +15136,7 @@ def memory_check_text(days=None):
 def _changed_files(root=ROOT, base=None):
     """The files this branch changes against the trunk (committed and not)."""
     files = set()
-    trunk = str((_kit_config().get("kit") or {}).get("main_branch") or "main")
+    trunk = _common.trunk()
     for ref in ([base] if base else []) + ["origin/" + trunk, trunk, "origin/main", "origin/master", "main"]:
         r = subprocess.run(["git", "-C", root, "merge-base", "HEAD", ref], capture_output=True, text=True)
         if r.returncode == 0 and r.stdout.strip():
@@ -15415,7 +15375,7 @@ def scan_fix_commits(since=None, root=ROOT):
         return {"error": "ledger.py has no fix kinds (an old copy)"}
     base = since
     if not base:
-        trunk = str((_kit_config().get("kit") or {}).get("main_branch") or "main")
+        trunk = _common.trunk()
         for ref in ("origin/" + trunk, trunk):
             r = subprocess.run(["git", "-C", root, "merge-base", "HEAD", ref], capture_output=True, text=True)
             if r.returncode == 0 and r.stdout.strip():
@@ -16342,7 +16302,7 @@ def mark_part_branch(pid, p):
     """CL55: this clone's branch is a part's: the save hook commits its work there (CL44's checkpoint) and pushes it,
     instead of a snapshot on wip/<branch>."""
     cur = _git_run("branch", "--show-current").stdout.strip()
-    trunk = str((_kit_config().get("kit") or {}).get("main_branch") or "main")
+    trunk = _common.trunk()
     if not cur or cur in (trunk, "main", "master", "board-mirror", "kit-usage") or cur.startswith("wip/"):
         return
     try:

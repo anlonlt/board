@@ -1484,6 +1484,11 @@ def main(argv=None):
         ins.put(".claude/skills/memory/SKILL.md", rd("kit", "skills", "memory", "SKILL.md"))
     if parts["board"]:
         ins.put(".kit/kit.py", rd("scripts", "kit.py"))
+        _kc_dir = os.path.join(KIT, "kit", "kitcore")
+        if os.path.isdir(_kc_dir):
+            for _kf in sorted(os.listdir(_kc_dir)):
+                if _kf.endswith(".py"):
+                    ins.put(".kit/kitcore/" + _kf, rd("kit", "kitcore", _kf))
         ins.put(".kit/lessons.md", rd("kit", "lessons.md"))     # CL32: the kit's lessons, tagged with their roles
         ins.put(".kit/board_server.py", rd("kit", "board", "board_server.py"))   # also the Artifact mode's local copy
         ins.put(".kit/shim.js", rd("kit", "board", "shim.js"))

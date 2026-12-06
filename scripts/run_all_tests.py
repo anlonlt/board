@@ -56,6 +56,12 @@ SCRIPTS = [
     ("kit/board/test_page_ux.js", [shutil.which("node") or "node", "kit/board/test_page_ux.js"]),
     # CL36: a post body draws a mermaid block, an svg block and an inline picture, as the document viewer does
     ("kit/board/test_page_body.js", [shutil.which("node") or "node", "kit/board/test_page_body.js"]),
+    # P1.1: kit test scripts previously invisible to the runner
+    ("kit/hooks/test_hooks.py", [sys.executable, "kit/hooks/test_hooks.py"]),
+    ("kit/test_end_session.py", [sys.executable, "kit/test_end_session.py"]),
+    ("kit/test_git_watch.py", [sys.executable, "kit/test_git_watch.py"]),
+    ("kit/clerk/test_clerk_pending.py", [sys.executable, "kit/clerk/test_clerk_pending.py"]),
+    ("kit/import/test_kit_import.py", [sys.executable, "kit/import/test_kit_import.py"]),
 ]
 
 
@@ -825,8 +831,11 @@ def run(todo, memo, files, jobs, env, out=print, listen=True, on_done=None, work
         log = open(base + ".log", "wb")
         e, venv = dict(env), None
         tmp = base + ".tmp"
+        run_dir = base + ".run"
         os.makedirs(tmp, exist_ok=True)
+        os.makedirs(run_dir, exist_ok=True)
         e["TMPDIR"] = e["TMP"] = e["TEMP"] = tmp
+        e["KIT_RUN_DIR"] = run_dir
         if folders is None and listen:
             py, venv = ears.take(base + ".trace")
             if py:
@@ -1065,13 +1074,22 @@ def refusal(a, argv):
 
 def unshallow(root):
     """TS1, the owner (via the orchestrator, 2026-12-05): a shallow clone is forbidden: tests and land never run on
-    one. "" when the clone is whole, or was made whole now (`git fetch --unshallow`); else why it stays shallow."""
+    one. Delegates to kitcore.common.ensure_full_history() when available."""
+    for base in (os.path.join(REPO_ROOT, "kit"), os.path.join(REPO_ROOT, ".kit")):
+        if os.path.isdir(os.path.join(base, "kitcore")):
+            if base not in sys.path:
+                sys.path.insert(0, base)
+            try:
+                from kitcore import common as _kc_common
+                return _kc_common.ensure_full_history(root)
+            except Exception:
+                break
     r = subprocess.run(["git", "-C", root, "rev-parse", "--is-shallow-repository"], capture_output=True, text=True)
     if r.returncode != 0 or r.stdout.strip() != "true":
         return ""
     try:
         f = subprocess.run(["git", "-C", root, "fetch", "-q", "--unshallow", "origin"], capture_output=True, text=True,
-                           timeout=900)   # signal: the fetch's own exit decides; 900 s only stops one that hangs
+                           timeout=900)
     except subprocess.TimeoutExpired:
         return "a shallow clone, and `git fetch --unshallow origin` gave no answer in 900 s"
     again = subprocess.run(["git", "-C", root, "rev-parse", "--is-shallow-repository"], capture_output=True, text=True)

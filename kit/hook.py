@@ -17,7 +17,10 @@ import signal
 import sys
 import time
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.path.dirname(os.path.realpath(__file__))
+_KITCORE_PARENT = HERE if os.path.isdir(os.path.join(HERE, "kitcore")) else os.path.join(os.path.dirname(HERE), "kit")
+if os.path.isdir(os.path.join(_KITCORE_PARENT, "kitcore")) and _KITCORE_PARENT not in sys.path:
+    sys.path.insert(0, _KITCORE_PARENT)
 SEND = "mcp__claude-code-remote__send_message|SendMessage"
 SESSION = "mcp__claude-code-remote__create_session"
 GUARD, PLAIN = True, False

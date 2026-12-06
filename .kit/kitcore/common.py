@@ -1,0 +1,172 @@
+"""kitcore.common: paths, config reads, time/text helpers, one git wrapper, run_dir(), ensure_full_history() (P1.1)."""
+import glob
+import json
+import os
+import re
+import subprocess
+from datetime import datetime, timedelta, timezone
+
+_PKG_DIR = os.path.dirname(os.path.abspath(__file__))
+_PARENT = os.path.dirname(_PKG_DIR)
+# When installed under .kit/kitcore/, parent is .kit and repo root is one level up.
+# When imported from source kit/kitcore/, parent is kit and repo root is one level up.
+ROOT = os.path.dirname(_PARENT)
+CONFIG = {}
+BRANCH = "board-mirror"
+STAMPS = ("created_at", "read_at", "delivered_at", "arrived_at", "updated_at")
+OVERLAP = timedelta(hours=1)
+
+_root_getter = None
+_config_getter = None
+
+
+def register_root_getter(fn):
+    """Allow scripts/kit.py to keep legacy `kit.ROOT` test patches visible to kitcore modules."""
+    global _root_getter
+    _root_getter = fn
+
+
+def register_config_getter(fn):
+    """Allow scripts/kit.py to keep legacy `kit.CONFIG` test patches visible to kitcore modules."""
+    global _config_getter
+    _config_getter = fn
+
+
+def root():
+    return _root_getter() if _root_getter is not None else ROOT
+
+
+def configure(path):
+    """Load config JSON (`--config <path>`) and update BRANCH, STAMPS, OVERLAP."""
+    global CONFIG, BRANCH, STAMPS, OVERLAP
+    with open(path, encoding="utf-8") as fh:
+        CONFIG = json.load(fh)
+    f, mi = CONFIG.get("fields", {}), CONFIG.get("mirror", {})
+    BRANCH = mi.get("branch", BRANCH)
+    STAMPS = tuple([f.get("created", "created_at")] + list(f.get("later_stamps", STAMPS[1:])))
+    OVERLAP = timedelta(hours=mi.get("overlap_hours", 1))
+    return CONFIG
+
+
+def config(repo_root=None):
+    """Read `.kit/config.json` from repo_root (default `root()`), falling back to CONFIG."""
+    r = repo_root or root()
+    try:
+        with open(os.path.join(r, ".kit", "config.json"), encoding="utf-8") as fh:
+            return json.load(fh)
+    except (OSError, ValueError):
+        c = _config_getter() if _config_getter is not None else CONFIG
+        return c or {}
+
+
+def cfg(path, default=None, repo_root=None):
+    """Read a dotted config path like 'kit.main_branch' from `.kit/config.json`."""
+    cur = config(repo_root)
+    for part in str(path).split("."):
+        if not isinstance(cur, dict) or part not in cur:
+            return default
+        cur = cur[part]
+    return default if cur is None else cur
+
+
+def trunk(cfg_dict=None, repo_root=None):
+    """The configured trunk branch name (default 'main')."""
+    c = config(repo_root) if cfg_dict is None else (cfg_dict or {})
+    k = c.get("kit") if isinstance(c, dict) else None
+    val = (k.get("main_branch") if isinstance(k, dict) else None) or "main"
+    return str(val)
+
+
+def run_dir(repo_root=None):
+    """Decision D6: shared run state directory ($KIT_RUN_DIR or <root>/.kit/run)."""
+    env_dir = os.environ.get("KIT_RUN_DIR")
+    if env_dir:
+        return env_dir
+    return os.path.join(repo_root or root(), ".kit", "run")
+
+
+def session_dir(sid, repo_root=None):
+    """Decision D6: per-session state directory under run_dir()/s/<session_id>/."""
+    safe = re.sub(r"[^A-Za-z0-9._-]+", "_", str(sid or "default")).strip("_") or "default"
+    return os.path.join(run_dir(repo_root), "s", safe)
+
+
+def read_json(path):
+    try:
+        with open(path, encoding="utf-8") as fh:
+            return json.load(fh)
+    except (OSError, ValueError):
+        return None
+
+
+def load_dir(d, coll):
+    out = {}
+    for f in glob.glob(os.path.join(d, coll, "*.json")):
+        with open(f, encoding="utf-8") as fh:
+            out[os.path.basename(f)[:-5]] = json.load(fh)
+    return out
+
+
+def write_doc(path, doc):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(doc, fh, ensure_ascii=False, indent=1, sort_keys=True)
+        fh.write("\n")
+
+
+def iso(s):
+    return datetime.fromisoformat(s.replace("Z", "+00:00")[:19]).replace(tzinfo=timezone.utc)
+
+
+def zstamp(t):
+    return t.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def now_z():
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def utc(ts):
+    """An ISO time as UTC 'YYYY-MM-DDTHH:MM:SSZ' (comparable as text); '' if unreadable."""
+    try:
+        t = datetime.fromisoformat(str(ts).strip().replace("Z", "+00:00"))
+    except ValueError:
+        return ""
+    if t.tzinfo is None:
+        t = t.replace(tzinfo=timezone.utc)
+    return t.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def slug(s, n=40):
+    return re.sub(r"[^a-z0-9]+", "-", str(s).lower()).strip("-")[:n].strip("-") or "x"
+
+
+def short(s, n):
+    s = re.sub(r"\s+", " ", str(s or "")).strip()
+    return s if len(s) <= n else s[:n - 1].rstrip() + "\u2026"
+
+
+def git(*args, cwd=None, check=False, timeout=60, text=True, **kw):
+    """Single git subprocess wrapper for kitcore modules."""
+    target = cwd if cwd is not None else root()
+    argv = ["git", "-C", target] + list(args)
+    return subprocess.run(argv, capture_output=True, text=text, check=check, timeout=timeout, **kw)
+
+
+def ensure_full_history(repo_root=None, timeout=900):
+    """TS1: ensure this clone has full git history (unshallow if shallow).
+    Returns '' when full or successfully unshallowed, else an error message."""
+    target = repo_root or root()
+    r = git("rev-parse", "--is-shallow-repository", cwd=target, timeout=30)
+    if r.returncode != 0 or r.stdout.strip() != "true":
+        return ""
+    try:
+        f = git("fetch", "-q", "--unshallow", "origin", cwd=target, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return "a shallow clone, and `git fetch --unshallow origin` gave no answer in %d s" % timeout
+    again = git("rev-parse", "--is-shallow-repository", cwd=target, timeout=30)
+    if f.returncode == 0 and again.stdout.strip() == "false":
+        return ""
+    return "a shallow clone, and `git fetch --unshallow origin` failed: %s" % (
+        (f.stderr or f.stdout).strip()[-200:] or "no reason given"
+    )

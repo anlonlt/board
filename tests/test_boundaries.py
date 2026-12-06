@@ -1,0 +1,130 @@
+"""Boundary lints (§ 5.2): each rule enforces an architecture decision from docs/CLEANUP-PLAN.md.
+
+P1.1 scaffold adds Rule B1: no `subprocess` call running `git` outside kit/kitcore/common.py
+and the documented shrinking allowlist (to be drained as P1..P3 move modules into kitcore).
+"""
+import ast
+import glob
+import os
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+# Rule B1 (Decision D5 / P1.1): files temporarily allowed to call `subprocess.*(["git", ...])`
+# while P1..P3 migrate them to kitcore.common.git(). Each later PR shrinks this list.
+B1_GIT_SUBPROCESS_ALLOWLIST = {
+    "kit/kitcore/common.py",
+    "kit/landing.py",
+    "kit/append_merge.py",
+    "kit/end_session.py",
+    "kit/git_watch.py",
+    "kit/handover.py",
+    "kit/web_takeover.py",
+    "kit/kit_map.py",
+    "kit/kit_manifest.py",
+    "kit/ledger.py",
+    "kit/hook.py",
+    "kit/test_guard.py",
+    "kit/board/board_server.py",
+    "kit/board/mcp_stdio.py",
+    "kit/claude/kit_artifact_sync.py",
+    "kit/claude/update_board.py",
+    "scripts/kit.py",
+    "scripts/kit_map.py",
+    "scripts/run_all_tests.py",
+    "scripts/cleanup_metrics.py",
+    "scripts/usage.py",
+    "scripts/measure_limits.py",
+    "scripts/step_timing.py",
+    "scripts/limits_audit.py",
+    "scripts/loop_replay.py",
+    "scripts/map_ab.py",
+    "scripts/map_modules.py",
+    "scripts/part_stages.py",
+    "install.py",
+}
+
+
+def _is_git_subprocess_call(node):
+    if not isinstance(node, ast.Call):
+        return False
+    fn = node.func
+    if not (isinstance(fn, ast.Attribute) and fn.attr in ("run", "Popen", "check_output", "check_call", "call")):
+        return False
+    if not node.args:
+        return False
+    arg0 = node.args[0]
+    # List literal starting with "git" or BinOp(List(["git", ...]), Add, ...)
+    if isinstance(arg0, ast.BinOp) and isinstance(arg0.left, (ast.List, ast.Tuple)):
+        arg0 = arg0.left
+    if isinstance(arg0, (ast.List, ast.Tuple)) and arg0.elts:
+        first = arg0.elts[0]
+        if isinstance(first, ast.Constant) and first.value == "git":
+            return True
+    return False
+
+
+def _rel(path):
+    return os.path.relpath(path, ROOT).replace("\\", "/")
+
+
+class BoundaryLintsTest(unittest.TestCase):
+    def test_B1_no_new_git_subprocess_calls_outside_common_and_allowlist(self):
+        """Rule B1: new modules (especially kit/kitcore/*) must use kitcore.common.git()."""
+        hits = []
+        patterns = [
+            str(ROOT / "kit" / "**" / "*.py"),
+            str(ROOT / "scripts" / "*.py"),
+        ]
+        for pat in patterns:
+            for p in sorted(glob.glob(pat, recursive=True)):
+                rel = _rel(p)
+                base = os.path.basename(p)
+                if base.startswith("test_") or rel.startswith("kit/hooks/"):
+                    continue
+                if rel in B1_GIT_SUBPROCESS_ALLOWLIST:
+                    continue
+                try:
+                    tree = ast.parse(Path(p).read_text(encoding="utf-8"))
+                except (OSError, SyntaxError):
+                    continue
+                for node in ast.walk(tree):
+                    if _is_git_subprocess_call(node):
+                        hits.append("%s:%d" % (rel, node.lineno))
+        self.assertEqual(
+            hits, [],
+            "Rule B1 violation: direct subprocess git call outside kitcore/common.py (use kitcore.common.git()):\n  "
+            + "\n  ".join(hits),
+        )
+
+    def test_B1_kitcore_modules_never_shell_out_to_git_directly(self):
+        """No kit/kitcore/*.py module other than common.py may call subprocess on git."""
+        hits = []
+        for p in sorted(glob.glob(str(ROOT / "kit" / "kitcore" / "*.py"))):
+            rel = _rel(p)
+            if rel == "kit/kitcore/common.py":
+                continue
+            tree = ast.parse(Path(p).read_text(encoding="utf-8"))
+            for node in ast.walk(tree):
+                if _is_git_subprocess_call(node):
+                    hits.append("%s:%d" % (rel, node.lineno))
+        self.assertEqual(hits, [], "kitcore modules must call common.git(), not subprocess: %r" % hits)
+
+    def test_D6_runner_sets_KIT_RUN_DIR_and_common_uses_it(self):
+        """Decision D6: run_all_tests.py redirects KIT_RUN_DIR so tests never write live .kit/run/."""
+        import sys
+        kit_dir = str(ROOT / "kit")
+        if kit_dir not in sys.path:
+            sys.path.insert(0, kit_dir)
+        from kitcore import common
+        env_run = os.environ.get("KIT_RUN_DIR")
+        if env_run:
+            self.assertEqual(common.run_dir(), env_run)
+            self.assertTrue(common.session_dir("abc").startswith(os.path.join(env_run, "s", "")))
+        self.assertEqual(common.trunk({"kit": {"main_branch": "trunk-x"}}), "trunk-x")
+        self.assertEqual(common.trunk({}), "main")
+
+
+if __name__ == "__main__":
+    unittest.main()
