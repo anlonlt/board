@@ -8,19 +8,7 @@
   "kind": "html"
  },
  {
-  "en": "Select posts",
-  "kind": "html"
- },
- {
-  "en": "Import",
-  "kind": "html"
- },
- {
   "en": "Connecting to the board...",
-  "kind": "html"
- },
- {
-  "en": "Ask the orchestrator",
   "kind": "html"
  },
  {
@@ -44,31 +32,11 @@
   "kind": "html"
  },
  {
-  "en": "Move to Done",
-  "kind": "html"
- },
- {
-  "en": "Export as Markdown",
-  "kind": "html"
- },
- {
-  "en": "Cancel",
-  "kind": "html"
- },
- {
   "en": "No posts yet.",
   "kind": "html"
  },
  {
   "en": "in the repository. Open a post to read it in full, comment on it or on one of its images, and your comment is sent to the session that wrote it.",
-  "kind": "html"
- },
- {
-  "en": "Share",
-  "kind": "html"
- },
- {
-  "en": "Remove from the board",
   "kind": "html"
  },
  {
@@ -88,15 +56,7 @@
   "kind": "html"
  },
  {
-  "en": "Attach a picture or a file",
-  "kind": "html"
- },
- {
   "en": "Up to 20 MB each: pictures, video, PDF, text. Not zip, audio or APK.",
-  "kind": "html"
- },
- {
-  "en": "Send comment",
   "kind": "html"
  },
  {
@@ -105,10 +65,6 @@
  },
  {
   "en": "Image",
-  "kind": "html"
- },
- {
-  "en": "Close",
   "kind": "html"
  },
  {
@@ -128,6 +84,10 @@
   "kind": "attr"
  },
  {
+  "en": "Select posts",
+  "kind": "attr"
+ },
+ {
   "en": "Import a Markdown or JSON card",
   "kind": "attr"
  },
@@ -136,7 +96,27 @@
   "kind": "attr"
  },
  {
+  "en": "Ask the orchestrator",
+  "kind": "attr"
+ },
+ {
+  "en": "Move to Done",
+  "kind": "attr"
+ },
+ {
+  "en": "Export as Markdown",
+  "kind": "attr"
+ },
+ {
+  "en": "Cancel",
+  "kind": "attr"
+ },
+ {
   "en": "Save this post and its comments as a Markdown file",
+  "kind": "attr"
+ },
+ {
+  "en": "Share",
   "kind": "attr"
  },
  {
@@ -152,6 +132,10 @@
   "kind": "attr"
  },
  {
+  "en": "Remove from the board",
+  "kind": "attr"
+ },
+ {
   "en": "The pictures before",
   "kind": "attr"
  },
@@ -164,7 +148,19 @@
   "kind": "attr"
  },
  {
+  "en": "Attach a picture or a file",
+  "kind": "attr"
+ },
+ {
+  "en": "Send comment",
+  "kind": "attr"
+ },
+ {
   "en": "Image",
+  "kind": "attr"
+ },
+ {
+  "en": "Close",
   "kind": "attr"
  },
  {
@@ -788,10 +784,6 @@
   "kind": "js"
  },
  {
-  "en": "Import",
-  "kind": "js"
- },
- {
   "en": "--kit-vv-top",
   "kind": "js"
  },
@@ -1001,10 +993,6 @@
  },
  {
   "en": "Newest first",
-  "kind": "js"
- },
- {
-  "en": "Cancel",
   "kind": "js"
  }
 ]

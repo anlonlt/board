@@ -224,7 +224,7 @@ Kind: move | change
 | P4.4 | Final measurement and docs | Claude Code | owner | no | todo |
 | V0 | Board mockup at 390 / 1280 px (no code) | Antigravity | owner + Claude Code | no (parallel-safe now) | done |
 | V1b-1 | Page cleanup: one CSS system, dead code, 4 live bugs | Antigravity | Claude Code | no (`kit/board/` only) | done |
-| V1b-2 | Page cleanup: one icon registry, icons in markup | Antigravity | Claude Code | no | todo |
+| V1b-2 | Page cleanup: one icon registry, icons in markup | Antigravity | Claude Code | no | done |
 | V1b-3 | Page cleanup: observers, the write shortcut, reduced motion | Antigravity | Claude Code | no | todo |
 | V1 | Owner-facing fields on posts + `_now`/`_playbook`/`_blueprint` cards | Claude Code | Antigravity | yes | todo |
 | V2 | Home: Tracks + "Your call" strip + two-line Job rows + one-row header | Antigravity | Claude Code | no | todo |
