@@ -107,6 +107,7 @@ if not os.path.isdir(os.path.join(_KITCORE_PARENT, "kitcore")) and os.environ.ge
 if os.path.isdir(os.path.join(_KITCORE_PARENT, "kitcore")) and _KITCORE_PARENT not in sys.path:
     sys.path.insert(0, _KITCORE_PARENT)
 from kitcore import common as _common  # noqa: E402
+from kitcore import state as _state  # noqa: E402
 
 CONFIG = {}
 BRANCH = _common.BRANCH
@@ -2011,16 +2012,7 @@ _CLOSED = ("complete", "completed", "done", "dropped", "shipped", "merged", "clo
 
 
 def _status_rank(st):
-    st = str(st or "").strip().lower()
-    if not st:
-        return None
-    if st in _CLOSED:
-        return 3
-    if "review" in st:
-        return 2
-    if "progress" in st or st in ("running", "doing", "held", "blocked"):
-        return 1
-    return 0 if st in ("planned", "open", "todo", "queued") else None
+    return _state.status_rank(st)
 
 
 def keep_newer(incoming, here):
@@ -3606,7 +3598,7 @@ def loop_lines(posts):
         lp = p.get("loop") if isinstance(p, dict) else None
         if pid.startswith("_") or not isinstance(lp, dict) or lp.get("decision") not in (None, "", "pending"):
             continue
-        if str(p.get("status") or "").lower() in ("dropped", "done") or p.get("removed"):
+        if _state.is_closed(p):
             continue
         out.append("- `%s` (%s): LOOP %s at %s: %s. %s. Decide: `python3 -I .kit/kit.py loop %s --decide wait|rebase|owner|fix-kit|continue`" % (
             pid, p.get("part") or pid, lp.get("kind"), lp.get("at"), lp.get("why") or "?",
@@ -3621,7 +3613,7 @@ def unreached_lines(posts):
     for pid, p in sorted((posts or {}).items()):
         if pid.startswith("_") or not isinstance(p, dict) or not isinstance(p.get("orchestrator_unreached"), dict):
             continue
-        if str(p.get("status") or "").lower() in ("dropped",) or p.get("removed"):
+        if _state.is_closed(p):
             continue
         u = p["orchestrator_unreached"]
         out.append("- `%s` (%s): could not reach `%s`%s at %s (%s): `python3 -I .kit/kit.py claim %s`, then message its part" % (
@@ -4070,11 +4062,7 @@ _CLOSED_CARD_STATUSES = {"complete", "completed", "done", "dropped", "shipped", 
 
 
 def _is_card_done(doc):
-    if not isinstance(doc, dict):
-        return False
-    if str(doc.get("column") or "").strip().lower() == "done":
-        return True
-    return str(doc.get("status") or "").strip().lower() in _CLOSED_CARD_STATUSES
+    return isinstance(doc, dict) and _state.is_closed(doc)
 
 
 def _doctor_prompts(root, issues, lines, db_path=None):
@@ -9319,9 +9307,7 @@ def trains_close(train, why="", db_path=None):
 
 
 def _step_open(q):
-    st = str(q.get("status") or "").lower()
-    return not (st.startswith("complete") or st in _CLOSED or st == "removed" or str(q.get("column") or "") == "done"
-                or st.startswith("checked"))
+    return not _state.is_closed(q)
 
 
 def train_check(posts, train):
@@ -10459,7 +10445,7 @@ def _red_suite(p):
 
 
 def _open_step(p):
-    return not p.get("removed") and str(p.get("status") or "").lower() not in _CLOSED and p.get("column") != "done"
+    return not _state.is_closed(p)
 
 
 def red_steps(posts):
@@ -12272,9 +12258,7 @@ def landed_on_trunk(br, seen, p=None, pid=""):
     elif tip and _git_ok("merge-base", "--is-ancestor", tip, tref):
         sha = tip if own_ok(tip) and own_work(tip, p or {}) else ""   # BT1, RA1: never a branch still at the trunk
     else:
-        b = re.escape(br)
-        rx = re.compile(r"^Merge (?:remote-tracking )?branch '(?:origin/)?%s'|^Merge (?:origin/)?%s(?: |$)(?!.* into (?:origin/)?%s\b)"
-                        r"|^Merge pull request #\d+ from [^/\s]+/%s$" % (b, b, b, b))
+        rx = _state.trunk_merge_regex(br)
         for merged, subj in _trunk_merges(tref):
             if rx.search(subj):
                 sha = merged if own_ok(merged) else ""
@@ -12285,6 +12269,8 @@ def landed_on_trunk(br, seen, p=None, pid=""):
     if tip and tip != sha:
         newer = [c for c in _git_run("rev-list", "--no-merges", tip, "^" + sha, "^" + tref).stdout.split()
                  if c and not _only_generated(c)]
+    if newer and not (isinstance(p, dict) and str(p.get("review") or "").strip().lower() == "continue"):
+        return "", newer
     return sha, newer
 
 
@@ -12452,7 +12438,7 @@ def mark_landed(s):
 # landed with that commit; its session dead with work not on the trunk -> stalled; its session alive -> in progress.
 # measured: 2026-12-05, the live board's 21 in-progress posts: the one live part (EM3) wrote 22 min ago, the dead ones
 # 498 to 881 min ago; a session with no list to ask (web, no fresh list_sessions record) is dead past this quiet time
-STALL_MIN = 120
+STALL_MIN = _state.STALL_MIN
 LANDED_STATUS = "complete: landed at "             # the kit's word; post_gate allows it only with the `landed` commit
 STALLED_STATUS = "stalled: "
 PROMPT_COMMIT = re.compile(r"^prompt\(")
@@ -12506,8 +12492,7 @@ def trunk_fact(p, root=None):
     if tip and worked and own_work(tip, p, root) and mine(tip):
         return tip, "its branch %s is on the trunk" % br
     if br:
-        b = re.escape(br)
-        rx = re.compile(r"^Merge (?:remote-tracking )?branch '(?:origin/)?%s'(?! into)|^Merge pull request #\d+ from [^/\s]+/%s$" % (b, b))
+        rx = _state.trunk_merge_regex(br)
         for merged, subj in _trunk_merges(tref):
             if rx.search(subj) and own_work(merged, p, root) and mine(merged):
                 return merged, "a trunk merge names %s" % br
@@ -13097,17 +13082,13 @@ def _train_lines(posts, alive, h="##", board=None):
                         if traces.get("dirty") else ""))
             quiet = ""
             if "progress" in st:
-                last = _utc(str(p.get("updated_at") or p.get("created_at") or ""))
-                if last:
-                    mins = int((datetime.now(timezone.utc) - datetime.strptime(last, "%Y-%m-%dT%H:%M:%SZ")
-                                .replace(tzinfo=timezone.utc)).total_seconds() // 60)
-                    hb = heartbeat_mins(p)
-                    mins = min(mins, hb) if hb is not None else mins     # CL64: the part's own last write counts
-                    if mins >= 30 and state == "not running":
+                mins = _state.quiet_minutes(p, now=datetime.now(timezone.utc), heartbeat_mins=heartbeat_mins(p))
+                if mins is not None:
+                    if mins >= STALL_MIN and state == "not running":
                         quiet = " · quiet %d min: stalled" % mins
-                    elif mins >= 30 and state == "unknown":     # CL64: its life is asked first (the note under the trains)
+                    elif mins >= STALL_MIN and state == "unknown":     # CL64 / P1.3b: single 120-min threshold
                         quiet = " · quiet %d min" % mins
-                    elif mins >= 30:
+                    elif mins >= STALL_MIN:
                         quiet = " · quiet %d min: send it a save point (commit and push now)" % mins
             on_trunk = landed_open(pid, p) if board is None else ""
             it = p.get("integrated") if isinstance(p.get("integrated"), dict) else {}
@@ -13208,23 +13189,14 @@ def _same_checkpoint(line, sha):
 # ---------------------------------------------------------------- step states (CL28)
 # A post's status says more than its column: Harmonize's HL1 (column info, status "done") showed as running, and a held
 # part (status "held: waits for VR5") had no state of its own. Same rules as kit_cards.post_state.
-STEP_DONE = re.compile(r"^\s*(done|complete|completed|finished|merged)\s*($|[,:;.(\-])", re.I)
-STEP_CLOSED = re.compile(r"^\s*(closed|dropped|superseded|abandoned)\b", re.I)
-STEP_HELD = re.compile(r"^\s*(held|on[ -]?hold|hold|paused|parked)\b", re.I)
+STEP_DONE = _state._COMPLETE_RE
+STEP_CLOSED = _state._CLOSED_RE
+STEP_HELD = _state._HELD_RE
 
 
 def step_state(p):
     """As kit_cards.post_state: done, closed, held, you, running, idle (a done post is never running)."""
-    col, st = str(p.get("column") or ""), str(p.get("status") or "")
-    if col == "done" or STEP_DONE.match(st):
-        return "done"
-    if STEP_CLOSED.match(st):
-        return "closed"
-    if STEP_HELD.match(st):
-        return "held"
-    if col in ("question", "todo"):
-        return "you"
-    return "running" if "progress" in st.lower() else "idle"
+    return _state.post_state(p)
 
 
 BOXES = {"done": "[x]", "closed": "[x]", "held": "[h]", "running": "[~]", "idle": "[ ]"}

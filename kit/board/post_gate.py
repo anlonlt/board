@@ -74,8 +74,28 @@ def is_step(p):
 LANDED_WORD = "complete: landed at "     # BT1: kit.py LANDED_STATUS; allowed with its `landed` commit, no proof needed
 
 
+def _state_mod():
+    import os
+    import sys
+    here = os.path.dirname(os.path.realpath(__file__))
+    for cand in (here, os.path.dirname(here)):
+        if os.path.isdir(os.path.join(cand, "kitcore")):
+            if cand not in sys.path:
+                sys.path.insert(0, cand)
+            try:
+                from kitcore import state
+                return state
+            except ImportError:
+                pass
+    return None
+
+
 def is_complete(p):
-    return str(p.get("status") or "").strip().lower() in ("complete", "completed", "done")
+    st_mod = _state_mod()
+    if st_mod is not None:
+        return st_mod.is_complete_status((p or {}).get("status") if isinstance(p, dict) else p)
+    raw = str((p or {}).get("status") or "").strip().lower() if isinstance(p, dict) else str(p or "").strip().lower()
+    return raw in ("complete", "completed", "done") or raw.startswith(LANDED_WORD)
 
 
 def check_proof(doc_id, p, old=None, may_prove=False):
@@ -88,11 +108,14 @@ def check_proof(doc_id, p, old=None, may_prove=False):
     if p.get("proof") and p["proof"] != old.get("proof") and not may_prove:
         return "`proof` is what `python3 -I .kit/kit.py done %s` leaves when it says OK, never written by hand" % doc_id
     st = str(p.get("status") or "").strip().lower()
-    if st.startswith(LANDED_WORD) and st != str(old.get("status") or "").strip().lower() and \
-            not str(p.get("landed") or old.get("landed") or "").strip():
+    has_landed_word = st.startswith(LANDED_WORD)
+    has_landed_sha = bool(str(p.get("landed") or old.get("landed") or "").strip())
+    if has_landed_word and st != str(old.get("status") or "").strip().lower() and not has_landed_sha:
         # BT1: the kit's own word for a step whose work is on the trunk; it names that commit, or it is no fact
         return ("\"complete: landed at <commit>\" is the kit's word for a step whose work is on the trunk: it is "
                 "written with that commit in `landed`, never alone")
+    if has_landed_word and has_landed_sha:
+        return None
     if (is_step(p) or is_step(old)) and is_complete(p) and not is_complete(old) and not proved(p):
         return ("a step is complete only after `python3 -I .kit/kit.py done %s` says OK on the post as it is now "
                 "(its check passes, its break makes it fail, his comments are answered)" % doc_id)

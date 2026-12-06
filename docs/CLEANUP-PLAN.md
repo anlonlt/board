@@ -194,13 +194,13 @@ Kind: move | change
 | PR | Title | Author | Verifier | Baton? | Status |
 |---|---|---|---|---|---|
 | P0.1 | Metrics baseline | Antigravity | Claude Code | no | done |
-| P0.2 | Board hygiene (data, not code) | Antigravity | owner | no | list ready (awaiting owner OK) |
+| P0.2 | Board hygiene (data, not code) | Antigravity | owner | no | done |
 | P0.3 | Stop the bleeding (wrong-board writes, auto-RED, wip) | Antigravity | Claude Code | yes | done |
 | P0.4 | Characterization tests for the status lies | Antigravity | Claude Code | no | done |
 | P1.1 | `kitcore` package + `common.py` + boundary lint scaffold | Antigravity | Claude Code | yes | done |
 | P1.2 | `platform.py` (capabilities first) | Claude Code | Antigravity | yes | done |
-| P1.3a | `state.py`: one status vocabulary | Claude Code | Antigravity | yes | todo |
-| P1.3b | `state.py`: one "landed" fact | Claude Code | Antigravity | yes | todo |
+| P1.3a | `state.py`: one status vocabulary | Claude Code | Antigravity | yes | done |
+| P1.3b | `state.py`: one "landed" fact | Claude Code | Antigravity | yes | done |
 | P1.4 | `board_store.py` + repo-scope guard | Claude Code | Antigravity | yes | todo |
 | P1.5a | `review.py` (move) | Antigravity | Claude Code | yes | todo |
 | P1.5b | Review rules: CL74, CL75, RV1, CL65 (change) | Antigravity | Claude Code | yes | todo |

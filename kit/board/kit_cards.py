@@ -263,17 +263,33 @@ def check_safety(board_dir, new_rows, force=False, prefix=None, posts_count=None
     return None
 
 
-# CL28: a post's status says more than its column. Harmonize's HL1 (column info, status "done" since 11-17) showed as
-# running on the Trains card, and a held part (status "held: waits for VR5") had no state of its own.
-DONE_STATUS = re.compile(r"^\s*(done|complete|completed|finished|merged)\s*($|[,:;.(\-])", re.I)
-CLOSED_STATUS = re.compile(r"^\s*(closed|dropped|superseded|abandoned)\b", re.I)
+# CL28 / P1.3a: single status vocabulary via kitcore.state (with regex fallback when standalone).
+DONE_STATUS = re.compile(r"^\s*(done|complete|completed|finished|merged|shipped|checked)\s*($|[,:;.(\-])", re.I)
+CLOSED_STATUS = re.compile(r"^\s*(closed|dropped|superseded|abandoned|archived|removed)\b", re.I)
 HELD_STATUS = re.compile(r"^\s*(held|on[ -]?hold|hold|paused|parked)\b", re.I)
 FINISHED = ("done", "closed")
+
+
+def _state_mod():
+    here = os.path.dirname(os.path.realpath(__file__))
+    for cand in (here, os.path.dirname(here)):
+        if os.path.isdir(os.path.join(cand, "kitcore")):
+            if cand not in sys.path:
+                sys.path.insert(0, cand)
+            try:
+                from kitcore import state
+                return state
+            except ImportError:
+                pass
+    return None
 
 
 def post_state(p):
     """done (column done, or a status that says done), closed, held (held / on hold / paused), you (a question or a
     todo for the owner), running (status in progress), else idle. A done post is never running."""
+    st_mod = _state_mod()
+    if st_mod is not None:
+        return st_mod.post_state(p)
     col, st = p.get("column"), str(p.get("status") or "")
     if col == "done" or DONE_STATUS.match(st):
         return "done"

@@ -177,6 +177,30 @@ class BoundaryLintsTest(unittest.TestCase):
         self.assertFalse(platform.has("board_io", "artifact_mcp", platform="cli"))
         self.assertTrue(platform.has("host", "cloud_vm", platform="cloud"))
 
+    def test_B3_single_trunk_merge_regex_and_kitcore_status_ownership(self):
+        """Rule B3 (P1.3a/b): trunk-merge regex lives only in kitcore/state.py;
+        no other kitcore module reads raw post['status'] / .get('status') directly."""
+        merge_hits = []
+        for pat in (str(ROOT / "kit" / "**" / "*.py"), str(ROOT / "scripts" / "*.py")):
+            for p in sorted(glob.glob(pat, recursive=True)):
+                rel = _rel(p)
+                if os.path.basename(p).startswith("test_") or rel in ("kit/kitcore/state.py", "scripts/measure_limits.py"):
+                    continue
+                txt = Path(p).read_text(encoding="utf-8", errors="replace")
+                if "Merge (?:remote-tracking )?branch" in txt:
+                    merge_hits.append(rel)
+        self.assertEqual(merge_hits, [], "Rule B3 violation: duplicate trunk-merge regex outside kitcore/state.py: %r" % merge_hits)
+
+        status_hits = []
+        for p in sorted(glob.glob(str(ROOT / "kit" / "kitcore" / "*.py"))):
+            rel = _rel(p)
+            if rel in ("kit/kitcore/state.py", "kit/kitcore/board_store.py"):
+                continue
+            txt = Path(p).read_text(encoding="utf-8", errors="replace")
+            if '.get("status")' in txt or '["status"]' in txt:
+                status_hits.append(rel)
+        self.assertEqual(status_hits, [], "Rule B3 violation: raw status read in kitcore outside state.py/board_store.py: %r" % status_hits)
+
 
 if __name__ == "__main__":
     unittest.main()

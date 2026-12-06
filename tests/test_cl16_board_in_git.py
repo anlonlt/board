@@ -362,19 +362,19 @@ class Board(unittest.TestCase):
 
     def test_I1_two_reads_on_either_side_of_a_minute_give_the_same_trains(self):
         env, url, pid, last, fresh = self.stalled_real_board()
-        t = last + 45 * 60 - 0.5                            # half a second before "quiet 44 min" becomes 45
+        t = last + 135 * 60 - 0.5                           # half a second before "quiet 134 min" becomes 135
         here, there = self.both(env, fresh, t, t)
-        self.assertIn("quiet 44 min", here, "the read is not at the instant asked")
+        self.assertIn("quiet 134 min", here, "the read is not at the instant asked")
         self.assertEqual(here, there)
 
     def test_stress_I1_a_real_second_passes_on_the_boundary_and_the_reads_still_agree(self):
         """Adversarial: the two reads are 1.5 s of wall clock apart, straddling the minute of a stalled step's age; both
         still print the same age, because each reads the instant given, not the wall clock."""
         env, url, pid, last, fresh = self.stalled_real_board()
-        t = last + 45 * 60 - 0.5
+        t = last + 135 * 60 - 0.5
         here, there = self.both(env, fresh, t, t, pause=1.5)
-        self.assertIn("quiet 44 min", here)
-        self.assertIn("quiet 44 min", there)
+        self.assertIn("quiet 134 min", here)
+        self.assertIn("quiet 134 min", there)
         self.assertEqual(here, there)
 
     def test_I2_a_real_difference_between_the_copies_still_fails_the_comparison(self):
@@ -395,10 +395,10 @@ class Board(unittest.TestCase):
         r = self.run_("board_cli.py", "--url", url, "--token", TOKEN, "update", "posts", pid, "--data",
                       json.dumps({"title": "I2-ONLY-ON-THIS-BOARD"}))
         self.assertEqual(r.returncode, 0, r.stderr)
-        t = last + 45 * 60 - 0.5
+        t = last + 135 * 60 - 0.5
         here, there = self.both(env, fresh, t, t, pause=1.5)
-        self.assertIn("quiet 44 min", here)
-        self.assertIn("quiet 44 min", there)
+        self.assertIn("quiet 134 min", here)
+        self.assertIn("quiet 134 min", there)
         diff = [(a, b) for a, b in zip(here.splitlines(), there.splitlines()) if a != b]
         self.assertTrue(diff, "the same clock must not hide a real difference")
         self.assertTrue(all("I2-ONLY-ON-THIS-BOARD" in a for a, b in diff), diff[:3])
@@ -406,16 +406,16 @@ class Board(unittest.TestCase):
     def test_stress_I5_goal_the_real_board_on_a_minute_boundary_gives_the_fresh_clone_the_same_trains(self):
         """His goal on the real board, at its worst instant: a stalled real step's age turns over between the reads."""
         env, url, pid, last, fresh = self.stalled_real_board()
-        t = last + 30 * 60 - 0.5                            # also the 30-minute line where "quiet" first appears
+        t = last + 120 * 60 - 0.5                           # the unified 120-minute line where "quiet" first appears
         here, there = self.both(env, fresh, t, t, pause=1.5)
         self.assertIn("CL16", there)
-        self.assertNotIn("quiet 30 min", here)
+        self.assertNotIn("quiet 120 min", here)
         self.assertEqual(here, there)
         later = self.resume_at(t + 1, **dict(env, KIT_MIRROR_FETCH="1")).stdout
-        self.assertIn("quiet 30 min", later, "the instant given is the one read")
+        self.assertIn("quiet 120 min", later, "the instant given is the one read")
 
     def test_stress_I3_an_hour_later_on_both_sides_the_ages_move_together(self):
-        """Adversarial: an hour on, every age has crossed (minutes, hours, the 30-minute stall line); still one text."""
+        """Adversarial: an hour on, every age has crossed (minutes, hours, the 120-minute stall line); still one text."""
         env, url, pid, last, fresh = self.stalled_real_board()
         t = last + 3 * 3600 + 59.5
         here, there = self.both(env, fresh, t, t)

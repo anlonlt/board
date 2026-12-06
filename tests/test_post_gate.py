@@ -124,6 +124,8 @@ class Live(unittest.TestCase):
         for rel in ("kit/board/board_cli.py", "kit/board/post_gate.py", "kit/board/board_token.py", "scripts/kit.py"):
             if (ROOT / rel).exists():
                 shutil.copy(str(ROOT / rel), str(self.d / ".kit" / Path(rel).name))
+        if (ROOT / "kit" / "kitcore").is_dir():
+            shutil.copytree(str(ROOT / "kit" / "kitcore"), str(self.d / ".kit" / "kitcore"), dirs_exist_ok=True)
         # G1: a demo of the proof gate, not of his goal (tests/test_g1_goal_real.py tests the goal case)
         self.conf({"kit": {"autonomy": {"level": "full_auto"}, "review": {"auto": "off"}, "goal_case": "off"}})
         (self.d / "calc.py").write_text("def add(a, b):\n    return a + b\n")

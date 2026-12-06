@@ -45,6 +45,8 @@ class Repo(unittest.TestCase):
         os.makedirs(os.path.join(d, ".kit"), exist_ok=True)
         for rel in SCRIPTS:
             shutil.copy(str(ROOT / rel), os.path.join(d, ".kit", Path(rel).name))
+        if (ROOT / "kit" / "kitcore").is_dir():
+            shutil.copytree(str(ROOT / "kit" / "kitcore"), os.path.join(d, ".kit", "kitcore"), dirs_exist_ok=True)
         Path(d, ".kit", "config.json").write_text(json.dumps({"project": "D", "kit": self.conf}))
         with open(os.path.join(d, ".git", "info", "exclude"), "a") as fh:
             fh.write(".kit/\n")
