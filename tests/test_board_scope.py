@@ -149,6 +149,68 @@ class BoardScopeTest(unittest.TestCase):
                 ti = {"action": act, "collection": "repos/harmonize/posts", "doc_id": "x"}
                 self.assertIsNone(guard.scope_verdict(ti, d))
 
+    def test_case6_primary_disagrees_with_index_refuses_writes(self):
+        cfg = self._primary_cfg()  # claims primary="harmonize"
+        wrong_index = {"primary": {"name": "OtherRepo"}, "repos": []}
+        sc = kit.scope(cfg, index=wrong_index)
+        self.assertFalse(sc["ok"])
+        self.assertIn("otherrepo", sc["error"])
+        self.assertIsNotNone(kit.check_write_scope("posts", cfg, index=wrong_index))
+
+        with tempfile.TemporaryDirectory() as d:
+            _write_cfg(d, cfg["kit"], "Harmonize")
+            idx_path = Path(d) / ".kit" / "run" / "artifact" / "in" / "kit_repos" / "_index.json"
+            idx_path.parent.mkdir(parents=True, exist_ok=True)
+            idx_path.write_text(json.dumps({"data": wrong_index}), encoding="utf-8")
+            ti = {"action": "set", "collection": "posts", "doc_id": "x", "data": {}}
+            why = guard.scope_verdict(ti, d)
+            self.assertIsNotNone(why)
+            self.assertIn("repo scope violation", why)
+            self.assertIn("otherrepo", why)
+
+    def test_plan_artifact_records_under_run_dir_and_checks_scope(self):
+        kit_dir = str(ROOT / "kit")
+        if kit_dir not in sys.path:
+            sys.path.insert(0, kit_dir)
+        from kitcore import board_store
+        cfg = self._attached_cfg()
+        with tempfile.TemporaryDirectory() as d:
+            with mock.patch.dict(os.environ, {"KIT_RUN_DIR": d}):
+                out = board_store.plan_artifact(
+                    [{"action": "set", "collection": "repos/board/posts", "doc_id": "_dashboard"}],
+                    tag="p14-check", cfg=cfg,
+                )
+                self.assertTrue(out.startswith(os.path.join(d, "artifact", "out")))
+                self.assertTrue(os.path.isfile(out))
+                with self.assertRaises(ValueError):
+                    board_store.plan_artifact(
+                        [{"action": "set", "collection": "posts", "doc_id": "_dashboard"}],
+                        tag="bad", cfg=cfg,
+                    )
+
+    def test_artifact_sync_assets_repo_and_boards_ownership(self):
+        sync = ROOT / "kit" / "claude" / "kit_artifact_sync.py"
+        with tempfile.TemporaryDirectory() as d:
+            _write_cfg(d, self._attached_cfg()["kit"], "Board")
+            up = Path(d) / "uploaded.json"
+            up.write_text(json.dumps({"docs/img.png": "abc123"}), encoding="utf-8")
+            out_a = Path(d) / "out_assets"
+            r = subprocess.run(
+                [sys.executable, "-I", str(sync), "assets", "--repo", d, "--uploaded", str(up), "--out", str(out_a)],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(r.returncode, 0, r.stderr)
+            batch = json.loads((out_a / "batch-assets-01.json").read_text(encoding="utf-8"))
+            self.assertEqual(batch[0]["collection"], "repos/board/kit_docs")
+
+            out_b = Path(d) / "out_boards"
+            r2 = subprocess.run(
+                [sys.executable, "-I", str(sync), "boards", "--repo", d, "--out", str(out_b)],
+                capture_output=True, text=True,
+            )
+            self.assertNotEqual(r2.returncode, 0)
+            self.assertIn("REFUSED", r2.stderr)
+
     def test_cards_plan_in_this_repo_scopes_all_calls_to_repos_board(self):
         rc, txt = kit.cards_plan(out_dir="/tmp/demo-cards")
         self.assertEqual(rc, 0, txt)

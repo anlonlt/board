@@ -201,6 +201,37 @@ class BoundaryLintsTest(unittest.TestCase):
                 status_hits.append(rel)
         self.assertEqual(status_hits, [], "Rule B3 violation: raw status read in kitcore outside state.py/board_store.py: %r" % status_hits)
 
+    def test_B4_board_io_tokens_only_in_board_store_and_allowlist(self):
+        """Rule B4 (P1.4): ArtifactData / kit.artifact.prefix / repos/ / 127.0.0.1:8765 belong in kitcore/board_store.py."""
+        tokens = ("ArtifactData", "kit.artifact.prefix", "127.0.0.1:8765")
+        # New kitcore modules (outside board_store.py) must never embed board I/O tokens directly.
+        hits = []
+        for p in sorted(glob.glob(str(ROOT / "kit" / "kitcore" / "*.py"))):
+            rel = _rel(p)
+            if rel in ("kit/kitcore/board_store.py", "kit/kitcore/platform.py"):
+                continue
+            txt = Path(p).read_text(encoding="utf-8", errors="replace")
+            for tok in tokens:
+                if tok in txt:
+                    hits.append("%s: %s" % (rel, tok))
+            if '"repos/' in txt or "'repos/" in txt:
+                hits.append("%s: repos/" % rel)
+        self.assertEqual(hits, [], "Rule B4 violation: board I/O token in kitcore outside board_store.py: %r" % hits)
+
+    def test_B5_no_literal_collection_in_kit_cards_agent(self):
+        """Rule B5 (P1.4): kit-cards agent prompts must never hardcode literal ArtifactData collection names."""
+        import re
+        bad = re.compile(r'"collection"\s*:\s*"(posts|comments|kit_docs|kit_repos)"|collection:\s*"(posts|comments)"')
+        hits = []
+        for rel in ("kit/claude/kit-cards.md", ".claude/agents/kit-cards.md"):
+            p = ROOT / rel
+            if not p.is_file():
+                continue
+            txt = p.read_text(encoding="utf-8", errors="replace")
+            if bad.search(txt):
+                hits.append(rel)
+        self.assertEqual(hits, [], "Rule B5 violation: literal ArtifactData collection in %r" % hits)
+
 
 if __name__ == "__main__":
     unittest.main()

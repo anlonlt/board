@@ -281,8 +281,8 @@ class SuiteIsHermeticOnAnyHost(unittest.TestCase):
         """The goal on the real host and the repo's own kit: whatever session runs this suite (the trunk run is a Claude
         Code web one) passes, and every marker scripts/kit.py reads ahead of KIT_CLI is one this suite clears."""
         import re
-        src = open(os.path.join(ROOT, "scripts", "kit.py"), encoding="utf-8").read()
-        body = src[src.index("def _runtime_label("):]
+        src = open(os.path.join(ROOT, "kit", "kitcore", "platform.py"), encoding="utf-8").read()
+        body = src[src.index("def runtime_label("):]
         body = body[:body.index('os.environ.get("KIT_CLI")')]
         names = set(re.findall(r'(?:_truthy_env|os\.environ\.get)\("([A-Z_]+)"\)', body))
         for tup in ("_CLOUD_ENV_FLAGS", "_CLOUD_ENV_IDS"):

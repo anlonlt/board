@@ -108,6 +108,8 @@ if os.path.isdir(os.path.join(_KITCORE_PARENT, "kitcore")) and _KITCORE_PARENT n
     sys.path.insert(0, _KITCORE_PARENT)
 from kitcore import common as _common  # noqa: E402
 from kitcore import state as _state  # noqa: E402
+from kitcore import board_store as _board_store  # noqa: E402
+from kitcore import welcome as _welcome  # noqa: E402
 
 CONFIG = {}
 BRANCH = _common.BRANCH
@@ -689,91 +691,20 @@ class Conflict(Exception):
     pass
 
 
-def _resolve_board_url(explicit=None):
-    u = (explicit or os.environ.get("KIT_BOARD_URL") or CONFIG.get("board_url") or "http://127.0.0.1:8765").rstrip("/")
-    return local_board_url() if "claude.ai/" in u else u   # an Artifact board: the scripts use its local copy
-
-
-def _resolve_board_token(explicit=None):
-    if explicit:
-        return explicit
-    env_tok = os.environ.get("KIT_BOARD_TOKEN")
-    if env_tok:
-        return env_tok.strip() or None
-    for bt_path in (
-        os.path.join(os.path.dirname(os.path.abspath(__file__)), "board_token.py"),
-        os.path.join(ROOT, ".kit", "board_token.py"),
-        os.path.join(ROOT, "kit", "board", "board_token.py"),
-    ):
-        if os.path.isfile(bt_path):
-            try:
-                spec = importlib.util.spec_from_file_location("kit_board_token", bt_path)
-                mod = importlib.util.module_from_spec(spec)
-                spec.loader.exec_module(mod)
-                if hasattr(mod, "read_token"):
-                    return mod.read_token(ROOT)
-            except Exception:
-                pass
-            break
-    for tok_path in (
-        os.path.join(ROOT, ".kit", "board_data", "token"),
-        os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config"),
-                     "board-kit", "board_token"),
-    ):
-        if os.path.isfile(tok_path):
-            try:
-                tok = open(tok_path, encoding="utf-8").read().strip()
-                if tok:
-                    return tok
-            except OSError:
-                pass
-    return None
-
-
-ACTOR_ENV = ("KIT_ACTOR", "CLAUDE_CODE_REMOTE_SESSION_ID", "KIT_SESSION_ID", "CLAUDE_CODE_SESSION_ID")
-MINE_OPS = ("set", "update", "str_replace")      # CL79: a session's own writes; the server's card rebuild is "auto_links"
-
-
-def session_actor():
-    """CL79: who this session is in the board's changes log: the label board_cli sends as X-Kit-Actor (the same
-    environment, the same order, the same characters), '' when none is set."""
-    who = next((v for v in (os.environ.get(k) for k in ACTOR_ENV) if v), "")
-    return re.sub(r"[^A-Za-z0-9._:-]", "", who)[:48]
-
-
-def change_is_mine(change, me=None):
-    """CL79, the one rule for "mine": a change in the local board's log (board_server `_record_change`) that this
-    session made. Its actor is `<user> (<label>)`, the label being the X-Kit-Actor the writer sent: mine when the label
-    is this session's. Never mine: the server's own writes (actor '': a seed from git at start, a reseed), its card
-    rebuild (op auto_links), another session's (another label). A session with no id (me '') owns only unlabelled
-    writes, as before CL79."""
-    me = session_actor() if me is None else me
-    if change.get("op") not in MINE_OPS:
-        return False
-    actor = str(change.get("actor") or "")
-    if not actor:
-        return False
-    m = re.search(r"\(([^()]*)\)$", actor)
-    return (m.group(1) if m else "") == me
+_resolve_board_url = _board_store.resolve_board_url
+_resolve_board_token = _board_store.resolve_board_token
+ACTOR_ENV = _board_store.ACTOR_ENV
+MINE_OPS = _board_store.MINE_OPS
+session_actor = _board_store.session_actor
+change_is_mine = _board_store.change_is_mine
+_board_store.register_hooks(test_guard=_TEST_GUARD)
 
 
 def _board_request(url, path, body=None, token=None, method=None, actor=None):
-    if _TEST_GUARD:     # CL48: a test run writes only to a test's board, never to the real one
-        _TEST_GUARD.check_board(url, method or ("POST" if body is not None else "GET"))
-    hdr = {"Content-Type": "application/json"}
-    if token:
-        hdr["X-Kit-Token"] = token
-    me = actor or session_actor()
-    if me:
-        hdr["X-Kit-Actor"] = me          # CL79: the changes log says this session wrote it, as board_cli says
-    req = urllib.request.Request(
-        url.rstrip("/") + "/_api/" + path,
-        data=None if body is None else json.dumps(body, ensure_ascii=False).encode("utf-8"),
-        headers=hdr,
-        method=method,
-    )
-    with urllib.request.urlopen(req, timeout=15) as res:
-        return json.load(res)
+    return _board_store.request(url, path, body=body, token=token, method=method, actor=actor)
+
+
+_board_store.register_hooks(board_request=lambda: _board_request)
 
 
 def merge_board_seen(local_doc, incoming_doc):
@@ -1772,127 +1703,14 @@ def artifact_here():
     return attached_board()
 
 
-def _repo_slug(name):
-    s = str(name or "").strip()
-    if "/" in s:
-        s = s.rsplit("/", 1)[-1]
-    return re.sub(r"[^a-z0-9_-]+", "-", s.lower()).strip("-")
-
-
-def scope(cfg=None):
-    """P0.3 interim repo scope on a shared Artifact board (§ 3.4, moved to kitcore/board_store.py in P1.4).
-    Returns {"repo_id", "prefix", "owns_artifact", "url", "ok", "error"}."""
-    c = _kit_config() if cfg is None else (cfg or {})
-    k = c.get("kit") or {}
-    a = k.get("artifact") if isinstance(k.get("artifact"), dict) else {}
-    repo_id = _repo_slug(k.get("github") or c.get("project") or os.path.basename(os.path.abspath(ROOT)))
-    url = os.environ.get("KIT_ARTIFACT_URL") or str(a.get("url") or "")
-    prefix = a.get("prefix")
-    if prefix is None and a.get("repo"):
-        prefix = "repos/%s/" % _repo_slug(a["repo"])
-    standalone_url = ""
-    if not url:
-        for u in (CONFIG.get("board_url") if cfg is None else None, c.get("board_url"),
-                  (CONFIG.get("kit") or {}).get("artifact_url") if cfg is None else None, k.get("artifact_url")):
-            if u and "claude.ai/" in str(u):
-                url, standalone_url = str(u), str(u)
-                break
-    primary = _repo_slug(a.get("primary")) if a.get("primary") else ""
-    owns = bool(primary and repo_id and primary == repo_id)
-    env_pre = os.environ.get("KIT_ARTIFACT_PREFIX")
-    if env_pre is not None:
-        prefix = env_pre
-    prefix = str(prefix or "").strip()
-    if prefix and not prefix.endswith("/"):
-        prefix += "/"
-    # Missing prefix on a configured kit.artifact when this repo is NOT primary -> refuse every write (§ 3.4 rule 1).
-    err = None
-    if a and url and not prefix and not owns:
-        err = (
-            "REFUSED: kit.artifact has no prefix and kit.artifact.primary (%r) is not this repo (%r); "
-            "set kit.artifact.prefix (e.g. 'repos/%s/') or kit.artifact.primary before writing"
-            % (primary or "", repo_id, repo_id)
-        )
-    elif not a and standalone_url and not prefix:
-        # Legacy standalone board_url (no kit.artifact block): owns root unless primary names another repo.
-        owns = True
-    return {
-        "repo_id": repo_id,
-        "prefix": prefix,
-        "owns_artifact": owns,
-        "url": url.rstrip("/") if url else "",
-        "ok": err is None,
-        "error": err,
-    }
-
-
-def check_write_scope(collection, cfg=None):
-    """P0.3 interim write-scope check (§ 3.4 rule 2). Returns None when allowed, or a refusal reason string."""
-    sc = scope(cfg)
-    if not sc["url"]:
-        return None
-    if not sc["ok"]:
-        return sc["error"]
-    coll = str(collection or "").strip().lstrip("/")
-    if not coll:
-        return "REFUSED: empty Artifact collection"
-    pre = sc["prefix"]
-    if pre:
-        if not coll.startswith(pre):
-            return (
-                "REFUSED: repo %r is scoped to prefix %r; cannot write to %r"
-                % (sc["repo_id"], pre, coll)
-            )
-        return None
-    if sc["owns_artifact"]:
-        if coll.startswith("repos/"):
-            return (
-                "REFUSED: primary repo %r cannot write inside another repo's collection %r"
-                % (sc["repo_id"], coll)
-            )
-        return None
-    return (
-        "REFUSED: repo %r has no prefix and does not own the Artifact; cannot write to %r"
-        % (sc["repo_id"], coll)
-    )
-
-
-def attached_board():
-    """The Artifact this repo's board lives in, from config alone (CL13): {"url", "prefix"} or None.
-    `kit.artifact: {"url": <claude.ai/artifact/...>, "prefix": "repos/<id>/"}` (or `"repo": "<id>"`) says the board is
-    an attached board inside another project's Artifact (the kit repo's board lives in Harmonize's, under
-    repos/board/); a claude.ai `board_url` is a board of its own (prefix ""). $KIT_ARTIFACT_URL / $KIT_ARTIFACT_PREFIX
-    override both. Refuses when `kit.artifact` is configured with missing prefix and `kit.artifact.primary` is not this repo."""
-    sc = scope()
-    if not sc["url"]:
-        return None
-    if not sc["ok"]:
-        raise ValueError(sc["error"])
-    return {"url": sc["url"], "prefix": sc["prefix"]}
-
-
-def _art_prefix():
-    a = attached_board()
-    return a["prefix"] if a else ""
-
-
-def _art_key(coll_or_key):
-    """`repos/board/posts/x` (the Artifact's path) -> `posts/x` (this copy's key); a key without the prefix is kept."""
-    pre = _art_prefix()
-    return coll_or_key[len(pre):] if pre and coll_or_key.startswith(pre) else coll_or_key
-
-
-def artifact_url():
-    a = attached_board()
-    return a["url"] if a else ""
-
-
-def local_board_url():
-    """The local board server (the copy the scripts use), even when the config's board_url is the Artifact."""
-    u = os.environ.get("KIT_BOARD_URL") or str(CONFIG.get("board_url") or "")
-    if u and "claude.ai/" not in u:
-        return u.rstrip("/")
-    return "http://127.0.0.1:%d" % int(os.environ.get("KIT_BOARD_PORT") or (CONFIG.get("kit") or {}).get("board_port") or 8765)
+_repo_slug = _board_store._repo_slug
+scope = _board_store.scope
+check_write_scope = _board_store.check_write_scope
+attached_board = _board_store.attached_board
+_art_prefix = _board_store.art_prefix
+_art_key = _board_store.art_key
+artifact_url = _board_store.artifact_url
+local_board_url = _board_store.local_board_url
 
 
 def _base_path(coll, did):
@@ -2015,25 +1833,7 @@ def _status_rank(st):
     return _state.status_rank(st)
 
 
-def keep_newer(incoming, here):
-    """CL51 (the 20:23Z overwrite: CL44's local part loaded the Artifact's older copies over 11 newer posts of the local
-    board, CL43 back to planned): the copy a read writes here. The newer of the two by updated_at stands, with only the
-    fields it lacks taken from the other; a status (or a done column) is never lowered."""
-    if not isinstance(here, dict) or not isinstance(incoming, dict):
-        return incoming if incoming is not None else here
-    a, b = here.get("updated_at"), incoming.get("updated_at")
-    newer_here = isinstance(a, str) and (not isinstance(b, str) or a > b)
-    first, other = (here, incoming) if newer_here else (incoming, here)
-    out = dict(first)
-    for k, v in other.items():
-        if k not in out:
-            out[k] = v
-    rh, ro = _status_rank(here.get("status")), _status_rank(out.get("status"))
-    if rh is not None and (ro is None or ro < rh):
-        out["status"] = here["status"]
-    if here.get("column") == "done" and out.get("column") != "done":
-        out["column"] = "done"
-    return out
+keep_newer = _board_store.keep_newer
 
 
 def _art_full(coll, did):
@@ -2595,225 +2395,28 @@ def launch_mark(pid, prompt, inline=None):
     write_doc(p, dict({"prompt": prompt, "at": time.time()}, **({"inline": inline} if inline else {})))
 
 
-WELCOME_RUNTIMES = ("agy", "claude-cli", "claude", "arena", "generic")
-
-_RUNTIME_LABELS = {
-    "agy": "agy local",
-    "claude-cli": "Claude Code CLI local",
-    "claude": "Claude Code Web",
-    "arena": "Arena / embedded preview",
-    "generic": "local CLI",
-}
-
-
-def welcome_comment_id(runtime):
-    if runtime not in WELCOME_RUNTIMES:
-        raise ValueError("Unsupported runtime %r (expected one of %s)" % (runtime, ", ".join(WELCOME_RUNTIMES)))
-    return "welcome-%s-1" % runtime
-
-
-def _resolve_memory_dir(explicit=None):
-    if explicit:
-        return explicit if os.path.isabs(explicit) else os.path.join(ROOT, explicit)
-    cfg_md = (CONFIG.get("kit") or {}).get("memory_dir")
-    if cfg_md:
-        return cfg_md if os.path.isabs(cfg_md) else os.path.join(ROOT, cfg_md)
-    for cand in (".board/memory", ".story"):
-        p = os.path.join(ROOT, cand)
-        if os.path.isdir(p):
-            return p
-    return os.path.join(ROOT, ".board", "memory")
-
-
-def _read_welcome_memory(memory_dir):
-    """Read state/*.md (title, priority, Next:, Blocked by:, Runs in:) and awaits.md bullets."""
-    projects = []
-    state_dir = os.path.join(memory_dir, "state")
-    if os.path.isdir(state_dir):
-        for path in sorted(glob.glob(os.path.join(state_dir, "*.md"))):
-            wid = os.path.basename(path)[:-3]
-            try:
-                with open(path, encoding="utf-8") as fh:
-                    text = fh.read()
-            except OSError:
-                continue
-            title = next((line[2:].strip() for line in text.splitlines() if line.startswith("# ")), wid)
-            nxt = next((line[5:].strip() for line in text.splitlines() if line.startswith("Next:")), "")
-            pm = re.search(r"^Priority:\s*([123])", text, re.M)
-            prio = int(pm.group(1)) if pm else 2
-            bm = re.search(r"^Blocked by:\s*(.+)$", text, re.M | re.I)
-            blockers = [b.strip() for b in bm.group(1).split(",") if b.strip() and b.strip().lower() != "none"] if bm else []
-            rm = re.search(r"^Runs in:\s*(.+)$", text, re.M | re.I)
-            runner = rm.group(1).strip() if rm else ""
-            projects.append({
-                "id": wid,
-                "title": title,
-                "next": nxt,
-                "priority": prio,
-                "blocked_by": blockers,
-                "runner": runner,
-            })
-    projects.sort(key=lambda p: (p["priority"], p["id"]))
-
-    awaits = []
-    awaits_ids = set()
-    awaits_path = os.path.join(memory_dir, "awaits.md")
-    if os.path.isfile(awaits_path):
-        try:
-            with open(awaits_path, encoding="utf-8") as fh:
-                for line in fh:
-                    s = line.strip()
-                    if s.startswith("- ") or s.startswith("* "):
-                        item = s[2:].strip()
-                        if item:
-                            awaits.append(item)
-                            m_id = re.match(r"^\[([^\]]+)\]", item)
-                            if m_id:
-                                awaits_ids.add(m_id.group(1).strip())
-        except OSError:
-            pass
-    return projects, awaits, awaits_ids
-
-
-def _runtime_capability_lines(runtime, board_url, cmd, mem_rel):
-    if runtime == "agy":
-        return [
-            "- **Local board + phone access:** served by `board_server.py` at `%s` with Tailscale/PWA access (Android Private DNS / NextDNS users: use the direct Tailscale IP link if `*.ts.net` does not resolve)." % board_url,
-            "- **One-word launcher:** type `%s` in any terminal to start the board, print your link, and launch `agy --mode auto` with `kit_guard.py` (unattended mode — destructive commands stay blocked)." % cmd,
-            "- **Live forwarding & parallel workers:** a `flash_lite` clerk auto-forwards your comments, Likes, and tapped answers; parallel git-worktree subagents (`Workspace=\"share\"`) isolate each part's edits.",
-            "- **Warm Git sync:** `kit.py receive` / `kit.py publish` sync board state cleanly with other runtimes.",
-        ]
-    if runtime == "claude-cli":
-        return [
-            "- **Local board + phone access:** served by `board_server.py` at `%s` with Tailscale/PWA access (Android Private DNS / NextDNS users: use the direct Tailscale IP link if `*.ts.net` does not resolve)." % board_url,
-            "- **One-word launcher:** type `%s` in any terminal to start the board, print your link, and open Claude Code (every check off once you accepted Claude Code's bypass mode yourself, else auto: `kit.py permission-mode`) as the orchestrator, with `kit_guard.py` guarding every command (destructive commands stay blocked); `%s --agy` opens agy instead." % (cmd, cmd),
-            "- **Live forwarding & parallel workers:** a background listener wakes the orchestrator (0 tokens while waiting) on your comments, 👍 Likes, and tapped answers and passes them to the part that wrote the post; parts run as subagents in their own git worktrees.",
-            "- **Warm Git sync:** `kit.py receive` / `kit.py publish` sync board state cleanly with other runtimes.",
-        ]
-    if runtime == "claude":
-        return [
-            "- **Cloud Artifact board:** hosted on `claude.ai` (`%s`) with `window.storage` persistence." % board_url,
-            "- **Auto-wakeup on comment:** comments and Likes wake the clerk/orchestrator automatically.",
-            "- **Cloud subagents & hybrid bridge:** remote subagents run parts in parallel, and the `board-mirror` Git bridge (`kit.py sync` / `git_watch.py`) connects local computer runners.",
-        ]
-    if runtime == "arena":
-        return [
-            "- **Embedded preview mode:** runs `board_server.py --preview --embed-mode` (`KIT_EMBED_PREVIEW=1`) at `%s` with zero-config sandbox proxy binding, auto-seeded `_orchestrator`, cookie-independent `X-Kit-Token` unlock, 5s change polling, and iframe-safe Copy Markdown / `/_api/export` Share fallback." % board_url,
-            "- **30-min live listener + Pull-on-turn (no background clerk / no auto-wake across turns):** during an active turn, `board_cli.py comments wait --timeout 1750` catches your comments and Likes live for ~29 minutes without needing `.` in chat. Once a turn ends, there is no 0-token background wake — ping the Arena chat (e.g. `.`) whenever you want the agent to read `board_cli.py inbox` and reply.",
-            "- **Handoff:** warm Git sync (`kit.py receive` / `kit.py publish`) when a remote is configured, or a downloadable patch/zip when the sandbox has no push credentials.",
-        ]
-    return [
-        "- **Local board server:** served by `board_server.py` at `%s`, driven via `board_cli.py` (manual or polled)." % board_url,
-        "- **Memory & handoff:** project state lives in `%s/`, and warm Git sync (`kit.py receive` / `kit.py publish`) shares board state across runtimes." % mem_rel,
-    ]
-
-
-def _runtime_setup_line(runtime):
-    if runtime == "agy":
-        return "Local `computer` runner is ready out of the box in this `agy` session (clerk active, worktree subagents available)."
-    if runtime == "claude-cli":
-        return "Local `computer` runner is ready out of the box in this Claude Code session (listener active, worktree subagents available)."
-    if runtime == "claude":
-        return "`cloud` runner is ready in Claude Code Web; connect a `computer` runner via `board-mirror` + `git_watch.py` if local execution is needed."
-    if runtime == "arena":
-        return "Embedded preview (`--embed-mode`) is active; pull-on-turn workflow is ready (reply in Arena chat to trigger the next turn)."
-    return "Local CLI runner (`board_cli.py`) is ready; poll or run `kit.py` commands between turns."
+WELCOME_RUNTIMES = _welcome.WELCOME_RUNTIMES
+_RUNTIME_LABELS = _welcome._RUNTIME_LABELS
+welcome_comment_id = _welcome.welcome_comment_id
+_resolve_memory_dir = _welcome._resolve_memory_dir
+_read_welcome_memory = _welcome._read_welcome_memory
+_runtime_capability_lines = _welcome._runtime_capability_lines
+_runtime_setup_line = _welcome._runtime_setup_line
 
 
 def render_welcome(runtime=None, project=None, board_url=None, memory_dir=None, cmd=None, talk=None):
-    """Render a two-layer (universal + runtime-specific) welcome message for _orchestrator."""
-    rt = runtime or (CONFIG.get("kit") or {}).get("runtime") or "agy"
-    if rt in ("both", "local"):
-        rt = "agy"
-    if rt not in WELCOME_RUNTIMES:
-        raise ValueError("Unsupported runtime %r (expected one of %s)" % (rt, ", ".join(WELCOME_RUNTIMES)))
-    proj = project or CONFIG.get("project") or os.path.basename(ROOT)
-    url = _resolve_board_url(board_url)
-    mdir = _resolve_memory_dir(memory_dir)
-    mem_rel = os.path.relpath(mdir, ROOT) if os.path.commonpath([os.path.abspath(mdir), os.path.abspath(ROOT)]) == os.path.abspath(ROOT) else mdir
-    launcher = cmd or (CONFIG.get("kit") or {}).get("cmd") or "./.kit/up"
-    projects, awaits, awaits_ids = _read_welcome_memory(mdir)
-
-    lines = [
-        "# Welcome to the %s board (%s)" % (proj, _RUNTIME_LABELS[rt]),
-        "",
-        "## 1. What the board does",
-        "- Columns: **`todo`** (for you to do), **`question`** (choices for you), **`info`** (reports & news), and **`done`** (finished).",
-        "- Commenting under any post reaches the agent that wrote it and replies come back in that thread; `question` posts support one-tap answers; priorities run `P1`–`P3`.",
-        "- The **\"Where we are\"** card at the top tracks every workstream, and this **`_orchestrator`** thread (\"Ask the orchestrator\") is for anything not tied to one post.",
-        "",
-        "## 2. How this runtime works (`%s`)" % rt,
-    ]
-    lines.extend(_runtime_capability_lines(rt, url, launcher, mem_rel))
-
-    lines.extend(["", "## 3. Everything open now"])
-    if projects:
-        for p in projects:
-            nxt = p["next"] or "(no next step recorded)"
-            extra = " _(blocked by: %s)_" % ", ".join(p["blocked_by"]) if p["blocked_by"] else ""
-            lines.append("- **%s** (`P%d`): %s%s" % (p["title"], p["priority"], nxt, extra))
-    else:
-        lines.append("- No open workstreams recorded in `%s/state/` yet." % mem_rel)
-    if awaits:
-        lines.append("")
-        lines.append("**Waiting on you (`awaits.md`):**")
-        for item in awaits:
-            lines.append("- %s" % item)
-
-    lines.extend([
-        "",
-        "## 4. Setup & runners",
-        "- " + _runtime_setup_line(rt),
-        "",
-        "## 5. What can run now",
-    ])
-    runnable = [p for p in projects if p["next"] and not p["blocked_by"] and p["id"] not in awaits_ids]
-    if runnable:
-        for p in runnable:
-            lines.append("- **%s** (`P%d`): %s" % (p["title"], p["priority"], p["next"]))
-    else:
-        lines.append("- Ready for your next instruction — tell me which task to start.")
-    dl = device_line()
-    if dl:
-        lines.append("- " + dl + " Past that, steps wait their turn instead of crashing the computer.")
-    g = _post_gate()
-    lines.extend(["", "These start now; say which to hold." if g and g.autonomy(_kit_config()) == "full_auto" else
-                  "A Like on this message launches them all; or tell me which."])
-    return "\n".join(lines) + "\n"
+    return _welcome.render_welcome(
+        runtime=runtime, project=project, board_url=board_url, memory_dir=memory_dir,
+        cmd=cmd, talk=talk, device_line_fn=device_line, post_gate_fn=_post_gate,
+    )
 
 
 def post_welcome(runtime=None, url=None, token=None, project=None, memory_dir=None, cmd=None, talk=None, at=None):
-    """Render and idempotently post welcome-<runtime>-1 under _orchestrator."""
-    rt = runtime or (CONFIG.get("kit") or {}).get("runtime") or "agy"
-    if rt in ("both", "local"):
-        rt = "agy"
-    cid = welcome_comment_id(rt)
-    text = render_welcome(runtime=rt, project=project, board_url=url, memory_dir=memory_dir, cmd=cmd, talk=talk)
-    burl = _resolve_board_url(url)
-    tok = _resolve_board_token(token)
-    existing = _board_request(burl, "doc/comments/" + urllib.parse.quote(cid, safe=""), token=tok)
-    if existing.get("exists"):
-        return {"id": cid, "runtime": rt, "posted": False, "status": "already exists", "version": existing.get("version")}
-    doc = {
-        "post_id": "_orchestrator",
-        "from": "orchestrator",
-        "runtime": rt,
-        "text": text,
-        "created_at": at or zstamp(datetime.now(timezone.utc)),
-    }
-    try:
-        res = _board_request(
-            burl,
-            "db/comments/" + urllib.parse.quote(cid, safe=""),
-            {"data": doc, "if_version": 0},
-            token=tok,
-            method="PUT",
-        )
-        return {"id": cid, "runtime": rt, "posted": True, "status": "posted", "version": res.get("version")}
-    except urllib.error.HTTPError as e:
-        if e.code == 409:
-            return {"id": cid, "runtime": rt, "posted": False, "status": "already exists"}
-        raise
+    return _welcome.post_welcome(
+        runtime=runtime, url=url, token=token, project=project, memory_dir=memory_dir,
+        cmd=cmd, talk=talk, at=at, device_line_fn=device_line, post_gate_fn=_post_gate,
+        request_fn=_board_request,
+    )
 
 
 # ---------------------------------------------------------------- init / commit
@@ -8800,15 +8403,10 @@ def _norm_train(t):
 
 
 def _board_write(cmd, coll, doc_id, data, env=None):
-    cli = os.path.join(ROOT, ".kit", "board_cli.py")
-    if not os.path.isfile(cli):
-        return False
-    try:
-        r = subprocess.run([sys.executable, "-I", cli, cmd, coll, doc_id, "--data", json.dumps(data, ensure_ascii=False)],
-                           capture_output=True, text=True, timeout=20, cwd=ROOT, env=dict(os.environ, **(env or {})))
-        return r.returncode == 0
-    except (OSError, subprocess.SubprocessError):
-        return False
+    return _board_store.write(cmd, coll, doc_id, data, env=env, repo_root=ROOT)
+
+
+_board_store.register_hooks(board_write=lambda: _board_write)
 
 
 def _all_posts(db_path=None):
@@ -8893,40 +8491,8 @@ def cards(db_path=None, url=None, token=None, now=None):
 
 
 def cards_plan(out_dir=None):
-    """P0.3: print the exact scoped ArtifactData calls for the kit-cards agent (`kit.py cards --plan`),
-    so no agent prompt ever carries literal collection names or forgets the repo prefix."""
-    sc = scope()
-    if not sc["url"]:
-        return 2, "cards --plan: FAILED no Artifact board configured in .kit/config.json"
-    if not sc["ok"]:
-        return 2, "cards --plan: " + sc["error"]
-    pre = sc["prefix"]
-    coll = pre + "posts"
-    why = check_write_scope(coll)
-    if why:
-        return 2, "cards --plan: " + why
-    d = out_dir or "$D"
-    pdir = os.path.join(d, *pre.strip("/").split("/"), "posts") if pre else os.path.join(d, "posts")
-    lines = [
-        "Artifact: %s (repo=%s, prefix=%r)" % (sc["url"], sc["repo_id"], pre),
-        "1. D=$(mktemp -d)" if not out_dir else ("1. D=%s" % out_dir),
-        "2. ArtifactData list: %s" % json.dumps(
-            {"action": "list", "url": sc["url"], "collection": coll, "query": {"limit": 1000}, "out_dir": d}
-        ),
-        "   (follow next_cursor if one comes back)",
-        "3. Build cards: python3 -I .kit/kit_cards.py --board %s --prefix %r --write %s/dash.json --trains %s/trains.json"
-        % (d, pre, d, d),
-        "   (if it exits non-zero, stop and report its last line; write nothing)",
-        "4. ArtifactData set _dashboard: %s" % json.dumps(
-            {"action": "set", "url": sc["url"], "collection": coll, "doc_id": "_dashboard",
-             "file_path": d + "/dash.json", "if_version": "<version from %s/_dashboard.json if present>" % pdir}
-        ),
-        "5. ArtifactData set _trains: %s" % json.dumps(
-            {"action": "set", "url": sc["url"], "collection": coll, "doc_id": "_trains",
-             "file_path": d + "/trains.json", "if_version": "<version from %s/_trains.json if present>" % pdir}
-        ),
-    ]
-    return 0, "\n".join(lines)
+    """P1.4: print and record the exact scoped ArtifactData calls for the kit-cards agent (`kit.py cards --plan`)."""
+    return _board_store.cards_plan(out_dir=out_dir, repo_root=ROOT)
 
 
 def _device():

@@ -269,9 +269,26 @@ def _repo_slug(name):
     return re.sub(r"[^a-z0-9_-]+", "-", s.lower()).strip("-")
 
 
+def _load_board_store(root):
+    for base in (
+        os.path.join(root, ".kit") if root else "",
+        os.path.join(root, "kit") if root else "",
+        os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    ):
+        if base and os.path.isfile(os.path.join(base, "kitcore", "board_store.py")):
+            if base not in sys.path:
+                sys.path.insert(0, base)
+            try:
+                from kitcore import board_store
+                return board_store
+            except Exception:  # noqa: BLE001
+                return None
+    return None
+
+
 def scope_verdict(ti, root):
-    """P0.3 interim repo-scope guard (§ 3.4 rule 3a, moved to guard.py in P2.1).
-    Refuses any ArtifactData write outside this repo's scope; reads are never refused for scope."""
+    """P1.4 repo-scope guard (§ 3.4 rule 3a, moved to guard.py in P2.1).
+    Refuses any ArtifactData write outside this repo's scope (including Case 6 _index mismatch); reads pass."""
     act = str(ti.get("action") or "")
     if act not in ("set", "update", "str_replace", "delete", "batch"):
         return None
@@ -282,6 +299,27 @@ def scope_verdict(ti, root):
     env_pre = os.environ.get("KIT_ARTIFACT_PREFIX")
     if not a and not env_pre:
         return None
+
+    writes = (ti.get("writes") if act == "batch" else [dict(ti, op=act)]) or []
+    bs = _load_board_store(root)
+    if bs is not None:
+        idx = _read(os.path.join(art_in(root), "kit_repos", "_index.json")) if root else None
+        if isinstance(idx, dict) and isinstance(idx.get("data"), dict):
+            idx = idx["data"]
+        for w in writes:
+            if not isinstance(w, dict):
+                continue
+            op = str(w.get("op") or w.get("action") or act)
+            if op not in WRITE_OPS:
+                continue
+            coll = str(w.get("collection") or "").strip().lstrip("/")
+            if not coll:
+                continue
+            why = bs.check_write_scope(coll, cfg=cfg, index=idx, repo_root=root)
+            if why:
+                return "repo scope violation: " + why
+        return None
+
     repo_id = _repo_slug(k.get("github") or cfg.get("project") or (os.path.basename(os.path.abspath(root)) if root else ""))
     prefix = env_pre if env_pre is not None else a.get("prefix")
     if prefix is None and a.get("repo"):
@@ -292,7 +330,6 @@ def scope_verdict(ti, root):
     primary = _repo_slug(a.get("primary")) if a.get("primary") else ""
     owns = bool(primary and repo_id and primary == repo_id)
 
-    writes = (ti.get("writes") if act == "batch" else [dict(ti, op=act)]) or []
     for w in writes:
         if not isinstance(w, dict):
             continue

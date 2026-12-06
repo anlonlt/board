@@ -94,9 +94,34 @@ def repo_id(name):
     return re.sub(r"[^a-z0-9_-]+", "-", str(name).lower()).strip("-")
 
 
+def _load_board_store(repo=""):
+    here = os.path.dirname(os.path.abspath(__file__))
+    for base in (
+        os.path.join(repo, ".kit") if repo else "",
+        os.path.join(repo, "kit") if repo else "",
+        here,
+        os.path.dirname(here),
+    ):
+        if base and os.path.isfile(os.path.join(base, "kitcore", "board_store.py")):
+            if base not in sys.path:
+                sys.path.insert(0, base)
+            try:
+                from kitcore import board_store
+                return board_store
+            except Exception:  # noqa: BLE001
+                return None
+    return None
+
+
 def attached_prefix(repo):
     """The prefix of the Artifact board a repo is attached to (`kit.artifact.prefix` or `.repo` in its
     .kit/config.json, e.g. "repos/board/" for the kit's own repo, CL13), or "" for a board of its own."""
+    bs = _load_board_store(repo)
+    if bs is not None:
+        sc = bs.scope(repo_root=repo)
+        if not sc["ok"]:
+            raise SystemExit(sc["error"])
+        return sc["prefix"]
     try:
         with open(os.path.join(repo, ".kit", "config.json"), encoding="utf-8") as fh:   # no unclosed-file warning
             c = json.load(fh)                                                           # mid test line (CL67)
@@ -218,6 +243,13 @@ def cmd_boards(a):
         if k.split("/", 1)[0] in gone_repos:
             _, coll, did = k.split("/", 2)
             writes.append({"op": "delete", "collection": "repos/%s/%s" % (k.split("/", 1)[0], coll), "doc_id": did})
+    bs = _load_board_store(a.repo)
+    if bs is not None:
+        why = bs.check_write_scope("kit_repos", cfg=cfg, repo_root=a.repo)
+        if why:
+            raise SystemExit(why)
+    elif attached_prefix(a.repo):
+        raise SystemExit("REFUSED: attached repo cannot write root kit_repos/_index")
     index = {"repos": rows, "primary": {"name": a.project or cfg.get("project") or os.path.basename(os.path.abspath(a.repo))},
              "mirrored_at": now()}
     writes.insert(0, {"op": "set", "collection": "kit_repos", "doc_id": "_index", "data": index})
@@ -620,6 +652,7 @@ def main(argv):
     sub = ap.add_subparsers(dest="cmd", required=True)
     d = sub.add_parser("docs"); d.add_argument("--kit", required=True); d.add_argument("--repo", default="."); d.add_argument("--out", default="/tmp/kas")
     s = sub.add_parser("assets"); s.add_argument("--uploaded", required=True); s.add_argument("--out", default="/tmp/kas")
+    s.add_argument("--repo", default="", help="repo root (reads .kit/config.json scope prefix)")
     g = sub.add_parser("diffs"); g.add_argument("--kit", required=True); g.add_argument("--repo", default=".")
     g.add_argument("--posts", required=True); g.add_argument("--out", default="/tmp/kas")
     f = sub.add_parser("files", help="what the posts (ArtifactData JSON, files or folders) name, for the Artifact")
