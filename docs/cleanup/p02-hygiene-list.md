@@ -1,7 +1,9 @@
-# P0.2 Board Hygiene List (Awaiting Owner Approval)
+# P0.2 Board Hygiene List (Applied 2026-12-06)
 
-Generated read-only from `origin/board-mirror` (336 posts) and `kit.py red --list` on 2026-12-06.
-**No board posts have been modified yet.** Once you approve this list, we will apply it in one pass so `kit.py resume` reflects ground truth.
+Generated from `origin/board-mirror` (336 posts) and `kit.py red --list`, approved by owner, and **applied on 2026-12-06**:
+- Closed 4 RED-on-main posts confirmed green on clean unshallowed `origin/main` (`05e7ddea5`): `test_ia1_integrated`, `test_ls4_part_stages`, `test_ra1_resume_accuracy`, `test_red_em2_behind_trunk`.
+- Closed retired-mechanism RED posts (`test_g2_goal_review`, `test_map6_modules`).
+- Cleared all 6 stale Nov 27–30 `orchestrator_unreached` rows, cleared both finished loop ghosts (`CU1`, `SW2`), archived `demo-info-1`, closed all 7 answered/superseded questions (keeping `q-st1`, `q-cl77`, `q-nl1` open), closed 4 superseded steps (`bl2`, `gt1`, `m17`, `map2v`), and held 19 Appendix F built-in steps + frozen meta-train `em4`.
 
 ## 1. Open RED-on-main posts (10 total — rerun on clean unshallowed `origin/main` worktree, close green ones via `kit.py red --green`)
 
