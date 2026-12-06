@@ -945,6 +945,9 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
 .kit-tl-inline.tl-collapsed .kit-tl-item.is-done { display: none; }
 .kit-tl-inline:not(.tl-collapsed) .kit-tl-item.is-done { animation: kitTlPull .26s ease both; }
 @keyframes kitTlPull { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
 </style>
 
 <div class="wrap">
@@ -1684,6 +1687,7 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
     }
     soon.post = soon.cmts = soon.typing = false;
   }
+  var afterBoardRender = function () {}, afterCommentsRender = function () {};
   /* Board */
   function renderRunnerFilter() {
     var sel = $("runner-filter"); if (!sel) return;
@@ -1773,6 +1777,7 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
     $("intro").hidden = !(state.loaded && state.posts.length === 0);
     if (focusId) { var all = lanes.querySelectorAll(".card"); for (var k = 0; k < all.length; k++) if (all[k].dataset.id === focusId) { all[k].focus(); break; } }
     renderPick();
+    afterBoardRender();
   }
   /* Several posts at once: "Select posts", tap the cards, "Move to Done". */
   /* The at-a-glance card: posts/_dashboard {rows: [{key, name, steps: [], at, state, note, post, train, waits}], updated_at}.
@@ -2345,6 +2350,7 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
         box.appendChild(row);
       });
       k.appendChild(box);
+      afterCommentsRender();
     }
     k.hidden = false;
     var r = anchor.getBoundingClientRect(), w = k.offsetWidth, h = k.offsetHeight, vw = window.innerWidth, vh = window.innerHeight, x, y;
@@ -3171,6 +3177,7 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
     showReplyTo();
     updateHint();
     watchSeen();
+    afterCommentsRender();
   }
   /* BD3, the owner 2026-11-14 11:31: "a new notification should appear, even if I'm on the post, if whatever is new
      has never passed on my screen". A thing counts as seen once at least half of it (or half the screen, for a tall
@@ -4712,6 +4719,7 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
     var _origRefresh = refreshAltViews;
     refreshAltViews = function () {
       _origRefresh();
+      decorateComments();
       if (pendingHashPost && (postById(pendingHashPost) || state.special[pendingHashPost])) {
         var pid = pendingHashPost, dsc = pendingHashDisc;
         pendingHashPost = ""; pendingHashDisc = "";
@@ -4854,29 +4862,19 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
         })(rails[j]);
       }
     }
-    /* Keyboard shortcuts in Focus View (ArrowLeft = skip to end of deck, ArrowRight = approve/done/default) */
+    /* Read-only ArrowLeft skips to end of Focus deck (no keyboard write shortcuts per DESIGN-PRINCIPLES) */
     document.addEventListener("keydown", function (e) {
       if (!wrap || wrap.getAttribute("data-view") !== "focus" || state.openId || !focusCurrentCard || !focusCurrentPost) return;
       var tag = (e.target && e.target.tagName || "").toLowerCase();
       if (tag === "input" || tag === "textarea" || tag === "select") return;
-      if (e.key === "ArrowRight") {
-        e.preventDefault();
-        var cp = focusCurrentPost, cc = focusCurrentCard;
-        slideCardAndNext(cc, 1, cp, function () { return submitDefaultOrAction(cp, cc); });
-      } else if (e.key === "ArrowLeft") {
+      if (e.key === "ArrowLeft") {
         e.preventDefault();
         slideCardAndNext(focusCurrentCard, -1, focusCurrentPost, null);
       }
     });
 
-    var obs = new MutationObserver(function () {
-      decorateComments();
-    });
-    obs.observe(document.body, { childList: true, subtree: true });
-    if (lanesEl) {
-      var lanesObs = new MutationObserver(refreshAltViews);
-      lanesObs.observe(lanesEl, { childList: true });
-    }
+    afterBoardRender = function () { refreshAltViews(); decorateComments(); };
+    afterCommentsRender = decorateComments;
     decorateComments();
     refreshAltViews();
   })();
