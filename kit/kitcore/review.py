@@ -54,17 +54,62 @@ def review_mode(cfg=None):
     return mode if mode in REVIEW_MODES else REVIEW_AUTO_DEFAULT
 
 
-def needs_review(post, cfg=None):
-    """True when step `post` gets an automatic per-step review under kit.review.auto (review_mode):
-    'all' = every step unless review_auto is False; 'milestone' (the default) = only steps with review_auto is True,
-    a milestone step (`step new --milestone`; batched train cross-reviews still run every train_every steps); 'off' = none."""
+def _audit_of(post):
+    a = (post or {}).get("audit")
+    return a if isinstance(a, dict) else {}
+
+
+def _audit_has_manual(audit):
+    if not isinstance(audit, dict) or not audit:
+        return False
+    if audit.get("manual"):
+        return True
+    cases = [c for c in _as_list(audit.get("cases")) if isinstance(c, dict)]
+    return any(bool(c.get("manual")) for c in cases)
+
+
+def _touches_other_pillar(post, audit, touched_pillars=None):
+    p = post if isinstance(post, dict) else {}
+    if audit.get("cross_pillar") or p.get("cross_pillar"):
+        return True
+    own = str(p.get("pillar") or p.get("domain") or audit.get("own_pillar") or "").strip().lower()
+    pillars = [
+        str(x).strip().lower()
+        for x in (touched_pillars if touched_pillars is not None else (audit.get("pillars") or p.get("touched_pillars") or []))
+        if str(x).strip()
+    ]
+    if not pillars:
+        return False
+    if own:
+        return any(pl != own for pl in pillars)
+    return len(set(pillars)) > 1
+
+
+def needs_review_reason(post, cfg=None, touched_pillars=None):
+    """CL75 / RV1 (P1.5b): why step `post` needs a review, or '' when `done` passing is enough.
+    Under mode='milestone' (the default): review only when the step is a milestone, the audit marks a manual case,
+    or it touches a module another pillar owns."""
     p = post if isinstance(post, dict) else {}
     mode = review_mode(cfg)
     if mode == "off":
-        return False
-    if mode == "milestone":
-        return p.get("review_auto") is True
-    return p.get("review_auto") is not False
+        return ""
+    if mode == "all":
+        return "all" if p.get("review_auto") is not False else ""
+    if p.get("review_auto") is False:
+        return ""
+    if p.get("review_auto") is True or p.get("milestone") is True:
+        return "milestone"
+    audit = _audit_of(p)
+    if _audit_has_manual(audit):
+        return "manual case in audit"
+    if _touches_other_pillar(p, audit, touched_pillars=touched_pillars):
+        return "cross-pillar touch"
+    return ""
+
+
+def needs_review(post, cfg=None, touched_pillars=None):
+    """True when step `post` gets an automatic per-step review (CL75 / RV1)."""
+    return bool(needs_review_reason(post, cfg=cfg, touched_pillars=touched_pillars))
 
 
 def lands_after_review(cfg=None):
@@ -111,42 +156,66 @@ def review_sample(bars, seed=None):
 
 
 def review_brief(post, seed=None):
-    """What a step review rechecks, written into its prompt: first whether it does what he meant (his intent and its
-    cases, CL76), then his words (`asked`) and the sampled bars."""
+    """What a step review rechecks, written into its prompt: RV1 reads inputs from `audit` first when present
+    (queries, classified hits, tests, manual cases, cross-pillar touches), falling back to legacy `intent`."""
     p = post if isinstance(post, dict) else {}
     lines = []
-    it = p.get("intent") if isinstance(p.get("intent"), dict) else {}
-    cases = [c for c in _as_list(it.get("cases")) if isinstance(c, dict) and c.get("id")]
-    lines.append(
-        "Ask FIRST, before any rerun of the tests: does it do what he meant? Try these cases as he would, the [outside] "
-        "ones first, and one of your own that nothing below names; a miss is `redirect` whatever the tests say."
-    )
-    if it.get("goal"):
-        lines.append("- his goal: %s" % str(it["goal"]).strip())
-    lines += [
-        "- %s%s: %s%s"
-        % (
-            c["id"],
-            " [outside]" if c.get("outside") else "",
-            str(c.get("text") or "").strip(),
-            (" (not covered: %s)" % c["not_covered"])
-            if c.get("not_covered")
-            else (" (manual, do it by hand: %s)" % c["manual"])
-            if c.get("manual")
-            else "",
-        )
-        for c in cases
-    ]
-    if cases:
+    audit = _audit_of(p)
+    if audit:
         lines.append(
-            "- a case counts as tested only when a test named for it (test_I1_..., test_stress_I1_...) ran in the "
-            "post's check and passed, and a stress test failed under breaks (CL80; done checked that): read those "
-            "tests and judge whether they test what he meant; a `manual` case you perform yourself"
+            "Ask FIRST, before any rerun of the tests: does it do what the owner asked? Inputs come from the step's audit."
         )
-    if it.get("real"):
-        lines.append("- real data: %s" % str(it["real"]).strip())
-    if not cases:
-        lines.append("- (no intent written on the post: judge it against his words and the task's purpose, not its tests)")
+        queries = [str(q).strip() for q in _as_list(audit.get("queries")) if str(q).strip()]
+        if queries:
+            lines.append("- audit queries: %s" % ", ".join(queries))
+        hits = audit.get("hits")
+        classes = audit.get("classes") if isinstance(audit.get("classes"), dict) else {}
+        if hits is not None or classes:
+            cls_txt = ", ".join("%s=%s" % (k, v) for k, v in sorted(classes.items())) if classes else ""
+            lines.append("- audit hits: %s%s" % (len(hits) if isinstance(hits, list) else hits, (" (%s)" % cls_txt) if cls_txt else ""))
+        tests = [str(t).strip() for t in _as_list(audit.get("tests")) if str(t).strip()]
+        if tests:
+            lines.append("- audit tests: %s" % ", ".join(tests))
+        manual = audit.get("manual")
+        if manual:
+            lines.append("- manual case (perform by hand): %s" % (", ".join(map(str, manual)) if isinstance(manual, list) else str(manual)))
+        for c in [c for c in _as_list(audit.get("cases")) if isinstance(c, dict) and c.get("manual")]:
+            lines.append("- manual case %s: %s" % (c.get("id") or "?", str(c.get("manual") or c.get("text") or "").strip()))
+        if _touches_other_pillar(p, audit):
+            lines.append("- cross-pillar touch: verify boundaries with %s" % ", ".join(map(str, _as_list(audit.get("pillars") or p.get("touched_pillars") or ["other pillar"]))))
+    else:
+        it = p.get("intent") if isinstance(p.get("intent"), dict) else {}
+        cases = [c for c in _as_list(it.get("cases")) if isinstance(c, dict) and c.get("id")]
+        lines.append(
+            "Ask FIRST, before any rerun of the tests: does it do what he meant? Try these cases as he would, the [outside] "
+            "ones first, and one of your own that nothing below names; a miss is `redirect` whatever the tests say."
+        )
+        if it.get("goal"):
+            lines.append("- his goal: %s" % str(it["goal"]).strip())
+        lines += [
+            "- %s%s: %s%s"
+            % (
+                c["id"],
+                " [outside]" if c.get("outside") else "",
+                str(c.get("text") or "").strip(),
+                (" (not covered: %s)" % c["not_covered"])
+                if c.get("not_covered")
+                else (" (manual, do it by hand: %s)" % c["manual"])
+                if c.get("manual")
+                else "",
+            )
+            for c in cases
+        ]
+        if cases:
+            lines.append(
+                "- a case counts as tested only when a test named for it (test_I1_..., test_stress_I1_...) ran in the "
+                "post's check and passed, and a stress test failed under breaks (CL80; done checked that): read those "
+                "tests and judge whether they test what he meant; a `manual` case you perform yourself"
+            )
+        if it.get("real"):
+            lines.append("- real data: %s" % str(it["real"]).strip())
+        if not cases:
+            lines.append("- (no intent written on the post: judge it against his words and the task's purpose, not its tests)")
     asked = [a for a in _as_list(p.get("asked")) if isinstance(a, dict)]
     if asked:
         lines.append("His words that started this step (judge the work against them, not against the post's summary):")
@@ -163,8 +232,57 @@ def review_brief(post, seed=None):
     return "\n" + "\n".join(lines) if lines else ""
 
 
+def route_verdict(post, verdict):
+    """CL74 (P1.5b): route a review verdict.
+    - `redirect` returns directly to the part's own session (never wakes the orchestrator);
+    - `continue` reaches the orchestrator to land;
+    - `stop` escalates to the owner via the orchestrator."""
+    p = post if isinstance(post, dict) else {}
+    v = str(verdict or "").strip().lower()
+    orch = str(p.get("review_orchestrator") or p.get("orchestrator") or "")
+    part = str(p.get("session_id") or p.get("working_by") or "")
+    if v == "redirect":
+        return {
+            "verdict": "redirect",
+            "target": "part",
+            "session_id": part,
+            "notify_orchestrator": False,
+            "action": "fix_and_recheck",
+        }
+    if v == "continue":
+        return {
+            "verdict": "continue",
+            "target": "orchestrator",
+            "session_id": orch,
+            "notify_orchestrator": True,
+            "action": "land",
+        }
+    return {
+        "verdict": v or "stop",
+        "target": "owner",
+        "session_id": orch,
+        "notify_orchestrator": True,
+        "action": "owner_decides",
+    }
+
+
+def start_from_done(pid, post, start_fn=None, cfg=None, touched_pillars=None):
+    """CL74 (P1.5b): `done` starts the part's own review when `needs_review(post)` is True
+    and no review has started or completed yet."""
+    p = post if isinstance(post, dict) else {}
+    why = needs_review_reason(p, cfg=cfg, touched_pillars=touched_pillars)
+    if not why:
+        return {"started": False, "reason": "no review needed"}
+    if p.get("review") or p.get("review_id") or p.get("review_started"):
+        return {"started": False, "reason": "review already recorded or started"}
+    if not start_fn:
+        return {"started": False, "reason": why, "review_needed": True}
+    rc, msg = start_fn(pid)
+    return {"started": rc == 0, "reason": why, "rc": rc, "message": msg}
+
+
 def reviewed_commit(pid, post, seen=""):
-    """CL71 (was CL65): the commit the step's last review read: its post's review_commit, or the `commit` of its newest
+    """CL71 / CL65: the commit the step's last review read: its post's review_commit, or the `commit` of its newest
     review comment (CR-<post>, CR-<post>-2, ...) when that one is newer (a re-review whose commit never reached the post)."""
     fn = _HOOKS["post_comments"]() if _HOOKS.get("post_comments") else None
     try:
@@ -185,8 +303,28 @@ def reviewed_commit(pid, post, seen=""):
     return seen
 
 
+def commit_matches_review(post, target_commit, pid=None):
+    """CL65 (P1.5b): verify that `target_commit` matches the exact commit recorded by `review.record(commit)`."""
+    p = post if isinstance(post, dict) else {}
+    seen = str(p.get("review_commit") or "").strip()
+    if pid:
+        seen = reviewed_commit(pid, p, seen=seen) or seen
+    target = str(target_commit or "").strip()
+    if not seen:
+        return {"ok": False, "reviewed_commit": "", "target_commit": target, "why": "no review_commit recorded on post"}
+    if not target:
+        return {"ok": False, "reviewed_commit": seen, "target_commit": "", "why": "no target commit given"}
+    match = target == seen or target.startswith(seen) or seen.startswith(target)
+    return {
+        "ok": match,
+        "reviewed_commit": seen,
+        "target_commit": target,
+        "why": "" if match else ("target commit %s differs from reviewed commit %s" % (target[:12], seen[:12])),
+    }
+
+
 def record(pid, verdict, review_id, commit=None):
-    """CL71 (was CL65): a review's verdict on its step's post, with the commit it read, whatever started the review:
+    """CL71 / CL65: a review's verdict on its step's post, with the commit it read, whatever started the review:
     `review_commit` on the post and `commit` on its comment, so `land` merges what was read."""
     get_post = _HOOKS["get_post"]() if _HOOKS.get("get_post") else None
     p = (get_post(pid) if get_post else None) or {}
@@ -214,12 +352,14 @@ def record(pid, verdict, review_id, commit=None):
     bw = _HOOKS["board_write"]() if _HOOKS.get("board_write") else board_store.write
     ok = bw("update", "posts", pid, fields)
     c_ok = bw("update", "comments", review_id, {"commit": sha}) if sha else False
+    route = route_verdict(p, verdict)
     return {
         "ok": bool(ok),
         "post": pid,
         "review": verdict,
         "review_commit": sha,
         "comment_marked": bool(c_ok),
+        "route": route,
         "why": "" if sha else "its post names no branch: no commit recorded",
     }
 

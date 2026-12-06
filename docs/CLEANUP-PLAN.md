@@ -203,7 +203,7 @@ Kind: move | change
 | P1.3b | `state.py`: one "landed" fact | Claude Code | Antigravity | yes | done |
 | P1.4 | `board_store.py` + repo-scope guard | Claude Code | Antigravity | yes | done |
 | P1.5a | `review.py` (move) | Antigravity | Claude Code | yes | done |
-| P1.5b | Review rules: CL74, CL75, RV1, CL65 (change) | Antigravity | Claude Code | yes | todo |
+| P1.5b | Review rules: CL74, CL75, RV1, CL65 (change) | Antigravity | Claude Code | yes | done |
 | P2.1 | `guard.py` | Claude Code | Antigravity | yes | todo |
 | P2.2 | `stage_gate.py` + `kit.py audit` | Claude Code | Antigravity | yes | todo |
 | P2.3 | `save_on_stop.py` | Antigravity | Claude Code | yes | todo |
