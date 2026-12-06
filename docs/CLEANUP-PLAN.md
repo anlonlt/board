@@ -7,6 +7,9 @@ refers to that commit; re-check it with `rg` before you edit, because the number
 review default, P2.1 clerk forwards + MCP brief stamp + F31, P2.2 brief timing on web/agy, P2.3 leader lease + secret
 checks + crash backup kept at Stop, P2.4 web couplings, P2.5 role detection/timeout/keys, P3.3 scanners kept for step 0
 and Harmonize, P3.5 the 5 doc templates). D8's part-opening steps and Phase 5's P5.2–P5.4 are sequenced after P4.4.
+**Revision 11:** screen labels rewritten for a first-time reader (a newcomer's walk through the v0.7 mockup):
+Main AI and AI helper instead of Lead and Task AI, the five states in words (Needs you · Working · Picks itself ·
+Done · Waiting), "finished" instead of "landed", and a table of the exact sentences the Board shows.
 **Revision 10:** the glossary is plain words first: one list, with an agent word only where the plain word
 already means something else to the agents (Task, Step, Plan, Test, Map, Memory …); screen words live in
 `strings.en.json`; a three-card welcome and a legend.
@@ -47,8 +50,8 @@ concept keep a separate **agent word**, and the reason is written next to it. On
 | One isolated branch/deliverable | **Task** | Job | "Task" is Claude Code's task tool, and posts have a `task` field | part / step / post |
 | Checklist box (`3 of 5`) | **Step** | Item | "step" is today's kit word for a part | piece / sub |
 | A Job's lifecycle | **Plan · Explore · Build · Test · Deliver** | Stage: Brief → Survey → Build → Check → Land | "Plan" is plan mode, "Explore" is the Explore agent, "Test" is the test runner, `land` is the CLI | stage (LS4) |
-| Coordinator | **Lead** (its tab: **Chat**) | Lead | | orchestrator |
-| Executes one Job | **Task AI** | Specialist | "Task AI" reads as a tool name in briefs | part |
+| Coordinator | **Main AI** (its tab: **Chat**) | Lead | a newcomer does not know who "the Lead" is; "Main AI" says it is the AI they talk to | orchestrator |
+| Executes one Job | **AI helper** | Specialist | "AI helper" is too vague in briefs, where several roles help | part |
 | Relays the owner's phone replies | **Messenger** | Clerk | | clerk |
 | Milestone reviewer | **Quality check** (verdict: **Passed** / **Redo**) | Inspector (Pass / Rework) | "check" is a `done` check and a Playbook Check | consultant / review |
 | Agent pulling Jobs from machines the Lead can't reach | **Remote helper** | Outpost | | runner |
@@ -58,12 +61,45 @@ concept keep a separate **agent word**, and the reason is written next to it. On
 | Passing the Lead baton | **Handover** | Handover | | handover |
 | Owner's yes on a post | **Approve** | Like (costs a yes) | the stored key stays `like` | like |
 | Unstick a looping Job | **Try another way** | Nudge | | nudge |
+| Merged onto the trunk | **Finished** | Land / landed | `land` is the CLI | landed / merged |
+| Owner state of an item | **Needs you · Working · Picks itself · Done · Waiting** | You · Running · Default · Done · Later | "Default" is a setting to a newcomer; the agent words are the § 12 names | the 15 statuses |
+| A distilled Playbook entry | **Learned rule** (and the owner's own: **Your rule**) | Principle / Rule | | lesson / invariant |
+| One of each kind first | **Try one first** | Canary | | canary |
 | Tracks with nothing running | **Up next** | (folded Tracks) | | |
 
 **Screen words live in one place:** `kit/board/strings.en.json` (the strings file the page already loads). No
 template, card or brief hard-codes a screen word; `test_strings.py` fails on a screen word written inline. A first
 visit shows three welcome cards (what the Board is · where to type · what the colours mean), and one legend button
 explains every dot and icon in words (no colour or icon is ever the only signal).
+
+**The sentences the Board shows** (revision 11; each goes into `strings.en.json` as written; `{n}`, `{time}` are filled
+in). The test for every line: a person who has never used AI and has never seen the Board understands it without
+asking.
+
+| Where | Before (v0.7 mockup) | On screen |
+|---|---|---|
+| Top of Home, first line | (none) | "Your AI is working on {n} things. {m} need your answer." |
+| Home empty state (V-a) | "Nothing needs you · 2 running · 3 landed since you looked" | "Nothing needs you right now · {n} being worked on · {m} finished since you last looked" |
+| Strip above the questions | "Waiting for you (3)" · "Swipe card right · left" | "Waiting for you ({n})" · "Swipe right to say yes, left for later" (and the same two choices as visible buttons on every card) |
+| Question with a due time | "Auto-picks in 1h 40m · swipe right to approve" | "No rush. If you don't answer by {time}, it picks the recommended option. You can change it after." |
+| Recommended option | "(recommended)" | "(recommended)" |
+| Memory suggestion | "Playbook suggestion · Keep or Undo" · "New Playbook Principle: …" | "Your AI learned a new rule · Keep it or undo it" · "New learned rule: …" |
+| A Job's question | "Needs your call" | "Needs your answer" |
+| Where it runs | "Run on my computer Desk" | "Run it on my computer" |
+| Canary option | "Run a 2-per-option Canary first" | "Try 2 of each first" |
+| Goal block footer | "+4 waiting" · "+3 waiting · 1 done" | "{n} more, not started yet" · "{n} more, not started · {m} done" |
+| Goal block footer | "2 landed since yesterday" | "{n} finished since yesterday" |
+| Folded goals | "Quiet tracks (12) · 39 waiting" | "Up next ({n} goals, {m} tasks not started)" |
+| Task row | "Stage: Build" · "Items: 3 of 5" | "Now: Build" · "Steps: 3 of 5" |
+| Loop warning | "Stuck repeating the same scratchpad check 5 times — needs a nudge" | "Stuck: it tried the same thing 5 times" · button "Try another way" |
+| Task card checklist | "Items (3 of 5) · Updated by Specialist" | "Steps (3 of 5) · updated by the AI helper" |
+| Reply box | "Reply to this Specialist…" | "Write to this AI helper…" |
+| Map link in a card | "Blueprint · board-store room (2 Jobs here)" | "On the map: board storage (2 tasks here)" |
+| Bottom tabs (phone) | Home · Playbook · Lead | Home · Memory · Chat |
+| Header (desktop) | "Tracks" · "3 running · 3 waiting for you" | "Goals" · "{n} being worked on · {m} need you" |
+
+V0's demo controls (phone/desktop, motion, Playbook, Blueprint, Reset) sit in a strip labelled "Demo controls", so a
+first-time reader never takes them for the Board.
 
 **Every role has its own Stages** (one word, one list per role; today's `scripts/part_stages.py` `ROLE_STAGES`).
 `stage_gate.py` enforces only the Job's; the others are the role's checklist in its template and brief.
@@ -917,9 +953,10 @@ Claude Code's inventory of the page, and Antigravity's three audits (live browse
 against DESIGN-PRINCIPLES).
 
 **Design rules** (on top of DESIGN-PRINCIPLES, which every V PR reads first, per AGENTS.md):
-- **V-a. Home answers "what needs me now".** Home is the Track view. The "Your call" strip at the top holds only You
-  and Default items. When it is empty, it becomes one calm line: "Nothing needs you · 2 running · 3 landed since you
-  looked". Tapping "3 landed" unfolds just those.
+- **V-a. Home answers "what needs me now".** Home is the Track view. It opens with one sentence ("Your AI is working
+  on 3 things. 2 need your answer."). The "Your call" strip (on screen: "Waiting for you") holds only You and Default
+  items. When it is empty, it becomes one calm line: "Nothing needs you right now · 2 being worked on · 3 finished
+  since you last looked". Tapping "3 finished" unfolds just those.
 - **V-b. Motion follows § 12, and nothing else moves.** You stays **steady** orange, Running blinks blue, Default fades
   purple. No other element animates. `prefers-reduced-motion` stops every animation. In V0 the owner may choose a
   calmer variant (a slow, synchronized pulse for Running/Default); § 12 is the default.
@@ -1090,7 +1127,7 @@ Each one must leave every page test green (listed under V6).
 
 **When:** V0 now. V1b any time (parallel-safe). V1 after P1.4. V2, V3, V6 after V1 and V1b, alongside Phases 2–3, so
 the owner can watch the cleanup on the Board. V5 after P4.1 (Playbook) and P3.3 (Blueprint). V4 after P5.2. Each
-screen ships when its data exists, never with placeholder data. Labels use the glossary's words from the start.
+screen ships when its data exists, never with placeholder data. Labels use the glossary's "On screen" words and the sentences table from the start.
 
 ### Phase 5: pillars (the board helps with the project's architecture)
 
