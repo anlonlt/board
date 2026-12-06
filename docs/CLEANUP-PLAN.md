@@ -472,6 +472,8 @@ Each PR lists: **Goal**, **Files**, **Steps**, **Tests** (runner words; add the 
      copy and listing the distinct values in the PR.
   2. `status(post)` normalizes, so `"complete: landed at …"` reads as `COMPLETE` + `landed_at`.
   3. `is_closed()`.
+  3b. `view(post)` returns one of the 5 owner-facing states (You, Running, Default, Done, Later; DESIGN-PRINCIPLES
+      § 12). The page, the cards and the task list all read it, so a colour can never disagree with a status.
   4. Replace the 9 vocabularies (Appendix D, part 1) with imports. That includes `kit/board/kit_cards.py:219`,
      `post_gate.py`, `mcp_stdio.py:157` and `access.py:258`. `kit_orchestrator_guard.py:320` is deleted in P2.6 anyway.
 - **Lint B3:** no `["status"]` / `.get("status")` reads outside `state.py` and `board_store.py` (allowlist:
