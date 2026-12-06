@@ -7,6 +7,8 @@ refers to that commit; re-check it with `rg` before you edit, because the number
 review default, P2.1 clerk forwards + MCP brief stamp + F31, P2.2 brief timing on web/agy, P2.3 leader lease + secret
 checks + crash backup kept at Stop, P2.4 web couplings, P2.5 role detection/timeout/keys, P3.3 scanners kept for step 0
 and Harmonize, P3.5 the 5 doc templates). D8's part-opening steps and Phase 5's P5.2–P5.4 are sequenced after P4.4.
+**Revision 7:** Phase V merged with Antigravity's proposal (Track-first Home with a "Your call" strip, Desk icon
+and active-Item line, Blueprint view); vocabulary: Land (not Ship), "Your call" column, Pass / Rework.
 **Revision 6:** Phase V, a Board redesign so every state, Stage, Item and Playbook change is visible (V0–V6).
 **Revision 5:** every role's Stages and the rest of the kit's vocabulary (states, statuses, columns, kinds, owner
 signals, inspection, landing, safety, Playbook entries, contributions, boards across repos, situations).
@@ -30,7 +32,7 @@ followed literally. When the code and this plan disagree, stop and write the dif
 | Goal-scoped effort, closes | **Track** | one goal under a Domain | train |
 | One isolated branch/deliverable | **Job** | one step, one branch | part / step / post |
 | Checklist box | **Item** | `3 of 5` | piece / sub |
-| A Job's lifecycle | **Stage**: Brief → Survey → Build → Check → Ship | what `stage_gate.py` enforces (Survey = the call-site audit) | stage (LS4) |
+| A Job's lifecycle | **Stage**: Brief → Survey → Build → Check → Land | what `stage_gate.py` enforces (Survey = the call-site audit) | stage (LS4) |
 | Coordinator | **Lead** | plans, launches, lands | orchestrator |
 | Executes one Job | **Specialist** | | part |
 | Relays the owner's phone replies | **Clerk** | | clerk |
@@ -46,7 +48,7 @@ followed literally. When the code and this plan disagree, stop and write the dif
 
 | Role | Its Stages (today's wording in brackets) |
 |---|---|
-| Specialist (a Job) | Brief → Survey → Build → Check → Ship |
+| Specialist (a Job) | Brief → Survey → Build → Check → Land |
 | Lead | Takeover → Read the Board → Plan (task list + cards) → Launch → Watch → Answer the owner → Done check → Inspect → Act on the verdict → Land → Handover |
 | Inspector | Read → Survey the intent → Does the Done hold → Real-project check → Verdict → Record → Report |
 | Outpost | Read the Desk's rules → Arm the watcher → Pull Jobs → Do the Job → Answer and close |
@@ -58,10 +60,10 @@ followed literally. When the code and this plan disagree, stop and write the dif
 |---|---|---|
 | **State** (what the owner sees: colour, card, task list), DESIGN-PRINCIPLES § 12 | **You** (orange, waits on the owner) · **Running** (blue, blinks) · **Default** (purple, applies by itself at its due time) · **Done** (green) · **Later** (grey, waiting on another Job or Track) | the 15 `status` values on the board today: complete, dropped, planned, open, merged, held, closed, done, in progress, stalled, ready to merge, checked, answered, waiting…; `state.Status` (P1.3a) keeps a stored status but **every display reads one of these 5** through `state.view(post)` |
 | **Status** (stored, `state.Status`) | planned · running · held · done · landed · dropped | the same 15 values, normalized in P1.3a (`complete`/`merged`/`closed` → done or landed by git; `in progress` → running; `stalled` is a flag, not a status) |
-| **Board columns** | Action · Decisions · Updates · Done | keys `todo`/`question`/`info`/`done` (`post_gate.LANES`, `board.template.html:1145`); the keys stay, the names are already these |
+| **Board columns** | Action · Your call · Updates · Done | keys `todo`/`question`/`info`/`done` (`post_gate.LANES`, `board.template.html:1145`); the keys stay. "Decisions" is renamed "Your call" in P3.7, so it cannot be confused with a Playbook Decision (`D*`) |
 | **Post kinds** | Job · Track · Question · Bug · Feature · Update · Card | `kind` values bug/feature/train/question and none; cards are `_dashboard` ("Where we are") and `_trains` (shown as "Tracks") |
 | **Owner signals** | Comment · Like (costs a yes) · Tap (one-tap answer) · Question (asked with `kit.py ask`, has a Default and a due time) · Drop box (files for a post, reached by the Link for AI) | "words", "tapped answer", "ask", "post's drop box" |
-| **Inspection** | Inspection (milestone Jobs only) · Verdict: **continue** or **redirect** | review, CR- post, consultant |
+| **Inspection** | Inspection (milestone Jobs only) · Verdict: **Pass** or **Rework** | review, CR- post, consultant; the stored values stay `continue`/`redirect` |
 | **Getting work to main** | Trunk (= `main`) · Land (merge onto the trunk, once) · Queue (Jobs ready to launch, ranked) · **Start now** (top of the queue) · Blocked by (a prerequisite Job) · Hold (with a reason) | "integrated", "landed stamp", "superseded", `after`, `not_after`, `blocked_by`, "held" |
 | **Safety & continuity** | Checkpoint (a save on the Job's branch) · Backup (the Stop-only `refs/wip` save) · Lease (which Lead leads on a computer) · Slot (a free device seat, `device.py`) · Canary (one of each kind first, CN1) · Loop (an exact repeat, stopped) | wip, save, leader, capacity, burst |
 | **Playbook entries** | Rule (`R`, the owner's words) · Decision (`D`, with because/rejected) · Fix (`F`) · Observation (`O`) · Principle (distilled) · Check (what `enforced_by` names) · Failure (a redo row) | lesson, invariant, field (retired), redo |
@@ -162,13 +164,14 @@ Kind: move | change
 | P4.2 | Scripts and meta-test pruning | Antigravity | Claude Code | yes | todo |
 | P4.3 | `install.py` migration + Harmonize dry run | Antigravity | Claude Code | yes | todo |
 | P4.4 | Final measurement and docs | Claude Code | owner | no | todo |
-| V0 | Board redesign mockup (no code) | Claude Code | owner + Antigravity | no (parallel-safe now) | todo |
+| V0 | Board redesign mockup (no code) | Antigravity | owner + Claude Code | no (parallel-safe now) | todo |
 | V1 | View cards: `_now`, `_domains`, `_playbook`, `_job/<id>` built by `board_store` | Claude Code | Antigravity | yes | todo |
-| V2 | "Now" home screen | Antigravity | Claude Code | no (`kit/board/` only) | todo |
+| V2 | Home: "Your call" strip + Domain → Track → Job rows | Antigravity | Claude Code | no (`kit/board/` only) | todo |
 | V3 | Job card: Stage stepper, Items, two layers | Antigravity | Claude Code | no | todo |
-| V4 | Domains → Tracks → Jobs view (the train view, grown up) | Antigravity | Claude Code | no | todo |
+| V4 | Domain micro-bars (strengthens vs repairs), after P5.2 | Antigravity | Claude Code | no | todo |
 | V5 | Playbook view: memory changes and the failure → check flow | Antigravity | Claude Code | no | todo |
 | V6 | "Nothing invisible" lint + phone checks | Claude Code | Antigravity | no | todo |
+| V7 | Blueprint view: modules, size, churn, Jobs on each, hotspot flags | Antigravity | Claude Code | no | todo |
 | P5.1 | Step 0 architecture survey | Antigravity | Claude Code | no | todo |
 | P5.2 | Pillars: `pillars.md`, contributions recorded at `land` | Claude Code | Antigravity | yes | todo |
 | P5.3 | Automatic pillar distillation (same engine as P4.1) | Claude Code | Antigravity | yes | todo |
@@ -892,7 +895,7 @@ and autistic brains. A Board nobody looks at fails its first goal (KIT-GOALS § 
   then what landed since the owner last looked.
 - **V-b. Calm by default.** At most one moving thing on screen (the most urgent You item). Grey stays grey.
   Everything else is still until it changes. The same thing is always in the same place (predictable layout).
-- **V-c. Progress is drawn, not written.** A Job shows a 5-dot Stage stepper (Brief · Survey · Build · Check · Ship)
+- **V-c. Progress is drawn, not written.** A Job shows a 5-dot Stage stepper (Brief · Survey · Build · Check · Land)
   and an Item bar (`3 of 5`). A Track shows its Jobs as a row of state dots. A Domain shows its last contributions as
   short lines, never a count.
 - **V-d. At most 7 things per group**; the rest fold under "N more". Post bodies are closed by default and show only
@@ -905,9 +908,10 @@ and autistic brains. A Board nobody looks at fails its first goal (KIT-GOALS § 
 
 #### V0 Mockup (no code; parallel-safe; can start now)
 - A clickable phone mockup (one HTML file, real data from the board git copy as of today), published as a private
-  artifact. It shows the four screens: Now, Job, Domains/Tracks, Playbook.
+  artifact. It shows the four screens: Home, Job, Playbook, Blueprint, at phone and desktop widths.
 - The owner reacts on the phone; the mockup is revised until the owner says it is the one. Each owner comment is kept
   in `docs/design/board-v2.md`, with its quote, as DESIGN-PRINCIPLES does.
+- It starts from both proposals (Claude Code's Phase V and Antigravity's Tracks-first home, 2026-12-06), merged below.
 - **Accept:** the owner approves the mockup. Nothing is coded before this.
 
 #### V1 View cards (baton; after P1.3a and P1.4)
@@ -920,30 +924,48 @@ and autistic brains. A Board nobody looks at fails its first goal (KIT-GOALS § 
 - **Tests:** `tests/test_view_cards.py`: every state shown equals `state.view`; sizes are capped; a rebuild is
   idempotent.
 
-#### V2 "Now" home screen (`kit/board/` only)
-- **V-a's screen** becomes the page's default view. Lanes stay one swipe away.
-- **You items:**
-  - Questions show their Default and its due time as a shrinking ring.
-  - Likes and Taps are answered in place.
-- **Running Jobs** show their stepper and Item bar. "Landed since you looked" uses the existing seen marks.
-- **Focus mode** (one tap) shows only You items.
+#### V2 Home: "Your call" strip + Domain → Track → Job rows (`kit/board/` only)
+- **The Track view becomes Home.** It is the one view the owner still opens, because it is spatial, colour-coded and
+  low-noise. The feed and Lanes stay one swipe away, with closed and superseded posts folded under each Track's
+  history.
+- **The "Your call" strip** is at the top: only You (orange) and Default (purple, with a countdown bar) items. Likes,
+  Taps and vetoes are answered in place. When nothing needs the owner, the strip folds to zero height.
+- **Track → Job rows, one line per Job:**
+  - the 5-state dot;
+  - the title;
+  - the 5-segment Stage bar;
+  - a thin Item bar (`3/5`) with one muted line naming the active Item (from `activity/<post>`);
+  - a monochrome Desk icon (computer / cloud / Outpost).
+  Tapping a row opens the Job card (V3). Later Jobs are grey and semi-transparent (§ 4), so the eye goes only to
+  blue, orange and purple.
+- "Landed since you looked" is a folded line under each Track, using the existing seen marks. Focus mode (one tap)
+  shows only the strip.
+- **Data:** states, Items and activity are available after V1. The Stage bar fills in from P2.2. Until then it shows
+  only Brief and Land.
 
 #### V3 Job card
 - **Header:** state colour, the Stage stepper, the Item bar, Track and Domain chips.
 - **Body:** the lead paragraph, then the folded audit sections (§ 9).
 - Items are listed as a real checklist, live (from `task_sync`).
-- The Inspection verdict appears as one chip (continue / redirect).
+- The Inspection verdict appears as one chip (Pass / Rework).
 
-#### V4 Domains → Tracks → Jobs (the train view, grown up)
-- **A Domain** shows a one-line meaning, its last contributions (strengthens / repairs / extends), and its Tracks.
-  Repairs are drawn in a different shade, so a Domain being eaten by fixes is visible at a glance (P5.4's signal).
-- **A Track** shows its Jobs as a row of state dots; tapping a dot opens the Job card.
-- Until P5.2, Domains are absent and this is the Track view, already improved.
+#### V4 Domain micro-bars (after P5.2)
+- Home groups Tracks under their Domain. Each Domain header shows a one-line meaning and a small proportional bar:
+  strengthens (green) vs repairs (amber). A Domain being eaten by fixes is visible at a glance (P5.4's signal), with
+  no report to read.
 
 #### V5 Playbook view
 - **A feed** of the `_playbook` card, newest first. Each line has a veto tap where D8 allows one.
 - **A small flow strip** with counts for this week: failures → clustered → entries → checks, and "widen" Jobs opened.
 - **Rules (`R*`) and Decisions (`D*`)** are always listed, one line each, with a check mark when a check enforces them.
+  A tap unfolds `because`, `rejected` and the source quote.
+- **The funnel** shows the clusters filling up (1/3, 2/3, 3/3) before they become entries.
+
+#### V7 Blueprint view (after P3.3; hotspot flags after P5.1)
+- **Module cards:** file size, recent churn, which queued or running Jobs touch that module, and P5.1's
+  monolith/hotspot/twin flags.
+- **The point:** the owner sees why a Job is Later (it waits on a module another Job holds) instead of reading a hold
+  reason.
 
 #### V6 "Nothing invisible" lint + phone checks
 - **`tests/test_nothing_invisible.py`:** every post field written by `kitcore` appears either in a view card or in
@@ -952,8 +974,9 @@ and autistic brains. A Board nobody looks at fails its first goal (KIT-GOALS § 
   - `test_page_layout.js` / `test_page_ux.js` cases for V-a (Now fits at 390 px), V-b (at most one animated element)
     and V-d (≤ 7 per group).
   - `test_page_speed.js` on the new views.
-- **When:** V0 now. V1 after P1.4. V2–V5 after V1, in parallel with Phase 2–3 (they touch only `kit/board/`). V6 with
-  V5. The labels use the glossary's words from the start (the page is new UI text, so P3.7's rule allows it).
+- **When:** V0 now. V1 after P1.4. V2, V3 and V6 right after V1, in parallel with Phases 2–3 (they touch only
+  `kit/board/`), so the owner can watch the cleanup itself on the Board. V5 after P4.1. V7 after P3.3. V4 after P5.2.
+  Each screen ships when its data exists, never with placeholder data. The labels use the glossary's words from the start (the page is new UI text, so P3.7's rule allows it).
 
 ### Phase 5: pillars (the board helps with the project's architecture)
 
