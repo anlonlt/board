@@ -7,14 +7,49 @@ refers to that commit; re-check it with `rg` before you edit, because the number
 review default, P2.1 clerk forwards + MCP brief stamp + F31, P2.2 brief timing on web/agy, P2.3 leader lease + secret
 checks + crash backup kept at Stop, P2.4 web couplings, P2.5 role detection/timeout/keys, P3.3 scanners kept for step 0
 and Harmonize, P3.5 the 5 doc templates). D8's part-opening steps and Phase 5's P5.2–P5.4 are sequenced after P4.4.
+**Revision 4 (2026-12-06):** the glossary (Board, Domain, Track, Job, Item, Stage, Lead, Specialist, Clerk, Inspector,
+Outpost, Desk, Blueprint, Playbook, Handover) and its rollout rule; P3.7 added.
 **Revision 3:** `agy_web` and generic `cloud` are separate platforms; P1.5 and P3.1 are split into move and change
 PRs; `kit_brief_guard` is deleted in P2.2 with its MCP stamp.
 
-This plan turns the earlier "Before vs After" blueprint into work that two agents can carry out one PR at a time:
+This plan turns the earlier "Before vs After" document (the v1 blueprint) into work that two agents can carry out one PR at a time:
 **Claude Code** (cloud/web sessions) and **Antigravity** (`agy`, local, on the owner's computer). It is meant to be
 followed literally. When the code and this plan disagree, stop and write the difference into the PR, not around it.
 
 ---
+
+## Glossary (the kit's permanent names)
+
+| Concept | Name | Meaning | Today's word (wire keys, CLI, code until the rename PR) |
+|---|---|---|---|
+| UI | **Board** | the shared wall / phone UI | board |
+| Lasting area, never closes | **Domain** | what the project must be good at (Phase 5's "pillar") | pillar |
+| Goal-scoped effort, closes | **Track** | one goal under a Domain | train |
+| One isolated branch/deliverable | **Job** | one step, one branch | part / step / post |
+| Checklist box | **Item** | `3 of 5` | piece / sub |
+| A Job's lifecycle | **Stage**: Brief → Survey → Build → Check → Ship | what `stage_gate.py` enforces (Survey = the call-site audit) | stage (LS4) |
+| Coordinator | **Lead** | plans, launches, lands | orchestrator |
+| Executes one Job | **Specialist** | | part |
+| Relays the owner's phone replies | **Clerk** | | clerk |
+| Milestone reviewer | **Inspector** | | consultant / review |
+| Remote agent pulling Jobs from machines/browsers the Lead can't reach | **Outpost** | | runner |
+| Runtime = named capability set | **Desk** | `web`, `cli`, `agy`, `agy_web`, `cloud`, `default`, or a local/browser Desk | platform |
+| Project map | **Blueprint** | generated index + cross-layer scanners | map / carte |
+| Memory | **Playbook** | `principles.md`, `decisions.md`, `ledger.md`, failure log | memory / ledger |
+| Continuity | **Handover** | passing the Lead baton at the context limit | handover |
+
+**Rollout rule (no churn during Phases 0–3):**
+- **New files** take their permanent name on day 1. Examples: `kitcore/blueprint.py` (was `carte.py` in this plan),
+  the templates `lead.md`, `specialist.md`, `clerk.md`, `inspector.md`, `outpost.md` (P3.5), `domains.md` (was
+  `pillars.md`).
+- **Code identifiers, wire/JSON keys** (`posts`, `train`, `status`, `part`) **and CLI commands** (`land`, `done`,
+  `resume`) keep today's words until one rename PR, **P3.7**, right after P3.5. Each concept has exactly one word in
+  code at any moment; two vocabularies side by side are the duplicate-concept problem this plan removes.
+- P3.7 changes the UI labels and adds CLI aliases (`kit.py job`, `kit.py track` …), and keeps the old words working as
+  aliases. Renaming wire keys is out of scope: the stored posts never change shape.
+- "Phase" means only this plan's Phases 0–5. A Job's lifecycle is a **Stage**, to match `stage_gate.py`.
+- The earlier "Before vs After" document is called "the v1 blueprint" below, so it is not confused with the
+  **Blueprint** (the map).
 
 ## 0. How to work from this plan (both agents)
 
@@ -91,6 +126,7 @@ Kind: move | change
 | P3.4 | The rest of `kit.py` → modules; `kit.py` ≤ 200 lines | Claude Code | Antigravity | yes | todo |
 | P3.5 | 4 base templates | Antigravity | Claude Code | parallel-safe after P1.2 | todo |
 | P3.6 | `.kit/` self-copy check | Claude Code | Antigravity | no | todo |
+| P3.7 | Glossary rename: UI labels + CLI aliases (no wire-key change) | Antigravity | Claude Code | yes | todo |
 | P4.1 | Ledger slimmed and kept; automatic flow failures → entries → checks (`memory.py`, `distil.py`) | Claude Code | owner + Antigravity | yes | todo |
 | P4.2 | Scripts and meta-test pruning | Antigravity | Claude Code | yes | todo |
 | P4.3 | `install.py` migration + Harmonize dry run | Antigravity | Claude Code | yes | todo |
