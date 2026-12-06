@@ -157,11 +157,59 @@ def row(path, awaits):
     return prio, out
 
 
-def existing_dashboard_rows(board_dir):
+def _artifact_prefix(root=ROOT):
+    env_pre = os.environ.get("KIT_ARTIFACT_PREFIX")
+    if env_pre is not None:
+        pre = env_pre.strip()
+        return (pre.rstrip("/") + "/") if pre else ""
+    try:
+        with open(os.path.join(root, ".kit", "config.json"), encoding="utf-8") as fh:
+            cfg = json.load(fh)
+        a = (cfg.get("kit") or {}).get("artifact")
+        if isinstance(a, dict):
+            pre = a.get("prefix")
+            if pre is None and a.get("repo"):
+                pre = "repos/%s/" % re.sub(r"[^a-z0-9_-]+", "-", str(a["repo"]).lower()).strip("-")
+            if pre:
+                return str(pre).strip().rstrip("/") + "/"
+    except (OSError, ValueError):
+        pass
+    return ""
+
+
+def _posts_dir(board_dir, prefix=None, root=ROOT):
+    if not board_dir:
+        return ""
+    pre = _artifact_prefix(root) if prefix is None else (str(prefix).strip().rstrip("/") + "/" if str(prefix).strip() else "")
+    if pre:
+        prefixed = os.path.join(board_dir, *pre.strip("/").split("/"), "posts")
+        if os.path.isdir(prefixed):
+            return prefixed
+        # If ArtifactData wrote into a repos/ tree under board_dir, never silently fall back to bare posts/.
+        if os.path.isdir(os.path.join(board_dir, "repos")):
+            return prefixed
+        # If bare posts/ does not exist either, report the expected prefixed directory.
+        bare = os.path.join(board_dir, "posts")
+        if not os.path.isdir(bare):
+            return prefixed
+    return os.path.join(board_dir, "posts")
+
+
+def _dashboard_path(board_dir, prefix=None, root=ROOT):
+    if not board_dir:
+        return None
+    pdir = _posts_dir(board_dir, prefix=prefix, root=root)
+    cand = os.path.join(pdir, "_dashboard.json")
+    if os.path.isfile(cand):
+        return cand
+    return None
+
+
+def existing_dashboard_rows(board_dir, prefix=None, root=ROOT):
     if not board_dir:
         return []
-    dash_path = os.path.join(board_dir, "posts", "_dashboard.json")
-    if not os.path.isfile(dash_path):
+    dash_path = _dashboard_path(board_dir, prefix=prefix, root=root)
+    if not dash_path:
         return []
     try:
         doc = json.load(open(dash_path, encoding="utf-8"))
@@ -187,23 +235,30 @@ def is_placeholder_row(r):
     return False
 
 
-def check_safety(board_dir, new_rows, force=False):
+def check_safety(board_dir, new_rows, force=False, prefix=None, posts_count=None, root=ROOT):
     if force or not board_dir:
         return None
-    existing = existing_dashboard_rows(board_dir)
-    if not existing:
-        return None
-    if len(new_rows) == 0:
+    dash_path = _dashboard_path(board_dir, prefix=prefix, root=root)
+    existing = existing_dashboard_rows(board_dir, prefix=prefix, root=root)
+    if existing:
+        if len(new_rows) == 0:
+            extra = " (0 posts read in %s)" % _posts_dir(board_dir, prefix=prefix, root=root) if posts_count == 0 else ""
+            return (
+                "SAFETY REFUSAL: existing _dashboard in %s has %d rows; refusing to write 0 rows%s "
+                "(pass --force to override)" % (board_dir, len(existing), extra)
+            )
+        placeholders = sum(1 for r in new_rows if is_placeholder_row(r))
+        if placeholders * 2 > len(new_rows):
+            return (
+                "SAFETY REFUSAL: %d/%d generated rows (>50%%) are generic placeholders while existing "
+                "_dashboard in %s has %d rows (pass --force to override)"
+                % (placeholders, len(new_rows), board_dir, len(existing))
+            )
+    if posts_count == 0 and (dash_path or existing):
         return (
-            "SAFETY REFUSAL: existing _dashboard in %s has %d rows; refusing to write 0 rows "
-            "(pass --force to override)" % (board_dir, len(existing))
-        )
-    placeholders = sum(1 for r in new_rows if is_placeholder_row(r))
-    if placeholders * 2 > len(new_rows):
-        return (
-            "SAFETY REFUSAL: %d/%d generated rows (>50%%) are generic placeholders while existing "
-            "_dashboard in %s has %d rows (pass --force to override)"
-            % (placeholders, len(new_rows), board_dir, len(existing))
+            "SAFETY REFUSAL: 0 posts read in %s while existing _dashboard exists (%s); "
+            "check prefix/out_dir (pass --force to override)"
+            % (_posts_dir(board_dir, prefix=prefix, root=root), dash_path or "existing rows")
         )
     return None
 
@@ -231,14 +286,15 @@ def post_state(p):
     return "running" if "progress" in st.lower() else "idle"
 
 
-def _load_board_posts(board):
+def _load_board_posts(board, prefix=None, root=ROOT):
     posts = {}
     if isinstance(board, dict):
         for k, v in board.items():
             if isinstance(v, dict):
                 posts[k] = v
         return posts
-    for f in glob.glob(os.path.join(board, "posts", "*.json")) if board else []:
+    pdir = _posts_dir(board, prefix=prefix, root=root) if board else ""
+    for f in glob.glob(os.path.join(pdir, "*.json")) if pdir else []:
         try:
             with open(f, encoding="utf-8") as fh:
                 posts[os.path.basename(f)[:-5]] = json.load(fh)
@@ -458,16 +514,25 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--write", default=os.path.join(tempfile.gettempdir(), "kit-dashboard.json"))   # CL52: TMPDIR, not /tmp
     ap.add_argument("--trains", default=os.path.join(tempfile.gettempdir(), "kit-trains.json"))
-    ap.add_argument("--board", help="posts saved by ArtifactData list (DIR/posts/*.json) or the board's git copy")
+    ap.add_argument("--board", help="posts saved by ArtifactData list (DIR/<prefix>posts/*.json) or the board's git copy")
+    ap.add_argument("--prefix", default=None, help="Artifact collection prefix (e.g. repos/board/); defaults to .kit/config.json")
     ap.add_argument("--now", default=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
     ap.add_argument("--force", action="store_true", help="allow overwriting a non-empty _dashboard with 0 or placeholder rows")
     a = ap.parse_args(argv)
-    d = build(a.now, board=a.board)
-    err = check_safety(a.board, d["rows"], force=a.force)
+    board_arg = a.board
+    posts_count = None
+    if board_arg:
+        loaded = _load_board_posts(board_arg, prefix=a.prefix)
+        posts_count = sum(1 for k, v in loaded.items() if not k.startswith("_") and isinstance(v, dict) and not v.get("removed"))
+        board_for_build = loaded
+    else:
+        board_for_build = None
+    d = build(a.now, board=board_for_build)
+    err = check_safety(board_arg, d["rows"], force=a.force, prefix=a.prefix, posts_count=posts_count)
     if err:
         print(err, file=sys.stderr)
         return 2
-    t = build_trains(a.board, d["rows"], a.now)
+    t = build_trains(board_for_build, d["rows"], a.now)
     for r in d["rows"]:  # a row whose project has a running part runs too
         if r["state"] in ("ready", "idle") and any(x["state"] == "running" for x in t["rows"] if x["parent"] == r["train"]):
             r["state"] = "running"
@@ -484,7 +549,8 @@ def main(argv=None):
     except OSError:
         pass
     todo = []
-    for f in sorted(glob.glob(os.path.join(a.board, "posts", "*.json"))) if a.board else []:
+    pdir = _posts_dir(board_arg, prefix=a.prefix) if board_arg else ""
+    for f in sorted(glob.glob(os.path.join(pdir, "*.json"))) if pdir else []:
         try:
             p = json.load(open(f, encoding="utf-8"))
         except (OSError, ValueError):

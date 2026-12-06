@@ -153,6 +153,8 @@ DEFAULT_KIT = {
                          "cards": {"model": "haiku"}},
     # Every Claude Code CLI session of the kit runs in this mode (sessions in different modes hold each other's messages).
     "claude_permission_mode": "best",
+    # P0.3: background wip commits default off until P2.3 replaces kit_wip with save_on_stop.
+    "wip": "off",
 }
 CLAUDE_ROLES = {"part": {"model": "opus", "effort": "high"},
                 "clerk": {"model": "haiku", "effort": "low"},

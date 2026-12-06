@@ -262,10 +262,74 @@ def launch_repo(prompt, src, root):
     return None
 
 
+def _repo_slug(name):
+    s = str(name or "").strip()
+    if "/" in s:
+        s = s.rsplit("/", 1)[-1]
+    return re.sub(r"[^a-z0-9_-]+", "-", s.lower()).strip("-")
+
+
+def scope_verdict(ti, root):
+    """P0.3 interim repo-scope guard (§ 3.4 rule 3a, moved to guard.py in P2.1).
+    Refuses any ArtifactData write outside this repo's scope; reads are never refused for scope."""
+    act = str(ti.get("action") or "")
+    if act not in ("set", "update", "str_replace", "delete", "batch"):
+        return None
+    cfg = _read(os.path.join(root, ".kit", "config.json")) if root else None
+    cfg = cfg if isinstance(cfg, dict) else {}
+    k = cfg.get("kit") or {}
+    a = k.get("artifact") if isinstance(k.get("artifact"), dict) else {}
+    env_pre = os.environ.get("KIT_ARTIFACT_PREFIX")
+    if not a and not env_pre:
+        return None
+    repo_id = _repo_slug(k.get("github") or cfg.get("project") or (os.path.basename(os.path.abspath(root)) if root else ""))
+    prefix = env_pre if env_pre is not None else a.get("prefix")
+    if prefix is None and a.get("repo"):
+        prefix = "repos/%s/" % _repo_slug(a["repo"])
+    prefix = str(prefix or "").strip()
+    if prefix and not prefix.endswith("/"):
+        prefix += "/"
+    primary = _repo_slug(a.get("primary")) if a.get("primary") else ""
+    owns = bool(primary and repo_id and primary == repo_id)
+
+    writes = (ti.get("writes") if act == "batch" else [dict(ti, op=act)]) or []
+    for w in writes:
+        if not isinstance(w, dict):
+            continue
+        op = str(w.get("op") or w.get("action") or act)
+        if op not in WRITE_OPS:
+            continue
+        coll = str(w.get("collection") or "").strip().lstrip("/")
+        if not coll:
+            continue
+        if prefix:
+            if not coll.startswith(prefix):
+                return (
+                    "repo scope violation: this repo (%s) is scoped to prefix %r; refusing ArtifactData %s on %r"
+                    % (repo_id or "this repo", prefix, op, coll)
+                )
+        elif owns:
+            if coll.startswith("repos/"):
+                return (
+                    "repo scope violation: primary repo (%s) cannot write into attached collection %r"
+                    % (repo_id, coll)
+                )
+        else:
+            return (
+                "repo scope violation: kit.artifact has no prefix and kit.artifact.primary (%r) is not this repo (%r); "
+                "refusing ArtifactData %s on %r"
+                % (primary or "", repo_id or "unknown", op, coll)
+            )
+    return None
+
+
 def board_verdict(ti, root=None, orch=False):
     """CL91 (the owner's design, 2026-11-29/30): the one board rule, every role: a read goes to files and is bounded
     (kit_config.read_refusal). Writes, targeted reads and everything else pass: the printed-call ledger (CL72) is gone,
-    except one write (G2F-CL72): a step completed by hand (hand_completion)."""
+    except one write (G2F-CL72): a step completed by hand (hand_completion), plus P0.3 repo scope (scope_verdict)."""
+    why = scope_verdict(ti, root)
+    if why:
+        return why
     why = kc.read_refusal(ti)
     if why:
         return "%s: %s." % (why, kc.READ_WAY)
@@ -520,7 +584,7 @@ def main():
     if data.get("agent_id") or data.get("agent_type") or "/subagents/" in str(data.get("transcript_path") or ""):
         ti, root = data.get("tool_input") or {}, project_dir(data)
         owner = (os.environ.get("KIT_ROLE") or "") == "owner"
-        why = ((None if owner else (hand_completion(ti, root, attached_files_pass=True) or hand_loop(ti, root))) or subagent_verdict(ti, root)) \
+        why = (scope_verdict(ti, root) or (None if owner else (hand_completion(ti, root, attached_files_pass=True) or hand_loop(ti, root))) or subagent_verdict(ti, root)) \
             if data.get("tool_name") == "ArtifactData" else None
         if why:
             print("REFUSED: " + why, file=sys.stderr)

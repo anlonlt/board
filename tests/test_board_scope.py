@@ -1,0 +1,160 @@
+"""P0.3 (§ 3.4): repo scope on the shared Artifact board and prefixed kit_cards safety checks.
+
+Covers § 3.4 test cases 1, 2, 3, 4, 5, 7, 8:
+  (1) Attached repo (prefix repos/board/) writing posts/_dashboard is refused by kit & guard hook.
+  (2) Attached repo writing repos/harmonize/posts/x is refused.
+  (3) Primary repo writing root posts/x is allowed.
+  (4) Primary repo writing repos/board/posts/x is refused.
+  (5) Missing prefix with kit.artifact.primary != repo refuses every write.
+  (7) Cards built under a prefix read the prefixed out_dir, and the safety check fires (including 0 posts).
+  (8) Reads of another repo's posts are allowed.
+"""
+import importlib.util
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT / "kit" / "hooks"))
+import kit  # noqa: E402
+import kit_orchestrator_guard as guard  # noqa: E402
+
+KIT_CARDS = ROOT / "kit" / "board" / "kit_cards.py"
+ART_URL = "https://claude.ai/artifact/TESTSHARED"
+
+
+def _write_cfg(d, kit_cfg, project="Board"):
+    p = Path(d) / ".kit" / "config.json"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps({"project": project, "kit": kit_cfg}), encoding="utf-8")
+
+
+class BoardScopeTest(unittest.TestCase):
+    def setUp(self):
+        self._env = mock.patch.dict(os.environ, {}, clear=False)
+        self._env.start()
+        for k in ("KIT_ARTIFACT_URL", "KIT_ARTIFACT_PREFIX", "KIT_ROLE"):
+            os.environ.pop(k, None)
+
+    def tearDown(self):
+        self._env.stop()
+
+    def _attached_cfg(self):
+        return {"project": "Board", "kit": {"github": "anlonlt/board", "artifact": {"url": ART_URL, "prefix": "repos/board/"}}}
+
+    def _primary_cfg(self):
+        return {"project": "Harmonize", "kit": {"github": "anlonlt/harmonize", "artifact": {"url": ART_URL, "primary": "harmonize"}}}
+
+    def _missing_prefix_cfg(self):
+        return {"project": "Board", "kit": {"github": "anlonlt/board", "artifact": {"url": ART_URL}}}
+
+    def test_case1_attached_repo_writing_root_dashboard_is_refused(self):
+        cfg = self._attached_cfg()
+        why = kit.check_write_scope("posts", cfg)
+        self.assertIsNotNone(why)
+        self.assertIn("repos/board/", why)
+
+        with tempfile.TemporaryDirectory() as d:
+            _write_cfg(d, cfg["kit"], "Board")
+            ti = {"action": "set", "collection": "posts", "doc_id": "_dashboard", "data": {"rows": []}}
+            self.assertIsNotNone(guard.scope_verdict(ti, d))
+            # Subagent (kit-cards) is also refused via hook main()
+            payload = {"tool_name": "ArtifactData", "tool_input": ti, "agent_type": "kit-cards", "cwd": d}
+            r = subprocess.run(
+                [sys.executable, "-I", str(ROOT / "kit" / "hooks" / "kit_orchestrator_guard.py")],
+                input=json.dumps(payload), capture_output=True, text=True,
+                env={k: v for k, v in os.environ.items() if k != "KIT_ARTIFACT_PREFIX"},
+            )
+            self.assertEqual(r.returncode, 2, r.stderr)
+            self.assertIn("repo scope violation", r.stderr)
+
+    def test_case2_attached_repo_writing_other_repo_is_refused(self):
+        cfg = self._attached_cfg()
+        self.assertIsNotNone(kit.check_write_scope("repos/harmonize/posts", cfg))
+        self.assertIsNone(kit.check_write_scope("repos/board/posts", cfg))
+
+        with tempfile.TemporaryDirectory() as d:
+            _write_cfg(d, cfg["kit"], "Board")
+            ti_bad = {"action": "set", "collection": "repos/harmonize/posts", "doc_id": "x", "data": {}}
+            ti_ok = {"action": "set", "collection": "repos/board/posts", "doc_id": "_dashboard", "data": {}}
+            self.assertIsNotNone(guard.scope_verdict(ti_bad, d))
+            self.assertIsNone(guard.scope_verdict(ti_ok, d))
+
+    def test_case3_and_4_primary_repo_writes_root_and_refuses_attached(self):
+        cfg = self._primary_cfg()
+        self.assertIsNone(kit.check_write_scope("posts", cfg))
+        self.assertIsNone(kit.check_write_scope("kit_repos", cfg))
+        self.assertIsNotNone(kit.check_write_scope("repos/board/posts", cfg))
+
+        with tempfile.TemporaryDirectory() as d:
+            _write_cfg(d, cfg["kit"], "Harmonize")
+            self.assertIsNone(guard.scope_verdict({"action": "set", "collection": "posts", "doc_id": "x", "data": {}}, d))
+            self.assertIsNotNone(guard.scope_verdict({"action": "set", "collection": "repos/board/posts", "doc_id": "x", "data": {}}, d))
+
+    def test_case5_missing_prefix_and_not_primary_refuses_every_write(self):
+        cfg = self._missing_prefix_cfg()
+        sc = kit.scope(cfg)
+        self.assertFalse(sc["ok"])
+        self.assertIsNotNone(kit.check_write_scope("posts", cfg))
+
+        with tempfile.TemporaryDirectory() as d:
+            _write_cfg(d, cfg["kit"], "Board")
+            with mock.patch.object(kit, "ROOT", d):
+                with self.assertRaises(ValueError):
+                    kit.attached_board()
+                rc, msg = kit.cards_plan(out_dir=d)
+                self.assertEqual(rc, 2)
+                self.assertIn("REFUSED", msg)
+            self.assertIsNotNone(guard.scope_verdict({"action": "set", "collection": "posts", "doc_id": "x", "data": {}}, d))
+
+    def test_case7_prefixed_kit_cards_reads_prefixed_dir_and_guards_empty_or_zero_posts(self):
+        with tempfile.TemporaryDirectory() as d:
+            _write_cfg(d, {"github": "anlonlt/board", "artifact": {"url": ART_URL, "prefix": "repos/board/"}}, "Board")
+            pdir = Path(d) / "out" / "repos" / "board" / "posts"
+            pdir.mkdir(parents=True)
+            # Existing non-empty _dashboard at prefixed path, with 0 real posts -> MUST REFUSE!
+            (pdir / "_dashboard.json").write_text(json.dumps({"rows": [{"name": "Keep me", "steps": ["real step"]}]}))
+            dash_out = Path(d) / "dash.json"
+            trains_out = Path(d) / "trains.json"
+            r = subprocess.run(
+                [sys.executable, "-I", str(KIT_CARDS), "--board", str(Path(d) / "out"),
+                 "--prefix", "repos/board/", "--write", str(dash_out), "--trains", str(trains_out)],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+            self.assertIn("SAFETY REFUSAL", r.stderr)
+            self.assertIn("0 posts", r.stderr)
+
+            # Now add a real post under the prefixed dir -> succeeds and builds trains from prefixed dir!
+            (pdir / "p1.json").write_text(json.dumps({"part": "P1", "train": "t1", "column": "doing", "status": "in progress", "title": "Real step"}))
+            r2 = subprocess.run(
+                [sys.executable, "-I", str(KIT_CARDS), "--board", str(Path(d) / "out"),
+                 "--prefix", "repos/board/", "--write", str(dash_out), "--trains", str(trains_out)],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(r2.returncode, 0, r2.stdout + r2.stderr)
+            tr = json.loads(trains_out.read_text())
+            self.assertTrue(any(row.get("part") == "P1" for row in tr["rows"]), tr)
+
+    def test_case8_reads_of_other_repo_are_allowed(self):
+        with tempfile.TemporaryDirectory() as d:
+            _write_cfg(d, self._attached_cfg()["kit"], "Board")
+            for act in ("get", "list", "query"):
+                ti = {"action": act, "collection": "repos/harmonize/posts", "doc_id": "x"}
+                self.assertIsNone(guard.scope_verdict(ti, d))
+
+    def test_cards_plan_in_this_repo_scopes_all_calls_to_repos_board(self):
+        rc, txt = kit.cards_plan(out_dir="/tmp/demo-cards")
+        self.assertEqual(rc, 0, txt)
+        self.assertIn('"collection": "repos/board/posts"', txt)
+        self.assertNotIn('"collection": "posts"', txt)
+
+
+if __name__ == "__main__":
+    unittest.main()

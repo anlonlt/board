@@ -531,10 +531,26 @@ class MainCheck:
             self.tree = None
 
 
+def _red_auto_step_enabled(root=REPO_ROOT):
+    """P0.3: filing a RED step automatically is opt-in via kit.red.auto_step (default False)."""
+    if os.environ.get("KIT_RED_AUTO_STEP") == "1":
+        return True
+    try:
+        with open(os.path.join(root, ".kit", "config.json"), encoding="utf-8") as fh:
+            cfg = json.load(fh)
+        red = (cfg.get("kit") or {}).get("red")
+        return bool(isinstance(red, dict) and red.get("auto_step"))
+    except (OSError, ValueError):
+        return False
+
+
 def record_red(name, sha, out=print, kit=None):
-    """CL85: the red suite on the board at once, as one planned damage step (`kit.py red`: never a second one while one
-    is open). KIT_RED_KIT names the kit.py to use (land runs from a throwaway worktree with no board of its own)."""
+    """CL85 / P0.3: record a red suite as a planned step ONLY when kit.red.auto_step is true (default false);
+    the run still prints [RED ON MAIN]. KIT_RED_KIT names the kit.py to use."""
     kit = kit or os.environ.get("KIT_RED_KIT") or os.path.join(REPO_ROOT, ".kit", "kit.py")
+    if not _red_auto_step_enabled(REPO_ROOT):
+        out("  (red on main: no step recorded: kit.red.auto_step is false)")
+        return None
     if os.environ.get("KIT_RED_NO_STEP") or not os.path.isfile(kit):
         out("  (red on main: no step recorded: %s)" % ("KIT_RED_NO_STEP" if os.path.isfile(kit) else "no kit.py here"))
         return None

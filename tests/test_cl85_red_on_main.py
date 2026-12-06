@@ -51,6 +51,7 @@ class Repo(unittest.TestCase):
         self.fake_kit = aux / "fake-kit.py"
         self.fake_kit.write_text("import sys\nopen(%r, 'a').write(' '.join(sys.argv[1:]) + '\\n')\nprint('red on main: planned damage step x')\n"
                                  % str(self.calls))
+        self.write(".kit/config.json", json.dumps({"kit": {"red": {"auto_step": True}}}) + "\n")
         self.git("init", "-q", "-b", "main")
         self.commit("main")
 
@@ -80,7 +81,7 @@ class Repo(unittest.TestCase):
         return a + sorted(p.name for p in (self.d / "tests").glob("test_*.py"))
 
     def run_(self, *a):
-        env = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "KIT_TESTS_VERBOSE", "KIT_BREAKS_COPY", "KIT_RED_NO_STEP")}
+        env = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "KIT_TESTS_VERBOSE", "KIT_BREAKS_COPY", "KIT_RED_NO_STEP", "KIT_RED_AUTO_STEP")}
         env["KIT_RED_KIT"] = str(self.fake_kit)
         return subprocess.run([sys.executable, str(self.d / "scripts" / "run_all_tests.py"), "-j", "1"] + self.args(a),
                               capture_output=True, text=True, env=env, timeout=240)
@@ -91,6 +92,17 @@ class Repo(unittest.TestCase):
 
 
 class RedOnMain(Repo):
+    def test_P03_default_auto_step_off_prints_red_on_main_without_filing_step(self):
+        self.write(".kit/config.json", json.dumps({"kit": {}}) + "\n")
+        self.write("lib/b.py", "def b():\n    return 3\n")
+        main = self.commit("b red on main, auto_step default off")
+        self.write("lib/a.py", "def a():\n    return 0 + 1\n")
+        self.commit("branch")
+        r = self.run_("--main", main)
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertIn("[RED ON MAIN] tests/test_b.py", r.stdout)
+        self.assertEqual(self.red_calls(), [], "default kit.red.auto_step=false must create no RED post")
+
     def test_I2_a_suite_red_on_main_becomes_one_step_and_the_run_goes_on(self):
         self.write("lib/b.py", "def b():\n    return 3\n")            # main itself breaks b
         main = self.commit("b red on main")

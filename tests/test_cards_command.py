@@ -77,7 +77,7 @@ if __name__ == "__main__":
 
 class CardsAgentPrefix(unittest.TestCase):
     """The web kit-cards agent wrote Harmonize's top-level posts/_dashboard from the kit repo (2026-12-05): it must
-    read and write `<prefix>posts`, the prefix printed by `kit.py artifact where`."""
+    get its exact prefixed ArtifactData calls from `kit.py cards --plan` and carry no literal collection names."""
     ROOT = Path(__file__).resolve().parent.parent
 
     def test_agent_uses_the_prefix(self):
@@ -86,11 +86,11 @@ class CardsAgentPrefix(unittest.TestCase):
             if not p.is_file():
                 continue
             t = p.read_text()
-            self.assertIn("`<P>posts`", t, rel)
-            self.assertIn("`<P>posts/_dashboard`", t, rel)
-            self.assertIn("kit.py artifact where", t, rel)
+            self.assertIn("kit.py cards --plan", t, rel)
             self.assertNotIn("`list` `posts`", t, rel)
             self.assertNotIn("`set` `posts/_dashboard`", t, rel)
+            self.assertNotIn("posts/_dashboard", t, rel)
+            self.assertNotIn("posts/_trains", t, rel)
 
     def test_artifact_where_prints_the_prefix(self):
         with mock.patch.dict(os.environ, {"KIT_ARTIFACT_URL": "https://claude.ai/artifact/X", "KIT_ARTIFACT_PREFIX": "repos/r"}):

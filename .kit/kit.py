@@ -2080,30 +2080,103 @@ def artifact_here():
     return attached_board()
 
 
+def _repo_slug(name):
+    s = str(name or "").strip()
+    if "/" in s:
+        s = s.rsplit("/", 1)[-1]
+    return re.sub(r"[^a-z0-9_-]+", "-", s.lower()).strip("-")
+
+
+def scope(cfg=None):
+    """P0.3 interim repo scope on a shared Artifact board (§ 3.4, moved to kitcore/board_store.py in P1.4).
+    Returns {"repo_id", "prefix", "owns_artifact", "url", "ok", "error"}."""
+    c = _kit_config() if cfg is None else (cfg or {})
+    k = c.get("kit") or {}
+    a = k.get("artifact") if isinstance(k.get("artifact"), dict) else {}
+    repo_id = _repo_slug(k.get("github") or c.get("project") or os.path.basename(os.path.abspath(ROOT)))
+    url = os.environ.get("KIT_ARTIFACT_URL") or str(a.get("url") or "")
+    prefix = a.get("prefix")
+    if prefix is None and a.get("repo"):
+        prefix = "repos/%s/" % _repo_slug(a["repo"])
+    standalone_url = ""
+    if not url:
+        for u in (CONFIG.get("board_url") if cfg is None else None, c.get("board_url"),
+                  (CONFIG.get("kit") or {}).get("artifact_url") if cfg is None else None, k.get("artifact_url")):
+            if u and "claude.ai/" in str(u):
+                url, standalone_url = str(u), str(u)
+                break
+    primary = _repo_slug(a.get("primary")) if a.get("primary") else ""
+    owns = bool(primary and repo_id and primary == repo_id)
+    env_pre = os.environ.get("KIT_ARTIFACT_PREFIX")
+    if env_pre is not None:
+        prefix = env_pre
+    prefix = str(prefix or "").strip()
+    if prefix and not prefix.endswith("/"):
+        prefix += "/"
+    # Missing prefix on a configured kit.artifact when this repo is NOT primary -> refuse every write (§ 3.4 rule 1).
+    err = None
+    if a and url and not prefix and not owns:
+        err = (
+            "REFUSED: kit.artifact has no prefix and kit.artifact.primary (%r) is not this repo (%r); "
+            "set kit.artifact.prefix (e.g. 'repos/%s/') or kit.artifact.primary before writing"
+            % (primary or "", repo_id, repo_id)
+        )
+    elif not a and standalone_url and not prefix:
+        # Legacy standalone board_url (no kit.artifact block): owns root unless primary names another repo.
+        owns = True
+    return {
+        "repo_id": repo_id,
+        "prefix": prefix,
+        "owns_artifact": owns,
+        "url": url.rstrip("/") if url else "",
+        "ok": err is None,
+        "error": err,
+    }
+
+
+def check_write_scope(collection, cfg=None):
+    """P0.3 interim write-scope check (§ 3.4 rule 2). Returns None when allowed, or a refusal reason string."""
+    sc = scope(cfg)
+    if not sc["url"]:
+        return None
+    if not sc["ok"]:
+        return sc["error"]
+    coll = str(collection or "").strip().lstrip("/")
+    if not coll:
+        return "REFUSED: empty Artifact collection"
+    pre = sc["prefix"]
+    if pre:
+        if not coll.startswith(pre):
+            return (
+                "REFUSED: repo %r is scoped to prefix %r; cannot write to %r"
+                % (sc["repo_id"], pre, coll)
+            )
+        return None
+    if sc["owns_artifact"]:
+        if coll.startswith("repos/"):
+            return (
+                "REFUSED: primary repo %r cannot write inside another repo's collection %r"
+                % (sc["repo_id"], coll)
+            )
+        return None
+    return (
+        "REFUSED: repo %r has no prefix and does not own the Artifact; cannot write to %r"
+        % (sc["repo_id"], coll)
+    )
+
+
 def attached_board():
     """The Artifact this repo's board lives in, from config alone (CL13): {"url", "prefix"} or None.
     `kit.artifact: {"url": <claude.ai/artifact/...>, "prefix": "repos/<id>/"}` (or `"repo": "<id>"`) says the board is
     an attached board inside another project's Artifact (the kit repo's board lives in Harmonize's, under
     repos/board/); a claude.ai `board_url` is a board of its own (prefix ""). $KIT_ARTIFACT_URL / $KIT_ARTIFACT_PREFIX
-    override both."""
-    c = _kit_config()
-    k = c.get("kit") or {}
-    a = k.get("artifact") if isinstance(k.get("artifact"), dict) else {}
-    url = os.environ.get("KIT_ARTIFACT_URL") or str(a.get("url") or "")
-    prefix = a.get("prefix")
-    if prefix is None and a.get("repo"):
-        prefix = "repos/%s/" % re.sub(r"[^a-z0-9_-]+", "-", str(a["repo"]).lower()).strip("-")
-    if not url:
-        for u in (CONFIG.get("board_url"), c.get("board_url"), (CONFIG.get("kit") or {}).get("artifact_url"), k.get("artifact_url")):
-            if u and "claude.ai/" in str(u):
-                url, prefix = str(u), prefix or ""
-                break
-    if not url:
+    override both. Refuses when `kit.artifact` is configured with missing prefix and `kit.artifact.primary` is not this repo."""
+    sc = scope()
+    if not sc["url"]:
         return None
-    prefix = os.environ.get("KIT_ARTIFACT_PREFIX", prefix or "")
-    if prefix and not prefix.endswith("/"):
-        prefix += "/"
-    return {"url": url.rstrip("/"), "prefix": prefix}
+    if not sc["ok"]:
+        raise ValueError(sc["error"])
+    return {"url": sc["url"], "prefix": sc["prefix"]}
 
 
 def _art_prefix():
@@ -9151,6 +9224,43 @@ def cards(db_path=None, url=None, token=None, now=None):
     return 0, "cards: %d rows, trains %d (%s); to archive: %s" % (
         len(dash["rows"]), len(trains["rows"]), ("rewrote " + ", ".join(wrote)) if wrote else "already current",
         " ".join(todo) if todo else "none")
+
+
+def cards_plan(out_dir=None):
+    """P0.3: print the exact scoped ArtifactData calls for the kit-cards agent (`kit.py cards --plan`),
+    so no agent prompt ever carries literal collection names or forgets the repo prefix."""
+    sc = scope()
+    if not sc["url"]:
+        return 2, "cards --plan: FAILED no Artifact board configured in .kit/config.json"
+    if not sc["ok"]:
+        return 2, "cards --plan: " + sc["error"]
+    pre = sc["prefix"]
+    coll = pre + "posts"
+    why = check_write_scope(coll)
+    if why:
+        return 2, "cards --plan: " + why
+    d = out_dir or "$D"
+    pdir = os.path.join(d, *pre.strip("/").split("/"), "posts") if pre else os.path.join(d, "posts")
+    lines = [
+        "Artifact: %s (repo=%s, prefix=%r)" % (sc["url"], sc["repo_id"], pre),
+        "1. D=$(mktemp -d)" if not out_dir else ("1. D=%s" % out_dir),
+        "2. ArtifactData list: %s" % json.dumps(
+            {"action": "list", "url": sc["url"], "collection": coll, "query": {"limit": 1000}, "out_dir": d}
+        ),
+        "   (follow next_cursor if one comes back)",
+        "3. Build cards: python3 -I .kit/kit_cards.py --board %s --prefix %r --write %s/dash.json --trains %s/trains.json"
+        % (d, pre, d, d),
+        "   (if it exits non-zero, stop and report its last line; write nothing)",
+        "4. ArtifactData set _dashboard: %s" % json.dumps(
+            {"action": "set", "url": sc["url"], "collection": coll, "doc_id": "_dashboard",
+             "file_path": d + "/dash.json", "if_version": "<version from %s/_dashboard.json if present>" % pdir}
+        ),
+        "5. ArtifactData set _trains: %s" % json.dumps(
+            {"action": "set", "url": sc["url"], "collection": coll, "doc_id": "_trains",
+             "file_path": d + "/trains.json", "if_version": "<version from %s/_trains.json if present>" % pdir}
+        ),
+    ]
+    return 0, "\n".join(lines)
 
 
 def _device():
@@ -17149,6 +17259,8 @@ def main(argv=None):
     s = sp.add_parser("cards", help="rebuild \"Where we are\" and the trains if they differ from the posts; one line, "
                       "with the sessions to archive (no agent)")
     s.add_argument("--db", default=None)
+    s.add_argument("--plan", action="store_true", help="print the exact scoped ArtifactData calls for the kit-cards agent")
+    s.add_argument("--out-dir", default=None, help="folder to embed in --plan calls (default: $D)")
     s = sp.add_parser("trains", help="a train is one goal: new <id> --goal, close <id> --why, or list them")
     s.add_argument("action", nargs="?", choices=["list", "new", "close"], default="list"); s.add_argument("train", nargs="?")
     s.add_argument("--goal", default=""); s.add_argument("--why", default=""); s.add_argument("--db", default=None)
@@ -17961,7 +18073,10 @@ def main(argv=None):
         print(json.dumps(r, ensure_ascii=False, indent=1) if a.json else launch_text(r), end="" if not a.json else "\n")
         return 0 if r.get("ok") else 1
     if a.cmd == "cards":
-        rc, line = cards(db_path=a.db)
+        if getattr(a, "plan", False):
+            rc, line = cards_plan(out_dir=getattr(a, "out_dir", None))
+        else:
+            rc, line = cards(db_path=a.db)
         print(line)
         return rc
     if a.cmd == "trains":
