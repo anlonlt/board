@@ -198,7 +198,7 @@ Kind: move | change
 | P0.3 | Stop the bleeding (wrong-board writes, auto-RED, wip) | Antigravity | Claude Code | yes | done |
 | P0.4 | Characterization tests for the status lies | Antigravity | Claude Code | no | done |
 | P1.1 | `kitcore` package + `common.py` + boundary lint scaffold | Antigravity | Claude Code | yes | done |
-| P1.2 | `platform.py` (capabilities first) | Claude Code | Antigravity | yes | todo |
+| P1.2 | `platform.py` (capabilities first) | Claude Code | Antigravity | yes | done |
 | P1.3a | `state.py`: one status vocabulary | Claude Code | Antigravity | yes | todo |
 | P1.3b | `state.py`: one "landed" fact | Claude Code | Antigravity | yes | todo |
 | P1.4 | `board_store.py` + repo-scope guard | Claude Code | Antigravity | yes | todo |

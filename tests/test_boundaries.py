@@ -125,6 +125,58 @@ class BoundaryLintsTest(unittest.TestCase):
         self.assertEqual(common.trunk({"kit": {"main_branch": "trunk-x"}}), "trunk-x")
         self.assertEqual(common.trunk({}), "main")
 
+    def test_B2_no_new_env_sniffing_outside_platform(self):
+        """Rule B2 (Decision D1 / P1.2): env-sniffing tokens belong only in kitcore/platform.py."""
+        tokens = (
+            "CLAUDE_CODE_REMOTE", "AGY_PID", "ANTIGRAVITY_",
+            "KIT_CLI", "CLAUDECODE", "LMARENA", "KIT_PLATFORM",
+        )
+        # Shrinking allowlist of pre-existing callers still being migrated through P1..P3.
+        allow = {
+            "kit/kitcore/platform.py",
+            "kit/handover.py",
+            "kit/landing.py",
+            "kit/web_takeover.py",
+            "kit/board/board_cli.py",
+            "scripts/kit.py",
+            "scripts/device.py",
+            "scripts/step0_scan.py",
+            "scripts/usage.py",
+            "scripts/run_all_tests.py",
+            "install.py",
+        }
+        hits = []
+        for pat in (str(ROOT / "kit" / "**" / "*.py"), str(ROOT / "scripts" / "*.py")):
+            for p in sorted(glob.glob(pat, recursive=True)):
+                rel = _rel(p)
+                base = os.path.basename(p)
+                if base.startswith("test_") or rel.startswith("kit/hooks/") or rel in allow:
+                    continue
+                txt = Path(p).read_text(encoding="utf-8", errors="replace")
+                for tok in tokens:
+                    if tok in txt:
+                        hits.append("%s: %s" % (rel, tok))
+        self.assertEqual(hits, [], "Rule B2 violation (use kitcore.platform): %r" % hits)
+
+    def test_D1_platform_capabilities_invariants(self):
+        """Decision D1 (P1.2): every platform defines every capability with an allowed value, and every alias resolves."""
+        import sys
+        kit_dir = str(ROOT / "kit")
+        if kit_dir not in sys.path:
+            sys.path.insert(0, kit_dir)
+        from kitcore import platform
+        for pl in platform.PLATFORMS:
+            prof = platform.PLATFORM_PROFILES[pl]
+            for cap, allowed in platform.CAPABILITIES.items():
+                self.assertIn(cap, prof, "platform %r missing capability %r" % (pl, cap))
+                self.assertIn(prof[cap], allowed, "platform %r cap %r=%r not in %r" % (pl, cap, prof[cap], allowed))
+        for alias, target in platform._PLATFORM_ALIASES.items():
+            self.assertIn(target, platform.PLATFORMS)
+            self.assertEqual(platform.norm_platform(alias), target)
+        self.assertTrue(platform.has("board_io", "artifact_mcp", platform="web"))
+        self.assertFalse(platform.has("board_io", "artifact_mcp", platform="cli"))
+        self.assertTrue(platform.has("host", "cloud_vm", platform="cloud"))
+
 
 if __name__ == "__main__":
     unittest.main()

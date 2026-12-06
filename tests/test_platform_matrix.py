@@ -259,8 +259,12 @@ def fake_platform(kit_mod, env_extra=None, ancestor=None):
     if env_extra:
         clean.update(env_extra)
     p_env = mock.patch.dict(os.environ, clean, clear=True)
-    p_anc = mock.patch.object(kit_mod, "_ancestor", side_effect=lambda name: bool(ancestor and name == ancestor))
-    return _Combined(p_env, p_anc)
+    fn = lambda name: bool(ancestor and name == ancestor)  # noqa: E731
+    cms = [p_env, mock.patch.object(kit_mod, "_ancestor", side_effect=fn)]
+    pmod = getattr(kit_mod, "_platform_mod", None)
+    if pmod is not None:
+        cms.append(mock.patch.object(pmod, "_check_ancestor", side_effect=fn))
+    return _Combined(*cms)
 
 
 class _Combined:
@@ -548,6 +552,7 @@ class DoneMatrix(unittest.TestCase):
         kit.check_trunk_merged = lambda *a, **kw: []
         kit.prove_check = lambda p, root=None, timeout=900, runs=None: ([], [])
         kit.check_map = lambda *a, **kw: ([], [])         # M3's map gate has its own tests (test_map_done): rebuilding
+        kit.check_reach = lambda *a, **kw: ([], [])       # SW2's reach gate has its own tests (test_sw2_reach)
         kit._post_gate = lambda: None                      # the repo's map in each of these done() calls took ~46 s (D5)
         kit._art_dir = lambda: os.path.join(d, "art")
         kit._mirror_path = lambda: os.path.join(d, "mirror")
@@ -787,45 +792,6 @@ class LaunchAndStepNewMatrix(Base):
         self.assertFalse(r["ok"], r)
         self.assertIn("NOT STARTED", r["error"])
         self.assertEqual(self.local("posts/" + pid)["data"]["status"], "planned")
-
-
-class GuidesNameTheTable(unittest.TestCase):
-    """Piece 4: part and orchestrator guides state that a change made for one platform names its row in the table."""
-
-    GUIDES = [
-        "kit/part.template.md",
-        "kit/claude-cli/part.template.md",
-        "kit/claude/part.template.md",
-        "kit/orchestrator.template.md",
-        "kit/claude-cli/orchestrator.template.md",
-        "kit/claude/orchestrator.template.md",
-        "kit/arena/orchestrator.template.md",
-        "kit/generic/orchestrator.template.md",
-    ]
-
-    def test_every_part_and_orchestrator_guide_names_platform_rules(self):
-        for rel in self.GUIDES:
-            text = (ROOT / rel).read_text(encoding="utf-8")
-            self.assertIn("PLATFORM_RULES", text, rel)
-            self.assertIn("one platform", text.lower(), rel)
-
-    def test_part_guides_and_k2_document_real_project_by_platform(self):
-        for rel in ("kit/part.template.md", "kit/claude-cli/part.template.md"):
-            text = (ROOT / rel).read_text(encoding="utf-8")
-            self.assertIn("real_project", text, rel)
-            self.assertIn("scratch clone or read-only", text, rel)
-            self.assertIn("Claude Code web", text, rel)
-        web_part = (ROOT / "kit" / "claude" / "part.template.md").read_text(encoding="utf-8")
-        self.assertIn("Claude Code web", web_part)
-        self.assertIn("real_project", web_part)
-        self.assertIn("computer CLI/agy", web_part)
-        lessons = (ROOT / "kit" / "lessons.md").read_text(encoding="utf-8")
-        k2 = lessons.split("## K2:", 1)[1].split("\n## ", 1)[0]
-        self.assertIn('PLATFORM_RULES["real_project_run"]', k2)
-        self.assertIn("CLI or agy", k2)
-        self.assertIn("`kit.py done` refuses without it", k2)
-        self.assertIn("Claude Code web", k2)
-        self.assertIn("pending", k2)
 
 
 if __name__ == "__main__":

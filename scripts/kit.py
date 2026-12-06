@@ -1416,324 +1416,31 @@ def reconcile(m, url=None, token=None, branch=None, db_path=None, push=True):
 # Artifact, cli or runtime says what exists or was installed, not where this session runs). Every rule that differs by
 # platform declares a row in PLATFORM_RULES and reads it via _rule(name, platform); tests/test_platform_matrix.py
 # checks resume, done, launch and step new under all five platforms against this table and refuses un-rowed checks.
-PLATFORMS = ("web", "cli", "agy", "cloud", "arena", "generic")
-_PLATFORM_ALIASES = {"claude": "cli", "claude-cli": "cli", "claude-web": "web", "lmarena": "arena",
-                     "antigravity-web": "cloud", "agy-web": "cloud", "cloud_vm": "cloud"}
+from kitcore import platform as _platform_mod  # noqa: E402
 
-# PL1: a platform is what it can do, not its product name (MAP2V's comment r1-capability-taxonomy-20261202). Each row
-# below is a capability profile; the rules about the board, the host and who leads are computed from these profiles
-# (_cap_row), so a new platform declares its profile and its runtime rows (tools, templates), nothing else. `cloud` is any
-# cloud VM whose board lives in git (Antigravity Web, an Antigravity devbox, a new cloud agent): no ArtifactData tool, no
-# hooks, no local orchestrator, one repo.
-#   host:        local | cloud_vm | hosted_chat     (whose machine; ephemeral or not)
-#   board_io:    local_http | artifact_mcp | git_mirror | paste_only   (how the live board is read and written)
-#   repo_access: all_local | attached_git | none    (sibling repos: can it run a real-project check itself)
-#   hooks:       True | False                       (Stop/SessionStart hooks run, or the session runs `save` itself)
-#   leader:      local | subordinate | worker_only | none   (can it lead the board's orchestration)
-CAPABILITY_AXES = ("host", "board_io", "repo_access", "hooks", "leader")
-PLATFORM_PROFILES = {
-    "web": {"host": "cloud_vm", "board_io": "artifact_mcp", "repo_access": "attached_git", "hooks": True, "leader": "subordinate"},
-    "cli": {"host": "local", "board_io": "local_http", "repo_access": "all_local", "hooks": True, "leader": "local"},
-    "agy": {"host": "local", "board_io": "local_http", "repo_access": "all_local", "hooks": True, "leader": "local"},
-    "cloud": {"host": "cloud_vm", "board_io": "git_mirror", "repo_access": "attached_git", "hooks": False, "leader": "worker_only"},
-    "arena": {"host": "hosted_chat", "board_io": "paste_only", "repo_access": "none", "hooks": False, "leader": "none"},
-    "generic": {"host": "local", "board_io": "local_http", "repo_access": "all_local", "hooks": False, "leader": "none"},
-}
-
-
-def _cap_row(fn):
-    """One PLATFORM_RULES row computed from each platform's capability profile (never from its name)."""
-    return {pl: fn(PLATFORM_PROFILES[pl]) for pl in PLATFORMS}
-
-
-def _real_project_mode(c):
-    if c["repo_access"] == "all_local" and c["leader"] == "local":
-        return "part"                 # a computer that holds the consuming project: the part runs it itself
-    if c["host"] == "cloud_vm":
-        return "orchestrator"         # one repo in a cloud VM: the orchestrator (it holds both) runs it
-    return "computer"
-
-
-_OWNER_PAGE = "read, look at pictures and documents, play audio, Like, tap an answer, comment under a post"
-_OWNER_ASK = "A question for him is a question post with its options, a default and a deadline: one tap answers it and reaches you."
-
-PLATFORM_RULES = {
-    # Board sync / Artifact steps (CL30, CL44, CL51): the Artifact is Claude Code web's alone.
-    "artifact_steps": _cap_row(lambda c: c["board_io"] == "artifact_mcp"),
-    # Local-leader precedence: local CLI/Antigravity orchestrators lead; web runs subordinate git-only while local leads.
-    "leader_role": _cap_row(lambda c: c["leader"]),
-    # Gates (CL15, CL30, CL44, CL51):
-    # - stale_gate: refuses reads until the Artifact copy is loaded/reconciled.
-    "stale_gate": _cap_row(lambda c: c["board_io"] == "artifact_mcp"),
-    # - device_cap_gate: local machine RAM/CPU session cap (.kit/device.py --gate).
-    "device_cap_gate": _cap_row(lambda c: c["host"] == "local" and c["leader"] == "local"),
-    # Real-project dry run (CL32, CL38, CL39, R4):
-    # "orchestrator" on web (launched web session cannot attach repos; uses Artifact kit_docs);
-    # "part" on computer runners (cli/agy: part runs on the consuming project in a scratch local clone or read-only,
-    # never pushing, and writes real_project before Done; kit.py done refuses without it);
-    # "computer" on arena/generic (local dry run pending, no ArtifactData/add_repo).
-    "real_project_run": _cap_row(_real_project_mode),
-    # Cards (_dashboard, _trains) builder (106bba6): web keeps its kit-cards agent & reminder; local platforms use the server.
-    "cards": {
-        "web": "agent",
-        "cli": "server",
-        "agy": "server",
-        "cloud": "server",
-        "arena": "server",
-        "generic": "server",
-    },
-    # EM3 (the owner, 2026-12-02): the session-end clustering runs in end_session.py on every platform (and the Stop hook
-    # where hooks run); the routing at each Done and hand-over runs as: "agent" the kit-route agent (Agent tool),
-    # "subagent" agy's invoke_subagent of kit-route, "command" `kit.py ledger route --apply` (no subagent runtime).
-    "memory_routing": {
-        "web": "agent",
-        "cli": "agent",
-        "agy": "subagent",
-        "cloud": "command",
-        "arena": "command",
-        "generic": "command",
-    },
-    # How a part/review/successor session is launched (CL26):
-    "launcher": {
-        "web": "create_session",
-        "cli": "claude_bg",
-        "agy": "invoke_subagent",
-        "cloud": "self",
-        "arena": "self",
-        "generic": "self",
-    },
-    # Inter-session reply tool & hook response schema (CL44 item 9, CL49):
-    "reply_format": {
-        "web": "claude_remote",
-        "cli": "claude_cli",
-        "agy": "agy",
-        "cloud": "none",
-        "arena": "none",
-        "generic": "none",
-    },
-    # Hook runtime row in kit/hook.py TABLE (None: no hooks on this platform):
-    "hook_runtime": {
-        "web": "web",
-        "cli": "cli",
-        "agy": "agy",
-        "cloud": None,
-        "arena": None,
-        "generic": None,
-    },
-    # Orchestrator task list mechanism in resume / workflow:
-    "task_list": {
-        "web": "claude_tasks",
-        "cli": "claude_tasks",
-        "agy": "agy_step",
-        "cloud": "step_cli",
-        "arena": "step_cli",
-        "generic": "step_cli",
-    },
-    # How resume checks whether running part sessions are still alive:
-    "alive_check": {
-        "web": "claude_agents",
-        "cli": "claude_agents",
-        "agy": "subagents",
-        "cloud": "none",
-        "arena": "none",
-        "generic": "none",
-    },
-    # Role template resolution order under .kit/:
-    "part_template": {
-        "web": ("claude-web/part.md", "claude-cli/part.md", "part.md"),
-        "cli": ("claude-cli/part.md", "part.md", "claude-web/part.md"),
-        "agy": ("part.md", "claude-cli/part.md", "claude-web/part.md"),
-        "cloud": ("part.md", "claude-cli/part.md", "claude-web/part.md"),
-        "arena": ("part.md", "claude-cli/part.md", "claude-web/part.md"),
-        "generic": ("part.md", "claude-cli/part.md", "claude-web/part.md"),
-    },
-    "orchestrator_guide": {
-        "web": ("claude-web/orchestrator.md", "claude-cli/takeover.md", "orchestrator.md"),
-        "cli": ("claude-cli/orchestrator.md", "orchestrator.md"),
-        "agy": ("orchestrator.md",),
-        "cloud": ("orchestrator.md",),
-        "arena": ("orchestrator.md",),
-        "generic": ("orchestrator.md",),
-    },
-    "consultant_template": {
-        "web": ("claude-cli/consultant.md", "consultant.md"),
-        "cli": ("claude-cli/consultant.md", "consultant.md"),
-        "agy": ("consultant.md", "claude-cli/consultant.md"),
-        "cloud": ("consultant.md", "claude-cli/consultant.md"),
-        "arena": ("consultant.md", "claude-cli/consultant.md"),
-        "generic": ("consultant.md", "claude-cli/consultant.md"),
-    },
-    # Fresh-trunk check (CL53): web clones start fresh (no refetch); local platforms fetch & move on start / --again.
-    "checkout_refetch": _cap_row(lambda c: c["host"] != "cloud_vm"),
-    # Welcome comment runtime prefix (welcome-<rt>-<n>):
-    "welcome_runtime": {
-        "web": "claude",
-        "cli": "claude-cli",
-        "agy": "agy",
-        "cloud": "cloud",
-        "arena": "arena",
-        "generic": "generic",
-    },
-    # What the owner can and cannot do where he is (owner_lines):
-    "owner_surface": {
-        "web": (
-            ["on the board page, usually from his phone: " + _OWNER_PAGE],
-            ["run a command, open a file of this container, attach a repository or approve a tool for you"],
-            _OWNER_ASK,
-        ),
-        "cli": (
-            ["on the board page (this computer, or his phone over his private network): " + _OWNER_PAGE,
-             "type in the orchestrator's terminal, only when he is at the computer"],
-            ["see a path under /tmp or in a part's worktree, or answer in a part's chat"],
-            _OWNER_ASK,
-        ),
-        "agy": (
-            ["on the board page (this computer, or his phone over his private network): " + _OWNER_PAGE,
-             "type in the agy terminal, only when he is at the computer"],
-            ["see a path under /tmp or in a subagent's worktree, or answer in a subagent's chat"],
-            _OWNER_ASK,
-        ),
-        "cloud": (
-            ["on the board page, usually from his phone: " + _OWNER_PAGE],
-            ["run a command, open a file of this cloud machine, attach a repository or answer in this session's chat"],
-            _OWNER_ASK,
-        ),
-        "arena": (["type in this chat while a turn runs; use the embedded board"], [], ""),
-        "generic": (["use the board page"], [], ""),
-    },
-}
-
-
-def _norm_platform(name):
-    s = str(name or "").strip().lower()
-    s = _PLATFORM_ALIASES.get(s, s)
-    return s if s in PLATFORMS else ""
-
-
-def _truthy_env(name):
-    return str(os.environ.get(name) or "").strip().lower() in ("1", "true", "yes", "on")
-
-
-def _ancestor(comm_name):
-    """True when a process named `comm_name` (e.g. agy) encloses this one (/proc; False where there is none)."""
-    pid, seen = os.getppid(), set()
-    while pid > 1 and pid not in seen and os.path.exists("/proc/%d/comm" % pid):
-        seen.add(pid)
-        try:
-            with open("/proc/%d/comm" % pid, encoding="utf-8") as fh:
-                if fh.read().strip() == comm_name:
-                    return True
-            with open("/proc/%d/stat" % pid, encoding="utf-8") as fh:
-                st = fh.read()
-            pid = int(st[st.rindex(")") + 2:].split()[1])
-        except (OSError, ValueError, IndexError):
-            return False
-    return False
-
-
-_CLOUD_ENV_FLAGS = ("AGY_WEB", "AGY_REMOTE", "KIT_REMOTE")
-_CLOUD_ENV_IDS = ("JULES_SESSION_ID", "CODEX_CLOUD_TASK_ID")
-_CLOUD_PATH_MARKS = ("jetski_remote_agents", "remote_agents_3p_devbox")
-
-
-def _single_branch_clone(root=None):
-    """True when this checkout fetches one branch only (`git clone --single-branch`, what cloud agents make)."""
-    try:
-        r = subprocess.run(["git", "-C", root or ROOT, "config", "--get-all", "remote.origin.fetch"],
-                           capture_output=True, text=True, timeout=10)
-    except (OSError, subprocess.SubprocessError):
-        return False
-    specs = [x.strip() for x in r.stdout.splitlines() if x.strip()]
-    return bool(specs) and not any(x.endswith("/*:refs/remotes/origin/*") for x in specs)
-
-
-def _probe_host(label, root=None):
-    """local | cloud_vm | hosted_chat: where this session runs, from what the machine shows (PL1), never from config.
-    $KIT_HOST says it outright; an Antigravity devbox path or a cloud agent's flag says cloud_vm; a session no runtime
-    claims, in a single-branch clone, is a cloud agent too (a computer's clone has every branch)."""
-    h = str(os.environ.get("KIT_HOST") or "").strip().lower()
-    if h in ("local", "cloud_vm", "hosted_chat"):
-        return h
-    if label in ("web", "arena"):
-        return PLATFORM_PROFILES[label]["host"]
-    if any(_truthy_env(v) for v in _CLOUD_ENV_FLAGS) or any(os.environ.get(v) for v in _CLOUD_ENV_IDS):
-        return "cloud_vm"
-    where = [os.getcwd() if os.path.isdir(".") else "", root or ROOT, os.environ.get("HOME") or ""] + \
-        [str(v) for k, v in os.environ.items() if k.startswith(("ANTIGRAVITY", "AGY", "JETSKI"))]
-    if any(m in w for w in where for m in _CLOUD_PATH_MARKS):
-        return "cloud_vm"
-    if label == "generic" and _single_branch_clone(root):
-        return "cloud_vm"
-    return "local"
-
-
-def _runtime_label():
-    """The runtime's fingerprint (web | cli | agy | arena | generic): a label for its tools, not its capabilities."""
-    if _truthy_env("CLAUDE_CODE_REMOTE") or os.environ.get("CLAUDE_CODE_REMOTE_SESSION_ID"):
-        return "web"
-    if _truthy_env("KIT_EMBED_PREVIEW") or _truthy_env("LMARENA") or _truthy_env("ARENA_SANDBOX"):
-        return "arena"
-    if os.environ.get("AGY_PID"):
-        return "agy"
-    if (os.environ.get("CLAUDECODE") or os.environ.get("CLAUDE_CODE_SESSION_ID")
-            or os.environ.get("CLAUDE_PID") or os.environ.get("CLAUDE_PROJECT_DIR")):
-        return "cli"
-    p = _norm_platform(os.environ.get("KIT_CLI"))
-    if p:
-        return p
-    if _truthy_env("ANTIGRAVITY_AGENT") or os.environ.get("ANTIGRAVITY_CONVERSATION_ID"):
-        return "agy"
-    if _ancestor("agy"):
-        return "agy"
-    if _ancestor("claude"):
-        return "cli"
-    return "generic"
-
-
-def _platform_for(label, host):
-    """The platform whose capability profile fits: the runtime's own row when its host is the one probed, else the row
-    whose profile has that host (a runtime on a cloud VM its row does not describe takes `cloud`'s capabilities)."""
-    if PLATFORM_PROFILES[label]["host"] == host:
-        return label
-    return {"cloud_vm": "cloud", "hosted_chat": "arena"}.get(host, "generic")
-
-
-def _platform(explicit=None):
-    """web | cli | agy | cloud | arena | generic: the one answer to "where does this session run".
-    Never inferred from .kit/config.json (a config naming an Artifact, cli or runtime says what exists or was
-    installed, not where this session runs): the runtime's fingerprint, then the host it runs on (PL1: capabilities)."""
-    p = _norm_platform(explicit)
-    if p:
-        return p
-    p = _norm_platform(os.environ.get("KIT_PLATFORM"))
-    if p:
-        return p
-    label = _runtime_label()
-    return _platform_for(label, _probe_host(label))
-
-
-def _capabilities(platform=None):
-    """This session's capabilities (PL1): its platform's profile, with `platform` and the live `local_board` probe."""
-    pl = _platform(platform)
-    caps = dict(PLATFORM_PROFILES[pl], platform=pl)
-    try:
-        import socket
-        u = re.match(r"https?://([^/:]+):?(\d*)", local_board_url())
-        with socket.create_connection((u.group(1), int(u.group(2) or 80)), timeout=0.2):
-            caps["local_board"] = True
-    except (OSError, ValueError, AttributeError):
-        caps["local_board"] = False
-    return caps
-
-
-def _rule(name, platform=None):
-    """Read one row of PLATFORM_RULES for `platform` (default: _platform()). Refuses an unknown rule name."""
-    pl = _platform(platform)
-    return PLATFORM_RULES[name][pl]
-
-
-def _is_web():
-    return _platform() == "web"
+PLATFORMS = _platform_mod.PLATFORMS
+_PLATFORM_ALIASES = _platform_mod._PLATFORM_ALIASES
+CAPABILITY_AXES = _platform_mod.CAPABILITY_AXES
+PLATFORM_PROFILES = _platform_mod.PLATFORM_PROFILES
+_cap_row = _platform_mod._cap_row
+_real_project_mode = _platform_mod._real_project_mode
+_OWNER_PAGE = _platform_mod._OWNER_PAGE
+_OWNER_ASK = _platform_mod._OWNER_ASK
+PLATFORM_RULES = _platform_mod.PLATFORM_RULES
+_norm_platform = _platform_mod.norm_platform
+_truthy_env = _platform_mod._truthy_env
+_ancestor = _platform_mod.ancestor
+_platform_mod.register_ancestor_getter(lambda: _ancestor)
+_CLOUD_ENV_FLAGS = _platform_mod._CLOUD_ENV_FLAGS
+_CLOUD_ENV_IDS = _platform_mod._CLOUD_ENV_IDS
+_CLOUD_PATH_MARKS = _platform_mod._CLOUD_PATH_MARKS
+_single_branch_clone = _platform_mod._single_branch_clone
+_probe_host = _platform_mod.probe_host
+_runtime_label = _platform_mod.runtime_label
+_platform_for = _platform_mod.platform_for
+_platform = _platform_mod.detect
+_capabilities = _platform_mod.caps
+_rule = _platform_mod.rule
 
 
 # ---------------------------------------------------------------- Artifact mode (a claude.ai Artifact board)
@@ -7379,6 +7086,15 @@ def _reach_probe(tree, kit_py, hook_py):
             p = os.path.join(sub, name)
             with open(p, "w", encoding="utf-8") as fh:
                 fh.write(src)
+            if name == "kit.py":
+                kc_dir = os.path.join(sub, "kitcore")
+                for krel in tree.files():
+                    if krel.endswith(".py") and (krel.startswith("kit/kitcore/") or krel.startswith(".kit/kitcore/")):
+                        ksrc = tree.read(krel)
+                        if ksrc is not None:
+                            os.makedirs(kc_dir, exist_ok=True)
+                            with open(os.path.join(kc_dir, os.path.basename(krel)), "w", encoding="utf-8") as kfh:
+                                kfh.write(ksrc)
             paths.append(p)
         if not any(paths):
             return {}
