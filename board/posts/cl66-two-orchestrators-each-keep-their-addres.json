@@ -67,6 +67,12 @@
  },
  "handoff": "Each orchestrator runs `python3 -I .kit/kit.py address` at its start (the three guides say so), `--release` to stop getting words. `comments next` now returns `target_session_ids`: the clerk sends to each. CL93 (hand-over moves parts) can reuse `post_gate.orchestrator_addresses` to find the live successor of the same runtime.",
  "heartbeat": "2026-12-05T04:36:58Z",
+ "held": {
+  "at": "2026-12-06T17:15:21Z",
+  "by": "board-orchestrator",
+  "why": "built into P3.4 (sessions.py, CLEANUP-PLAN Appendix F)"
+ },
+ "held_prev_status": "stalled: no sign of its session for 120 min (web: ask list_sessions); its work: branch cl66, branch cl66 has 12 commit(s) not on the trunk, checkpoint 5509038e",
  "intent": {
   "at": "2026-12-05T04:31:20Z",
   "cases": [
@@ -185,7 +191,7 @@
  "stalled_at": "2026-12-05T06:37:11Z",
  "start_commit": "ef6c8abbfabc9fe8f30d5ce5a722a300e49d5963",
  "started_at": "2026-12-05T04:31:00Z",
- "status": "stalled: no sign of its session for 120 min (web: ask list_sessions); its work: branch cl66, branch cl66 has 12 commit(s) not on the trunk, checkpoint 5509038e",
+ "status": "held: built into P3.4 (sessions.py, CLEANUP-PLAN Appendix F)",
  "subtasks": [
   {
    "from": "task",

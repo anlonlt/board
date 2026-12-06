@@ -1,6 +1,6 @@
 {
  "body": "The map (post ls4) shows every part stage leaves a proof on disk. Three ways to build on it; all keep today's intent and done refusals. A: a hook refuses a later stage's command until the proof exists AND serves the next stage's guidance right after the proof appears (resume shrinks to the first stage, 30% of today). B: guidance only, served stage by stage, no refusal (lighter, but parts skipped text before). C: the kit commands themselves refuse out of order (intent, done, end_session), no new hook (works on agy too, but nothing guides between commands). Parts first, then orchestrator, review, clerk; the runner needs a resume role first.\n\nAbout `ls4-map-a-part-s-session-stage-by-stage-whic`.",
- "column": "question",
+ "column": "done",
  "created_at": "2026-12-05T02:22:14Z",
  "deadline": "24h",
  "default_option": "A: refuse and guide, by hook (parts first)",
@@ -13,7 +13,9 @@
   "C: refusals inside the kit commands only"
  ],
  "priority": 1,
- "status": "open",
+ "result": "Answered by CLEANUP-PLAN Decision D3 (mechanical kit.py audit gate in P2.2).",
+ "status": "closed",
  "title": "LS4: how should a stage be enforced so no step is ever skipped?",
- "train": "lean-start"
+ "train": "lean-start",
+ "updated_at": "2026-12-06T17:14:51Z"
 }

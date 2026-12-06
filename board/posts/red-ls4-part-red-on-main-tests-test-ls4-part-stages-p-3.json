@@ -23,6 +23,6 @@
  "task": "Goal: `tests/test_ls4_part_stages.py` fails on main at 53673e240, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_ls4_part_stages.py",
  "train": "green-main",
- "updated_at": "2026-12-05T08:00:22Z",
+ "updated_at": "2026-12-06T17:14:07Z",
  "work_branch": "main"
 }

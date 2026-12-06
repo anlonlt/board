@@ -16,11 +16,13 @@
  "planned_by": "orchestrator",
  "red_main_commit": "8b4ad3f432874133fcfb136c426c2f36b06ee7d7",
  "red_on_main": "tests/test_ra1_resume_accuracy.py",
+ "removed": true,
  "repo": "anlonlt/board",
- "status": "held: Filed by orchestrator 9's own run on a tree that still held the TS1 merge (reverted at 34b84bb5); rechecked on main afte",
+ "result": "Closed by itself: tests/test_ra1_resume_accuracy.py passed on main at 05e7ddea5 (RM1).",
+ "status": "dropped",
  "task": "Goal: `tests/test_ra1_resume_accuracy.py` fails on main at 8b4ad3f43, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_ra1_resume_accuracy.py",
  "train": "green-main",
- "updated_at": "2026-12-05T06:59:52Z",
+ "updated_at": "2026-12-06T17:14:09Z",
  "work_branch": "bt2"
 }

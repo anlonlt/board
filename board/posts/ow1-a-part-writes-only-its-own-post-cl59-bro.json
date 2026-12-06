@@ -17,6 +17,12 @@
  },
  "from": "orchestrator",
  "heartbeat": "2026-12-05T07:41:13Z",
+ "held": {
+  "at": "2026-12-06T17:15:03Z",
+  "by": "board-orchestrator",
+  "why": "built into P1.4 + P2.1 (write scope, CLEANUP-PLAN Appendix F)"
+ },
+ "held_prev_status": "stalled: no sign of its session for 1945 min (web: ask list_sessions); its work: branch ow1, its checkpoint 50856d19a is not on the trunk, checkpoint 50856d19a",
  "intent": {
   "at": "2026-12-05T07:26:46Z",
   "cases": [
@@ -109,7 +115,8 @@
   "checkpoint": {
    "branch": "ow1"
   },
-  "decision": "pending",
+  "decided_by": "owner-p02",
+  "decision": "wait",
   "evidence": [
    "07:24:01 S=/tmp/claude-0/s/413536240732/scratchpad; T=/root/.claude/projects/-home-user-b",
    "07:24:07 S=/tmp/claude-0/s/413536240732/scratchpad; T=/root/.claude/projects/-home-user-b",
@@ -129,9 +136,10 @@
  "repo": "anlonlt/board",
  "runner": "claude-web",
  "session_id": "session_01AE1HGhAkfbPhrn2zZSvXrs",
+ "stalled_at": "2026-12-06T16:06:37Z",
  "start_commit": "a68b4142698866c48db4e93889b788330845abbc",
  "started_at": "2026-12-05T07:22:11Z",
- "status": "in progress",
+ "status": "held: built into P1.4 + P2.1 (write scope, CLEANUP-PLAN Appendix F)",
  "subtasks": [
   {
    "files": [
@@ -168,7 +176,7 @@
  "task": "The owner, 2026-12-05 (chat): \"How many times have we said they only write the new stuff they post - the post of their part. Why are they touching other stuff?\" A part wrote 22 other posts and rewrote two of the orchestrator's comments (06:13-06:22). Nothing refuses it: kit_board_guard.py \"never refuses a tool\". CL59's work (commit 37f55ab8, tests/test_cl59_part_push.py) never reached main: it sits on branches bd1, bd2, bg1, bl1 and conflicts with today's scripts/kit.py.\n1. Bring CL59's change onto today's main (rewrite it where kit.py moved; its tests pass).\n2. A hook refuses any board write by a part (ArtifactData set/update/batch, board_cli set/update, a raw sqlite or file write of the board) to a document that is not its own post or a comment it creates under its own post; the refusal names the one allowed write.\n3. Measured on today's transcript of that part (session_01AE1HGkNvEkdgYjnFzeqMx6): each of its 22 foreign writes is refused.\n",
  "title": "A part writes only its own post: CL59 brought onto main, and a hook refuses every other board write",
  "train": "board-writes",
- "updated_at": "2026-12-05T07:41:52Z",
+ "updated_at": "2026-12-06T17:15:04Z",
  "work_branch": "main",
  "working_by": "owner"
 }

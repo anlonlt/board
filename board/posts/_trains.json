@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-05T08:00:22Z",
+ "created_at": "2026-12-06T21:21:57Z",
  "rows": [
   {
    "also": [],
@@ -43,10 +43,10 @@
    ],
    "parent": "",
    "part": "P-board-writes",
-   "post": "q-of1-is-built-and-tested-may-it-move-to-a",
+   "post": "dw1-every-artifact-write-the-kit-prints-has",
    "prompt": "",
    "session": "",
-   "state": "you",
+   "state": "idle",
    "store": []
   },
   {
@@ -121,34 +121,24 @@
     "q-resume-s-size-bar-keep-20-000-or-use-the",
     "FB1",
     "RED-BD1-NEWER-BY-UPDATED",
-    "RED-IA1-INTEGRATED-4",
     "RED-CL54-PROMPT-FROM-POS-4",
     "RED-LG3-DONE-ITERATIONS-4",
     "RED-INSTALL-PRESENT-RUNT-5",
-    "RED-G2-GOAL-REVIEW",
     "RED-DY1-GROWING-DATA-3",
-    "RED-RED-EM2-BEHIND-TRUNK-3",
     "RED-CB1-CLAIM-BATCH-3",
-    "RED-RA1-RESUME-ACCURACY-2",
     "RED-MAP6-MODULES-2",
+    "RED-G2-GOAL-REVIEW",
+    "RED-RA1-RESUME-ACCURACY-2",
+    "RED-RED-EM2-BEHIND-TRUNK-3",
     "RED-LS4-PART-STAGES-3",
-    "RED-RED-EM2-LEDGER-CHECK-2",
-    "RED-EM2-LEDGER-CHECKS-6",
-    "RED-CU1-ONE-PASS-2",
-    "RED-RED-EM2-LEDGER-CHECK",
-    "RED-MAP6-MODULES",
-    "RED-EM2-LEDGER-CHECKS-5",
-    "RED-CU1-ONE-PASS",
-    "RED-DY1-GROWING-DATA-2",
-    "RED-LS4-PART-STAGES-2",
-    "RED-INSTALL-PRESENT-RUNT-4"
+    "RED-IA1-INTEGRATED-4"
    ],
    "parent": "",
    "part": "P-green-main",
-   "post": "q-resume-s-size-bar-keep-20-000-or-use-the",
+   "post": "cl86-tests-from-partial-fixes-and-suites-over",
    "prompt": "",
    "session": "",
-   "state": "you",
+   "state": "idle",
    "store": []
   },
   {
@@ -186,7 +176,7 @@
    "post": "q-map4-needs-the-french-repo-which-this-we",
    "prompt": "",
    "session": "",
-   "state": "you",
+   "state": "done",
    "store": []
   },
   {
@@ -217,7 +207,7 @@
    "post": "m2-install-draws-the-first-map",
    "prompt": "",
    "session": "",
-   "state": "running",
+   "state": "idle",
    "store": []
   },
   {
@@ -248,7 +238,7 @@
    "post": "q-two-autonomy-settings-do-nothing-wire-th",
    "prompt": "",
    "session": "",
-   "state": "you",
+   "state": "done",
    "store": []
   },
   {
@@ -259,7 +249,7 @@
    ],
    "parent": "",
    "part": "P-release",
-   "post": "demo-info-1",
+   "post": "demo-todo-2",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -381,10 +371,10 @@
    ],
    "parent": "",
    "part": "P-board-truth",
-   "post": "bt2-bt1-s-gaps-held-steps-follow-the-facts-o",
+   "post": "bt3-the-board-follows-the-facts-in-one-write",
    "prompt": "",
    "session": "",
-   "state": "running",
+   "state": "idle",
    "store": []
   },
   {
@@ -437,7 +427,7 @@
    "post": "em4-a-question-s-default-is-the-owner-s-pred",
    "prompt": "",
    "session": "",
-   "state": "running",
+   "state": "idle",
    "store": []
   },
   {
@@ -577,7 +567,7 @@
    ],
    "parent": "P-release",
    "part": "R1",
-   "post": "demo-info-1",
+   "post": "demo-done-3",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -667,7 +657,7 @@
    ],
    "parent": "P-release",
    "part": "R1",
-   "post": "demo-info-1",
+   "post": "demo-done-3",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -1249,7 +1239,7 @@
    "post": "m2-install-draws-the-first-map",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   },
   {
@@ -1359,7 +1349,7 @@
    "post": "cl46-end-session-says-why-a-push-failed",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   },
   {
@@ -1671,7 +1661,7 @@
    "post": "cl66-two-orchestrators-each-keep-their-addres",
    "prompt": "",
    "session": "session_01AE1HGmFFPewQTKqVqEDTW1",
-   "state": "idle",
+   "state": "held",
    "store": []
   },
   {
@@ -1726,7 +1716,7 @@
    "post": "r8-queue-and-launch-enforce-cross-step-prer",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   },
   {
@@ -1761,7 +1751,7 @@
    "post": "cl74-a-part-starts-its-own-review-at-done-a-r",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   },
   {
@@ -1772,7 +1762,7 @@
    "post": "cl75-review-only-what-a-test-cannot-judge-no",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   },
   {
@@ -1941,7 +1931,7 @@
    "post": "cl86-tests-from-partial-fixes-and-suites-over",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   },
   {
@@ -2054,7 +2044,7 @@
    "post": "m17-a-session-that-ignores-the-say-it-once-h",
    "prompt": "",
    "session": "session_01AE1HGgxANLf4KFGVNhsn7a",
-   "state": "running",
+   "state": "closed",
    "store": []
   },
   {
@@ -2120,7 +2110,7 @@
    "post": "map2v-an-agy-runner-double-checks-map2-keys-ta",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "closed",
    "store": []
   },
   {
@@ -2175,7 +2165,7 @@
    "post": "em4-a-question-s-default-is-the-owner-s-pred",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   },
   {
@@ -2197,7 +2187,7 @@
    "post": "m18-the-ledger-s-repeated-fixes-become-valve",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   },
   {
@@ -2241,7 +2231,7 @@
    "post": "gt1-goal-test-finds-a-case-s-tests-when-they",
    "prompt": "",
    "session": "session_01AE1HGgqig3emZmeT5aWkMF",
-   "state": "idle",
+   "state": "closed",
    "store": []
   },
   {
@@ -2307,7 +2297,7 @@
    "post": "rg1-a-part-s-end-session-never-merges-onto-m",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   },
   {
@@ -2362,7 +2352,7 @@
    "post": "rv1-a-step-s-intent-decides-its-review-manua",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   },
   {
@@ -2428,7 +2418,7 @@
    "post": "q-two-autonomy-settings-do-nothing-wire-th",
    "prompt": "",
    "session": "",
-   "state": "you",
+   "state": "done",
    "store": []
   },
   {
@@ -2461,7 +2451,7 @@
    "post": "qu2-shared-registries-can-never-conflict-and",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   },
   {
@@ -2472,7 +2462,7 @@
    "post": "dw1-every-artifact-write-the-kit-prints-has",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   },
   {
@@ -2604,7 +2594,7 @@
    "post": "q-resume-s-size-bar-keep-20-000-or-use-the",
    "prompt": "",
    "session": "",
-   "state": "you",
+   "state": "done",
    "store": []
   },
   {
@@ -2648,7 +2638,7 @@
    "post": "ls3-a-takeover-reads-only-what-changed-since",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   },
   {
@@ -2670,7 +2660,7 @@
    "post": "bg1-the-orchestrator-never-blocks-land-done",
    "prompt": "",
    "session": "session_01AE1HGi8xHrw5tj7C1DocNr",
-   "state": "running",
+   "state": "held",
    "store": []
   },
   {
@@ -2725,7 +2715,7 @@
    "post": "q-of1-is-built-and-tested-may-it-move-to-a",
    "prompt": "",
    "session": "",
-   "state": "you",
+   "state": "done",
    "store": []
   },
   {
@@ -2780,7 +2770,7 @@
    "post": "q-ls4-how-should-a-stage-be-enforced-so-no",
    "prompt": "",
    "session": "",
-   "state": "you",
+   "state": "done",
    "store": []
   },
   {
@@ -2791,7 +2781,7 @@
    "post": "fb1-a-bug-goes-to-the-step-that-caused-it-or",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   },
   {
@@ -2824,7 +2814,7 @@
    "post": "q-map4-needs-the-french-repo-which-this-we",
    "prompt": "",
    "session": "",
-   "state": "you",
+   "state": "done",
    "store": []
   },
   {
@@ -2835,7 +2825,7 @@
    "post": "bt2-bt1-s-gaps-held-steps-follow-the-facts-o",
    "prompt": "",
    "session": "session_01AE1HGkNvEkdgYjnFzeqMx6",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2846,7 +2836,7 @@
    "post": "bl1-every-breach-a-part-or-the-orchestrator",
    "prompt": "",
    "session": "session_01AE1HGj9jwjBNMBdDxws2ux",
-   "state": "running",
+   "state": "held",
    "store": []
   },
   {
@@ -2866,17 +2856,6 @@
    "parent": "P-green-main",
    "part": "RED-IA1-INTEGRATED-4",
    "post": "red-ia1-inte-red-on-main-tests-test-ia1-integrated-py-4",
-   "prompt": "",
-   "session": "",
-   "state": "held",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-green-main",
-   "part": "RED-LS4-PART-STAGES-2",
-   "post": "red-ls4-part-red-on-main-tests-test-ls4-part-stages-p-2",
    "prompt": "",
    "session": "",
    "state": "held",
@@ -2941,28 +2920,6 @@
    "also": [],
    "children": [],
    "parent": "P-green-main",
-   "part": "RED-INSTALL-PRESENT-RUNT-4",
-   "post": "red-install-red-on-main-tests-test-install-present-r-4",
-   "prompt": "",
-   "session": "",
-   "state": "held",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-green-main",
-   "part": "RED-DY1-GROWING-DATA-2",
-   "post": "red-dy1-grow-red-on-main-tests-test-dy1-growing-data-2",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-green-main",
    "part": "RED-INSTALL-PRESENT-RUNT-5",
    "post": "red-install-red-on-main-tests-test-install-present-r-5",
    "prompt": "",
@@ -2984,12 +2941,12 @@
   {
    "also": [],
    "children": [],
-   "parent": "P-green-main",
-   "part": "RED-MAP6-MODULES",
-   "post": "red-map6-mod-red-on-main-tests-test-map6-modules-py",
+   "parent": "P-enforced-memory",
+   "part": "BL2",
+   "post": "bl2-a-breaching-agent-is-stopped-at-once-and",
    "prompt": "",
    "session": "",
-   "state": "held",
+   "state": "closed",
    "store": []
   },
   {
@@ -2998,39 +2955,6 @@
    "parent": "P-green-main",
    "part": "RED-DY1-GROWING-DATA-3",
    "post": "red-dy1-grow-red-on-main-tests-test-dy1-growing-data-3",
-   "prompt": "",
-   "session": "",
-   "state": "held",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-enforced-memory",
-   "part": "BL2",
-   "post": "bl2-a-breaching-agent-is-stopped-at-once-and",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-green-main",
-   "part": "RED-CU1-ONE-PASS",
-   "post": "red-cu1-one-red-on-main-tests-test-cu1-one-pass-py",
-   "prompt": "",
-   "session": "",
-   "state": "held",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-green-main",
-   "part": "RED-EM2-LEDGER-CHECKS-5",
-   "post": "red-em2-ledg-red-on-main-tests-test-em2-ledger-checks-5",
    "prompt": "",
    "session": "",
    "state": "held",
@@ -3053,17 +2977,6 @@
    "parent": "P-green-main",
    "part": "RED-RED-EM2-BEHIND-TRUNK-3",
    "post": "red-red-em2-red-on-main-tests-test-red-em2-behind-tr-3",
-   "prompt": "",
-   "session": "",
-   "state": "held",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-green-main",
-   "part": "RED-RED-EM2-LEDGER-CHECK",
-   "post": "red-red-em2-red-on-main-tests-test-red-em2-ledger-ch",
    "prompt": "",
    "session": "",
    "state": "held",
@@ -3099,40 +3012,7 @@
    "post": "bt3-the-board-follows-the-facts-in-one-write",
    "prompt": "",
    "session": "",
-   "state": "idle",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-green-main",
-   "part": "RED-CU1-ONE-PASS-2",
-   "post": "red-cu1-one-red-on-main-tests-test-cu1-one-pass-py-2",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-green-main",
-   "part": "RED-EM2-LEDGER-CHECKS-6",
-   "post": "red-em2-ledg-red-on-main-tests-test-em2-ledger-checks-6",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-green-main",
-   "part": "RED-RED-EM2-LEDGER-CHECK-2",
-   "post": "red-red-em2-red-on-main-tests-test-red-em2-ledger-ch-2",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   },
   {
@@ -3143,7 +3023,7 @@
    "post": "ow1-a-part-writes-only-its-own-post-cl59-bro",
    "prompt": "",
    "session": "session_01AE1HGhAkfbPhrn2zZSvXrs",
-   "state": "running",
+   "state": "held",
    "store": []
   },
   {
@@ -3159,5 +3039,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-05T08:00:22Z"
+ "updated_at": "2026-12-06T21:21:57Z"
 }

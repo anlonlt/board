@@ -3,8 +3,12 @@
  "column": "info",
  "created_at": "2026-12-02T01:55:58Z",
  "from": "orchestrator",
- "held": null,
- "held_prev_status": null,
+ "held": {
+  "at": "2026-12-06T17:15:26Z",
+  "by": "board-orchestrator",
+  "why": "built into P4.1 (memory -> checks, CLEANUP-PLAN Appendix F)"
+ },
+ "held_prev_status": "planned",
  "kept_on_train": "the ledger's rules made code: the memory train's goal",
  "not_after": {
   "steps": [
@@ -15,7 +19,7 @@
  "part": "M18",
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
- "status": "planned",
+ "status": "held: built into P4.1 (memory -> checks, CLEANUP-PLAN Appendix F)",
  "subtasks": [
   {
    "from": "task",

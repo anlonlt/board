@@ -6,8 +6,12 @@
  "column": "info",
  "created_at": "2026-12-02T01:47:57Z",
  "from": "orchestrator",
- "held": null,
- "held_prev_status": null,
+ "held": {
+  "at": "2026-12-06T17:15:33Z",
+  "by": "board-orchestrator",
+  "why": "frozen meta-train (P0.2); kept as feature after P4.4 (Appendix F)"
+ },
+ "held_prev_status": "planned",
  "kind": "feature",
  "not_after": {
   "steps": [
@@ -18,7 +22,7 @@
  "part": "EM4",
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
- "status": "planned",
+ "status": "held: frozen meta-train (P0.2); kept as feature after P4.4 (Appendix F)",
  "subtasks": [
   {
    "files": [

@@ -4,12 +4,18 @@
  "created_at": "2026-12-05T02:29:38Z",
  "differs": "CL83, CL85 and RM1 turned a red suite into a step and confirmed it; FB1 sends a bug back to the step that caused it or folds it into the open bug step on its module, and closes the leaks of the rules already set, so bugs stop becoming new parts.",
  "from": "orchestrator",
+ "held": {
+  "at": "2026-12-06T17:15:28Z",
+  "by": "board-orchestrator",
+  "why": "built into P4.1 + P5.2 (repairs on pillar/module, CLEANUP-PLAN Appendix F)"
+ },
+ "held_prev_status": "planned",
  "kept_on_train": "the owner's question is about green main and bug sprawl",
  "kind": "feature",
  "part": "FB1",
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
- "status": "planned",
+ "status": "held: built into P4.1 + P5.2 (repairs on pillar/module, CLEANUP-PLAN Appendix F)",
  "subtasks": [
   {
    "from": "task",

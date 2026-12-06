@@ -10,7 +10,8 @@
  "part": "BL2",
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
- "status": "planned",
+ "result": "superseded by CLEANUP-PLAN P2.4 (lockouts removed; loop breaker stops cleanly)",
+ "status": "dropped",
  "subtasks": [
   {
    "from": "task",
@@ -43,5 +44,6 @@
  "task": "The owner, 2026-12-05 (chat): \"killing, gagging, chaining up any agent that makes a mistake\" (orch8-stop-breaching-agent-0545, orch9-bl1-breach-0606 under BL1). BL1 logs every breach but left the stop unbuilt: its first stop held a part until the owner typed in its chat, and trapped BL1 itself on a false positive.\n1. The moment a breach BL1 detects is confirmed (not a test text: a Done is a send_message only), the agent's writes and pushes are refused by hook.\n2. The orchestrator's decision frees it: `kit.py breach decide <post> continue|relaunch` written on the post, read by the hook (no reliance on the owner's chat or on a notification reaching the hook). A second breach of the same rule ends it and relaunches the step fresh.\n3. The orchestrator is held the same way, freed by the owner's reply on the board.\n4. The owner's rule enters the ledger with this step's test as its check.\n",
  "title": "A breaching agent is stopped at once and freed only by the orchestrator's decision on its post",
  "train": "enforced-memory",
+ "updated_at": "2026-12-06T17:14:56Z",
  "work_branch": "main"
 }

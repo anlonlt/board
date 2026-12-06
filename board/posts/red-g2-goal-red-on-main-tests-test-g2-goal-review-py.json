@@ -16,11 +16,13 @@
  "planned_by": "orchestrator",
  "red_main_commit": "52e287692a3d327b42a396391fd6e2dc2aa6ad2e",
  "red_on_main": "tests/test_g2_goal_review.py",
+ "removed": true,
  "repo": "anlonlt/board",
- "status": "held: Filed right after the TS1 merge reached main; orchestrator 9 is checking now whether TS1 broke them (same suites before ",
+ "result": "Superseded by CLEANUP-PLAN Appendix B / § 5.3 (P0.2 hygiene).",
+ "status": "dropped",
  "task": "Goal: `tests/test_g2_goal_review.py` fails on main at 52e287692, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_g2_goal_review.py",
  "train": "green-main",
- "updated_at": "2026-12-05T06:21:11Z",
+ "updated_at": "2026-12-06T17:15:34Z",
  "work_branch": "ln1"
 }

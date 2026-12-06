@@ -6,7 +6,10 @@
  "done_at": "2026-11-23T07:10:03.610Z",
  "part": "R1",
  "priority": 3,
- "status": "in progress",
+ "removed": true,
+ "result": "Archived demo post (P0.2 hygiene).",
+ "status": "dropped",
  "title": "Benchmark: mirror reads 12× smaller",
- "train": "release"
+ "train": "release",
+ "updated_at": "2026-12-06T17:14:51Z"
 }

@@ -8,9 +8,9 @@
  "damage": "parts waited 20 min to an hour on tests; CL79 spent 2 h 38 min; the owner's rule 2026-11-29",
  "from": "orchestrator",
  "held": {
-  "at": "2026-12-04T18:52:01Z",
-  "by": "session_01AE1HGk8DwxJjE5M23KmP6t",
-  "why": "one part at a time (the owner, 2026-12-04, one pass): starts once CU1 has landed and main is green"
+  "at": "2026-12-06T17:15:24Z",
+  "by": "board-orchestrator",
+  "why": "built into P4.2 (meta-test pruning, CLEANUP-PLAN Appendix F)"
  },
  "held_prev_status": "planned",
  "kind": "bug",
@@ -18,7 +18,7 @@
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
  "runner": "claude-web",
- "status": "planned",
+ "status": "held: built into P4.2 (meta-test pruning, CLEANUP-PLAN Appendix F)",
  "subtasks": [
   {
    "from": "task",

@@ -120,6 +120,12 @@
  },
  "handoff": "The orchestrator: run land, done and the suites with run_in_background from now on (the hook refuses the foreground); the harmonize dry run of this hook change is yours (real_project). The list of long calls is `_long_call` in kit/hooks/kit_orchestrator_guard.py; the guide sentence is BACKGROUND_FORM in scripts/kit.py, shown where PLATFORM_RULES long_calls is background.",
  "heartbeat": "2026-12-05T06:20:03Z",
+ "held": {
+  "at": "2026-12-06T17:15:14Z",
+  "by": "board-orchestrator",
+  "why": "built into P3.1b (land/done --bg, CLEANUP-PLAN Appendix F)"
+ },
+ "held_prev_status": "stalled: no sign of its session for 2026 min (web: ask list_sessions); its work: branch bg1, its checkpoint 8d0bc2051 is not on the trunk, checkpoint 8d0bc2051",
  "intent": {
   "at": "2026-12-05T05:56:11Z",
   "cases": [
@@ -216,13 +222,14 @@
  "repo": "anlonlt/board",
  "runner": "claude-web",
  "session_id": "session_01AE1HGi8xHrw5tj7C1DocNr",
+ "stalled_at": "2026-12-06T16:06:35Z",
  "start_commit": "1e4516cd3b81aa2c031a3e683366b5067a650999",
  "started_at": "2026-12-05T05:54:47Z",
- "status": "in progress",
+ "status": "held: built into P3.1b (land/done --bg, CLEANUP-PLAN Appendix F)",
  "task": "The orchestrator stays available: a hook refuses, for the orchestrator role only, any foreground Bash call that runs `kit.py land`, `kit.py done`, `run_all_tests.py` or a test suite, and says the background form (run_in_background, result read on its notification). The guides (`kit.py guide done`, resume's \"How you launch\") print the background form. Check: a test feeds the hook a foreground `kit.py land X` from the orchestrator (refused) and the same with run_in_background (passes), and a part's foreground call (passes). Cause: orchestrator 6, 2026-12-04, ran land and the full suite in the foreground and missed the parts' messages twice; the owner: \"Why isn't everything the orchestrator does run in the background so that it's always available?\"\n",
  "title": "The orchestrator never blocks: land, done and test runs go to the background, a hook refuses the foreground",
  "train": "lean-start",
- "updated_at": "2026-12-05T06:30:17Z",
+ "updated_at": "2026-12-06T16:06:35Z",
  "verdict": "Yes: a hook now refuses the orchestrator's foreground land, done, step complete, end of session and test runs, and its guides tell it to run them in the background and answer you meanwhile.",
  "work_branch": "orch6",
  "working_by": "owner"
