@@ -3413,7 +3413,8 @@ def _doctor_unified(root, issues, lines):
                     miss = set((table.tools(rt, ev) or "").split("|")) - set(str(g.get("matcher") or "").split("|"))
                     if g.get("matcher") and miss:
                         bad.append("%s %s misses %s" % (rel, ev, ", ".join(sorted(miss))))
-        bad += ["%s %s still runs %s" % (rel, e, c) for e, c in cmds if "hooks/kit/kit_" in c]
+        # any kit hook file run on its own line (Phase 2's guard.py, observe.py, save_on_stop.py, task_sync.py too)
+        bad += ["%s %s still runs %s" % (rel, e, c) for e, c in cmds if re.search(r"hooks/kit/[\w.-]+\.py", c)]
     lines.append("hooks: one line per event (.kit/hook.py)%s" % ("" if not bad else ": " + "; ".join(bad[:5])))
     if bad:
         issues.append("unified hooks miswired: %s (run `install.py . --update`)" % "; ".join(bad[:5]))
