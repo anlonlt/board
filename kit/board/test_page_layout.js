@@ -151,7 +151,7 @@ function overflows() {
     await ev(() => { const b = document.getElementById('back'); if (b) b.click(); }); await settle();
     // the Trains view: a train's long name starts on screen (the matrix sits scrolled to its right end)
     await ev(() => { const b = document.querySelector('.kit-close, #back'); if (b && !document.getElementById('sheet').hidden) b.click(); });
-    await ev(() => { const t = [...document.querySelectorAll('button, [role=tab]')].find((b) => /^\s*Trains\s*$/i.test(b.textContent || '')); if (t) t.click(); }); await settle();
+    await ev(() => { const t = [...document.querySelectorAll('button, [role=tab]')].find((b) => /^\s*(Trains|Goals)\s*$/i.test(b.textContent || '')); if (t) t.click(); }); await settle();
     await shot(label + '-trains');
     o = await ev(overflows); check(label + ': nothing overflows in the Trains view (a train\'s long name)', !o.length, o);
     await ev(() => { const t = [...document.querySelectorAll('button, [role=tab]')].find((b) => /^\s*Lanes\s*$/i.test(b.textContent || '')); if (t) t.click(); }); await settle();
@@ -188,7 +188,7 @@ function overflows() {
   check('a train\'s tasklist holds its done steps (cl1-done, cl2-done) and the open one', /cl1-done/.test(tl) && /cl2-done/.test(tl) && /cl3-open/.test(tl), tl);
   // and through the page: the Trains view's tasklist button on the cli train
   const viaUi = await ev(async () => {
-    const tab = [...document.querySelectorAll('button, [role=tab]')].find((b) => /^\s*Trains\s*$/i.test(b.textContent || '') || b.dataset.tab === 'trains');
+    const tab = [...document.querySelectorAll('button, [role=tab]')].find((b) => /^\s*(Trains|Goals)\s*$/i.test(b.textContent || '') || b.dataset.tab === 'trains');
     if (tab) tab.click();
     const until = async (f) => { for (let t = 0; t < 400 && !f(); t++) await new Promise((r) => setTimeout(r, 50)); };   // drawn, not a fixed time
     await until(() => [...document.querySelectorAll('.kit-tl-inline')].some((r) => /CL3/.test(r.textContent || '')) || document.querySelector('.tnet-row'));

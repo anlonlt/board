@@ -953,11 +953,11 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
 <div class="wrap">
   <header class="top">
     <h1>Board</h1>
-    <span class="row tools"><input type="search" id="q" placeholder="Search posts or a part" aria-label="Search posts"><select id="runner-filter" aria-label="Filter by runner" hidden></select><select id="sort" aria-label="Order of the posts"><option value="new">Newest first</option><option value="prio">By priority</option></select><button class="btn small kit-icon-btn" id="sel-toggle" type="button" title="Select posts" aria-label="Select posts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></button><button class="btn small kit-icon-btn" id="imp-btn" type="button" title="Import a Markdown or JSON card" aria-label="Import a Markdown or JSON card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></button><input type="file" id="imp-file" accept=".md,.json,text/markdown,application/json" hidden><span id="status" class="status">Connecting to the board...</span><button class="btn ember small icon-msg" id="ask" type="button" title="Write to the orchestrator: a question, a correction, anything" aria-label="Ask the orchestrator"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></button></span>
+    <span class="row tools"><input type="search" id="q" placeholder="Search posts or a task" aria-label="Search posts"><select id="runner-filter" aria-label="Filter by remote helper" hidden></select><select id="sort" aria-label="Order of the posts"><option value="new">Newest first</option><option value="prio">By priority</option></select><button class="btn small kit-icon-btn" id="sel-toggle" type="button" title="Select posts" aria-label="Select posts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></button><button class="btn small kit-icon-btn" id="imp-btn" type="button" title="Import a Markdown or JSON card" aria-label="Import a Markdown or JSON card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></button><input type="file" id="imp-file" accept=".md,.json,text/markdown,application/json" hidden><span id="status" class="status">Connecting to the board...</span><button class="btn ember small icon-msg" id="ask" type="button" title="Write to the Main AI: a question, a correction, anything" aria-label="Ask the Main AI"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></button></span>
   </header>
   <details class="dash" id="dash" hidden><summary><span>Where we are</span><span class="sub" id="dash-sub"></span></summary>
     <div class="dash-rows" id="dash-rows"></div>
-    <details class="trains" id="trains" hidden><summary><span>All trains</span><span class="sub" id="trains-sub"></span></summary><label class="tlive"><input type="checkbox" id="trains-live" checked> Only the trains still moving</label><div id="trains-tree"></div></details>
+    <details class="trains" id="trains" hidden><summary><span>All goals</span><span class="sub" id="trains-sub"></span></summary><label class="tlive"><input type="checkbox" id="trains-live" checked> Only the goals still moving</label><div id="trains-tree"></div></details>
   </details>
   <nav class="tabs" id="tabs" role="tablist"></nav>
   <main class="lanes" id="lanes"></main>
@@ -1010,7 +1010,7 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
       <div id="p-comments" class="cards" aria-live="polite" aria-relevant="additions"></div>
       <div id="p-typing" hidden></div>
       <form class="composer" id="composer">
-        <label for="c-text" class="note" id="c-label">Your comment goes to the session that wrote this post. Write @o in it to ask the orchestrator instead.</label>
+        <label for="c-text" class="note" id="c-label">Your comment goes to the session that wrote this post. Write @o in it to ask the Main AI instead.</label>
         <textarea id="c-text" maxlength="4000" placeholder="Write a comment"></textarea>
         <div class="replyto" id="c-reply" hidden></div>
         <div class="row" id="c-attach-row" hidden>
@@ -1043,8 +1043,8 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
 (function () {
   "use strict";
   var COLUMNS = [
-    { key: "todo", name: "Action", c: "var(--todo)" },
-    { key: "question", name: "Decisions", c: "var(--question)" },
+    { key: "todo", name: "To do", c: "var(--todo)" },
+    { key: "question", name: "Waiting for you", c: "var(--question)" },
     { key: "info", name: "Updates", c: "var(--info)" },
     { key: "done", name: "Done", c: "var(--done)" }
   ];
@@ -1247,7 +1247,7 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
   function discTitle(k) {
     var o = state.special[ORCH], t = o && o.discussions && typeof o.discussions === "object" ? str(o.discussions[k]) : "";
     if (t) return t;
-    if (k === CHANGES) return "Orchestrator changes";
+    if (k === CHANGES) return "Main AI changes";
     var first = (discs().list[k] || []).filter(function (c) { return !c.like; })[0];
     var l = first ? firstLine(first.text) : "";
     return l ? (l.length > 60 ? l.slice(0, 59) + "\u2026" : l) : "New discussion";
@@ -1361,7 +1361,7 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
     b.innerHTML = ICON.like;
     b.classList.toggle("on", !!on);
     b.setAttribute("aria-pressed", String(!!on));
-    b.setAttribute("aria-label", on ? "Liked" : "Like");
+    b.setAttribute("aria-label", on ? "Approved" : "Approve");
   }
   function str(v) { return typeof v === "string" ? v : (v == null ? "" : String(v)); }
   /* A post he moved to Done comes back when a session or the orchestrator comments after that (he asked, 2026-11-12). */
@@ -1980,7 +1980,7 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
         /* its train: the tree of the train this row is part of, the row's part marked and its line open */
         var part = stt === "you" ? "" : partOfRow(r), root = part ? rootOf(T, part) : null;
         if (root) {
-          var tw = el("div", "dtrain"); tw.appendChild(el("div", "note", "Train " + str(root.part)));
+          var tw = el("div", "dtrain"); tw.appendChild(el("div", "note", "Goal " + str(root.part)));
           var s0 = {}; s0[str(root.part)] = true;
           tw.appendChild(trainNode(T, root, 0, s0, { here: part, redraw: renderDash }));
           w.appendChild(tw);
@@ -2075,7 +2075,7 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
     var liveLbl = $("trains-live") && $("trains-live").closest ? $("trains-live").closest("label") : null;
     if (liveLbl) liveLbl.hidden = moving === 0;
     var onlyLive = moving > 0 && $("trains-live").checked;
-    $("trains-sub").textContent = trs.length + " trains · " + moving + " moving" + (d && d.updated_at ? " · " + when(d.updated_at) : "");
+    $("trains-sub").textContent = trs.length + " goals · " + moving + " moving" + (d && d.updated_at ? " · " + when(d.updated_at) : "");
     var tree = $("trains-tree"); tree.textContent = "";
     if (!box.open) return; /* folded: built when opened */
     var o = { here: "", redraw: function () { renderDash(); } };
@@ -2092,7 +2092,7 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
       });
       tree.appendChild(el("div", "note", "On their own (" + alone.length + "):")); tree.appendChild(box2);
     }
-    if (!tree.childNodes.length) tree.appendChild(el("div", "note", "No train is moving."));
+    if (!tree.childNodes.length) tree.appendChild(el("div", "note", "No goal is moving."));
   }
   (function () {
     var topen = false; try { topen = localStorage.getItem("board-trains") === "open"; } catch (e) {}
@@ -2107,7 +2107,7 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
     $("ask").addEventListener("click", function () {
       if (state.openId === ORCH) { closePost(); return; }
       if (!state.special._orchestrator) {
-        var doc = { id: ORCH, title: "Ask the orchestrator", column: "info", created_at: new Date().toISOString() };
+        var doc = { id: ORCH, title: "Ask the Main AI", column: "info", created_at: new Date().toISOString() };
         state.special._orchestrator = doc;
         if (db) db.doc("posts/" + ORCH).set(doc).catch(function () {});
       }
@@ -2339,7 +2339,7 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
       cs.slice(-4).forEach(function (c) {
         var row = el("div", "peek-cmt");
         var cm = el("div", "meta");
-        var whoLabel = c.from === "owner" ? "You" : (c.from === "orchestrator" ? (c.kind === "review" ? "Orchestrator (review)" : "Orchestrator") : (str(c.from) || "A session"));
+        var whoLabel = c.from === "owner" ? "You" : (c.from === "orchestrator" ? (c.kind === "review" ? "Main AI (quality check)" : "Main AI") : (str(c.from) || "A session"));
         cm.appendChild(el("span", "part", whoLabel));
         if (c.kind === "review") cm.appendChild(iconEl("span", "badge rev", "check", "reviewed"));
         cm.appendChild(el("span", null, when(c.created_at)));
@@ -2367,7 +2367,7 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
      comments, posts and comments in time order, replies nested under the comment they answer. */
   var downloads = null;
   function utc(ms) { return ms ? new Date(ms).toISOString().replace("T", " ").slice(0, 16) + " UTC" : ""; }
-  function whoMd(c) { return isPerson(c) ? personName(c) : c.from === "orchestrator" ? (c.kind === "review" ? "Orchestrator (review)" : "Orchestrator") : str(c.from) || "?"; }
+  function whoMd(c) { return isPerson(c) ? personName(c) : c.from === "orchestrator" ? (c.kind === "review" ? "Main AI (quality check)" : "Main AI") : str(c.from) || "?"; }
   function indent(text, pad) { return str(text).replace(/\r/g, "").split("\n").map(function (l) { return l ? pad + l : ""; }).join("\n"); }
   function postMd(p) {
     var col = COLUMNS.filter(function (c) { return c.key === colOf(p); })[0], out = [];
@@ -2386,7 +2386,7 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
     var likes = all.filter(function (c) { return c.like === true; });
     var cs = all.filter(function (c) { return !c.like && !c.comment_id; }).sort(function (a, b) { return tOf(a) - tOf(b); });
     var postLikes = likes.filter(function (c) { return !c.comment_id && !c.image; });
-    if (postLikes.length) out.push("Liked: " + postLikes.map(function (c) { return whoMd(c) + " liked the post (" + utc(tOf(c)) + ")"; }).join("; "), "");
+    if (postLikes.length) out.push("Approved: " + postLikes.map(function (c) { return whoMd(c) + " approved the post (" + utc(tOf(c)) + ")"; }).join("; "), "");
     if (cs.length) {
       out.push("## Comments", "");
       var byId = {}, kids = {}, parent = {};
@@ -2400,7 +2400,7 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
         if (k >= 0) head += " · on picture " + (k + 1) + (captionOf(p, k) ? " (" + captionOf(p, k) + ")" : "");
         if (c.read === true) head += " · seen";
         var lk = likes.filter(function (x) { return x.comment_id === c.id; }).map(whoMd);
-        if (lk.length) head += " · liked by " + lk.join(", ");
+        if (lk.length) head += " · approved by " + lk.join(", ");
         out.push(pad + "- " + head);
         out.push(indent(str(c.text).trim(), pad + "  "));
         (Array.isArray(c.files) ? c.files : []).forEach(function (f) { out.push(pad + "  [attached: " + str(f && f.name) + " at /_blob/" + str(f && f.id) + "]"); });
@@ -2596,8 +2596,8 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
     $("p-body").hidden = inDisc;
     $("p-th").textContent = orch ? (inDisc ? "Messages" : "Discussions") : "Comments on the post";
     $("composer").hidden = orch && !inDisc;
-    $("c-label").textContent = orch ? (state.disc === "new" ? "Your first message starts the discussion; it goes to the orchestrator." : "Your message goes to the orchestrator, in this discussion.")
-      : "Your comment goes to the session that wrote this post. Write @o in it to ask the orchestrator instead.";
+    $("c-label").textContent = orch ? (state.disc === "new" ? "Your first message starts the discussion; it goes to the Main AI." : "Your message goes to the Main AI, in this discussion.")
+      : "Your comment goes to the session that wrote this post. Write @o in it to ask the Main AI instead.";
     var bodyKey = p.id + "|" + str(p.body);
     if ($("p-body").dataset.bodyKey !== bodyKey) {
       $("p-body").dataset.bodyKey = bodyKey;
@@ -2841,7 +2841,7 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
     d.dataset.cid = c.id;
     if (flashing(c.id)) d.classList.add("flash");
     var m = el("div", "meta");
-    m.appendChild(el("span", "part", c.from === "owner" ? "You" : (orch ? (c.kind === "review" ? "Orchestrator · review" : "Orchestrator") : (str(c.from) || "?"))));
+    m.appendChild(el("span", "part", c.from === "owner" ? "You" : (orch ? (c.kind === "review" ? "Main AI · quality check" : "Main AI") : (str(c.from) || "?"))));
     m.appendChild(el("span", null, when(isoOf(c))));
     if (state.unseen && state.unseen[c.id]) m.appendChild(el("span", "badge fresh", "new"));
     /* The clerk marks his comment when nobody answered in time (a state, not a comment): a muted clock until an answer lands. */
@@ -2862,7 +2862,7 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
       actsRow.appendChild(commentLike(c));
       /* The owner, 2026-11-13 04:12: the orchestrator Likes a review whose suggestion it takes care of. */
       if (likesOn(c.id).some(function (x) { return x.comment_id === c.id && x.like === true && x.from === "orchestrator"; }))
-        actsRow.appendChild(iconEl("span", "taking", "like", "orchestrator: taking care of it"));
+        actsRow.appendChild(iconEl("span", "taking", "like", "Main AI: taking care of it"));
     }
     d.appendChild(actsRow);
     if (isYou(c) || c.from === "viewer") {
@@ -3015,7 +3015,7 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
       l1.appendChild(el("span", "dt", discTitle(k)));
       l1.appendChild(el("span", "dw", when(isoOf(m))));
       b.appendChild(l1);
-      var who = isPerson(m) ? personName(m) : m.from === "orchestrator" ? "Orchestrator" : str(m.from) || "?";
+      var who = isPerson(m) ? personName(m) : m.from === "orchestrator" ? "Main AI" : str(m.from) || "?";
       b.appendChild(el("div", "d2", who + ": " + firstLine(m.text)));
       b.addEventListener("click", function () {
         if (orchEdit) { orchSel[k] = !orchSel[k]; renderDiscList(); }
@@ -4022,7 +4022,7 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
         var bEl = document.createElement("b"); bEl.textContent = hName;
         var subEl = document.createElement("span"); subEl.className = "tlsub"; subEl.textContent = doneCnt + " / " + allInTrain.length + " done";
         var cmtAll = document.createElement("button"); cmtAll.type = "button"; cmtAll.className = "btn small kit-icon-btn ember";
-        cmtAll.title = "Comment on train " + hName; cmtAll.setAttribute("aria-label", cmtAll.title); cmtAll.innerHTML = SVG_CMT;
+        cmtAll.title = "Comment on goal " + hName; cmtAll.setAttribute("aria-label", cmtAll.title); cmtAll.innerHTML = SVG_CMT;
         cmtAll.addEventListener("click", function () {
           if (typeof window._kitOpenOrchNew === "function") window._kitOpenOrchNew("Re train `" + hName + "`:\n");
         });
@@ -4044,7 +4044,7 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
           return c.kind === "review" && !c.removed && !!ids[str(c.train).replace(/^P-/i, "").toLowerCase()];
         }).sort(function (a, b) { return str(b.created_at).localeCompare(str(a.created_at)); })[0];
         hdr.appendChild(bEl); hdr.appendChild(subEl);
-        if (trReview) hdr.appendChild(reviewChip(trReview.verdict, "Review of the whole train: " + (str(trReview.verdict) || "?") + (str(trReview.suggestion) ? ". " + str(trReview.suggestion) : ""), trReview.post_id));
+        if (trReview) hdr.appendChild(reviewChip(trReview.verdict, "Quality check of the whole goal: " + (str(trReview.verdict) || "?") + (str(trReview.suggestion) ? ". " + str(trReview.suggestion) : ""), trReview.post_id));
         hdr.appendChild(cmtAll);
         hdr.appendChild(tdl);
         /* CL27 (his 08:30): a train card shows its name and its open steps; a tap on the name pulls the done steps out
@@ -4053,7 +4053,7 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
         try { wasOpen = localStorage.getItem(foldKey) === "1"; } catch (e) {}
         ov.classList.toggle("tl-collapsed", !wasOpen);
         bEl.setAttribute("role", "button"); bEl.tabIndex = 0; bEl.setAttribute("aria-expanded", wasOpen ? "true" : "false");
-        bEl.title = "Show or hide the done steps";
+        bEl.title = "Show or hide the done tasks";
         var toggleDone = function () {
           var nowOpen = ov.classList.contains("tl-collapsed");
           ov.classList.toggle("tl-collapsed", !nowOpen);
@@ -4075,7 +4075,7 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
 
           var dot = document.createElement("button"); dot.type = "button";
           dot.className = "kit-tl-dot st-" + stK;
-          dot.title = isDone ? "Reopen step" : "Mark step Done";
+          dot.title = isDone ? "Reopen task" : "Mark task Done";
           dot.setAttribute("aria-label", dot.title);
           dot.addEventListener("click", function (cev) {
             cev.stopPropagation();
@@ -4176,7 +4176,7 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
 
           var acts = document.createElement("div"); acts.className = "kit-tl-acts";
           var bChk = document.createElement("button"); bChk.type = "button"; bChk.className = "btn small kit-icon-btn";
-          bChk.title = isDone ? "Reopen step" : "Mark Done"; bChk.innerHTML = SVG_CHK;
+          bChk.title = isDone ? "Reopen task" : "Mark Done"; bChk.innerHTML = SVG_CHK;
           bChk.addEventListener("click", function (aev) { aev.stopPropagation(); dot.click(); });
           var bCmt = document.createElement("button"); bCmt.type = "button"; bCmt.className = "btn small kit-icon-btn";
           bCmt.title = "Comment on " + (p.part || p.id); bCmt.innerHTML = SVG_CMT;
@@ -4470,7 +4470,7 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
           var item = el("div", "ffeed-cmt-item");
           item.dataset.seenPost = p.id; item.dataset.seenK = c.id;
           var cm = el("div", "meta");
-          var who = c.from === "owner" ? "You" : (c.from === "orchestrator" ? (c.kind === "review" ? "Orchestrator (review)" : "Orchestrator") : (str(c.from) || "A session"));
+          var who = c.from === "owner" ? "You" : (c.from === "orchestrator" ? (c.kind === "review" ? "Main AI (quality check)" : "Main AI") : (str(c.from) || "A session"));
           cm.appendChild(el("span", "part", who));
           if (c.kind === "review") cm.appendChild(iconEl("span", "badge rev", "check", "reviewed"));
           cm.appendChild(el("span", null, when(c.created_at)));
@@ -4509,7 +4509,7 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
       var def = defaultOptionFor(p);
       var hR = def ? iconEl("span", "focus-swipe-hint right", "check", def)
         : (colOf(p) === "question" ? iconEl("span", "focus-swipe-hint right", "like") : iconEl("span", "focus-swipe-hint right", "check", "Done"));
-      if (!def && colOf(p) === "question") hR.setAttribute("aria-label", "Like");
+      if (!def && colOf(p) === "question") hR.setAttribute("aria-label", "Approve");
       var hL = iconEl("span", "focus-swipe-hint left", "back");
       cardEl.appendChild(hR); cardEl.appendChild(hL);
       var sx = 0, sy = 0, dx = 0, dragging = false;
@@ -4737,7 +4737,7 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
       wrap.setAttribute("data-view", savedView);
       var box = document.createElement("span");
       box.id = "kit-views"; box.className = "kit-views";
-      [["lanes", "Lanes"], ["trains", "Trains"], ["feed", "Feed"], ["focus", "Focus"]].forEach(function (pair) {
+      [["lanes", "Lanes"], ["trains", "Goals"], ["feed", "Feed"], ["focus", "Focus"]].forEach(function (pair) {
         var b = document.createElement("button"); b.type = "button"; b.textContent = pair[1]; b.dataset.view = pair[0];
         if (pair[0] === savedView) b.className = "on";
         b.addEventListener("click", function () { switchView(pair[0]); });

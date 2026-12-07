@@ -15204,7 +15204,7 @@ def main(argv=None):
     s = sp.add_parser("session"); s.add_argument("post")
     s = sp.add_parser("reads"); s.add_argument("--at")
     s = sp.add_parser("doctor"); s.add_argument("--db", default=None); s.add_argument("--fix", action="store_true", help="repair missing add_repo, hook drift, and stale sibling portfolio paths")
-    s = sp.add_parser("ledger", help="3-layer memory ledger: show|observe|decide|distil|propose|confirm|check|init")
+    s = sp.add_parser("ledger", aliases=["playbook"], help="3-layer memory ledger: show|observe|decide|distil|propose|confirm|check|init")
     s.add_argument("action", choices=["show", "observe", "decide", "distil", "propose", "field", "broke", "moves", "open", "confirm", "check", "init",
                                        "fix", "kinds", "design", "scan", "cluster", "route"])
     s.add_argument("--post", default="", help="design: the step that knows most about that kind (D6: never a new step)"); s.add_argument("--train", default="")
@@ -15239,7 +15239,7 @@ def main(argv=None):
     s = sp.add_parser("queue"); s.add_argument("--runner", default=None); s.add_argument("--for", dest="for_owner", default=None); s.add_argument("--db", default=None); s.add_argument("--unblocked", action="store_true", help="Exclude cards with unresolved blocked_by dependencies")
     s.add_argument("--gate", action="store_true", help="CL62: the start-now steps this orchestrator neither launched nor held (exit 1 when any), with the commands")
     s = sp.add_parser("search"); s.add_argument("query"); s.add_argument("--db", default=None); s.add_argument("--limit", type=int, default=25)
-    s = sp.add_parser("train"); s.add_argument("target"); s.add_argument("--zoom", default=None); s.add_argument("--db", default=None); s.add_argument("--json", dest="as_json", action="store_true")
+    s = sp.add_parser("train", aliases=["track"]); s.add_argument("target"); s.add_argument("--zoom", default=None); s.add_argument("--db", default=None); s.add_argument("--json", dest="as_json", action="store_true")
     s.add_argument("--brief", action="store_true", help="two lines a step and the current one (the default)")
     s.add_argument("--sections", nargs="*", default=None, metavar="PART", help="verdict, bars, artifacts, issues, check, breaks, handoff of these steps (none named: of all)")
     s.add_argument("--full", nargs="+", default=None, metavar="PART", help="these steps whole, with their comments, uncut")
@@ -15255,7 +15255,7 @@ def main(argv=None):
     s.add_argument("--main", default=""); s.add_argument("--train", default=None); s.add_argument("--list", action="store_true")
     s.add_argument("--green", action="store_true", help="RM1: these suites passed on main (--main): their open red steps close")
     s.add_argument("--db", default=None)
-    s = sp.add_parser("reviewed", help="a review's verdict, with the commit it read (CL71)"); s.add_argument("post")
+    s = sp.add_parser("reviewed", aliases=["inspected"], help="a review's verdict, with the commit it read (CL71)"); s.add_argument("post")
     s.add_argument("verdict", choices=("continue", "redirect", "stop")); s.add_argument("--review-id", required=True)
     s.add_argument("--commit", default=None, help="the commit the review read (default: its branch's tip on origin)")
     s = sp.add_parser("facts", help="BT2: git writes the board: each step's status and landed stamp from its own commits on the trunk")
@@ -15268,7 +15268,7 @@ def main(argv=None):
     s.add_argument("--branch", default=None); s.add_argument("--mark", default=None, help="landed at this commit"); s.add_argument("--db", default=None)
     s.add_argument("--all-anyway", dest="all_anyway", default=None, help="G1: the owner's \"merge everything\" (his words): "
                    "each step held only by its pending real run is named on the board and may land")
-    sp.add_parser("save", help="the work in progress to wip/<branch> now")
+    sp.add_parser("save", aliases=["backup"], help="the work in progress to wip/<branch> now")
     s = sp.add_parser("checkpoint", help="commit in-progress work on the step's branch (never on trunk); with the post: "
                       "pushed, and the post stamped with branch, commit and time (CL17)")
     s.add_argument("post_id", nargs="?", default=None, help="the step's post: push and stamp it (CL17)")
@@ -15308,7 +15308,7 @@ def main(argv=None):
     s.add_argument("--replaces", default="", help="the lesson or ledger entry this one replaces: it goes to the archive")
     s.add_argument("--check", default="", help="what enforces it: test:<file>[::Class.test] | hook:<name> | code:<file>[#text] | "
                    "refusal:<file>#<text> (`;` between several); without it the lesson is unchecked and a check is proposed")
-    s = sp.add_parser("carte", help="P3.3: generated module index (one line per module: docstring line 1 + public names, no line cap)")
+    s = sp.add_parser("carte", aliases=["blueprint"], help="P3.3: generated module index (one line per module: docstring line 1 + public names, no line cap)")
     s.add_argument("--root", default=None)
     s.add_argument("--external", action="store_true", help="include external workflow summary on consumer projects")
     s = sp.add_parser("commands", help="the kit's commands: the topics, or those a word finds (`all`)")
@@ -15329,7 +15329,7 @@ def main(argv=None):
     s.add_argument("--db", default=None)
     s.add_argument("--plan", action="store_true", help="print the exact scoped ArtifactData calls for the kit-cards agent")
     s.add_argument("--out-dir", default=None, help="folder to embed in --plan calls (default: $D)")
-    s = sp.add_parser("trains", help="a train is one goal: new <id> --goal, close <id> --why, or list them")
+    s = sp.add_parser("trains", aliases=["tracks"], help="a train is one goal: new <id> --goal, close <id> --why, or list them")
     s.add_argument("action", nargs="?", choices=["list", "new", "close"], default="list"); s.add_argument("train", nargs="?")
     s.add_argument("--goal", default=""); s.add_argument("--why", default=""); s.add_argument("--db", default=None)
     s = sp.add_parser("capacity", help="the device's session cap (.kit/device.py): --gate exits 1 when no slot is free")
@@ -15384,7 +15384,7 @@ def main(argv=None):
     s = sp.add_parser("sessions", help="CL64: `record` list_sessions' JSON (a file, or stdin) so resume shows each web "
                       "part by its status_bucket for 30 min; `show` the record")
     s.add_argument("action", choices=["record", "show"]); s.add_argument("--file", default=None)
-    s = sp.add_parser("sub", help="a step's pieces, lines on its post: by number or title"); s.add_argument("post"); s.add_argument("title", nargs="+")
+    s = sp.add_parser("sub", aliases=["item"], help="a step's pieces, lines on its post: by number or title"); s.add_argument("post"); s.add_argument("title", nargs="+")
     s.add_argument("--why", default="", help="why a piece the task names is dropped"); s.add_argument("--known", action="store_true", help=argparse.SUPPRESS)
     s.add_argument("--status", default="open"); s.add_argument("--was", default="", help="its title until now"); s.add_argument("--db", default=None)
     s = sp.add_parser("form", help="a step's result as a file, half filled: fill it, `done` sends and checks it"); s.add_argument("post")
@@ -15396,7 +15396,7 @@ def main(argv=None):
     s.add_argument("post"); s.add_argument("--db", default=None); s.add_argument("--no-record", action="store_true")
     s = sp.add_parser("pair"); s.add_argument("post"); s.add_argument("--answer", default=None); s.add_argument("--db", default=None)
     s = sp.add_parser("sections"); s.add_argument("--db", default=None)
-    s = sp.add_parser("step", help="the train is the task list: new | start | complete | drop")
+    s = sp.add_parser("step", aliases=["job"], help="the train is the task list: new | start | complete | drop")
     s.add_argument("action", choices=["new", "start", "complete", "gate", "drop", "open", "differs", "find", "prompt"]); s.add_argument("post", nargs="?")
     s.add_argument("--train"); s.add_argument("--part"); s.add_argument("--title", default="")
     s.add_argument("--task", default=""); s.add_argument("--task-file"); s.add_argument("--parent")
@@ -15415,7 +15415,7 @@ def main(argv=None):
     s.add_argument("--cli", choices=["agy", "claude"], default=None)
     s.add_argument("--board", default=None, help="an attached board's id (repos/<id>/ in the Artifact): the step goes "
                    "on its train (default: this board, or the one attached board that holds the train)")
-    s = sp.add_parser("review"); s.add_argument("post", nargs="?"); s.add_argument("--train", default=None)
+    s = sp.add_parser("review", aliases=["inspect"]); s.add_argument("post", nargs="?"); s.add_argument("--train", default=None)
     s.add_argument("--dry-run", action="store_true"); s.add_argument("--force", action="store_true"); s.add_argument("--db", default=None)
     s.add_argument("--session-id", default=None, help="web: the review's session, once create_session answered")
     s.add_argument("--cli", choices=["agy", "claude"], default=None)
@@ -15430,6 +15430,19 @@ def main(argv=None):
     s.add_argument("--talk", default=None)
     s.add_argument("--at", default=None)
     a = ap.parse_args(argv)
+    # P3.7: Glossary CLI aliases resolve to their canonical subcommands (old words stay working; no wire-key changes).
+    _cmd_aliases = {
+        "job": "step",
+        "track": "train",
+        "tracks": "trains",
+        "item": "sub",
+        "blueprint": "carte",
+        "playbook": "ledger",
+        "inspect": "review",
+        "inspected": "reviewed",
+        "backup": "save",
+    }
+    a.cmd = _cmd_aliases.get(a.cmd, a.cmd)
     if a.config:
         configure(a.config)
     elif os.path.exists(os.path.join(ROOT, ".kit", "config.json")):  # an installed kit: <project>/.kit/kit.py

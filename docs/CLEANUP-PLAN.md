@@ -217,7 +217,7 @@ Kind: move | change
 | P3.4 | The rest of `kit.py` → modules; `kit.py` ≤ 200 lines | Claude Code | Antigravity | yes | todo |
 | P3.5 | 4 base role templates + 5 doc templates (24 → 9) | Antigravity | Claude Code | parallel-safe after P1.2 | done |
 | P3.6 | `.kit/` self-copy check | Claude Code | Antigravity | no | todo |
-| P3.7 | Glossary rename: UI labels + CLI aliases (no wire-key change) | Antigravity | Claude Code | yes | todo |
+| P3.7 | Glossary rename: UI labels + CLI aliases (no wire-key change) | Antigravity | Claude Code | yes | done (2026-12-07, to verify) |
 | P4.1 | Ledger slimmed and kept; automatic flow failures → entries → checks (`memory.py`, `distil.py`) | Claude Code | owner + Antigravity | yes | todo |
 | P4.2 | Scripts and meta-test pruning | Antigravity | Claude Code | yes | todo |
 | P4.3 | `install.py` migration + Harmonize dry run | Antigravity | Claude Code | yes | todo |
@@ -1070,6 +1070,12 @@ list gets each deleted file, so consumers lose them on `--update`.
 #### P3.6 `.kit/` self-copy check
 - `tests/test_kit_copies_current.py` compares *every* file `install.py . --update --dry-run` would write with `.kit/`.
 - The failure message is the one command to run.
+
+#### P3.7 Glossary rename: UI labels + CLI aliases (no wire-key change)
+- **Delivered (2026-12-07, Antigravity):**
+  - Updated board UI screen words in `kit/board/board.template.html` and regenerated `kit/board/strings.en.json` (mirrored to `.kit/strings.en.json`): columns `To do` / `Waiting for you` / `Updates` / `Done` (keys `todo`/`question`/`info`/`done` kept), `Goals` / `All goals` / `Only the goals still moving` (view key `trains` kept), `Main AI` / `Ask the Main AI` / `Main AI changes` / `Main AI (quality check)` (`_orchestrator` / `orchestrator` / `review` keys kept), `Approve` / `Approved` (`like` key and protocol literals kept), `task` / `remote helper`.
+  - Added Glossary CLI aliases in `scripts/kit.py` (mirrored to `.kit/kit.py`): `job` (`step`), `track` (`train`), `tracks` (`trains`), `item` (`sub`), `blueprint` (`carte`), `playbook` (`ledger`), `inspect` (`review`), `inspected` (`reviewed`), `backup` (`save`), keeping all existing commands working unchanged and zero wire-key changes.
+  - Added `tests/test_glossary_p37.py` and updated `kit/board/test_strings.py`, `test_page_layout.js`, `test_page_ux.js` for the renamed labels.
 
 ### Phase 4: memory, scripts, consumers
 

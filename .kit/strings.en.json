@@ -16,11 +16,11 @@
   "kind": "html"
  },
  {
-  "en": "All trains",
+  "en": "All goals",
   "kind": "html"
  },
  {
-  "en": "Only the trains still moving",
+  "en": "Only the goals still moving",
   "kind": "html"
  },
  {
@@ -52,7 +52,7 @@
   "kind": "html"
  },
  {
-  "en": "Your comment goes to the session that wrote this post. Write @o in it to ask the orchestrator instead.",
+  "en": "Your comment goes to the session that wrote this post. Write @o in it to ask the Main AI instead.",
   "kind": "html"
  },
  {
@@ -68,7 +68,7 @@
   "kind": "html"
  },
  {
-  "en": "Search posts or a part",
+  "en": "Search posts or a task",
   "kind": "attr"
  },
  {
@@ -76,7 +76,7 @@
   "kind": "attr"
  },
  {
-  "en": "Filter by runner",
+  "en": "Filter by remote helper",
   "kind": "attr"
  },
  {
@@ -92,11 +92,11 @@
   "kind": "attr"
  },
  {
-  "en": "Write to the orchestrator: a question, a correction, anything",
+  "en": "Write to the Main AI: a question, a correction, anything",
   "kind": "attr"
  },
  {
-  "en": "Ask the orchestrator",
+  "en": "Ask the Main AI",
   "kind": "attr"
  },
  {
@@ -164,11 +164,11 @@
   "kind": "attr"
  },
  {
-  "en": "Action",
+  "en": "To do",
   "kind": "js"
  },
  {
-  "en": "Decisions",
+  "en": "Waiting for you",
   "kind": "js"
  },
  {
@@ -192,7 +192,7 @@
   "kind": "js"
  },
  {
-  "en": "Orchestrator changes",
+  "en": "Main AI changes",
   "kind": "js"
  },
  {
@@ -204,11 +204,11 @@
   "kind": "js"
  },
  {
-  "en": "Liked",
+  "en": "Approved",
   "kind": "js"
  },
  {
-  "en": "Like",
+  "en": "Approve",
   "kind": "js"
  },
  {
@@ -296,7 +296,7 @@
   "kind": "js"
  },
  {
-  "en": "Train ",
+  "en": "Goal ",
   "kind": "js"
  },
  {
@@ -324,7 +324,7 @@
   "kind": "js"
  },
  {
-  "en": " trains · ",
+  "en": " goals · ",
   "kind": "js"
  },
  {
@@ -332,11 +332,11 @@
   "kind": "js"
  },
  {
-  "en": "No train is moving.",
+  "en": "No goal is moving.",
   "kind": "js"
  },
  {
-  "en": "Ask the orchestrator",
+  "en": "Ask the Main AI",
   "kind": "js"
  },
  {
@@ -416,11 +416,11 @@
   "kind": "js"
  },
  {
-  "en": "Orchestrator (review)",
+  "en": "Main AI (quality check)",
   "kind": "js"
  },
  {
-  "en": "Orchestrator",
+  "en": "Main AI",
   "kind": "js"
  },
  {
@@ -440,11 +440,11 @@
   "kind": "js"
  },
  {
-  "en": "Liked: ",
+  "en": "Approved: ",
   "kind": "js"
  },
  {
-  "en": " liked the post (",
+  "en": " approved the post (",
   "kind": "js"
  },
  {
@@ -456,7 +456,7 @@
   "kind": "js"
  },
  {
-  "en": " · liked by ",
+  "en": " · approved by ",
   "kind": "js"
  },
  {
@@ -512,11 +512,11 @@
   "kind": "js"
  },
  {
-  "en": "Your message goes to the orchestrator, in this discussion.",
+  "en": "Your message goes to the Main AI, in this discussion.",
   "kind": "js"
  },
  {
-  "en": "Your comment goes to the session that wrote this post. Write @o in it to ask the orchestrator instead.",
+  "en": "Your comment goes to the session that wrote this post. Write @o in it to ask the Main AI instead.",
   "kind": "js"
  },
  {
@@ -588,11 +588,11 @@
   "kind": "js"
  },
  {
-  "en": "Orchestrator · review",
+  "en": "Main AI · quality check",
   "kind": "js"
  },
  {
-  "en": "orchestrator: taking care of it",
+  "en": "Main AI: taking care of it",
   "kind": "js"
  },
  {
@@ -800,7 +800,7 @@
   "kind": "js"
  },
  {
-  "en": "Comment on train ",
+  "en": "Comment on goal ",
   "kind": "js"
  },
  {
@@ -808,7 +808,7 @@
   "kind": "js"
  },
  {
-  "en": "Review of the whole train: ",
+  "en": "Quality check of the whole goal: ",
   "kind": "js"
  },
  {
@@ -816,7 +816,7 @@
   "kind": "js"
  },
  {
-  "en": "Show or hide the done steps",
+  "en": "Show or hide the done tasks",
   "kind": "js"
  },
  {
@@ -840,11 +840,11 @@
   "kind": "js"
  },
  {
-  "en": "Reopen step",
+  "en": "Reopen task",
   "kind": "js"
  },
  {
-  "en": "Mark step Done",
+  "en": "Mark task Done",
   "kind": "js"
  },
  {
@@ -976,7 +976,7 @@
   "kind": "js"
  },
  {
-  "en": "Trains",
+  "en": "Goals",
   "kind": "js"
  },
  {

@@ -105,7 +105,7 @@ const VV = `(() => {
     const tap = await p.evaluate(() => [document.querySelector('header.top button'), document.querySelector('.card')].filter(Boolean).map((e) => getComputedStyle(e).webkitTapHighlightColor));
     check(W + ' px: no tap highlight on a button or a card (' + tap.join(', ') + ')', tap.length === 2 && tap.every((c) => /rgba\(.*,\s*0\)$|transparent/.test(c)));
     // 2. "All the buttons on the header that sometimes don't seem to fit on mobile"
-    for (const v of ['Lanes', 'Feed', 'Trains']) {
+    for (const v of ['Lanes', 'Feed', 'Goals']) {
       await view(p, v); const hd = await header(p);
       check(W + ' px, ' + v + ': the header is at most two clean rows, every control on screen, none over another', hd.rows <= 2 && !hd.off.length && !hd.over.length, hd);
     }
@@ -114,7 +114,7 @@ const VV = `(() => {
     const bar = await p.evaluate(() => [...document.querySelectorAll('.ffeed-bar')].filter((e) => e.offsetParent).length);
     check(W + ' px: the feed has no bar with a post count and a second sort button', bar === 0, bar + ' shown');
     // 4. the train view "half baked", the task list "more informative, less scroll heavy"
-    await view(p, 'Trains');
+    await view(p, 'Goals');
     const tr = await p.evaluate(() => ({ lists: [...document.querySelectorAll('.kit-tl-inline')].map((s) => s.textContent), matrix: !!document.querySelector('.tnet-matrix') }));
     // his 08:30: folded, a train card shows its name and its open steps; a tap on the name pulls the done ones out above
     if (W === 411) {
@@ -131,10 +131,10 @@ const VV = `(() => {
       const hid = before && before.find((x) => x.t === 'CL1');
       check('411 px: a tap on the train\'s name pulls its hidden done step out above the open one', !!(hid && hid.h <= 2 && cl1 && cl2 && cl1.h > 10 && cl1.y < cl2.y), { before, after });
       // remembered per train on this device: after a reload the card is still unfolded
-      await p.reload(); await ready(p); await view(p, 'Trains');
+      await p.reload(); await ready(p); await view(p, 'Goals');
       const again = await vis(), cl1b = again && again.find((x) => x.t === 'CL1');
       await p.evaluate(() => { const s = [...document.querySelectorAll('.kit-tl-inline')].find((x) => /CL2/.test(x.textContent)); if (s) s.querySelector('.kit-tl-hdr b').click(); }); await settle(p);
-      await p.reload(); await ready(p); await view(p, 'Trains');
+      await p.reload(); await ready(p); await view(p, 'Goals');
       const third = await vis(), cl1c = third && third.find((x) => x.t === 'CL1');
       check('411 px: the fold is remembered per train across a reload (unfolded stays unfolded, folded stays folded)', !!(cl1b && cl1b.h > 10 && cl1c && cl1c.h <= 2), { again, third });
     }
