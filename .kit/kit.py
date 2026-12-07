@@ -15580,8 +15580,7 @@ def hook_limits_line():
         n = min(int((_kit_config().get("kit") or {}).get("limits", {}).get("message_chars") or 200), 200)
     except Exception:  # noqa: BLE001
         n = 200
-    return ("Hook limits (each refused, never retried by trial): `kit.py resume` is read whole, never piped, cut or "
-            "redirected; a send_message is at most %d characters (a pointer to a post, no table or code block); an "
+    return ("Hook limits (each refused, never retried by trial): a send_message is at most %d characters (a pointer to a post, no table or code block); an "
             "ArtifactData get, list or query names an `out_dir`, and a list or query a `where` or a `limit`; "
             "`kit.py loop <post>` alone only reads." % n)
 

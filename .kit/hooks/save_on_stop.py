@@ -314,15 +314,11 @@ def closing_verdict(data):
     (P2.1): the rule is said at SessionStart instead (stage_gate)."""
     import guard_rules as g
     tp = str(data.get("transcriptPath") or data.get("transcript_path") or "")
-    text = g.closing_text(tp).strip()
-    if not text or text == "\u00b7":
+    reason = g.closing_reason(g.closing_text(tp), data)
+    if reason is None:
         return None
-    if g.asks_push(text):
-        reason, retry = g.ASK_PUSH_REASON, "push, then tell the owner in words that it is pushed (or why not), no question"
-    elif g.full_auto(data) and g.asks_choice(text):
-        reason, retry = g.ASK_CHOICE_REASON, "do it, then tell the owner in words what you did, no question"
-    else:
-        return None
+    retry = ("push, then tell the owner in words that it is pushed (or why not), no question" if reason == g.ASK_PUSH_REASON
+             else "do it, then tell the owner in words what you did, no question")
     human = g.turn_opener(tp)[1]
     if not once(data, "kit-say"):
         return None

@@ -1481,6 +1481,18 @@ ASK_CHOICE_REASON = ("REFUSED (R17): you are on full_auto and your message asks 
                      "things, his access) is ONE question post: `python3 -I .kit/kit.py ask --needs ...`.")
 
 
+def closing_reason(text, data):
+    """A closing message's refusal at Stop (save_on_stop.py), or None: asking whether to push (R6/CL89, every turn),
+    or, under full_auto, asking the owner to choose (R17). Was kit_say_it_once.stop_verdict, less the "·" length rule."""
+    t = str(text or "").strip()
+    if t in ("", "\u00b7"):
+        return None
+    if asks_push(t):
+        return ASK_PUSH_REASON
+    if full_auto(data) and asks_choice(t):
+        return ASK_CHOICE_REASON
+    return None
+
 def send_main(data, claude):
     """A message between sessions is a pointer (CL38) and never asks whether to push (CL89)."""
     args = (data.get("toolCall") or {}).get("args") or {}
