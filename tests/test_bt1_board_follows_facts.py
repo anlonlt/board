@@ -99,7 +99,7 @@ class Facts(unittest.TestCase):
     def setUp(self):
         self.r = Repo()
         self.writes = []
-        kit._MERGES.clear()
+        kit._state.forget()
         self.patches = [mock.patch.object(kit, "ROOT", self.r.w),
                         mock.patch.object(kit, "_post_gate", return_value=GATE),
                         mock.patch.object(kit, "_kit_config", return_value={}),
@@ -111,7 +111,7 @@ class Facts(unittest.TestCase):
     def tearDown(self):
         for p in self.patches:
             p.stop()
-        kit._MERGES.clear()
+        kit._state.forget()
         self.r.close()
 
     def follow(self, posts, alive=frozenset(), record=None):
@@ -169,7 +169,8 @@ class Facts(unittest.TestCase):
         self.r.push("main")
         self.r.branch("step")                                          # its branch points at SW2's land
         posts = {"s1": step(checkpoint={"sha": mine})}
-        self.assertEqual(kit.trunk_fact(posts["s1"]), ("", "its checkpoint %s is not on the trunk" % mine[:9]))
+        f = kit._state.landed(posts["s1"])
+        self.assertEqual((f.commit, f.why_not), ("", "its checkpoint %s is not on the trunk" % mine[:9]))
         self.follow(posts)
         self.assertTrue(posts["s1"]["status"].startswith("stalled"), posts["s1"]["status"])
         self.assertNotEqual(posts["s1"].get("landed"), other)
@@ -229,7 +230,8 @@ class Facts(unittest.TestCase):
         self.assertEqual(posts["s1"]["status"], "in progress")
         self.assertEqual(posts["s1"]["landed"], "")     # BT1's own launch stamp: cleared
         self.assertIn("cleared", ch[0]["to"])
-        self.assertEqual(kit.landed_on_trunk("step", "", posts["s1"]), ("", []))
+        f = kit._state.landed(posts["s1"], seen="")
+        self.assertEqual((f.commit, f.newer), ("", []))
 
     def test_stress_I5_a_branch_at_a_trunk_commit_older_than_the_post_is_not_its_work(self):
         old = self.r.head()                             # made before the post: not the step's
@@ -238,7 +240,7 @@ class Facts(unittest.TestCase):
                             session_id="session_N")}
         self.follow(posts, alive=None)
         self.assertEqual(posts["s1"]["status"], "in progress")
-        self.assertEqual(kit.trunk_fact(posts["s1"])[0], "")
+        self.assertEqual(kit._state.landed(posts["s1"]).commit, "")
 
     # I6: landed once, newer work on its branch
     def test_I6_landed_once_with_newer_work_follows_its_session(self):
@@ -295,7 +297,7 @@ class Goal(unittest.TestCase):
         self.posts = board_posts()
         if not self.posts:
             self.skipTest("no copy of the live board in this checkout")
-        kit._MERGES.clear()
+        kit._state.forget()
         self.p = mock.patch.object(kit, "_board_write", side_effect=AssertionError("the goal test writes nothing"))
         self.p.start()
 

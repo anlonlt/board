@@ -105,15 +105,16 @@ class StateTruthCharacterization(unittest.TestCase):
                 "status": "complete",
             }
             with mock.patch.object(kit, "ROOT", tmp), \
-                    mock.patch.object(kit, "_trunk_ref", return_value="main"):
-                kit._LANDED_TRUE.clear()
-                tf_commit, _ = kit.trunk_fact(post, root=tmp)
-                lot_commit, _ = kit.landed_on_trunk("ra1", first_sha, p=post, pid="ra1-step")
-                self.assertEqual(tf_commit, "", "trunk_fact sees unmerged commit on branch ra1")
+                    mock.patch.object(kit._state, "_trunk_ref", lambda root=None: "main"):
+                kit._state.forget()
+                facts_pass = kit._state.landed(post, root=tmp)                       # what follow_facts reads
+                land_reads = kit._state.landed(post, "ra1-step", seen=first_sha)     # what landing_steps reads
+                self.assertEqual(facts_pass.commit, "", "the facts pass sees the unmerged commit on branch ra1")
                 self.assertEqual(
-                    lot_commit, "",
-                    "landed_on_trunk must agree with trunk_fact and not report landed while own commits are off trunk",
+                    land_reads.commit, "",
+                    "land reads the same fact: not landed while own commits are off the trunk (P1.3b: one landed())",
                 )
+                self.assertEqual(len(land_reads.newer), 1, "the commit after its review is named")
 
     def test_stall_threshold_agrees_between_train_lines_and_post_fact(self):
         """30-min vs 120-min stall disagreement is gone: both use STALL_MIN=120."""
@@ -128,8 +129,8 @@ class StateTruthCharacterization(unittest.TestCase):
             "created_at": ago60,
             "updated_at": ago60,
         }
-        with mock.patch.object(kit, "trunk_fact", return_value=("", "no commit")), \
-                mock.patch.object(kit, "landed_open", return_value=""), \
+        with mock.patch.object(kit._state.Landed, "_fact", lambda self: ("", "no commit", [])), \
+                mock.patch.object(kit._state.Landed, "open", new_callable=mock.PropertyMock, return_value=""), \
                 mock.patch.object(kit, "_step_location_lines", return_value=[]), \
                 mock.patch.object(kit, "relaunch_lines", return_value=[]), \
                 mock.patch.object(kit, "web_record", return_value={}), \

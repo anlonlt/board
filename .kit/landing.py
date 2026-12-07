@@ -395,11 +395,11 @@ def land(pid):
         if not _fetch(br):
             seen = s.get("seen") or ""
             if contains(seen, "origin/" + t):
-                return _landed(pid, br, t, seen)
+                return _record_land(pid, br, t, seen)
             return 1, "land %s: NOT LANDED: origin/%s is not there and its work is not on %s" % (pid, br, t)
         tip = out("rev-parse", "origin/" + br)
         if contains(tip, "origin/" + t):
-            return _landed(pid, br, t, tip)
+            return _record_land(pid, br, t, tip)
         seen = s.get("seen") or ""
         new = out("rev-list", "--no-merges", tip, "^" + seen, "^origin/" + t).split() if seen and out("cat-file", "-t", seen) else []
         gen = [c for c in new if only_generated(c)]       # CL71: a manifest regenerated after the review asks for no review
@@ -440,7 +440,7 @@ def land(pid):
                         return 1, ("land %s: NOT LANDED: its check passes on %s and fails merged with %s (exit %d): %s" % (pid, br, t, rc, tail))
                     print("land %s: its check cannot run in a bare checkout (it fails on %s alone too): not a reason to hold it" % (pid, br))
             if git("push", "origin", "%s:refs/heads/%s" % (head, t), cwd=w, timeout=300).returncode == 0:
-                rc, txt = _landed(pid, br, t, head)
+                rc, txt = _record_land(pid, br, t, head)
                 return rc, txt + ("; after its review only generated files changed (%s): not a reason to review again"
                                   % " ".join(c[:9] for c in gen) if gen else "")
         time.sleep(2 + turn)
@@ -483,7 +483,7 @@ def land_all(said):
     return rc, "\n".join(lines)
 
 
-def _landed(pid, br, t, sha):
+def _record_land(pid, br, t, sha):
     subprocess.run([sys.executable, "-I", os.path.join(ROOT, ".kit", "kit.py"), "landing", "--post", pid, "--mark", sha], capture_output=True,
                    text=True, timeout=60, cwd=ROOT)
     gone = []

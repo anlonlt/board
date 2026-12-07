@@ -199,8 +199,8 @@ Kind: move | change
 | P0.4 | Characterization tests for the status lies | Antigravity | Claude Code | no | done |
 | P1.1 | `kitcore` package + `common.py` + boundary lint scaffold | Antigravity | Claude Code | yes | done |
 | P1.2 | `platform.py` (capabilities first) | Claude Code | Antigravity | yes | done |
-| P1.3a | `state.py`: one status vocabulary | Claude Code | Antigravity | yes | partly done |
-| P1.3b | `state.py`: one "landed" fact | Claude Code | Antigravity | yes | partly done |
+| P1.3a | `state.py`: one status vocabulary | Claude Code | Antigravity | yes | done (2026-12-07, to verify) |
+| P1.3b | `state.py`: one "landed" fact | Claude Code | Antigravity | yes | done (2026-12-07, to verify) |
 | P1.4 | `board_store.py` + repo-scope guard | Claude Code | Antigravity | yes | done |
 | P1.5a | `review.py` (move) | Antigravity | Claude Code | yes | done |
 | P1.5b | Review rules: CL74, CL75, RV1, CL65 (change) | Antigravity | Claude Code | yes | done |
@@ -587,6 +587,37 @@ Each PR lists: **Goal**, **Files**, **Steps**, **Tests** (runner words; add the 
     below the baseline of 27.
   - **How it was missed:** P1.3a/b were marked done without comparing the metrics to the baseline. The rise was found
     when the Phase 1 snapshot was read at the start of Phase 2 and reported in chat, but it was not written here until now.
+- **Finished (2026-12-07, Claude Code, `ccr-a253ab8e-rbv8hs`): `metrics.status_functions` 33 → 14 (baseline 27).**
+  - **P1.3a step 4:** `_status_rank`, `_CLOSED`, `_is_card_done`, `_CLOSED_CARD_STATUSES`, `_step_open`, `_open_step`,
+    `step_state`, `STEP_DONE/CLOSED/HELD`, `kit_cards.post_state` and its regexes, `post_gate.is_complete`,
+    `mcp_stdio.CLOSED_STATUSES` and `access.py`'s list are gone; every caller reads `kitcore.state`. The standalone
+    fallbacks went too (kitcore is installed beside them); tests that copied `kit_cards.py` or `post_gate.py` alone copy
+    `kitcore` with them. `state._COMPLETE_RE` no longer reads "done step A; …" as done (cl28; none of board-mirror's 62
+    statuses changes).
+  - **P1.3b:** `state.landed(post, pid, root, seen)` returns one `Landed` per step, read from git on first use:
+    `commit` / `how` / `why_not` / `newer` (the fact), `stamp` / `restamp` (the stamp's truth and its correction), `off`,
+    `own`, `integrated`, `open`. Deleted from `kit.py`: the 14 functions of Appendix D § 2 and the git readers only they
+    used (`step_own_commits`, `own_subject`, `_names_step`, `_trunk_merges`, `_trunk_commits`, `_trunk_line`, the stamp
+    cache). `landing_steps`, `follow_facts`, `resume_check`, the trains, `integration_state` and the stale-step lines
+    read `landed()`. `kit/landing.py _landed` is renamed `_record_land`: it records a landing, decides none.
+  - **One fact, not two:** land (`landed_on_trunk`) and the facts pass (`trunk_fact`) were one rule each; now both read
+    `Landed._fact`: on the trunk at the commit its review read, or at a trunk merge naming its branch, with its later
+    own commits in `newer` (landed anyway after a `continue` review, CL71); else the stamp, the branch tip, the merge.
+  - **Stall:** `post_fact` asks `state.stalled` (one 120-min rule; an `unknown` session with no time to tell by is
+    stalled, as `post_fact` said).
+  - **Kept, and why:** `post_fact` and `integration_state` are readers of `landed()` (what to write on a post; an
+    integration's report against any ref), with no landed logic of their own. `step_box` is a display tick over
+    `post_state`; `merged_branches` and `step_facts` read status through `state`; `post_gate.is_step` / `proved` are step
+    shape and proof, not status. `guard_rules.DONE_STATUS` stays: the guard's exact list of completing writes; widening
+    it could refuse the kit's own "complete: landed at" writes (P2/P3 decides).
+  - **The accept, said plainly:** the landed fact is 1 public function (`landed`) on the metric's list, but `Landed`
+    holds about 12 private methods (the git reads the 15 functions did), not "at most 3". They are no longer separate
+    answers: each is a step of the one `_fact`, or a property on the same object.
+  - **Tests:** the suites that called the deleted functions call `kit._state.landed(...)` (or `_names`, `forget()`).
+    `ra1` I9 (`test_stress_I9_code_before_the_intent_on_its_branch_is_still_refused`) fails before and after this change;
+    `cu1` I7, `ln1` I6 and `map6` need the live board copy (red on main). `cl30` (3), `cl64` I4, `m16` (5 here, 17 on
+    `872e351d`) and `run_all_tests` (session marks) fail on `872e351d` too, no test more with this change.
+    `platform_matrix` copied `post_gate.py` without `kitcore`: it copies both now.
 
 #### P1.4 `board_store.py` + repo scope (baton) — `move:` then `change:`
 - **Steps:**

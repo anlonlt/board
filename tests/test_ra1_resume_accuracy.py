@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -40,14 +41,12 @@ class Repo(unittest.TestCase):
         self.writes = []
         kit.ROOT = self.d
         kit._board_write = lambda *a, **k: self.writes.append(a) or True
-        kit._LANDED_TRUE.clear()
-        kit._MERGES.clear()
+        kit._state.forget()
         self.addCleanup(self.restore)
 
     def restore(self):
         kit.ROOT, kit._board_write = self.saved
-        kit._LANDED_TRUE.clear()
-        kit._MERGES.clear()
+        kit._state.forget()
 
     def git(self, *a, date=None):
         env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t")
@@ -101,8 +100,8 @@ class LaunchedOnTheTrunk(Repo):
         self.assertEqual((s["landed"], s["found"]), ("", False), s)
         self.assertFalse(any("marked landed" in x for x in kit.land_lines(posts)))
         self.assertEqual(self.writes, [], "nothing stamped")
-        self.assertEqual(kit.landed_open("ra1-x", posts["ra1-x"]), "")
-        self.assertEqual(kit.step_own_commits(posts["ra1-x"], prompt, "ra1", "ra1-x"), [])
+        self.assertEqual(kit._state.landed(posts["ra1-x"], "ra1-x").open, "")
+        self.assertEqual(kit._state.landed(posts["ra1-x"], "ra1-x")._own_commits(prompt, "ra1"), [])
 
     def test_stress_I1_the_trunk_moving_into_the_branch_after_launch_is_not_its_work(self):
         self.commit("prompt(RA1): generated", "2026-01-01T00:59:58Z")
@@ -151,7 +150,7 @@ class LandedButOpen(Repo):
     def test_stress_I2_partial_landing_and_a_false_integration_record_are_not_flagged(self):
         own, posts = self.landed_step()
         self.on("x1", "X1: more work, not landed", LATER)                      # its newest own commit is not on the trunk
-        kit._LANDED_TRUE.clear()
+        kit._state.forget()
         got, _ = self.train_line(posts, "x1-post")
         self.assertNotIn("its work is on the trunk", got[0])
         prompt = self.commit("prompt(B2): generated", "2026-01-01T00:59:58Z")
@@ -184,14 +183,14 @@ class FalseStamps(Repo):
         self.branch("w1")
         off = self.on("w1", "checkpoint(w1-post): saved", AFTER)               # never merged
         p = self.step("W1", landed=off)
-        self.assertIs(kit.landed_stamp_true("w1-post", p), False)
+        self.assertIs(kit._state.landed(p, "w1-post").stamp, False)
         self.assertEqual(kit.resume_check({"w1-post": p})[:1],
                          ["W1 (`w1-post`): stamped landed at %s, which is not on the trunk" % off[:9]])
         base = self.git("rev-parse", "main")
         r = self.step("R1", landed=base, review_commit=base)                   # the commit its review read
-        self.assertIs(kit.landed_stamp_true("r1-post", r), True)
+        self.assertIs(kit._state.landed(r, "r1-post").stamp, True)
         old = self.step("O1", landed=base, launched_at="", created_at="")     # nothing to tell by: kept as written
-        self.assertIsNone(kit.landed_stamp_true("o1-post", old))
+        self.assertIsNone(kit._state.landed(old, "o1-post").stamp)
 
 
 class SharedBranch(Repo):
@@ -207,16 +206,16 @@ class SharedBranch(Repo):
         own = self.on("orch6", "G2: goal-test counts a git subprocess", LATER)
         self.merge("orch6", LATER)
         self.on("orch6", "orchestrator state: launched X9", "2026-01-01T04:00:00Z")   # the tip never lands whole
-        kit._LANDED_TRUE.clear()
+        kit._state.forget()
         got, _ = self.train_line(posts, "g2-post")
         self.assertIn("its work is on the trunk (at %s)" % own[:9], got[0])
 
     def test_stress_I4_look_alike_names_are_not_the_step(self):
         p = self.step("GT2")
         for subj in ("GT20: other", "XGT2 thing", "gt2x", "prompt(GT2): regenerated"):
-            self.assertFalse(kit._names_step(subj, p, "gt2-post") and not subj.startswith("prompt("), subj)
+            self.assertFalse(kit._state._names(subj, p, "gt2-post") and not subj.startswith("prompt("), subj)
         for subj in ("GT2: done", "Land gt2 now", "checkpoint(gt2-post): saved", "fix (GT2)"):
-            self.assertTrue(kit._names_step(subj, p, "gt2-post"), subj)
+            self.assertTrue(kit._state._names(subj, p, "gt2-post"), subj)
 
 
 class RedDated(Repo):
@@ -251,12 +250,8 @@ class TheCheck(Repo):
         self.merge("x1", LATER)
         posts = {"x1-post": self.step("X1")}
         self.assertEqual(kit.resume_check(posts), [])
-        saved = kit.landed_open
-        kit.landed_open = lambda pid, p: ""                                    # resume as it was: no word of it
-        try:
-            bad = kit.resume_check(posts)
-        finally:
-            kit.landed_open = saved
+        with mock.patch.object(kit._state.Landed, "open", new_callable=mock.PropertyMock, return_value=""):
+            bad = kit.resume_check(posts)                                      # resume as it was: no word of it
         self.assertEqual(len(bad), 1, bad)
         self.assertIn("its own work is on the trunk", bad[0])
 
@@ -333,7 +328,7 @@ class LiveBoard(unittest.TestCase):
             self.skipTest("no board copy here")
         saved, writes = kit._board_write, []
         kit._board_write = lambda *a, **k: writes.append(a) or True
-        kit._LANDED_TRUE.clear()
+        kit._state.forget()
         try:
             kit.land_lines(posts)                     # what every resume runs: false stamps undone (in memory here)
             bad = kit.resume_check(posts)

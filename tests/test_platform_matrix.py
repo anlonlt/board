@@ -670,6 +670,8 @@ class LaunchAndStepNewMatrix(Base):
         self.repo = make_repo(self.tmp / "repo", self.cfg)
         for rel in ("kit/board/board_cli.py", "kit/board/board_token.py", "kit/board/post_gate.py"):
             shutil.copy(str(ROOT / rel), str(self.repo / ".kit" / Path(rel).name))
+        if not (self.repo / ".kit" / "kitcore").exists():          # post_gate reads kitcore.state, installed beside it
+            shutil.copytree(str(ROOT / "kit" / "kitcore"), str(self.repo / ".kit" / "kitcore"))
         _ins_spec = importlib.util.spec_from_file_location("ins_pm2", str(ROOT / "install.py"))
         _ins = importlib.util.module_from_spec(_ins_spec)
         _ins_spec.loader.exec_module(_ins)

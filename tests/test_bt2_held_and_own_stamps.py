@@ -33,8 +33,8 @@ def step(**kw):
 
 
 def fresh_caches():
-    for c in (kit._MERGES, kit._LANDED_TRUE, kit._HISTORY, kit._TRUNK_NAMED, kit._STAMPS, kit._TRUNK_LINE):
-        c.clear()
+    kit._state.forget()
+    kit._HISTORY.clear()
 
 
 class Base(unittest.TestCase):
@@ -115,7 +115,7 @@ class Stamps(Base):
         tip = self.r.branch("s1", "S1: the work", "S1: done OK")
         self.merge("s1")
         posts = {"s1": step(status="complete", landed=pr, proof={"sha": tip})}
-        self.assertFalse(kit.stamp_holds_own("s1", posts["s1"], pr))
+        self.assertFalse(kit._state.landed(posts["s1"], "s1")._holds_own(pr))
         ch = self.follow(posts)
         self.assertEqual(posts["s1"]["landed"], tip)
         self.assertEqual(posts["s1"]["status"], "complete")           # his completion stays; only the stamp lied
@@ -152,24 +152,24 @@ class Stamps(Base):
         later = self.merge("s2", "Merge remote-tracking branch 'origin/main' into s2")
         posts = {"s1": step(status="complete", landed=land),
                  "s1b": step(part="S1B", status="complete", landed=later, checkpoint={"sha": tip}, branch="s1")}
-        self.assertTrue(kit.stamp_holds_own("s1", posts["s1"], land))
-        self.assertTrue(kit.stamp_holds_own("s1b", posts["s1b"], later))   # its history holds the step's checkpoint
+        self.assertTrue(kit._state.landed(posts["s1"], "s1")._holds_own(land))
+        self.assertTrue(kit._state.landed(posts["s1b"], "s1b")._holds_own(later))   # its history holds the step's checkpoint
         self.assertEqual(self.follow(posts), [])
         self.assertEqual(self.writes, [])
 
     def test_stress_I4_a_longer_name_is_not_its_own_but_an_integration_squash_is(self):
         p = step(part="LR1", status="complete")
-        self.assertFalse(kit.own_subject("RED-LR1-LEAN-RESUME-3: redo piece closed", p))
-        self.assertFalse(kit.own_subject("LR1-X: another step", p))
-        self.assertTrue(kit.own_subject("LR1: redo log", p))
-        self.assertTrue(kit.own_subject("Land LR1 (lr1-...), reviewed", p))
-        self.assertTrue(kit.own_subject("checkpoint(lr1-post): saved by the save hook", p, "lr1-post"))
-        self.assertFalse(kit.own_subject("checkpoint(lr1-post-2): saved", p, "lr1-post"))
+        self.assertFalse(kit._state._names("RED-LR1-LEAN-RESUME-3: redo piece closed", p, strict=True))
+        self.assertFalse(kit._state._names("LR1-X: another step", p, strict=True))
+        self.assertTrue(kit._state._names("LR1: redo log", p, strict=True))
+        self.assertTrue(kit._state._names("Land LR1 (lr1-...), reviewed", p, strict=True))
+        self.assertTrue(kit._state._names("checkpoint(lr1-post): saved by the save hook", p, "lr1-post", strict=True))
+        self.assertFalse(kit._state._names("checkpoint(lr1-post-2): saved", p, "lr1-post", strict=True))
         sq = self.r.commit("sq.txt", "IA1: integrate S1 (a step) from branch s1, squashed")
         self.r.push("main")
         posts = {"s1": step(status=kit.LANDED_STATUS + sq[:9], landed=sq, branch="",
                             integrated={"state": "on the trunk", "commit": sq, "by": "ia1"})}
-        self.assertTrue(kit.stamp_holds_own("s1", posts["s1"], sq))
+        self.assertTrue(kit._state.landed(posts["s1"], "s1")._holds_own(sq))
         self.follow(posts)
         self.assertEqual(posts["s1"]["landed"], sq)
 
@@ -211,7 +211,7 @@ class Shallow(Base):
                  "s2": step(part="S2", status="complete", landed=pr, branch="s2")}
         with mock.patch.object(kit, "ROOT", sh):
             fresh_caches()
-            self.assertIsNone(kit.landed_stamp_true("s1", posts["s1"]))
+            self.assertIsNone(kit._state.landed(posts["s1"], "s1").stamp)
             ch = kit.follow_facts(posts, alive=set())
         self.assertEqual(posts["s1"]["landed"], land)
         self.assertEqual(posts["s2"]["landed"], pr)
@@ -249,11 +249,11 @@ class Goal(unittest.TestCase):
 
     def test_I6_goal_every_landed_stamp_on_the_board_holds_its_steps_own_work(self):
         bad = [(pid, str(p.get("part")), str(p.get("landed"))[:9]) for pid, p in sorted(self.steps().items())
-               if p.get("landed") and kit.stamp_fact(pid, p)]
+               if p.get("landed") and kit._state.landed(p, pid).restamp]
         self.assertEqual(bad, [], "stamps holding none of the step's own work: %s" % bad)
 
     def test_stress_I6_goal_no_held_step_has_its_own_work_on_the_trunk(self):
-        held = [(pid, kit.trunk_fact(p)) for pid, p in sorted(self.steps().items()) if kit._state.post_state(p) == "held"]
+        held = [(pid, (lambda f: (f.commit, f.how or f.why_not))(kit._state.landed(p))) for pid, p in sorted(self.steps().items()) if kit._state.post_state(p) == "held"]
         landed = [(pid, c[:9], how) for pid, (c, how) in held if c]
         self.assertEqual(landed, [], "held yet on the trunk: %s" % landed)
         changes = [c for c in kit.follow_facts(dict(self.steps()), alive=None, write=False) if c["state"] == "stamp"]
@@ -303,8 +303,8 @@ class LandTodayReal(unittest.TestCase):
             self.skipTest("no copy of the live board or of the trunk before 88daa73e1 here")
         fresh_caches()
         self.writes = []
-        self.patches = [mock.patch.object(kit, "_trunk_ref", return_value=full),
-                        mock.patch.object(kit, "_stamps_ok", lambda root=None: {"ok": set(), "new": False}),
+        self.patches = [mock.patch.object(kit._state, "_trunk_ref", lambda root=None: full),
+                        mock.patch.object(kit._state, "_stamps", lambda root=None, add="": set()),
                         mock.patch.object(kit, "_board_write", side_effect=lambda *a, **k: self.writes.append(a) or True)]
         for p in self.patches:
             p.start()
@@ -321,7 +321,7 @@ class LandTodayReal(unittest.TestCase):
     def test_stress_I7_after_the_hand_merge_they_read_landed_again(self):
         self.patches[0].stop()
         full = kit._git_run("rev-parse", "88daa73e1").stdout.strip()
-        self.patches[0] = mock.patch.object(kit, "_trunk_ref", return_value=full)
+        self.patches[0] = mock.patch.object(kit._state, "_trunk_ref", lambda root=None: full)
         self.patches[0].start()
         fresh_caches()
         got = {x["post"]: x for x in kit.landing_steps(self.posts)}
@@ -363,7 +363,7 @@ class GitWritesTheBoard(unittest.TestCase):
         ld = self.load("landing")
         with mock.patch.object(ld, "ROOT", self.d), mock.patch.object(ld, "kit_cfg", return_value={"keep_branches": True}), \
                 mock.patch.object(ld, "git", return_value=mock.Mock(returncode=0, stdout="", stderr="")):
-            code, txt = ld._landed("s1", "s1", "main", "a" * 40)
+            code, txt = ld._record_land("s1", "s1", "main", "a" * 40)
         self.assertEqual(code, 0)
         self.assertIn("facts", self.calls())
         self.assertIn("complete: landed at abc", txt)
