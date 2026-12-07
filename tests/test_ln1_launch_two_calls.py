@@ -40,7 +40,7 @@ TOOL_CALL = re.compile(r"`(create_session|ArtifactData|invoke_subagent)`|claude-
 
 
 def load_hook(name="ln1_board_guard"):
-    spec = importlib.util.spec_from_file_location(name, str(HOOKS / "kit_board_guard.py"))
+    spec = importlib.util.spec_from_file_location(name, str(HOOKS / "observe_rules.py"))
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod

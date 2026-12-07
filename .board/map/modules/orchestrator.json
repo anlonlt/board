@@ -8,7 +8,7 @@
   "kit/handover.py",
   "kit/hook.py",
   "kit/hooks/guard_rules.py",
-  "kit/hooks/kit_owner_signal.py",
+  "kit/hooks/observe.py",
   "kit/hooks/save_on_stop.py",
   "kit/web_takeover.py",
   "scripts/kit.py",
@@ -126,7 +126,7 @@
     "scripts/kit.py::launch",
     "scripts/kit.py::launch_git_copy",
     "scripts/kit.py::order_problem",
-    "kit/hooks/kit_board_guard.py::record_launch",
+    "kit/hooks/observe_rules.py::record_launch",
     "test:tests/test_ln1_launch_two_calls.py"
    ],
    "by": "ln1-launching-a-part-is-one-command-two-tool"

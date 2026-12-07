@@ -410,6 +410,9 @@ class TableContract(unittest.TestCase):
             self.kit._rule("unregistered_platform_rule")
 
     def test_hook_table_and_cards_agent_agree_with_platform_rules(self):
+        sp = importlib.util.spec_from_file_location("observe_rules_pm", ROOT / "kit" / "hooks" / "observe_rules.py")
+        obs = importlib.util.module_from_spec(sp)
+        sp.loader.exec_module(obs)
         hook_rts = {r for r in self.kit.PLATFORM_RULES["hook_runtime"].values() if r}
         self.assertEqual(set(self.hook.RUNTIMES), hook_rts)
         for pl in self.kit.PLATFORMS:
@@ -417,9 +420,11 @@ class TableContract(unittest.TestCase):
             cards = self.kit.PLATFORM_RULES["cards"][pl]
             if rt is None:
                 continue
-            wired_hooks = {r[2] for r in self.hook.rows(rt)}
-            # Leak #8: kit_cards_reminder.py belongs ONLY where cards == "agent" (web), never CLI or agy
-            self.assertEqual("kit_cards_reminder.py" in wired_hooks, cards == "agent", (pl, rt, cards))
+            # Leak #8: the cards reminder belongs ONLY where cards == "agent" (web), never CLI or agy (P2.4: it is
+            # observe.py's cards part, run on the runtimes its routes name)
+            cards_on = {r for ev in obs.ROUTES.values() for f, on in ev if f is obs.cards_main for r in on}
+            self.assertIn("observe.py", {r[2] for r in self.hook.rows(rt)}, rt)
+            self.assertEqual(rt in cards_on, cards == "agent", (pl, rt, cards))
         # Leak #7 (106bba6): web's kit-cards agent template stays shipped
         self.assertTrue((ROOT / "kit" / "claude" / "kit-cards.md").is_file())
 

@@ -1,5 +1,5 @@
 """Phone notifications (ntfy or any webhook), one rule for both boards: the local server (board_server.py) and the
-Artifact (hooks/kit_notify.py, in the session that writes there) notify the same topic through this file.
+Artifact (hooks/observe.py's notify part, in the session that writes there) notify the same topic through this file.
 
 - What: a post that ENTERS To do or Waiting on you; a session's answer (`reply_to`); and a non-owner message in
   Ask the orchestrator (`_orchestrator`), unless `kit.notify_replies` is false.

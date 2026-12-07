@@ -178,7 +178,7 @@ created_at: 2026-11-30T03:31:55Z
 
 ## O18 (observation, active): Waste is said by the hook, in one line, once a turn: a board call past 6, a suite or a document read the third time, with the cheaper rule
 scope: project
-enforced_by: hook:kit_owner_signal.py; test:tests/test_m16_orchestrator_errors.py::I10Waste
+enforced_by: hook:observe.py; test:tests/test_m16_orchestrator_errors.py::I10Waste
 theme: token waste
 source: session 555ffb9f-cf85-5c5a-befc-744d647f644d
 created_at: 2026-11-30T03:54:01Z

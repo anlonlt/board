@@ -25,7 +25,7 @@
     "tests/test_lf1_landed.py",
     "tests/test_ts1_no_full_suite.py",
     "tests/test_run_all_tests.py",
-    "kit/hooks/kit_owner_signal.py",
+    "kit/hooks/observe.py",
     "scripts/review/g2_goal_tests.py"
   ],
   "entries": [
@@ -69,7 +69,7 @@
         "scripts/run_all_tests.py::static_hit",
         "scripts/run_all_tests.py::changed_here",
         "scripts/run_all_tests.py::run",
-        "kit/hooks/kit_owner_signal.py::full_run",
+        "kit/hooks/observe_rules.py::full_run",
         "test:tests/test_ts1_no_full_suite.py",
         "test:tests/test_run_all_tests.py",
         "scripts/run_all_tests.py::unshallow",

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """LG2: `kit.py loop` writes only the board --board-url names (Harmonize, 2026-12-04: it started the config's board on
-:8766 instead), and the trunk-chase rule run on this repository's real trunk merges of 2026-12-04."""
+:8766 instead).
+P2.4: the trunk-chase rule went with kit_loop.py, and its real-history tests with it."""
 import os
 import shutil
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -13,7 +13,6 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 sys.path.insert(0, os.path.join(ROOT, "kit", "hooks"))
 import kit  # noqa: E402
-import kit_loop  # noqa: E402
 
 PID = "lg9-demo-step"
 NAMED = "http://127.0.0.1:18799"          # the board --board-url names
@@ -142,44 +141,6 @@ class Boards(unittest.TestCase):
             res = kit.checkpoint(post=PID, push=True, stamp=True)
         bw.assert_called_once()
         self.assertTrue(res.get("stamped"))
-
-
-def _has(*shas):
-    return all(subprocess.run(["git", "-C", ROOT, "cat-file", "-e", s + "^{commit}"], capture_output=True).returncode == 0
-               for s in shas)
-
-
-class RealHistory(unittest.TestCase):
-    """This repository's own trunk merges of 2026-12-04, each read at its real commit with the trunk as it was then
-    (the merge's second parent): the rule run on real history, not a fixture built for it."""
-
-    def count(self, head, trunk):
-        if not _has(head, trunk.rstrip("^2")):
-            self.fail("commit %s is not in this clone: fetch deeper (git fetch --deepen 200)" % head)
-        d = tempfile.mkdtemp(prefix="lg2-real-")
-        self.addCleanup(shutil.rmtree, d, True)
-        c = os.path.join(d, "c")
-        subprocess.run(["git", "clone", "-q", "--shared", "--no-checkout", ROOT, c], check=True, capture_output=True)
-        subprocess.run(["git", "-C", c, "update-ref", "refs/remotes/origin/main", trunk], check=True, capture_output=True)
-        subprocess.run(["git", "-C", c, "update-ref", "--no-deref", "HEAD", head], check=True, capture_output=True)
-        return len(kit_loop.trunk_merges(c, minutes=10 ** 7))
-
-    # I4: lg1 merged the trunk itself twice (7847e4a9 at 11:49, bb3c8084 at 12:05): 2, not the 7 the old rule read
-    def test_I4_real_lg1_counts_its_own_two_trunk_merges(self):
-        self.assertEqual(self.count("bb3c8084", "bb3c8084^2"), 2)
-
-    def test_stress_I4_real_red_branch_counts_two_though_main_held_six_other_merges(self):
-        # red-resume-attached-boar merged the trunk at 11:56 and 12:07; its first-parent line also runs through
-        # merges of sw1, lr1 and red-em2 that landed on main
-        self.assertEqual(self.count("2e06209a", "2e06209a^2"), 2)
-
-    # I6: the false stop this very session hit at 12:27Z (3 counted): at its real start commit, 0
-    def test_I6_real_false_stop_reads_zero_at_this_sessions_start(self):
-        self.assertEqual(self.count("072fb69c", "072fb69c"), 0)
-
-    def test_stress_I6_real_lg1_once_landed_reads_zero(self):
-        # lg1's own two merges, once its tip is on the trunk, are history, not a chase
-        self.assertEqual(self.count("bb3c8084", "bb3c8084"), 0)
 
 
 if __name__ == "__main__":

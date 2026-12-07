@@ -55,7 +55,7 @@ STAGES = [
      "PostToolUse Bash, first `git commit` on the branch after the intent, or Stop with commits ahead of the trunk and no done",
      [],
      ["3", "3b"],
-     "save_on_stop.py / kit_board_guard.py Stop (one block per turn: 'done has not run')"),
+     "save_on_stop.py Stop (one block per turn: 'done has not run')"),
     ("S6", "push, end, report",
      "PostToolUse Bash, `kit.py done` printed OK (the post's done_at is set)",
      ["Where you report", "When you are done"],
@@ -79,15 +79,13 @@ HOOK_ROLES = {
     "kit_memory_jit.py": ("S4", "PreToolUse Edit: the 1-3 ledger entries and lessons whose files: match the file edited"),
     "kit_say_it_once.py": ("S6 S7", "UserPromptSubmit 'SAY IT ONCE' line (0.2k); Stop: summary refusal"),
     "kit_brief_guard.py": ("S0", "PreToolUse: refuses a cut first resume; PostToolUse Bash: stamps resume (silent for a part)"),
-    "kit_cards_reminder.py": ("none", "orchestrator only"),
-    "kit_notify.py": ("S1 S6", "PostToolUse ArtifactData: a line only when a phone notification failed"),
+    "observe.py": ("all", "P2.4: kit_activity, kit_loop, kit_owner_signal, kit_notify, kit_cards_reminder, kit_board_up, "
+                          "kit_board_typing, kit_board_guard. Silent: the activity line on the post, every call's line, an "
+                          "owner correction logged, launches and versions seen. Says: one line when the same call failed the "
+                          "same way 5 times in a row; a refused board write's retry; a failed phone notification; the board "
+                          "server restarted; typing dots on a forwarded comment (agy PreInvocation); the cards reminder (web "
+                          "orchestrator only)"),
     "kit_task_train.py": ("S4", "PostToolUse TaskCreate/TaskUpdate: pieces; TaskCompleted guard; UserPromptSubmit"),
-    "kit_board_guard.py": ("S1 S6", "PostToolUse ArtifactData: versions seen; a refused write's retry; Stop: unsent post"),
-    "kit_activity.py": ("all", "silent: the activity line on the post"),
-    "kit_loop.py": ("all", "PostToolUse: one line when a loop is caught (same call, refused again, trunk chase)"),
-    "kit_owner_signal.py": ("S7", "UserPromptSubmit: logs an owner correction (silent)"),
-    "kit_board_typing.py": ("S7", "agy PreInvocation: typing dots on a forwarded comment"),
-    "kit_board_up.py": ("all", "UserPromptSubmit: one line only when the board server had to restart"),
     "save_on_stop.py": ("all", "Stop: the usage row, the web board save and the WIP save (silent; one line when a save "
                                 "was refused), pushes committed work, blocks once while work is uncommitted, the "
                                 "orchestrator's start-now gate, the hand-over block at the limit; PreCompact: snapshot "
@@ -102,7 +100,7 @@ ROLE_STAGES = {
     "orchestrator": [
         ("takeover", "_orchestrator.session_id; local lease on a computer", "scripts/kit.py::leader_claim (computer); web: text only"),
         ("read the board", ".kit/run/brief/<sid>.orchestrator", "kit_brief_guard.py: refuses a reply to the owner only; launching before resume: text only"),
-        ("cards", "_dashboard and _trains docs", "kit_cards_reminder.py: a reminder, no refusal"),
+        ("cards", "_dashboard and _trains docs", "observe.py (cards part): a reminder, no refusal"),
         ("task list", "one post per TaskCreate", "kit_task_train.py adopts a post; one task per open step: text only"),
         ("launch", ".kit/run/launch/<pid>.json; post session_id", "kit.py order_problem; guard_rules.py::launch_verdict; save_on_stop.py"),
         ("watch parts", "sessions record age", "text only"),
@@ -164,7 +162,7 @@ SKIPS = [
     ("part", "S3", "a `not covered` line ends there, no step planned for it (EM5 I5)", 1, "text only"),
     ("part", "S4", "no canary before a batch", 1, "guard_rules.py::batch_refusal"),
     ("part", "S4", "carried another step's work", 7, "landing.py carried (pre-push)"),
-    ("part", "S4", "trunk merged over and over", 12, "kit_loop.py trunk chase"),
+    ("part", "S4", "trunk merged over and over", 12, "text only (P2.4: kit_loop.py's trunk chase went; observe.py catches exact repeats only)"),
     ("part", "S4", "step not committed on its own branch: breaks has nothing to revert", 12, "kit.py prove_check (at done)"),
     ("part", "S4", "map module not updated / over the 200-line cap", 6, "kit.py reach_map (at done)"),
     ("part", "S5", "pieces left open or marked done unchecked", 14, "kit.py done"),
@@ -172,7 +170,7 @@ SKIPS = [
     ("part", "S5", "no stress test that fails under breaks", 9, "kit.py prove_check (at done)"),
     ("part", "S5", "check output names no test (pytest -q)", 2, "kit.py done"),
     ("part", "S5", "found work not made into steps", 3, "kit.py found_work_errors"),
-    ("part", "S5", "done retried blindly", 25, "kit_loop.py refused again"),
+    ("part", "S5", "done retried blindly", 25, "kit.py redo_refused (done's own count of the same refusal)"),
     ("part", "S5", "post not on the board before Done", 39, "done writes the post itself (F51)"),
     ("part", "S5", "real-project run not done", 9, "kit.py landing_steps real_run_pending"),
     ("part", "S6", "session ended before done or push", 9, "text only (work saved by save_on_stop, end not prevented)"),

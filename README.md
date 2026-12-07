@@ -69,7 +69,7 @@ Chat windows break down as soon as a real project lasts more than a day — even
 
 ### 3. Memory That Compounds & Trains That Stay Current
 - **Committed memory (`.board/memory/`, or existing `.story/`):** workstream state (`Next:` + `## Steps`), open questions (`awaits.md`), issues, lessons, and standing preferences — automatically injected at session start.
-- **At-a-glance progress ("Where we are" & "Trains"):** tracks multi-step work automatically from `## Steps` or from linked train posts (`train` + `parent`), rebuilt live on the local server or nudged via `kit_cards_reminder.py` in Claude Code Web.
+- **At-a-glance progress ("Where we are" & "Trains"):** tracks multi-step work automatically from `## Steps` or from linked train posts (`train` + `parent`), rebuilt live on the local server or nudged by the cards part of `observe.py` in Claude Code Web.
 - **Automatic handovers & independent reviews:** orchestrators and clerks hand over before context ceilings, and a fresh **consultant** verifies route-setting milestones before you commit to the next phase.
 
 ### 4. Share Safely with People & Other AIs
@@ -236,7 +236,7 @@ Open a Claude Code Web session on **your** repository (`https://claude.ai/code`)
      --talk "<language>" \
      --survey survey/<date>/report.md
    ```
-   Installs `.claude/hooks/kit/*` (including `kit_cards_reminder.py`), `.claude/settings.json`, `.claude/skills/*`, `.claude/agents/kit-cards.md`, `.kit/kit_artifact_sync.py`, and native Claude Code Web templates (`ArtifactData`, `ArtifactComments`, `create_session`, `archive_session`). Pass `--mcp-readers sharepoint,gmail,...` (or `none`) to override Step 0's auto-detected MCP Link Readers. Check: `python3 -I .claude/hooks/kit/test_hooks.py` ends `0 failed`.
+   Installs `.claude/hooks/kit/*` (including `observe.py`, whose cards part reminds the orchestrator), `.claude/settings.json`, `.claude/skills/*`, `.claude/agents/kit-cards.md`, `.kit/kit_artifact_sync.py`, and native Claude Code Web templates (`ArtifactData`, `ArtifactComments`, `create_session`, `archive_session`). Pass `--mcp-readers sharepoint,gmail,...` (or `none`) to override Step 0's auto-detected MCP Link Readers. Check: `python3 -I .claude/hooks/kit/test_hooks.py` ends `0 failed`.
 3. **Translate & publish the board Artifact:**
    - Optional translation: `python3 -I .kit/strings.py template .kit/strings.json`, fill in translations, rerun step 2.
    - Publish `.kit/board.html` via `Artifact` `publish` (`icon: "board"`, `capabilities: {"assets": {}, "comments": {}, "db": {}, "user": {}, "downloads": true}`). If Step 0 / `install.py` detected MCP Link Readers, include the `mcp` entry it printed inside `capabilities`.
@@ -388,8 +388,7 @@ Each workstream's state file declares `Runs in:` so the orchestrator routes each
 | `kit/hooks/kit_guard.py` | `PreToolUse` safety guard (blocks `rm -rf` outside `/tmp`, `git reset --hard`, force pushes, staging secrets) |
 | `kit/hooks/save_on_stop.py` + `kit/end_session.py` | Saves the work at Stop (the WIP backup, the usage row, the hand-over at the limit), prevents exiting with uncommitted/unpushed work; merges cleanly without force |
 | `kit/hooks/kit_say_it_once.py` | Keeps full reports on the board and trims chat chatter to short pointers (`·`) |
-| `kit/hooks/kit_cards_reminder.py` | Reminds the orchestrator (Claude Code Web and CLI) to run `kit-cards` on Done, P1, multi-step trains, or launches |
-| `kit/hooks/kit_board_guard.py` | Every session on an Artifact board: records each `ArtifactData` reply's version and refusals for `kit.py artifact post` (CL91); after a launch, names `kit.py launch <post> --session-id`; never holds a stop |
+| `kit/hooks/observe.py` + `observe_rules.py` | The one watching hook (P2.4): writes each call's line and the activity line on the post, catches the same call failing the same way 5 times in a row, logs an owner correction, records each `ArtifactData` reply's version and refusals and names `kit.py launch <post> --session-id` after a launch, pushes phone notifications from an Artifact board, restarts a stopped board server, shows typing dots on a forwarded comment, and reminds the web orchestrator to run `kit-cards`; it never refuses and never holds a stop |
 | `kit/claude/kit_artifact_sync.py` | Mirrors repo docs (256 KiB cap), images, and commit diffs into `kit_docs/*` and `kit_git/*` for Artifacts |
 | `scripts/step0_scan.py` | Cross-platform Step 0 profiler (autonomy metrics, palettes, projects, and MCP Link Reader detection) |
 

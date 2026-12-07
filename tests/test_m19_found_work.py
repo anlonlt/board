@@ -30,7 +30,7 @@ def load(name, rel):
     return mod
 
 
-sig = load("sig_m19", "kit/hooks/kit_owner_signal.py")
+sig = load("sig_m19", "kit/hooks/observe_rules.py")
 K = load("kit_m19", "scripts/kit.py")
 NOW = datetime(2026, 12, 2, 6, 0, tzinfo=timezone.utc)
 

@@ -14,7 +14,7 @@
   "kit/agents/kit-route.md",
   "kit/claude/kit-route.md",
   "kit/end_session.py",
-  "kit/hooks/kit_owner_signal.py",
+  "kit/hooks/observe.py",
   "kit/hooks/save_on_stop.py",
   "kit/ledger.py",
   "kit/lessons.md",
@@ -63,7 +63,7 @@
     "kit/hooks/save_on_stop.py::memory_cluster",
     "test:tests/test_em3_distillation.py",
     "scripts/kit.py::route_due_lines",
-    "kit/hooks/kit_cards_reminder.py::route_due"
+    "kit/hooks/observe_rules.py::route_due"
    ],
    "by": "em1-a-memory-entry-is-closed-only-by-a-check",
    "was": "memory:design-gate"
@@ -72,11 +72,11 @@
    "ask": "M19: the owner's corrections are logged for every role (part, review, clerk, orchestrator) with the role in the ledger entry (kit_owner_signal.py); done refuses a post whose handoff, not_checked or body names work to do that is not a planned step or marked `| not a step: <why>` (found_work); promised_steps reads every role's comments and posts; EM5: a message that is only swearing is not logged, a correction keeps the mistake without the swear words (mistake_of); EM6: an oath goes whole with what it holds (\"for fuck's sake\", \"damn it\", \"holy shit\", \"oh my god\", his French ones: SWEAR_PHRASE), so the sentence left reads as his; EM6 I7: a sentence or clause that only vents (\"why the fuck are you so slow\": VENT_WORDS, _vents) is never logged, only instructions or facts",
    "read": [
     "test:tests/test_m19_found_work.py",
-    "kit/hooks/kit_owner_signal.py::mistake_of",
+    "kit/hooks/observe_rules.py::mistake_of",
     "test:tests/test_em5_one_rule_per_topic.py::test_stress_I4_the_real_o83_to_o85_messages",
-    "text:kit/hooks/kit_owner_signal.py::SWEAR_PHRASE",
+    "text:kit/hooks/observe_rules.py::SWEAR_PHRASE",
     "test:tests/test_em6_swear_phrases.py",
-    "kit/hooks/kit_owner_signal.py::_vents"
+    "kit/hooks/observe_rules.py::_vents"
    ],
    "by": "m19-any-role-s-correction-is-logged-and-foun",
    "was": "rule:found-work-planned"
@@ -90,7 +90,7 @@
     "test:tests/test_red_em2_behind_trunk.py",
     "kit/ledger.py::_rewrite",
     "kit/ledger.py::topic_clashes",
-    "kit/hooks/kit_owner_signal.py::_live_on_theme",
+    "kit/hooks/observe_rules.py::_live_on_theme",
     "test:tests/test_em5_one_rule_per_topic.py::test_stress_I1_two_live_rules_on_one_topic_are_refused_by_the_check",
     "test:tests/test_em5_one_rule_per_topic.py::test_I7_three_corrections_leave_one_live_entry_and_two_archived"
    ],
@@ -169,10 +169,10 @@
    "check": "scripts/kit.py::found_work"
   },
   {
-   "from": "kit/hooks/kit_owner_signal.py",
+   "from": "kit/hooks/observe.py",
    "to": "test:tests/test_m19_found_work.py",
    "kind": "logs",
-   "check": "kit/hooks/kit_owner_signal.py"
+   "check": "kit/hooks/observe.py"
   },
   {
    "from": "scripts/kit.py",

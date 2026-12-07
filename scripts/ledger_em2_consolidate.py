@@ -68,7 +68,7 @@ GROUPS = {
             "kinds that repeat refusals and logs each correction; a quoted swear word holds no lesson to keep"),
     "O18": ("observation", "Waste is said by the hook, in one line, once a turn: a board call past 6, a suite or a "
                            "document read the third time, with the cheaper rule", "token waste",
-            "hook:kit_owner_signal.py; test:tests/test_m16_orchestrator_errors.py::I10Waste",
+            "hook:observe.py; test:tests/test_m16_orchestrator_errors.py::I10Waste",
             ["O11", "O19", "O22", "O24", "O25", "O26", "O27", "O28", "O30", "O34", "O35", "O37", "O38", "O39", "O40", "O43", "O44", "O45", "O19-em2", "F91", "O46", "O47", "O48", "O51", "O76", "O77", "O78"],
             "one more WASTE line the hook wrote: the hook saying it is the check; the line itself teaches nothing new"),
     "R7": ("rule", None, "redo is logged as a failure", "test:tests/test_cl89_redo.py::I1",

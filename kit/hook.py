@@ -47,45 +47,27 @@ TABLE = [
     ("PostToolUse", "kit_say_it_once.py", {"web": "ArtifactData|Bash|" + SEND, "cli": "Bash|" + SEND,
                                            "agy": "send_message|run_command"}, PLAIN, 50),
     ("PostToolUse", "kit_brief_guard.py", {"web": "Bash", "cli": "Bash", "agy": "run_command"}, PLAIN, 50),
-    ("PostToolUse", "kit_cards_reminder.py", {"web": "ArtifactData|" + SESSION}, PLAIN, 50),
-    ("PostToolUse", "kit_notify.py", {"web": "ArtifactData"}, PLAIN, 50),
     ("PostToolUse", "kit_task_train.py", {"web": "TaskCreate|TaskUpdate", "cli": "TaskCreate|TaskUpdate",
                                           "agy": "update_steps"}, PLAIN, 130),
-    # CL72/CL91: ArtifactData too: the versions and refusals the replies name, for `kit.py artifact post`
-    ("PostToolUse", "kit_board_guard.py", {"web": "Bash|ArtifactData|" + SESSION, "cli": "Bash|ArtifactData"}, PLAIN, 50),
-    # BW1: a refused board write is a tool error, and Claude Code runs PostToolUseFailure, not PostToolUse, for it: the
-    # refusal (the version it names) is recorded here, so the next `artifact post` pins to it at once instead of resending
-    ("PostToolUseFailure", "kit_board_guard.py", {"web": "ArtifactData", "cli": "ArtifactData"}, PLAIN, 50),
-    ("PreToolUse", "kit_activity.py", {"web": "Bash|Edit|Write|MultiEdit", "cli": "Bash|Edit|Write|MultiEdit",
-                                       "agy": "run_command|edit_file|write_file"}, PLAIN, 25),
-    ("PostToolUse", "kit_activity.py", {"web": "Bash|Edit|Write|MultiEdit|mcp__claude-code-remote__send_message",
-                                        "cli": "Bash|Edit|Write|MultiEdit|SendMessage",
-                                        "agy": "run_command|edit_file|write_file|send_message"}, PLAIN, 25),
-    # LG1: one loop guard for any loop, every tool (a refused call reaches PostToolUseFailure only); a part stopped by a loop
-    # makes only the calls that report it (PreToolUse; plain: a broken guard never blocks a session)
-    ("PreToolUse", "kit_loop.py", {"web": ANY, "cli": ANY, "agy": ANY}, PLAIN, 25),
-    ("PostToolUse", "kit_loop.py", {"web": ANY, "cli": ANY, "agy": ANY}, PLAIN, 25),
-    ("PostToolUseFailure", "kit_loop.py", {"web": ANY, "cli": ANY}, PLAIN, 25),
     ("UserPromptSubmit", "kit_say_it_once.py", {"web": ANY, "cli": ANY}, PLAIN, 50),
-    # M16: the owner's corrections of the orchestrator go to the ledger; waste (board calls, reruns, re-reads) is said
-    ("UserPromptSubmit", "kit_owner_signal.py", {"web": ANY, "cli": ANY}, PLAIN, 25),
-    ("PostToolUse", "kit_owner_signal.py", {"web": "ArtifactData|Bash|Read", "cli": "ArtifactData|Bash|Read"}, PLAIN, 25),
-    ("UserPromptSubmit", "kit_board_typing.py", {"web": ANY, "cli": ANY}, PLAIN, 50),
-    # BW1: the local board server checked, and started again if it stopped, before every prompt (no tool call of the session)
-    ("UserPromptSubmit", "kit_board_up.py", {"web": ANY, "cli": ANY}, PLAIN, 50),
-    ("UserPromptSubmit", "kit_cards_reminder.py", {"web": ANY}, PLAIN, 50),  # the CLI's board server builds the cards
     ("UserPromptSubmit", "kit_task_train.py", {"web": ANY, "cli": ANY}, PLAIN, 50),
     # RG2: the orchestrator's chat answer to the owner starts from the board's delta since its last resume
     ("UserPromptSubmit", "kit_brief_guard.py", {"web": ANY, "cli": ANY}, PLAIN, 30),
     ("TaskCompleted", "kit_task_train.py", {"web": ANY, "cli": ANY}, GUARD, 50),
     ("PreInvocation", "kit_say_it_once.py", {"agy": ANY}, PLAIN, 50),
-    ("PreInvocation", "kit_board_typing.py", {"agy": ANY}, PLAIN, 50),
     ("PostInvocation", "kit_say_it_once.py", {"agy": ANY}, PLAIN, 50),
-    ("PostInvocation", "kit_loop.py", {"agy": ANY}, PLAIN, 25),      # LG1: the loop line recorded at PostToolUse, injected once
     ("PostInvocation", "kit_memory_jit.py", {"agy": ANY}, PLAIN, 25),
-    ("Stop", "kit_board_guard.py", {"web": ANY, "cli": ANY}, PLAIN, 50),
-    ("Stop", "kit_activity.py", {"web": ANY, "cli": ANY, "agy": ANY}, PLAIN, 25),
     ("Stop", "kit_say_it_once.py", {"web": ANY, "cli": ANY, "agy": ANY}, PLAIN, 50),
+    # P2.4: the one watching hook (kit_activity, kit_loop, kit_owner_signal, kit_notify, kit_cards_reminder,
+    # kit_board_up, kit_board_typing, kit_board_guard), the union of their rows; it runs each part on its own old rows
+    ("PreToolUse", "observe.py", {"web": "Bash|Edit|Write|MultiEdit", "cli": "Bash|Edit|Write|MultiEdit",
+                                  "agy": "run_command|edit_file|write_file"}, PLAIN, 25),
+    ("PostToolUse", "observe.py", {"web": ANY, "cli": ANY, "agy": ANY}, PLAIN, 90),
+    ("PostToolUseFailure", "observe.py", {"web": ANY, "cli": ANY}, PLAIN, 60),
+    ("UserPromptSubmit", "observe.py", {"web": ANY, "cli": ANY}, PLAIN, 60),
+    ("PreInvocation", "observe.py", {"agy": ANY}, PLAIN, 25),
+    ("PostInvocation", "observe.py", {"agy": ANY}, PLAIN, 25),
+    ("Stop", "observe.py", {"web": ANY, "cli": ANY, "agy": ANY}, PLAIN, 25),
     # P2.3: the only hook that writes git (usage row, web save, WIP checkpoint/backup, push, the orchestrator's lease and
     # start-now gate, the hand-over at the context limit), one process, in that order
     ("Stop", "save_on_stop.py", {"web": ANY, "cli": ANY, "agy": ANY}, PLAIN, 290),
@@ -422,6 +404,7 @@ def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     runtime, event = (argv + ["", ""])[:2]
     raw = sys.stdin.buffer.read()
+    os.environ["KIT_HOOK_RUNTIME"] = runtime             # P2.4: observe.py runs each of its parts on its own runtime's rows
     try:
         if runtime not in RUNTIMES:
             raise ValueError("unknown runtime %r (%s)" % (runtime, ", ".join(RUNTIMES)))

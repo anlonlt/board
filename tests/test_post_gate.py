@@ -334,7 +334,7 @@ class Live(unittest.TestCase):
         pid = json.loads(self.run_("kit.py", "step", "new", "--train", "t", "--part", "M1", "--title", "maps", "--task", task).stdout.splitlines()[-1])["post"]
         self.run_("kit.py", "form", pid)                                                          # turn 1: the files of its pieces, for the hook
         self.assertEqual(json.loads((self.d / ".kit" / "run" / "pieces" / (pid + ".json")).read_text()), [{"n": 1, "files": ["docs/a.md"]}, {"n": 2, "files": ["docs/b.md"]}])
-        hook = str(ROOT / "kit" / "hooks" / "kit_activity.py")
+        hook = str(ROOT / "kit" / "hooks" / "observe.py")   # P2.4: the activity part of observe.py
 
         def call(payload, role="part", post=pid, says=""):
             env = dict(self.env, CLAUDE_PROJECT_DIR=str(self.d), KIT_ROLE=role, KIT_POST=post)
@@ -370,14 +370,14 @@ class Live(unittest.TestCase):
         self.assertFalse((self.d / "src" / ".kit").exists())                                       # a shell gone into src/ is still this project
         call({"hook_event_name": "Stop"})
         seen({"state": "stopped", "actions": 4, "what": "Writing c.md"})                            # no description: plain words from the command
-        # the loop breaker moved to kit_loop.py (LG1, tests/test_lg1_loop_guard.py): the activity hook says nothing of loops now
+        # repeats that do not fail say nothing (observe.py's loop part, tests/test_observe.py)
         for i in range(1, 10):
             call({"hook_event_name": "PostToolUse", "tool_name": "Bash", "session_id": "o1", "tool_input": {"command": "npm test"}}, role="orchestrator")
         # before a call: what it starts shows while it runs (a long test run)
         call({"hook_event_name": "PreToolUse", "tool_name": "Bash", "session_id": "p2", "tool_input": {"command": "pytest -q"}})
         seen({"what": "Running the tests"})
         import importlib.util
-        spec = importlib.util.spec_from_file_location("kit_activity", hook)
+        spec = importlib.util.spec_from_file_location("observe_rules", str(ROOT / "kit" / "hooks" / "observe_rules.py"))
         ka = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(ka)
         for cmd, said in (("TOKEN=s3cret curl -H 'Authorization: x' https://a", "Running curl"), ("cd src; for n in 1 2; do sed -n \"${n}p\" app.jsx; done", "Reading app.jsx"),
@@ -394,7 +394,7 @@ class Live(unittest.TestCase):
         task = "Maps.\n\n1. docs/a.md : the sky\n2. Write `docs/b.md`\n3. Check them"
         pid = json.loads(self.run_("kit.py", "step", "new", "--train", "t", "--part", "M2", "--title", "agy maps", "--task", task).stdout.splitlines()[-1])["post"]
         self.run_("kit.py", "form", pid)
-        hook = str(ROOT / "kit" / "hooks" / "kit_activity.py")
+        hook = str(ROOT / "kit" / "hooks" / "observe.py")   # P2.4: the activity part of observe.py
         # Real agy subagent transcript (SYSTEM_MESSAGE with [Message] ... content=Your prompt is <abs>/docs/prompts/<pid>.md)
         tf_sub = self.d / "agy-subagent-transcript.jsonl"
         tf_sub.write_text(json.dumps({
@@ -460,7 +460,7 @@ class Live(unittest.TestCase):
         # 5. Stop writes immediately
         call({"hookEventName": "Stop", "terminationReason": "NO_TOOL_CALL", "fullyIdle": True})
         seen({"state": "stopped", "actions": 4, "what": "Writing c.md"})
-        # 6. The loop breaker on agy moved to kit_loop.py (LG1): kit_activity stays silent on PostInvocation
+        # 6. PostInvocation on agy: observe.py's loop part has nothing pending, so nothing is said
         call({"hookEventName": "PostInvocation", "conversationId": "agy-o1", "transcriptPath": ""}, role="orchestrator")
         # 7. PreToolUse shows what starts before it finishes (discovered via lastUserInput when no transcript file exists)
         call({"hookEventName": "PreToolUse", "conversationId": "agy-p3", "transcriptPath": "",

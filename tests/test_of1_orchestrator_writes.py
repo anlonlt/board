@@ -32,7 +32,7 @@ import test_cl91_no_sync_layer as t91  # noqa: E402
 
 PRE, PID, URL = t91.PRE, t91.PID, t91.URL
 sys.path.insert(0, str(ROOT / "kit" / "hooks"))
-import kit_loop  # noqa: E402
+import observe_rules as obs  # noqa: E402
 
 ME = {"orchestrator": "session_orch7", "orchestrator_name": "orchestrator 7", "orchestrator_device": "web"}
 PART_FIELDS = {"subtasks": [{"title": "1", "status": "done"}], "bars": ["3 of 3 the part's measure"],
@@ -281,21 +281,9 @@ class BareLoop(unittest.TestCase):
             kit.main(["loop", PID, "--kind", "same call", "--no-push"])
         self.assertEqual(rep.call_count, 1)                                          # --kind still records
 
-    def test_stress_I3_the_hook_names_kind_and_a_bare_call_never_lifts_the_stop(self):
-        det = {"kind": "same call", "why": "a poll"}
-        self.assertIn('--kind "same call"', kit_loop.stop_line(PID, det))
-        root = self.tmp
-        st = kit_loop.state_path(str(root), {"session_id": "s1"})
-        os.makedirs(os.path.dirname(st), exist_ok=True)
-        Path(st).write_text(json.dumps({"stopped": True, "found": dict(det, post=PID), "calls": []}))
-        for cmd, stopped in (("python3 -I .kit/kit.py loop %s" % PID, True),
-                             ('python3 -I .kit/kit.py loop %s --kind "same call"' % PID, False)):
-            kit_loop.on_post(str(root), {"session_id": "s1", "tool_name": "Bash", "tool_input": {"command": cmd},
-                                         "tool_response": {"stdout": "ok", "exit_code": 0}}, "PostToolUse")
-            self.assertEqual(json.loads(Path(st).read_text()).get("stopped"), stopped, cmd)
-        Path(st).write_text(json.dumps({"stopped": True, "found": dict(det, post=PID), "calls": []}))
-        self.assertIn('--kind "same call"', kit_loop.on_pre(str(root), {"session_id": "s1", "tool_name": "Edit",
-                                                                        "tool_input": {"file_path": "x"}}))
+    def test_stress_I3_the_hook_names_kind_in_the_line_it_says(self):
+        # P2.4: observe.py's loop part; there is no lockout left for a bare call to lift
+        self.assertIn("kit.py loop %s --kind repeat" % PID, obs.stop_line(PID, 5, "Bash"))
 
 
 class LimitsLine(unittest.TestCase):

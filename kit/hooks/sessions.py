@@ -155,7 +155,7 @@ def session_role(data, root, fallback=None):
 
 
 # M13: what makes a cached "not the orchestrator" stale, for every hook that keeps one (kit_orchestrator_guard and
-# through it kit_brief_guard and kit_cards_reminder; kit_task_train): a takeover's mark in the transcript's new lines,
+# through it kit_brief_guard and observe.py's cards part; kit_task_train): a takeover's mark in the transcript's new lines,
 # 200 KB of growth since the last full read, or the board's `_orchestrator` post now naming another session.
 TAKEOVER_TEXT = re.compile(r"_orchestrator|--role[ =]orchestrator|kit\.py\s+(?:launch|land)\b|"
                            r"(?:orchestrator|takeover)\.md|start as the orchestrator|you are the [\w-]*\s*orchestrator", re.I)

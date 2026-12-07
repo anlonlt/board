@@ -119,7 +119,7 @@ class I1BranchWork(Fixture):
 
     def test_stress_I1_a_launch_prompt_is_never_logged_as_the_owner_s_correction(self):
         sys.path.insert(0, os.path.join(ROOT, "kit", "hooks"))
-        import kit_owner_signal as sig
+        import observe_rules as sig
         p = ("Your prompt follows; first commit it to docs/prompts/em6-the-swear-filter-keeps-the-sentence-whol.md on your "
              "branch. You keep doing the wrong thing, why did you push it")
         self.assertEqual(sig.correction_of(p), "")

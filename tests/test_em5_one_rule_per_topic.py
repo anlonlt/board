@@ -32,7 +32,7 @@ def load(name, rel):
 
 
 led = load("led_em5", "kit/ledger.py")
-sig = load("sig_em5", "kit/hooks/kit_owner_signal.py")
+sig = load("sig_em5", "kit/hooks/observe_rules.py")
 K = load("kit_em5", "scripts/kit.py")
 
 

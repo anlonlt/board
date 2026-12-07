@@ -27,7 +27,7 @@ def _load(name, path):
     return mod
 
 
-board_guard = _load("cl77_board_guard", HOOKS / "kit_board_guard.py")
+board_guard = _load("cl77_board_guard", HOOKS / "observe_rules.py")   # P2.4: the board records part of observe.py
 orch_guard = _load("cl77_orch_guard", HOOKS / "guard.py")
 task_train = _load("cl77_task_train", HOOKS / "kit_task_train.py")
 say_once = _load("cl77_say_once", HOOKS / "kit_say_it_once.py")

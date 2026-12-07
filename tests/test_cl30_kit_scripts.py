@@ -7,7 +7,7 @@ One test class per gap of the prompt, each red on kit main a7ce380 and green aft
   3. pull + load before resume and the reads; push + sent after local writes (reminder, Stop check, task-train hint);
   4. orchestrator guard holes: tagged launches checked, `kit.py launch` required, its --session-id half reminded;
   5. agy: the board-kit MCP tools obey the brief guard (board_resume stamps, board_reply checks);
-  6. kit_cards_reminder.py is registered (CLI set, and an --update wires a present unwired kit guard);
+  6. the cards reminder (observe.py's cards part since P2.4) is registered (CLI set, and an --update wires a present unwired kit guard);
   7. CLAUDE_CODE_ENABLE_TODO_TOOLS: the web set carries kit_task_train.py, so the installer sets it;
   8. `artifact push` refuses a copy that was never loaded (CL28's open item).
 python3 -m unittest tests.test_cl30_kit_scripts -v
@@ -28,8 +28,8 @@ import temp_cleanup  # noqa: E402,F401  CL52: the folders this file makes go at 
 ROOT = Path(__file__).resolve().parent.parent
 HOOKS = ROOT / "kit" / "hooks"
 GUARD = HOOKS / "guard.py"
-BOARD_GUARD = HOOKS / "kit_board_guard.py"
-WEB = {"KIT_PLATFORM": "web"}       # a web launch (77b37ba0: the guard acts only where Artifact steps run)
+BOARD_GUARD = HOOKS / "observe.py"      # P2.4: kit_board_guard.py is observe.py's records part
+WEB = {"KIT_PLATFORM": "web", "KIT_HOOK_RUNTIME": "web"}   # a web launch (77b37ba0: the guard acts only where Artifact steps run)
 BRIEF = HOOKS / "kit_brief_guard.py"
 TASK_TRAIN = HOOKS / "kit_task_train.py"
 ART = "https://claude.ai/artifact/X"
@@ -138,7 +138,7 @@ class Gap2ReplyNeedsAFreshResume(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         cl = t / ".claude" / "hooks" / "kit"
         cl.mkdir(parents=True)
-        for h in ("kit_config.py", "kit_brief_guard.py", "guard.py", "guard_rules.py", "kit_cards_reminder.py",
+        for h in ("kit_config.py", "kit_brief_guard.py", "guard.py", "guard_rules.py", "observe.py", "observe_rules.py",
                   "kit_task_train.py", "sessions.py", "save_on_stop.py"):
             (cl / h).write_bytes((HOOKS / h).read_bytes())
         cmd = 'python3 -I "$CLAUDE_PROJECT_DIR/.claude/hooks/kit/%s"'
@@ -162,7 +162,7 @@ class Gap2ReplyNeedsAFreshResume(unittest.TestCase):
         self.assertIn("Bash", brief[0])
         # gap 6: the cards reminder, present and unwired, is wired; gap 7: the task tools are on
         cmds = [h["command"] for ev in s["hooks"].values() for g in ev for h in g["hooks"]]
-        self.assertTrue(any("kit_cards_reminder.py" in c for c in cmds), cmds)
+        self.assertTrue(any("observe.py" in c for c in cmds), cmds)   # P2.4: the reminder is a part of observe.py
         self.assertEqual((s.get("env") or {}).get("CLAUDE_CODE_ENABLE_TODO_TOOLS"), "1")
         self.assertIn({"hooks": [{"type": "command", "command": "echo mine"}]}, s["hooks"]["Stop"])
         self.assertFalse(any("save_on_stop.py" in c for c in cmds), "Harmonize's own hand-over stays the only one")
@@ -289,20 +289,24 @@ class Gap5AgyMcp(unittest.TestCase):
 class Gap6And7Registration(unittest.TestCase):
     def test_the_sets(self):
         inst = load("install_cl30_g6", ROOT / "install.py")
-        self.assertNotIn("kit_cards_reminder.py", [f for _, _, f in inst.CLAUDE_CLI_SETTINGS])   # the CLI's board server builds the cards
-        self.assertIn("kit_cards_reminder.py", [f for _, _, f in inst.CLAUDE_SETTINGS])          # the web's Artifact has none
+        # P2.4: the cards reminder and the board records are parts of observe.py, wired everywhere; the reminder runs
+        # only on the web (the CLI's board server builds the cards), the records on the web and the CLI
+        obs = load("observe_rules_cl30_g6", HOOKS / "observe_rules.py")
+        on = {f.__name__: set(r) for ev in obs.ROUTES.values() for f, r in ev}
+        self.assertEqual(on["cards_main"], {"web"})
+        self.assertEqual(on["records_main"], {"web", "cli"})
         self.assertIn("kit_task_train.py", [f for _, _, f in inst.CLAUDE_SETTINGS])
         for spec in (inst.CLAUDE_SETTINGS, inst.CLAUDE_CLI_SETTINGS):
-            self.assertIn("kit_board_guard.py", [f for _, _, f in spec])
-        self.assertIn("kit_board_guard.py", inst.HOOKS)
+            self.assertIn("observe.py", [f for _, _, f in spec])
+        self.assertIn("observe.py", inst.HOOKS)
 
     def test_the_reminder_finds_the_orchestrator_by_its_first_prompt(self):
         p = project()
         tp = p / "t.jsonl"
         tp.write_text(json.dumps({"type": "user", "message": {"content": "Read .kit/claude-cli/orchestrator.md and start "
                                                                          "as the orchestrator"}}) + "\n")
-        env = {"CLAUDE_CODE_SESSION_ID": "none-" + uuid.uuid4().hex}
-        rc, out, _ = run_hook(HOOKS / "kit_cards_reminder.py", p, {"hook_event_name": "UserPromptSubmit",
+        env = {"CLAUDE_CODE_SESSION_ID": "none-" + uuid.uuid4().hex, "KIT_HOOK_RUNTIME": "web"}
+        rc, out, _ = run_hook(HOOKS / "observe.py", p, {"hook_event_name": "UserPromptSubmit",
                                                                    "prompt": "Done. Check post cl30-x.",
                                                                    "transcript_path": str(tp)}, env_extra=env)
         self.assertIn("kit-cards", out)

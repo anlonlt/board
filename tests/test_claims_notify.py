@@ -386,7 +386,8 @@ class BothBoards(unittest.TestCase):
 
     def hook(self, ti):
         env = dict(os.environ, CLAUDE_PROJECT_DIR=self.d)
-        r = subprocess.run([sys.executable, "-I", str(ROOT / "kit/hooks/kit_notify.py")], cwd=self.d, env=env, capture_output=True, text=True,
+        r = subprocess.run([sys.executable, "-I", "-c", "import sys; sys.path.insert(0, %r); import observe_rules as o; sys.exit(o.notify_main())"
+                            % str(ROOT / "kit/hooks")], cwd=self.d, env=env, capture_output=True, text=True,   # P2.4: observe.py's notify part
                            input=json.dumps({"hook_event_name": "PostToolUse", "tool_name": "ArtifactData", "cwd": self.d, "tool_input": ti}))
         self.assertEqual((r.returncode, r.stderr), (0, ""))
         return json.loads(r.stdout)

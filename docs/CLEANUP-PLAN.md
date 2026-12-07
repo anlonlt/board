@@ -207,7 +207,7 @@ Kind: move | change
 | P2.1 | `guard.py` | Claude Code | Antigravity | yes | done |
 | P2.2 | `stage_gate.py` + `kit.py audit` | Claude Code | Antigravity | yes | todo |
 | P2.3 | `save_on_stop.py` | Antigravity | Claude Code | yes | done |
-| P2.4 | `observe.py` + board side effects into `board_store` | Antigravity | Claude Code | yes | todo |
+| P2.4 | `observe.py` + board side effects into `board_store` | Antigravity | Claude Code | yes | done |
 | P2.5 | `task_sync.py` | Antigravity | Claude Code | yes | todo |
 | P2.6 | New hook table, install wiring, old hooks retired | Claude Code | Antigravity | yes | todo |
 | P3.1a | `landing.py`: merge + unified done/land (move, then the Appendix B check pruning) | Claude Code | Antigravity | yes | todo |
@@ -782,6 +782,32 @@ list gets each deleted file, so consumers lose them on `--update`.
     (→ `ensure_up` test), `test_ts1_no_full_suite` I6 and its stress variant (they read the live ledger).
 - **Accept:** notifications, typing dots, cards and the board server restart verified live on web (Claude Code) and on
   cli/agy (Antigravity), using the WHAT-NOT-TO-BREAK steps.
+- **As built (2026-12-07): merge first, the side effects move later.** The owner chose this order: one hook now,
+  `board_store` once the write-ack (`kit.py artifact ack`) exists and can be checked live.
+  - `kit/hooks/observe.py` (entry) + `observe_rules.py` (library) replace the 8 hooks; `kit/hook.py` has 7 rows for
+    them where they had 18 (web 32 → 21 rows, cli 29 → 21, agy 20 → 18). Each old hook is a part (`activity_main`,
+    `loop_main`, `signal_main`, `records_main`, `notify_main`, `cards_main`, `up_main`, `typing_main`) run on its old
+    rows only (`ROUTES`, by runtime and tool); a part that fails is said in a `systemMessage` and never stops the
+    others. Its code is the old hooks' own, names that collided renamed.
+  - **The side effects stay parts of `observe.py`**: notify, the cards reminder, board-up and typing dots, and the
+    board records (versions, launch ids, a refused write's retry). Moving them into `board_store` / the clerk is left
+    for when the ack exists; the Accept line above waits for that move.
+  - **The loop breaker is new**: the same call failing the same way (`err_hash`: numbers, hashes, times and temp
+    paths taken out) 5 times in a row says one line, once; with a post it names `kit.py loop <post> --kind repeat`
+    and keeps the evidence for it. No lockout, no other kinds: cycles, "refused again", relaunches and the trunk
+    chase went with `kit_loop` (a done refused the same way stays caught by `kit.py redo_refused`). Every call writes
+    one JSONL line to `.kit/run/observe/<sid>.jsonl` (t, event, tool, key, exit, err); no `ms` (a PostToolUse payload
+    carries no start time).
+  - The PreToolUse row is kept (`kit_activity`'s: what a long call starts shows while it runs); SessionEnd is not
+    added (nothing needed flushing).
+  - Latency, median of 8 on this container: PostToolUse Bash (cli) 48 ms against 102 ms for the 4 old hooks run in
+    parallel; UserPromptSubmit (web) 61 against 89; PostToolUse ArtifactData (web) 46 against 117.
+  - Tests: `tests/test_observe.py` (new) holds the repeat cases and LG1's `kit.py loop` / resume cases;
+    `test_lg1_loop_guard` is deleted; `test_lg2` loses its trunk-chase history and `test_lg3` keeps done's own count
+    and start commit. The signal, board and launch suites (m19, em5, em6, ln1, ls2, bw1) were retargeted in place
+    rather than deleted: their cases still hold for the parts, and the move to `board_store` will rewrite them.
+    `test_ts1` I6 lost only its ledger half; its live-text scan enforces the "never a full run" rule.
+    `scripts/loop_replay.py` is archived (`scripts/archive/`, brought forward from P4.2); its data files stay.
 
 #### P2.5 `task_sync.py` (a pure mirror; 20 s timeout, typically under 2 s)
 - **Keep from `kit_task_train`:**

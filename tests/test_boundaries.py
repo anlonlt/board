@@ -38,7 +38,6 @@ B1_GIT_SUBPROCESS_ALLOWLIST = {
     "scripts/measure_limits.py",
     "scripts/step_timing.py",
     "scripts/limits_audit.py",
-    "scripts/loop_replay.py",
     "scripts/map_ab.py",
     "scripts/map_modules.py",
     "scripts/part_stages.py",

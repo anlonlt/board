@@ -21,7 +21,7 @@ import kit  # noqa: E402
 from test_cl89_redo import Root  # noqa: E402  (the throwaway root and `done` with its redo wiring real)
 
 RELAUNCH_CAUSE = "the kit: relaunch: the part's session ended before done"  # BD2: an apostrophe stays in a kind
-HOOK = os.path.join(ROOT, "kit", "hooks", "kit_board_guard.py")
+HOOK = os.path.join(ROOT, "kit", "hooks", "observe.py")   # P2.4: kit_board_guard is its board-records part
 
 
 class Base(Root):

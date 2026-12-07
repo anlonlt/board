@@ -206,11 +206,11 @@ class Parity(unittest.TestCase):
     def test_the_table_is_what_each_runtime_had(self):
         """The lines as they were written by hand before the table (53f23c4): no hook gained, lost or narrowed."""
         count = {rt: len(hook.rows(rt)) for rt in hook.RUNTIMES}
-        self.assertEqual(count, {"web": 32, "cli": 29, "agy": 20})          # P2.3: save_on_stop.py replaces kit_wip, kit_stop, kit_web_save, kit_queue_stop, kit_usage, kit_pre_compact (web -6, cli -6, agy -6)          # P2.1: guard.py replaces kit_guard, kit_orchestrator_guard and the say-it-once PreToolUse (web -2, cli -2, agy -1)          # IG1: + kit_intent_gate.py PreToolUse (each runtime);          # RG2: + kit_brief_guard.py UserPromptSubmit (web, cli); LG1: + kit_loop.py PreToolUse, PostToolUse, PostToolUseFailure (web, cli), agy Pre/Post with PostInvocation moved from kit_activity; BW1: + PostToolUseFailure board guard and the UserPromptSubmit board-up check, web and cli; M16: + kit_owner_signal.py on web and cli (UserPromptSubmit, PostToolUse); cli 27 (M11: + the board guard on ArtifactData; no cards reminder: server builds cards), web 30 (CL41), agy 23 (CL43/CL44: + PostInvocation loop & memory JIT + PostToolUse update_steps + Stop kit_usage), each + 1 (CL62: Stop kit_queue_stop)
+        self.assertEqual(count, {"web": 21, "cli": 21, "agy": 18})          # P2.4: observe.py replaces kit_activity, kit_loop, kit_owner_signal, kit_notify, kit_cards_reminder, kit_board_up, kit_board_typing, kit_board_guard (web 18 rows -> 7, cli 15 -> 7, agy 9 -> 7)          # P2.3: save_on_stop.py replaces kit_wip, kit_stop, kit_web_save, kit_queue_stop, kit_usage, kit_pre_compact (web -6, cli -6, agy -6)          # P2.1: guard.py replaces kit_guard, kit_orchestrator_guard and the say-it-once PreToolUse (web -2, cli -2, agy -1)          # IG1: + kit_intent_gate.py PreToolUse (each runtime);          # RG2: + kit_brief_guard.py UserPromptSubmit (web, cli); LG1: + kit_loop.py PreToolUse, PostToolUse, PostToolUseFailure (web, cli), agy Pre/Post with PostInvocation moved from kit_activity; BW1: + PostToolUseFailure board guard and the UserPromptSubmit board-up check, web and cli; M16: + kit_owner_signal.py on web and cli (UserPromptSubmit, PostToolUse); cli 27 (M11: + the board guard on ArtifactData; no cards reminder: server builds cards), web 30 (CL41), agy 23 (CL43/CL44: + PostInvocation loop & memory JIT + PostToolUse update_steps + Stop kit_usage), each + 1 (CL62: Stop kit_queue_stop)
         for rt in hook.RUNTIMES:
             self.assertEqual([r[2] for r in hook.rows(rt, "Stop")].count("save_on_stop.py"), 1, rt)
-        self.assertTrue(all(g == (ev in ("PreToolUse", "TaskCompleted")) or f in ("kit_memory_jit.py", "kit_activity.py", "kit_loop.py") for ev, f, _, g, _ in hook.TABLE))  # they inform, never refuse (LG1: kit_loop refuses only a stopped part, and a crash of it blocks nothing)
-        files = {f.name for f in (ROOT / "kit" / "hooks").glob("*.py") if not f.name.startswith("test_")} - {"kit_config.py", "guard_rules.py", "sessions.py"}
+        self.assertTrue(all(g == (ev in ("PreToolUse", "TaskCompleted")) or f in ("kit_memory_jit.py", "observe.py") for ev, f, _, g, _ in hook.TABLE))  # they inform, never refuse (LG1: kit_loop refuses only a stopped part, and a crash of it blocks nothing)
+        files = {f.name for f in (ROOT / "kit" / "hooks").glob("*.py") if not f.name.startswith("test_")} - {"kit_config.py", "guard_rules.py", "sessions.py", "observe_rules.py"}
         self.assertEqual({f for _, f, _, _, _ in hook.TABLE}, files)         # a hook installed is a hook wired
 
 
@@ -225,7 +225,7 @@ class Failing(unittest.TestCase):
         (self.p.kit / "hook.py").write_text(re.sub(r"(GUARD|PLAIN), \d+\)", r"\1, 2)", src))
 
     def plant(self, **bodies):
-        whole = ("guard", "save_on_stop")   # P2.1: guard.py; P2.3: save_on_stop.py; the others still kit_<name>.py
+        whole = ("guard", "save_on_stop", "observe")   # P2.1: guard.py; P2.3: save_on_stop.py; P2.4: observe.py; the others still kit_<name>.py
         for f in list((self.p.kit / "hooks").glob("kit_*.py")) + [self.p.kit / "hooks" / (n + ".py") for n in whole]:
             if f.name != "kit_config.py":
                 f.write_text("")
@@ -280,13 +280,13 @@ class Failing(unittest.TestCase):
 
     def test_two_hooks_that_speak_are_both_heard(self):
         ctx = "print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PostToolUse', 'additionalContext': '%s'}}))"
-        self.plant(brief_guard=ctx % "one", board_guard=ctx % "two")
+        self.plant(brief_guard=ctx % "one", observe=ctx % "two")
         rc, out, _ = self.go("PostToolUse", self.BASH)
         self.assertEqual(json.loads(out)["hookSpecificOutput"], {"hookEventName": "PostToolUse", "additionalContext": "one\n\ntwo"})
         self.plant(guard="print('no A', file=sys.stderr); sys.exit(2)", brief_guard="print('no B', file=sys.stderr); sys.exit(2)")
         rc, out, err = self.go("PreToolUse", self.BASH)
         self.assertEqual((rc, out, err), (2, "", "no A\n\nno B\n"))
-        self.plant(say_it_once="print('plain')", board_typing="print(json.dumps({'hookSpecificOutput': {'additionalContext': 'ctx'}}))")
+        self.plant(say_it_once="print('plain')", observe="print(json.dumps({'hookSpecificOutput': {'additionalContext': 'ctx'}}))")
         rc, out, _ = self.go("UserPromptSubmit", claude(prompt="x"))
         self.assertEqual(json.loads(out)["hookSpecificOutput"]["additionalContext"], "plain\n\nctx")
 

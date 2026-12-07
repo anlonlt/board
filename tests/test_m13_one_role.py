@@ -34,7 +34,8 @@ SIX = ("save_on_stop", "kit_session_start", "kit_task_train", "guard", "kit_brie
 def _load(name):
     sys.path.insert(0, str(HOOKS))
     try:
-        sp = importlib.util.spec_from_file_location(name, HOOKS / (name + ".py"))
+        # P2.4: the cards reminder is a part of observe.py now
+        sp = importlib.util.spec_from_file_location(name, HOOKS / ({"kit_cards_reminder": "observe_rules"}.get(name, name) + ".py"))
         mod = importlib.util.module_from_spec(sp)
         sys.modules[name] = mod
         sp.loader.exec_module(mod)

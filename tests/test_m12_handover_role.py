@@ -166,7 +166,8 @@ class HandOverHowever(unittest.TestCase):
         sys.path.insert(0, str(HOOK.parent))
         try:
             for name in ("guard", "kit_brief_guard", "kit_cards_reminder"):
-                sp = importlib.util.spec_from_file_location(name, HOOK.parent / (name + ".py"))
+                # P2.4: the cards reminder is a part of observe.py now
+                sp = importlib.util.spec_from_file_location(name, HOOK.parent / ({"kit_cards_reminder": "observe_rules"}.get(name, name) + ".py"))
                 mods[name] = importlib.util.module_from_spec(sp)
                 sys.modules[name] = mods[name]
                 sp.loader.exec_module(mods[name])

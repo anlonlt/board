@@ -29,7 +29,7 @@ def load(name, rel):
     return mod
 
 
-sig = load("sig_em6", "kit/hooks/kit_owner_signal.py")
+sig = load("sig_em6", "kit/hooks/observe_rules.py")   # P2.4: kit_owner_signal is observe.py's owner-signal part
 led = load("led_em6", "kit/ledger.py")
 K = load("kit_em6", "scripts/kit.py")
 
@@ -264,7 +264,7 @@ class I6RealData(unittest.TestCase):
     """I6 [goal]: this repo's real lessons and ledger."""
 
     def test_I6_the_real_part_resume_count_line_points_where_they_are(self):
-        les = K.lessons_for("part", ["scripts/kit.py", "kit/hooks/kit_owner_signal.py"])
+        les = K.lessons_for("part", ["scripts/kit.py", "kit/hooks/observe_rules.py"])
         short = "\n".join(K._lesson_lines(les, "part"))
         m = re.search(r"enforces \(([^)]*)\): not repeated here; `([^`]+)` prints them", short)
         self.assertTrue(m, short)

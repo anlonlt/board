@@ -2,7 +2,10 @@
 
 The owner, 2026-12-04: "why is every single session running into a loop?" Each test is named for its case of the LG3
 intent (I1..I6) and has a stress variant. I6 runs on real data: the loop records today's stops wrote on the live board
-(its local copy, .kit/board_data/board.db, posts' `loop` evidence)."""
+(its local copy, .kit/board_data/board.db, posts' `loop` evidence).
+
+P2.4: kit_loop.py went with its detector (observe.py catches exact repeats only, tests/test_observe.py); what
+stays here is the kit's own count of done's refusals and done's start commit."""
 import json
 import os
 import re
@@ -19,44 +22,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 sys.path.insert(0, os.path.join(ROOT, "kit", "hooks"))
 import kit  # noqa: E402
-try:
-    import kit_loop  # noqa: E402
-except ImportError:
-    kit_loop = None
 
 PID = "lg9-demo-step"
 T0 = 1_800_000_000.0
 BOARD_DB = os.path.join(ROOT, ".kit", "board_data", "board.db")
-
-
-def call(tool, t, cmd=None, out="", path=None, ti=None):
-    if cmd is not None and ti is None:
-        ti = {"command": cmd}
-    if path is not None and ti is None:
-        ti = {"file_path": path}
-    return kit_loop.record(tool, ti or {}, out=out, failed=False, t=t)
-
-
-def done(t, *items, head=""):
-    """done refused with these items (each a `fix:` line), as the hook sees its output."""
-    out = (head + "\n" if head else "") + "NOT READY: %s\n" % PID + "\n".join("  fix: " + i for i in items)
-    return call("Bash", t, "timeout 900 python3 -I .kit/kit.py done %s 2>&1 | tail -20" % PID, out=out)
-
-
-def edit(t, name="form.md"):
-    return call("Edit", t, path="/work/.kit/run/form/" + name)
-
-
-def run(calls):
-    """Feed calls one by one, as the hook does: every loop found, in order."""
-    acc, seen, fires = [], set(), []
-    for c in calls:
-        acc = (acc + [c])[-kit_loop.WINDOW:]
-        det = kit_loop.detect(acc, [], now=c["t"])
-        if det and det["sig"] not in seen:
-            seen.add(det["sig"])
-            fires.append(dict(det, at=c["t"]))
-    return fires
 
 
 def git(cwd, *a, env=None):
@@ -67,8 +36,8 @@ def git(cwd, *a, env=None):
 
 class Guarded(unittest.TestCase):
     def setUp(self):
-        if kit_loop is None or not hasattr(kit, "start_commit") or not hasattr(kit_loop, "items_of"):
-            self.fail("no LG3 loop rules here")
+        if not hasattr(kit, "start_commit") or not hasattr(kit, "redo_refused"):
+            self.fail("no LG3 rules here")
 
 
 class Temp(Guarded):
@@ -92,70 +61,33 @@ class Temp(Guarded):
 
 class I1NewItemEachRound(Temp):
     def test_I1_done_refused_for_a_new_item_each_round_with_edits_between_is_never_stopped(self):
-        items = ["intent: no case marked [goal]", "breaks: revert has nothing to revert", "goal: I6 FAIL on the real board"]
-        calls = []
-        for i, it in enumerate(items):
-            calls += [done(T0 + i * 60, it), edit(T0 + i * 60 + 30)]
-        calls.append(done(T0 + 300, "verdict: say it in plain words"))
-        self.assertEqual(run(calls), [])
+        items = ["intent: I3 has no stress test", "check: test_x fails", "goal: I6 FAIL"]
         self.assertEqual(self.kit_run([[x] for x in items + ["verdict: plain words"]]), [False] * 4)
 
     def test_stress_I1_warnings_first_kit_commands_as_fixes_and_six_rounds_never_stop(self):
-        # GT2's first done printed a DeprecationWarning before its refusal; LG1 fixed a piece with `kit.py sub`, not Edit
-        calls, t = [], T0
-        for i in range(6):
-            calls.append(done(t, "piece %d is marked done, but not_checked says x" % i if i % 2 else "intent: I%d no stress test" % i,
-                              head="/home/user/board/.kit/kit.py:5838: DeprecationWarning: 'maxsplit' is passed"))
-            fix = (call("Bash", t + 20, "python3 -I .kit/kit.py sub %s %d --status done" % (PID, i), out="ok")
-                   if i % 2 else call("Bash", t + 20, "sed -i 's/^revert$/revert c939b9b9/' .kit/run/form/x.md", out=""))
-            calls.append(fix)
-            t += 60
-        self.assertEqual(run(calls), [])
         self.assertEqual(self.kit_run([["intent: I%d (case %d) no stress test" % (i, i)] if i % 2 else ["check: test_%s fails" % "abcdef"[i]]
                                        for i in range(6)]), [False] * 6)
 
 
 class I2SameRefusalBack(Temp):
     def test_I2_the_same_refusal_after_the_edit_meant_to_fix_it_stops_at_once(self):
-        calls = [done(T0, "pieces still open: 6"), edit(T0 + 30), done(T0 + 60, "pieces still open: 6")]
-        self.assertEqual([f["kind"] for f in run(calls)], ["same refusal"])
         self.assertEqual(self.kit_run([["pieces still open: 6"], ["pieces still open: 6"]]), [False, True])
 
-    def test_stress_I2_an_item_fixed_then_back_a_superset_and_a_blind_retry_still_stop(self):
+    def test_stress_I2_an_item_fixed_then_back_still_stops(self):
         # fix A breaks B, fix B brings A back
-        calls = [done(T0, "check: A fails"), edit(T0 + 10), done(T0 + 20, "check: B fails"), edit(T0 + 30),
-                 done(T0 + 40, "check: A fails")]
-        self.assertEqual([(f["kind"], f["at"]) for f in run(calls)], [("same refusal", T0 + 40)])
         self.assertEqual(self.kit_run([["check: A"], ["check: B"], ["check: A"]]), [False, False, True])
-        # nothing of [A, B] fixed, a new C on top: still the same refusal
-        self.assertEqual(run([done(T0, "a: x", "b: y"), edit(T0 + 10), done(T0 + 20, "a: x", "b: y", "c: z")])[0]["kind"],
-                         "same refusal")
-        # done run again and again, nothing done between, its reasons changing (a flaky check): a blind retry
-        self.assertEqual([f["kind"] for f in run([done(T0 + i, "check: flaky %s" % "xyz"[i]) for i in range(3)])],
-                         ["refused again"])
 
 
 class I3ShrinkingList(Temp):
     def test_I3_several_items_fixed_one_per_round_is_progress_not_a_loop(self):
         a, b, c = "intent: written after the code", "breaks: still passes", "goal: I6 FAIL"
-        rounds = [[a, b, c], [a, c], [a]]          # its first line (fix: a) stays the same each round
-        calls = []
-        for i, r in enumerate(rounds):
-            calls += [done(T0 + i * 60, *r), edit(T0 + i * 60 + 30)]
-        self.assertEqual(run(calls), [])
-        self.assertEqual(self.kit_run(rounds), [False, False, False])
+        self.assertEqual(self.kit_run([[a, b, c], [a, c], [a]]), [False, False, False])
 
     def test_stress_I3_shrinking_while_the_items_left_carry_new_numbers_and_hashes(self):
         rounds = [["proof: version 41 at 1a2b3c4d", "check: 3 failed", "intent: I2 x"],
                   ["proof: version 42 at 9f8e7d6c", "check: 2 failed"],
                   ["proof: version 43 at 0011aa22"]]
-        calls = []
-        for i, r in enumerate(rounds):
-            calls += [done(T0 + i * 60, *r), edit(T0 + i * 60 + 30)]
-        self.assertEqual(run(calls), [])
         self.assertEqual(self.kit_run(rounds), [False, False, False])
-        # and the kit's own LOOP line on top of the items is never taken for one of them
-        self.assertEqual(kit_loop.items_of("NOT READY: x\n  fix: LOOP (same refusal): stop\n  fix: a: version 7"), ["a: version #"])
 
 
 class I4BreaksFilled(Temp):
@@ -237,39 +169,7 @@ class I6RealBoard(Guarded):
                 out[pid] = loop["evidence"]
         return out
 
-    @staticmethod
-    def replay(evidence):
-        """The evidence as calls: a hook line `HH:MM:SS <cmd> -> <out>` as it was; a kit line (one refusal's first item)
-        as a done refused with it, the part acting between (the next refusal names something else, or the same)."""
-        calls, t = [], T0
-        for line in evidence:
-            m = re.match(r"^\d\d:\d\d:\d\d (.*?)(?: -> (.*))?$", line)
-            if m:
-                cmd, out = m.group(1), m.group(2) or ""
-                if re.search(r"kit\.py done", cmd):
-                    item = out.split("fix:", 1)[1].strip() if "fix:" in out else out
-                    calls.append(done(t, item))
-                elif "kit.py loop" not in cmd:
-                    calls.append(call("Bash", t, cmd, out=""))
-            else:
-                if calls and calls[-1]["fail"]:
-                    calls.append(edit(t - 5))
-                calls.append(done(t, line))
-            t += 60
-        return calls
-
-    def test_I6_todays_false_stops_raise_no_loop_and_the_real_ones_still_do(self):
-        loops = self.loops()
-        false = {p: e for p, e in loops.items() if p.startswith(self.FALSE)}
-        real = {p: e for p, e in loops.items() if p.startswith(self.REAL)}
-        self.assertGreaterEqual(len(false), 6, sorted(loops))
-        self.assertGreaterEqual(len(real), 1, sorted(loops))
-        for pid, ev in false.items():
-            self.assertEqual(run(self.replay(ev)), [], (pid, ev))
-        for pid, ev in real.items():
-            self.assertTrue(any(f["kind"] == "same refusal" for f in run(self.replay(ev))), (pid, ev))
-
-    def test_stress_I6_the_kit_count_on_the_same_records(self):
+    def test_I6_the_kit_count_on_todays_loop_records(self):
         loops = self.loops()
         d = tempfile.mkdtemp(prefix="lg3-real-")
         try:

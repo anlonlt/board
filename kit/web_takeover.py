@@ -164,7 +164,7 @@ BOARD_PID = "web-board.json"
 
 def ensure_up(who):
     """BW1 (the owner, 2026-12-04: "a zero-token hook keeps the board server up"): the local board, checked before every
-    prompt (kit_board_up.py) and every kit command (kit.py), started again when it stopped, with no tool call of the
+    prompt (observe.py's board-up part) and every kit command (kit.py), started again when it stopped, with no tool call of the
     session's. Only where this container took the board over (its board.db exists) and never in a test run. A stop is
     written to .kit/run/web-board.log with the process that is gone (on 12-04 the board stopped 3 times in the
     orchestrator's session with no line of its own: this line is the evidence the next time). "" when it was up."""

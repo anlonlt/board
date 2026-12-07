@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""LG1: replay the real loops (and normal sessions) against the old loop guards and the new one; no model call.
+"""ARCHIVED in P2.4 (brought forward from P4.2): kit/hooks/kit_loop.py, whose detect() this replays, is gone; run it at a
+commit before P2.4. LG1: replay the real loops (and normal sessions) against the old loop guards and the new one; no model call.
 
 Sources, each optional:
 - session traces: a directory of <session_id>.jsonl, one tool call a line {"t","tool","k","e","o"} (read from the sessions'

@@ -44,7 +44,7 @@ _fspec.loader.exec_module(forks)
 
 PARTS = ("memory", "board", "clerk", "orchestrator")
 MEMORY_HOOKS = {"kit_config.py", "guard.py", "guard_rules.py", "kit_session_start.py", "kit_memory_jit.py", "test_hooks.py", "save_on_stop.py", "sessions.py"}
-HOOKS = ["kit_config.py", "guard.py", "guard_rules.py", "save_on_stop.py", "sessions.py", "kit_session_start.py", "kit_say_it_once.py", "kit_board_typing.py", "kit_cards_reminder.py", "kit_notify.py", "kit_task_train.py", "kit_brief_guard.py", "kit_board_guard.py", "kit_board_up.py", "kit_memory_jit.py", "kit_activity.py", "kit_loop.py", "kit_owner_signal.py", "kit_intent_gate.py", "test_hooks.py"]
+HOOKS = ["kit_config.py", "guard.py", "guard_rules.py", "save_on_stop.py", "sessions.py", "observe.py", "observe_rules.py", "kit_session_start.py", "kit_say_it_once.py", "kit_task_train.py", "kit_brief_guard.py", "kit_memory_jit.py", "kit_intent_gate.py", "test_hooks.py"]
 # CL30: the kit's guards. One whose file is in a present Claude Code runtime but that has no settings.json line (or a
 # narrower matcher than the kit's) is a hole, not a choice (Harmonize: kit_cards_reminder.py wired nowhere, the brief
 # guard on Bash only): --update wires it. CL61: a project's own hook doing a kit hook's job (its hand-over, its say it
@@ -54,8 +54,8 @@ SEND_TOOLS = "mcp__claude-code-remote__send_message|SendMessage"
 # measured: 2026-12-04, the owner's own board comments run p50 104, p90 263 characters (87 comments); sessions' chat
 # messages p50 130 (usage ledger, 140 sessions; measure_limits.py messages): 200 holds a message as long as the ones he writes
 MESSAGE_CEILING = 200   # CL38: kit_say_it_once.py's ceiling; a config limit above it is lowered at install/--update
-GUARD_HOOKS = ("guard.py", "kit_brief_guard.py", "kit_board_guard.py", "kit_task_train.py",
-               "kit_cards_reminder.py")
+GUARD_HOOKS = ("guard.py", "kit_brief_guard.py", "observe.py", "kit_task_train.py")   # P2.4: observe.py holds the
+# board guard's records and the cards reminder
 # agy runs hook commands with working directory = .agents/ (the directory containing hooks.json)
 CMD = "python3 -I hooks/kit/%s"
 CLAUDE_CMD = 'python3 -I "$CLAUDE_PROJECT_DIR/.claude/hooks/kit/%s"'
@@ -214,7 +214,8 @@ HOOKS_ADDED = {"kit_usage.py": "2026-11-24T01:55:00+00:00", "kit_memory_jit.py":
                "kit_owner_signal.py": "2026-11-30T03:30:00+00:00", "kit_loop.py": "2026-12-04T12:00:00+00:00",
                "kit_intent_gate.py": "2026-12-05T06:00:00+00:00", "guard.py": "2026-12-06T23:30:00+00:00",
                "guard_rules.py": "2026-12-06T23:30:00+00:00", "save_on_stop.py": "2026-12-07T01:00:00+00:00",
-               "sessions.py": "2026-12-07T01:00:00+00:00"}
+               "sessions.py": "2026-12-07T01:00:00+00:00", "observe.py": "2026-12-07T06:00:00+00:00",
+               "observe_rules.py": "2026-12-07T06:00:00+00:00"}
 
 
 def new_since_install(hook, prev_kit, prev_date=None):
@@ -245,7 +246,10 @@ RETIRED = {".kit/agents/kit-cards.md": "the board server builds the cards; `kit.
 # Phase 2 (CLEANUP-PLAN): each hook folded into one of the five, in every runtime's hook folder
 RETIRED_HOOKS = {"kit_guard.py": "P2.1: guard.py", "kit_orchestrator_guard.py": "P2.1: guard.py",
                  **{h: "P2.3: save_on_stop.py" for h in ("kit_wip.py", "kit_stop.py", "kit_web_save.py", "kit_queue_stop.py",
-                                                         "kit_usage.py", "kit_pre_compact.py")}}
+                                                         "kit_usage.py", "kit_pre_compact.py")},
+                 **{h: "P2.4: observe.py" for h in ("kit_activity.py", "kit_loop.py", "kit_owner_signal.py", "kit_notify.py",
+                                                    "kit_cards_reminder.py", "kit_board_up.py", "kit_board_typing.py",
+                                                    "kit_board_guard.py")}}
 for _h, _why in RETIRED_HOOKS.items():
     for _d in (".kit/hooks/",) + tuple(RUNTIME_HOOK_DIRS.values()):
         RETIRED[_d + _h] = _why

@@ -3,7 +3,7 @@
  "files": [
   ".kit/hooks/kit_board_guard.py",
   ".kit/kit.py",
-  "kit/hooks/kit_board_guard.py",
+  "kit/hooks/observe.py",
   "scripts/kit.py",
   "tests/test_cl30_kit_scripts.py",
   "tests/test_cl51_computer_artifact.py",

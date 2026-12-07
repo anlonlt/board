@@ -1636,7 +1636,7 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
     if (t.length) box.appendChild(dotsNode(t.map(function (x) { return str(x.from) || "A session"; }).join(", ") + " is writing an answer"));
   }
   /* What a running step's session is doing now: activity/<post> {at, actions, what, state, pieces}, written by the part's own hook
-     (kit_activity.py, no model call) at most every 15 s. Painted in place, so an open fold stays open. */
+     (observe.py's activity part, no model call) at most every 15 s. Painted in place, so an open fold stays open. */
   state.activity = {};
   function isRunning(p) { return /progress|running/i.test(str(p.status)) && str(p.column) !== "done"; }
   function actFor(p) { var a = p && state.activity[p.id]; return a && isRunning(p) ? a : null; }

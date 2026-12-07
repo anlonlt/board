@@ -25,7 +25,7 @@ sys.path.insert(0, os.path.join(ROOT, "scripts"))
 sys.path.insert(0, os.path.join(ROOT, "kit"))
 sys.path.insert(0, os.path.join(ROOT, "kit", "hooks"))
 import run_all_tests as rat  # noqa: E402
-import kit_owner_signal as sig  # noqa: E402
+import observe_rules as sig  # noqa: E402  (P2.4: the owner-signal part of observe.py)
 
 RUNNER = os.path.join(ROOT, "scripts", "run_all_tests.py")
 
@@ -237,23 +237,13 @@ def live_files():
 
 
 class I6GoalOnThisRepo(unittest.TestCase):
-    def test_I6_no_live_text_tells_a_session_to_run_a_full_or_plain_suite_and_the_rule_is_in_the_ledger(self):
+    def test_I6_no_live_text_tells_a_session_to_run_a_full_or_plain_suite(self):
         found = []
         for rel, p in live_files():
             with open(p, encoding="utf-8", errors="replace") as fh:
                 found += ["%s: %s" % (rel, b) for b in bad_runs(fh.read())]
         self.assertEqual(found, [])
-        with open(os.path.join(ROOT, ".board", "memory", "ledger.md"), encoding="utf-8") as fh:
-            ledger = fh.read()
-        entry = next((e for e in ledger.split("\n## ") if "punishable by death" in e), "")
-        self.assertIn("(decision, active)", entry)
-        self.assertIn("enforced_by: test:tests/test_ts1_no_full_suite.py", entry)
-        # the hook's breach theme is this checked entry's: a breach is said in the turn, never added again unchecked
-        # (a false positive of the hook's first version landed as an unchecked O90 and turned the ledger suites red)
-        self.assertIn("theme: full-suite", entry)
-        self.assertTrue(sig._theme_checked({"cwd": ROOT, "session_id": "ts1"}, "full-suite"))
-        unchecked = [e[:12] for e in ledger.split("\n## ") if "theme: full-suite" in e and "enforced_by: open" in e]
-        self.assertEqual(unchecked, [], "no unchecked full-suite observation (O91, a real breach, is checked by this test)")
+        # P2.4: the ledger half of this test went (it read the live ledger); the ledger check holds the entry
 
     def test_stress_I6_the_scanner_catches_each_old_spelling_and_the_runners_own_help_passes_it(self):
         # the texts printed to a session at run time, not only files: the runner's --help and the part's test command

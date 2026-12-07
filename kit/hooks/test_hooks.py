@@ -19,11 +19,23 @@ def role_env(role=None, base=None):
     return env
 
 
+# P2.4: these hooks are parts of observe.py now; each is run on its own, as its old file was
+PARTS = {"kit_loop.py": "loop_main", "kit_board_typing.py": "typing_main", "kit_cards_reminder.py": "cards_main",
+         "kit_notify.py": "notify_main"}
+
+
+def argv(hook):
+    if hook in PARTS:
+        return [sys.executable, "-I", "-c", "import sys; sys.path.insert(0, %r); import observe_rules as o; sys.exit(o.%s())"
+                % (HERE, PARTS[hook])]
+    return [sys.executable, "-I", os.path.join(HERE, hook)]
+
+
 def run(hook, data, proj, role=None):
     payload = dict(data)
     payload.setdefault("cwd", proj)
     payload.setdefault("workspacePaths", [proj])
-    r = subprocess.run([sys.executable, "-I", os.path.join(HERE, hook)], input=json.dumps(payload), capture_output=True,
+    r = subprocess.run(argv(hook), input=json.dumps(payload), capture_output=True,
                        text=True, timeout=30, env=role_env(role))
     try:
         parsed = json.loads(r.stdout) if r.stdout.strip() else {}
@@ -111,8 +123,9 @@ with tempfile.TemporaryDirectory() as d:
 
     cid_act = "act-" + RUN
     act_call = {"hookEventName": "PostToolUse", "conversationId": cid_act,
-                "toolCall": {"name": "run_command", "args": {"CommandLine": "npm test"}}}
-    for _ in range(4):                                       # LG1: the loop guard is kit_loop.py (5 identical calls in a row)
+                "toolCall": {"name": "run_command", "args": {"CommandLine": "npm test"}},
+                "tool_response": {"output": "1 failing", "exitCode": 1}}             # P2.4: a repeat counts when it fails the same way
+    for _ in range(4):                                       # P2.4: observe.py's loop part (the same call failing the same way 5 times)
         rc_a, out_a, _ = run("kit_loop.py", act_call, proj)
         check("loop: quiet before the 5th repeat", rc_a == 0 and out_a == {}) if _ == 3 else None
     rc_a8, out_a8, _ = run("kit_loop.py", act_call, proj)
@@ -335,7 +348,7 @@ with tempfile.TemporaryDirectory() as d:
     # Claude Code Web hook contract compatibility (exit 2 + stderr on refusal, hookSpecificOutput, plain stdout SessionStart)
     def run_claude(hook, data, role=None):
         env = role_env(role, dict(os.environ, CLAUDE_PROJECT_DIR=proj))
-        r = subprocess.run([sys.executable, "-I", os.path.join(HERE, hook)], input=json.dumps(data),
+        r = subprocess.run(argv(hook), input=json.dumps(data),
                            capture_output=True, text=True, env=env, timeout=30)
         return r.returncode, r.stdout, r.stderr
 

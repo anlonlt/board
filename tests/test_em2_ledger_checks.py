@@ -114,8 +114,8 @@ class I1Repeats(unittest.TestCase):
         old = os.environ.get("KIT_SIGNAL_DIR")
         self.addCleanup(lambda: os.environ.pop("KIT_SIGNAL_DIR", None) if old is None else os.environ.__setitem__("KIT_SIGNAL_DIR", old))
         os.environ["KIT_SIGNAL_DIR"] = self.t
-        import kit_owner_signal
-        self.sig = kit_owner_signal
+        import observe_rules
+        self.sig = observe_rules
 
     def suite_thrice(self):
         self.sig.on_prompt({"prompt": "go", "session_id": "w", "cwd": self.t})
@@ -124,7 +124,7 @@ class I1Repeats(unittest.TestCase):
         return said[-1]
 
     def test_I1_the_waste_hook_says_it_but_adds_no_line_on_a_checked_theme(self):
-        led.observe(self.m, "Waste is said by the hook", theme="token waste", enforced_by="hook:kit_owner_signal.py")
+        led.observe(self.m, "Waste is said by the hook", theme="token waste", enforced_by="hook:observe.py")
         self.assertIn("WASTE", self.suite_thrice())
         self.assertEqual(len(live(self.m)), 1, [e["summary"][:40] for e in live(self.m)])
 

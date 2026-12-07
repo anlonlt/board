@@ -718,7 +718,7 @@ def first_prompt(path):
 # M12: what in a transcript's new lines can make a session the orchestrator (a takeover mid-session): only then is the
 # transcript read again by the one role function
 def is_orchestrator(data):
-    """M12: THE orchestrator test of every hook (this guard, kit_brief_guard, kit_cards_reminder): kit_pre_compact's
+    """M12: THE orchestrator test of every hook (this guard, kit_brief_guard, observe.py's cards part): kit_pre_compact's
     `session_role` (usage.py `role_of`, the usage row's): the `_orchestrator` post's session_id, a hand-over, a takeover
     mid-session all count, KIT_ROLE when nothing says. Plus HARMONIZE_ROLE and the orchestrator branch prefix. A yes is
     kept for the session; M13: a no is read again by kit_pre_compact's `role_stale` (a takeover's mark in the new lines,
