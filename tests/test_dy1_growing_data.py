@@ -107,7 +107,7 @@ def open_items(d):
     for pid, p in posts.items():
         if pid.startswith("_") or not isinstance(p, dict) or p.get("removed"):
             continue                                       # a removed post is no open work
-        st = kit.step_state(p)
+        st = kit._state.post_state(p)
         if p.get("train") and st not in ("done", "closed"):
             out.add(pid)
         elif p.get("kind") == "question" and st == "you":

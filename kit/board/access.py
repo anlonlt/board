@@ -255,19 +255,14 @@ class View:
             if any(k in changed and str(new.get(k) or "") for k in FOR_FIELDS):
                 raise Denied("only the owner assigns a post; take it with working_by")
         if self.gate is None and (old.get("train") or new.get("train")) and not did.startswith("_") and "status" in changed:
-            _is_comp = False
-            try:
-                import os as _os
-                import sys as _sys
-                _here = _os.path.dirname(_os.path.realpath(__file__))
-                for _c in (_here, _os.path.dirname(_here)):
-                    if _os.path.isdir(_os.path.join(_c, "kitcore")) and _c not in _sys.path:
-                        _sys.path.insert(0, _c)
-                from kitcore import state as _kstate
-                _is_comp = _kstate.is_complete_status(new.get("status"))
-            except ImportError:
-                _is_comp = str(new.get("status") or "").strip().lower() in ("complete", "completed", "done")
-            if _is_comp:
+            import os as _os
+            import sys as _sys
+            _here = _os.path.dirname(_os.path.realpath(__file__))
+            for _c in (_here, _os.path.dirname(_here)):
+                if _os.path.isdir(_os.path.join(_c, "kitcore")) and _c not in _sys.path:
+                    _sys.path.insert(0, _c)
+            from kitcore import state as _kstate          # P1.3a: the one status vocabulary (installed with the kit)
+            if _kstate.is_complete_status(new.get("status")):
                 raise Denied("a step is completed by the owner's side")          # a kit with no proof gate to ask
         if self.gate is not None and not did.startswith("_"):
             put, _, err = self.gate.check_post(did, dict(new, **{"from": self.uid}), old if exists else None, None)

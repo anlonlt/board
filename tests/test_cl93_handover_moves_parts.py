@@ -215,9 +215,9 @@ class LiveBoard(unittest.TestCase):
         self.assertTrue(old.startswith("session_"), old)
         expect = {pid for pid, p in posts.items() if not pid.startswith("_") and isinstance(p, dict) and not p.get("removed")
                   and p.get("orchestrator") == old and p.get("orchestrator_device") == "web"
-                  and k.step_state(p) not in ("done", "closed")}
+                  and k._state.post_state(p) not in ("done", "closed")}
         done_owned = {pid for pid, p in posts.items() if not pid.startswith("_") and isinstance(p, dict)
-                      and p.get("orchestrator") == old and k.step_state(p) in ("done", "closed")}
+                      and p.get("orchestrator") == old and k._state.post_state(p) in ("done", "closed")}
         posts["_orchestrator"] = dict(o, handover_from={"from": old, "device": "web", "name": old, "at": k._now_z()})
         writes = []
         with as_session({"CLAUDE_CODE_REMOTE_SESSION_ID": "cse_replay"}), \

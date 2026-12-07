@@ -74,7 +74,7 @@ def is_step(p):
 LANDED_WORD = "complete: landed at "     # BT1: kit.py LANDED_STATUS; allowed with its `landed` commit, no proof needed
 
 
-def _state_mod():
+def _kitcore_state():
     import os
     import sys
     here = os.path.dirname(os.path.realpath(__file__))
@@ -82,20 +82,16 @@ def _state_mod():
         if os.path.isdir(os.path.join(cand, "kitcore")):
             if cand not in sys.path:
                 sys.path.insert(0, cand)
-            try:
-                from kitcore import state
-                return state
-            except ImportError:
-                pass
-    return None
+            break
+    from kitcore import state
+    return state
 
 
-def is_complete(p):
-    st_mod = _state_mod()
-    if st_mod is not None:
-        return st_mod.is_complete_status((p or {}).get("status") if isinstance(p, dict) else p)
-    raw = str((p or {}).get("status") or "").strip().lower() if isinstance(p, dict) else str(p or "").strip().lower()
-    return raw in ("complete", "completed", "done") or raw.startswith(LANDED_WORD)
+state = _kitcore_state()      # P1.3a: the one status vocabulary (callers use post_gate.state.is_complete_status)
+
+
+def _done(p):
+    return state.is_complete_status((p or {}).get("status"))
 
 
 def check_proof(doc_id, p, old=None, may_prove=False):
@@ -116,7 +112,7 @@ def check_proof(doc_id, p, old=None, may_prove=False):
                 "written with that commit in `landed`, never alone")
     if has_landed_word and has_landed_sha:
         return None
-    if (is_step(p) or is_step(old)) and is_complete(p) and not is_complete(old) and not proved(p):
+    if (is_step(p) or is_step(old)) and _done(p) and not _done(old) and not proved(p):
         return ("a step is complete only after `python3 -I .kit/kit.py done %s` says OK on the post as it is now "
                 "(its check passes, its break makes it fail, his comments are answered)" % doc_id)
     return None
@@ -159,7 +155,7 @@ def check_post(doc_id, new, old=None, cfg=None, may_prove=False):
     err = check_proof(doc_id, p, old, may_prove=True) or check_real_project(doc_id, new, old)
     if err:
         return new, notes, err
-    if (is_complete(p) or p.get("column") == "done") and p.get("working_by"):
+    if (_done(p) or p.get("column") == "done") and p.get("working_by"):
         new["working_by"] = ""                                   # finished: nobody is on it any more
     return new, notes, None
 

@@ -8,6 +8,7 @@ def check(n, ok):
 with tempfile.TemporaryDirectory() as d:
     os.makedirs(os.path.join(d, ".kit")); os.makedirs(os.path.join(d, ".story", "state"))
     shutil.copy(os.path.join(HERE, "kit_cards.py"), os.path.join(d, ".kit"))
+    shutil.copytree(os.path.join(HERE, "..", "kitcore"), os.path.join(d, ".kit", "kitcore"))   # installed beside it
     open(os.path.join(d, ".story", "state", "later.md"), "w").write("# Later\nNext: someday\nPriority: 3\n")
     open(os.path.join(d, ".story", "state", "bulletin.md"), "w").write(
         "# Bulletin\nNext: draft 24 Nov\nPriority: 1 (Friday)\n\n## Steps\n- [x] plan\n- [ ] draft\n- [ ] publish\n")

@@ -233,7 +233,7 @@ class LiveBoard(TwoCalls):
         k = tl.load_kit("kit_ln1_live")
         # a throwaway copy where nothing runs: every open step that can start does
         for q in posts.values():
-            if isinstance(q, dict) and k.step_state(q) == "running":
+            if isinstance(q, dict) and k._state.post_state(q) == "running":
                 q.update(status="planned")
                 for f in ("session_id", "launched_at", "held"):
                     q.pop(f, None)

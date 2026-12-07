@@ -31,7 +31,7 @@ VIEW_STATES = ("you", "running", "default", "done", "later")
 STALL_MIN = 120
 
 _COMPLETE_RE = re.compile(
-    r"^\s*(?:complete|completed|done|finished|merged|shipped|checked)\s*(?:$|[:;,.\-(\s])",
+    r"^\s*(?:complete|completed|done|finished|merged|shipped|checked)\s*(?:$|[:;,.\-(])",   # "done step A; ..." is not
     re.I,
 )
 _LANDED_AT_RE = re.compile(r"complete:\s*landed\s+at\s+([0-9a-f]{7,40})\b", re.I)

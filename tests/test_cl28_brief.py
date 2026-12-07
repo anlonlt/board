@@ -70,7 +70,7 @@ def write_board(d):
 
 class TrainsCard(unittest.TestCase):
     def test_states(self):
-        ps = kit_cards.post_state
+        ps = kit_cards._state.post_state
         self.assertEqual(ps({"column": "info", "status": "done"}), "done")
         self.assertEqual(ps({"column": "info", "status": "done (was in progress)"}), "done")
         self.assertEqual(ps({"column": "info", "status": "held: waits for VR5"}), "held")

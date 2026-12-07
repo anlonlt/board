@@ -126,7 +126,7 @@ class Facts(unittest.TestCase):
         ch = self.follow(posts, alive={"loc-1"})        # even with its session alive: the work is in
         self.assertEqual(posts["s1"]["status"], kit.LANDED_STATUS + sq[:9])
         self.assertEqual(posts["s1"]["landed"], sq)
-        self.assertEqual(kit.step_state(posts["s1"]), "done")
+        self.assertEqual(kit._state.post_state(posts["s1"]), "done")
         self.assertEqual(ch[0]["state"], "landed")
         (a, k), = self.writes
         self.assertEqual(a[:3], ("update", "posts", "s1"))
@@ -206,7 +206,7 @@ class Facts(unittest.TestCase):
         posts = {"s1": step(status="stalled: its session ended", session_id="session_Y", heartbeat=kit._now_z())}
         self.follow(posts, alive=None, record=None)
         self.assertEqual(posts["s1"]["status"], "in progress")
-        self.assertEqual(kit.step_state(posts["s1"]), "running")
+        self.assertEqual(kit._state.post_state(posts["s1"]), "running")
 
     def test_stress_I4_a_quiet_web_part_under_two_hours_is_not_declared_dead(self):
         self.r.branch("step", "work")
@@ -249,7 +249,7 @@ class Facts(unittest.TestCase):
         posts = {"s1": step(landed=first, heartbeat=kit._now_z(), session_id="session_E")}
         self.follow(posts, alive=None)
         self.assertEqual(posts["s1"]["status"], "in progress")
-        self.assertEqual(kit.step_state(posts["s1"]), "running")
+        self.assertEqual(kit._state.post_state(posts["s1"]), "running")
 
     def test_stress_I6_landed_once_newer_work_and_a_dead_session_is_stalled_not_complete(self):
         first = self.r.branch("step", "work 1")
@@ -306,7 +306,7 @@ class Goal(unittest.TestCase):
         kit.follow_facts(self.posts, alive=None, write=False)
         tref = kit._trunk_ref()
         left = [pid for pid, p in self.posts.items() if not pid.startswith("_") and isinstance(p, dict)
-                and kit.step_state(p) == "running"
+                and kit._state.post_state(p) == "running"
                 and kit.integration_state(p, tref)["state"] == "on the trunk"]
         self.assertEqual(left, [], "in progress yet on the trunk: %s" % left)
 

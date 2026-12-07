@@ -326,7 +326,7 @@ class ClaimBatch(Session):
     def claim_real_running(self, real):
         """CU1 I4: the running steps as running_posts reads them (a removed post is not one), whatever their number:
         the board's data is never trimmed and no bar is raised (DY1)."""
-        running = sorted(k for k, v in real.items() if kit.step_state(v) == "running" and not v.get("removed"))
+        running = sorted(k for k, v in real.items() if kit._state.post_state(v) == "running" and not v.get("removed"))
         if not running:
             self.assertEqual(kit.running_posts(self.url, TOKEN), [])
             return

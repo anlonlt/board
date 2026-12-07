@@ -166,7 +166,7 @@ class I7Goal(unittest.TestCase):
         self.assertTrue(posts, "this checkout has the board copy")
         self.assertEqual(g2.goal_cl89(g2.World(redo=rows, designed=designed, posts=posts))["verdict"], g2.WORKS)
         running = [k for k, v in posts.items() if isinstance(v, dict) and not k.startswith("_")
-                   and kit.step_state(v) == "running" and not v.get("removed")]
+                   and kit._state.post_state(v) == "running" and not v.get("removed")]
         removed = [k for k, v in posts.items() if isinstance(v, dict) and v.get("removed")]
         self.assertFalse(set(running) & set(removed))
 

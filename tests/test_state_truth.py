@@ -67,8 +67,8 @@ class StateTruthCharacterization(unittest.TestCase):
             "column": "info",
         }
         self.assertTrue(
-            pg.is_complete(post),
-            "post_gate.is_complete() must normalize 'complete: landed at ...' as complete",
+            pg.state.is_complete_status(post["status"]),
+            "post_gate's vocabulary (kitcore.state) must normalize 'complete: landed at ...' as complete",
         )
 
     def test_land_does_not_claim_already_on_trunk_when_branch_has_unmerged_own_commits(self):

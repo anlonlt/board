@@ -25,6 +25,7 @@ class TestKitCards(unittest.TestCase):
         os.makedirs(os.path.join(d, ".kit"), exist_ok=True)
         os.makedirs(os.path.join(d, ".story", "state"), exist_ok=True)
         shutil.copy(KIT_CARDS, os.path.join(d, ".kit", "kit_cards.py"))
+        shutil.copytree(os.path.join(os.path.dirname(KIT_CARDS), "..", "kitcore"), os.path.join(d, ".kit", "kitcore"))   # as installed
 
     def test_new_format_next_and_steps(self):
         with tempfile.TemporaryDirectory() as d:

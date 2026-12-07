@@ -77,7 +77,7 @@ class Held(Base):
         m = self.merge("s1")
         posts = {"s1": step(status="held: waits for the owner's Mac", checkpoint={"sha": tip})}
         ch = self.follow(posts)
-        self.assertEqual(kit.step_state(posts["s1"]), "done")
+        self.assertEqual(kit._state.post_state(posts["s1"]), "done")
         self.assertTrue(posts["s1"]["status"].startswith(kit.LANDED_STATUS), posts["s1"]["status"])
         self.assertIn(posts["s1"]["landed"], (tip, m))
         self.assertEqual([c["state"] for c in ch], ["landed"])
@@ -105,7 +105,7 @@ class Held(Base):
     def test_stress_I2_a_held_step_quiet_for_days_with_no_branch_stays_held(self):
         posts = {"s1": step(status="on hold: the owner decides", branch="", session_id="", launched_at=CREATED)}
         self.assertEqual(self.follow(posts, alive=None), [])
-        self.assertEqual(kit.step_state(posts["s1"]), "held")
+        self.assertEqual(kit._state.post_state(posts["s1"]), "held")
 
 
 class Stamps(Base):
@@ -253,7 +253,7 @@ class Goal(unittest.TestCase):
         self.assertEqual(bad, [], "stamps holding none of the step's own work: %s" % bad)
 
     def test_stress_I6_goal_no_held_step_has_its_own_work_on_the_trunk(self):
-        held = [(pid, kit.trunk_fact(p)) for pid, p in sorted(self.steps().items()) if kit.step_state(p) == "held"]
+        held = [(pid, kit.trunk_fact(p)) for pid, p in sorted(self.steps().items()) if kit._state.post_state(p) == "held"]
         landed = [(pid, c[:9], how) for pid, (c, how) in held if c]
         self.assertEqual(landed, [], "held yet on the trunk: %s" % landed)
         changes = [c for c in kit.follow_facts(dict(self.steps()), alive=None, write=False) if c["state"] == "stamp"]

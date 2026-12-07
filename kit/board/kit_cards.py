@@ -263,43 +263,22 @@ def check_safety(board_dir, new_rows, force=False, prefix=None, posts_count=None
     return None
 
 
-# CL28 / P1.3a: single status vocabulary via kitcore.state (with regex fallback when standalone).
-DONE_STATUS = re.compile(r"^\s*(done|complete|completed|finished|merged|shipped|checked)\s*($|[,:;.(\-])", re.I)
-CLOSED_STATUS = re.compile(r"^\s*(closed|dropped|superseded|abandoned|archived|removed)\b", re.I)
-HELD_STATUS = re.compile(r"^\s*(held|on[ -]?hold|hold|paused|parked)\b", re.I)
+# CL28 / P1.3a: one status vocabulary, kitcore.state (installed beside this file in .kit/kitcore, or kit/kitcore).
 FINISHED = ("done", "closed")
 
 
-def _state_mod():
+def _kitcore_state():
     here = os.path.dirname(os.path.realpath(__file__))
     for cand in (here, os.path.dirname(here)):
         if os.path.isdir(os.path.join(cand, "kitcore")):
             if cand not in sys.path:
                 sys.path.insert(0, cand)
-            try:
-                from kitcore import state
-                return state
-            except ImportError:
-                pass
-    return None
+            break
+    from kitcore import state
+    return state
 
 
-def post_state(p):
-    """done (column done, or a status that says done), closed, held (held / on hold / paused), you (a question or a
-    todo for the owner), running (status in progress), else idle. A done post is never running."""
-    st_mod = _state_mod()
-    if st_mod is not None:
-        return st_mod.post_state(p)
-    col, st = p.get("column"), str(p.get("status") or "")
-    if col == "done" or DONE_STATUS.match(st):
-        return "done"
-    if CLOSED_STATUS.match(st):
-        return "closed"
-    if HELD_STATUS.match(st):
-        return "held"
-    if col in ("question", "todo"):
-        return "you"
-    return "running" if "progress" in st.lower() else "idle"
+_state = _kitcore_state()
 
 
 def _load_board_posts(board, prefix=None, root=ROOT):
@@ -401,7 +380,7 @@ def synthesize_linked_rows(board, existing_rows):
                 continue
             step_label = _step_summary(lk["title"] or lk["part"], max_len=90)
             steps.append(step_label)
-            st = post_state({"column": lk["column"], "status": lk["status"]})
+            st = _state.post_state({"column": lk["column"], "status": lk["status"]})
             if st in FINISHED:
                 done_count += 1
             elif st == "you":
@@ -463,12 +442,12 @@ def build_trains(board, rows, now):
             by[root] = root_row
         if part == root:
             by[root]["post"] = pid
-            by[root]["state"] = post_state(p)
+            by[root]["state"] = _state.post_state(p)
             continue
         parent = str(lk["parent"] or root)
         row = {"part": part, "parent": parent if parent in by else root, "also": [], "children": [], "post": pid,
                "prompt": next((os.path.relpath(x, ROOT) for x in prompts if os.path.basename(x).startswith(part)), ""),
-               "session": p.get("session_id") or "", "state": post_state(p), "store": []}
+               "session": p.get("session_id") or "", "state": _state.post_state(p), "store": []}
         out.append(row)
         by[part] = row
     for row in out:
@@ -491,7 +470,7 @@ def steps_from_train(r, links_by_train):
     parts = [lk for lk in links_by_train.get(wid, []) if lk["post_id"] != "P-" + wid]
     if not parts:
         return r
-    done = [lk for lk in parts if post_state({"column": lk["column"], "status": lk["status"]}) in FINISHED]
+    done = [lk for lk in parts if _state.post_state({"column": lk["column"], "status": lk["status"]}) in FINISHED]
     open_ = [lk for lk in parts if lk not in done]
     steps = [_step_summary(lk["title"] or lk["part"], max_len=90) for lk in done + open_]
     nxt = r.get("_next") or ""
@@ -499,7 +478,7 @@ def steps_from_train(r, links_by_train):
         steps.append(nxt)
     r["steps"] = steps
     r["at"] = min(len(done), len(steps) - 1)
-    if any(post_state({"column": lk["column"], "status": lk["status"]}) == "running" for lk in open_) and r.get("state") in ("ready", "idle"):
+    if any(_state.post_state({"column": lk["column"], "status": lk["status"]}) == "running" for lk in open_) and r.get("state") in ("ready", "idle"):
         r["state"] = "running"
     return r
 

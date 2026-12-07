@@ -260,14 +260,14 @@ class OnTheLiveBoard(unittest.TestCase):
         closing = {t: why for t, why, _ in kit.trains_autoclose(dict(posts), now=NOW, write=Writer())}
         for tr, why in closing.items():          # only a train with every step done and judged closes; one it closed
             steps_ = [q for _, q in kit.train_steps(posts, tr)]   # by itself opens again when a step is not
-            unfinished = [q for q in steps_ if kit._step_open(q) or kit.review_unjudged(q)]
+            unfinished = [q for q in steps_ if (not kit._state.is_closed(q)) or kit.review_unjudged(q)]
             if why.startswith("reopened"):
                 self.assertTrue(unfinished, tr)
             else:
                 self.assertTrue(why.startswith("goal met"), (tr, why))
                 self.assertFalse(unfinished, tr)
         for tr in ("board-data", "memory", "runners", "takeover", "reviews", "map", "green-main"):
-            if [q for _, q in kit.train_steps(posts, tr) if kit._step_open(q)]:
+            if [q for _, q in kit.train_steps(posts, tr) if (not kit._state.is_closed(q))]:
                 self.assertNotIn(tr, closing)                                # open steps: never closed by itself
         text = "\n".join(kit._train_lines(posts, alive=set())[0])
         self.assertNotIn("Found so far", text)

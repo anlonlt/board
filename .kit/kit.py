@@ -1627,7 +1627,7 @@ def local_parts_running(posts):
     for pid, p in (posts or {}).items():
         if not isinstance(p, dict) or p.get("removed") or str(pid).startswith("_"):
             continue
-        if step_state(p) == "running" and str(p.get("runner") or "").strip().lower() in LOCAL_RUNNERS:
+        if _state.post_state(p) == "running" and str(p.get("runner") or "").strip().lower() in LOCAL_RUNNERS:
             out.append((pid, str(p.get("runner")).strip().lower()))
     return sorted(out)
 
@@ -1790,13 +1790,6 @@ def _ensure_local_board(url):
         return True
     except Exception:
         return False
-
-
-_CLOSED = ("complete", "completed", "done", "dropped", "shipped", "merged", "closed")
-
-
-def _status_rank(st):
-    return _state.status_rank(st)
 
 
 keep_newer = _board_store.keep_newer
@@ -2623,9 +2616,9 @@ def merged_branches(root=None, delete=False):
     keep.add(g("rev-parse", "--abbrev-ref", "HEAD").stdout.strip())
     try:              # a part still at work keeps its branch, even fully merged (it pushes there again)
         busy = {str(p.get("branch")) for p in _all_posts().values() if isinstance(p, dict) and p.get("branch")
-                and str(p.get("status") or "").lower() not in ("done", "dropped")}
+                and not _state.is_closed(str(p.get("status") or ""))}
         keep |= busy | {"part-" + _slug(pid, 60) for pid, p in _all_posts().items() if isinstance(p, dict)
-                        and str(p.get("status") or "").lower() not in ("done", "dropped") and p.get("branch")}
+                        and not _state.is_closed(str(p.get("status") or "")) and p.get("branch")}
     except Exception:
         pass
     if g("fetch", "-q", "--prune", "origin").returncode:
@@ -2781,7 +2774,7 @@ def running_posts(url=None, token=None):
     except Exception:  # noqa: BLE001 - no board server: its git copy
         posts = _all_posts()
     return sorted(pid for pid, p in (posts or {}).items() if isinstance(p, dict) and not str(pid).startswith("_")
-                  and not p.get("removed") and step_state(p) == "running")
+                  and not p.get("removed") and _state.post_state(p) == "running")
 
 
 def claim_many(pids, url=None, token=None):
@@ -3247,7 +3240,7 @@ def _owes_move(p, old, dev):
     owner while no verdict is written. A finished step keeps who ran it."""
     f = {}
     if (str(p.get("orchestrator") or "") == old and str(p.get("orchestrator_device") or "") == dev
-            and step_state(p) not in ("done", "closed")):
+            and _state.post_state(p) not in ("done", "closed")):
         f["owner"] = True
     if (str(p.get("review_orchestrator") or "") == old and str(p.get("review_orchestrator_device") or "") == dev
             and not p.get("review")):
@@ -3623,13 +3616,6 @@ def doctor(m, db_path=None, fix=False, root=None):
     return "\n".join(lines), (1 if issues else 0)
 
 
-_CLOSED_CARD_STATUSES = {"complete", "completed", "done", "dropped", "shipped", "merged", "closed", "abandoned", "superseded"}
-
-
-def _is_card_done(doc):
-    return isinstance(doc, dict) and _state.is_closed(doc)
-
-
 def _doctor_prompts(root, issues, lines, db_path=None):
     """CL54: a prompt file that says a task its post does not: an issue for an open step (its next launch would tell the
     part something else), a line for a finished one (history: what it was told then)."""
@@ -3644,7 +3630,7 @@ def _doctor_prompts(root, issues, lines, db_path=None):
         why = prompt_drift(pid, p, root=root)
         if not why:
             continue
-        if step_state(p) in ("idle", "running"):
+        if _state.post_state(p) in ("idle", "running"):
             open_.append(why)
         else:
             old += 1
@@ -3669,7 +3655,7 @@ def _is_card_blocked(doc, posts):
             # Also match by part id (case-insensitive)
             sl = s.lower()
             ref = next((p for p in posts.values() if str(p.get("part") or "").strip().lower() == sl), None)
-        if ref is None or not _is_card_done(ref):
+        if ref is None or not _state.is_closed(ref):
             return True
     return False
 
@@ -3709,7 +3695,7 @@ def queue_cards(m, runner=None, for_owner=None, db_path=None, unblocked_only=Fal
                 train_runners[str(trow["post"]).strip()] = str(trow["runner"]).strip()
     rows = []
     for pid, d in posts.items():
-        if d.get("removed") or _is_card_done(d):
+        if d.get("removed") or _state.is_closed(d):
             continue
         if unblocked_only and _is_card_blocked(d, posts):
             continue
@@ -3995,7 +3981,7 @@ def _is_open_question(pid, p):
         return False
     if not (p.get("kind") == "question" or p.get("column") == "question"):
         return False
-    return p.get("column") != "done" and step_state(p) not in ("done", "closed")
+    return p.get("column") != "done" and _state.post_state(p) not in ("done", "closed")
 
 
 _NAMED_ID = re.compile(r"`([A-Za-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)+)`|(?<![\w/.-])([A-Za-z]+\d+[a-z]?(?:-[a-z0-9]+)+|"
@@ -5841,7 +5827,7 @@ def _redo_on_board(post, db_path=None, open_only=False):
     st = str(p.get("status") or "").strip().lower() if isinstance(p, dict) else ""
     if re.match(r"(held|dropped|superseded|abandoned)\b", st):
         return False
-    return not (open_only and st.split(":")[0].strip() in _CLOSED)
+    return not (open_only and _state.is_closed(st))
 
 
 def redo_causes(root=None, since=None, db_path=None, board=False):
@@ -8801,12 +8787,8 @@ def trains_close(train, why="", db_path=None):
     rec.update({"status": "closed", "why_closed": str(why or ""), "closed_at": _now_z()})
     if not _board_write("set", "posts", "_train-" + t, rec):
         return {"error": "the board did not take the close of train %s" % t}
-    still = [q.get("part") or pid for pid, q in train_steps(posts, t) if _step_open(q)]
+    still = [q.get("part") or pid for pid, q in train_steps(posts, t) if (not _state.is_closed(q))]
     return {"train": t, "ok": True, "closed": True, "open_steps_kept": still}
-
-
-def _step_open(q):
-    return not _state.is_closed(q)
 
 
 def train_check(posts, train):
@@ -8843,7 +8825,7 @@ def train_close_reason(posts, train, now=None):
     if rec and str(rec.get("status")) == "closed":
         return ""
     steps = train_steps(posts, t)
-    if not steps or [q for _, q in steps if _step_open(q) or review_due(q) or review_unjudged(q)]:
+    if not steps or [q for _, q in steps if (not _state.is_closed(q)) or review_due(q) or review_unjudged(q)]:
         return ""
     return "goal met: its %d step%s done" % (len(steps), "" if len(steps) == 1 else "s")
 
@@ -8866,7 +8848,7 @@ def train_size_reason(posts, train, now=None):
     if rec and str(rec.get("status")) == "closed":
         return ""
     steps = train_steps(posts, t)
-    opened = [q for _, q in steps if _step_open(q) or review_due(q)]
+    opened = [q for _, q in steps if (not _state.is_closed(q)) or review_due(q)]
     if not opened:
         return ""
     first = min((str(q.get("created_at") or "") for _, q in steps if q.get("created_at")), default="")
@@ -8895,7 +8877,7 @@ def trains_autoclose(posts, now=None, write=None):
             # CR-lr1: a train the kit closed by itself opens again when one of its steps is open or unjudged again (a
             # review's redirect, a step put back): a train closed by hand stays closed
             back = [q.get("part") or i for i, q in train_steps(posts, t)
-                    if _step_open(q) or review_due(q) or review_unjudged(q)]
+                    if (not _state.is_closed(q)) or review_due(q) or review_unjudged(q)]
             if back:
                 rec = {k: v for k, v in rec0.items() if k not in ("why_closed", "closed_at", "closed_by")}
                 rec.update({"status": "open", "reopened_at": now or _now_z(),
@@ -8936,7 +8918,7 @@ def part_train_lines(posts, pid, p):
     if not tr:
         return []
     steps = train_steps(posts, tr)
-    done = [q.get("part") or i for i, q in steps if i != pid and step_state(q) == "done"]
+    done = [q.get("part") or i for i, q in steps if i != pid and _state.post_state(q) == "done"]
     rec = train_record(posts, tr) or {}
     out = ["", "## Your train %s (%d of %d done)" % (tr, len(done), len(steps))]
     if str(rec.get("goal") or "").strip():
@@ -9305,11 +9287,10 @@ def step_facts(pid, q, areas=None, modules=None):
     bug = damage or kind == "bug" or (kind != "feature" and QUEUE_BUG.search(text) is not None)
     after = q.get("after") or q.get("blocked_by") or []
     after = [after] if isinstance(after, str) else list(after)
-    st = str(q.get("status") or "").lower()
     mp = _q_map(q, queue_modules() if modules is None else modules)
     return {"id": pid, "part": str(q.get("part") or pid), "damage": damage, "bug": bug, "files": _q_files(q),
             "areas": _q_areas(q, areas), "after": [str(x) for x in after], "created": str(q.get("created_at") or ""),
-            "running": "progress" in st, "damage_why": str(q.get("damage") or said), "held": step_hold(q),
+            "running": _state.status(str(q.get("status") or "")) == _state.Status.IN_PROGRESS, "damage_why": str(q.get("damage") or said), "held": step_hold(q),
             "blocks_all": QUEUE_BLOCKS_ALL.search(_q_text(q)) is not None,
             "anchors": mp["anchors"], "mfiles": mp["files"], "commands": mp["commands"], "shared": mp["shared"]}
 
@@ -9379,7 +9360,7 @@ def queue_facts(posts, areas=None, modules=None):
     here) is not shared by itself, as in the split check (different functions of one big file merge cleanly);
     `kit.queue.strict_files: true` in .kit/config.json counts it too."""
     open_ = {pid: q for pid, q in posts.items() if isinstance(q, dict) and not pid.startswith("_") and not q.get("removed")
-             and str(q.get("train") or "").strip() and _step_open(q) and _q_is_step(q)}
+             and str(q.get("train") or "").strip() and (not _state.is_closed(q)) and _q_is_step(q)}
     modules = queue_modules() if modules is None else modules
     f = {pid: step_facts(pid, q, areas, modules) for pid, q in open_.items()}
     strict = bool(((_kit_config().get("kit") or {}).get("queue") or {}).get("strict_files")) if os.path.isfile(
@@ -9532,7 +9513,7 @@ def step_hold(q):
     if isinstance(h, str) and h.strip():
         return h.strip()
     st = str((q or {}).get("status") or "")
-    if STEP_HELD.match(st):
+    if _state.status(st) == _state.Status.HELD:
         return st.split(":", 1)[1].strip() if ":" in st else st.strip()
     return ""
 
@@ -9707,7 +9688,7 @@ def hold(pid, why="", release=False, url=None, token=None):
     st = str(p.get("status") or "planned")
     fields = {"held": {"why": why[:300], "at": _now_z(), "by": orchestrator_here().get("orchestrator", "")},
               "status": "held: " + why[:120]}
-    if not STEP_HELD.match(st):
+    if not _state.status(st) == _state.Status.HELD:
         fields["held_prev_status"] = st
     return _owner_write(pid, fields, url=url, token=token, narrow=True)
 
@@ -9750,7 +9731,7 @@ def stale_handover_lines(posts, comments, limit=40, hours=48, areas=None):
             if not hit:
                 continue
             _pid, y = hit
-            if _step_open(y) and not y.get("landed"):
+            if (not _state.is_closed(y)) and not y.get("landed"):
                 continue                                    # the claim still holds
             gone = ("landed %s" % _hhmm(y.get("landed_at") or y.get("completed_at") or y.get("updated_at"))) if y.get("landed") \
                 else "%s %s" % (str(y.get("status") or "done").split(":")[0], _hhmm(y.get("completed_at") or y.get("updated_at")))
@@ -9805,7 +9786,7 @@ def after_missing(posts, task, part, after=(), title=""):
         pt = str(q.get("part") or "").strip()
         if not pt or pt.lower() == me or pt.lower() in have or str(pid).lower() in have:
             continue
-        st = step_state(q)
+        st = _state.post_state(q)
         if st in ("done", "closed", "you"):
             continue
         rx = re.compile(r"(?<![\w-])(?:%s|%s)(?![\w-]*\d)(?!\w)" % (re.escape(pt), re.escape(str(pid))))
@@ -9943,14 +9924,10 @@ def _red_suite(p):
     return str((p or {}).get("red_on_main") or (m.group(1) if m else ""))
 
 
-def _open_step(p):
-    return not _state.is_closed(p)
-
-
 def red_steps(posts):
     """[(post id, suite, post)] of the open red-on-main steps, oldest first (CL85)."""
     rows = [(pid, _red_suite(p), p) for pid, p in (posts or {}).items()
-            if isinstance(p, dict) and not str(pid).startswith("_") and _red_suite(p) and _open_step(p)]
+            if isinstance(p, dict) and not str(pid).startswith("_") and _red_suite(p) and (not _state.is_closed(p))]
     return sorted(rows, key=lambda r: (str(r[2].get("created_at") or ""), r[0]))
 
 
@@ -10042,7 +10019,7 @@ def resume_check(posts, alive=None):
         if pid.startswith("_") or not isinstance(p, dict) or p.get("removed") or g is None or not g.is_step(p):
             continue
         st = str(p.get("status") or "").lower()
-        if step_state(p) in ("done", "closed", "held") or not ("progress" in st or st == "planned"):
+        if _state.post_state(p) in ("done", "closed", "held") or not ("progress" in st or st == "planned"):
             continue
         part, br, stamp = p.get("part") or pid, step_branch(p), str(p.get("landed") or "")
         if stamp and landed_stamp_true(pid, p) is False:
@@ -10132,7 +10109,7 @@ def _suite_green(suite, root=None):
 def step_drop(pid, db_path=None, root=None, say=None):
     p = _all_posts(db_path).get(pid) or {}
     suite = str(p.get("red_on_main") or "").strip()
-    if suite and str(p.get("status") or "").lower() not in _CLOSED:
+    if suite and not _state.is_closed(str(p.get("status") or "")):
         # the owner, 2026-12-04: an open post is read at every resume; a red-on-main step whose suite is green again
         # has nothing left to do, whoever started it
         # RM1: the recheck can take as long as the suite (up to 1800 s): said first, so it does not look hung
@@ -10728,9 +10705,9 @@ def step_holder(pid, p, me=None, people=(), alive=None, saved=None, session=None
         return ""
     quiet = [m for m in (_mins_since(p.get("updated_at")), _mins_since(p.get("launched_at")), saved) if m is not None]
     quiet = min(quiet) if quiet else None
-    if step_state(p) != "running" or not sess:
+    if _state.post_state(p) != "running" or not sess:
         return ("a session saved work on its branch %d min ago, though this copy of the board shows none on it: "
-                "update the board first" % saved) if saved is not None and saved < CLAIM_MIN and step_state(p) == "idle" else ""
+                "update the board first" % saved) if saved is not None and saved < CLAIM_MIN and _state.post_state(p) == "idle" else ""
     if sess.startswith("pending"):
         m = _mins_since(p.get("launched_at"))
         return ("its launch was prepared %d min ago: finish it with `launch %s --session-id <the id create_session returned>`"
@@ -10803,14 +10780,14 @@ WAIT_RE = re.compile(r"\b(wait(s|ing)? (on|for) (the )?owner|asks? the owner|hel
 def waits_on_owner(pid, p, posts=None):
     """CL17: why this step is waiting on the owner ('' : it is not), so a crashed part is relaunched without asking only
     when nothing of his is pending: its column (question / todo), its status, or an open question post naming it."""
-    if step_state(p) == "you":
+    if _state.post_state(p) == "you":
         return "its column is %s" % p.get("column")
     st = str(p.get("status") or "")
     if WAIT_RE.search(st) or p.get("waits_on_owner"):
         return "its status: %s" % _short(st or "waits_on_owner", 60)
     part = str(p.get("part") or "")
     for qid, q in (posts or {}).items():
-        if qid == pid or not isinstance(q, dict) or q.get("column") != "question" or step_state(q) != "you" or q.get("removed"):
+        if qid == pid or not isinstance(q, dict) or q.get("column") != "question" or _state.post_state(q) != "you" or q.get("removed"):
             continue
         if q.get("parent") == pid or q.get("post") == pid or (len(part) >= 3 and re.search(
                 r"(?<![\w-])%s(?![\w])" % re.escape(part), str(q.get("title") or ""))):
@@ -10853,7 +10830,7 @@ def nothing_to_continue(post, branch, root=None):
     every test file its post names is gone from the trunk (its code was replaced). The history is fetched whole first:
     a shallow clone says a landed commit is not in the trunk (2026-12-04)."""
     root = root or ROOT
-    if step_state(post) == "done":                # LR1: the post says done; git is read below for what it says landed
+    if _state.post_state(post) == "done":                # LR1: the post says done; git is read below for what it says landed
         return "its post says %s: it is finished (start a new step for what is left)" % (post.get("status") or "done")
     trunk = "origin/" + _common.trunk()
     if _git(root, "rev-parse", "--is-shallow-repository", text=True).stdout.strip() == "true":
@@ -10933,7 +10910,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
         # LN1: the differs line in the launch call itself; a wording the circle gate refuses is refused here, once
         dtext = re.sub(r"\s+", " ", str(differs)).strip()
         rows = [(q, dd) for q, dd in train_steps(_launch_posts(post), post.get("train") or "") if q != pid
-                and step_state(dd) == "done" and (dd.get("verdict") or dd.get("body"))]
+                and _state.post_state(dd) == "done" and (dd.get("verdict") or dd.get("body"))]
         bad = differs_problem(dtext, rows) if rows else (None if len(dtext) >= 30 else "a sentence of at least 30 characters")
         if bad:
             return {"ok": False, "post": pid, "part": part, "error": "--differs refused (missing: %s). Accepted: a sentence "
@@ -10996,7 +10973,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
             for opid, op in lp_chk.items():
                 if opid == pid or not isinstance(op, dict) or op.get("removed"):
                     continue
-                if step_state(op) == "running" and str(op.get("runner") or "").strip().lower() in LOCAL_RUNNERS:
+                if _state.post_state(op) == "running" and str(op.get("runner") or "").strip().lower() in LOCAL_RUNNERS:
                     sh_files = _step_file_overlap(post, op)
                     if sh_files:
                         return dict(out, ok=False, error="%s shares files (%s) with running local step %s (`%s`%s): "
@@ -11301,7 +11278,7 @@ def landing_steps(posts, git=True):
                 continue
         why = ""
         if hold and not p.get("landed"):
-            if not g.is_complete(p):
+            if not _state.is_complete_status(p.get("status")):
                 # a step from before the proofs is nobody's to hold: only one under way, or one `done` proved
                 why = "it is not complete yet (status %s)" % (p.get("status") or "?") if pr or "progress" in st else ""
             elif not pr:
@@ -11316,7 +11293,7 @@ def landing_steps(posts, git=True):
                 why = "its review said redirect and nothing was fixed since: fix what it asked (no second review)"
         seen, landed, newer = str(p.get("review_commit") or ""), str(p.get("landed") or ""), []
         undone = ""
-        if landed and git and not g.is_complete(p) and landed_stamp_true(pid, p) is False:
+        if landed and git and not _state.is_complete_status(p.get("status")) and landed_stamp_true(pid, p) is False:
             undone, landed = landed, ""                  # RA1: a stamp with no commit of the step's own is undone
             unstamp_landed(pid, p, undone)
         if landed and git:                               # BT2: complete or not, the stamp land reads is git's word
@@ -11328,7 +11305,7 @@ def landing_steps(posts, git=True):
                 landed = str(p.get("landed") or "")
             if landed and own_off_trunk(pid, p):         # its own work since is not there: land it, whatever the stamp
                 undone, landed = undone or landed, ""
-                if not g.is_complete(p) and history_full():
+                if not _state.is_complete_status(p.get("status")) and history_full():
                     unstamp_landed(pid, p, undone)       # an open step's stamp is no fact then (BL1, 18 commits off main)
         if not landed and git:
             seen = reviewed_commit(pid, p, seen)
@@ -11347,7 +11324,7 @@ def landing_steps(posts, git=True):
                     "check": p.get("check") or "", "review": rv, "landed": landed, "held": bool(why), "why": why,
                     "found": bool(landed and not p.get("landed")), "newer": newer, "real_pending": real_pending, "undone": undone,
                     "anyway": anyway, "held_real_only": bool(real_pending and not anyway and not why_first),
-                    "ready": bool(hold and pr and g.is_complete(p) and not why and not landed)})
+                    "ready": bool(hold and pr and _state.is_complete_status(p.get("status")) and not why and not landed)})
     return out
 
 
@@ -11693,7 +11670,7 @@ def landed_open(pid, p):
     planned), or "": shown as such in the trains, never as quiet, stalled or to relaunch (the owner, 2026-12-04: CL89,
     BW1, CL81, GT1, LW1 had landed and resume called them stalled)."""
     st = str(p.get("status") or "").lower()
-    if step_state(p) in ("done", "closed", "held") or not ("progress" in st or st == "planned"):
+    if _state.post_state(p) in ("done", "closed", "held") or not ("progress" in st or st == "planned"):
         return ""
     stamp, true = str(p.get("landed") or ""), landed_stamp_true(pid, p)
     if stamp and true is not False:
@@ -11958,7 +11935,7 @@ def _fact_candidate(p):
     st = str(p.get("status") or "").strip().lower()
     g = _post_gate()
     is_step = g.is_step(p) if g is not None else bool(p.get("train") and p.get("part"))
-    return is_step and not p.get("removed") and (step_state(p) in ("running", "held") or st.startswith("stalled"))
+    return is_step and not p.get("removed") and (_state.post_state(p) in ("running", "held") or st.startswith("stalled"))
 
 
 def post_fact(p, alive=None, record=False, now=None, root=None):
@@ -11973,7 +11950,7 @@ def post_fact(p, alive=None, record=False, now=None, root=None):
             fields = {"status": LANDED_STATUS + commit[:9], "landed": commit, "landed_at": _now_z(),
                       "landed_by": "kit: the work is on the trunk (%s)" % how}
         return {"state": "landed", "commit": commit, "why": how, "fields": fields}
-    if step_state(p) == "held":                          # BT2: a held step lands on its own work, else it stays held
+    if _state.post_state(p) == "held":                          # BT2: a held step lands on its own work, else it stays held
         return {"state": "held", "commit": "", "why": how, "fields": {}}
     if p.get("landed") and not str(p.get("landed")) == commit:
         lc = str(p.get("landed"))                        # BT2: git says its work is not on the trunk, so no stamp holds
@@ -12098,7 +12075,7 @@ def step_gate(pid, db_path=None):
     g = _post_gate()
     if g is None:
         return ".kit/post_gate.py is missing, so nothing can say this step is proved: `install.py . --update`"
-    if not g.is_step(p) or g.is_complete(p):                 # complete already (an older step): its review may still be due
+    if not g.is_step(p) or _state.is_complete_status(p.get("status")):                 # complete already (an older step): its review may still be due
         return ""
     if (p.get("proof") or {}).get("key") == g.proof_key(p) and not g.proved(p):
         return ("%s: its run on a real project is pending: run it and write {\"project\", \"command\", \"output\"} in its `real_project`" % pid)
@@ -12453,7 +12430,7 @@ def _train_lines(posts, alive, h="##", board=None):
     wrec = web_record()                                   # CL64: list_sessions' record, read once
     for t in sorted(trains):
         steps = sorted(trains[t], key=lambda x: (str(x[1].get("created_at") or ""), nat(x[1].get("part") or x[0])))
-        open_steps = [x for x in steps if step_state(x[1]) not in ("done", "closed") or review_due(x[1])]
+        open_steps = [x for x in steps if _state.post_state(x[1]) not in ("done", "closed") or review_due(x[1])]
         if not open_steps:
             continue
         out = []
@@ -12475,7 +12452,7 @@ def _train_lines(posts, alive, h="##", board=None):
                 out.append("- [r] %s `%s` %s · finished, its review never started: `python3 -I .kit/kit.py step complete %s`"
                            " (it starts it), or its task completed" % (p.get("part") or pid, pid, str(p.get("title") or "")[:80], pid))
                 continue
-            if step_state(p) in ("done", "closed"):
+            if _state.post_state(p) in ("done", "closed"):
                 continue                                 # what it found is under "Found so far"
             box = step_box(p)
             sess = str(p.get("session_id") or "")
@@ -12535,7 +12512,7 @@ def _train_lines(posts, alive, h="##", board=None):
                        % (len(open_steps) - len(shown), "" if len(open_steps) - len(shown) == 1 else "s", t))
         n_done = len(steps) - len(open_steps)
         if n_done:                                # LR1: a bird's-eye view: the history is looked up when it is needed
-            cur = next((x for x in open_steps if step_state(x[1]) == "running"), open_steps[0])
+            cur = next((x for x in open_steps if _state.post_state(x[1]) == "running"), open_steps[0])
             out.append("- history (%d done): `python3 -I .kit/kit.py train %s --zoom %s`" % (n_done, t, cur[1].get("part") or cur[0]))
         blocks.append((min(_step_rank(p) for _, p in open_steps), t, out, open_steps))
     return _cap_trains(blocks), len(blocks)
@@ -12560,7 +12537,7 @@ def _step_rank(p):
     owner's, planned, held last."""
     if review_due(p):
         return 0
-    return {"running": 1, "you": 2, "idle": 3, "held": 4}.get(step_state(p), 3)
+    return {"running": 1, "you": 2, "idle": 3, "held": 4}.get(_state.post_state(p), 3)
 
 
 def _cap_trains(blocks):
@@ -12577,8 +12554,8 @@ def _cap_trains(blocks):
         else:
             rest.append((t, open_steps))
     if rest:
-        named = ["%s (%d open%s)" % (t, len(o), ", %d running" % sum(1 for _, p in o if step_state(p) == "running")
-                                     if any(step_state(p) == "running" for _, p in o) else "") for t, o in rest[:TRAINS_NAMED]]
+        named = ["%s (%d open%s)" % (t, len(o), ", %d running" % sum(1 for _, p in o if _state.post_state(p) == "running")
+                                     if any(_state.post_state(p) == "running" for _, p in o) else "") for t, o in rest[:TRAINS_NAMED]]
         more = len(rest) - len(named)
         out.extend(["", "Other trains (%d): %s%s. Each: `python3 -I .kit/kit.py train <name>`; all: `python3 -I .kit/kit.py "
                     "trains list`." % (len(rest), ", ".join(named), (", and %d more" % more) if more > 0 else "")])
@@ -12599,17 +12576,7 @@ def _same_checkpoint(line, sha):
 
 # ---------------------------------------------------------------- step states (CL28)
 # A post's status says more than its column: Harmonize's HL1 (column info, status "done") showed as running, and a held
-# part (status "held: waits for VR5") had no state of its own. Same rules as kit_cards.post_state.
-STEP_DONE = _state._COMPLETE_RE
-STEP_CLOSED = _state._CLOSED_RE
-STEP_HELD = _state._HELD_RE
-
-
-def step_state(p):
-    """As kit_cards.post_state: done, closed, held, you, running, idle (a done post is never running)."""
-    return _state.post_state(p)
-
-
+# part (status "held: waits for VR5") had no state of its own. P1.3a: one vocabulary, kitcore.state.post_state.
 BOXES = {"done": "[x]", "closed": "[x]", "held": "[h]", "running": "[~]", "idle": "[ ]"}
 
 
@@ -12617,9 +12584,9 @@ def step_box(p):
     """The one tick of a step, in every view (the train view used to tick only the owner's Done column: the same train
     showed 21 open steps there and 6 in resume)."""
     col = str(p.get("column") or "").lower()
-    if step_state(p) == "you":
+    if _state.post_state(p) == "you":
         return "[?]" if col == "question" else "[!]"
-    return BOXES[step_state(p)]
+    return BOXES[_state.post_state(p)]
 
 
 def review_due(p):
@@ -12653,7 +12620,7 @@ def train_questions(posts, pid, post, limit=8):
     wr = re.compile(r"(?<![\w-])(%s)(?![\w])" % "|".join(sorted(map(re.escape, parts), key=len, reverse=True))) if parts else None
     out = []
     for i, q in sorted(posts.items()):
-        if i == pid or i.startswith("_") or not isinstance(q, dict) or q.get("removed") or q.get("column") != "question" or step_state(q) != "you":
+        if i == pid or i.startswith("_") or not isinstance(q, dict) or q.get("removed") or q.get("column") != "question" or _state.post_state(q) != "you":
             continue
         same = str(q.get("train") or "").strip() and _norm_train(q["train"]) == _norm_train(post.get("train") or "")
         text = "%s %s" % (q.get("title") or "", str(q.get("body") or "")[:1200])
@@ -12665,7 +12632,7 @@ def train_questions(posts, pid, post, limit=8):
 
 def found_so_far(posts, train, skip=None, last=8):
     """The last finished steps of a train, briefly, and how many came before them."""
-    rows = [(pid, q) for pid, q in train_steps(posts, train) if pid != skip and step_state(q) == "done"
+    rows = [(pid, q) for pid, q in train_steps(posts, train) if pid != skip and _state.post_state(q) == "done"
             and (q.get("verdict") or q.get("body"))]
     if not rows:
         return []
@@ -12707,7 +12674,7 @@ def circle_gate(posts, pid, post, path):
     builds on and what it does differently. Every earlier conclusion is shown, not the ones a script finds alike: the
     circle this is for (Harmonize's B14 left out what B9 and B12 had found, B16 found it again) shares no words with
     them. A step already started (a relaunch, a continuation) is not asked again."""
-    rows = [(q, d) for q, d in train_steps(posts, post.get("train") or "") if q != pid and step_state(d) == "done"
+    rows = [(q, d) for q, d in train_steps(posts, post.get("train") or "") if q != pid and _state.post_state(d) == "done"
             and (d.get("verdict") or d.get("body"))]
     if len(rows) < 2 or post.get("launched_at") or post.get("session_id"):
         return None
@@ -12753,9 +12720,9 @@ def step_open(db_path=None):
             if pid.startswith("_") or not isinstance(q, dict) or q.get("removed") or not str(q.get("train") or "").strip():
                 continue
             due = review_due(q)
-            if step_state(q) in ("idle", "running") or due:
+            if _state.post_state(q) in ("idle", "running") or due:
                 out.append({"post": pid, "part": str(q.get("part") or pid), "train": _norm_train(q["train"]), "board": board,
-                            "state": "review due" if due else str(q.get("status") or step_state(q)), "title": str(q.get("title") or "")[:80]})
+                            "state": "review due" if due else str(q.get("status") or _state.post_state(q)), "title": str(q.get("title") or "")[:80]})
     add(_all_posts(db_path), "")
     if not db_path:
         try:
@@ -12801,7 +12768,7 @@ def _resume_extras(posts, comments, now=None, days=3, limit=12, session=None):
         out += ["", "MISMATCH: `_orchestrator` names session %s, you are %s: write your id on it (and on each attached "
                 "board's repos/<id>/posts/_orchestrator) before you answer." % (named or "none", session)]
     posts = {k: v for k, v in posts.items() if isinstance(v, dict) and not k.startswith("_") and not v.get("removed")}
-    st = {k: step_state(v) for k, v in posts.items()}
+    st = {k: _state.post_state(v) for k, v in posts.items()}
     part = {k: str(v.get("part") or k) for k, v in posts.items()}
     qs = sorted((k for k in posts if st[k] == "you"), key=lambda k: str(posts[k].get("created_at") or ""))
     out += ["", "## Open questions (%d)" % len(qs)]
@@ -13328,7 +13295,7 @@ def unnamed_open_steps(posts, shown):
     for pid, p in sorted((posts or {}).items(), key=lambda kv: (str(kv[1].get("train") or "") if isinstance(kv[1], dict) else "", kv[0])):
         if pid.startswith("_") or not isinstance(p, dict) or p.get("removed") or not str(p.get("train") or "").strip():
             continue
-        if (step_state(p) not in ("done", "closed") or review_due(p)) and "`%s`" % pid not in shown:
+        if (_state.post_state(p) not in ("done", "closed") or review_due(p)) and "`%s`" % pid not in shown:
             hidden.append(pid)
     return ["", "- open steps not shown above (%d): %s" % (len(hidden), " ".join("`%s`" % x for x in hidden))] if hidden else []
 
@@ -14834,7 +14801,7 @@ def split_lines(posts):
     for pid, p in sorted(posts.items()):
         if pid.startswith("_") or not isinstance(p, dict) or p.get("kept_whole") or p.get("removed"):
             continue
-        if str(p.get("status") or "").lower() in _CLOSED or str(p.get("column") or "") == "done":
+        if _state.is_closed(p):
             continue
         why = split_check(p.get("subtasks"))
         if why:
@@ -15470,7 +15437,7 @@ def held_lines(pid, p, session=None):
     owner's computer): every platform reads this, agy too, which starts its parts without `kit.py launch`. On one
     platform a new session under a step is a hand-over, and its id may be a name here and an id there: never compared."""
     sess = str(p.get("session_id") or "")
-    if not sess or sess.startswith("pending") or step_state(p) != "running":
+    if not sess or sess.startswith("pending") or _state.post_state(p) != "running":
         return []
     web = (_platform() == "web") or str(session or "").startswith("session_")
     if sess.startswith("session_") == web:
@@ -15762,7 +15729,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         for pid, p in sorted(posts.items()):
             if pid.startswith("_") or not isinstance(p, dict) or not p.get("session_id"):
                 continue
-            if str(p.get("status") or "").lower() in _CLOSED or str(p.get("column") or "") == "done":
+            if _state.is_closed(p):
                 continue
             out.append("- %s%s -> %s" % (pid, (" [repo %s]" % p["_board"]) if p.get("_board") else "", p["session_id"]))
         out += ["", "Watch: `python3 -I .kit/board_cli.py comments next --timeout 300` (run_in_background); forward the "
@@ -15861,7 +15828,7 @@ def train_context(m, target, zoom=None, db_path=None, as_json=False, level="brie
             zoom_missing = zoom.strip()
     if not zoom_pid and not zoom_missing:
         for pid, p in reversed(matched):
-            if step_state(p) not in ("done", "closed"):
+            if _state.post_state(p) not in ("done", "closed"):
                 zoom_pid = pid
                 break
     if not zoom_pid and not zoom_missing:
@@ -17140,7 +17107,7 @@ def main(argv=None):
                 return 1
             names = sorted({_norm_train(q.get("train")) for k, q in posts.items() if isinstance(q, dict) and str(q.get("train") or "").strip()})
             res = {"trains": [{"train": t, "steps": len(train_steps(posts, t)),
-                               "open": sum(1 for _, q in train_steps(posts, t) if _step_open(q)),
+                               "open": sum(1 for _, q in train_steps(posts, t) if (not _state.is_closed(q))),
                                "goal": (train_record(posts, t) or {}).get("goal") or "",
                                "status": (train_record(posts, t) or {}).get("status") or "open (no record)"} for t in names]}
         print(json.dumps(res, ensure_ascii=False, indent=1))

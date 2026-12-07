@@ -33,6 +33,7 @@ class Repo(unittest.TestCase):
         self.addCleanup(lambda: shutil.rmtree(self.d, True))
         os.makedirs(os.path.join(self.d, ".kit"))
         shutil.copy(str(ROOT / "kit" / "board" / "post_gate.py"), os.path.join(self.d, ".kit", "post_gate.py"))
+        shutil.copytree(str(ROOT / "kit" / "kitcore"), os.path.join(self.d, ".kit", "kitcore"))   # installed beside it
         self.git("init", "-q", "-b", "main")
         self.commit("base", T0)
         self.saved = (kit.ROOT, kit._board_write)

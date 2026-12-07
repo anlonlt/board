@@ -1234,7 +1234,7 @@ def subagent_verdict(ti, root):
             why = g.check_comment(did, d) if "text" in d else None
         else:
             why = None if did.startswith("_") else "lane %r does not exist: %s" % (d["column"], ", ".join(g.LANES)) if d.get("column") and d["column"] not in g.LANES \
-                else "a step is completed by `kit.py step complete`, after `kit.py done`" if g.is_complete(d) and not g.proved(d) and d.get("column") != "done" \
+                else "a step is completed by `kit.py step complete`, after `kit.py done`" if g.state.is_complete_status(d.get("status")) and not g.proved(d) and d.get("column") != "done" \
                 else "`proof` is what `kit.py done` leaves, never written by hand" if "proof" in d and act != "batch" else None
         if why:
             return "%s/%s: %s" % (w.get("collection"), did, why)

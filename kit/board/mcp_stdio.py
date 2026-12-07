@@ -154,8 +154,6 @@ TOOLS = [
 
 
 class MCPServer:
-    CLOSED_STATUSES = {"complete", "completed", "done", "dropped", "shipped", "merged", "closed", "abandoned", "superseded"}
-
     def __init__(self, root_dir, board_url=None, token=None):
         self.root = self._resolve_root(root_dir)
         self.board_url = board_url
@@ -372,16 +370,12 @@ class MCPServer:
                     continue
                 if pd.get("removed") or str(pd.get("column") or "").strip().lower() == "done":
                     continue
-                try:
-                    _here = os.path.dirname(os.path.realpath(__file__))
-                    for _c in (_here, os.path.dirname(_here)):
-                        if os.path.isdir(os.path.join(_c, "kitcore")) and _c not in sys.path:
-                            sys.path.insert(0, _c)
-                    from kitcore import state as _kstate
-                    _closed = _kstate.is_closed(pd)
-                except ImportError:
-                    _closed = str(pd.get("status") or "").strip().lower() in self.CLOSED_STATUSES
-                if _closed:
+                _here = os.path.dirname(os.path.realpath(__file__))
+                for _c in (_here, os.path.dirname(_here)):
+                    if os.path.isdir(os.path.join(_c, "kitcore")) and _c not in sys.path:
+                        sys.path.insert(0, _c)
+                from kitcore import state as _kstate      # P1.3a: the one status vocabulary (installed with the kit)
+                if _kstate.is_closed(pd):
                     continue
                 pr = str(pd.get("runner") or "").strip().lower()
                 pf = str(pd.get("for") or pd.get("assignee") or pd.get("assigned_to") or "").strip().lower()
