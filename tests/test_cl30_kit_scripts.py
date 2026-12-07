@@ -52,6 +52,7 @@ WEB = {"KIT_PLATFORM": "web"}
 def run_hook(hook, proj, data, role=None, env_extra=None):
     env = {k: v for k, v in os.environ.items() if k not in ("KIT_ROLE", "HARMONIZE_ROLE", "KIT_PROJECT_DIR")}
     env["CLAUDE_PROJECT_DIR"] = str(proj)
+    env["TMPDIR"] = str(proj)          # P2.4: observe.py's other parts (cards, signal) keep their marks in the temp dir
     if role:
         env["KIT_ROLE"] = role
     env.update(env_extra or {})
