@@ -7858,20 +7858,56 @@ def audit_path(pid):
 
 
 def _rg_hits(queries, root=None):
-    """Every line `rg` finds for the queries over the project (it honours .gitignore): [(path, line, text)]."""
+    """Every line `rg` finds for the queries over the project (it honours .gitignore): [(path, line, text)].
+    Falls back to git ls-files + Python regex when `rg` is not installed on the machine."""
     if not queries:
         return []
-    cmd = ["rg", "-n", "--no-heading", "--no-messages", "--color", "never"]
-    for q in queries:
-        cmd += ["-e", q]
-    r = subprocess.run(cmd + ["--", "."], capture_output=True, text=True, cwd=root or ROOT, timeout=120)
-    if r.returncode not in (0, 1):
-        raise RuntimeError((r.stderr or "rg failed").strip())
+    cwd = root or ROOT
+    if shutil.which("rg"):
+        cmd = ["rg", "-n", "--no-heading", "--no-messages", "--color", "never"]
+        for q in queries:
+            cmd += ["-e", q]
+        r = subprocess.run(cmd + ["--", "."], capture_output=True, text=True, cwd=cwd, timeout=120)
+        if r.returncode not in (0, 1):
+            raise RuntimeError((r.stderr or "rg failed").strip())
+        out = []
+        for l in r.stdout.splitlines():
+            m = re.match(r"^(.+?):(\d+):(.*)$", l)
+            if m:
+                out.append((m.group(1)[2:] if m.group(1).startswith("./") else m.group(1), int(m.group(2)), m.group(3)))
+        return sorted(out)
+    # Fallback when `rg` is unavailable: list non-ignored files via git (or walk) and scan with Python regex.
+    try:
+        rxs = [re.compile(q) for q in queries]
+    except re.error as e:
+        raise RuntimeError("invalid pattern: %s" % e)
+    paths = []
+    if os.path.exists(os.path.join(cwd, ".git")):
+        r = _git_run("ls-files", "--cached", "--others", "--exclude-standard", "-z", cwd=cwd)
+        if r.returncode == 0:
+            paths = [p for p in r.stdout.split("\0") if p]
+    if not paths:
+        for dp, dns, fns in os.walk(cwd):
+            dns[:] = [d for d in dns if d not in (".git", "node_modules", "__pycache__") and not d.startswith(".")]
+            for fn in fns:
+                if fn.startswith("."):
+                    continue
+                paths.append(os.path.relpath(os.path.join(dp, fn), cwd).replace("\\", "/"))
     out = []
-    for l in r.stdout.splitlines():
-        m = re.match(r"^(.+?):(\d+):(.*)$", l)
-        if m:
-            out.append((m.group(1)[2:] if m.group(1).startswith("./") else m.group(1), int(m.group(2)), m.group(3)))
+    for rel in paths:
+        full = os.path.join(cwd, rel)
+        if not os.path.isfile(full):
+            continue
+        try:
+            with open(full, "rb") as fh:
+                raw = fh.read()
+        except OSError:
+            continue
+        if b"\x00" in raw[:8192]:
+            continue
+        for i, line in enumerate(raw.decode("utf-8", errors="replace").splitlines(), 1):
+            if any(rx.search(line) for rx in rxs):
+                out.append((rel, i, line))
     return sorted(out)
 
 

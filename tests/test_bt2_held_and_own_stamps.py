@@ -230,7 +230,7 @@ class Goal(unittest.TestCase):
             self.skipTest("no copy of the live board in this checkout")
         fresh_caches()
         self.patches = [mock.patch.object(kit, "_board_write", side_effect=AssertionError("the goal test writes nothing")),
-                        mock.patch.object(kit, "_stamps_save", lambda root=None: None)]
+                        mock.patch.object(kit._state, "_stamps", lambda root=None, add="": set())]
         for p in self.patches:
             p.start()
         full, why = kit.deepen_history()

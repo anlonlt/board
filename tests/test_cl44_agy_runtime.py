@@ -468,6 +468,8 @@ class Bug7MirrorLoss(unittest.TestCase):
             init_c = g(repo, "commit-tree", empty_tree, "-m", "init mirror").stdout.strip()
             g(repo, "branch", "board-mirror", init_c)
             g(repo, "worktree", "add", "-q", str(mirror), "board-mirror")
+            g(mirror, "config", "user.name", "t")
+            g(mirror, "config", "user.email", "t@t")
             (mirror / "board" / "posts").mkdir(parents=True)
             (mirror / "board" / "comments").mkdir(parents=True)
             (mirror / "board" / "posts" / "p-origin.json").write_text(json.dumps({

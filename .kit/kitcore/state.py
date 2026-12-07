@@ -597,14 +597,17 @@ class Landed:
         return self.integrated or (self.own if "progress" in st else "")   # trains print before land stamps it
 
 
+def _stamps_path(root=None):
+    return os.path.join(common.run_dir(), "stamps-ok-2.json") if root is None else os.path.join(root, STAMPS_OK)
+
+
 def _stamps(root=None, add=""):
-    """BT2: the stamps found true, kept in .kit/run (a cache: a lost file only means they are checked again)."""
-    k = root or common.root()
-    ok = _once(("stamps", k), lambda: _read_stamps(k))
+    """BT2: the stamps found true, kept in run_dir() (a cache: a lost file only means they are checked again)."""
+    path = _stamps_path(root)
+    ok = _once(("stamps", path), lambda: _read_stamps(path))
     if add and add not in ok:
         ok.add(add)
         try:
-            path = os.path.join(k, STAMPS_OK)
             os.makedirs(os.path.dirname(path), exist_ok=True)
             with open(path, "w") as fh:
                 json.dump({"ok": sorted(ok)}, fh)
@@ -613,9 +616,9 @@ def _stamps(root=None, add=""):
     return ok
 
 
-def _read_stamps(k):
+def _read_stamps(path):
     try:
-        with open(os.path.join(k, STAMPS_OK)) as fh:
+        with open(path) as fh:
             return set(json.load(fh).get("ok") or [])
     except (OSError, ValueError, AttributeError):
         return set()

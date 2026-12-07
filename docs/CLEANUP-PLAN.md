@@ -199,8 +199,8 @@ Kind: move | change
 | P0.4 | Characterization tests for the status lies | Antigravity | Claude Code | no | done |
 | P1.1 | `kitcore` package + `common.py` + boundary lint scaffold | Antigravity | Claude Code | yes | done |
 | P1.2 | `platform.py` (capabilities first) | Claude Code | Antigravity | yes | done |
-| P1.3a | `state.py`: one status vocabulary | Claude Code | Antigravity | yes | done (2026-12-07, to verify) |
-| P1.3b | `state.py`: one "landed" fact | Claude Code | Antigravity | yes | done (2026-12-07, to verify) |
+| P1.3a | `state.py`: one status vocabulary | Claude Code | Antigravity | yes | done |
+| P1.3b | `state.py`: one "landed" fact | Claude Code | Antigravity | yes | done |
 | P1.4 | `board_store.py` + repo-scope guard | Claude Code | Antigravity | yes | done |
 | P1.5a | `review.py` (move) | Antigravity | Claude Code | yes | done |
 | P1.5b | Review rules: CL74, CL75, RV1, CL65 (change) | Antigravity | Claude Code | yes | done |
@@ -618,6 +618,7 @@ Each PR lists: **Goal**, **Files**, **Steps**, **Tests** (runner words; add the 
     `cu1` I7, `ln1` I6 and `map6` need the live board copy (red on main). `cl30` (3), `cl64` I4, `m16` (5 here, 17 on
     `872e351d`) and `run_all_tests` (session marks) fail on `872e351d` too, no test more with this change.
     `platform_matrix` copied `post_gate.py` without `kitcore`: it copies both now.
+- **Verified (2026-12-07, Antigravity, local/agy):** caught and fixed two local gaps in P1.3b: `tests/test_bt2_held_and_own_stamps.py:233` (`Goal.setUp`) still patched deleted `kit._stamps_save` (skipped in containers without a board mirror; re-pointed to `kit._state._stamps`) and `kitcore/state.py:_stamps()` now writes under `common.run_dir()` when `root is None` (D6/B6). `.kit/` copies match, `ledger check` ok (33 entries), `metrics.status_functions` 14 (baseline 27), and local/agy suites pass (`state_truth`, `boundaries`, `kit_cards`, `post_gate`, `mcp_artifact_read`, `queue_rank`, `bt1`, `bt2` 19/19 with live-board `Goal`, `lf1`, `ia1`, `land_message`, `landing` 58/58, `resume_*`, `red_lr1_lean_resume_3`, `platform_matrix`, `rules_kept`, `board_local`; `ra1` 17/18 with pre-existing P2.2 I9; `cu1` pre-existing red on main).
 
 #### P1.4 `board_store.py` + repo scope (baton) — `move:` then `change:`
 - **Steps:**
@@ -714,6 +715,7 @@ list gets each deleted file, so consumers lose them on `--update`.
   - The guard's subagent path (scope, then 3b, then `subagent_verdict`) is kept as it was.
   - `test_cn1_canary` is kept as it is (it tests `canary.py` too); `test_orchestrator_guard` became
     `tests/test_guard_hook.py`, plus the P2.1 cases (secrets, send rule, planned write, the owner and destructive rules).
+- **Verified (2026-12-07, Antigravity, local/agy):** `tests/test_guard_hook.py` 13/13 pass; 200 Bash calls through `guard.py` (observe off) on this VM measured 179.3 ms median / 263.1 ms p90 (bare `python3 -I` startup is 40.3 ms here; Claude container median was 46 ms).
 
 #### P2.2 `stage_gate.py` + `kit.py audit` (SessionStart / UserPromptSubmit / PreToolUse / PostToolUse)
 - **SessionStart:** prints the project lines (today's `kit_session_start`) and the say-it-once line as guidance only.
@@ -771,6 +773,7 @@ list gets each deleted file, so consumers lose them on `--update`.
   - **Counts:** `hook_scripts` 6, rows per runtime web 16, CLI 16, agy 15 (were 20/20/18), settings lines 19 (were 23);
     4 hooks, `part_stages.py` and 3 test files deleted. The map's anchors moved to `stage_gate.py` and
     `test_stage_gate.py` (685 of 685 resolve).
+- **Verified (2026-12-07, Antigravity, local/agy):** caught `kit.py audit` failing on machines without `rg` installed (`FileNotFoundError: 'rg'`); added `git ls-files` + Python regex fallback in `_rg_hits()`, and `tests/test_stage_gate.py` passes 25/25 locally.
 
 #### P2.3 `save_on_stop.py` (Stop / PreCompact / SessionEnd): the only hook that writes git
 - **One process, in this order on Stop:**
@@ -822,6 +825,7 @@ list gets each deleted file, so consumers lose them on `--update`.
     post_gate, unified_hooks), not folded into `test_save_on_stop.py`; `test_cl55_wip_public` is kept: its save
     cases test `landing.py`, and its hook case now runs `save_on_stop`. The map's anchors to the P2.1 hooks were
     re-pointed to `guard_rules.py` here (P2.1 left them stale).
+- **Verified (2026-12-07, Antigravity, local/agy):** `tests/test_save_on_stop.py` 3/3 pass locally, including 50 scripted Stop events in parallel with `git commit` with 0 `index.lock` errors.
 
 #### P2.4 `observe.py` + board side effects into `board_store`
 - **`observe.py`** (PostToolUse / PostToolUseFailure / SessionEnd; plain, fail-open):
@@ -884,6 +888,7 @@ list gets each deleted file, so consumers lose them on `--update`.
     rather than deleted: their cases still hold for the parts, and the move to `board_store` will rewrite them.
     `test_ts1` I6 lost only its ledger half; its live-text scan enforces the "never a full run" rule.
     `scripts/loop_replay.py` is archived (`scripts/archive/`, brought forward from P4.2); its data files stay.
+- **Verified (2026-12-07, Antigravity, local/agy):** `tests/test_observe.py` 13/13 and `kit/board/test_board_local.py` pass locally; moving board side effects out of `observe.py` into `board_store` stays deferred until `kit.py artifact ack` lands.
 
 #### P2.5 `task_sync.py` (a pure mirror; 20 s timeout, typically under 2 s)
 - **Keep from `kit_task_train`:**
@@ -919,6 +924,7 @@ list gets each deleted file, so consumers lose them on `--update`.
     `test_train_and_task_train` (trains, resume, post format) and `test_bg_step` / `test_cl77_task_once` (landing,
     resume) test `kit.py`, not the hook: they stay, pointed at `task_sync.py`. sw1's I1 now holds that the hook lands
     nothing; post_gate's HookDies runs on `guard.py`'s PreToolUse row (the TaskCompleted guard row is gone).
+- **Verified (2026-12-07, Antigravity, local/agy):** `tests/test_task_sync.py` 11/11 pass locally with `KIT_PLATFORM=cli` isolation (`a995c1e46`).
 
 #### P2.6 New hook table, install wiring
 - **`kit/hook.py` TABLE:** 5 hooks (guard, stage_gate, save_on_stop, observe, task_sync) plus `kit_memory_jit` until
@@ -957,6 +963,7 @@ list gets each deleted file, so consumers lose them on `--update`.
     `test_artifact_cross_repo::CrossRepoSync.test_boards_back_sends_artifact_comments_to_the_repo`. `test_sw3`'s
     fixture needs `guard_rules.py` (save_on_stop imports it since P2.2). `test_em1`'s CL90 break hits whichever file
     holds the code, since the check runs on the trunk.
+- **Verified (2026-12-07, Antigravity, local/agy):** `hook_scripts` 6, `hook_rows` 16; `test_unified_hooks` (19/19), `test_install_present_runtimes` (15/15), `test_cl88_hooks_outside_kit` (2/2), and `test_cl44_agy_runtime` (24/24 after setting git identity on temp mirror) pass locally.
 
 ### Phase 3: finish the split
 
