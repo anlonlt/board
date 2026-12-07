@@ -66,7 +66,6 @@ class Root(unittest.TestCase):
                    mock.patch.object(kit, "send_form", return_value=[]),
                    mock.patch.object(kit, "check_done", return_value=([], [])),
                    mock.patch.object(kit, "scan_fix_commits", return_value={}),
-                   mock.patch.object(kit, "check_map", return_value=([], [])),
                    mock.patch.object(kit, "artifact_here", return_value=False),
                    mock.patch.object(kit, "prove_check", return_value=([], [])),
                    mock.patch.object(kit, "intent_coverage", return_value=[]),

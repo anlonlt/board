@@ -223,9 +223,9 @@ quote: All merge loops must be killed killledd killleeddddd
 source: MAP2 (2026-12-02), the owner
 created_at: 2026-12-02T02:47:48Z
 
-## O86 (observation, active): The owner corrected the part (EM5, 3 times in 4 minutes): it wrote no `found:` lines, rushed into code without reading what already existed, and left the map module untouched; now refused by intent/done (no found line) and by done (a changed file no map module names)
+## O86 (observation, active): The owner corrected the part (EM5, 3 times in 4 minutes): it wrote no `found:` lines, rushed into code without reading what already existed, and left the map module untouched; now enforced by Stage 1 audit (`stage_gate.py` / `kit.py audit`) and the generated module index (`kit.py carte` / `kitcore/blueprint.py`, P3.3)
 scope: project
-enforced_by: test:tests/test_intent_first.py::Templates; test:tests/test_map_done.py::TestWhatTheStepChangedIsOnTheMap
+enforced_by: test:tests/test_intent_first.py::Templates; test:tests/test_stage_gate.py::Audit; test:tests/test_step0_scan_imports.py
 theme: part-error
 quote: Why did you skip the intent found part ? / Why did you rush ? What would make you not rush ? And what about the code ? Is there a part of the prompt that asks to evaluate what already exists ? / So why did you skip the map too ? What percentage of the resume prompt did you actually follow ?
 source: session 2dd17e2c-294c-5950-b14c-ae85c5cd8c13 (part), merged by EM5

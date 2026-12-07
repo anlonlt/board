@@ -21,7 +21,6 @@ B1_GIT_SUBPROCESS_ALLOWLIST = {
     "kit/git_watch.py",
     "kit/handover.py",
     "kit/web_takeover.py",
-    "kit/kit_map.py",
     "kit/kit_manifest.py",
     "kit/ledger.py",
     "kit/hook.py",
@@ -31,15 +30,12 @@ B1_GIT_SUBPROCESS_ALLOWLIST = {
     "kit/claude/kit_artifact_sync.py",
     "kit/claude/update_board.py",
     "scripts/kit.py",
-    "scripts/kit_map.py",
     "scripts/run_all_tests.py",
     "scripts/cleanup_metrics.py",
     "scripts/usage.py",
     "scripts/measure_limits.py",
     "scripts/step_timing.py",
     "scripts/limits_audit.py",
-    "scripts/map_ab.py",
-    "scripts/map_modules.py",
     "install.py",
 }
 

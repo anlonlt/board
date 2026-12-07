@@ -6345,106 +6345,18 @@ def _step_changed(root):
     return sorted({n.strip() for n in names if n.strip()})
 
 
-def check_map(root):
-    """M3: Done keeps the map. Rebuild it, rerun every link's check (refused on one that fails, the link named),
-    refuse a file this step changed that is not on the map and an added thing with no check. (errors, notes)."""
-    here = os.path.dirname(os.path.abspath(__file__))
-    if here not in sys.path:
-        sys.path.insert(0, here)
-    try:
-        import kit_map  # noqa: E402
-    except ImportError:
-        return [], ["map: kit_map.py is not next to kit.py: the map was not checked (`python3 -I install.py . --update`)"]
-    changed = _step_changed(root)
-    errors, notes, secs = kit_map.stretch(root, changed or [])
-    errors = ["map: " + e for e in errors]
-    notes = ["map: " + n for n in notes]
-    notes.append("map: checked in %.1f s%s" % (secs, "" if changed is not None else " (no trunk to compare with: changed files not checked)"))
-    return errors, notes
-
-
-# ---------------------------------------------------------------- SW2: a part's change reaches what states or routes it
-# The owner, 2026-12-04 (train no-sleeping-work): "Nothing a step built sleeps: a change reaches every text, default,
-# flag and hook that states or feeds it." SW1 fixed the stale texts of the day (artifact push/pull named after CL91 had
-# removed them, four defaults of kit.review.auto); this stops new ones. `done` reads the step's diff against the trunk
-# and refuses, naming the file to update: (1) a kit.py command or action added and not in COMMANDS, or removed while a
-# guide, template, skill or hook message still names it; (2) a platform rule, profile or runtime hook table changed
-# without the capability matrix rows it feeds; (3) a new public function in a file a map module names, anchored by no
-# module (or a recorded `map: none: <why>`); (4) a kit config key added without its one default in install.py's
-# DEFAULT_KIT, a second literal default in the code, or a guide still naming a changed default or a removed mode.
-REACH_TEXT_GLOBS = ("kit/*.md", "kit/*.py", "kit/*.json", "kit/*.sh", "install.py", "README.md", "AGENTS.md",
-                    "CLAUDE.md", "docs/*.md", "scripts/*.py", ".claude/*.md")
-REACH_GUIDE_GLOBS = ("kit/*.md", "README.md", "AGENTS.md", "CLAUDE.md", "docs/*.md", ".claude/*.md")
-REACH_SKIP = ("docs/prompts/", "/vendor/", "docs/KIT-SCRIPTS.md")      # generated prompts; the scripts record keeps its history
-REACH_WORDS = {"the", "a", "an", "its", "for", "and", "or", "to", "on", "in", "is", "as", "with", "it", "that", "from",
-               "prints", "says", "again", "then", "when", "of", "this", "your", "his", "one", "each", "no", "not", "by",
-               "at", "be", "has", "runs", "run", "can", "itself", "only", "first", "now", "here", "after", "before",
-               "once", "if", "names", "found"}
-REACH_KIT_PY = ("scripts/kit.py", ".kit/kit.py")
-REACH_HOOK_PY = ("kit/hook.py", ".kit/hook.py")
-REACH_MATRIX = "tests/test_platform_matrix.py"         # EXPECTED_PLATFORM_RULES: the capability matrix, row by row
-REACH_PROFILES_TEST = "tests/test_pl1_capabilities.py"  # the capability profiles it pins
-REACH_DEFAULTS = "install.py"                           # DEFAULT_KIT: each kit config key's one default
-REACH_MODULES = ".board/map/modules"
-
-
-def _rgit(root, *a):
-    # signal: the call's own exit decides; the timeout only stops a git command on this repo that hangs
-    r = subprocess.run(["git", "-C", root] + list(a), capture_output=True, text=True, timeout=120)
-    return r.stdout if r.returncode == 0 else None
-
-
 def _step_base(root, head=None):
     """The commit this step left the trunk at (merge-base of HEAD, or `head`, and the trunk); None when on trunk or missing."""
     trunk = _common.trunk()
     if head is None:
-        cur = _rgit(root, "rev-parse", "--abbrev-ref", "HEAD")
-        if cur and cur.strip() == trunk:
+        r = _git_run("rev-parse", "--abbrev-ref", "HEAD", cwd=root)
+        if r.returncode == 0 and r.stdout.strip() == trunk:
             return None
     for ref in ("origin/" + trunk, trunk):
-        b = _rgit(root, "merge-base", head or "HEAD", ref)
-        if b and b.strip():
-            return b.strip()
+        r = _git_run("merge-base", head or "HEAD", ref, cwd=root)
+        if r.returncode == 0 and r.stdout.strip():
+            return r.stdout.strip()
     return None
-
-
-class _Tree:
-    """One side of the diff: a commit (`ref`) or, with ref None, the working tree as it is now."""
-
-    def __init__(self, root, ref):
-        self.root, self.ref, self._cache = root, ref, {}
-
-    def read(self, path):
-        if path not in self._cache:
-            if self.ref is None:
-                f = os.path.join(self.root, path)
-                try:
-                    with open(f, encoding="utf-8", errors="replace") as fh:
-                        self._cache[path] = fh.read()
-                except OSError:
-                    self._cache[path] = None
-            else:
-                self._cache[path] = _rgit(self.root, "show", "%s:%s" % (self.ref, path))
-        return self._cache[path]
-
-    def files(self):
-        if self.ref is None:
-            out = (_rgit(self.root, "ls-files") or "") + (_rgit(self.root, "ls-files", "--others", "--exclude-standard") or "")
-            return sorted({x for x in out.splitlines() if x and os.path.isfile(os.path.join(self.root, x))})
-        return sorted(x for x in (_rgit(self.root, "ls-tree", "-r", "--name-only", self.ref) or "").splitlines() if x)
-
-
-def _reach_match(path, globs):
-    return any(fnmatch.fnmatch(path, g) for g in globs) and not any(s in "/" + path for s in REACH_SKIP) \
-        and not os.path.basename(path).startswith("test_")
-
-
-def _reach_changed(root, base, head):
-    if head is None:
-        out = (_rgit(root, "diff", "--name-only", base) or "") + (_rgit(root, "ls-files", "--others", "--exclude-standard") or "")
-    else:
-        out = _rgit(root, "diff", "--name-only", base, head) or ""
-    return sorted({x for x in out.splitlines() if x})
 
 
 def parser_commands_src(src):
@@ -6467,6 +6379,13 @@ def parser_commands_src(src):
     def first_str(c):
         return c.args[0].value if c.args and isinstance(c.args[0], ast.Constant) and isinstance(c.args[0].value, str) else None
 
+    def aliases_of(c):
+        for k in c.keywords:
+            if k.arg == "aliases" and isinstance(k.value, (ast.List, ast.Tuple)):
+                return [e.value for e in k.value.elts if isinstance(e, ast.Constant) and isinstance(e.value, str)]
+        return []
+
+    alias_map = {}
     for n in nodes:
         if isinstance(n, ast.Assign) and len(n.targets) == 1 and isinstance(n.targets[0], ast.Name):
             t, v = n.targets[0].id, n.value
@@ -6477,11 +6396,15 @@ def parser_commands_src(src):
                     subs[t] = cmds[v.func.value.id]
             elif meth(v, "add_parser") and v.func.value.id in top and first_str(v):
                 cmds[t] = first_str(v)
+                for al in aliases_of(v):
+                    alias_map[al] = first_str(v)
         elif isinstance(n, ast.Call):
             if meth(n, "add_parser") and first_str(n):
                 owner = n.func.value.id
                 if owner in top:
                     cap.setdefault(first_str(n), None)
+                    for al in aliases_of(n):
+                        alias_map[al] = first_str(n)
                 elif owner in subs:
                     cap[subs[owner]] = (cap.get(subs[owner]) or []) + [first_str(n)]
             elif meth(n, "add_argument") and n.func.value.id in cmds and first_str(n) == "action":
@@ -6493,476 +6416,9 @@ def parser_commands_src(src):
             if isinstance(s, ast.Constant) and s.value == 0 and isinstance(c, ast.Constant) and isinstance(c.value, str) \
                     and isinstance(n.left.value, ast.Name) and "argv" in n.left.value.id and re.match(r"^[a-z][\w-]*$", c.value):
                 cap.setdefault(c.value, None)
+    for al, target in alias_map.items():
+        cap.setdefault(al, cap.get(target))
     return cap
-
-
-def _literal_of(src, name):
-    """The literal assigned to module-level `name` in `src`, or None."""
-    import ast
-    try:
-        tree = ast.parse(src or "")
-    except SyntaxError:
-        return None
-    for n in tree.body:
-        if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == name for t in n.targets):
-            try:
-                return ast.literal_eval(n.value)
-            except ValueError:
-                return None
-    return None
-
-
-def named_missing_commands(text, cap):
-    """[(line number, "kit.py <command> [action]")] that `text` names and `cap` (parser_commands_src) does not have. A word
-    after `kit.py` counts only as typed (after `.kit/` or a backtick), never prose that mentions the file."""
-    out = []
-    for m in re.finditer(r"kit\.py ([a-z][\w-]*)(?: ([a-z][\w-]*))?", text or ""):
-        w, act = m.group(1), m.group(2)
-        if w in REACH_WORDS:
-            continue
-        line = text.count("\n", 0, m.start()) + 1
-        if w not in cap:
-            if text[max(0, m.start() - 5):m.start()] == ".kit/" or text[max(0, m.start() - 1):m.start()] == "`":
-                out.append((line, "kit.py " + w))
-            continue
-        if cap[w] and act and act not in cap[w] and act not in REACH_WORDS:
-            out.append((line, "kit.py %s %s" % (w, act)))
-    return out
-
-
-def _indexed(rows, cmd, act=None):
-    """`cmd` (and `act`) is in the COMMANDS index: a row's command names the word (as test_cl28_brief reads it)."""
-    for row in rows or []:
-        if not isinstance(row, (list, tuple)) or len(row) < 3:
-            continue
-        c, what = str(row[1]), str(row[2])
-        if re.search(r"\b%s\b" % re.escape(cmd), c) and (act is None or re.search(r"\b%s\b" % re.escape(act), c + " " + what)):
-            return True
-    return False
-
-
-def reach_commands(old, new, changed, kit_py):
-    """(1) A command or action added is in COMMANDS; one removed is named by no guide, template, skill or hook message;
-    a text this step changed names only commands kit.py has."""
-    errs = []
-    a_cap, b_cap = parser_commands_src(old.read(kit_py)), parser_commands_src(new.read(kit_py))
-    if not b_cap:
-        return errs
-    rows = _literal_of(new.read(kit_py), "COMMANDS") or []
-    if a_cap and a_cap != b_cap:
-        for c in sorted(set(b_cap) - set(a_cap)):
-            if not _indexed(rows, c):
-                errs.append("commands: `kit.py %s` is new in kit.py's parser and not in the COMMANDS index: add its row to "
-                            "COMMANDS in %s (`kit.py commands %s` must find it)" % (c, kit_py, c))
-        for c in sorted(set(b_cap) & set(a_cap)):
-            for act in sorted(set(b_cap[c] or []) - set(a_cap[c] or [])):
-                if not _indexed(rows, c, act):
-                    errs.append("commands: `kit.py %s %s` is a new action and its COMMANDS row does not name it: add `%s` "
-                                "to the `kit.py %s` row of COMMANDS in %s" % (c, act, act, c, kit_py))
-    gone = {"kit.py " + c for c in set(a_cap) - set(b_cap)}
-    gone |= {"kit.py %s %s" % (c, a) for c in set(a_cap) & set(b_cap) for a in set(a_cap[c] or []) - set(b_cap[c] or [])
-             if b_cap[c]}
-    for f in new.files():
-        if not _reach_match(f, REACH_TEXT_GLOBS):
-            continue
-        mine = f in changed
-        if not (gone or mine):
-            continue
-        for line, hit in sorted(set(named_missing_commands(new.read(f), b_cap))):
-            if hit in gone or (mine and f != kit_py):
-                errs.append("commands: %s:%d names `%s`, which kit.py no longer has%s: update %s" % (
-                    f, line, hit, " (this step removed it)" if hit in gone else "", f))
-    return errs
-
-
-_REACH_PROBE = r'''
-import importlib.util, json, sys
-def load(p, n):
-    s = importlib.util.spec_from_file_location(n, p); m = importlib.util.module_from_spec(s); s.loader.exec_module(m); return m
-out = {}
-if sys.argv[1]:
-    try:
-        k = load(sys.argv[1], "kit_reach_probe")
-        for n in ("PLATFORMS", "CAPABILITY_AXES", "PLATFORM_PROFILES", "PLATFORM_RULES", "CONFIG_MODES"):
-            out[n] = getattr(k, n, None)
-    except BaseException as e:
-        out["error"] = "kit.py: %s" % e
-if sys.argv[2]:
-    try:
-        h = load(sys.argv[2], "hook_reach_probe")
-        rts = list(getattr(h, "RUNTIMES", ()) or ())
-        out["RUNTIMES"] = rts
-        out["HOOK_ROWS"] = {rt: [repr(r) for r in h.rows(rt)] for rt in rts} if hasattr(h, "rows") else {}
-    except BaseException as e:
-        out["error"] = "hook.py: %s" % e
-print(json.dumps(out, default=repr))
-'''
-
-
-def _reach_probe(tree, kit_py, hook_py):
-    """What kit.py's platform tables and hook.py's table hold on one side, each loaded in a process of its own."""
-    d = tempfile.mkdtemp(prefix="kit-reach-")
-    try:
-        paths = []
-        for rel, name in ((kit_py, "kit.py"), (hook_py, "hook.py")):
-            src = tree.read(rel) if rel else None
-            if src is None:
-                paths.append("")
-                continue
-            sub = os.path.join(d, name.split(".")[0])
-            os.makedirs(sub)
-            p = os.path.join(sub, name)
-            with open(p, "w", encoding="utf-8") as fh:
-                fh.write(src)
-            if name == "kit.py":
-                kc_dir = os.path.join(sub, "kitcore")
-                for krel in tree.files():
-                    if krel.endswith(".py") and (krel.startswith("kit/kitcore/") or krel.startswith(".kit/kitcore/")):
-                        ksrc = tree.read(krel)
-                        if ksrc is not None:
-                            os.makedirs(kc_dir, exist_ok=True)
-                            with open(os.path.join(kc_dir, os.path.basename(krel)), "w", encoding="utf-8") as kfh:
-                                kfh.write(ksrc)
-            paths.append(p)
-        if not any(paths):
-            return {}
-        r = subprocess.run([sys.executable, "-I", "-c", _REACH_PROBE] + paths, capture_output=True, text=True,
-                           # signal: the call's own exit decides; the timeout only stops a probe clone that hangs (one git command in a fresh clone)
-                           timeout=120, cwd=d, env=dict(os.environ, KIT_REACH_PROBE="1"))
-        try:
-            return json.loads(r.stdout.strip().splitlines()[-1])
-        except (ValueError, IndexError):
-            return {"error": (r.stderr or "no output").strip()[-200:]}
-    finally:
-        shutil.rmtree(d, True)
-
-
-def _expected_rows(src):
-    """EXPECTED_PLATFORM_RULES of the matrix test: its module-level EXPECTED assignments run alone."""
-    import ast
-    try:
-        tree = ast.parse(src or "")
-    except SyntaxError:
-        return None
-    env = {}
-    for n in tree.body:
-        if isinstance(n, ast.Assign) and all(isinstance(t, ast.Name) and "EXPECTED" in t.id for t in n.targets):
-            try:
-                exec(compile(ast.Module(body=[n], type_ignores=[]), "<matrix>", "exec"), {}, env)   # noqa: S102
-            except Exception:                                    # noqa: BLE001
-                return None
-    return env.get("EXPECTED_PLATFORM_RULES")
-
-
-def _json_norm(x):
-    return json.loads(json.dumps(x, default=repr, sort_keys=True))
-
-
-def reach_platforms(old, new, changed, kit_py, hook_py, probes=None):
-    """(2) A platform's abilities changed (PLATFORM_RULES, PLATFORM_PROFILES, CAPABILITY_AXES, a runtime's hook table):
-    the capability matrix rows they feed follow. (errors, notes)"""
-    if not ({kit_py, hook_py} & set(changed)):
-        return [], []
-    a = (probes or {}).get("old") or _reach_probe(old, kit_py, hook_py)
-    b = (probes or {}).get("new") or _reach_probe(new, kit_py, hook_py)
-    if (probes is not None):
-        probes.update(old=a, new=b)
-    if a.get("error") or b.get("error"):
-        return [], ["capability matrix not compared: %s" % (a.get("error") or b.get("error"))]
-    errs = []
-    ra, rb = _json_norm(a.get("PLATFORM_RULES") or {}), _json_norm(b.get("PLATFORM_RULES") or {})
-    if ra != rb and rb:
-        exp = _expected_rows(new.read(REACH_MATRIX))
-        if exp is None:
-            errs.append("capability matrix: PLATFORM_RULES changed and %s has no EXPECTED_PLATFORM_RULES to follow it: "
-                        "add the rows there" % REACH_MATRIX)
-        else:
-            exp = _json_norm(exp)
-            for row in sorted(set(ra) | set(rb)):
-                if ra.get(row) == rb.get(row):
-                    continue
-                if row not in rb and row in exp:
-                    errs.append("capability matrix: PLATFORM_RULES['%s'] is gone from %s and %s still has its row: remove "
-                                "it from EXPECTED_PLATFORM_RULES" % (row, kit_py, REACH_MATRIX))
-                elif row in rb and exp.get(row) != rb[row]:
-                    diff = [pl for pl in sorted(rb[row]) if (exp.get(row) or {}).get(pl) != rb[row].get(pl)]
-                    errs.append("capability matrix: PLATFORM_RULES['%s'] changed in %s (%s) and its row in %s does not "
-                                "say so: update EXPECTED_PLATFORM_RULES['%s']" % (
-                                    row, kit_py, ", ".join(diff) or "new row", REACH_MATRIX, row))
-    pa, pb = _json_norm(a.get("PLATFORM_PROFILES") or {}), _json_norm(b.get("PLATFORM_PROFILES") or {})
-    xa, xb = a.get("CAPABILITY_AXES"), b.get("CAPABILITY_AXES")
-    if (pa != pb or xa != xb) and pb and REACH_PROFILES_TEST not in changed:
-        what = [pl for pl in sorted(set(pa) | set(pb)) if pa.get(pl) != pb.get(pl)]
-        errs.append("capability matrix: %s changed in %s (%s) and %s, which pins the profiles, did not: update it" % (
-            "CAPABILITY_AXES" if xa != xb else "PLATFORM_PROFILES", kit_py, ", ".join(what) or "axes", REACH_PROFILES_TEST))
-    ha, hb = (a.get("RUNTIMES"), a.get("HOOK_ROWS")), (b.get("RUNTIMES"), b.get("HOOK_ROWS"))
-    if ha != hb and hb[0] is not None and rb:
-        runtime_of = rb.get("hook_runtime") or {}
-        if set(hb[0]) != {v for v in runtime_of.values() if v}:
-            errs.append("capability matrix: %s's RUNTIMES (%s) and PLATFORM_RULES['hook_runtime'] in %s (%s) differ: "
-                        "update the row" % (hook_py, ", ".join(hb[0]), kit_py,
-                                            ", ".join(sorted({v for v in runtime_of.values() if v}))))
-        for pl, rt in sorted(runtime_of.items()):
-            if not rt or pl not in pb:
-                continue
-            has = bool((hb[1] or {}).get(rt))
-            if bool(pb[pl].get("hooks")) != has:
-                errs.append("capability matrix: runtime %s now has %s hooks in %s, and PLATFORM_PROFILES['%s']['hooks'] in "
-                            "%s still says %s: update the profile (and %s)" % (
-                                rt, "its" if has else "no", hook_py, pl, kit_py, pb[pl].get("hooks"), REACH_PROFILES_TEST))
-    return errs, []
-
-
-def _public_defs(src):
-    import ast
-    try:
-        tree = ast.parse(src or "")
-    except SyntaxError:
-        return set()
-    return {n.name for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
-            and not n.name.startswith("_")}
-
-
-def _module_index(tree):
-    """{domain: (files it names, {(file, name)} it anchors)} of the map modules on one side."""
-    out = {}
-    for f in tree.files():
-        if not (f.startswith(REACH_MODULES + "/") and f.endswith(".json")):
-            continue
-        txt = tree.read(f) or ""
-        try:
-            files = set(json.loads(txt).get("files") or [])
-        except ValueError:
-            files = set()
-        anchors = set(re.findall(r"(?:text:|test:)?([\w./-]+\.\w+)::([A-Za-z_]\w*)", txt))
-        out[f] = (files | {x for x, _ in anchors}, anchors)
-    return out
-
-
-def reach_map(old, new, changed, said):
-    """(3) A new public function in a file a map module names is anchored by a module, or the step said `map: none: <why>`."""
-    if re.search(r"map:\s*none:\s*\w", said or ""):
-        return []
-    mods = _module_index(new)
-    if not mods:
-        return []
-    anchored = set().union(*(a for _, a in mods.values()))
-    errs = []
-    for f in changed:
-        if not f.endswith(".py") or "/tests/" in "/" + f or os.path.basename(f).startswith("test_"):
-            continue
-        doms = sorted(m for m, (files, _) in mods.items() if f in files)
-        if not doms or (f.startswith(".kit/") and any(
-                g != f and os.path.basename(g) == os.path.basename(f) and new.read(g) == new.read(f) for g in changed)):
-            continue                                             # an installed copy (.kit/kit.py) goes with its source
-        for name in sorted(_public_defs(new.read(f)) - _public_defs(old.read(f))):
-            if (f, name) not in anchored:
-                errs.append("map: %s gains %s(), anchored by no module: add `%s::%s` to an entry of %s, or record "
-                            "`map: none: <why>` in your post or a commit message" % (f, name, f, name, " or ".join(doms[:3])))
-    return errs
-
-
-def _flat(d, pre=()):
-    """{("a", "b"): value} of a nested dict; a dict is also its own key (so a read of `review` finds it)."""
-    out = {}
-    for k, v in (d or {}).items():
-        out[pre + (k,)] = v
-        if isinstance(v, dict):
-            out.update(_flat(v, pre + (k,)))
-    return out
-
-
-def _default_kit(src):
-    """DEFAULT_KIT of install.py as {path: literal or "<expr>"} (a value computed elsewhere, like REVIEW_AUTO_DEFAULT)."""
-    import ast
-    try:
-        tree = ast.parse(src or "")
-    except SyntaxError:
-        return None
-    for n in tree.body:
-        if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "DEFAULT_KIT" for t in n.targets):
-            def conv(v):
-                if isinstance(v, ast.Dict):
-                    return {getattr(k, "value", None): conv(x) for k, x in zip(v.keys, v.values)}
-                try:
-                    return ast.literal_eval(v)
-                except ValueError:
-                    return "<expr>"
-            return _flat(conv(n.value))
-    return None
-
-
-_NO_DEFAULT = object()
-
-
-def config_reads(src):
-    """[(path under `kit`, default literal or _NO_DEFAULT, line)] of a script's reads of the kit config: chains of
-    `.get("key")` (and `["key"]`) from `_kit_config()`, through `x or {}` and through a name assigned from one."""
-    import ast
-    try:
-        tree = ast.parse(src or "")
-    except SyntaxError:
-        return []
-    found = {}
-
-    def scope(body_nodes):
-        env = {}
-
-        def cfg(n):
-            if isinstance(n, ast.Call) and getattr(n.func, "id", getattr(n.func, "attr", None)) == "_kit_config":
-                return ()
-            if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "get" and n.args \
-                    and isinstance(n.args[0], ast.Constant) and isinstance(n.args[0].value, str):
-                b = cfg(n.func.value)
-                return None if b is None else b + (n.args[0].value,)
-            if isinstance(n, ast.Subscript) and isinstance(n.slice, ast.Constant) and isinstance(n.slice.value, str):
-                b = cfg(n.value)
-                return None if b is None else b + (n.slice.value,)
-            if isinstance(n, ast.BoolOp) and isinstance(n.op, ast.Or):
-                for v in n.values:
-                    p = cfg(v)
-                    if p is not None:
-                        return p
-            if isinstance(n, ast.Name):
-                return env.get(n.id)
-            return None
-
-        def lit(v):
-            try:
-                return ast.literal_eval(v)
-            except ValueError:
-                return _NO_DEFAULT
-
-        nodes = sorted((n for n in body_nodes if hasattr(n, "lineno")), key=lambda n: (n.lineno, n.col_offset))
-        for n in nodes:
-            if isinstance(n, ast.Assign) and len(n.targets) == 1 and isinstance(n.targets[0], ast.Name):
-                p = cfg(n.value)
-                if p is not None:
-                    env[n.targets[0].id] = p
-            if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "get":
-                p = cfg(n)
-                if p and p[0] == "kit" and len(p) > 1:
-                    key = (n.lineno, n.col_offset)
-                    dflt = lit(n.args[1]) if len(n.args) > 1 else _NO_DEFAULT
-                    if key not in found or found[key][1] is _NO_DEFAULT:
-                        found[key] = (p[1:], dflt, n.lineno)
-            if isinstance(n, ast.BoolOp) and isinstance(n.op, ast.Or) and len(n.values) == 2:
-                g, v = n.values
-                p = cfg(g) if isinstance(g, ast.Call) and len(g.args) == 1 else None   # `.get(k, 4) or 0` keeps its 4
-                d = lit(v) if isinstance(v, ast.Constant) else _NO_DEFAULT
-                if p and p[0] == "kit" and len(p) > 1 and d is not _NO_DEFAULT and d not in ({}, [], "", None):
-                    found[(g.lineno, g.col_offset)] = (p[1:], d, g.lineno)
-
-    funcs = [n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]
-    inner = set()
-    for f in funcs:
-        inner |= {id(x) for x in ast.walk(f)}
-        scope(list(ast.walk(f)))
-    scope([n for n in ast.walk(tree) if id(n) not in inner])
-    return sorted(found.values(), key=lambda r: r[2])
-
-
-def _reach_code_files(tree):
-    return [f for f in tree.files() if f.endswith(".py") and (f in (REACH_DEFAULTS,) + REACH_KIT_PY[:1] or f.startswith("kit/"))
-            and not os.path.basename(f).startswith("test_") and "/vendor/" not in f]
-
-
-def _val_token(v):
-    return v if isinstance(v, str) else json.dumps(v)
-
-
-def reach_config(old, new, changed, kit_probe=None):
-    """(4) A kit config key the step adds has its default in install.py DEFAULT_KIT (its one place) and no second literal
-    default in the code; a changed default or a removed mode is named by no guide."""
-    da, db = _default_kit(old.read(REACH_DEFAULTS)), _default_kit(new.read(REACH_DEFAULTS))
-    if db is None:
-        return []
-    da = da or {}
-    errs, touched = [], {}
-    code = _reach_code_files(new)
-    code_changed = [f for f in changed if f in set(code)]
-    reads_before = set()
-    for f in code_changed:
-        reads_before |= {p for p, _, _ in config_reads(old.read(f))}
-    for f in code_changed:
-        for path, _, line in config_reads(new.read(f)):
-            if path in reads_before or path in da or path in db or path in touched:
-                continue
-            if any(path[:i] in db and not isinstance(db[path[:i]], dict) for i in range(1, len(path))):
-                continue                                         # under a leaf DEFAULT_KIT holds whole (a list, a None)
-            touched[path] = "new"
-            errs.append("config: kit.%s is read (%s:%d) and has no default in %s DEFAULT_KIT: add it there, its one place" % (
-                ".".join(path), f, line, REACH_DEFAULTS))
-    for path in sorted(set(da) & set(db)):
-        if da[path] != db[path] and not isinstance(db[path], dict) and "<expr>" not in (da[path], db[path]):
-            touched[path] = ("default", da[path], db[path])
-    ma = ((kit_probe or {}).get("old") or {}).get("CONFIG_MODES") or {}
-    mb = ((kit_probe or {}).get("new") or {}).get("CONFIG_MODES") or {}
-    for key in sorted(set(ma) & set(mb)):
-        gone = [m for m in ma[key] if m not in mb[key]]
-        if gone:
-            touched[tuple(key.split("."))] = ("modes", gone, mb[key])
-    reads_now = {}
-    for f in (code if touched else []):                     # every read of a touched key, in every script
-        src = new.read(f) or ""
-        if not any('"%s"' % p[-1] in src for p in touched):
-            continue
-        for path, d, line in config_reads(src):
-            reads_now.setdefault(path, []).append((f, line, d))
-    for path, why in sorted(touched.items()):
-        want = db.get(path, _NO_DEFAULT)
-        lits = [(f, line, d) for f, line, d in reads_now.get(path, []) if d is not _NO_DEFAULT]
-        for f, line, d in lits:
-            if want not in (_NO_DEFAULT, "<expr>") and d != want:
-                errs.append("config: %s:%d holds a second default for kit.%s (%s; %s DEFAULT_KIT says %s): read it without "
-                            "a default of its own" % (f, line, ".".join(path), _val_token(d), REACH_DEFAULTS, _val_token(want)))
-        if want is _NO_DEFAULT and len({json.dumps(d, sort_keys=True) for _, _, d in lits}) > 1:
-            errs.append("config: kit.%s has %d different defaults in the code (%s): one, in %s DEFAULT_KIT" % (
-                ".".join(path), len(lits), ", ".join("%s:%d" % (f, l) for f, l, _ in lits[:4]), REACH_DEFAULTS))
-        if why == "new":
-            continue
-        stale = [_val_token(why[1])] if why[0] == "default" else [_val_token(m) for m in why[1]]
-        fresh = [_val_token(why[2])] if why[0] == "default" else [_val_token(m) for m in why[2]]
-        names = ["kit." + ".".join(path)] + ([".".join(path)] if len(path) > 1 else ['"%s":' % path[-1]])
-        for f in new.files():
-            if not _reach_match(f, REACH_GUIDE_GLOBS):
-                continue
-            for i, ln in enumerate((new.read(f) or "").splitlines(), 1):
-                if not any(n in ln for n in names):
-                    continue
-                for s in stale:
-                    if re.search(r"""["'`:= ]%s(?:["'`,.;) ]|$)""" % re.escape(s), ln) and not any(
-                            re.search(r"""["'`]%s["'`]""" % re.escape(x), ln) for x in fresh if why[0] == "default"):
-                        errs.append("config: %s:%d still names kit.%s %s `%s` (%s): update %s" % (
-                            f, i, ".".join(path), "default" if why[0] == "default" else "mode", s,
-                            "now `%s`" % fresh[0] if why[0] == "default" else "removed", f))
-                        break
-    return errs
-
-
-def check_reach(root, base=None, head=None, post=None):
-    """SW2: the four reach rules on the step's diff (base..head; head None = the working tree). (errors, notes)."""
-    base = base or _step_base(root)
-    if not base:
-        return [], ["reach: no trunk to compare with: commands, capability matrix, map module and config not checked"]
-    old, new = _Tree(root, base), _Tree(root, head)
-    changed = _reach_changed(root, base, head)
-    if not changed:
-        return [], []
-    kit_py = next((p for p in REACH_KIT_PY if new.read(p) is not None), None)
-    hook_py = next((p for p in REACH_HOOK_PY if new.read(p) is not None), None)
-    errs, notes, probes = [], [], {}
-    if kit_py:
-        errs += reach_commands(old, new, changed, kit_py)
-        e, n = reach_platforms(old, new, changed, kit_py, hook_py, probes)
-        errs += e
-        notes += n
-    said = "\n".join(str(v) for v in (post or {}).values() if isinstance(v, str)) + "\n" + (_rgit(root, "log", "--format=%B", "%s..%s" % (base, head or "HEAD")) or "")
-    errs += reach_map(old, new, changed, said)
-    if kit_py and kit_py in changed and not probes:
-        probes.update(old=_reach_probe(old, kit_py, None), new=_reach_probe(new, kit_py, None))
-    errs += reach_config(old, new, changed, probes)
-    return errs, notes
 
 
 # ---------------------------------------------------------------- CL76: intent first, tested from the intent
@@ -8059,12 +7515,6 @@ def done(pid, db_path=None, root=None):
         warn += pending_real     # CL32/CL38: a real project too (pending)
     err += check_carried(root, pid)                  # CL78: the branch holds only its own work and the trunk
     err += check_trunk_merged(root, p.get("check"), warn)   # CL38/CL78: merged with the trunk as it is now (done merges it itself)
-    e_m, n_m = check_map(root)                       # M3: the part's stretch of the map, and what it built on it
-    err += e_m
-    warn += n_m
-    e_r, n_r = check_reach(root, post=p)             # SW2: the change reaches the index, the texts, the matrix, the map, the defaults
-    err += e_r
-    warn += n_r
     strip = lambda d: {k: v for k, v in (d or {}).items() if k not in ("proof", "updated_at")}  # noqa: E731
     if not artifact_here():
         # CL51 / R5: on a platform without artifact_steps, the board is the local one and git carries it
@@ -12586,8 +12036,7 @@ COMMANDS = [
     ("measure", "kit.py usage show --commands [--role R] [--transcripts GLOB] / compare ... --commands", "cost per command: each result's size and its carry (tokens x calls after it, cache read price), top commands per role, runs of commands repeated in 3+ sessions as script candidates (M6)"),
     ("measure", "kit.py redo show [--days N] | refused|passed --cmd done --post P [--why W] | relaunch --post P --why W | link --cause C --post P", "CL89: the redo log, written by the kit itself (done, launch --continue, the stop hook's and end_session's pushes (RF1); its sync rows are from before CL91; a row not written says why): whose fault, minutes, tokens; a cause twice becomes a step; CU1: `link` names the step that covers a cause"),
     ("measure", "kit.py usage record|show|push|import-ccr", "one session's usage row from its transcript (the Stop/SessionEnd hook does it, no model call) / the rows / onto the ledger branch kit-usage / rows from saved get_session records"),
-    ("read the code", "kit.py map [<domain> ...] [--check [<domain> ...]]", "MAP6, the way into the code: the map is domain modules (.board/map/modules/<domain>.json: entries, the owner's request -> the anchors to read; pipes; traps; claims not to cite), every anchor a name resolved live to its file and line, the whole map rendered on demand (never committed); --check fails only when an anchor names what is no longer there; done checks the modules a step touched"),
-    ("read the code", "kit.py map --build [--root DIR] [--out DIR] [--config F] | --check-external | flow <file|thing|route> [--to T]", "the generated map of any project (M1): overview, a card per area, joins.md (UI fields sent vs schema accepted: dropped fields, write routes with no CSRF/auth, uncalled handlers, never-read fields), map.json; `map flow` walks its links from one point, each check run live, the first failing link named as the leak"),
+    ("read the code", "kit.py carte [--root DIR] [--external]", "P3.3: generated module index (one line per module: docstring line 1 + public names) from kit/kitcore/, kit/board/, kit/hooks/ with no line cap; for non-Python consumer projects, delegates to kitcore.map_scan"),
     ("tests", "run_all_tests.py --keep-going [words] | --list | --clean [--yes] [--older H]", "the kit's tests a change touches, every one past any failure, each suite in its own temp folder that fails it if anything is left there (CL52); never a full run: --all, a bare --fresh, a run without --keep-going and one that would start every suite are refused (TS1) / the folders past test runs left in the temp folder: a dry run, --yes removes them"),
     ("index", "kit.py commands [word|all]", "the topics / the commands a word finds / every one"),
 ]
@@ -14026,44 +13475,13 @@ def principles_for(role, train=None):
     return out
 
 
-def _map_flow(rest):
-    """kit.py map flow <thing|file|route> [--to T] [--depth N] [--json]: kit_map.flow_main, at this project."""
-    here = os.path.dirname(os.path.abspath(__file__))
-    if here not in sys.path:
-        sys.path.insert(0, here)
-    try:
-        import kit_map  # noqa: E402
-    except ImportError:
-        print("STOP: kit_map.py is not next to kit.py (%s): `python3 -I install.py . --update`" % here)
-        return 2
-    if "--root" not in rest:
-        rest = list(rest) + ["--root", ROOT]
-    return kit_map.flow_main(rest)
-
-
-def _map_cmd(a):
-    """kit.py map: scripts/kit_map.py (the kit's repo) or .kit/kit_map.py (an installed kit), next to this file."""
-    here = os.path.dirname(os.path.abspath(__file__))
-    if here not in sys.path:
-        sys.path.insert(0, here)
-    try:
-        import kit_map  # noqa: E402
-    except ImportError:
-        print("STOP: kit_map.py is not next to kit.py (%s): `python3 -I install.py . --update`" % here)
-        return 2
-    argv = ["--root", a.root or ROOT]
-    for flag, val in (("--out", a.out), ("--config", a.map_config), ("--home", getattr(a, "home", None)),
-                      ("--memory-dir", getattr(a, "memory_dir", None)), ("--add-external", getattr(a, "add_external", None)),
-                      ("--confirm", getattr(a, "confirm", None)), ("--date", getattr(a, "date", None))):
-        if val:
-            argv += [flag, val]
-    for flag, attr in (("--check", "check"), ("--check-external", "check_external"), ("--no-network", "no_network"),
-                       ("--write-workflow", "write_workflow"), ("--no-generators", "no_generators")):
-        if getattr(a, attr, False):
-            argv.append(flag)
-    argv += ["--steps", str(a.steps)] if getattr(a, "steps", 0) else []
-    argv += ["--build"] if getattr(a, "build", False) else []
-    return kit_map.main(argv + list(getattr(a, "domains", None) or []))
+def _carte_cmd(a):
+    """P3.3: `kit.py carte`: one-line-per-module index via kitcore.blueprint (replaces kit.py map)."""
+    from kitcore import blueprint
+    out = blueprint.carte(root=a.root or ROOT, include_external=getattr(a, "external", False))
+    if out:
+        sys.stdout.write(out)
+    return 0
 
 
 def scan_fix_commits(since=None, root=ROOT):
@@ -15735,8 +15153,6 @@ def audit_lines(n=3, hours=24):
 def main(argv=None):
     _usage_self()
     _argv = sys.argv[1:] if argv is None else list(argv)
-    if _argv[:2] == ["map", "flow"]:  # MAP1: run water through the map from one point (scripts/kit_map.py flow)
-        return _map_flow(_argv[2:])
     if _argv and _argv[0] == "batch":  # CN1: every batch starts with a canary (.kit/canary.py, scripts/canary.py here)
         import subprocess as _sp
         here = os.path.dirname(os.path.abspath(__file__))
@@ -15892,16 +15308,9 @@ def main(argv=None):
     s.add_argument("--replaces", default="", help="the lesson or ledger entry this one replaces: it goes to the archive")
     s.add_argument("--check", default="", help="what enforces it: test:<file>[::Class.test] | hook:<name> | code:<file>[#text] | "
                    "refusal:<file>#<text> (`;` between several); without it the lesson is unchecked and a check is proposed")
-    s = sp.add_parser("map", help="the map: its domain modules, each anchor resolved live (`<domain>` for one; --check [domain]: "
-                      "fails only on a name no longer there); --build: the generated cards and join checks")
-    s.add_argument("domains", nargs="*"); s.add_argument("--build", action="store_true")
-    s.add_argument("--root", default=None); s.add_argument("--out", default=None); s.add_argument("--config", dest="map_config", default=None)
-    s.add_argument("--home", default=None); s.add_argument("--memory-dir", default=None)
-    s.add_argument("--check", action="store_true"); s.add_argument("--check-external", action="store_true")
-    s.add_argument("--no-network", action="store_true"); s.add_argument("--write-workflow", action="store_true")
-    s.add_argument("--add-external", default=None); s.add_argument("--confirm", default=None); s.add_argument("--date", default=None)
-    s.add_argument("--no-generators", action="store_true")
-    s.add_argument("--steps", type=int, default=0, help="M3: how many of the last N steps' changed files the map covers")
+    s = sp.add_parser("carte", help="P3.3: generated module index (one line per module: docstring line 1 + public names, no line cap)")
+    s.add_argument("--root", default=None)
+    s.add_argument("--external", action="store_true", help="include external workflow summary on consumer projects")
     s = sp.add_parser("commands", help="the kit's commands: the topics, or those a word finds (`all`)")
     s.add_argument("word", nargs="?", default=None)
     s = sp.add_parser("adopt", help="once: give every post made before the kit's trains its train (from its part)")
@@ -16153,8 +15562,8 @@ def main(argv=None):
         else:
             print("leader: none (single/web mode)")
         return 0
-    if a.cmd == "map":
-        return _map_cmd(a)
+    if a.cmd == "carte":
+        return _carte_cmd(a)
     if a.cmd == "whoami":
         print(whoami(a.name))
         return 0

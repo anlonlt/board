@@ -262,28 +262,5 @@ class QueueMap(unittest.TestCase):
                 continue
         return posts
 
-    def test_I8_real_modules_and_board_rank_with_waits_naming_the_map(self):
-        mods = self.kit.queue_modules(str(ROOT))
-        self.assertGreaterEqual(len(mods), 10)
-        f = self.kit.step_facts("x", step("X1", "x", "x", files=["kit/hooks/kit_stop.py", "kit/landing.py"]), {}, mods)
-        self.assertEqual(sorted(f["shared"]), ["hooks", "landing"])
-        posts = self.real_posts()
-        rows = self.kit.queue_rank(posts, areas={}, modules=mods)
-        self.assertGreaterEqual(len(rows), 5)
-        waits = "; ".join("; ".join(r["waits"]) for r in rows)
-        self.assertRegex(waits, r"module [\w-]+: |command [\w.]+ \w|the [\w ]+ ground")
-
-    def test_stress_I8_a_hook_step_added_to_the_real_board_holds_every_other_start(self):
-        mods = self.kit.queue_modules(str(ROOT))
-        posts = self.real_posts()
-        before = [r for r in self.kit.queue_rank(posts, areas={}, modules=mods) if r["can_start"]]
-        posts["zz-hook"] = step("ZZ9", "A hook change", "The Stop hook says why.", status="in progress",
-                                files=["kit/hooks/kit_stop.py"])
-        after = {r["id"]: r for r in self.kit.queue_rank(posts, areas={}, modules=mods)}
-        for r in before:
-            self.assertFalse(after[r["id"]]["can_start"], r["id"])
-            self.assertIn("ZZ9 runs (shares the hooks ground", "; ".join(after[r["id"]]["waits"]))
-
-
 if __name__ == "__main__":
     unittest.main()

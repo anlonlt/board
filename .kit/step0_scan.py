@@ -646,16 +646,22 @@ def build_step0_profile(target_dir, home_dir=None):
     }
 
 
-def _load_kit_map():
-    """Import kit_map from the same directory as step0_scan.py (scripts/ or .kit/)."""
-    import importlib.util
-    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "kit_map.py")
-    if not os.path.isfile(path):
+def _load_map_scan():
+    """Import kitcore.map_scan from kit/ (repo) or .kit/ (installed consumer) next to step0_scan.py."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    for cand in (here, os.path.join(os.path.dirname(here), "kit")):
+        if os.path.isdir(os.path.join(cand, "kitcore")):
+            if cand not in sys.path:
+                sys.path.insert(0, cand)
+            break
+    try:
+        from kitcore import map_scan
+        return map_scan
+    except ImportError:
         return None
-    spec = importlib.util.spec_from_file_location("kit_map", path)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
+
+
+_load_kit_map = _load_map_scan
 
 
 def build_workflow_question(project_name, external_data, checks=None, map_rel=".board/map/areas/workflow.md",
@@ -726,7 +732,7 @@ def scan_workflow(target_dir, home_dir=None, run_checks=False, network=True):
     target = os.path.abspath(target_dir)
     proj_name = os.path.basename(target.rstrip(os.sep)) or "project"
     if km is None:
-        return {"summary": "workflow: kit_map.py unavailable", "things": [], "links": [], "checks": None,
+        return {"summary": "workflow: kitcore.map_scan unavailable", "things": [], "links": [], "checks": None,
                 "workflow_md": "", "confirm_question": build_workflow_question(proj_name, {})}
     ext = km.scan_external(target, home_dir=home_dir)
     chk = km.check_external(target, home_dir=home_dir, network=network) if run_checks else None
@@ -747,7 +753,7 @@ def write_workflow_files(target_dir, home_dir=None, memory_dir=None, map_out=Non
     """Step 0 writer: populate workflow.md (uncheckable headings only) + .board/map (things, links, checks) + question."""
     km = _load_kit_map()
     if km is None:
-        raise RuntimeError("kit_map.py not found next to step0_scan.py")
+        raise RuntimeError("kitcore.map_scan not found next to step0_scan.py")
     target = os.path.abspath(target_dir)
     proj_name = os.path.basename(target.rstrip(os.sep)) or "project"
     ext = km.scan_external(target, home_dir=home_dir)

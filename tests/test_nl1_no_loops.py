@@ -58,7 +58,7 @@ class Posts(c91.Session):
         with contextlib.ExitStack() as st:
             st.enter_context(contextlib.redirect_stdout(out))
             for name, val in (("_startup_guard", 0), ("mirror_sync_soon", None), ("check_trunk_merged", []),
-                              ("check_carried", []), ("check_map", ([], [])), ("check_real_project", []),
+                              ("check_carried", []), ("check_real_project", []),
                               ("decision_breaks", []), ("prove_check", (["check: stubbed in this test"], []))):
                 st.enter_context(mock.patch.object(kit, name, return_value=val))   # done's repo checks: not this test's
             rc = kit.main(["done", c91.PID])

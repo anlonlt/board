@@ -213,7 +213,7 @@ Kind: move | change
 | P3.1a | `landing.py`: merge + unified done/land (move, then the Appendix B check pruning) | Claude Code | Antigravity | yes | todo |
 | P3.1b | Landing features: BG1 `--bg`, RG1, R8 `blocked_by`, CL63 `--take` (change) | Claude Code | Antigravity | yes | todo |
 | P3.2 | `resume.py` (< 3 KB brief) | Claude Code | Antigravity | yes | todo |
-| P3.3 | `carte.py`, map retired | Antigravity | Claude Code | yes | todo |
+| P3.3 | `carte.py`, map retired | Antigravity | Claude Code | yes | done (2026-12-07, to verify) |
 | P3.4 | The rest of `kit.py` → modules; `kit.py` ≤ 200 lines | Claude Code | Antigravity | yes | todo |
 | P3.5 | 4 base role templates + 5 doc templates (24 → 9) | Antigravity | Claude Code | parallel-safe after P1.2 | done |
 | P3.6 | `.kit/` self-copy check | Claude Code | Antigravity | no | todo |
@@ -1025,6 +1025,11 @@ list gets each deleted file, so consumers lose them on `--update`.
   `scripts/map_ab*.py/json`, `.board/map/modules/*.json`,
   `check_map`, `check_reach`, `reach_map`, and the tests `test_map*`, `test_map_ab`, `test_workflow_map`,
   `test_qu1_queue_map` (map parts), `test_sw2_reach`.
+- **Delivered (2026-12-07, Antigravity):**
+  - Added `kit/kitcore/blueprint.py` (permanent filename per Glossary Rollout rule; 160 lines) and `kit.py carte [--root DIR] [--external]` generating one line per module (docstring line 1 + public names, no line cap) over `kit/kitcore/`, `kit/board/`, `kit/hooks/` and delegating to `kitcore.map_scan` for non-Python consumer repos.
+  - Moved consumer scanners (`scan_external`, `check_external`, `render_workflow_md`, `write_workflow_md`, `build`, TS/Next.js/Zod & M9 workflow readers) out of `scripts/kit_map.py` into `kit/kitcore/map_scan.py` (838 lines) + `_map_code.py` (704), `_map_workflow.py` (881), `_map_render.py` (367) — every `kitcore/*.py` module stays ≤ 900 lines and uses `common.git()` (Rule B1).
+  - Wired `scripts/step0_scan.py` (`_load_map_scan`) to import `kitcore.map_scan`, added `tests/test_step0_scan_imports.py` (TS/Next.js/Zod fixture + `kit.py carte`), updated `kit/templates/part.md` and `install.py`, shrunk `test_boundaries.py` B1 allowlist, re-pointed ledger `O86`, and deleted `scripts/kit_map.py`, `scripts/map_modules.py`, `scripts/map_ab*`, `.board/map/modules/*.json`, `check_map`/`check_reach`/`reach_map` from `scripts/kit.py` (-620 lines, `done_checks` -2), and the retired map test suites.
+  - Verified locally: `test_step0_scan_imports` (2/2), `test_step0_architecture` (2/2), `test_templates_render` (6/6), `test_rules_kept` (1/1), `test_boundaries` (8/8), `test_platform_matrix` (14/14), `test_qu1_queue_map` (14/14), `test_cl89_redo` (11/11), `test_nl1_no_loops` (16/16), and `kit.py ledger check` (33 entries, 0 errors) all pass.
 
 #### P3.4 The rest of `kit.py` (baton)
 - Move the orphan ranges:
