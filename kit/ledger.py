@@ -2409,7 +2409,8 @@ def rule_sources(root, memory_dir):
     rel = lambda p: os.path.relpath(p, root).replace(os.sep, "/")       # noqa: E731
     if is_kit_repo(root):
         hooks = _g.glob(os.path.join(root, "kit", "hooks", "*.py"))
-        guides = (_g.glob(os.path.join(root, "kit", "*.template.md")) + _g.glob(os.path.join(root, "kit", "*", "*.template.md"))
+        guides = (_g.glob(os.path.join(root, "kit", "templates", "*.md"))
+                  + _g.glob(os.path.join(root, "kit", "*.template.md")) + _g.glob(os.path.join(root, "kit", "*", "*.template.md"))
                   + _g.glob(os.path.join(root, "kit", "skills", "*", "SKILL.md")) + _g.glob(os.path.join(root, "kit", "claude", "SKILL.*.md")))
     else:
         hooks = _g.glob(os.path.join(root, ".kit", "hooks", "*.py"))

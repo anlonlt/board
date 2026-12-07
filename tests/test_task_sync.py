@@ -36,17 +36,21 @@ class TaskSync(unittest.TestCase):
                 % (self.log, self.db))
         self.tf = os.path.join(self.proj, "t.jsonl")
         os.makedirs(os.path.join(self.proj, ".kit", "claude-cli"))
-        with open(os.path.join(ROOT, "kit", "claude-cli", "part.template.md")) as src, \
+        _ins_spec = importlib.util.spec_from_file_location("ins_ts", os.path.join(ROOT, "install.py"))
+        _ins = importlib.util.module_from_spec(_ins_spec)
+        _ins_spec.loader.exec_module(_ins)
+        with open(os.path.join(ROOT, "kit", "templates", "part.md")) as src, \
                 open(os.path.join(self.proj, ".kit", "claude-cli", "part.md"), "w") as dst:
-            dst.write(src.read().replace("{{PROJECT}}", "Demo").replace("{{SLUG}}", "demo").replace("{{TALK}}", "English"))
+            dst.write(_ins.render_caps(src.read(), "cli").replace("{{PROJECT}}", "Demo").replace("{{SLUG}}", "demo").replace("{{TALK}}", "English"))
         with open(os.path.join(self.proj, ".kit", "config.json"), "w") as fh:
             json.dump({"project": "Demo", "kit": {"claude_permission_mode": "auto", "review": {"auto": "all", "train_every": 2},
                                                    "claude_cli_roles": {"part": {"model": "inherit"}}}}, fh)
         # the real kit.py (the hook is a thin adapter over `kit.py step`) and the review template; no session starts
         shutil.copy(os.path.join(ROOT, "scripts", "kit.py"), os.path.join(self.proj, ".kit", "kit.py"))
         shutil.copytree(os.path.join(ROOT, "kit", "kitcore"), os.path.join(self.proj, ".kit", "kitcore"))
-        shutil.copy(os.path.join(ROOT, "kit", "claude-cli", "consultant.template.md"),
-                    os.path.join(self.proj, ".kit", "claude-cli", "consultant.md"))
+        with open(os.path.join(ROOT, "kit", "templates", "consultant.md")) as src, \
+                open(os.path.join(self.proj, ".kit", "claude-cli", "consultant.md"), "w") as dst:
+            dst.write(_ins.render_caps(src.read(), "cli"))
         shutil.copy(os.path.join(ROOT, "kit", "board", "post_gate.py"), os.path.join(self.proj, ".kit", "post_gate.py"))
 
     def prove(self, pid):

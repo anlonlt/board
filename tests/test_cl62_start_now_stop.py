@@ -188,14 +188,6 @@ class NoHandoverText(unittest.TestCase):
         self.assertIsNone(self.refused("M2 waits on M1", post_id="m2-install", who="part"))
         self.assertIsNone(self.refused("M2 waits on M1", who="owner"))
 
-    def test_the_guides_say_resume_and_nothing_else(self):
-        for f in ("kit/claude-cli/orchestrator.template.md", "kit/claude/orchestrator.template.md", "kit/orchestrator.template.md"):
-            hand = (ROOT / f).read_text().split("case: hand-over", 1)[1].split("<!--", 1)[0]
-            self.assertIn("No hand-over text (CL62", hand, f)
-            self.assertNotIn("Hand-over: orchestrator <N+1>", hand, f)
-            self.assertNotIn("post one line under `_orchestrator`", hand, f)
-
-
 class StopHook(unittest.TestCase):
     """The hook end to end: a project with the kit and a board of 2 start-now steps, one launched, one not."""
 

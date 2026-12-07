@@ -304,7 +304,10 @@ def collect(root=ROOT, run_tests=True):
         "resume_bytes": _resume_bytes(root),
         "refusals_per_step": _refusals_per_step(root),
         "red_posts_open": _red_posts_open(root),
-        "templates": len(glob.glob(os.path.join(root, "kit", "**", "*.template.md"), recursive=True)),
+        "templates": len(
+            set(glob.glob(os.path.join(root, "kit", "templates", "*.md")))
+            | set(glob.glob(os.path.join(root, "kit", "**", "*.template.md"), recursive=True))
+        ),
         "tests": _test_count(root),
         "test_words": list(FIXED_TEST_WORDS),
         "test_seconds": _test_seconds(root) if run_tests else 0.0,

@@ -742,9 +742,13 @@ class NoCompaction(unittest.TestCase):
         self.assertNotIn("COMPACTED", self.run_hook("stage_gate.py", {"hook_event_name": "SessionStart", "source": "startup"}, "hi"))
 
     def test_no_guide_has_a_start_for_it(self):
-        for rel in ("kit/claude/orchestrator.template.md", "kit/claude-cli/orchestrator.template.md", "kit/orchestrator.template.md"):
-            start, _ = kit.guide_parts((ROOT / rel).read_text(encoding="utf-8"))
-            self.assertFalse([w for w, _ in start if "same" in w], rel)
+        spec = importlib.util.spec_from_file_location("ins_pg", str(ROOT / "install.py"))
+        ins = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(ins)
+        raw = (ROOT / "kit" / "templates" / "orchestrator.md").read_text(encoding="utf-8")
+        for pl in ("web", "cli", "agy"):
+            start, _ = kit.guide_parts(ins.render_caps(raw, pl))
+            self.assertFalse([w for w, _ in start if "same" in w], pl)
 
 
 class Told(unittest.TestCase):

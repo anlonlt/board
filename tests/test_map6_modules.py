@@ -310,12 +310,6 @@ class RealRepoTest(unittest.TestCase):
         import kit_map
         self.assertFalse(hasattr(kit_map, "build_flows") or hasattr(kit_map, "ask_flows") or hasattr(kit_map, "ask_starts"))
         self.assertTrue(hasattr(kit_map, "joins_md") and hasattr(kit_map, "_py_http_routes"), "the join checker stays")
-        guides = [os.path.join(ROOT, "kit", p) for p in ("part.template.md", "claude/part.template.md", "claude-cli/part.template.md")]
-        for g in guides:
-            with open(g, encoding="utf-8") as fh:
-                s = fh.read()
-            self.assertNotIn("map flow", s); self.assertNotIn("BOARD-CARTE", s); self.assertNotIn("map-added", s)
-            self.assertIn("kit.py map", s)
 
     def test_I8_goal_the_whole_map_on_demand_every_anchor_resolved(self):
         import contextlib

@@ -434,9 +434,8 @@ class I9Goal(unittest.TestCase):
         with mock.patch.object(kit, "_kit_config", return_value=real):
             self.assertEqual(kit.review_mode(), named or kit.REVIEW_AUTO_DEFAULT)
         self.assertIn(kit.review_mode(real), kit.REVIEW_MODES)
-        # the real guides name the default the code has
-        for rel in ("kit/claude-cli/orchestrator.template.md", "kit/orchestrator.template.md"):
-            self.assertIn('kit.review.auto: "%s"' % kit.REVIEW_AUTO_DEFAULT, read(os.path.join(ROOT, rel)), rel)
+        # the real guide names the default the code has
+        self.assertIn('kit.review.auto: "%s"' % kit.REVIEW_AUTO_DEFAULT, read(os.path.join(ROOT, "kit", "templates", "orchestrator.md")))
         # the real board's steps that may land: none is called reviewed unless a review said continue
         posts = {}
         for f in glob.glob(os.path.join(ROOT, ".kit", "run", "artifact", "base", "posts", "*.json")):

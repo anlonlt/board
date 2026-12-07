@@ -233,6 +233,7 @@ class Cases(unittest.TestCase):
         if not subprocess.run(["git", "-C", str(kit), "cat-file", "-e", "911718f^{commit}"], capture_output=True).returncode:
             self.skipTest("the shallow clone still holds the baseline")
         (kit / "install.py").write_bytes((ROOT / "install.py").read_bytes())   # this work tree's install.py
+        __import__("shutil").copytree(ROOT / "kit" / "templates", kit / "kit" / "templates", dirs_exist_ok=True)
         t = Path(d) / "proj"
         t.mkdir()
         subprocess.run(["git", "init", "-q", str(t)], check=True)

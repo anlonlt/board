@@ -30,13 +30,13 @@ def inst(t, *a, bin_dir=None):
 def all_hook_cmds(hooks_json):
     kb = hooks_json.get("kit-board", {})
     cmds = []
-    for ev in ("SessionStart", "PreInvocation", "PostInvocation", "Stop"):
-        for h in kb.get(ev, []):
-            cmds.append(h["command"])
-    for ev in ("PreToolUse", "PostToolUse"):
+    for ev in ("SessionStart", "PreInvocation", "PostInvocation", "Stop", "PreToolUse", "PostToolUse"):
         for g in kb.get(ev, []):
-            for h in g.get("hooks", []):
-                cmds.append(h["command"])
+            if "hooks" in g:
+                for h in g.get("hooks", []):
+                    cmds.append(h["command"])
+            elif "command" in g:
+                cmds.append(g["command"])
     return cmds
 
 
@@ -55,7 +55,10 @@ with tempfile.TemporaryDirectory() as d:
     s = json.load(open(os.path.join(t, ".agents", "hooks.json")))
     check("hooks.json: the project's own named hook kept", s.get("my-linter") == mine["my-linter"])
     cmds = all_hook_cmds(s)
-    check("hooks.json: 18 kit handlers merged into kit-board", sum("hooks/kit/" in c for c in cmds) == 18)   # P2.3: save_on_stop.py is kit_wip, kit_stop, kit_web_save, kit_queue_stop, kit_usage, kit_pre_compact   # P2.1: guard.py is kit_guard + the say-it-once PreToolUse   # IG1: + the intent gate on PreToolUse   # CL44: + update_steps, PostInvocation memory JIT, Stop usage; CL62: Stop queue
+    sys.path.insert(0, os.path.join(HERE, "kit"))
+    import hook as _kit_hook
+    want_agy_n = len(_kit_hook.rows("agy"))
+    check("hooks.json: %d kit handlers merged into kit-board" % want_agy_n, sum("hooks/kit/" in c for c in cmds) == want_agy_n)   # P2.6: driven from kit/hook.py TABLE
     check("a project's own skill is not overwritten", open(os.path.join(t, ".agents", "skills", "memory", "SKILL.md")).read() == "my own memory skill\n"
           and "KEPT" in out)
     page = open(os.path.join(t, ".kit", "board.html"), encoding="utf-8").read()
@@ -148,15 +151,12 @@ with tempfile.TemporaryDirectory() as d:
     say_pre = "mcp__claude-code-remote__send_message|SendMessage"
     guard_m = "Bash|Agent|Task|ArtifactData|" + say_pre   # P2.1: the one guard, the send rule included
     check("`local` maps the agy hooks onto Claude Code tools (Bash, SendMessage), no Artifact or other cloud-session matchers",
-          ("PreToolUse", "Bash") in loc_matchers and ("PreToolUse", guard_m) in loc_matchers
-          and ("PostToolUse", "Bash|" + say_pre) in loc_matchers and ("PreCompact", None) in loc_matchers   # CL60: the send's "·" line
-          and not any(m and ((("Artifact" in m) and (ev, m) not in (("PreToolUse", "ArtifactData"),   # M11: the board guard
-                                                                     ("PreToolUse", "ArtifactData|Bash"),   # CL72: + raw post reads
-                                                                     ("PostToolUse", "Bash|ArtifactData"),   # CL72: versions read
-                                                                     ("PostToolUseFailure", "ArtifactData"),   # BW1: a refusal read
-                                                                     ("PostToolUse", "ArtifactData|Bash|Read"),  # M16: waste counted
-                                                                     ("PreToolUse", guard_m)))   # P2.1
-                              or ("claude-code-remote" in m and m not in (say_pre, "Bash|" + say_pre, guard_m))) for ev, m in loc_matchers))
+          ("PreToolUse", guard_m) in loc_matchers
+          and ("PreToolUse", "Edit|Write|MultiEdit|NotebookEdit|Bash") in loc_matchers
+          and ("PostToolUse", "Bash") in loc_matchers and ("PostToolUse", None) in loc_matchers
+          and ("PreCompact", None) in loc_matchers
+          and not any(m and ((("Artifact" in m) and (ev, m) != ("PreToolUse", guard_m))
+                              or ("claude-code-remote" in m and m != guard_m)) for ev, m in loc_matchers))
     st_loc_all = json.load(open(os.path.join(t_loc, ".claude", "settings.json")))
     check("the Claude Code CLI install: context reset (.kit/handover.py, Stop hook) and the task list as the train (hook + task tools on)",
           os.path.isfile(os.path.join(t_loc, ".kit", "handover.py"))

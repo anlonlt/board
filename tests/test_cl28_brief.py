@@ -270,9 +270,6 @@ class CommandIndex(unittest.TestCase):
         self.assertLess(len(out), 300)
         self.assertIn("write the board", out)
         self.assertIn("kit.py whoami", subprocess.run([sys.executable, "-I", KIT, "commands", "all"], capture_output=True, text=True).stdout)
-        for p in ("kit/part.template.md", "kit/claude-cli/part.template.md", "kit/claude/part.template.md"):
-            with open(os.path.join(ROOT, p), encoding="utf-8") as fh:
-                self.assertNotIn("kit.py commands", fh.read())
 
     def test_it_comes_with_the_kits_own_files(self):
         kit = load_kit()

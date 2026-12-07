@@ -24,8 +24,10 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_handoff import ROOT, kit  # noqa: E402
 
-GUIDES = {"web": "kit/claude/orchestrator.template.md", "cli": "kit/claude-cli/orchestrator.template.md",
-          "agy": "kit/orchestrator.template.md"}
+_ins_spec = importlib.util.spec_from_file_location("one_prompt_install", str(ROOT / "install.py"))
+_ins = importlib.util.module_from_spec(_ins_spec)
+_ins_spec.loader.exec_module(_ins)
+_ORCH_TPL = (ROOT / "kit" / "templates" / "orchestrator.md").read_text(encoding="utf-8")
 _spec = importlib.util.spec_from_file_location("one_prompt_handover", str(ROOT / "kit" / "handover.py"))
 handover = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(handover)
@@ -35,8 +37,8 @@ GUIDE = ("head\n\n<!-- start: first -->\nSETUP\n\n<!-- start: first, takeover --
 
 class Guides(unittest.TestCase):
     def test_every_guide_is_whole_and_every_mark_is_known(self):
-        for pl, rel in GUIDES.items():
-            text = (ROOT / rel).read_text(encoding="utf-8")
+        for pl in ("web", "cli", "agy"):
+            text = _ins.render_caps(_ORCH_TPL, pl)
             start, cases = kit.guide_parts(text)
             self.assertEqual(len(re.findall(r"^<!--", text, re.M)), len(start) + len(cases), pl)     # none malformed
             for when, body in start:
@@ -50,8 +52,8 @@ class Guides(unittest.TestCase):
                 self.assertIn(c, ids, "%s names the case %s, which it does not have" % (pl, c))
 
     def test_the_timer_and_the_brief_rule_reach_every_session(self):
-        for pl, rel in GUIDES.items():
-            start, _ = kit.guide_parts((ROOT / rel).read_text(encoding="utf-8"))
+        for pl in ("web", "cli", "agy"):
+            start, _ = kit.guide_parts(_ins.render_caps(_ORCH_TPL, pl))
             always = "\n".join(b for w, b in start if "always" in w)
             self.assertIn("Before you answer the owner", always, pl)
             self.assertRegex(always, r"30.min", pl)

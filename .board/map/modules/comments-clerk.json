@@ -1,9 +1,8 @@
 {
  "about": "the owner's comments reaching the right session: inbox, route, reply, the clerk's loop",
  "files": [
-  "kit/claude-cli/clerk.template.md",
-  "kit/claude/clerk.template.md",
-  "kit/clerk/*"
+  "kit/clerk/*",
+  "kit/templates/clerk.md"
  ],
  "entries": [
   {
@@ -34,7 +33,7 @@
  ],
  "pipes": [
   {
-   "from": "kit/clerk/clerk.template.md",
+   "from": "kit/templates/clerk.md",
    "to": "kit/board/board_cli.py",
    "kind": "runs",
    "check": "cmd:board_cli.py comments next",

@@ -49,9 +49,10 @@ class StepOnAttachedBoard(unittest.TestCase):
         os.makedirs(os.path.join(self.proj, ".kit", "claude-cli"))
         self.db = os.path.join(self.proj, ".kit", "board_data", "board.db")
         make_db(self.db, {"H1-a": {"title": "host step", "part": "H1", "train": "app", "created_at": "2026-11-01"}})
-        with open(os.path.join(ROOT, "kit", "claude-cli", "part.template.md")) as src, \
+        _ins = load("ins_att", os.path.join(ROOT, "install.py"))
+        with open(os.path.join(ROOT, "kit", "templates", "part.md")) as src, \
                 open(os.path.join(self.proj, ".kit", "claude-cli", "part.md"), "w") as dst:
-            dst.write(src.read().replace("{{PROJECT}}", "Host").replace("{{SLUG}}", "host").replace("{{TALK}}", "English"))
+            dst.write(_ins.render_caps(src.read(), "cli").replace("{{PROJECT}}", "Host").replace("{{SLUG}}", "host").replace("{{TALK}}", "English"))
         self.log = os.path.join(self.proj, "calls.jsonl")
         with open(os.path.join(self.proj, ".kit", "board_cli.py"), "w") as fh:   # records any host board write
             fh.write("import json,sys\nopen(%r,'a').write(json.dumps(sys.argv[1:])+'\\n')\n" % self.log)

@@ -93,15 +93,13 @@ class OldRuleGone(unittest.TestCase):
         self.assertEqual(left, [])
 
     def test_the_guides_teach_the_new_rule(self):
-        for rel in ("kit/board/BOARD.template.md", "kit/claude/BOARD.template.md", "scripts/kit.py"):
+        for rel in ("kit/templates/BOARD.md", "scripts/kit.py"):
             with open(os.path.join(ROOT, rel), encoding="utf-8") as fh:
                 t = fh.read()
             self.assertIn("a mermaid block" if rel == "scripts/kit.py" else "```mermaid", t, rel)      # the form says it to a part
             self.assertIn("never", t, rel)
-        for rel in ("kit/part.template.md", "kit/claude-cli/part.template.md", "kit/claude/part.template.md"):
-            with open(os.path.join(ROOT, rel), encoding="utf-8") as fh:
-                t = fh.read()
-            self.assertIn("never a `docs/*.md` file for your text", t, rel)
+        with open(os.path.join(ROOT, "kit", "templates", "part.md"), encoding="utf-8") as fh:
+            self.assertIn("never a `docs/*.md` file for your text", fh.read())
 
 
 if __name__ == "__main__":

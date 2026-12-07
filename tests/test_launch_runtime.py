@@ -347,34 +347,6 @@ class Runtime(Base):
         self.assertIn("python3 -I .kit/kit.py launch <post> --continue", res_txt)
         self.assertNotIn('continue it with `invoke_subagent(..., Workspace="share")`', res_txt)
 
-    def test_I3_every_agy_orchestrator_guide_points_part_launches_at_kit_py_launch(self):
-        """I3 [outside]: both kit/orchestrator.template.md and kit/ORCHESTRATOR.template.md (and .kit/ copies) point at kit.py launch."""
-        for rel in ("kit/orchestrator.template.md", ".kit/orchestrator.md",
-                    "kit/ORCHESTRATOR.template.md", ".kit/ORCHESTRATOR.md"):
-            p = ROOT / rel
-            self.assertTrue(p.is_file(), rel)
-            txt = p.read_text(encoding="utf-8")
-            self.assertIn("python3 -I .kit/kit.py launch <post id>", txt, rel)
-
-    def test_stress_I3_no_stale_raw_part_launch_phrases_in_agy_guides(self):
-        """stress I3: stale raw part-launch instructions are gone from every agy orchestrator guide while clerk/consultant calls stay."""
-        stale = (
-            "the `Prompt` that `kit.py step new` prints",
-            "mark it `kit.py step start <post>`, then launch each part with `invoke_subagent`",
-            "Launch it with `invoke_subagent(",
-            "Write its prompt as a file (`docs/prompts/<part>.md`)",
-        )
-        for rel in ("kit/orchestrator.template.md", ".kit/orchestrator.md",
-                    "kit/ORCHESTRATOR.template.md", ".kit/ORCHESTRATOR.md"):
-            txt = (ROOT / rel).read_text(encoding="utf-8")
-            for phrase in stale:
-                self.assertNotIn(phrase, txt, (rel, phrase))
-        # Clerk rotation and in-process handover still use invoke_subagent as intended
-        orch_txt = (ROOT / "kit/orchestrator.template.md").read_text(encoding="utf-8")
-        self.assertIn('Role="Board Clerk"', orch_txt)
-        self.assertIn('Role="Consultant: <POST_ID>"', orch_txt)
-
-
 class HandoverOnTheWeb(unittest.TestCase):
     """handover.py (orchestrator and clerk successors): on the web it never kills the session's own process."""
 

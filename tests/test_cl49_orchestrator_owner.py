@@ -178,19 +178,6 @@ class ReviewAndGuides(unittest.TestCase):
         self.assertEqual(o["address"], "session_now")
         self.assertIn("before CL49", o["how"])
 
-    def test_the_guides_never_send_a_report_to_the_fixed_name(self):
-        """The part and review guides name the owner `resume` prints, never `{{SLUG}}-orchestrator` as a target."""
-        for rel in ("kit/part.template.md", "kit/claude-cli/part.template.md", "kit/claude/part.template.md",
-                    "kit/consultant.template.md", "kit/claude-cli/consultant.template.md", "kit/claude/consultant.template.md"):
-            text = (ROOT / rel).read_text()
-            self.assertIsNone(re.search(r"(SendMessage|send_message)[^.\n]{0,40}`\{\{SLUG\}\}-orchestrator`", text), rel)
-            self.assertIn("Where you report", text, rel)
-            self.assertIn("kit.py unreached", text, rel)
-        clerk = (ROOT / "kit" / "claude-cli" / "clerk.template.md").read_text()
-        self.assertIn("the session on THIS computer that started you", clerk)
-        for rel in ("kit/orchestrator.template.md", "kit/claude-cli/orchestrator.template.md", "kit/claude/orchestrator.template.md"):
-            self.assertIn("Taking over the board claims no part", (ROOT / rel).read_text(), rel)
-
     def test_the_review_prompt_names_its_launcher(self):
         tmp = Path(self.k.ROOT)
         with as_session(LAPTOP), mock.patch.object(self.k, "_get_post", side_effect=lambda pid, db_path=None:

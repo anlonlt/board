@@ -8,7 +8,7 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "run_command|invoke_subagent|edit_file|write_file|send_message",
+        "matcher": "run_command|invoke_subagent|send_message|edit_file|write_file",
         "hooks": [
           {
             "type": "command",
@@ -19,7 +19,7 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "send_message|run_command|update_steps|edit_file|write_file",
+        "matcher": "run_command|update_steps",
         "hooks": [
           {
             "type": "command",

@@ -11,7 +11,7 @@ Copies, renders and merges; never deletes, never replaces what it did not write:
                       consultant.md, runner.md, agents/kit-cards.md, manifest.json
   .agents/hooks/kit/  the agy lifecycle hooks and their self-test
   .agents/hooks.json  the kit's `kit-board` hook block MERGED in (other named hooks kept untouched)
-  .agents/skills/story, .agents/skills/board   (skipped if the project has its own file there)
+  .agents/skills/memory, .agents/skills/board   (skipped if the project has its own file there)
   .claude/hooks/kit/, .claude/settings.json, .claude/skills/*, .claude/agents/kit-cards.md, kit-route.md
                       (--runtime local, the default: the same hooks for the Claude Code CLI, merged into settings.json)
   .kit/claude-cli/    the orchestrator / consultant / guide for a Claude Code CLI session (--runtime local)
@@ -27,8 +27,10 @@ import sys
 import subprocess
 
 KIT = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(KIT, "kit"))
 sys.path.insert(0, os.path.join(KIT, "kit", "board"))
 import strings as page_strings  # noqa: E402
+from kitcore import platform as kit_platform  # noqa: E402
 
 import importlib.util  # noqa: E402
 _mspec = importlib.util.spec_from_file_location("kit_manifest", os.path.join(KIT, "kit", "kit_manifest.py"))
@@ -658,8 +660,108 @@ def apply_palette(page_html, palette):
     return page_html
 
 
-def render(text, c):
+_CAP_TAG_RX = re.compile(
+    r"(?m)(?:^[ \t]*<!--\s*(if\s+.+?|else|end)\s*-->[ \t]*(?:\r?\n|$))|"
+    r"(?:<!--\s*(if\s+.+?|else|end)\s*-->)"
+)
+_CAP_RULE_KEYS = (
+    "launcher", "task_list", "reply_format", "alive_check",
+    "welcome_runtime", "cards", "device_cap_gate", "artifact_steps",
+)
+
+
+def template_caps(platform_name=None):
+    """Capability dictionary driving `<!-- if cap=val -->` template blocks (P3.5)."""
+    pl = kit_platform.norm_platform(platform_name) if platform_name else "agy"
+    if not pl:
+        pl = "agy"
+    caps = kit_platform.caps(pl, probe_local_board=False)
+    for key in _CAP_RULE_KEYS:
+        caps[key] = kit_platform.rule(key, pl)
+    return caps
+
+
+def _cap_str(val):
+    if isinstance(val, bool):
+        return "true" if val else "false"
+    if val is None:
+        return ""
+    return str(val)
+
+
+def _eval_cap_expr(expr, caps):
+    for raw_term in expr.split("&&"):
+        term = raw_term.strip()
+        if not term:
+            continue
+        if "!=" in term:
+            k, v = term.split("!=", 1)
+            opts = {x.strip() for x in v.split("|")}
+            if _cap_str(caps.get(k.strip())) in opts:
+                return False
+        elif "=" in term:
+            k, v = term.split("=", 1)
+            opts = {x.strip() for x in v.split("|")}
+            if _cap_str(caps.get(k.strip())) not in opts:
+                return False
+        elif term.startswith("!"):
+            if bool(caps.get(term[1:].strip())):
+                return False
+        else:
+            if not bool(caps.get(term)):
+                return False
+    return True
+
+
+def render_caps(text, platform_name=None):
+    """Evaluate nested `<!-- if EXPR -->...<!-- else -->...<!-- end -->` blocks via platform.caps()."""
+    if "<!--" not in text:
+        return text
+    caps = template_caps(platform_name)
+    out = []
+    # Stack frames: [parent_active, branch_cond, in_else]
+    stack = []
+    pos = 0
+
+    def _active():
+        if not stack:
+            return True
+        parent_on, cond, in_else = stack[-1]
+        return parent_on and (not cond if in_else else cond)
+
+    for m in _CAP_TAG_RX.finditer(text):
+        if _active():
+            out.append(text[pos:m.start()])
+        pos = m.end()
+        tag = (m.group(1) or m.group(2) or "").strip()
+        if tag.startswith("if "):
+            parent_on = _active()
+            cond = _eval_cap_expr(tag[3:].strip(), caps) if parent_on else False
+            stack.append([parent_on, cond, False])
+        elif tag == "else":
+            if not stack or stack[-1][2]:
+                raise SystemExit("install: stray <!-- else --> in template")
+            stack[-1][2] = True
+        elif tag == "end":
+            if not stack:
+                raise SystemExit("install: stray <!-- end --> in template")
+            stack.pop()
+    if stack:
+        raise SystemExit("install: unclosed <!-- if --> block in template")
+    if _active():
+        out.append(text[pos:])
+    return "".join(out)
+
+
+def _runtime_to_platform(rt):
+    return {"claude": "web", "local": "agy", "both": "agy"}.get(rt, kit_platform.norm_platform(rt) or "agy")
+
+
+def render(text, c, platform=None):
     k = c["kit"]
+    if platform is not None or "<!-- if " in text:
+        pl = platform or _runtime_to_platform(k.get("runtime") or "local")
+        text = render_caps(text, pl)
     roles = k.get("roles") or {}
     role_cfg = lambda r: roles.get(r, DEFAULT_KIT["roles"][r])
     cli_roles = k.get("claude_cli_roles") or {}
@@ -726,6 +828,12 @@ def render(text, c):
     if left:
         raise SystemExit("install: unrendered %s" % sorted(set(left)))
     return text
+
+
+def render_template(name, c, platform=None):
+    """Read `kit/templates/<name>` and render capability blocks + variables for `platform` (P3.5)."""
+    path = os.path.join(KIT, "kit", "templates", name)
+    return render(open(path, encoding="utf-8").read(), c, platform=platform)
 
 
 def build_agy_hooks(board=True, unified=False):
@@ -1542,9 +1650,9 @@ def main(argv=None):
         ins.put(".kit/strings.en.json", rd("kit", "board", "strings.en.json"))
         ins.put(".kit/strings.py", rd("kit", "board", "strings.py"))
         ins.put(".kit/kit_cards.py", rd("kit", "board", "kit_cards.py"))
-        board_tpl = rd("kit", "claude", "BOARD.template.md") if claude_only else rd("kit", "board", "BOARD.template.md")
+        main_pl = "web" if claude_only else (rt if rt in ("arena", "generic") else "agy")
         cards_tpl = rd("kit", "claude", "kit-cards.md") if claude_only else rd("kit", "agents", "kit-cards.md")
-        ins.put(".kit/BOARD.md", render(board_tpl, c))
+        ins.put(".kit/BOARD.md", render_template("BOARD.md", c, main_pl))
         if want_agy and claude_only:     # the cards agent is the web's only (no board server there): kit.py cards elsewhere
             ins.put(".kit/agents/kit-cards.md", cards_tpl)
         if want_agy:
@@ -1558,30 +1666,29 @@ def main(argv=None):
             ins.put(".claude/skills/board/SKILL.md", rd("kit", "claude", "SKILL.board.md") if claude_only else rd("kit", "skills", "board", "SKILL.md"))
     if parts["clerk"]:
         ins.put(".kit/clerk_pending.py", rd("kit", "clerk", "clerk_pending.py"))
-        clerk_tpl = rd("kit", "claude", "clerk.template.md") if claude_only else rd("kit", "clerk", "clerk.template.md")
-        ins.put(".kit/clerk.md", render(clerk_tpl, c))
+        ins.put(".kit/clerk.md", render_template("clerk.md", c, "web" if claude_only else "agy"))
     if parts["orchestrator"]:
         if claude_only:
-            ins.put(".kit/orchestrator.md", render(rd("kit", "claude", "orchestrator.template.md"), c))
-            ins.put(".kit/consultant.md", render(rd("kit", "claude", "consultant.template.md"), c))
-            ins.put(".kit/claude-web/part.md", render(rd("kit", "claude", "part.template.md"), c))
-            ins.put(".kit/runner.md", render(rd("kit", "claude", "runner.template.md"), c))
-            ins.put(".kit/ORCHESTRATOR.md", render(rd("kit", "claude", "ORCHESTRATOR.template.md"), c))
+            ins.put(".kit/orchestrator.md", render_template("orchestrator.md", c, "web"))
+            ins.put(".kit/consultant.md", render_template("consultant.md", c, "web"))
+            ins.put(".kit/claude-web/part.md", render_template("part.md", c, "web"))
+            ins.put(".kit/runner.md", render_template("runner.md", c, "web"))
+            ins.put(".kit/ORCHESTRATOR.md", render_template("ORCHESTRATOR.md", c, "web"))
         else:
-            orch_tpl = rd("kit", rt, "orchestrator.template.md") if rt in ("arena", "generic") else rd("kit", "orchestrator.template.md")
-            ins.put(".kit/orchestrator.md", render(orch_tpl, c))
+            main_pl = rt if rt in ("arena", "generic") else "agy"
+            ins.put(".kit/orchestrator.md", render_template("orchestrator.md", c, main_pl))
             art = c["kit"].get("artifact") if isinstance(c["kit"].get("artifact"), dict) else {}
             if "claude.ai/" in str(c.get("board_url") or "") + str(art.get("url") or ""):
                 # an Artifact board is worked from the web, whatever runtime the config names
-                ins.put(".kit/claude-web/orchestrator.md", render(rd("kit", "claude", "orchestrator.template.md"), c))
-                ins.put(".kit/claude-web/part.md", render(rd("kit", "claude", "part.template.md"), c))
-            ins.put(".kit/consultant.md", render(rd("kit", "consultant.template.md"), c))
-            ins.put(".kit/part.md", render(rd("kit", "part.template.md"), c))
-            ins.put(".kit/runner.md", render(rd("kit", "runner.template.md"), c))
-            ins.put(".kit/ORCHESTRATOR.md", render(rd("kit", "ORCHESTRATOR.template.md"), c))
+                ins.put(".kit/claude-web/orchestrator.md", render_template("orchestrator.md", c, "web"))
+                ins.put(".kit/claude-web/part.md", render_template("part.md", c, "web"))
+            ins.put(".kit/consultant.md", render_template("consultant.md", c, main_pl))
+            ins.put(".kit/part.md", render_template("part.md", c, main_pl))
+            ins.put(".kit/runner.md", render_template("runner.md", c, main_pl))
+            ins.put(".kit/ORCHESTRATOR.md", render_template("ORCHESTRATOR.md", c, main_pl))
             if claude_cli:
                 for f in ("orchestrator", "ORCHESTRATOR", "consultant", "clerk", "part", "takeover"):
-                    ins.put(".kit/claude-cli/%s.md" % f, render(rd("kit", "claude-cli", f + ".template.md"), c))
+                    ins.put(".kit/claude-cli/%s.md" % f, render_template(f + ".md", c, "cli"))
     mdir = c["kit"].get("memory_dir") or ".board/memory"
     # CL28: memory holds only what no post holds (lessons; state/ for the orchestrator's timers); what waits on the
     # owner is a question post and a defect an issue post, so no awaits.md nor issues/ is made any more
@@ -1612,7 +1719,7 @@ def main(argv=None):
             if parts["board"] and c["kit"]["cmd"] != "board":
                 install_cmd(t, "board", a.dry_run, ins.log, extra_args="--board-only")
     if rt in ("arena", "generic") and parts["board"]:
-        ins.put("AGENTS.md", render(rd("kit", "AGENTS.template.md"), c))
+        ins.put("AGENTS.md", render_template("AGENTS.md", c, rt))
     if a.demo and not a.dry_run:
         demo_state = os.path.join(t, mdir, "state", "demo.md")
         if not os.path.exists(demo_state):

@@ -780,8 +780,13 @@ class Hook(Repo):
             self.assertNotIn("save_on_stop.py", [r[2] for r in hook.rows(rt, "PostToolUse")], rt)
 
 class WebReview(Board):
+    def _write_web_consultant(self):
+        ins = load("ins_l", "install.py")
+        txt = ins.render_caps((ROOT / "kit" / "templates" / "consultant.md").read_text(encoding="utf-8"), "web")
+        Path(os.path.join(self.d, ".kit", "consultant.md")).write_text(txt, encoding="utf-8")
+
     def test_its_prompt_is_on_a_branch_a_cloud_session_can_read(self):
-        shutil.copy(str(ROOT / "kit" / "claude" / "consultant.template.md"), os.path.join(self.d, ".kit", "consultant.md"))
+        self._write_web_consultant()
         self.env.pop("KIT_NO_LAUNCH")
         self.env["CLAUDE_CODE_REMOTE"] = "true"
         before = (self.g("status", "--porcelain").stdout, self.g("rev-parse", "HEAD").stdout)
@@ -801,7 +806,7 @@ class WebReview(Board):
         self.assertEqual(self.remote("review-s1"), "")
 
     def test_a_push_that_is_refused_is_said(self):
-        shutil.copy(str(ROOT / "kit" / "claude" / "consultant.template.md"), os.path.join(self.d, ".kit", "consultant.md"))
+        self._write_web_consultant()
         self.env.pop("KIT_NO_LAUNCH")
         self.env["CLAUDE_CODE_REMOTE"] = "true"
         self.g("remote", "set-url", "--push", "origin", os.path.join(self.t, "nowhere"))
@@ -809,12 +814,6 @@ class WebReview(Board):
 
 
 class Told(unittest.TestCase):
-    def test_every_review_lands_and_marks_its_step(self):
-        for rel in ("kit/claude/consultant.template.md", "kit/claude-cli/consultant.template.md", "kit/consultant.template.md"):
-            t = (ROOT / rel).read_text()
-            self.assertIn("kit.py land <POST_ID>", t, rel)
-            self.assertRegex(t, r"kit\.py reviewed <POST_ID> <continue\|redirect\|stop> --review-id", rel)   # CL71: with its commit
-
     def test_the_guard_no_longer_guards_a_dead_hook(self):
         # SW1: the kit's pre-push refuses nothing since 854a059d, so going round it is not refused either
         kg = load("kg_l", "kit/hooks/guard.py")

@@ -159,11 +159,10 @@ class TestOnlyABrowserSeesIt(StepRepo):
 
 class TestTheGuidesAndTheBar(unittest.TestCase):
     def test_the_part_guides_say_it_in_two_lines(self):
-        for rel in ("kit/part.template.md", "kit/claude-cli/part.template.md", "kit/claude/part.template.md"):
-            with open(os.path.join(ROOT, rel), encoding="utf-8") as fh:
-                text = fh.read()
-            self.assertIn("Confirm your stretch of the map", text, rel)
-            self.assertIn("Update the module of what you changed", text, rel)       # MAP6
+        with open(os.path.join(ROOT, "kit", "templates", "part.md"), encoding="utf-8") as fh:
+            text = fh.read()
+        self.assertIn("Confirm your stretch of the map", text)
+        self.assertIn("Update the module of what you changed", text)       # MAP6
 
     def test_the_kits_own_modules_all_resolve(self):
         import map_modules as mm                     # MAP6: the old added entries are module entries now

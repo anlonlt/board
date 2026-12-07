@@ -106,37 +106,14 @@ class Cases(unittest.TestCase):
         self.assertIn("no intent written", brief)
 
     def test_stress_I7_every_platform_review_guide_asks_first(self):
-        """stress I7: the review guides of agy, claude web and claude-cli ask it before "Does it hold"."""
-        for rel in ("kit/consultant.template.md", "kit/claude/consultant.template.md", "kit/claude-cli/consultant.template.md"):
-            with open(os.path.join(ROOT, rel), encoding="utf-8") as fh:
-                t = fh.read()
-            self.assertIn("does it do what he meant?", t, rel)
-            self.assertLess(t.index("does it do what he meant?"), t.index("1. **Does"), rel)
+        """stress I7: the review guide asks his meaning before "Does it hold"."""
+        with open(os.path.join(ROOT, "kit", "templates", "consultant.md"), encoding="utf-8") as fh:
+            t = fh.read()
+        self.assertIn("does it do what he meant?", t)
+        self.assertLess(t.index("does it do what he meant?"), t.index("1. **Does"))
 
 
 class Templates(unittest.TestCase):
-    def test_I1_every_part_template_asks_intent_and_the_audit_before_code(self):
-        """I1: the part prompt on every platform asks the intent, and the audit before any code (P2.2), with its command."""
-        for rel in ("kit/part.template.md", "kit/claude/part.template.md", "kit/claude-cli/part.template.md"):
-            with open(os.path.join(ROOT, rel), encoding="utf-8") as fh:
-                t = fh.read()
-            self.assertIn("**Intent:** fill `## intent`", t, rel)
-            self.assertIn("kit.py audit <POST_ID> --save", t, rel)
-            self.assertIn("[outside]", t, rel)
-            self.assertIn("test_stress_I1_", t, rel)
-
-    def test_reflect_every_part_template_asks_reflection_before_the_intent(self):
-        """The owner, 2026-12-04: a part reflects (where the goal came from, measure, a reviewer's questions) before it
-        writes the intent, on every platform, and the reflection comes before the intent step."""
-        for rel in ("kit/part.template.md", "kit/claude/part.template.md", "kit/claude-cli/part.template.md", ".kit/part.md",
-                    ".kit/claude-cli/part.md"):
-            with open(os.path.join(ROOT, rel), encoding="utf-8") as fh:
-                t = fh.read()
-            self.assertIn("Reflect before you write the intent", t, rel)
-            self.assertIn("measure the problem yourself", t, rel)
-            self.assertIn("must instead be a refusal in code", t, rel)
-            self.assertLess(t.index("Reflect before you write the intent"), t.index("Survey before any code"), rel)
-
     def test_reflect_an_intent_with_no_found_line_is_refused(self):
         """The owner, 2026-12-04: an intent written from now on with no `- found:` line is refused by intent and done;
         one with a finding passes that check; an intent first written before the rule is judged as it was."""

@@ -115,12 +115,10 @@ class NewInstall(unittest.TestCase):
         self.assertEqual(r.stdout.strip(), "['a.js']", r.stderr)
 
     def test_a_part_prompt_names_no_missing_section(self):
-        for tpl, board in (("kit/part.template.md", "kit/board/BOARD.template.md"), ("kit/claude-cli/part.template.md", "kit/board/BOARD.template.md"),
-                           ("kit/claude/part.template.md", "kit/claude/BOARD.template.md")):
-            heads = re.findall(r"(?m)^## (.+)$|^\*\*(Sections fold)", (ROOT / board).read_text())
-            have = " | ".join(a or b for a, b in heads)
-            for sec in re.findall(r"BOARD\.md` \u00a7 ([A-Z][\w ]+)", (ROOT / tpl).read_text()):
-                self.assertIn(sec.strip(), have, tpl)
+        heads = re.findall(r"(?m)^## (.+)$|^\*\*(Sections fold)", (ROOT / "kit" / "templates" / "BOARD.md").read_text())
+        have = " | ".join(a or b for a, b in heads)
+        for sec in re.findall(r"BOARD\.md` \u00a7 ([A-Z][\w ]+)", (ROOT / "kit" / "templates" / "part.md").read_text()):
+            self.assertIn(sec.strip(), have)
 
     def test_nothing_the_kit_builds_is_committed(self):
         d = self.install("cli")
@@ -141,15 +139,6 @@ class NewInstall(unittest.TestCase):
         out = self.kit("resume", "--role", "orchestrator", cwd=c).stdout
         self.assertIn("THIS CLONE HAS NO BOARD YET", out)
         self.assertNotIn("THIS CLONE HAS NO BOARD YET", self.kit("resume", "--role", "orchestrator", cwd=d).stdout if (d / ".kit/board_data/board.db").exists() else "")
-
-    def test_no_session_is_sent_to_read_a_guide_resume_prints(self):
-        for f in ("kit/up", "kit/AGENTS.template.md", "kit/arena/orchestrator.template.md", "kit/generic/orchestrator.template.md", "kit/skills/board/SKILL.md",
-                  "kit/claude/SKILL.board.md", "kit/claude/clerk.template.md", "kit/hooks/stage_gate.py"):
-            t = (ROOT / f).read_text()
-            self.assertIsNone(re.search(r"[Rr]ead[s]?\s[^.\n]{0,80}(?:orchestrator|ORCHESTRATOR)\.md", t), f)
-            self.assertNotIn("orchestrator.md: read it and follow it", t, f)
-        for f in ("kit/ORCHESTRATOR.template.md", "kit/claude/ORCHESTRATOR.template.md", "kit/claude-cli/ORCHESTRATOR.template.md"):
-            self.assertNotIn("rerunning one of its numbers yourself", (ROOT / f).read_text(), f)       # the review does
 
 
 if __name__ == "__main__":

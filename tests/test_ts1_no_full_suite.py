@@ -203,8 +203,8 @@ class I5HookBreach(unittest.TestCase):
                          "--list is a read: no suite run, no waste")
 
 
-LIVE_TEXTS = ("AGENTS.md", "README.md", "CLAUDE.md", "kit/AGENTS.template.md", "kit/orchestrator.template.md",
-              "kit/claude-cli/orchestrator.template.md", "kit/ORCHESTRATOR.template.md", "scripts/kit.py", ".kit/kit.py",
+LIVE_TEXTS = ("AGENTS.md", "README.md", "CLAUDE.md", "kit/templates/AGENTS.md", "kit/templates/orchestrator.md",
+              "kit/templates/ORCHESTRATOR.md", "scripts/kit.py", ".kit/kit.py",
               "kit/landing.py", "kit", ".kit", "scripts", ".claude", "install.py", "docs/DESIGN-PRINCIPLES.md",
               "docs/WHAT-NOT-TO-BREAK.md")   # docs/prompts/ are past steps' prompts as they were launched: history
 RUN_RX = re.compile(r"run_all_tests\.py\b([^\n`\"')]*)")

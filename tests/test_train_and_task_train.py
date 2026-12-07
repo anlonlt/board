@@ -272,9 +272,12 @@ class PostFormat(unittest.TestCase):
         os.makedirs(os.path.join(root, ".kit", "claude-cli"))
         os.makedirs(os.path.join(root, ".kit", "board_data"))
         make_db(os.path.join(root, ".kit", "board_data", "board.db"), POSTS)
-        with open(os.path.join(ROOT, "kit", "claude-cli", "consultant.template.md")) as src, \
+        _ins_spec = importlib.util.spec_from_file_location("ins_tr", os.path.join(ROOT, "install.py"))
+        _ins = importlib.util.module_from_spec(_ins_spec)
+        _ins_spec.loader.exec_module(_ins)
+        with open(os.path.join(ROOT, "kit", "templates", "consultant.md")) as src, \
                 open(os.path.join(root, ".kit", "claude-cli", "consultant.md"), "w") as dst:
-            dst.write(src.read())
+            dst.write(_ins.render_caps(src.read(), "cli"))
         with open(os.path.join(root, ".kit", "config.json"), "w") as fh:
             json.dump({"project": "Demo", "kit": {"claude_cli_roles": {"consultant": {"model": "opus"}}}}, fh)
         old_root, old_env = self.kit.ROOT, os.environ.get("KIT_BOARD_URL")
@@ -300,18 +303,18 @@ class PostFormat(unittest.TestCase):
             open(os.path.join(root, ".kit", "run", "CR-PL2-b.md"), "w").close()
             self.assertIn("already started", self.kit.review("PL2-b")[1])
             # agy parity: review uses .kit/consultant.md and `agy --mode auto -p`
-            with open(os.path.join(ROOT, "kit", "consultant.template.md")) as src, \
+            with open(os.path.join(ROOT, "kit", "templates", "consultant.md")) as src, \
                     open(os.path.join(root, ".kit", "consultant.md"), "w") as dst:
-                dst.write(src.read())
+                dst.write(_ins.render_caps(src.read(), "agy"))
             rc_a, out_a = self.kit.review("PL2-b", dry_run=True, force=True, cli="agy")
             self.assertEqual(rc_a, 0)
             self.assertIn("agy --mode auto -p", out_a)
             self.assertIn("send_message", out_a)
             self.assertNotIn("<POST_ID>", out_a)
             # agy parity: _launch_line points at kit.py launch <post> and _write_step_prompt uses .kit/part.md
-            with open(os.path.join(ROOT, "kit", "part.template.md")) as src, \
+            with open(os.path.join(ROOT, "kit", "templates", "part.md")) as src, \
                     open(os.path.join(root, ".kit", "part.md"), "w") as dst:
-                dst.write(src.read().replace("{{PROJECT}}", "Demo").replace("{{TALK}}", "English"))
+                dst.write(_ins.render_caps(src.read(), "agy").replace("{{PROJECT}}", "Demo").replace("{{TALK}}", "English"))
             rel, made = self.kit._write_step_prompt("pl9-agy", {"part": "PL9", "title": "agy step", "train": "planner", "body": "do it"}, [], cli="agy")
             self.assertTrue(made)
             ptxt = "\n".join(self.kit.part_prompt("pl9-agy", {"part": "PL9", "title": "agy step", "train": "planner"}, cli="agy"))

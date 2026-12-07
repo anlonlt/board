@@ -454,13 +454,18 @@ class ResumeMatrix(unittest.TestCase):
         self.root = Path(self.t.name)
         (self.root / ".kit" / "claude-web").mkdir(parents=True)
         (self.root / ".kit" / "claude-cli").mkdir(parents=True)
-        # Copy real part & orchestrator templates so rendered outputs reflect real kit content
-        (self.root / ".kit" / "part.md").write_text((ROOT / "kit" / "part.template.md").read_text(encoding="utf-8"))
-        (self.root / ".kit" / "claude-cli" / "part.md").write_text((ROOT / "kit" / "claude-cli" / "part.template.md").read_text(encoding="utf-8"))
-        (self.root / ".kit" / "claude-web" / "part.md").write_text((ROOT / "kit" / "claude" / "part.template.md").read_text(encoding="utf-8"))
-        (self.root / ".kit" / "orchestrator.md").write_text((ROOT / "kit" / "orchestrator.template.md").read_text(encoding="utf-8"))
-        (self.root / ".kit" / "claude-cli" / "orchestrator.md").write_text((ROOT / "kit" / "claude-cli" / "orchestrator.template.md").read_text(encoding="utf-8"))
-        (self.root / ".kit" / "claude-web" / "orchestrator.md").write_text((ROOT / "kit" / "claude" / "orchestrator.template.md").read_text(encoding="utf-8"))
+        # Render real part & orchestrator templates so rendered outputs reflect real kit content
+        _ins_spec = importlib.util.spec_from_file_location("ins_pm", str(ROOT / "install.py"))
+        _ins = importlib.util.module_from_spec(_ins_spec)
+        _ins_spec.loader.exec_module(_ins)
+        _part_raw = (ROOT / "kit" / "templates" / "part.md").read_text(encoding="utf-8")
+        _orch_raw = (ROOT / "kit" / "templates" / "orchestrator.md").read_text(encoding="utf-8")
+        (self.root / ".kit" / "part.md").write_text(_ins.render_caps(_part_raw, "agy"))
+        (self.root / ".kit" / "claude-cli" / "part.md").write_text(_ins.render_caps(_part_raw, "cli"))
+        (self.root / ".kit" / "claude-web" / "part.md").write_text(_ins.render_caps(_part_raw, "web"))
+        (self.root / ".kit" / "orchestrator.md").write_text(_ins.render_caps(_orch_raw, "agy"))
+        (self.root / ".kit" / "claude-cli" / "orchestrator.md").write_text(_ins.render_caps(_orch_raw, "cli"))
+        (self.root / ".kit" / "claude-web" / "orchestrator.md").write_text(_ins.render_caps(_orch_raw, "web"))
         # Trap config: names an Artifact URL, consumers, and cli=agy
         self.cfg = {
             "project": "Board",
@@ -665,11 +670,15 @@ class LaunchAndStepNewMatrix(Base):
         self.repo = make_repo(self.tmp / "repo", self.cfg)
         for rel in ("kit/board/board_cli.py", "kit/board/board_token.py", "kit/board/post_gate.py"):
             shutil.copy(str(ROOT / rel), str(self.repo / ".kit" / Path(rel).name))
-        (self.repo / ".kit" / "part.md").write_text((ROOT / "kit" / "part.template.md").read_text(encoding="utf-8"))
+        _ins_spec = importlib.util.spec_from_file_location("ins_pm2", str(ROOT / "install.py"))
+        _ins = importlib.util.module_from_spec(_ins_spec)
+        _ins_spec.loader.exec_module(_ins)
+        _part_raw = (ROOT / "kit" / "templates" / "part.md").read_text(encoding="utf-8")
+        (self.repo / ".kit" / "part.md").write_text(_ins.render_caps(_part_raw, "agy"))
         (self.repo / ".kit" / "claude-cli").mkdir(exist_ok=True)
-        (self.repo / ".kit" / "claude-cli" / "part.md").write_text((ROOT / "kit" / "claude-cli" / "part.template.md").read_text(encoding="utf-8"))
+        (self.repo / ".kit" / "claude-cli" / "part.md").write_text(_ins.render_caps(_part_raw, "cli"))
         (self.repo / ".kit" / "claude-web").mkdir(exist_ok=True)
-        (self.repo / ".kit" / "claude-web" / "part.md").write_text((ROOT / "kit" / "claude" / "part.template.md").read_text(encoding="utf-8"))
+        (self.repo / ".kit" / "claude-web" / "part.md").write_text(_ins.render_caps(_part_raw, "web"))
         os.environ["KIT_BOARD_URL"] = self.url
         os.environ["KIT_BOARD_TOKEN"] = TOKEN
         self.local("posts/_trains", dict(TRAINS, trains={"cli": {"goal": "matrix test train", "created_at": "2026-11-26T00:00:00Z"}}))

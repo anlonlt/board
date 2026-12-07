@@ -28,7 +28,7 @@ def config(**kit):
 
 class ClerkStartsOrchestrator(unittest.TestCase):
     def render(self, c):
-        return install.render((ROOT / "kit" / "claude" / "clerk.template.md").read_text(), c)
+        return install.render_template("clerk.md", c, "web")
 
     def test_rule_with_repository(self):
         out = self.render(config(github="anlonlt/harmonize"))
@@ -48,7 +48,7 @@ class ClerkStartsOrchestrator(unittest.TestCase):
         self.assertIn("no `source_url`", out)
 
     def test_orchestrator_writes_its_id_on_every_board_it_serves(self):
-        out = install.render((ROOT / "kit" / "claude" / "orchestrator.template.md").read_text(), config())
+        out = install.render_template("orchestrator.md", config(), "web")
         self.assertIn("repos/<id>/posts/_orchestrator", out)
 
 

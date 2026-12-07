@@ -11,28 +11,6 @@
         ]
       }
     ],
-    "UserPromptSubmit": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.kit/hook.py\" cli UserPromptSubmit",
-            "timeout": 60
-          }
-        ]
-      }
-    ],
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.kit/hook.py\" cli Stop",
-            "timeout": 140
-          }
-        ]
-      }
-    ],
     "SessionEnd": [
       {
         "hooks": [
@@ -55,20 +33,9 @@
         ]
       }
     ],
-    "TaskCompleted": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.kit/hook.py\" cli TaskCompleted",
-            "timeout": 60
-          }
-        ]
-      }
-    ],
     "PreToolUse": [
       {
-        "matcher": "Bash|Agent|Task|Edit|Write|MultiEdit|mcp__claude-code-remote__send_message|SendMessage|NotebookEdit|ArtifactData",
+        "matcher": "Bash|Agent|Task|ArtifactData|mcp__claude-code-remote__send_message|SendMessage|Edit|Write|MultiEdit|NotebookEdit",
         "hooks": [
           {
             "type": "command",
@@ -80,24 +47,45 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "Bash|mcp__claude-code-remote__send_message|SendMessage|TaskCreate|TaskUpdate|ArtifactData|Edit|Write|MultiEdit|Read",
+        "matcher": "Bash|TaskCreate|TaskUpdate",
         "hooks": [
           {
             "type": "command",
             "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.kit/hook.py\" cli PostToolUse",
-            "timeout": 140
+            "timeout": 100
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.kit/hook.py\" cli UserPromptSubmit",
+            "timeout": 70
           }
         ]
       }
     ],
     "PostToolUseFailure": [
       {
-        "matcher": "ArtifactData",
         "hooks": [
           {
             "type": "command",
             "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.kit/hook.py\" cli PostToolUseFailure",
-            "timeout": 60
+            "timeout": 70
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.kit/hook.py\" cli Stop",
+            "timeout": 300
           }
         ]
       }

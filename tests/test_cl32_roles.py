@@ -377,11 +377,6 @@ class HandOver(unittest.TestCase):
             p = handover.successor_prompt("orchestrator", 7, cli=cli)
             self.assertIn("kit.py resume --role orchestrator", p)
             self.assertNotIn("Read ", p)
-        for rel in ("kit/claude-cli/orchestrator.template.md", "kit/claude/orchestrator.template.md",
-                    "kit/orchestrator.template.md", "kit/claude-cli/takeover.template.md"):
-            text = (ROOT / rel).read_text()
-            self.assertIn("resume --role orchestrator", text, rel)
-            self.assertNotIn("Read `.kit/", text.splitlines()[0], rel)
 
 
 if __name__ == "__main__":

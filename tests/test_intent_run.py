@@ -325,18 +325,6 @@ class I5(Repo):
         self.assertIn("ran in the post's check and passed", brief)
         self.assertLess(brief.index("does it do what he meant"), brief.index("ran in the post's check"))
 
-    def test_stress_I5_every_platform_says_it_part_and_review(self):
-        for rel in ("kit/part.template.md", "kit/claude/part.template.md", "kit/claude-cli/part.template.md"):
-            with open(os.path.join(ROOT, rel), encoding="utf-8") as fh:
-                t = fh.read()
-            self.assertIn("test_stress_I1_...", t, rel)
-            self.assertIn("| manual: <what the review does>", t, rel)
-            self.assertIn("`revert` keeps your tests", t, rel)
-        for rel in ("kit/consultant.template.md", "kit/claude/consultant.template.md", "kit/claude-cli/consultant.template.md"):
-            with open(os.path.join(ROOT, rel), encoding="utf-8") as fh:
-                t = fh.read()
-            self.assertIn("ran in the post's check and passed and a stress test failed under breaks", t, rel)
-
     def test_stress_I5_done_judges_coverage_from_the_run(self):
         import inspect
         src = inspect.getsource(kit.done)

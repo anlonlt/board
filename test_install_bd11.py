@@ -79,7 +79,7 @@ with tempfile.TemporaryDirectory() as d:
     cmds = hooks_of(t)
     check("7: --no-board: memory, end_session and the memory's hooks are installed",
           rc == 0 and os.path.isdir(os.path.join(t, ".board", "memory", "state")) and os.path.exists(os.path.join(kit, "end_session.py"))
-          and any("stage_gate" in c for c in cmds) and any("kit_stop" in c for c in cmds) and any("kit_guard" in c for c in cmds))
+          and any("stage_gate" in c for c in cmds) and any("save_on_stop" in c for c in cmds) and any("guard.py" in c for c in cmds))
     check("7: --no-board: no page, no clerk, no orchestrator, no board hooks",
           not any(os.path.exists(os.path.join(kit, f)) for f in ("board.html", "clerk.md", "orchestrator.md", "BOARD.md"))
           and not any("say_it_once" in c or "board_typing" in c for c in cmds))
@@ -118,13 +118,13 @@ with tempfile.TemporaryDirectory() as d:
 
     # 4. translation by a string table
     t = os.path.join(d, "fr"); os.makedirs(os.path.join(t, ".kit"))
-    json.dump({"language": "French", "strings": {"Waiting for you": "Ce qui vous attend", "Move to Done": "Classer",
+    json.dump({"language": "French", "strings": {"Where we are": "Où nous en sommes", "Move to Done": "Classer",
                                                  "Write a comment": "Écrire un \"commentaire\"", "Nothing waits on you.": "Rien ne vous attend."}},
               open(os.path.join(t, ".kit", "strings.json"), "w"), ensure_ascii=False)
     rc, out = inst(t, "--project", "Fr", "--talk", "French", "--survey", rep)
     page = open(os.path.join(t, ".kit", "board.html"), encoding="utf-8").read()
     check("4: the page carries the translation (HTML, attribute, script)",
-          ">Ce qui vous attend<" in page and 'placeholder="Écrire un &quot;commentaire&quot;"' in page and '"Rien ne vous attend."' in page)
+          ">Où nous en sommes<" in page and 'placeholder="Écrire un &quot;commentaire&quot;"' in page and '"Rien ne vous attend."' in page)
     check("4: what goes to Claude stays English", '"Answer: "' in page)
     check("4: the install says how many strings are left", rc == 0 and "strings" in out and "untranslated" in out)
     rc, out = inst(t)
