@@ -1,31 +1,32 @@
 #!/usr/bin/env python3
-"""Claude Code PostToolUse (TaskCreate | TaskUpdate): the orchestrator's task list IS the train, a part's the pieces of its step.
+"""P2.5: the task list mirrored onto the board, nothing more (was kit_task_train.py). Claude Code PostToolUse
+(TaskCreate | TaskUpdate), agy PostToolUse (update_steps), UserPromptSubmit. Never blocks the tool.
 
-A thin adapter over `kit.py step` (the same commands an agy orchestrator runs by hand), so both CLIs share one logic:
+The orchestrator's task list IS the train, a thin adapter over `kit.py step` (the commands an agy orchestrator runs by
+hand):
 
   TaskCreate with metadata {train, part}  -> `kit.py step new`: the step's post (an existing one for that train + part
                                              is adopted, never duplicated) and its generated prompt
                                              docs/prompts/<post id>.md; the hook answers with the launch command
   TaskUpdate in_progress                  -> `kit.py step start` when the device has a free session slot
                                              (`kit.py capacity --gate`, CL15); else the step stays planned
-  TaskUpdate completed                    -> `kit.py step complete --land-bg`: status complete (the owner moves it to
-                                             Done); a milestone step's review starts (kit.review.auto, `step new
-                                             --milestone`), any other lands in a process of its own (the suites can take
-                                             40 min; this hook is cut at 130 s); no train cross
-                                             review (RV1). The land's result (landed / NOT LANDED and why) is relayed
-                                             to the orchestrator by the next call of this hook (SW1) of the train
   TaskUpdate deleted                      -> `kit.py step drop` (only while no part started it)
-  TaskCompleted (Claude Code's own event) -> a task this hook has no record of (its record died with a container, or
-                                             another session made it) finds its step again by its subject, "<PART> ..."
+  TaskUpdate completed                    -> nothing on the board: the orchestrator completes and lands the step
+                                             itself (`kit.py step complete <post>`); the hook only says so (P2.5: no
+                                             land hidden in a background process, no TaskCompleted guard)
   UserPromptSubmit                        -> the open steps that have no task here, named (at most twice a session)
-The record (task id -> post) is kept under .kit/run, per task list, not in /tmp.
 
-Metadata keys: train, part (required for a step), board (an attached board's id: the step goes on its train, CL25), parent, sources (the owner's or a review's comment ids the step
-answers), model, review (false: no review; true or "milestone": a milestone step, its own review at completion). A task without train and part stays the orchestrator's own. Other sessions
-(the clerk, reviews) are ignored: KIT_ROLE, else the transcript's first prompt. Never blocks the tool.
+Metadata keys: train, part (required for a step), board (an attached board's id: the step goes on its train, CL25),
+parent, sources (the owner's or a review's comment ids the step answers), model, review (false: no review; true or
+"milestone": a milestone step, its own review at completion). A task without train and part stays the orchestrator's
+own. Other sessions (the clerk, reviews) are ignored: KIT_ROLE, else the transcript's first prompt.
 
-A part (KIT_ROLE=part, or a first prompt that names docs/prompts/<post>.md): each task is one piece of its step, a line on its
-post (`kit.py sub`), so he sees "3 of 5" and a session that replaces it goes on from there. Nothing is said back.
+A part (KIT_POST, else a first prompt that names its post, else its branch): each task is one piece of its step, a line
+on its post (`kit.py sub`), so the owner sees "3 of 5" and a session that replaces it goes on from there; agy's
+update_steps checklist the same way. Nothing is said back.
+
+The record (task id -> post) is .kit/run/tasks/<key>.json, key CLAUDE_CODE_TASK_LIST_ID when set (a shared task list
+spans sessions), else the session id; one lock per key keeps parallel calls in order.
 """
 import fcntl
 import json
@@ -34,7 +35,6 @@ import re
 import subprocess
 import sys
 import tempfile
-import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit_config import config, project_dir  # noqa: E402
@@ -42,7 +42,7 @@ from sessions import inspect_claude_transcript, role_marks, role_stale, session_
 
 
 # signal: the call's own exit decides; the timeout only stops a call that hangs
-def kit(root, args, raw=False, timeout=60):
+def kit(root, args, raw=False, timeout=15):   # P2.5: under the hook's 20 s
     """`kit.py step <args>` as JSON; raw=True runs `kit.py <args>` and returns (exit code, output), or None."""
     path = os.path.join(root, ".kit", "kit.py")
     if not os.path.isfile(path):
@@ -123,57 +123,6 @@ def on_create(root, st, ti, tr):
         tid, train, part, res["post"], sent, res["prompt"], tid, res["launch"])
 
 
-def on_completed_event(root, st, data):
-    """TaskCompleted fires before the TaskUpdate it belongs to lands: the step is found here, and on_update completes it."""
-    tid, subject = str(data.get("task_id") or ""), str(data.get("task_subject") or "").strip()
-    if tid and tid not in st["tasks"] and subject:
-        res = kit(root, ["find", "--part", re.split(r"[\s:·]+", subject, maxsplit=1)[0]])
-        if res.get("post"):
-            st["tasks"][tid] = res["post"]
-    pid = st["tasks"].get(tid)
-    if not pid:
-        return None
-    res = kit(root, ["gate", pid])
-    return None if res.get("ok") is True else res.get("why") or "%s: nothing could say it is proved (`python3 -I .kit/kit.py step gate %s` gave no answer)" % (pid, pid)
-
-
-def land_relay(root):
-    """SW1: the lands `step complete --land-bg` started that have finished and were not said yet, one line each
-    ("Land of <post>: landed ..." or "Land of <post>: NOT LANDED: why"); each is marked said."""
-    d = os.path.join(root, ".kit", "run", "land")
-    out = []
-    try:
-        names = sorted(os.listdir(d))
-    except OSError:
-        return out
-    for fn in names:
-        if not fn.endswith(".json"):
-            continue
-        path = os.path.join(d, fn)
-        try:
-            with open(path, encoding="utf-8") as fh:
-                doc = json.load(fh)
-        except (OSError, ValueError):
-            continue
-        if doc.get("state") != "done" or doc.get("relayed_at"):
-            continue
-        text = str(doc.get("text") or "").strip().splitlines()
-        last = next((x for x in reversed(text) if x.strip()), "") if text else ""
-        if doc.get("rc") == 0:
-            out.append("Land of %s: landed (%s)." % (doc.get("post"), last[:300] or "on the trunk"))
-        else:
-            why = next((x for x in text if "NOT LANDED" in x), last)
-            out.append("Land of %s: NOT LANDED: %s. Fix what it names, then `python3 -I .kit/kit.py land %s`." % (
-                doc.get("post"), why.split("NOT LANDED:", 1)[-1].strip()[:400] or "no reason given", doc.get("post")))
-        doc["relayed_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-        try:
-            with open(path, "w", encoding="utf-8") as fh:
-                json.dump(doc, fh)
-        except OSError:
-            pass
-    return out
-
-
 def on_prompt(root, st):
     if st.get("asked", 0) >= 2:
         return None
@@ -204,23 +153,8 @@ def on_update(root, st, ti):
         res = kit(root, ["start", pid])
         return "Post %s: status in progress." % pid if res.get("ok") else None
     if status == "completed":
-        # SW1: the land is not run here (the suites take up to 40 min, this hook 130 s): `--land-bg` starts it in a
-        # process of its own; 110 s covers the fetch and a review's prompt, under the hook's own limit
-        res = kit(root, ["complete", pid, "--land-bg"], timeout=110)
-        if not res.get("ok"):
-            return ("Post %s NOT complete: %s. TaskUpdate it back to in_progress." % (pid, res.get("why") or res.get("error"))
-                    if (res.get("why") or res.get("error")) else None)
-        rv = " ".join(res.get("reviews") or [])
-        land = ""
-        if (res.get("landing") or {}).get("error"):
-            land = " NOT LANDED: %s." % res["landing"]["error"]
-        elif res.get("landing"):
-            land = (" Its land runs in a process of its own (the suites can take 40 min): its result, landed or NOT LANDED "
-                    "and why, comes to you with your next message or task call.")
-        elif res.get("landed"):
-            land = " " + res["landed"]
-        return "Post %s: status complete (the owner moves it to Done).%s%s" % (
-            pid, land, (" " + rv + " Its verdict comes to you as \"Review of %s: ...\"." % pid) if rv else "")
+        return ("Task %s completed in your list only: complete the step yourself, `python3 -I .kit/kit.py step complete "
+                "%s` (its review, or its land)." % (ti.get("taskId"), pid))
     if status == "deleted":
         res = kit(root, ["drop", pid])
         return "Post %s: %s." % (pid, "removed" if res.get("ok") else res.get("why") or "kept")
@@ -506,18 +440,24 @@ def main():
     name = str(data.get("tool_name") or tc.get("name") or "")
     event = str(data.get("hook_event_name") or data.get("hookEventName") or "")
     is_agy = bool(tc or data.get("hookEventName") or data.get("conversationId"))
-    if name not in ("TaskCreate", "TaskUpdate", "update_steps") and event not in ("TaskCompleted", "UserPromptSubmit"):
+    if name not in ("TaskCreate", "TaskUpdate", "update_steps") and event != "UserPromptSubmit":
         return 0
     # a list shared between sessions (CLAUDE_CODE_TASK_LIST_ID) has one record: its task ids are the same in each
     sid = re.sub(r"[^a-zA-Z0-9._-]", "_", str(
         os.environ.get("CLAUDE_CODE_TASK_LIST_ID") or data.get("session_id") or data.get("conversationId")
         or data.get("conversation_id") or "session"))
-    d = os.path.join(project_dir(data), ".kit", "run", "task-train")
+    d = os.path.join(project_dir(data), ".kit", "run", "tasks")
     try:
         os.makedirs(d, exist_ok=True)
     except OSError:
         d = tempfile.gettempdir()
-    path = os.path.join(d, "kit-task-train-%s.json" % sid)
+    path = os.path.join(d, "%s.json" % sid)
+    old = os.path.join(project_dir(data), ".kit", "run", "task-train", "kit-task-train-%s.json" % sid)
+    if not os.path.exists(path) and os.path.exists(old):    # a session that ran kit_task_train before P2.5
+        try:
+            os.replace(old, path)
+        except OSError:
+            pass
     # Parallel tool calls run their hooks at once: one lock per session keeps every change in order.
     with open(path + ".lock", "a") as lk:
         fcntl.flock(lk, fcntl.LOCK_EX)
@@ -526,31 +466,22 @@ def main():
                 st = json.load(fh)
         except (OSError, ValueError):
             st = {"tasks": {}}
-        msg = refuse = None
+        msg = None
         piece = part_post(data, st)
         msg = st.pop("step_note", None)                      # CL50: KIT_POST names another step: said once
         if piece:
             if name == "update_steps":
                 args = tc.get("args") if isinstance(tc.get("args"), dict) else (data.get("tool_input") or {})
                 on_agy_steps(project_dir(data), st, args, piece)
-            elif name in ("TaskCreate", "TaskUpdate") and event not in ("TaskCompleted", "UserPromptSubmit"):
+            elif name in ("TaskCreate", "TaskUpdate") and event != "UserPromptSubmit":
                 on_piece(project_dir(data), st, name, data.get("tool_input") or {}, data.get("tool_response"), piece)
-            elif event == "TaskCompleted" and str(data.get("task_id") or "") not in st.get("subs", {}) and str(data.get("task_subject") or "").strip():
-                # a list opened by a session that replaces another: its record of the titles is not here
-                kit(project_dir(data), ["sub", piece, str(data["task_subject"]).strip(), "--status", "done", "--known"], raw=True)
         elif not is_agy and is_orchestrator(data, st):
             root = project_dir(data)
             ti = data.get("tool_input") or {}
-            if event == "TaskCompleted":
-                refuse = on_completed_event(root, st, data)
-            elif event == "UserPromptSubmit":
+            if event == "UserPromptSubmit":
                 msg = on_prompt(root, st)
             else:
                 msg = on_create(root, st, ti, data.get("tool_response")) if name == "TaskCreate" else on_update(root, st, ti)
-            if event != "TaskCompleted":
-                landed = land_relay(root)                    # SW1: a land that ended since: said once, on any call
-                if landed:
-                    msg = " ".join([msg] + landed) if msg else " ".join(landed)
         try:
             with open(path, "w", encoding="utf-8") as fh:
                 json.dump(st, fh)
@@ -558,9 +489,6 @@ def main():
             pass
     if is_agy:
         return 0                                             # agy PostToolUse: never emit injectSteps
-    if refuse:                                               # exit 2: Claude Code keeps the task open and says why
-        print("NOT complete: %s." % refuse, file=sys.stderr)
-        return 2
     if msg:
         if artifact_board(config(data)) and event != "UserPromptSubmit" and on_web():
             # an Artifact board: the step is on the local copy; its own pinned write carries it across (CL91)

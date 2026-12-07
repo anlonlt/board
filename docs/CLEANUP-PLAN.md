@@ -208,7 +208,7 @@ Kind: move | change
 | P2.2 | `stage_gate.py` + `kit.py audit` | Claude Code | Antigravity | yes | todo |
 | P2.3 | `save_on_stop.py` | Antigravity | Claude Code | yes | done |
 | P2.4 | `observe.py` + board side effects into `board_store` | Antigravity | Claude Code | yes | done |
-| P2.5 | `task_sync.py` | Antigravity | Claude Code | yes | todo |
+| P2.5 | `task_sync.py` | Antigravity | Claude Code | yes | done |
 | P2.6 | New hook table, install wiring, old hooks retired | Claude Code | Antigravity | yes | todo |
 | P3.1a | `landing.py`: merge + unified done/land (move, then the Appendix B check pruning) | Claude Code | Antigravity | yes | todo |
 | P3.1b | Landing features: BG1 `--bg`, RG1, R8 `blocked_by`, CL63 `--take` (change) | Claude Code | Antigravity | yes | todo |
@@ -826,6 +826,23 @@ list gets each deleted file, so consumers lose them on `--update`.
 - **State:** keyed by `CLAUDE_CODE_TASK_LIST_ID` when set (a shared task list spans sessions), else the session id: `run_dir()/tasks/<key>.json`, with the existing fcntl lock.
 - **Delete:** `kit_task_train.py`; rewrite `test_train_and_task_train`, `test_bg_step`, `test_cl77_task_once` into
   `tests/test_task_sync.py`.
+- **As built (2026-12-07):**
+  - `kit/hooks/task_sync.py` is `kit_task_train.py` moved (`git mv`, its history kept) and cut: no `TaskCompleted` row
+    (web and cli 21 -> 20 rows), no `land_relay`, and `completed` runs nothing: it answers with
+    `kit.py step complete <post>`, which the orchestrator runs and which lands inline. `kit.py`'s `--land-bg`,
+    `land_in_background` and its runner went with it. The orchestrator templates (web, CLI, `.kit` copies) say so.
+  - Its timeout is 20 s (was 130), each `kit.py` call inside 15 s. State: `.kit/run/tasks/<key>.json`; a record
+    `kit_task_train` left (`.kit/run/task-train/kit-task-train-<key>.json`) is moved there on first use.
+  - The role and post detection stays in `task_sync.py`, not `kitcore/sessions.py`: the installed hook folders
+    (`.claude/hooks/kit/`, `.agents/hooks/kit/`) carry `kit/hooks/` only, not `kitcore`. `kit_intent_gate` and
+    `observe_rules` import it from there, as they did from `kit_task_train`. Moving it is left to P2.2 (`stage_gate`),
+    which needs it too.
+  - Tests: the hook's class (TaskTrainHook) moved from `test_train_and_task_train` to `tests/test_task_sync.py`, its
+    completion cases rewritten (the orchestrator's `step complete` gates, reviews and lands; the lost-record case went
+    with TaskCompleted) and two added (nothing landed, no event refuses; the old record carried over). The rest of
+    `test_train_and_task_train` (trains, resume, post format) and `test_bg_step` / `test_cl77_task_once` (landing,
+    resume) test `kit.py`, not the hook: they stay, pointed at `task_sync.py`. sw1's I1 now holds that the hook lands
+    nothing; post_gate's HookDies runs on `guard.py`'s PreToolUse row (the TaskCompleted guard row is gone).
 
 #### P2.6 New hook table, install wiring
 - **`kit/hook.py` TABLE:** 5 hooks (guard, stage_gate, save_on_stop, observe, task_sync) plus `kit_memory_jit` until

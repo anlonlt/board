@@ -551,7 +551,7 @@ class Bug8AgyUpdateStepsToBoard(unittest.TestCase):
             }
             env = dict(os.environ, KIT_POST="cl44-x")
             r = subprocess.run(
-                [sys.executable, "-I", str(ROOT / "kit" / "hooks" / "kit_task_train.py")],
+                [sys.executable, "-I", str(ROOT / "kit" / "hooks" / "task_sync.py")],
                 input=json.dumps(payload), capture_output=True, text=True, env=env, cwd=td, timeout=30,
             )
             self.assertEqual(r.returncode, 0, r.stderr)
@@ -563,7 +563,7 @@ class Bug8AgyUpdateStepsToBoard(unittest.TestCase):
 
     def test_part_post_matches_backticked_or_quoted_prompt_path(self):
         from unittest import mock
-        tt = _load("tt_cl44_b8_bt", ROOT / "kit" / "hooks" / "kit_task_train.py")
+        tt = _load("tt_cl44_b8_bt", ROOT / "kit" / "hooks" / "task_sync.py")
         for opener in (
             "Your prompt is `docs/prompts/r5-example.md`: read it and do it.",
             'Your prompt is "docs/prompts/r5-example.md": read it and do it.',

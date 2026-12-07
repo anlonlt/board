@@ -5,6 +5,7 @@ Run via: python3 -m unittest tests.test_post_gate -v
 """
 import importlib.util
 import json
+import re
 import time
 import os
 import shutil
@@ -258,7 +259,7 @@ class Live(unittest.TestCase):
     def task(self, sid, name, ti, tid=None, event="PostToolUse", opener="Your prompt is docs/prompts/w1.md: run `x`", role="part", **extra):
         tf = self.d / ("tr-%s.jsonl" % sid)
         tf.write_text(json.dumps({"type": "user", "message": {"role": "user", "content": opener}}) + "\n")
-        r = subprocess.run([sys.executable, "-I", str(ROOT / "kit" / "hooks" / "kit_task_train.py")], capture_output=True, text=True, cwd=str(self.d), timeout=60,
+        r = subprocess.run([sys.executable, "-I", str(ROOT / "kit" / "hooks" / "task_sync.py")], capture_output=True, text=True, cwd=str(self.d), timeout=60,
                            env=dict(self.env, CLAUDE_PROJECT_DIR=str(self.d), **({"KIT_ROLE": role} if role else {})),
                            input=json.dumps(dict({"hook_event_name": event, "session_id": sid, "cwd": str(self.d), "transcript_path": str(tf), "tool_name": name,
                                                   "tool_input": ti, "tool_response": {"task": {"id": tid}} if tid else {}}, **extra)))
@@ -282,7 +283,7 @@ class Live(unittest.TestCase):
         self.task("s-b", "TaskCreate", {"subject": "Check"}, "2")
         self.assertEqual(rows(), [("Read d'abord", "done"), ("Build it", "doing"), ("Check", "open")])
         self.task("s-b", "TaskUpdate", {"taskId": "1", "status": "completed"})
-        self.task("s-c", None, {}, event="TaskCompleted", task_id="9", task_subject="Check")           # the same list, its record elsewhere
+        self.task("s-b", "TaskUpdate", {"taskId": "2", "status": "completed"})                        # P2.5: no TaskCompleted event
         self.assertEqual(rows(), [("Read d'abord", "done"), ("Build it", "done"), ("Check", "done")])
         self.task("s-b", "TaskUpdate", {"taskId": "2", "status": "deleted"})
         self.assertEqual(len(rows()), 2)
@@ -652,22 +653,26 @@ class NoWayRound(unittest.TestCase):
 
 
 class HookDies(unittest.TestCase):
+    """A guard that crashes, hangs or ignores SIGTERM refuses; it never lets the call through (P2.5: guard.py's
+    PreToolUse row, since the TaskCompleted guard row went with kit_task_train)."""
+
     def project(self, body, seconds=None):
         d = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, d, True)
         os.makedirs(os.path.join(d, ".kit", "hooks"))
         src = (ROOT / "kit" / "hook.py").read_text()
         if seconds:
-            src = src.replace('GUARD, 50),', 'GUARD, %d),' % seconds)
+            src = re.sub(r'("guard\.py",.*?GUARD, )\d+\)', r'\g<1>%d)' % seconds, src, count=1, flags=re.S)
         Path(d, ".kit", "hook.py").write_text(src)
-        Path(d, ".kit", "hooks", "kit_task_train.py").write_text(body)
+        Path(d, ".kit", "hooks", "guard.py").write_text(body)
         return d
 
     def run_(self, d):
-        return subprocess.run([sys.executable, "-I", os.path.join(d, ".kit", "hook.py"), "cli", "TaskCompleted"], input="{}", capture_output=True,
+        return subprocess.run([sys.executable, "-I", os.path.join(d, ".kit", "hook.py"), "cli", "PreToolUse"],
+                              input=json.dumps({"tool_name": "Bash", "tool_input": {"command": "ls"}}), capture_output=True,
                               text=True, timeout=60)
 
-    def test_a_crash_never_closes_a_step(self):
+    def test_a_crash_never_lets_the_call_through(self):
         r = self.run_(self.project("raise RuntimeError('boom')"))
         self.assertEqual(r.returncode, 2)
         self.assertIn("boom", r.stderr)
@@ -675,7 +680,7 @@ class HookDies(unittest.TestCase):
     def test_a_timeout_lets_git_clean_up(self):
         d = self.project("", 1)
         lock = os.path.join(d, "lock")
-        Path(d, ".kit", "hooks", "kit_task_train.py").write_text(
+        Path(d, ".kit", "hooks", "guard.py").write_text(
             "import signal, sys, time, os\np = %r\nopen(p, 'w').close()\nsignal.signal(signal.SIGTERM, lambda *a: (os.remove(p), sys.exit(1)))\ntime.sleep(30)\n" % lock)
         r = self.run_(d)
         self.assertEqual(r.returncode, 2)

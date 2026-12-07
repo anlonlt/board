@@ -4,7 +4,7 @@
 the role from the session's first user message only; 9919b5f1 began with the owner's question ("Are there any posts for
 a Claude code web runners?"), took over as orchestrator later, so the hook said "other" and never blocked the Stop.
 
-1. Every hook that decides a role (kit_pre_compact's hand-over, kit_session_start's compaction notice, kit_task_train)
+1. Every hook that decides a role (kit_pre_compact's hand-over, kit_session_start's compaction notice, task_sync)
    uses usage.py `session_role` -> `role_of`, the function M11 gave the usage row: the `_orchestrator` post's
    session_id, a hand-over line, a takeover mid-session all count.
 2. A transcript that starts with an owner question, then takes over, then passes 380k: the Stop is blocked ONCE with
@@ -157,7 +157,7 @@ class HandOverHowever(unittest.TestCase):
             self.assertEqual(hook.session_role({"transcript_path": tp, "session_id": "s1"}, root), "orchestrator")
             self.assertEqual(usage.session_role(tp, root, "s1"), "orchestrator")
             self.assertEqual(hook.inspect_claude_transcript(tp)[1], None, "the first message alone says nothing")
-        for f in ("save_on_stop.py", "kit_session_start.py", "kit_task_train.py"):
+        for f in ("save_on_stop.py", "kit_session_start.py", "task_sync.py"):
             self.assertIn("session_role(", (HOOK.parent / f).read_text(), f)
 
     def _guard_hooks(self):

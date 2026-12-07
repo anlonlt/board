@@ -1,8 +1,8 @@
 """M13: every hook that decides "is this the orchestrator?" reads the role one way.
 
 CR-m12 (2026-11-27): kit_orchestrator_guard cached "other" at its first call, so a takeover later in the session was
-never seen; kit_task_train re-read only after 200 KB of growth. The six role-deciding hooks:
-save_on_stop (hand-over at the limit), kit_session_start (compaction notice), kit_task_train (task list -> posts),
+never seen; task_sync re-read only after 200 KB of growth. The six role-deciding hooks:
+save_on_stop (hand-over at the limit), kit_session_start (compaction notice), task_sync (task list -> posts),
 kit_orchestrator_guard, kit_brief_guard, kit_cards_reminder.
 
 Each case is a session as the hooks see it: they are asked at its first calls (a no is cached where a hook caches),
@@ -27,7 +27,7 @@ HOOKS = ROOT / "kit" / "hooks"
 QUESTION = "Are there any posts for a Claude code web runners?"          # M12's fixture: 9919b5f1's first words
 TAKEOVER = "cd /home/user/board && python3 -I .kit/kit.py resume --role orchestrator"
 PART_PROMPT = "Your prompt is printed by `python3 -I .kit/kit.py resume --role part --post m13-x`: run it and do it."
-SIX = ("save_on_stop", "kit_session_start", "kit_task_train", "guard", "kit_brief_guard",
+SIX = ("save_on_stop", "kit_session_start", "task_sync", "guard", "kit_brief_guard",
        "kit_cards_reminder")
 
 
@@ -62,7 +62,7 @@ class Session:
         self._write([{"type": "user", "message": {"role": "user", "content": prompt}},
                      {"type": "assistant", "message": {"id": "a0", "model": "claude-opus-5-5", "usage": _usage(30000),
                                                        "content": [{"type": "text", "text": "Looking."}]}}])
-        self.st = {"tasks": {}}                                     # kit_task_train's per-session state file
+        self.st = {"tasks": {}}                                     # task_sync's per-session state file
 
     def _write(self, events):
         with open(self.tp, "a") as fh:
@@ -112,7 +112,7 @@ class SixHooks:
 
     def __init__(self, tmp):
         self.tmp = tmp
-        self.mods = {n: _load(n) for n in ("save_on_stop", "kit_task_train", "guard",
+        self.mods = {n: _load(n) for n in ("save_on_stop", "task_sync", "guard",
                                            "kit_brief_guard", "kit_cards_reminder")}
 
     def _env(self, s):
@@ -144,7 +144,7 @@ class SixHooks:
         out["kit_session_start"] = "handover.py --role orchestrator" in note
         with mock.patch.dict(os.environ, self._env(s), clear=True), mock.patch.object(tempfile, "tempdir", self.tmp), \
                 mock.patch.object(self.mods["kit_cards_reminder"], "MARK", os.path.join(self.tmp, "no-mark")):
-            out["kit_task_train"] = self.mods["kit_task_train"].is_orchestrator(s.payload("PostToolUse"), s.st)
+            out["task_sync"] = self.mods["task_sync"].is_orchestrator(s.payload("PostToolUse"), s.st)
             for n in ("guard", "kit_brief_guard", "kit_cards_reminder"):
                 out[n] = bool(self.mods[n].is_orchestrator(s.payload("PreToolUse")))
         return out

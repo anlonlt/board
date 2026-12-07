@@ -722,7 +722,7 @@ def is_orchestrator(data):
     `session_role` (usage.py `role_of`, the usage row's): the `_orchestrator` post's session_id, a hand-over, a takeover
     mid-session all count, KIT_ROLE when nothing says. Plus HARMONIZE_ROLE and the orchestrator branch prefix. A yes is
     kept for the session; M13: a no is read again by kit_pre_compact's `role_stale` (a takeover's mark in the new lines,
-    200 KB of growth, the `_orchestrator` post naming another session), the rule kit_task_train keeps too."""
+    200 KB of growth, the `_orchestrator` post naming another session), the rule task_sync keeps too."""
     data = data or {}
     if os.environ.get("HARMONIZE_ROLE") == "orchestrator":
         return True

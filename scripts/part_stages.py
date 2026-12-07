@@ -85,7 +85,7 @@ HOOK_ROLES = {
                           "same way 5 times in a row; a refused board write's retry; a failed phone notification; the board "
                           "server restarted; typing dots on a forwarded comment (agy PreInvocation); the cards reminder (web "
                           "orchestrator only)"),
-    "kit_task_train.py": ("S4", "PostToolUse TaskCreate/TaskUpdate: pieces; TaskCompleted guard; UserPromptSubmit"),
+    "task_sync.py": ("S4", "PostToolUse TaskCreate/TaskUpdate: pieces (P2.5: kit_task_train, no TaskCompleted guard, no land); UserPromptSubmit"),
     "save_on_stop.py": ("all", "Stop: the usage row, the web board save and the WIP save (silent; one line when a save "
                                 "was refused), pushes committed work, blocks once while work is uncommitted, the "
                                 "orchestrator's start-now gate, the hand-over block at the limit; PreCompact: snapshot "
@@ -101,11 +101,11 @@ ROLE_STAGES = {
         ("takeover", "_orchestrator.session_id; local lease on a computer", "scripts/kit.py::leader_claim (computer); web: text only"),
         ("read the board", ".kit/run/brief/<sid>.orchestrator", "kit_brief_guard.py: refuses a reply to the owner only; launching before resume: text only"),
         ("cards", "_dashboard and _trains docs", "observe.py (cards part): a reminder, no refusal"),
-        ("task list", "one post per TaskCreate", "kit_task_train.py adopts a post; one task per open step: text only"),
+        ("task list", "one post per TaskCreate", "task_sync.py adopts a post; one task per open step: text only"),
         ("launch", ".kit/run/launch/<pid>.json; post session_id", "kit.py order_problem; guard_rules.py::launch_verdict; save_on_stop.py"),
         ("watch parts", "sessions record age", "text only"),
         ("owner's words", "reply comment", "kit_brief_guard.py (fresh delta); kit_say_it_once.py"),
-        ("done", "post proof and status complete", "kit.py done; kit_task_train.py step_gate; guard_rules.py::hand_completion"),
+        ("done", "post proof and status complete", "kit.py done; kit.py step complete (step_gate); guard_rules.py::hand_completion"),
         ("start the review", ".kit/run/CR-<pid>.md; review_orchestrator", "kit.py review; the create_session call itself: text only"),
         ("act on the verdict", "kit.py acted / a step citing it", "kit.py unacted_reviews via save_on_stop.py"),
         ("real project, land", "real_project; landed", "kit.py landing_steps; landing.py::land"),

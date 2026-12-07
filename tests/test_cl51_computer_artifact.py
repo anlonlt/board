@@ -17,7 +17,7 @@ from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 KIT = os.path.join(ROOT, "scripts", "kit.py")
-HOOK = os.path.join(ROOT, "kit", "hooks", "kit_task_train.py")
+HOOK = os.path.join(ROOT, "kit", "hooks", "task_sync.py")
 ART = {"url": "https://claude.ai/artifact/X", "prefix": "repos/board/"}
 WEB = {"CLAUDE_CODE_REMOTE": "true"}
 

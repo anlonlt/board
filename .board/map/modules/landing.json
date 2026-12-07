@@ -108,10 +108,10 @@
    "by": "map6-the-map-is-one-whole-made-of-domain-modu"
   },
   {
-   "ask": "SW1: TaskUpdate completed lands a step without the hook's 60 s kill: `step complete --land-bg` runs the land in a process of its own and the task hook relays its end (landed / NOT LANDED and why) on the orchestrator's next call; end_session, land_lines and resume say the real hold (not complete, a milestone step's review, a real-project run), never 'after its review' for every step",
+   "ask": "SW1 (P2.5: no land in the task hook): a task completed in the list lands nothing, the hook names `kit.py step complete <post>`, which the orchestrator runs and which lands inline (or starts a milestone step's review); end_session, land_lines and resume say the real hold (not complete, a milestone step's review, a real-project run), never 'after its review' for every step",
    "read": [
-    "scripts/kit.py::land_in_background",
-    "kit/hooks/kit_task_train.py::land_relay",
+    "scripts/kit.py::step_complete",
+    "kit/hooks/task_sync.py::on_update",
     "scripts/kit.py::ready_label",
     "kit/end_session.py::waits_for_review",
     "test:tests/test_sw1_switches.py"
@@ -159,12 +159,6 @@
    "to": "test:tests/test_landing.py",
    "kind": "proved-by",
    "check": "test:tests/test_landing.py"
-  },
-  {
-   "from": "kit/hooks/kit_task_train.py",
-   "to": "scripts/kit.py::land_in_background",
-   "kind": "starts",
-   "check": "text:kit/hooks/kit_task_train.py::--land-bg"
   }
  ],
  "traps": [

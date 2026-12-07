@@ -79,7 +79,7 @@ class WarmSpare(Repo):
         os.environ["KIT_POST"] = M1
         self.addCleanup(os.environ.pop, "KIT_POST", None)
         sys.path.insert(0, str(ROOT / "kit" / "hooks"))
-        tt = load(ROOT / "kit" / "hooks" / "kit_task_train.py", "kit_task_train_cl50")
+        tt = load(ROOT / "kit" / "hooks" / "task_sync.py", "kit_task_train_cl50")
         shutil_copy(ROOT / "kit" / "landing.py", Path(self.d, ".kit", "landing.py"))
         st = {}
         self.assertEqual(tt.part_post({"cwd": self.d}, st), CL44)

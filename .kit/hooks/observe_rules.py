@@ -183,16 +183,16 @@ def activity_main():
     post = st.get("post")
     if os.environ.get("KIT_POST"):
         try:                                     # CL50: the worktree's recorded step first; KIT_POST when it agrees
-            import kit_task_train
-            post, note = kit_task_train.own_step(root, lambda: kit_task_train._part_post_from_branch(root))
+            import task_sync
+            post, note = task_sync.own_step(root, lambda: task_sync._part_post_from_branch(root))
         except Exception:
             post, note = os.environ["KIT_POST"], ""
         if note:
             said = (said + " " + note).strip() if said else note
     if post is None:
         try:
-            import kit_task_train
-            post = kit_task_train.part_post(data, st.setdefault("tt", {})) or ""
+            import task_sync
+            post = task_sync.part_post(data, st.setdefault("tt", {})) or ""
         except Exception:
             post = ""
         if post or role == "part":

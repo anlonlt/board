@@ -16,7 +16,6 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import time
 import unittest
 from unittest import mock
 
@@ -24,7 +23,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 sys.path.insert(0, os.path.join(ROOT, "kit", "hooks"))
 import kit  # noqa: E402
-import kit_task_train as ktt  # noqa: E402
+import task_sync as ktt  # noqa: E402
 
 
 def load(name, rel):
@@ -55,73 +54,31 @@ def tmpdir(test):
 STEP = {"title": "t", "train": "tr", "part": "P1", "status": "complete", "column": "info", "proof": {"branch": "p1", "sha": "abc"}}
 
 
-# ------------------------------------------------------------------ I1: the task hook never kills a land, and says its end
+# ------------------------------------------------------------------ I1: no land hidden in the task hook (P2.5)
 class I1TaskHookLands(unittest.TestCase):
-    def test_I1_completed_task_starts_the_land_apart_and_relays_its_result(self):
-        root = tmpdir(self)
+    """SW1 started the land from the hook (`step complete --land-bg`) and relayed its end; P2.5 removed it: a task
+    completed in the list runs nothing, and the orchestrator's own `kit.py step complete` lands, inline."""
+
+    def test_I1_a_completed_task_runs_nothing_and_names_step_complete(self):
         calls = []
+        with mock.patch.object(ktt, "kit", lambda r, args, raw=False, timeout=15: calls.append(list(args)) or {"ok": True}):
+            msg = ktt.on_update(tmpdir(self), {"tasks": {"7": "s1"}}, {"taskId": "7", "status": "completed"})
+        self.assertEqual(calls, [])
+        self.assertIn("kit.py step complete s1", msg)
+        self.assertFalse(hasattr(ktt, "land_relay") or hasattr(kit, "land_in_background"))
 
-        def fake_kit(r, args, raw=False, timeout=60):
-            calls.append((list(args), timeout))
-            return {"post": "s1", "ok": True, "reviews": [], "landing": {"file": ".kit/run/land/s1.json"}}
-
-        with mock.patch.object(ktt, "kit", fake_kit):
-            msg = ktt.on_update(root, {"tasks": {"7": "s1"}}, {"taskId": "7", "status": "completed"})
-        args, timeout = calls[0]
-        self.assertEqual(args, ["complete", "s1", "--land-bg"])
-        self.assertLess(timeout, 130, "under the hook's own limit (kit/hook.py: 130 s)")
-        self.assertIn("process of its own", msg)
-        self.assertNotIn("its review", ktt.__doc__.split("TaskUpdate completed")[1].split("TaskUpdate deleted")[0].replace(
-            "a milestone step's review", ""), "the docstring says what completing does, not 'its review'")
-        # the land ends later: its result reaches the orchestrator once, on its next call
-        os.makedirs(os.path.join(root, ".kit", "run", "land"))
-        with open(os.path.join(root, ".kit", "run", "land", "s1.json"), "w") as fh:
-            json.dump({"post": "s1", "state": "done", "rc": 1, "text": "land s1: NOT LANDED: the suites failed: 2 failed"}, fh)
-        got = ktt.land_relay(root)
-        self.assertEqual(got, ["Land of s1: NOT LANDED: the suites failed: 2 failed. Fix what it names, then "
-                               "`python3 -I .kit/kit.py land s1`."])
-        self.assertEqual(ktt.land_relay(root), [], "said once")
-
-    def test_stress_I1_a_land_longer_than_the_hook_runs_to_its_end(self):
-        # a real process: a landing.py that takes longer than the caller waits, then fails; the start returns at once
-        root = tmpdir(self)
-        os.makedirs(os.path.join(root, ".kit"))
-        with open(os.path.join(root, ".kit", "landing.py"), "w") as fh:
-            fh.write("import sys, time\ntime.sleep(2)\nprint('land %s: NOT LANDED: 1 suite red (test_x)' % sys.argv[2])\n"
-                     "sys.exit(1)\n")
-        with mock.patch.object(kit, "ROOT", root):
-            t0 = time.monotonic()
-            res = kit.land_in_background("s9")
-            self.assertLess(time.monotonic() - t0, 1.5, "the start does not wait for the land")
-        self.assertEqual(res, {"file": os.path.join(".kit", "run", "land", "s9.json")})
-        path = os.path.join(root, res["file"])
-        self.assertEqual(json.loads(read(path))["state"], "running")
-        self.assertEqual(ktt.land_relay(root), [], "nothing said while it runs")
-        for _ in range(100):
-            if json.loads(read(path)).get("state") == "done":
-                break
-            time.sleep(0.1)
-        got = ktt.land_relay(root)
-        self.assertEqual(len(got), 1, got)
-        self.assertIn("Land of s9: NOT LANDED: 1 suite red (test_x)", got[0])
-        # and a land that succeeded says landed
-        with open(path, "w") as fh:
-            json.dump({"post": "s9", "state": "done", "rc": 0, "text": "land s9: on main at 1234567"}, fh)
-        self.assertEqual(ktt.land_relay(root), ["Land of s9: landed (land s9: on main at 1234567)."])
-
-    def test_stress_I1_step_complete_lands_apart_only_when_asked(self):
-        landed, bg = [], []
+    def test_stress_I1_step_complete_lands_inline_and_has_no_background_switch(self):
+        landed = []
         with mock.patch.object(kit, "step_gate", return_value=""), \
                 mock.patch.object(kit, "_all_posts", return_value={"s1": dict(STEP)}), \
                 mock.patch.object(kit, "_board_write", return_value=True), \
                 mock.patch.object(kit, "_git_run", return_value=mock.Mock(stdout="")), \
                 mock.patch.object(kit, "_kit_config", return_value=cfg(trunk_push=True, review={"auto": "milestone", "train_every": 0})), \
-                mock.patch.object(kit, "_landing", side_effect=lambda *a: landed.append(a) or (0, "land s1: on main")), \
-                mock.patch.object(kit, "land_in_background", side_effect=lambda pid: bg.append(pid) or {"file": "x"}):
-            out = kit.step_complete("s1", land_bg=True)
-            self.assertEqual((bg, landed, out.get("landing")), (["s1"], [], {"file": "x"}))
-            out = kit.step_complete("s1")                       # by hand (agy, a terminal): inline, as before
-            self.assertEqual((landed, out.get("landed")), ([("land", "s1")], "land s1: on main"))
+                mock.patch.object(kit, "_landing", side_effect=lambda *a: landed.append(a) or (0, "land s1: on main")):
+            out = kit.step_complete("s1")
+        self.assertEqual((landed, out.get("landed"), out.get("landing")), ([("land", "s1")], "land s1: on main", None))
+        with self.assertRaises(TypeError):
+            kit.step_complete("s1", land_bg=True)
 
 
 # ------------------------------------------------------------------ I2: each text says the real hold
@@ -437,7 +394,7 @@ class I6NamedCommands(unittest.TestCase):
                   "`kit.py artifact status` says what is unsent", "run `python3 -I .kit/kit.py sync-now`"):
             self.assertTrue(missing_commands(t, cap), t)
         for t in ("`kit.py artifact post <id>`", "`python3 -I .kit/kit.py usage audit --since x`", "the kit.py the clone has",
-                  "`kit.py step complete --land-bg`", "`kit.py redo show`"):
+                  "`kit.py step complete`", "`kit.py redo show`"):
             self.assertEqual(missing_commands(t, cap), [], t)
 
 
@@ -498,7 +455,7 @@ class I9Goal(unittest.TestCase):
         self.assertIn(kit.review_mode({"kit": real}), kit.CONFIG_MODES["review.auto"])
         # the kit's own repo runs its installed copies (.kit/): a fix only in the source would sleep here
         for src, inst in (("scripts/kit.py", ".kit/kit.py"), ("kit/landing.py", ".kit/landing.py"), ("kit/ledger.py", ".kit/ledger.py"),
-                          ("kit/end_session.py", ".kit/end_session.py"), ("kit/hooks/kit_task_train.py", ".kit/hooks/kit_task_train.py"),
+                          ("kit/end_session.py", ".kit/end_session.py"), ("kit/hooks/task_sync.py", ".kit/hooks/task_sync.py"),
                           ("kit/hooks/guard.py", ".kit/hooks/guard.py"), ("kit/hooks/guard_rules.py", ".kit/hooks/guard_rules.py")):
             a, b = os.path.join(ROOT, src), os.path.join(ROOT, inst)
             if os.path.isfile(b):

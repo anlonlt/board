@@ -47,13 +47,12 @@ TABLE = [
     ("PostToolUse", "kit_say_it_once.py", {"web": "ArtifactData|Bash|" + SEND, "cli": "Bash|" + SEND,
                                            "agy": "send_message|run_command"}, PLAIN, 50),
     ("PostToolUse", "kit_brief_guard.py", {"web": "Bash", "cli": "Bash", "agy": "run_command"}, PLAIN, 50),
-    ("PostToolUse", "kit_task_train.py", {"web": "TaskCreate|TaskUpdate", "cli": "TaskCreate|TaskUpdate",
-                                          "agy": "update_steps"}, PLAIN, 130),
+    ("PostToolUse", "task_sync.py", {"web": "TaskCreate|TaskUpdate", "cli": "TaskCreate|TaskUpdate",
+                                     "agy": "update_steps"}, PLAIN, 20),   # P2.5: a pure mirror, no land (was 130 s)
     ("UserPromptSubmit", "kit_say_it_once.py", {"web": ANY, "cli": ANY}, PLAIN, 50),
-    ("UserPromptSubmit", "kit_task_train.py", {"web": ANY, "cli": ANY}, PLAIN, 50),
+    ("UserPromptSubmit", "task_sync.py", {"web": ANY, "cli": ANY}, PLAIN, 20),
     # RG2: the orchestrator's chat answer to the owner starts from the board's delta since its last resume
     ("UserPromptSubmit", "kit_brief_guard.py", {"web": ANY, "cli": ANY}, PLAIN, 30),
-    ("TaskCompleted", "kit_task_train.py", {"web": ANY, "cli": ANY}, GUARD, 50),
     ("PreInvocation", "kit_say_it_once.py", {"agy": ANY}, PLAIN, 50),
     ("PostInvocation", "kit_say_it_once.py", {"agy": ANY}, PLAIN, 50),
     ("PostInvocation", "kit_memory_jit.py", {"agy": ANY}, PLAIN, 25),

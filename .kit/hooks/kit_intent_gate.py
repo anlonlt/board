@@ -2,7 +2,7 @@
 """IG1: a part cannot write code before its intent is on its post.
 
 PreToolUse on Edit/Write/MultiEdit/NotebookEdit and Bash (agy: edit_file/write_file/run_command). For a part (the
-session `kit_task_train.part_post` names a step for: KIT_POST, the launch prompt `--role part --post <id>`, the branch;
+session `task_sync.part_post` names a step for: KIT_POST, the launch prompt `--role part --post <id>`, the branch;
 a review's CR- post and the orchestrator name none), a write to a file of the project outside .kit/run (the form is
 there), docs/prompts and the system's temp dirs is refused until the post carries an `intent` with a goal and cases,
 and the refusal names the one command to run: `python3 -I .kit/kit.py intent <post>`.
@@ -209,8 +209,8 @@ def part_of(data, st):
         if not os.environ.get("KIT_POST"):
             return ""
     try:
-        import kit_task_train
-        pid = kit_task_train.part_post(data, st.setdefault("tt", {})) or ""
+        import task_sync
+        pid = task_sync.part_post(data, st.setdefault("tt", {})) or ""
     except Exception:  # noqa: BLE001 - no part known: nothing to gate
         return ""
     return "" if pid.lower().startswith("cr-") else pid

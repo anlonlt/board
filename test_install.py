@@ -163,7 +163,7 @@ with tempfile.TemporaryDirectory() as d:
           and ("Stop", None) in loc_matchers
           and any("save_on_stop.py" in h["command"] for g in st_loc.get("Stop", []) for h in g["hooks"])
           and ("PostToolUse", "TaskCreate|TaskUpdate") in loc_matchers
-          and os.path.isfile(os.path.join(t_loc, ".claude", "hooks", "kit", "kit_task_train.py"))
+          and os.path.isfile(os.path.join(t_loc, ".claude", "hooks", "kit", "task_sync.py"))
           and st_loc_all.get("env", {}).get("CLAUDE_CODE_ENABLE_TODO_TOOLS") == "1")
     part_cli = open(os.path.join(t_loc, ".kit", "claude-cli", "part.md"), encoding="utf-8").read()
     board_md = open(os.path.join(t_loc, ".kit", "BOARD.md"), encoding="utf-8").read()

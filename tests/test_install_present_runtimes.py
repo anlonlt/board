@@ -61,11 +61,11 @@ class PresentRuntimes(unittest.TestCase):
             self.skipTest("no git history of kit/hooks/kit_session_start.py here")
         stale = self.cl / "kit_session_start.py"            # a past kit version, never in the manifest (copied by hand)
         stale.write_bytes(old)
-        recorded = self.cl / "kit_task_train.py"          # stale, but recorded in the manifest by an earlier install
+        recorded = self.cl / "task_sync.py"          # stale, but recorded in the manifest by an earlier install
         recorded.write_text("# an earlier kit's task-train hook\n")
         man_p = self.t / ".kit" / "manifest.json"
         man = json.loads(man_p.read_text())
-        man[".claude/hooks/kit/kit_task_train.py"] = hashlib.sha256(recorded.read_bytes()).hexdigest()
+        man[".claude/hooks/kit/task_sync.py"] = hashlib.sha256(recorded.read_bytes()).hexdigest()
         man_p.write_text(json.dumps(man))
         own = self.cl / "kit_config.py"                   # the project's own change: kept
         own.write_text((HOOKS / "kit_config.py").read_text() + "\n# the project's own rule\n")
@@ -73,19 +73,19 @@ class PresentRuntimes(unittest.TestCase):
         out = r.stdout + r.stderr
         self.assertEqual(r.returncode, 0, out)
         self.assertEqual(stale.read_bytes(), (HOOKS / "kit_session_start.py").read_bytes(), out)
-        self.assertEqual(recorded.read_bytes(), (HOOKS / "kit_task_train.py").read_bytes(), out)
+        self.assertEqual(recorded.read_bytes(), (HOOKS / "task_sync.py").read_bytes(), out)
         self.assertIn("# the project's own rule", own.read_text())
         self.assertIn("KEPT (not the kit's, or changed since): .claude/hooks/kit/kit_config.py", out)
         # nothing added to the present runtime but the hook the kit added since (CL28), and no absent runtime installed
-        # (CL30: kit_board_guard.py was such a hook too, observe.py since P2.4; and the kit's guards present there are wired, kit_task_train.py
+        # (CL30: kit_board_guard.py was such a hook too, observe.py since P2.4; and the kit's guards present there are wired, task_sync.py
         # here, while its other hooks, kit_pre_compact.py, stay as the project has them)
         self.assertEqual(sorted(p.name for p in self.cl.iterdir()),
                          ["guard.py", "guard_rules.py", "kit_brief_guard.py", "kit_config.py", "kit_intent_gate.py", "kit_memory_jit.py",
-                          "kit_say_it_once.py", "kit_session_start.py", "kit_task_train.py", "observe.py", "observe_rules.py", "save_on_stop.py",
+                          "kit_say_it_once.py", "kit_session_start.py", "task_sync.py", "observe.py", "observe_rules.py", "save_on_stop.py",
                           "sessions.py"])  # P2.3: save_on_stop.py (and its sessions.py) for kit_queue_stop, kit_usage, kit_wip  # M12: CL62's queue Stop too (this test ran only once kit_pre_compact.py had a past version)  # CL37's usage hook, CL38's message guard, the JIT memory
         st = json.loads((self.t / ".claude" / "settings.json").read_text())
         cmds = [h["command"] for ev in st["hooks"].values() for g in ev for h in g["hooks"]]
-        self.assertTrue(cmds and all(any(g in c for g in ("guard.py", "kit_brief_guard.py", "kit_task_train.py",
+        self.assertTrue(cmds and all(any(g in c for g in ("guard.py", "kit_brief_guard.py", "task_sync.py",
                                                           "save_on_stop.py", "kit_say_it_once.py", "kit_memory_jit.py", "observe.py",
                                                           "kit_intent_gate.py",
                                                           ".kit/kit.py\" fresh"))

@@ -15,7 +15,7 @@
  "kit/hooks/kit_queue_stop.py": 2,
  "kit/hooks/kit_session_start.py": 3,
  "kit/hooks/kit_stop.py": 2,
- "kit/hooks/kit_task_train.py": 4,
+ "kit/hooks/task_sync.py": 4,
  "kit/hooks/kit_usage.py": 1,
  "kit/hooks/kit_web_save.py": 1,
  "kit/kit_manifest.py": 1,

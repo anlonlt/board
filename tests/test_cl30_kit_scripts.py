@@ -8,7 +8,7 @@ One test class per gap of the prompt, each red on kit main a7ce380 and green aft
   4. orchestrator guard holes: tagged launches checked, `kit.py launch` required, its --session-id half reminded;
   5. agy: the board-kit MCP tools obey the brief guard (board_resume stamps, board_reply checks);
   6. the cards reminder (observe.py's cards part since P2.4) is registered (CLI set, and an --update wires a present unwired kit guard);
-  7. CLAUDE_CODE_ENABLE_TODO_TOOLS: the web set carries kit_task_train.py, so the installer sets it;
+  7. CLAUDE_CODE_ENABLE_TODO_TOOLS: the web set carries task_sync.py, so the installer sets it;
   8. `artifact push` refuses a copy that was never loaded (CL28's open item).
 python3 -m unittest tests.test_cl30_kit_scripts -v
 """
@@ -31,7 +31,7 @@ GUARD = HOOKS / "guard.py"
 BOARD_GUARD = HOOKS / "observe.py"      # P2.4: kit_board_guard.py is observe.py's records part
 WEB = {"KIT_PLATFORM": "web", "KIT_HOOK_RUNTIME": "web"}   # a web launch (77b37ba0: the guard acts only where Artifact steps run)
 BRIEF = HOOKS / "kit_brief_guard.py"
-TASK_TRAIN = HOOKS / "kit_task_train.py"
+TASK_TRAIN = HOOKS / "task_sync.py"
 ART = "https://claude.ai/artifact/X"
 CS = "mcp__claude-code-remote__create_session"
 WEB = {"KIT_PLATFORM": "web"}   # the Artifact steps are the web's alone (CL51); the test run strips the web markers
@@ -139,7 +139,7 @@ class Gap2ReplyNeedsAFreshResume(unittest.TestCase):
         cl = t / ".claude" / "hooks" / "kit"
         cl.mkdir(parents=True)
         for h in ("kit_config.py", "kit_brief_guard.py", "guard.py", "guard_rules.py", "observe.py", "observe_rules.py",
-                  "kit_task_train.py", "sessions.py", "save_on_stop.py"):
+                  "task_sync.py", "sessions.py", "save_on_stop.py"):
             (cl / h).write_bytes((HOOKS / h).read_bytes())
         cmd = 'python3 -I "$CLAUDE_PROJECT_DIR/.claude/hooks/kit/%s"'
         # Harmonize's settings.json on 3138c3f8: the brief guard on Bash only, the cards reminder nowhere, no env
@@ -147,7 +147,7 @@ class Gap2ReplyNeedsAFreshResume(unittest.TestCase):
             "PreToolUse": [{"matcher": "ArtifactData|mcp__claude-code-remote__create_session",
                             "hooks": [{"type": "command", "command": cmd % "guard.py"}]},
                            {"matcher": "Bash", "hooks": [{"type": "command", "command": cmd % "kit_brief_guard.py"}]}],
-            "PostToolUse": [{"matcher": "TaskCreate|TaskUpdate", "hooks": [{"type": "command", "command": cmd % "kit_task_train.py"}]},
+            "PostToolUse": [{"matcher": "TaskCreate|TaskUpdate", "hooks": [{"type": "command", "command": cmd % "task_sync.py"}]},
                             {"matcher": "Bash", "hooks": [{"type": "command", "command": cmd % "kit_brief_guard.py"}]}],
             "Stop": [{"hooks": [{"type": "command", "command": "echo mine"}]}]}}
         st = t / ".claude" / "settings.json"
@@ -295,7 +295,7 @@ class Gap6And7Registration(unittest.TestCase):
         on = {f.__name__: set(r) for ev in obs.ROUTES.values() for f, r in ev}
         self.assertEqual(on["cards_main"], {"web"})
         self.assertEqual(on["records_main"], {"web", "cli"})
-        self.assertIn("kit_task_train.py", [f for _, _, f in inst.CLAUDE_SETTINGS])
+        self.assertIn("task_sync.py", [f for _, _, f in inst.CLAUDE_SETTINGS])
         for spec in (inst.CLAUDE_SETTINGS, inst.CLAUDE_CLI_SETTINGS):
             self.assertIn("observe.py", [f for _, _, f in spec])
         self.assertIn("observe.py", inst.HOOKS)
