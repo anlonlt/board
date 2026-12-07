@@ -8000,6 +8000,134 @@ def intent_dated(p):
     return min(ts) if ts else None
 
 
+# ---------------------------------------------------------------- the audit: Stage 1 of a part, before its first code edit (P2.2)
+AUDIT_CLASSES = ("change", "helper", "out")
+AUDIT_KEEP = 400                                   # hits kept on the post; the count is always whole
+
+
+def audit_path(pid):
+    return os.path.join(ROOT, ".kit", "run", "form", pid + ".audit.md")
+
+
+def _rg_hits(queries, root=None):
+    """Every line `rg` finds for the queries over the project (it honours .gitignore): [(path, line, text)]."""
+    if not queries:
+        return []
+    cmd = ["rg", "-n", "--no-heading", "--no-messages", "--color", "never"]
+    for q in queries:
+        cmd += ["-e", q]
+    r = subprocess.run(cmd + ["--", "."], capture_output=True, text=True, cwd=root or ROOT, timeout=120)
+    if r.returncode not in (0, 1):
+        raise RuntimeError((r.stderr or "rg failed").strip())
+    out = []
+    for l in r.stdout.splitlines():
+        m = re.match(r"^(.+?):(\d+):(.*)$", l)
+        if m:
+            out.append((m.group(1)[2:] if m.group(1).startswith("./") else m.group(1), int(m.group(2)), m.group(3)))
+    return sorted(out)
+
+
+def _audit_parse(text):
+    """The audit file: its queries, its hits [(path, line, class, text)] and its tests [(name, cross)]."""
+    queries, hits, tests, part = [], [], [], ""
+    for l in text.splitlines():
+        h = re.match(r"^## (\w+)", l)
+        if h:
+            part = h.group(1)
+            continue
+        if part == "queries" and l.startswith("- "):
+            queries.append(l[2:])
+        elif part == "hits":
+            m = re.match(r"^(.+?):(\d+) \| (\S+) \| (.*)$", l)
+            if m:
+                hits.append((m.group(1), int(m.group(2)), m.group(3), m.group(4)))
+        elif part == "tests" and l.startswith("- ") and not _BLANK.search(l):
+            name = l[2:].strip()
+            cross = "[cross-entry]" in name
+            name = name.replace("[cross-entry]", "").strip()
+            if name:
+                tests.append((name, cross))
+    return queries, hits, tests
+
+
+def _edited_paths(root=None):
+    """Files this checkout has changed (staged, unstaged or new): their hits may move while the audit is written."""
+    r = _git_run("status", "--porcelain", "--untracked-files=all", cwd=root or ROOT)
+    return {l[3:].split(" -> ")[-1].strip('"') for l in (r.stdout or "").splitlines() if len(l) > 3}
+
+
+def audit(pid, queries=(), save=False, db_path=None, root=None):
+    """`kit.py audit <post> --query <rg pattern>`: Stage 1, the code the part touches, found by `rg`, not by memory. It writes
+    `.kit/run/form/<post>.audit.md`, one `path:line | ??? | text` line per hit; the agent classes each (change, helper,
+    out) and lists the tests (one [cross-entry]). `--save` checks it against a fresh `rg` and puts `audit` on the post,
+    which opens the part's code edits (stage_gate)."""
+    root = root or ROOT
+    path = audit_path(pid)
+    if not save:
+        queries = [q for q in queries if str(q).strip()]
+        if not queries:
+            return 1, "audit: give at least one `--query '<rg pattern>'` (the names the change touches)"
+        try:
+            hits = _rg_hits(queries, root)
+        except (OSError, RuntimeError, subprocess.SubprocessError) as e:
+            return 1, "audit: rg failed: %s" % e
+        old = {}
+        if os.path.isfile(path):                   # a query added later keeps the classes already written
+            with open(path, encoding="utf-8") as fh:
+                for p_, _, c, t in _audit_parse(fh.read())[1]:
+                    old[(p_, t)] = c
+        lines = ["# audit %s" % pid, "", "Class each hit: `change` (this part edits it), `helper` (it calls or is called by it), "
+                 "`out` (a match that is not this change). Then `python3 -I .kit/kit.py audit %s --save`." % pid, "",
+                 "## queries"] + ["- " + q for q in queries] + ["", "## hits"]
+        lines += ["%s:%d | %s | %s" % (p_, n, old.get((p_, t), "???"), t) for p_, n, t in hits]
+        lines += ["", "## tests", "- <fill: a test name this part adds or runs> [cross-entry]", ""]
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write("\n".join(lines))
+        return 0, "audit: %d hits for %d quer%s in %s: class each, list the tests, then `python3 -I .kit/kit.py audit %s --save`" % (
+            len(hits), len(queries), "y" if len(queries) == 1 else "ies", os.path.relpath(path, root), pid)
+    if not os.path.isfile(path):
+        return 1, "audit: no %s yet: `python3 -I .kit/kit.py audit %s --query '<rg pattern>'` first" % (os.path.relpath(path, root), pid)
+    with open(path, encoding="utf-8") as fh:
+        queries, hits, tests = _audit_parse(fh.read())
+    err = []
+    if not queries:
+        err.append("no `## queries`")
+    bad = [h for h in hits if h[2] not in AUDIT_CLASSES]
+    if bad:
+        err.append("%d hit(s) not classed change, helper or out (first: %s:%d)" % (len(bad), bad[0][0], bad[0][1]))
+    if not tests:
+        err.append("no test under `## tests`")
+    elif not any(c for _, c in tests):
+        err.append("no test marked [cross-entry] (one test runs the change from another entry point)")
+    try:
+        fresh = _rg_hits(queries, root) if queries else []
+    except (OSError, RuntimeError, subprocess.SubprocessError) as e:
+        return 1, "audit: rg failed: %s" % e
+    edited = _edited_paths(root)
+    have = {(p_, t) for p_, _, _, t in hits}
+    now = {(p_, t) for p_, _, t in fresh}
+    gone = sorted(k for k in have - now if k[0] not in edited)
+    new = sorted(k for k in now - have if k[0] not in edited)
+    if gone or new:
+        first = (new or gone)[0]
+        err.append("the hits do not match a fresh rg: %d new, %d gone (first: %s: %s); run the query again" % (
+            len(new), len(gone), first[0], first[1].strip()[:60]))
+    if err:
+        return 1, "audit refused:\n" + "\n".join("  " + e for e in err)
+    p = _get_post(pid, db_path=db_path)
+    if not p:
+        return 1, "no post %s on the board" % pid
+    classes = {c: sum(1 for h in hits if h[2] == c) for c in AUDIT_CLASSES}
+    rec = {"queries": queries, "hits": len(hits), "classes": classes,
+           "changes": ["%s:%d" % (p_, n) for p_, n, c, _ in hits if c == "change"][:AUDIT_KEEP],
+           "tests": [n + (" [cross-entry]" if c else "") for n, c in tests], "at": _now_z()}
+    if not _board_write("update", "posts", pid, {"audit": rec}):
+        return 1, "audit: the board did not take it (is the board server running?)"
+    return 0, "audit: on post %s (%d hits: %d change, %d helper, %d out; %d tests). Code edits are open." % (
+        pid, len(hits), classes["change"], classes["helper"], classes["out"], len(tests))
+
+
 def post_intent(pid, db_path=None):
     """`kit.py intent <post>`: the form's `## intent` onto the post now, before any code (`done` refuses an intent written after)."""
     path = form_path(pid)
@@ -16413,6 +16541,8 @@ def main(argv=None):
     s = sp.add_parser("form", help="a step's result as a file, half filled: fill it, `done` sends and checks it"); s.add_argument("post")
     s.add_argument("--doing", default="", help="turn 1: the step is in progress, in this session's name"); s.add_argument("--db", default=None)
     s = sp.add_parser("done"); s.add_argument("post"); s.add_argument("--db", default=None)
+    s = sp.add_parser("audit", help="P2.2 Stage 1: rg hits classed + tests, onto the post before the first code edit")
+    s.add_argument("post"); s.add_argument("--query", action="append", default=[]); s.add_argument("--save", action="store_true"); s.add_argument("--db", default=None)
     s = sp.add_parser("intent", help="CL76: the form's `## intent` onto the post, before any code"); s.add_argument("post"); s.add_argument("--db", default=None)
     s = sp.add_parser("goal-test", help="G1: run a step's [goal] case's tests and record whether they read real data, on the post")
     s.add_argument("post"); s.add_argument("--db", default=None); s.add_argument("--no-record", action="store_true")
@@ -16821,6 +16951,10 @@ def main(argv=None):
     if a.cmd == "goal-test":
         rc, res = goal_test(a.post, db_path=a.db, record=not a.no_record)
         print(goal_test_text(a.post, res))
+        return rc
+    if a.cmd == "audit":
+        rc, msg = audit(a.post, a.query, save=a.save, db_path=a.db)
+        print(msg)
         return rc
     if a.cmd == "intent":
         rc, msg = post_intent(a.post, db_path=a.db)
