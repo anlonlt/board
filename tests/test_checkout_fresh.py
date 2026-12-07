@@ -165,13 +165,13 @@ class CheckoutFresh(unittest.TestCase):
         checkout with uncommitted work gets the warning as resume's first line."""
         os.makedirs(os.path.join(self.d, ".kit", "hooks"))
         shutil.copy(str(ROOT / "scripts" / "kit.py"), os.path.join(self.d, ".kit", "kit.py"))
-        for f in ("kit_session_start.py", "kit_config.py", "sessions.py"):
+        for f in ("stage_gate.py", "kit_config.py", "sessions.py"):
             shutil.copy(str(ROOT / "kit" / "hooks" / f), os.path.join(self.d, ".kit", "hooks", f))
         Path(self.d, ".git", "info", "exclude").write_text(".kit/\n")
         newest = self.main_moves()
         env = {k: v for k, v in os.environ.items() if k not in WEB_VARS and k != "KIT_ROLE"}
         env["CLAUDE_PROJECT_DIR"] = self.d
-        r = subprocess.run([sys.executable, "-I", os.path.join(self.d, ".kit", "hooks", "kit_session_start.py")],
+        r = subprocess.run([sys.executable, "-I", os.path.join(self.d, ".kit", "hooks", "stage_gate.py")],
                            input=json.dumps({"session_id": "hook-1", "cwd": self.d, "hook_event_name": "SessionStart"}),
                            capture_output=True, text=True, cwd=self.d, env=env, timeout=120)
         self.assertEqual(self.head(), newest, r.stdout + r.stderr)

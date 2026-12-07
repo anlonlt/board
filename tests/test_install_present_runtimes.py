@@ -56,10 +56,10 @@ class PresentRuntimes(unittest.TestCase):
         self.tmp.cleanup()
 
     def test_stale_claude_hooks_refreshed_under_cli_agy(self):
-        old = past_version("kit_session_start.py")      # P2.3: kit_pre_compact.py, the hook this test used, is retired
+        old = past_version("kit_memory_jit.py")      # P2.3, P2.2: kit_pre_compact.py, then kit_session_start.py, are retired
         if old is None:
-            self.skipTest("no git history of kit/hooks/kit_session_start.py here")
-        stale = self.cl / "kit_session_start.py"            # a past kit version, never in the manifest (copied by hand)
+            self.skipTest("no git history of kit/hooks/kit_memory_jit.py here")
+        stale = self.cl / "kit_memory_jit.py"            # a past kit version, never in the manifest (copied by hand)
         stale.write_bytes(old)
         recorded = self.cl / "task_sync.py"          # stale, but recorded in the manifest by an earlier install
         recorded.write_text("# an earlier kit's task-train hook\n")
@@ -72,7 +72,7 @@ class PresentRuntimes(unittest.TestCase):
         r = install(self.t, "--update")
         out = r.stdout + r.stderr
         self.assertEqual(r.returncode, 0, out)
-        self.assertEqual(stale.read_bytes(), (HOOKS / "kit_session_start.py").read_bytes(), out)
+        self.assertEqual(stale.read_bytes(), (HOOKS / "kit_memory_jit.py").read_bytes(), out)
         self.assertEqual(recorded.read_bytes(), (HOOKS / "task_sync.py").read_bytes(), out)
         self.assertIn("# the project's own rule", own.read_text())
         self.assertIn("KEPT (not the kit's, or changed since): .claude/hooks/kit/kit_config.py", out)
@@ -80,29 +80,24 @@ class PresentRuntimes(unittest.TestCase):
         # (CL30: kit_board_guard.py was such a hook too, observe.py since P2.4; and the kit's guards present there are wired, task_sync.py
         # here, while its other hooks, kit_pre_compact.py, stay as the project has them)
         self.assertEqual(sorted(p.name for p in self.cl.iterdir()),
-                         ["guard.py", "guard_rules.py", "kit_brief_guard.py", "kit_config.py", "kit_intent_gate.py", "kit_memory_jit.py",
-                          "kit_say_it_once.py", "kit_session_start.py", "observe.py", "observe_rules.py", "save_on_stop.py",
-                          "sessions.py", "task_sync.py"])  # P2.3: save_on_stop.py (and its sessions.py) for kit_queue_stop, kit_usage, kit_wip  # M12: CL62's queue Stop too (this test ran only once kit_pre_compact.py had a past version)  # CL37's usage hook, CL38's message guard, the JIT memory
+                         ["guard.py", "guard_rules.py", "kit_config.py", "kit_memory_jit.py", "observe.py", "observe_rules.py",
+                          "save_on_stop.py", "sessions.py", "stage_gate.py", "task_sync.py"])  # P2.2: stage_gate.py for kit_brief_guard, kit_intent_gate (CL38's message guard is guard.py)  # P2.3: save_on_stop.py (and its sessions.py) for kit_queue_stop, kit_usage, kit_wip  # M12: CL62's queue Stop too (this test ran only once kit_pre_compact.py had a past version)  # CL37's usage hook, CL38's message guard, the JIT memory
         st = json.loads((self.t / ".claude" / "settings.json").read_text())
         cmds = [h["command"] for ev in st["hooks"].values() for g in ev for h in g["hooks"]]
-        self.assertTrue(cmds and all(any(g in c for g in ("guard.py", "kit_brief_guard.py", "task_sync.py",
-                                                          "save_on_stop.py", "kit_say_it_once.py", "kit_memory_jit.py", "observe.py",
-                                                          "kit_intent_gate.py",
+        self.assertTrue(cmds and all(any(g in c for g in ("guard.py", "stage_gate.py", "task_sync.py",
+                                                          "save_on_stop.py", "kit_memory_jit.py", "observe.py",
                                                           ".kit/kit.py\" fresh"))
                                      for c in cmds), cmds)   # M12: CL62's queue Stop and the `kit.py fresh` line too
         self.assertEqual(st["env"]["CLAUDE_CODE_ENABLE_TODO_TOOLS"], "1")
         cfg = json.loads((self.t / ".kit" / "config.json").read_text())
         self.assertEqual((cfg["kit"]["runtime"], cfg["kit"]["cli"]), ("agy", "agy"))
         man = json.loads(man_p.read_text())
-        self.assertEqual(man[".claude/hooks/kit/kit_session_start.py"],
+        self.assertEqual(man[".claude/hooks/kit/kit_memory_jit.py"],
                          hashlib.sha256(stale.read_bytes()).hexdigest())
 
     def test_a_hook_new_since_the_install_reaches_the_present_claude_runtime(self):
-        # CL28: Harmonize (cli agy, Claude Code hooks in .claude/hooks/kit/) got kit_brief_guard.py in .agents only
-        before = subprocess.run(["git", "-C", str(ROOT), "log", "--format=%h", "-1", "--diff-filter=A", "--",
-                                 "kit/hooks/kit_brief_guard.py"], capture_output=True, text=True).stdout.strip()
-        if not before:
-            self.skipTest("no git history of kit/hooks/kit_brief_guard.py here")
+        # CL28: Harmonize (cli agy, Claude Code hooks in .claude/hooks/kit/) got kit_brief_guard.py in .agents only;
+        # P2.2: the hook new since the install is stage_gate.py now
         # a shallow clone shows its boundary commit as the hook's "add": what install reads is the baseline commit
         if subprocess.run(["git", "-C", str(ROOT), "cat-file", "-e", "911718f^{commit}"], capture_output=True).returncode:
             self.skipTest("the kit's HOOKS_BASELINE commit is not in this (shallow) clone")
@@ -120,47 +115,31 @@ class PresentRuntimes(unittest.TestCase):
         r = install(self.t, "--update")
         out = r.stdout + r.stderr
         self.assertEqual(r.returncode, 0, out)
-        self.assertEqual((self.cl / "kit_brief_guard.py").read_bytes(), (HOOKS / "kit_brief_guard.py").read_bytes(), out)
-        self.assertEqual(sorted(p.name for p in self.cl.iterdir()), ["guard.py", "guard_rules.py", "kit_brief_guard.py",
-                                                                      "kit_config.py", "kit_intent_gate.py", "kit_memory_jit.py", "kit_say_it_once.py",
-                                                                      "observe.py", "observe_rules.py", "save_on_stop.py", "sessions.py",
-                                                                      "task_sync.py"])   # P2.5: new since the baseline, so it arrives  # P2.3: save_on_stop.py for kit_queue_stop, kit_usage, kit_wip  # CL30's, CL37's, CL38's, the JIT memory, CL62's queue Stop
+        self.assertEqual((self.cl / "stage_gate.py").read_bytes(), (HOOKS / "stage_gate.py").read_bytes(), out)
+        self.assertEqual(sorted(p.name for p in self.cl.iterdir()), ["guard.py", "guard_rules.py", "kit_config.py",
+                                                                      "kit_memory_jit.py", "observe.py", "observe_rules.py",
+                                                                      "save_on_stop.py", "sessions.py", "stage_gate.py",
+                                                                      "task_sync.py"])  # P2.2: stage_gate.py for kit_brief_guard, kit_intent_gate, kit_say_it_once   # P2.5: new since the baseline, so it arrives  # P2.3: save_on_stop.py for kit_queue_stop, kit_usage, kit_wip  # CL30's, CL37's, CL38's, the JIT memory, CL62's queue Stop
         s = json.loads(st.read_text())
         # the project's own rules kept, first; CL38 adds the add_repo rule once
         self.assertEqual(s["permissions"], {"allow": ["Bash(git status)", "mcp__claude-code-remote__add_repo"]})
         self.assertEqual(s["hooks"]["Stop"][0], mine["hooks"]["Stop"][0])         # the project's own Stop kept, first
         cmds = [h["command"] for ev in s["hooks"].values() for g in ev for h in g["hooks"]]
-        self.assertEqual(sum("kit_brief_guard.py" in c for c in cmds), 3, cmds)   # RG2: + its UserPromptSubmit line
+        self.assertEqual(sum("stage_gate.py" in c for c in cmds), 4, cmds)   # P2.2: SessionStart, PreToolUse, PostToolUse, UserPromptSubmit
         self.assertEqual(sum("observe.py" in c for c in cmds), 5, cmds)          # P2.4: the 8 watching hooks: Pre, Post, PostFailure, UserPromptSubmit, Stop
         self.assertEqual(sum("save_on_stop.py" in c for c in cmds), 3, cmds)     # CL37: Stop and SessionEnd; P2.3: PreCompact
-        self.assertEqual(sum("/hooks/kit/" in c for c in cmds), 17, cmds)  # P2.5: task_sync.py, new since the baseline, arrives with its 2 lines (PostToolUse, UserPromptSubmit)  # P2.4: observe.py's 5 lines for kit_activity's 3, kit_loop's 3, the board guard's 3, kit_owner_signal's 2, the board-up check (-7)  # P2.3: save_on_stop.py's 3 lines for kit_usage's 2, kit_wip's 2, kit_queue_stop's 1  # IG1: + kit_intent_gate.py (PreToolUse)  # RG2: + kit_brief_guard.py UserPromptSubmit  # LG1: kit_loop.py (PreToolUse, PostToolUse, PostToolUseFailure)  # BW1: + the board guard on PostToolUseFailure, the board-up check  # M16: kit_owner_signal.py (UserPromptSubmit, PostToolUse)  # + what a part does now (PreToolUse, PostToolUse, Stop, CL62 queue Stop) + CL38's message guard, the JIT memory (PreToolUse), CL60's "·" line (PostToolUse)  # no other kit hook added
-        self.assertEqual(sum("kit_say_it_once.py" in c for c in cmds), 1, cmds)   # CL60: the PostToolUse line (P2.1: its PreToolUse is guard.py)
+        self.assertEqual(sum("/hooks/kit/" in c for c in cmds), 16, cmds)  # P2.2: stage_gate.py's 4 lines for kit_brief_guard's 3, kit_intent_gate's 1, kit_say_it_once's 1 (-1)  # P2.5: task_sync.py, new since the baseline, arrives with its 2 lines (PostToolUse, UserPromptSubmit)  # P2.4: observe.py's 5 lines for kit_activity's 3, kit_loop's 3, the board guard's 3, kit_owner_signal's 2, the board-up check (-7)  # P2.3: save_on_stop.py's 3 lines for kit_usage's 2, kit_wip's 2, kit_queue_stop's 1  # IG1: + kit_intent_gate.py (PreToolUse)  # RG2: + kit_brief_guard.py UserPromptSubmit  # LG1: kit_loop.py (PreToolUse, PostToolUse, PostToolUseFailure)  # BW1: + the board guard on PostToolUseFailure, the board-up check  # M16: kit_owner_signal.py (UserPromptSubmit, PostToolUse)  # + what a part does now (PreToolUse, PostToolUse, Stop, CL62 queue Stop) + CL38's message guard, the JIT memory (PreToolUse), CL60's "·" line (PostToolUse)  # no other kit hook added
         self.assertEqual(sum(c.endswith("/kit/guard.py\"") for c in cmds), 1, cmds)
-        self.assertEqual(sum("kit_intent_gate.py" in c for c in cmds), 1, cmds)   # IG1: its one PreToolUse line
-        # the target's Claude Code hooks are the web ones (an ArtifactData guard is there): the reply tool is matched too
-        st.write_text(json.dumps({"hooks": {"PreToolUse": [{"matcher": "ArtifactData|mcp__claude-code-remote__create_session",
-                      "hooks": [{"type": "command", "command": "python3 -I x/.claude/hooks/kit/kit_orchestrator_guard.py"}]}]}}))
-        (self.cl / "kit_brief_guard.py").unlink()
-        man = json.loads(man_p.read_text())
-        man.pop(".claude/hooks/kit/kit_brief_guard.py", None)
-        man["_kit_commit"] = before + "^ x"
-        man_p.write_text(json.dumps(man))
-        r = install(self.t, "--update")
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        s = json.loads(st.read_text())
-        pre = [g["matcher"] for g in s["hooks"]["PreToolUse"] if any("kit_brief_guard.py" in h["command"] for h in g["hooks"])]
-        self.assertEqual(len(pre), 1)
-        self.assertIn("ArtifactData", pre[0])
 
     def test_a_kit_hook_the_project_removed_is_not_put_back(self):
         man_p = self.t / ".kit" / "manifest.json"
         man = json.loads(man_p.read_text())
         man["_kit_commit"] = "911718f x"
-        man[".claude/hooks/kit/kit_brief_guard.py"] = "0" * 64   # installed once, then removed by the project
+        man[".claude/hooks/kit/stage_gate.py"] = "0" * 64   # installed once, then removed by the project
         man_p.write_text(json.dumps(man))
         r = install(self.t, "--update")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertFalse((self.cl / "kit_brief_guard.py").exists())
+        self.assertFalse((self.cl / "stage_gate.py").exists())
 
     def test_no_claude_dir_none_installed(self):
         self.cl.rmdir()
@@ -206,7 +185,7 @@ class Cases(unittest.TestCase):
         if self.ins._in_kit_at(self.ins.HOOKS_BASELINE, "kit_config.py") is None:
             self.skipTest("the baseline commit is not in this (shallow) clone: test_I2 covers it")
         self.assertEqual(self._new(False), set(LATER) - self.ins.HOOKS_AT_BASELINE)
-        self.assertIn("kit_intent_gate.py", self._new(False))
+        self.assertIn("stage_gate.py", self._new(False))
 
     def test_stress_I1_recorded_baseline_list_matches_git(self):
         # the recorded list is the baseline's real tree: a hook added to it or dropped from it is caught here
@@ -218,7 +197,7 @@ class Cases(unittest.TestCase):
 
     def test_I2_shallow_clone_adds_the_same_hooks_as_full_history(self):
         self.assertEqual(self._new(True), set(LATER) - self.ins.HOOKS_AT_BASELINE)
-        for h in ("kit_brief_guard.py", "save_on_stop.py", "kit_intent_gate.py"):
+        for h in ("stage_gate.py", "save_on_stop.py", "task_sync.py"):
             self.assertIn(h, self._new(True))
 
     def _shallow_install(self, removed=()):
@@ -255,13 +234,13 @@ class Cases(unittest.TestCase):
 
     def test_stress_I2_shallow_install_puts_the_new_hooks_in_a_present_claude_runtime(self):
         got = self._shallow_install()
-        for h in ("kit_brief_guard.py", "save_on_stop.py", "kit_intent_gate.py"):
+        for h in ("stage_gate.py", "save_on_stop.py", "task_sync.py"):
             self.assertIn(h, got)
 
     def test_stress_I3_shallow_install_never_puts_back_a_removed_hook(self):
-        got = self._shallow_install(removed=("kit_brief_guard.py", "kit_intent_gate.py"))
-        self.assertNotIn("kit_brief_guard.py", got)
-        self.assertNotIn("kit_intent_gate.py", got)
+        got = self._shallow_install(removed=("stage_gate.py", "task_sync.py"))
+        self.assertNotIn("stage_gate.py", got)
+        self.assertNotIn("task_sync.py", got)
         self.assertIn("observe.py", got)        # the others still arrive: the fix is not undone
 
     def test_stress_I4_no_baseline_hook_is_new_shallow_or_full(self):
@@ -278,7 +257,7 @@ class Cases(unittest.TestCase):
     def test_I3_a_removed_hook_is_not_put_back_in_a_shallow_clone(self):
         # install's own guard: a hook in the manifest is never re-added; here new_since_install says True,
         # so the manifest is what keeps it out (test_a_kit_hook_the_project_removed_is_not_put_back runs install)
-        self.assertIn("kit_brief_guard.py", self._new(True))
+        self.assertIn("stage_gate.py", self._new(True))
         src = (ROOT / "install.py").read_text()
         self.assertIn("and (d + h) not in ins.manifest", src)
 

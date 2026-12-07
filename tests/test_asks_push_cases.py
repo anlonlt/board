@@ -6,7 +6,7 @@ import sys
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "kit", "hooks"))
-import kit_say_it_once as k  # noqa: E402
+import guard_rules as k  # noqa: E402
 
 CASES = [
     (True, "Want me to push this?"),

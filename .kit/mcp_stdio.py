@@ -195,10 +195,11 @@ class MCPServer:
             return False, (r.stderr or r.stdout or ("exit %d" % r.returncode)).strip()
         return True, r.stdout.strip()
 
-    # CL30: an MCP call passes no agy hook, so the brief guard (kit_brief_guard.py, CL28) is held here: board_resume
-    # stamps .kit/run/brief/last, and the orchestrator's board_reply waits for a stamp younger than kit.brief.max_age_min
+    # CL30: an MCP call passes no agy hook, so the brief rule (CL28) is held here: board_resume, and a `kit.py resume`
+    # run through a tool (stage_gate.py's PostToolUse, P2.2), stamp run_dir()/brief/last; the orchestrator's board_reply
+    # waits for a stamp younger than kit.brief.max_age_min
     def _brief_dir(self):
-        return os.path.join(self.root, ".kit", "run", "brief")
+        return os.path.join(os.environ.get("KIT_RUN_DIR") or os.path.join(self.root, ".kit", "run"), "brief")
 
     def _stamp_brief(self):
         from datetime import datetime, timezone

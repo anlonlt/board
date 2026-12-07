@@ -240,9 +240,7 @@ class Live(unittest.TestCase):
             text = re.sub(r"(?ms)^## %s\n.*?(?=^## \w+$|\Z)" % k, lambda m: "## %s\n%s\n\n" % (k, v), text, count=1)
         text = re.sub(r"(?ms)^## intent\n.*?(?=^## \w+$|\Z)", lambda m: "## intent\ngoal: \"vite\"\n- I1: a | manual: 2+2 shows 4\n- I2: b | manual: 2-2 shows 0\n- I3 [outside]: c | manual: a word shows an error\nreal: none: demo\n- found: the sums asked come from his1\n- rule: none: a demo project\n\n", text, count=1)
         f.write_text(text)
-        for _k in ("train", "map"):                                                                  # steps 1 and 1a were read (the intent gate)
-            _m = self.d / ".kit" / "run" / "read"; _m.mkdir(parents=True, exist_ok=True); (_m / (_k + ".json")).write_text('{"session": ""}')
-        _ri = self.run_("kit.py", "intent", "f1"); self.assertEqual(_ri.returncode, 0, _ri.stdout + _ri.stderr)  # CL76: his intent, before the code
+        # P2.2: no `kit.py intent` any more: done sends the intent with the form
         (self.d / "calc.py").write_text((self.d / "calc.py").read_text() + "# touched\n")
         (self.d / "test_f1.py").write_text(DEMO_TEST)                                                # the step's own test of his cases
         subprocess.run(["git", "-C", str(self.d), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", "c"], check=True)
@@ -737,11 +735,11 @@ class NoCompaction(unittest.TestCase):
         self.assertEqual(self.run_hook("save_on_stop.py", {"hook_event_name": "Stop"}, "Your prompt is docs/prompts/x.md", 400000), "")
 
     def test_after_a_compaction_the_first_word_is_hand_over(self):
-        out = self.run_hook("kit_session_start.py", {"hook_event_name": "SessionStart", "source": "compact"}, "Your prompt is .kit/orchestrator.md")
+        out = self.run_hook("stage_gate.py", {"hook_event_name": "SessionStart", "source": "compact"}, "Your prompt is .kit/orchestrator.md")
         self.assertIn("handover.py --role orchestrator", out.splitlines()[0])
-        out = self.run_hook("kit_session_start.py", {"hook_event_name": "SessionStart", "source": "compact"}, "Your prompt is docs/prompts/x.md")
+        out = self.run_hook("stage_gate.py", {"hook_event_name": "SessionStart", "source": "compact"}, "Your prompt is docs/prompts/x.md")
         self.assertIn("resume --role part", out.splitlines()[0])
-        self.assertNotIn("COMPACTED", self.run_hook("kit_session_start.py", {"hook_event_name": "SessionStart", "source": "startup"}, "hi"))
+        self.assertNotIn("COMPACTED", self.run_hook("stage_gate.py", {"hook_event_name": "SessionStart", "source": "startup"}, "hi"))
 
     def test_no_guide_has_a_start_for_it(self):
         for rel in ("kit/claude/orchestrator.template.md", "kit/claude-cli/orchestrator.template.md", "kit/orchestrator.template.md"):

@@ -301,16 +301,14 @@ class O55Gaps(unittest.TestCase):
             cp.write_text(json.dumps(c))
             r = install(t, "--update")
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-            self.assertTrue((hk / "kit_say_it_once.py").is_file())
             s = settings(t)
             self.assertTrue((hk / "guard.py").is_file())
             pre = [(ev, g.get("matcher")) for ev, gs in s["hooks"].items() for g in gs
                    for h in g["hooks"] if "kit/guard.py" in h["command"]]
             self.assertEqual([e for e, _ in pre], ["PreToolUse"])   # P2.1: wired whole (CL30), send tools included
             self.assertTrue({"mcp__claude-code-remote__send_message", "SendMessage"} <= set(pre[0][1].split("|")), pre)
-            kit_evs = [(ev, g.get("matcher")) for ev, gs in s["hooks"].items() for g in gs
-                       for h in g["hooks"] if "kit/kit_say_it_once.py" in h["command"]]
-            self.assertEqual([e for e, _ in kit_evs], ["PostToolUse"])   # CL60: the "·" line after last steps
+            self.assertFalse(any("kit_say_it_once" in h["command"] for gs in s["hooks"].values() for g in gs
+                                 for h in g["hooks"]))   # P2.2: no say-it-once hook left to wire
             self.assertEqual(s["hooks"]["Stop"][0]["hooks"][0]["command"], own)     # its own hook kept
             lim = json.loads(cp.read_text())["kit"]["limits"]
             self.assertEqual((lim["message_chars"], lim["done_message_chars"]), (200, 200))

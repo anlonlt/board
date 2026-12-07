@@ -3,7 +3,7 @@
 
   1. `kit.py brief`: open decisions (age, default, what each blocks), the owner's decisions of the last days, each train from
      its posts, and the memory lines a post contradicts (Harmonize, 11-23: "A3 waits on your choice" while A3 was over).
-  2. kit_brief_guard.py: an orchestrator's reply to the owner is refused without a `resume` in the last 15 minutes.
+  2. (P2.2: kit_brief_guard.py, which refused an orchestrator's reply without a fresh resume, is gone.)
   3. The Trains card (kit_cards.py): a done post is never running; held and closed show as such.
 python3 -m unittest tests.test_cl28_brief -v
 """
@@ -14,13 +14,11 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import time
 import unittest
 from datetime import datetime, timedelta, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 KIT = os.path.join(ROOT, "scripts", "kit.py")
-HOOK = os.path.join(ROOT, "kit", "hooks", "kit_brief_guard.py")
 import importlib.util  # noqa: E402
 _spec = importlib.util.spec_from_file_location("kit_cards_cl28", os.path.join(ROOT, "kit", "board", "kit_cards.py"))
 kit_cards = importlib.util.module_from_spec(_spec)
@@ -68,114 +66,6 @@ def write_board(d):
         for k, v in docs.items():
             with open(os.path.join(d, coll, k + ".json"), "w", encoding="utf-8") as fh:
                 json.dump(v, fh)
-
-
-def hook(payload, proj, role="orchestrator"):
-    env = dict(os.environ)
-    env.pop("KIT_ROLE", None)
-    env.pop("CLAUDE_PROJECT_DIR", None)
-    if role:
-        env["KIT_ROLE"] = role
-    payload = dict(payload, cwd=proj)
-    return subprocess.run([sys.executable, "-I", HOOK], input=json.dumps(payload), capture_output=True, text=True,
-                          timeout=30, env=env)
-
-
-REPLY = {"hook_event_name": "PreToolUse", "session_id": "s-orch", "tool_name": "ArtifactData",
-         "tool_input": {"action": "set", "collection": "comments", "doc_id": "o52-x",
-                        "data": {"from": "orchestrator", "post_id": "_orchestrator", "reply_to": "92qwl45c30j2fyzbr3uc",
-                                 "text": "A3 waits on your choice."}}}
-BRIEF_RAN = {"hook_event_name": "PostToolUse", "session_id": "s-orch", "tool_name": "Bash",
-             "tool_input": {"command": "python3 -I .kit/kit.py resume"}, "tool_response": {"stdout": "# Resume"}}
-
-
-class Guard(unittest.TestCase):
-    def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.proj = self.tmp.name
-        os.makedirs(os.path.join(self.proj, ".kit"))
-        with open(os.path.join(self.proj, ".kit", "config.json"), "w") as fh:
-            json.dump({"kit": {"runtime": "claude"}}, fh)
-
-    def tearDown(self):
-        self.tmp.cleanup()
-
-    def test_reply_without_brief_is_refused_and_names_the_command(self):
-        r = hook(REPLY, self.proj)
-        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
-        self.assertIn("kit.py resume", r.stderr)
-        self.assertIn("never", r.stderr)
-
-    def test_a_resume_cut_by_a_pipe_is_refused_for_every_role(self):
-        for cmd in ("python3 -I .kit/kit.py resume 2>&1 | tail -40", "python3 -I .kit/kit.py resume --role orchestrator | head -150",
-                    "cd x && python3 -I .kit/kit.py resume --full 2>&1 | grep -i cl81", "python3 -I .kit/kit.py resume > /dev/null"):
-            for role in ("orchestrator", "part", None):
-                r = hook({"hook_event_name": "PreToolUse", "session_id": "s-orch", "tool_name": "Bash", "tool_input": {"command": cmd}},
-                         self.proj, role=role)
-                self.assertEqual(r.returncode, 2, (cmd, role, r.stderr))
-                self.assertIn("read whole", r.stderr)
-        for cmd in ("python3 -I .kit/kit.py resume --role orchestrator", "python3 -I .kit/kit.py resume 2>&1",
-                    "python3 -I .kit/kit.py train cli | head -5", "python3 -I .kit/kit.py launch red-resume-a-red 2>&1 | tail -20", "python3 -I .kit/kit.py resume; git log | tail -3"):
-            r = hook({"hook_event_name": "PreToolUse", "session_id": "s-orch", "tool_name": "Bash", "tool_input": {"command": cmd}}, self.proj)
-            self.assertEqual(r.returncode, 0, (cmd, r.stderr))
-
-    def test_reply_after_a_brief_passes(self):
-        self.assertEqual(hook(BRIEF_RAN, self.proj).returncode, 0)
-        r = hook(REPLY, self.proj)
-        self.assertEqual(r.returncode, 0, r.stderr)
-
-    def test_a_stale_brief_is_refused(self):
-        hook(BRIEF_RAN, self.proj)
-        stamp = os.path.join(self.proj, ".kit", "run", "brief", "s-orch")
-        old = time.time() - 20 * 60
-        os.utime(stamp, (old, old))
-        r = hook(REPLY, self.proj)
-        self.assertEqual(r.returncode, 2)
-        self.assertIn("min ago", r.stderr)
-
-    def test_another_sessions_brief_does_not_count(self):
-        hook(dict(BRIEF_RAN, session_id="s-other"), self.proj)
-        self.assertEqual(hook(REPLY, self.proj).returncode, 2)
-
-    def test_board_cli_reply_and_batch_and_attached_board(self):
-        cli = {"hook_event_name": "PreToolUse", "session_id": "s-orch", "tool_name": "Bash",
-               "tool_input": {"command": "python3 -I .kit/board_cli.py reply _orchestrator c1 --text 'hi'"}}
-        self.assertEqual(hook(cli, self.proj).returncode, 2)
-        batch = {"hook_event_name": "PreToolUse", "session_id": "s-orch", "tool_name": "ArtifactData",
-                 "tool_input": {"action": "batch", "writes": [
-                     {"op": "set", "collection": "repos/board/comments", "doc_id": "x",
-                      "data": {"from": "orchestrator", "reply_to": "c1", "text": "hi"}}]}}
-        self.assertEqual(hook(batch, self.proj).returncode, 2)
-
-    def test_not_a_reply_or_not_the_orchestrator_passes(self):
-        post = json.loads(json.dumps(REPLY))
-        post["tool_input"]["collection"] = "posts"
-        self.assertEqual(hook(post, self.proj).returncode, 0)
-        self.assertEqual(hook(REPLY, self.proj, role="part").returncode, 0)
-        other = {"hook_event_name": "PreToolUse", "session_id": "s-orch", "tool_name": "Bash",
-                 "tool_input": {"command": "git status"}}
-        self.assertEqual(hook(other, self.proj).returncode, 0)
-
-    def test_agy_run_command_is_denied_in_json(self):
-        with open(os.path.join(self.proj, ".kit", "config.json"), "w") as fh:
-            json.dump({"kit": {"runtime": "agy"}}, fh)
-        agy = {"hookEventName": "PreToolUse", "conversationId": "c-orch",
-               "toolCall": {"name": "run_command", "args": {"CommandLine": "python3 -I .kit/board_cli.py reply p c --text x"}}}
-        r = hook(agy, self.proj)
-        self.assertEqual(r.returncode, 0)
-        self.assertEqual(json.loads(r.stdout)["decision"], "deny")
-
-
-    def test_agy_without_a_session_id_a_resume_unlocks_the_reply(self):
-        with open(os.path.join(self.proj, ".kit", "config.json"), "w") as fh:
-            json.dump({"kit": {"runtime": "agy"}}, fh)
-        reply = {"hookEventName": "PreToolUse",
-                 "toolCall": {"name": "run_command", "args": {"CommandLine": "python3 -I .kit/board_cli.py reply p c --text x"}}}
-        self.assertEqual(json.loads(hook(reply, self.proj).stdout)["decision"], "deny")
-        ran = {"hookEventName": "PostToolUse",
-               "toolCall": {"name": "run_command", "args": {"CommandLine": "python3 -I .kit/kit.py resume"}}}
-        hook(ran, self.proj)
-        self.assertEqual(json.loads(hook(reply, self.proj).stdout)["decision"], "allow")
 
 
 class TrainsCard(unittest.TestCase):
@@ -407,7 +297,7 @@ class CommandIndex(unittest.TestCase):
             open(os.path.join(d, "install.py"), "w").close()
             env = dict(os.environ, CLAUDE_PROJECT_DIR=d)
             env.pop("KIT_ROLE", None)
-            r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "kit", "hooks", "kit_session_start.py")],
+            r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "kit", "hooks", "stage_gate.py")],
                                input=json.dumps({"hook_event_name": "SessionStart", "cwd": d}), capture_output=True,
                                text=True, env=env)
             self.assertIn(".kit/kit.py commands", r.stdout)

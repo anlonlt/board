@@ -1,0 +1,557 @@
+#!/usr/bin/env python3
+"""A part's Stages, and the one gate between them (P2.2). Claude Code (web, cli) and agy; one script, by event.
+
+  SessionStart: the project's lines (the board rule, the trunk, the memory, where things stand: `kit.py resume`), the
+      say-it-once rule as guidance, and the clone made fresh (`landing.py setup`, `kit.py fresh`).
+  UserPromptSubmit (Claude) / PreInvocation (agy): once a session is known to be a part (KIT_POST, its launch prompt,
+      its branch: `task_sync.part_post`), its Stage 1 brief, once. A web part has no KIT_POST and its prompt does not
+      exist yet at SessionStart, so the brief waits for it.
+  PreToolUse: Stage 1 is a hard block. A part's write to a project file (Edit, Write, NotebookEdit, a Bash command that
+      writes one) is refused until its post has `audit.at`, put there by `kit.py audit <post> --save`: the `rg` hits of
+      the code it touches, each classed, and its tests. Free meanwhile: outside the project, .kit/run (the audit lives
+      there) and docs/prompts. The board unreadable: the edit goes, and a line says so. A review's CR- post, the
+      orchestrator and a plain session are never gated. What this hook cannot see: a program the part runs that writes
+      files itself (`python3 gen.py`).
+  PostToolUse: after `kit.py audit --save` passed, the Stage 2 guide once (Claude: now; agy accepts injected steps only
+      at SessionStart, Pre- and PostInvocation, so it waits for PostInvocation). A `kit.py resume` stamps
+      run_dir()/brief/last, which agy's MCP board_reply reads (mcp_stdio.py, CL30).
+State: run_dir()/s/<session>/stage.json.
+"""
+import glob
+import json
+import os
+import re
+import shlex
+import subprocess
+import sys
+from datetime import datetime, timezone
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from kit_config import config, in_setup, is_claude_payload, limit, memory_dir, project_dir  # noqa: E402
+
+WRITE_TOOLS = ("Edit", "Write", "MultiEdit", "NotebookEdit", "edit_file", "write_file")
+BASH_TOOLS = ("Bash", "run_command")
+ALWAYS = (".kit/run/", "docs/prompts/")              # the audit lives in .kit/run/form/
+UNKNOWN = "?"                                       # a write whose target the command does not name (git apply, patch)
+AUDIT_SAVE = re.compile(r"\bkit\.py\"?\s+audit\s+(\S+)[^\n;&|]*--save\b")
+AUDIT_SAVED = "audit: on post "
+RESUME = re.compile(r"\bkit\.py\b[^\n;&|]*\bresume\b")
+
+
+def run_dir(root):
+    return os.environ.get("KIT_RUN_DIR") or os.path.join(root, ".kit", "run")
+
+
+def _sid(data):
+    return re.sub(r"[^A-Za-z0-9._-]+", "_", str(data.get("session_id") or data.get("conversationId")
+                                               or data.get("conversation_id") or os.environ.get("CLAUDE_CODE_SESSION_ID")
+                                               or "default")).strip("_") or "default"
+
+
+def state_path(root, data):
+    return os.path.join(run_dir(root), "s", _sid(data), "stage.json")
+
+
+def _load(path):
+    try:
+        with open(path, encoding="utf-8") as fh:
+            st = json.load(fh)
+        return st if isinstance(st, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _save(path, st):
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(st, fh)
+    except OSError:
+        pass
+
+
+def _tool(data):
+    tc = data.get("toolCall")
+    if isinstance(tc, dict):
+        return str(tc.get("name") or ""), (tc.get("args") if isinstance(tc.get("args"), dict) else {})
+    ti = data.get("tool_input")
+    return str(data.get("tool_name") or ""), (ti if isinstance(ti, dict) else {})
+
+
+def _cmd(args):
+    return str(args.get("command") or args.get("CommandLine") or "")
+
+
+def edit_targets(args):
+    out = []
+    for k in ("file_path", "notebook_path", "path", "TargetFile", "Path"):
+        v = args.get(k)
+        if isinstance(v, str) and v.strip():
+            out.append(v.strip())
+    return out
+
+
+# ---------------------------------------------------------------- what a Bash command writes
+
+_HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1[^\n]*\n(.*?)\n[ \t]*\2[ \t]*(?:\n|$)", re.S)
+_QUOTED = re.compile(r"'[^']*'|\"(?:\\.|[^\"\\])*\"")
+_REDIRECT = re.compile(r"(?<![<>=-])(?:\d|&)?>>?\|?[ \t]*([^\s;&|<>()]+)")
+_PY_OPEN = re.compile(r"""open\(\s*(['"])([^'"]+)\1\s*,\s*(?:mode\s*=\s*)?(['"])[^'"]*[wax+][^'"]*\3""")
+_PY_WRITE_TEXT = re.compile(r"""Path\(\s*(['"])([^'"]+)\1\s*\)\.write_(?:text|bytes)\(""")
+_SPLIT = re.compile(r"\|\||&&|[;|\n]")
+
+
+def _words(seg):
+    try:
+        return shlex.split(seg, comments=True)
+    except ValueError:
+        return seg.split()
+
+
+def bash_targets(cmd):
+    """The files a shell command would write, as written in it; UNKNOWN for a write it does not name a file for."""
+    cmd = str(cmd or "")
+    out = []
+    for m in _PY_OPEN.finditer(cmd):                 # python -c / heredoc: open('x', 'w')
+        out.append(m.group(2))
+    for m in _PY_WRITE_TEXT.finditer(cmd):
+        out.append(m.group(2))
+    bodies = []
+
+    def _keep_head(m):
+        bodies.append(m.group(3))
+        return "\n"
+    outer = _HEREDOC.sub(_keep_head, cmd)             # a heredoc's body is data, not commands
+    # a quoted word that is a plain path stays (`> "out.py"`); quoted text (`echo 'a > b'`, a commit message) is not a redirect
+    flat = _QUOTED.sub(lambda m: m.group(0)[1:-1] if re.fullmatch(r"[\w./~+-]+", m.group(0)[1:-1]) else "Q", outer)
+    for m in _REDIRECT.finditer(flat):
+        t = m.group(1)
+        if t.startswith("&") or t in ("/dev/null", "/dev/stderr", "/dev/stdout"):
+            continue
+        out.append(t.strip("\"'"))
+    for seg in _SPLIT.split(outer):
+        w = _words(seg.strip())
+        while w and re.match(r"^\w+=", w[0]):        # FOO=1 cmd
+            w = w[1:]
+        if w and w[0] in ("sudo", "env", "command", "nohup", "time"):
+            w = w[1:]
+        if not w:
+            continue
+        name, rest = os.path.basename(w[0]), w[1:]
+        files = [x for x in rest if not x.startswith("-")]
+        if name == "tee":
+            out += files
+        elif name in ("sed", "perl") and any(re.match(r"^-[a-zA-Z]*i", x) for x in rest):
+            # sed -i 's/a/b/' f1 f2: the script is the first plain word unless -e/-f gave it
+            plain, given, skip = [], False, False
+            for x in rest:
+                if skip:
+                    skip = False
+                elif re.match(r"^-[a-zA-Z]*[ef]$", x) or x in ("--expression", "--file"):
+                    given, skip = True, True
+                elif x.startswith(("--expression=", "--file=")) or re.match(r"^-[a-zA-Z]*[ef].+", x):
+                    given = True
+                elif not x.startswith("-"):
+                    plain.append(x)
+            out += plain if given else plain[1:]
+        elif name in ("cp", "mv", "install", "ln", "rsync") and len(files) >= 2:
+            t = next((x.split("=", 1)[1] for x in rest if x.startswith("--target-directory=")), None)
+            if "-t" in rest:
+                t = rest[rest.index("-t") + 1] if rest.index("-t") + 1 < len(rest) else UNKNOWN
+            out.append(t or files[-1])
+        elif name in ("touch", "truncate", "rm", "unlink", "mkdir"):
+            out += [x for x in files if not re.match(r"^\d+[KMG]?$", x)]
+        elif name == "patch" and "--dry-run" not in rest:
+            out.append(UNKNOWN)
+        elif name == "git" and rest[:1] == ["apply"] and not ({"--check", "--stat", "--numstat", "--summary"} & set(rest)):
+            out.append(UNKNOWN)
+        elif name == "dd":
+            out += [x[3:] for x in rest if x.startswith("of=")]
+    return list(dict.fromkeys(t for t in out if t))
+
+
+# ---------------------------------------------------------------- where a part may write before its audit
+
+def free_path(target, root, cwd=None):
+    """True for a file a part may write before its audit: .kit/run, docs/prompts, outside the project (the scratchpad,
+    the temp dirs). UNKNOWN is never free."""
+    if target == UNKNOWN:
+        return False
+    t = os.path.expanduser(target)
+    full = os.path.realpath(t if os.path.isabs(t) else os.path.join(cwd or root, t))
+    r = os.path.realpath(root)
+    if full != r and not full.startswith(r + os.sep):
+        return True
+    rel = os.path.relpath(full, r).replace(os.sep, "/")
+    return any(rel == a.rstrip("/") or rel.startswith(a) for a in ALWAYS)
+
+
+# ---------------------------------------------------------------- the part and its audit
+
+def has_audit(post):
+    a = post.get("audit") if isinstance(post, dict) else None
+    return isinstance(a, dict) and bool(str(a.get("at") or "").strip())
+
+
+def read_post(root, pid):
+    """The post from the board (board_cli.py get), or None when the board cannot be read."""
+    cli = os.path.join(root, ".kit", "board_cli.py")
+    if not os.path.isfile(cli):
+        return None
+    try:
+        # measured (IG1, 2026-12-05): 10 reads of a post from the local board took 0.07 to 0.09 s; 12 s stays inside
+        # the hook's 25 s in the table
+        r = subprocess.run([sys.executable, "-I", cli, "get", "posts", pid], capture_output=True, text=True,
+                           timeout=12, cwd=root)
+        if r.returncode != 0 or not r.stdout.strip():
+            return None
+        d = json.loads(r.stdout)
+        return (d.get("data") if isinstance(d.get("data"), dict) else d) if isinstance(d, dict) else None
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+
+
+def part_of(data, st):
+    """The post of the step this session is a part of, or "" (the orchestrator, a review, a plain session)."""
+    role = str(os.environ.get("KIT_ROLE") or "").strip().lower()
+    if role in ("orchestrator", "review", "clerk", "owner") and not os.environ.get("KIT_POST"):
+        return ""
+    try:
+        import task_sync
+        pid = task_sync.part_post(data, st.setdefault("tt", {})) or ""
+    except Exception:  # noqa: BLE001 - no part known: nothing to gate
+        return ""
+    return "" if pid.lower().startswith("cr-") else pid
+
+
+def audit_cmd(pid):
+    return "python3 -I .kit/kit.py audit %s --query '<rg pattern>'" % pid
+
+
+def refusal(pid, targets):
+    """At most 4 lines, and the exact command (P2.2's bar)."""
+    return ("NOT YET (Stage 1, Survey): %s is code, and step %s has no audit on its post.\n"
+            "Find what you will touch, class each hit, list your tests:  %s\n"
+            "Then:  python3 -I .kit/kit.py audit %s --save\n"
+            ".kit/run and docs/prompts stay writable meanwhile." % (", ".join(targets[:3]), pid, audit_cmd(pid), pid))
+
+
+def brief(pid):
+    return ("STAGE 1 (Survey), step %s: before your first code edit, find the code you will touch with rg, not from "
+            "memory: `%s` (as many --query as needed) writes .kit/run/form/%s.audit.md; class each hit change, helper or "
+            "out, list your tests (one [cross-entry]), then `python3 -I .kit/kit.py audit %s --save`. Code edits are "
+            "refused until then." % (pid, audit_cmd(pid), pid, pid))
+
+
+def stage2(pid):
+    return "\n".join([
+        "STAGE 2 (Build), step %s: the audit is on the post; code edits are open." % pid,
+        "1. Change what you classed `change`; a place it missed: `kit.py audit %s --query ...` again, then `--save`." % pid,
+        "2. Write the tests you listed first; the [cross-entry] one reaches the change from another entry point.",
+        "3. Commit in small steps on your branch; the Stop hook checkpoints and pushes it.",
+        "4. Stage 3 (Check): `python3 -I .kit/kit.py done %s` runs your check and its breaks." % pid])
+
+
+def decide(data, root=None, read=read_post):
+    """(refusal text or "", why): the gate's verdict on one PreToolUse call."""
+    if not isinstance(data, dict):
+        return "", "no payload"
+    root = root or project_dir(data)
+    name, args = _tool(data)
+    if name in WRITE_TOOLS:
+        targets = edit_targets(args)
+    elif name in BASH_TOOLS:
+        targets = bash_targets(_cmd(args))
+    else:
+        return "", "not a write"
+    cwd = str(data.get("cwd") or root)
+    code = [t for t in targets if not free_path(t, root, cwd)]
+    if not code:
+        return "", "no code written"
+    path = state_path(root, data)
+    st = _load(path)
+    pid = part_of(data, st)
+    if not pid:
+        _save(path, st)
+        return "", "not a part"
+    if st.get("audit_ok") == pid:
+        return "", "audit seen"
+    post = read(root, pid)
+    if post is None:
+        _save(path, st)
+        return "", "board unreadable"
+    if has_audit(post):
+        st["audit_ok"] = pid
+        _save(path, st)
+        return "", "audit on the post"
+    _save(path, st)
+    return refusal(pid, code), "no audit"
+
+
+# ---------------------------------------------------------------- the other events
+
+def session_start(data):
+    """The project's lines (was kit_session_start.py) and the say-it-once rule, as guidance."""
+    from sessions import inspect_claude_transcript, session_role
+    c, root = config(data), project_dir(data)
+    claude = is_claude_payload(data)
+    k = c.get("kit", {})
+    out = []
+    if str((data or {}).get("source") or "") in ("compact", "clear"):
+        # M5: a resume after this prints whole again (its delta is against a context this session no longer holds)
+        sid = re.sub(r"[^A-Za-z0-9._-]", "_", str((data or {}).get("session_id") or ""))
+        for p in (glob.glob(os.path.join(root, ".kit", "run", "resume", "*-%s.json" % sid)) if sid else []):
+            try:
+                os.remove(p)
+            except OSError:
+                pass
+    if claude and str((data or {}).get("source") or "") == "compact":
+        # a compaction is the safety net past the kit's limit, never how a role goes on: its context is now a summary
+        role = session_role(data, root, inspect_claude_transcript(str(data.get("transcript_path") or ""))[1])  # M12
+        if role in ("orchestrator", "clerk"):
+            out.append("COMPACTED: this session should have handed over before. Do it now, before anything else: commit and push, then "
+                       "`python3 -I .kit/handover.py --role %s`; your successor starts from `kit.py resume --role %s`." % (role, role))
+        else:
+            out.append("COMPACTED: your context is a summary. Start again from `python3 -I .kit/kit.py resume --role %s`, not from it." % (
+                role if role in ("part", "review") else "part"))
+    if k.get("setup"):
+        out.append("SETUP: the kit's install is in progress (README § Install); the stop hooks are quiet until step 8 runs "
+                   "`install.py . --setup-done`.")
+    url = c.get("board_url")
+    mode = k.get("mode", "local")
+    if mode == "hybrid" and not claude:
+        out.append("MODE (hybrid): Claude Code Web owns the claude.ai Artifact board (%s); git (`board-mirror` + `.story/`) "
+                   "is the bridge. Listen for new cards/comments from git with `python3 -I .kit/git_watch.py --runner computer` "
+                   "(no local board server or Tailscale needed). Skills: `story`, `board`." % (url or "see .kit/config.json"))
+    elif url:
+        if claude and k.get("runtime") == "local":
+            out.append("BOARD: your result goes in ONE place, your board post (.kit/BOARD.md, board %s, CLI `.kit/board_cli.py`), "
+                       "made at turn 1 and updated in full. A turn the board or a session opened ends with a single \"·\" (the owner typing in your chat gets a short answer in words); to the orchestrator: "
+                       "\"Done. Check post <id>.\" Skills: `memory`, `board`. The orchestrator starts from "
+                       "`python3 -I .kit/kit.py resume --role orchestrator`." % url)
+            sid = str(data.get("session_id") or "") if isinstance(data, dict) else ""
+            if sid:
+                out.append("SESSION: your Claude Code session id is %s (the `session_id` of a post you write, unless the "
+                           "orchestrator gave you an agent name to use)." % sid)
+        elif claude:
+            out.append("BOARD: your result goes in ONE place, your board post (.kit/BOARD.md, board %s), made at turn 1 and "
+                       "updated in full. A turn the board or a session opened ends with a single \"·\" (the owner typing in your chat gets a short answer in words); to the orchestrator: \"Done. Check post <id>.\"" % url)
+        else:
+            out.append("BOARD: your result goes in ONE place, your board post (.kit/BOARD.md, board %s, CLI `.kit/board_cli.py`), "
+                       "made at turn 1 and updated in full. A turn the board or a session opened ends with a single \"·\" (the owner typing in your chat gets a short answer in words); to the orchestrator: "
+                       "\"Done. Check post <id>.\" Skills: `story`, `board`." % url)
+    if any(str(os.environ.get(v) or "").lower() in ("1", "true", "yes")
+           for v in ("CLAUDE_CODE_REMOTE", "KIT_REMOTE", "AGY_REMOTE")) and os.path.exists(
+            os.path.join(root, ".kit", "web_takeover.py")):
+        out.append("WEB: this is a remote/web session: no board server yet until you run "
+                   "`python3 -I .kit/web_takeover.py` (the board from git + the steps to continue; an Artifact board: resume prints "
+                   "the one filtered read to make, and `kit.py artifact post <id>` writes your own post, CL91). The orchestrator then "
+                   "starts from `python3 -I .kit/kit.py resume --role orchestrator`. A part continues on its "
+                   "branch; the board goes back to git with `python3 -I .kit/web_takeover.py save` (the Stop hook runs it too).")
+    landing = os.path.join(root, ".kit", "landing.py")
+    if os.path.isfile(landing):
+        try:                                       # a hook of git's own lives in each clone: this one gets it here
+            r = subprocess.run([sys.executable, "-I", landing, "setup"], capture_output=True, text=True, timeout=15, cwd=root)
+            if "NOT SET" in r.stdout:
+                out.append("PRE-PUSH: " + r.stdout.strip())
+        except (OSError, subprocess.SubprocessError):
+            pass
+    talk = c.get("language", {}).get("talk")
+    if talk:
+        out.append("LANGUAGE: talk to the owner in %s." % talk)
+    out += k.get("session_start_lines", [])
+    trunk = k.get("main_branch", "main")
+    out.append("END: finish with `python3 -I .kit/end_session.py`: %s" % (
+        "it merges your work onto %s and pushes it, never forced (the owner's standing permission)" % trunk
+        if k.get("trunk_push") else "it pushes your branch (the owner has not given the permission to push %s)" % trunk))
+    fresh = []                                     # CL53: the checkout on the newest code, said before anything else
+    kitpy = os.path.join(root, ".kit", "kit.py")
+    if os.path.isfile(kitpy):
+        try:
+            sid = str((data or {}).get("session_id") or "") if isinstance(data, dict) else ""
+            r = subprocess.run([sys.executable, "-I", kitpy, "fresh"] + (["--session", sid] if sid else []),
+                               capture_output=True, text=True, timeout=40, cwd=root)
+            fresh = [l for l in r.stdout.splitlines() if l.startswith("CHECKOUT: ")]
+        except (OSError, subprocess.SubprocessError):
+            pass
+    else:
+        try:
+            b = subprocess.run(["git", "-C", root, "rev-list", "--count", "HEAD..@{u}"], capture_output=True, text=True, timeout=10)
+            if b.returncode == 0 and b.stdout.strip() not in ("", "0"):
+                fresh.append("CLONE: %s commits behind its remote: git pull --no-rebase first." % b.stdout.strip())
+        except (OSError, subprocess.SubprocessError):
+            pass
+    out[:0] = fresh
+    mdir = memory_dir(data)
+    mrel = os.path.relpath(mdir, root)
+    if os.path.exists(os.path.join(mdir, "workflow.md")):
+        out.append("WORKFLOW: how the work gets done (tools, accounts and browser profiles, cycle, limits): %s/workflow.md; "
+                   "which runner runs which project: § Runners." % mrel)
+    pref = os.path.join(mdir, "preferences.md")
+    if os.path.exists(pref):
+        with open(pref, encoding="utf-8") as fh:
+            out += ["PREFERENCES (%s/preferences.md):" % mrel] + ["  " + l.strip() for l in fh if l.startswith("- ")][:15]
+    role = os.environ.get("KIT_ROLE", "")
+    # CL28 (the owner, 2026-11-23: "everything is on the board"): where things stand is never served from memory files.
+    # A stale `Next:` line here once told the owner a decision waited on him that was long settled.
+    if role in ("part", "clerk", "review"):
+        out.append("PLAN: the trains on the board are the plan (`python3 -I .kit/kit.py train <train>`); your prompt says "
+                   "which step is yours.")
+    elif role == "orchestrator":
+        out.append("PLAN: the trains on the board are your task list (`python3 -I .kit/kit.py resume` rebuilds it); "
+                   "run it again before you answer the owner.")
+    else:
+        out.append("WHERE THINGS STAND: on the board, the one record: `python3 -I .kit/kit.py resume` (each train's "
+                   "open steps from their posts, questions included, and the owner's unanswered comments).")
+    if os.path.isfile(os.path.join(root, "install.py")) and os.path.isdir(os.path.join(root, "kit", "hooks")):
+        out.append("KIT COMMANDS (this is the kit's own repo): `python3 -I .kit/kit.py commands <word>` before writing one: reuse, never rebuild.")
+    legacy = [n for n in ("awaits.md",) if os.path.exists(os.path.join(mdir, n))]
+    legacy += ["state/%s" % os.path.basename(f) for f in sorted(glob.glob(os.path.join(mdir, "state", "*.md")))
+               if os.path.basename(f) != "orchestrator.md"]
+    legacy += ["issues/"] if glob.glob(os.path.join(mdir, "issues", "*.md")) else []
+    if legacy and role not in ("part", "clerk", "review"):
+        out.append("OLD MEMORY (%d files, not read: the board holds where things stand): `python3 -I .kit/kit.py compact` "
+                   "archives %s/state, awaits.md and issues/ once; post any open issue on the board first." % (len(legacy), mrel))
+    ls = glob.glob(os.path.join(mdir, "lessons", "*.md"))
+    if ls:
+        out.append("LESSONS (%d): grep -ril '<word>' %s/lessons/" % (len(ls), mrel))
+    if not in_setup(data):
+        cap = limit("chat_answer_chars", 600, data)
+        out.append("SAY IT ONCE: a turn the owner did not type (a session's message, a timer, a launch) ends with a single "
+                   "\"·\"; the result is in your board post.%s" % (
+                       " On a turn he typed, answer what was asked in at most %d characters, in %s." % (
+                           cap, (c.get("language") or {}).get("talk") or "his language") if cap > 0 else ""))
+    return "\n".join(out)
+
+
+def prompt(data, root):
+    """UserPromptSubmit / PreInvocation: a part's Stage 1 brief, once a session."""
+    path = state_path(root, data)
+    st = _load(path)
+    if st.get("briefed"):
+        return ""
+    q = str(data.get("prompt") or data.get("lastUserInput") or "")
+    pid = part_of(dict(data, lastUserInput=q) if q else data, st)
+    if pid:
+        st["briefed"] = pid
+    _save(path, st)
+    return brief(pid) if pid else ""
+
+
+def _resp_text(data):
+    r = data.get("tool_response")
+    if isinstance(r, dict):
+        return "\n".join(str(r.get(k) or "") for k in ("stdout", "output", "stderr"))
+    return str(r or data.get("output") or "")
+
+
+def stamp_brief(root, data):
+    """A `kit.py resume` ran: agy's MCP board_reply reads this stamp (mcp_stdio.py, CL30)."""
+    d = os.path.join(run_dir(root), "brief")
+    try:
+        os.makedirs(d, exist_ok=True)
+        with open(os.path.join(d, "last"), "w", encoding="utf-8") as fh:
+            fh.write(datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") + "\n")
+    except OSError:
+        pass
+
+
+def post_tool(data, root, read=read_post):
+    """PostToolUse: the Stage 2 guide, once, after `kit.py audit <post> --save` passed ("" or the guide's text)."""
+    name, args = _tool(data)
+    if name not in BASH_TOOLS:
+        return ""
+    cmd = _cmd(args)
+    if RESUME.search(cmd):
+        stamp_brief(root, data)
+    m = AUDIT_SAVE.search(cmd)
+    if not m:
+        return ""
+    pid = m.group(1).strip("'\"")
+    text = _resp_text(data)
+    if AUDIT_SAVED + pid not in text:
+        if text.strip() or not has_audit(read(root, pid)):   # agy sends no output: the post says
+            return ""
+    path = state_path(root, data)
+    st = _load(path)
+    if pid in (st.get("stage2") or []):
+        return ""
+    st["stage2"] = (st.get("stage2") or []) + [pid]
+    st["audit_ok"] = pid
+    _save(path, st)
+    return stage2(pid)
+
+
+def _inject(text):
+    print(json.dumps({"injectSteps": [{"systemMessage": {"systemMessage": text}}]}, ensure_ascii=False))
+
+
+def _context(event, text):
+    print(json.dumps({"hookSpecificOutput": {"hookEventName": event, "additionalContext": text}}, ensure_ascii=False))
+
+
+def main():
+    try:
+        data = json.load(sys.stdin)
+    except (ValueError, OSError):
+        data = {}
+    data = data if isinstance(data, dict) else {}
+    claude = is_claude_payload(data)
+    ev = str(data.get("hook_event_name") or data.get("hookEventName") or "")
+    root = project_dir(data)
+    if ev == "SessionStart":
+        msg = session_start(data)
+        if claude:
+            if msg:
+                print(msg)
+        else:
+            _inject(msg) if msg else print("{}")
+        return 0
+    if ev == "PreToolUse":
+        msg, _ = decide(data, root)
+        if claude:
+            if msg:
+                print(msg, file=sys.stderr)
+                return 2
+            return 0
+        print(json.dumps({"decision": "deny", "reason": msg} if msg else {"decision": "allow"}, ensure_ascii=False))
+        return 0
+    if ev in ("UserPromptSubmit", "PreInvocation"):
+        msg = prompt(data, root)
+        if claude:
+            if msg:
+                _context(ev, msg)
+        else:
+            _inject(msg) if msg else print("{}")
+        return 0
+    if ev == "PostToolUse":
+        msg = post_tool(data, root)
+        if claude:
+            if msg:
+                _context(ev, msg)
+            return 0
+        if msg:                                      # agy: no injected step here; PostInvocation says it
+            path = state_path(root, data)
+            st = _load(path)
+            st["queued"] = msg
+            _save(path, st)
+        print("{}")
+        return 0
+    if ev == "PostInvocation":
+        path = state_path(root, data)
+        st = _load(path)
+        msg = st.pop("queued", "")
+        if msg:
+            _save(path, st)
+            _inject(msg)
+        else:
+            print("{}")
+        return 0
+    if not claude:
+        print("{}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

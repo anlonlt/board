@@ -1347,6 +1347,152 @@ ASK_PUSH_REASON = ("REFUSED (CL89): your message asks the owner whether to push.
 
 
 
+# ---- a turn's closing message, judged at Stop (from kit_say_it_once, P2.2: save_on_stop's Stop pass) --------------
+# Sessions the kit launches in the background (the clerk, parts, consultants, the cards agent, reviews): the owner never
+# types in their chat, even though Claude Code marks their launch prompt with origin "human". Only the orchestrator
+# (and a session started by hand, no KIT_ROLE) has the owner typing.
+FOREGROUND_ROLES = ("", "orchestrator")
+
+def closing_text(path):
+    """The assistant's last message in agy or Claude Code transcript.jsonl: text after the last user entry and last tool call."""
+    out = []
+    try:
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                try:
+                    e = json.loads(line)
+                except ValueError:
+                    continue
+                kind = e.get("type")
+                if kind == "USER_INPUT":
+                    out = []
+                elif kind == "PLANNER_RESPONSE":
+                    if e.get("tool_calls"):
+                        out = []
+                    txt = e.get("content") or ""
+                    if txt:
+                        out.append(txt)
+                elif kind == "user":
+                    content = (e.get("message") or {}).get("content")
+                    if isinstance(content, str) or any(isinstance(c, dict) and c.get("type") == "text" for c in content or []):
+                        out = []
+                elif kind == "assistant":
+                    content = (e.get("message") or {}).get("content")
+                    if isinstance(content, list):
+                        for c in content:
+                            if isinstance(c, dict) and c.get("type") == "text":
+                                out.append(c.get("text") or "")
+                            elif isinstance(c, dict) and c.get("type") == "tool_use":
+                                out = []
+    except OSError:
+        return ""
+    return "\n".join(out)
+
+
+def turn_opener(path):
+    """(id, typed by the owner) of the last user entry in agy or Claude Code transcript.jsonl."""
+    opener, human = "", True
+    try:
+        with open(path, encoding="utf-8") as f:
+            for n, line in enumerate(f):
+                try:
+                    e = json.loads(line)
+                except ValueError:
+                    continue
+                kind = e.get("type")
+                if kind == "USER_INPUT":
+                    c = str(e.get("content") or "")
+                    src = str(e.get("source") or "")
+                    opener = str(e.get("step_index", n))
+                    if src and src != "USER_EXPLICIT":
+                        human = False
+                    else:
+                        human = not (
+                            c.lstrip().startswith("<task-notification>")
+                            or "SYSTEM NOTIFICATION" in c[:300]
+                            or "<cross-session" in c[:300]
+                            or c.startswith(FORWARD)
+                        )
+                elif kind == "user" and not e.get("isMeta"):
+                    c = (e.get("message") or {}).get("content")
+                    if isinstance(c, list):
+                        texts = [x.get("text") or "" for x in c if isinstance(x, dict) and x.get("type") == "text"]
+                        if not texts:
+                            continue
+                        c = "\n".join(texts)
+                    c = str(c or "")
+                    okind = (e.get("origin") or {}).get("kind")
+                    opener = str(e.get("uuid") or n)
+                    human = (okind == "human" and not LAUNCH_RE.match(c)) if okind else not (
+                        bool(LAUNCH_RE.match(c)) or c.lstrip().startswith("<task-notification>")
+                        or "SYSTEM NOTIFICATION" in c[:300]
+                        or "<cross-session" in c[:300]
+                        or c.startswith(FORWARD)
+                    )
+    except OSError:
+        pass
+    return opener, human
+
+
+def background():
+    """True in a session the kit launched in the background (KIT_ROLE clerk, part, consultant, cards, review...)."""
+    return os.environ.get("KIT_ROLE", "").strip().lower() not in FOREGROUND_ROLES
+
+
+# The kit's launch line: "Your prompt is <file>: read it and do it." or (CL60) "Your prompt is <file>: run `python3 -I
+# .kit/kit.py resume --role part ...`, which prints it, and do it. ..." (a web part's create_session prompt).
+LAUNCH_RE = re.compile(r"^\s*Your prompt is (\S+: (read it and (do|follow) it\.?\s*$|run `[^`]*kit\.py\"? resume --role "
+                       r"(part|review)\b)|printed by `[^`]*kit\.py\"? resume --role (part|review)\b)")  # CL77: the file-less form
+
+
+# R17 (the owner, 2026-12-04: "Why the fuck are you asking be the question??? Are you not on fucking auto mode ????"):
+# under full_auto no session asks him to choose what it can decide; it acts and reports. A choice only he can give
+# (his ears, his taste, money, a licence, a change of direction, deleting his things, his access) is ONE question post
+# (`kit.py ask --needs ...`), never a question in his chat. A question that asks nothing of him ("Why did it loop?
+# Because ...") passes, and so does every question under balanced or gated.
+ASK_CHOICE_RE = re.compile(
+    r"(?<!why )(?<!how )\b(?:should|shall)\s+(?:i|we)\b"
+    r"|\b(?:can|may)\s+i\s+(?:go\s+ahead|proceed|start|launch|relaunch|continue|do|fix|narrow|drop|skip)\b"
+    r"|\b(?:do|would)\s+you\s+(?:want|prefer|like)\b|\bwant\s+me\s+to\b|\bor\s+(?:would\s+you|do\s+you)\b"
+    r"|\bwhich\s+(?:one|option|way|path|of\s+(?:these|the|them)|do\s+you|would\s+you|should\s+(?:i|we))\b"
+    r"|\b(?:your\s+call|up\s+to\s+you|let\s+me\s+know\s+(?:which|if|whether))\b"
+    r"|\b(?:dois-je|veux-tu|voulez-vous|pr[eé]f[eéè]res?-tu|pr[eé]f[eéè]rez-vous|tu\s+pr[eé]f[eéè]res|lequel|laquelle)\b"
+    r"|\b(?:je|on)\s+(?:fais|fait|lance|relance)\b[^?]{0,60}\bou\b",
+    re.I)
+
+
+def asks_choice(text):
+    """True when a message asks the owner to choose or to allow what a full_auto session decides itself (R17). Read
+    sentence by sentence: only a sentence that ends with "?" counts."""
+    for sent in re.split(r"(?<=[.!?])\s+|\n", str(text or "")):
+        if sent.strip().endswith("?") and ASK_CHOICE_RE.search(sent):
+            return True
+    return False
+
+
+def full_auto(data):
+    a = (config(data).get("kit") or {}).get("autonomy") or {}
+    return bool(a.get("auto_defaults") or a.get("carry_on")) or str(a.get("level") or "") == "full_auto"
+
+
+ASK_CHOICE_REASON = ("REFUSED (R17): you are on full_auto and your message asks the owner to choose what you decide "
+                     "yourself. Never ask: pick the default or the best option, do it, and report what you did. A choice "
+                     "only he can give (his ears or eyes, taste, money, a licence, a change of direction, deleting his "
+                     "things, his access) is ONE question post: `python3 -I .kit/kit.py ask --needs ...`.")
+
+
+def closing_reason(text, data):
+    """A closing message's refusal at Stop (save_on_stop.py), or None: asking whether to push (R6/CL89, every turn),
+    or, under full_auto, asking the owner to choose (R17). Was kit_say_it_once.stop_verdict, less the "·" length rule."""
+    t = str(text or "").strip()
+    if t in ("", "\u00b7"):
+        return None
+    if asks_push(t):
+        return ASK_PUSH_REASON
+    if full_auto(data) and asks_choice(t):
+        return ASK_CHOICE_REASON
+    return None
+
 def send_main(data, claude):
     """A message between sessions is a pointer (CL38) and never asks whether to push (CL89)."""
     args = (data.get("toolCall") or {}).get("args") or {}

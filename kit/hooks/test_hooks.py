@@ -107,20 +107,6 @@ with tempfile.TemporaryDirectory() as d:
     check("say: the clerk's verbatim forward is never cut",
           run("guard.py", S("Board comment from the owner " + "x" * 900), proj)[1].get("decision") == "allow")
 
-    rc, out, _ = run("kit_say_it_once.py", {"hookEventName": "PreInvocation", "conversationId": "p1-" + RUN, "lastUserInput": "hi"}, proj)
-    check("say: the owner's prompt gets the limit from config", "123" in injected_text(out))
-    rc, out, _ = run("kit_say_it_once.py", {"hookEventName": "PreInvocation", "conversationId": "p1-" + RUN, "lastUserInput": "hi"}, proj)
-    check("say: same prompt does not spam reminder twice", injected_text(out) == "")
-
-    cid_post = "post-" + RUN
-    rc, out, _ = run("kit_say_it_once.py", {
-        "hookEventName": "PostToolUse", "conversationId": cid_post, "stepIdx": 3,
-        "toolCall": {"name": "run_command", "args": {"CommandLine": "python3 -I .kit/board_cli.py set posts P1 --data '{}'"}}
-    }, proj)
-    check("say: PostToolUse returns empty JSON {}", rc == 0 and out == {})
-    rc, out, _ = run("kit_say_it_once.py", {"hookEventName": "PostInvocation", "conversationId": cid_post}, proj)
-    check("say: after a board write, PostInvocation reminds to end with ·", "·" in injected_text(out))
-
     cid_act = "act-" + RUN
     act_call = {"hookEventName": "PostToolUse", "conversationId": cid_act,
                 "toolCall": {"name": "run_command", "args": {"CommandLine": "npm test"}},
@@ -150,7 +136,7 @@ with tempfile.TemporaryDirectory() as d:
         fh.write("# Awaits\n- choose a colour (default blue)\n- a licence\n")
     with open(os.path.join(proj, ".story", "preferences.md"), "w") as fh:
         fh.write("# Standing preferences\n\n- ask before any real action\n")
-    rc, out, _ = run("kit_session_start.py", {"hookEventName": "SessionStart"}, proj)
+    rc, out, _ = run("stage_gate.py", {"hookEventName": "SessionStart"}, proj)
     start_txt = injected_text(out)
     check("session start: board, language, project line, preferences",
           all(x in start_txt for x in ("127.0.0.1:8765", "French", "BUILD: make test", "ask before any real action")))
@@ -270,44 +256,14 @@ with tempfile.TemporaryDirectory() as d:
         return f
 
     St = lambda f, sid: {"hookEventName": "Stop", "terminationReason": "NO_TOOL_CALL", "transcriptPath": f, "conversationId": sid + RUN}
-    f1 = transcript(10, "x" * 200)
-    rc1, out1, _ = run("kit_say_it_once.py", St(f1, "s1"), proj)
-    check("stop: a long answer to the owner is never retried (he has read it already)", out1.get("decision") == "allow")
-    check("stop: a short answer to the owner passes", run("kit_say_it_once.py", St(transcript(20, "oui"), "s2"), proj)[1].get("decision") == "allow")
-    f3 = transcript(30, "I've taken over as orchestrator and nothing is running yet.", human=False)
-    check("stop: a turn a session or timer opened must end with ·", run("kit_say_it_once.py", St(f3, "s3"), proj)[1].get("decision") == "continue")
-    check("stop: · passes", run("kit_say_it_once.py", St(transcript(40, "·", human=False), "s4"), proj)[1].get("decision") == "allow")
-    # CL14: only "·" alone passes a non-human turn; text followed by "·", or a short word, does not.
-    check("stop: text followed by · fails",
-          run("kit_say_it_once.py", St(transcript(41, "Merged and pushed.\n\n·", human=False), "s4t"), proj)[1].get("decision") == "continue")
-    check("stop: a short word instead of · fails",
-          run("kit_say_it_once.py", St(transcript(42, "ok.", human=False), "s4w"), proj)[1].get("decision") == "continue")
-    check("stop: · with surrounding blank lines passes",
-          run("kit_say_it_once.py", St(transcript(43, "\n·\n", human=False), "s4b"), proj)[1].get("decision") == "allow")
-    # CL14: a background session (KIT_ROLE clerk, part, consultant, cards, review) never has the owner typing.
-    for i, role in enumerate(("clerk", "part", "consultant", "cards", "review")):
-        check("stop: a %s's turn opened as human must still end with ·" % role,
-              run("kit_say_it_once.py", St(transcript(46 + 3 * i, "x" * 509, human=True), "s4r%d" % i), proj, role=role)[1].get("decision") == "continue")
-    check("stop: the orchestrator's turn the owner typed may answer in words",
-          run("kit_say_it_once.py", St(transcript(62, "x" * 200, human=True), "s4o"), proj, role="orchestrator")[1].get("decision") == "allow")
-    check("stop: a background session's · passes",
-          run("kit_say_it_once.py", St(transcript(65, "·", human=True), "s4rp"), proj, role="part")[1].get("decision") == "allow")
-    pre_bg = injected_text(run("kit_say_it_once.py", {"hookEventName": "PreInvocation", "conversationId": "pr-" + RUN, "lastUserInput": "launch"}, proj, role="clerk")[1])
-    check("say: no 'the owner typed this' reminder in a background session", "typed" not in pre_bg)
-    # CL26: a Stop block speaks after the text is on his screen; the earliest a hook can act is before the turn
-    check("say: a background session gets the single-dot rule BEFORE its turn (PreInvocation)", "\u00b7" in pre_bg)
-    pre_x = injected_text(run("kit_say_it_once.py", {"hookEventName": "PreInvocation", "conversationId": "px-" + RUN,
-                                                     "lastUserInput": "<cross-session from=\"o\">go on</cross-session>"}, proj)[1])
-    check("say: a turn another session opened gets the single-dot rule before the turn", "\u00b7" in pre_x and "typed" not in pre_x)
-
-    # chat_verbose mode allows long human chat answers and skips PreInvocation length reminder
-    cfgp_v = os.path.join(proj, ".kit", "config.json")
-    cv = json.load(open(cfgp_v)); cv["kit"]["limits"]["chat_verbose"] = True; json.dump(cv, open(cfgp_v, "w"))
-    check("say: chat_verbose allows long answer to human in chat",
-          run("kit_say_it_once.py", St(transcript(45, "x" * 500, human=True), "s4v"), proj)[1].get("decision") == "allow")
-    check("say: chat_verbose skips PreInvocation length reminder",
-          injected_text(run("kit_say_it_once.py", {"hookEventName": "PreInvocation", "conversationId": "pv-" + RUN, "lastUserInput": "verbose hi"}, proj)[1]) == "")
-    cv["kit"]["limits"]["chat_verbose"] = False; json.dump(cv, open(cfgp_v, "w"))
+    # P2.2: the closing-length "·" retry is gone (said at SessionStart); R6 stays, in save_on_stop's Stop pass, once a turn
+    fp = transcript(10, "Tests pass. Want me to push this?")
+    o_p1 = run("save_on_stop.py", St(fp, "sp"), proj)[1]
+    o_p2 = run("save_on_stop.py", St(fp, "sp"), proj)[1]
+    check("stop: a closing that asks whether to push is refused once a turn (R6)",
+          "REFUSED (CL89)" in o_p1.get("reason", "") and "REFUSED (CL89)" not in o_p2.get("reason", ""))
+    check("stop: a long closing is no longer retried for its length",
+          "SAY IT ONCE" not in run("save_on_stop.py", St(transcript(30, "x" * 900, human=False), "sl"), proj)[1].get("reason", ""))
 
     # Setup turns: while kit.setup is true, stop hooks and reminders stay quiet; guard still refuses.
     with open(os.path.join(proj, "f.txt"), "w") as fh:
@@ -316,16 +272,8 @@ with tempfile.TemporaryDirectory() as d:
     c = json.load(open(cfgp)); c["kit"]["setup"] = True; json.dump(c, open(cfgp, "w"))
     check("setup: stop does not block on uncommitted work",
           run("save_on_stop.py", {"hookEventName": "Stop", "conversationId": "setup-" + RUN, "lastUserInput": "t3"}, proj)[1].get("decision") == "allow")
-    f5 = transcript(50, "x" * 900)
-    check("setup: a long closing message is not blocked", run("kit_say_it_once.py", St(f5, "s5"), proj)[1].get("decision") == "allow")
-    check("setup: a background session's long closing is still blocked (CL14)",
-          run("kit_say_it_once.py", St(transcript(70, "x" * 509, human=True), "s5c"), proj, role="clerk")[1].get("decision") == "continue")
-    check("setup: no reminder after a post",
-          injected_text(run("kit_say_it_once.py", {"hookEventName": "PostInvocation", "conversationId": "setup-p-" + RUN}, proj)[1]) == "")
-    check("setup: no reminder on the owner's prompt",
-          injected_text(run("kit_say_it_once.py", {"hookEventName": "PreInvocation", "conversationId": "setup-u-" + RUN, "lastUserInput": "hi"}, proj)[1]) == "")
     check("setup: the guard still refuses", run("guard.py", B("git reset --hard"), proj)[1].get("decision") == "deny")
-    rc, out, _ = run("kit_session_start.py", {"hookEventName": "SessionStart"}, proj)
+    rc, out, _ = run("stage_gate.py", {"hookEventName": "SessionStart"}, proj)
     check("setup: the start says the install is in progress", "SETUP" in injected_text(out))
     c["kit"]["setup"] = False; json.dump(c, open(cfgp, "w"))
     check("after --setup-done: stop blocks again",
@@ -356,7 +304,7 @@ with tempfile.TemporaryDirectory() as d:
     check("claude hook: guard refuses with exit 2 and stderr", rc_cg == 2 and "REFUSED" in err_cg)
     rc_cg_ok, out_cg_ok, _ = run_claude("guard.py", {"tool_input": {"command": "rm -rf /tmp/x"}})
     check("claude hook: guard allows with exit 0", rc_cg_ok == 0 and out_cg_ok.strip() == "")
-    rc_cs, out_cs, _ = run_claude("kit_session_start.py", {"hook_event_name": "SessionStart"})
+    rc_cs, out_cs, _ = run_claude("stage_gate.py", {"hook_event_name": "SessionStart"})
     check("claude hook: SessionStart prints plain text stdout",
           rc_cs == 0 and "kit.py resume" in out_cs and not out_cs.lstrip().startswith("{"))
     rc_ct, out_ct, _ = run_claude("kit_board_typing.py", {"hook_event_name": "UserPromptSubmit", "prompt": "Board comment from the owner on your post P1-x, thread t, 10:00, verbatim: \"a\""})
@@ -364,48 +312,6 @@ with tempfile.TemporaryDirectory() as d:
           rc_ct == 0 and "hookSpecificOutput" in out_ct and "ArtifactData" in out_ct)
     rc_csay, _, err_csay = run_claude("guard.py", {"hook_event_name": "PreToolUse", "tool_name": "SendMessage", "tool_input": {"message": "x" * 51}})
     check("claude hook: guard PreToolUse send refuses long message with exit 2", rc_csay == 2 and "REFUSED" in err_csay)
-    rc_cup, out_cup, _ = run_claude("kit_say_it_once.py", {"hook_event_name": "UserPromptSubmit", "prompt": "hi"})
-    check("claude hook: say_it_once UserPromptSubmit emits hookSpecificOutput", rc_cup == 0 and "hookSpecificOutput" in out_cup and "123" in out_cup)
-    for label, prompt in (("a launch prompt (a web part has no KIT_ROLE)", "Your prompt is docs/prompts/cl9-x.md: read it and do it."),
-                          ("a session's message", "<cross-session-message from=\"o\">Check post p</cross-session-message>"),
-                          ("a timer", "[SYSTEM NOTIFICATION - NOT USER INPUT] wake")):
-        rc_cnh, out_cnh, _ = run_claude("kit_say_it_once.py", {"hook_event_name": "UserPromptSubmit", "prompt": prompt})
-        check("claude hook: %s gets the single-dot rule at UserPromptSubmit, before the turn" % label,
-              rc_cnh == 0 and "\u00b7" in out_cnh and "typed" not in out_cnh)
-    rc_cpt, out_cpt, _ = run_claude("kit_say_it_once.py", {"hook_event_name": "PostToolUse"})
-    check("claude hook: say_it_once PostToolUse emits hookSpecificOutput with ·", rc_cpt == 0 and "hookSpecificOutput" in out_cpt and "·" in out_cpt)
-    _, out_cb, _ = run_claude("kit_say_it_once.py", {"hook_event_name": "PostToolUse", "tool_name": "Bash", "tool_input": {"command": "git status"}})
-    _, out_cbw, _ = run_claude("kit_say_it_once.py", {"hook_event_name": "PostToolUse", "tool_name": "Bash",
-                                                      "tool_input": {"command": "python3 -I .kit/board_cli.py set comments c1 --data '{}'"}})
-    check("claude CLI hook: say_it_once PostToolUse on Bash stays silent unless it is a board write",
-          out_cb.strip() == "" and "·" in out_cbw)
-    cf_t = os.path.join(d, "claude-t.jsonl")
-    with open(cf_t, "w") as fh:
-        fh.write(json.dumps({"type": "user", "uuid": "cu1", "origin": {"kind": "human"}, "message": {"content": "go"}}) + "\n")
-        fh.write(json.dumps({"type": "assistant", "message": {"content": [{"type": "text", "text": "x" * 200}]}}) + "\n")
-    rc_cst, _, err_cst = run_claude("kit_say_it_once.py", {"hook_event_name": "Stop", "transcript_path": cf_t, "session_id": "cs1-" + RUN})
-    check("claude hook: a long answer to the owner is not sent twice (no Stop retry)", rc_cst == 0 and err_cst == "")
-    _, out_cph, _ = run_claude("kit_say_it_once.py", {"hook_event_name": "PostToolUse", "transcript_path": cf_t})
-    check("claude hook: no · reminder after a board write on a turn the owner typed", out_cph.strip() == "")
-    cf_n = os.path.join(d, "claude-n.jsonl")
-    with open(cf_n, "w") as fh:
-        fh.write(json.dumps({"type": "user", "uuid": "cn1", "message": {"content": "<task-notification>done</task-notification>"}}) + "\n")
-    _, out_cpn, _ = run_claude("kit_say_it_once.py", {"hook_event_name": "PostToolUse", "transcript_path": cf_n})
-    check("claude hook: · reminder after a board write on a turn a session opened", "·" in out_cpn)
-    # CL14: the clerk's launch prompt has origin "human" in Claude Code, yet nobody types in its chat.
-    rc_ccl, _, err_ccl = run_claude("kit_say_it_once.py", {"hook_event_name": "Stop", "transcript_path": cf_t, "session_id": "cs-clerk-" + RUN}, role="clerk")
-    check("claude hook: the clerk's 200-char closing on a 'human' launch prompt is blocked (exit 2, ·)", rc_ccl == 2 and "·" in err_ccl)
-    _, out_ccp, _ = run_claude("kit_say_it_once.py", {"hook_event_name": "PostToolUse", "transcript_path": cf_t}, role="part")
-    check("claude hook: a part gets the · reminder after a board write even on a 'human' opener", "·" in out_ccp)
-    _, out_ccu, _ = run_claude("kit_say_it_once.py", {"hook_event_name": "UserPromptSubmit", "prompt": "Your prompt is x: read it"}, role="part")
-    check("claude hook: no chat_answer_chars reminder in a part's session", "characters" not in out_ccu)
-    check("claude hook: a part's session gets the single-dot rule instead (CL26)", "\u00b7" in out_ccu)
-    cf_tx = os.path.join(d, "claude-tx.jsonl")
-    with open(cf_tx, "w") as fh:
-        fh.write(json.dumps({"type": "user", "uuid": "cx1", "message": {"content": "<task-notification>done</task-notification>"}}) + "\n")
-        fh.write(json.dumps({"type": "assistant", "message": {"content": [{"type": "text", "text": "Done, merged.\n\n·"}]}}) + "\n")
-    rc_ctx, _, _ = run_claude("kit_say_it_once.py", {"hook_event_name": "Stop", "transcript_path": cf_tx, "session_id": "cs-tx-" + RUN})
-    check("claude hook: text then · on a turn a session opened is blocked", rc_ctx == 2)
     with open(os.path.join(proj, "f.txt"), "w") as fh:
         fh.write("dirty-claude")
     rc_cstop1, out_cstop1, _ = run_claude("save_on_stop.py", {"hook_event_name": "Stop"})

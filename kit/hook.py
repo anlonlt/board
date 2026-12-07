@@ -28,7 +28,10 @@ ANY = None                        # an event without tools
 # (event, hook, {runtime: tools it runs on}, guard?, seconds). web: Claude Code with an Artifact board; cli: Claude Code
 # on a computer with the local board; agy. PreInvocation and PostInvocation are agy's own events.
 TABLE = [
-    ("SessionStart", "kit_session_start.py", {"web": ANY, "cli": ANY, "agy": ANY}, PLAIN, 50),
+    # P2.2: a part's Stages. SessionStart: the project's lines and the say-it-once rule; the first prompt: a part's Stage
+    # 1 brief; PreToolUse: Stage 1 is a hard block (no code edit before `kit.py audit <post> --save`); PostToolUse: the
+    # Stage 2 guide after it (agy: at PostInvocation, its only place for injected steps)
+    ("SessionStart", "stage_gate.py", {"web": ANY, "cli": ANY, "agy": ANY}, PLAIN, 50),
     # P2.1: the one PreToolUse guard. Bash: destructive gestures; Agent/Task: CN1's canary; send: CL38's pointer rule;
     # ArtifactData (M11: "cli" too, a computer's repo also works its Artifact board on the web): § 3.4 scope and planned
     # writes, CL91's read rule; create_session: the kit's launch record
@@ -37,26 +40,17 @@ TABLE = [
                                 "agy": "run_command|invoke_subagent|send_message"}, GUARD, 25),
     ("PreToolUse", "kit_memory_jit.py", {"web": "Edit|Write|MultiEdit", "cli": "Edit|Write|MultiEdit",
                                          "agy": "edit_file|write_file"}, PLAIN, 25),
-    # IG1: a part's first code edit (Edit/Write/NotebookEdit, a file-writing Bash) is refused until its intent is on its post
-    ("PreToolUse", "kit_intent_gate.py", {"web": "Edit|Write|MultiEdit|NotebookEdit|Bash",
-                                          "cli": "Edit|Write|MultiEdit|NotebookEdit|Bash",
-                                          "agy": "edit_file|write_file|run_command"}, GUARD, 25),
-    ("PreToolUse", "kit_brief_guard.py", {"web": "ArtifactData|Bash", "cli": "Bash", "agy": "run_command"}, GUARD, 25),
-    # CL60: a part's last steps (Bash: kit.py done, end_session.py, unreached; the send to its orchestrator) get the
-    # "next and last message is a single ·" line here, before the closing message is written
-    ("PostToolUse", "kit_say_it_once.py", {"web": "ArtifactData|Bash|" + SEND, "cli": "Bash|" + SEND,
-                                           "agy": "send_message|run_command"}, PLAIN, 50),
-    ("PostToolUse", "kit_brief_guard.py", {"web": "Bash", "cli": "Bash", "agy": "run_command"}, PLAIN, 50),
+    ("PreToolUse", "stage_gate.py", {"web": "Edit|Write|MultiEdit|NotebookEdit|Bash",
+                                     "cli": "Edit|Write|MultiEdit|NotebookEdit|Bash",
+                                     "agy": "edit_file|write_file|run_command"}, GUARD, 25),
+    ("PostToolUse", "stage_gate.py", {"web": "Bash", "cli": "Bash", "agy": "run_command"}, PLAIN, 20),
     ("PostToolUse", "task_sync.py", {"web": "TaskCreate|TaskUpdate", "cli": "TaskCreate|TaskUpdate",
                                      "agy": "update_steps"}, PLAIN, 20),   # P2.5: a pure mirror, no land (was 130 s)
-    ("UserPromptSubmit", "kit_say_it_once.py", {"web": ANY, "cli": ANY}, PLAIN, 50),
+    ("UserPromptSubmit", "stage_gate.py", {"web": ANY, "cli": ANY}, PLAIN, 20),
     ("UserPromptSubmit", "task_sync.py", {"web": ANY, "cli": ANY}, PLAIN, 20),
-    # RG2: the orchestrator's chat answer to the owner starts from the board's delta since its last resume
-    ("UserPromptSubmit", "kit_brief_guard.py", {"web": ANY, "cli": ANY}, PLAIN, 30),
-    ("PreInvocation", "kit_say_it_once.py", {"agy": ANY}, PLAIN, 50),
-    ("PostInvocation", "kit_say_it_once.py", {"agy": ANY}, PLAIN, 50),
+    ("PreInvocation", "stage_gate.py", {"agy": ANY}, PLAIN, 20),
+    ("PostInvocation", "stage_gate.py", {"agy": ANY}, PLAIN, 20),
     ("PostInvocation", "kit_memory_jit.py", {"agy": ANY}, PLAIN, 25),
-    ("Stop", "kit_say_it_once.py", {"web": ANY, "cli": ANY, "agy": ANY}, PLAIN, 50),
     # P2.4: the one watching hook (kit_activity, kit_loop, kit_owner_signal, kit_notify, kit_cards_reminder,
     # kit_board_up, kit_board_typing, kit_board_guard), the union of their rows; it runs each part on its own old rows
     ("PreToolUse", "observe.py", {"web": "Bash|Edit|Write|MultiEdit", "cli": "Bash|Edit|Write|MultiEdit",
@@ -68,7 +62,7 @@ TABLE = [
     ("PostInvocation", "observe.py", {"agy": ANY}, PLAIN, 25),
     ("Stop", "observe.py", {"web": ANY, "cli": ANY, "agy": ANY}, PLAIN, 25),
     # P2.3: the only hook that writes git (usage row, web save, WIP checkpoint/backup, push, the orchestrator's lease and
-    # start-now gate, the hand-over at the context limit), one process, in that order
+    # start-now gate, R6/R17 on the closing message, the hand-over at the context limit), one process, in that order
     ("Stop", "save_on_stop.py", {"web": ANY, "cli": ANY, "agy": ANY}, PLAIN, 290),
     ("SessionEnd", "save_on_stop.py", {"web": ANY, "cli": ANY}, PLAIN, 100),
     ("PreCompact", "save_on_stop.py", {"web": ANY, "cli": ANY}, PLAIN, 50),

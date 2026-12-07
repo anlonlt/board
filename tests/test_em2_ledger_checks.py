@@ -26,7 +26,7 @@ sys.path.insert(0, os.path.join(ROOT, "kit"))
 sys.path.insert(0, os.path.join(ROOT, "kit", "hooks"))
 import kit  # noqa: E402
 import ledger as led  # noqa: E402
-import kit_say_it_once  # noqa: E402
+import guard_rules as kit_say_it_once  # noqa: E402  (P2.2: its Stop rules, now save_on_stop's)
 import ledger_em2_consolidate as em2  # noqa: E402
 
 MEM = os.path.join(ROOT, ".board", "memory")
@@ -181,9 +181,9 @@ class I3AsksPush(unittest.TestCase):
     def test_I3_r6_names_the_hook_and_the_hook_refuses_a_push_question(self):
         r6 = next(e for e in live() if e["id"] == "R6")
         specs = dict(led.check_specs(r6["enforced_by"]))
-        self.assertEqual(specs.get("hook"), "kit_say_it_once.py")
-        self.assertEqual(led.run_check(ROOT, "hook", "kit_say_it_once.py")["status"], "ok")
-        v = kit_say_it_once.stop_verdict("Done. Want me to push this?", False, {})
+        self.assertEqual(specs.get("test"), "tests/test_em2_ledger_checks.py::I3AsksPush")   # P2.2: the Stop pass is save_on_stop.py's
+        self.assertEqual(led.run_check(ROOT, "hook", "save_on_stop.py")["status"], "ok")
+        v = kit_say_it_once.closing_reason("Done. Want me to push this?", {})
         self.assertTrue(v, "the stop hook let a push question through")
 
     def test_stress_I3_his_language_and_paraphrases(self):

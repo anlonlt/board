@@ -3477,17 +3477,12 @@ def _doctor_hook_parity(root, issues, lines, fix=False):
             ((cfg.get("kit") or {}).get("artifact") or {}).get("url")))
         # the installer wires the orchestrator guard for the web hooks only (never in --runtime local)
         web = is_art and (cfg.get("kit") or {}).get("runtime") != "local"
-        guards = ("kit_brief_guard.py", "observe.py") + (("guard.py",) if web else ())   # P2.4: observe.py holds the board guard
+        guards = ("stage_gate.py", "observe.py") + (("guard.py",) if web else ())   # P2.4: observe.py holds the board guard
         missing_g = [g for g in guards if os.path.isfile(os.path.join(c_dir, g))
                      and not any(g in cmd for _, cmd in all_cmds)]
         if missing_g:
             lines.append("hooks wiring: MISSING in .claude/settings.json (%s)" % ", ".join(missing_g))
             issues.append("unwired kit guard(s) in .claude/settings.json: %s (run `install.py . --update`)" % ", ".join(missing_g))
-        if is_art:
-            brief_m = [m for m, cmd in all_cmds if "kit_brief_guard.py" in cmd]
-            if brief_m and not any((not m) or ("ArtifactData" in m) for m in brief_m):
-                lines.append("hooks wiring: kit_brief_guard.py does not match ArtifactData")
-                issues.append("kit_brief_guard.py in .claude/settings.json misses ArtifactData matcher")
 
 
 def _doctor_conflicts(root, issues, lines):
@@ -5050,17 +5045,6 @@ def _part_branch(p):
     return "" if br in ("main", "master") else br
 
 
-def _part_tip(p, root=ROOT):
-    """RA1: the part's own branch tip (origin/<branch>, else <branch>), even when it is merged into this checkout: the
-    step's first code commit is read on its own line. Read from the orchestrator's trunk once the branch was merged
-    there, the trunk's other commits since the launch counted as the step's, and done refused RA1's intent as late."""
-    br = _part_branch(p)
-    for ref in (("origin/" + br, br) if br else ()):
-        if _git(root, "rev-parse", "--verify", "-q", ref + "^{commit}").returncode == 0:
-            return ref
-    return None
-
-
 def _part_ref(p, root=ROOT):
     """The part's branch tip (origin/<branch>, else <branch>) when `done` runs from another checkout (the orchestrator's
     main): the check then runs on the part's work, never on the checker's tree (owner, 2026-11-30: "a part should never
@@ -6062,7 +6046,7 @@ REDO_REMEDY = (                                      # the kind's words -> what 
     (r"behind the trunk|conflict", "merge the trunk once (`git fetch origin main && git merge origin/main`), run the "
                                    "tests, then run it once"),
     (r"carries", "drop the other step's commits from your branch (CL78), then run it once"),
-    (r"^intent", "send `kit.py intent <step>` before the first code commit, then done"),
+    (r"^intent", "fill `## intent` in the form (his goal, the cases, `real:`), then done"),
     (r"pieces still open|piece is marked", "mark each piece with `kit.py sub <step> \"<piece>\" --status done`, then done"),
     (r"^breaks", "make the break plant a fault the check sees (`breaks: revert` is the cheap one)"),
 )
@@ -7050,7 +7034,7 @@ def check_reach(root, base=None, head=None, post=None):
 # measured: 2026-12-04, the intents on the board hold p50 6 cases, 2 of 60 hold 3 (board posts' intent): 3 is the
 # least a real intent held (a literal case, one beyond, one [outside])
 INTENT_MIN_CASES = 3
-INTENT_FILL = ("<fill, before any code (send it with `kit.py intent <post>`): his goal in his own words, then at least 3 cases "
+INTENT_FILL = ("<fill (`done` sends it with the form): his goal in his own words, then at least 3 cases "
                "beyond the literal task that he would expect to work, one marked [outside] (your likely mechanism would NOT "
                "cover it), then the real-data case:\n"
                "goal: \"<his words>\"\n- I1: <case>\n- I2: <case>\n- I3 [outside]: <case>\n- I4: <case> | not covered: <why the plan "
@@ -7145,19 +7129,6 @@ def is_test_file(rel):
     return not rel.startswith(_NOT_CODE) and bool(_TEST_NAME.search(rel))
 
 
-def first_code_commit_at(root, since=None, head="HEAD"):
-    """When this step first committed code (not docs/, .kit/, .board/): the oldest of its own commits, or None.
-    `head`: the part's branch when done runs from another checkout (the orchestrator's trunk), so the trunk's own
-    commits since the launch are never counted as the step's (the owner, 2026-12-04: LS1 and QU1 refused for 4205a12a)."""
-    base = _step_base(root) or _since_base(root, since)
-    if not base:
-        return None
-    r = _git_run("log", "--first-parent", "--no-merges", "--format=%cI", "%s..%s" % (base, head), "--", ".",
-                 *[":!%s" % d.rstrip("/") for d in _NOT_CODE], cwd=root)
-    dates = [d.strip() for d in (r.stdout or "").splitlines() if d.strip()]
-    return dates[-1] if dates else None
-
-
 def _code_predates_intent_rule(root, since=None, marker="def check_intent(", head="HEAD"):
     """True when this step's first code commit landed before CL76 existed in the repo's kit (so a mid-flight step that
     backfills intent and tests is not permanently blocked by a retroactive timestamp check). `marker`: the rule's own
@@ -7191,12 +7162,13 @@ FOUND_SINCE = "2026-12-04T08:00:00Z"
 
 
 def check_intent(p, root=ROOT, code_at=None):
-    """CL76: errors for a post whose intent is missing, thin or written after the code. Whether each case is tested is
-    judged from the check's run (intent_coverage, CL80). `code_at`: its first code commit's date (read from git when None)."""
+    """CL76: errors for a post whose intent is missing or thin. Whether each case is tested is judged from the check's run
+    (intent_coverage, CL80). `code_at`: "" judges it as new (the G1 [goal] rule applies whatever the branch's age).
+    P2.2: what comes before the code is the audit (`kit.py audit`, stage_gate), so the intent's date is no longer judged."""
     pid = p.get("_id") or "<post>"
     how = ("write `## intent` in the form (`.kit/run/form/%s.md`): his goal in his words, at least %d cases beyond the literal task "
-           "(I1, I2, ...; one marked [outside]: what your mechanism would not cover) and `real:`; then `python3 -I .kit/kit.py "
-           "intent %s`" % (pid, INTENT_MIN_CASES, pid))
+           "(I1, I2, ...; one marked [outside]: what your mechanism would not cover) and `real:`; `done` sends it with the "
+           "form" % (pid, INTENT_MIN_CASES))
     it = p.get("intent") if isinstance(p.get("intent"), dict) else None
     if not it or not (it.get("goal") or it.get("cases")):
         return ["intent: missing: the post never said what he meant beyond the literal task, so nothing tested it. " + how]
@@ -7224,12 +7196,6 @@ def check_intent(p, root=ROOT, code_at=None):
     if dup:
         err.append("intent: case id(s) used twice: %s" % ", ".join(dup))
     since = p.get("started_at") or p.get("launched_at")
-    head = (_part_ref(p, root) or _part_tip(p, root) or "HEAD") if code_at is None else "HEAD"
-    first = code_at if code_at is not None else first_code_commit_at(root, since, head=head)
-    at, fc = intent_dated(p), _iso_utc(first)
-    if at and fc and fc < at and not (code_at is None and _code_predates_intent_rule(root, since, head=head)):
-        err.append("intent: written %s, after the step's first code commit (%s): the intent comes first, before any code" % (
-            at.strftime("%Y-%m-%dT%H:%M:%SZ"), first))
     if cases and all(c.get("not_covered") for c in cases):
         err.append("intent: every case is `not covered`: the plan covers none of what he meant; test at least one")
     goals = [c for c in cases if c.get("goal")]
@@ -7810,7 +7776,7 @@ def goal_test(pid, root=None, p=None, db_path=None, record=True, timeout=900):
     found = goal_tests(it, root, since=since, branch=_part_branch(p))
     if not found:
         return 1, {"pass": False, "why": "no case marked [goal] in the post's intent: `- I<n> [goal]: <his goal, tested on "
-                                          "real data>`, then `python3 -I .kit/kit.py intent %s`" % pid}
+                                          "real data>` under `## intent` in the form, then `kit.py done %s`" % pid}
     res = {"at": _now_z(), "commit": _git_run("rev-parse", "--short", "HEAD", cwd=root).stdout.strip(), "cases": {}}
     ok = True
     for cid, tests in sorted(found.items()):
@@ -7941,65 +7907,6 @@ def merge_all_note(said, pids, db_path=None):
     return out
 
 
-# The owner, 2026-12-04: every step of the part prompt has a gate. Steps 1 (the train) and 1a (the map) are read
-# commands: running them leaves a mark for this session, and `kit.py intent` refuses until both marks are there.
-READ_STEPS = (("train", "step 1, the train so far: `python3 -I .kit/kit.py train <TRAIN>`"),
-              ("map", "step 1a, the way into the code: `python3 -I .kit/kit.py map` (or `map <domain>`)"))
-
-
-def _read_dir():
-    return os.environ.get("KIT_READ_DIR") or os.path.join(ROOT, ".kit", "run", "read")
-
-
-def mark_read(kind):
-    """Record that this session ran a read step of the part prompt (`train`, `map`). Never raises."""
-    try:
-        d = _read_dir()
-        os.makedirs(d, exist_ok=True)
-        with open(os.path.join(d, kind + ".json"), "w", encoding="utf-8") as fh:
-            json.dump({"session": whoami() or "", "at": _now_z()}, fh)
-    except Exception:  # noqa: BLE001 - a mark that cannot be written never stops the read itself
-        pass
-
-
-def unread_steps():
-    """The read steps (READ_STEPS) this session has not run: a mark missing, or left by another session."""
-    me, out = whoami() or "", []
-    for kind, how in READ_STEPS:
-        try:
-            with open(os.path.join(_read_dir(), kind + ".json"), encoding="utf-8") as fh:
-                who = str(json.load(fh).get("session") or "")
-        except (OSError, ValueError):
-            out.append(how)
-            continue
-        if me and who and who != me:
-            out.append(how + " (the mark here is another session's)")
-    return out
-
-
-def _intent_first_call(pid, p):
-    """CU1 (IG1's piece; SW3, 2026-12-04: its first `kit.py intent` was refused for train and map unread, the save hook
-    then checkpointed code at 12:56:45, the accepted call came at 12:57:15 and done refused the step): the time of the
-    step's first intent call that carried a filled intent, written once on the post as `intent_first_call`."""
-    have = str(p.get("intent_first_call") or "")
-    if have:
-        return have
-    now = _now_z()
-    try:
-        _board_write("update", "posts", pid, {"intent_first_call": now})
-    except Exception:  # noqa: BLE001 - the accepted call still dates it
-        pass
-    p["intent_first_call"] = now
-    return now
-
-
-def intent_dated(p):
-    """When the step's intent counts from: its first intent call (CU1: a refused one included), else its `at`."""
-    it = p.get("intent") if isinstance(p.get("intent"), dict) else {}
-    ts = [t for t in (_iso_utc(p.get("intent_first_call")), _iso_utc(it.get("at"))) if t]
-    return min(ts) if ts else None
-
-
 # ---------------------------------------------------------------- the audit: Stage 1 of a part, before its first code edit (P2.2)
 AUDIT_CLASSES = ("change", "helper", "out")
 AUDIT_KEEP = 400                                   # hits kept on the post; the count is always whole
@@ -8127,35 +8034,6 @@ def audit(pid, queries=(), save=False, db_path=None, root=None):
     return 0, "audit: on post %s (%d hits: %d change, %d helper, %d out; %d tests). Code edits are open." % (
         pid, len(hits), classes["change"], classes["helper"], classes["out"], len(tests))
 
-
-def post_intent(pid, db_path=None):
-    """`kit.py intent <post>`: the form's `## intent` onto the post now, before any code (`done` refuses an intent written after)."""
-    path = form_path(pid)
-    if not os.path.isfile(path):
-        return 1, "no form for %s: `python3 -I .kit/kit.py form %s` first" % (pid, pid)
-    with open(path, encoding="utf-8") as fh:
-        text = fh.read()
-    m = re.search(r"(?ms)^## intent[ \t]*\n(.*?)(?=^## \w+[ \t]*$|\Z)", text)
-    if not m or _BLANK.search(m.group(1)) or not m.group(1).strip():
-        return 1, "the form has no filled `## intent` yet: %s" % INTENT_FILL
-    p = _get_post(pid, db_path=db_path)
-    if not p:
-        return 1, "no post %s on the board" % pid
-    first = _intent_first_call(pid, p)              # CU1: the first call with a filled intent dates it, refused or not
-    unread = unread_steps()
-    if unread:
-        return 1, ("intent refused: this session has not run %s. Read first, then send the intent again (this call is "
-                   "kept as the intent's first call, %s)." % ("; ".join(unread), first))
-    it = stamp_intent(parse_intent(m.group(1)), p.get("intent"))
-    bad = check_intent(dict(p, _id=pid, intent=it), code_at="")
-    if not _board_write("update", "posts", pid, {"intent": it}):
-        return 1, "intent: the board did not take it (is the board server running?)"
-    lines = ["intent: on post %s (%d cases, first written %s)%s" % (pid, len(it["cases"]), it["at"], (
-        "; send it: `python3 -I .kit/kit.py artifact post %s`" % pid if artifact_here() else ""))]
-    lines += ["  fix: " + e for e in bad]
-    lines.append("Next: tests named test_I1_... and test_stress_I1_..., run by your check (or `| manual: <what the review "
-                 "does>` on a hand-only case); `done` runs check and breaks and counts only the tests it sees run.")
-    return (1 if bad else 0), "\n".join(lines)
 
 
 def done(pid, db_path=None, root=None):
@@ -13120,7 +12998,7 @@ COMMANDS = [
     ("launch and finish", "kit.py unreached <post> --why W", "a part (or review) could not reach its orchestrator: the post says so, every orchestrator's resume lists it"),
     ("launch and finish", "kit.py batch run ITEMS.json [--after N --max-rate R --flag RX]", "CN1: a batch of sessions, sub-agents, trials or suites: one item per kind first (the canary), checked (no error, outputs present, no flag), stopped with what it saw; then the rest, stopped when errors or flags pass the threshold; the guard refuses a raw loop of claude -p"),
     ("launch and finish", "kit.py capacity / device.py run -- <cmd>", "the device's session cap / run a heavy job when it fits in memory"),
-    ("launch and finish", "kit.py intent <post>", "before any code: his goal and at least 3 cases beyond the literal task (one [outside]) from the form onto the post; done refuses a case with no test or no stress test"),
+    ("launch and finish", "kit.py audit <post> --query P [--save]", "P2.2 Stage 1, before any code edit: rg's hits for the code the step touches, each classed change/helper/out, and its tests (one [cross-entry]) onto the post; stage_gate refuses a part's code edits until then"),
     ("launch and finish", "kit.py goal-test <post>", "G1: runs the [goal] case's tests and records on the post whether they read real data (the board, this repo, another clone), not a fixture the step built; done runs it"),
     ("launch and finish", "kit.py done <post>", "check a step's post: format, artifacts, check passes, breaks makes it fail; SW2: refuses a diff that does not reach what states it (a command in COMMANDS and the texts, a platform rule in the capability matrix, a new public function in its map module, a config key's one default in install.py and the guides), naming the file to update"),
     ("launch and finish", "kit.py review <post> | --train T", "start the review of a step or a train"),
@@ -13568,7 +13446,7 @@ def resume_fit(text, budget=None):
 # A session that already ran `resume` gets what changed since its last one (steps, sessions, questions, the owner's
 # comments, other writers), or one line; `--full` prints it whole. The first resume of a session, a hand-over (a new
 # generation in .kit/handover-<role>.gen) and a takeover (a new session id) print it whole; a compaction clears the
-# session's state (kit_session_start.py), so the summary-holder reads it whole again.
+# session's state (stage_gate.py's SessionStart), so the summary-holder reads it whole again.
 # measured: 2026-12-04, the usage ledger's full orchestrator resumes (a session's first, 4 characters a token): 22,008
 # 18,684, 20,180, 21,432, 16,364 bytes (11-27 to 12-04); a part's first resume p50 8,836, max 12,456 (93 sessions;
 # measure_limits.py resume): no resume is larger than the largest one a session has worked from (R18: LR1's 20,000
@@ -15702,8 +15580,7 @@ def hook_limits_line():
         n = min(int((_kit_config().get("kit") or {}).get("limits", {}).get("message_chars") or 200), 200)
     except Exception:  # noqa: BLE001
         n = 200
-    return ("Hook limits (each refused, never retried by trial): `kit.py resume` is read whole, never piped, cut or "
-            "redirected; a send_message is at most %d characters (a pointer to a post, no table or code block); an "
+    return ("Hook limits (each refused, never retried by trial): a send_message is at most %d characters (a pointer to a post, no table or code block); an "
             "ArtifactData get, list or query names an `out_dir`, and a list or query a `where` or a `limit`; "
             "`kit.py loop <post>` alone only reads." % n)
 
@@ -16543,7 +16420,6 @@ def main(argv=None):
     s = sp.add_parser("done"); s.add_argument("post"); s.add_argument("--db", default=None)
     s = sp.add_parser("audit", help="P2.2 Stage 1: rg hits classed + tests, onto the post before the first code edit")
     s.add_argument("post"); s.add_argument("--query", action="append", default=[]); s.add_argument("--save", action="store_true"); s.add_argument("--db", default=None)
-    s = sp.add_parser("intent", help="CL76: the form's `## intent` onto the post, before any code"); s.add_argument("post"); s.add_argument("--db", default=None)
     s = sp.add_parser("goal-test", help="G1: run a step's [goal] case's tests and record whether they read real data, on the post")
     s.add_argument("post"); s.add_argument("--db", default=None); s.add_argument("--no-record", action="store_true")
     s = sp.add_parser("pair"); s.add_argument("post"); s.add_argument("--answer", default=None); s.add_argument("--db", default=None)
@@ -16715,7 +16591,6 @@ def main(argv=None):
             print("leader: none (single/web mode)")
         return 0
     if a.cmd == "map":
-        mark_read("map")
         return _map_cmd(a)
     if a.cmd == "whoami":
         print(whoami(a.name))
@@ -16954,10 +16829,6 @@ def main(argv=None):
         return rc
     if a.cmd == "audit":
         rc, msg = audit(a.post, a.query, save=a.save, db_path=a.db)
-        print(msg)
-        return rc
-    if a.cmd == "intent":
-        rc, msg = post_intent(a.post, db_path=a.db)
         print(msg)
         return rc
     if a.cmd == "done":
@@ -17326,7 +17197,6 @@ def main(argv=None):
             return 2
         return d.main((["--gate"] if a.gate else []) + (["--json"] if a.json else []))
     if a.cmd == "train":
-        mark_read("train")
         lv, only = ("full", a.full) if a.full else ("sections", a.sections) if a.sections is not None else ("brief", ())
         print(train_context(m, a.target, zoom=a.zoom, db_path=a.db, as_json=a.as_json, level=lv, only=only,
                             me=_own_step()[0] or None), end="")

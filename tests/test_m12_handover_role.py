@@ -4,7 +4,7 @@
 the role from the session's first user message only; 9919b5f1 began with the owner's question ("Are there any posts for
 a Claude code web runners?"), took over as orchestrator later, so the hook said "other" and never blocked the Stop.
 
-1. Every hook that decides a role (kit_pre_compact's hand-over, kit_session_start's compaction notice, task_sync)
+1. Every hook that decides a role (kit_pre_compact's hand-over, stage_gate's compaction notice, task_sync)
    uses usage.py `session_role` -> `role_of`, the function M11 gave the usage row: the `_orchestrator` post's
    session_id, a hand-over line, a takeover mid-session all count.
 2. A transcript that starts with an owner question, then takes over, then passes 380k: the Stop is blocked ONCE with
@@ -28,7 +28,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 HOOK = ROOT / "kit" / "hooks" / "save_on_stop.py"   # P2.3: kit_pre_compact.py's hand-over is its step 7
-START = ROOT / "kit" / "hooks" / "kit_session_start.py"
+START = ROOT / "kit" / "hooks" / "stage_gate.py"
 
 spec = importlib.util.spec_from_file_location("kit_usage_m12", ROOT / "scripts" / "usage.py")
 usage = importlib.util.module_from_spec(spec)
@@ -157,15 +157,15 @@ class HandOverHowever(unittest.TestCase):
             self.assertEqual(hook.session_role({"transcript_path": tp, "session_id": "s1"}, root), "orchestrator")
             self.assertEqual(usage.session_role(tp, root, "s1"), "orchestrator")
             self.assertEqual(hook.inspect_claude_transcript(tp)[1], None, "the first message alone says nothing")
-        for f in ("save_on_stop.py", "kit_session_start.py", "task_sync.py"):
+        for f in ("save_on_stop.py", "stage_gate.py", "task_sync.py"):
             self.assertIn("session_role(", (HOOK.parent / f).read_text(), f)
 
     def _guard_hooks(self):
-        """kit_orchestrator_guard, kit_brief_guard, kit_cards_reminder, loaded from kit/hooks (their own imports)."""
+        """guard and the cards reminder (P2.2: kit_brief_guard is gone), loaded from kit/hooks (their own imports)."""
         mods = {}
         sys.path.insert(0, str(HOOK.parent))
         try:
-            for name in ("guard", "kit_brief_guard", "kit_cards_reminder"):
+            for name in ("guard", "kit_cards_reminder"):
                 # P2.4: the cards reminder is a part of observe.py now
                 sp = importlib.util.spec_from_file_location(name, HOOK.parent / ({"kit_cards_reminder": "observe_rules"}.get(name, name) + ".py"))
                 mods[name] = importlib.util.module_from_spec(sp)
@@ -197,8 +197,7 @@ class HandOverHowever(unittest.TestCase):
         """CR-m12 redirect: kit_orchestrator_guard, kit_brief_guard and kit_cards_reminder use session_role: the
         takeover fixture (an owner question, then `kit.py resume --role orchestrator`) reads `orchestrator` in all three,
         even launched as a part (KIT_ROLE=part); a question alone and a part read `other`."""
-        both = {"guard": "orchestrator", "kit_brief_guard": "orchestrator",
-                "kit_cards_reminder": "orchestrator"}
+        both = {"guard": "orchestrator", "kit_cards_reminder": "orchestrator"}
         self.assertEqual(self._roles(QUESTION, [TAKEOVER]), both)
         self.assertEqual(self._roles(QUESTION, [TAKEOVER], {"KIT_ROLE": "part"}), both)
         self.assertEqual(set(self._roles(QUESTION, ["ls"]).values()), {"other"})

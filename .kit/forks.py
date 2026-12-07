@@ -23,9 +23,11 @@ JOBS = (
     {"job": "hand-over", "kit": "save_on_stop.py", "events": ("Stop", "PreCompact"),
      "name": r"hand.?over|context.?(?:limit|reset)|pre.?compact",
      "text": r"context_limit|HANDOVER REQUIRED|hand.?over"},
-    {"job": "say it once", "kit": "kit_say_it_once.py", "events": ("Stop", "PreToolUse"),
+    # P2.2: what kit_say_it_once did is said at SessionStart (stage_gate.py), refused on a send (guard.py) and at Stop
+    # (save_on_stop.py's R6/R17 pass, its rules in guard_rules.py)
+    {"job": "say it once", "kit": "save_on_stop.py", "events": ("Stop",),
      "name": r"say.?it.?once", "text": r"say it once|message_chars"},
-    {"job": "session start", "kit": "kit_session_start.py", "events": ("SessionStart",),
+    {"job": "session start", "kit": "stage_gate.py", "events": ("SessionStart",),
      "name": r"session.?start", "text": None},
     {"job": "stop", "kit": "save_on_stop.py", "events": ("Stop",), "name": r"^stop(?:[._-]|$)", "text": None},
 )
@@ -215,8 +217,8 @@ def fold(root, fork, kit_dir):
     if not src:
         return {}, ["its script %s cannot be read" % fork["path"]]
     kit_text = _read(os.path.join(kit_dir, "kit", "hooks", fork["kit"]))
-    if fork["kit"] == "kit_say_it_once.py":   # P2.1: its PreToolUse half (the message shape and push rules) is guard.py's
-        kit_text += "\n" + _read(os.path.join(kit_dir, "kit", "hooks", "guard_rules.py"))
+    if fork["job"] == "say it once":   # P2.1/P2.2: its rules are guard_rules.py's, its SessionStart line stage_gate.py's
+        kit_text = "\n".join(_read(os.path.join(kit_dir, "kit", "hooks", n)) for n in ("guard_rules.py", "stage_gate.py"))
     if fork["job"] == "hand-over":
         # P2.3: kit_pre_compact.py's text is save_on_stop.py's step 7 and sessions.py (the role and transcript reads);
         # the rest of save_on_stop says other things, and would make a fork's own rule look said by the kit

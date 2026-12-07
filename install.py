@@ -43,18 +43,17 @@ forks = importlib.util.module_from_spec(_fspec)
 _fspec.loader.exec_module(forks)
 
 PARTS = ("memory", "board", "clerk", "orchestrator")
-MEMORY_HOOKS = {"kit_config.py", "guard.py", "guard_rules.py", "kit_session_start.py", "kit_memory_jit.py", "test_hooks.py", "save_on_stop.py", "sessions.py"}
-HOOKS = ["kit_config.py", "guard.py", "guard_rules.py", "save_on_stop.py", "sessions.py", "observe.py", "observe_rules.py", "kit_session_start.py", "kit_say_it_once.py", "task_sync.py", "kit_brief_guard.py", "kit_memory_jit.py", "kit_intent_gate.py", "test_hooks.py"]
+MEMORY_HOOKS = {"kit_config.py", "guard.py", "guard_rules.py", "stage_gate.py", "kit_memory_jit.py", "test_hooks.py", "save_on_stop.py", "sessions.py"}
+HOOKS = ["kit_config.py", "guard.py", "guard_rules.py", "save_on_stop.py", "sessions.py", "observe.py", "observe_rules.py", "stage_gate.py", "task_sync.py", "kit_memory_jit.py", "test_hooks.py"]
 # CL30: the kit's guards. One whose file is in a present Claude Code runtime but that has no settings.json line (or a
 # narrower matcher than the kit's) is a hole, not a choice (Harmonize: kit_cards_reminder.py wired nowhere, the brief
 # guard on Bash only): --update wires it. CL61: a project's own hook doing a kit hook's job (its hand-over, its say it
 # once...) is folded into the kit's at --update (kit/forks.py), or refused with what differs; never kept silently.
-MESSAGE_GUARD = "kit_say_it_once.py"
 SEND_TOOLS = "mcp__claude-code-remote__send_message|SendMessage"
 # measured: 2026-12-04, the owner's own board comments run p50 104, p90 263 characters (87 comments); sessions' chat
 # messages p50 130 (usage ledger, 140 sessions; measure_limits.py messages): 200 holds a message as long as the ones he writes
-MESSAGE_CEILING = 200   # CL38: kit_say_it_once.py's ceiling; a config limit above it is lowered at install/--update
-GUARD_HOOKS = ("guard.py", "kit_brief_guard.py", "observe.py", "task_sync.py")   # P2.4: observe.py holds the
+MESSAGE_CEILING = 200   # CL38: guard.py's send ceiling; a config limit above it is lowered at install/--update
+GUARD_HOOKS = ("guard.py", "stage_gate.py", "observe.py", "task_sync.py")   # P2.4: observe.py holds the
 # board guard's records and the cards reminder
 # agy runs hook commands with working directory = .agents/ (the directory containing hooks.json)
 CMD = "python3 -I hooks/kit/%s"
@@ -216,7 +215,7 @@ HOOKS_ADDED = {"kit_usage.py": "2026-11-24T01:55:00+00:00", "kit_memory_jit.py":
                "guard_rules.py": "2026-12-06T23:30:00+00:00", "save_on_stop.py": "2026-12-07T01:00:00+00:00",
                "sessions.py": "2026-12-07T01:00:00+00:00", "observe.py": "2026-12-07T06:00:00+00:00",
                "observe_rules.py": "2026-12-07T06:00:00+00:00",
-               "task_sync.py": "2026-12-07T09:00:00+00:00"}
+               "task_sync.py": "2026-12-07T09:00:00+00:00", "stage_gate.py": "2026-12-07T12:00:00+00:00"}
 
 
 def new_since_install(hook, prev_kit, prev_date=None):
@@ -251,7 +250,9 @@ RETIRED_HOOKS = {"kit_guard.py": "P2.1: guard.py", "kit_orchestrator_guard.py": 
                  **{h: "P2.4: observe.py" for h in ("kit_activity.py", "kit_loop.py", "kit_owner_signal.py", "kit_notify.py",
                                                     "kit_cards_reminder.py", "kit_board_up.py", "kit_board_typing.py",
                                                     "kit_board_guard.py")},
-                 "kit_task_train.py": "P2.5: task_sync.py"}
+                 "kit_task_train.py": "P2.5: task_sync.py",
+                 **{h: "P2.2: stage_gate.py" for h in ("kit_session_start.py", "kit_say_it_once.py", "kit_brief_guard.py",
+                                                       "kit_intent_gate.py")}}
 for _h, _why in RETIRED_HOOKS.items():
     for _d in (".kit/hooks/",) + tuple(RUNTIME_HOOK_DIRS.values()):
         RETIRED[_d + _h] = _why
@@ -988,7 +989,7 @@ def merge_fresh_line(t, dry, log):
         s = json.load(fh)
     groups = (s.get("hooks") or {}).get("SessionStart") or []
     cmds = [str(h.get("command") or "") for g in groups for h in (g.get("hooks") or [])]
-    if any(c == FRESH_CMD or "kit_session_start.py" in c or ("/.kit/hook.py" in c and "SessionStart" in c) for c in cmds):
+    if any(c == FRESH_CMD or "stage_gate.py" in c or "kit_session_start.py" in c or ("/.kit/hook.py" in c and "SessionStart" in c) for c in cmds):
         return
     s.setdefault("hooks", {}).setdefault("SessionStart", []).append(
         {"hooks": [{"type": "command", "command": FRESH_CMD, "timeout": 45}]})
@@ -1481,12 +1482,11 @@ def main(argv=None):
                 ins.put(d + h, rd("kit", "hooks", h))
                 new_hooks.setdefault(d, []).append(h)
     # CL38: messages between sessions are pointers (200 characters, no table or quote). A project with its own
-    # say-it-once hook (Harmonize's, at 600) still gets the kit's message guard, wired on PreToolUse only: its own
-    # hook keeps every other event.
+    # say-it-once hook (Harmonize's, at 600) still gets the kit's message guard, guard.py, wired on PreToolUse only:
+    # its own hook keeps every other event.
     message_guard = False
     if also_claude and parts["board"]:
-        ins.put(RUNTIME_HOOK_DIRS["claude"] + MESSAGE_GUARD, rd("kit", "hooks", MESSAGE_GUARD), past_kit_blobs("kit/hooks/" + MESSAGE_GUARD))
-        for _g in ("guard.py", "guard_rules.py"):   # P2.1: the send rule; say-it-once imports it
+        for _g in ("guard.py", "guard_rules.py"):   # P2.1: the send rule
             ins.put(RUNTIME_HOOK_DIRS["claude"] + _g, rd("kit", "hooks", _g))
         message_guard = True
     if want_agy:
@@ -1891,11 +1891,6 @@ def main(argv=None):
         spec = [x for x in (CLAUDE_SETTINGS if web else CLAUDE_CLI_SETTINGS) if x[2] in added_h]
         if message_guard and not any(x[2] == "guard.py" and x[0] == "PreToolUse" for x in spec):
             spec.append(("PreToolUse", SEND_TOOLS, "guard.py"))   # P2.1: the send rule lives in guard.py
-        # CL60: the "·" line after a part's last steps (Harmonize's --update left this PostToolUse on its old tools);
-        # only that line: a project's own Stop or prompt hook is kept, never doubled
-        if os.path.isfile(os.path.join(t, RUNTIME_HOOK_DIRS["claude"], MESSAGE_GUARD)):
-            spec += [x for x in (CLAUDE_SETTINGS if web else CLAUDE_CLI_SETTINGS)
-                     if x[2] == MESSAGE_GUARD and x[0] == "PostToolUse" and x not in spec]
         merge_claude_settings(t, a.dry_run, ins.log, parts["board"], spec)
     if ".kit/kit.py" in ins.touched and (want_claude or "claude" in present):
         merge_fresh_line(t, a.dry_run, ins.log)

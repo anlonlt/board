@@ -231,9 +231,9 @@ class FoldPlain(unittest.TestCase):
     def test_stress_I3_own_code_hidden_in_python_or_behind_a_kit_call(self):
         py = HARMONIZE["say_it_once.py"].replace("    data = json.load(sys.stdin)",
                                                  "    import subprocess\n    subprocess.run(['./run_tests.sh'])\n    data = json.load(sys.stdin)")
-        self.assertTrue(any("run" in d for d in forks.fold_plain(py, self.kit_text("kit_say_it_once.py"))[1]), py)
+        self.assertTrue(any("run" in d for d in forks.fold_plain(py, self.kit_text("guard_rules.py"))[1]), py)
         sh = HARMONIZE["session-start.sh"].replace("exit 0", "python3 -I .kit/kit.py fresh && npm test\nexit 0")
-        self.assertTrue(forks.fold_plain(sh, self.kit_text("kit_session_start.py"), "sh")[1])
+        self.assertTrue(forks.fold_plain(sh, self.kit_text("stage_gate.py"), "sh")[1])
         # a script it cannot read or parse is never foldable
         self.assertTrue(forks.fold_plain("def main(:\n", "", "py")[1])
         # the four as Harmonize has them fold

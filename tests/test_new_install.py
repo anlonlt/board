@@ -144,7 +144,7 @@ class NewInstall(unittest.TestCase):
 
     def test_no_session_is_sent_to_read_a_guide_resume_prints(self):
         for f in ("kit/up", "kit/AGENTS.template.md", "kit/arena/orchestrator.template.md", "kit/generic/orchestrator.template.md", "kit/skills/board/SKILL.md",
-                  "kit/claude/SKILL.board.md", "kit/claude/clerk.template.md", "kit/hooks/kit_session_start.py"):
+                  "kit/claude/SKILL.board.md", "kit/claude/clerk.template.md", "kit/hooks/stage_gate.py"):
             t = (ROOT / f).read_text()
             self.assertIsNone(re.search(r"[Rr]ead[s]?\s[^.\n]{0,80}(?:orchestrator|ORCHESTRATOR)\.md", t), f)
             self.assertNotIn("orchestrator.md: read it and follow it", t, f)

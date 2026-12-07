@@ -10,6 +10,8 @@
      files are changed and not committed (R6: everything is pushed, always);
   5. the orchestrator's local-leader lease (CL82: `kit.py leader turn`);
   6. the orchestrator's start-now gate (CL62, ledger F33: `kit.py queue --gate`), refused once a turn;
+  6b. a closing message that asks the owner whether to push (R6, CL89), or, under full_auto, to choose what the session
+     decides (R17), refused once a turn (was kit_say_it_once's Stop, P2.2);
   7. at the context limit (orchestrator 380k, clerk 80k) the stop blocked ONCE with the hand-over steps.
 PreCompact: the snapshot into <memory_dir>/before-compaction.md. SessionEnd: the usage row.
 
@@ -304,6 +306,30 @@ def once(data, kind):
     return True
 
 
+# ---------------------------------------------------------------- 6b: the closing message (R6, R17; was kit_say_it_once)
+
+def closing_verdict(data):
+    """R6/CL89 (never ask whether to push) and R17 (under full_auto, never ask the owner to choose what the session
+    decides): the refusal for this turn's closing message, once a turn, else None. The closing-length "·" retry is gone
+    (P2.1): the rule is said at SessionStart instead (stage_gate)."""
+    import guard_rules as g
+    tp = str(data.get("transcriptPath") or data.get("transcript_path") or "")
+    text = g.closing_text(tp).strip()
+    if not text or text == "\u00b7":
+        return None
+    if g.asks_push(text):
+        reason, retry = g.ASK_PUSH_REASON, "push, then tell the owner in words that it is pushed (or why not), no question"
+    elif g.full_auto(data) and g.asks_choice(text):
+        reason, retry = g.ASK_CHOICE_REASON, "do it, then tell the owner in words what you did, no question"
+    else:
+        return None
+    human = g.turn_opener(tp)[1]
+    if not once(data, "kit-say"):
+        return None
+    human = human and not g.background()
+    return reason + "\nYOUR RETRY: " + (retry if human else retry.split(", then")[0] + ", then a single \"\u00b7\"") + "."
+
+
 # ---------------------------------------------------------------- 5, 6: the orchestrator's lease and start-now gate
 
 def _kit(root, *args, timeout=60):
@@ -478,6 +504,8 @@ def stop(data, raw, root, claude):
         reasons.append(why)
         notes.append(note)
         reasons.append(queue_verdict(data, root))
+    if live and (not in_setup(data) or os.environ.get("KIT_ROLE", "").strip().lower() not in ("", "orchestrator")):
+        reasons.append(closing_verdict(data))
     hand = None
     if claude:
         out = claude_handover(data, root)

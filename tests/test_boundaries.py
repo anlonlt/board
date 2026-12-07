@@ -40,7 +40,6 @@ B1_GIT_SUBPROCESS_ALLOWLIST = {
     "scripts/limits_audit.py",
     "scripts/map_ab.py",
     "scripts/map_modules.py",
-    "scripts/part_stages.py",
     "install.py",
 }
 

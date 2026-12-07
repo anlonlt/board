@@ -221,7 +221,7 @@ class WebTakeover(unittest.TestCase):
         self.assertIn("kit.py resume", plan["prompt"])
 
     def test_session_start_briefs_web_only(self):
-        hook = os.path.join(ROOT, "kit", "hooks", "kit_session_start.py")
+        hook = os.path.join(ROOT, "kit", "hooks", "stage_gate.py")
         payload = json.dumps({"session_id": "t", "hook_event_name": "SessionStart", "cwd": ROOT})
         base = {k: v for k, v in os.environ.items() if k != "CLAUDE_CODE_REMOTE"}
         base["CLAUDE_PROJECT_DIR"] = ROOT

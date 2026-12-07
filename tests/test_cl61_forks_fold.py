@@ -207,9 +207,9 @@ class Detect(unittest.TestCase):
                                             {"command": 'python3 -I "$CLAUDE_PROJECT_DIR/.kit/kit.py" fresh'}]}],
                 "PostToolUse": [{"hooks": [{"command": "$CLAUDE_PROJECT_DIR/.claude/hooks/notify.sh"}]}]}}
             got = {f["path"]: f["kit"] for f in forks.find(d, s)}
-        self.assertEqual(got, {".claude/hooks/stop.sh": "save_on_stop.py", ".claude/hooks/say_it_once.py": "kit_say_it_once.py",
+        self.assertEqual(got, {".claude/hooks/stop.sh": "save_on_stop.py", ".claude/hooks/say_it_once.py": "save_on_stop.py",
                                ".claude/hooks/guard.py": "save_on_stop.py",
-                               ".claude/hooks/session-start.sh": "kit_session_start.py"})
+                               ".claude/hooks/session-start.sh": "stage_gate.py"})
 
     def test_kit_repo_has_no_fork(self):
         self.assertEqual(forks.find(str(ROOT)), [])

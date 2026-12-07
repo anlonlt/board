@@ -23,7 +23,6 @@ import kit  # noqa: E402
 import ledger as led  # noqa: E402
 
 MEM = os.path.join(ROOT, ".board", "memory")
-SW3 = "sw3-memory-ledger-and-rules-that-name-what-a"
 
 
 def real_redo():
@@ -90,7 +89,7 @@ class R16R17Recorded(unittest.TestCase):
     def test_stress_I1_a_hand_loop_write_and_a_choice_question_are_refused(self):
         sys.path.insert(0, os.path.join(ROOT, "kit", "hooks"))
         import guard as g
-        import kit_say_it_once as s
+        import guard_rules as s
         ti = {"action": "update", "collection": "repos/board/posts", "doc_id": "lg1-x", "data": {"loop": {"decision": "continue"}}}
         self.assertTrue(g.hand_loop(ti, ROOT))
         self.assertIsNone(g.hand_loop(dict(ti, data={"lead": "x"}), ROOT))
@@ -149,86 +148,6 @@ class I2LoopCauses(unittest.TestCase):
             with mock.patch.object(kit, "_redo_on_board", return_value=True):
                 self.assertTrue(kit.redo_link("its own: loop: trunk chase", "lg2-x").get("linked"))
             self.assertEqual(kit._redo_designed()["its own: loop: trunk chase"], "lg2-x")
-
-
-class IntentFirstCall(unittest.TestCase):
-    """I5, I6: the step's intent is dated from its first intent call that carried a filled intent, a refused one
-    included; a call with an empty form dates nothing."""
-
-    def setUp(self):
-        self.d = tempfile.mkdtemp(prefix="cu1-intent-")
-        self.addCleanup(shutil.rmtree, self.d, True)
-        self.form = os.path.join(self.d, "form.md")
-        self.post = {"status": "in progress"}
-        self.writes = []
-
-    def write_form(self, intent):
-        with open(self.form, "w") as fh:
-            fh.write("## lead\nx\n\n## intent\n%s\n\n## artifacts\n- auto\n" % intent)
-
-    def call(self, unread, now):
-        def bw(op, coll, pid, data):
-            self.writes.append(data)
-            self.post.update(data)
-            return True
-        with mock.patch.object(kit, "form_path", return_value=self.form), \
-                mock.patch.object(kit, "_get_post", side_effect=lambda *a, **k: dict(self.post)), \
-                mock.patch.object(kit, "_board_write", side_effect=bw), \
-                mock.patch.object(kit, "unread_steps", return_value=unread), \
-                mock.patch.object(kit, "artifact_here", return_value=False), \
-                mock.patch.object(kit, "_now_z", return_value=now):
-            return kit.post_intent("p-x")
-
-    FILLED = ('goal: "x"\n- rule: none: test\n- found: y\n- I1: a\n- I2: b\n- I3 [outside]: c\n- I4 [goal]: d\nreal: none: test')
-
-    def test_I6_a_refused_call_with_a_filled_intent_dates_it(self):
-        self.write_form(self.FILLED)
-        rc, msg = self.call(["train"], "2026-12-04T12:50:00Z")
-        self.assertEqual(rc, 1, msg)
-        self.assertEqual(self.post.get("intent_first_call"), "2026-12-04T12:50:00Z")
-        rc, msg = self.call([], "2026-12-04T12:57:15Z")
-        self.assertEqual(self.post["intent"]["at"], "2026-12-04T12:57:15Z")
-        self.assertEqual(self.post["intent_first_call"], "2026-12-04T12:50:00Z", "the accepted call keeps the first")
-        errs = kit.check_intent(dict(self.post, _id="p-x"), code_at="2026-12-04T12:56:45Z")
-        self.assertFalse([e for e in errs if "after the step's first code commit" in e], errs)
-
-    def test_stress_I6_code_before_every_call_is_still_refused(self):
-        self.write_form(self.FILLED)
-        self.call(["train"], "2026-12-04T12:58:00Z")
-        self.call([], "2026-12-04T12:59:00Z")
-        errs = kit.check_intent(dict(self.post, _id="p-x"), code_at="2026-12-04T12:56:45Z")
-        self.assertTrue([e for e in errs if "after the step's first code commit" in e], errs)
-        self.assertTrue(any("2026-12-04T12:58:00Z" in e for e in errs), "dated from the first call: %s" % errs)
-
-    def test_I5_outside_an_empty_form_call_dates_nothing(self):
-        self.write_form("<fill: goal>")
-        rc, msg = self.call(["train"], "2026-12-04T12:40:00Z")
-        self.assertEqual(rc, 1)
-        self.assertNotIn("intent_first_call", self.post)
-        self.assertEqual(self.writes, [])
-
-    def test_stress_I5_no_post_writes_nothing(self):
-        self.write_form(self.FILLED)
-        with mock.patch.object(kit, "form_path", return_value=self.form), \
-                mock.patch.object(kit, "_get_post", return_value=None), \
-                mock.patch.object(kit, "_board_write", side_effect=AssertionError("no write")):
-            rc, msg = kit.post_intent("p-x")
-        self.assertEqual(rc, 1)
-        self.assertIn("no post", msg)
-
-    def test_I6_goal_sw3_passes_the_intent_gate_from_its_first_call(self):
-        """I6 [real]: SW3's post as the board has it, against its first code commit (the save hook's 12:56:45)."""
-        try:
-            p = kit._get_post(SW3)
-        except Exception:  # noqa: BLE001
-            p = None
-        if not p:
-            import g2_goal_tests as g2
-            p = (g2.board_posts()[0] or {}).get(SW3)
-        self.assertTrue(p, "SW3's post is on the board")
-        self.assertTrue(p.get("intent_first_call"), "SW3's refused first call is recorded on its post")
-        errs = kit.check_intent(dict(p, _id=SW3), code_at="2026-12-04T12:56:45Z")
-        self.assertFalse([e for e in errs if "after the step's first code commit" in e], errs)
 
 
 class I7Goal(unittest.TestCase):

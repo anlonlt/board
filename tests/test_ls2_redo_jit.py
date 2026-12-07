@@ -178,7 +178,7 @@ class I4(Base):
                    "tokens": 1, "at": kit._iso_at(t - 60)}])
         a = kit.redo_jit_line("its own: intent", root=self.d, now=t)
         b = kit.redo_jit_line("its own: breaks", root=self.d, now=t)
-        self.assertIn("Remedy: send `kit.py intent <step>`", a)
+        self.assertIn("Remedy: fill `## intent` in the form", a)
         self.assertIn("Remedy: make the break plant a fault", b)
         self.assertEqual(kit.redo_jit_line("its own: intent", root=self.d, now=t), "")
         with open(kit._redo_jit_seen_path(self.d), "w") as fh:

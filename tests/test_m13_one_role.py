@@ -1,9 +1,9 @@
 """M13: every hook that decides "is this the orchestrator?" reads the role one way.
 
 CR-m12 (2026-11-27): kit_orchestrator_guard cached "other" at its first call, so a takeover later in the session was
-never seen; task_sync re-read only after 200 KB of growth. The six role-deciding hooks:
-save_on_stop (hand-over at the limit), kit_session_start (compaction notice), task_sync (task list -> posts),
-kit_orchestrator_guard, kit_brief_guard, kit_cards_reminder.
+never seen; task_sync re-read only after 200 KB of growth. The role-deciding hooks (six then; five since P2.2
+retired kit_brief_guard): save_on_stop (hand-over at the limit), stage_gate (compaction notice), task_sync (task list ->
+posts), guard, the cards reminder (observe_rules).
 
 Each case is a session as the hooks see it: they are asked at its first calls (a no is cached where a hook caches),
 then the session goes on (its transcript is appended to, the board may change) and they are asked again.
@@ -27,8 +27,7 @@ HOOKS = ROOT / "kit" / "hooks"
 QUESTION = "Are there any posts for a Claude code web runners?"          # M12's fixture: 9919b5f1's first words
 TAKEOVER = "cd /home/user/board && python3 -I .kit/kit.py resume --role orchestrator"
 PART_PROMPT = "Your prompt is printed by `python3 -I .kit/kit.py resume --role part --post m13-x`: run it and do it."
-SIX = ("save_on_stop", "kit_session_start", "task_sync", "guard", "kit_brief_guard",
-       "kit_cards_reminder")
+SIX = ("save_on_stop", "stage_gate", "task_sync", "guard", "kit_cards_reminder")
 
 
 def _load(name):
@@ -112,8 +111,7 @@ class SixHooks:
 
     def __init__(self, tmp):
         self.tmp = tmp
-        self.mods = {n: _load(n) for n in ("save_on_stop", "task_sync", "guard",
-                                           "kit_brief_guard", "kit_cards_reminder")}
+        self.mods = {n: _load(n) for n in ("save_on_stop", "task_sync", "guard", "kit_cards_reminder")}
 
     def _env(self, s):
         e = {k: v for k, v in os.environ.items()
@@ -140,12 +138,12 @@ class SixHooks:
             "handover.py --role orchestrator" in json.loads(stop).get("reason", "")
         if os.path.exists(flag):
             os.remove(flag)
-        note = self._sub("kit_session_start.py", s, dict(s.payload("SessionStart"), source="compact"))
-        out["kit_session_start"] = "handover.py --role orchestrator" in note
+        note = self._sub("stage_gate.py", s, dict(s.payload("SessionStart"), source="compact"))
+        out["stage_gate"] = "handover.py --role orchestrator" in note
         with mock.patch.dict(os.environ, self._env(s), clear=True), mock.patch.object(tempfile, "tempdir", self.tmp), \
                 mock.patch.object(self.mods["kit_cards_reminder"], "MARK", os.path.join(self.tmp, "no-mark")):
             out["task_sync"] = self.mods["task_sync"].is_orchestrator(s.payload("PostToolUse"), s.st)
-            for n in ("guard", "kit_brief_guard", "kit_cards_reminder"):
+            for n in ("guard", "kit_cards_reminder"):
                 out[n] = bool(self.mods[n].is_orchestrator(s.payload("PreToolUse")))
         return out
 
@@ -181,7 +179,7 @@ class OneRole(unittest.TestCase):
         self.first_calls(s)
         s.run(TAKEOVER)
         said = self.hooks.ask(s)
-        self.assertEqual(said, {n: True for n in SIX}, "6 of 6 say orchestrator: %s" % said)
+        self.assertEqual(said, {n: True for n in SIX}, "%d of %d say orchestrator: %%s" % (len(SIX), len(SIX)) % said)
 
     def test_stress_I1_small_takeover_after_big_work_launched_as_part(self):
         """A 300 KB session launched with KIT_ROLE=part, asked many times as it grew; the takeover adds a few hundred
@@ -238,7 +236,7 @@ class OneRole(unittest.TestCase):
         p.run("python3 -I .kit/board_cli.py get posts _orchestrator", text="I report to the orchestrator.")
         p.run("cat .kit/orchestrator.md")
         p.name_orchestrator("the-real-orchestrator-2")
-        self.assertEqual(count(self.hooks.ask(p)), 0, "0 of 6")
+        self.assertEqual(count(self.hooks.ask(p)), 0, "0 of %d" % len(SIX))
 
 
 if __name__ == "__main__":

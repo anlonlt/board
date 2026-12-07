@@ -19,7 +19,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 sys.path.insert(0, os.path.join(ROOT, "kit", "hooks"))
 import kit  # noqa: E402
-import kit_say_it_once  # noqa: E402
+import guard_rules as kit_say_it_once  # noqa: E402  (P2.2: its Stop rules, now save_on_stop's)
 
 PID = "cl99-demo-step"
 HOOKS = os.path.join(ROOT, "kit", "hooks")
@@ -284,10 +284,10 @@ class I5(unittest.TestCase):
         for t in ("Tests pass. Should I push this to main?", "Want me to merge it onto main?",
                   "Do you want me to push the branch now?", "Dois-je pousser la branche ?"):
             self.assertTrue(kit_say_it_once.asks_push(t), t)
-            self.assertEqual(kit_say_it_once.stop_verdict(t, True, {}), kit_say_it_once.ASK_PUSH_REASON, t)
+            self.assertEqual(kit_say_it_once.closing_reason(t, {}), kit_say_it_once.ASK_PUSH_REASON, t)
         for t in ("Pushed to main: 0 failed.", "I pushed it. Should I start CL90 next?", "·"):
             self.assertFalse(kit_say_it_once.asks_push(t), t)
-        self.assertIsNone(kit_say_it_once.stop_verdict("Pushed to main.", True, {}))
+        self.assertIsNone(kit_say_it_once.closing_reason("Pushed to main.", {}))
 
 
 if __name__ == "__main__":

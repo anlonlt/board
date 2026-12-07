@@ -23,7 +23,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "kit", "hooks"))
 sys.path.insert(0, os.path.join(ROOT, "kit"))
 import guard  # noqa: E402
-import kit_say_it_once as say  # noqa: E402
+import guard_rules as say  # noqa: E402  (P2.2: the Stop rules of kit_say_it_once, now save_on_stop's)
 import ledger as led  # noqa: E402
 
 MEM = os.path.join(ROOT, ".board", "memory")
@@ -46,7 +46,7 @@ def tmp_root(test):
 
 def verdict(text, cfg, human=True):
     with mock.patch.object(say, "config", return_value=cfg):
-        return say.stop_verdict(text, human, {})
+        return say.closing_reason(text, {})
 
 
 class I1HandLoop(unittest.TestCase):

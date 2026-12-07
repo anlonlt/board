@@ -135,7 +135,7 @@ created_at: 2026-11-30T01:17:30Z
 
 ## R6 (rule, active): Everything is pushed, always, without asking; a session never asks the owner whether to push
 scope: project
-enforced_by: hook:kit_say_it_once.py; test:tests/test_asks_push_cases.py
+enforced_by: test:tests/test_asks_push_cases.py; test:tests/test_em2_ledger_checks.py::I3AsksPush
 theme: always push, never ask
 quote: Why the fuck does everyone keep asking me if they should push, when it's fucking obvious everything should always be pushed
 source: chat 2026-11-30
@@ -160,7 +160,7 @@ created_at: 2026-11-30T03:01:09Z
 
 ## F60 (fix, active): A part ignored the say-it-once hook (its next and last message a single ·) and sent a 2,293-character closing summary on a turn the owner did not type; the Stop hook only caught it after it was sent
 scope: project
-enforced_by: hook:kit_say_it_once.py; test:tests/test_cl60_last_message.py::LastSteps
+enforced_by: test:tests/test_cl60_last_message.py::Resume
 theme: say it once
 source: m13-every-hook-reads-the-orchestrator-role-o
 created_at: 2026-11-30T03:43:49Z
@@ -255,14 +255,14 @@ created_at: 2026-12-04T12:06:55Z
 
 ## R17 (rule, active): Orchestrator 5 asked the owner to choose (relaunch CL89, narrow a guard) while in auto mode
 scope: project
-enforced_by: code:kit/hooks/kit_say_it_once.py#def asks_choice(; test:tests/test_red_em2_ledger_checks_3.py::I2ChatChoice
+enforced_by: code:kit/hooks/guard_rules.py#def asks_choice(; test:tests/test_red_em2_ledger_checks_3.py::I2ChatChoice
 theme: the orchestrator never asks the owner what it can decide: it acts and reports
 quote: Why the fuck are you asking be the question??? Are you not on fucking auto mode ????
 source: chat 2026-12-04
 design: cu1-one-pass-main-green-again-the-five-live
 design_at: 2026-12-04T18:09:06Z
 design_check: test:tests/test_red_em2_ledger_checks_3.py::I2ChatChoice
-design_breaks: sed -i 's/ if full_auto(data) and asks_choice(t):/ if False:/' kit/hooks/kit_say_it_once.py .kit/hooks/kit_say_it_once.py
+design_breaks: sed -i 's/ if full_auto(data) and asks_choice(t):/ if False:/' kit/hooks/guard_rules.py .kit/hooks/guard_rules.py
 design_proved: 5a9393406868 origin/cu1
 created_at: 2026-12-04T12:15:30Z
 

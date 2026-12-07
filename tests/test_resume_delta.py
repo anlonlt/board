@@ -2,9 +2,9 @@
 
 1. `kit.py resume` in a session that already ran one prints what changed since then (steps, sessions, questions, the
    owner's comments, other writers), or one line "nothing new since HH:MM"; `--full` prints it all.
-2. The brief guard accepts that read as fresh (kit_brief_guard.py stamps any `kit.py resume` that succeeds).
+2. (P2.2: the brief guard that read it as fresh, kit_brief_guard.py, is gone.)
 3. The first resume of a session, a hand-over (a new generation) and a takeover (another session id) print it whole;
-   a compaction clears the session's state (kit_session_start.py).
+   a compaction clears the session's state (stage_gate.py's SessionStart).
 
 python3 -m unittest tests.test_resume_delta -v
 """
@@ -23,8 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_handoff import ROOT, kit  # noqa: E402
 
 KIT = str(ROOT / "scripts" / "kit.py")
-HOOK_GUARD = str(ROOT / "kit" / "hooks" / "kit_brief_guard.py")
-HOOK_START = str(ROOT / "kit" / "hooks" / "kit_session_start.py")
+HOOK_START = str(ROOT / "kit" / "hooks" / "stage_gate.py")
 T0 = datetime(2026, 11, 26, 14, 2, tzinfo=timezone.utc)
 T1 = datetime(2026, 11, 26, 14, 20, tzinfo=timezone.utc)
 
@@ -166,7 +165,7 @@ class Delta(unittest.TestCase):
 
 
 class EndToEnd(unittest.TestCase):
-    """The command itself, and the guard reading it as fresh."""
+    """The command itself."""
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -197,32 +196,6 @@ class EndToEnd(unittest.TestCase):
         full = self.run_kit("--full")
         self.assertEqual(len(full.stdout.splitlines()) > 20, True, full.stdout[:500])
         self.assertGreater(len(full.stdout), 20 * len(second.stdout))
-
-    def test_the_guard_accepts_a_delta_read_as_fresh(self):
-        self.run_kit()
-        second = self.run_kit()
-        self.assertIn("nothing new since", second.stdout)
-        with tempfile.TemporaryDirectory() as proj:
-            os.makedirs(os.path.join(proj, ".kit"))
-            with open(os.path.join(proj, ".kit", "config.json"), "w") as fh:
-                json.dump({"kit": {"runtime": "claude"}}, fh)
-            env = dict(os.environ, KIT_ROLE="orchestrator")
-            env.pop("CLAUDE_PROJECT_DIR", None)
-
-            def hook(payload):
-                return subprocess.run([sys.executable, "-I", HOOK_GUARD], input=json.dumps(dict(payload, cwd=proj)),
-                                      capture_output=True, text=True, timeout=30, env=env)
-            reply = {"hook_event_name": "PreToolUse", "session_id": "s-orch", "tool_name": "ArtifactData",
-                     "tool_input": {"action": "set", "collection": "comments", "doc_id": "o-x",
-                                    "data": {"from": "orchestrator", "post_id": "m5-delta", "reply_to": "c-his-old",
-                                             "text": "Yes."}}}
-            self.assertEqual(hook(reply).returncode, 2)                  # no read yet: refused
-            ran = {"hook_event_name": "PostToolUse", "session_id": "s-orch", "tool_name": "Bash",
-                   "tool_input": {"command": "python3 -I .kit/kit.py resume --role orchestrator"},
-                   "tool_response": {"stdout": second.stdout, "exit_code": 0}}
-            self.assertEqual(hook(ran).returncode, 0)
-            r = hook(reply)
-            self.assertEqual(r.returncode, 0, r.stderr)                  # the delta read counts as fresh
 
 
 if __name__ == "__main__":

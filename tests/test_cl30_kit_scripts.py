@@ -30,7 +30,6 @@ HOOKS = ROOT / "kit" / "hooks"
 GUARD = HOOKS / "guard.py"
 BOARD_GUARD = HOOKS / "observe.py"      # P2.4: kit_board_guard.py is observe.py's records part
 WEB = {"KIT_PLATFORM": "web", "KIT_HOOK_RUNTIME": "web"}   # a web launch (77b37ba0: the guard acts only where Artifact steps run)
-BRIEF = HOOKS / "kit_brief_guard.py"
 TASK_TRAIN = HOOKS / "task_sync.py"
 ART = "https://claude.ai/artifact/X"
 CS = "mcp__claude-code-remote__create_session"
@@ -105,31 +104,11 @@ class Gap1PartsAndClerk(unittest.TestCase):
         self.assertEqual(self.pre(ti, role="owner")[0], 0)
 
 
-class Gap2ReplyNeedsAFreshResume(unittest.TestCase):
-    def setUp(self):
-        self.p = project()
+class Gap2ANarrowGuardIsWidened(unittest.TestCase):
+    """P2.2: the brief guard (its reply rule) is gone; what stays is CL30's gap: a present kit guard wired narrower
+    than the kit's line is widened at --update, never doubled (now stage_gate.py, Harmonize's brief guard row)."""
 
-    def test_the_web_set_matches_artifact_replies(self):
-        inst = load("install_cl30_g2", ROOT / "install.py")
-        pre = [m for ev, m, f in inst.CLAUDE_SETTINGS if ev == "PreToolUse" and f == "kit_brief_guard.py"]
-        self.assertTrue(pre and "ArtifactData" in pre[0])
-
-    def test_a_reply_written_with_board_cli_set_is_a_reply(self):
-        for cmd in ("python3 -I .kit/board_cli.py set comments c7 --data '{\"post_id\":\"p\",\"reply_to\":\"c1\",\"text\":\"ok\"}'",
-                    "python3 -I .kit/board_cli.py batch --file w.json --reply-to c1",
-                    "python3 -I .kit/board_cli.py reply p --text ok"):
-            rc, _, err = run_hook(BRIEF, self.p, {"hook_event_name": "PreToolUse", "tool_name": "Bash",
-                                                  "tool_input": {"command": cmd}}, role="orchestrator")
-            self.assertEqual(rc, 2, cmd)
-            self.assertIn("kit.py resume", err)
-
-    def test_an_artifact_str_replace_of_a_reply(self):
-        rc, _, _ = run_hook(BRIEF, self.p, {"hook_event_name": "PreToolUse", "tool_name": "ArtifactData", "tool_input": {
-            "action": "set", "collection": "comments", "doc_id": "r", "data": {"reply_to": "c1", "text": "x"}}},
-            role="orchestrator")
-        self.assertEqual(rc, 2)
-
-    def test_an_update_into_a_present_runtime_widens_the_brief_guard_to_artifact_replies(self):
+    def test_an_update_into_a_present_runtime_widens_a_narrow_guard(self):
         t = Path(tempfile.mkdtemp(prefix="cl30-inst-")) / "proj"
         t.mkdir()
         subprocess.run(["git", "init", "-q", str(t)], check=True)
@@ -139,7 +118,7 @@ class Gap2ReplyNeedsAFreshResume(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         cl = t / ".claude" / "hooks" / "kit"
         cl.mkdir(parents=True)
-        for h in ("kit_config.py", "kit_brief_guard.py", "guard.py", "guard_rules.py", "observe.py", "observe_rules.py",
+        for h in ("kit_config.py", "stage_gate.py", "guard.py", "guard_rules.py", "observe.py", "observe_rules.py",
                   "task_sync.py", "sessions.py", "save_on_stop.py"):
             (cl / h).write_bytes((HOOKS / h).read_bytes())
         cmd = 'python3 -I "$CLAUDE_PROJECT_DIR/.claude/hooks/kit/%s"'
@@ -147,9 +126,9 @@ class Gap2ReplyNeedsAFreshResume(unittest.TestCase):
         harm = {"hooks": {
             "PreToolUse": [{"matcher": "ArtifactData|mcp__claude-code-remote__create_session",
                             "hooks": [{"type": "command", "command": cmd % "guard.py"}]},
-                           {"matcher": "Bash", "hooks": [{"type": "command", "command": cmd % "kit_brief_guard.py"}]}],
+                           {"matcher": "Bash", "hooks": [{"type": "command", "command": cmd % "stage_gate.py"}]}],
             "PostToolUse": [{"matcher": "TaskCreate|TaskUpdate", "hooks": [{"type": "command", "command": cmd % "task_sync.py"}]},
-                            {"matcher": "Bash", "hooks": [{"type": "command", "command": cmd % "kit_brief_guard.py"}]}],
+                            {"matcher": "Bash", "hooks": [{"type": "command", "command": cmd % "stage_gate.py"}]}],
             "Stop": [{"hooks": [{"type": "command", "command": "echo mine"}]}]}}
         st = t / ".claude" / "settings.json"
         st.write_text(json.dumps(harm))
@@ -157,10 +136,10 @@ class Gap2ReplyNeedsAFreshResume(unittest.TestCase):
                            capture_output=True, text=True, env=env, timeout=600)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         s = json.loads(st.read_text())
-        brief = [g["matcher"] for g in s["hooks"]["PreToolUse"] if any("kit_brief_guard" in h["command"] for h in g["hooks"])]
-        self.assertEqual(len(brief), 1, brief)                                   # widened, not doubled
-        self.assertIn("ArtifactData", brief[0])
-        self.assertIn("Bash", brief[0])
+        gate = [g["matcher"] for g in s["hooks"]["PreToolUse"] if any("stage_gate" in h["command"] for h in g["hooks"])]
+        self.assertEqual(len(gate), 1, gate)                                     # widened, not doubled
+        self.assertIn("Edit", gate[0])
+        self.assertIn("Bash", gate[0])
         # gap 6: the cards reminder, present and unwired, is wired; gap 7: the task tools are on
         cmds = [h["command"] for ev in s["hooks"].values() for g in ev for h in g["hooks"]]
         self.assertTrue(any("observe.py" in c for c in cmds), cmds)   # P2.4: the reminder is a part of observe.py

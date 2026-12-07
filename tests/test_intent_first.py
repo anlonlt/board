@@ -82,16 +82,6 @@ class Cases(unittest.TestCase):
         err = kit.check_intent(with_intent(r6(), text), code_at="")
         self.assertTrue(any("used twice: I3" in e for e in err), err)
 
-    def test_I6_intent_after_code_refused(self):
-        """I6: the first code commit is older than the intent: refused."""
-        err = kit.check_intent(with_intent(r6(), at="2026-11-27T01:00:00Z"), code_at="2026-11-27T00:10:00+00:00")
-        self.assertTrue(any("after the step's first code commit" in e for e in err), err)
-
-    def test_stress_I6_timezones_compared_as_instants(self):
-        """stress I6: a commit at 20:30 -04:00 is 00:30Z, after an intent at 00:10Z: accepted (a string compare would refuse)."""
-        err = kit.check_intent(with_intent(r6(), at="2026-11-27T00:10:00Z"), code_at="2026-11-26T20:30:00-04:00")
-        self.assertEqual(err, [])
-
     def test_stress_I6_editing_the_intent_keeps_its_first_date(self):
         """stress I6: an intent refined later keeps the date it was first written; the change is dated apart."""
         first = kit.stamp_intent(kit.parse_intent(R6_INTENT), None)
@@ -125,13 +115,13 @@ class Cases(unittest.TestCase):
 
 
 class Templates(unittest.TestCase):
-    def test_I1_every_part_template_asks_intent_before_code(self):
-        """I1: the part prompt on every platform asks the intent first, with the command that sends it."""
+    def test_I1_every_part_template_asks_intent_and_the_audit_before_code(self):
+        """I1: the part prompt on every platform asks the intent, and the audit before any code (P2.2), with its command."""
         for rel in ("kit/part.template.md", "kit/claude/part.template.md", "kit/claude-cli/part.template.md"):
             with open(os.path.join(ROOT, rel), encoding="utf-8") as fh:
                 t = fh.read()
-            self.assertIn("Intent first, before any code", t, rel)
-            self.assertIn("kit.py intent <POST_ID>", t, rel)
+            self.assertIn("**Intent:** fill `## intent`", t, rel)
+            self.assertIn("kit.py audit <POST_ID> --save", t, rel)
             self.assertIn("[outside]", t, rel)
             self.assertIn("test_stress_I1_", t, rel)
 
@@ -145,7 +135,7 @@ class Templates(unittest.TestCase):
             self.assertIn("Reflect before you write the intent", t, rel)
             self.assertIn("measure the problem yourself", t, rel)
             self.assertIn("must instead be a refusal in code", t, rel)
-            self.assertLess(t.index("Reflect before you write the intent"), t.index("Intent first, before any code"), rel)
+            self.assertLess(t.index("Reflect before you write the intent"), t.index("Survey before any code"), rel)
 
     def test_reflect_an_intent_with_no_found_line_is_refused(self):
         """The owner, 2026-12-04: an intent written from now on with no `- found:` line is refused by intent and done;
@@ -175,28 +165,6 @@ class Templates(unittest.TestCase):
         it2 = dict(it, rules=["AGENTS.md: run the tests before committing"])
         self.assertFalse(any("rule:" in e for e in kit.check_intent({"_id": "p", "intent": it2}, code_at="")))
         self.assertEqual(kit.parse_intent("- rule: none: no rule bears")["rules"], ["none: no rule bears"])
-
-    def test_gate_steps1_1a_intent_refused_until_train_and_map_were_read(self):
-        """Steps 1 and 1a: `kit.py intent` refuses until this session ran `train` and `map`; each read leaves its mark."""
-        with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, {"KIT_READ_DIR": d}), \
-                mock.patch.object(kit, "whoami", return_value="session_me"):
-            self.assertEqual(len(kit.unread_steps()), 2)
-            kit.mark_read("train")
-            left = kit.unread_steps()
-            self.assertEqual(len(left), 1)
-            self.assertIn("map", left[0])
-            kit.mark_read("map")
-            self.assertEqual(kit.unread_steps(), [])
-
-    def test_stress_gate_another_sessions_marks_do_not_count(self):
-        """stress: marks left by an earlier session in the same checkout do not open the gate for this one."""
-        with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, {"KIT_READ_DIR": d}):
-            with mock.patch.object(kit, "whoami", return_value="session_old"):
-                kit.mark_read("train"); kit.mark_read("map")
-            with mock.patch.object(kit, "whoami", return_value="session_new"):
-                left = kit.unread_steps()
-            self.assertEqual(len(left), 2)
-            self.assertTrue(all("another session" in x for x in left))
 
     def test_stress_reflect_found_lines_are_kept_and_are_not_cases(self):
         """stress: `- found:` lines land in the intent's `found`, never as a case, and a case after them still parses."""
@@ -257,17 +225,6 @@ class Gaming(unittest.TestCase):
             git(self.d, "add", "-A")
             git(self.d, "commit", "-qm", rel)
 
-    def test_I6_first_code_commit_is_read_from_git(self):
-        """I6: the step's first commit that touches code is found; one touching only docs/ is not code."""
-        self.assertIsNone(kit.first_code_commit_at(self.d))
-        self.write("docs/plan.md", "plan\n")
-        self.assertIsNone(kit.first_code_commit_at(self.d))
-        self.write("app.py", "y = 2\n")
-        at = kit.first_code_commit_at(self.d)
-        self.assertTrue(at)
-        err = kit.check_intent(with_intent(r6(), at="2999-01-01T00:00:00Z"), root=self.d)
-        self.assertTrue(any("after the step's first code commit" in e for e in err), err)
-
     def test_pre_cl76_branch_not_retroactively_blocked_by_timestamp(self):
         """A mid-flight step whose first code commit predated CL76 (no check_intent in kit.py at its parent)
         is not permanently blocked by the retroactive timestamp check once it backfills intent + tests."""
@@ -297,9 +254,9 @@ class DoneRefuses(unittest.TestCase):
         src = inspect.getsource(kit.done)
         self.assertIn("check_intent(", src)
 
-    def test_stress_I1_kit_commands_lists_intent(self):
-        out = kit.commands_text("intent")
-        self.assertIn("kit.py intent <post>", out)
+    def test_stress_I1_kit_commands_lists_the_audit(self):
+        out = kit.commands_text("audit")
+        self.assertIn("kit.py audit <post>", out)
 
 
 if __name__ == "__main__":
@@ -339,11 +296,6 @@ class FirstCodeOnThePartsBranch(unittest.TestCase):
     def test_from_main_the_parts_own_first_commit_counts(self):
         p = {"_id": "ls1-x", "branch": "ls1", "started_at": "2026-12-04T11:05:00Z"}
         self.assertEqual(kit._part_ref(p, self.d), "ls1")
-        head = kit._part_ref(p, self.d)
-        self.assertEqual(kit._iso_utc(kit.first_code_commit_at(self.d, p["started_at"], head=head)),
-                         kit._iso_utc("2026-12-04T11:11:51Z"))
-        # the old reading (main's HEAD) is what refused LS1 and QU1
-        self.assertEqual(kit._iso_utc(kit.first_code_commit_at(self.d, p["started_at"])), kit._iso_utc("2026-12-04T11:08:18Z"))
 
 
 class ClaimTheOrchestratorPost(unittest.TestCase):

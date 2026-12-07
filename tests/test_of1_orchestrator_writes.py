@@ -300,19 +300,17 @@ class LimitsLine(unittest.TestCase):
         first_cmd = next((n for n, l in enumerate(lines) if "python3 -I .kit/" in l), len(lines))
         self.assertLess(i, first_cmd)
         self.assertEqual(i, 0)
-        for words in ("never piped", "200 characters", "`out_dir`", "a `where` or a `limit`", "alone only reads"):
+        for words in ("200 characters", "`out_dir`", "a `where` or a `limit`", "alone only reads"):
             self.assertIn(words, lines[i])
 
     def test_stress_I4_each_limit_named_is_the_one_its_hook_enforces(self):
-        import kit_say_it_once
+        import guard_rules
         import kit_config
         line = self.resume()[0]
-        self.assertIn("%d characters" % kit_say_it_once.MESSAGE_CEILING, line)
+        self.assertIn("%d characters" % guard_rules.MESSAGE_CEILING, line)
         with mock.patch.dict(os.environ, {"KIT_ARTIFACT_URL": URL, "KIT_ARTIFACT_PREFIX": PRE}):
             why = kit_config.read_refusal({"action": "get", "url": URL, "collection": PRE + "posts", "doc_id": "y"})
         self.assertIn("out_dir", str(why))
-        brief = (ROOT / "kit" / "hooks" / "kit_brief_guard.py").read_text()
-        self.assertIn("never cut by head, tail, grep or a redirect", brief)
         self.assertEqual(len([l for l in self.resume() if l.startswith("Hook limits")]), 1)   # one line, once
 
 

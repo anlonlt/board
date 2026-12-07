@@ -125,7 +125,7 @@ with tempfile.TemporaryDirectory() as d:
           and os.path.isfile(os.path.join(t_hyb, ".claude", "settings.json"))
           and os.path.isfile(os.path.join(t_hyb, ".kit", "git_watch.py"))
           and json.load(open(os.path.join(t_hyb, ".kit", "config.json")))["kit"]["mode"] == "hybrid")
-    r_ss = subprocess.run([sys.executable, "-I", os.path.join(t_hyb, ".agents", "hooks", "kit", "kit_session_start.py")],
+    r_ss = subprocess.run([sys.executable, "-I", os.path.join(t_hyb, ".agents", "hooks", "kit", "stage_gate.py")],
                           input=json.dumps({"hookEventName": "SessionStart", "cwd": t_hyb}), capture_output=True, text=True)
     check("hybrid SessionStart automatically briefs new agy discussions on git_watch.py and skills",
           r_ss.returncode == 0 and "MODE (hybrid)" in r_ss.stdout and "git_watch.py" in r_ss.stdout)
@@ -187,7 +187,7 @@ with tempfile.TemporaryDirectory() as d:
           and "SendMessage` to `target_session_id`" in clerk_cli and "harmonize-orchestrator" in clerk_cli)
     up_loc = open(os.path.join(t_loc, ".kit", "up"), encoding="utf-8").read()
     check("the launcher can open either CLI", "--permission-mode" in up_loc and "agy --mode auto" in up_loc and "--claude" in up_loc)
-    r_ss = subprocess.run([sys.executable, "-I", os.path.join(t_loc, ".claude", "hooks", "kit", "kit_session_start.py")],
+    r_ss = subprocess.run([sys.executable, "-I", os.path.join(t_loc, ".claude", "hooks", "kit", "stage_gate.py")],
                           input=json.dumps({"hook_event_name": "SessionStart", "session_id": "abc-123", "cwd": t_loc}),
                           capture_output=True, text=True)
     os.makedirs(os.path.join(t_loc, ".board", "memory", "state"), exist_ok=True)
@@ -196,7 +196,7 @@ with tempfile.TemporaryDirectory() as d:
     role_out = {}
     for role in ("", "part", "orchestrator"):
         role_out[role] = subprocess.run(
-            [sys.executable, "-I", os.path.join(t_loc, ".claude", "hooks", "kit", "kit_session_start.py")],
+            [sys.executable, "-I", os.path.join(t_loc, ".claude", "hooks", "kit", "stage_gate.py")],
             input=json.dumps({"hook_event_name": "SessionStart", "session_id": "r", "cwd": t_loc}), capture_output=True,
             text=True, env=dict(os.environ, CLAUDE_PROJECT_DIR=t_loc, KIT_ROLE=role)).stdout
     # CL28: no role is served a memory file's Next line any more: where things stand is the board (kit.py resume)
@@ -233,7 +233,7 @@ with tempfile.TemporaryDirectory() as d:
     check("fresh install kit_import writes to .board/memory/state/alpha.md",
           r_imp.returncode == 0 and os.path.isfile(os.path.join(t_boot, ".board", "memory", "state", "alpha.md"))
           and not os.path.exists(os.path.join(t_boot, ".story")))
-    r_ss_b = subprocess.run([sys.executable, "-I", os.path.join(t_boot, ".agents", "hooks", "kit", "kit_session_start.py")],
+    r_ss_b = subprocess.run([sys.executable, "-I", os.path.join(t_boot, ".agents", "hooks", "kit", "stage_gate.py")],
                             input=json.dumps({"hookEventName": "SessionStart", "cwd": t_boot}), capture_output=True, text=True)
     check("fresh install SessionStart points to the board, not .board/memory/state/alpha.md (CL28)",
           r_ss_b.returncode == 0 and "alpha: ship beta" not in r_ss_b.stdout and "kit.py resume" in r_ss_b.stdout
