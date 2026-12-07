@@ -1,0 +1,10 @@
+{
+ "artifact_sync_due": false,
+ "device": "sandbox",
+ "heartbeat": "2026-12-07T22:11:28Z",
+ "leader": "local",
+ "platform": "agy",
+ "session_id": "",
+ "started_at": "2026-12-07T22:11:28Z",
+ "ttl_minutes": 60
+}
