@@ -2,6 +2,8 @@
 
 > CL30's record (2026-11). CL91 removed `artifact pull`, `load`, `push`, `sent`, `pin` and `status`: today an Artifact board is read with `kit.py artifact read` and a post written with `kit.py artifact post <id>`; `kit.py commands` lists what exists.
 
+> Phase 2 of the cleanup (2026-12) folded every hook named below into six: `guard.py`, `stage_gate.py`, `save_on_stop.py`, `observe.py`, `task_sync.py`, `kit_memory_jit.py` (`kit/hook.py`'s TABLE is the list). The reply-needs-a-fresh-resume refusal now lives only in the agy MCP `board_reply`.
+
 From Harmonize `docs/KIT-SCRIPTS.md` (orchestrator 52, research of 2026-11-23 at anlonlt/harmonize 3138c3f8), kept in
 the kit since CL30. "Same, after pull + load": run it as on a local board once the copy is fresh; "+ push": its
 writes reach the Artifact only after `kit.py artifact post <id>` and its pinned `update` (CL91; before it, `artifact push`, its batches and `artifact sent`).

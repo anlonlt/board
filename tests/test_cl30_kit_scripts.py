@@ -257,7 +257,9 @@ class Gap5AgyMcp(unittest.TestCase):
         self.assertIn("board_resume", msg)
         self.assertEqual(calls, [])
         self.assertTrue(srv.call_tool("board_resume", {})[0])
-        self.assertTrue((p / ".kit" / "run" / "brief" / "last").is_file())
+        # P2.2: the stamp lives where the hooks read it (KIT_RUN_DIR, else .kit/run)
+        run = Path(os.environ.get("KIT_RUN_DIR") or p / ".kit" / "run")
+        self.assertTrue((run / "brief" / "last").is_file())
         self.assertTrue(srv.call_tool("board_reply", {"post_id": "x", "text": "hi", "sender": "orchestrator"})[0])
         # a part's reply on its own post is not the orchestrator's
         q = project(artifact=False)

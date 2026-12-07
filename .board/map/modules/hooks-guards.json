@@ -4,13 +4,13 @@
     ".kit/end_session.py",
     ".kit/hooks/guard_rules.py",
     ".kit/hooks/save_on_stop.py",
-    ".kit/hooks/kit_say_it_once.py",
+    ".kit/hooks/stage_gate.py",
     ".kit/hooks/task_sync.py",
     ".kit/kit.py",
     "kit/end_session.py",
     "kit/hooks/guard_rules.py",
     "kit/hooks/save_on_stop.py",
-    "kit/hooks/kit_say_it_once.py",
+    "kit/hooks/stage_gate.py",
     "kit/hooks/task_sync.py",
     "scripts/kit.py",
     "tests/test_g2f_cl72_hand_completion.py",
@@ -27,9 +27,7 @@
     "tests/data/lg1_calls.json.gz",
     "tests/test_lg2_loop_board_url.py",
     "tests/test_lg3_done_iterations.py",
-    "kit/hooks/kit_brief_guard.py",
-    ".kit/hooks/kit_brief_guard.py",
-    "tests/test_rg2_cut_resume.py",
+    "tests/test_stage_gate.py",
     "tests/test_cl28_brief.py"
   ],
   "entries": [
@@ -64,10 +62,10 @@
     {
       "ask": "a turn ends with a summary instead of a single dot; under full_auto a message asks the owner to choose (R17: refused at Stop, asks_choice)",
       "read": [
-        "kit/hooks/kit_say_it_once.py",
-        "kit/hooks/kit_say_it_once.py::asks_choice",
+        "kit/hooks/save_on_stop.py::closing_verdict",
+        "kit/hooks/guard_rules.py::asks_choice",
         "test:tests/test_red_em2_ledger_checks_3.py::I2ChatChoice",
-        "kit/hooks/kit_say_it_once.py::full_auto"
+        "kit/hooks/guard_rules.py::full_auto"
       ],
       "by": "map6-the-map-is-one-whole-made-of-domain-modu"
     },
@@ -85,15 +83,11 @@
       "by": "sw1-switched-behaviours-reach-every-text-hoo"
     },
     {
-      "ask": "M13: the one rule that makes a cached 'not the orchestrator' stale (takeover mark in new lines, 200 KB growth, the _orchestrator post naming another session), used by kit_orchestrator_guard (and through it kit_brief_guard, kit_cards_reminder) and kit_task_train; RG2: kit_brief_guard refuses a resume cut by a pipe or redirect only for the session's first resume and a takeover's first --role orchestrator one",
+      "ask": "M13: the one rule that makes a cached 'not the orchestrator' stale (takeover mark in new lines, 200 KB growth, the _orchestrator post naming another session), used by kit_orchestrator_guard (and through it kit_cards_reminder) and kit_task_train; P2.2: stage_gate stamps the brief when `kit.py resume` runs (the cut-resume refusal is retired)",
       "read": [
         "test:tests/test_m13_one_role.py",
-        "kit/hooks/kit_brief_guard.py::cut_resume_refused",
-        "test:tests/test_rg2_cut_resume.py::test_I3_takeover_first_orchestrator_resume_is_read_whole",
-        "kit/hooks/kit_brief_guard.py::board_delta",
-        "kit/hooks/kit_brief_guard.py::kit_py",
-        "kit/hooks/kit_brief_guard.py::prompt_context",
-        "kit/hooks/kit_brief_guard.py::stamp"
+        "kit/hooks/stage_gate.py::stamp_brief",
+        "test:tests/test_stage_gate.py::Stages"
       ],
       "by": "m13-every-hook-reads-the-orchestrator-role-o",
       "was": "hooks:one-role-reread"
@@ -125,7 +119,7 @@
       "check": "test:tests/test_g2f_cl72_hand_completion.py"
     },
     {
-      "from": "kit/hooks/kit_say_it_once.py",
+      "from": "kit/hooks/save_on_stop.py",
       "to": "text:kit/hooks/guard_rules.py::puis-je",
       "kind": "enforced-by",
       "check": "text:kit/hooks/guard_rules.py::puis-je"

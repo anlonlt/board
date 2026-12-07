@@ -227,7 +227,7 @@ class Failing(unittest.TestCase):
         (self.p.kit / "hook.py").write_text(re.sub(r"(GUARD|PLAIN), \d+\)", r"\1, 2)", src))
 
     def plant(self, **bodies):
-        whole = ("guard", "save_on_stop", "observe")   # P2.1: guard.py; P2.3: save_on_stop.py; P2.4: observe.py; the others still kit_<name>.py
+        whole = ("guard", "save_on_stop", "observe", "task_sync", "stage_gate")   # P2.1-P2.5: whole names; kit_memory_jit still kit_<name>.py
         for f in list((self.p.kit / "hooks").glob("kit_*.py")) + [self.p.kit / "hooks" / (n + ".py") for n in whole]:
             if f.name != "kit_config.py":
                 f.write_text("")
@@ -269,7 +269,7 @@ class Failing(unittest.TestCase):
             self.assertTrue(not state.exists() or state.read_text().split(") ")[1][0] == "Z", "the child still runs")
 
     def test_another_hook_that_fails_blocks_nothing_and_is_said(self):
-        self.plant(save_on_stop="raise ValueError('boom')", say_it_once="print(json.dumps({'decision': 'block', 'reason': 'one post'}))")
+        self.plant(save_on_stop="raise ValueError('boom')", observe="print(json.dumps({'decision': 'block', 'reason': 'one post'}))")
         rc, out, _ = self.go("Stop", claude())
         self.assertEqual((rc, json.loads(out)["decision"], json.loads(out)["reason"]), (0, "block", "one post"))
         self.assertIn("boom", json.loads(out)["systemMessage"])
@@ -282,25 +282,25 @@ class Failing(unittest.TestCase):
 
     def test_two_hooks_that_speak_are_both_heard(self):
         ctx = "print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PostToolUse', 'additionalContext': '%s'}}))"
-        self.plant(brief_guard=ctx % "one", observe=ctx % "two")
+        self.plant(stage_gate=ctx % "one", observe=ctx % "two")
         rc, out, _ = self.go("PostToolUse", self.BASH)
         self.assertEqual(json.loads(out)["hookSpecificOutput"], {"hookEventName": "PostToolUse", "additionalContext": "one\n\ntwo"})
-        self.plant(guard="print('no A', file=sys.stderr); sys.exit(2)", brief_guard="print('no B', file=sys.stderr); sys.exit(2)")
+        self.plant(guard="print('no A', file=sys.stderr); sys.exit(2)", stage_gate="print('no B', file=sys.stderr); sys.exit(2)")
         rc, out, err = self.go("PreToolUse", self.BASH)
         self.assertEqual((rc, out, err), (2, "", "no A\n\nno B\n"))
-        self.plant(say_it_once="print('plain')", observe="print(json.dumps({'hookSpecificOutput': {'additionalContext': 'ctx'}}))")
+        self.plant(stage_gate="print('plain')", observe="print(json.dumps({'hookSpecificOutput': {'additionalContext': 'ctx'}}))")
         rc, out, _ = self.go("UserPromptSubmit", claude(prompt="x"))
         self.assertEqual(json.loads(out)["hookSpecificOutput"]["additionalContext"], "plain\n\nctx")
 
     def test_the_strictest_permission_wins(self):
         dec = "print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'permissionDecision': '%s', 'permissionDecisionReason': '%s'}}))"
         for a, b, top in (("allow", "ask", "ask"), ("ask", "deny", "deny"), ("deny", "allow", "deny")):
-            self.plant(guard=dec % (a, "r-" + a), brief_guard=dec % (b, "r-" + b))
+            self.plant(guard=dec % (a, "r-" + a), stage_gate=dec % (b, "r-" + b))
             h = json.loads(self.go("PreToolUse", self.BASH)[1])["hookSpecificOutput"]
             self.assertEqual((h["permissionDecision"], h["permissionDecisionReason"]), (top, "r-" + top))
 
     def test_one_hooks_output_passes_untouched(self):
-        self.plant(session_start="print('line 1\\n\\n  line 2')")
+        self.plant(stage_gate="print('line 1\\n\\n  line 2')")
         self.assertEqual(self.go("SessionStart", claude())[:2], (0, "line 1\n\n  line 2\n"))
 
     def test_the_dispatcher_itself_failing_refuses_a_tool_call_only(self):
@@ -463,7 +463,11 @@ class Install(unittest.TestCase):
                 for f in set(re.findall(r"hooks/kit/(kit_\w+\.py)", text)):
                     self.assertTrue((self.t / ".agents" / "hooks" / "kit" / f).is_file(), f)
                 if extra:
-                    self.assertNotIn("PreInvocation", text)  # board-only event; PostInvocation carries kit_memory_jit.py (memory)
+                    # P2.2: stage_gate.py is installed without a board too (it carries kit_session_start's lines), so
+                    # its agy PreInvocation row stays; with no post it injects nothing. The board's own hooks stay out.
+                    self.assertFalse((self.t / ".kit" / "hooks" / "observe.py").exists())
+                    self.assertTrue((self.t / ".kit" / "hooks" / "stage_gate.py").is_file())
+                    self.assertIn("PreInvocation", text)
 
 
 if __name__ == "__main__":

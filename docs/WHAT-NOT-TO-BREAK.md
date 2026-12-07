@@ -21,9 +21,8 @@ one that touches the same files, can undo them silently. For every step (CL9 and
    - `.kit/board_data/token`: the scripts (kit.py, web_takeover, the server's auto-reconcile) read the token there.
    - `install.py`: `claude_cli` (guides for any local runtime) vs `claude_cli_hooks` (`.claude` hooks only for
      `local`); the Artifact mode files for every runtime; `--update`'s KEPT logic; `kit.page_out`.
-   - `kit/hooks/kit_say_it_once.py`: an answer to the owner (a turn he typed) is never retried at Stop, and the "·"
-     reminder after a board write is only for turns he did not type. **CL14** may tighten background sessions
-     (KIT_ROLE) and "· alone", but must keep both of these (`kit/hooks/test_hooks.py` checks them).
+   - `kit/hooks/save_on_stop.py` (`closing_verdict`, rules in `guard_rules.closing_reason`; was `kit_say_it_once.py`):
+     an answer to the owner (a turn they typed) is never retried at Stop (`kit/hooks/test_hooks.py` checks it).
    - `kit/claude/clerk.template.md`: an orchestrator is started only to pass on the owner's words, never at set-up;
      `[repo <id>]` comments use `repos/<id>/...` and that board's orchestrator.
 4. **CL12** (old base): its delivery-ticks conflict in the page is not this work; resolve it, then rerun

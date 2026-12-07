@@ -205,7 +205,7 @@ Kind: move | change
 | P1.5a | `review.py` (move) | Antigravity | Claude Code | yes | done |
 | P1.5b | Review rules: CL74, CL75, RV1, CL65 (change) | Antigravity | Claude Code | yes | done |
 | P2.1 | `guard.py` | Claude Code | Antigravity | yes | done |
-| P2.2 | `stage_gate.py` + `kit.py audit` | Claude Code | Antigravity | yes | todo |
+| P2.2 | `stage_gate.py` + `kit.py audit` | Claude Code | Antigravity | yes | done |
 | P2.3 | `save_on_stop.py` | Antigravity | Claude Code | yes | done |
 | P2.4 | `observe.py` + board side effects into `board_store` | Antigravity | Claude Code | yes | done |
 | P2.5 | `task_sync.py` | Antigravity | Claude Code | yes | done |
@@ -688,13 +688,34 @@ list gets each deleted file, so consumers lose them on `--update`.
   - `kit_brief_guard.py` (with the `mcp_stdio.py` stamp change described under P2.1), `kit_intent_gate.py`,
     `kit_session_start.py`, the UserPromptSubmit/Stop/PostToolUse rows of `kit_say_it_once`
     (the file goes away).
-  - `kit.py intent`, `parse_intent`, `INTENT_FILL`, `unread_steps`, `post_intent`.
+  - the `intent` subcommand of kit.py, `parse_intent`, `INTENT_FILL`, `unread_steps`, `post_intent`.
   - Tests of the brief guard: `test_rg2_cut_resume`, `test_cl28_brief`, `test_resume_delta` (brief parts).
   - `scripts/part_stages.py` and `tests/test_ls4_part_stages.py`.
   - `tests/test_ig1_intent_gate.py` and `test_cl87_intent_gate.py` (rewritten into `tests/test_stage_gate.py`, which
     reuses their `bash_targets` cases); `test_intent_first`, `test_intent_run`, `test_cl60_last_message`.
 - **Accept:** a scripted part session on each runtime is refused at the first edit and allowed after `audit --save`.
   The refusal text is ≤ 4 lines and names the exact command.
+
+- **As built (2026-12-07):**
+  - **The accept, met:** `tests/test_stage_gate.py::Hook` drives a scripted part through `kit/hook.py` on web, CLI and
+    agy: the first edit is refused (4 lines, the exact `kit.py audit <post> --query …` and `--save` commands), and the
+    same edit passes once `audit.at` is on the post. 25 tests in that file.
+  - **Kept, against the delete list:** `parse_intent`, `INTENT_FILL` (reworded: `done` sends the intent with the form)
+    and `check_intent`/`intent_coverage`, because `done` still reads `## intent` from the form. So
+    `test_cl87_intent_gate` and `test_intent_run` stay (they test `intent_coverage`), and `test_intent_first` was
+    retargeted to the templates' audit lines. `test_cl60_last_message` keeps `Resume` and `Replay`; `test_cl28_brief`
+    loses its `Guard` class only. Gone with the `intent` subcommand: `intent_dated`, `post_intent`, `first_code_commit_at`,
+    `_part_tip`, `unread_steps`/`mark_read`, and done's intent-after-code check.
+  - **Moved, not dropped:** the R6/R17 Stop pass of `kit_say_it_once` is `save_on_stop.closing_verdict` (step 6b), its
+    rules in `guard_rules.closing_reason`/`asks_choice`/`full_auto`; the ledger's R6, R17 and F60 point there. The
+    brief stamp the MCP `board_reply` reads is written by `stage_gate`'s PostToolUse on `kit.py resume` (and by the
+    MCP's own `board_resume`), under `KIT_RUN_DIR` when set. `forks.py`: the say-it-once job maps to `save_on_stop.py`.
+  - **Dropped, as planned:** the orchestrator's reply refusal on Bash/ArtifactData (CL28/RG2; it stays only in the agy
+    MCP `board_reply`), the cut-resume refusal, the per-prompt say-it-once reminders. The orchestrator templates no
+    longer promise the refusal. The Stage 1 brief is the audit instruction, not a second print of the resume.
+  - **Counts:** `hook_scripts` 6, rows per runtime web 16, CLI 16, agy 15 (were 20/20/18), settings lines 19 (were 23);
+    4 hooks, `part_stages.py` and 3 test files deleted. The map's anchors moved to `stage_gate.py` and
+    `test_stage_gate.py` (685 of 685 resolve).
 
 #### P2.3 `save_on_stop.py` (Stop / PreCompact / SessionEnd): the only hook that writes git
 - **One process, in this order on Stop:**
