@@ -53,8 +53,10 @@ class Project:
         self.tmp = Path(base) / (name + "-tmp")
         self.tmp.mkdir()
 
-    def call(self, args, payload, role):
+    def call(self, args, payload, role, runtime=None):
         env = dict(BASE_ENV, TMPDIR=str(self.tmp), CLAUDE_PROJECT_DIR=str(self.root), HOME=str(self.tmp), KIT_BOARD_URL="http://127.0.0.1:9")
+        if runtime:
+            env["KIT_PLATFORM"] = runtime    # P2.4: observe.py, on one line for web and cli, reads the platform it runs on
         if role:
             env["KIT_ROLE"] = role
         if "toolCall" in payload or "workspacePaths" in payload:
@@ -70,11 +72,11 @@ class Project:
 
     def separate(self, runtime, event, payload, role):
         tool = hook._tool(payload, runtime)
-        return [self.call([str(self.kit / "hooks" / f)], payload, role) for _, tools, f, _, _ in hook.rows(runtime, event)
+        return [self.call([str(self.kit / "hooks" / f)], payload, role, runtime) for _, tools, f, _, _ in hook.rows(runtime, event)
                 if tools is None or re.fullmatch(tools, tool or "")]
 
     def unified(self, runtime, event, payload, role):
-        return self.call([str(self.kit / "hook.py"), runtime, event], payload, role)
+        return self.call([str(self.kit / "hook.py"), runtime, event], payload, role, runtime)
 
 
 def seen(event, runtime, results):
