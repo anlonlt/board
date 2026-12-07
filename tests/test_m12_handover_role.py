@@ -27,7 +27,7 @@ import uuid
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-HOOK = ROOT / "kit" / "hooks" / "kit_pre_compact.py"
+HOOK = ROOT / "kit" / "hooks" / "save_on_stop.py"   # P2.3: kit_pre_compact.py's hand-over is its step 7
 START = ROOT / "kit" / "hooks" / "kit_session_start.py"
 
 spec = importlib.util.spec_from_file_location("kit_usage_m12", ROOT / "scripts" / "usage.py")
@@ -157,7 +157,7 @@ class HandOverHowever(unittest.TestCase):
             self.assertEqual(hook.session_role({"transcript_path": tp, "session_id": "s1"}, root), "orchestrator")
             self.assertEqual(usage.session_role(tp, root, "s1"), "orchestrator")
             self.assertEqual(hook.inspect_claude_transcript(tp)[1], None, "the first message alone says nothing")
-        for f in ("kit_pre_compact.py", "kit_session_start.py", "kit_task_train.py"):
+        for f in ("save_on_stop.py", "kit_session_start.py", "kit_task_train.py"):
             self.assertIn("session_role(", (HOOK.parent / f).read_text(), f)
 
     def _guard_hooks(self):

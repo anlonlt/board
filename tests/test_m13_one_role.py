@@ -2,7 +2,7 @@
 
 CR-m12 (2026-11-27): kit_orchestrator_guard cached "other" at its first call, so a takeover later in the session was
 never seen; kit_task_train re-read only after 200 KB of growth. The six role-deciding hooks:
-kit_pre_compact (hand-over at the limit), kit_session_start (compaction notice), kit_task_train (task list -> posts),
+save_on_stop (hand-over at the limit), kit_session_start (compaction notice), kit_task_train (task list -> posts),
 kit_orchestrator_guard, kit_brief_guard, kit_cards_reminder.
 
 Each case is a session as the hooks see it: they are asked at its first calls (a no is cached where a hook caches),
@@ -27,7 +27,7 @@ HOOKS = ROOT / "kit" / "hooks"
 QUESTION = "Are there any posts for a Claude code web runners?"          # M12's fixture: 9919b5f1's first words
 TAKEOVER = "cd /home/user/board && python3 -I .kit/kit.py resume --role orchestrator"
 PART_PROMPT = "Your prompt is printed by `python3 -I .kit/kit.py resume --role part --post m13-x`: run it and do it."
-SIX = ("kit_pre_compact", "kit_session_start", "kit_task_train", "guard", "kit_brief_guard",
+SIX = ("save_on_stop", "kit_session_start", "kit_task_train", "guard", "kit_brief_guard",
        "kit_cards_reminder")
 
 
@@ -111,7 +111,7 @@ class SixHooks:
 
     def __init__(self, tmp):
         self.tmp = tmp
-        self.mods = {n: _load(n) for n in ("kit_pre_compact", "kit_task_train", "guard",
+        self.mods = {n: _load(n) for n in ("save_on_stop", "kit_task_train", "guard",
                                            "kit_brief_guard", "kit_cards_reminder")}
 
     def _env(self, s):
@@ -134,8 +134,8 @@ class SixHooks:
         if os.path.exists(flag):
             os.remove(flag)
         s.end(max(s.tokens, 400000))
-        stop = self._sub("kit_pre_compact.py", s, dict(s.payload("Stop"), stop_hook_active=False)).strip()
-        out["kit_pre_compact"] = bool(stop) and json.loads(stop).get("decision") == "block" and \
+        stop = self._sub("save_on_stop.py", s, dict(s.payload("Stop"), stop_hook_active=False)).strip()
+        out["save_on_stop"] = bool(stop) and json.loads(stop).get("decision") == "block" and \
             "handover.py --role orchestrator" in json.loads(stop).get("reason", "")
         if os.path.exists(flag):
             os.remove(flag)

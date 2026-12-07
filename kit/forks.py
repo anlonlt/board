@@ -20,14 +20,14 @@ import re
 
 # job, the kit hook doing it, the events it serves, a fork's name, words in a fork's text (both case-insensitive)
 JOBS = (
-    {"job": "hand-over", "kit": "kit_pre_compact.py", "events": ("Stop", "PreCompact"),
+    {"job": "hand-over", "kit": "save_on_stop.py", "events": ("Stop", "PreCompact"),
      "name": r"hand.?over|context.?(?:limit|reset)|pre.?compact",
      "text": r"context_limit|HANDOVER REQUIRED|hand.?over"},
     {"job": "say it once", "kit": "kit_say_it_once.py", "events": ("Stop", "PreToolUse"),
      "name": r"say.?it.?once", "text": r"say it once|message_chars"},
     {"job": "session start", "kit": "kit_session_start.py", "events": ("SessionStart",),
      "name": r"session.?start", "text": None},
-    {"job": "stop", "kit": "kit_stop.py", "events": ("Stop",), "name": r"^stop(?:[._-]|$)", "text": None},
+    {"job": "stop", "kit": "save_on_stop.py", "events": ("Stop",), "name": r"^stop(?:[._-]|$)", "text": None},
 )
 
 # Lines that are the kit's own (per-hook, the dispatcher, kit.py fresh, the user-level wrapper)
@@ -218,9 +218,18 @@ def fold(root, fork, kit_dir):
     if fork["kit"] == "kit_say_it_once.py":   # P2.1: its PreToolUse half (the message shape and push rules) is guard.py's
         kit_text += "\n" + _read(os.path.join(kit_dir, "kit", "hooks", "guard_rules.py"))
     if fork["job"] == "hand-over":
+        # P2.3: kit_pre_compact.py's text is save_on_stop.py's step 7 and sessions.py (the role and transcript reads);
+        # the rest of save_on_stop says other things, and would make a fork's own rule look said by the kit
+        i = kit_text.find(HANDOVER_PART)
+        if i >= 0:
+            j = kit_text.find("\n# ----", i + len(HANDOVER_PART))
+            kit_text = kit_text[i:j if j > 0 else None]
+        kit_text += "\n" + _read(os.path.join(kit_dir, "kit", "hooks", "sessions.py"))
         return fold_handover(src, kit_text, "py" if fork["path"].endswith(".py") else "sh")
     return fold_plain(src, kit_text, "py" if fork["path"].endswith(".py") else "sh")
 
+
+HANDOVER_PART = "# ---------------------------------------------------------------- 7: the hand-over"
 
 # A shell fork's lines that are plumbing or a message (never a command of its own)
 SH_PLUMBING = ("echo", "printf", "cat", "jq", "test", "[", "[[", "if", "then", "else", "elif", "fi", "exit", "set", "read",

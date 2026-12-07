@@ -298,7 +298,7 @@ class Bug4AgyUsageParsingAndHookWiring(unittest.TestCase):
     def test_hook_table_wires_kit_usage_for_agy_stop(self):
         hk = _load("hook_cl44_b4", ROOT / "kit" / "hook.py")
         agy_stop_hooks = [r[2] for r in hk.rows("agy", "Stop")]
-        self.assertIn("kit_usage.py", agy_stop_hooks)
+        self.assertIn("save_on_stop.py", agy_stop_hooks)   # P2.3: kit_usage's row is its step 1
 
 
 class Bug5KitUpAgyModeHandling(unittest.TestCase):

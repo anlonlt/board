@@ -386,7 +386,7 @@ Each workstream's state file declares `Runs in:` so the orchestrator routes each
 | `scripts/kit.py` | Git mirror (`board-mirror`) + compact lookups (`post`, `open`, `since`, `session`, `search`, `queue --unblocked`, `train --brief/--sections/--full`, `report`, `compact`, `portfolio`, `receive`, `publish`) |
 | `kit/hook.py` | The one table of which hook runs when, on every runtime (`install.py` builds the settings from it). Opt-in `install.py <project> --update --unified-hooks`: one settings line per event and one copy of the hooks in `.kit/hooks`; a guard that hangs, crashes or is missing refuses the call; `--no-unified-hooks` goes back |
 | `kit/hooks/kit_guard.py` | `PreToolUse` safety guard (blocks `rm -rf` outside `/tmp`, `git reset --hard`, force pushes, staging secrets) |
-| `kit/hooks/kit_stop.py` + `kit/end_session.py` | Prevents exiting with uncommitted/unpushed work; merges cleanly without force |
+| `kit/hooks/save_on_stop.py` + `kit/end_session.py` | Saves the work at Stop (the WIP backup, the usage row, the hand-over at the limit), prevents exiting with uncommitted/unpushed work; merges cleanly without force |
 | `kit/hooks/kit_say_it_once.py` | Keeps full reports on the board and trims chat chatter to short pointers (`·`) |
 | `kit/hooks/kit_cards_reminder.py` | Reminds the orchestrator (Claude Code Web and CLI) to run `kit-cards` on Done, P1, multi-step trains, or launches |
 | `kit/hooks/kit_board_guard.py` | Every session on an Artifact board: records each `ArtifactData` reply's version and refusals for `kit.py artifact post` (CL91); after a launch, names `kit.py launch <post> --session-id`; never holds a stop |

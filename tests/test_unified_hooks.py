@@ -206,11 +206,11 @@ class Parity(unittest.TestCase):
     def test_the_table_is_what_each_runtime_had(self):
         """The lines as they were written by hand before the table (53f23c4): no hook gained, lost or narrowed."""
         count = {rt: len(hook.rows(rt)) for rt in hook.RUNTIMES}
-        self.assertEqual(count, {"web": 38, "cli": 35, "agy": 26})          # P2.1: guard.py replaces kit_guard, kit_orchestrator_guard and the say-it-once PreToolUse (web -2, cli -2, agy -1)          # IG1: + kit_intent_gate.py PreToolUse (each runtime);          # RG2: + kit_brief_guard.py UserPromptSubmit (web, cli); LG1: + kit_loop.py PreToolUse, PostToolUse, PostToolUseFailure (web, cli), agy Pre/Post with PostInvocation moved from kit_activity; BW1: + PostToolUseFailure board guard and the UserPromptSubmit board-up check, web and cli; M16: + kit_owner_signal.py on web and cli (UserPromptSubmit, PostToolUse); cli 27 (M11: + the board guard on ArtifactData; no cards reminder: server builds cards), web 30 (CL41), agy 23 (CL43/CL44: + PostInvocation loop & memory JIT + PostToolUse update_steps + Stop kit_usage), each + 1 (CL62: Stop kit_queue_stop)
-        self.assertEqual([r[2] for r in hook.rows("cli", "Stop")].count("kit_web_save.py"), 1)
-        self.assertEqual([r[2] for r in hook.rows("cli", "Stop")].count("kit_pre_compact.py"), 1)
+        self.assertEqual(count, {"web": 32, "cli": 29, "agy": 20})          # P2.3: save_on_stop.py replaces kit_wip, kit_stop, kit_web_save, kit_queue_stop, kit_usage, kit_pre_compact (web -6, cli -6, agy -6)          # P2.1: guard.py replaces kit_guard, kit_orchestrator_guard and the say-it-once PreToolUse (web -2, cli -2, agy -1)          # IG1: + kit_intent_gate.py PreToolUse (each runtime);          # RG2: + kit_brief_guard.py UserPromptSubmit (web, cli); LG1: + kit_loop.py PreToolUse, PostToolUse, PostToolUseFailure (web, cli), agy Pre/Post with PostInvocation moved from kit_activity; BW1: + PostToolUseFailure board guard and the UserPromptSubmit board-up check, web and cli; M16: + kit_owner_signal.py on web and cli (UserPromptSubmit, PostToolUse); cli 27 (M11: + the board guard on ArtifactData; no cards reminder: server builds cards), web 30 (CL41), agy 23 (CL43/CL44: + PostInvocation loop & memory JIT + PostToolUse update_steps + Stop kit_usage), each + 1 (CL62: Stop kit_queue_stop)
+        for rt in hook.RUNTIMES:
+            self.assertEqual([r[2] for r in hook.rows(rt, "Stop")].count("save_on_stop.py"), 1, rt)
         self.assertTrue(all(g == (ev in ("PreToolUse", "TaskCompleted")) or f in ("kit_memory_jit.py", "kit_activity.py", "kit_loop.py") for ev, f, _, g, _ in hook.TABLE))  # they inform, never refuse (LG1: kit_loop refuses only a stopped part, and a crash of it blocks nothing)
-        files = {f.name for f in (ROOT / "kit" / "hooks").glob("*.py") if not f.name.startswith("test_")} - {"kit_config.py", "guard_rules.py"}
+        files = {f.name for f in (ROOT / "kit" / "hooks").glob("*.py") if not f.name.startswith("test_")} - {"kit_config.py", "guard_rules.py", "sessions.py"}
         self.assertEqual({f for _, f, _, _, _ in hook.TABLE}, files)         # a hook installed is a hook wired
 
 
@@ -225,11 +225,12 @@ class Failing(unittest.TestCase):
         (self.p.kit / "hook.py").write_text(re.sub(r"(GUARD|PLAIN), \d+\)", r"\1, 2)", src))
 
     def plant(self, **bodies):
-        for f in list((self.p.kit / "hooks").glob("kit_*.py")) + [self.p.kit / "hooks" / "guard.py"]:
+        whole = ("guard", "save_on_stop")   # P2.1: guard.py; P2.3: save_on_stop.py; the others still kit_<name>.py
+        for f in list((self.p.kit / "hooks").glob("kit_*.py")) + [self.p.kit / "hooks" / (n + ".py") for n in whole]:
             if f.name != "kit_config.py":
                 f.write_text("")
-        for name, body in bodies.items():   # P2.1: the guard is guard.py, the others still kit_<name>.py
-            (self.p.kit / "hooks" / ("guard.py" if name == "guard" else "kit_%s.py" % name)).write_text("import sys, json, time\n" + body)
+        for name, body in bodies.items():
+            (self.p.kit / "hooks" / ((name if name in whole else "kit_" + name) + ".py")).write_text("import sys, json, time\n" + body)
 
     def go(self, event, payload, runtime="web"):
         return self.p.unified(runtime, event, dict(payload, **({"hook_event_name": event} if runtime != "agy" else {})), "")
@@ -266,11 +267,11 @@ class Failing(unittest.TestCase):
             self.assertTrue(not state.exists() or state.read_text().split(") ")[1][0] == "Z", "the child still runs")
 
     def test_another_hook_that_fails_blocks_nothing_and_is_said(self):
-        self.plant(stop="raise ValueError('boom')", say_it_once="print(json.dumps({'decision': 'block', 'reason': 'one post'}))")
+        self.plant(save_on_stop="raise ValueError('boom')", say_it_once="print(json.dumps({'decision': 'block', 'reason': 'one post'}))")
         rc, out, _ = self.go("Stop", claude())
         self.assertEqual((rc, json.loads(out)["decision"], json.loads(out)["reason"]), (0, "block", "one post"))
         self.assertIn("boom", json.loads(out)["systemMessage"])
-        self.plant(stop="time.sleep(60)")
+        self.plant(save_on_stop="time.sleep(60)")
         rc, out, err = self.go("Stop", claude())
         self.assertEqual((rc, out), (1, ""))                                  # an error shown, never a block
         self.assertIn("no answer", err)
@@ -381,7 +382,7 @@ class Install(unittest.TestCase):
         del s["hooks"]["Stop"]
         pre = s["hooks"]["PreToolUse"][0]
         pre["matcher"] = pre["matcher"].replace("|Edit", "")
-        s["hooks"]["PreCompact"].append({"hooks": [{"type": "command", "command": 'python3 -I "$CLAUDE_PROJECT_DIR/.claude/hooks/kit/kit_stop.py"'}]})
+        s["hooks"]["PreCompact"].append({"hooks": [{"type": "command", "command": 'python3 -I "$CLAUDE_PROJECT_DIR/.claude/hooks/kit/kit_task_train.py"'}]})   # P2.3: save_on_stop.py is wired on PreCompact now
         (self.t / ".claude" / "settings.json").write_text(json.dumps(s))
         self.assertIn("0 lines for Stop", doctor())
         self.assertIn("still runs", doctor())
@@ -426,7 +427,7 @@ class Install(unittest.TestCase):
 
     def test_refused_over_the_projects_own_work_and_nothing_changes(self):
         self.install()
-        g = self.t / ".claude" / "hooks" / "kit" / "kit_stop.py"
+        g = self.t / ".claude" / "hooks" / "kit" / "save_on_stop.py"
         g.write_text(g.read_text() + "# my change\n")
         s = self.settings()
         s["hooks"]["Stop"].append({"hooks": [{"type": "command", "command": "FOO=1 python3 .claude/hooks/kit/guard.py"}]})
@@ -437,7 +438,7 @@ class Install(unittest.TestCase):
         before = snap()
         rc, out = self.install("--update", "--unified-hooks")
         self.assertNotEqual(rc, 0)
-        self.assertIn("kit_stop.py is not the kit's", out)
+        self.assertIn("save_on_stop.py is not the kit's", out)
         self.assertIn("runs a kit hook its own way: FOO=1", out)
         self.assertEqual(snap(), before)
 

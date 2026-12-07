@@ -732,10 +732,11 @@ def is_orchestrator(data):
         if env:
             return env == "orchestrator"
     root = project_dir(data)
-    sid = re.sub(r"[^A-Za-z0-9._-]", "_", str(data.get("session_id") or "x"))
-    cache = os.path.join(tempfile.gettempdir(), "kit-orch-role-%s.json" % sid)
+    sid = re.sub(r"[^A-Za-z0-9._-]", "_", str(data.get("session_id") or data.get("conversationId") or ""))
+    # P2.3: a payload with no session id is no session to remember: never one shared "x" cache
+    cache = os.path.join(tempfile.gettempdir(), "kit-orch-role-%s.json" % sid) if sid else ""
     try:
-        from kit_pre_compact import role_marks, role_stale
+        from sessions import role_marks, role_stale
     except Exception:  # noqa: BLE001 - without it, read every time
         role_marks = role_stale = None
     try:
@@ -766,7 +767,7 @@ def is_orchestrator(data):
     if not found:
         first = "orchestrator" if ORCH_TEXT.search(first_prompt(tp)) else None
         try:
-            from kit_pre_compact import session_role
+            from sessions import session_role
             found = session_role(data, root, first) == "orchestrator"
         except Exception:  # noqa: BLE001 - the role function failing falls back to the first prompt, then KIT_ROLE
             found = (env or first) == "orchestrator"
@@ -775,6 +776,8 @@ def is_orchestrator(data):
 
 
 def _write_cache(path, obj):
+    if not path:
+        return
     try:
         with open(path, "w", encoding="utf-8") as fh:
             json.dump(obj, fh)

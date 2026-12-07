@@ -66,8 +66,6 @@ TABLE = [
     ("PreToolUse", "kit_loop.py", {"web": ANY, "cli": ANY, "agy": ANY}, PLAIN, 25),
     ("PostToolUse", "kit_loop.py", {"web": ANY, "cli": ANY, "agy": ANY}, PLAIN, 25),
     ("PostToolUseFailure", "kit_loop.py", {"web": ANY, "cli": ANY}, PLAIN, 25),
-    ("PostToolUse", "kit_wip.py", {"web": "Bash|Edit|Write|MultiEdit", "cli": "Bash|Edit|Write|MultiEdit",
-                                   "agy": "run_command|edit_file|write_file"}, PLAIN, 25),
     ("UserPromptSubmit", "kit_say_it_once.py", {"web": ANY, "cli": ANY}, PLAIN, 50),
     # M16: the owner's corrections of the orchestrator go to the ledger; waste (board calls, reruns, re-reads) is said
     ("UserPromptSubmit", "kit_owner_signal.py", {"web": ANY, "cli": ANY}, PLAIN, 25),
@@ -86,16 +84,13 @@ TABLE = [
     ("PostInvocation", "kit_loop.py", {"agy": ANY}, PLAIN, 25),      # LG1: the loop line recorded at PostToolUse, injected once
     ("PostInvocation", "kit_memory_jit.py", {"agy": ANY}, PLAIN, 25),
     ("Stop", "kit_board_guard.py", {"web": ANY, "cli": ANY}, PLAIN, 50),
-    ("Stop", "kit_stop.py", {"web": ANY, "cli": ANY, "agy": ANY}, PLAIN, 50),
-    ("Stop", "kit_queue_stop.py", {"web": ANY, "cli": ANY, "agy": ANY}, PLAIN, 60),  # CL62: a start-now step is launched or held
-    ("Stop", "kit_pre_compact.py", {"web": ANY, "cli": ANY, "agy": ANY}, PLAIN, 50),
     ("Stop", "kit_activity.py", {"web": ANY, "cli": ANY, "agy": ANY}, PLAIN, 25),
-    ("Stop", "kit_wip.py", {"web": ANY, "cli": ANY, "agy": ANY}, PLAIN, 25),
-    ("Stop", "kit_web_save.py", {"web": ANY, "cli": ANY, "agy": ANY}, PLAIN, 130),
     ("Stop", "kit_say_it_once.py", {"web": ANY, "cli": ANY, "agy": ANY}, PLAIN, 50),
-    ("Stop", "kit_usage.py", {"web": ANY, "cli": ANY, "agy": ANY}, PLAIN, 100),      # CL37/CL44: the usage ledger (no model call)
-    ("SessionEnd", "kit_usage.py", {"web": ANY, "cli": ANY}, PLAIN, 100),
-    ("PreCompact", "kit_pre_compact.py", {"web": ANY, "cli": ANY}, PLAIN, 50),
+    # P2.3: the only hook that writes git (usage row, web save, WIP checkpoint/backup, push, the orchestrator's lease and
+    # start-now gate, the hand-over at the context limit), one process, in that order
+    ("Stop", "save_on_stop.py", {"web": ANY, "cli": ANY, "agy": ANY}, PLAIN, 290),
+    ("SessionEnd", "save_on_stop.py", {"web": ANY, "cli": ANY}, PLAIN, 100),
+    ("PreCompact", "save_on_stop.py", {"web": ANY, "cli": ANY}, PLAIN, 50),
 ]
 RUNTIMES = ("web", "cli", "agy")
 REFUSES = ("PreToolUse", "TaskCompleted")                    # the events a kit guard decides

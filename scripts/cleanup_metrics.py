@@ -52,7 +52,7 @@ def _hook_counts(root):
     hooks_dir = os.path.join(root, "kit", "hooks")
     scripts = [
         p for p in glob.glob(os.path.join(hooks_dir, "*.py"))
-        if os.path.basename(p) not in ("kit_config.py", "guard_rules.py", "test_hooks.py", "__init__.py")   # libraries, not hooks
+        if os.path.basename(p) not in ("kit_config.py", "guard_rules.py", "sessions.py", "test_hooks.py", "__init__.py")   # libraries, not hooks
         and not os.path.basename(p).startswith("test_")
     ]
     rows = 0

@@ -2,22 +2,20 @@
   "about": "the hooks that refuse or remind: startup errors, say-it-once, roles, hand completion",
   "files": [
     ".kit/end_session.py",
-    ".kit/hooks/kit_orchestrator_guard.py",
-    ".kit/hooks/kit_pre_compact.py",
+    ".kit/hooks/guard_rules.py",
+    ".kit/hooks/save_on_stop.py",
     ".kit/hooks/kit_say_it_once.py",
     ".kit/hooks/kit_task_train.py",
     ".kit/kit.py",
     "kit/end_session.py",
-    "kit/hooks/kit_orchestrator_guard.py",
-    "kit/hooks/kit_pre_compact.py",
+    "kit/hooks/guard_rules.py",
+    "kit/hooks/save_on_stop.py",
     "kit/hooks/kit_say_it_once.py",
     "kit/hooks/kit_task_train.py",
     "scripts/kit.py",
     "tests/test_g2f_cl72_hand_completion.py",
     "tests/test_m13_one_role.py",
     "tests/test_m15_startup_errors.py",
-    "kit/hooks/kit_guard.py",
-    ".kit/hooks/kit_guard.py",
     "kit/hooks/kit_loop.py",
     ".kit/hooks/kit_loop.py",
     "kit/hooks/kit_activity.py",
@@ -46,9 +44,9 @@
     {
       "ask": "G2F-CL72 + R16: the guard refuses, for every session but the owner (subagents too), an ArtifactData write that completes a step by hand (status complete/done, the Done lane, or proof) or sets a post's `loop` by hand (R16: kit.py loop --decide is the way), unless its document is a file the kit wrote under .kit/run/artifact/out",
       "read": [
-        "kit/hooks/kit_orchestrator_guard.py::hand_completion",
+        "kit/hooks/guard_rules.py::hand_completion",
         "test:tests/test_g2f_cl72_hand_completion.py",
-        "kit/hooks/kit_orchestrator_guard.py::hand_loop",
+        "kit/hooks/guard_rules.py::hand_loop",
         "test:tests/test_red_em2_ledger_checks_3.py::I1HandLoop"
       ],
       "by": "g2f-cl72-cl72-on-its-goal-a-hand-written-write-th",
@@ -57,7 +55,7 @@
     {
       "ask": "R6: the push-question refusal also catches French frames (je peux pousser, puis-je, est-ce que je, on pousse)",
       "read": [
-        "text:kit/hooks/kit_say_it_once.py::puis-je",
+        "text:kit/hooks/guard_rules.py::puis-je",
         "test:tests/test_em2_ledger_checks.py"
       ],
       "by": "em2-the-ledger-s-backlog-becomes-checks-dupl",
@@ -76,12 +74,12 @@
     {
       "ask": "the guard refuses the gestures that destroy work (rm -r outside /tmp, git clean, reset --hard, a force push, deleting a remote branch, never_add files); SW1: --no-verify and core.hooksPath are no longer refused (the kit's pre-push refuses nothing since 854a059d); CN1: a burst of agents or a batch of launches before a canary passed",
       "read": [
-        "kit/hooks/kit_guard.py::verdict",
+        "kit/hooks/guard_rules.py::verdict",
         "test:tests/test_sw1_switches.py",
-        "kit/hooks/kit_guard.py::batch_refusal",
-        "kit/hooks/kit_guard.py::burst_refusal",
-        "kit/hooks/kit_guard.py::canary_message",
-        "kit/hooks/kit_guard.py::agent_launch_count",
+        "kit/hooks/guard_rules.py::batch_refusal",
+        "kit/hooks/guard_rules.py::burst_refusal",
+        "kit/hooks/guard_rules.py::canary_message",
+        "kit/hooks/guard_rules.py::agent_launch_count",
         "test:tests/test_cn1_canary.py"
       ],
       "by": "sw1-switched-behaviours-reach-every-text-hoo"
@@ -109,31 +107,31 @@
       "check": "kit/end_session.py"
     },
     {
-      "from": "kit/hooks/kit_pre_compact.py",
+      "from": "kit/hooks/save_on_stop.py",
       "to": "test:tests/test_m13_one_role.py",
       "kind": "enforced-by",
-      "check": "kit/hooks/kit_pre_compact.py"
+      "check": "kit/hooks/save_on_stop.py"
     },
     {
-      "from": "kit/hooks/kit_orchestrator_guard.py",
-      "to": "kit/hooks/kit_orchestrator_guard.py::hand_completion",
+      "from": "kit/hooks/guard_rules.py",
+      "to": "kit/hooks/guard_rules.py::hand_completion",
       "kind": "enforced-by",
-      "check": "kit/hooks/kit_orchestrator_guard.py::hand_completion"
+      "check": "kit/hooks/guard_rules.py::hand_completion"
     },
     {
-      "from": "kit/hooks/kit_orchestrator_guard.py::hand_completion",
+      "from": "kit/hooks/guard_rules.py::hand_completion",
       "to": "test:tests/test_g2f_cl72_hand_completion.py",
       "kind": "proved-by",
       "check": "test:tests/test_g2f_cl72_hand_completion.py"
     },
     {
       "from": "kit/hooks/kit_say_it_once.py",
-      "to": "text:kit/hooks/kit_say_it_once.py::puis-je",
+      "to": "text:kit/hooks/guard_rules.py::puis-je",
       "kind": "enforced-by",
-      "check": "text:kit/hooks/kit_say_it_once.py::puis-je"
+      "check": "text:kit/hooks/guard_rules.py::puis-je"
     },
     {
-      "from": "text:kit/hooks/kit_say_it_once.py::puis-je",
+      "from": "text:kit/hooks/guard_rules.py::puis-je",
       "to": "test:tests/test_em2_ledger_checks.py",
       "kind": "proved-by",
       "check": "text:tests/test_em2_ledger_checks.py::Puis-je pousser"

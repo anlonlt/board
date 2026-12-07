@@ -263,7 +263,7 @@ class I5(unittest.TestCase):
         cid = "%s-%s" % (cid, os.path.basename(self.d))     # the hook blocks once a turn: a fresh turn each run
         env = dict(os.environ, CLAUDE_PROJECT_DIR=self.proj, KIT_ROLE="part")
         env.pop("KIT_STOP_PUSH", None)
-        r = subprocess.run([sys.executable, "-I", os.path.join(HOOKS, "kit_stop.py")], input=json.dumps(
+        r = subprocess.run([sys.executable, "-I", os.path.join(HOOKS, "save_on_stop.py")], input=json.dumps(
             {"hookEventName": "Stop", "conversationId": cid, "terminationReason": "NO_TOOL_CALL", "lastUserInput": cid}),
             capture_output=True, text=True, env=env, timeout=120, cwd=self.proj)
         return json.loads(r.stdout or "{}")

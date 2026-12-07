@@ -15,7 +15,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit_config import config, is_claude_payload, memory_dir, project_dir  # noqa: E402
-from kit_pre_compact import inspect_claude_transcript, session_role  # noqa: E402
+from sessions import inspect_claude_transcript, session_role  # noqa: E402
 
 
 def main():

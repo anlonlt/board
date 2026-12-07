@@ -20,7 +20,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 sys.path.insert(0, os.path.join(ROOT, "kit", "hooks"))
 import kit  # noqa: E402
-import kit_stop  # noqa: E402
+import save_on_stop as kit_stop  # noqa: E402  (P2.3: the Stop hook's push)
 
 BOARD_DOWN = ("STOP: `kit.py done` cannot start here: cannot read the board: the board server refused or failed "
               "(http://127.0.0.1:8765)")

@@ -90,17 +90,17 @@ class InstallMultiRepo(unittest.TestCase):
     def test_user_hooks_33_idempotent_user_lines_kept(self):
         r = self.uh("install")
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertIn("41 hooks", r.stdout)   # P2.1: guard.py replaces kit_guard, the orchestrator guard and the say-it-once PreToolUse (-2); IG1: + kit_intent_gate.py PreToolUse; RG2: + kit_brief_guard.py UserPromptSubmit; LG1: + kit_loop.py PreToolUse, PostToolUse, PostToolUseFailure; M16: kit_owner_signal.py on UserPromptSubmit and PostToolUse; BW1: PostToolUseFailure
+        self.assertIn("35 hooks", r.stdout)   # P2.3: save_on_stop.py replaces six hooks (-6); P2.1: guard.py replaces kit_guard, the orchestrator guard and the say-it-once PreToolUse (-2); IG1: + kit_intent_gate.py PreToolUse; RG2: + kit_brief_guard.py UserPromptSubmit; LG1: + kit_loop.py PreToolUse, PostToolUse, PostToolUseFailure; M16: kit_owner_signal.py on UserPromptSubmit and PostToolUse; BW1: PostToolUseFailure
         first = self.user.read_bytes()
         s = json.loads(first)
-        self.assertEqual(n_hooks(s), 41 + 1)   # P2.1: -2 (guard.py); IG1: + kit_intent_gate.py
+        self.assertEqual(n_hooks(s), 35 + 1)   # P2.3: -6 (save_on_stop.py); P2.1: -2 (guard.py); IG1: + kit_intent_gate.py
         self.assertEqual(s["model"], "opus")
         self.assertIn("echo mine", json.dumps(s))
         r = self.uh("install")
         self.assertIn("0 changed", r.stdout)
         self.assertEqual(self.user.read_bytes(), first)
         r = self.uh("remove")
-        self.assertIn("41 lines", r.stdout)
+        self.assertIn("35 lines", r.stdout)
         s = json.loads(self.user.read_text())
         self.assertEqual(n_hooks(s), 1)
 

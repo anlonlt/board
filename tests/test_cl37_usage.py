@@ -22,7 +22,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "scripts" / "usage.py"
-HOOK = ROOT / "kit" / "hooks" / "kit_usage.py"
+HOOK = ROOT / "kit" / "hooks" / "save_on_stop.py"   # P2.3: kit_usage.py's row is its step 1
 
 spec = importlib.util.spec_from_file_location("kit_usage_mod", SCRIPT)
 usage = importlib.util.module_from_spec(spec)
@@ -355,11 +355,11 @@ class Ledger(unittest.TestCase):
             env = dict(os.environ, KIT_USAGE_PUSH="0")
             # the installed layout: .kit/usage.py next to the hook's project
             os.makedirs(os.path.join(root, ".claude", "hooks", "kit"))
-            for f in ("kit_usage.py", "kit_config.py"):
+            for f in ("save_on_stop.py", "sessions.py", "kit_config.py"):
                 Path(root, ".claude", "hooks", "kit", f).write_text((ROOT / "kit" / "hooks" / f).read_text())
             Path(root, ".kit", "usage.py").write_text(SCRIPT.read_text())
-            r = subprocess.run([sys.executable, "-I", os.path.join(root, ".claude", "hooks", "kit", "kit_usage.py")],
-                               input=payload, capture_output=True, text=True, env=env, cwd=root, timeout=60)
+            r = subprocess.run([sys.executable, "-I", os.path.join(root, ".claude", "hooks", "kit", "save_on_stop.py")],
+                               input=json.dumps(dict(json.loads(payload), hook_event_name="SessionEnd")), capture_output=True, text=True, env=env, cwd=root, timeout=60)
             self.assertEqual(r.returncode, 0, r.stderr)
             self.assertEqual(r.stdout.strip(), "")                      # nothing reaches the model
             row = json.loads(Path(root, ".kit", "run", "usage", "s-part.json").read_text())
@@ -628,7 +628,7 @@ class Install(unittest.TestCase):
                              cwd=str(ROOT), capture_output=True, text=True, check=True).stdout
         for spec in json.loads(out):                       # the web's lines and the CLI's
             for ev in ("Stop", "SessionEnd"):
-                self.assertIn([ev, None, "kit_usage.py"], spec)
+                self.assertIn([ev, None, "save_on_stop.py"], spec)
         self.assertIn("usage.py", (ROOT / "kit" / "end_session.py").read_text())
         self.assertTrue(HOOK.is_file())
 

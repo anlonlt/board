@@ -144,7 +144,8 @@ class Fixture(unittest.TestCase):
             "kit/lessons.md": LESSONS,
             "kit/ledger.py": open(os.path.join(ROOT, "kit", "ledger.py"), encoding="utf-8").read(),
             "kit/hooks/kit_config.py": open(os.path.join(ROOT, "kit", "hooks", "kit_config.py"), encoding="utf-8").read(),
-            "kit/hooks/kit_stop.py": open(os.path.join(ROOT, "kit", "hooks", "kit_stop.py"), encoding="utf-8").read(),
+            "kit/hooks/save_on_stop.py": open(os.path.join(ROOT, "kit", "hooks", "save_on_stop.py"), encoding="utf-8").read(),
+            "kit/hooks/sessions.py": open(os.path.join(ROOT, "kit", "hooks", "sessions.py"), encoding="utf-8").read(),
             "scripts/kit.py": KIT_PY,
             "tests/test_fix.py": TEST_FIX,
             ".board/memory/ledger.md": LEDGER,
@@ -264,7 +265,7 @@ class I4StopHook(Fixture):
         env = dict(os.environ, KIT_STOP_PUSH="0", CLAUDE_PROJECT_DIR=self.root)
         env.pop("KIT_MEMORY_SWEEP", None)
         data = {"hook_event_name": "Stop", "session_id": sid, "cwd": self.root}
-        return subprocess.run([sys.executable, "-I", os.path.join(self.root, "kit", "hooks", "kit_stop.py")],
+        return subprocess.run([sys.executable, "-I", os.path.join(self.root, "kit", "hooks", "save_on_stop.py")],
                               input=json.dumps(data), capture_output=True, text=True, timeout=60)
 
     def test_I4_the_stop_hook_closes_and_says_only_what_changed(self):

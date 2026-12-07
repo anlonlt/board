@@ -38,7 +38,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit_config import config, project_dir  # noqa: E402
-from kit_pre_compact import inspect_claude_transcript, role_marks, role_stale, session_role  # noqa: E402
+from sessions import inspect_claude_transcript, role_marks, role_stale, session_role  # noqa: E402
 
 
 # signal: the call's own exit decides; the timeout only stops a call that hangs

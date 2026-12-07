@@ -269,7 +269,7 @@ class I6SessionEnd(unittest.TestCase):
     def test_stress_I6_the_stop_hook_writes_the_log_and_a_broken_ledger_fails_neither(self):
         hooks = ROOT / "kit" / "hooks"
         sys.path.insert(0, str(hooks))
-        stop = self.load(hooks / "kit_stop.py", "em3_kit_stop")
+        stop = self.load(hooks / "save_on_stop.py", "em3_save_on_stop")
         data = {"cwd": str(self.root)}
         with mock.patch.object(stop, "memory_dir", return_value=str(self.root / ".board" / "memory")):
             self.assertEqual(stop.memory_cluster(str(self.root), data), "")

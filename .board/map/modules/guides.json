@@ -85,7 +85,7 @@
    "from": "scripts/kit.py",
    "to": "text:kit/part.template.md::Confirm your stretch of the map",
    "kind": "prints",
-   "check": "text:scripts/kit.py::part.md"
+   "check": "text:kit/kitcore/platform.py::part.md"
   },
   {
    "from": "install.py",

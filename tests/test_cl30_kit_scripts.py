@@ -139,7 +139,7 @@ class Gap2ReplyNeedsAFreshResume(unittest.TestCase):
         cl = t / ".claude" / "hooks" / "kit"
         cl.mkdir(parents=True)
         for h in ("kit_config.py", "kit_brief_guard.py", "guard.py", "guard_rules.py", "kit_cards_reminder.py",
-                  "kit_task_train.py", "kit_pre_compact.py"):
+                  "kit_task_train.py", "sessions.py", "save_on_stop.py"):
             (cl / h).write_bytes((HOOKS / h).read_bytes())
         cmd = 'python3 -I "$CLAUDE_PROJECT_DIR/.claude/hooks/kit/%s"'
         # Harmonize's settings.json on 3138c3f8: the brief guard on Bash only, the cards reminder nowhere, no env
@@ -165,7 +165,7 @@ class Gap2ReplyNeedsAFreshResume(unittest.TestCase):
         self.assertTrue(any("kit_cards_reminder.py" in c for c in cmds), cmds)
         self.assertEqual((s.get("env") or {}).get("CLAUDE_CODE_ENABLE_TODO_TOOLS"), "1")
         self.assertIn({"hooks": [{"type": "command", "command": "echo mine"}]}, s["hooks"]["Stop"])
-        self.assertFalse(any("kit_pre_compact.py" in c for c in cmds), "Harmonize's own hand-over stays the only one")
+        self.assertFalse(any("save_on_stop.py" in c for c in cmds), "Harmonize's own hand-over stays the only one")
 
 
 class Gap3FreshCopyAndSentChanges(unittest.TestCase):

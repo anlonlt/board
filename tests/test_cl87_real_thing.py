@@ -151,7 +151,7 @@ REAL_KEEP = {
     ".claude/hooks/session-start.sh": "Harmonize's session start: Gradle and Android SDK lines, its .story states, "
                                       "awaits and issues, PLAN.md, resume_runs.py; the kit's fresh line runs beside it",
     ".claude/hooks/stop.sh": "Harmonize's save point: commit, push, main holds the branch, its clerk marker and "
-                             "session base; folded when kit_stop covers its shallow-clone count",
+                             "session base; folded when save_on_stop covers its shallow-clone count",
     ".claude/hooks/pre-compact.sh": "writes .story/before-compaction.md with its Gradle and song-pipeline jobs",
     ".claude/hooks/say_it_once.py": "the original the kit's say-it-once was copied from; writes the clerk marker "
                                     "stop.sh reads and reads HARMONIZE_ROLE and orchestrator-* branches",
@@ -224,7 +224,7 @@ class FoldPlain(unittest.TestCase):
 
     def test_I3_a_hook_running_its_own_command_is_refused_never_kept_alone(self):
         src = HARMONIZE["stop.sh"].replace("exit 0", "git push origin HEAD\nexit 0")
-        settings, differs = forks.fold_plain(src, self.kit_text("kit_stop.py"), "sh")
+        settings, differs = forks.fold_plain(src, self.kit_text("save_on_stop.py"), "sh")
         self.assertEqual(settings, {})
         self.assertEqual(differs, ["runs a command the kit's hook does not: git push origin HEAD"])
 

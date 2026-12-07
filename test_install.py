@@ -55,7 +55,7 @@ with tempfile.TemporaryDirectory() as d:
     s = json.load(open(os.path.join(t, ".agents", "hooks.json")))
     check("hooks.json: the project's own named hook kept", s.get("my-linter") == mine["my-linter"])
     cmds = all_hook_cmds(s)
-    check("hooks.json: 24 kit handlers merged into kit-board", sum("hooks/kit/" in c for c in cmds) == 24)   # P2.1: guard.py is kit_guard + the say-it-once PreToolUse   # IG1: + the intent gate on PreToolUse   # CL44: + update_steps, PostInvocation memory JIT, Stop usage; CL62: Stop queue
+    check("hooks.json: 18 kit handlers merged into kit-board", sum("hooks/kit/" in c for c in cmds) == 18)   # P2.3: save_on_stop.py is kit_wip, kit_stop, kit_web_save, kit_queue_stop, kit_usage, kit_pre_compact   # P2.1: guard.py is kit_guard + the say-it-once PreToolUse   # IG1: + the intent gate on PreToolUse   # CL44: + update_steps, PostInvocation memory JIT, Stop usage; CL62: Stop queue
     check("a project's own skill is not overwritten", open(os.path.join(t, ".agents", "skills", "memory", "SKILL.md")).read() == "my own memory skill\n"
           and "KEPT" in out)
     page = open(os.path.join(t, ".kit", "board.html"), encoding="utf-8").read()
@@ -161,7 +161,7 @@ with tempfile.TemporaryDirectory() as d:
     check("the Claude Code CLI install: context reset (.kit/handover.py, Stop hook) and the task list as the train (hook + task tools on)",
           os.path.isfile(os.path.join(t_loc, ".kit", "handover.py"))
           and ("Stop", None) in loc_matchers
-          and any("kit_pre_compact.py" in h["command"] for g in st_loc.get("Stop", []) for h in g["hooks"])
+          and any("save_on_stop.py" in h["command"] for g in st_loc.get("Stop", []) for h in g["hooks"])
           and ("PostToolUse", "TaskCreate|TaskUpdate") in loc_matchers
           and os.path.isfile(os.path.join(t_loc, ".claude", "hooks", "kit", "kit_task_train.py"))
           and st_loc_all.get("env", {}).get("CLAUDE_CODE_ENABLE_TODO_TOOLS") == "1")

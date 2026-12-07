@@ -3,12 +3,12 @@
  "files": [
   ".kit/hooks/kit_board_guard.py",
   ".kit/hooks/kit_config.py",
-  ".kit/hooks/kit_orchestrator_guard.py",
+  ".kit/hooks/guard_rules.py",
   ".kit/kit.py",
   ".kit/web_takeover.py",
   "kit/hooks/kit_board_guard.py",
   "kit/hooks/kit_config.py",
-  "kit/hooks/kit_orchestrator_guard.py",
+  "kit/hooks/guard_rules.py",
   "kit/web_takeover.py",
   "scripts/kit.py",
   "tests/test_cl90_structured_versions.py",
@@ -123,10 +123,10 @@
    "check": "kit/hooks/kit_config.py::read_refusal"
   },
   {
-   "from": "kit/hooks/kit_orchestrator_guard.py",
+   "from": "kit/hooks/guard_rules.py",
    "to": "kit/hooks/kit_config.py::read_refusal",
    "kind": "enforced-by",
-   "check": "text:kit/hooks/kit_orchestrator_guard.py::read_refusal("
+   "check": "text:kit/hooks/guard_rules.py::read_refusal("
   },
   {
    "from": "kit/hooks/kit_config.py::read_refusal",

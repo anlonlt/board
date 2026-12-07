@@ -124,18 +124,19 @@ class Public(Repo):
 
     # ---- the hook tells a refusal, once
     def fire(self, **k):
-        return subprocess.run([sys.executable, "-I", str(ROOT / "kit" / "hooks" / "kit_wip.py")], capture_output=True, text=True, timeout=20,
-                              input=json.dumps(dict({"hook_event_name": "PostToolUse", "tool_name": "Edit", "session_id": "s",
-                                                     "cwd": self.d}, **k)),
-                              env=dict(self.env, CLAUDE_PROJECT_DIR=self.d, KIT_WIP="0"))
+        # P2.3: kit_wip's save and its one line are save_on_stop's step 3, at Stop
+        return subprocess.run([sys.executable, "-I", str(ROOT / "kit" / "hooks" / "save_on_stop.py")], capture_output=True, text=True,
+                              timeout=60, input=json.dumps(dict({"hook_event_name": "Stop", "session_id": "s", "cwd": self.d,
+                                                                 "stop_hook_active": True}, **k)),
+                              env=dict(self.env, CLAUDE_PROJECT_DIR=self.d, KIT_WIP="0", KIT_STOP_PUSH="0"))
 
     def test_the_hook_says_a_refusal_once(self):
         self.put("c.py", "K = %r\n" % TOKEN, commit=False)
         self.save()
         out = self.fire().stdout
-        self.assertIn("NOT on GitHub", json.loads(out)["hookSpecificOutput"]["additionalContext"])
+        self.assertIn("NOT on GitHub", json.loads(out)["systemMessage"])
         self.assertIn("c.py:1", out)
-        self.assertEqual(self.fire().stdout, "")
+        self.assertNotIn("NOT on GitHub", self.fire().stdout)
 
     # ---- a takeover after a lost session continues from the save
     def take(self, d):

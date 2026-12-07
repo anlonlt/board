@@ -206,7 +206,7 @@ Kind: move | change
 | P1.5b | Review rules: CL74, CL75, RV1, CL65 (change) | Antigravity | Claude Code | yes | done |
 | P2.1 | `guard.py` | Claude Code | Antigravity | yes | done |
 | P2.2 | `stage_gate.py` + `kit.py audit` | Claude Code | Antigravity | yes | todo |
-| P2.3 | `save_on_stop.py` | Antigravity | Claude Code | yes | todo |
+| P2.3 | `save_on_stop.py` | Antigravity | Claude Code | yes | done |
 | P2.4 | `observe.py` + board side effects into `board_store` | Antigravity | Claude Code | yes | todo |
 | P2.5 | `task_sync.py` | Antigravity | Claude Code | yes | todo |
 | P2.6 | New hook table, install wiring, old hooks retired | Claude Code | Antigravity | yes | todo |
@@ -724,6 +724,28 @@ list gets each deleted file, so consumers lose them on `--update`.
   (Stop parts) and `test_cl62_start_now_stop` rewritten into `tests/test_save_on_stop.py`; `test_cl37_usage` kept
   (hook entry point renamed).
 - **Accept:** 50 scripted Stop events while a `git commit` runs in parallel give 0 lock errors (Antigravity, locally).
+
+- **As built (2026-12-07):**
+  - **The accept, measured here (Linux container, not Antigravity):** 50 Stop events while the agent adds and commits
+    in a loop. The first build gave `index.lock` errors on the agent's side in 5 of 7 runs: `git status` refreshes the
+    index under its lock. `save_on_stop` now sets `GIT_OPTIONAL_LOCKS=0` for itself and every git it starts; 0 errors
+    in 9 runs. `tests/test_save_on_stop.py` keeps the probe (it fails 3 of 3 without the line) and one Stop end to end.
+  - `session_role` and the transcript readers moved to `kit/hooks/sessions.py`, not `kitcore/`: kitcore is installed
+    only with the board, and the memory-only install runs this hook too. `cleanup_metrics` counts it as a library.
+  - **`kit.wip` is still read** by `landing.save()` (`off` / `local` / `push` / `auto`). The race it guarded against
+    is gone (the save runs only at Stop, waited for), so install no longer writes `"wip": "off"` (P0.3's stopgap); a
+    project that set `off` keeps it until its owner removes it. Taking the setting out is left to P2.6's config pass.
+  - On Claude Code the hook blocks with `{"decision": "block"}` on stdout (as `kit_pre_compact` did), where `kit_stop`
+    and `kit_queue_stop` exited 2: one way for all its refusals. A payload with no session id is blocked every time,
+    as `kit_stop` did (`stop_hook_active` ends it).
+  - The orchestrator test (`guard_rules.is_orchestrator`) cached its answer under session id `x` for every payload
+    without one, so one agy orchestrator's Stop made every later id-less call an orchestrator's. Fixed: no id, no cache.
+  - `forks.py` folds a hand-over fork against `save_on_stop`'s hand-over section and `sessions.py` only (the whole
+    file's words made a fork's own rules look said by the kit).
+  - Tests were retargeted in place (sw3, rf1, nl1, cl62, cl89, em3, m12, m13, cl37, cl44, cl61, cl87, landing,
+    post_gate, unified_hooks), not folded into `test_save_on_stop.py`; `test_cl55_wip_public` is kept: its save
+    cases test `landing.py`, and its hook case now runs `save_on_stop`. The map's anchors to the P2.1 hooks were
+    re-pointed to `guard_rules.py` here (P2.1 left them stale).
 
 #### P2.4 `observe.py` + board side effects into `board_store`
 - **`observe.py`** (PostToolUse / PostToolUseFailure / SessionEnd; plain, fail-open):

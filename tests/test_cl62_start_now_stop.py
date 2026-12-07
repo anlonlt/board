@@ -204,7 +204,7 @@ class StopHook(unittest.TestCase):
         (self.tmp / ".kit" / "hooks").mkdir(parents=True)
         (self.tmp / ".kit" / "board_data").mkdir(parents=True)
         shutil.copy(ROOT / "scripts" / "kit.py", self.tmp / ".kit" / "kit.py")
-        for h in ("kit_queue_stop.py", "kit_config.py", "guard.py", "guard_rules.py", "kit_stop.py"):
+        for h in ("save_on_stop.py", "sessions.py", "kit_config.py", "guard.py", "guard_rules.py"):
             shutil.copy(ROOT / "kit" / "hooks" / h, self.tmp / ".kit" / "hooks" / h)
         (self.tmp / ".kit" / "config.json").write_text(json.dumps({"project": "fixture", "kit": {}}))
         subprocess.run(["git", "init", "-q", str(self.tmp)], check=True)
@@ -233,24 +233,28 @@ class StopHook(unittest.TestCase):
                    TMPDIR=str(self.tmp), KIT_BOARD_URL="http://127.0.0.1:9")   # never the live board server
         env.pop("CLAUDE_CODE_REMOTE_SESSION_ID", None)
         data = {"session_id": "cl62-test", "transcript_path": str(tp), "cwd": str(self.tmp), "hook_event_name": "Stop"}
-        return subprocess.run([sys.executable, "-I", str(self.tmp / ".kit" / "hooks" / "kit_queue_stop.py")],
+        return subprocess.run([sys.executable, "-I", str(self.tmp / ".kit" / "hooks" / "save_on_stop.py")],
                               input=json.dumps(data), capture_output=True, text=True, env=env, timeout=90)
 
+    def refused(self, r):
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        out = json.loads(r.stdout) if r.stdout.strip() else {}
+        return out.get("reason", "") if out.get("decision") == "block" else ""
+
     def test_refused_once_naming_the_step_then_passes_after_hold(self):
-        r = self.stop()
-        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
-        self.assertIn("S2 `s2`", r.stderr)
-        self.assertIn("python3 -I .kit/kit.py launch s2", r.stderr)
-        self.assertNotIn("`s1`", r.stderr)
-        self.assertEqual(self.stop().returncode, 0)                 # once per turn
-        self.assertEqual(self.stop(turn="u2").returncode, 2)        # a new turn: refused again
-        self.assertEqual(self.stop(role="part", turn="u3").returncode, 0)   # only the orchestrator
+        why = self.refused(self.stop())                             # P2.3: save_on_stop blocks with Claude's JSON
+        self.assertIn("S2 `s2`", why)
+        self.assertIn("python3 -I .kit/kit.py launch s2", why)
+        self.assertNotIn("`s1`", why)
+        self.assertEqual(self.refused(self.stop()), "")              # once per turn
+        self.assertIn("S2 `s2`", self.refused(self.stop(turn="u2")))  # a new turn: refused again
+        self.assertEqual(self.refused(self.stop(role="part", turn="u3")), "")   # only the orchestrator
         posts = board()
         posts["s1"]["status"] = "in progress"
         posts["s2"].update(held={"why": "the owner asked to wait for his tests"}, status="held: the owner asked to wait")
         self.write(posts)
         r = self.stop(turn="u4")
-        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.refused(r), "", r.stderr)
         g = subprocess.run([sys.executable, "-I", str(self.tmp / ".kit" / "kit.py"), "queue", "--gate"], cwd=str(self.tmp),
                            capture_output=True, text=True, env=dict(os.environ, KIT_STALE_OK="1", KIT_SESSION_ID="session_me",
                                                      KIT_BOARD_URL="http://127.0.0.1:9"), timeout=60)

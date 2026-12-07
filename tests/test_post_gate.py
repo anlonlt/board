@@ -705,7 +705,7 @@ class NoCompaction(unittest.TestCase):
     def test_every_runtime_hands_over_at_stop(self):
         hook = load("hook_pg", "kit/hook.py")
         for rt in hook.RUNTIMES:
-            self.assertIn("kit_pre_compact.py", [r[2] for r in hook.rows(rt, "Stop")], rt)
+            self.assertIn("save_on_stop.py", [r[2] for r in hook.rows(rt, "Stop")], rt)
 
     def run_hook(self, name, payload, opener, tokens=0, **env):
         with tempfile.TemporaryDirectory() as d:
@@ -724,12 +724,12 @@ class NoCompaction(unittest.TestCase):
     def test_a_web_orchestrator_is_told_at_its_limit(self):
         for opener in (load("ho_pg", "kit/handover.py").successor_prompt("orchestrator", 4, cli="web"),
                        "Your prompt is .kit/orchestrator.md: read it and follow it."):
-            out = self.run_hook("kit_pre_compact.py", {"hook_event_name": "Stop"}, opener, 400000, CLAUDE_CODE_REMOTE="true")
+            out = self.run_hook("save_on_stop.py", {"hook_event_name": "Stop"}, opener, 400000, CLAUDE_CODE_REMOTE="true")
             self.assertIn("HANDOVER REQUIRED", out)
             self.assertIn("create_session", out)
             self.assertNotIn("`up` opens", out)
-        self.assertEqual(self.run_hook("kit_pre_compact.py", {"hook_event_name": "Stop"}, opener, 1000, CLAUDE_CODE_REMOTE="true"), "")
-        self.assertEqual(self.run_hook("kit_pre_compact.py", {"hook_event_name": "Stop"}, "Your prompt is docs/prompts/x.md", 400000), "")
+        self.assertEqual(self.run_hook("save_on_stop.py", {"hook_event_name": "Stop"}, opener, 1000, CLAUDE_CODE_REMOTE="true"), "")
+        self.assertEqual(self.run_hook("save_on_stop.py", {"hook_event_name": "Stop"}, "Your prompt is docs/prompts/x.md", 400000), "")
 
     def test_after_a_compaction_the_first_word_is_hand_over(self):
         out = self.run_hook("kit_session_start.py", {"hook_event_name": "SessionStart", "source": "compact"}, "Your prompt is .kit/orchestrator.md")

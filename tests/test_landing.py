@@ -753,10 +753,12 @@ class Save(Repo):
 
 class Hook(Repo):
     def fire(self, **k):
-        r = subprocess.run([sys.executable, "-I", str(ROOT / "kit" / "hooks" / "kit_wip.py")], capture_output=True, text=True, timeout=20,
-                           input=json.dumps(dict({"hook_event_name": "PostToolUse", "tool_name": "Edit", "session_id": "s", "cwd": self.d}, **k)),
-                           env=dict(self.env, CLAUDE_PROJECT_DIR=self.d))
-        self.assertEqual((r.returncode, r.stdout), (0, ""), r.stderr)
+        """P2.3: the save runs in save_on_stop.py, at Stop only, waited for (never on PostToolUse, never in the background)."""
+        r = subprocess.run([sys.executable, "-I", str(ROOT / "kit" / "hooks" / "save_on_stop.py")], capture_output=True, text=True,
+                           timeout=120, input=json.dumps(dict({"hook_event_name": "Stop", "session_id": "s", "cwd": self.d}, **k)),
+                           env=dict(self.env, CLAUDE_PROJECT_DIR=self.d, KIT_STOP_PUSH="0"))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return r.stdout
 
     def saved(self, secs=15):
         end = time.time() + secs
@@ -766,23 +768,16 @@ class Hook(Repo):
             time.sleep(0.2)
         return False
 
-    def test_every_few_minutes_and_at_stop(self):
-        self.g("checkout", "-q", "-b", "s1")
-        self.put("x.txt", "x\n", commit=False)
-        self.fire()                                                              # starts the clock
-        self.fire()
-        self.assertFalse(self.saved(1.5))
-        stamp = os.path.join(self.d, ".kit", "run", "wip-last")
-        os.utime(stamp, (time.time() - 400,) * 2)
-        self.fire()
-        self.assertTrue(self.saved())
-
     def test_at_stop(self):
         self.g("checkout", "-q", "-b", "s1")
         self.put("x.txt", "x\n", commit=False)
-        self.fire(hook_event_name="Stop")
-        self.assertTrue(self.saved())
+        self.fire()
+        self.assertTrue(self.saved(1))                                          # done before the hook returns
 
+    def test_never_after_an_edit(self):
+        hook = load("hook_l2", "kit/hook.py")
+        for rt in hook.RUNTIMES:
+            self.assertNotIn("save_on_stop.py", [r[2] for r in hook.rows(rt, "PostToolUse")], rt)
 
 class WebReview(Board):
     def test_its_prompt_is_on_a_branch_a_cloud_session_can_read(self):
@@ -831,8 +826,7 @@ class Told(unittest.TestCase):
     def test_wired_everywhere(self):
         hook = load("hook_l", "kit/hook.py")
         for rt in hook.RUNTIMES:
-            for ev in ("PostToolUse", "Stop"):
-                self.assertIn("kit_wip.py", [r[2] for r in hook.rows(rt, ev)], (rt, ev))
+            self.assertIn("save_on_stop.py", [r[2] for r in hook.rows(rt, "Stop")], rt)      # P2.3: kit_wip's save, at Stop
 
 
 if __name__ == "__main__":

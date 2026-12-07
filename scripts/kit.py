@@ -14897,7 +14897,7 @@ def guide(case=None):
 def situation(posts, comments, session=None, platform=None):
     """What this orchestrator session is: `first` (no welcome of this platform on the board), `takeover` (another session
     holds the board: a successor after a context limit, or the first here of a project running elsewhere), `same` (it
-    started already and runs resume again; a compaction never makes one: the hooks hand over before it, kit_pre_compact.py). A platform has one first and any number of takeovers."""
+    started already and runs resume again; a compaction never makes one: the hooks hand over before it, save_on_stop.py). A platform has one first and any number of takeovers."""
     pl = platform or _platform()
     rt = _rule("welcome_runtime", pl)
     named = str((posts.get("_orchestrator") or {}).get("session_id") or "")

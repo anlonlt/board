@@ -43,12 +43,8 @@ forks = importlib.util.module_from_spec(_fspec)
 _fspec.loader.exec_module(forks)
 
 PARTS = ("memory", "board", "clerk", "orchestrator")
-MEMORY_HOOKS = {"kit_config.py", "guard.py", "guard_rules.py", "kit_session_start.py", "kit_stop.py", "kit_pre_compact.py", "kit_usage.py",
-                "kit_memory_jit.py", "kit_wip.py", "test_hooks.py"}
-HOOKS = ["kit_web_save.py", "kit_config.py", "guard.py", "guard_rules.py", "kit_session_start.py", "kit_stop.py", "kit_pre_compact.py",
-         "kit_say_it_once.py", "kit_board_typing.py", "kit_cards_reminder.py", "kit_notify.py", "kit_task_train.py",
-         "kit_brief_guard.py", "kit_board_guard.py", "kit_board_up.py", "kit_memory_jit.py", "kit_usage.py", "kit_wip.py",
-         "kit_activity.py", "kit_loop.py", "kit_queue_stop.py", "kit_owner_signal.py", "kit_intent_gate.py", "test_hooks.py"]
+MEMORY_HOOKS = {"kit_config.py", "guard.py", "guard_rules.py", "kit_session_start.py", "kit_memory_jit.py", "test_hooks.py", "save_on_stop.py", "sessions.py"}
+HOOKS = ["kit_config.py", "guard.py", "guard_rules.py", "save_on_stop.py", "sessions.py", "kit_session_start.py", "kit_say_it_once.py", "kit_board_typing.py", "kit_cards_reminder.py", "kit_notify.py", "kit_task_train.py", "kit_brief_guard.py", "kit_board_guard.py", "kit_board_up.py", "kit_memory_jit.py", "kit_activity.py", "kit_loop.py", "kit_owner_signal.py", "kit_intent_gate.py", "test_hooks.py"]
 # CL30: the kit's guards. One whose file is in a present Claude Code runtime but that has no settings.json line (or a
 # narrower matcher than the kit's) is a hole, not a choice (Harmonize: kit_cards_reminder.py wired nowhere, the brief
 # guard on Bash only): --update wires it. CL61: a project's own hook doing a kit hook's job (its hand-over, its say it
@@ -105,7 +101,7 @@ DEFAULT_KIT = {
     "limits": {"message_chars": 200, "done_message_chars": 200, "chat_answer_chars": 600},
     "guard": {"never_add": ["*.keystore", "*.jks", "*.pem", ".env", "keystore.properties"], "allow_add": []},
     "session_start_lines": [],
-    # Context RESET points (kit_pre_compact.py; README § Context Reset): the orchestrator at 380k (a takeover costs
+    # Context RESET points (save_on_stop.py; README § Context Reset): the orchestrator at 380k (a takeover costs
     # ~150k, so a lower limit spends half of each session getting going; past ~400k every turn re-reads too much), the
     # clerk at 80k (its takeover is a 1k prompt, and every wake re-reads its whole context: small is cheap).
     # measured: 2026-12-04, orchestrator context peaks in the usage ledger p50 406k, max 576k; 13 of 15 sessions went
@@ -153,8 +149,6 @@ DEFAULT_KIT = {
                          "cards": {"model": "haiku"}},
     # Every Claude Code CLI session of the kit runs in this mode (sessions in different modes hold each other's messages).
     "claude_permission_mode": "best",
-    # P0.3: background wip commits default off until P2.3 replaces kit_wip with save_on_stop.
-    "wip": "off",
 }
 CLAUDE_ROLES = {"part": {"model": "opus", "effort": "high"},
                 "clerk": {"model": "haiku", "effort": "low"},
@@ -219,7 +213,8 @@ HOOKS_ADDED = {"kit_usage.py": "2026-11-24T01:55:00+00:00", "kit_memory_jit.py":
                "kit_wip.py": "2026-11-24T11:48:41+00:00", "kit_activity.py": "2026-11-25T23:30:00+00:00",
                "kit_owner_signal.py": "2026-11-30T03:30:00+00:00", "kit_loop.py": "2026-12-04T12:00:00+00:00",
                "kit_intent_gate.py": "2026-12-05T06:00:00+00:00", "guard.py": "2026-12-06T23:30:00+00:00",
-               "guard_rules.py": "2026-12-06T23:30:00+00:00"}
+               "guard_rules.py": "2026-12-06T23:30:00+00:00", "save_on_stop.py": "2026-12-07T01:00:00+00:00",
+               "sessions.py": "2026-12-07T01:00:00+00:00"}
 
 
 def new_since_install(hook, prev_kit, prev_date=None):
@@ -248,7 +243,9 @@ def present_runtimes(t):
 # copy behind for ever): removed when unchanged since the kit wrote them, else KEPT and named.
 RETIRED = {".kit/agents/kit-cards.md": "the board server builds the cards; `kit.py cards` checks them"}
 # Phase 2 (CLEANUP-PLAN): each hook folded into one of the five, in every runtime's hook folder
-RETIRED_HOOKS = {"kit_guard.py": "P2.1: guard.py", "kit_orchestrator_guard.py": "P2.1: guard.py"}
+RETIRED_HOOKS = {"kit_guard.py": "P2.1: guard.py", "kit_orchestrator_guard.py": "P2.1: guard.py",
+                 **{h: "P2.3: save_on_stop.py" for h in ("kit_wip.py", "kit_stop.py", "kit_web_save.py", "kit_queue_stop.py",
+                                                         "kit_usage.py", "kit_pre_compact.py")}}
 for _h, _why in RETIRED_HOOKS.items():
     for _d in (".kit/hooks/",) + tuple(RUNTIME_HOOK_DIRS.values()):
         RETIRED[_d + _h] = _why

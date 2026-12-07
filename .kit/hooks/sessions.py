@@ -1,24 +1,14 @@
-#!/usr/bin/env python3
-"""Stop / PreCompact (snapshot before compaction + context-threshold handover trigger), agy and Claude Code CLI:
-1. Writes <memory_dir>/before-compaction.md (gitignored) with branch, last commits, and changed files.
-2. Inspects the session's transcript.jsonl for latest (input_tokens + cache_read_tokens).
-   When an orchestrator reaches >= kit.orchestrator.context_limit_k * 1000 (default 380k)
-   or a clerk reaches >= kit.clerk.context_limit_k * 1000 (default 80k), denies Stop ONCE
-   (guarded by /tmp/kit-handover-<conv_id>.flag) with exact handover / rotation instructions.
-   Claude Code CLI (Stop): the same limits, read from the transcript's `usage`; the session then saves its hand-over
-   and runs `.kit/handover.py`, which RESETS the context (a fresh session under the same name, `up` reopens the
-   orchestrator in the same terminal) instead of letting Claude Code compact it."""
+"""The session's role and context, read from its transcript (P2.3: moved out of kit_pre_compact so the guard,
+save_on_stop, task_train and session_start share one copy). A library of the hooks, not a hook: no event runs it.
+
+M12: `session_role` is THE role of a session (usage.py's, the usage row's). M13: `role_marks`/`role_stale` say when a
+cached "not the orchestrator" must be read again.
+"""
 import json
 import os
 import re
 import sqlite3
 import subprocess
-import sys
-import tempfile
-from datetime import datetime, timezone
-
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from kit_config import config, is_claude_payload, memory_dir, project_dir  # noqa: E402
 
 
 def git(root, *a):
@@ -231,60 +221,6 @@ def role_stale(tp, root, seen):
     return False, now
 
 
-def project_rules(k, role):
-    """CL61: a project's own hand-over rules (kit.<role>.handover_rules, what install.py --update folded out of a fork
-    of this hook), said after the kit's steps; the kit's hook stays the one that decides."""
-    rules = [str(r).strip() for r in ((k.get(role) or {}).get("handover_rules") or []) if str(r).strip()]
-    return (" This project's rules: " + " ".join(r if r[-1] in ".!?" else r + "." for r in rules)) if rules else ""
-
-
-def claude_handover(data, root):
-    """Claude Code Stop: at the role's context limit, block the stop ONCE with the hand-over steps."""
-    if data.get("stop_hook_active"):
-        return None
-    tokens, first_role = inspect_claude_transcript(str(data.get("transcript_path") or ""))
-    k = (config(data).get("kit") or {})
-    limits = {r: int((k.get(r) or {}).get("context_limit_k", d)) for r, d in (("orchestrator", 380), ("clerk", 80))}
-    if tokens < min(limits.values()) * 1000:
-        return None                                    # below every limit: the role is not read (one cheap pass)
-    role = session_role(data, root, first_role)
-    if role not in ("orchestrator", "clerk"):
-        return None
-    limit_k = limits[role]
-    if tokens < limit_k * 1000:
-        return None
-    sid = re.sub(r"[^a-zA-Z0-9._-]", "_", str(data.get("session_id") or "session"))
-    flag = os.path.join(tempfile.gettempdir(), "kit-handover-%s.flag" % sid)
-    if os.path.exists(flag):
-        return None
-    try:
-        with open(flag, "w", encoding="utf-8") as fh:
-            fh.write(str(tokens))
-    except OSError:
-        pass
-    used_k = tokens // 1000
-    if role == "orchestrator":
-        rel_mem = k.get("memory_dir") or (".story" if os.path.isdir(os.path.join(root, ".story")) else ".board/memory")
-        reason = (
-            "HANDOVER REQUIRED (context at %dk >= %dk): a context RESET, not a compaction; your successor resumes from "
-            "the board alone (`kit.py resume`). 1. Make the trains current: every step you plan is a task with metadata "
-            "{train, part} (it is its train's post), every change made with TaskUpdate; a decision or plan that exists "
-            "only in this conversation goes on the board now (a step, or a line under its post). 2. Only what the board "
-            "cannot hold goes in %s/state/orchestrator.md (open timers); commit and push. 3. Post one line under "
-            "_orchestrator: \"Hand-over: context reset at %dk; the next orchestrator takes over in a moment.\" 4. As your "
-            "LAST action run `python3 -I .kit/handover.py --role orchestrator`: %s"
-        ) % (used_k, limit_k, rel_mem, used_k, "it prints the `create_session` call that starts your successor: make it, then "
-             "end your turn." if os.environ.get("CLAUDE_CODE_REMOTE") else "it ends this session and `up` opens your successor, "
-             "same name, in this terminal.")
-    else:
-        reason = (
-            "HANDOVER REQUIRED (context at %dk >= %dk): do NOT re-arm the listener. Run `python3 -I .kit/handover.py "
-            "--role clerk` (a fresh clerk, same name, starts and arms its own listener; this session and its listener "
-            "stop), then end your turn with \"·\"."
-        ) % (used_k, limit_k)
-    return {"decision": "block", "reason": reason + project_rules(k, role)}
-
-
 def detect_role(data, cid, tp_role, orch_sid):
     if cid and orch_sid and cid == orch_sid:
         return "orchestrator"
@@ -294,103 +230,3 @@ def detect_role(data, cid, tp_role, orch_sid):
     if "clerk" in role_hint:
         return "clerk"
     return tp_role
-
-
-def main():
-    try:
-        data = json.load(sys.stdin)
-    except (ValueError, OSError):
-        data = {}
-    root = project_dir(data)
-    claude = is_claude_payload(data)
-    if claude and data.get("hook_event_name") == "Stop":
-        out = claude_handover(data, root)
-        if out:
-            print(json.dumps(out, ensure_ascii=False))
-        return 0
-    d = memory_dir(data)
-    os.makedirs(d, exist_ok=True)
-    with open(os.path.join(d, "before-compaction.md"), "w", encoding="utf-8") as fh:
-        fh.write("# Before compaction, %s\n\nbranch: %s\n\n## last commits\n%s\n\n## changed\n%s\n" % (
-            datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), git(root, "branch", "--show-current"),
-            git(root, "log", "--oneline", "-8"), git(root, "status", "--short") or "(nothing)"))
-
-    if claude:
-        return 0
-
-    term = str(data.get("terminationReason") or "")
-    if term == "USER_CANCELED":
-        print(json.dumps({"decision": "allow"}))
-        return 0
-
-    cid = str(data.get("conversationId") or data.get("conversation_id") or "")
-    tp = str(data.get("transcriptPath") or data.get("transcript_path") or "")
-    if not tp and cid:
-        tp = os.path.expanduser(
-            "~/.gemini/antigravity-cli/brain/%s/.system_generated/logs/transcript.jsonl" % cid
-        )
-
-    tokens, tp_role = inspect_transcript(tp)
-    orch_sid = orchestrator_session_id(root)
-    role = detect_role(data, cid, tp_role, orch_sid)
-    if role not in ("orchestrator", "clerk") and tokens >= 80000:
-        role = session_role(dict(data, transcript_path=tp), root, role)   # M12: a takeover mid-session counts on agy too
-    if role not in ("orchestrator", "clerk"):
-        print(json.dumps({"decision": "allow"}))
-        return 0
-
-    cfg = config(data)
-    k = cfg.get("kit") or {}
-    # measured: 2026-12-04, orchestrator context peaks p50 406k, max 576k, 13 of 15 above 380k; the clerk's prompt is
-    # 1k and review sessions peak p50 164k (usage ledger; measure_limits.py context)
-    orch_limit_k = int((k.get("orchestrator") or {}).get("context_limit_k", 380))
-    # measured: 2026-12-04, orchestrator context peaks p50 406k, max 576k, 13 of 15 above 380k; the clerk's prompt is
-    # 1k and review sessions peak p50 164k (usage ledger; measure_limits.py context)
-    clerk_limit_k = int((k.get("clerk") or {}).get("context_limit_k", 80))
-    limit_k = orch_limit_k if role == "orchestrator" else clerk_limit_k
-
-    if tokens < limit_k * 1000:
-        print(json.dumps({"decision": "allow"}))
-        return 0
-
-    safe_cid = re.sub(r"[^a-zA-Z0-9._-]", "_", cid or os.path.basename(tp) or "session")
-    flag = os.path.join(tempfile.gettempdir(), "kit-handover-%s.flag" % safe_cid)
-    if os.path.exists(flag):
-        print(json.dumps({"decision": "allow"}))
-        return 0
-    try:
-        with open(flag, "w", encoding="utf-8") as fh:
-            fh.write(str(tokens))
-    except OSError:
-        pass
-
-    used_k = tokens // 1000
-    if role == "orchestrator":
-        rel_mem = k.get("memory_dir") or (".story" if os.path.isdir(os.path.join(root, ".story")) else ".board/memory")
-        orch_model = ((k.get("roles") or {}).get("orchestrator") or {}).get("model") or "inherit"
-        reason = (
-            "HANDOVER REQUIRED (context at %dk >= %dk): "
-            "1. Make the trains current (`kit.py step`), write %s/state/orchestrator.md (open timers, and running parts + conversation IDs if any), commit and push. "
-            "2. Post \"Hand-over: orchestrator <N+1>...\" under _orchestrator. "
-            "3. If no part subagents are actively running, do a clean context RESET: run `python3 -I .kit/handover.py --role orchestrator --cli agy` as your last action (`up` opens a fresh orchestrator in this terminal that resumes via `kit.py resume`). "
-            "If part subagents are mid-flight and must stay alive, spawn your successor via invoke_subagent("
-            "TypeName=\"self\", Role=\"Orchestrator <N+1>\", Model=\"%s\", Workspace=\"inherit\", "
-            "Prompt=\"Your prompt is %s/state/orchestrator.md: read it, rewrite _orchestrator.session_id to your conversation ID, "
-            "tell the clerk and any running parts your new ID, post your takeover notice, and continue.\")."
-        ) % (used_k, limit_k, rel_mem, orch_model, rel_mem)
-    else:
-        target = (" (%s)" % orch_sid) if orch_sid else ""
-        reason = (
-            "HANDOVER REQUIRED (context at %dk >= %dk): "
-            "Send send_message to the orchestrator (session_id of _orchestrator%s): "
-            "\"clerk context at %dk (>= %dk): ready for replacement\". "
-            "Keep watching until the orchestrator tells you to stop, then run "
-            "python3 -I .kit/board_cli.py comments watch --off --watcher clerk."
-        ) % (used_k, limit_k, target, used_k, limit_k)
-
-    print(json.dumps({"decision": "deny", "reason": reason + project_rules(k, role)}, ensure_ascii=False))
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())

@@ -50,12 +50,12 @@ STAGES = [
      "PostToolUse Bash, `kit.py intent` exited 0 (the post's intent has its `at`)",
      ["Lessons that touch your files", "Your tests"],
      ["2c", "2d", "3c", "6"],
-     "kit_memory_jit.py PreToolUse Edit (lessons per file, already just in time) + kit_wip.py"),
+     "kit_memory_jit.py PreToolUse Edit (lessons per file, already just in time) + save_on_stop.py at Stop"),
     ("S5", "done: form, map check, breaks",
      "PostToolUse Bash, first `git commit` on the branch after the intent, or Stop with commits ahead of the trunk and no done",
      [],
      ["3", "3b"],
-     "kit_stop.py / kit_board_guard.py Stop (one block per turn: 'done has not run')"),
+     "save_on_stop.py / kit_board_guard.py Stop (one block per turn: 'done has not run')"),
     ("S6", "push, end, report",
      "PostToolUse Bash, `kit.py done` printed OK (the post's done_at is set)",
      ["Where you report", "When you are done"],
@@ -73,11 +73,11 @@ STAGE_IDS = [s[0] for s in STAGES]
 # it refuses, records or saves silently). A hook added to .kit/hook.py TABLE without a line here fails test_I1.
 HOOK_ROLES = {
     "kit_session_start.py": ("S0", "SessionStart: BOARD, SESSION, WEB, LANGUAGE, END, WHERE THINGS STAND, KIT COMMANDS (1.5k)"),
-    "kit_guard.py": ("all", "PreToolUse refusal only: destroying gestures, sub-agent bursts"),
+    "guard.py": ("all", "PreToolUse refusal only: destroying gestures, sub-agent bursts, board reads/writes not through "
+                         "the kit, the send rule (P2.1: kit_guard, kit_orchestrator_guard, say-it-once's PreToolUse)"),
     "kit_intent_gate.py": ("S2 S3 S4", "PreToolUse refusal only: a code edit before the step's intent is on its post (IG1)"),
     "kit_memory_jit.py": ("S4", "PreToolUse Edit: the 1-3 ledger entries and lessons whose files: match the file edited"),
-    "kit_say_it_once.py": ("S6 S7", "UserPromptSubmit 'SAY IT ONCE' line (0.2k); PreToolUse send refusal; Stop: summary refusal"),
-    "kit_orchestrator_guard.py": ("all", "PreToolUse refusal only: board reads/writes not through the kit"),
+    "kit_say_it_once.py": ("S6 S7", "UserPromptSubmit 'SAY IT ONCE' line (0.2k); Stop: summary refusal"),
     "kit_brief_guard.py": ("S0", "PreToolUse: refuses a cut first resume; PostToolUse Bash: stamps resume (silent for a part)"),
     "kit_cards_reminder.py": ("none", "orchestrator only"),
     "kit_notify.py": ("S1 S6", "PostToolUse ArtifactData: a line only when a phone notification failed"),
@@ -85,15 +85,13 @@ HOOK_ROLES = {
     "kit_board_guard.py": ("S1 S6", "PostToolUse ArtifactData: versions seen; a refused write's retry; Stop: unsent post"),
     "kit_activity.py": ("all", "silent: the activity line on the post"),
     "kit_loop.py": ("all", "PostToolUse: one line when a loop is caught (same call, refused again, trunk chase)"),
-    "kit_wip.py": ("S4 S5", "silent WIP save; one line when a save was refused"),
     "kit_owner_signal.py": ("S7", "UserPromptSubmit: logs an owner correction (silent)"),
     "kit_board_typing.py": ("S7", "agy PreInvocation: typing dots on a forwarded comment"),
     "kit_board_up.py": ("all", "UserPromptSubmit: one line only when the board server had to restart"),
-    "kit_stop.py": ("S4 S5 S6", "Stop: blocks once while work is uncommitted, pushes committed work"),
-    "kit_queue_stop.py": ("none", "orchestrator only"),
-    "kit_pre_compact.py": ("all", "Stop/PreCompact: snapshot; hand-over block for an orchestrator or clerk"),
-    "kit_web_save.py": ("S6", "Stop, web: saves the board to git (silent)"),
-    "kit_usage.py": ("all", "Stop/SessionEnd: the usage row (silent)"),
+    "save_on_stop.py": ("all", "Stop: the usage row, the web board save and the WIP save (silent; one line when a save "
+                                "was refused), pushes committed work, blocks once while work is uncommitted, the "
+                                "orchestrator's start-now gate, the hand-over block at the limit; PreCompact: snapshot "
+                                "(P2.3: kit_wip, kit_stop, kit_web_save, kit_queue_stop, kit_usage, kit_pre_compact)"),
 }
 
 
@@ -106,14 +104,14 @@ ROLE_STAGES = {
         ("read the board", ".kit/run/brief/<sid>.orchestrator", "kit_brief_guard.py: refuses a reply to the owner only; launching before resume: text only"),
         ("cards", "_dashboard and _trains docs", "kit_cards_reminder.py: a reminder, no refusal"),
         ("task list", "one post per TaskCreate", "kit_task_train.py adopts a post; one task per open step: text only"),
-        ("launch", ".kit/run/launch/<pid>.json; post session_id", "kit.py order_problem; kit_orchestrator_guard.py::launch_verdict; kit_queue_stop.py"),
+        ("launch", ".kit/run/launch/<pid>.json; post session_id", "kit.py order_problem; guard_rules.py::launch_verdict; save_on_stop.py"),
         ("watch parts", "sessions record age", "text only"),
         ("owner's words", "reply comment", "kit_brief_guard.py (fresh delta); kit_say_it_once.py"),
-        ("done", "post proof and status complete", "kit.py done; kit_task_train.py step_gate; kit_orchestrator_guard.py::hand_completion"),
+        ("done", "post proof and status complete", "kit.py done; kit_task_train.py step_gate; guard_rules.py::hand_completion"),
         ("start the review", ".kit/run/CR-<pid>.md; review_orchestrator", "kit.py review; the create_session call itself: text only"),
-        ("act on the verdict", "kit.py acted / a step citing it", "kit.py unacted_reviews via kit_queue_stop.py"),
+        ("act on the verdict", "kit.py acted / a step citing it", "kit.py unacted_reviews via save_on_stop.py"),
         ("real project, land", "real_project; landed", "kit.py landing_steps; landing.py::land"),
-        ("hand-over", "the successor's session", "kit_pre_compact.py (380k); launch_verdict (source_url); telling the parts: text only"),
+        ("hand-over", "the successor's session", "save_on_stop.py (380k); launch_verdict (source_url); telling the parts: text only"),
     ],
     "review": [
         ("read prompt and resume", "none", "text only"),
@@ -127,10 +125,10 @@ ROLE_STAGES = {
     "runner": [
         ("read workflow, preferences, BOARD", "none (no resume role)", "text only"),
         ("arm the watcher", "a background task", "text only"),
-        ("pull cards", "/tmp/runner files", "kit_config.read_refusal via kit_orchestrator_guard.py"),
+        ("pull cards", "/tmp/runner files", "kit_config.read_refusal via guard.py"),
         ("do the card", "none", "text only (publish, send or pay only if approved: no gate)"),
         ("answer, card to done", "comment; post status", "board_cli.py -> post_gate.py check_target/check_post/check_comment"),
-        ("state file, push", ".board/memory/state/<project>.md; commit", "kit_stop.py; kit_wip.py"),
+        ("state file, push", ".board/memory/state/<project>.md; commit", "save_on_stop.py"),
         ("end with a dot", "none", "kit_say_it_once.py::stop_verdict"),
     ],
     "clerk": [
@@ -139,7 +137,7 @@ ROLE_STAGES = {
         ("route, mark read, ack", "comment read_at, ack, pending.txt", "board_cli.py comments next (writes 'Passed to' before the send)"),
         ("forward verbatim", "send_message", "kit_say_it_once.py never cuts it; verbatim: text only"),
         ("act on pending", "waiting_note, schedule", "clerk_pending.py computes; doing it: text only"),
-        ("rotate at 80k", "message to the orchestrator", "kit_pre_compact.py (denies Stop once)"),
+        ("rotate at 80k", "message to the orchestrator", "save_on_stop.py (denies Stop once)"),
     ],
 }
 
@@ -164,7 +162,7 @@ SKIPS = [
     ("part", "S3", "cases shrank to the instance: the [goal] case tests the few red tests, not the whole set the goal names "
      "(DY1: every live-data test; EM5: every rule in ledger, guides and code)", 2, "text only"),
     ("part", "S3", "a `not covered` line ends there, no step planned for it (EM5 I5)", 1, "text only"),
-    ("part", "S4", "no canary before a batch", 1, "kit_guard.py::batch_refusal"),
+    ("part", "S4", "no canary before a batch", 1, "guard_rules.py::batch_refusal"),
     ("part", "S4", "carried another step's work", 7, "landing.py carried (pre-push)"),
     ("part", "S4", "trunk merged over and over", 12, "kit_loop.py trunk chase"),
     ("part", "S4", "step not committed on its own branch: breaks has nothing to revert", 12, "kit.py prove_check (at done)"),
@@ -177,15 +175,15 @@ SKIPS = [
     ("part", "S5", "done retried blindly", 25, "kit_loop.py refused again"),
     ("part", "S5", "post not on the board before Done", 39, "done writes the post itself (F51)"),
     ("part", "S5", "real-project run not done", 9, "kit.py landing_steps real_run_pending"),
-    ("part", "S6", "session ended before done or push", 9, "text only (work saved by kit_stop/kit_wip, end not prevented)"),
+    ("part", "S6", "session ended before done or push", 9, "text only (work saved by save_on_stop, end not prevented)"),
     ("part", "S6", "Done message over 200 characters", 3, "kit_say_it_once.py (refusal)"),
     ("part", "S6", "results never reported to the orchestrator", 2, "text only"),
     ("part", "S6", "end_session refused: done's redo row not committed", 2, "end_session.py (refusal)"),
     ("part", "S6", "long closing message instead of a dot", 3, "kit_say_it_once.py::stop_verdict"),
     ("part", "S7", "owner comment left unanswered", 1, "kit.py check_his_words"),
     ("orchestrator", "read the board", "no fresh resume before acting", 2, "kit_brief_guard.py (replies only)"),
-    ("orchestrator", "launch", "start-now step not launched", 2, "kit_queue_stop.py"),
-    ("orchestrator", "launch", "raw queries and inline launch prompts", 3, "kit_orchestrator_guard.py::launch_verdict"),
+    ("orchestrator", "launch", "start-now step not launched", 2, "save_on_stop.py"),
+    ("orchestrator", "launch", "raw queries and inline launch prompts", 3, "guard_rules.py::launch_verdict"),
     ("orchestrator", "act on the verdict", "review redirect not acted on", 2, "kit.py unacted_reviews"),
     ("orchestrator", "cards", "cards not rebuilt after Done", 1, "text only (reminder)"),
     ("orchestrator", "owner's words", "hand-over comment unread", 2, "text only"),

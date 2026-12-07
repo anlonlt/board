@@ -154,13 +154,15 @@ with tempfile.TemporaryDirectory() as d:
         fh.write("2")
     stop_cid = "stop-" + RUN
     check("stop: blocks once on uncommitted work",
-          run("kit_stop.py", {"hookEventName": "Stop", "conversationId": stop_cid, "terminationReason": "NO_TOOL_CALL", "lastUserInput": "t1"}, proj)[1].get("decision") == "continue")
+          run("save_on_stop.py", {"hookEventName": "Stop", "conversationId": stop_cid, "terminationReason": "NO_TOOL_CALL", "lastUserInput": "t1"}, proj)[1].get("decision") == "continue")
     check("stop: lets the second stop through",
-          run("kit_stop.py", {"hookEventName": "Stop", "conversationId": stop_cid, "terminationReason": "NO_TOOL_CALL", "lastUserInput": "t1"}, proj)[1].get("decision") == "allow")
+          run("save_on_stop.py", {"hookEventName": "Stop", "conversationId": stop_cid, "terminationReason": "NO_TOOL_CALL", "lastUserInput": "t1"}, proj)[1].get("decision") == "allow")
     check("stop: never blocks on USER_CANCELED",
-          run("kit_stop.py", {"hookEventName": "Stop", "conversationId": "cancel-" + RUN, "terminationReason": "USER_CANCELED", "lastUserInput": "t2"}, proj)[1].get("decision") == "allow")
+          run("save_on_stop.py", {"hookEventName": "Stop", "conversationId": "cancel-" + RUN, "terminationReason": "USER_CANCELED", "lastUserInput": "t2"}, proj)[1].get("decision") == "allow")
 
-    rc, out, _ = run("kit_pre_compact.py", {"hookEventName": "Stop"}, proj)
+    with open(os.path.join(proj, "f.txt"), "w") as fh:   # P2.3: one Stop hook asks for the commit too; the hand-over checks run clean
+        fh.write("1")
+    rc, out, _ = run("save_on_stop.py", {"hookEventName": "Stop"}, proj)
     check("pre-compact (on Stop): writes .story/before-compaction.md and allows stop",
           out.get("decision") == "allow" and os.path.exists(os.path.join(proj, ".story", "before-compaction.md")))
 
@@ -178,25 +180,25 @@ with tempfile.TemporaryDirectory() as d:
 
     # Below threshold (orchestrator at 100k < 300k default) -> allow
     tf_low = ctx_transcript("orch-low", "MyProj: you are the orchestrator.", 60000, 40000)
-    rc, out, _ = run("kit_pre_compact.py", {"hookEventName": "Stop", "conversation_id": "orch-low-" + RUN, "transcript_path": tf_low}, proj)
+    rc, out, _ = run("save_on_stop.py", {"hookEventName": "Stop", "conversation_id": "orch-low-" + RUN, "transcript_path": tf_low}, proj)
     check("pre-compact: orchestrator below threshold is allowed", rc == 0 and out.get("decision") == "allow")
 
     # Normal part above threshold (350k) -> allow
     tf_part = ctx_transcript("part-high", "Your prompt is docs/prompts/p1.md: do it.", 200000, 150000)
-    rc, out, _ = run("kit_pre_compact.py", {"hookEventName": "Stop", "conversation_id": "part-high-" + RUN, "transcript_path": tf_part}, proj)
+    rc, out, _ = run("save_on_stop.py", {"hookEventName": "Stop", "conversation_id": "part-high-" + RUN, "transcript_path": tf_part}, proj)
     check("pre-compact: normal part above threshold is allowed", rc == 0 and out.get("decision") == "allow")
 
     # Orchestrator above threshold (390k >= 380k) -> deny once with handover instructions, then allow
     tf_orch = ctx_transcript("orch-high", "MyProj: you are the orchestrator.", 190000, 200000)
     orch_cid = "orch-high-" + RUN
-    rc1, out1, _ = run("kit_pre_compact.py", {"hookEventName": "Stop", "conversation_id": orch_cid, "transcript_path": tf_orch}, proj)
+    rc1, out1, _ = run("save_on_stop.py", {"hookEventName": "Stop", "conversation_id": orch_cid, "transcript_path": tf_orch}, proj)
     check("pre-compact: orchestrator above threshold is denied with handover & invoke_subagent instructions",
           rc1 == 0 and out1.get("decision") == "deny"
           and "HANDOVER REQUIRED" in out1.get("reason", "")
           and "390k >= 380k" in out1.get("reason", "")
           and "invoke_subagent" in out1.get("reason", "")
           and "state/orchestrator.md" in out1.get("reason", ""))
-    rc2, out2, _ = run("kit_pre_compact.py", {"hookEventName": "Stop", "conversation_id": orch_cid, "transcript_path": tf_orch}, proj)
+    rc2, out2, _ = run("save_on_stop.py", {"hookEventName": "Stop", "conversation_id": orch_cid, "transcript_path": tf_orch}, proj)
     check("pre-compact: orchestrator second stop is allowed (flag prevents infinite loop)",
           rc2 == 0 and out2.get("decision") == "allow")
 
@@ -204,13 +206,13 @@ with tempfile.TemporaryDirectory() as d:
     tf_clerk = ctx_transcript("clerk-high", "MyProj: you are the board clerk.", 10000, 80000,
                               tool_cmd="python3 -I .kit/board_cli.py comments wait --timeout 300")
     clerk_cid = "clerk-high-" + RUN
-    rc1, out1, _ = run("kit_pre_compact.py", {"hookEventName": "Stop", "conversation_id": clerk_cid, "transcript_path": tf_clerk}, proj)
+    rc1, out1, _ = run("save_on_stop.py", {"hookEventName": "Stop", "conversation_id": clerk_cid, "transcript_path": tf_clerk}, proj)
     check("pre-compact: clerk above threshold is denied with rotation instructions",
           rc1 == 0 and out1.get("decision") == "deny"
           and "HANDOVER REQUIRED" in out1.get("reason", "")
           and "90k >= 80k" in out1.get("reason", "")
           and "ready for replacement" in out1.get("reason", ""))
-    rc2, out2, _ = run("kit_pre_compact.py", {"hookEventName": "Stop", "conversation_id": clerk_cid, "transcript_path": tf_clerk}, proj)
+    rc2, out2, _ = run("save_on_stop.py", {"hookEventName": "Stop", "conversation_id": clerk_cid, "transcript_path": tf_clerk}, proj)
     check("pre-compact: clerk second stop is allowed (flag prevents infinite loop)",
           rc2 == 0 and out2.get("decision") == "allow")
 
@@ -225,7 +227,7 @@ with tempfile.TemporaryDirectory() as d:
         return f
 
     def cc_stop(sid, tf, active=False):
-        return run("kit_pre_compact.py", {"hook_event_name": "Stop", "session_id": sid, "transcript_path": tf,
+        return run("save_on_stop.py", {"hook_event_name": "Stop", "session_id": sid, "transcript_path": tf,
                                           "stop_hook_active": active}, proj)
 
     cc_low = cc_transcript("orch-low", "Read .kit/claude-cli/orchestrator.md and start as the orchestrator for this repository", 5000, 90000)
@@ -295,10 +297,12 @@ with tempfile.TemporaryDirectory() as d:
     cv["kit"]["limits"]["chat_verbose"] = False; json.dump(cv, open(cfgp_v, "w"))
 
     # Setup turns: while kit.setup is true, stop hooks and reminders stay quiet; guard still refuses.
+    with open(os.path.join(proj, "f.txt"), "w") as fh:
+        fh.write("2")
     cfgp = os.path.join(proj, ".kit", "config.json")
     c = json.load(open(cfgp)); c["kit"]["setup"] = True; json.dump(c, open(cfgp, "w"))
     check("setup: stop does not block on uncommitted work",
-          run("kit_stop.py", {"hookEventName": "Stop", "conversationId": "setup-" + RUN, "lastUserInput": "t3"}, proj)[1].get("decision") == "allow")
+          run("save_on_stop.py", {"hookEventName": "Stop", "conversationId": "setup-" + RUN, "lastUserInput": "t3"}, proj)[1].get("decision") == "allow")
     f5 = transcript(50, "x" * 900)
     check("setup: a long closing message is not blocked", run("kit_say_it_once.py", St(f5, "s5"), proj)[1].get("decision") == "allow")
     check("setup: a background session's long closing is still blocked (CL14)",
@@ -312,7 +316,7 @@ with tempfile.TemporaryDirectory() as d:
     check("setup: the start says the install is in progress", "SETUP" in injected_text(out))
     c["kit"]["setup"] = False; json.dump(c, open(cfgp, "w"))
     check("after --setup-done: stop blocks again",
-          run("kit_stop.py", {"hookEventName": "Stop", "conversationId": "done-" + RUN, "lastUserInput": "t4"}, proj)[1].get("decision") == "continue")
+          run("save_on_stop.py", {"hookEventName": "Stop", "conversationId": "done-" + RUN, "lastUserInput": "t4"}, proj)[1].get("decision") == "continue")
 
     # P1-4: kit_stop detects unpushed local commits on a branch with no upstream @{u}
     bare = os.path.join(d, "bare.git")
@@ -320,12 +324,12 @@ with tempfile.TemporaryDirectory() as d:
     git(proj, "remote", "add", "origin", bare)
     git(proj, "add", "f.txt")
     git(proj, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "c")
-    rc_nu, out_nu, _ = run("kit_stop.py", {"hookEventName": "Stop", "conversationId": "noup-" + RUN, "terminationReason": "NO_TOOL_CALL", "lastUserInput": "t5"}, proj)
+    rc_nu, out_nu, _ = run("save_on_stop.py", {"hookEventName": "Stop", "conversationId": "noup-" + RUN, "terminationReason": "NO_TOOL_CALL", "lastUserInput": "t5"}, proj)
     # CL89: "everything should always be pushed": the stop hook pushes the commits itself instead of asking
     check("stop: pushes unpushed commits itself when the branch has no upstream",
           out_nu.get("decision") == "allow" and subprocess.run(["git", "--git-dir", bare, "rev-parse", "-q", "--verify", "HEAD"],
                                                               capture_output=True).returncode == 0)
-    rc_pu, out_pu, _ = run("kit_stop.py", {"hookEventName": "Stop", "conversationId": "noup2-" + RUN, "terminationReason": "NO_TOOL_CALL", "lastUserInput": "t6"}, proj)
+    rc_pu, out_pu, _ = run("save_on_stop.py", {"hookEventName": "Stop", "conversationId": "noup2-" + RUN, "terminationReason": "NO_TOOL_CALL", "lastUserInput": "t6"}, proj)
     check("stop: allows after pushing branch with upstream", out_pu.get("decision") == "allow")
 
     # Claude Code Web hook contract compatibility (exit 2 + stderr on refusal, hookSpecificOutput, plain stdout SessionStart)
@@ -391,10 +395,12 @@ with tempfile.TemporaryDirectory() as d:
     check("claude hook: text then · on a turn a session opened is blocked", rc_ctx == 2)
     with open(os.path.join(proj, "f.txt"), "w") as fh:
         fh.write("dirty-claude")
-    rc_cstop1, _, err_cstop1 = run_claude("kit_stop.py", {"hook_event_name": "Stop"})
-    rc_cstop2, _, _ = run_claude("kit_stop.py", {"hook_event_name": "Stop", "stop_hook_active": True})
-    check("claude hook: kit_stop blocks with exit 2 on dirty tree and honors stop_hook_active",
-          rc_cstop1 == 2 and "Before stopping" in err_cstop1 and rc_cstop2 == 0)
+    rc_cstop1, out_cstop1, _ = run_claude("save_on_stop.py", {"hook_event_name": "Stop"})
+    rc_cstop2, out_cstop2, _ = run_claude("save_on_stop.py", {"hook_event_name": "Stop", "stop_hook_active": True})
+    blk = json.loads(out_cstop1 or "{}")
+    check("claude hook: save_on_stop blocks (decision block) on dirty tree and honors stop_hook_active",
+          rc_cstop1 == 0 and blk.get("decision") == "block" and "Before stopping" in blk.get("reason", "")
+          and rc_cstop2 == 0 and '"block"' not in out_cstop2)
 
     # kit_cards_reminder: only in the orchestrator's session, on Done / P1 / multi-step train / launch, once per burst
     import tempfile as _tf

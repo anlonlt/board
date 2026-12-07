@@ -66,7 +66,7 @@ The owner said a thing.
 class Hooks(unittest.TestCase):
     def test_I1_every_hook_in_the_table_has_a_role_in_the_map(self):
         rows = ps.hooks()
-        self.assertGreaterEqual(len(rows), 40)
+        self.assertGreaterEqual(len(rows), 30)          # Phase 2 merges hooks: 37 rows after P2.3 (40 before P2.1)
         self.assertEqual(ps.unmapped(rows), [])
         self.assertIn("kit_session_start.py", {f for _e, f, _o, _g in rows})
 

@@ -25,7 +25,7 @@ lessons/<date>-<slug>.md  a symptom, its cause, the remedy (change the tool/hook
 workflow.md               runners, tools, accounts, limits (which runner runs which project: § Runners)
 preferences.md            "- <how the owner wants things>" lines, printed at session start
 state/orchestrator.md     the orchestrator's open timers only
-before-compaction.md      written by kit_pre_compact.py on Stop; gitignored
+before-compaction.md      written by save_on_stop.py on Stop; gitignored
 ```
 An older project's `state/<workstream>.md`, `awaits.md` and `issues/` are read by nobody: `python3 -I .kit/kit.py compact` archives them once into `archive/` (post any open issue on the board first).
 

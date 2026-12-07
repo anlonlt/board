@@ -269,7 +269,7 @@ class LedgerLoop(unittest.TestCase):
     def stop(self, turn):
         payload = {"hookEventName": "Stop", "conversationId": "nl1-" + str(self.p.name), "terminationReason": "NO_TOOL_CALL",
                    "lastUserInput": turn, "cwd": str(self.p)}
-        r = subprocess.run([sys.executable, "-I", str(ROOT / "kit" / "hooks" / "kit_stop.py")], input=json.dumps(payload),
+        r = subprocess.run([sys.executable, "-I", str(ROOT / "kit" / "hooks" / "save_on_stop.py")], input=json.dumps(payload),
                            capture_output=True, text=True, cwd=str(self.p), timeout=60,
                            env=dict(ENV, KIT_STOP_PUSH="0", CLAUDE_PROJECT_DIR=str(self.p)))
         return json.loads(r.stdout or "{}").get("decision")

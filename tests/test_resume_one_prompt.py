@@ -228,7 +228,7 @@ class OnePrompt(unittest.TestCase):
     def test_the_board_is_saved_at_stop_on_the_web_too(self):
         sys.path.insert(0, str(ROOT / "kit"))
         import hook
-        self.assertIn("kit_web_save.py", [r[2] for r in hook.rows("web", "Stop")])
+        self.assertIn("save_on_stop.py", [r[2] for r in hook.rows("web", "Stop")])   # P2.3: kit_web_save's save is its step 2
 
 
 if __name__ == "__main__":

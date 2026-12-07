@@ -2,7 +2,7 @@
 
 (asked: the owner, 2026-11-27, "Shouldn't anything that's happening in the kit automatically get fixed on kit update in
 harmonize anyway?") Harmonize ran its own `.claude/hooks/context_handover.py` as its Stop hand-over hook; the kit's
-`kit_pre_compact.py` was installed beside it, so M12's fix (a session that took over mid-way hands over too) never
+`save_on_stop.py` was installed beside it, so M12's fix (a session that took over mid-way hands over too) never
 reached Harmonize: its fork decided.
 
 1. `install.py --update` lists each project hook doing a kit hook's job and folds it: what it adds becomes kit settings
@@ -122,7 +122,7 @@ class FoldAtUpdate(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             tp = m12.transcript(d, sid, prompt, cmds, peak)
             hook = next(Path(self.t, *c.split('"')[1].replace("$CLAUDE_PROJECT_DIR/", "").split("/"))
-                        for c in self.cmds("Stop") if "kit_pre_compact" in c or ".kit/hook.py" in c)
+                        for c in self.cmds("Stop") if "save_on_stop" in c or ".kit/hook.py" in c)
             e = {k: v for k, v in ENV.items() if k not in ("KIT_ROLE", "CLAUDE_CODE_REMOTE")}
             e["CLAUDE_PROJECT_DIR"] = str(self.t)
             args = [sys.executable, "-I", str(hook)] + (["web", "Stop"] if hook.name == "hook.py" else [])
@@ -135,13 +135,13 @@ class FoldAtUpdate(unittest.TestCase):
     def test_doctor_flags_the_shadow_then_update_folds_it(self):
         """(asked: the owner 2026-11-27) The fork is named, folded at --update, and a kit fix (M12) then reaches it."""
         self.plant()
-        self.assertIn("SHADOW .claude/hooks/context_handover.py shadows the kit's kit_pre_compact.py (hand-over, on Stop)",
+        self.assertIn("SHADOW .claude/hooks/context_handover.py shadows the kit's save_on_stop.py (hand-over, on Stop)",
                       doctor(self.t))
         r = install(self.t, "--update")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn("fork folded: .claude/hooks/context_handover.py (hand-over) -> the kit's kit_pre_compact.py", r.stdout)
+        self.assertIn("fork folded: .claude/hooks/context_handover.py (hand-over) -> the kit's save_on_stop.py", r.stdout)
         self.assertNotIn(FORK_LINE, self.cmds("Stop"), "the fork no longer decides")
-        self.assertTrue(any("kit_pre_compact" in c or ".kit/hook.py" in c for c in self.cmds("Stop")), "the kit's hook does")
+        self.assertTrue(any("save_on_stop" in c or ".kit/hook.py" in c for c in self.cmds("Stop")), "the kit's hook does")
         k = self.config()["kit"]
         self.assertEqual(k["orchestrator"]["context_limit_k"], 300, "its orchestrator limit, a setting now")
         self.assertEqual(k["clerk"]["context_limit_k"], 80, "the clerk at 80k")
@@ -185,7 +185,7 @@ class FoldAtUpdate(unittest.TestCase):
         (self.t / ".kit" / "config.json").write_text(json.dumps(c, indent=1))
         r = install(self.t, "--update")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn("fork kept: .claude/hooks/context_handover.py does the job of the kit's kit_pre_compact.py "
+        self.assertIn("fork kept: .claude/hooks/context_handover.py does the job of the kit's save_on_stop.py "
                       "(hand-over), kept by kit.forks.keep: pages the owner's phone", r.stdout)
         self.assertIn(FORK_LINE, self.cmds("Stop"))
         self.assertIn("kept by kit.forks.keep", doctor(self.t))
@@ -207,8 +207,8 @@ class Detect(unittest.TestCase):
                                             {"command": 'python3 -I "$CLAUDE_PROJECT_DIR/.kit/kit.py" fresh'}]}],
                 "PostToolUse": [{"hooks": [{"command": "$CLAUDE_PROJECT_DIR/.claude/hooks/notify.sh"}]}]}}
             got = {f["path"]: f["kit"] for f in forks.find(d, s)}
-        self.assertEqual(got, {".claude/hooks/stop.sh": "kit_stop.py", ".claude/hooks/say_it_once.py": "kit_say_it_once.py",
-                               ".claude/hooks/guard.py": "kit_pre_compact.py",
+        self.assertEqual(got, {".claude/hooks/stop.sh": "save_on_stop.py", ".claude/hooks/say_it_once.py": "kit_say_it_once.py",
+                               ".claude/hooks/guard.py": "save_on_stop.py",
                                ".claude/hooks/session-start.sh": "kit_session_start.py"})
 
     def test_kit_repo_has_no_fork(self):

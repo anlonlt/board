@@ -195,17 +195,19 @@ class WebTakeover(unittest.TestCase):
 
     def test_stop_hook_quiet_off_the_web(self):
         env = {k: v for k, v in os.environ.items() if k != "CLAUDE_CODE_REMOTE"}
-        for script in ("kit/hooks/kit_web_save.py",):
-            r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, script)], input="{}", capture_output=True,
-                               text=True, env=env, timeout=30)
+        hook = os.path.join(ROOT, "kit/hooks/save_on_stop.py")         # P2.3: kit_web_save's save is its step 2
+        with tempfile.TemporaryDirectory() as away:                    # never this repo: the Stop hook saves and pushes
+            env["CLAUDE_PROJECT_DIR"] = away
+            r = subprocess.run([sys.executable, "-I", hook], input=json.dumps({"hook_event_name": "Stop", "cwd": away}),
+                               capture_output=True, text=True, env=env, timeout=30)
             self.assertEqual((r.returncode, r.stdout), (0, ""))
+            r_agy = subprocess.run([sys.executable, "-I", hook], input=json.dumps({"hookEventName": "Stop", "cwd": away}),
+                                   capture_output=True, text=True, env=env, timeout=30)
+            env.pop("CLAUDE_PROJECT_DIR")
         r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "kit/web_takeover.py"), "--stop-hook"], input="{}",
                            capture_output=True, text=True, env=env, timeout=30)
         self.assertEqual((r.returncode, r.stdout), (0, ""))
         # agy Stop contract returns {"decision": "allow"}
-        r_agy = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "kit/hooks/kit_web_save.py")],
-                               input=json.dumps({"hookEventName": "Stop", "cwd": ROOT}),
-                               capture_output=True, text=True, env=env, timeout=30)
         self.assertEqual(r_agy.returncode, 0)
         self.assertEqual(json.loads(r_agy.stdout).get("decision"), "allow")
         # agy handover --dry-run

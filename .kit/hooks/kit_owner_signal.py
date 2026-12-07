@@ -243,7 +243,7 @@ def role_of(data):
         return "orchestrator"
     role = None
     try:
-        from kit_pre_compact import session_role
+        from sessions import session_role
         role = session_role(data, project_dir(data))
     except Exception:  # noqa: BLE001 - without it, KIT_ROLE
         role = None

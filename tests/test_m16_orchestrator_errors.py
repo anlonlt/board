@@ -464,7 +464,7 @@ class I11ReviewsActed(Board):
                    "stop_hook_active": False}                         # its own session: the refusal is once per turn
         env = dict(self.env, KIT_ROLE="orchestrator")
         env.pop("HARMONIZE_ROLE", None)
-        return subprocess.run([sys.executable, "-I", str(ROOT / "kit" / "hooks" / "kit_queue_stop.py")], input=json.dumps(payload),
+        return subprocess.run([sys.executable, "-I", str(ROOT / "kit" / "hooks" / "save_on_stop.py")], input=json.dumps(payload),
                               capture_output=True, text=True, env=env, cwd=str(self.d), timeout=120)
 
     def test_I11_a_redirect_with_no_step_refuses_the_stop(self):
@@ -473,8 +473,9 @@ class I11ReviewsActed(Board):
         self.assertIn("CR-train-t-12", r.stdout)
         self.assertIn("seen_record", r.stdout)
         h = self.stop_hook()                                          # the orchestrator's Stop hook runs that gate
-        self.assertEqual(h.returncode, 2, h.stdout + h.stderr)
-        self.assertIn("CR-train-t-12", h.stderr)
+        self.assertEqual(h.returncode, 0, h.stdout + h.stderr)        # P2.3: save_on_stop blocks with Claude's JSON
+        self.assertEqual(json.loads(h.stdout).get("decision"), "block", h.stdout)
+        self.assertIn("CR-train-t-12", json.loads(h.stdout)["reason"])
         r = self.run_("kit.py", "resume", "--role", "orchestrator", env={"KIT_STALE_OK": "1"})
         self.assertIn("## First: review findings nothing acted on", r.stdout)
         self.assertLess(r.stdout.index("CR-train-t-12"), r.stdout.index("# Resume"))
