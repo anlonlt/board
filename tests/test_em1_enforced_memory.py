@@ -272,7 +272,10 @@ class I6CheckDeleted(Repo):
 CL90 = "cl90-web-sync-reads-the-versions-artifactdata"
 TONIGHT = "77c71635"           # 2026-12-01 23:32: "G2F-CL83 launched; stale board copy assigned to CL90"
 CL90_TEST = "test:tests/test_cl90_structured_versions.py"
-CL90_BREAK = "sed -i 's/if did not in saved and coll:/if False:/' kit/hooks/kit_config.py"
+# P2.6 moved the code from kit/hooks/kit_config.py to kit/kitcore/board_store.py; the check runs on the trunk, which may
+# hold either: the break hits whichever file has it
+ON_EITHER = "for f in kit/hooks/kit_config.py kit/kitcore/board_store.py; do [ -f $f ] && sed -i '%s' $f; done; true"
+CL90_BREAK = ON_EITHER % "s/if did not in saved and coll:/if False:/"
 
 
 def cl90_step():
@@ -325,7 +328,7 @@ class I8RealLedger(unittest.TestCase):
         self.assertEqual((st["state"], st["check"]), ("enforced", CL90_TEST))
 
     def test_stress_I8_cl90_s_test_with_a_break_it_does_not_see_is_refused(self):
-        r = self.design(check=CL90_TEST, breaks="sed -i 's/nothing-here/x/' kit/hooks/kit_config.py")
+        r = self.design(check=CL90_TEST, breaks=ON_EITHER % "s/nothing-here/x/")
         self.assertIn("still passes after breaks", r.get("error", ""))
         self.assertIsNotNone(self.stale())
         r = self.design(check="test:tests/test_cl90_structured_versions.py::NoSuchCase", breaks=CL90_BREAK)

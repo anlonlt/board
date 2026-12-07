@@ -212,7 +212,7 @@ class Parity(unittest.TestCase):
         for rt in hook.RUNTIMES:
             self.assertEqual([r[2] for r in hook.rows(rt, "Stop")].count("save_on_stop.py"), 1, rt)
         self.assertTrue(all(g == (ev in ("PreToolUse", "TaskCompleted")) or f in ("kit_memory_jit.py", "observe.py") for ev, f, _, g, _ in hook.TABLE))  # they inform, never refuse (LG1: kit_loop refuses only a stopped part, and a crash of it blocks nothing)
-        files = {f.name for f in (ROOT / "kit" / "hooks").glob("*.py") if not f.name.startswith("test_")} - {"kit_config.py", "guard_rules.py", "sessions.py", "observe_rules.py"}
+        files = {f.name for f in (ROOT / "kit" / "hooks").glob("*.py") if not f.name.startswith("test_")} - {"guard_rules.py", "sessions.py", "observe_rules.py"}
         self.assertEqual({f for _, f, _, _, _ in hook.TABLE}, files)         # a hook installed is a hook wired
 
 
@@ -229,8 +229,7 @@ class Failing(unittest.TestCase):
     def plant(self, **bodies):
         whole = ("guard", "save_on_stop", "observe", "task_sync", "stage_gate")   # P2.1-P2.5: whole names; kit_memory_jit still kit_<name>.py
         for f in list((self.p.kit / "hooks").glob("kit_*.py")) + [self.p.kit / "hooks" / (n + ".py") for n in whole]:
-            if f.name != "kit_config.py":
-                f.write_text("")
+            f.write_text("")
         for name, body in bodies.items():
             (self.p.kit / "hooks" / ((name if name in whole else "kit_" + name) + ".py")).write_text("import sys, json, time\n" + body)
 

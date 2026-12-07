@@ -30,7 +30,7 @@ from datetime import datetime, timezone
 # locks are off; off here, and for every git this hook starts (landing.py, kit.py), so the agent's commit never meets it.
 os.environ["GIT_OPTIONAL_LOCKS"] = "0"
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from kit_config import config, in_setup, is_claude_payload, memory_dir, project_dir  # noqa: E402
+from sessions import config, in_setup, is_claude_payload, memory_dir, project_dir  # noqa: E402
 from sessions import (detect_role, git, inspect_claude_transcript, inspect_transcript,  # noqa: E402
                       orchestrator_session_id, session_role)
 

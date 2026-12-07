@@ -305,7 +305,8 @@ class LimitsLine(unittest.TestCase):
 
     def test_stress_I4_each_limit_named_is_the_one_its_hook_enforces(self):
         import guard_rules
-        import kit_config
+        sys.path.insert(0, str(ROOT / "kit"))
+        from kitcore import board_store as kit_config   # P2.6
         line = self.resume()[0]
         self.assertIn("%d characters" % guard_rules.MESSAGE_CEILING, line)
         with mock.patch.dict(os.environ, {"KIT_ARTIFACT_URL": URL, "KIT_ARTIFACT_PREFIX": PRE}):

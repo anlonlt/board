@@ -43,8 +43,8 @@ forks = importlib.util.module_from_spec(_fspec)
 _fspec.loader.exec_module(forks)
 
 PARTS = ("memory", "board", "clerk", "orchestrator")
-MEMORY_HOOKS = {"kit_config.py", "guard.py", "guard_rules.py", "stage_gate.py", "kit_memory_jit.py", "test_hooks.py", "save_on_stop.py", "sessions.py"}
-HOOKS = ["kit_config.py", "guard.py", "guard_rules.py", "save_on_stop.py", "sessions.py", "observe.py", "observe_rules.py", "stage_gate.py", "task_sync.py", "kit_memory_jit.py", "test_hooks.py"]
+MEMORY_HOOKS = {"guard.py", "guard_rules.py", "stage_gate.py", "kit_memory_jit.py", "test_hooks.py", "save_on_stop.py", "sessions.py"}
+HOOKS = ["guard.py", "guard_rules.py", "save_on_stop.py", "sessions.py", "observe.py", "observe_rules.py", "stage_gate.py", "task_sync.py", "kit_memory_jit.py", "test_hooks.py"]
 # CL30: the kit's guards. One whose file is in a present Claude Code runtime but that has no settings.json line (or a
 # narrower matcher than the kit's) is a hole, not a choice (Harmonize: kit_cards_reminder.py wired nowhere, the brief
 # guard on Bash only): --update wires it. CL61: a project's own hook doing a kit hook's job (its hand-over, its say it
@@ -252,7 +252,10 @@ RETIRED_HOOKS = {"kit_guard.py": "P2.1: guard.py", "kit_orchestrator_guard.py": 
                                                     "kit_board_guard.py")},
                  "kit_task_train.py": "P2.5: task_sync.py",
                  **{h: "P2.2: stage_gate.py" for h in ("kit_session_start.py", "kit_say_it_once.py", "kit_brief_guard.py",
-                                                       "kit_intent_gate.py")}}
+                                                       "kit_intent_gate.py")},
+                 # P2.6: a library, not a hook: its config helpers are in sessions.py, its board rules (CL91) in
+                 # kitcore/board_store.py, which kit.py imports itself (CL88's search of the hook folders is gone)
+                 "kit_config.py": "P2.6: sessions.py and kitcore/board_store.py"}
 for _h, _why in RETIRED_HOOKS.items():
     for _d in (".kit/hooks/",) + tuple(RUNTIME_HOOK_DIRS.values()):
         RETIRED[_d + _h] = _why
@@ -876,7 +879,7 @@ def retire_old_hooks(ins, since, today):
             p = os.path.join(ins.t, d + h)
             if not os.path.isfile(p):
                 continue
-            if keep and h not in ("kit_config.py", "test_hooks.py"):
+            if keep and h != "test_hooks.py":
                 if open(p, encoding="utf-8").read() != SHIM and not ins.dry:
                     with open(p, "w", encoding="utf-8") as fh:
                         fh.write(SHIM)

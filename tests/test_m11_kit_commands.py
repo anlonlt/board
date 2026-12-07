@@ -186,12 +186,6 @@ class GuardReviewCases(unittest.TestCase):
         with open(os.path.join(self.art, name), "w") as fh:
             json.dump(doc, fh)
 
-    def printed(self, *calls):
-        """CL72: what the kit printed last (its record .kit/run/artifact/printed.json, kit_config.ledger_record)."""
-        sys.path.insert(0, str(ROOT / "kit" / "hooks"))
-        import kit_config
-        kit_config.ledger_record(self.art, list(calls), "artifact sync")
-
     def hook(self, ti, role="part"):
         env = {k: v for k, v in os.environ.items() if k not in ("KIT_ROLE", "KIT_ARTIFACT_DIR")}
         env.update(CLAUDE_PROJECT_DIR=self.proj, KIT_ROLE=role)

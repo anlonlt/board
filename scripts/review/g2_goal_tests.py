@@ -313,7 +313,7 @@ def stopped_merge(clone, merges):
 
 def harmonize_layout(scratch):
     """CL88: the real installer on an empty project for agy only (Harmonize's layout: hooks under .agents/hooks/kit),
-    then the installed kit.py looks for kit_config.py the way every board command does."""
+    then the installed kit.py loads its board rules (P2.6: kitcore/board_store.py, was the hooks' kit_config.py)."""
     proj = os.path.join(scratch, "agy-project")
     if not os.path.isdir(os.path.join(proj, ".git")):
         os.makedirs(proj, exist_ok=True)
@@ -325,7 +325,7 @@ def harmonize_layout(scratch):
                         "G2 goal test scratch project"], capture_output=True, text=True, env=env, timeout=900,
                        stdin=subprocess.DEVNULL)
     probe = ("import importlib.util as u,sys;s=u.spec_from_file_location('k','.kit/kit.py');m=u.module_from_spec(s);"
-             "s.loader.exec_module(m);print(m._kc(m.ROOT).__file__)")
+             "s.loader.exec_module(m);print(m._board_store.__file__)")
     p = subprocess.run([sys.executable, "-I", "-c", probe], cwd=proj, capture_output=True, text=True, timeout=120)
     found = p.stdout.strip().splitlines()[-1] if p.returncode == 0 and p.stdout.strip() else ""
     return {"rc": r.returncode, "kit_hooks_dir": os.path.isdir(os.path.join(proj, ".kit", "hooks")),
@@ -426,15 +426,15 @@ def goal_cl85(w):
 
 def goal_cl88(w):
     i = w.install or {}
-    data = "install --runtime agy exit %s; .kit/hooks %s; .agents/hooks/kit %s; kit_config.py found at %s" % (
+    data = "install --runtime agy exit %s; .kit/hooks %s; .agents/hooks/kit %s; the board rules found at %s" % (
         i.get("rc"), "present" if i.get("kit_hooks_dir") else "absent", "present" if i.get("agents_hooks") else "absent",
         i.get("found") or "NOWHERE (%s)" % i.get("error", ""))
     v = WORKS if i.get("rc") == 0 and i.get("found") and not i.get("kit_hooks_dir") else \
         PARTLY if i.get("found") else NOT
-    return R("CL88", "on Harmonize's layout (hooks under .agents/hooks/kit) the board commands find kit_config.py "
+    return R("CL88", "on Harmonize's layout (hooks under .agents/hooks/kit) the board commands find their rules "
              "instead of looping on 'run install again'", "the real installer on an empty project for agy only, then "
              "the installed kit.py's lookup (Harmonize itself: the orchestrator's run)", data, v,
-             "" if v == WORKS else "kit_config.py not found on an agy-only install")
+             "" if v == WORKS else "the board rules not found on an agy-only install")
 
 
 def goal_cl89(w):

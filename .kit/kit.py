@@ -1737,54 +1737,9 @@ _read_json = _common.read_json
 #     since this copy's newest, and the comments made since), then the kit takes those files into the local copy;
 #   - writes its OWN post (and the comments it made) with plain ArtifactData calls: `kit.py artifact post <id>` prints
 #     an `update` of the fields it changed, pinned to the version its last read or write reply gave (seen.json, which
-#     the PostToolUse hook fills from each reply: kit_config.seen_record); a refused write re-reads that one document,
+#     the PostToolUse hook fills from each reply: board_store.seen_record); a refused write re-reads that one document,
 #     merges it field by field, and is retried once. No batch of other sessions' documents, no kit_docs mirroring.
 # Git stays the record: web_takeover seeds the local copy from board-mirror and saves it back there.
-# CL88: where install may have put the kit's hooks: the unified .kit/hooks/, then each runtime's own directory (install.py
-# RUNTIME_HOOK_DIRS: Harmonize keeps them in .agents/hooks/kit/ only), besides any path the manifest records.
-KIT_HOOK_DIRS = (".kit/hooks", ".agents/hooks/kit", ".claude/hooks/kit")
-
-
-def _kc_candidates(root=None):
-    """Every place kit_config.py may be, in order: the hook directories install writes, the paths .kit/manifest.json
-    records for it (whatever directory install used), then the kit's own source tree (this repository)."""
-    root = root or ROOT
-    out = [os.path.join(root, d, "kit_config.py") for d in KIT_HOOK_DIRS]
-    try:
-        with open(os.path.join(root, ".kit", "manifest.json"), encoding="utf-8") as fh:
-            mf = json.load(fh)
-        out += [os.path.join(root, *k.split("/")) for k in sorted(mf if isinstance(mf, dict) else {})
-                if k.rsplit("/", 1)[-1] == "kit_config.py" and ".." not in k.split("/")]
-    except (OSError, ValueError):
-        pass
-    here = os.path.dirname(os.path.abspath(__file__))
-    out += [os.path.join(root, "kit", "hooks", "kit_config.py"),
-            os.path.join(os.path.dirname(here), "kit", "hooks", "kit_config.py"), os.path.join(here, "hooks", "kit_config.py")]
-    seen, res = set(), []
-    for p in out:
-        if os.path.normpath(p) not in seen:
-            seen.add(os.path.normpath(p))
-            res.append(p)
-    return res
-
-
-def _kc(root=None):
-    """The kit's shared hook helpers (kit_config.py): the one board rule (CL91) and the versions the replies named,
-    found wherever install put the hooks (CL88)."""
-    root = root or ROOT
-    looked = []
-    for p in _kc_candidates(root):
-        looked.append(os.path.relpath(p, root))
-        if os.path.isfile(p):
-            spec = importlib.util.spec_from_file_location("kit_config_cl91", p)
-            mod = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(mod)
-            if hasattr(mod, "seen_record"):
-                return mod
-    raise Conflict("the kit's hooks/kit_config.py is missing (looked in %s): `python3 install.py . --update`"
-                   % ", ".join(looked))
-
-
 def board_up(who):
     """BW1 (the owner, 2026-12-04): before every kit command on the web, the local board server is checked and started
     again if it stopped (web_takeover.ensure_up: nothing when it is up, a line in the board's log when it was not), so no
@@ -1881,7 +1836,7 @@ def _mark_elsewhere(writes):
 def _settled_base(coll, did, strip=lambda d: d):
     """The Artifact's copy as this session last knew it (what it read, or what it wrote and the reply confirmed)."""
     with contextlib.suppress(Conflict, OSError, ValueError):
-        _settle_sent(_kc().seen_read(_art_dir()))
+        _settle_sent(_board_store.seen_read(_art_dir()))
     return strip(_read_json(_base_path(coll, did)))
 
 
@@ -1971,7 +1926,7 @@ def artifact_ingest(url=None, token=None, in_dir=None):
         raise Conflict("no local board at %s (run `python3 -I .kit/web_takeover.py` first)" % url)
     token = _resolve_board_token(token)
     in_dir = in_dir or os.path.join(_art_dir(), "in")
-    kc = _kc()
+    kc = _board_store
     seen = kc.seen_read(_art_dir())
     _settle_sent(seen)
     taken = merged = 0
@@ -2042,7 +1997,7 @@ def read_calls(url=None, token=None):
     url = url or local_board_url()
     token = _resolve_board_token(token)
     d = os.path.join(_art_dir(), "in")
-    kc = _kc()
+    kc = _board_store
     seen = kc.seen_read(_art_dir())
     marks = seen.get("read_mark") if isinstance(seen.get("read_mark"), dict) else {}
     out = []
@@ -2074,7 +2029,7 @@ def read_due():
     except (TypeError, ValueError):
         cap = 15.0
     try:
-        at = float(_kc().seen_read(_art_dir()).get("read_at") or 0)
+        at = float(_board_store.seen_read(_art_dir()).get("read_at") or 0)
     except (Conflict, OSError, ValueError):
         at = 0
     if at and (time.time() - at) / 60.0 <= cap:
@@ -2088,7 +2043,7 @@ stale_copy = read_due
 
 def mcp_query_of(c):
     """The same read as the MCP tool `db_query` takes it (a session with no ArtifactData tool; its reply hook saves the
-    documents where out_dir would, kit_config.save_mcp_docs), or None for any call but a query."""
+    documents where out_dir would, board_store.save_mcp_docs), or None for any call but a query."""
     if c.get("action") != "query":
         return None
     q = c.get("query") if isinstance(c.get("query"), dict) else {}
@@ -2114,7 +2069,7 @@ def mark_new_post(pid):
     """The owner, 2026-12-02: a post made here is new: its first write is a create with no read before it (a clash
     with a post already on the Artifact is refused there, and the refusal re-reads that one document)."""
     try:
-        kc, base_dir = _kc(), _art_dir()
+        kc, base_dir = _board_store, _art_dir()
         seen = kc.seen_read(base_dir)
         seen.setdefault("absent", {})[_art_full("posts", pid)] = time.time()
         write_doc(os.path.join(base_dir, kc.SEEN), seen)
@@ -2132,7 +2087,7 @@ def _post_plan(pid, seen, url, token, again=False):
     """CL91, one post: what `artifact post` sends for it. {"stop": text} (refused twice: nothing), {"read": call} (its
     version is not known here, or a refusal named none: read that one document first), else {"calls": [...]} (its
     pinned write, possibly none)."""
-    kc, base_dir = _kc(), _art_dir()
+    kc, base_dir = _board_store, _art_dir()
     board, pre = artifact_url(), _art_prefix()
     key = _art_full("posts", pid)
     ref = seen["refused"].get(key) or {}
@@ -2274,7 +2229,7 @@ def artifact_posts(pids, url=None, token=None, again=False):
     if not _ensure_local_board(url):
         raise Conflict("no local board at %s (run `python3 -I .kit/web_takeover.py` first)" % url)
     token = _resolve_board_token(token)
-    kc, base_dir = _kc(), _art_dir()
+    kc, base_dir = _board_store, _art_dir()
     seen = kc.seen_read(base_dir)
     _settle_sent(seen)
     if _read_files():
@@ -2371,7 +2326,7 @@ def artifact_fields(items, url=None, token=None):
     wc = batch_calls(writes)
     if url:                                           # the comments made here under them: their own creates (CB1)
         try:
-            kc = _kc()
+            kc = _board_store
             wc += _comment_calls([pid for pid, _, _ in items], kc.seen_read(base_dir), url, token)
         except Exception:  # noqa: BLE001 - no comment of this session to send
             pass

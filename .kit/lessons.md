@@ -44,7 +44,7 @@ check: test:tests/test_launch.py::Launch.test_web_launch_writes_the_post_trains_
 ## K6: An attached board's comment is answered on that board
 roles: clerk, orchestrator
 where: attached
-check: test:tests/test_cl28_brief.py::Guard.test_board_cli_reply_and_batch_and_attached_board
+check: test:tests/test_artifact_cross_repo.py::CrossRepoSync.test_boards_back_sends_artifact_comments_to_the_repo
 A comment under `repos/<id>/comments` goes to the session the post on board `<id>` names; the reply goes back to `repos/<id>/comments`, never to this board.
 
 ## K7: Phone first, then every width

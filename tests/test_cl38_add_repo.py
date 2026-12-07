@@ -290,7 +290,7 @@ class O55Gaps(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
             hk = t / ".claude" / "hooks" / "kit"
             hk.mkdir(parents=True)
-            (hk / "kit_config.py").write_text((ROOT / "kit" / "hooks" / "kit_config.py").read_text())
+            (hk / "sessions.py").write_text((ROOT / "kit" / "hooks" / "sessions.py").read_text())
             own = 'python3 -I "$CLAUDE_PROJECT_DIR/.claude/hooks/say_it_once.py"'
             (t / ".claude" / "settings.json").write_text(json.dumps({"hooks": {
                 "PreToolUse": [{"matcher": "mcp__claude-code-remote__send_message", "hooks": [{"type": "command", "command": own}]}],

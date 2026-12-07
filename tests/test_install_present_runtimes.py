@@ -67,20 +67,20 @@ class PresentRuntimes(unittest.TestCase):
         man = json.loads(man_p.read_text())
         man[".claude/hooks/kit/task_sync.py"] = hashlib.sha256(recorded.read_bytes()).hexdigest()
         man_p.write_text(json.dumps(man))
-        own = self.cl / "kit_config.py"                   # the project's own change: kept
-        own.write_text((HOOKS / "kit_config.py").read_text() + "\n# the project's own rule\n")
+        own = self.cl / "sessions.py"                     # the project's own change: kept
+        own.write_text((HOOKS / "sessions.py").read_text() + "\n# the project's own rule\n")
         r = install(self.t, "--update")
         out = r.stdout + r.stderr
         self.assertEqual(r.returncode, 0, out)
         self.assertEqual(stale.read_bytes(), (HOOKS / "kit_memory_jit.py").read_bytes(), out)
         self.assertEqual(recorded.read_bytes(), (HOOKS / "task_sync.py").read_bytes(), out)
         self.assertIn("# the project's own rule", own.read_text())
-        self.assertIn("KEPT (not the kit's, or changed since): .claude/hooks/kit/kit_config.py", out)
+        self.assertIn("KEPT (not the kit's, or changed since): .claude/hooks/kit/sessions.py", out)
         # nothing added to the present runtime but the hook the kit added since (CL28), and no absent runtime installed
         # (CL30: kit_board_guard.py was such a hook too, observe.py since P2.4; and the kit's guards present there are wired, task_sync.py
         # here, while its other hooks, kit_pre_compact.py, stay as the project has them)
         self.assertEqual(sorted(p.name for p in self.cl.iterdir()),
-                         ["guard.py", "guard_rules.py", "kit_config.py", "kit_memory_jit.py", "observe.py", "observe_rules.py",
+                         ["guard.py", "guard_rules.py", "kit_memory_jit.py", "observe.py", "observe_rules.py",
                           "save_on_stop.py", "sessions.py", "stage_gate.py", "task_sync.py"])  # P2.2: stage_gate.py for kit_brief_guard, kit_intent_gate (CL38's message guard is guard.py)  # P2.3: save_on_stop.py (and its sessions.py) for kit_queue_stop, kit_usage, kit_wip  # M12: CL62's queue Stop too (this test ran only once kit_pre_compact.py had a past version)  # CL37's usage hook, CL38's message guard, the JIT memory
         st = json.loads((self.t / ".claude" / "settings.json").read_text())
         cmds = [h["command"] for ev in st["hooks"].values() for g in ev for h in g["hooks"]]
@@ -107,7 +107,7 @@ class PresentRuntimes(unittest.TestCase):
         man["_kit_commit"] = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--short", "HEAD"], capture_output=True,
                                             text=True).stdout.strip() + " 2026-11-23T08:00:00+00:00"
         man_p.write_text(json.dumps(man))
-        (self.cl / "kit_config.py").write_text((HOOKS / "kit_config.py").read_text())
+        (self.cl / "sessions.py").write_text((HOOKS / "sessions.py").read_text())
         st = self.t / ".claude" / "settings.json"
         mine = {"permissions": {"allow": ["Bash(git status)"]},
                 "hooks": {"Stop": [{"hooks": [{"type": "command", "command": "echo mine"}]}]}}
@@ -116,7 +116,7 @@ class PresentRuntimes(unittest.TestCase):
         out = r.stdout + r.stderr
         self.assertEqual(r.returncode, 0, out)
         self.assertEqual((self.cl / "stage_gate.py").read_bytes(), (HOOKS / "stage_gate.py").read_bytes(), out)
-        self.assertEqual(sorted(p.name for p in self.cl.iterdir()), ["guard.py", "guard_rules.py", "kit_config.py",
+        self.assertEqual(sorted(p.name for p in self.cl.iterdir()), ["guard.py", "guard_rules.py",
                                                                       "kit_memory_jit.py", "observe.py", "observe_rules.py",
                                                                       "save_on_stop.py", "sessions.py", "stage_gate.py",
                                                                       "task_sync.py"])  # P2.2: stage_gate.py for kit_brief_guard, kit_intent_gate, kit_say_it_once   # P2.5: new since the baseline, so it arrives  # P2.3: save_on_stop.py for kit_queue_stop, kit_usage, kit_wip  # CL30's, CL37's, CL38's, the JIT memory, CL62's queue Stop
@@ -130,6 +130,27 @@ class PresentRuntimes(unittest.TestCase):
         self.assertEqual(sum("save_on_stop.py" in c for c in cmds), 3, cmds)     # CL37: Stop and SessionEnd; P2.3: PreCompact
         self.assertEqual(sum("/hooks/kit/" in c for c in cmds), 16, cmds)  # P2.2: stage_gate.py's 4 lines for kit_brief_guard's 3, kit_intent_gate's 1, kit_say_it_once's 1 (-1)  # P2.5: task_sync.py, new since the baseline, arrives with its 2 lines (PostToolUse, UserPromptSubmit)  # P2.4: observe.py's 5 lines for kit_activity's 3, kit_loop's 3, the board guard's 3, kit_owner_signal's 2, the board-up check (-7)  # P2.3: save_on_stop.py's 3 lines for kit_usage's 2, kit_wip's 2, kit_queue_stop's 1  # IG1: + kit_intent_gate.py (PreToolUse)  # RG2: + kit_brief_guard.py UserPromptSubmit  # LG1: kit_loop.py (PreToolUse, PostToolUse, PostToolUseFailure)  # BW1: + the board guard on PostToolUseFailure, the board-up check  # M16: kit_owner_signal.py (UserPromptSubmit, PostToolUse)  # + what a part does now (PreToolUse, PostToolUse, Stop, CL62 queue Stop) + CL38's message guard, the JIT memory (PreToolUse), CL60's "·" line (PostToolUse)  # no other kit hook added
         self.assertEqual(sum(c.endswith("/kit/guard.py\"") for c in cmds), 1, cmds)
+
+    def test_P2_6_the_kits_kit_config_goes_a_changed_one_is_kept(self):
+        # P2.6: kit_config.py is gone (sessions.py and kitcore/board_store.py hold it): the copy the kit installed is
+        # removed by --update, one the project changed stays and is named
+        (self.cl / "sessions.py").write_text((HOOKS / "sessions.py").read_text())
+        old = b"# the kit's kit_config.py, as an earlier install wrote it\n"
+        ours, mine = self.cl / "kit_config.py", self.t / ".agents" / "hooks" / "kit" / "kit_config.py"
+        mine.parent.mkdir(parents=True, exist_ok=True)
+        ours.write_bytes(old)
+        mine.write_bytes(old + b"# the project's own line\n")
+        man_p = self.t / ".kit" / "manifest.json"
+        man = json.loads(man_p.read_text())
+        man[".claude/hooks/kit/kit_config.py"] = man[".agents/hooks/kit/kit_config.py"] = hashlib.sha256(old).hexdigest()
+        man_p.write_text(json.dumps(man))
+        r = install(self.t, "--update")
+        out = r.stdout + r.stderr
+        self.assertEqual(r.returncode, 0, out)
+        self.assertFalse(ours.exists(), out)
+        self.assertIn("removed .claude/hooks/kit/kit_config.py", out)
+        self.assertTrue(mine.exists(), out)
+        self.assertIn("changed since, so not removed): .agents/hooks/kit/kit_config.py", out)
 
     def test_a_kit_hook_the_project_removed_is_not_put_back(self):
         man_p = self.t / ".kit" / "manifest.json"
@@ -221,7 +242,7 @@ class Cases(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         cl = t / ".claude" / "hooks" / "kit"
         cl.mkdir(parents=True)
-        (cl / "kit_config.py").write_text((HOOKS / "kit_config.py").read_text())
+        (cl / "sessions.py").write_text((HOOKS / "sessions.py").read_text())
         if removed:
             man_p = t / ".kit" / "manifest.json"
             man = json.loads(man_p.read_text())

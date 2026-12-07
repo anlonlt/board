@@ -2,12 +2,12 @@
  "about": "the board as a claude.ai Artifact: plain ArtifactData reads and writes, the guard hooks that pin them",
  "files": [
   ".kit/hooks/kit_board_guard.py",
-  ".kit/hooks/kit_config.py",
+  ".kit/kitcore/board_store.py",
   ".kit/hooks/guard_rules.py",
   ".kit/kit.py",
   ".kit/web_takeover.py",
   "kit/hooks/observe.py",
-  "kit/hooks/kit_config.py",
+  "kit/kitcore/board_store.py",
   "kit/hooks/guard_rules.py",
   "kit/web_takeover.py",
   "scripts/kit.py",
@@ -34,7 +34,7 @@
   {
    "ask": "CL90: the hook reads the versions of the real ArtifactData reply objects (reads, batches, committed false) and resume's landed stamp belongs to no session",
    "read": [
-    "kit/hooks/kit_config.py::_batch_outcome"
+    "kit/kitcore/board_store.py::_batch_outcome"
    ],
    "by": "cl90-web-sync-reads-the-versions-artifactdata",
    "was": "tests:cl90-structured-versions"
@@ -42,7 +42,13 @@
   {
    "ask": "CL91 (the owner's design): no pull/load/reconcile/sync/pins/printed-call ledger; a board read goes to files and is bounded (the one guard rule), a session writes its own post with one update pinned to the version its last reply named, a refusal re-reads that one document and retries once",
    "read": [
-    "kit/hooks/kit_config.py::read_refusal",
+    "kit/kitcore/board_store.py::read_refusal",
+    "kit/kitcore/board_store.py::board_call",
+    "kit/kitcore/board_store.py::call_writes",
+    "kit/kitcore/board_store.py::mcp_input",
+    "kit/kitcore/board_store.py::save_mcp_docs",
+    "kit/kitcore/board_store.py::seen_read",
+    "kit/kitcore/board_store.py::seen_record",
     "test:tests/test_cl91_no_sync_layer.py"
    ],
    "by": "cl91-the-artifact-without-the-sync-layer-plai",
@@ -111,25 +117,25 @@
    "check": "scripts/kit.py::artifact_post"
   },
   {
-   "from": "kit/hooks/kit_config.py::_batch_outcome",
-   "to": "kit/hooks/kit_config.py",
+   "from": "kit/kitcore/board_store.py::_batch_outcome",
+   "to": "kit/kitcore/board_store.py",
    "kind": "proves",
-   "check": "kit/hooks/kit_config.py::_batch_outcome"
+   "check": "kit/kitcore/board_store.py::_batch_outcome"
   },
   {
-   "from": "kit/hooks/kit_config.py",
-   "to": "kit/hooks/kit_config.py::read_refusal",
+   "from": "kit/kitcore/board_store.py",
+   "to": "kit/kitcore/board_store.py::read_refusal",
    "kind": "enforced-by",
-   "check": "kit/hooks/kit_config.py::read_refusal"
+   "check": "kit/kitcore/board_store.py::read_refusal"
   },
   {
    "from": "kit/hooks/guard_rules.py",
-   "to": "kit/hooks/kit_config.py::read_refusal",
+   "to": "kit/kitcore/board_store.py::read_refusal",
    "kind": "enforced-by",
    "check": "text:kit/hooks/guard_rules.py::read_refusal("
   },
   {
-   "from": "kit/hooks/kit_config.py::read_refusal",
+   "from": "kit/kitcore/board_store.py::read_refusal",
    "to": "test:tests/test_cl91_no_sync_layer.py",
    "kind": "proved-by",
    "check": "test:tests/test_cl91_no_sync_layer.py"

@@ -211,7 +211,8 @@ class RoleWrites(unittest.TestCase):
     def test_stress_I1_a_refusal_naming_only_the_stale_pin_is_never_taken_for_the_current_version(self):
         """The live refusal names the stale pin first: 12 must never become the pin of the retry (the old parse took
         the first "version N"); a refusal that names no current version reads that one document once."""
-        import kit_config as kc
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "kit"))
+        from kitcore import board_store as kc   # P2.6: was kit_config
         ti = {"action": "update", "url": URL, "collection": PRE + "posts", "doc_id": PID, "if_version": 12}
         d = kc.seen_record(str(self.tmp / "a"), ti, LIVE_REFUSAL % (12, 14), error=True)
         self.assertEqual(d["refused"][PRE + "posts/" + PID]["current"], 14)

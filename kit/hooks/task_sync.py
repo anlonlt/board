@@ -37,7 +37,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from kit_config import config, project_dir  # noqa: E402
+from sessions import config, project_dir  # noqa: E402
 from sessions import inspect_claude_transcript, role_marks, role_stale, session_role  # noqa: E402
 
 

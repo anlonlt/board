@@ -2,17 +2,17 @@
 to the hooks as ArtifactData with the tool's own input under `mcp_call` (seen 2026-12-03). The guard refused every
 such read ("no out_dir, no where nor limit"), so a web orchestrator without the ArtifactData tool could not hear the
 owner. Now: bounded is enough, and the reply hook saves the documents where out_dir would.
-Break: make kit_config.mcp_input return None and the first test fails."""
+Break: make board_store.mcp_input return None and the first test fails."""
 import importlib.util
 import json
 import os
+import sys
 import tempfile
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-spec = importlib.util.spec_from_file_location("kc_mcp", os.path.join(ROOT, "kit", "hooks", "kit_config.py"))
-kc = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(kc)
+sys.path.insert(0, os.path.join(ROOT, "kit"))
+from kitcore import board_store as kc  # noqa: E402  P2.6: was the hooks' kit_config.py
 
 
 def wrapped(coll, **mcp):

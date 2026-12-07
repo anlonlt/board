@@ -16,7 +16,7 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from kit_config import config, is_claude_payload, memory_dir, project_dir  # noqa: E402
+from sessions import config, is_claude_payload, memory_dir, project_dir  # noqa: E402
 
 
 def _load_ledger_module(root):

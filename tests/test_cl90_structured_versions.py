@@ -2,7 +2,7 @@
 the first time; and resume's landed stamp is written under no session's id.
 
 Review CR-train-board-data-12 (redirect): on a real web session `artifact sync` could not update an existing document.
-The PostToolUse hook (`kit_config.seen_record`) got the reply as an object and read no version from it, so the next
+The PostToolUse hook (`kit_config.seen_record`, kitcore/board_store.py since P2.6) got the reply as an object and read no version from it, so the next
 batch went out unpinned and was refused. And `kit.py resume` stamped "landed" on steps found on the trunk under the
 calling session's id, so a session that only read the board owned two posts and its Stop was blocked.
 
@@ -21,7 +21,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "kit" / "hooks"))
-import kit_config as kc  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "kit"))
+from kitcore import board_store as kc  # noqa: E402  P2.6: was the hooks' kit_config.py
 
 PRE, URL = "repos/board/", "https://claude.ai/artifact/TESTBOARD"
 # CL91: the sync layer these replies once fed (artifact sync, its pins, the stop count) is gone; the PostToolUse record

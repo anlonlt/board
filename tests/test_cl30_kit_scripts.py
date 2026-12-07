@@ -118,7 +118,7 @@ class Gap2ANarrowGuardIsWidened(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         cl = t / ".claude" / "hooks" / "kit"
         cl.mkdir(parents=True)
-        for h in ("kit_config.py", "stage_gate.py", "guard.py", "guard_rules.py", "observe.py", "observe_rules.py",
+        for h in ("stage_gate.py", "guard.py", "guard_rules.py", "observe.py", "observe_rules.py",
                   "task_sync.py", "sessions.py", "save_on_stop.py"):
             (cl / h).write_bytes((HOOKS / h).read_bytes())
         cmd = 'python3 -I "$CLAUDE_PROJECT_DIR/.claude/hooks/kit/%s"'

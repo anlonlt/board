@@ -56,9 +56,9 @@
    "was": "rule:forks-fold-plain"
   },
   {
-   "ask": "CL88: kit.py finds kit_config.py where install put the hooks (.agents/hooks/kit, .claude/hooks/kit, the manifest's path), so artifact sync runs on Harmonize's layout",
+   "ask": "CL88: kit.py's board commands run on Harmonize's layout (hooks in .agents/hooks/kit only); P2.6: the board rules are kitcore/board_store.py, imported by kit.py itself, so no hook folder is searched",
    "read": [
-    "scripts/kit.py::_kc_candidates"
+    "test:tests/test_cl88_hooks_outside_kit.py"
    ],
    "by": "cl88-on-a-project-whose-kit-hooks-live-outsid",
    "was": "tests:cl88-hooks-outside-kit"
@@ -128,12 +128,6 @@
    "to": "test:tests/test_cl87_real_thing.py",
    "kind": "proved-by",
    "check": "text:tests/test_cl87_real_thing.py::fold_plain("
-  },
-  {
-   "from": "scripts/kit.py::_kc_candidates",
-   "to": "scripts/kit.py",
-   "kind": "proves",
-   "check": "text:tests/test_cl88_hooks_outside_kit.py::_kc_candidates("
   }
  ],
  "traps": [

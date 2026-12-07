@@ -355,7 +355,7 @@ class Ledger(unittest.TestCase):
             env = dict(os.environ, KIT_USAGE_PUSH="0")
             # the installed layout: .kit/usage.py next to the hook's project
             os.makedirs(os.path.join(root, ".claude", "hooks", "kit"))
-            for f in ("save_on_stop.py", "sessions.py", "kit_config.py"):
+            for f in ("save_on_stop.py", "sessions.py"):
                 Path(root, ".claude", "hooks", "kit", f).write_text((ROOT / "kit" / "hooks" / f).read_text())
             Path(root, ".kit", "usage.py").write_text(SCRIPT.read_text())
             r = subprocess.run([sys.executable, "-I", os.path.join(root, ".claude", "hooks", "kit", "save_on_stop.py")],

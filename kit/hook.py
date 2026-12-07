@@ -25,7 +25,13 @@ SEND = "mcp__claude-code-remote__send_message|SendMessage"
 SESSION = "mcp__claude-code-remote__create_session"
 GUARD, PLAIN = True, False
 ANY = None                        # an event without tools
-# (event, hook, {runtime: tools it runs on}, guard?, seconds). web: Claude Code with an Artifact board; cli: Claude Code
+# The events each runtime has. A row may name several events (P2.6): a runtime runs it on those of them it has, so
+# one row says "the same hook, the same tools, the same time limit" for Claude Code's and agy's own events alike.
+EVENTS = {"web": ("SessionStart", "PreToolUse", "PostToolUse", "PostToolUseFailure", "UserPromptSubmit", "Stop",
+                  "SessionEnd", "PreCompact", "TaskCompleted"),
+          "agy": ("SessionStart", "PreToolUse", "PostToolUse", "PreInvocation", "PostInvocation", "Stop")}
+EVENTS["cli"] = EVENTS["web"]
+# (event or events, hook, {runtime: tools it runs on}, guard?, seconds). web: Claude Code with an Artifact board; cli: Claude Code
 # on a computer with the local board; agy. PreInvocation and PostInvocation are agy's own events.
 TABLE = [
     # P2.2: a part's Stages. SessionStart: the project's lines and the say-it-once rule; the first prompt: a part's Stage
@@ -46,21 +52,16 @@ TABLE = [
     ("PostToolUse", "stage_gate.py", {"web": "Bash", "cli": "Bash", "agy": "run_command"}, PLAIN, 20),
     ("PostToolUse", "task_sync.py", {"web": "TaskCreate|TaskUpdate", "cli": "TaskCreate|TaskUpdate",
                                      "agy": "update_steps"}, PLAIN, 20),   # P2.5: a pure mirror, no land (was 130 s)
-    ("UserPromptSubmit", "stage_gate.py", {"web": ANY, "cli": ANY}, PLAIN, 20),
+    ("UserPromptSubmit PreInvocation PostInvocation", "stage_gate.py", {"web": ANY, "cli": ANY, "agy": ANY}, PLAIN, 20),
     ("UserPromptSubmit", "task_sync.py", {"web": ANY, "cli": ANY}, PLAIN, 20),
-    ("PreInvocation", "stage_gate.py", {"agy": ANY}, PLAIN, 20),
-    ("PostInvocation", "stage_gate.py", {"agy": ANY}, PLAIN, 20),
     ("PostInvocation", "kit_memory_jit.py", {"agy": ANY}, PLAIN, 25),
     # P2.4: the one watching hook (kit_activity, kit_loop, kit_owner_signal, kit_notify, kit_cards_reminder,
     # kit_board_up, kit_board_typing, kit_board_guard), the union of their rows; it runs each part on its own old rows
     ("PreToolUse", "observe.py", {"web": "Bash|Edit|Write|MultiEdit", "cli": "Bash|Edit|Write|MultiEdit",
                                   "agy": "run_command|edit_file|write_file"}, PLAIN, 25),
     ("PostToolUse", "observe.py", {"web": ANY, "cli": ANY, "agy": ANY}, PLAIN, 90),
-    ("PostToolUseFailure", "observe.py", {"web": ANY, "cli": ANY}, PLAIN, 60),
-    ("UserPromptSubmit", "observe.py", {"web": ANY, "cli": ANY}, PLAIN, 60),
-    ("PreInvocation", "observe.py", {"agy": ANY}, PLAIN, 25),
-    ("PostInvocation", "observe.py", {"agy": ANY}, PLAIN, 25),
-    ("Stop", "observe.py", {"web": ANY, "cli": ANY, "agy": ANY}, PLAIN, 25),
+    ("PostToolUseFailure UserPromptSubmit", "observe.py", {"web": ANY, "cli": ANY}, PLAIN, 60),
+    ("PreInvocation PostInvocation Stop", "observe.py", {"web": ANY, "cli": ANY, "agy": ANY}, PLAIN, 25),
     # P2.3: the only hook that writes git (usage row, web save, WIP checkpoint/backup, push, the orchestrator's lease and
     # start-now gate, R6/R17 on the closing message, the hand-over at the context limit), one process, in that order
     ("Stop", "save_on_stop.py", {"web": ANY, "cli": ANY, "agy": ANY}, PLAIN, 290),
@@ -74,8 +75,8 @@ TEXT_IS_CONTEXT = ("SessionStart", "UserPromptSubmit")       # Claude Code reads
 
 def rows(runtime, event=None):
     """[(event, tools, hook, guard, seconds)] of one runtime, in table order."""
-    return [(ev, on[runtime], f, guard, sec) for ev, f, on, guard, sec in TABLE
-            if runtime in on and event in (None, ev)]
+    return [(ev, on[runtime], f, guard, sec) for evs, f, on, guard, sec in TABLE if runtime in on
+            for ev in evs.split() if ev in EVENTS[runtime] and event in (None, ev)]
 
 
 def tools(runtime, event):

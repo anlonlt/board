@@ -35,25 +35,6 @@ class Project(unittest.TestCase):
         json.dump({"prompt": "Your prompt is docs/prompts/%s.md: read it and do it." % pid, "at": time.time()},
                   open(os.path.join(d, pid + ".json"), "w"))
 
-    def pulled(self, *calls, root=None, at=None):
-        """M11: what `kit.py artifact pull` printed (its record), so the guard lets those whole-collection reads pass."""
-        d = os.path.join(root or self.proj, ".kit", "run", "artifact")
-        self.printed([{"action": a, "collection": c, "out_dir": os.path.join(d, "in")} for a, c in calls], root=root)
-        if at is not None:
-            p = os.path.join(d, "printed.json")
-            rec = json.load(open(p))
-            rec["at"] = at
-            json.dump(rec, open(p, "w"))
-
-    def printed(self, calls, root=None):
-        """CL72: what the kit printed last (.kit/run/artifact/printed.json), the only board calls that pass."""
-        import importlib.util
-        spec = importlib.util.spec_from_file_location("kc_test", os.path.join(os.path.dirname(os.path.dirname(
-            os.path.abspath(__file__))), "kit", "hooks", "kit_config.py"))
-        kc = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(kc)
-        kc.ledger_record(os.path.join(root or self.proj, ".kit", "run", "artifact"), calls, "artifact sync")
-
     def run_hook(self, tool, ti, role="orchestrator", prompt=None):
         env = {k: v for k, v in os.environ.items() if k not in ("KIT_ROLE", "HARMONIZE_ROLE")}
         env["CLAUDE_PROJECT_DIR"] = self.proj

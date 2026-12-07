@@ -28,7 +28,7 @@ from datetime import datetime, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from kit_config import config, in_setup, is_claude_payload, limit, memory_dir, project_dir  # noqa: E402
+from sessions import config, in_setup, is_claude_payload, limit, memory_dir, project_dir  # noqa: E402
 
 WRITE_TOOLS = ("Edit", "Write", "MultiEdit", "NotebookEdit", "edit_file", "write_file")
 BASH_TOOLS = ("Bash", "run_command")

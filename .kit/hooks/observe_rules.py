@@ -29,8 +29,7 @@ import tempfile
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import kit_config as kc  # noqa: E402
-from kit_config import config, is_claude_payload, memory_dir, project_dir  # noqa: E402
+from sessions import board_store, config, is_claude_payload, memory_dir, project_dir  # noqa: E402
 
 SEND = "mcp__claude-code-remote__send_message|SendMessage"
 SESSION = "mcp__claude-code-remote__create_session"
@@ -616,7 +615,7 @@ def signal_main():
 # ArtifactData calls, pinned to the version its last read or write reply gave. This hook only records what the replies
 # say, so no session copies a number by hand:
 #   - PostToolUse ArtifactData: each read document's version, each write's new version, and a refused write (its
-#     current version) go to .kit/run/artifact/seen.json (kit_config.seen_record); `kit.py artifact post <id>` reads it
+#     current version) go to .kit/run/artifact/seen.json (board_store.seen_record); `kit.py artifact post <id>` reads it
 #     to pin the next write, or to re-read the one document a refusal names;
 #   - PostToolUse create_session: a part started from `kit.py launch <post>` (its mark .kit/run/launch/<post>.json): LN1,
 #     the hook runs the second half itself, `kit.py launch <post> --session-id <id> --recorded` (the local copy and git;
@@ -734,7 +733,8 @@ def records_main():
         err = isinstance(resp, dict) and bool(resp.get("is_error") or resp.get("isError"))
         if ev == "PostToolUseFailure":               # BW1: a refused write arrives only here, its text in "error"
             resp, err = data.get("error") if data.get("error") is not None else resp, True
-        if kc.board_call(ti):
+        kc = board_store(root)
+        if hasattr(kc, "seen_record") and kc.board_call(ti):
             try:
                 seen = kc.seen_record(art_dir(root), ti, resp, error=err)
             except (OSError, ValueError):

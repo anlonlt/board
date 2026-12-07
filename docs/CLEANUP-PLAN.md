@@ -209,7 +209,7 @@ Kind: move | change
 | P2.3 | `save_on_stop.py` | Antigravity | Claude Code | yes | done |
 | P2.4 | `observe.py` + board side effects into `board_store` | Antigravity | Claude Code | yes | done |
 | P2.5 | `task_sync.py` | Antigravity | Claude Code | yes | done |
-| P2.6 | New hook table, install wiring, old hooks retired | Claude Code | Antigravity | yes | todo |
+| P2.6 | New hook table, install wiring, old hooks retired | Claude Code | Antigravity | yes | done |
 | P3.1a | `landing.py`: merge + unified done/land (move, then the Appendix B check pruning) | Claude Code | Antigravity | yes | todo |
 | P3.1b | Landing features: BG1 `--bg`, RG1, R8 `blocked_by`, CL63 `--take` (change) | Claude Code | Antigravity | yes | todo |
 | P3.2 | `resume.py` (< 3 KB brief) | Claude Code | Antigravity | yes | todo |
@@ -876,6 +876,32 @@ list gets each deleted file, so consumers lose them on `--update`.
   `unified_hooks install cl44 cl88 new_install guard_hook stage_gate save_on_stop observe task_sync`.
 - **Accept:** `metrics.hook_scripts` ≤ 6, `hook_rows` ≤ 16; a fresh install into a temp repo on each runtime starts a
   session, gates, saves and stops cleanly.
+
+- **As built (2026-12-07):**
+  - **The table:** P2.1-P2.5 had already left the six hooks; what was left was 21 rows. A row may now name several
+    events (`"UserPromptSubmit PreInvocation PostInvocation"`), and `EVENTS` says which events each runtime has; a
+    runtime runs a row on those of its events it has. Three rows of one hook with the same tools and time limit became
+    one: stage_gate's prompt/agy-invocation rows, observe's `PostToolUseFailure`+`UserPromptSubmit`, and observe's
+    agy invocations + `Stop`. Every runtime gets exactly the rows per event, in the same order, as before (compared
+    row by row); the settings lines do not change.
+  - **`kit_config.py` deleted.** Its CL91 board rules (`read_refusal`, `board_call`, `seen_record`, `seen_read`,
+    `save_mcp_docs`, ...) are at the end of `kitcore/board_store.py`; its config helpers (`project_dir`, `config`,
+    `limit`, `in_setup`, `is_claude_payload`, `memory_dir`) are in `sessions.py`, which also gives the hooks
+    `board_store(root)` (the loader `guard_rules` had). `kit.py` imports the rules with the rest of `board_store`, so
+    CL88's search of the hook folders (`KIT_HOOK_DIRS`, `_kc_candidates`, `_kc`) is gone, and `test_cl88` keeps only
+    its real-install case. Without a board (no `.kit/kitcore`) the CL91 read rule does not apply, as there is no
+    board to read. `install.py`: `kit_config.py` is in `RETIRED_HOOKS` (an installed copy goes on `--update`, a
+    changed one is kept and named; `test_install_present_runtimes::test_P2_6_...`).
+  - **Not done:** the 14-day shims were already in place (`retire_old_hooks`); nothing to add.
+  - **The accept, measured:** `hook_scripts` 6, `hook_rows` 16. A real `install.py --unified-hooks` into a temp repo
+    for `local` (cli and agy) and `claude` (web), then each event through the installed `.kit/hook.py`: SessionStart
+    passes, `git reset --hard` is refused, a write passes for a non-part session, Stop backs the dirty work up on
+    `refs/wip/<branch>`, and after a commit Stop passes on all three. (The scripted part refused, then allowed after
+    `audit --save`, is `test_stage_gate::Hook`.)
+  - **Fixed on the way:** lesson K6's check named the cl28 `Guard` test P2.2 removed; it now names
+    `test_artifact_cross_repo::CrossRepoSync.test_boards_back_sends_artifact_comments_to_the_repo`. `test_sw3`'s
+    fixture needs `guard_rules.py` (save_on_stop imports it since P2.2). `test_em1`'s CL90 break hits whichever file
+    holds the code, since the check runs on the trunk.
 
 ### Phase 3: finish the split
 

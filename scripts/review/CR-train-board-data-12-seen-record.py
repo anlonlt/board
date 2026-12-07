@@ -1,10 +1,10 @@
-"""CR-train-board-data-12: does the PostToolUse hook's `seen_record` (kit/hooks/kit_config.py, CL72) read the version
+"""CR-train-board-data-12: does the PostToolUse hook's `seen_record` (kit/kitcore/board_store.py since P2.6, CL72) read the version
 an ArtifactData reply names? Fed two shapes of the SAME reply: the structured tool_response a hook receives today
 (`{"db_read": {..., "saved": {"files": [{"id", "path", "version"}]}}}`, copied from a real web session 2026-11-30)
 and the text the model sees. Run from the repo: python3 -I scripts/review/CR-train-board-data-12-seen-record.py"""
 import os, sys, tempfile
-sys.path.insert(0, os.path.join(os.getcwd(), ".kit", "hooks"))
-import kit_config as kc
+sys.path.insert(0, os.path.join(os.getcwd(), ".kit"))
+from kitcore import board_store as kc
 
 OUT = "/x/.kit/run/artifact/pin/live"
 PATH = OUT + "/repos/board/posts/cl67-p.json"

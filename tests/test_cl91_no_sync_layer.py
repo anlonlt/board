@@ -27,7 +27,8 @@ from test_handoff import BOOT, ROOT, TOKEN, api_req, kit  # noqa: E402
 
 HOOKS = ROOT / "kit" / "hooks"
 sys.path.insert(0, str(HOOKS))
-import kit_config as kc  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "kit"))
+from kitcore import board_store as kc  # noqa: E402  P2.6: was the hooks' kit_config.py
 
 
 def _load(name, path):

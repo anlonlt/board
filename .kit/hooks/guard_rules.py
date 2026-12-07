@@ -31,8 +31,7 @@ import tempfile
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from kit_config import config, in_setup, is_claude_payload, limit, project_dir  # noqa: E402,F401
-import kit_config as kc  # noqa: E402
+from sessions import config, in_setup, is_claude_payload, limit, project_dir  # noqa: E402,F401
 
 OPERATORS = {";", "&&", "||", "|", "&", "(", ")", "|&", ";;", "\n"}
 WRAPPERS = {"sudo", "command", "env", "nohup", "time", "exec", "builtin"}
@@ -898,20 +897,8 @@ def _repo_slug(name):
 
 
 def _load_board_store(root):
-    for base in (
-        os.path.join(root, ".kit") if root else "",
-        os.path.join(root, "kit") if root else "",
-        os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-    ):
-        if base and os.path.isfile(os.path.join(base, "kitcore", "board_store.py")):
-            if base not in sys.path:
-                sys.path.insert(0, base)
-            try:
-                from kitcore import board_store
-                return board_store
-            except Exception:  # noqa: BLE001
-                return None
-    return None
+    from sessions import board_store
+    return board_store(root)
 
 
 def scope_verdict(ti, root):
@@ -990,14 +977,15 @@ def scope_verdict(ti, root):
 
 def board_verdict(ti, root=None, orch=False):
     """CL91 (the owner's design, 2026-11-29/30): the one board rule, every role: a read goes to files and is bounded
-    (kit_config.read_refusal). Writes, targeted reads and everything else pass: the printed-call ledger (CL72) is gone,
+    (board_store.read_refusal; without a board, no rule). Writes, targeted reads and everything else pass: the printed-call ledger (CL72) is gone,
     except one write (G2F-CL72): a step completed by hand (hand_completion), plus P0.3 repo scope (scope_verdict)."""
     why = scope_verdict(ti, root)
     if why:
         return why
-    why = kc.read_refusal(ti)
+    bs = _load_board_store(root)
+    why = bs.read_refusal(ti) if hasattr(bs, "read_refusal") else None
     if why:
-        return "%s: %s." % (why, kc.READ_WAY)
+        return "%s: %s." % (why, bs.READ_WAY)
     return hand_completion(ti, root) or hand_loop(ti, root)
 
 

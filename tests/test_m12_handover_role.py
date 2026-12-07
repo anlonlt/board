@@ -242,7 +242,9 @@ def replay(old_hook=None):
                                  capture_output=True, text=True).stdout
             with open(old_hook, "w") as fh:
                 fh.write(src)
-            os.symlink(str(HOOK.parent / "kit_config.py"), os.path.join(d, "kit_config.py"))
+            with open(os.path.join(d, "kit_config.py"), "w") as fh:     # the library the old hook imported (P2.6: gone here)
+                fh.write(subprocess.run(["git", "-C", str(ROOT), "show", "origin/main:kit/hooks/kit_config.py"],
+                                        capture_output=True, text=True).stdout)
         sid = "9919b5f1-6688-5d2d-8494-8c5ecc3fb564"
         root = project(d)
         tp = transcript(d, sid, QUESTION, ["ls", TAKEOVER, "python3 -I .kit/kit.py launch cl55",

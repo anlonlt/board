@@ -781,24 +781,24 @@ CLI_RAW_READ = re.compile(r"board_cli\.py\s+(?:--?[\w-]+(?:[ =]\S+)?\s+)*(get|li
 
 
 def _kc():
-    """CL72: the one list of the board calls the kit allows (kit_config.py), shared with the guard."""
+    """CL72: the one list of the board calls the kit allows (kitcore/board_store.py since P2.6), shared with the guard."""
     here = os.path.dirname(os.path.abspath(__file__))
-    for d in (os.path.join(here, "hooks"), os.path.join(os.path.dirname(here), "kit", "hooks"),
-              os.path.join(os.path.dirname(here), ".kit", "hooks")):
-        p = os.path.join(d, "kit_config.py")
-        if os.path.isfile(p):
-            spec = importlib.util.spec_from_file_location("kit_config_audit", p)
-            mod = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(mod)
-            if hasattr(mod, "read_refusal"):
-                return mod
+    for base in (here, os.path.join(os.path.dirname(here), "kit"), os.path.join(os.path.dirname(here), ".kit")):
+        if os.path.isfile(os.path.join(base, "kitcore", "board_store.py")):
+            if base not in sys.path:
+                sys.path.insert(0, base)
+            try:
+                from kitcore import board_store
+            except Exception:  # noqa: BLE001
+                return None
+            return board_store if hasattr(board_store, "read_refusal") else None
     return None
 
 
 def audit_row(r, conf=None):
     """One row's manual actions where a kit command exists, from its `cmd_seq` (in order). CL91: plain ArtifactData
     calls are the way now (the sync layer is gone), so none is counted manual here; the guard refuses the one bad read
-    (kit_config.read_refusal). -> [{"rule", "at", "command", "note", "tokens", "carry_usd", "carry_tokens"}]."""
+    (board_store.read_refusal). -> [{"rule", "at", "command", "note", "tokens", "carry_usd", "carry_tokens"}]."""
     kc = _kc()
     out, last, last_note = [], "", ""
     p = price(r.get("model"), conf)
