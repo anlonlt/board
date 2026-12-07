@@ -232,7 +232,7 @@ Kind: move | change
 | V6 | Owner-fields contract + phone checks | Claude Code | Antigravity | no | todo |
 | V5 | The Library: Playbook + Blueprint in the document viewer | Antigravity | Claude Code | no | todo |
 | V4 | Domains on Home (after P5.2) | Antigravity | Claude Code | no | todo |
-| P5.1 | Step 0 architecture survey | Antigravity | Claude Code | no | todo |
+| P5.1 | Step 0 architecture survey | Antigravity | Claude Code | no | done |
 | P5.2 | Pillars: `pillars.md`, contributions recorded at `land` | Claude Code | Antigravity | yes | todo |
 | P5.3 | Automatic pillar distillation (same engine as P4.1) | Claude Code | Antigravity | yes | todo |
 | P5.4 | Orchestrator priority by pillar; sprawl and fix-takeover signals | Claude Code | Antigravity | yes | todo |

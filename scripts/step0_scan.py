@@ -897,8 +897,358 @@ def render_markdown_report(profile):
             refs = t.get("refs") or {}
             ref = refs.get("url") or refs.get("repo_id") or refs.get("project_id") or refs.get("profile") or refs.get("path") or ""
             lines.append("- **`%s`** (%s)%s" % (t["id"], t.get("kind", ""), (": `%s`" % ref) if ref else ""))
+    arch = profile.get("architecture") or {}
+    if arch.get("total_code_files"):
+        lines.append("")
+        lines.append("## 7. Architecture Survey (mechanical)")
+        tp = arch.get("top_problem")
+        if tp:
+            lines.append("- **Top problem:** `%s` (%s)" % (tp["path"], tp["reason"]))
+        if arch.get("size_outliers"):
+            lines.append("- **Size outliers:** " + ", ".join("`%s` (%dL)" % (x["path"], x["lines"]) for x in arch["size_outliers"][:5]))
+        if arch.get("hotspots"):
+            lines.append("- **Hotspots (30d):** " + ", ".join("`%s` (%d%%)" % (x["path"], int(x["share"] * 100)) for x in arch["hotspots"][:5]))
+        if arch.get("twin_copies"):
+            lines.append("- **Twin copies:** %d group(s)" % len(arch["twin_copies"]))
     lines.append("")
     return "\n".join(lines)
+
+
+# ---- P5.1: Mechanical Step 0 architecture survey (no model call) -----------------------------------------------------
+
+ARCH_CODE_EXTS = {
+    ".py", ".js", ".ts", ".tsx", ".jsx", ".mjs", ".cjs",
+    ".go", ".rs", ".java", ".kt", ".rb", ".php", ".c", ".cc", ".cpp", ".h", ".hpp",
+    ".sh", ".css", ".html",
+}
+ARCH_SKIP_DIRS = {
+    ".git", "node_modules", "__pycache__", ".venv", "venv", "dist", "build",
+    ".next", ".nuxt", "target", "vendor", ".mypy_cache", ".pytest_cache",
+    "survey", ".board", ".claude", ".agents",
+}
+ARCH_CONCEPT_RULES = (
+    ("status words", re.compile(r"""(?:["'](?:complete|completed|in progress|ready to merge)["']\s*,\s*["'](?:complete|completed|done|planned)["'])|\bstatus\s*==\s*["'](?:complete|completed|done)["']""")),
+    ("trunk names", re.compile(r"""main_branch["']?\s*\)\s*or\s*["']main["']|origin/main\b""")),
+    ("env sniffing", re.compile(r"\b(?:CLAUDE_CODE_REMOTE|ANTIGRAVITY_|AGY_PID|CLAUDECODE|KIT_PLATFORM)\b")),
+    ("git subprocess", re.compile(r"""subprocess\.(?:run|Popen|check_output|check_call|call)\s*\(\s*\[\s*["']git["']""")),
+    ("board io tokens", re.compile(r"""127\.0\.0\.1:8765|\bArtifactData\b|kit\.artifact\.prefix""")),
+)
+_CUSTOM_REGEX_RE = re.compile(r"""re\.compile\(\s*r?(["'])([^"'\n]{12,80})\1""")
+
+
+def _arch_git(target, *args):
+    """Run git through kitcore.common.git() so Rule B1 stays intact."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    for base in (os.path.join(os.path.dirname(here), "kit"), here):
+        if os.path.isdir(os.path.join(base, "kitcore")):
+            if base not in sys.path:
+                sys.path.insert(0, base)
+            break
+    from kitcore import common as _kc
+    r = _kc.git(*args, cwd=target, timeout=30)
+    return r.stdout if r.returncode == 0 else ""
+
+
+def _is_code_file(rel):
+    ext = os.path.splitext(rel)[1].lower()
+    if ext in ARCH_CODE_EXTS:
+        return True
+    base = os.path.basename(rel)
+    return base in ("Makefile", "Dockerfile")
+
+
+def _is_twin_mirror_path(rel):
+    parts = rel.replace("\\", "/").split("/")
+    return bool(parts and parts[0] == ".kit")
+
+
+def _read_repo_files(target, ref=None):
+    """Return {rel_path: bytes} for code files in working tree (ref=None) or at git commit `ref`."""
+    files = {}
+    if ref:
+        out = _arch_git(target, "ls-tree", "-r", "--name-only", ref)
+        for rel in out.splitlines():
+            rel = rel.strip()
+            if not rel or not _is_code_file(rel):
+                continue
+            parts = rel.split("/")
+            if any(p in ARCH_SKIP_DIRS for p in parts[:-1]):
+                continue
+            raw = _arch_git(target, "show", "%s:%s" % (ref, rel))
+            if raw:
+                files[rel] = raw.encode("utf-8", errors="replace")
+        return files
+
+    for root, dirs, fnames in os.walk(target):
+        dirs[:] = sorted(d for d in dirs if d not in ARCH_SKIP_DIRS)
+        for fn in sorted(fnames):
+            fp = os.path.join(root, fn)
+            rel = os.path.relpath(fp, target).replace("\\", "/")
+            if not _is_code_file(rel):
+                continue
+            try:
+                if os.path.getsize(fp) > 2 * 1024 * 1024:
+                    continue
+                with open(fp, "rb") as fh:
+                    files[rel] = fh.read()
+            except OSError:
+                continue
+    return files
+
+
+def _git_history_stats(target, days=30, ref=None):
+    """Return (total_commits, {path: commits}, {path: (added, deleted, commits)}) from git log."""
+    rev = ref or "HEAD"
+    since_arg = "--since=%d days ago" % int(days)
+    if ref:
+        ts_s = _arch_git(target, "show", "-s", "--format=%ct", ref).strip()
+        if ts_s.isdigit():
+            since_arg = "--since=@%d" % (int(ts_s) - int(days) * 86400)
+    log = _arch_git(target, "log", rev, since_arg, "--no-merges", "--numstat", "--pretty=format:__C__")
+    if "__C__" not in log:
+        log = _arch_git(target, "log", rev, "-n", "100", "--no-merges", "--numstat", "--pretty=format:__C__")
+    total_commits = 0
+    per_commits = {}
+    per_churn = {}
+    seen_in_commit = set()
+    for line in log.splitlines():
+        if line == "__C__":
+            total_commits += 1
+            seen_in_commit = set()
+            continue
+        if not line.strip():
+            continue
+        parts = line.split("\t")
+        if len(parts) < 3:
+            continue
+        a_s, d_s, rel = parts[0], parts[1], parts[2].strip()
+        if "=>" in rel:
+            rel = re.sub(r"\{[^{}]*=>\s*([^{}]*)\}", r"\1", rel)
+            if " => " in rel:
+                rel = rel.split(" => ", 1)[1].strip()
+        if _is_twin_mirror_path(rel) or not _is_code_file(rel):
+            continue
+        if rel not in seen_in_commit:
+            seen_in_commit.add(rel)
+            per_commits[rel] = per_commits.get(rel, 0) + 1
+        added = int(a_s) if a_s.isdigit() else 0
+        deleted = int(d_s) if d_s.isdigit() else 0
+        pa, pd, pc = per_churn.get(rel, (0, 0, 0))
+        per_churn[rel] = (pa + added, pd + deleted, pc + 1)
+    return total_commits, per_commits, per_churn
+
+
+def _seed_module_owners(primary_files):
+    """Group non-test, non-mirror code files into a seed list of module owners for decisions.md & carte."""
+    buckets = {}
+    for rel, lines in primary_files.items():
+        base = os.path.basename(rel)
+        if base.startswith("test_") or rel.startswith("tests/"):
+            continue
+        parts = rel.split("/")
+        if len(parts) == 1:
+            mod = "root"
+        elif len(parts) >= 3 and parts[0] in ("kit", "src", "packages", "apps"):
+            mod = "/".join(parts[:2])
+        else:
+            mod = parts[0]
+        b = buckets.setdefault(mod, {"module": mod, "files": 0, "lines": 0, "top": []})
+        b["files"] += 1
+        b["lines"] += lines
+        b["top"].append((lines, rel))
+    out = []
+    for b in sorted(buckets.values(), key=lambda x: (-x["lines"], x["module"])):
+        top_files = [p for _, p in sorted(b["top"], reverse=True)[:3]]
+        out.append({"module": b["module"], "files": b["files"], "lines": b["lines"], "entry_files": top_files})
+    return out
+
+
+def scan_architecture(target_dir, days=30, ref=None):
+    """P5.1 mechanical architecture survey (no model call).
+
+    Detects: size outliers (>2000 lines or >5x median), hotspots (git log share over `days`),
+    duplicate concepts (pattern/regex in >3 files), churn without growth, twin copies (byte-identical),
+    and a seed set of module owners.
+    """
+    import hashlib
+    import statistics
+
+    target = os.path.abspath(target_dir)
+    all_files = _read_repo_files(target, ref=ref)
+
+    # 1. Line counts & twin copies (byte-identical files, including .kit/ mirrors)
+    by_hash = {}
+    primary_lines = {}
+    text_by_rel = {}
+    for rel, raw in all_files.items():
+        if raw:
+            h = hashlib.sha256(raw).hexdigest()
+            by_hash.setdefault(h, []).append(rel)
+        txt = raw.decode("utf-8", errors="replace")
+        lcnt = txt.count("\n") + (1 if txt and not txt.endswith("\n") else 0)
+        if not _is_twin_mirror_path(rel):
+            primary_lines[rel] = lcnt
+            text_by_rel[rel] = txt
+
+    twin_copies = []
+    twin_paths = set()
+    for paths in by_hash.values():
+        if len(paths) > 1:
+            paths_sorted = sorted(paths, key=lambda p: (_is_twin_mirror_path(p), p))
+            sz = len(all_files[paths_sorted[0]])
+            if sz >= 100:
+                twin_copies.append({"paths": paths_sorted, "bytes": sz})
+                twin_paths.update(paths_sorted)
+    twin_copies.sort(key=lambda x: (-x["bytes"], x["paths"][0]))
+
+    # 2. Size outliers (>2000 lines OR >5x project median, excluding tests from inflating/skewing source outliers)
+    non_test_counts = [n for p, n in primary_lines.items() if not (os.path.basename(p).startswith("test_") or p.startswith("tests/"))]
+    counts_for_med = non_test_counts or list(primary_lines.values())
+    median_lines = float(statistics.median(counts_for_med)) if counts_for_med else 0.0
+    size_outliers = []
+    for rel, lcnt in primary_lines.items():
+        if os.path.basename(rel).startswith("test_") or rel.startswith("tests/"):
+            continue
+        ratio = round(lcnt / median_lines, 1) if median_lines > 0 else 0.0
+        if lcnt > 2000 or (median_lines > 0 and lcnt > 5 * median_lines and lcnt >= 250):
+            size_outliers.append({"path": rel, "lines": lcnt, "ratio": ratio})
+    size_outliers.sort(key=lambda x: (-x["lines"], x["path"]))
+
+    # 3. Hotspots & churn without growth (git log)
+    total_commits, per_commits, per_churn = _git_history_stats(target, days=days, ref=ref)
+    hotspots = []
+    if total_commits > 0:
+        for rel, cnt in per_commits.items():
+            if rel in primary_lines and not (os.path.basename(rel).startswith("test_") or rel.startswith("tests/")):
+                hotspots.append({"path": rel, "commits": cnt, "share": round(cnt / total_commits, 3)})
+        hotspots.sort(key=lambda x: (-x["commits"], x["path"]))
+
+    churn_without_growth = []
+    for rel, (added, deleted, commits) in per_churn.items():
+        if rel not in primary_lines or os.path.basename(rel).startswith("test_") or rel.startswith("tests/"):
+            continue
+        vol = added + deleted
+        net = abs(added - deleted)
+        if commits >= 3 and vol >= 40 and (net / float(vol)) < 0.25:
+            churn_without_growth.append({
+                "path": rel, "commits": commits, "added": added, "deleted": deleted,
+                "net": added - deleted, "churn_ratio": round(1.0 - (net / float(vol)), 2),
+            })
+    churn_without_growth.sort(key=lambda x: (-(x["added"] + x["deleted"]), -x["commits"], x["path"]))
+
+    # 4. Duplicate concepts (named rules + repeated compiled regexes in >3 non-test files)
+    duplicate_concepts = []
+    non_test_texts = {p: t for p, t in text_by_rel.items() if not (os.path.basename(p).startswith("test_") or p.startswith("tests/"))}
+    for name, rx in ARCH_CONCEPT_RULES:
+        hits = sorted(p for p, t in non_test_texts.items() if rx.search(t))
+        if len(hits) > 3:
+            duplicate_concepts.append({"concept": name, "count": len(hits), "files": hits[:8]})
+    regex_files = {}
+    for p, t in non_test_texts.items():
+        for _, pat in set(_CUSTOM_REGEX_RE.findall(t)):
+            regex_files.setdefault(pat, set()).add(p)
+    for pat, fset in sorted(regex_files.items(), key=lambda kv: (-len(kv[1]), kv[0])):
+        if len(fset) > 3:
+            duplicate_concepts.append({"concept": "regex `%s`" % pat[:40], "count": len(fset), "files": sorted(fset)[:8]})
+    duplicate_concepts.sort(key=lambda x: (-x["count"], x["concept"]))
+
+    # 5. Seed module owners & top problem ranking
+    module_owners = _seed_module_owners(primary_lines)
+    scores = {}
+    reasons = {}
+    for item in size_outliers:
+        p = item["path"]
+        pts = (item["lines"] / max(median_lines, 50.0)) + (50.0 if item["lines"] > 2000 else 0.0)
+        scores[p] = scores.get(p, 0.0) + pts
+        reasons.setdefault(p, []).append("%d lines (%.1fx median)" % (item["lines"], item["ratio"]))
+    for item in hotspots[:10]:
+        p = item["path"]
+        scores[p] = scores.get(p, 0.0) + item["share"] * 80.0
+        reasons.setdefault(p, []).append("%d/%d commits (%d%%)" % (item["commits"], total_commits, int(item["share"] * 100)))
+    for item in churn_without_growth[:10]:
+        p = item["path"]
+        scores[p] = scores.get(p, 0.0) + item["commits"] * 3.0
+        reasons.setdefault(p, []).append("churn +%d/-%d across %d commits" % (item["added"], item["deleted"], item["commits"]))
+    for p in list(scores):
+        if p in twin_paths:
+            scores[p] += 10.0
+            reasons.setdefault(p, []).append("twin copy")
+    top_problem = None
+    if scores:
+        best = max(scores.items(), key=lambda kv: (kv[1], primary_lines.get(kv[0], 0)))[0]
+        top_problem = {"path": best, "score": round(scores[best], 1), "reason": "; ".join(reasons.get(best, []))}
+
+    return {
+        "ref": ref or "working-tree",
+        "days": int(days),
+        "total_code_files": len(primary_lines),
+        "median_lines": round(median_lines, 1),
+        "total_commits": total_commits,
+        "top_problem": top_problem,
+        "size_outliers": size_outliers[:10],
+        "hotspots": hotspots[:10],
+        "duplicate_concepts": duplicate_concepts[:10],
+        "churn_without_growth": churn_without_growth[:10],
+        "twin_copies": twin_copies[:10],
+        "module_owners": module_owners[:10],
+    }
+
+
+def render_architecture_md(arch, project_name="project"):
+    """Render `.board/memory/architecture.md` (strictly <= 40 lines)."""
+    out = [
+        "# Architecture Survey — %s" % project_name,
+        "Files: %d code files · median %s lines · %d commits (%dd window)" % (
+            arch.get("total_code_files", 0), arch.get("median_lines", 0), arch.get("total_commits", 0), arch.get("days", 30)),
+    ]
+    tp = arch.get("top_problem")
+    if tp:
+        out.append("Top problem: `%s` — %s" % (tp["path"], tp["reason"]))
+    out.append("")
+    out.append("## Size outliers (>2000 lines or >5x median)")
+    for x in (arch.get("size_outliers") or [])[:4]:
+        out.append("- `%s`: %d lines (%.1fx median)" % (x["path"], x["lines"], x["ratio"]))
+    if not arch.get("size_outliers"):
+        out.append("- none")
+    out.append("")
+    out.append("## Hotspots (%dd)" % arch.get("days", 30))
+    for x in (arch.get("hotspots") or [])[:4]:
+        out.append("- `%s`: %d commits (%d%%)" % (x["path"], x["commits"], int(x["share"] * 100)))
+    if not arch.get("hotspots"):
+        out.append("- none")
+    out.append("")
+    out.append("## Duplicate concepts (>3 files)")
+    for x in (arch.get("duplicate_concepts") or [])[:4]:
+        out.append("- %s: %d files (%s)" % (x["concept"], x["count"], ", ".join("`%s`" % f for f in x["files"][:3])))
+    if not arch.get("duplicate_concepts"):
+        out.append("- none")
+    out.append("")
+    out.append("## Churn without growth & twin copies")
+    for x in (arch.get("churn_without_growth") or [])[:2]:
+        out.append("- churn `%s`: +%d/-%d across %d commits" % (x["path"], x["added"], x["deleted"], x["commits"]))
+    for x in (arch.get("twin_copies") or [])[:3]:
+        out.append("- twin: %s (%d B)" % (" == ".join("`%s`" % p for p in x["paths"][:2]), x["bytes"]))
+    if not arch.get("churn_without_growth") and not arch.get("twin_copies"):
+        out.append("- none")
+    out.append("")
+    out.append("## Seed module owners")
+    for m in (arch.get("module_owners") or [])[:5]:
+        out.append("- `%s` (%d files, %dL): %s" % (m["module"], m["files"], m["lines"], ", ".join("`%s`" % f for f in m["entry_files"][:2])))
+    return "\n".join(out[:40]) + "\n"
+
+
+def write_architecture_md(target_dir, memory_dir=None, days=30, ref=None):
+    """Run scan_architecture() and write `<memory_dir>/architecture.md` (<= 40 lines)."""
+    target = os.path.abspath(target_dir)
+    proj_name = os.path.basename(target.rstrip(os.sep)) or "project"
+    arch = scan_architecture(target, days=days, ref=ref)
+    text = render_architecture_md(arch, project_name=proj_name)
+    mdir = memory_dir or os.path.join(target, ".board", "memory")
+    os.makedirs(mdir, exist_ok=True)
+    path = os.path.join(mdir, "architecture.md")
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(text)
+    return path, text, arch
 
 
 def main(argv=None):
@@ -909,13 +1259,29 @@ def main(argv=None):
     ap.add_argument("--out-report", default=None, help="Write Step 0 Markdown report to path")
     ap.add_argument("--out-question", default=None, help="Write the Step 0 workflow confirmation board question JSON to path")
     ap.add_argument("--write-workflow", action="store_true", help="Write workflow.md and .board/map from discovered external things")
-    ap.add_argument("--memory-dir", default=None, help="Override memory directory for --write-workflow")
+    ap.add_argument("--architecture", action="store_true", help="Run mechanical architecture survey (P5.1) and print JSON")
+    ap.add_argument("--write-architecture", action="store_true", help="Write <memory_dir>/architecture.md (<= 40 lines)")
+    ap.add_argument("--arch-ref", default=None, help="Optional git ref to run architecture survey against")
+    ap.add_argument("--memory-dir", default=None, help="Override memory directory for --write-workflow / --write-architecture")
     ap.add_argument("--map-out", default=None, help="Override map output directory for --write-workflow")
     ap.add_argument("--check-external", action="store_true", help="Run live checks on discovered external workflow things")
     ap.add_argument("--no-network", action="store_true", help="Skip network checks when --check-external is set")
     a = ap.parse_args(argv)
 
+    if a.architecture or a.write_architecture:
+        if a.write_architecture:
+            arch_path, _arch_text, arch = write_architecture_md(a.target, memory_dir=a.memory_dir, ref=a.arch_ref)
+            arch["architecture_md_path"] = arch_path
+        else:
+            arch = scan_architecture(a.target, ref=a.arch_ref)
+        if not a.out_json and not a.out_report and not a.write_workflow:
+            print(json.dumps(arch, indent=2, ensure_ascii=False))
+            return 0
+    else:
+        arch = None
+
     profile = build_step0_profile(a.target, home_dir=a.home)
+    profile["architecture"] = arch if arch is not None else scan_architecture(a.target, ref=a.arch_ref)
     if a.write_workflow:
         written = write_workflow_files(a.target, home_dir=a.home, memory_dir=a.memory_dir, map_out=a.map_out,
                                        run_checks=a.check_external, network=not a.no_network)

@@ -7,7 +7,7 @@ from `usage`, never at 4 characters per token), the repository, and a board dump
 the model: every "unknown" the first pass leaves is worked on by a second, independent pass.
 
 **How to use:**
-- **On a local CLI (`agy`, Claude Code CLI, generic CLI):** run `python3 -I scripts/step0_scan.py . --out-report survey/$(date -u +%Y-%m-%d)/report.md` (which scans local `~/.gemini/antigravity-cli/brain/*/transcript.jsonl` and `~/.claude/projects/` logs, discovers sibling projects, measures autonomy/handholding vs feature sprawl, and infers 3 colour palettes), or launch the clickable TWRP-style terminal GUI wizard directly with `python3 -I install.py . --tui`.
+- **On a local CLI (`agy`, Claude Code CLI, generic CLI):** run `python3 -I scripts/step0_scan.py . --write-architecture --out-report survey/$(date -u +%Y-%m-%d)/report.md` (which scans local `~/.gemini/antigravity-cli/brain/*/transcript.jsonl` and `~/.claude/projects/` logs, runs the mechanical architecture survey into `.board/memory/architecture.md`, discovers sibling projects, measures autonomy/handholding vs feature sprawl, and infers 3 colour palettes), or launch the clickable TWRP-style terminal GUI wizard directly with `python3 -I install.py . --tui`.
 - **On Claude Code on the web:** start a session at https://claude.ai/code on the project's repository, with this kit (`anlonlt/board`, public) cloned beside it or attached read-only, and paste everything between the two lines.
 
 ---
