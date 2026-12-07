@@ -199,8 +199,8 @@ Kind: move | change
 | P0.4 | Characterization tests for the status lies | Antigravity | Claude Code | no | done |
 | P1.1 | `kitcore` package + `common.py` + boundary lint scaffold | Antigravity | Claude Code | yes | done |
 | P1.2 | `platform.py` (capabilities first) | Claude Code | Antigravity | yes | done |
-| P1.3a | `state.py`: one status vocabulary | Claude Code | Antigravity | yes | done |
-| P1.3b | `state.py`: one "landed" fact | Claude Code | Antigravity | yes | done |
+| P1.3a | `state.py`: one status vocabulary | Claude Code | Antigravity | yes | partly done |
+| P1.3b | `state.py`: one "landed" fact | Claude Code | Antigravity | yes | partly done |
 | P1.4 | `board_store.py` + repo-scope guard | Claude Code | Antigravity | yes | done |
 | P1.5a | `review.py` (move) | Antigravity | Claude Code | yes | done |
 | P1.5b | Review rules: CL74, CL75, RV1, CL65 (change) | Antigravity | Claude Code | yes | done |
@@ -563,6 +563,30 @@ Each PR lists: **Goal**, **Files**, **Steps**, **Tests** (runner words; add the 
   4. Delete the functions Appendix D marks "→ landed()".
 - **Tests:** `test_state_truth.py` all green. Words: `state_truth landing land_message lf1 ia1 bt1 bt2 cu1 resume ra1 cl71 boundaries`.
 - **Accept:** the 15 functions are reduced to 1 public function plus at most 3 private helpers; `metrics.status_functions` drops accordingly.
+
+- **As built (P1.3a and P1.3b, recorded 2026-12-07): partly done, the accept not met.**
+  - **The count rose instead of falling:** `metrics.status_functions` went from 27 at the baseline (05e7ddea) to 33
+    after Phase 1 (0147e4d1), and is still 33 at bef34c436. This breaks the "counts never go up" rule (§ 2, rule 3).
+  - **Why:** commit `1047d55af` added `kit/kitcore/state.py` with 6 functions on the metric's list (`status`,
+    `is_complete`, `is_closed`, `post_state`, `view`, `stalled`), but step 4 of both P1.3a ("replace the 9
+    vocabularies with imports") and P1.3b ("delete the functions Appendix D marks → landed()") was not done. No old
+    definition was removed.
+  - **Still defined (27):**
+    - `scripts/kit.py` (22): `_is_card_done`, `_on_trunk`, `_open_step`, `_status_rank`, `_step_open`,
+      `integrated_commit`, `integration_state`, `landed_on_trunk`, `landed_open`, `landed_stamp_true`,
+      `merged_branches`, `own_landed`, `own_off_trunk`, `own_on_trunk`, `own_work`, `post_fact`, `stamp_fact`,
+      `stamp_holds_own`, `step_box`, `step_facts`, `step_state`, `trunk_fact`. Some only delegate to `state.py` now
+      (`step_state` returns `_state.post_state(p)`); others, such as `landed_on_trunk`, `trunk_fact`, `post_fact` and
+      `integration_state`, still hold their own logic.
+    - `kit/board/post_gate.py` (3): `is_complete`, `is_step`, `proved`.
+    - `kit/board/kit_cards.py` (1): `post_state`.
+    - `kit/landing.py` (1): `_landed`.
+  - **Also missing:** the public `landed(post)` P1.3b step 1 names is not in `state.py`.
+  - **To finish:** do step 4 of each (callers import from `state.py`, then the old definitions go), and add
+    `landed()`. The accept stands: 1 public function plus at most 3 private helpers for "landed", and the count back
+    below the baseline of 27.
+  - **How it was missed:** P1.3a/b were marked done without comparing the metrics to the baseline. The rise was found
+    when the Phase 1 snapshot was read at the start of Phase 2 and reported in chat, but it was not written here until now.
 
 #### P1.4 `board_store.py` + repo scope (baton) — `move:` then `change:`
 - **Steps:**
