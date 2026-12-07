@@ -215,7 +215,7 @@ Kind: move | change
 | P3.2 | `resume.py` (< 3 KB brief) | Claude Code | Antigravity | yes | todo |
 | P3.3 | `carte.py`, map retired | Antigravity | Claude Code | yes | todo |
 | P3.4 | The rest of `kit.py` → modules; `kit.py` ≤ 200 lines | Claude Code | Antigravity | yes | todo |
-| P3.5 | 4 base templates | Antigravity | Claude Code | parallel-safe after P1.2 | done |
+| P3.5 | 4 base role templates + 5 doc templates (24 → 9) | Antigravity | Claude Code | parallel-safe after P1.2 | done |
 | P3.6 | `.kit/` self-copy check | Claude Code | Antigravity | no | todo |
 | P3.7 | Glossary rename: UI labels + CLI aliases (no wire-key change) | Antigravity | Claude Code | yes | todo |
 | P4.1 | Ledger slimmed and kept; automatic flow failures → entries → checks (`memory.py`, `distil.py`) | Claude Code | owner + Antigravity | yes | todo |
@@ -986,6 +986,19 @@ list gets each deleted file, so consumers lose them on `--update`.
 - Delete the unused `kit/claude-cli/kit-cards.template.md` and `kit/skills/story/`.
 - **Tests:** one test renders each template for each platform and checks it names only existing `kit.py` commands
   (the generic form of `test_sw1` I6). Delete the prose tests listed in § 5.3.
+- **Delivered (`c85f4490`, 24 → 9 files in `kit/templates/`):**
+  - **4 role templates (14 → 4):**
+    - `kit/templates/orchestrator.md` ← `kit/{,claude/,claude-cli/,arena/,generic/}orchestrator.template.md` (5 → 1)
+    - `kit/templates/part.md` ← `kit/{,claude/,claude-cli/}part.template.md` (3 → 1)
+    - `kit/templates/clerk.md` ← `kit/{clerk/,claude/,claude-cli/}clerk.template.md` (3 → 1)
+    - `kit/templates/consultant.md` ← `kit/{,claude/,claude-cli/}consultant.template.md` (3 → 1)
+  - **5 shared doc templates (9 → 5, kept separate because they are standalone docs/guides installed alongside role prompts, not interchangeable role prompts):**
+    - `kit/templates/BOARD.md` ← `kit/{board/,claude/}BOARD.template.md` (2 → 1)
+    - `kit/templates/ORCHESTRATOR.md` ← `kit/{,claude/,claude-cli/}ORCHESTRATOR.template.md` (3 → 1)
+    - `kit/templates/runner.md` ← `kit/{,claude/}runner.template.md` (2 → 1, read by `kit/up:160`)
+    - `kit/templates/AGENTS.md` ← `kit/AGENTS.template.md` (1 → 1, written to repo root on `arena`/`generic`)
+    - `kit/templates/takeover.md` ← `kit/claude-cli/takeover.template.md` (1 → 1, fallback orchestrator takeover doc)
+  - **Deleted (1 + 1):** `kit/claude-cli/kit-cards.template.md` (unused) and `kit/skills/story/`.
 
 #### P3.6 `.kit/` self-copy check
 - `tests/test_kit_copies_current.py` compares *every* file `install.py . --update --dry-run` would write with `.kit/`.
