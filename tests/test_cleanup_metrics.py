@@ -82,6 +82,12 @@ class CleanupMetricsTest(unittest.TestCase):
             self.assertEqual(data["refusals_per_step"]["steps"], 2)
             self.assertEqual(data["refusals_per_step"]["median"], 4.0)
             self.assertIn("orchestrator", data["resume_bytes"])
+            self.assertIsNone(data["test_seconds"])
+
+    def test_timing_uses_fresh_with_fixed_words(self):
+        with open(SCRIPT, encoding="utf-8") as fh:
+            src = fh.read()
+        self.assertIn('"--keep-going", "--fresh", *words', src)
 
 
 if __name__ == "__main__":

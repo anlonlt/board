@@ -273,11 +273,11 @@ def _test_count(root):
 def _test_seconds(root, words=FIXED_TEST_WORDS):
     runner = os.path.join(root, "scripts", "run_all_tests.py")
     if not os.path.isfile(runner):
-        return 0.0
+        return None
     t0 = time.monotonic()
     try:
         subprocess.run(
-            [sys.executable, runner, "--keep-going", *words],
+            [sys.executable, runner, "--keep-going", "--fresh", *words],
             cwd=root, capture_output=True, timeout=120,
         )
     except (OSError, subprocess.SubprocessError):
@@ -310,7 +310,7 @@ def collect(root=ROOT, run_tests=True):
         ),
         "tests": _test_count(root),
         "test_words": list(FIXED_TEST_WORDS),
-        "test_seconds": _test_seconds(root) if run_tests else 0.0,
+        "test_seconds": _test_seconds(root) if run_tests else None,
     }
 
 
