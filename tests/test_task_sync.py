@@ -44,6 +44,7 @@ class TaskSync(unittest.TestCase):
                                                    "claude_cli_roles": {"part": {"model": "inherit"}}}}, fh)
         # the real kit.py (the hook is a thin adapter over `kit.py step`) and the review template; no session starts
         shutil.copy(os.path.join(ROOT, "scripts", "kit.py"), os.path.join(self.proj, ".kit", "kit.py"))
+        shutil.copytree(os.path.join(ROOT, "kit", "kitcore"), os.path.join(self.proj, ".kit", "kitcore"))
         shutil.copy(os.path.join(ROOT, "kit", "claude-cli", "consultant.template.md"),
                     os.path.join(self.proj, ".kit", "claude-cli", "consultant.md"))
         shutil.copy(os.path.join(ROOT, "kit", "board", "post_gate.py"), os.path.join(self.proj, ".kit", "post_gate.py"))
@@ -69,9 +70,13 @@ class TaskSync(unittest.TestCase):
 
     def hook(self, sid, event, fields, rc=0, **env):
         payload = {"hook_event_name": event, "session_id": sid, "cwd": self.proj, "transcript_path": self.tf, **fields}
+        base_env = {k: v for k, v in os.environ.items()
+                    if k not in ("CLAUDE_CODE_REMOTE", "CLAUDE_CODE_TASK_LIST_ID", "KIT_PLATFORM")}
+        if "CLAUDE_CODE_REMOTE" not in env and "KIT_PLATFORM" not in env:
+            base_env["KIT_PLATFORM"] = "cli"  # a computer, even in a web session or cloud devbox
         r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "kit", "hooks", "task_sync.py")],
                            input=json.dumps(payload), capture_output=True, text=True, timeout=30,
-                           env=dict({k: v for k, v in os.environ.items() if k not in ("CLAUDE_CODE_REMOTE", "CLAUDE_CODE_TASK_LIST_ID")},  # a computer, even in a web session
+                           env=dict(base_env,
                                     CLAUDE_PROJECT_DIR=self.proj, KIT_NO_LAUNCH="1", KIT_BOARD_URL="http://127.0.0.1:9", **env))
         self.assertEqual(r.returncode, rc, r.stderr)
         return json.loads(r.stdout)["hookSpecificOutput"]["additionalContext"] if r.stdout.strip() else ""
