@@ -1535,7 +1535,7 @@ to the moment it is about; `resume` then only reads, whatever its form (`resume`
     `_ancestor` fixture looked up `kit._platform_mod` with a `getattr` default (silently stopped patching).
     `board_cli.py`'s git-copy fallback write called a loaded kit's `mirror_write`: now its `_board_git`'s (`cl16`
     runs that path). `scripts/review/CR-train-board-data-12-which-unsent.py` reads names that exist nowhere
-    (`_art_state`, `_in_read_scope`): broken before, left.
+    (`_art_state`, `_in_read_scope`): broken before, left; removed 2026-12-08 (`2f1e4e89c`): CL91 deleted the counting it inspected.
   - **`68a0f3aef`, 21: `posts`.** B1 four `git apply`/`cat-file` calls; B3 a ledger entry's status through
     `state.row_status()`; `test_memory_replace`'s loop patch through `kithome.home`.
   - **`444942226`, 22: `steps`.** B3 train records through `row_status`, the one post status through
