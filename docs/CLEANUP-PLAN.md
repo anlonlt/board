@@ -223,7 +223,7 @@ Kind: move | change
 | P3.4b | The pieces become real modules (option B), one at a time as each piece's tests are rewritten | Claude Code | Antigravity | yes, piece by piece | done (to verify by Antigravity): all 23 pieces are modules, `kit.py` 187 lines; the platform-keyed `rule()` rows go to P3.4c |
 | P3.4c | Every `PLATFORM_RULES` row derived from capabilities (`spawn`, `delegate`, `child_list`, `task_store`, `message`, `owner_terminal`); no behaviour keyed by platform name | Claude Code | Antigravity on `cli` and `agy` | no | done (to verify by Antigravity on `cli` and `agy`) |
 | P3.4d | The three P3.4c follow-ups: `hook_format`; web liveness from its own mechanism; `guide.situation` from capabilities; lint: no comparison of a detected platform with a platform's name | Claude Code | Antigravity on `cli` and `agy` | no | done (to verify by Antigravity on `cli` and `agy`) |
-| P3.4e | The matrix is measured: R1's three probe tiers (every session, cached per machine, the owner once per platform), report never replace; `agy_web` restored; `browser` axis; `gemini_tasks` profile (R2); R1's bridge decided | Claude Code | Antigravity on `agy_web`, `agy`, `cli`; a second Claude Code session on `web` | no | todo |
+| P3.4e | The matrix is measured: R1's three probe tiers (every session, cached per machine, the owner once per platform), report never replace; `agy_web` restored; `browser` axis; `gemini_tasks` profile (R2); R1's bridge decided | Claude Code | Antigravity on `agy_web`, `agy`, `cli`; a second Claude Code session on `web` | no | done (to verify on agy_web, agy, cli by Antigravity; web by a second Claude Code session) |
 | P3.5 | 4 base role templates + 5 doc templates (24 → 9) | Antigravity | Claude Code | parallel-safe after P1.2 | done |
 | P3.6 | `.kit/` self-copy check | Claude Code | Antigravity | no | done (to verify by Antigravity) |
 | P3.7 | Glossary rename: UI labels + CLI aliases (no wire-key change) | Antigravity | Claude Code | yes | done, verified on web (2026-12-08) |
@@ -1689,6 +1689,54 @@ to the moment it is about; `resume` then only reads, whatever its form (`resume`
 - **Verify (real runs, one per runtime):** Antigravity web (`agy_web`), Antigravity CLI (`agy`), Claude Code CLI
   (`cli`), Claude Code web (`web`, a session other than the author's). Each runs a session start and step 0, and
   reports `observed.json` against its profile, value by value, plus any capability the profile does not mention.
+- **Delivered (2026-12-08, Claude Code, `web`):** `3bed61550`, `1b4e7b85a`, `df5b1e681`, `e6ce66cf3`, `9a8dd9fb4`,
+  `1ca53a54c`, `82327a5cd`; tests in `tests/test_p34e_probes.py` (30 cases, each class failing before its commit).
+  - **`agy_web`** (`3bed61550`): a profile again; agy's markers on a cloud host (`AGY_WEB`, `AGY_REMOTE`,
+    `jetski_remote_agents*` path marks) detect as `agy_web` through `_HOST_VARIANTS`; other cloud VMs stay `cloud`.
+    **Confirmed by R1's session:** host `cloud_vm`, board_io `git_mirror`, repo_access `attached_git`, hooks off,
+    leader `worker_only`. **Unconfirmed, kept at `cloud`'s values (today's behaviour) until its run measures them:**
+    spawn, delegate, child_list, task_store, message, owner_terminal, hook_format, and browser (`headless`, from R1's
+    matrix); § 3.3 guessed `invoke_subagent`. Its column equals `cloud`'s (its welcome label apart). The `cloud`
+    test fixture is now a Jules VM.
+  - **Tier 1** (`1b4e7b85a`): `kitcore/probe.py` `observe()`/`tier1()`, run by `stage_gate.py`'s SessionStart (no
+    new hook row; `sessions.kitcore()` finds the module). Writes `session_dir(sid)/observed.json`; compares only
+    what an observation can contradict (hooks, owner_terminal, spawn `local_process` with no agent command,
+    repo_access against a checkout, browser); silent on a match. **measured:** `observe()` 0.32 ms median, 0.50 ms
+    max (20 warm runs), `tier1()` with its file 0.69 ms, on this web container (budget 20 ms). This session: no
+    mismatch.
+  - **Tier 2** (`df5b1e681`): `kit.py probe [--reprobe] [--tools a,b --complete] [--json]`, cached in
+    `run_dir()/probe.json` with the machine's name; `git push --dry-run` (a push only behind its remote counts as
+    access: "ok (behind its remote)"), `gh auth status`; "not checked" when a probe cannot run; `note_failure()`
+    makes the next run probe again. `record_tools()` is step 0's entry point (P5.1b wires it): the AI's own tools as
+    evidence of spawn, delegate, child_list, task_store, board_io; a whole list also proves what is absent. Here: git
+    push ok (behind its remote), gh not signed in, the profile holds.
+  - **Tier 3** (`e6ce66cf3`): `policy()`: config `kit.platform_policy.<platform>.{privacy, cost}`, else R1's privacy
+    (arena `shared_public`, the rest `private`), else `unconfirmed`; cost never guessed. `kit.py start` stops a part
+    whose post is `private` on a platform not confirmed private, naming the config key.
+  - **Mismatch posts** (`9a8dd9fb4`): one question post `cap-<platform>-<capability>` (three options, default "keep
+    the profile", deadline 7 days), never a second while open, never again once settled; written by `kit.py start`
+    and `kit.py probe`, never by the hook.
+  - **`browser`** (`1ca53a54c`): a capability with R1's values (web, cli, agy, agy_web `headless`; arena, generic,
+    cloud `none`); tier 1 checks headless/none, step 0 records the owner's Chrome (`claude-in-chrome` tools →
+    `user_chrome`). Antigravity's Chrome tool names are added by its run. No row reads it yet.
+  - **`gemini_tasks`** (`82327a5cd`): R2's measurement as a profile; board_io `http_invite` and repo_access
+    `read_only_git` added. **No reliable marker** (R2 saw host `ace`, user `spark`): `detect()` never guesses it;
+    `KIT_PLATFORM=gemini_tasks` names it. child_list, message, task_store not measured (conservative values).
+  - **R1's bridge** (`origin/part-r1-antigravity-web`, `f186217`), read against today's code:
+    - **Covered:** `agy_web` detection (this step); a git-carried board may push from a cloud VM even with an
+      Artifact configured (`mirror_push_allowed`, PL1/CL91); blobs exported to the mirror (`sync_db(with_blobs=)`);
+      `web_takeover.py start` seeds a local board from `origin/board-mirror`; `kit.py start`/`resume` replace the
+      adapter's start/resume/tasklist/train/sub/comment/done/save wrappers.
+    - **Still needed (the `agy_web` run decides and ports):** `_db_origin`, the stamp that stops a delta sync between
+      two machines' `board.db` with clashing sequence numbers; `_restore_mirror_blobs`, blobs brought back from git
+      into `board_data/blobs` on reconcile (this container's `doctor` reports 24 missing blobs, the gap it fills); the
+      `KIT_BOARD_TRANSPORT=mirror` proof path; `attach` (upload and wire files onto a post from a board-less VM).
+  - **Checks:** ledger 0 errors; limits audit 27 refusals before and after (every new limit has `measured:` or
+    `signal:`); hook, done-check and status-function counts unchanged; `.kit/` mirrored, `kit_copies_current` and
+    `kit_pieces` pass. Compared with each previous commit's clean worktree, nothing new is red (`cl44` 1, `cl64` 1,
+    `sw1` 2, `cl28` 1 (the P3.7 aliases; `probe` is indexed), `ms1` I8: all red before too).
+  - **Left:** the R2 post's status (`planned` → done) is a board write for the orchestrator; wiring step 0 to
+    `record_tools` is P5.1b; the four real runs above.
 
 #### P3.5 Four base templates (parallel-safe after P1.2; touches only `kit/templates/`, `kit/*/**.template.md` and `install.py`'s template section)
 - `kit/templates/{orchestrator,part,clerk,consultant}.md`, with capability blocks:
