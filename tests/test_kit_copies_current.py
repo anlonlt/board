@@ -1,9 +1,13 @@
 """CL12 (orchestrator's check, 2026-11-23): the kit's own install (.kit/) must run the kit as it is in kit/.
+P3.6 (D7): `AllInstalledFiles` compares every file `install.py . --update --dry-run` would write with what is there.
 
 A fix merged into kit/board/ did not reach the owner's board because .kit/board.html, .kit/strings.py and
 .kit/strings.en.json were older copies. This fails when any copy differs; the fix is `python3 -I install.py . --update`.
 """
+import hashlib
+import json
 import os
+import subprocess
 import sys
 import unittest
 
@@ -17,6 +21,23 @@ COPIES = {  # .kit/<name> is a byte copy of kit/<path>
     "board_cli.py": "kit/board/board_cli.py",
     "board_server.py": "kit/board/board_server.py",
 }
+# Runs install in its own process, with Installer.put recording what it would write (sha256 per path); --dry-run
+# writes nothing.
+_PROBE = r"""
+import contextlib, hashlib, io, json, sys
+root = sys.argv[1]
+sys.path.insert(0, root)
+import install
+seen = {}
+put = install.Installer.put
+def record(self, rel, data, past=()):
+    seen[rel] = hashlib.sha256(data.encode("utf-8") if isinstance(data, str) else data).hexdigest()
+    return put(self, rel, data, past)
+install.Installer.put = record
+with contextlib.redirect_stdout(io.StringIO()):
+    install.main([root, "--update", "--dry-run"])
+print(json.dumps(seen))
+"""
 FIX = "rerun `python3 -I install.py . --update` and commit .kit/"
 
 
@@ -45,6 +66,23 @@ class KitCopiesCurrent(unittest.TestCase):
             self.skipTest("a palette or a translation changes the page; compare by install --update instead")
         page = install.render(read("kit/board/board.template.html"), c)
         self.assertTrue(page == read(".kit/board.html"), ".kit/board.html is not the current kit/board/board.template.html: " + FIX)
+
+
+    def test_every_installed_file_is_current(self):
+        out = subprocess.run([sys.executable, "-I", "-c", _PROBE, ROOT], capture_output=True, text=True,
+                             timeout=120)  # measured: 0.4 s on web (2026-12-08)
+        self.assertEqual(out.returncode, 0, out.stderr[-2000:])
+        want = json.loads(out.stdout.strip().splitlines()[-1])
+        self.assertTrue(any(r.startswith(".kit/") for r in want), "install --update --dry-run wrote nothing under .kit/")
+        stale = []
+        for rel, digest in sorted(want.items()):
+            p = os.path.join(ROOT, rel)
+            if not os.path.isfile(p):
+                stale.append(rel + " (missing)")
+            elif hashlib.sha256(read(rel, "rb")).hexdigest() != digest:
+                stale.append(rel)
+        self.assertEqual(stale, [], "%d installed file(s) differ from what the kit installs: %s. Run: "
+                         "python3 -I install.py . --update" % (len(stale), ", ".join(stale)))
 
 
 if __name__ == "__main__":

@@ -216,7 +216,7 @@ Kind: move | change
 | P3.3 | `carte.py`, map retired | Antigravity | Claude Code | yes | done, verified on web (2026-12-08; 1 open point below) |
 | P3.4 | The rest of `kit.py` → modules; `kit.py` ≤ 200 lines | Claude Code | Antigravity | yes | todo |
 | P3.5 | 4 base role templates + 5 doc templates (24 → 9) | Antigravity | Claude Code | parallel-safe after P1.2 | done |
-| P3.6 | `.kit/` self-copy check | Claude Code | Antigravity | no | todo |
+| P3.6 | `.kit/` self-copy check | Claude Code | Antigravity | no | done (to verify by Antigravity) |
 | P3.7 | Glossary rename: UI labels + CLI aliases (no wire-key change) | Antigravity | Claude Code | yes | done, verified on web (2026-12-08) |
 | P4.1 | Ledger slimmed and kept; automatic flow failures → entries → checks (`memory.py`, `distil.py`) | Claude Code | owner + Antigravity | yes | todo |
 | P4.2 | Scripts and meta-test pruning | Antigravity | Claude Code | yes | todo |
@@ -1190,6 +1190,17 @@ list gets each deleted file, so consumers lose them on `--update`.
 #### P3.6 `.kit/` self-copy check
 - `tests/test_kit_copies_current.py` compares *every* file `install.py . --update --dry-run` would write with `.kit/`.
 - The failure message is the one command to run.
+- **Delivered (2026-12-08, Claude Code, web):**
+  - `tests/test_kit_copies_current.py::test_every_installed_file_is_current` runs `install.main([root, "--update",
+    "--dry-run"])` in its own process with `Installer.put` recording a sha256 per path, and compares all 85 paths
+    it would write (79 under `.kit/`, the rest the `.claude/` and `.agents/` hook copies) with the tree. The failure
+    lists every stale path and ends with `Run: python3 -I install.py . --update`. 0.4 s.
+  - `--dry-run` already existed. No drift today: nothing refreshed. It fails when one `.kit/` file is changed
+    (checked by appending a line to `.kit/kit.py`), including a changed file `--update` would KEEP.
+  - The two CL12 tests stay (they name the source file of a stale copy).
+  - Open point: the dry run also *removes* six retired hooks that are still tracked and no longer wired:
+    `.claude/hooks/kit/` and `.agents/hooks/kit/` `kit_guard.py`, `kit_orchestrator_guard.py` (P2.1) and
+    `kit_memory_jit.py`. Out of D7's scope (not under `.kit/`); their removal is a `git rm` commit of its own.
 
 #### P3.7 Glossary rename: UI labels + CLI aliases (no wire-key change)
 - **Delivered (2026-12-07, Antigravity):**
