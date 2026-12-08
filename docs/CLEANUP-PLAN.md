@@ -229,6 +229,7 @@ Kind: move | change
 | P3.3 | `carte.py`, map retired | Antigravity | Claude Code | yes | done, verified on web (2026-12-08; open points resolved) |
 | P3.3b | Install draws the first carte and its health line (`m2`) | Antigravity | Claude Code | yes | todo |
 | P3.3c | Parts keep the carte true again: `carte add`/`confirm` on `workflow.md`, the anchored-diff check inside `done` check 6, the 14-day flag, MAP6's modules read | Claude Code | Antigravity | no | done (to verify by Antigravity) |
+| P3.3d | `carte flow`: find the leak, with memory's joints, in every project (audit 2, #18) | Claude Code | Antigravity | yes | todo |
 | P3.4 | The rest of `kit.py` → pieces run in its namespace (option A); `kit.py` ≤ 200 lines | Claude Code | Antigravity | yes | done (to verify by Antigravity; git aliases and `rule()` done in P3.4b) |
 | P3.4b | The pieces become real modules (option B), one at a time as each piece's tests are rewritten | Claude Code | Antigravity | yes, piece by piece | done (to verify by Antigravity): all 23 pieces are modules, `kit.py` 187 lines; the platform-keyed `rule()` rows go to P3.4c |
 | P3.4c | Every `PLATFORM_RULES` row derived from capabilities (`spawn`, `delegate`, `child_list`, `task_store`, `message`, `owner_terminal`); no behaviour keyed by platform name | Claude Code | Antigravity on `cli` and `agy` | no | done (to verify by Antigravity on `cli` and `agy`) |
@@ -1419,6 +1420,29 @@ to the moment it is about; `resume` then only reads, whatever its form (`resume`
   address; a takeover never erases the other's) were marked done or "built into P3.4"; their branches never merged.
   Port each from its branch (`origin/ls1` or its wip, `origin/cl66`) onto today's modules, tests first; the posts'
   statuses follow P3.1f.
+
+#### P3.3d `carte flow`: find the leak, with memory's joints, in every project (owner, 2026-12-08)
+- **What was lost (audit 2, #18):** `kit.py map flow <point>` (MAP1, "pour water") started at a thing, followed its
+  links (`_bfs`, `_path_to`, depth 2), ran each link's check live and named the first failing one as the leak; `--to`
+  showed the path between two things. MAP2's `--memory` put what memory knows on the same walk: joints that leaked
+  before and are held by a patch (ledger entries, the commits and functions of the step that patched them), decisions
+  and rules on the way, themes that keep leaking, redo-log entries. All of it was in `scripts/kit_map.py`
+  (`flow`, `build_memory`, `memory_for`, `render_flow`, `:3755-4324` at `681f55d00^`), which P3.3 deleted whole.
+- **Why there is no reason to keep it retired:** P3.3 listed it under "Delete" without weighing it. "carte replaces
+  `kit.py map` for the kit itself" is about the index, not the walk, and the kit is what every project installs, so a
+  walk dropped from the kit is dropped everywhere. Since P3.3c, carte's entries and links carry checks again: the walk
+  has its material.
+- **Do:** `kit.py carte flow <point> [--to <thing>] [--depth N] [--memory] [--no-run]` in `kitcore/carte_flow.py`
+  (≤ 900 lines), ported from the deleted functions onto carte: the things are carte's modules plus `carte_entries`'
+  things, the links are `carte_entries`' links and the scanner's (`map_scan`) for non-Python projects. A point that
+  names nothing prints the nearest names (`nearest`). Each check runs as `done` check 6 runs it; a browser `probe` is
+  not run, it is shown with its last confirmation date. `--memory` reads the ledger through `kit/ledger.py`
+  (`MEMORY_DIRS`: `.board/memory`, `.story`), not a second parser. The part template's "when something breaks" line
+  names `carte flow`.
+- **Tests first** (each fails without the change): a fixture project whose second link's check fails, named as the
+  leak; `--to` gives the path; `--memory` shows a ledger joint on a passed file; a TS fixture walks the scanner's
+  links; the kit's own carte walks from `done` without error.
+- **Not restored:** the old `.board/map/` files and `map-added.json`; the walk reads carte only.
 
 #### P3.4 The rest of `kit.py` (baton)
 - Move the orphan ranges:
