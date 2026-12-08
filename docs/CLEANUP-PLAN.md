@@ -1888,6 +1888,14 @@ distillation that never ran by itself.
     command that saves and sends the session record);
   - HTTP only: one POST of the session record to the card's submit address (`mode: "session_record"`);
   - neither: the session record inside the Markdown block the owner pastes back.
+  **Absent hooks are detected, never assumed (owner, 2026-12-08).** A hook that does not run cannot say so, and a
+  profile's `hooks: True` does not prove this session's hooks loaded (two repos attached, a runtime that loads one
+  project's settings, a session older than a hook). Each hook event writes a marker in `session_dir(sid)`
+  (SessionStart, the first UserPromptSubmit, Stop); every kit command that runs anyway (`start`, `resume`, `done`,
+  `board_cli`, `probe`) checks them once a session. A missing SessionStart marker, or events that fire without it
+  (this session, 2026-12-08: Stop wrote its usage row, SessionStart predates P3.4e, no `observed.json`), means:
+  run tier 1 there, record the mismatch (`hooks` declared True, observed none or partial, which events), and print
+  the hookless steps above once.
   A hook reads a transcript for free; a hookless session must write its record, which costs output tokens, so the
   record holds only what is small and matters: the owner's messages verbatim, the decisions, the result, and the
   token count if the platform shows it; never its own long replies. The board files the record with the chat logs,
