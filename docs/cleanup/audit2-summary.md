@@ -81,5 +81,7 @@ the owner. No test was deleted or skipped.
 | `cl44` Bug1, `claims_notify` ×2 | a | the tests left this cloud container's `CLAUDE_CODE_REMOTE*` markers on: cleared |
 | `bd2` I2 ×2 | a | the "newer" git card was dated 2026-12-05, older than the server's rebuild at the real now: dated after now |
 | `bd1` I7 | a | the live `qu1` is complete now: the replay takes its in-progress version from the git copy's history |
+| `nl1` I5 ×2, `lg3` I6 (order) | b | `test_bd2_receive_cards.py` set `KIT_NO_LEDGER=1` at import; collection imports every file, so the redo log was off for the whole run and `redo_refused` returned None: the switch is set and given back in bd2's own `setUpModule`/`tearDownModule` (the three together: 3 failed before, all pass after) |
+| `cl61` fold_at_update (order) | not reproduced | failed once in a full ordered run (a different case than the coordinator saw), passed in the next two ordered runs and 5 runs alone: flaky, not fixed |
 | `dy1` I6 | **c** | on the real redo log doubled, the cause "relaunch: its session ended min after start" has its only step, `gt1`, closed as superseded (P0.2): D6 says never a new step, CL89's goal says a cause seen twice has one. The owner's call; not changed |
 

@@ -15,7 +15,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "kit" / "board"))
-os.environ.setdefault("KIT_NO_LEDGER", "1")
 import kit  # noqa: E402
 import board_server  # noqa: E402
 
@@ -128,6 +127,24 @@ def LATER():
     calendar passes it (these read 2026-12-05)."""
     from datetime import datetime, timedelta, timezone
     return (datetime.now(timezone.utc) + timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+_NO_LEDGER_BEFORE = None
+
+
+def setUpModule():
+    """No ledger or redo row from this file's tests, for this file only: set at import, the switch stayed on for every
+    later file of one pytest run (collection imports them all) and nl1/lg3's redo tests read None."""
+    global _NO_LEDGER_BEFORE
+    _NO_LEDGER_BEFORE = os.environ.get("KIT_NO_LEDGER")
+    os.environ.setdefault("KIT_NO_LEDGER", "1")
+
+
+def tearDownModule():
+    if _NO_LEDGER_BEFORE is None:
+        os.environ.pop("KIT_NO_LEDGER", None)
+    else:
+        os.environ["KIT_NO_LEDGER"] = _NO_LEDGER_BEFORE
+
 
 class Base(unittest.TestCase):
     def setUp(self):
