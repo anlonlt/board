@@ -74,4 +74,12 @@ the owner. No test was deleted or skipped.
 | `checkout_fresh` ×7 | a | 6: the test cleared `CLAUDE_CODE_REMOTE` but not `CLAUDE_CODE_REMOTE_SESSION_ID`, so a cloud container read as cloud_vm; 1: P3.2c, `resume` names `start` and moves nothing |
 | `cl32` Principles (order) | b | collection imports every file first, so the last kit copy held kitcore's hooks; `kit.py` has `_register()` and conftest calls it per file |
 | `new_install` ×5, `local_leader` ×2 | a | earlier today (`5e38c1015`): moved functions called on their modules; the lease is `start`'s (P3.2b/c) |
+| `post_gate` NoWayRound (order) | b | passes in the full ordered run after `aa29faa36` (the same per-file hooks fix) |
+| `lf1` stress I5 | a | `kit.py map --check` was retired by P3.3: the carte builds and every added entry keeps its check |
+| `gt2` I6 ×2 | a | P3.4 moved `goal_test` into `kit/kitcore/goal_audit.py`: read there, or in `scripts/kit.py` on an older trunk |
+| `cl30` ×3 | a, b | the fixtures predated P1.4's repo scope (Case 6): scoped; and a scope refusal came out as a Python traceback: now said with exit 2 (`board_git.artifact_scope_refusal`, new test) |
+| `cl44` Bug1, `claims_notify` ×2 | a | the tests left this cloud container's `CLAUDE_CODE_REMOTE*` markers on: cleared |
+| `bd2` I2 ×2 | a | the "newer" git card was dated 2026-12-05, older than the server's rebuild at the real now: dated after now |
+| `bd1` I7 | a | the live `qu1` is complete now: the replay takes its in-progress version from the git copy's history |
+| `dy1` I6 | **c** | on the real redo log doubled, the cause "relaunch: its session ended min after start" has its only step, `gt1`, closed as superseded (P0.2): D6 says never a new step, CL89's goal says a cause seen twice has one. The owner's call; not changed |
 
