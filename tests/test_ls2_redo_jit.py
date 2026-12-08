@@ -196,7 +196,7 @@ class I5(Base):
                 mock.patch.object(kit, "resume", return_value="# Resume\n"), \
                 mock.patch.object(kit, "_load_board_docs", return_value=({}, {})):
             try:
-                return kit.resume_role(None, "orchestrator", db_path=os.path.join(self.d, "none.db"))
+                return kit._resume_cmd.resume_role(None, "orchestrator", db_path=os.path.join(self.d, "none.db"))
             except Exception:  # noqa: BLE001 - the rest reads more of the board; the source then says it
                 return None
 
@@ -205,7 +205,7 @@ class I5(Base):
         out = self.resume_out()
         if out is not None:
             self.assertNotIn("redo this week", out)
-        self.assertNotIn("redo_week_lines(", inspect.getsource(kit.resume_role))
+        self.assertNotIn("redo_week_lines(", inspect.getsource(kit._resume_cmd.resume_role))
         self.assertNotIn("redo_week_lines(", inspect.getsource(kit.resume))
 
     def test_stress_I5_the_week_is_one_flag_away(self):
@@ -267,7 +267,7 @@ class I8(unittest.TestCase):
 
     def test_stress_I8_real_resume_head_has_no_redo(self):
         import inspect
-        src = inspect.getsource(kit.resume_role)
+        src = inspect.getsource(kit._resume_cmd.resume_role)
         self.assertNotIn("redo_week_lines(", src)
         # and the week is real and non-trivial: what resume used to print first, now one flag away
         self.assertIsInstance(kit.redo_week_lines(), list)

@@ -132,7 +132,7 @@ def mirror_sync_now(m, db_path=None, branch=None, no_cards=None):
         with _sync_lock(m):
             if os.path.isfile(db):
                 sync_db(m, db_path=db, at=zstamp(datetime.now(timezone.utc)), no_cards=bool(no_cards))
-                commit(m, "kit mirror-sync %s" % zstamp(datetime.now(timezone.utc)), branch=branch)
+                _resume_cmd.commit(m, "kit mirror-sync %s" % zstamp(datetime.now(timezone.utc)), branch=branch)
             r = _common.git("push", "-q", "origin", "HEAD:" + branch, cwd=m)
             if r.returncode != 0:
                 out = (r.stdout + r.stderr).strip()
@@ -236,7 +236,7 @@ def mirror_write(coll, doc_id, data, replace=False, m=None):
         doc.setdefault("created_at", old.get("created_at") or now)
         doc["updated_at"] = now
         write_doc(path, doc)
-        commit(m, "kit board (no board server here): %s %s/%s" % ("set" if replace else "update", coll, doc_id))
+        _resume_cmd.commit(m, "kit board (no board server here): %s %s/%s" % ("set" if replace else "update", coll, doc_id))
     _GIT_COPY_CACHE.clear()
     mirror_sync_soon()
     return {"id": doc_id, "version": 0, "via": "git copy %s (no board server here: the board imports it at its next start)" % BRANCH}
@@ -425,12 +425,12 @@ def reconcile(m, url=None, token=None, branch=None, db_path=None, push=True):
     if repo == m and push:
         # the git copy: origin's history first, then this board in full on top (it now holds both sides)
         if _common.git("status", "--porcelain", "board", cwd=m).stdout.strip():
-            commit(m, "kit reconcile: this board before taking origin", branch=branch)
+            _resume_cmd.commit(m, "kit reconcile: this board before taking origin", branch=branch)
         merge_mirror_per_post(m, branch)       # CL16: post by post, the newer wins (was -X ours: git's newer lost)
         if os.path.isfile(db):
             sync_db(m, db_path=db, at=zstamp(datetime.now(timezone.utc)), full=True)
             if _common.git("status", "--porcelain", "board", cwd=m).stdout.strip():
-                commit(m, "kit reconcile: local and git, the newer copy of each post", branch=branch)
+                _resume_cmd.commit(m, "kit reconcile: local and git, the newer copy of each post", branch=branch)
         r = _common.git("push", "-q", "origin", "HEAD:" + branch, cwd=m)
         pushed = "pushed" if r.returncode == 0 else "push refused: " + (r.stdout + r.stderr).strip()[-200:]
     return {"status": "reconciled with origin/%s" % branch, "from_git": n_git, "added": n_add, "kept_here": n_here,

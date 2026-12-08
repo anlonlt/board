@@ -97,6 +97,28 @@ class PiecesMadeModules(unittest.TestCase):
                      if isinstance(n, ast.Name) and n.id == "__file__" and isinstance(n.ctx, ast.Load)]
         self.assertEqual(hits, [])
 
+    def test_no_former_piece_calls_K_at_import(self):
+        # K() at import runs before kit.py registers its globals: landing then loads a second whole .kit/kit.py, which
+        # re-imports the kitcore modules half-way through their own import (resume_delta's RESUME_SECTIONS read
+        # K("LAND_HEADING") at import; the start test's fresh kit failed on it once resume became a module, P3.4b)
+        import ast
+        hits = []
+
+        def walk(node, in_fn):
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "K" and not in_fn:
+                hits.append("%s.py:%d" % (m, node.lineno))
+            body_fn = isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda))
+            for c in ast.iter_child_nodes(node):
+                # a function's defaults and decorators run at import; its body does not
+                inner = body_fn and not (c in getattr(node, "decorator_list", []) or
+                                         (hasattr(node, "args") and c is node.args))
+                walk(c, in_fn or inner)
+
+        for m in kit.FROM_PIECES.values():
+            with open(os.path.join(ROOT, "kit", "kitcore", "%s.py" % m), encoding="utf-8") as fh:
+                walk(ast.parse(fh.read()), False)
+        self.assertEqual(hits, [])
+
     def test_every_name_kit_py_reads_is_in_its_namespace(self):
         # kit.py's own code (its hooks' lambdas) read names of the pieces; one that went with a piece made a module is
         # read as _<module>.name, or the hook raises NameError at its call (_step_needs_review, P3.4b's launch)

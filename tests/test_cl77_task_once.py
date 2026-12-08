@@ -107,13 +107,13 @@ def _resume(posts, post=PID, env=None):
     env = dict(env or {})
     with mock.patch.object(kit, "_load_board_docs", return_value=(json.loads(json.dumps(posts)), {})), \
             mock.patch.object(kit, "_attached_boards", return_value=([], [])), \
-            mock.patch.object(kit, "mark_part_branch"), \
+            mock.patch.object(kit._resume_cmd, "mark_part_branch"), \
             mock.patch.object(kit, "pieces_file"), \
             mock.patch.dict(os.environ, env, clear=False):
         for k in ("CLAUDE_CODE_REMOTE_SESSION_ID", "CLAUDE_CODE_SESSION_ID", "KIT_SESSION_ID", "KIT_POST"):
             if k not in env:
                 os.environ.pop(k, None)
-        return kit.resume_role(None, "part", post=post)
+        return kit._resume_cmd.resume_role(None, "part", post=post)
 
 
 def _post(**kw):
@@ -161,7 +161,7 @@ class TrainSkipsOwn(unittest.TestCase):
 
     def ctx(self, **kw):
         with mock.patch.object(kit, "_load_board_docs", return_value=(json.loads(json.dumps(self.POSTS)), {})):
-            return kit.train_context(None, "fx", **kw)
+            return kit._resume_cmd.train_context(None, "fx", **kw)
 
     def test_I3_train_sections_skips_own_step(self):
         out = self.ctx(level="sections", only=("CL99",), me=PID)

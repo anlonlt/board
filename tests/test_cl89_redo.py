@@ -175,7 +175,7 @@ class I2(Root):
                      "at": kit._iso_at(now - 9 * 86400)}])
         self.assertEqual(kit.redo_week_lines(self.d, now=now), [])
         import inspect
-        self.assertNotIn("redo_week_lines(", inspect.getsource(kit.resume_role))
+        self.assertNotIn("redo_week_lines(", inspect.getsource(kit._resume_cmd.resume_role))
 
 
 class I3(Root):

@@ -275,7 +275,7 @@ class BranchLines(unittest.TestCase):
         if "## Where to work" in prompt:
             self.assertNotIn("orch-0aa1", prompt.split("## Where to work", 1)[1].split("## ", 1)[0])
         with mock.patch.dict(os.environ, {"CLAUDE_CODE_REMOTE_SESSION_ID": "cse_01FRESH"}):
-            first = kit._take_branch(post, session="session_01FRESH")
+            first = kit._resume_cmd._take_branch(post, session="session_01FRESH")
         self.assertTrue(first and "`cl99`" in first[0], first)
 
     def test_stress_I4_branch_only_planned_from_or_none(self):
@@ -330,7 +330,7 @@ class OneCount(unittest.TestCase):
 
     def test_stress_I5_continues_lines_never_says_none_after_listing(self):
         post = _post(branch="cl99", session_id="session_01OTHER")
-        out = "\n".join(self.run_in_clone(kit.continues_lines, post, session="session_01ME", pid=PID))
+        out = "\n".join(self.run_in_clone(kit._resume_cmd.continues_lines, post, session="session_01ME", pid=PID))
         self.assertIn("CL99 work 2", out)
         self.assertNotIn("no commits ahead of trunk", out)
         self.assertNotIn("holds no commit of its own", out)
@@ -347,27 +347,27 @@ class FirstResume(unittest.TestCase):
 
     def test_I6_first_resume_recorded_once_with_no_alarm(self):
         wrote = []
-        rec = kit.record_first_resume(PID, self.CLEAN, posts={PID: _post()}, write=wrote.append)
+        rec = kit._resume_cmd.record_first_resume(PID, self.CLEAN, posts={PID: _post()}, write=wrote.append)
         self.assertEqual(rec["bytes"], len(self.CLEAN.encode("utf-8")))
         self.assertEqual(rec["alarms"], [])
         self.assertEqual(wrote, [{"first_resume": rec}])
         # a later resume never overwrites it
-        again = kit.record_first_resume(PID, self.CLEAN + "more", posts={PID: _post(first_resume=rec)}, write=wrote.append)
+        again = kit._resume_cmd.record_first_resume(PID, self.CLEAN + "more", posts={PID: _post(first_resume=rec)}, write=wrote.append)
         self.assertIsNone(again)
         self.assertEqual(len(wrote), 1)
-        lines = "\n".join(kit.first_resume_lines({PID: _post(first_resume=rec)}))
+        lines = "\n".join(kit._resume_cmd.first_resume_lines({PID: _post(first_resume=rec)}))
         self.assertIn("CL99 `%s`: %d bytes, no false alarm" % (PID, rec["bytes"]), lines)
 
     def test_stress_I6_each_false_alarm_is_named(self):
         text = (self.CLEAN + "\n## This step names another session (session_01ME): if that is not you, continue its work\n"
                 "## FIRST: your post names branch `cl99`, and this checkout has no such branch (nor origin/cl99)\n")
-        rec = kit.first_resume_record(text)
+        rec = kit._resume_cmd.first_resume_record(text)
         self.assertEqual(rec["alarms"], ["own session named as another's", "no such branch for its new branch"])
         self.assertIn("false alarm: own session named as another's", "\n".join(
-            kit.first_resume_lines({PID: _post(first_resume=rec)})))
+            kit._resume_cmd.first_resume_lines({PID: _post(first_resume=rec)})))
         # a post the board does not hold, or a non-dict, records nothing
-        self.assertIsNone(kit.record_first_resume("nope", text, posts={}, write=lambda d: None))
-        self.assertIsNone(kit.record_first_resume(PID, text, posts={PID: "junk"}, write=lambda d: None))
+        self.assertIsNone(kit._resume_cmd.record_first_resume("nope", text, posts={}, write=lambda d: None))
+        self.assertIsNone(kit._resume_cmd.record_first_resume(PID, text, posts={PID: "junk"}, write=lambda d: None))
 
 
 if __name__ == "__main__":

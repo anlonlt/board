@@ -507,7 +507,7 @@ class ResumeMatrix(unittest.TestCase):
                     mock.patch.object(self.kit, "_art_dir", return_value=str(self.root / "art")), \
                     mock.patch.object(self.kit, "_alive_sessions", return_value=set()) as m_alive, \
                     mock.patch.object(self.kit, "_attached_boards", return_value=([], [])), \
-                    mock.patch.object(self.kit, "take_step_branch", return_value=[]), \
+                    mock.patch.object(self.kit._resume_cmd, "take_step_branch", return_value=[]), \
                     mock.patch.object(self.kit._memory, "real_project_areas", return_value=["resume"]):
                 self.assertEqual(self.kit._platform(), pl)
                 # 1. STALE gate matches PLATFORM_RULES['stale_gate']
@@ -521,7 +521,7 @@ class ResumeMatrix(unittest.TestCase):
                 self.assertEqual("Resume in agy" in res, tlist == "agy_step", (pl, res))
                 self.assertEqual("no session can be started here" in res, tlist == "step_cli", (pl, res))
                 # 3. resume_role('orchestrator') workflow matches launcher, artifact_steps, cards
-                orch = self.kit.resume_role(str(self.root / "m"), "orchestrator", db_path=self.db)
+                orch = self.kit._resume_cmd.resume_role(str(self.root / "m"), "orchestrator", db_path=self.db)
                 lmode = self.kit.PLATFORM_RULES["launcher"][pl]
                 self.assertEqual("`create_session` call" in orch, lmode == "create_session", pl)
                 self.assertEqual("starts `claude --bg`" in orch, lmode == "claude_bg", pl)
@@ -530,7 +530,7 @@ class ResumeMatrix(unittest.TestCase):
                 self.assertEqual("ArtifactData update launch prints" in orch, self.kit.PLATFORM_RULES["artifact_steps"][pl], pl)
                 self.assertEqual("rebuild with the `kit-cards` agent" in orch, self.kit.PLATFORM_RULES["cards"][pl] == "agent", pl)
                 # 4. resume_role('part') matches part_template, real_project_run, reply_format
-                part = self.kit.resume_role(str(self.root / "m"), "part", post="r5-step", db_path=self.db)
+                part = self.kit._resume_cmd.resume_role(str(self.root / "m"), "part", post="r5-step", db_path=self.db)
                 self.assertEqual("kit.py artifact post" in part, self.kit.PLATFORM_RULES["artifact_steps"][pl], pl)
                 rp_mode = self.kit.PLATFORM_RULES["real_project_run"][pl]
                 self.assertEqual("ArtifactData get" in part, rp_mode == "orchestrator", pl)

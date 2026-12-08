@@ -773,7 +773,7 @@ def publish(m, url=None, db_path=None, branch=None, token=None, at=None):
     at_val = at or zstamp(datetime.now(timezone.utc))
     sync_db(m, db_path=db_path, at=at_val, full=True)
     if _common.git("status", "--porcelain", "board", cwd=m).stdout.strip():
-        commit(m, "kit publish %s (full)" % at_val, branch=branch)
+        _resume_cmd.commit(m, "kit publish %s (full)" % at_val, branch=branch)
     r_push = _common.git("push", "-u", "origin", branch, cwd=m)
     if r_push.returncode != 0:
         raise Conflict("Push rejected (never force-push): " + (r_push.stdout + r_push.stderr).strip())

@@ -372,6 +372,11 @@ def is_remote_session():
     return has("host", "cloud_vm")
 
 
+def remote_session_id():
+    """The remote (web) session's id as the runtime sets it, or '' (P3.4b, B2)."""
+    return os.environ.get("CLAUDE_CODE_REMOTE_SESSION_ID") or ""
+
+
 def session_id_from_env():
     """Return the runtime's session id from env, or '' (centralizing env-var names in platform.py)."""
     for var in ("CLAUDE_CODE_REMOTE_SESSION_ID", "CLAUDE_CODE_SESSION_ID", "KIT_SESSION_ID"):

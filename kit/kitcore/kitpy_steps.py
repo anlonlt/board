@@ -605,7 +605,7 @@ def after_land_lines(m=None):
     """P3.2b: land's record step: the trains it finished close, and an orchestrator's landing renews its lease."""
     out = land_closes_trains()
     if os.environ.get("KIT_ROLE", "").strip().lower() == "orchestrator":
-        out += lease_lines(m)
+        out += _resume_cmd.lease_lines(m)
     return [x + "\n" for x in out]
 
 

@@ -60,7 +60,7 @@ class TrainAndResume(unittest.TestCase):
         make_db(cls.db, POSTS)
 
     def ctx(self, target, zoom=None):
-        return json.loads(self.kit.train_context(self.tmp, target, zoom=zoom, db_path=self.db, as_json=True))
+        return json.loads(self.kit._resume_cmd.train_context(self.tmp, target, zoom=zoom, db_path=self.db, as_json=True))
 
     def test_name_starting_with_p_is_not_stripped(self):
         # lstrip("p-") turned "p-planner" into "lanner" and matched nothing
@@ -76,7 +76,7 @@ class TrainAndResume(unittest.TestCase):
     def test_check_and_handoff(self):
         steps = {s["part"]: s for s in self.ctx("planner")["steps"]}
         self.assertEqual(steps["PL1"]["check"], "python3 bench.py --n 50")
-        txt = self.kit.train_context(self.tmp, "planner", db_path=self.db, level="sections")
+        txt = self.kit._resume_cmd.train_context(self.tmp, "planner", db_path=self.db, level="sections")
         self.assertIn("check: `python3 bench.py --n 50`", txt)
         self.assertIn("*Handoff:* use out/model.bin", txt)
 
@@ -150,7 +150,7 @@ class TrainDepths(unittest.TestCase):
         conn.close()
 
     def view(self, **kw):
-        return self.kit.train_context(self.tmp, "b", db_path=self.db, **kw)
+        return self.kit._resume_cmd.train_context(self.tmp, "b", db_path=self.db, **kw)
 
     def test_brief_is_two_lines_a_step_and_far_smaller(self):
         brief, sections = self.view(), self.view(level="sections")
@@ -185,7 +185,7 @@ class TrainDepths(unittest.TestCase):
         self.assertNotIn("Found so far", out)
         self.assertNotIn("found number 14", out)
         self.assertIn("- history (14 done): `python3 -I .kit/kit.py train b --zoom B15`", out)
-        part = self.kit.resume_role(self.tmp, "part", post="b15", db_path=self.db)
+        part = self.kit._resume_cmd.resume_role(self.tmp, "part", post="b15", db_path=self.db)
         self.assertIn("## Your train b (14 of 15 done)", part)          # LR1: the part's train from above too
         self.assertIn("`python3 -I .kit/kit.py train b --zoom B15`", part)
         self.assertNotIn("found number 3", part)

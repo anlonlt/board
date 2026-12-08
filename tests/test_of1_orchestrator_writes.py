@@ -292,7 +292,7 @@ class LimitsLine(unittest.TestCase):
     def resume(self):
         d = tempfile.mkdtemp()
         self.addCleanup(lambda: subprocess.run(["rm", "-rf", d]))
-        return kit.resume_role(d + "/m", "orchestrator", db_path=d + "/x.db", cli="web", session="s-test").splitlines()
+        return kit._resume_cmd.resume_role(d + "/m", "orchestrator", db_path=d + "/x.db", cli="web", session="s-test").splitlines()
 
     def test_I4_the_limits_line_comes_before_the_first_command(self):
         lines = self.resume()

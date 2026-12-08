@@ -214,7 +214,7 @@ class BirdsEye(unittest.TestCase):
                 mock.patch.object(kit, "resume", return_value="# Resume\n"), \
                 mock.patch.object(kit, "_attached_boards", return_value=([], [])), \
                 mock.patch.object(kit, "_board_write", side_effect=AssertionError("a test never writes the board")):
-            out = kit.resume_role(tempfile.mkdtemp(), "orchestrator", db_path=os.path.join(tempfile.mkdtemp(), "x.db"))
+            out = kit._resume_cmd.resume_role(tempfile.mkdtemp(), "orchestrator", db_path=os.path.join(tempfile.mkdtemp(), "x.db"))
         self.assertIn("## Look it up just in time", out)
         self.assertIn("kit.py search <his words>", out)
         self.assertIn("kit.py train <train> --zoom <part>", out)
@@ -232,7 +232,7 @@ class BirdsEye(unittest.TestCase):
                                                                                          leader="subordinate")), \
                 mock.patch.object(kit, "read_leader", return_value=sub), \
                 mock.patch.object(kit, "trains_autoclose", side_effect=AssertionError("a subordinate writes no train")):
-            out = kit.resume_role(tempfile.mkdtemp(), "orchestrator", db_path=os.path.join(tempfile.mkdtemp(), "x.db"))
+            out = kit._resume_cmd.resume_role(tempfile.mkdtemp(), "orchestrator", db_path=os.path.join(tempfile.mkdtemp(), "x.db"))
         self.assertNotIn("Trains closed (or opened again)", out)
         self.assertIn("## Look it up just in time", out)
 

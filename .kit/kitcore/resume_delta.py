@@ -70,7 +70,7 @@ def _resume_snapshot(posts, comments, alive=None):
 # memory_line (reports, not something to act on), split/start/inherit lines (from posts and comments: covered).
 RESUME_SECTIONS = (("red_main", "Red on main (fix these first: every part meets them)"),
                    ("web_env", "Web environment (several repos)"),
-                   ("land", K("LAND_HEADING")),
+                   ("land", None),                  # K("LAND_HEADING"), read when printed: never K() at import
                    ("unreached", "Parts that could not reach their orchestrator (to claim)"),
                    ("loops", "Loops: parts stopped, waiting for your decision"),
                    ("promised", "Steps you said you would add, not on the board"),
@@ -105,7 +105,7 @@ def resume_section_lines(old, new):
     for key, head in RESUME_SECTIONS:
         if key not in os_ or key not in ns or os_[key] == ns[key]:
             continue
-        out += ["", "## %s" % head] + (ns[key] or ["- (cleared since)"])
+        out += ["", "## %s" % (head or K("LAND_HEADING"))] + (ns[key] or ["- (cleared since)"])
     return out
 
 

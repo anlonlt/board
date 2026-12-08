@@ -142,7 +142,7 @@ class Public(Repo):
     def take(self, d):
         kit = load("kit_cl55_%d" % id(d), "scripts/kit.py")
         with mock.patch.object(kit, "ROOT", d):
-            return "\n".join(kit.take_step_branch({"branch": "s1", "part": "S1"}))
+            return "\n".join(kit._resume_cmd.take_step_branch({"branch": "s1", "part": "S1"}))
 
     def test_a_takeover_after_a_lost_session_continues_from_its_save(self):
         self.put("a.txt", "two\n", commit=False)

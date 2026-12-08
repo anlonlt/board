@@ -16,6 +16,7 @@ from kitcore import board_store as _board_store
 from kitcore import common as _common
 from kitcore.landing import K
 from kitcore import memory as _memory
+from kitcore import resume_cmd as _resume_cmd
 
 
 # ---------------------------------------------------------------- launch (CL13): a launched part is always on the board
@@ -510,7 +511,7 @@ def branch_hint(p, pid, session=None):
     if not br:
         return []
     refs = [x for x in ("origin/" + br, br) if _common.git("rev-parse", "--verify", "--quiet", x, cwd=K("ROOT")).returncode == 0]
-    if not refs and K("_fresh_branch")(p, session):
+    if not refs and _resume_cmd._fresh_branch(p, session):
         return ["Your branch `%s` is new: `git checkout -b %s` before your first commit." % (br, br), ""]
     if not refs:
         return ["## FIRST: your post names branch `%s`, and this checkout has no such branch (nor origin/%s)" % (br, br),

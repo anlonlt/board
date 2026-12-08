@@ -196,7 +196,7 @@ class PartStart(unittest.TestCase):
     def lines(self, p, session="", web=False, saved=None):
         env = {"CLAUDE_CODE_REMOTE_SESSION_ID": "cse_9"} if web else {"CLAUDE_CODE_REMOTE_SESSION_ID": ""}
         with mock.patch.dict(os.environ, env), mock.patch.object(kit._launch, "_saved_mins", return_value=saved):
-            return "\n".join(kit.held_lines("P1", p, session))
+            return "\n".join(kit._resume_cmd.held_lines("P1", p, session))
 
     def test_another_platforms_live_session_is_said_first(self):
         self.assertIn("session_A", self.lines(running()))                                   # a computer, agy too (no id)

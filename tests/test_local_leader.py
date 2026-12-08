@@ -102,14 +102,14 @@ class LocalLeaderWorkflow(unittest.TestCase):
         self.kit.owner_lines = lambda: []
         self.kit.autonomy_lines = lambda: []
         self.kit._memory._launch_workflow = lambda: []
-        self.kit.audit_lines = lambda: []
+        self.kit._resume_cmd.audit_lines = lambda: []
         self.kit._resume_delta.lessons_for = lambda r: []
         self.kit._resume_delta.memory_line = lambda: ""
         self.kit._memory._principle_lines = lambda r: []
         self.kit._resume_delta._refused_lines = lambda: []
         self.kit._memory.memory_check_text = lambda: []
         with mock.patch.dict(os.environ, {"KIT_PLATFORM": "web"}, clear=False):
-            txt = self.kit.resume_role(self.m, "orchestrator")
+            txt = self.kit._resume_cmd.resume_role(self.m, "orchestrator")
         self.assertIn("Subordinate mode: local orchestrator leads", txt)
         self.assertIn("Do NOT overwrite `_orchestrator.session_id`", txt)
         self.assertIn("Artifact", txt)
@@ -222,34 +222,34 @@ class CL82LocalLeaderLeads(unittest.TestCase):
     def test_I1_cli_resume_writes_fresh_lease(self):
         _stub_resume(self.kit)
         self.assertFalse(os.path.exists(self.lf))
-        txt = self.kit.resume_role(self.m, "orchestrator", cli="cli", session="cli-orch")
+        txt = self.kit._resume_cmd.resume_role(self.m, "orchestrator", cli="cli", session="cli-orch")
         doc = self.lease()
         self.assertEqual((doc["leader"], doc["platform"], doc["session_id"]), ("local", "cli", "cli-orch"))
         self.assertTrue(self.kit.read_leader(self.m)["active"])
         self.assertIn("Leader: local, this orchestrator", txt)
         # agy alike: the same row, no template step
         os.unlink(self.lf)
-        self.kit.resume_role(self.m, "orchestrator", cli="agy", session="agy-orch")
+        self.kit._resume_cmd.resume_role(self.m, "orchestrator", cli="agy", session="agy-orch")
         self.assertEqual(self.lease()["platform"], "agy")
 
     def test_stress_I1_expired_lease_renewed_by_resume(self):
         _stub_resume(self.kit)
         old = self.write_lease(180)
         self.assertFalse(self.kit.read_leader(self.m)["active"])
-        self.kit.resume_role(self.m, "orchestrator", cli="cli", session="cli-orch")
+        self.kit._resume_cmd.resume_role(self.m, "orchestrator", cli="cli", session="cli-orch")
         doc = self.lease()
         self.assertNotEqual(doc["heartbeat"], old["heartbeat"])
         self.assertNotEqual(doc["started_at"], old["started_at"])      # a new lease period, not the lapsed one's
         self.assertTrue(self.kit.read_leader(self.m)["active"])
         # renewing a fresh lease keeps its start, moves its heartbeat
         fresh = self.write_lease(30)
-        self.kit.resume_role(self.m, "orchestrator", cli="cli", session="cli-orch")
+        self.kit._resume_cmd.resume_role(self.m, "orchestrator", cli="cli", session="cli-orch")
         doc = self.lease()
         self.assertEqual(doc["started_at"], fresh["started_at"])
         self.assertGreater(doc["heartbeat"], fresh["heartbeat"])
         # a part's resume never claims
         os.unlink(self.lf)
-        self.kit.resume_role(self.m, "part", cli="cli", session="part-1") if "part" in self.kit._resume_delta.ROLES else None
+        self.kit._resume_cmd.resume_role(self.m, "part", cli="cli", session="part-1") if "part" in self.kit._resume_delta.ROLES else None
         self.assertFalse(os.path.exists(self.lf))
 
     # ---- I2: the web cannot lead
@@ -266,7 +266,7 @@ class CL82LocalLeaderLeads(unittest.TestCase):
 
     def test_stress_I2_web_resume_and_other_rows_never_claim(self):
         _stub_resume(self.kit)
-        self.kit.resume_role(self.m, "orchestrator", cli="web", session="session_web")
+        self.kit._resume_cmd.resume_role(self.m, "orchestrator", cli="web", session="session_web")
         self.assertFalse(os.path.exists(self.lf))
         for pl in ("arena", "generic"):
             self.assertFalse(self.kit.leader_claim(self.m, push=False, platform=pl)["ok"])

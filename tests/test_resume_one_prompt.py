@@ -152,10 +152,10 @@ class Project(unittest.TestCase):
             subprocess.run(["git", "-C", kit.ROOT, "init", "-q"], check=True)          # a part stops where git does not work
             subprocess.run(["git", "-C", kit.ROOT, "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "--allow-empty", "-m", "x"], check=True)
             for role in ("orchestrator", "part", "review"):
-                self.assertIn("What the owner can do here", kit.resume_role("m", role, post="p1"), role)
-            self.assertIn("BEHIND", kit.resume_role("m", "orchestrator"))
-            self.assertIn("TAKE THE BOARD", kit.resume_role("m", "orchestrator"))
-            self.assertNotIn("What the owner can do here", kit.resume_role("m", "clerk"))
+                self.assertIn("What the owner can do here", kit._resume_cmd.resume_role("m", role, post="p1"), role)
+            self.assertIn("BEHIND", kit._resume_cmd.resume_role("m", "orchestrator"))
+            self.assertIn("TAKE THE BOARD", kit._resume_cmd.resume_role("m", "orchestrator"))
+            self.assertNotIn("What the owner can do here", kit._resume_cmd.resume_role("m", "clerk"))
 
     def git(self, *a, cwd=None):
         return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=str(cwd or self.root), check=True,
@@ -215,7 +215,7 @@ class Project(unittest.TestCase):
                         ({"status": "in progress"}, False), ({"session_id": "pending-1", "status": "in progress"}, False),
                         ({"session_id": "s1", "status": "planned"}, False)):
             with mock.patch.object(kit._common, "git", return_value=mock.Mock(returncode=1, stdout="")):
-                self.assertEqual(bool(kit.continues_lines(p, "me")), want, p)
+                self.assertEqual(bool(kit._resume_cmd.continues_lines(p, "me")), want, p)
 
 
 class OnePrompt(unittest.TestCase):

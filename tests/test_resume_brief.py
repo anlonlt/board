@@ -132,8 +132,8 @@ class Wired(unittest.TestCase):
         no_db = os.path.join(tempfile.gettempdir(), "brief-no-such-board.db")
         with mock.patch.object(kit, "NAMED_DB", no_db), \
                 mock.patch.object(kit, "_board_write", side_effect=AssertionError("the brief never writes")):
-            out = kit.resume_brief(d, "orchestrator", db_path=no_db)
-            part = kit.resume_brief(d, "part", post="s1", db_path=no_db)
+            out = kit._resume_cmd.resume_brief(d, "orchestrator", db_path=no_db)
+            part = kit._resume_cmd.resume_brief(d, "part", post="s1", db_path=no_db)
         self.assertLessEqual(len(out.encode("utf-8")), R.BRIEF_BYTES)
         self.assertIn("Questions waiting on the owner (40)", out)
         self.assertIn("post `s1`", part)

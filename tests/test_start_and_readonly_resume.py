@@ -77,7 +77,7 @@ class PartRepo(unittest.TestCase):
         self.patches = [mock.patch.object(kit, "ROOT", self.d),
                         mock.patch.object(kit, "_load_board_docs", return_value=(self.posts, {})),
                         mock.patch.object(kit, "_attached_boards", return_value=([], [])),
-                        mock.patch.object(kit, "mark_part_branch"),      # never mark this checkout's .kit/run
+                        mock.patch.object(kit._resume_cmd, "mark_part_branch"),      # never mark this checkout's .kit/run
                         mock.patch.object(kit, "resume", return_value="R\n")]
         for p in self.patches:
             p.start()
@@ -90,21 +90,21 @@ class PartRepo(unittest.TestCase):
         return subprocess.run(["git", "-C", self.d, "merge-base", "--is-ancestor", self.saved, "HEAD"]).returncode == 0
 
     def test_part_resume_leaves_the_checkout_alone(self):
-        out = kit.resume_role(None, "part", post="cl44-x")
+        out = kit._resume_cmd.resume_role(None, "part", post="cl44-x")
         self.assertEqual(git(self.d, "rev-parse", "HEAD"), self.head)     # nothing merged by a read
         self.assertFalse(self.has_saved())
         self.assertIn("kit.py start --role part --post cl44-x", out)       # and it says what takes the branch
 
     def test_start_takes_the_part_branch_then_prints_the_brief(self):
         with mock.patch.object(kit, "_startup_guard", return_value=None), \
-                mock.patch.object(kit, "resume_brief", return_value="# Brief: part CL44\n") as rb:
+                mock.patch.object(kit._resume_cmd, "resume_brief", return_value="# Brief: part CL44\n") as rb:
             rc, out = run_main(["start", "--role", "part", "--post", "cl44-x"])
         self.assertEqual(rc, 0, out)
         self.assertTrue(self.has_saved())                                  # the step's work brought in
         self.assertIn("# Brief: part CL44", out)
         rb.assert_called_once()
         with mock.patch.object(kit, "_startup_guard", return_value=None), \
-                mock.patch.object(kit, "resume_brief", return_value="# Brief: part CL44\n"):
+                mock.patch.object(kit._resume_cmd, "resume_brief", return_value="# Brief: part CL44\n"):
             rc, out2 = run_main(["start", "--role", "part", "--post", "cl44-x"])   # a second run is harmless
         self.assertEqual(rc, 0, out2)
         self.assertNotIn("FIRST", out2)
@@ -135,16 +135,16 @@ class Orchestrator(unittest.TestCase):
             p.stop()
 
     def test_orchestrator_resume_claims_no_lease(self):
-        kit.resume_role("m", "orchestrator")
+        kit._resume_cmd.resume_role("m", "orchestrator")
         self.claim.assert_not_called()
 
     def test_orchestrator_resume_closes_no_train(self):
-        kit.resume_role("m", "orchestrator")
+        kit._resume_cmd.resume_role("m", "orchestrator")
         self.close.assert_not_called()
 
     def test_start_claims_the_lease_then_prints_the_brief(self):
         with mock.patch.object(kit, "_startup_guard", return_value=None), \
-                mock.patch.object(kit, "resume_brief", return_value="# Brief: orchestrator\n"):
+                mock.patch.object(kit._resume_cmd, "resume_brief", return_value="# Brief: orchestrator\n"):
             rc, out = run_main(["start", "--role", "orchestrator"])
         self.assertEqual(rc, 0, out)
         self.claim.assert_called_once()

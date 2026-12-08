@@ -747,7 +747,7 @@ class Bug11ResumeNamesWorkLocations(unittest.TestCase):
                 self.assertIn("subagent-Part--CL44-self-old", txt_tl)
                 self.assertIn("wip.py", txt_tl)
 
-                cl = "\n".join(kit.continues_lines(posts["cl44-test"], session="new-sess", pid="cl44-test"))
+                cl = "\n".join(kit._resume_cmd.continues_lines(posts["cl44-test"], session="new-sess", pid="cl44-test"))
                 self.assertIn("branch `cl44`", cl)
                 self.assertIn("wip.py", cl)
             finally:

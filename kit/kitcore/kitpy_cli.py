@@ -1,7 +1,7 @@
 """kit.py, piece cli (P3.4 option A): the command line's dispatch (main; its parser is kitcore/cli.py, P3.4b). Run by
 kit.py in its own namespace, in the order of kit.PIECES; not importable alone."""
 def main(argv=None):
-    _usage_self()
+    _resume_cmd._usage_self()
     _argv = sys.argv[1:] if argv is None else list(argv)
     if _argv and _argv[0] == "batch":  # CN1: every batch starts with a canary (.kit/canary.py, scripts/canary.py here)
         import subprocess as _sp
@@ -73,23 +73,23 @@ def main(argv=None):
             if note:
                 print("(%s)" % note)
         try:
-            lines = start_setup(mirror_dir(a), role, post=a.post, db_path=a.db, cli=a.cli, session=a.session)
+            lines = _resume_cmd.start_setup(mirror_dir(a), role, post=a.post, db_path=a.db, cli=a.cli, session=a.session)
         except PartStop as e:
             print("STOP: do not start the work. %s" % e)
             return 4
         if lines:
             print("\n".join(lines).rstrip("\n") + "\n")
-        brief = resume_brief(mirror_dir(a), role, post=a.post, db_path=a.db)
+        brief = _resume_cmd.resume_brief(mirror_dir(a), role, post=a.post, db_path=a.db)
         print(brief, end="")
         if role == "part" and a.post and not a.db:         # P3.2c: CL87's measure, of what a part reads first now
-            record_first_resume(a.post, brief)
+            _resume_cmd.record_first_resume(a.post, brief)
         dl = _resume_delta.start_delta(mirror_dir(a), role, db_path=a.db, cli=a.cli)
         if dl:
             print("\n" + dl, end="")
         print("\n(the whole: `python3 -I .kit/kit.py resume --role %s%s`)" % (role, " --post %s" % a.post if a.post else ""))
         return 0
     if a.cmd == "resume" and getattr(a, "brief", False):   # P3.2: the baton reads only: no fetch, no stale gate
-        print(resume_brief(mirror_dir(a), a.role or "orchestrator", post=a.post, db_path=a.db), end="")
+        print(_resume_cmd.resume_brief(mirror_dir(a), a.role or "orchestrator", post=a.post, db_path=a.db), end="")
         return 0
     if a.cmd == "resume" and not getattr(a, "db", None):
         # CL53, P3.2c: before anything else, whether this checkout is on the newest code; resume only looks (`start`
@@ -141,7 +141,7 @@ def main(argv=None):
             r = sync(m, a.dir, a.at, a.full)
             print("sync %s: posts %d written, %d removed; comments %d new, %d changed, %d removed" % ((a.at,) + r))
             if a.commit:
-                print(commit(m, "kit sync %s%s" % (a.at, " (full)" if a.full else "")))
+                print(_resume_cmd.commit(m, "kit sync %s%s" % (a.at, " (full)" if a.full else "")))
         return 0
     if a.cmd == "mirror-sync":
         if a.worker:
@@ -163,7 +163,7 @@ def main(argv=None):
             r = sync_db(m, db_path=a.db, at=at_val, full=a.full, with_blobs=a.with_blobs, no_cards=a.no_cards)
             print("sync-db %s: posts %d written, %d removed; comments %d new, %d changed, %d removed" % ((at_val,) + r))
             if a.commit:
-                print(commit(m, "kit sync-db %s%s" % (at_val, " (full)" if a.full else "")))
+                print(_resume_cmd.commit(m, "kit sync-db %s%s" % (at_val, " (full)" if a.full else "")))
         return 0
     if a.cmd == "leader":
         if a.action in ("claim", "heartbeat"):
@@ -361,7 +361,7 @@ def main(argv=None):
         print(_doctor.queue_cards(m, runner=a.runner, for_owner=a.for_owner, db_path=a.db, unblocked_only=a.unblocked))
         return 0
     if a.cmd == "search":
-        print(search_all(a.query, db_path=a.db, limit=a.limit))
+        print(_resume_cmd.search_all(a.query, db_path=a.db, limit=a.limit))
         return 0
     if a.cmd == "step":
         if a.action == "new":
@@ -461,7 +461,7 @@ def main(argv=None):
         _landing_core.bg_record("done", a.post, rc, msg)   # BG1: only in a detached run
         print(msg)
         if os.environ.get("KIT_ROLE", "").strip().lower() == "orchestrator":   # P3.2b: activity renews the lease
-            print("\n".join(lease_lines(m)))
+            print("\n".join(_resume_cmd.lease_lines(m)))
         if artifact_here() and not a.db:
             # NL1: done sends its own post: its one write is the last thing it prints, never a "post, then done again"
             try:
@@ -675,7 +675,7 @@ def main(argv=None):
                              if os.environ.get("KIT_ROLE") == "orchestrator" else None)
         if getattr(a, "section", None):              # P3.2: one section of the whole resume, never a delta
             try:
-                txt = (resume_role(m, a.role, post=a.post, db_path=a.db, cli=a.cli, session=sess) if a.role else
+                txt = (_resume_cmd.resume_role(m, a.role, post=a.post, db_path=a.db, cli=a.cli, session=sess) if a.role else
                        resume(m, db_path=a.db, cli=a.cli, session=sess))
             except PartStop as e:
                 print("STOP: %s" % e)
@@ -686,7 +686,7 @@ def main(argv=None):
         # first-resume record is made by `start` (what a part reads first now)
         if a.role:
             try:
-                txt = resume_role(m, a.role, post=a.post, db_path=a.db, cli=a.cli, session=sess)
+                txt = _resume_cmd.resume_role(m, a.role, post=a.post, db_path=a.db, cli=a.cli, session=sess)
                 print(txt, end="")
             except PartStop as e:
                 print("STOP: do not start the work. %s" % e)
@@ -831,7 +831,7 @@ def main(argv=None):
         return d.main((["--gate"] if a.gate else []) + (["--json"] if a.json else []))
     if a.cmd == "train":
         lv, only = ("full", a.full) if a.full else ("sections", a.sections) if a.sections is not None else ("brief", ())
-        print(train_context(m, a.target, zoom=a.zoom, db_path=a.db, as_json=a.as_json, level=lv, only=only,
+        print(_resume_cmd.train_context(m, a.target, zoom=a.zoom, db_path=a.db, as_json=a.as_json, level=lv, only=only,
                             me=_own_step()[0] or None), end="")
         return 0
     if a.cmd == "receive":

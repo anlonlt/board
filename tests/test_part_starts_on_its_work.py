@@ -48,42 +48,42 @@ class PartStartsOnItsWork(unittest.TestCase):
 
     def test_a_fresh_part_checkout_is_fast_forwarded(self):
         git(self.d, "checkout", "-qb", "subagent-Part--CL44-self-1234")
-        out = "\n".join(kit.take_step_branch(self.p))
+        out = "\n".join(kit._resume_cmd.take_step_branch(self.p))
         self.assertTrue(self.has_saved()); self.assertIn("fast-forward", out)
-        self.assertEqual(kit.take_step_branch(self.p), [])                 # once in, nothing more to say
+        self.assertEqual(kit._resume_cmd.take_step_branch(self.p), [])                 # once in, nothing more to say
 
     def test_a_part_with_its_own_commit_gets_a_merge(self):
         git(self.d, "checkout", "-qb", "cl44-again")
         Path(self.d, "b.txt").write_text("new\n"); git(self.d, "add", "."); git(self.d, "commit", "-qm", "own")
-        self.assertIn("(merge,", "\n".join(kit.take_step_branch(self.p)))
+        self.assertIn("(merge,", "\n".join(kit._resume_cmd.take_step_branch(self.p)))
         self.assertTrue(self.has_saved())
 
     def test_uncommitted_changes_stop_it_and_say_what_to_run(self):
         git(self.d, "checkout", "-qb", "subagent-Part--CL44-x")
         Path(self.d, "a.txt").write_text("changed\n")
-        out = "\n".join(kit.take_step_branch(self.p))
+        out = "\n".join(kit._resume_cmd.take_step_branch(self.p))
         self.assertIn("## FIRST", out); self.assertIn("git merge --no-edit cl44", out); self.assertFalse(self.has_saved())
 
     def test_a_conflict_changes_nothing(self):
         git(self.d, "checkout", "-qb", "subagent-Part--CL44-y")
         Path(self.d, "work.txt").write_text("other\n"); git(self.d, "add", "."); git(self.d, "commit", "-qm", "clash")
         before = git(self.d, "rev-parse", "HEAD")
-        self.assertIn("conflict", "\n".join(kit.take_step_branch(self.p)))
+        self.assertIn("conflict", "\n".join(kit._resume_cmd.take_step_branch(self.p)))
         self.assertEqual(git(self.d, "rev-parse", "HEAD"), before)
         self.assertEqual(git(self.d, "status", "--porcelain"), "")
 
     def test_someone_elses_checkout_is_never_merged(self):
         git(self.d, "checkout", "-qb", "feat/streamline-doctor-memory")
-        out = "\n".join(kit.take_step_branch(self.p))
+        out = "\n".join(kit._resume_cmd.take_step_branch(self.p))
         self.assertIn("## FIRST", out); self.assertIn("nothing was changed", out); self.assertFalse(self.has_saved())
 
     def test_no_branch_or_nothing_missing_says_nothing(self):
-        self.assertEqual(kit.take_step_branch({"part": "CL44"}), [])
+        self.assertEqual(kit._resume_cmd.take_step_branch({"part": "CL44"}), [])
         git(self.d, "checkout", "-q", "cl44")
-        self.assertEqual(kit.take_step_branch(self.p), [])
+        self.assertEqual(kit._resume_cmd.take_step_branch(self.p), [])
 
     def test_a_named_branch_that_is_not_here_is_said_first(self):
-        out = "\n".join(kit.take_step_branch(dict(self.p, branch="cl99")))
+        out = "\n".join(kit._resume_cmd.take_step_branch(dict(self.p, branch="cl99")))
         self.assertIn("## FIRST", out); self.assertIn("cl99", out)
 
 
