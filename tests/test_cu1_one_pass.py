@@ -49,7 +49,7 @@ class R18Measured(unittest.TestCase):
 
     def test_I1_R18_the_tool_cap_names_its_measurement(self):
         comment, n = self.source_of("TOOL_OUTPUT_FITS_CHARS")
-        self.assertEqual(n, kit.TOOL_OUTPUT_FITS_CHARS)
+        self.assertEqual(n, kit._form.TOOL_OUTPUT_FITS_CHARS)
         self.assertIn("measured:", comment)
         nums = [int(x.replace(",", "")) for x in re.findall(r"\b\d{1,3}(?:,\d{3})+\b", comment)]
         self.assertTrue(any(x < n for x in nums) and any(x > n for x in nums),
@@ -65,7 +65,7 @@ class R18Measured(unittest.TestCase):
                     bars.append(getattr(kit, m.group(1)) if m.group(1)          # IA1: a bar read from the code (DY1)
                                 else eval(m.group(2).replace("_", "")))   # noqa: S307 - digits and + * only
         self.assertTrue(bars, "the resume bars are found")
-        over = [b for b in bars if b > kit.TOOL_OUTPUT_FITS_CHARS]
+        over = [b for b in bars if b > kit._form.TOOL_OUTPUT_FITS_CHARS]
         self.assertEqual(over, [], "a resume bar over what a session can read in one call")
 
 

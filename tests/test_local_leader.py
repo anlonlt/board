@@ -34,7 +34,7 @@ class LocalLeaderWorkflow(unittest.TestCase):
         os.makedirs(os.path.join(self.m, "board", "posts"), exist_ok=True)
         os.makedirs(os.path.join(self.m, "board", "comments"), exist_ok=True)
         self.kit = load_mod("kit_leader_test", ROOT / "scripts" / "kit.py")
-        self.kit._mirror_path = lambda: self.m
+        self.kit._form._mirror_path = lambda: self.m
         self.kit._TEST_GUARD = None
 
     def test_leader_claim_status_release_and_ttl_expiry(self):
@@ -200,7 +200,7 @@ class CL82LocalLeaderLeads(unittest.TestCase):
         self.m = os.path.join(self.d, "mirror")
         os.makedirs(os.path.join(self.m, "board", "posts"), exist_ok=True)
         self.kit = load_mod("kit_cl82_test", ROOT / "scripts" / "kit.py")
-        self.kit._mirror_path = lambda: self.m
+        self.kit._form._mirror_path = lambda: self.m
         self.kit._TEST_GUARD = None
         self.kit._all_posts = lambda db_path=None: {}
         self.lf = os.path.join(self.m, "board", "leader.json")

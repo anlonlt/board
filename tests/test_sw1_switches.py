@@ -362,7 +362,7 @@ def parser_commands():
             pass
     # kit.py hands some commands on before its parser (`usage` to usage.py, CN1's `batch` to canary.py): the same
     # source reader done uses (parser_commands_src) counts each `argv[0] == "x"` as a command
-    for k, v in kit.parser_commands_src(kit.source_text()).items():
+    for k, v in kit._form.parser_commands_src(kit.source_text()).items():
         cap.setdefault(k, v)
     return cap
 

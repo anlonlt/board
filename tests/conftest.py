@@ -21,7 +21,17 @@ _REGISTRIES = (
 
 
 # kit.py's pieces made real modules (scripts/kit.py FROM_PIECES): a file's `kit._<module>.x = ...` is undone at its end
-_PIECE_MODULES = ("kitcore.cli", "kitcore.doctor", "kitcore.checkout", "kitcore.goal_audit", "kitcore.queue_order")
+def _piece_modules():
+    import ast
+    import os
+    import re
+    f = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts", "kit.py")
+    with open(f, encoding="utf-8") as fh:
+        m = re.search(r"^FROM_PIECES = (\{[^}]*\})", fh.read(), re.M)
+    return tuple("kitcore." + v for v in ast.literal_eval(m.group(1)).values())
+
+
+_PIECE_MODULES = _piece_modules()
 
 
 def _snapshot():

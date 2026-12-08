@@ -23,6 +23,15 @@ import guard_rules as kit_say_it_once  # noqa: E402  (P2.2: its Stop rules, now 
 
 PID = "cl99-demo-step"
 HOOKS = os.path.join(ROOT, "kit", "hooks")
+def home(name):
+    """The module a kit name lives in: kit.py, or the kitcore module a piece of it became (P3.4b)."""
+    for m in kit.FROM_PIECES.values():
+        mod = getattr(kit, "_" + m)
+        if name in vars(mod):
+            return mod
+    return kit
+
+
 LISTS = ("pieces_unchecked", "pieces_open", "check_real_project", "check_carried", "git_copy_has")   # P3.1a: done's 8 checks
 DONE_POST = {"_id": PID, "train": "green-main", "audit": {"at": "2026-12-08T00:00:00Z"}, "verdict": "It works.",
              "bars": ["none: nothing measured"], "not_checked": ["nothing left unchecked"]}
@@ -64,7 +73,7 @@ class Root(unittest.TestCase):
         """`kit.done` with every check stubbed except the trunk's, which says `trunk_errors`: the redo wiring is real."""
         from kitcore import _done, common
         patches = [mock.patch.object(kit, "_get_post", return_value=dict(DONE_POST)),
-                   mock.patch.object(kit, "send_form", return_value=[]),
+                   mock.patch.object(kit._form, "send_form", return_value=[]),
                    mock.patch.object(kit, "artifact_here", return_value=False),
                    mock.patch.object(common, "ensure_full_history", return_value=""),
                    mock.patch.object(_done, "secrets_in_diff", return_value=[]),
@@ -73,7 +82,7 @@ class Root(unittest.TestCase):
                    mock.patch.object(kit, "record_refusal", return_value=None),
                    mock.patch.object(kit, "check_trunk_merged", return_value=list(trunk_errors)),
                    mock.patch.object(kit, "step_new", side_effect=self.fake_step_new)]
-        patches += [mock.patch.object(kit, n, return_value=[]) for n in LISTS]
+        patches += [mock.patch.object(home(n), n, return_value=[]) for n in LISTS]
         for p in patches:
             p.start()
         try:

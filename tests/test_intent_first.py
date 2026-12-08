@@ -35,7 +35,7 @@ def r6():
 
 
 def with_intent(p, text=R6_INTENT, at="2026-11-26T23:00:00Z"):
-    it = kit.parse_intent(text)
+    it = kit._form.parse_intent(text)
     it["at"] = at
     it.setdefault("found", []) or it["found"].append("the fixture's own finding")   # an intent after FOUND_SINCE needs one
     it.setdefault("rules", []) or it["rules"].append("AGENTS.md: run the tests")    # and one rule (prompt step 0)
@@ -46,32 +46,32 @@ class Cases(unittest.TestCase):
     def test_I4_not_covered_with_a_reason_needs_no_test(self):
         """I4: a case the plan leaves, with its reason, is accepted without a test."""
         text = R6_INTENT + "- I4: a step on another repo | not covered: no cross-repo board yet (CL56)\n"
-        err = kit.check_intent(with_intent(r6(), text), code_at="")
+        err = kit._form.check_intent(with_intent(r6(), text), code_at="")
         self.assertEqual(err, [])
 
     def test_stress_I4_every_case_not_covered_is_refused(self):
         """stress I4: a plan that "honestly" covers none of the cases is a plan that ignores what he meant: refused."""
         text = ('goal: "g"\n- I1: a | not covered: later\n- I2: b | not covered: later\n- I3 [outside]: c | not covered: '
                 'later\nreal: none: no data\n')
-        err = kit.check_intent(with_intent(r6(), text), code_at="")
+        err = kit._form.check_intent(with_intent(r6(), text), code_at="")
         self.assertTrue(any("every case is `not covered`" in e for e in err), err)
 
     def test_stress_I4_not_covered_without_a_reason_is_refused(self):
         """stress I4: `not covered:` with nothing after it is refused, and the case is not silently skipped."""
         text = R6_INTENT + "- I4: a step on another repo | not covered:\n"
-        err = kit.check_intent(with_intent(r6(), text), code_at="")
+        err = kit._form.check_intent(with_intent(r6(), text), code_at="")
         self.assertTrue(any("I4 says `not covered` without a reason" in e for e in err), err)
 
     def test_I5_two_cases_refused(self):
         """I5: fewer than 3 cases is refused."""
         text = 'goal: "x"\n- I1: a\n- I2 [outside]: b\nreal: none: no data\n'
-        err = kit.check_intent(with_intent(r6(), text), code_at="")
+        err = kit._form.check_intent(with_intent(r6(), text), code_at="")
         self.assertTrue(any("2 case(s); at least 3" in e for e in err), err)
 
     def test_stress_I5_no_outside_case_no_goal_no_real(self):
         """stress I5: three cases that only restate the task (none [outside]), no goal, no real line: each refused."""
         text = "- I1: a\n- I2: b\n- I3: c\n"
-        err = kit.check_intent(with_intent(r6(), text), code_at="")
+        err = kit._form.check_intent(with_intent(r6(), text), code_at="")
         self.assertTrue(any("no case marked [outside]" in e for e in err), err)
         self.assertTrue(any("no `goal:` line" in e for e in err), err)
         self.assertTrue(any("no `real:` line" in e for e in err), err)
@@ -79,13 +79,13 @@ class Cases(unittest.TestCase):
     def test_stress_I5_duplicate_ids(self):
         """stress I5: two cases with one id would let one test count for both: refused."""
         text = R6_INTENT + "- I3: again\n"
-        err = kit.check_intent(with_intent(r6(), text), code_at="")
+        err = kit._form.check_intent(with_intent(r6(), text), code_at="")
         self.assertTrue(any("used twice: I3" in e for e in err), err)
 
     def test_stress_I6_editing_the_intent_keeps_its_first_date(self):
         """stress I6: an intent refined later keeps the date it was first written; the change is dated apart."""
-        first = kit.stamp_intent(kit.parse_intent(R6_INTENT), None)
-        later = kit.stamp_intent(kit.parse_intent(R6_INTENT + "- I4: more\n"), dict(first, at="2026-11-26T22:00:00Z"))
+        first = kit._form.stamp_intent(kit._form.parse_intent(R6_INTENT), None)
+        later = kit._form.stamp_intent(kit._form.parse_intent(R6_INTENT + "- I4: more\n"), dict(first, at="2026-11-26T22:00:00Z"))
         self.assertEqual(later["at"], "2026-11-26T22:00:00Z")
         self.assertNotEqual(later["updated_at"], "2026-11-26T22:00:00Z")
 
@@ -120,50 +120,50 @@ class Templates(unittest.TestCase):
         base = {"goal": "g", "real": "none: x", "cases": [{"id": "I1", "text": "a"}, {"id": "I2", "text": "b"},
                                                          {"id": "I3", "text": "c", "outside": True}]}
         no = dict(base, at="2026-12-05T00:00:00Z")
-        errs = kit.check_intent({"_id": "p", "intent": no}, code_at="")
+        errs = kit._form.check_intent({"_id": "p", "intent": no}, code_at="")
         self.assertTrue(any("no `- found:` line" in e for e in errs), errs)
         yes = dict(no, found=["resume is 55 KB, 22 KB of it history"])
-        self.assertFalse(any("found:" in e for e in kit.check_intent({"_id": "p", "intent": yes}, code_at="")))
+        self.assertFalse(any("found:" in e for e in kit._form.check_intent({"_id": "p", "intent": yes}, code_at="")))
         old = dict(base, at="2026-12-01T00:00:00Z")
-        self.assertFalse(any("found:" in e for e in kit.check_intent({"_id": "p", "intent": old}, code_at="")))
+        self.assertFalse(any("found:" in e for e in kit._form.check_intent({"_id": "p", "intent": old}, code_at="")))
 
     def test_stress_reflect_blank_found_lines_do_not_count(self):
         """stress: `- found:` with nothing after it, or only spaces, is no finding."""
-        it = kit.parse_intent("goal: g\n- found:   \n- I1: a\n- I2: b\n- I3 [outside]: c\nreal: none: x")
+        it = kit._form.parse_intent("goal: g\n- found:   \n- I1: a\n- I2: b\n- I3 [outside]: c\nreal: none: x")
         it["at"] = "2026-12-05T00:00:00Z"
-        errs = kit.check_intent({"_id": "p", "intent": it}, code_at="")
+        errs = kit._form.check_intent({"_id": "p", "intent": it}, code_at="")
         self.assertTrue(any("no `- found:` line" in e for e in errs), errs)
 
     def test_gate_step0_an_intent_with_no_rule_line_is_refused(self):
         """Step 0: an intent written from now on names the project's rules that bear on the task, or says none and why."""
-        it = kit.parse_intent("goal: g\n- found: f\n- I1: a\n- I2: b\n- I3 [outside]: c\nreal: none: x")
+        it = kit._form.parse_intent("goal: g\n- found: f\n- I1: a\n- I2: b\n- I3 [outside]: c\nreal: none: x")
         it["at"] = "2026-12-05T00:00:00Z"
-        self.assertTrue(any("no `- rule:` line" in e for e in kit.check_intent({"_id": "p", "intent": it}, code_at="")))
+        self.assertTrue(any("no `- rule:` line" in e for e in kit._form.check_intent({"_id": "p", "intent": it}, code_at="")))
         it2 = dict(it, rules=["AGENTS.md: run the tests before committing"])
-        self.assertFalse(any("rule:" in e for e in kit.check_intent({"_id": "p", "intent": it2}, code_at="")))
-        self.assertEqual(kit.parse_intent("- rule: none: no rule bears")["rules"], ["none: no rule bears"])
+        self.assertFalse(any("rule:" in e for e in kit._form.check_intent({"_id": "p", "intent": it2}, code_at="")))
+        self.assertEqual(kit._form.parse_intent("- rule: none: no rule bears")["rules"], ["none: no rule bears"])
 
     def test_stress_reflect_found_lines_are_kept_and_are_not_cases(self):
         """stress: `- found:` lines land in the intent's `found`, never as a case, and a case after them still parses."""
-        it = kit.parse_intent("goal: g\n- found: resume is 54 KB, 24 KB of it finished history\n"
+        it = kit._form.parse_intent("goal: g\n- found: resume is 54 KB, 24 KB of it finished history\n"
                               "* Found: the git check is prose only\n- I1: a case\n- found: late finding\nreal: none: x")
         self.assertEqual(it["found"], ["resume is 54 KB, 24 KB of it finished history", "the git check is prose only",
                                        "late finding"])
         self.assertEqual([c["id"] for c in it["cases"]], ["I1"])
         self.assertEqual(it["cases"][0]["text"], "a case")
-        self.assertEqual(kit.parse_intent("goal: g\n- I1: x")["found"], [])
+        self.assertEqual(kit._form.parse_intent("goal: g\n- I1: x")["found"], [])
 
     def test_stress_I1_a_new_form_has_the_intent_section_and_an_old_one_is_refused(self):
         """stress I1: the form made at turn 1 has `## intent`; a form from before CL76 (no such section) is refused by name."""
-        self.assertIn("intent", kit.FORM_PARTS)
-        old = "".join("## %s\nx\n\n" % k for k in kit.FORM_PARTS if k not in ("intent", "body")) + "## body\nx\n"
-        f, err = kit.read_form(old)
+        self.assertIn("intent", kit._form.FORM_PARTS)
+        old = "".join("## %s\nx\n\n" % k for k in kit._form.FORM_PARTS if k not in ("intent", "body")) + "## body\nx\n"
+        f, err = kit._form.read_form(old)
         self.assertIsNone(f)
         self.assertIn("form: `## intent` is missing", err)
 
     def test_stress_I2_a_case_written_over_two_lines_keeps_its_text(self):
         """stress I2: a case that wraps onto a second line is one case, with all its words."""
-        it = kit.parse_intent('goal: "g"\n- I1: two steps on one subject\n  that name nothing in common\n- I2 [outside]: b\nreal: r\n')
+        it = kit._form.parse_intent('goal: "g"\n- I1: two steps on one subject\n  that name nothing in common\n- I2 [outside]: b\nreal: r\n')
         self.assertEqual(len(it["cases"]), 2)
         self.assertIn("name nothing in common", it["cases"][0]["text"])
         self.assertTrue(it["cases"][1]["outside"])
@@ -220,7 +220,7 @@ class Gaming(unittest.TestCase):
             fh.write("def test_I1_x():\n    assert 2 * 3 == 6\n")
         git(d, "add", "-A")
         git(d, "commit", "-qm", "m9 work before cl76")
-        err = kit.check_intent(with_intent(r6(), at="2999-01-01T00:00:00Z"), root=d)
+        err = kit._form.check_intent(with_intent(r6(), at="2999-01-01T00:00:00Z"), root=d)
         self.assertEqual(err, [])
 
 class DoneRefuses(unittest.TestCase):

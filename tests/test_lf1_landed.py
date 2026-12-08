@@ -90,7 +90,7 @@ class I3Bd1OnMain(unittest.TestCase):
         new = {"id": "p", "updated_at": "2026-12-04T00:00:00Z", "created_at": "2026-11-01T00:00:00Z"}
         self.assertEqual(kit.newer_doc(new, old), 1)
         self.assertEqual(kit.newer_doc(old, new), -1)
-        self.assertTrue(callable(getattr(kit, "parser_commands_src", None)))          # main's side kept too
+        self.assertTrue(callable(getattr(kit._form, "parser_commands_src", None)))          # main's side kept too
 
     def test_stress_I3_a_copy_seeded_late_without_its_own_time_is_older(self):
         stamped = {"id": "p", "updated_at": "2020-01-01T00:00:00Z"}

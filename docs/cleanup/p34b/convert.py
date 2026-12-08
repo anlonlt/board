@@ -100,7 +100,47 @@ hits = global_loads(me, ext)
 used = {h[3] for h in hits}
 std = sorted(used & STDLIB); kcore = sorted(u for u in used if u in ALIAS_MOD)
 krefs = sorted(used - set(std) - set(kcore))
-body = apply(me, [h for h in hits if h[3] in krefs], lambda n: 'K("%s")' % n)
+def default_hits(src, names):
+    """Defaults `arg=NAME` of kit names: evaluated at import (before kit registers K), so they become None, resolved
+    at the call. Returns (edits, inserts): edits as hits, inserts as (body line, indent, text)."""
+    edits, inserts, bad = [], [], []
+    for fn in ast.walk(ast.parse(src)):
+        if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        a = fn.args
+        pos = a.posonlyargs + a.args
+        pairs = list(zip(pos[len(pos) - len(a.defaults):], a.defaults)) + [(x, d) for x, d in zip(a.kwonlyargs, a.kw_defaults) if d]
+        lines = []
+        for arg, d in pairs:
+            ns = {x.id for x in ast.walk(d) if isinstance(x, ast.Name) and x.id in names}
+            if not ns:
+                continue
+            if not isinstance(d, ast.Name):
+                bad.append((fn.name, arg.arg)); continue
+            edits.append((d.lineno, d.col_offset, d.end_col_offset, d.id))
+            lines.append('if %s is None:\n%s    %s = K("%s")' % (arg.arg, "%s", arg.arg, d.id))
+        if lines:
+            first = fn.body[0]
+            at = fn.body[1] if (isinstance(first, ast.Expr) and isinstance(getattr(first, "value", None), ast.Constant)
+                                and isinstance(first.value.value, str) and len(fn.body) > 1) else first
+            inserts.append((at.lineno, at.col_offset, lines))
+    if bad:
+        raise SystemExit("defaults to convert by hand: %s" % bad)
+    return edits, inserts
+
+dedits, dinserts = default_hits(me, set(krefs))
+dkeys = {(e[0], e[1]) for e in dedits}
+_lines = me.split("\n")
+for ln, c, e, name in sorted([h for h in hits if h[3] in krefs], key=lambda h: (h[0], -h[1])):
+    l = _lines[ln - 1]; assert l[c:e] == name, (ln, l, name)
+    _lines[ln - 1] = l[:c] + ("None" if (ln, c) in dkeys else 'K("%s")' % name) + l[e:]
+body = "\n".join(_lines)
+_bl = body.split("\n")
+for ln, col, lines in sorted(dinserts, reverse=True):
+    ind = " " * col
+    _bl[ln - 1:ln - 1] = [ind + (t % ind) for t in lines]
+body = "\n".join(_bl)
+print("defaults made None:", [(e[3]) for e in dedits])
 tree = ast.parse(body); doc_end = tree.body[0].end_lineno if isinstance(tree.body[0], ast.Expr) else 0
 rest = "\n".join(body.split("\n")[doc_end:]).lstrip("\n")
 imp = []

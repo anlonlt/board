@@ -298,7 +298,7 @@ class IntentReadOnTheStepsBranch(Repo):
         return p
 
     def late(self, p):
-        return [e for e in kit.check_intent(p, root=self.d) if "after the step's first code commit" in e]
+        return [e for e in kit._form.check_intent(p, root=self.d) if "after the step's first code commit" in e]
 
     def test_I9_a_merged_step_is_judged_on_its_own_branch(self):
         self.trunk()

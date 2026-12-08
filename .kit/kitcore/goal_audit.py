@@ -19,6 +19,7 @@ from kitcore import platform as _kplatform
 from kitcore import review as _review
 from kitcore import state as _state
 from kitcore.landing import K
+from kitcore import form as _form
 
 
 # ---------------------------------------------------------------- G1: his goal, tested on real data
@@ -94,7 +95,7 @@ def _goal_base(root, since=None, branch=""):
     commit since it started; None when neither is known (then every test file is read, and nothing counts as added).
     `branch`: the step's own branch; already in HEAD, the step is merged whatever HEAD is (MAP5, EM1, 2026-12-03: an
     orchestrator branch a few commits past the trunk took the trunk's tip for the step's start, and missed its tests)."""
-    base = K("_step_base")(root)
+    base = _form._step_base(root)
     head = _common.git("rev-parse", "HEAD", cwd=root or K("ROOT")).stdout.strip()
     merged = bool(branch) and any(
         _common.git("rev-parse", "--verify", "-q", r + "^{commit}", cwd=root or K("ROOT")).returncode == 0
@@ -104,22 +105,24 @@ def _goal_base(root, since=None, branch=""):
     if base and base != head and not merged:
         # BW1 (2026-12-04): end_session merged the step's first half into the trunk mid-step; its merge-base moved to that
         # merge and hid the step's earlier test files (its I6 goal test went unseen); its start, when older, is its base
-        sb = K("_since_base")(root, since) if since else None
+        sb = _form._since_base(root, since) if since else None
         if sb and sb != base and _common.git("merge-base", "--is-ancestor", sb, base, cwd=root or K("ROOT")).returncode == 0:
             return sb
         return base
     if not base:
         return None
-    sb = K("_since_base")(root, since) if since else None
+    sb = _form._since_base(root, since) if since else None
     return sb if sb else base                                    # merged and no start known: nothing is the step's
 
 
-def goal_tests(it, root=K("ROOT"), since=None, branch=""):
+def goal_tests(it, root=None, since=None, branch=""):
     """{case id: [(test file, "Class.test_name")]} of the [goal] cases' own tests (never their stress tests), read from the
     project's test files. `since`: the step's start, for a branch already in the trunk (its merge-base is HEAD itself, so
     the step's own files are those of its commits since it started, EM1)."""
+    if root is None:
+        root = K("ROOT")
     import ast
-    goals = [c["id"] for c in K("_intent_cases")(it) if c.get("goal")]
+    goals = [c["id"] for c in _form._intent_cases(it) if c.get("goal")]
     out = {cid: [] for cid in goals}
     if not goals:
         return out
@@ -137,7 +140,7 @@ def goal_tests(it, root=K("ROOT"), since=None, branch=""):
         new -= on_trunk                                          # MS1: a test file the trunk added came in by a merge
         if any(os.path.basename(f).startswith("test") and f.endswith(".py") for f in new):
             mine = new                                           # holds other steps' I<n> tests, never its goal case's
-    for rel in K("_test_files")(root):
+    for rel in _form._test_files(root):
         if not os.path.basename(rel).startswith("test") or (mine is not None and rel not in mine):
             continue
         try:
@@ -149,7 +152,7 @@ def goal_tests(it, root=K("ROOT"), since=None, branch=""):
             for fn in cls.body:
                 if isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)) and fn.name.startswith("test"):
                     for cid in goals:
-                        if K("_carries")(fn.name, cid) and not K("_stress_of")(fn.name, cid):
+                        if _form._carries(fn.name, cid) and not _form._stress_of(fn.name, cid):
                             out[cid].append((rel, "%s.%s" % (cls.name, fn.name)))
     return out
 
@@ -552,7 +555,7 @@ def _audit_parse(text):
             m = re.match(r"^(.+?):(\d+) \| (\S+) \| (.*)$", l)
             if m:
                 hits.append((m.group(1), int(m.group(2)), m.group(3), m.group(4)))
-        elif part == "tests" and l.startswith("- ") and not K("_BLANK").search(l):
+        elif part == "tests" and l.startswith("- ") and not _form._BLANK.search(l):
             name = l[2:].strip()
             cross = "[cross-entry]" in name
             name = name.replace("[cross-entry]", "").strip()

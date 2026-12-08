@@ -117,7 +117,7 @@ def done(pid, db_path=None, root=None):
     if not p:                                                            # 1
         K("redo_refused")(pid, "done", ["no post %s on the board" % pid], root=rroot)
         return 1, "NOT READY: no post %s on the board" % pid
-    form_err = K("send_form")(pid)                    # the form is the report: onto the post first (its errors: check 8)
+    form_err = _form().send_form(pid)                    # the form is the report: onto the post first (its errors: check 8)
     p = K("_get_post")(pid, db_path=db_path) or p
     err, warn = [], []
     if not audit_recorded(p):                                            # 2
@@ -134,7 +134,7 @@ def done(pid, db_path=None, root=None):
         warn += pending_real
     if platform.has("board_io", "git_mirror"):          # Appendix B #18: the post's git copy, where git carries the board
         strip = lambda d: {k: v for k, v in (d or {}).items() if k not in ("proof", "updated_at")}  # noqa: E731
-        err += K("git_copy_has")(pid, p, strip)
+        err += _form().git_copy_has(pid, p, strip)
     err += secrets_in_diff(p, root)                                      # 6
     left = K("pieces_open")(p)                                           # 7
     pieces = K("pieces_unchecked")(p)
@@ -361,6 +361,12 @@ def _goal_audit():
     imports this module)."""
     from kitcore import goal_audit
     return goal_audit
+
+
+def _form():
+    """kitcore.form, imported at the call (as _goal_audit: it imports landing, which imports this module)."""
+    from kitcore import form
+    return form
 
 
 from kitcore import landing as L  # noqa: E402  (last: landing re-exports these names, so either imports first)

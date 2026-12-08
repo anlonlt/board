@@ -142,9 +142,9 @@ class I4BreaksFilled(Temp):
             with mock.patch.object(kit, "_get_post", return_value=dict({"part": "LG9"}, **had)), \
                     mock.patch.object(kit, "_board_write", side_effect=lambda *a, **k: seen.append(a[3]) or True), \
                     mock.patch.object(kit, "pieces_file", return_value=None), \
-                    mock.patch.object(kit, "form_path", return_value=os.path.join(self.d, "f.md")):
+                    mock.patch.object(kit._form, "form_path", return_value=os.path.join(self.d, "f.md")):
                 open(os.path.join(self.d, "f.md"), "w").write("x")
-                kit.form(PID, doing="starting")
+                kit._form.form(PID, doing="starting")
             self.assertEqual("start_commit" in seen[0], expect, seen)
 
 

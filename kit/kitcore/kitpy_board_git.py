@@ -541,7 +541,7 @@ def read_leader(m=None, fetch=False, now=None):
     environment switch: a test or a session sees the lease the board has).
     Returns {leader, active, stale, age_min, ttl_minutes, ...}."""
     ttl = _leader_ttl()
-    m = m or _mirror_path()
+    m = m or _form._mirror_path()
     data = None
     if fetch and os.path.isdir(os.path.join(m, ".git")):
         _common.git("fetch", "-q", "origin", BRANCH, cwd=m or ROOT, timeout=60)
@@ -564,7 +564,7 @@ def read_leader(m=None, fetch=False, now=None):
     out = dict(data)
     eff_ttl = int(out.get("ttl_minutes") or ttl)
     out["ttl_minutes"] = eff_ttl
-    hb = _iso_utc(out.get("heartbeat") or out.get("started_at"))
+    hb = _form._iso_utc(out.get("heartbeat") or out.get("started_at"))
     cur = now or datetime.now(timezone.utc)
     age = ((cur - hb).total_seconds() / 60.0) if hb else None
     out["age_min"] = round(age, 1) if age is not None else None
@@ -620,7 +620,7 @@ def _leader_commit_on_remote(m, doc, message):
 def _may_write_mirror(m=None):
     """False when there is no board git copy at m (nothing to hold a lease), or in a test run whose guard refuses it (a
     resume in a test never writes the real lease)."""
-    m = m or _mirror_path()
+    m = m or _form._mirror_path()
     if not os.path.isdir(m):
         return False
     if not _TEST_GUARD:
@@ -633,7 +633,7 @@ def _may_write_mirror(m=None):
 
 
 def _write_leader_doc(m, doc, message, push=True):
-    m = m or _mirror_path()
+    m = m or _form._mirror_path()
     if _TEST_GUARD:
         _TEST_GUARD.check_path(m, "to a board's git copy")
     os.makedirs(os.path.join(m, "board"), exist_ok=True)
@@ -723,7 +723,7 @@ def _leader_posts(m=None, posts=None):
     except Exception:  # noqa: BLE001 - the mirror's files below
         got = {}
     if not got:
-        got = _load_board_docs(m or _mirror_path())[0] or {}
+        got = _load_board_docs(m or _form._mirror_path())[0] or {}
     return got
 
 

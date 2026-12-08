@@ -82,7 +82,7 @@ def _test_board(root=None):
     try:
         if under(ROOT):
             return ""
-        for name, p in (("artifact dir", _art_dir()), ("mirror", _mirror_path())):
+        for name, p in (("artifact dir", _art_dir()), ("mirror", _form._mirror_path())):
             if under(p):
                 return "a test board (its %s %s is a temp dir, this project %s is not)" % (name, p, ROOT)
     except Exception:  # noqa: BLE001

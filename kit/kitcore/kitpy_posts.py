@@ -397,7 +397,7 @@ def _revert_merged_in(work, parent, merge):
     """Undo, in `work`, only what one trunk merge brought (parent..merge, its tests kept): a merged step checked on
     the trunk breaks by its own change, never by the trunk's later commits."""
     names = _common.git("diff", "--name-only", "-z", parent, merge, cwd=work, text=False).stdout.decode("utf-8", "replace").split("\0")
-    code = [n for n in names if n and not is_test_file(n)]
+    code = [n for n in names if n and not _form.is_test_file(n)]
     if not code:
         return False, "breaks: revert has nothing to revert (the merge %s changed only tests)" % merge[:12]
     diff = _common.git("diff", "--binary", parent, merge, "--", *code, cwd=work, text=False).stdout
@@ -423,7 +423,7 @@ def _revert_in(work, root, arg=None):
     # CL80: the step's own tests stay and only its other files go back, so a stress test is seen failing on the old
     # version (reverting the tests too would leave nothing to fail)
     names = _common.git("diff", "--cached", "--name-only", "-z", base, cwd=work, text=False).stdout.decode("utf-8", "replace").split("\0")
-    code = [n for n in names if n and not is_test_file(n)]
+    code = [n for n in names if n and not _form.is_test_file(n)]
     if not code:
         return False, ("breaks: revert has nothing to revert (no change but tests since %s): commit the step on its branch, "
                        "or write `revert <base>`" % base[:12])
@@ -448,7 +448,7 @@ def start_commit(p, root=ROOT):
     cands = [str(p.get("start_commit") or "").strip()]
     since = min([x for x in (str(p.get("launched_at") or ""), str(p.get("started_at") or "")) if x] or [""])
     if since:
-        cands.append(_since_base(root, since) or "")
+        cands.append(_form._since_base(root, since) or "")
     for c in cands:
         if not c:
             continue

@@ -49,7 +49,7 @@ def kit_for_done(post, d):
         post.setdefault(k, v)
     kit = load_kit()
     kit._get_post = lambda pid, db_path=None: post
-    kit.send_form = lambda pid: []
+    kit._form.send_form = lambda pid: []
     kit.attached_board = lambda: dict(ART)                  # the config names an Artifact, as on CL44's computer
     kit.artifact_url = lambda: ART["url"]
     kit.check_real_project = lambda p, root=None: []
@@ -57,7 +57,7 @@ def kit_for_done(post, d):
     kit._post_gate = lambda: None
     kit._art_dir = lambda: os.path.join(d, "art")
     kit.artifact_push = kit.artifact_pull = kit.artifact_load = no_artifact
-    kit._mirror_path = lambda: os.path.join(d, "mirror")
+    kit._form._mirror_path = lambda: os.path.join(d, "mirror")
     return kit
 
 

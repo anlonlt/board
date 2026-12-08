@@ -29,7 +29,7 @@ def git(cwd, *a):
 
 
 def intent(text):
-    it = kit.parse_intent(text)
+    it = kit._form.parse_intent(text)
     it["at"] = "2000-01-01T00:00:00Z"
     return it
 
@@ -83,18 +83,18 @@ class Repo(unittest.TestCase):
 
 class I1GoalCaseRequired(unittest.TestCase):
     def test_I1_no_goal_case_is_refused(self):
-        err = kit.check_intent({"_id": "demo", "intent": intent(BASE_INTENT)}, code_at="")
+        err = kit._form.check_intent({"_id": "demo", "intent": intent(BASE_INTENT)}, code_at="")
         self.assertTrue(any("[goal]" in e for e in err), err)
-        ok = kit.check_intent({"_id": "demo", "intent": intent(BASE_INTENT + "- I4 [goal]: on the live board\n")}, code_at="")
+        ok = kit._form.check_intent({"_id": "demo", "intent": intent(BASE_INTENT + "- I4 [goal]: on the live board\n")}, code_at="")
         self.assertFalse([e for e in ok if "[goal]" in e], ok)
 
     def test_stress_I1_goal_word_without_the_mark_or_a_manual_goal(self):
-        err = kit.check_intent({"_id": "demo", "intent": intent(BASE_INTENT + "- I4: goal: tested on real data\n")}, code_at="")
+        err = kit._form.check_intent({"_id": "demo", "intent": intent(BASE_INTENT + "- I4: goal: tested on real data\n")}, code_at="")
         self.assertTrue(any("no case marked [goal]" in e for e in err), err)
-        err = kit.check_intent({"_id": "demo", "intent": intent(
+        err = kit._form.check_intent({"_id": "demo", "intent": intent(
             BASE_INTENT + "- I4 [goal]: on the board | manual: open it and look\n")}, code_at="")
         self.assertTrue(any("is the [goal] case" in e for e in err), err)
-        both = kit.parse_intent("- I5 [outside] [goal]: both marks\n")["cases"][0]
+        both = kit._form.parse_intent("- I5 [outside] [goal]: both marks\n")["cases"][0]
         self.assertTrue(both["outside"] and both["goal"])
 
 

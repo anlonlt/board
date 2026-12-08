@@ -566,7 +566,7 @@ class DoneMatrix(unittest.TestCase):
             post.setdefault(k, v)
         kit = load_mod("kit_pm_done", KIT_PATH)
         kit._get_post = lambda pid, db_path=None: post
-        kit.send_form = lambda pid: []
+        kit._form.send_form = lambda pid: []
         kit.attached_board = lambda: dict(ART)
         kit.artifact_url = lambda: ART["url"]
         kit.real_project_areas = lambda root=None, base=None: ["resume"]
@@ -574,7 +574,7 @@ class DoneMatrix(unittest.TestCase):
         kit.check_trunk_merged = lambda *a, **kw: []
         kit._post_gate = lambda: None
         kit._art_dir = lambda: os.path.join(d, "art")
-        kit._mirror_path = lambda: os.path.join(d, "mirror")
+        kit._form._mirror_path = lambda: os.path.join(d, "mirror")
         return kit
 
     def test_done_matches_table_on_every_platform(self):

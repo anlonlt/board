@@ -72,7 +72,7 @@ class Demo(unittest.TestCase):
             fh.write(TEST_TEMPLATE % "\n".join("        " + ln for ln in body.strip("\n").splitlines()))
         git(self.root, "add", "-A")
         git(self.root, "commit", "-q", "-m", "step: its goal test")
-        p = {"_id": "demo", "intent": kit.parse_intent(BASE_INTENT + "- I9 [goal]: his goal on real data\n")}
+        p = {"_id": "demo", "intent": kit._form.parse_intent(BASE_INTENT + "- I9 [goal]: his goal on real data\n")}
         p["intent"]["at"] = "2000-01-01T00:00:00Z"
         code, res = kit._goal_audit.goal_test("demo", root=self.root, p=p, record=False)
         row = res["cases"]["I9"]

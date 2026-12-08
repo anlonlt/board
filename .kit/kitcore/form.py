@@ -1,5 +1,14 @@
-"""kit.py, piece form (P3.4 option A): the form a step's result fills; CL76 intent first; CL80 a case counts when its
-test runs. Run by kit.py in its own namespace, in the order of kit.PIECES; not importable alone."""
+"""kitcore.form: the step's form (lead, verdict, bars, intent cases, handoff), the plain-words check, test runs read back, the found-since line, the tool cap (R18)."""
+import hashlib
+import os
+import re
+import subprocess
+from datetime import datetime, timedelta, timezone
+from kitcore import common as _common
+from kitcore import goal_audit as _goal_audit
+from kitcore.landing import K
+
+
 # ---------------------------------------------------------------- the form: a step's result, filled in and sent by `done`
 FORM_PARTS = ("lead", "verdict", "bars", "asked", "intent", "artifacts", "not_checked", "check", "breaks", "handoff", "body")
 FORM_LISTS = ("bars", "artifacts", "not_checked")
@@ -7,34 +16,34 @@ _BLANK = re.compile(r"<fill[^>]*>")
 
 
 def form_path(pid):
-    return os.path.join(ROOT, ".kit", "run", "form", pid + ".md")
+    return os.path.join(K("ROOT"), ".kit", "run", "form", pid + ".md")
 
 
 def form(pid, doing="", db_path=None):
     """`kit.py form <post>`: the step's result as a file with what the kit knows filled in; `kit.py done <post>` sends and
     checks it. `doing`: the step is in progress, in this session's name (turn 1). An existing form is never overwritten."""
-    p = _get_post(pid, db_path=db_path)
+    p = K("_get_post")(pid, db_path=db_path)
     if not p:
         return 1, "no post %s on the board" % pid
     out = []
     if doing:
-        prj = "%s-%s" % (_slug(_kit_config().get("project") or "project"), _slug(p.get("part") or pid, 24))
-        fields = {"session_id": whoami(prj), "status": "in progress", "body": doing, "started_at": _now_z(), "heartbeat": _now_z()}
-        if not p.get("start_commit") and _head_sha():
-            fields["start_commit"] = _head_sha()     # LG3: where the step starts, for done's `breaks: revert`; never moved
-        ok = _board_write("update", "posts", pid, fields)
+        prj = "%s-%s" % (K("_slug")(K("_kit_config")().get("project") or "project"), K("_slug")(p.get("part") or pid, 24))
+        fields = {"session_id": K("whoami")(prj), "status": "in progress", "body": doing, "started_at": K("_now_z")(), "heartbeat": K("_now_z")()}
+        if not p.get("start_commit") and K("_head_sha")():
+            fields["start_commit"] = K("_head_sha")()     # LG3: where the step starts, for done's `breaks: revert`; never moved
+        ok = K("_board_write")("update", "posts", pid, fields)
         out.append("post: in progress, yours" if ok else "post: NOT updated (is the board server running?)")
-    pieces_file(pid, p)
-    path, rel = form_path(pid), os.path.relpath(form_path(pid), ROOT)
+    K("pieces_file")(pid, p)
+    path, rel = form_path(pid), os.path.relpath(form_path(pid), K("ROOT"))
     if os.path.isfile(path):
         return 0, "\n".join(out + ["%s exists: fill it, then `python3 -I .kit/kit.py done %s`" % (rel, pid)])
     asked = []
-    for s in [str(x) for x in _as_list(p.get("sources"))]:
-        c = _get_comment(s, db_path=db_path)
+    for s in [str(x) for x in K("_as_list")(p.get("sources"))]:
+        c = K("_get_comment")(s, db_path=db_path)
         if c and c.get("from") == "owner" and not c.get("like"):
             asked.append("- %s: %s" % (s, re.sub(r"\s+", " ", str(c.get("text") or "")).strip()))
     ids = " ".join("(asked %s)" % a[2:].split(":")[0] for a in asked)
-    test = _test_command()
+    test = K("_test_command")()
     say = {
         "lead": "<fill: what he must know or do, 1 to 3 sentences in his words: what changed for him; done refuses a file name, hash, command or `code` here and in the verdict>",
         "verdict": "<fill: ONE plain sentence that answers the task, at most 240 characters>",
@@ -74,7 +83,7 @@ def read_form(text):
     if "auto" in f["artifacts"]:                              # the files this branch changes, known when it is sent
         skip = ("docs/prompts/", ".kit/", ".claude/", ".agents/")
         f["artifacts"] = [x for x in f["artifacts"] if x != "auto"] + [
-            x for x in _changed_files() if not x.startswith(skip) and x not in f["artifacts"] and os.path.isfile(os.path.join(ROOT, x))]
+            x for x in K("_changed_files")() if not x.startswith(skip) and x not in f["artifacts"] and os.path.isfile(os.path.join(K("ROOT"), x))]
     if got.get("fixes") and not _BLANK.search(got["fixes"]):     # M10, optional: `<kind>: <what was broken>`
         f["fixes"] = re.sub(r"\s+", " ", got["fixes"]).strip()
     if got.get("intent") and not _BLANK.search(got["intent"]):   # CL76: parsed here, judged by `done` (check_intent)
@@ -107,8 +116,8 @@ def send_form(pid):
     if err:
         return err
     if f.get("intent"):
-        f["intent"] = stamp_intent(f["intent"], (_get_post(pid) or {}).get("intent"))
-    if not _board_write("update", "posts", pid, f):
+        f["intent"] = stamp_intent(f["intent"], (K("_get_post")(pid) or {}).get("intent"))
+    if not K("_board_write")("update", "posts", pid, f):
         return ["form: the board did not take it (is the board server running?)"]
     with open(path + ".sent", "w", encoding="utf-8") as fh:
         fh.write(key)
@@ -121,8 +130,8 @@ _MEDIA = re.compile(r"`[^`\n]+\.(?:wav|mp3|ogg|m4a|flac|mp4|webm|png|jpe?g|gif|s
 
 
 def _mirror_path():
-    mp = (CONFIG.get("mirror") or {}).get("path")
-    return os.environ.get("KIT_MIRROR") or (os.path.join(ROOT, mp) if mp else os.path.join(os.path.dirname(ROOT), "board-mirror"))
+    mp = (K("CONFIG").get("mirror") or {}).get("path")
+    return os.environ.get("KIT_MIRROR") or (os.path.join(K("ROOT"), mp) if mp else os.path.join(os.path.dirname(K("ROOT")), "board-mirror"))
 
 
 def git_copy_has(pid, p, strip, m=None):
@@ -133,19 +142,19 @@ def git_copy_has(pid, p, strip, m=None):
     f = os.path.join(m, "board", "posts", pid + ".json")
     if not os.path.isdir(os.path.join(m, "board")):
         return []
-    if strip(_read_json(f)) == strip(p):
+    if strip(K("_read_json")(f)) == strip(p):
         return []
-    txt, ok = keep(m)
-    if strip(_read_json(f)) == strip(p):
+    txt, ok = K("keep")(m)
+    if strip(K("_read_json")(f)) == strip(p):
         return []
     return ["the post is not in the board's git copy yet (%s): `python3 -I .kit/kit.py keep` said: %s; then done again"
-            % (BRANCH, (txt or "nothing")[-200:])]
+            % (K("BRANCH"), (txt or "nothing")[-200:])]
 
 
 def _step_changed(root):
     """M3: the files this step changed: its commits since it left the trunk, and what is not committed yet. None when
     there is no trunk to compare with (a repo with no trunk ref, the trunk itself)."""
-    g = lambda *a: subprocess.run(["git", "-C", root] + list(a), capture_output=True, text=True, timeout=60)  # noqa: E731
+    g = lambda *a: _common.git(*a, cwd=root, timeout=60)  # noqa: E731  (B1)
     trunk = _common.trunk()
     try:
         if g("rev-parse", "--abbrev-ref", "HEAD").stdout.strip() == trunk:
@@ -170,11 +179,11 @@ def _step_base(root, head=None):
     """The commit this step left the trunk at (merge-base of HEAD, or `head`, and the trunk); None when on trunk or missing."""
     trunk = _common.trunk()
     if head is None:
-        r = _common.git("rev-parse", "--abbrev-ref", "HEAD", cwd=root or ROOT)
+        r = _common.git("rev-parse", "--abbrev-ref", "HEAD", cwd=root or K("ROOT"))
         if r.returncode == 0 and r.stdout.strip() == trunk:
             return None
     for ref in ("origin/" + trunk, trunk):
-        r = _common.git("merge-base", head or "HEAD", ref, cwd=root or ROOT)
+        r = _common.git("merge-base", head or "HEAD", ref, cwd=root or K("ROOT"))
         if r.returncode == 0 and r.stdout.strip():
             return r.stdout.strip()
     return None
@@ -306,10 +315,10 @@ def stamp_intent(new, old):
     old = old if isinstance(old, dict) else {}
     keep = lambda d: {k: d.get(k) for k in ("goal", "cases", "real")}  # noqa: E731
     out = dict(new)
-    out["at"] = old.get("at") or _now_z()
+    out["at"] = old.get("at") or K("_now_z")()
     out["updated_at"] = old.get("updated_at") or out["at"]
     if old and keep(old) != keep(new):
-        out["updated_at"] = _now_z()
+        out["updated_at"] = K("_now_z")()
     return out
 
 
@@ -323,16 +332,16 @@ def _since_base(root, since):
     if not start:
         return None
     # strictly after the start: a trunk commit made in the very second the step started is not the step's
-    r = _common.git("rev-list", "--first-parent", "--reverse", "--since=%s" % (start + timedelta(seconds=1)).strftime("%Y-%m-%d %H:%M:%S +0000"), "HEAD", cwd=root or ROOT)
+    r = _common.git("rev-list", "--first-parent", "--reverse", "--since=%s" % (start + timedelta(seconds=1)).strftime("%Y-%m-%d %H:%M:%S +0000"), "HEAD", cwd=root or K("ROOT"))
     first = (r.stdout or "").split()
     if r.returncode != 0:
         return None
     if not first:
-        h = _common.git("rev-parse", "HEAD", cwd=root or ROOT)
+        h = _common.git("rev-parse", "HEAD", cwd=root or K("ROOT"))
         return h.stdout.strip() if h.returncode == 0 else None
-    par = _common.git("rev-parse", "-q", "--verify", first[0] + "^", cwd=root or ROOT)
+    par = _common.git("rev-parse", "-q", "--verify", first[0] + "^", cwd=root or K("ROOT"))
     if par.returncode != 0:                              # the repo's first commit is the step's: compare with nothing
-        e = _common.git("hash-object", "-t", "tree", "/dev/null", cwd=root or ROOT)
+        e = _common.git("hash-object", "-t", "tree", "/dev/null", cwd=root or K("ROOT"))
         return e.stdout.strip() if e.returncode == 0 else None
     return par.stdout.strip()
 
@@ -355,13 +364,13 @@ def _code_predates_intent_rule(root, since=None, marker="def check_intent(", hea
     if not base:
         return False
     r = _common.git("log", "--first-parent", "--no-merges", "--format=%H", "%s..%s" % (base, head), "--", ".",
-                 *[":!%s" % d.rstrip("/") for d in _NOT_CODE], cwd=root or ROOT)
+                 *[":!%s" % d.rstrip("/") for d in _NOT_CODE], cwd=root or K("ROOT"))
     shas = [s.strip() for s in (r.stdout or "").splitlines() if s.strip()]
     if not shas:
         return False
     parent = shas[-1] + "^"
     for path in ("scripts/kit.py", ".kit/kit.py"):
-        show = _common.git("show", "%s:%s" % (parent, path), cwd=root or ROOT)
+        show = _common.git("show", "%s:%s" % (parent, path), cwd=root or K("ROOT"))
         if show.returncode == 0 and show.stdout:
             return marker not in show.stdout
     return False
@@ -379,10 +388,12 @@ def _iso_utc(s):
 FOUND_SINCE = "2026-12-04T08:00:00Z"
 
 
-def check_intent(p, root=ROOT, code_at=None):
+def check_intent(p, root=None, code_at=None):
     """CL76: errors for a post whose intent is missing or thin. Whether each case is tested is judged from the check's run
     (intent_coverage, CL80). `code_at`: "" judges it as new (the G1 [goal] rule applies whatever the branch's age).
     P2.2: what comes before the code is the audit (`kit.py audit`, stage_gate), so the intent's date is no longer judged."""
+    if root is None:
+        root = K("ROOT")
     pid = p.get("_id") or "<post>"
     how = ("write `## intent` in the form (`.kit/run/form/%s.md`): his goal in his words, at least %d cases beyond the literal task "
            "(I1, I2, ...; one marked [outside]: what your mechanism would not cover) and `real:`; `done` sends it with the "
@@ -436,7 +447,7 @@ def check_intent(p, root=ROOT, code_at=None):
 
 
 def _intent_cases(it):
-    return [c for c in _as_list((it or {}).get("cases")) if isinstance(c, dict) and c.get("id")]
+    return [c for c in K("_as_list")((it or {}).get("cases")) if isinstance(c, dict) and c.get("id")]
 
 
 # ---------------------------------------------------------------- CL80: a case counts when its named test RUNS

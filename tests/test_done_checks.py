@@ -29,6 +29,15 @@ GOOD = {"title": "x", "branch": "cl99", "audit": {"at": "2026-12-08T00:00:00Z"},
         "bars": ["none: nothing measured"], "not_checked": ["nothing left unchecked"]}
 
 
+def home(name):
+    """The module a kit name lives in: kit.py, or the kitcore module a piece of it became (P3.4b)."""
+    for m in kit.FROM_PIECES.values():
+        mod = getattr(kit, "_" + m)
+        if name in vars(mod):
+            return mod
+    return kit
+
+
 def git(cwd, *a):
     return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"] + list(a),
                           cwd=cwd, capture_output=True, text=True, check=True).stdout.strip()
@@ -68,7 +77,7 @@ class Stubbed(unittest.TestCase):
              "redo_passed": lambda *a, **kw: None,
              "record_refusal": lambda pid, e, kind=None, root=None: self.counted.append(e)}
         for name, f in k.items():
-            p = mock.patch.object(kit, name, f)
+            p = mock.patch.object(home(name), name, f)
             p.start()
             self.addCleanup(p.stop)
         for mod, name, f in ((D, "suites_green", lambda p, pid, root, timeout=None: ""),

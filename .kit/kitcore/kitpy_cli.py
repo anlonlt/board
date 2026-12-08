@@ -437,7 +437,7 @@ def main(argv=None):
             print(json.dumps(res, ensure_ascii=False))
         return 0 if res.get("ok") else 1
     if a.cmd == "form":
-        rc, msg = form(a.post, doing=a.doing, db_path=a.db)
+        rc, msg = _form.form(a.post, doing=a.doing, db_path=a.db)
         print(msg)
         return rc
     if a.cmd == "goal-test":
