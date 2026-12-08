@@ -1,13 +1,13 @@
 """M10: a kind of bug fixed three times, a rule the owner says twice, a decision of his: each becomes a check.
 
-1. Every fix is one observation of its kind in the ledger (`kit.py done` for a step whose form says `fixes:`, a commit
-   with `Fix-kind:`), recorded once per source.
+1. Every fix is one observation of its kind in the ledger (a commit with `Fix-kind:`), recorded once per source.
+   (P3.1a, 2026-12-08: `done` no longer records the form's `fixes:` line; done's refusals are counted by kind instead.)
 2. The third fix of one kind raises it in the orchestrator's resume, first, with the design step to plan; two say nothing.
 3. The kit's own ledger is seeded from history: platform leaks, silent errors, two copies out of sync.
 5. The owner's rule said once with no check: plan its check; said twice with none: said first. A check on the theme
    quiets it.
-6. His decisions: shown first to a session editing their files; one with no check is named; done refuses a branch
-   where a decision's check fails.
+6. His decisions: shown first to a session editing their files; one with no check is named. (P3.1a: `done` no longer
+   checks decisions; their own checks run with the suites.)
 
 Run via: python3 -m unittest tests.test_m10_fix_kinds -v
 """
@@ -133,32 +133,6 @@ class Decisions(Tmp):
         led.observe(self.m, "One board token per machine", kind="decision", scope="files:kit/board/board_token.py")
         hits = led.for_files(self.m, ["kit/board/board_token.py"])
         self.assertEqual([h["kind"] for h in hits], ["decision", "observation"])
-
-    def test_done_refuses_a_branch_where_his_decision_does_not_hold(self):
-        (self.root / "server.py").write_text("# the drop box\n")
-        led.observe(self.m, "Every AI link reaches its post's drop box", kind="decision", scope="files:server.py",
-                    enforced_by="code:server.py#the drop box")
-        with mock.patch.object(kit, "_resolve_memory_dir", return_value=self.m):
-            self.assertEqual(kit.decision_breaks(["server.py"], root=str(self.root)), [])
-            (self.root / "server.py").write_text("# gone\n")
-            why = kit.decision_breaks(["server.py"], root=str(self.root))
-            self.assertEqual(len(why), 1)
-            self.assertIn("does not hold with this branch", why[0])
-            self.assertEqual(kit.decision_breaks(["other.py"], root=str(self.root)), [])
-
-
-class DoneRecordsTheFix(Tmp):
-    def test_the_form_s_fixes_line_is_one_fix_of_its_kind(self):
-        form = "".join("## %s\n%s\n\n" % (k, "(nothing)" if k == "asked" else "x") for k in kit.FORM_PARTS if k != "body") + "## fixes\nsilent error: the push failed without a word\n\n## body\nx\n"
-        f, err = kit.read_form(form)
-        self.assertEqual(err, [])
-        self.assertEqual(f["fixes"], "silent error: the push failed without a word")
-        with mock.patch.object(kit, "_resolve_memory_dir", return_value=self.m):
-            self.assertEqual(kit.record_step_fix(f, "cl46-end-session"), [])
-            self.assertEqual(kit.record_step_fix(f, "cl46-end-session"), [])       # once
-            self.assertIn("fixes:", kit.record_step_fix({"fixes": "no kind here"}, "x")[0])
-        k = led.fix_kinds(self.m)
-        self.assertEqual([(x["kind"], x["count"], x["sources"]) for x in k], [("silent error", 1, ["cl46-end-session"])])
 
 
 SNAPSHOT = "77c71635"   # the kit's own ledger on 2026-12-01 23:32 (later designs, EM2, EM5..., move the live one on)

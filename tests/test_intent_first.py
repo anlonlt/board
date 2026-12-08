@@ -5,7 +5,7 @@ R6 was asked that every new step be measured against every open one; it linked s
 wrote 7 fixture cases that all used those links, passed its own tests and its review, and missed the plain case: two steps
 on one subject that name nothing in common (M14, then CL75). These tests are written from his intent, case by case
 (I1..I7 on the CL76 post), each with a stress variant. CL80 moved the judging of whether each case is tested to the
-check's own run (tests/test_intent_run.py, which also replays R6 with real asserting tests)."""
+check's own run (tests/test_intent_run.py, retired with intent_coverage in P3.1a: done requires the audit instead)."""
 import json
 import os
 import subprocess
@@ -224,12 +224,14 @@ class Gaming(unittest.TestCase):
         self.assertEqual(err, [])
 
 class DoneRefuses(unittest.TestCase):
-    """real: `done` itself calls the intent check (not only the helper)."""
+    """real: `done` itself requires the audit, which replaced the intent check in done (P2.2, P3.1a; F24's test is
+    tests/test_done_checks.py::F24AuditRequired)."""
 
-    def test_I1_done_calls_check_intent(self):
-        import inspect
-        src = inspect.getsource(kit.done)
-        self.assertIn("check_intent(", src)
+    def test_I1_done_requires_the_audit(self):
+        L = kit._landing_mod()
+        self.assertIn("audit", L.DONE_CHECKS)
+        self.assertFalse(L.audit_recorded({"intent": {"cases": [{"id": "I1"}]}}))
+        self.assertTrue(L.audit_recorded({"audit": {"at": "2026-12-08T00:00:00Z"}}))
 
     def test_stress_I1_kit_commands_lists_the_audit(self):
         out = kit.commands_text("audit")

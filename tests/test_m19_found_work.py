@@ -6,10 +6,9 @@ asked; nothing logged it, because the kit's two catches (kit_owner_signal.py's c
 the orchestrator only.
 
 I1: the owner's correction of a part, a review, the clerk is logged with the role (kit/hooks/kit_owner_signal.py).
-I2: done refuses a handoff that names unplanned work; it passes once the work is a step, or marked `| not a step:`.
 I3: promised_steps lists a part's or a review's promise, not only the orchestrator's.
-I4: ids that are never steps and steps already on the board are no unplanned work; code and quotes are not read.
-I6 [goal]: on the live board, MAP2's own unplanned lines are named (F82's source).
+P3.1a (2026-12-08): I2, I4 and I6 (done refusing a handoff that names unplanned work: found_work) are retired with
+that check; done keeps 8 checks.
 """
 import importlib.util
 import os
@@ -116,50 +115,6 @@ def post(**kw):
     return p
 
 
-class I2DoneRefuses(unittest.TestCase):
-    def test_I2_a_handoff_that_names_unplanned_work_is_refused(self):
-        p = post(handoff="- `kit.py map flow`: the map as flows\n- next: a better survey of the map readers, then the same test")
-        rows = K.found_work(p, POSTS)
-        self.assertEqual(len(rows), 1, rows)
-        self.assertEqual(rows[0]["field"], "handoff")
-        self.assertIn("better survey", rows[0]["line"])
-        err = K.found_work_errors(p, "m19-x", posts=POSTS, root=tempfile.gettempdir())
-        self.assertEqual(len(err), 1)
-        self.assertIn("found work not planned", err[0])
-        self.assertIn("step new", err[0])
-        self.assertIn("not a step", err[0])
-
-    def test_I2_it_passes_once_planned_or_marked(self):
-        planned = post(handoff="- next: a better survey of the map readers (MAP3), then the same test")
-        self.assertEqual(K.found_work(planned, POSTS), [])
-        self.assertEqual(K.found_work_errors(planned, "m19-x", posts=POSTS, root=tempfile.gettempdir()), [])
-        marked = post(handoff="- next: a better survey of the map readers | not a step: the owner dropped it on 2026-12-02")
-        self.assertEqual(K.found_work(marked, POSTS), [])
-
-    def test_I2_not_checked_and_body_are_read_too(self):
-        p = post(not_checked=["the agy runner post with the raw results is not made yet"],
-                 body="### Reading\n- Test still to do: a blind A/B on the owner's own requests\n- We should measure the valves.")
-        fields = sorted(r["field"] for r in K.found_work(p, POSTS))
-        self.assertEqual(fields, ["body", "body", "not_checked"])
-
-    def test_stress_I2_a_dropped_step_named_is_history_not_found_work(self):
-        """2026-12-04: CL67 dropped as obsolete (removed) turned a handoff line naming it into a false alarm."""
-        posts = dict(POSTS, **{"map4-x": {"part": "MAP4", "status": "dropped", "removed": True}})
-        self.assertEqual(K.found_work(post(body="- MAP4 takes the game's measure from here"), posts), [])
-
-    def test_stress_I2_an_unknown_part_name_alone_is_found_work(self):
-        p = post(body="- MAP4 takes the game's measure from here")         # no "next", no "should": a part not on the board
-        rows = K.found_work(p, POSTS)
-        self.assertEqual(len(rows), 1, rows)
-        self.assertIn("MAP4", rows[0]["why"])
-        p = post(handoff="NEXT: Valves on every link.")                    # any case
-        self.assertEqual(len(K.found_work(p, POSTS)), 1)
-        p = post(handoff=["- to do: the readers for Power BI", "- todo: documents"])  # a list field
-        self.assertEqual(len(K.found_work(p, POSTS)), 2)
-        p = post(handoff="- next: a survey | not a step:")                 # an empty reason is no reason
-        self.assertEqual(len(K.found_work(p, POSTS)), 1)
-
-
 class I3Promises(unittest.TestCase):
     def test_I3_a_part_s_and_a_review_s_promise_are_listed(self):
         comments = {"a": {"post_id": "map2-x", "from": "part", "created_at": _z(3), "text": "Found it. I'll add a step for the valves."},
@@ -194,76 +149,6 @@ class I3Promises(unittest.TestCase):
                     "b": {"post_id": "map2-x", "from": "review", "created_at": _z(5), "text": "We'd also propose a step: readers for documents."}}
         rows = K.promised_steps(POSTS, comments, now=NOW)
         self.assertEqual(sorted(r["who"] for r in rows), ["MAP2", "review"], rows)
-
-
-class I4NotWork(unittest.TestCase):
-    def test_I4_ledger_ids_intent_cases_and_board_steps_are_not_work(self):
-        p = post(body="- F82 is the source; K4 and D4 hold; I1 and I3 pass; built on CL91 and R7\n- M19 itself is this step",
-                 not_checked=["nothing left unchecked"])
-        self.assertEqual(K.found_work(p, POSTS, ledger_ids={"F82", "K4", "D4"}), [])
-
-    def test_I4_a_ledger_id_that_is_also_a_step_letter_is_not_work(self):
-        p = post(body="- see R12 in the ledger for why")                    # R12: a ledger entry, no step R12
-        self.assertEqual(len(K.found_work(p, POSTS)), 1)
-        self.assertEqual(K.found_work(p, POSTS, ledger_ids={"R12"}), [])
-        lid = K._ledger_ids(str(ROOT))
-        self.assertIn("F82", lid)                                           # the real ledger's ids are read
-
-    def test_stress_I4_code_quotes_links_and_nothing_to_do_are_not_read(self):
-        p = post(body="For you: nothing to do. Nothing for you to do now.\n"
-                      "```\nnext: MAP7 should add the readers\n```\n"
-                      "> next: the owner's quoted line\n"
-                      "- the rule says `next: X` in a code span\n"
-                      "- he said \"you should already plan it\" and we did\n"
-                      "- [MAP8 notes](https://x.test/MAP8)",
-                 handoff="- the check should pass on main", not_checked=["nothing left unchecked"])
-        self.assertEqual(K.found_work(p, POSTS), [])
-
-
-MAP2_HANDOFF_20261202 = ("- `python3 -I scripts/map_ab.py plan|run|grade|unblind`: any two map formats\n"
-                         "- next: entries from the role guides (what a part or orchestrator runs first), then the same test")
-MAP2_NOT_CHECKED_20261202 = ["the agy runner post with every script, the chat log and the raw results is not made yet",
-                             "Test still to do: a blind A/B on the owner's own requests about the game"]
-
-
-class I6Goal(unittest.TestCase):
-    def test_I6_map2_on_the_live_board_has_its_unplanned_lines_named(self):
-        db = ROOT / ".kit" / "board_data" / "board.db"
-        if not db.is_file():
-            self.skipTest("no local copy of the live board here (.kit/board_data/board.db)")
-        posts = K._all_posts(db_path=str(db))
-        mp = next((p for p in posts.values() if str(p.get("part") or "").upper() == "MAP2" and not p.get("removed")), None)
-        if mp is None:
-            self.skipTest("the live board has no MAP2 post")
-        if "next:" not in str(mp.get("handoff") or ""):   # MAP5: MAP2 since planned those lines (its handoff says `planned:`)
-            mp = dict(mp, handoff=MAP2_HANDOFF_20261202, not_checked=MAP2_NOT_CHECKED_20261202)
-        rows = K.found_work(mp, posts, K._ledger_ids(str(ROOT)))
-        lines = " | ".join(r["line"] for r in rows)
-        self.assertIn("next: entries from the role guides", lines)
-        self.assertIn("still to do", lines)
-        # and a landed step whose post plans nothing new stays quiet: no false alarm on CL91
-        cl = next((p for p in posts.values() if str(p.get("part") or "").upper() == "CL91"), None)
-        if cl is not None:
-            self.assertEqual(K.found_work(cl, posts, K._ledger_ids(str(ROOT))), [])
-        # every role's comments on the live board are read: nothing raises, every row has who said it
-        for r in K.promised_steps(posts, K._all_comments(db_path=str(db)), days=60):
-            self.assertTrue(r.get("who"))
-
-
-class I6GoalStress(unittest.TestCase):
-    def test_stress_I6_map2_reworded_and_as_a_list_is_still_caught(self):
-        db = ROOT / ".kit" / "board_data" / "board.db"
-        posts = K._all_posts(db_path=str(db)) if db.is_file() else {}
-        mp = next((dict(p) for p in posts.values() if str(p.get("part") or "").upper() == "MAP2" and not p.get("removed")), None)
-        if mp is None:   # a copy without the board (a fresh clone): MAP2's own lines as the live board had them, 2026-12-02
-            posts = dict(POSTS)
-            mp = {"part": "MAP2", "handoff": MAP2_HANDOFF_20261202, "not_checked": MAP2_NOT_CHECKED_20261202}
-        elif "next:" not in str(mp.get("handoff") or ""):   # MAP5: MAP2 since planned them
-            mp = dict(mp, handoff=MAP2_HANDOFF_20261202, not_checked=MAP2_NOT_CHECKED_20261202)
-        mp["handoff"] = [x.replace("next:", "NEXT :") for x in str(mp.get("handoff") or "").splitlines()]
-        mp["body"] = ""
-        rows = K.found_work(mp, posts, K._ledger_ids(str(ROOT)))
-        self.assertEqual(sorted({r["field"] for r in rows}), ["handoff", "not_checked"], rows)
 
 
 if __name__ == "__main__":

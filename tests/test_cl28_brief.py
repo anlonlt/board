@@ -221,7 +221,6 @@ class DoneOnlyWhenOnTheBoard(unittest.TestCase):
         kit._get_post = lambda pid, db_path=None: post
         kit.attached_board = lambda: {"url": "https://claude.ai/artifact/X", "prefix": "repos/board/"}
         kit.artifact_url = lambda: "https://claude.ai/artifact/X"
-        kit.check_asked = lambda p, db_path=None: ([], [])
         with tempfile.TemporaryDirectory() as d:
             kit._art_dir = lambda: d
             rc, out = kit.done("p1")

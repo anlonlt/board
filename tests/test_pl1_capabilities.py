@@ -155,6 +155,10 @@ class Detection(unittest.TestCase):
 
 # ------------------------------------------------------------------------------------------------- done, in process
 class Done(unittest.TestCase):
+    def setUp(self):
+        from test_platform_matrix import quiet_repo_checks
+        quiet_repo_checks(self)                 # P3.1a: done's suites must never run on this repo from a test
+
     def _kit(self, post, d):
         from test_platform_matrix import DoneMatrix
         kit = DoneMatrix._make_kit(None, post, d)

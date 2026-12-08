@@ -33,7 +33,7 @@ BAL = {"kit": {"autonomy": {"level": "balanced"}}}
 BOOT = ("import sys; sys.path.insert(0, sys.argv[1])\nfrom board_server import start_server\n"
         "s, store = start_server(sys.argv[2], port=0, token='%s')\nprint(s.server_port, flush=True)\ns.serve_forever()\n" % TOKEN)
 # CL76: a demo step written the new way: his intent first. CL80: its cases are done by hand (`manual:`), so this demo of
-# the other gates needs no named tests; the tests-ran gate itself is tests/test_intent_run.py
+# the other gates needs no named tests (the tests-ran gate, intent_coverage, was retired from done in P3.1a)
 _M = "run the demo's check and see it pass"
 DEMO_INTENT = {"goal": "\"the demo works\"", "real": "none: a demo", "at": "2000-01-01T00:00:00Z",
                "cases": [{"id": "I1", "text": "a", "outside": False, "not_covered": None, "manual": _M},
@@ -42,7 +42,8 @@ DEMO_INTENT = {"goal": "\"the demo works\"", "real": "none: a demo", "at": "2000
 DEMO_TEST = "# I1 stress I1 I2 stress I2 I3 stress I3\n"
 STEP = {"title": "s", "part": "S1", "train": "t", "column": "info", "status": "in progress", "body": "b", "verdict": "It adds.", "bars": ["4 of 4 sums"],
         "artifacts": ["calc.py"], "not_checked": ["floats"], "check": "python3 -c \"import calc; assert calc.add(2, 2) == 4\"",
-        "breaks": "python3 -c \"p='calc.py'; open(p,'w').write(open(p).read().replace('a + b', 'a - b'))\"", "handoff": "h", "intent": DEMO_INTENT, "started_at": "2000-01-01T00:00:00Z"}
+        "breaks": "python3 -c \"p='calc.py'; open(p,'w').write(open(p).read().replace('a + b', 'a - b'))\"", "handoff": "h", "intent": DEMO_INTENT, "started_at": "2000-01-01T00:00:00Z",
+        "audit": {"at": "2000-01-01T00:00:00Z"}}   # P3.1a: done's audit check
 
 
 class Lanes(unittest.TestCase):
@@ -220,7 +221,8 @@ class Live(unittest.TestCase):
         self.assertEqual(self.cli("import", str(self.d / "b.json")).returncode, 0)
 
     def test_the_form_is_filled_once_and_sent_by_done(self):
-        self.put("posts", "f1", {"title": "f", "part": "F1", "train": "t", "column": "info", "status": "planned", "body": "b", "sources": ["his1"]})
+        self.put("posts", "f1", {"title": "f", "part": "F1", "train": "t", "column": "info", "status": "planned", "body": "b", "sources": ["his1"],
+                                 "audit": {"at": "2000-01-01T00:00:00Z"}})
         self.put("comments", "his1", {"post_id": "_orchestrator", "from": "owner", "text": "L'addition, \"vite\" s'il te pla\u00eet", "created_at": "2026-01-01T00:00:00Z"})
         r = self.run_("kit.py", "form", "f1", "--doing", "Je commence par l'addition")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
@@ -477,9 +479,7 @@ class Live(unittest.TestCase):
         self.assertEqual([x["id"] for x in docs], [pid])
 
     def test_review_cl41_names_and_numbers(self):
-        k = load("kit_cl41", "scripts/kit.py")
-        self.assertEqual(k.plain_notes({"verdict": "The board works in Node.js and on a phone.", "body": "x"}), [])  # a product's name
-        self.assertTrue(k.plain_notes({"verdict": "See kit.py for it.", "body": "x"}))                               # a file still is refused
+        k = load("kit_cl41", "scripts/kit.py")                       # P3.1a: plain_notes (names in the verdict) left done
         ns = [x["n"] for x in k.pieces_of({"subtasks": [{"title": "a"}, {"title": "b", "n": 1}]})]
         self.assertEqual(len(set(ns)), 2, ns)                                                                     # never two "1."
 
@@ -522,22 +522,6 @@ class Live(unittest.TestCase):
         self.task("wq", "TaskCreate", {"subject": "z"}, "1", opener="Tell me about --role part --post w1", role="")
         self.assertEqual(len(self.get("w1")["subtasks"]), 2)                                         # not a part's opening: nothing
 
-    def test_what_he_reads_first_is_for_him(self):
-        sys.path.insert(0, str(ROOT / "scripts"))
-        k = load("kit_plain", "scripts/kit.py")
-        self.assertEqual(k.plain_notes({"verdict": "The button is darker.", "body": "You see it on the home page.\n\n### How\n`a.py` 0a45d26f `b.py`"}), [])
-        n = k.plain_notes({"verdict": "All 8 gaps closed in kit.py and install.py (0a45d26)", "body": "`tests/x.py` then `kit.py done`"})
-        self.assertEqual([x.split(":")[0] for x in n], ["verdict", "lead"])
-        one = lambda **p: len(k.plain_notes(p))                                                          # noqa: E731
-        self.assertEqual(one(verdict="Run `npm test` to see it"), 1)
-        self.assertEqual(one(verdict="See docs/plan.md"), 1)
-        for p in ({"verdict": "plan.md is shorter", "asked": [{"id": "c", "quote": "make Plan.md shorter"}]}, {"verdict": "ok", "title": "fix a.py", "body": "a.py works"},
-                  {"verdict": "ok", "body": "[The page](out/page.html) is ready: https://x.org/a.html ![it](shots/a1b2c3d.png) `take 1.wav`"},
-                  {"verdict": "3 of 4 takes, 2.5 s, 1920x1080, v2.0, and 250000 rows"}):
-            self.assertEqual(k.plain_notes(p), [], p)
-        self.put("posts", "tech", dict(STEP, verdict="Closed in calc.py"))
-        self.assertIn("fix: verdict: he reads this first, and it names calc.py", self.run_("kit.py", "done", "tech").stdout)
-
     def test_ask_writes_the_question_whole(self):
         base = ["ask", "--title", "Which one", "--option", "A", "--option", "B", "--default", "A", "--deadline", "2027-01-01"]
         self.assertIn("full_auto", self.run_("kit.py", *base).stdout)
@@ -553,9 +537,7 @@ class Live(unittest.TestCase):
         self.put("comments", "his2", {"post_id": "s1", "from": "owner", "text": "and zero?", "created_at": "2026-01-02T00:00:00Z"})
         self.assertIn("kit.py done s1", self.run_("kit.py", "step", "complete", "s1").stdout)
         self.assertEqual(self.cli("update", "posts", "s1", "--data", '{"status":"complete"}').returncode, 2)      # no way round
-        out = self.run_("kit.py", "done", "s1").stdout
-        self.assertIn("his1 started this step", out)
-        self.assertIn("his2 has no answer", out)
+        # P3.1a: done no longer checks his words (check_asked, check_his_words); step complete still waits for his answers
         self.cli("update", "posts", "s1", "--data", json.dumps({"asked": [{"id": "his1", "quote": "make it add"}], "bars": ["4 of 4 sums (asked his1)"]}))
         self.cli("reply", "s1", "--comment-id", "his2", "--from", "S1", "--text", "Zero adds too.")
         r = self.run_("kit.py", "done", "s1")
@@ -568,15 +550,6 @@ class Live(unittest.TestCase):
         self.cli("reply", "s1", "--comment-id", "his3", "--from", "S1", "--text", "Waiting is over: done.")
         self.assertIn('"ok": true', self.run_("kit.py", "step", "complete", "s1").stdout)
         self.assertEqual(self.get("s1")["status"], "complete")
-
-    def test_no_check_no_done(self):
-        self.put("posts", "s2", dict(STEP, check="", breaks=""))
-        self.assertIn("check: missing", self.run_("kit.py", "done", "s2").stdout)
-
-    def test_a_break_that_does_not_bite_gives_no_proof(self):
-        self.put("posts", "s3", dict(STEP, check="python3 -c \"import calc\""))
-        self.assertIn("still passes after breaks", self.run_("kit.py", "done", "s3").stdout)
-        self.assertNotIn("proof", self.get("s3"))
 
     def test_a_missing_gate_completes_nothing(self):
         self.put("posts", "s4", STEP)

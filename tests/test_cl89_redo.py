@@ -23,9 +23,9 @@ import guard_rules as kit_say_it_once  # noqa: E402  (P2.2: its Stop rules, now 
 
 PID = "cl99-demo-step"
 HOOKS = os.path.join(ROOT, "kit", "hooks")
-CHECKS = ("check_asked", "check_his_words")          # (err, warn) pairs
-LISTS = ("plain_notes", "check_intent", "pieces_unchecked", "record_step_fix", "decision_breaks", "pieces_open",
-         "check_real_project", "check_carried", "git_copy_has")
+LISTS = ("pieces_unchecked", "pieces_open", "check_real_project", "check_carried", "git_copy_has")   # P3.1a: done's 8 checks
+DONE_POST = {"_id": PID, "train": "green-main", "audit": {"at": "2026-12-08T00:00:00Z"}, "verdict": "It works.",
+             "bars": ["none: nothing measured"], "not_checked": ["nothing left unchecked"]}
 
 
 def git(cwd, *a):
@@ -62,18 +62,17 @@ class Root(unittest.TestCase):
 
     def done(self, trunk_errors):
         """`kit.done` with every check stubbed except the trunk's, which says `trunk_errors`: the redo wiring is real."""
-        patches = [mock.patch.object(kit, "_get_post", return_value={"_id": PID, "train": "green-main"}),
+        from kitcore import _done, common
+        patches = [mock.patch.object(kit, "_get_post", return_value=dict(DONE_POST)),
                    mock.patch.object(kit, "send_form", return_value=[]),
-                   mock.patch.object(kit, "check_done", return_value=([], [])),
-                   mock.patch.object(kit, "scan_fix_commits", return_value={}),
                    mock.patch.object(kit, "artifact_here", return_value=False),
-                   mock.patch.object(kit, "prove_check", return_value=([], [])),
-                   mock.patch.object(kit, "intent_coverage", return_value=[]),
+                   mock.patch.object(common, "ensure_full_history", return_value=""),
+                   mock.patch.object(_done, "secrets_in_diff", return_value=[]),
+                   mock.patch.object(_done, "suites_green", return_value=""),
                    mock.patch.object(kit, "_post_gate", return_value=None),
                    mock.patch.object(kit, "record_refusal", return_value=None),
                    mock.patch.object(kit, "check_trunk_merged", return_value=list(trunk_errors)),
                    mock.patch.object(kit, "step_new", side_effect=self.fake_step_new)]
-        patches += [mock.patch.object(kit, n, return_value=([], [])) for n in CHECKS]
         patches += [mock.patch.object(kit, n, return_value=[]) for n in LISTS]
         for p in patches:
             p.start()

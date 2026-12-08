@@ -33,11 +33,10 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import time
 import contextlib
 import io
 
-from kitcore import common
+from kitcore import common, state
 
 KIT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # .kit/ (or kit/): kitcore's parent
 ROOT = os.environ.get("KIT_LANDING_ROOT") or os.path.dirname(KIT)
@@ -95,7 +94,7 @@ def trunk():
     return str(kit_cfg().get("main_branch") or "main")
 
 
-_HOOKS = {"kit_main": None}
+_HOOKS = {"kit_main": None, "kit_globals": None}
 _KITS = {}
 
 
@@ -113,13 +112,26 @@ def _kit_main(root=None):
     f = os.path.join(root or ROOT, ".kit", "kit.py")
     if not os.path.isfile(f):
         return None
+    return _kit_module(f).main
+
+
+def _kit_module(f):
     if f not in _KITS:
         import importlib.util
         spec = importlib.util.spec_from_file_location("kit_for_landing_%d" % len(_KITS), f)
         m = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(m)
-        _KITS[f] = m.main
+        _KITS[f] = m
     return _KITS[f]
+
+
+def K(name):
+    """P3.1a: one of kit.py's helpers (done's board, redo log and pieces) by name, from the kit.py that registered its
+    globals (a test's patch of `kit.x` is seen), else <ROOT>/.kit/kit.py loaded once."""
+    g = _HOOKS["kit_globals"]
+    if g is not None:
+        return g()[name]
+    return getattr(_kit_module(os.path.join(ROOT, ".kit", "kit.py")), name)
 
 
 def _kit(*args, root=None):
@@ -169,15 +181,16 @@ def _check(cmd, where, timeout):
 class _Tree:
     """A throwaway worktree at a commit."""
 
-    def __init__(self, rev):
+    def __init__(self, rev, cwd=None):
+        self.cwd = cwd
         self.d = os.path.join(tempfile.mkdtemp(prefix="kit-land-"), "w")
-        self.err = git("worktree", "add", "-q", "--detach", self.d, rev).stderr.strip()
+        self.err = git("worktree", "add", "-q", "--detach", self.d, rev, cwd=cwd).stderr.strip()
 
     def __enter__(self):
         return self.d
 
     def __exit__(self, *a):
-        git("worktree", "remove", "--force", self.d)
+        git("worktree", "remove", "--force", self.d, cwd=self.cwd)
         try:
             for f in os.listdir(os.path.dirname(self.d)):          # CL92: the merge's attributes file
                 os.remove(os.path.join(os.path.dirname(self.d), f))
@@ -341,8 +354,8 @@ def copied_suites(w, added):
 
 def suites_gate(w, base, s, pid="", timeout=None):
     """CL85: (refusal or "", notes). On the merged tree `w` (HEAD) against the trunk at `base`: a step whose review said
-    redirect adds no suite; every suite its changes touch passes (one red on the trunk too is not the step's: it gets
-    its own step, `kit.py red`); none takes over 10 minutes alone; an added suite all of whose tests another suite has
+    redirect adds no suite; every suite its changes touch passes (one red on the trunk too stops it, named: P3.1a, no
+    RED post); none takes over 10 minutes alone; an added suite all of whose tests another suite has
     is flagged (notes). Main went red on 2026-11-29 because land ran only the step's own check."""
     notes, added = [], new_suites(w, base)
     if added and str(s.get("review") or "").lower() == "redirect" and not s.get("after_review"):
@@ -365,15 +378,16 @@ def suites_gate(w, base, s, pid="", timeout=None):
     # stopped at SUITE_MAX_S
     lim = int(timeout or kit_cfg().get("land_suites_timeout_s") or 3600)
     env = {k: v for k, v in os.environ.items() if k not in ("KIT_BREAKS_COPY", "KIT_TESTS_VERBOSE")}
-    env.update(PYTHONDONTWRITEBYTECODE="1", KIT_RED_KIT=os.path.join(ROOT, ".kit", "kit.py"))
+    env.update(PYTHONDONTWRITEBYTECODE="1")
     try:
         r = subprocess.run(cmd, shell=True, cwd=w, capture_output=True, text=True, timeout=lim, env=env)
     except subprocess.TimeoutExpired:
         return "the suites its changes touch gave no answer in %d s on the merged tree" % lim, notes
     text = r.stdout + r.stderr
     red = re.findall(r"(?m)^  RED ON MAIN (\S+)$", text)
-    if red:
-        notes.append("red on the trunk already, not this step's (a step each on the board): " + ", ".join(red))
+    if red:                                             # P3.1a: the trunk red stops landing, said with its suites (no RED post)
+        return "the trunk is red already: %s; fix it on %s first: `python3 scripts/run_all_tests.py --keep-going %s`" % (
+            ", ".join(red), trunk(), " ".join(os.path.splitext(os.path.basename(x))[0] for x in red)), notes
     failed = re.findall(r"(?m)^  FAIL (\S+)$", text)
     slow = re.findall(r"(?m)^\[FAIL\] (\S+): over \d+ s alone", text)
     if r.returncode and not failed and not slow:
@@ -424,62 +438,55 @@ def land(pid):
         return 1, "land %s: NOT LANDED: the owner has not given the permission to push %s (kit.trunk_push)" % (pid, t)
     if not br or br == t:
         return 1, "land %s: NOT LANDED: its post names no branch of its own" % pid
-    for turn in range(5):
-        if not _fetch(t):
-            return 1, "land %s: NOT LANDED: cannot fetch origin/%s" % (pid, t)
-        if not _fetch(br):
-            seen = s.get("seen") or ""
-            if contains(seen, "origin/" + t):
-                return _record_land(pid, br, t, seen)
-            return 1, "land %s: NOT LANDED: origin/%s is not there and its work is not on %s" % (pid, br, t)
-        tip = out("rev-parse", "origin/" + br)
-        if contains(tip, "origin/" + t):
-            return _record_land(pid, br, t, tip)
+    # P3.1a: (1) the whole history, above; (2) the review, in the board's `held`; (3) one merge, no retry loop;
+    # (4) git verifies it on the trunk; (5) the post written through the board (kit.py landing --mark, board_store);
+    # (6) the merged branch deleted (_record_land)
+    if not _fetch(t):
+        return 1, "land %s: NOT LANDED: cannot fetch origin/%s: `git fetch origin %s`" % (pid, t, t)
+    if not _fetch(br):
         seen = s.get("seen") or ""
-        new = out("rev-list", "--no-merges", tip, "^" + seen, "^origin/" + t).split() if seen and out("cat-file", "-t", seen) else []
-        gen = [c for c in new if only_generated(c)]       # CL71: a manifest regenerated after the review asks for no review
-        new = [c for c in new if c not in gen]
-        if seen and not out("cat-file", "-t", seen):
-            return 1, "land %s: NOT LANDED: the commit its review read (%s) is not on %s any more" % (pid, seen[:9], br)
-        s["after_review"] = len(new)   # one review per step (the owner, 2026-12-04): commits after it land with the suites,
-                                       # never a second review
-        with _Tree("origin/" + t) as w:
-            m = git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", *_append_driver_args(w), "merge", "-q", "--no-edit",
-                    "-m", land_message(s, pid), tip, cwd=w)
-            if m.returncode and _resolve_generated(w, t):
-                m = m.__class__(m.args, 0, m.stdout, m.stderr)     # CL71/CL92: only generated or append files conflicted
-            if m.returncode:
-                files = out("diff", "--name-only", "--diff-filter=U", cwd=w).split()
-                git("merge", "--abort", cwd=w)
-                return 1, "land %s: NOT LANDED: conflict with %s in %s: its part merges origin/%s on %s, reruns its check, pushes, then land again" % (
-                    pid, t, " ".join(files) or "?", t, br)
-            if out("rev-parse", "HEAD^2", cwd=w):          # a merge commit of its own (not a fast-forward): amend it
-                _untrack_generated(w, tip)
-            head = out("rev-parse", "HEAD", cwd=w)
-            base = out("rev-parse", "origin/" + t)
-            refused, notes = suites_gate(w, base, s, pid)       # CL85: every suite its changes touch, on the two together
-            if refused:
-                return 1, "land %s: NOT LANDED: %s" % (pid, refused)
-            for n in notes:
-                print("land %s: %s" % (pid, n))
-            cmd = str(s.get("check") or "").strip()
-            if cmd and not cmd.lower().startswith("manual:") and head != tip:            # the trunk moved: the two together
-                # signal: the check's own exit decides; 900 s only stops a check that hangs (a step's check is one
-                # suite or less, and a suite is stopped at 600 s)
-                lim = int(kit_cfg().get("check_timeout_s") or 900)
-                rc, tail = _check(cmd, w, lim)
-                if rc:
-                    with _Tree(tip) as alone:
-                        rc0, _ = _check(cmd, alone, lim)
-                    if rc0 == 0:
-                        return 1, ("land %s: NOT LANDED: its check passes on %s and fails merged with %s (exit %d): %s" % (pid, br, t, rc, tail))
-                    print("land %s: its check cannot run in a bare checkout (it fails on %s alone too): not a reason to hold it" % (pid, br))
-            if git("push", "origin", "%s:refs/heads/%s" % (head, t), cwd=w, timeout=300).returncode == 0:
-                rc, txt = _record_land(pid, br, t, head)
-                return rc, txt + ("; after its review only generated files changed (%s): not a reason to review again"
-                                  % " ".join(c[:9] for c in gen) if gen else "")
-        time.sleep(2 + turn)
-    return 1, "land %s: NOT LANDED: %s was refused at the push 5 times: run it again" % (pid, t)
+        if contains(seen, "origin/" + t):
+            return _record_land(pid, br, t, seen)
+        return 1, "land %s: NOT LANDED: origin/%s is not there and its work is not on %s: `git push origin %s`" % (pid, br, t, br)
+    tip = out("rev-parse", "origin/" + br)
+    if contains(tip, "origin/" + t):
+        return _record_land(pid, br, t, tip)
+    seen = s.get("seen") or ""
+    new = out("rev-list", "--no-merges", tip, "^" + seen, "^origin/" + t).split() if seen and out("cat-file", "-t", seen) else []
+    gen = [c for c in new if only_generated(c)]       # CL71: a manifest regenerated after the review asks for no review
+    new = [c for c in new if c not in gen]
+    if seen and not out("cat-file", "-t", seen):
+        return 1, "land %s: NOT LANDED: the commit its review read (%s) is not on %s any more: `git push origin %s`" % (pid, seen[:9], br, br)
+    s["after_review"] = len(new)   # one review per step (the owner, 2026-12-04): commits after it land with the suites,
+                                   # never a second review
+    with _Tree("origin/" + t) as w:
+        m = git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", *_append_driver_args(w), "merge", "-q", "--no-edit",
+                "-m", land_message(s, pid), tip, cwd=w)
+        if m.returncode and _resolve_generated(w, t):
+            m = m.__class__(m.args, 0, m.stdout, m.stderr)     # CL71/CL92: only generated or append files conflicted
+        if m.returncode:
+            files = out("diff", "--name-only", "--diff-filter=U", cwd=w).split()
+            git("merge", "--abort", cwd=w)
+            return 1, "land %s: NOT LANDED: conflict with %s in %s: its part merges origin/%s on %s, reruns its check, pushes, then land again" % (
+                pid, t, " ".join(files) or "?", t, br)
+        if out("rev-parse", "HEAD^2", cwd=w):          # a merge commit of its own (not a fast-forward): amend it
+            _untrack_generated(w, tip)
+        head = out("rev-parse", "HEAD", cwd=w)
+        base = out("rev-parse", "origin/" + t)
+        refused, notes = suites_gate(w, base, s, pid)       # CL85: every suite its changes touch, on the two together
+        if refused:
+            return 1, "land %s: NOT LANDED: %s" % (pid, refused)
+        for n in notes:
+            print("land %s: %s" % (pid, n))
+        if git("push", "origin", "%s:refs/heads/%s" % (head, t), cwd=w, timeout=300).returncode:
+            return 1, "land %s: NOT LANDED: origin/%s moved while it merged (nothing pushed): `python3 -I .kit/kit.py land %s`" % (pid, t, pid)
+    _fetch(t)
+    if not contains(head, "origin/" + t):
+        return 1, "land %s: NOT LANDED: the push was taken but origin/%s does not hold %s: `git fetch origin %s`" % (pid, t, head[:9], t)
+    state.forget()                                      # what was read before the push is read again (facts, below)
+    rc, txt = _record_land(pid, br, t, head)
+    return rc, txt + ("; after its review only generated files changed (%s): not a reason to review again"
+                      % " ".join(c[:9] for c in gen) if gen else "")
 
 
 def land_all(said):
@@ -627,43 +634,7 @@ def _count_refusal(kind, post, summary):
 # ---------------------------------------------------------------- pre-push
 def pre_push(lines):
     """(exit code, text). The owner, 2026-12-02: "Fucking kill the hook, make sure it dies": a push is never refused
-    for review or for another step's work (reviews are at milestones only). The old checks stay below, unreached."""
-    return 0, ""
-
-
-def _pre_push_old(lines):
-    t = "refs/heads/" + trunk()
-    for ln in lines:
-        p = ln.split()
-        if len(p) == 4 and p[2] != t and p[2].startswith("refs/heads/") and p[1].strip("0"):
-            br = p[2][len("refs/heads/"):]                 # CL78: a step's branch takes no other step's unlanded work
-            local_br = p[0][len("refs/heads/"):] if p[0].startswith("refs/heads/") else ""
-            got = steps()
-            own = next((x.get("post") for x in (got or []) if x.get("branch") in (br, local_br)), "") or recorded_step()
-            found = carried(p[1], br, own, got, skip_branches=(local_br,) if local_br else (), before=p[3])
-            if found:
-                txt = carried_text(found, br, own)
-                _count_refusal(CARRIES, own or br, txt)
-                return 1, "pre-push: " + txt
-            continue
-        if len(p) != 4 or p[2] != t:
-            continue
-        new, old = p[1], p[3]
-        if not new.strip("0"):
-            return 1, "pre-push: REFUSED: this deletes %s" % trunk()
-        if old.strip("0") and out("cat-file", "-t", old) and not contains(old, new):
-            return 1, "pre-push: REFUSED: this rewrites %s (what is on it would be lost): merge it instead" % trunk()
-        got = steps()
-        if got is None:
-            print("pre-push: the board cannot be read here: the steps that wait for a review were not looked at", file=sys.stderr)
-            continue
-        for s in got:
-            br = s.get("branch") or ""
-            shas = {x for x in (s.get("seen"), s.get("commit"), out("rev-parse", "-q", "--verify", "refs/remotes/origin/" + br),
-                                out("rev-parse", "-q", "--verify", "refs/heads/" + br)) if x and out("cat-file", "-t", x)}
-            if s["held"] and any(contains(x, new) and not (old.strip("0") and contains(x, old)) for x in shas):
-                return 1, ("pre-push: REFUSED: %s holds step %s (%s), which is not reviewed yet (%s). It lands by itself after its review: push "
-                           "its branch only." % (trunk(), s.get("part") or s["post"], s["post"], s["why"]))
+    for review or for another step's work (reviews are at milestones only). Its old checks went in P3.1a."""
     return 0, ""
 
 
@@ -788,6 +759,19 @@ from kitcore._save import (  # noqa: E402
     write_step,
 )
 
+
+# P3.1a: done's 8 checks and the landing list, re-exported
+from kitcore._done import (  # noqa: E402
+    DONE_CHECKS,
+    audit_recorded,
+    done,
+    land_lines,
+    landing_steps,
+    report_missing,
+    secrets_in_diff,
+    step_ref,
+    suites_green,
+)
 
 if __name__ == "__main__":
     sys.exit(main())

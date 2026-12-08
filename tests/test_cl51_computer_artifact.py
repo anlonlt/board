@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """CL51: a session on a computer never writes to the Artifact.
 
-  1. `kit.py done` checks the Artifact only on the web; on a computer it checks the local board and the git copy.
+  1. `kit.py done` never refuses for the Artifact; it checks the post's git copy only where board_io=git_mirror (P3.1a).
   2. No Artifact step on a computer: the STALE gate, launch's batch, the `artifact` command, the task-train hook's push.
   3. `artifact load` never writes an older copy over a newer one (the 20:23Z overwrite of 11 posts of the local board).
 python3 -m unittest tests.test_cl51_computer_artifact -v
@@ -20,6 +20,7 @@ KIT = os.path.join(ROOT, "scripts", "kit.py")
 HOOK = os.path.join(ROOT, "kit", "hooks", "task_sync.py")
 ART = {"url": "https://claude.ai/artifact/X", "prefix": "repos/board/"}
 WEB = {"CLAUDE_CODE_REMOTE": "true"}
+GIT_MIRROR = {"KIT_PLATFORM": "cloud"}                    # board_io=git_mirror (kitcore/platform.py)
 
 
 def load_kit():
@@ -44,25 +45,34 @@ def no_artifact(*a, **k):
 
 
 def kit_for_done(post, d):
+    for k, v in REPORTED.items():
+        post.setdefault(k, v)
     kit = load_kit()
     kit._get_post = lambda pid, db_path=None: post
     kit.send_form = lambda pid: []
     kit.attached_board = lambda: dict(ART)                  # the config names an Artifact, as on CL44's computer
     kit.artifact_url = lambda: ART["url"]
-    kit.check_asked = lambda p, db_path=None: ([], [])
-    kit.check_his_words = lambda pid, p, db_path=None: ([], [])
-    kit.check_done = lambda p, root=None, body_max=1500: ([], [])
-    kit.check_intent = lambda p, root=None: []        # CL76: its own tests (test_intent_first)
-    kit.goal_test = lambda pid, **kw: (0, {"pass": True, "cases": {}})   # G1: its own tests (test_g1_goal_real)
-    kit.plain_notes = lambda p: []
     kit.check_real_project = lambda p, root=None: []
     kit.check_trunk_merged = lambda *a, **kw: []
-    kit.prove_check = lambda p, root=None, timeout=900, runs=None: ([], [])
     kit._post_gate = lambda: None
     kit._art_dir = lambda: os.path.join(d, "art")
     kit.artifact_push = kit.artifact_pull = kit.artifact_load = no_artifact
     kit._mirror_path = lambda: os.path.join(d, "mirror")
     return kit
+
+
+def quiet_repo_checks(t):
+    """P3.1a: done's checks of this repo's own git (history, secrets, suites) are not these tests' (and never run here)."""
+    sys.path.insert(0, os.path.join(ROOT, "kit"))
+    from kitcore import _done, common
+    for mod, name, val in ((common, "ensure_full_history", ""), (_done, "secrets_in_diff", []), (_done, "suites_green", "")):
+        p = mock.patch.object(mod, name, return_value=val)
+        p.start()
+        t.addCleanup(p.stop)
+
+
+REPORTED = {"audit": {"at": "2026-12-08T00:00:00Z"}, "bars": ["none: nothing measured"],
+            "not_checked": ["nothing left unchecked"]}   # P3.1a: done's audit and report checks pass
 
 
 def write(path, doc):
@@ -74,6 +84,9 @@ def write(path, doc):
 class DoneOnAComputer(unittest.TestCase):
     """CL44's part, on a computer, was told by done to push to the Artifact ("the post is not on the board yet")."""
 
+    def setUp(self):
+        quiet_repo_checks(self)
+
     def test_local_done_passes_without_any_artifact_call(self):
         post = {"title": "x", "status": "complete", "verdict": "v", "updated_at": "2026-11-26T20:00:00Z"}
         with tempfile.TemporaryDirectory() as d, computer():
@@ -84,9 +97,10 @@ class DoneOnAComputer(unittest.TestCase):
             self.assertNotIn("not on the board yet", out)
             self.assertNotIn("artifact push", out)
 
-    def test_local_done_keeps_the_post_in_git_when_the_copy_is_behind(self):
+    def test_mirror_done_keeps_the_post_in_git_when_the_copy_is_behind(self):
+        """Appendix B #18 (P3.1a): the git copy is checked only where git carries the board (board_io=git_mirror)."""
         post = {"title": "x", "status": "complete", "verdict": "v"}
-        with tempfile.TemporaryDirectory() as d, computer():
+        with tempfile.TemporaryDirectory() as d, computer(), mock.patch.dict(os.environ, GIT_MIRROR):
             kit = kit_for_done(post, d)
             f = os.path.join(d, "mirror", "board", "posts", "p1.json")
             write(f, dict(post, status="planned"))
@@ -95,9 +109,9 @@ class DoneOnAComputer(unittest.TestCase):
             rc, out = kit.done("p1")
             self.assertEqual((rc, len(calls)), (0, 1), out)
 
-    def test_local_done_refuses_a_post_git_has_not_got(self):
+    def test_mirror_done_refuses_a_post_git_has_not_got(self):
         post = {"title": "x", "status": "complete", "verdict": "v"}
-        with tempfile.TemporaryDirectory() as d, computer():
+        with tempfile.TemporaryDirectory() as d, computer(), mock.patch.dict(os.environ, GIT_MIRROR):
             kit = kit_for_done(post, d)
             write(os.path.join(d, "mirror", "board", "posts", "p1.json"), dict(post, status="planned"))
             kit.keep = lambda m, db_path=None: ("git copy: NOT KEPT (no remote)", False)
@@ -105,6 +119,15 @@ class DoneOnAComputer(unittest.TestCase):
             self.assertEqual(rc, 1)
             self.assertIn("not in the board's git copy", out)
             self.assertNotIn("Artifact", out.split("NOT READY")[1].split("note:")[0])
+
+    def test_stress_a_computer_with_a_local_board_never_reads_the_git_copy(self):
+        post = {"title": "x", "status": "complete", "verdict": "v"}
+        with tempfile.TemporaryDirectory() as d, computer():
+            kit = kit_for_done(post, d)
+            write(os.path.join(d, "mirror", "board", "posts", "p1.json"), dict(post, status="planned"))
+            kit.keep = lambda m, db_path=None: self.fail("board_io=local_http: no git copy to keep")
+            rc, out = kit.done("p1")
+            self.assertEqual(rc, 0, out)
 
     def test_web_done_never_refuses_for_the_board_copy(self):
         """NL1 (the owner, 2026-12-02: "All merge loops must be killed"): on the web, done no longer refuses with

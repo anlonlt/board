@@ -210,7 +210,7 @@ Kind: move | change
 | P2.4 | `observe.py` + board side effects into `board_store` | Antigravity | Claude Code | yes | done |
 | P2.5 | `task_sync.py` | Antigravity | Claude Code | yes | done |
 | P2.6 | New hook table, install wiring, old hooks retired | Claude Code | Antigravity | yes | done |
-| P3.1a | `landing.py`: merge + unified done/land (move, then the Appendix B check pruning) | Claude Code | Antigravity | yes | move done (to verify by Antigravity); change waits on the owner (4 ledger entries) |
+| P3.1a | `landing.py`: merge + unified done/land (move, then the Appendix B check pruning) | Claude Code | Antigravity | yes | done (to verify by Antigravity) |
 | P3.1b | Landing features: BG1 `--bg`, RG1, R8 `blocked_by`, CL63 `--take` (change) | Claude Code | Antigravity | yes | todo |
 | P3.2 | `resume.py` (< 3 KB brief) | Claude Code | Antigravity | yes | todo |
 | P3.3 | `carte.py`, map retired | Antigravity | Claude Code | yes | done, verified on web (2026-12-08; 1 open point below) |
@@ -1020,15 +1020,37 @@ list gets each deleted file, so consumers lose them on `--update`.
     refused, as before. `ledger check`: 33 entries, 0 errors.
   - Metrics: `kit_py_lines` 16,230 → 16,221, `kitcore_lines` 5,416 → 6,556; `done_checks` 16, `status_functions`
     14, `hook_rows` 16: unchanged.
-- **Differs from the plan, and why the change commit is not made:**
-  - `done()`, `landing_steps`, `land_lines` stay in `kit.py` for now: they call about 30 kit.py functions each, and
-    the change commit removes most of what `done()` calls. They move with the change, already pruned, so the
-    register-hooks list is the 8 checks', not today's.
-  - The change commit retires checks that active ledger entries name, which rule 9 lets only the owner decide:
-    **F24** (`check_intent`, `intent_coverage`: `test_intent_first::Cases`, `test_cl87_intent_gate::HollowRefused`),
-    **F40** (`record_step_fix`, `decision_breaks`: `test_m10_fix_kinds::FixKinds`), **O12** (`prove_check` on the
-    part's branch: `test_done_runs_part_branch`) and **R7** (done's redo log: `test_cl89_redo::I1`). For each: retire
-    it, or name what carries it after the change (the audit, the scoped suites + `boundaries`).
+- **Delivered, the change (2026-12-08, Claude Code; the owner kept F24, F40, O12, R7, re-pointed):**
+  - `done()` has the 8 checks, in `kit/kitcore/_done.py` (284 lines) with `landing_steps` and `land_lines`;
+    `kit.py done/landing_steps/land_lines` delegate. Each refusal names one command. Two more where the platform
+    says so: `real_project_run: part`, and the git copy only for `board_io=git_mirror` (Appendix B #18). Check 5 runs
+    the scoped suites + `boundaries` on the step's own branch (a throwaway tree of `origin/<branch>` when it is not
+    checked out), last, only when nothing else refused.
+  - Deleted from `kit.py` (Appendix B "retire"): `check_asked`, `check_his_words`, `plain_notes`, `found_work`(`_errors`),
+    `record_step_fix`, `decision_breaks`, `intent_coverage`, `hollow_tests`, `test_results`, `red_step` and helpers.
+    `prove_check`, `check_intent`, `check_done`, `scan_fix_commits`, `goal_test` stay: other commands call them.
+  - `land`: one fetch and merge, the suites on the merged tree, push, verify `origin/<trunk>` holds it, record, drop
+    the branch; no post-merge rerun of the post's `check`. A suite red on main stops it, named with its run command;
+    no RED post. `record_red`/`close_red` are gone from `run_all_tests.py`; `kit.py red` keeps `--list`, `--green`.
+  - The queue's overlap compares module paths (`kitcore/x.py`, `kit.py`; `.kit/landing.py` → `kitcore/landing.py`).
+  - Ledger (rule 9): F24 → `test_stage_gate::Audit` + `test_done_checks::F24AuditRequired`; F40 →
+    `test_done_checks::F40RefusalsCounted` (each check's refusal reaches the redo log under its own kind, the ledger's
+    counted kinds reach `record_refusal`, a refused `land` too); O12 → `test_done_checks::O12SuitesOnTheStepsBranch`;
+    R7 stays on `test_cl89_redo::I1`. `ledger check`: 33 entries, 0 errors. Each new test fails with its check broken.
+  - Tests deleted with their mechanism: `test_cl87_intent_gate`, `test_intent_run`, the review probe
+    `CR-train-reviews-4-intent-gate-probe.py`; classes `cl85::OneStep`, `m19::I2/I4/I6`, `m10::DoneRecordsTheFix`,
+    `breaks::DemoStep`, `breaks_cheap::Revert/Asked`, and single cases in m10, post_gate, rm1, landing. Rewritten to the
+    new rule: cl85, rm1 (red files nothing), cl51 (git copy on `cloud`), landing (merged failure via `land_suites`).
+  - Metrics: `done_checks` 16 → 11 (err sites: 8 checks, 2 platform ones, the form), `status_functions` 14,
+    `hook_rows` 16 (rule 3 holds); `kit_py_lines` 16,221 → 15,652, `kitcore_lines` 6,556 → 7,495.
+  - Suites run (scoped, `--keep-going`, web): landing, done_checks, post_gate, cl51, platform_matrix, pl1, cl89, nl1,
+    cl85, rm1, m10, m19, intent_first, breaks, breaks_cheap, rv1, m15, g2f_cl83, cl71, cl55, boundaries, rules_kept
+    and 45 more that call done, land, red or the queue: pass. In-process done tests stub the repo's history,
+    secrets and suites (`quiet_repo_checks`): check 5 must never run this repo's suites from a test.
+  - Red on HEAD before this change too, not this step's: `sw1::I6` (2), `ra1::test_stress_I9`, ms1 I8 (same
+    refusals), `cl28::test_every_kit_command_is_in_the_index`, `run_all_tests::SessionMarksAreNotLeftovers`,
+    `fields::test_a_moment_opens_it`, `cl37::test_every_kit_command_offers_it_detached`, `lf1::test_stress_I5`,
+    `m16` (I1, I11), `dy1::I6` and `ln1::I6` (red on main, read the live board).
 
 #### P3.1b Landing features from the open steps (baton) — `change:`
 - `bg1`: `kit.py land --bg` and `done --bg` run detached; the result is written to `run_dir()/land/<pid>.json`, and

@@ -173,26 +173,21 @@ class AfterReview(Board):
         self.assertFalse(self.get().get("landed"))
 
     def test_two_that_pass_alone_and_fail_together(self):
+        """P3.1a: land reruns no post check of its own after the merge; the suites its changes touch run on the merged
+        tree (here `kit.land_suites`, the demo's one test) and catch what fails only merged."""
+        cfg_p = Path(self.d, ".kit", "config.json")
+        cfg = json.loads(cfg_p.read_text())
+        cfg["kit"]["land_suites"] = "python3 -c \"import calc; assert calc.add(2, 2) == 4\""
+        cfg_p.write_text(json.dumps(cfg))
         self.complete("continue")
         o = self.clone("other")
         self.put("calc.py", "def add(a, b):\n    return a - b\n", d=o)
         self.g("push", "-q", "origin", "main", d=o)
         before = self.remote()
         r = self.land()
-        self.assertEqual(r.returncode, 1)
-        self.assertIn("fails merged with main", r.stdout)
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn("on the merged tree", r.stdout)
         self.assertEqual(self.remote(), before)
-
-    def test_a_check_that_cannot_run_in_a_checkout_does_not_hold_it(self):
-        self.patch(check="test -e data.local && python3 -c \"import calc; assert calc.add(2, 2) == 4\"")
-        self.put("data.local", "big\n", commit=False)
-        self.complete("continue")
-        o = self.clone("other")
-        self.put("other.txt", "o\n", d=o)
-        self.g("push", "-q", "origin", "main", d=o)
-        r = self.land()
-        self.assertEqual(r.returncode, 0, r.stdout)
-        self.assertIn("cannot run in a bare checkout", r.stdout)
 
     def test_a_step_with_no_review_lands_at_complete(self):
         self.patch(review_auto=False)

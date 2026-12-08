@@ -13,7 +13,7 @@ refusal prints the command to use. --list and --clean run no suite and need neit
     --fresh WORDS: run the named suites even if they passed on these files (never alone: that would be a full run)
     --since REV: the suites the files changed since REV touch (what `land` runs on a merged tree, CL85)
     --main REV: where a failed suite is rerun alone (default origin/<trunk>); red there too, it is "red on main": the
-                run goes on past it and the board gets one planned damage step for it (`kit.py red`)
+                run goes on past it, and land stops until it is fixed (P3.1a: no board step for it)
     --max-seconds N: a suite over N s is rerun alone; over N alone too, it fails "too long" (land: 600)
 
 A suite is one test file. While it runs, scripts/test_trace.py notes the files of this repo that it and its child processes
@@ -537,40 +537,6 @@ class MainCheck:
             self.tree = None
 
 
-def _red_auto_step_enabled(root=REPO_ROOT):
-    """P0.3: filing a RED step automatically is opt-in via kit.red.auto_step (default False)."""
-    if os.environ.get("KIT_RED_AUTO_STEP") == "1":
-        return True
-    try:
-        with open(os.path.join(root, ".kit", "config.json"), encoding="utf-8") as fh:
-            cfg = json.load(fh)
-        red = (cfg.get("kit") or {}).get("red")
-        return bool(isinstance(red, dict) and red.get("auto_step"))
-    except (OSError, ValueError):
-        return False
-
-
-def record_red(name, sha, out=print, kit=None):
-    """CL85 / P0.3: record a red suite as a planned step ONLY when kit.red.auto_step is true (default false);
-    the run still prints [RED ON MAIN]. KIT_RED_KIT names the kit.py to use."""
-    kit = kit or os.environ.get("KIT_RED_KIT") or os.path.join(REPO_ROOT, ".kit", "kit.py")
-    if not _red_auto_step_enabled(REPO_ROOT):
-        out("  (red on main: no step recorded: kit.red.auto_step is false)")
-        return None
-    if os.environ.get("KIT_RED_NO_STEP") or not os.path.isfile(kit):
-        out("  (red on main: no step recorded: %s)" % ("KIT_RED_NO_STEP" if os.path.isfile(kit) else "no kit.py here"))
-        return None
-    try:
-        r = subprocess.run([sys.executable, "-I", kit, "red", name, "--main", sha or ""], capture_output=True, text=True, timeout=120,
-                           env={k: v for k, v in os.environ.items() if k not in ("KIT_TEST",)})
-        line = (r.stdout.strip() or r.stderr.strip()).splitlines()[-1:] or ["?"]
-        out("  " + line[0])
-        return r.returncode == 0
-    except (OSError, subprocess.SubprocessError) as e:
-        out("  (red on main: the step could not be recorded: %s)" % e)
-        return False
-
-
 def note_green(root, sha, names, skip=False, red=False):
     """RM1: suites seen passing on `sha` (main) noted on it, as a full run notes its passes: what resume reads to close a
     red step. `skip`: the full run on that very commit already notes them. `red`: seen red there instead (twice,
@@ -588,24 +554,6 @@ def note_green(root, sha, names, skip=False, red=False):
     n.update(passed=passed, failed=failed + (sorted(set(names)) if red else []))
     n.setdefault("commit", sha)
     return note_write(root, sha, n)
-
-
-def close_red(names, sha, out=print, kit=None):
-    """RM1: an open red-on-main step whose suite passed on main closes itself (`kit.py red --green`)."""
-    kit = kit or os.environ.get("KIT_RED_KIT") or os.path.join(REPO_ROOT, ".kit", "kit.py")
-    if os.environ.get("KIT_RED_NO_STEP") or not os.path.isfile(kit) or not names:
-        return None
-    try:
-        r = subprocess.run([sys.executable, "-I", kit, "red", "--green"] + sorted(set(names)) + ["--main", sha or ""],
-                           # signal: git's own exit decides; the timeout only stops a git call that hangs
-                           capture_output=True, text=True, timeout=120, env={k: v for k, v in os.environ.items() if k != "KIT_TEST"})
-        for line in (r.stdout or "").splitlines():
-            if line.strip() and "closed" in line:
-                out("  " + line.strip())
-        return r.returncode == 0
-    except (OSError, subprocess.SubprocessError) as e:
-        out("  (green on main: red steps not checked: %s)" % e)
-        return False
 
 
 class Listeners:
@@ -1207,15 +1155,14 @@ def main(argv=None):
     temp_root = os.path.dirname(work)
     temp_before = set(os.listdir(temp_root))
     # CL85: a failed suite is rerun alone on the trunk as origin has it: red there too, it is not this change's (the
-    # run goes on, the board gets a step for it); not in a done's breaks copy (a fault planted there is the point)
+    # run goes on; land stops on it, P3.1a); not in a done's breaks copy (a fault planted there is the point)
     sha = None if a.main == "none" or os.environ.get("KIT_BREAKS_COPY") else main_ref(REPO_ROOT, a.main or None)
     check = MainCheck(sha, env, work, fetch=None if a.main else "origin/" + trunk_name(REPO_ROOT)) if sha else None
     reds = []
 
     def on_red(name):
         reds.append(name)
-        note_green(REPO_ROOT, check.sha, [name], red=True)
-        record_red(name, check.sha, lambda *x: print(*x, flush=True))
+        note_green(REPO_ROOT, check.sha, [name], red=True)          # P3.1a: no RED post; land stops on it
 
     say = lambda *x: print(*x, flush=True)  # noqa: E731
     try:
@@ -1243,7 +1190,6 @@ def main(argv=None):
             green += [r[0] for r in results if r[1]]
         if green:
             note_green(REPO_ROOT, check.sha, green)
-            close_red(green, check.sha, lambda *x: print(*x, flush=True))
     if green:
         note_push(REPO_ROOT, wait=True)
     changed = bin_changes(before, bin_snapshot(real_bin))
@@ -1258,7 +1204,7 @@ def main(argv=None):
     print("=" * 60)
     print("SUMMARY: %d passed, %d failed%s, %d unchanged since they passed (%.0f s)" % (
         len(results) - len(failed) - len(red), len(failed) + bool(changed),
-        (", %d red on main (a step each on the board, not this change's)" % len(red)) if red else "",
+        (", %d red on main (not this change's; land stops until it is fixed)" % len(red)) if red else "",
         len(same), time.monotonic() - t0))
     for n in failed:
         print("  FAIL " + n)

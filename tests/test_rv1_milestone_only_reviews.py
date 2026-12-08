@@ -95,7 +95,7 @@ class Gap3Land(unittest.TestCase):
         self.assertTrue(refused.startswith("its review said redirect"))
 
     def test_gap3_landing_holds_only_no_verdict_stop_or_unfixed_redirect(self):
-        src = open(os.path.join(ROOT, "scripts", "kit.py")).read()
+        src = open(os.path.join(ROOT, "kit", "kitcore", "_done.py")).read()      # P3.1a: landing_steps moved here
         self.assertNotIn('why = "its review has not said `continue`', src)
         self.assertIn("nothing was fixed since: fix what it asked (no second review)", src)
 

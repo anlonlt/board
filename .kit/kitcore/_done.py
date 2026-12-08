@@ -1,0 +1,284 @@
+"""kitcore._done (P3.1a): `done(post)` with its 8 checks, and the landing list (`landing_steps`, `land_lines`). Part of
+kitcore.landing, which re-exports every name here; import it through kitcore.landing.
+
+done's checks, in order; each refusal names one command (Appendix B gives the fate of every older check):
+  1. the post exists                       5. the scoped suites of the step's branch, plus `boundaries`, are green
+  2. its audit is recorded (`kit.py audit`) 6. no secret in the branch's diff
+  3. this clone has the trunk's whole history 7. every piece is done or dropped
+  4. the branch contains the trunk, and only its own work   8. the report (the form: verdict, bars, not_checked) is filled
+Two more where the platform says so: the real-project run (`real_project_run: part`) and the git copy of the post
+(`board_io=git_mirror`). A refusal is counted by its kind (F40) and remembered by the redo log (R7).
+
+The kit's own helpers (the board, the redo log, the pieces) are kit.py's, read through landing's `K()`: kit.py registers
+its globals, so a test's patch of `kit.x` is the one done sees. They move here in P3.4.
+"""
+import os
+import re
+
+from kitcore import common
+from kitcore import platform
+
+DONE_CHECKS = ("post", "audit", "history", "trunk", "suites", "secrets", "pieces", "report")
+REPORT_FIELDS = (("verdict", "one plain sentence that answers the task"),
+                 ("bars", "each measured number with its denominator, or [\"none: <why>\"]"),
+                 ("not_checked", "what you did NOT check, or [\"nothing left unchecked\"]"))
+
+
+def _say(cmd):
+    return "`%s`" % cmd
+
+
+def audit_recorded(p):
+    """Check 2: `kit.py audit <post> --save` put `audit.at` on the post (stage_gate opens code edits on the same)."""
+    a = p.get("audit") if isinstance(p, dict) else None
+    return isinstance(a, dict) and bool(str(a.get("at") or "").strip())
+
+
+def report_missing(p, pid):
+    """Check 8: the report fields the post lacks, each with the one command that fills it."""
+    out = []
+    for k, what in REPORT_FIELDS:
+        v = p.get(k)
+        empty = not str(v or "").strip() if not isinstance(v, list) else not [x for x in v if str(x).strip()]
+        if empty:
+            out.append("report: %s missing (%s): fill it in %s; done sends it" % (k, what, _say("python3 -I .kit/kit.py form %s" % pid)))
+    verdict = str(p.get("verdict") or "").strip()
+    if verdict and (len(verdict) > 240 or "\n" in verdict):
+        out.append("report: verdict is %d characters; one sentence of at most 240: shorten it in %s" % (
+            len(verdict), _say("python3 -I .kit/kit.py form %s" % pid)))
+    return out
+
+
+def step_ref(p, root):
+    """O12: the ref of the step's own branch here (origin/<branch>, else <branch>), or '' when it names none."""
+    pr = p.get("proof") if isinstance(p.get("proof"), dict) else {}
+    br = str(pr.get("branch") or p.get("branch") or "").strip()
+    for r in (("origin/" + br) if br else "", br):
+        if r and common.git("rev-parse", "--verify", "-q", r + "^{commit}", cwd=root).returncode == 0:
+            return r
+    return ""
+
+
+def suites_green(p, pid, root, timeout=None):
+    """Check 5: on the step's own branch (O12: never the caller's checkout), every suite its changes since the trunk
+    touch, then `boundaries`: '' when green (or no runner here), else the refusal."""
+    t = common.trunk()
+    ref = step_ref(p, root) or "HEAD"
+    base_ref = "origin/" + t if common.git("rev-parse", "-q", "--verify", "origin/" + t, cwd=root).returncode == 0 else t
+    base = common.git("merge-base", base_ref, ref, cwd=root).stdout.strip()
+    if not base:
+        return ""
+    head = common.git("rev-parse", "HEAD", cwd=root).stdout.strip()
+    tip = common.git("rev-parse", ref + "^{commit}", cwd=root).stdout.strip()
+
+    def run(w):
+        cmd = L.suites_cmd(w, base)
+        if not cmd:
+            return ""
+        cmds = [cmd]
+        if os.path.isfile(os.path.join(w, "tests", "test_boundaries.py")) and "run_all_tests.py" in cmd:
+            cmds.append(cmd.split(" --since ")[0] + " --keep-going boundaries")
+        for c in cmds:
+            rc, text = L._check(c, w, int(timeout or L.kit_cfg().get("land_suites_timeout_s") or 3600))
+            if rc:
+                failed = re.findall(r"(?m)^  FAIL (\S+)$", text) or [text.strip()[-160:]]
+                return ("suites: red on %s's branch (%s): fix them, then %s" % (
+                    pid, ", ".join(failed[:4]), _say(c.replace(L.sys.executable, "python3"))))
+        return ""
+    if tip and tip == head:
+        return run(root)
+    with L._Tree(tip or ref, cwd=root) as w:
+        return run(w)
+
+
+def secrets_in_diff(p, root):
+    """Check 6: a secret-looking value in a line the branch adds over the trunk."""
+    t = common.trunk()
+    ref = step_ref(p, root) or "HEAD"
+    base_ref = "origin/" + t if common.git("rev-parse", "-q", "--verify", "origin/" + t, cwd=root).returncode == 0 else t
+    base = common.git("merge-base", base_ref, ref, cwd=root).stdout.strip()
+    if not base:
+        return []
+    hits = L.secret_hits(base, ref, cwd=root)
+    return ["secrets: %s; then %s" % (L.hits_text(hits), _say("git commit --amend"))] if hits else []
+
+
+def done(pid, db_path=None, root=None):
+    K = L.K
+    kroot = K("ROOT")
+    rroot = None if (root is None or root == kroot) else root
+    root = root or kroot
+    p = K("_get_post")(pid, db_path=db_path)
+    if not p:                                                            # 1
+        K("redo_refused")(pid, "done", ["no post %s on the board" % pid], root=rroot)
+        return 1, "NOT READY: no post %s on the board" % pid
+    form_err = K("send_form")(pid)                    # the form is the report: onto the post first (its errors: check 8)
+    p = K("_get_post")(pid, db_path=db_path) or p
+    err, warn = [], []
+    if not audit_recorded(p):                                            # 2
+        err.append("audit: none on the post: %s, then `--save`" % _say("python3 -I .kit/kit.py audit %s --query '<rg pattern>'" % pid))
+    shallow = common.ensure_full_history(root)                           # 3
+    if shallow:
+        err.append("history: %s: %s" % (shallow, _say("git fetch --unshallow origin")))
+    trunk_err = K("check_trunk_merged")(root, p.get("check"), warn) + K("check_carried")(root, pid)   # 4
+    err += trunk_err
+    pending_real = K("check_real_project")(p, root=root)               # where the platform says it is the part's job
+    if K("_rule")("real_project_run") == "part":
+        err += pending_real
+    else:
+        warn += pending_real
+    if platform.has("board_io", "git_mirror"):          # Appendix B #18: the post's git copy, where git carries the board
+        strip = lambda d: {k: v for k, v in (d or {}).items() if k not in ("proof", "updated_at")}  # noqa: E731
+        err += K("git_copy_has")(pid, p, strip)
+    err += secrets_in_diff(p, root)                                      # 6
+    left = K("pieces_open")(p)                                           # 7
+    pieces = K("pieces_unchecked")(p)
+    if left:
+        pieces.append("pieces still open: %s: finished: %s; not needed: `--status drop --why \"...\"`" % (
+            "; ".join("%d. %s" % (x["n"], x["title"][:60]) for x in left)[:300],
+            _say("python3 -I .kit/kit.py sub %s %s --status done" % (pid, " ".join(str(x["n"]) for x in left)))))
+    err += pieces
+    err += ["report: the form does not read: %s: fix it in %s" % (e, _say("python3 -I .kit/kit.py form %s" % pid)) for e in form_err]
+    err += report_missing(p, pid)                                        # 8
+    if not err:                                                          # 5, last: the slow one
+        sg = suites_green(p, pid, root, timeout=int((K("_kit_config")().get("kit") or {}).get("check_timeout_s") or 0) or None)
+        if sg:
+            err.append(sg)
+    g = K("_post_gate")()
+    if not err and g and not (g.proved(p) and (p.get("proof") or {}).get("needs_real") == bool(pending_real)):
+        gr = K("_git_run")
+        head = gr("rev-parse", "--short", "HEAD").stdout.strip()
+        if not K("_board_write")("update", "posts", pid, {"proof": {"key": g.proof_key(p), "at": K("_now_z")(), "commit": head,
+                                                                   "sha": gr("rev-parse", "HEAD").stdout.strip(),
+                                                                   "branch": gr("symbolic-ref", "--short", "-q", "HEAD").stdout.strip(),
+                                                                   "needs_real": bool(pending_real)}}, env={"KIT_GATE": "done"}):
+            warn.append("proof: the board did not take it (is the board server running?): the step cannot be completed without it")
+    for e in err:                                                        # F40: each kind of refusal is counted, by itself
+        if K("refusal_kind")(e) in K("DONE_COUNTED_KINDS"):
+            K("record_refusal")(pid, e, root=root)
+    if err:                                                              # R7: a refused done is remembered; a pass logs the redo
+        st = K("redo_refused")(pid, "done", err, root=rroot)
+        if st and int(st.get("refusals") or 0) >= 2:
+            jl = K("redo_jit_line")(K("redo_cause")(st.get("fault") or "its own", st.get("kind") or "refused"), root=rroot, extra=1)
+            if jl:
+                err.insert(0, jl)
+        if st and st.get("loop"):
+            err.insert(0, "LOOP (%s): done refused %s (%s). Stop here: do not run done again; run `python3 -I .kit/kit.py "
+                          "loop %s` (the kind and the evidence go in your post, your branch is pushed, the orchestrator decides)" % (
+                              st.get("loop_kind") or "same refusal", "again with nothing of its last refusal fixed",
+                              re.sub(r"\s+", " ", err[0])[:120], pid))
+    else:
+        rd = K("redo_passed")(pid, "done", root=rroot, db_path=db_path)
+        if rd and not rd.get("error"):
+            warn.append("redo logged: done again after %d refusal(s), %s: %s (%.0f min, %d tokens)%s" % (
+                rd["refusals"], rd["fault"], rd["kind"], rd["minutes"], rd["tokens"], "".join(
+                    "; handed to %s, the step that hit it (D6: never a new step)%s" % (
+                        x["post"], "; on the board copy only until its post is sent: `%s` (that step's session or the "
+                        "orchestrator: a part sends only its own post)" % x["send"] if x.get("send") else "")
+                    if x.get("post") else "; not handed: %s" % x.get("error")
+                    for x in rd.get("raised") or [])))
+    lines = (["NOT READY: %s" % pid] if err else ["OK: %s is done" % pid])
+    lines += ["  fix: " + e for e in err] + ["  note: " + w for w in warn]
+    if not err:
+        rfmt = K("_rule")("reply_format")
+        if rfmt == "none":
+            lines.append("Next: commit and push, run .kit/end_session.py (post %s is complete on the board)." % pid)
+        else:
+            tool = {"claude_cli": "SendMessage", "claude_remote": "send_message", "agy": "send_message"}[rfmt]
+            lines.append("Next: commit and push, run .kit/end_session.py, then %s the orchestrator: Done. Check post %s." % (tool, pid))
+    return (1 if err else 0), "\n".join(lines)
+
+
+# ---------------------------------------------------------------- the landing list (moved from kit.py)
+def landing_steps(posts, git=True):
+    """[{post, part, branch, commit, seen, check, review, landed, held, why}] of the steps that have work of their own on a
+    branch: which may reach the trunk, and why one may not yet."""
+    K = L.K
+    _state = L.state
+    g, hold, out = K("_post_gate")(), K("lands_after_review")(), []
+    for pid, p in sorted(posts.items()):
+        if pid.startswith("_") or not isinstance(p, dict) or p.get("removed") or g is None or not g.is_step(p):
+            continue
+        pr = p.get("proof") if isinstance(p.get("proof"), dict) else {}
+        br = str(pr.get("branch") or p.get("branch") or "")
+        st, rv = str(_state.parse_status(p).raw or "").lower(), str(p.get("review") or "").lower()
+        if not br or p.get("landed") or str(p.get("column") or "") == "done" or st in ("done", "dropped", "planned"):
+            if not (br and p.get("landed")):
+                continue
+        why = ""
+        if hold and not p.get("landed"):
+            if not _state.is_complete_status(_state.parse_status(p).raw):
+                # a step from before the proofs is nobody's to hold: only one under way, or one `done` proved
+                why = "it is not complete yet (status %s)" % (_state.parse_status(p).raw or "?") if pr or "progress" in st else ""
+            elif not pr:
+                why = ""                                     # complete before this rule: its work landed the old way
+            elif not K("_step_needs_review")(p):
+                why = ""
+            elif not rv:
+                why = "its milestone review has no verdict yet"
+            elif rv == "stop":
+                why = "its review said stop: the owner decides"
+            elif rv == "redirect" and str(pr.get("sha") or "") and str(pr.get("sha")) == str(p.get("review_commit") or ""):
+                why = "its review said redirect and nothing was fixed since: fix what it asked (no second review)"
+        seen, landed, newer = str(p.get("review_commit") or ""), str(p.get("landed") or ""), []
+        undone = ""
+        fact = _state.landed(p, pid)
+        if landed and git and not _state.is_complete_status(_state.parse_status(p).raw) and fact.stamp is False:
+            undone, landed = landed, ""                  # RA1: a stamp with no commit of the step's own is undone
+            K("unstamp_landed")(pid, p, undone)
+        if landed and git:                               # BT2: complete or not, the stamp land reads is git's word
+            fx = fact.restamp                            # (land said "already on the trunk" for RA1, IG1, CL93)
+            if fx:
+                undone = landed
+                p.update(fx)
+                K("_board_write")("update", "posts", pid, fx, env={"KIT_ACTOR": K("LANDED_ACTOR")})
+                landed = str(p.get("landed") or "")
+            if landed and _state.landed(p, pid).off:         # its own work since is not there: land it, whatever the stamp
+                undone, landed = undone or landed, ""
+                if not _state.is_complete_status(_state.parse_status(p).raw) and K("history_full")():
+                    K("unstamp_landed")(pid, p, undone)  # an open step's stamp is no fact then (BL1, 18 commits off main)
+        if not landed and git:
+            seen = K("reviewed_commit")(pid, p, seen)
+            now_fact = _state.landed(p, pid, seen=seen)
+            landed, newer = now_fact.commit, now_fact.newer
+            if landed:
+                why = ""                                 # on the trunk is landed, however it got there
+        real_pending, anyway, why_first = False, None, why
+        if pr and not landed and K("real_run_pending")(p):    # G1: a real-project run still owed holds it, unless the owner said so
+            real_pending = True
+            anyway = K("owner_anyway")(pid, p)
+            if not anyway:
+                why = "; ".join(x for x in (why, "its real-project run is pending (`real_project` %s): the orchestrator runs it and "
+                                            "writes {\"project\", \"command\", \"output\"} there; or the owner writes `--anyway <why>` "
+                                            "under its post" % ("says pending" if p.get("real_project") else "missing")) if x)
+        out.append({"post": pid, "part": p.get("part"), "branch": br, "commit": pr.get("sha") or "", "seen": seen,
+                    "check": p.get("check") or "", "review": rv, "landed": landed, "held": bool(why), "why": why,
+                    "found": bool(landed and not p.get("landed")), "newer": newer, "real_pending": real_pending, "undone": undone,
+                    "anyway": anyway, "held_real_only": bool(real_pending and not anyway and not why_first),
+                    "ready": bool(hold and pr and _state.is_complete_status(_state.parse_status(p).raw) and not why and not landed)})
+    return out
+
+
+def land_lines(posts, train=None, skip=None):
+    """The steps whose work is not on the trunk yet, for a session that would build on it or has to land it."""
+    K = L.K
+    nt = K("_norm_train")
+    out = []
+    for s in K("landing_steps")(posts):
+        if s.get("undone") and not (train and nt(posts[s["post"]].get("train")) != nt(train)):
+            out.append("- %s (`%s`): its landed stamp (at %s) was false, no commit of its own is on the trunk: undone (RA1)" % (
+                s["part"], s["post"], s["undone"][:9]))
+        if s.get("found") and not (train and nt(posts[s["post"]].get("train")) != nt(train)):
+            K("mark_landed")(s)                           # CL71: on the trunk already, said once and marked
+            out.append("- %s (`%s`) is on the trunk (at %s): marked landed%s" % (
+                s["part"], s["post"], s["landed"][:9], "; %d newer commit(s) on `%s`, not reviewed" % (len(s["newer"]), s["branch"])
+                if s["newer"] else ""))
+            continue
+        if s["landed"] or s["post"] == skip or not (s["held"] or s["ready"]) or (train and nt(posts[s["post"]].get("train")) != nt(train)):
+            continue
+        out.append("- %s (`%s`) on branch `%s`: %s" % (s["part"], s["post"], s["branch"], s["why"] if s["held"] else
+                                                      "%s: `python3 -I .kit/kit.py land %s`" % (K("ready_label")(posts[s["post"]]), s["post"])))
+    return out
+
+
+from kitcore import landing as L  # noqa: E402  (last: landing re-exports these names, so either imports first)

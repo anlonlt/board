@@ -542,25 +542,36 @@ class ResumeMatrix(unittest.TestCase):
                 self.assertEqual("no inter-session message tool" in where, rfmt == "none", (pl, where))
 
 
+def quiet_repo_checks(t):
+    """P3.1a: done's checks of this repo's own git (history, secrets, suites) are not these tests' (and never run here)."""
+    from kitcore import _done, common
+    for mod, name, val in ((common, "ensure_full_history", ""), (_done, "secrets_in_diff", []), (_done, "suites_green", "")):
+        p = mock.patch.object(mod, name, return_value=val)
+        p.start()
+        t.addCleanup(p.stop)
+
+
+REPORTED = {"audit": {"at": "2026-12-08T00:00:00Z"}, "bars": ["none: nothing measured"],
+            "not_checked": ["nothing left unchecked"]}   # P3.1a: done's audit and report checks pass
+
+
 class DoneMatrix(unittest.TestCase):
     """Runs done() across all 5 platforms and compares artifact push, real_project_run, and reply_format to the table."""
 
+    def setUp(self):
+        quiet_repo_checks(self)
+
     def _make_kit(self, post, d):
+        for k, v in REPORTED.items():
+            post.setdefault(k, v)
         kit = load_mod("kit_pm_done", KIT_PATH)
         kit._get_post = lambda pid, db_path=None: post
         kit.send_form = lambda pid: []
         kit.attached_board = lambda: dict(ART)
         kit.artifact_url = lambda: ART["url"]
-        kit.check_asked = lambda p, db_path=None: ([], [])
-        kit.check_his_words = lambda pid, p, db_path=None: ([], [])
-        kit.check_done = lambda p, root=None, body_max=1500: ([], [])
-        kit.check_intent = lambda p, root=None: []        # CL76's gate has its own tests (test_intent_first)
-        kit.goal_test = lambda pid, **kw: (0, {"pass": True, "cases": {}})   # G1: its own tests (test_g1_goal_real)
-        kit.plain_notes = lambda p: []
         kit.real_project_areas = lambda root=None, base=None: ["resume"]
         kit.consumers = lambda extra=None: [{"github": "anlonlt/harmonize", "name": "harmonize"}]
         kit.check_trunk_merged = lambda *a, **kw: []
-        kit.prove_check = lambda p, root=None, timeout=900, runs=None: ([], [])
         kit._post_gate = lambda: None
         kit._art_dir = lambda: os.path.join(d, "art")
         kit._mirror_path = lambda: os.path.join(d, "mirror")

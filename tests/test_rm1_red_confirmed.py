@@ -9,6 +9,9 @@ filed four red steps; two were dropped by hand as green again within hours.
 Break (revert): MainCheck runs the suite once, beside the others, in the run's env; nothing closes a red step; step drop
 says nothing first. test_I1, test_I2, test_I3, test_I5 and test_I6 then fail.
 
+P3.1a (2026-12-08): the run files no red step and asks the board to close none (record_red, close_red are gone); a
+red confirmed on main is named and stops `land`. The confirmation on a clean main and the notes on main's commit stay.
+
 Run via: python3 -m unittest tests.test_rm1_red_confirmed -v
 """
 import json
@@ -113,7 +116,7 @@ class Confirmed(Repo):
         self.assertEqual(seen.read_text().splitlines(), ["|", "|"], r.stdout)
         for n in ("c", "d", "e", "f", "g"):
             self.assertIn("[PASS] tests/test_%s.py" % n, r.stdout, "every other suite still ran")
-        self.assertEqual(self.steps(), ["red tests/test_b.py --main " + main])
+        self.assertEqual(self.steps(), [], "P3.1a: no red step is filed")
 
     # I3: the recheck runs in a clean worktree of main, without the part's session variables
     def _env_probe(self, out):
@@ -155,15 +158,16 @@ class Confirmed(Repo):
         return subprocess.run([sys.executable, str(self.d / "scripts" / "run_all_tests.py"), "-j", "1"] + self.args(a),
                               capture_output=True, text=True, env=env, timeout=240)
 
-    # I4: really red on main (both times) still files exactly one step and the run goes on
-    def test_I4_red_twice_on_main_files_one_step(self):
+    # I4: really red on main (both times) is named, files no step (P3.1a), and the run goes on
+    def test_I4_red_twice_on_main_is_named_and_files_no_step(self):
         log = self.aux / "main-runs.txt"
         main = self.main_with_b(counted(log, 99))
         self.branch_breaks_b()
         r = self.run_("--main", main)
         self.assertEqual(r.returncode, 0, r.stdout)
         self.assertIn("rerun alone there 2 times", r.stdout)
-        self.assertEqual(self.steps(), ["red tests/test_b.py --main " + main])
+        self.assertIn("[RED ON MAIN] tests/test_b.py", r.stdout)
+        self.assertEqual(self.steps(), [])
         self.assertEqual(len(log.read_text().splitlines()), 2)
 
     def test_stress_I4_a_red_on_main_is_noted_failed_on_mains_commit(self):
@@ -175,24 +179,14 @@ class Confirmed(Repo):
         self.assertNotIn("tests/test_b.py", n["passed"], "an older pass on the same commit no longer closes its step")
         self.assertIn("tests/test_b.py", n["failed"])
 
-    # I5 (run side): a run that sees a suite pass on main asks the board to close its red step and notes it on main
-    def test_I5_a_run_on_mains_own_commit_closes_red_steps_for_what_passed(self):
+    # I5 (run side): a run on main's own commit notes what passed there, and asks the board for nothing (P3.1a)
+    def test_I5_a_run_on_mains_own_commit_notes_what_passed_and_closes_nothing(self):
         main = self.git("rev-parse", "HEAD")
         r = self.run_("--main", main)
         self.assertEqual(r.returncode, 0, r.stdout)
-        self.assertEqual(self.greens(), ["red --green tests/test_a.py tests/test_b.py --main " + main])
+        self.assertEqual(self.all_calls(), [], "no `red` call: close_red is gone")
         n = json.loads(self.git("notes", "--ref", rat.NOTES_REF, "show", main))
         self.assertIn("tests/test_b.py", n["passed"])
-
-    def test_stress_I5_green_only_on_a_branch_closes_nothing_but_green_on_a_main_recheck_does(self):
-        main = self.git("rev-parse", "HEAD")
-        self.write("lib/a.py", "def a():\n    return 0 + 1\n")
-        self.commit("branch, all green")
-        self.run_("--main", main)
-        self.assertEqual(self.greens(), [], "green on a branch says nothing about main")
-        self.branch_breaks_b()
-        self.run_("--main", main)
-        self.assertEqual(self.greens(), ["red --green tests/test_b.py --main " + main], "b passed when rerun on main")
 
 
 class ClosesItself(unittest.TestCase):

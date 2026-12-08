@@ -1,6 +1,7 @@
 """CL9b: cheap breaks for any work. 1. `breaks: revert` makes the old version the made-to-fail one; 2. `asked` ties each
 step to his words; 3. `kit.py pair` shows a blind before/after pair; 4. the step review rechecks a random sample of bars.
-Each runs on a demo project with the kit installed, as a part runs it."""
+Each runs on a demo project with the kit installed, as a part runs it.
+P3.1a (2026-12-08): 1 and 2 were `done`'s (prove_check's revert, check_asked) and went with those checks."""
 import json
 import os
 import shutil
@@ -26,7 +27,7 @@ def git(cwd, *args):
 
 
 # CL76: a demo step written the new way: his intent first. CL80: its cases are done by hand (`manual:`), so this demo of
-# the other gates needs no named tests; the tests-ran gate itself is tests/test_intent_run.py
+# the other gates needs no named tests (the tests-ran gate, intent_coverage, was retired from done in P3.1a)
 _M = "run the demo's check and see it pass"
 DEMO_INTENT = {"goal": "\"the demo works\"", "real": "none: a demo", "at": "2000-01-01T00:00:00Z",
                "cases": [{"id": "I1", "text": "a", "outside": False, "not_covered": None, "manual": _M},
@@ -93,69 +94,6 @@ class Demo(unittest.TestCase):
 
     def done(self, p):
         return self.kit(p, "done", "dm2")
-
-
-class Revert(Demo):
-    """Step 1: the made-to-fail version is the old one, no new art."""
-
-    def test_revert_makes_a_check_of_the_new_work_fail(self):
-        rc, out = self.done(post())
-        self.assertEqual(rc, 0, out)
-        self.assertIn("fails after breaks", out)
-        with open(os.path.join(self.repo, "calc.py")) as fh:
-            self.assertIn("def mul", fh.read(), "the revert never touches the work itself")
-        self.assertEqual(len(git(self.repo, "worktree", "list").stdout.strip().splitlines()), 1)
-
-    def test_a_check_that_passes_on_the_old_version_too_is_refused(self):
-        rc, out = self.done(post(check="python3 -c \"import calc; assert calc.add(2, 2) == 4\""))
-        self.assertEqual(rc, 1, out)
-        self.assertIn("still passes after breaks", out)
-
-    def test_uncommitted_work_is_reverted_too(self):
-        git(self.repo, "reset", "-q", "--soft", "main")  # the step's change, not committed yet
-        rc, out = self.done(post())
-        self.assertEqual(rc, 0, out)
-
-    def test_nothing_to_revert_is_refused(self):
-        git(self.repo, "checkout", "-q", "main")
-        with open(os.path.join(self.repo, "test_calc.py"), "w") as fh:   # CL76: a part on the trunk, its test committed there
-            fh.write(DEMO_TEST)
-        git(self.repo, "add", "-A")
-        git(self.repo, "commit", "-qm", "the test")
-        rc, out = self.done(post(check="python3 -c \"import calc; assert calc.add(2, 2) == 4\"", started_at="2000-01-01T00:00:00Z"))
-        self.assertEqual(rc, 1, out)
-        self.assertIn("nothing to revert", out)
-
-    def test_an_explicit_base(self):
-        rc, out = self.done(post(breaks="revert main"))
-        self.assertEqual(rc, 0, out)
-
-
-class Asked(Demo):
-    """Step 2: his words come with the step, and each one is answered somewhere."""
-
-    def setUp(self):
-        super().setUp()
-        self.comments = {"c1": {"post_id": "x", "from": "owner", "text": "That sounds awfully token expensive. " + QUOTE + "?"}}
-
-    def test_an_ask_answered_nowhere_is_refused(self):
-        rc, out = self.done(post(asked=[{"id": "c1", "quote": QUOTE}]))
-        self.assertEqual(rc, 1, out)
-        self.assertIn("asked c1: answered by no bar and no not_checked", out)
-
-    def test_an_ask_a_bar_answers_is_accepted(self):
-        rc, out = self.done(post(asked=[{"id": "c1", "quote": QUOTE}], bars=["6 of 6 products right (asked c1)"]))
-        self.assertEqual(rc, 0, out)
-
-    def test_a_quote_that_is_not_in_his_comment_is_refused(self):
-        rc, out = self.done(post(asked=[{"id": "c1", "quote": "make it purple"}], bars=["6 of 6 products right (asked c1)"]))
-        self.assertEqual(rc, 1, out)
-        self.assertIn("asked c1: the quote is not in that comment", out)
-
-    def test_a_comment_not_on_this_board_is_a_note_not_a_refusal(self):
-        rc, out = self.done(post(asked=[{"id": "c9", "quote": "x y z"}], not_checked=["floats (asked c9)"]))
-        self.assertEqual(rc, 0, out)
-        self.assertIn("asked c9: comment not on this board", out)
 
 
 class Pair(Demo):

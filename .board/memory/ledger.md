@@ -55,7 +55,7 @@ created_at: 2026-11-27T08:58:54Z
 
 ## F24 (fix, active): A step is proved on the owner's intent, not its literal task: cases before code, each proved by a named test that can fail, one on real data
 scope: project
-enforced_by: test:tests/test_intent_first.py::Cases; test:tests/test_cl87_intent_gate.py::HollowRefused
+enforced_by: test:tests/test_stage_gate.py::Audit; test:tests/test_done_checks.py::F24AuditRequired
 theme: literal task not intent
 source: CL76
 design: em5-the-nine-repeated-themes-each-get-a-chec
@@ -99,7 +99,7 @@ created_at: 2026-11-27T09:15:17Z
 
 ## F40 (fix, active): A refusal of land or done counts as one fix of its kind by itself, and a repeat is counted, never dropped
 scope: project
-enforced_by: test:tests/test_m10_fix_kinds.py::FixKinds
+enforced_by: test:tests/test_done_checks.py::F40RefusalsCounted
 theme: repeat counter manual
 source: CL78
 created_at: 2026-11-27T09:15:18Z
@@ -129,7 +129,7 @@ created_at: 2026-11-30T00:53:43Z
 
 ## O12 (observation, active): kit.py done run from the orchestrator's checkout (detached main) says a part's committed test file does not exist: it reads the working tree, not the part's branch (CL77, 2026-11-30)
 scope: project
-enforced_by: test:tests/test_done_runs_part_branch.py
+enforced_by: test:tests/test_done_checks.py::O12SuitesOnTheStepsBranch
 theme: done checks the wrong tree
 created_at: 2026-11-30T01:17:30Z
 

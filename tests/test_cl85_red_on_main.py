@@ -1,4 +1,6 @@
-"""CL85: a suite red on main becomes a step at once, and land never turns main red.
+"""CL85: a suite red on main is named, the run goes on, and land never turns main red.
+
+P3.1a (2026-12-08): a suite red on main files no RED post any more; it stops `land`, which names it.
 
 The owner, 2026-11-29: "If there's an error, why wouldn't the orchestrator automatically get a part that notices to fix it
 on first notice?" Five suites were red on main that day; every part that met one called it pre-existing and moved on.
@@ -19,7 +21,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
-import kit  # noqa: E402
+import kit  # noqa: E402,F401  (sets kitcore on the path)
 
 
 def _load_landing():
@@ -101,7 +103,7 @@ class RedOnMain(Repo):
         self.assertIn("[RED ON MAIN] tests/test_b.py", r.stdout)
         self.assertEqual(self.red_calls(), [], "default kit.red.auto_step=false must create no RED post")
 
-    def test_I2_a_suite_red_on_main_becomes_one_step_and_the_run_goes_on(self):
+    def test_I2_a_suite_red_on_main_is_named_files_no_step_and_the_run_goes_on(self):
         self.write("lib/b.py", "def b():\n    return 3\n")            # main itself breaks b
         main = self.commit("b red on main")
         self.write("lib/a.py", "def a():\n    return 0 + 1\n")       # the branch's own change
@@ -112,7 +114,7 @@ class RedOnMain(Repo):
         self.assertIn("[PASS] tests/test_a.py", r.stdout)
         self.assertIn("1 red on main", r.stdout)
         self.assertNotIn("stopped at the first failure", r.stdout)
-        self.assertEqual(self.red_calls(), ["red tests/test_b.py --main " + main], "exactly one step asked for, for that suite")
+        self.assertEqual(self.red_calls(), [], "P3.1a: no RED post is filed")
 
     def test_stress_I2_red_first_then_every_other_suite_still_runs_and_an_own_break_still_fails(self):
         for n in ("c", "d", "e"):
@@ -128,7 +130,7 @@ class RedOnMain(Repo):
         self.assertIn("[FAIL] tests/test_e.py", r.stdout)
         for n in ("a", "c", "d"):
             self.assertIn("[PASS] tests/test_%s.py" % n, r.stdout)
-        self.assertEqual(self.red_calls(), ["red tests/test_b.py --main " + main], "e is the branch's: no step for it")
+        self.assertEqual(self.red_calls(), [], "P3.1a: no step, for b or for e")
 
     def test_I4_a_suite_red_only_on_the_branch_fails_the_run_makes_no_step_and_the_rest_still_runs(self):
         main = self.git("rev-parse", "HEAD")
@@ -165,73 +167,6 @@ class RedOnMain(Repo):
         self.assertEqual(self.red_calls(), [], "a fault planted by done's breaks is never a step")
 
 
-class OneStep(unittest.TestCase):
-    """kit.py red: one open step per red suite, never a second."""
-
-    def setUp(self):
-        self.posts = {"_train-green-main": {"kind": "train", "train": "green-main", "goal": "g", "status": "open"}}
-
-        def write(cmd, coll, pid, data, env=None):
-            if cmd == "set":
-                self.posts[pid] = dict(data)
-            else:
-                self.posts.setdefault(pid, {}).update(data)
-            return True
-        self.p = [mock.patch.object(kit, "_all_posts", side_effect=lambda *a, **k: self.posts),
-                  mock.patch.object(kit, "_board_write", side_effect=write),
-                  mock.patch.object(kit, "_write_step_prompt", return_value=("docs/prompts/x.md", True)),
-                  mock.patch.object(kit, "_git_run", return_value=subprocess.CompletedProcess([], 0, "", ""))]
-        for x in self.p:
-            x.start()
-        self.addCleanup(lambda: [x.stop() for x in self.p])
-
-    def steps(self):
-        return {k: v for k, v in self.posts.items() if not k.startswith("_")}
-
-    def test_I3_a_second_sighting_adds_no_second_step(self):
-        r1 = kit.red_step("tests/test_b.py", "abc1234def")
-        self.assertNotIn("error", r1)
-        self.assertFalse(r1["adopted"])
-        p = self.posts[r1["post"]]
-        self.assertEqual((p["status"], p["train"], p["red_on_main"]), ("planned", "green-main", "tests/test_b.py"))
-        self.assertIn("red on main", p["damage"])
-        self.assertEqual(p.get("kind"), "bug")
-        r2 = kit.red_step("tests/test_b.py", "fff0000")
-        self.assertTrue(r2["adopted"])
-        self.assertEqual(r2["post"], r1["post"])
-        self.assertEqual(len(self.steps()), 1)
-
-    def test_stress_I3_a_closed_one_or_a_lookalike_suite_does_not_count(self):
-        r1 = kit.red_step("tests/test_b.py")
-        r_bb = kit.red_step("tests/test_bb.py")
-        self.assertNotEqual(r1["post"], r_bb["post"], "a suite whose name only starts the same is another suite")
-        self.posts[r1["post"]]["status"] = "complete"
-        r3 = kit.red_step("tests/test_b.py")
-        self.assertFalse(r3["adopted"], "the old one is done: red again is a new step")
-        self.assertNotEqual(r3["post"], r1["post"])
-        self.assertNotEqual(self.posts[r3["post"]]["part"].lower(), self.posts[r1["post"]]["part"].lower())
-        self.posts[r3["post"]]["status"] = "dropped"
-        self.assertFalse(kit.red_step("tests/test_b.py")["adopted"])
-        self.assertEqual(sorted(s for _, s, _ in kit.red_steps(self.posts)), ["tests/test_b.py", "tests/test_bb.py"])
-
-    def test_I5_the_orchestrators_resume_lists_red_on_main_first(self):
-        self.posts["cl1-x"] = {"title": "Other work", "part": "CL1", "train": "green-main", "status": "in progress", "created_at": "2026-11-01T00:00:00Z"}
-        r = kit.red_step("tests/test_b.py")
-        with mock.patch.object(kit, "_load_board_docs", return_value=(self.posts, {})):
-            text = kit.resume(None, alive=set(), now=None)
-        self.assertIn("## Red on main", text)
-        head = text.index("## Red on main")
-        self.assertIn(r["post"], text[head:head + 400])
-        self.assertLess(head, text.index("CL1"), "above every train")
-
-    def test_stress_I5_a_closed_red_step_is_not_listed(self):
-        r = kit.red_step("tests/test_b.py")
-        self.posts[r["post"]]["status"] = "complete"
-        self.assertEqual(kit.red_main_lines(self.posts), [])
-        self.posts["old"] = {"title": "Red on main: tests/test_q.py", "status": "planned", "train": "t"}   # an older post, by its title
-        self.assertIn("tests/test_q.py", "\n".join(kit.red_main_lines(self.posts)))
-
-
 class Land(Repo):
     """landing.suites_gate: the merged tree (here: the branch checked out) against the trunk's commit."""
 
@@ -255,22 +190,20 @@ class Land(Repo):
         self.assertIn("tests/test_b.py", refused)
         self.assertIn("green on the trunk", refused)
 
-    def test_stress_I1_a_suite_already_red_on_the_trunk_does_not_hold_the_landing(self):
+    def test_stress_I1_a_suite_already_red_on_the_trunk_stops_the_landing_and_files_nothing(self):
+        """P3.1a: red on main stops `land`, which names the suite and how to run it; no RED post is filed."""
         self.write("lib/b.py", "def b():\n    return 3\n")
         self.base = self.commit("trunk: b red")
         # TS1: a suite with no record here runs only when it names a changed file: the step touches b (still red) and a
         self.write("lib/b.py", "def b():\n    return 1 + 2\n")
         self.write("lib/a.py", "def a():\n    return 2 - 1\n")
         self.commit("step changes a and b")
-        refused, notes = self.gate()
-        self.assertEqual(refused, "")
-        self.assertIn("tests/test_b.py", " ".join(notes))
-        # and a break hidden behind a non-test file is still caught
-        self.write("lib/a.py", "def a():\n    return 9\n")
-        self.commit("step breaks a too")
         refused, _ = self.gate()
-        self.assertIn("tests/test_a.py", refused)
-        self.assertNotIn("tests/test_b.py", refused)
+        self.assertIn("the trunk is red already", refused)
+        self.assertIn("tests/test_b.py", refused)
+        self.assertIn("run_all_tests.py --keep-going test_b", refused)
+        self.assertNotIn("tests/test_a.py", refused)
+        self.assertFalse(self.calls.exists() and self.calls.read_text().strip(), "no RED post is filed")
 
     def test_I6_a_redirected_step_lands_no_new_suite(self):
         self.suite("extra", "self.assertTrue(1)")

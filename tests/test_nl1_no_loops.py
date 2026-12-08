@@ -58,9 +58,11 @@ class Posts(c91.Session):
         with contextlib.ExitStack() as st:
             st.enter_context(contextlib.redirect_stdout(out))
             for name, val in (("_startup_guard", 0), ("mirror_sync_soon", None), ("check_trunk_merged", []),
-                              ("check_carried", []), ("check_real_project", []),
-                              ("decision_breaks", []), ("prove_check", (["check: stubbed in this test"], []))):
+                              ("check_carried", []), ("check_real_project", [])):
                 st.enter_context(mock.patch.object(kit, name, return_value=val))   # done's repo checks: not this test's
+            from kitcore import _done, common                # P3.1a: done's other repo checks (history, secrets, suites)
+            for mod, name, val in ((common, "ensure_full_history", ""), (_done, "secrets_in_diff", []), (_done, "suites_green", "")):
+                st.enter_context(mock.patch.object(mod, name, return_value=val))
             rc = kit.main(["done", c91.PID])
         return rc, out.getvalue()
 

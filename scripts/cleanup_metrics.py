@@ -71,8 +71,9 @@ def _hook_counts(root):
 
 
 def _done_checks(root):
-    """Count distinct error-producing checks in done() (scripts/kit.py or kit/kitcore/landing.py)."""
+    """Count distinct error-producing checks in done() (kit/kitcore/_done.py, landing.py or scripts/kit.py)."""
     candidates = [
+        os.path.join(root, "kit", "kitcore", "_done.py"),
         os.path.join(root, "kit", "kitcore", "landing.py"),
         os.path.join(root, "scripts", "kit.py"),
     ]
