@@ -6,6 +6,7 @@ import urllib.error
 import urllib.parse
 from datetime import datetime, timezone
 
+from kitcore import blueprint as _blueprint
 from kitcore import board_store, common
 
 WELCOME_RUNTIMES = ("agy", "claude-cli", "claude", "arena", "generic")
@@ -182,6 +183,7 @@ def render_welcome(runtime=None, project=None, board_url=None, memory_dir=None, 
         "",
         "## 4. Setup & runners",
         "- " + _runtime_setup_line(rt),
+        "- " + _blueprint.saved_line(),   # P3.3b (m2): what the carte read and what it could not
         "",
         "## 5. What can run now",
     ])

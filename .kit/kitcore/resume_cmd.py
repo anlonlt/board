@@ -9,7 +9,7 @@ import sys
 import time
 from datetime import datetime, timedelta, timezone
 from kitcore import (
-    artifact as _artifact, board_facts as _board_facts, board_git as _board_git, board_store as _board_store,
+    artifact as _artifact, blueprint as _blueprint, board_facts as _board_facts, board_git as _board_git, board_store as _board_store,
     checkout as _checkout, common as _common, compact as _compact, config_sync as _config_sync, guide as _guide,
     index as _index, launch as _launch, memory as _memory, platform as _platform_core, platform as _platform_mod,
     posts as _posts, queue_order as _queue_order, resume as _resume_core, resume_delta as _resume_delta,
@@ -344,7 +344,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         pass
     out = []
     if role == "orchestrator":
-        out += [hook_limits_line(), ""]               # OF1: the hooks' limits, before any command is printed
+        out += [hook_limits_line(), _blueprint.saved_line(), ""]   # OF1: the hooks' limits; P3.3b: the carte's health
         lrole = _platform_mod.caps(cli, probe_local_board=False)["leader"]
         ldr = _board_git.read_leader(m)
         if lrole == "local":                          # P3.2b: read only; `start`, `land` and `done` claim the lease

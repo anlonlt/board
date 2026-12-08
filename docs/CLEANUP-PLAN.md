@@ -228,9 +228,9 @@ Kind: move | change
 | P3.2c | `resume` writes nothing at all: its 5 other writes move (fetches, first-resume record, delta → `start`; facts → `facts`/`queue`/`launch`/`land`) | Claude Code | Antigravity | no (before P3.4b) | done (to verify by Antigravity) |
 | P3.2d | LS1 and CL66 ported from their unmerged branches | Claude Code | Antigravity | no | todo |
 | P3.3 | `carte.py`, map retired | Antigravity | Claude Code | yes | done, verified on web (2026-12-08; open points resolved) |
-| P3.3b | Install draws the first carte and its health line (`m2`) | Antigravity | Claude Code | yes | todo |
+| P3.3b | Install draws the first carte and its health line (`m2`) | Antigravity | Claude Code | yes | done by Claude Code (owner: finish Phase 3; to verify by Antigravity) |
 | P3.3c | Parts keep the carte true again: `carte add`/`confirm` on `workflow.md`, the anchored-diff check inside `done` check 6, the 14-day flag, MAP6's modules read | Claude Code | Antigravity | no | done (to verify by Antigravity) |
-| P3.3d | `carte flow`: find the leak, with memory's joints, in every project (audit 2, #18) | Claude Code | Antigravity | yes | todo |
+| P3.3d | `carte flow`: find the leak, with memory's joints, in every project (audit 2, #18) | Claude Code | Antigravity | yes | done (to verify by Antigravity) |
 | P3.4 | The rest of `kit.py` → pieces run in its namespace (option A); `kit.py` ≤ 200 lines | Claude Code | Antigravity | yes | done (to verify by Antigravity; git aliases and `rule()` done in P3.4b) |
 | P3.4b | The pieces become real modules (option B), one at a time as each piece's tests are rewritten | Claude Code | Antigravity | yes, piece by piece | done (to verify by Antigravity): all 23 pieces are modules, `kit.py` 187 lines; the platform-keyed `rule()` rows go to P3.4c |
 | P3.4c | Every `PLATFORM_RULES` row derived from capabilities (`spawn`, `delegate`, `child_list`, `task_store`, `message`, `owner_terminal`); no behaviour keyed by platform name | Claude Code | Antigravity on `cli` and `agy` | no | done (to verify by Antigravity on `cli` and `agy`) |
@@ -239,7 +239,7 @@ Kind: move | change
 | P3.5 | 4 base role templates + 5 doc templates (24 → 9) | Antigravity | Claude Code | parallel-safe after P1.2 | done |
 | P3.6 | `.kit/` self-copy check | Claude Code | Antigravity | no | done (to verify by Antigravity) |
 | P3.7 | Glossary rename: UI labels + CLI aliases (no wire-key change) | Antigravity | Claude Code | yes | done, verified on web (2026-12-08) |
-| P3.8 | ST1's trial harness restored as `scripts/trials.py` (audit 2, #17) | Claude Code | Antigravity | yes | todo |
+| P3.8 | ST1's trial harness restored as `scripts/trials.py` (audit 2, #17) | Claude Code | Antigravity | yes | done (to verify by Antigravity) |
 | P4.0 | Fix kinds and found work recorded again (M10, `found_work`), before P4.1 | Claude Code | Antigravity | no | todo |
 | P4.1 | Ledger slimmed and kept; automatic flow failures → entries → checks (`memory.py`, `distil.py`) | Claude Code | owner + Antigravity | yes | todo |
 | P4.1b | Past chats searchable everywhere: chat log from `usage.py`, `kit.py find`, the search-before-absence rule, the end-of-turn reminder, usage read across sessions | Claude Code | Antigravity on `cli` and `agy`; a second Claude Code session on `web` | yes (after P4.1) | todo |
@@ -1430,6 +1430,25 @@ to the moment it is about; `resume` then only reads, whatever its form (`resume`
 - Install ends by drawing the first carte and printing one health line (what was read, what could not be). The post's
   own "Done when" list is the acceptance list. **Tests:** a fresh install in a temp project has a carte and a health
   line; each fails without the change.
+- **Delivered (2026-12-08, Claude Code):** done by Claude Code, not Antigravity (its owner in the table): the owner
+  asked to finish Phase 3 (2026-12-08); Antigravity still verifies it.
+  - `kitcore/blueprint.py`: `health` (modules read by kind, files no reader covers by language, modules that do not
+    parse, carte entries and those with a problem), `health_line`, `save` (writes `.kit/run/carte.json`, run state, not
+    committed, and returns what changed since the last one) and `saved_line` (what resume and the welcome read: they
+    draw nothing). A module that does not parse is now marked `unparsed` in the index rows.
+  - `install.py`: after its files are written, and never on `--dry-run`, draws the carte and prints two lines: `carte:
+    drawn (N modules, ...)` the first time, then `carte: since the last install: 1 added (...), 1 removed (...)` or
+    `carte: no module changed since the last install`; and the health line. A failure is said, never fatal.
+  - The welcome (section 4) and the orchestrator's `resume` (after the hook limits) print the saved health line.
+  - On the kit itself: `carte: 60 modules read (py 60); not read: 1 shell (no reader)`.
+  - Tests: `tests/test_p33b_carte_install.py` (5; 4 failed without the change, the dry-run guard passes either way):
+    the health line; the line before any carte; a fresh install draws the carte and `--update` names what changed
+    (then "no module changed"); a dry run draws nothing; the welcome and the orchestrator's resume say it. Scoped,
+    each alone, pass: p33b, kit_copies_current, kit_pieces, boundaries, step0_scan_imports, welcome, cl32_roles,
+    resume_brief, start_and_readonly_resume, install_permissions, install_present_runtimes, install_update,
+    install_worktree_cmd. Red before and after: `test_new_install` 5 (`_write_step_prompt`, `_changed_files`: kit
+    attributes gone since P3.4; none is about the carte).
+  - Post `m2-install-draws-the-first-map` still reads "held"; its status follows P3.1f (line A).
 
 #### P3.3c Parts keep the carte true again: external entries, their checks and confirmations (owner, 2026-12-08)
 - **What was lost (found 2026-12-08, missed by the first flattening audit):** before P3.3, M3/M9 let a part add what the
@@ -1513,6 +1532,22 @@ to the moment it is about; `resume` then only reads, whatever its form (`resume`
   leak; `--to` gives the path; `--memory` shows a ledger joint on a passed file; a TS fixture walks the scanner's
   links; the kit's own carte walks from `done` without error.
 - **Not restored:** the old `.board/map/` files and `map-added.json`; the walk reads carte only.
+- **Delivered (2026-12-08, Claude Code):**
+  - `kit/kitcore/carte_flow.py` (423 lines): `graph` (the scanner's things and links, built into a temporary folder,
+    plus `carte_entries`' things as is-there links and their links), `resolve_start`, `nearest`, `_bfs`, `_path_to`,
+    `flow`, and MAP2's memory (`build_memory`, `memory_for`, `render_memory`) reading the ledger through
+    `kit/ledger.py`'s `parse_ledger`, with the board's steps as BUILT joints when a board is here. Checks run through
+    `map_scan._run_single_check`, as `done` check 6 runs them; a `probe` shows its last confirmation, never runs.
+  - `kit.py carte flow <point> [--to] [--depth] [--memory] [--no-run] [--json]` (`cli.py`, `memory._carte_flow_cmd`):
+    exit 1 on a leak, 2 on a point the carte lacks. The part template's step 1a names it; the command index lists it.
+  - The scanner (`map_scan.build`): `from pkg import mod` now links to `pkg/mod.py`, not only `pkg/__init__.py`, so
+    the kit's own walk reaches its modules (from `review.py`, depth 1: 10 links, was 1).
+  - Not ported: the old memory cache file (`.board/map/memory.json`): the walk takes about 4 s on the kit.
+  - Tests: `tests/test_p33d_carte_flow.py` (11; all failed before `carte_flow.py` existed; the package-import case
+    failed with the old scanner): the second link's failing check is the leak; no leak when all hold; the scanner's
+    links; `--to`; a probe not run; nearest names; a ledger joint with `--memory`; a TS project; the kit walks from
+    `_done.py`; the command's exit code. Scoped, each alone, pass: p33d, kit_copies_current, kit_pieces, boundaries,
+    step0_scan_imports, p33c_carte_entries, p33c_carte_notes, templates_render, ledger_kit_cmds.
 
 #### P3.4 The rest of `kit.py` (baton)
 - Move the orphan ranges:
@@ -2036,6 +2071,27 @@ to the moment it is about; `resume` then only reads, whatever its form (`resume`
 - **Tests first**, each failing without the change: a trial missing any part of its isolation is refused; `measure` on
   a recorded fixture transcript gives the expected row (skips, order, cost); each arm patch applies to the trunk;
   `round` with a stub runner goes through the CN1 canary.
+- **Delivered (2026-12-08, Claude Code):**
+  - `scripts/trials.py` (ported from `origin/st1`'s `stage_trials.py`): `setup`, `run`, `isolation_problems`,
+    `trial_env`, `events`, `calls`, `measure`, `table`, the `fx1` fixture and its `fixture_check`, the transcript-only
+    rule. Its git calls go through `kitcore.common.git` (B1); the session variables a trial must not inherit come from
+    `kitcore.platform.session_marker` and `PLATFORM_VAR` (new, B2), not from names spelled in the script.
+  - `part_stages.stage_of_command` is replaced by `steps_followed` over `PART_STEPS` (start, form, audit, build,
+    commit, done, end, report): the start is the launch line's command, the rest the part template's, and the proofs
+    and write detection are the stage gate's own (`RESUME`, `AUDIT_SAVE`, `AUDIT_SAVED`, `edit_targets`,
+    `bash_targets`, `free_path`, loaded from `kit/hooks/stage_gate.py`, not copied).
+  - Arms: `--arm NAME=PATCH`, D (today's kit) always. `tests/data/st1_arms/B.patch` (the gate guides, never refuses)
+    and `C.patch` (the gate says nothing; `done` check 2 refuses a post with no audit). A (refuse and guide by hook)
+    is today's kit since P2.2, so it runs with no patch. A patch's sources are copied to their installed paths.
+  - `round` runs through CN1's canary (`canary.run_batch`): the first trial alone; a wrong one stops the round.
+  - No round was run: where trials run is the owner's open `q-st1`.
+  - Tests: `tests/test_p38_trials.py` (12; all failed before `scripts/trials.py` existed): a recorded transcript's row;
+    a cut transcript; a code write before the audit is a skip, a refused one counted apart; shell writes; the step
+    order tied to the template, the launch line and the gate; each arm patch applies to the trunk; D refuses, B
+    guides, C is silent (the gate run with each patch); a trial missing any part of its isolation is refused and no
+    session starts; a round stops at a bad canary; a sound round writes every row. One real `setup` of arm C was run
+    by hand: isolated (`isolation_problems` empty), the installed gate patched. Scoped, each alone, pass: p38,
+    kit_copies_current, boundaries, platform_matrix, kit_pieces, p34e_probes.
 
 ### Phase 4: memory, scripts, consumers
 

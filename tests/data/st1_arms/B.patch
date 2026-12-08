@@ -1,0 +1,19 @@
+diff --git a/kit/hooks/stage_gate.py b/kit/hooks/stage_gate.py
+--- a/kit/hooks/stage_gate.py
++++ b/kit/hooks/stage_gate.py
+@@ -550,12 +550,11 @@
+         return 0
+     if ev == "PreToolUse":
+         msg, _ = decide(data, root)
+-        if claude:
++        if claude:   # ST1 arm B: guide only, by hook: the refusal's text is said, the edit goes
+             if msg:
+-                print(msg, file=sys.stderr)
+-                return 2
++                _context("PreToolUse", msg)
+             return 0
+-        print(json.dumps({"decision": "deny", "reason": msg} if msg else {"decision": "allow"}, ensure_ascii=False))
++        print(json.dumps({"decision": "allow", "reason": msg} if msg else {"decision": "allow"}, ensure_ascii=False))
+         return 0
+     if ev in ("UserPromptSubmit", "PreInvocation"):
+         msg = prompt(data, root)
