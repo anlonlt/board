@@ -76,8 +76,13 @@ def _restore(saved):
 
 
 @pytest.fixture(autouse=True, scope="module")
-def _kitcore_hooks_per_file():
+def _kitcore_hooks_per_file(request):
     saved = _snapshot()
+    # Every file is imported at collection, before any test runs: the last file that loaded its own kit.py copy holds
+    # the hooks. A file whose `kit` is a copy takes them back for its own tests (cl32's ROOT patch read another copy's).
+    k = getattr(request.module, "kit", None)
+    if callable(getattr(k, "_register", None)):
+        k._register()
     yield
     _restore(saved)
 

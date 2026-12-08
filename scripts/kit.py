@@ -142,20 +142,27 @@ CONFIG = {}
 BRANCH = _common.BRANCH
 STAMPS = _common.STAMPS
 OVERLAP = _common.OVERLAP
-_common.register_root_getter(lambda: ROOT)
-_common.register_config_getter(lambda: CONFIG)
-_review.register_config_getter(lambda: _posts._kit_config())
-_landing_core.register_hooks(kit_main=lambda: main, kit_globals=lambda: globals())
-_board_store.register_hooks(test_guard=_TEST_GUARD)   # kit.py's guard; configure() sets kit's globals: both live here (P3.4b)
-_review.register_hooks(
-    get_post=lambda: _posts._get_post,
-    get_comment=lambda: _posts._get_comment,
-    post_comments=lambda: _posts._post_comments,
-    board_write=lambda: _steps._board_write,
-    record_refusal=lambda: _posts.record_refusal,
-    refusal_kind=lambda: _posts.refusal_kind,
-    needs_review=lambda: _launch._step_needs_review,
-)
+
+
+def _register():
+    """kitcore's process-wide hooks point at this copy of kit.py (tests/conftest.py calls it again per test file)."""
+    _common.register_root_getter(lambda: ROOT)
+    _common.register_config_getter(lambda: CONFIG)
+    _review.register_config_getter(lambda: _posts._kit_config())
+    _landing_core.register_hooks(kit_main=lambda: main, kit_globals=lambda: globals())
+    _board_store.register_hooks(test_guard=_TEST_GUARD)   # kit.py's guard; configure() sets kit's globals: both live here (P3.4b)
+    _review.register_hooks(
+        get_post=lambda: _posts._get_post,
+        get_comment=lambda: _posts._get_comment,
+        post_comments=lambda: _posts._post_comments,
+        board_write=lambda: _steps._board_write,
+        record_refusal=lambda: _posts.record_refusal,
+        refusal_kind=lambda: _posts.refusal_kind,
+        needs_review=lambda: _launch._step_needs_review,
+    )
+
+
+_register()
 
 
 def configure(path):
