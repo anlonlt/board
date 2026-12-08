@@ -19,6 +19,7 @@ from kitcore import board_facts as _board_facts
 from kitcore import artifact as _artifact
 from kitcore import index as _index
 from kitcore import guide as _guide
+from kitcore import board_git as _board_git
 
 
 # ---------------------------------------------------------------- M5: a resume prints only what changed
@@ -207,7 +208,7 @@ def resume_delta(m, role=None, session=None, db_path=None, cli=None, full=False,
     now = now or datetime.now(timezone.utc)
     posts, comments = _resume_docs(m, db_path=db_path)
     if alive is None:
-        alive = _board_facts._alive_sessions() if K("_rule")("alive_check", cli) == "claude_agents" else None
+        alive = _board_facts._alive_sessions() if _board_git._rule("alive_check", cli) == "claude_agents" else None
     snap = _resume_snapshot(posts, comments, alive)
     if role == "orchestrator":
         snap["sections"] = _resume_sections(m, posts, comments, db_path=db_path)
@@ -251,7 +252,7 @@ def start_delta(m, role, db_path=None, cli=None, now=None, alive=None):
     except Exception:  # noqa: BLE001 - a delta never stops a start
         return None
     if alive is None:
-        alive = _board_facts._alive_sessions() if K("_rule")("alive_check", cli) == "claude_agents" else None
+        alive = _board_facts._alive_sessions() if _board_git._rule("alive_check", cli) == "claude_agents" else None
     snap = _resume_snapshot(posts, comments, alive)
     try:
         with open(path, encoding="utf-8") as fh:
@@ -492,7 +493,7 @@ def route_due_lines():
         return ["- the memory routing counter could not be read: %s" % e]
     if not due:
         return []
-    how = K("_rule")("memory_routing")
+    how = _board_git._rule("memory_routing")
     if how == "agent":
         return ["- " + _memory.ROUTE_AGENT_LINE % due]
     if how == "subagent":

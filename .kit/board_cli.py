@@ -670,7 +670,7 @@ def main(argv=None):
             if not git_copy_allowed(a, e):
                 raise
             gcall = lambda m_, p_, body=None, headers=None, timeout=60: {"data": git_copy_docs(p_.split("/")[3]).get(urllib.parse.unquote(p_.split("/")[4]))}  # noqa: E731
-            res = _kit_mod().mirror_write(a.collection, a.doc_id, gated(gcall, a.collection, a.doc_id, data, replace=True), replace=True)
+            res = getattr(_kit_mod(), "_board_git", _kit_mod()).mirror_write(a.collection, a.doc_id, gated(gcall, a.collection, a.doc_id, data, replace=True), replace=True)
             if res.get("error"):
                 raise SystemExit("board_cli: " + res["error"])
             print("board_cli: no board server answers: written to the %s" % res["via"], file=sys.stderr)
@@ -688,7 +688,7 @@ def main(argv=None):
             if not git_copy_allowed(a, e):
                 raise
             gcall = lambda m_, p_, body=None, headers=None, timeout=60: {"data": git_copy_docs(p_.split("/")[3]).get(urllib.parse.unquote(p_.split("/")[4]))}  # noqa: E731
-            res = _kit_mod().mirror_write(a.collection, a.doc_id, gated(gcall, a.collection, a.doc_id, data), replace=False)
+            res = getattr(_kit_mod(), "_board_git", _kit_mod()).mirror_write(a.collection, a.doc_id, gated(gcall, a.collection, a.doc_id, data), replace=False)
             if res.get("error"):
                 raise SystemExit("board_cli: " + res["error"])
             print("board_cli: no board server answers: written to the %s" % res["via"], file=sys.stderr)

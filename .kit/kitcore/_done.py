@@ -128,7 +128,7 @@ def done(pid, db_path=None, root=None):
     trunk_err = _redo().check_trunk_merged(root, p.get("check"), warn) + _redo().check_carried(root, pid)   # 4
     err += trunk_err
     pending_real = _memory().check_real_project(p, root=root)               # where the platform says it is the part's job
-    if K("_rule")("real_project_run") == "part":
+    if _board_git()._rule("real_project_run") == "part":
         err += pending_real
     else:
         warn += pending_real
@@ -185,7 +185,7 @@ def done(pid, db_path=None, root=None):
     lines = (["NOT READY: %s" % pid] if err else ["OK: %s is done" % pid])
     lines += ["  fix: " + e for e in err] + ["  note: " + w for w in warn]
     if not err:
-        rfmt = K("_rule")("reply_format")
+        rfmt = _board_git()._rule("reply_format")
         if rfmt == "none":
             lines.append("Next: commit and push, run .kit/end_session.py (post %s is complete on the board)." % pid)
         else:
@@ -397,6 +397,12 @@ def _guide():
     """kitcore.guide, imported at the call (it imports landing, which imports this module)."""
     from kitcore import guide
     return guide
+
+
+def _board_git():
+    """kitcore.board_git, imported at the call (it imports landing, which imports this module)."""
+    from kitcore import board_git
+    return board_git
 
 
 from kitcore import landing as L  # noqa: E402  (last: landing re-exports these names, so either imports first)

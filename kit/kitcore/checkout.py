@@ -20,6 +20,8 @@ from kitcore import resume_cmd as _resume_cmd
 from kitcore import config_sync as _config_sync
 from kitcore import artifact as _artifact
 from kitcore import index as _index
+from kitcore import board_git as _board_git
+from kitcore import platform as _platform_mod
 
 
 # ---------------------------------------------------------------- launch (CL13): a launched part is always on the board
@@ -98,7 +100,7 @@ def checkout_fresh(root=None, trunk=None, fetch=True, move=True, days=None, now=
 def checkout_fresh_once(session=None, root=None, now=None):
     """Once a session (the SessionStart hook or its first resume, whichever comes first): fetch and move. Later calls
     look again without fetching and repeat only a line that still asks something. A web clone is fresh: nothing."""
-    if not (not K("_platform_mod").has("host", "cloud_vm")) or str(os.environ.get("KIT_REMOTE") or os.environ.get("AGY_REMOTE") or "").lower() in ("1", "true", "yes"):
+    if not (not _platform_mod.has("host", "cloud_vm")) or str(os.environ.get("KIT_REMOTE") or os.environ.get("AGY_REMOTE") or "").lower() in ("1", "true", "yes"):
         return [], False
     root = root or K("ROOT")
     now = now or time.time()
@@ -127,7 +129,7 @@ def checkout_look(session=None, root=None, now=None):
     """P3.2c: what `resume` says about this checkout, reading only: no fetch, no move, no mark. Against the origin ref
     this clone already has; when this session has not fetched yet (`kit.py start` or SessionStart's `fresh` do), one
     line says so and names the command."""
-    if not (not K("_platform_mod").has("host", "cloud_vm")) or str(os.environ.get("KIT_REMOTE") or os.environ.get("AGY_REMOTE") or "").lower() in ("1", "true", "yes"):
+    if not (not _platform_mod.has("host", "cloud_vm")) or str(os.environ.get("KIT_REMOTE") or os.environ.get("AGY_REMOTE") or "").lower() in ("1", "true", "yes"):
         return []
     root = root or K("ROOT")
     sid = re.sub(r"[^A-Za-z0-9._-]", "_", str(session or os.environ.get("CLAUDE_CODE_SESSION_ID")
@@ -290,9 +292,9 @@ def _find_attached_post(pid):
         shown, _ = _index._attached_boards()
     except Exception:
         shown = []
-    for rid in sorted(os.path.basename(d) for d in glob.glob(os.path.join(K("_art_dir")(), "in", "repos", "*"))):
-        f = os.path.join(K("_art_dir")(), "in", "repos", rid, "posts", pid + ".json")   # the pulled Artifact copy itself
-        doc = K("_read_json")(f)
+    for rid in sorted(os.path.basename(d) for d in glob.glob(os.path.join(_board_git._art_dir(), "in", "repos", "*"))):
+        f = os.path.join(_board_git._art_dir(), "in", "repos", rid, "posts", pid + ".json")   # the pulled Artifact copy itself
+        doc = _board_git._read_json(f)
         if isinstance(doc, dict) and isinstance(doc.get("data"), dict) and "id" in doc:
             doc = doc["data"]
         if isinstance(doc, dict) and _index._repo_id(rid) not in {_index._repo_id(K("_kit_config")().get("project") or "")}:
@@ -316,7 +318,7 @@ def _prompt_branch(clone, pid, g):
     """CL38: the prompt goes on the clone's trunk when its owner gave the standing permission to push it (no
     `part-<post>` branch left behind, 40 of them on anlonlt/board by CL38); else on `part-<post>` as before. Never
     when the clone's local trunk holds commits origin does not have (checkout -B would drop them)."""
-    k = (K("_read_json")(os.path.join(clone, ".kit", "config.json")) or {}).get("kit") or {}
+    k = (_board_git._read_json(os.path.join(clone, ".kit", "config.json")) or {}).get("kit") or {}
     trunk = str(k.get("main_branch") or "main")
     if k.get("trunk_push"):
         g("fetch", "-q", "origin", trunk)
@@ -479,17 +481,17 @@ def _launch_in_clone(pid, b, post, clone, rel, mine, branch, g, out, restore, se
         fields["runner"] = res["runner"]
     if not post.get("launched_at"):
         fields["launched_at"] = fields["updated_at"]
-    pulled = K("_read_json")(os.path.join(K("_art_dir")(), "in", "repos", b["id"], "posts", pid + ".json")) or {}
-    fp = os.path.join(os.path.abspath(K("_art_dir")()), "out", "repos", b["id"], "posts", pid + ".json")
+    pulled = _board_git._read_json(os.path.join(_board_git._art_dir(), "in", "repos", b["id"], "posts", pid + ".json")) or {}
+    fp = os.path.join(os.path.abspath(_board_git._art_dir()), "out", "repos", b["id"], "posts", pid + ".json")
     os.makedirs(os.path.dirname(fp), exist_ok=True)
     _config_sync.write_doc(fp, fields)
-    w = {"action": "update", "url": K("artifact_url")() or "<the Artifact's url>", "collection": _board_store.repo_collection(b["id"]),
+    w = {"action": "update", "url": _board_git.artifact_url() or "<the Artifact's url>", "collection": _board_store.repo_collection(b["id"]),
          "doc_id": pid, "file_path": fp}
     if isinstance(pulled.get("version"), int):
         w["if_version"] = pulled["version"]
     res["artifact_write"] = w
     try:
-        url, token = K("local_board_url")(), _config_sync._resolve_board_token(None)
+        url, token = _board_git.local_board_url(), _config_sync._resolve_board_token(None)
         cur = _config_sync._board_request(url, "doc/posts/%s?repo=%s" % (urllib.parse.quote(pid, safe=""), urllib.parse.quote(b["id"])), token=token)
         if cur.get("exists"):
             _config_sync._board_request(url, "doc/posts/%s?repo=%s" % (urllib.parse.quote(pid, safe=""), urllib.parse.quote(b["id"])),

@@ -71,7 +71,7 @@ class Root(unittest.TestCase):
         from kitcore import _done, common
         patches = [mock.patch.object(kit, "_get_post", return_value=dict(DONE_POST)),
                    mock.patch.object(kit._form, "send_form", return_value=[]),
-                   mock.patch.object(kit, "artifact_here", return_value=False),
+                   mock.patch.object(kit._board_git, "artifact_here", return_value=False),
                    mock.patch.object(common, "ensure_full_history", return_value=""),
                    mock.patch.object(_done, "secrets_in_diff", return_value=[]),
                    mock.patch.object(_done, "suites_green", return_value=""),

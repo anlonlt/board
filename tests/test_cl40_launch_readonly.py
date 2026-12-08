@@ -73,8 +73,8 @@ class ReadOnlyLaunch(unittest.TestCase):
 
     def launch(self):
         with mock.patch.object(kit, "ROOT", str(self.host)), mock.patch.object(kit._checkout, "_github_url", return_value=""), \
-                mock.patch.object(kit, "local_board_url", return_value="http://127.0.0.1:9"), \
-                mock.patch.object(kit, "_art_dir", return_value=str(self.t / "art")):
+                mock.patch.object(kit._board_git, "local_board_url", return_value="http://127.0.0.1:9"), \
+                mock.patch.object(kit._board_git, "_art_dir", return_value=str(self.t / "art")):
             return kit._checkout._launch_attached("cl40-x", self.b, {"part": "CL40x"}, web=True)
 
     def test_push_refused_for_access_carries_the_prompt_in_create_session(self):

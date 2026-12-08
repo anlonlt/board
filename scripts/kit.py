@@ -132,6 +132,7 @@ from kitcore import board_facts as _board_facts  # noqa: E402  (P3.4b: a former 
 from kitcore import artifact as _artifact  # noqa: E402  (P3.4b: a former piece, now a module)
 from kitcore import index as _index  # noqa: E402  (P3.4b: a former piece, now a module)
 from kitcore import guide as _guide  # noqa: E402  (P3.4b: a former piece, now a module)
+from kitcore import board_git as _board_git  # noqa: E402  (P3.4b: a former piece, now a module)
 from kitcore import resume as _resume_core  # noqa: E402
 
 CONFIG = {}
@@ -163,7 +164,6 @@ def configure(path):
 
 # P3.4: the pieces left (kitcore/kitpy_<piece>.py) run here, in kit.py's namespace and order, until P3.4b makes each a module
 PIECES = (
-    "board_git",
     "posts",
     "steps",
     "cli",
@@ -175,7 +175,7 @@ def piece_paths(kitcore_parent=None):
     return [os.path.join(kitcore_parent or _KITCORE_PARENT, "kitcore", "kitpy_%s.py" % p) for p in PIECES]
 
 
-FROM_PIECES = {"cli_parser": "cli", "doctor": "doctor", "checkout": "checkout", "queue": "queue_order", "goal_audit": "goal_audit", "form": "form", "step_new": "step_new", "resume_delta": "resume_delta", "memory": "memory", "launch": "launch", "resume": "resume_cmd", "redo": "redo", "sessions": "sessions", "config_sync": "config_sync", "compact": "compact", "board_facts": "board_facts", "artifact": "artifact", "index": "index", "guide": "guide"}   # P3.4b: piece -> the real kitcore module it became (still kit.py's source)
+FROM_PIECES = {"cli_parser": "cli", "doctor": "doctor", "checkout": "checkout", "queue": "queue_order", "goal_audit": "goal_audit", "form": "form", "step_new": "step_new", "resume_delta": "resume_delta", "memory": "memory", "launch": "launch", "resume": "resume_cmd", "redo": "redo", "sessions": "sessions", "config_sync": "config_sync", "compact": "compact", "board_facts": "board_facts", "artifact": "artifact", "index": "index", "guide": "guide", "board_git": "board_git"}   # P3.4b: piece -> the real kitcore module it became (still kit.py's source)
 
 
 def source_text():

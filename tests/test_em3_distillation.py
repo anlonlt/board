@@ -385,7 +385,7 @@ class I8Goal(unittest.TestCase):
     def route(self):
         sub = lambda pid, piece, status="open", **k: self.pieces.append((pid, piece)) or {"ok": True}   # noqa: E731
         with mock.patch.object(kit._artifact, "_resolve_memory_dir", return_value=self.m), \
-                mock.patch.object(kit._guide, "subtask", side_effect=sub), mock.patch.object(kit, "artifact_here", return_value=False):
+                mock.patch.object(kit._guide, "subtask", side_effect=sub), mock.patch.object(kit._board_git, "artifact_here", return_value=False):
             return kit._memory.memory_route(apply=True, steps=self.steps, now=self.T)
 
     def owners(self, th):

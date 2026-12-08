@@ -65,11 +65,11 @@ class Detection(unittest.TestCase):
     def test_I1_antigravity_web_devbox_is_a_cloud_vm_with_its_board_in_git(self):
         env = {"ANTIGRAVITY_AGENT": "1", "HOME": "/home/user/jetski_remote_agents_3p_devbox/451bd9de"}
         with fake_platform(self.kit, env, ancestor=None):
-            self.assertEqual(self.kit._platform(), "cloud")
-            caps = self.kit._capabilities()
+            self.assertEqual(self.kit._board_git._platform(), "cloud")
+            caps = self.kit._board_git._capabilities()
         self.assertEqual((caps["host"], caps["board_io"], caps["repo_access"], caps["hooks"], caps["leader"]),
                          ("cloud_vm", "git_mirror", "attached_git", False, "worker_only"))
-        rules = self.kit.PLATFORM_RULES
+        rules = self.kit._board_git.PLATFORM_RULES
         self.assertFalse(rules["artifact_steps"]["cloud"])          # no ArtifactData tool there: the board is git's
         self.assertFalse(rules["stale_gate"]["cloud"])
         self.assertFalse(rules["device_cap_gate"]["cloud"])          # not the owner's computer
@@ -84,17 +84,17 @@ class Detection(unittest.TestCase):
         git_repo(full, "+refs/heads/*:refs/remotes/origin/*")
         with fake_platform(self.kit, {}, ancestor=None):
             self.kit.ROOT = one
-            self.assertEqual(self.kit._platform(), "cloud")
+            self.assertEqual(self.kit._board_git._platform(), "cloud")
             self.kit.ROOT = full
-            self.assertEqual(self.kit._platform(), "generic")
+            self.assertEqual(self.kit._board_git._platform(), "generic")
             self.kit.ROOT = os.path.join(self.t, "not-a-repo")
-            self.assertEqual(self.kit._platform(), "generic")
+            self.assertEqual(self.kit._board_git._platform(), "generic")
 
     def test_I1_an_attached_board_goes_back_to_git(self):
         cfg = {"kit": {"artifact": dict(ART)}}
         with fake_platform(self.kit, {"AGY_WEB": "1"}, ancestor=None), \
                 mock.patch.object(self.kit, "_kit_config", return_value=cfg):
-            self.assertEqual(self.kit.mirror_push_allowed(), (True, ""))
+            self.assertEqual(self.kit._board_git.mirror_push_allowed(), (True, ""))
 
     def test_I3_known_platforms_keep_their_rows_and_capabilities(self):
         want = {"web": ("cloud_vm", "artifact_mcp", "subordinate"), "cli": ("local", "local_http", "local"),
@@ -103,10 +103,10 @@ class Detection(unittest.TestCase):
         for pl, (host, bio, leader) in want.items():
             env, anc = PLATFORM_FIXTURES[pl]
             with self.subTest(pl), fake_platform(self.kit, env, ancestor=anc):
-                self.assertEqual(self.kit._platform(), pl)
-                c = self.kit._capabilities()
+                self.assertEqual(self.kit._board_git._platform(), pl)
+                c = self.kit._board_git._capabilities()
                 self.assertEqual((c["host"], c["board_io"], c["leader"]), (host, bio, leader))
-        r = self.kit.PLATFORM_RULES
+        r = self.kit._board_git.PLATFORM_RULES
         self.assertEqual([r["artifact_steps"][p] for p in ("web", "cli", "agy", "arena", "generic")], [True] + [False] * 4)
         self.assertEqual([r["real_project_run"][p] for p in ("web", "cli", "agy", "arena", "generic")],
                          ["orchestrator", "part", "part", "computer", "computer"])
@@ -120,37 +120,37 @@ class Detection(unittest.TestCase):
         for pl in ("cli", "agy"):
             env, anc = PLATFORM_FIXTURES[pl]
             with self.subTest(pl), fake_platform(self.kit, env, ancestor=anc):
-                self.assertEqual(self.kit._platform(), pl)
+                self.assertEqual(self.kit._board_git._platform(), pl)
         with fake_platform(self.kit, {"CLAUDE_CODE_REMOTE": "true", "AGY_WEB": "1"}, ancestor=None):
-            self.assertEqual(self.kit._platform(), "web")        # Claude Code web keeps its Artifact tool
+            self.assertEqual(self.kit._board_git._platform(), "web")        # Claude Code web keeps its Artifact tool
 
     def test_I4_a_new_cloud_platform_gets_the_cloud_rules_with_no_new_row(self):
         for env in ({"KIT_HOST": "cloud_vm"}, {"JULES_SESSION_ID": "s-1"}, {"KIT_REMOTE": "1"},
                     {"ANTIGRAVITY_APP_DATA_DIR": "/srv/jetski_remote_agents/x"}):
             with self.subTest(env), fake_platform(self.kit, env, ancestor=None):
-                self.assertEqual(self.kit._platform(), "cloud", env)
-                self.assertEqual(self.kit._rule("leader_role"), "worker_only")
+                self.assertEqual(self.kit._board_git._platform(), "cloud", env)
+                self.assertEqual(self.kit._board_git._rule("leader_role"), "worker_only")
 
     def test_stress_I4_a_bad_host_value_or_config_never_makes_a_cloud_vm(self):
         with fake_platform(self.kit, {"KIT_HOST": "the-moon"}, ancestor=None):
             self.kit.ROOT = os.path.join(self.t, "not-a-repo")
-            self.assertEqual(self.kit._platform(), "generic")
+            self.assertEqual(self.kit._board_git._platform(), "generic")
         cfg = {"kit": {"runtime": "antigravity-web", "artifact": dict(ART)}, "board_url": ART["url"]}
         with fake_platform(self.kit, {}, ancestor="agy"), mock.patch.object(self.kit, "_kit_config", return_value=cfg):
-            self.assertEqual(self.kit._platform(), "agy")        # never inferred from config
+            self.assertEqual(self.kit._board_git._platform(), "agy")        # never inferred from config
 
     def test_I5_a_review_on_the_vm_never_pushes_the_board(self):
         cfg = {"kit": {"artifact": dict(ART)}}
         with fake_platform(self.kit, {"AGY_WEB": "1", "KIT_ROLE": "review"}, ancestor=None), \
                 mock.patch.object(self.kit, "_kit_config", return_value=cfg):
-            ok, why = self.kit.mirror_push_allowed()
+            ok, why = self.kit._board_git.mirror_push_allowed()
         self.assertFalse(ok)
         self.assertIn("review", why)
 
     def test_stress_I5_no_board_push_and_a_check_also_hold(self):
         for extra in ({"KIT_NO_BOARD_PUSH": "1"}, {"KIT_ROLE": "check"}, {"KIT_ATTACHED_CLONE": "1"}):
             with self.subTest(extra), fake_platform(self.kit, dict({"AGY_WEB": "1"}, **extra), ancestor=None):
-                self.assertFalse(self.kit.mirror_push_allowed()[0], extra)
+                self.assertFalse(self.kit._board_git.mirror_push_allowed()[0], extra)
 
 
 # ------------------------------------------------------------------------------------------------- done, in process
@@ -281,7 +281,7 @@ class CloudVM(unittest.TestCase):
         out["start"] = self.run_(vm, "web_takeover.py")
         self.assertIn("Board: started", out["start"].stdout, out["start"].stdout + out["start"].stderr)
         out["platform"] = subprocess.run([sys.executable, "-I", "-c", "import sys;sys.path.insert(0,'.kit');import kit;"
-                                          "print(kit._platform())"], capture_output=True, text=True, cwd=vm,
+                                          "print(kit._board_git._platform())"], capture_output=True, text=True, cwd=vm,
                                          env=self.env).stdout.strip()
         out["resume"] = self.run_(vm, "kit.py", "resume", "--role", "part", "--post", POST)
         out["form"] = self.run_(vm, "kit.py", "form", POST, "--doing", "the goal test")

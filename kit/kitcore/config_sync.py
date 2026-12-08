@@ -17,6 +17,7 @@ from kitcore.landing import K
 from kitcore import compact as _compact
 from kitcore import artifact as _artifact
 from kitcore import guide as _guide
+from kitcore import board_git as _board_git
 
 
 def mirror_dir(a):
@@ -163,7 +164,7 @@ def _doc_time(doc):
     """A document's last write time (updated_at, else created_at) as a comparable UTC string; '' when it has none."""
     if not isinstance(doc, dict):
         return ""
-    return K("_utc")(doc.get("updated_at") or doc.get("created_at") or "") or ""
+    return _board_git._utc(doc.get("updated_at") or doc.get("created_at") or "") or ""
 
 
 SYNC_LABEL = "kit-sync"     # BD1: the actor label of a board write that only copies git in (seed, receive, reconcile)

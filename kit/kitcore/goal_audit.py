@@ -25,6 +25,7 @@ from kitcore import sessions as _sessions
 from kitcore import config_sync as _config_sync
 from kitcore import compact as _compact
 from kitcore import guide as _guide
+from kitcore import board_git as _board_git
 
 
 # ---------------------------------------------------------------- G1: his goal, tested on real data
@@ -411,7 +412,7 @@ def goal_test_text(pid, res):
             lines.append("    why: %s" % row["why"])
     if res.get("record"):
         lines.append("  not recorded: %s" % res["record"])
-    elif res.get("recorded") and K("artifact_here")():
+    elif res.get("recorded") and _board_git.artifact_here():
         lines.append("  recorded on the post; send it: `python3 -I .kit/kit.py artifact post %s`" % pid)
     return "\n".join(lines)
 
@@ -654,15 +655,15 @@ def done(pid, db_path=None, root=None):
 
 
 def _active_cli(explicit=None):
-    pl = K("_platform")(explicit)
+    pl = _board_git._platform(explicit)
     return "agy" if pl == "agy" else "claude"
 
 
 def _launcher(explicit=None):
     """CL26 / R5: the runtime a launcher (review, part, clerk) starts a session with: read from
     PLATFORM_RULES['launcher'] for _platform(), never a binary that is absent."""
-    pl = K("_platform")(explicit)
-    mode = K("_rule")("launcher", pl)
+    pl = _board_git._platform(explicit)
+    mode = _board_git._rule("launcher", pl)
     if mode == "create_session":
         return "web"
     have = lambda b: shutil.which(b) is not None  # noqa: E731
@@ -719,7 +720,7 @@ def review(pid=None, train=None, dry_run=False, force=False, db_path=None, cli=N
     (pid) or a whole-train review (train). Idempotent: a review already started is not started again."""
     c = K("_kit_config")()
     k = c.get("kit") or {}
-    pl = K("_platform")(cli)
+    pl = _board_git._platform(cli)
     slug = K("_slug")(c.get("project") or "project")
     if train and not pid:   # the owner, 2026-12-04: milestone reviews are the only reviews; no train cross-review
         return 1, ("NOT STARTED: no train cross-review (the owner, 2026-12-04: the milestone review is the only review); "
@@ -747,7 +748,7 @@ def review(pid=None, train=None, dry_run=False, force=False, db_path=None, cli=N
         scope = ("The step `%s` (part %s, train `%s`) is complete: review it AND the question its train serves, not only "
                  "this step." % (pid, part, project))
         scope = scope + review_brief(dict(p, _id=pid))
-        if K("artifact_here")():   # M11 (CR-m11) / R5: web review's first pull reads only the step's documents
+        if _board_git.artifact_here():   # M11 (CR-m11) / R5: web review's first pull reads only the step's documents
             scope += (" The board, on the web: `python3 -I .kit/kit.py resume --role review --post %s` prints the one "
                       "filtered read to make first (CL91)." % pid)
         br = str((p.get("proof") or {}).get("branch") or p.get("branch") or "")
@@ -771,7 +772,7 @@ def review(pid=None, train=None, dry_run=False, force=False, db_path=None, cli=N
     run = cli if (dry_run and cli in ("agy", "claude")) else _launcher(cli)
     # the guide of the runtime that runs the review (PLATFORM_RULES['consultant_template'])
     tpl_pl = run if run in ("agy", "claude") else pl
-    cands = tuple(os.path.join(K("ROOT"), ".kit", rel) for rel in K("_rule")("consultant_template", tpl_pl))
+    cands = tuple(os.path.join(K("ROOT"), ".kit", rel) for rel in _board_git._rule("consultant_template", tpl_pl))
     tpl, tpl_path = None, cands[0]
     for cand in cands:
         if os.path.isfile(cand):

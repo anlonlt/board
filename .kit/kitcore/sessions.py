@@ -17,6 +17,7 @@ from kitcore import config_sync as _config_sync
 from kitcore import artifact as _artifact
 from kitcore import index as _index
 from kitcore import guide as _guide
+from kitcore import board_git as _board_git
 
 
 # ---------------------------------------------------------------- CL38: branches fully on the trunk, swept
@@ -32,7 +33,7 @@ def merged_branches(root=None, delete=False):
 
     def g(*a):
         return _common.git(*a, cwd=root, timeout=300)
-    cfg = K("_read_json")(os.path.join(root, ".kit", "config.json")) or {}
+    cfg = _board_git._read_json(os.path.join(root, ".kit", "config.json")) or {}
     trunk = str((cfg.get("kit") or {}).get("main_branch") or "main")
     keep = {trunk, "HEAD", (cfg.get("mirror") or {}).get("branch") or "board-mirror"} | set(KEEP_BRANCHES)
     keep.add(g("rev-parse", "--abbrev-ref", "HEAD").stdout.strip())
@@ -86,7 +87,7 @@ REVIEW_OWNER_KEYS = ("review_orchestrator", "review_orchestrator_name", "review_
 def my_device():
     """The device this session runs on: `web` for a Claude Code cloud session (send_message reaches it by its id from
     anywhere), else KIT_DEVICE, else the host name."""
-    if K("_platform")() == "web":
+    if _board_git._platform() == "web":
         return "web"
     if os.environ.get("KIT_DEVICE"):
         return os.environ["KIT_DEVICE"]
@@ -132,7 +133,7 @@ def report_lines(pid, p, posts=None, review=False):
         return ["", "## Where you report", "- No orchestrator owns %s and the board names none: `python3 -I .kit/kit.py unreached %s "
                 "--why \"no owner named\"`, then say so in your post; do not wait." % (who, pid), LAST_MESSAGE_LINE]
     dev, here = o["device"], my_device()
-    rfmt = K("_rule")("reply_format")
+    rfmt = _board_git._rule("reply_format")
     if dev == "web" or o["address"].startswith(("session_", "cse_")):
         how = "`send_message` (claude-code-remote) with `session_id` `%s`" % o["address"]
     elif rfmt == "agy":
@@ -164,7 +165,7 @@ def _owner_write(pid, fields, url=None, token=None, drop=(), push=True, narrow=F
     """Merge `fields` into a post of the local board (`drop`: written as null, which reads as absent); with an attached
     Artifact board on the web, the batch too. `narrow` (OF1, the orchestrator's own fields on a part's post): only
     these fields go, pinned to a read made just before (artifact_fields), never the whole post's delta."""
-    url = url or K("local_board_url")()
+    url = url or _board_git.local_board_url()
     token = _config_sync._resolve_board_token(token)
     try:
         data = _checkout._local_update(url, token, "posts", pid, dict(fields, **{k: None for k in drop}))
@@ -173,7 +174,7 @@ def _owner_write(pid, fields, url=None, token=None, drop=(), push=True, narrow=F
     if data is None:
         return {"ok": False, "post": pid, "error": "no post %s on this board" % pid}
     out = {"ok": True, "post": pid, "data": data}
-    if push and K("artifact_here")():
+    if push and _board_git.artifact_here():
         try:
             out["post_calls"] = (_artifact.artifact_fields([(pid, fields, drop)], url=url, token=token)[0] if narrow else
                                  _artifact.artifact_post(pid, url=url, token=token)[0])    # CL91: that post's own pinned write
@@ -191,7 +192,7 @@ def claim(pid, url=None, token=None):
 def running_posts(url=None, token=None):
     """CB1: the board's running steps (in progress, not done, held or closed): the ids `claim --all-running` takes."""
     try:                                              # the board this claim writes (the local server)
-        r = _config_sync._board_request(url or K("local_board_url")(), "db/posts?limit=5000", token=_config_sync._resolve_board_token(token))
+        r = _config_sync._board_request(url or _board_git.local_board_url(), "db/posts?limit=5000", token=_config_sync._resolve_board_token(token))
         posts = {d["id"]: d.get("data") or {} for d in r.get("docs") or []}
     except Exception:  # noqa: BLE001 - no board server: its git copy
         posts = K("_all_posts")()
@@ -210,7 +211,7 @@ def claim_many(pids, url=None, token=None):
         return {"ok": False, "post": " ".join(pids), "error": err}
     if not pids:
         return {"ok": False, "post": "", "error": "no post to claim (no running step on the board)"}
-    url = url or K("local_board_url")()
+    url = url or _board_git.local_board_url()
     token = _config_sync._resolve_board_token(token)
     rs = []
     for pid in pids:
@@ -233,7 +234,7 @@ def claim_many(pids, url=None, token=None):
         rs.append(r)
     done = [r["post"] for r in rs if r.get("ok")]
     calls = ""
-    if done and K("artifact_here")():
+    if done and _board_git.artifact_here():
         try:
             # CB1: one read, one batch, for all of them; OF1: only the claim's fields, pinned to that fresh read
             calls = _artifact.artifact_fields([(r["post"], r["fields"], ("orchestrator_unreached",)) for r in rs if r.get("ok")],
@@ -253,9 +254,9 @@ def unreached(pid, why="", url=None, token=None):
     """`kit.py unreached <post>`: the part could not reach its owner (the send failed, or no live session matches): its
     post says so (`orchestrator_unreached`), and every orchestrator's resume lists it to claim (CL49)."""
     try:
-        d = _config_sync._board_request(url or K("local_board_url")(), "doc/posts/" + urllib.parse.quote(pid, safe=""), token=_config_sync._resolve_board_token(token))
+        d = _config_sync._board_request(url or _board_git.local_board_url(), "doc/posts/" + urllib.parse.quote(pid, safe=""), token=_config_sync._resolve_board_token(token))
         p = d.get("data") if isinstance(d.get("data"), dict) else {}
-        o = _config_sync._board_request(url or K("local_board_url")(), "doc/posts/_orchestrator", token=_config_sync._resolve_board_token(token)).get("data")
+        o = _config_sync._board_request(url or _board_git.local_board_url(), "doc/posts/_orchestrator", token=_config_sync._resolve_board_token(token)).get("data")
     except Exception:
         p, o = {}, None
     o = step_owner(p, {"_orchestrator": o} if isinstance(o, dict) else None)
@@ -410,11 +411,11 @@ LOOP_DECISIONS = ("wait", "rebase", "owner", "fix-kit", "continue")
 def _loop_found(pid, root=None):
     """The loop the hook found for this step (.kit/run/loop/post-<id>.json), else the kit's own refusal record."""
     base = root or K("ROOT")
-    d = K("_read_json")(os.path.join(base, ".kit", "run", "loop", "post-%s.json" % re.sub(r"[^\w.-]", "_", pid))) or {}
+    d = _board_git._read_json(os.path.join(base, ".kit", "run", "loop", "post-%s.json" % re.sub(r"[^\w.-]", "_", pid))) or {}
     if d.get("kind"):
         return d
     for path in sorted(glob.glob(os.path.join(base, ".kit", "run", "redo", re.sub(r"[^A-Za-z0-9._-]", "_", pid) + ".*.json"))):
-        st = K("_read_json")(path) or {}
+        st = _board_git._read_json(path) or {}
         if st.get("loop"):
             return {"kind": st.get("loop_kind") or "same refusal", "why": "%s refused %d times" % (st.get("cmd"), st.get("refusals") or 0),
                     "evidence": st.get("texts") or [st.get("text") or ""]}
@@ -448,7 +449,7 @@ def loop_report(pid, kind="", why="", evidence=None, push=True, url=None, token=
     except Exception:  # noqa: BLE001
         loop_raised = []
     for f in glob.glob(os.path.join(root or K("ROOT"), ".kit", "run", "loop", "*.json")):   # the hook's stop is lifted: reported
-        d = K("_read_json")(f) or {}
+        d = _board_git._read_json(f) or {}
         if d.get("stopped") and (d.get("found") or {}).get("post") == pid:
             d["stopped"] = False
             _config_sync.write_doc(f, d)
@@ -465,7 +466,7 @@ def loop_decide(pid, decision, note="", url=None, token=None):
     if decision not in LOOP_DECISIONS:
         return {"ok": False, "post": pid, "error": "decide one of %s" % ", ".join(LOOP_DECISIONS)}
     try:
-        d = _config_sync._board_request(url or K("local_board_url")(), "doc/posts/" + urllib.parse.quote(pid, safe=""), token=_config_sync._resolve_board_token(token))
+        d = _config_sync._board_request(url or _board_git.local_board_url(), "doc/posts/" + urllib.parse.quote(pid, safe=""), token=_config_sync._resolve_board_token(token))
         cur = (d.get("data") or {}).get("loop") or {}
     except Exception:
         cur = {}
@@ -477,7 +478,7 @@ def loop_read(pid, url=None, token=None, root=None):
     """OF1 (orchestrator 6 recorded 4 false loops with a bare `kit.py loop <post>`): a call with neither --kind nor
     --decide is a read. It prints the loop on the post and the one the hook found here, and writes nothing."""
     try:
-        d = _config_sync._board_request(url or K("local_board_url")(), "doc/posts/" + urllib.parse.quote(pid, safe=""), token=_config_sync._resolve_board_token(token))
+        d = _config_sync._board_request(url or _board_git.local_board_url(), "doc/posts/" + urllib.parse.quote(pid, safe=""), token=_config_sync._resolve_board_token(token))
         cur = (d.get("data") or {}).get("loop") if d.get("exists") else None
     except Exception:  # noqa: BLE001 - no board here: only what the hook found
         cur = None

@@ -500,7 +500,7 @@ class Bug7MirrorLoss(unittest.TestCase):
                 old_root = kit.ROOT
                 try:
                     kit.ROOT = str(repo)
-                    rec = kit.reconcile(str(mirror), url=f"http://127.0.0.1:{port}", branch="board-mirror", db_path=store.db_path)
+                    rec = kit._board_git.reconcile(str(mirror), url=f"http://127.0.0.1:{port}", branch="board-mirror", db_path=store.db_path)
                     self.assertEqual(rec["git"], "pushed")
                 finally:
                     kit.ROOT = old_root

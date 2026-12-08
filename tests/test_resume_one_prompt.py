@@ -102,7 +102,7 @@ class Project(unittest.TestCase):
         self.t.cleanup()
 
     def start(self, posts, comments, session="me"):
-        with mock.patch.object(kit, "_platform", return_value="web"):
+        with mock.patch.object(kit._board_git, "_platform", return_value="web"):
             return "\n".join(kit._guide.start_lines(posts, comments, session))
 
     def test_resume_prints_only_this_situations_start(self):
@@ -124,7 +124,7 @@ class Project(unittest.TestCase):
         self.assertIn(".kit/orchestrator.md", self.start({}, {}))
 
     def test_guide_case(self):
-        with mock.patch.object(kit, "_platform", return_value="web"):
+        with mock.patch.object(kit._board_git, "_platform", return_value="web"):
             self.assertIn("THE LIKE TEXT", kit._guide.guide("like"))
             self.assertNotIn("SETUP", kit._guide.guide("like"))
             self.assertEqual(kit._guide.guide(), "like: a Like came\n")
@@ -135,7 +135,7 @@ class Project(unittest.TestCase):
         self.assertTrue(kit._guide.orchestrator_guide("web").endswith("claude-web/orchestrator.md"))
         self.assertTrue(kit._guide.orchestrator_guide("agy").endswith(".kit/orchestrator.md"))
         os.environ["CLAUDE_CODE_REMOTE"] = "true"                     # the config says agy; the session is on the web
-        self.assertEqual(kit._platform(), "web")
+        self.assertEqual(kit._board_git._platform(), "web")
 
     def test_owner_lines(self):
         for pl, no in (("web", "run a command"), ("cli", "/tmp"), ("agy", "/tmp")):
@@ -190,7 +190,7 @@ class Project(unittest.TestCase):
         self.assertEqual(kit._guide.git_copy_lines(str(self.root / "none")), [])                 # no local copy: nothing to say
         self.db([("posts", "a", {})])
         self.assertIn("none in this clone", kit._guide.git_copy_lines(str(self.root / "none"))[0])
-        with mock.patch.object(kit, "attached_board", return_value={"url": "u", "prefix": "repos/x/"}):
+        with mock.patch.object(kit._board_git, "attached_board", return_value={"url": "u", "prefix": "repos/x/"}):
             self.assertEqual(kit._guide.git_copy_lines(str(self.root / "none")), [])             # its host project's to save
 
     def test_unpushed_commits_are_said(self):

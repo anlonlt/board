@@ -42,49 +42,49 @@ class LocalLeaderWorkflow(unittest.TestCase):
 
     def test_leader_claim_status_release_and_ttl_expiry(self):
         with mock.patch.dict(os.environ, {}, clear=False):
-            self.assertFalse(self.kit.local_leader_active(self.m))
-            claimed = self.kit.leader_claim(self.m, session_id="agy-orch-1", active_parts=2, push=False, platform="agy")
+            self.assertFalse(self.kit._board_git.local_leader_active(self.m))
+            claimed = self.kit._board_git.leader_claim(self.m, session_id="agy-orch-1", active_parts=2, push=False, platform="agy")
             self.assertTrue(claimed["active"])
             self.assertEqual(claimed["active_parts"], 2)
-            st = self.kit.read_leader(self.m)
+            st = self.kit._board_git.read_leader(self.m)
             self.assertTrue(st["active"])
             self.assertEqual(st["session_id"], "agy-orch-1")
             # Past TTL -> stale and inactive
             future = datetime.now(timezone.utc) + timedelta(minutes=st["ttl_minutes"] + 5)
-            st_old = self.kit.read_leader(self.m, now=future)
+            st_old = self.kit._board_git.read_leader(self.m, now=future)
             self.assertFalse(st_old["active"])
             self.assertTrue(st_old["stale"])
             # Explicit release -> inactive + artifact_sync_due
-            rel = self.kit.leader_release(self.m, push=False)
+            rel = self.kit._board_git.leader_release(self.m, push=False)
             self.assertFalse(rel["active"])
             self.assertTrue(rel["artifact_sync_due"])
-            self.assertFalse(self.kit.local_leader_active(self.m))
+            self.assertFalse(self.kit._board_git.local_leader_active(self.m))
 
     def test_web_artifact_here_paused_while_local_part_runs_and_resumes_on_release(self):
         art = {"url": "https://claude.ai/artifact/TEST123", "prefix": "repos/board/"}
-        self.kit.attached_board = lambda: dict(art)
+        self.kit._board_git.attached_board = lambda: dict(art)
         posts = {"c1": {"part": "C1", "status": "in progress", "runner": "claude-cli"}}
         self.kit._all_posts = lambda db_path=None: posts
         # Active local lease + a running local part pauses Artifact writes on web
-        self.kit.leader_claim(self.m, session_id="agy-1", push=False, platform="agy")
+        self.kit._board_git.leader_claim(self.m, session_id="agy-1", push=False, platform="agy")
         with mock.patch.dict(os.environ, {"KIT_PLATFORM": "web"}, clear=False):
             os.environ.pop("KIT_FORCE_ARTIFACT", None)
-            self.assertIsNone(self.kit.artifact_here())
+            self.assertIsNone(self.kit._board_git.artifact_here())
             # Explicit handoff override works
             os.environ["KIT_FORCE_ARTIFACT"] = "1"
-            self.assertEqual(self.kit.artifact_here(), art)
+            self.assertEqual(self.kit._board_git.artifact_here(), art)
             os.environ.pop("KIT_FORCE_ARTIFACT", None)
             # the owner's rule: no more local parts running -> the Artifact is written again
             posts["c1"]["status"] = "complete"
-            self.assertEqual(self.kit.artifact_here(), art)
+            self.assertEqual(self.kit._board_git.artifact_here(), art)
             posts["c1"]["status"] = "in progress"
-            self.assertIsNone(self.kit.artifact_here())
+            self.assertIsNone(self.kit._board_git.artifact_here())
             # Releasing leader re-enables Artifact on web
-            self.kit.leader_release(self.m, push=False)
-            self.assertEqual(self.kit.artifact_here(), art)
+            self.kit._board_git.leader_release(self.m, push=False)
+            self.assertEqual(self.kit._board_git.artifact_here(), art)
 
     def test_web_resume_shows_subordinate_banner_when_local_leads(self):
-        self.kit.leader_claim(self.m, session_id="agy-1", push=False, platform="agy")
+        self.kit._board_git.leader_claim(self.m, session_id="agy-1", push=False, platform="agy")
         self.kit._compact._load_board_docs = lambda m, db_path=None: ({}, {})
         self.kit._all_posts = lambda db_path=None: {}
         self.kit._index.resume = lambda *a, **kw: "# Resume\n"
@@ -115,7 +115,7 @@ class LocalLeaderWorkflow(unittest.TestCase):
         self.assertIn("Artifact", txt)
 
     def test_web_launch_refuses_local_runner_and_overlapping_local_step(self):
-        self.kit.leader_claim(self.m, session_id="agy-1", push=False, platform="agy")
+        self.kit._board_git.leader_claim(self.m, session_id="agy-1", push=False, platform="agy")
         local_post = {"part": "A9", "title": "Local step", "status": "planned", "runner": "agy", "task": "Edit `scripts/kit.py`."}
         running_local = {"part": "A8", "title": "Running local", "status": "in progress", "runner": "agy", "task": "Edit `scripts/kit.py`."}
         overlap_web = {"part": "W1", "title": "Overlap web", "status": "planned", "runner": "claude-web", "task": "Also edit `scripts/kit.py`."}
@@ -225,7 +225,7 @@ class CL82LocalLeaderLeads(unittest.TestCase):
         txt = self.kit._resume_cmd.resume_role(self.m, "orchestrator", cli="cli", session="cli-orch")
         doc = self.lease()
         self.assertEqual((doc["leader"], doc["platform"], doc["session_id"]), ("local", "cli", "cli-orch"))
-        self.assertTrue(self.kit.read_leader(self.m)["active"])
+        self.assertTrue(self.kit._board_git.read_leader(self.m)["active"])
         self.assertIn("Leader: local, this orchestrator", txt)
         # agy alike: the same row, no template step
         os.unlink(self.lf)
@@ -235,12 +235,12 @@ class CL82LocalLeaderLeads(unittest.TestCase):
     def test_stress_I1_expired_lease_renewed_by_resume(self):
         _stub_resume(self.kit)
         old = self.write_lease(180)
-        self.assertFalse(self.kit.read_leader(self.m)["active"])
+        self.assertFalse(self.kit._board_git.read_leader(self.m)["active"])
         self.kit._resume_cmd.resume_role(self.m, "orchestrator", cli="cli", session="cli-orch")
         doc = self.lease()
         self.assertNotEqual(doc["heartbeat"], old["heartbeat"])
         self.assertNotEqual(doc["started_at"], old["started_at"])      # a new lease period, not the lapsed one's
-        self.assertTrue(self.kit.read_leader(self.m)["active"])
+        self.assertTrue(self.kit._board_git.read_leader(self.m)["active"])
         # renewing a fresh lease keeps its start, moves its heartbeat
         fresh = self.write_lease(30)
         self.kit._resume_cmd.resume_role(self.m, "orchestrator", cli="cli", session="cli-orch")
@@ -255,7 +255,7 @@ class CL82LocalLeaderLeads(unittest.TestCase):
     # ---- I2: the web cannot lead
     def test_I2_web_claim_refused(self):
         before = self.write_lease(5, session_id="cli-orch")
-        got = self.kit.leader_claim(self.m, session_id="session_web", push=False, platform="web")
+        got = self.kit._board_git.leader_claim(self.m, session_id="session_web", push=False, platform="web")
         self.assertFalse(got["ok"])
         self.assertIn("refused", got["error"])
         self.assertEqual(self.lease(), before)
@@ -269,12 +269,12 @@ class CL82LocalLeaderLeads(unittest.TestCase):
         self.kit._resume_cmd.resume_role(self.m, "orchestrator", cli="web", session="session_web")
         self.assertFalse(os.path.exists(self.lf))
         for pl in ("arena", "generic"):
-            self.assertFalse(self.kit.leader_claim(self.m, push=False, platform=pl)["ok"])
+            self.assertFalse(self.kit._board_git.leader_claim(self.m, push=False, platform=pl)["ok"])
         self.assertFalse(os.path.exists(self.lf))
         # the web's stop never touches a lease
         self.write_lease(5)
         before = self.lease()
-        self.assertEqual(self.kit.leader_turn(self.m, posts={}, session="session_web", push=False, platform="web")["action"], "none")
+        self.assertEqual(self.kit._board_git.leader_turn(self.m, posts={}, session="session_web", push=False, platform="web")["action"], "none")
         self.assertEqual(self.lease(), before)
 
     # ---- I3: a crashed local orchestrator's parts stay protected
@@ -290,7 +290,7 @@ class CL82LocalLeaderLeads(unittest.TestCase):
 
     def test_I3_expired_lease_running_cli_step_refuses_overlapping_web_launch(self):
         self.write_lease(240)                        # lapsed 3 hours ago: the orchestrator crashed
-        self.assertTrue(self.kit.read_leader(self.m)["stale"])
+        self.assertTrue(self.kit._board_git.read_leader(self.m)["stale"])
         running = {"c9": {"part": "C9", "status": "in progress", "runner": "claude-cli", "task": "Edit `scripts/kit.py`."}}
         posts_map = {"w1": {"part": "W1", "status": "planned", "task": "Also edit `scripts/kit.py`."},
                      "w2": {"part": "W2", "status": "planned", "task": "Edit `docs/unrelated.md`."}}
@@ -360,46 +360,46 @@ class CL82LocalLeaderLeads(unittest.TestCase):
 
     # ---- I5: sign-out / no local part runs -> one sync, then the flag clears
     def test_I5_signout_sync_due_flag_clears(self):
-        self.kit.leader_claim(self.m, session_id="cli-orch", push=False, platform="cli")
-        self.kit.leader_release(self.m, push=False)
-        st = self.kit.artifact_sync_state(self.m, posts={})
+        self.kit._board_git.leader_claim(self.m, session_id="cli-orch", push=False, platform="cli")
+        self.kit._board_git.leader_release(self.m, push=False)
+        st = self.kit._board_git.artifact_sync_state(self.m, posts={})
         self.assertTrue(st["due"])
         self.assertIn("signed out", st["why"])
-        self.kit.leader_synced(self.m, sig=st["sig"], push=False)
+        self.kit._board_git.leader_synced(self.m, sig=st["sig"], push=False)
         self.assertFalse(self.lease()["artifact_sync_due"])
-        self.assertFalse(self.kit.artifact_sync_state(self.m, posts={})["due"])
+        self.assertFalse(self.kit._board_git.artifact_sync_state(self.m, posts={})["due"])
 
     def test_stress_I5_no_local_part_runs_once_per_occasion(self):
         posts = {"c1": {"part": "C1", "status": "in progress", "runner": "claude-cli", "updated_at": "2026-11-29T10:00:00Z"}}
-        self.kit.leader_claim(self.m, session_id="cli-orch", push=False, platform="cli")
-        st = self.kit.artifact_sync_state(self.m, posts=posts)
+        self.kit._board_git.leader_claim(self.m, session_id="cli-orch", push=False, platform="cli")
+        st = self.kit._board_git.artifact_sync_state(self.m, posts=posts)
         self.assertTrue(st["paused"])
         self.assertFalse(st["due"])
         posts["c1"].update(status="complete", updated_at="2026-11-29T11:00:00Z")   # the last local part ended
-        st = self.kit.artifact_sync_state(self.m, posts=posts)
+        st = self.kit._board_git.artifact_sync_state(self.m, posts=posts)
         self.assertTrue(st["due"])
         self.assertIn("no local part runs", st["why"])
-        self.kit.leader_synced(self.m, sig=st["sig"], push=False)
-        self.assertFalse(self.kit.artifact_sync_state(self.m, posts=posts)["due"])     # once
+        self.kit._board_git.leader_synced(self.m, sig=st["sig"], push=False)
+        self.assertFalse(self.kit._board_git.artifact_sync_state(self.m, posts=posts)["due"])     # once
         # the orchestrator renews (its resume) without new local work: still not due again
-        self.kit.leader_claim(self.m, session_id="cli-orch", push=False, platform="cli")
-        self.assertFalse(self.kit.artifact_sync_state(self.m, posts=posts)["due"])
+        self.kit._board_git.leader_claim(self.m, session_id="cli-orch", push=False, platform="cli")
+        self.assertFalse(self.kit._board_git.artifact_sync_state(self.m, posts=posts)["due"])
         # a new local part ran and ended: due again
         posts["c2"] = {"part": "C2", "status": "complete", "runner": "agy", "updated_at": "2026-11-29T12:00:00Z"}
-        self.assertTrue(self.kit.artifact_sync_state(self.m, posts=posts)["due"])
+        self.assertTrue(self.kit._board_git.artifact_sync_state(self.m, posts=posts)["due"])
         # a later sign-out is its own occasion, though the idle one was synced
-        self.kit.leader_synced(self.m, sig=self.kit.artifact_sync_state(self.m, posts=posts)["sig"], push=False)
-        self.kit.leader_release(self.m, push=False)
-        self.assertTrue(self.kit.artifact_sync_state(self.m, posts=posts)["due"])
+        self.kit._board_git.leader_synced(self.m, sig=self.kit._board_git.artifact_sync_state(self.m, posts=posts)["sig"], push=False)
+        self.kit._board_git.leader_release(self.m, push=False)
+        self.assertTrue(self.kit._board_git.artifact_sync_state(self.m, posts=posts)["due"])
 
     def test_I5_orchestrator_stop_renews_while_part_runs_releases_when_none(self):
         posts = {"c1": {"part": "C1", "status": "in progress", "runner": "claude-cli"}}
         self.write_lease(30, session_id="cli-orch")
-        got = self.kit.leader_turn(self.m, posts=posts, session="cli-orch", push=False, platform="cli")
+        got = self.kit._board_git.leader_turn(self.m, posts=posts, session="cli-orch", push=False, platform="cli")
         self.assertEqual(got["action"], "renewed")
-        self.assertLess(self.kit.read_leader(self.m)["age_min"], 1)
+        self.assertLess(self.kit._board_git.read_leader(self.m)["age_min"], 1)
         posts["c1"]["status"] = "complete"
-        got = self.kit.leader_turn(self.m, posts=posts, session="cli-orch", push=False, platform="cli")
+        got = self.kit._board_git.leader_turn(self.m, posts=posts, session="cli-orch", push=False, platform="cli")
         self.assertEqual(got["action"], "released")
         self.assertTrue(self.lease()["artifact_sync_due"])
 
@@ -408,7 +408,7 @@ class CL82LocalLeaderLeads(unittest.TestCase):
         before = self.lease()
         self.assertEqual(self.kit.main(["--mirror", self.m, "leader", "release", "--mine", "--session", "part-7", "--no-push"]), 0)
         self.assertEqual(self.lease(), before)                     # a part's end_session: untouched
-        self.assertEqual(self.kit.leader_turn(self.m, posts={}, session="part-7", push=False, platform="cli")["action"], "none")
+        self.assertEqual(self.kit._board_git.leader_turn(self.m, posts={}, session="part-7", push=False, platform="cli")["action"], "none")
         self.assertEqual(self.kit.main(["--mirror", self.m, "leader", "release", "--mine", "--session", "cli-orch", "--no-push"]), 0)
         self.assertEqual(self.lease()["leader"], "none")
         self.assertTrue(self.lease()["artifact_sync_due"])
@@ -442,7 +442,7 @@ class CL82LocalLeaderLeads(unittest.TestCase):
         # this copy has an older, unpushed p1 of its own
         Path(self.m, "board", "posts", "p1.json").write_text('{"v": "local-old"}\n')
         _git(self.m, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", "local")
-        got = self.kit.leader_claim(self.m, session_id="cli-orch", push=True, platform="cli")
+        got = self.kit._board_git.leader_claim(self.m, session_id="cli-orch", push=True, platform="cli")
         self.assertTrue(got["pushed"], got)
         self.assertEqual(self._remote_file(origin, "board/posts/p1.json"), '{"v": "web"}\n')
         self.assertEqual(json.loads(self._remote_file(origin, "board/leader.json"))["session_id"], "cli-orch")
@@ -456,7 +456,7 @@ class CL82LocalLeaderLeads(unittest.TestCase):
         _git(seed, "push", "-q", "origin", "board-mirror")
         Path(self.m, "board", "posts", "p1.json").write_text('{"v": "local-old"}\n')
         _git(self.m, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", "local")
-        got = self.kit.leader_release(self.m, push=True)
+        got = self.kit._board_git.leader_release(self.m, push=True)
         self.assertTrue(got["pushed"], got)
         self.assertEqual(self._remote_file(origin, "board/posts/p2.json"), '{"v": "new on the web"}\n')
         self.assertEqual(self._remote_file(origin, "board/posts/p1.json"), '{"v": "seed"}\n')

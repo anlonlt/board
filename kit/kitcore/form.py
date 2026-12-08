@@ -10,6 +10,7 @@ from kitcore.landing import K
 from kitcore import memory as _memory
 from kitcore import sessions as _sessions
 from kitcore import guide as _guide
+from kitcore import board_git as _board_git
 
 
 # ---------------------------------------------------------------- the form: a step's result, filled in and sent by `done`
@@ -145,10 +146,10 @@ def git_copy_has(pid, p, strip, m=None):
     f = os.path.join(m, "board", "posts", pid + ".json")
     if not os.path.isdir(os.path.join(m, "board")):
         return []
-    if strip(K("_read_json")(f)) == strip(p):
+    if strip(_board_git._read_json(f)) == strip(p):
         return []
     txt, ok = _guide.keep(m)
-    if strip(K("_read_json")(f)) == strip(p):
+    if strip(_board_git._read_json(f)) == strip(p):
         return []
     return ["the post is not in the board's git copy yet (%s): `python3 -I .kit/kit.py keep` said: %s; then done again"
             % (K("BRANCH"), (txt or "nothing")[-200:])]

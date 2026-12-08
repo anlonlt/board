@@ -131,7 +131,7 @@ class Role:
     def reconcile(self, comments):
         repo = self.case.git_copy(comments)
         with self:
-            return kit.reconcile(str(repo), url=self.url, token=TOKEN, branch="board-mirror",
+            return kit._board_git.reconcile(str(repo), url=self.url, token=TOKEN, branch="board-mirror",
                                  db_path=str(self.case.tmp / "none.db"), push=False)
 
 

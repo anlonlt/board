@@ -103,7 +103,7 @@ class Facts(unittest.TestCase):
         self.patches = [mock.patch.object(kit, "ROOT", self.r.w),
                         mock.patch.object(kit, "_post_gate", return_value=GATE),
                         mock.patch.object(kit, "_kit_config", return_value={}),
-                        mock.patch.object(kit, "artifact_url", return_value=""),
+                        mock.patch.object(kit._board_git, "artifact_url", return_value=""),
                         mock.patch.object(kit, "_board_write", side_effect=lambda *a, **k: self.writes.append((a, k)) or True)]
         for p in self.patches:
             p.start()

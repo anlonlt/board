@@ -26,6 +26,8 @@ from kitcore import board_facts as _board_facts
 from kitcore import artifact as _artifact
 from kitcore import index as _index
 from kitcore import guide as _guide
+from kitcore import board_git as _board_git
+from kitcore import platform as _platform_mod
 
 
 def my_session_ids(p=None, session=None):
@@ -69,16 +71,16 @@ def take_step_branch(p, session=None):
 
 def lease_lines(m, cli=None, session=None):
     """P3.2b (CL82): a local orchestrator claims or renews the leader lease: at `kit.py start`, `land` and `done`."""
-    if K("_platform_mod").caps(cli, probe_local_board=False)["leader"] != "local" or not K("_may_write_mirror")(m):
+    if _platform_mod.caps(cli, probe_local_board=False)["leader"] != "local" or not _board_git._may_write_mirror(m):
         return []
     try:
-        got = K("leader_claim")(m, session_id=session, platform=cli)
+        got = _board_git.leader_claim(m, session_id=session, platform=cli)
     except Exception as e:  # noqa: BLE001 - said, never hidden (R3)
         return ["Leader: lease NOT claimed (%s): a web orchestrator would not see that you lead." % e]
     return ["Leader: local, this orchestrator (`%s`, lease renewed %s, %dm; %s). The web orchestrator only takes steps "
             "you have not and writes git; the Artifact waits until no local part runs or you sign out "
             "(`end_session.py`)." % (got.get("device") or "computer", got.get("heartbeat"),
-                                     got.get("ttl_minutes") or K("LEADER_TTL_MIN"),
+                                     got.get("ttl_minutes") or _board_git.LEADER_TTL_MIN,
                                      "pushed to origin/%s" % K("BRANCH") if got.get("pushed") else
                                      ("NOT pushed: %s" % got.get("push_error") if got.get("push_error") else
                                       "no git copy to push"))]
@@ -237,7 +239,7 @@ def held_lines(pid, p, session=None):
     sess = str(p.get("session_id") or "")
     if not sess or sess.startswith("pending") or _state.post_state(p) != "running":
         return []
-    web = (K("_platform")() == "web") or str(session or "").startswith("session_")
+    web = (_board_git._platform() == "web") or str(session or "").startswith("session_")
     if sess.startswith("session_") == web:
         return []
     mins = [m for m in (_launch._mins_since(p.get("updated_at")), _launch._saved_mins(str(p.get("branch") or "") or K("_slug")(p.get("part") or pid, 24)))
@@ -316,11 +318,11 @@ def resume_brief(m, role, post=None, db_path=None):
             return "No post found for this session: `kit.py resume --brief --role part --post <your post id>`.\n"
         p = posts[pid]
         rec = K("train_record")(posts, str(p.get("train") or "")) or {}
-        files = K("_step_file_set")(p)
-        keys = {K("_kit_copy_key")(f) for f in files}
+        files = _board_git._step_file_set(p)
+        keys = {_board_git._kit_copy_key(f) for f in files}
         try:
             from kitcore import blueprint
-            mods = [r["path"] for r in blueprint.module_index(K("ROOT")) if K("_kit_copy_key")(r["path"]) in keys]
+            mods = [r["path"] for r in blueprint.module_index(K("ROOT")) if _board_git._kit_copy_key(r["path"]) in keys]
         except Exception:  # noqa: BLE001 - no carte here: the brief says none
             mods = []
         try:
@@ -351,8 +353,8 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
     out = []
     if role == "orchestrator":
         out += [hook_limits_line(), ""]               # OF1: the hooks' limits, before any command is printed
-        lrole = K("_platform_mod").caps(cli, probe_local_board=False)["leader"]
-        ldr = K("read_leader")(m)
+        lrole = _platform_mod.caps(cli, probe_local_board=False)["leader"]
+        ldr = _board_git.read_leader(m)
         if lrole == "local":                          # P3.2b: read only; `start`, `land` and `done` claim the lease
             out += ["Leader: local (%s); `kit.py start` claims the lease, `land` and `done` renew it." % (
                 "heartbeat %sm ago" % ldr.get("age_min") if ldr.get("age_min") is not None else "no lease yet"), ""]
@@ -366,7 +368,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
                 "",
             ]
         if lrole == "subordinate" and ldr.get("stale"):
-            rn = K("local_parts_running")(posts)
+            rn = _board_git.local_parts_running(posts)
             out += ["Leader: the local lease lapsed (%sm ago)%s." % (ldr.get("age_min"), (
                 "; its running parts stay protected: %s" % ", ".join(p for p, _ in rn[:6])) if rn else ""), ""]
         stale = _queue_order.stale_handover_lines(posts, comments)
@@ -505,12 +507,12 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         if areas or cons:
             touched = ("your change touches " + ", ".join(areas)) if areas else "nothing of compact/install/resume/hooks/artifact touched yet"
             cnames = ", ".join(c["github"] or c["name"] for c in cons) or "a project that uses the kit"
-            if K("_platform_mod").real_project_mode() == "orchestrator":
+            if _platform_mod.real_project_mode() == "orchestrator":
                 out.append("- Real project: %s. A change to %s gets a dry run on %s, run by the orchestrator from its session "
                            "(it holds both repos) and written in your post's `real_project`; you never attach a repo (CL38). "
                            "A file of that project you need: the Artifact's `kit_docs` (`%s get`, doc_id = its "
                            "path with `/` written `+2F~`), else ask under your post." % (touched, "/".join(_resume_delta.REAL_PROJECT_AREAS), cnames, _board_store.WRITE_TOOL))
-            elif K("_platform_mod").real_project_mode() == "part":
+            elif _platform_mod.real_project_mode() == "part":
                 out.append("- Real project: %s. A change to %s gets a dry run on %s: run the changed command yourself in a "
                            "scratch local clone or read-only (never push) and write `{\"project\", \"command\", \"output\"}` "
                            "in your post's `real_project` before `kit.py done` (done refuses without it)."
@@ -556,7 +558,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         rp = p.get("real_project")
         cons = _memory.consumers(p.get("consumers"))
         cnames = ", ".join(c["github"] or c["name"] for c in cons) or "a project that uses the kit"
-        if K("_platform_mod").real_project_mode() == "orchestrator":
+        if _platform_mod.real_project_mode() == "orchestrator":
             how_real = ("from the orchestrator's session (it holds both repos; a launched session cannot attach one), "
                         "by subagent; write the run in the post's real_project.")
         else:

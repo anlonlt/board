@@ -18,6 +18,8 @@ from kitcore import queue_order as _queue_order
 from kitcore import state as _state
 from kitcore import step_new as _step_new
 from kitcore.landing import K
+from kitcore import board_git as _board_git
+from kitcore import platform as _platform_mod
 
 
 # ---------------------------------------------------------------- the circle check: a step says what it does differently
@@ -209,7 +211,7 @@ def adopt_trains(url=None, token=None, dry_run=False, db_path=None, m=None):
             plan.setdefault(t, []).append(pid)
     if dry_run or not plan:
         return {"trains": plan, "written": 0}
-    url = url or K("local_board_url")()
+    url = url or _board_git.local_board_url()
     if not _artifact._ensure_local_board(url):
         raise _config_sync.Conflict("no local board at %s (run `python3 -I .kit/web_takeover.py` first)" % url)
     token = _config_sync._resolve_board_token(token)
@@ -219,7 +221,7 @@ def adopt_trains(url=None, token=None, dry_run=False, db_path=None, m=None):
             if _checkout._local_update(url, token, "posts", pid, {"train": t}) is not None:
                 n += 1
     out = {"trains": plan, "written": n}
-    if K("artifact_here")():
+    if _board_git.artifact_here():
         out["push"] = _artifact.artifact_posts([pid for ids in plan.values() for pid in ids], url=url, token=token)[0]   # CB1
     return out
 
@@ -412,8 +414,8 @@ def _attached_rows():
             gh = gh[len("github:"):] if gh.startswith("github:") else gh
             rows.append({"name": str(item.get("name") or gh.split("/")[-1] or os.path.basename(str(item.get("path") or ""))),
                          "github": gh.strip("/"), "path": item.get("path")})
-    in_dir = os.path.join(K("_art_dir")(), "in")
-    idx = K("_read_json")(os.path.join(in_dir, "kit_repos", "_index.json")) or {}
+    in_dir = os.path.join(_board_git._art_dir(), "in")
+    idx = _board_git._read_json(os.path.join(in_dir, "kit_repos", "_index.json")) or {}
     if isinstance(idx.get("data"), dict):
         idx = idx["data"]
     for r in idx.get("repos") or []:
@@ -447,7 +449,7 @@ def _attached_boards():
     folder, CL91). Their posts and comments: the board's clone (its local board, else its board-mirror
     branch), with what the Artifact holds under repos/<id>/ laid over it (comments written on the page land there)."""
     boards = _attached_rows()
-    in_dir = os.path.join(K("_art_dir")(), "in")
+    in_dir = os.path.join(_board_git._art_dir(), "in")
     up = os.path.dirname(K("ROOT"))
     for b in boards:
         gh_name = b["github"].split("/")[-1] if b["github"] else ""
@@ -473,7 +475,7 @@ def _attached_boards():
         n_art = 0
         for coll in ("posts", "comments"):
             for f in sorted(glob.glob(os.path.join(in_dir, "repos", b["id"], coll, "*.json"))):
-                d = K("_read_json")(f)
+                d = _board_git._read_json(f)
                 if isinstance(d, dict) and isinstance(d.get("data"), dict) and "id" in d:
                     d = d["data"]
                 if isinstance(d, dict):
@@ -531,10 +533,10 @@ def resume(m, db_path=None, alive=None, cli=None, session=None, now=None):
     (the task list to rebuild, one TaskCreate each with metadata {train, part}), which part sessions still run, and
     what of the owner's waits for an answer; then the same for each attached board (kit_repos/_index), under its
     own heading, with its id so a reply goes to repos/<id>/comments."""
-    pl = K("_platform")(cli)
+    pl = _board_git._platform(cli)
     posts, comments = _compact._load_board_docs(m, db_path=db_path)
     if alive is None:
-        alive = _board_facts._alive_sessions() if K("_rule")("alive_check", pl) == "claude_agents" else None
+        alive = _board_facts._alive_sessions() if _board_git._rule("alive_check", pl) == "claude_agents" else None
     out = ["# Resume (from the board; nothing else carries over)"]
     out += _step_new.red_main_lines(posts)                      # CL85: before any train
     out += _landing_core.bg_lines(K("ROOT"))               # BG1: each background land or done, once
@@ -551,7 +553,7 @@ def resume(m, db_path=None, alive=None, cli=None, session=None, now=None):
     if dl:
         out.append("")
         out.append("## This device")
-        out.append(dl + ("" if (dl.startswith("Device: cloud") or not K("_platform_mod").device_cap_gate(pl)) else " A launch past the cap is refused "
+        out.append(dl + ("" if (dl.startswith("Device: cloud") or not _platform_mod.device_cap_gate(pl)) else " A launch past the cap is refused "
                    "(`.kit/device.py --gate`, the guard): the step waits, planned, until a session ends; launch it then."))
     out.append("")
     out.append("## The owner's unanswered comments")
@@ -588,12 +590,12 @@ def resume(m, db_path=None, alive=None, cli=None, session=None, now=None):
         out.append("")
         out.append("(Not read: %s: listed as attached, but no clone here and nothing of it in the local copy.)"
                    % ", ".join(skipped))
-    if boards and K("artifact_here")() and not glob.glob(os.path.join(K("_art_dir")(), "in", "repos", "*")):
+    if boards and _board_git.artifact_here() and not glob.glob(os.path.join(_board_git._art_dir(), "in", "repos", "*")):
         out.append("")
         out.append("(Comments written on the Artifact page on an attached board live only there: an %s `query` "
                    "of repos/<id>/comments with a `where` and `out_dir` brings them, then resume again.)" % _board_store.WRITE_TOOL)
     out.append("")
-    tlist = K("_rule")("task_list", pl)
+    tlist = _board_git._rule("task_list", pl)
     if tlist == "agy_step":
         out.append("Resume in agy: cross-check each session UUID above with `manage_subagents(Action=\"list\")`. "
                    "Plan and update steps with `python3 -I .kit/kit.py step new|start|complete|drop` (the train IS your "

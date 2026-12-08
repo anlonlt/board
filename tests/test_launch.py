@@ -107,7 +107,7 @@ class AttachedBoardFromConfig(Base):
     def test_kit_repo_config_names_its_artifact_board(self):
         """The kit repo itself (its committed .kit/config.json) is attached to Harmonize's Artifact board."""
         k = load_kit()
-        a = k.attached_board()
+        a = k._board_git.attached_board()
         self.assertEqual(a["url"], ART_URL)
         self.assertEqual(a["prefix"], "repos/board/")
 
@@ -211,10 +211,10 @@ class Launch(Base):
         k = self.kit_in(repo)
         # the copy was loaded from the Artifact: same content, versions known
         for did, data in (("cl99-launch-me", POST), ("_trains", TRAINS)):
-            base = Path(k._base_path("posts", did))
+            base = Path(k._board_git._base_path("posts", did))
             base.parent.mkdir(parents=True, exist_ok=True)
             base.write_text(json.dumps(data))
-        art = Path(k._art_dir())
+        art = Path(k._board_git._art_dir())
         art.mkdir(parents=True, exist_ok=True)
         (art / "seen.json").write_text(json.dumps({"versions": {                # CL91: what the reads' replies named
             "repos/board/posts/cl99-launch-me": {"version": 2, "at": time.time()},

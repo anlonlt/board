@@ -105,7 +105,7 @@ class TrainAndResume(unittest.TestCase):
         self.addCleanup(lambda: os.environ.pop("KIT_ARTIFACT_DIR", None) if old is None
                         else os.environ.__setitem__("KIT_ARTIFACT_DIR", old))
         call = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "board_resume", "arguments": {"cli": "agy"}}}
-        if self.kit.attached_board():
+        if self.kit._board_git.attached_board():
             # CL44 item 1: a local session (kit.mode local) reads the local board, the gate is the web's
             local = srv.handle(call)
             self.assertNotIn("READ FIRST", local["result"]["content"][0]["text"])

@@ -39,10 +39,10 @@ class WebLaunch(tl.Base):
         k = self.kit_in(repo)
         pid = "cl99-launch-me"
         for did, data in ((pid, post or tl.POST), ("_trains", tl.TRAINS)):
-            base = Path(k._base_path("posts", did))
+            base = Path(k._board_git._base_path("posts", did))
             base.parent.mkdir(parents=True, exist_ok=True)
             base.write_text(json.dumps(data))
-        art = Path(k._art_dir())
+        art = Path(k._board_git._art_dir())
         art.mkdir(parents=True, exist_ok=True)
         (art / "seen.json").write_text(json.dumps({"versions": versions or {
             "repos/board/posts/" + pid: {"version": 2, "at": time.time()},
@@ -89,7 +89,7 @@ class WebLaunch(tl.Base):
         post.update(status="planned", part="CL99", train=real.get("train") or "enforced-memory")
         cfg = dict(cfg, board_url="http://127.0.0.1:8765")
         k, pid = self.web_repo(config=cfg, post=post)
-        self.assertEqual(k.artifact_url(), cfg["kit"]["artifact"]["url"])
+        self.assertEqual(k._board_git.artifact_url(), cfg["kit"]["artifact"]["url"])
         r = k._launch.launch(pid, url=self.url, token=TOKEN)
         self.assertTrue(r["ok"], r)
         r2 = k._launch.launch(pid, url=self.url, token=TOKEN, session_id="session_01REAL")

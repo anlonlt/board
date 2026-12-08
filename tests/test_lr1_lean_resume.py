@@ -224,13 +224,13 @@ class BirdsEye(unittest.TestCase):
     def test_stress_I4_a_subordinate_orchestrator_closes_nothing(self):
         posts = steps("done", 2)
         sub = {"active": True, "platform": "cli", "device": "mac", "age_min": 3}
-        real_caps = kit._platform_mod.caps
+        real_caps = kit._board_git._platform_mod.caps
         with mock.patch.object(kit._compact, "_load_board_docs", return_value=(posts, {})), \
                 mock.patch.object(kit._index, "resume", return_value="# Resume\n"), \
                 mock.patch.object(kit._index, "_attached_boards", return_value=([], [])), \
-                mock.patch.object(kit._platform_mod, "caps", side_effect=lambda *a, **k: dict(real_caps(*a, **k),
+                mock.patch.object(kit._board_git._platform_mod, "caps", side_effect=lambda *a, **k: dict(real_caps(*a, **k),
                                                                                          leader="subordinate")), \
-                mock.patch.object(kit, "read_leader", return_value=sub), \
+                mock.patch.object(kit._board_git, "read_leader", return_value=sub), \
                 mock.patch.object(kit, "trains_autoclose", side_effect=AssertionError("a subordinate writes no train")):
             out = kit._resume_cmd.resume_role(tempfile.mkdtemp(), "orchestrator", db_path=os.path.join(tempfile.mkdtemp(), "x.db"))
         self.assertNotIn("Trains closed (or opened again)", out)
@@ -346,19 +346,19 @@ class PartAndRelaunchAndPage(unittest.TestCase):
     def test_I10_on_an_artifact_board_the_closed_trains_print_their_writes(self):
         call = '- `ArtifactData` {"action": "update", "doc_id": "_train-%s"}'
         fake = lambda pid: ("# Your post\n\n" + call % pid[7:] + "\n\nThen: nothing", [{}])
-        with mock.patch.object(kit, "artifact_url", return_value="https://claude.ai/artifact/X"):
+        with mock.patch.object(kit._board_git, "artifact_url", return_value="https://claude.ai/artifact/X"):
             text = "\n".join(kit.autoclose_artifact_lines([("agy", "goal met", True), ("cn", "goal met", False)], post=fake))
         self.assertIn("## Send the closed trains to the board page", text)
         self.assertIn('"doc_id": "_train-agy"', text)
         self.assertNotIn("_train-cn", text)                                  # not written locally: nothing to send
 
     def test_stress_I10_no_artifact_a_get_first_and_a_refusal(self):
-        with mock.patch.object(kit, "artifact_url", return_value=""):
+        with mock.patch.object(kit._board_git, "artifact_url", return_value=""):
             self.assertEqual(kit.autoclose_artifact_lines([("agy", "goal met", True)], post=lambda p: ("x", [])), [])
         get = lambda pid: ('- `ArtifactData` {"action": "get", "doc_id": "%s"}' % pid, [{}])
         def boom(pid):
             raise kit._config_sync.Conflict("no local board")
-        with mock.patch.object(kit, "artifact_url", return_value="https://claude.ai/artifact/X"):
+        with mock.patch.object(kit._board_git, "artifact_url", return_value="https://claude.ai/artifact/X"):
             text = "\n".join(kit.autoclose_artifact_lines([("agy", "goal met", True)], post=get))
             self.assertIn("then `python3 -I .kit/kit.py artifact post _train-agy`", text)
             text = "\n".join(kit.autoclose_artifact_lines([("agy", "goal met", True)], post=boom))

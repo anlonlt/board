@@ -14,6 +14,7 @@ from kitcore import config_sync as _config_sync
 from kitcore import doctor as _doctor
 from kitcore import state as _state
 from kitcore.landing import K
+from kitcore import board_git as _board_git
 
 
 # ---------------------------------------------------------------- CL33: open work goes to the board before it leaves memory
@@ -31,7 +32,7 @@ class _LocalBoard:
 
     def __init__(self, db_path=None):
         self.db_path = db_path
-        self.artifact = bool(K("artifact_here")())
+        self.artifact = bool(_board_git.artifact_here())
 
     def posts(self):
         return K("_all_posts")(self.db_path)
@@ -50,8 +51,8 @@ class _LocalBoard:
             return True
         posts, comments = _load_board_docs(os.path.join(K("ROOT"), "board-mirror-missing"), db_path=self.db_path)
         if pid in comments:
-            return K("_read_json")(K("_base_path")("comments", pid)) == comments.get(pid)
-        return K("_read_json")(K("_base_path")("posts", pid)) == posts.get(pid)
+            return _board_git._read_json(_board_git._base_path("comments", pid)) == comments.get(pid)
+        return _board_git._read_json(_board_git._base_path("posts", pid)) == posts.get(pid)
 
     def push_hint(self):
         return ("`python3 -I .kit/kit.py artifact post <id>` for each (its pinned write, CL91)") if self.artifact else ""
@@ -668,7 +669,7 @@ _GIT_COPY_CACHE = {}
 
 def _git_ref_time(repo, ref):
     r = _common.git("log", "-1", "--format=%cI", ref, "--", cwd=repo, timeout=10)
-    return K("_utc")(r.stdout.strip()) if r.returncode == 0 else ""
+    return _board_git._utc(r.stdout.strip()) if r.returncode == 0 else ""
 
 
 def _git_copy_docs(m):
@@ -730,7 +731,7 @@ def _git_copy_docs(m):
 
 
 def _copy_age(at):
-    t = K("_utc")(at)
+    t = _board_git._utc(at)
     if not t:
         return "age unknown"
     s = (datetime.now(timezone.utc) - datetime.strptime(t, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)).total_seconds()

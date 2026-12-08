@@ -13,6 +13,7 @@ from kitcore import landing as _landing_core
 from kitcore import launch as _launch
 from kitcore import state as _state
 from kitcore.landing import K
+from kitcore import board_git as _board_git
 
 
 # ---------------------------------------------------------------- one prompt: resume prints what this session needs
@@ -21,7 +22,7 @@ _MARK = re.compile(r"^<!--\s*(start|case)\s*:\s*(.+?)\s*-->\s*$", re.M)
 
 def orchestrator_guide(platform=None):
     """The orchestrator's guide of this platform (PLATFORM_RULES['orchestrator_guide']), or None."""
-    for rel in K("_rule")("orchestrator_guide", platform):
+    for rel in _board_git._rule("orchestrator_guide", platform):
         p = os.path.join(K("ROOT"), ".kit", rel)
         if os.path.isfile(p):
             return p
@@ -45,7 +46,7 @@ def guide_parts(text):
 def guide(case=None):
     p = orchestrator_guide()
     if not p:
-        return "no orchestrator guide for this platform (%s): install.py --update\n" % K("_platform")()
+        return "no orchestrator guide for this platform (%s): install.py --update\n" % _board_git._platform()
     with open(p, encoding="utf-8") as fh:
         _, cases = guide_parts(fh.read())
     hit = [c for c in cases if c[0] == str(case or "").strip().lower()]
@@ -58,8 +59,8 @@ def situation(posts, comments, session=None, platform=None):
     """What this orchestrator session is: `first` (no welcome of this platform on the board), `takeover` (another session
     holds the board: a successor after a context limit, or the first here of a project running elsewhere), `same` (it
     started already and runs resume again; a compaction never makes one: the hooks hand over before it, save_on_stop.py). A platform has one first and any number of takeovers."""
-    pl = platform or K("_platform")()
-    rt = K("_rule")("welcome_runtime", pl)
+    pl = platform or _board_git._platform()
+    rt = _board_git._rule("welcome_runtime", pl)
     named = str((posts.get("_orchestrator") or {}).get("session_id") or "")
     # a board older than the welcome has none: the session it names says a session of this platform was here
     was_here = {"web": named.startswith(("session_", "cse_")), "cli": named.endswith("-orchestrator")}.get(pl, False)
@@ -104,7 +105,7 @@ def start_lines(posts, comments, session=None):
 def owner_lines(platform=None):
     """What the owner can do where he is (PLATFORM_RULES['owner_surface']), then the project's own (kit.owner_can, kit.owner_cannot)."""
     k = K("_kit_config")().get("kit") or {}
-    can, cannot, how = K("_rule")("owner_surface", platform)
+    can, cannot, how = _board_git._rule("owner_surface", platform)
     can = list(can) + [str(x) for x in K("_as_list")(k.get("owner_can"))]
     cannot = list(cannot) + [str(x) for x in K("_as_list")(k.get("owner_cannot"))]
     out = ["", "## What the owner can do here", "- He can: " + "; ".join(can) + "."]
@@ -131,7 +132,7 @@ def git_copy_lines(m, db_path=None, root=None):
     two ways to use it. Nothing is fetched; it reads this clone. A board attached to another project's Artifact is
     that project's session to save (web_takeover.owns_board): nothing here."""
     root = root or K("ROOT")
-    a = K("attached_board")()
+    a = _board_git.attached_board()
     if a and a.get("prefix"):
         return []
     db = db_path or os.path.join(root, ".kit", "board_data", "board.db")
@@ -334,7 +335,7 @@ def checkpoint(post=None, message=None, push=False, quiet=False, on_step_branch=
         ck = {"branch": res["branch"], "sha": sha, "at": K("_now_z")(), "pushed": bool(pushed)}
         fields = {"checkpoint": ck, "branch": res["branch"], "updated_at": ck["at"], "heartbeat": ck["at"]}
         try:
-            done = _checkout._local_update(url or K("local_board_url")(), _config_sync._resolve_board_token(token), "posts", post, fields) is not None
+            done = _checkout._local_update(url or _board_git.local_board_url(), _config_sync._resolve_board_token(token), "posts", post, fields) is not None
         except Exception:
             done = False
         if not done and not url:       # LG2: a board named by the caller is the only one written, never the config's

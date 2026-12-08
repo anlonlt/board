@@ -16,6 +16,8 @@ from kitcore import compact as _compact
 from kitcore import artifact as _artifact
 from kitcore import index as _index
 from kitcore import guide as _guide
+from kitcore import board_git as _board_git
+from kitcore import platform as _platform_mod
 
 
 # ---------------------------------------------------------------- M8: replacing and forgetting in memory
@@ -317,7 +319,7 @@ def check_real_project(p, root=None):
     if good:
         return []
     cons = ", ".join(c.get("github") or c.get("name") for c in consumers()) or "a project that uses the kit"
-    who = K("_platform_mod").real_project_mode()
+    who = _platform_mod.real_project_mode()
     if who == "orchestrator":
         return ["real_project: your change touches %s; the run on a real project (%s) is pending: the orchestrator runs it "
                 "from its session (it holds both repos) and writes {\"project\", \"command\", \"output\"} in the post's "
@@ -394,11 +396,11 @@ def _test_command():
 
 def _launch_workflow():
     """The orchestrator's launch workflow for its platform (read from PLATFORM_RULES), attached-board steps included."""
-    pl = K("_platform")()
-    lmode = K("_rule")("launcher", pl)
-    tlist = K("_rule")("task_list", pl)
-    art = K("_platform_mod").has("board_io", "artifact_mcp", pl)
-    cards_mode = K("_platform_mod").caps(pl, probe_local_board=False)["cards_builder"]
+    pl = _board_git._platform()
+    lmode = _board_git._rule("launcher", pl)
+    tlist = _board_git._rule("task_list", pl)
+    art = _platform_mod.has("board_io", "artifact_mcp", pl)
+    cards_mode = _platform_mod.caps(pl, probe_local_board=False)["cards_builder"]
     alone = lmode == "self"
     head = {"create_session": "web: Claude Code on the web", "claude_bg": "claude", "invoke_subagent": "agy"}.get(
         lmode, "%s: no session can be started here" % pl)
@@ -420,13 +422,13 @@ def _launch_workflow():
                      "(the device cap refuses past it: the step waits planned).")
     if _resume_delta._attaches_repos():
         real_note = (" The session never attaches a repo (CL38): the real-project run on the projects it tests on is yours."
-                     if K("_platform_mod").real_project_mode(pl) == "orchestrator" else "")
+                     if _platform_mod.real_project_mode(pl) == "orchestrator" else "")
         lines.append("3. A step on an attached board (another repo's train, e.g. the kit's `cli`): the same command from here. "
                  "launch finds the post on that board and runs the launch in that repo's clone next to this one (missing: it "
                  "says the `git clone`); that clone starts no seeded board and never auto-pushes a board-mirror. A public board is "
                  "cloned read-only, nothing to attach: when its push is refused, the create_session call launch prints carries the "
                  "prompt's text (CL40)." + real_note)
-    if art and (_resume_delta._attaches_repos() or K("attached_board")()):
+    if art and (_resume_delta._attaches_repos() or _board_git.attached_board()):
         lines.append("4. With an Artifact board (yours or an attached one), make the %s update launch prints (the post's own pinned write, CL91)."
                      % _board_store.WRITE_TOOL)
     if cards_mode == "agent":
@@ -674,7 +676,7 @@ def memory_route(apply=False, db_path=None, now=None, steps=None, force=False):
             made = {"error": str(e)}
         pieces.append({"post": d["post"], "theme": d["theme"], "error": made.get("error", "")})
         try:
-            if not made.get("error") and K("artifact_here")():
+            if not made.get("error") and _board_git.artifact_here():
                 sends.append("python3 -I .kit/kit.py artifact post %s" % d["post"])
         except Exception:  # noqa: BLE001
             pass

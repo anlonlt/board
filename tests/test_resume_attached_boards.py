@@ -82,7 +82,7 @@ class ResumeReadsAttachedBoards(unittest.TestCase):
         # KIT_CLI is then what says where each test runs, on any machine.
         for k in RUNTIME_MARKERS:
             os.environ.pop(k, None)
-        anc = mock.patch.object(self.kit, "_ancestor", return_value=False)
+        anc = mock.patch.object(self.kit._board_git, "_ancestor", return_value=False)
         anc.start()
         self.addCleanup(anc.stop)
         # hermetic: attached clones are looked for next to ROOT; a real `board` clone beside the checkout must not count

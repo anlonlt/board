@@ -239,7 +239,7 @@ class CloneCheckout(unittest.TestCase):
             b = {"id": "board", "github": "anlonlt/board", "clone": str(clone)}
             (clone / "work.txt").write_text("uncommitted")
             with mock.patch.object(kit, "ROOT", str(host)), mock.patch.object(kit._checkout, "_github_url", return_value=""), \
-                    mock.patch.object(kit, "local_board_url", return_value="http://127.0.0.1:9"):
+                    mock.patch.object(kit._board_git, "local_board_url", return_value="http://127.0.0.1:9"):
                 r = kit._checkout._launch_attached("cl33-x", b, {"part": "CL33"}, web=True)
                 self.assertIn("uncommitted changes", r["error"])
                 self.git(clone, "checkout", "--", "work.txt")

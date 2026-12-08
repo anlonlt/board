@@ -16,6 +16,7 @@ from kitcore import config_sync as _config_sync
 from kitcore import board_facts as _board_facts
 from kitcore import artifact as _artifact
 from kitcore import guide as _guide
+from kitcore import board_git as _board_git
 
 
 def step_new(train, part, title, task="", parent=None, sources=(), model=None, review=True, db_path=None, cli=None,
@@ -100,14 +101,14 @@ def step_new(train, part, title, task="", parent=None, sources=(), model=None, r
                 doc["repo"] = gh.replace("https://github.com/", "")
     write = None
     if att:
-        fp = os.path.join(os.path.abspath(K("_art_dir")()), "out", "repos", att, "posts", pid + ".json")
+        fp = os.path.join(os.path.abspath(_board_git._art_dir()), "out", "repos", att, "posts", pid + ".json")
         os.makedirs(os.path.dirname(fp), exist_ok=True)
         _config_sync.write_doc(fp, doc)
-        write = {"action": "set", "url": K("artifact_url")() or str(K("CONFIG").get("board_url") or ""),
+        write = {"action": "set", "url": _board_git.artifact_url() or str(K("CONFIG").get("board_url") or ""),
                  "collection": _board_store.repo_collection(att), "doc_id": pid, "file_path": fp}
     elif not K("_board_write")("set", "posts", pid, doc):
         return {"error": "the board did not take step %s (is the board server running?)" % part}
-    elif K("artifact_here")():
+    elif _board_git.artifact_here():
         _artifact.mark_new_post(pid)
     # CL54: the task is written once, on the post; `kit.py launch` generates docs/prompts/<pid>.md from it and commits it
     rel, made = "docs/prompts/%s.md" % pid, False
@@ -121,7 +122,7 @@ def step_new(train, part, title, task="", parent=None, sources=(), model=None, r
     pauses = _queue_order.pause_messages(ranked, pid)
     if pauses:
         res["pause"] = pauses
-        rfmt = K("_rule")("reply_format", cli)
+        rfmt = _board_git._rule("reply_format", cli)
         pause_how = {
             "claude_remote": "send_message (claude-code-remote) to its session_id",
             "claude_cli": "SendMessage to its session_id",

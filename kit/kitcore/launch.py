@@ -29,6 +29,8 @@ from kitcore import board_facts as _board_facts
 from kitcore import artifact as _artifact
 from kitcore import index as _index
 from kitcore import guide as _guide
+from kitcore import board_git as _board_git
+from kitcore import platform as _platform_mod
 
 
 # The runners `kit.py launch` starts itself; any other (lmarena, claude-chrome, owner...) takes the step as its card.
@@ -43,7 +45,7 @@ def _my_person(url=None, token=None):
     $KIT_PERSON, else the owner."""
     me = {}
     try:
-        me = _config_sync._board_request(url or K("local_board_url")(), "me", token=_config_sync._resolve_board_token(token)) or {}
+        me = _config_sync._board_request(url or _board_git.local_board_url(), "me", token=_config_sync._resolve_board_token(token)) or {}
     except Exception:
         pass
     people = {"owner"} | {str(c.get("id")) for c in me.get("collaborators") or [] if isinstance(c, dict) and c.get("id")}
@@ -51,7 +53,7 @@ def _my_person(url=None, token=None):
 
 
 def _mins_since(stamp):
-    last = K("_utc")(str(stamp or ""))
+    last = _board_git._utc(str(stamp or ""))
     if not last:
         return None
     return max(0, int((datetime.now(timezone.utc) - datetime.strptime(last, "%Y-%m-%dT%H:%M:%SZ")
@@ -106,7 +108,7 @@ def outside_link(pid, url=None, token=None, hours=72):
     """CL56: the one link an outside AI (a runner card: lmarena, antigravity-web, claude-chrome...) gets for a step:
     the board's invite scoped to its post, `/_invite/<token>.md`: how to attach files to the post (its drop box) and
     write its result come first. {"link": ...} or {"error": ...}."""
-    url = url or K("local_board_url")()
+    url = url or _board_git.local_board_url()
     try:
         r = _config_sync._board_request(url, "shares", {"post_id": pid, "ttl_hours": hours, "allow_write": True, "max_submissions": 20},
                            token=_config_sync._resolve_board_token(token))
@@ -297,10 +299,10 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
     git before create_session (the part's copy keeps it over the older Artifact post, and its turn-1 write carries it
     to the board: no write of the orchestrator's); the hook after create_session runs `--session-id <id> --recorded`
     (`recorded`: the local copy and git only, nothing printed to make)."""
-    url = url or K("local_board_url")()
+    url = url or _board_git.local_board_url()
     token = _config_sync._resolve_board_token(token)
-    pl = K("_platform")(cli)
-    lmode = K("_rule")("launcher", pl)
+    pl = _board_git._platform(cli)
+    lmode = _board_git._rule("launcher", pl)
     run = _goal_audit._launcher(cli)
     if web is True or (web is None and lmode == "create_session"):
         mode = "create_session"
@@ -314,7 +316,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
         mode = "self"
     web = (mode == "create_session")
     runner = {"create_session": "claude-web", "invoke_subagent": "agy", "claude_bg": "claude-cli"}.get(mode)
-    given = K("_read_json")(post_file) if post_file else None    # CL32: the host's copy of this board's post (from the Artifact)
+    given = _board_git._read_json(post_file) if post_file else None    # CL32: the host's copy of this board's post (from the Artifact)
     if isinstance(given, dict):
         # launched for another project: no board server here (none seeded, none to auto-push); the host writes the
         # post on the Artifact with the one board update it prints
@@ -360,7 +362,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
     base = _common.git("rev-parse", "--abbrev-ref", "HEAD", cwd=K("ROOT")).stdout.strip() or "HEAD"
     text = K("_launch_text")(rel)
     me, people = _my_person(url, token)
-    alive = _board_facts._alive_sessions() if (mode == "claude_bg" or K("_rule")("alive_check", pl) == "claude_agents") else None
+    alive = _board_facts._alive_sessions() if (mode == "claude_bg" or _board_git._rule("alive_check", pl) == "claude_agents") else None
     if cont and not session_id:                     # CL17: a crashed part continues on its branch, from its post's checklist
         old = str(post.get("session_id") or "")
         if old and old in (alive or ()):
@@ -390,13 +392,13 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
                 out["loop"] = rd["loop"]
                 _sessions._owner_write(pid, {"loop": dict(rd["loop"], decision="pending")}, narrow=True)   # OF1: the orchestrator's field
     if not session_id and not take and not cont:
-        if K("_platform_mod").caps(pl, probe_local_board=False)["leader"] == "subordinate":
+        if _platform_mod.caps(pl, probe_local_board=False)["leader"] == "subordinate":
             # Local-leader precedence (CL82: the leader_role row, not the launch mode): while a local orchestrator's
             # lease is fresh, a step assigned to a local runner is its; and a step sharing files with a running local
             # part is refused even after the lease lapsed (a crashed local orchestrator's parts stay protected)
             prun = str(post.get("runner") or "").strip().lower()
-            ldr = K("read_leader")()
-            if ldr.get("active") and prun in K("LOCAL_RUNNERS"):
+            ldr = _board_git.read_leader()
+            if ldr.get("active") and prun in _board_git.LOCAL_RUNNERS:
                 return dict(out, ok=False, error="%s is assigned to local runner '%s' while the local orchestrator leads "
                             "(%s on %s): pick an unclaimed non-local step or pass --take" % (
                                 pid, prun, ldr.get("platform") or "local", ldr.get("device") or "computer"))
@@ -404,8 +406,8 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
             for opid, op in lp_chk.items():
                 if opid == pid or not isinstance(op, dict) or op.get("removed"):
                     continue
-                if _state.post_state(op) == "running" and str(op.get("runner") or "").strip().lower() in K("LOCAL_RUNNERS"):
-                    sh_files = K("_step_file_overlap")(post, op)
+                if _state.post_state(op) == "running" and str(op.get("runner") or "").strip().lower() in _board_git.LOCAL_RUNNERS:
+                    sh_files = _board_git._step_file_overlap(post, op)
                     if sh_files:
                         return dict(out, ok=False, error="%s shares files (%s) with running local step %s (`%s`%s): "
                                     "wait for the local orchestrator's part to finish (local takes precedence)" % (
@@ -424,7 +426,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
                         "`kit.py launch %s --take`" % (pid, held, pid))
     cons = _memory.consumers(post.get("consumers"))
     if cons:     # CL32 / R5 / R4: consumer note follows PLATFORM_RULES['real_project_run']
-        rp_who = K("_platform_mod").real_project_mode(pl)
+        rp_who = _platform_mod.real_project_mode(pl)
         if rp_who == "orchestrator":
             # CL38: a launched web session's classifier refuses add_repo unless the owner types it; parts never attach.
             text += (" Never attach a repo: the real-project run on %s is the orchestrator's (done says pending until then)."
@@ -486,7 +488,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
             if not shutil.which("agy"):                # CL26 / R7: never an OSError on an absent binary
                 return dict(out, ok=False, error=(_goal_audit.NO_RUNTIME.replace("neither `claude` nor `agy`", "no `agy`") +
                             "; an agy orchestrator starts a part with: %s" % K("_launch_line")(part, rel, model, cli="agy")))
-            if gate and K("_platform_mod").device_cap_gate(pl) and K("_device")() is not None:
+            if gate and _platform_mod.device_cap_gate(pl) and K("_device")() is not None:
                 try:
                     ok, why = K("_device")().gate(K("_device")().survey())
                 except Exception:
@@ -506,7 +508,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
             if not shutil.which("claude"):             # CL26 / R5: never an OSError on an absent binary
                 return dict(out, ok=False, error=(_goal_audit.NO_RUNTIME.replace("neither `claude` nor `agy`", "no `claude`") +
                             "; an agy orchestrator starts a part with: %s" % K("_launch_line")(part, rel, model, cli="agy")))
-            if gate and K("_platform_mod").device_cap_gate(pl) and K("_device")() is not None:
+            if gate and _platform_mod.device_cap_gate(pl) and K("_device")() is not None:
                 try:
                     ok, why = K("_device")().gate(K("_device")().survey())
                 except Exception:
@@ -575,7 +577,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
     tr = _checkout._local_update(url, token, "posts", "_trains", lambda t: _checkout._trains_mark(t, pid, dict(post, **fields), sess, rel))
     out["session_id"] = sess
     out["trains"] = tr is not None
-    if K("artifact_here")():                        # CL51: on a computer, launch sends nothing to the Artifact
+    if _board_git.artifact_here():                        # CL51: on a computer, launch sends nothing to the Artifact
         if recorded:                           # LN1: the hook after create_session: the local copy and git, nothing to make
             out["git_copy"] = launch_git_copy(wait=False)
             return out
@@ -595,7 +597,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
 def launch_git_copy(wait=True):
     """LN1: the board's git copy (board-mirror) follows the launch: `web_takeover.py save`, waited for before
     create_session (the part's container is seeded from it), in the background after it. A short word, never raises."""
-    ok, why = K("mirror_push_allowed")()
+    ok, why = _board_git.mirror_push_allowed()
     tool = os.path.join(K("ROOT"), ".kit", "web_takeover.py")
     if not ok or not os.path.isfile(tool) or os.environ.get("KIT_LAUNCH_NO_GIT"):
         return "not sent (%s)" % (why or ("no %s" % os.path.relpath(tool, K("ROOT")) if not os.path.isfile(tool) else "KIT_LAUNCH_NO_GIT"))
@@ -625,7 +627,7 @@ def launch_text(r):
         lines.append("It is a step of board %s: launched from its clone %s (no seeded board, no board-mirror push there)."
                      % (r["attached"]["id"], r["attached"]["clone"]))
     if r.get("consumers"):
-        rp_who = r.get("real_project_run") or K("_platform_mod").real_project_mode()
+        rp_who = r.get("real_project_run") or _platform_mod.real_project_mode()
         if rp_who == "orchestrator":
             lines.append("Its session tests on: %s; it never attaches them: their real-project run is yours (CL38)." % ", ".join(r["consumers"]))
         elif rp_who == "part":

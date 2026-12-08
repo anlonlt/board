@@ -23,6 +23,7 @@ from kitcore.landing import K
 from kitcore import artifact as _artifact
 from kitcore import index as _index
 from kitcore import guide as _guide
+from kitcore import board_git as _board_git
 
 
 # ---------------------------------------------------------------- BT2: only the step's own work lands it, held or not
@@ -302,7 +303,7 @@ def facts_lines(changes, post=None, written=True):
     out = ["", "## The board follows the facts (written now, by the kit)"]
     out += ["- %s `%s`: %s -> %s%s" % (c["part"], c["post"], _index._short(c["from"], 30) or "-", _index._short(c["to"], 110),
                                        "" if c["ok"] is not False else " (the board did not take it)") for c in changes]
-    if K("artifact_url")():
+    if _board_git.artifact_url():
         post = post or _artifact.artifact_post
         calls = []
         for c in changes:
@@ -320,7 +321,7 @@ def facts_lines(changes, post=None, written=True):
 
 
 def _alive_for(cli=None):
-    return _alive_sessions() if K("_rule")("alive_check", K("_platform")(cli)) == "claude_agents" else None
+    return _alive_sessions() if _board_git._rule("alive_check", _board_git._platform(cli)) == "claude_agents" else None
 
 
 def _bg_start(cmd, pid):
@@ -525,7 +526,7 @@ def sessions_record(text, now=None):
 
 
 def _mins_since_at(stamp, now_z):
-    a, b = K("_utc")(str(stamp or "")), K("_utc")(str(now_z or ""))
+    a, b = _board_git._utc(str(stamp or "")), _board_git._utc(str(now_z or ""))
     if not a or not b:
         return None
     f = "%Y-%m-%dT%H:%M:%SZ"

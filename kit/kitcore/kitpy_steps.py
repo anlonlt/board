@@ -199,7 +199,7 @@ def launch_post(text):
 def _part_template(cli=None):
     """This platform's part prompt (PLATFORM_RULES['part_template']): its text, or None."""
     kit_dir = os.path.join(ROOT, ".kit")
-    for rel in _rule("part_template", cli):
+    for rel in _board_git._rule("part_template", cli):
         cand = os.path.join(kit_dir, rel)
         if os.path.isfile(cand):
             with open(cand, encoding="utf-8") as fh:
@@ -257,7 +257,7 @@ def part_prompt(pid, p, cli=None):
 def _launch_line(part, rel, model=None, cli=None, post=None):
     c = _kit_config()
     k = c.get("kit") or {}
-    lmode = _rule("launcher", cli)
+    lmode = _board_git._rule("launcher", cli)
     mode = permission_mode(k)
     name = "%s-%s" % (_slug(c.get("project") or "project"), _slug(part, 24))
     post = post or (os.path.basename(rel)[:-3] if rel and rel.endswith(".md") else None)
@@ -273,7 +273,7 @@ def _launch_line(part, rel, model=None, cli=None, post=None):
     model = str(model or ((k.get("claude_cli_roles") or {}).get("part") or {}).get("model") or "inherit")
     if post:   # CL13: one launch command writes the post and the Trains row, then starts the part (CLI or web)
         return "python3 -I .kit/kit.py launch %s%s" % (post, (" --model %s" % model) if model != "inherit" else "")
-    gate = "python3 -I .kit/device.py --gate && " if (_platform_mod.device_cap_gate(cli) and _device() is not None) else ""
+    gate = "python3 -I .kit/device.py --gate && " if (_board_git._platform_mod.device_cap_gate(cli) and _device() is not None) else ""
     return "%sCLAUDE_CODE_TASK_LIST_ID= KIT_ROLE=part claude --bg -n %s -w %s --permission-mode %s%s \"%s\"" % (
         gate, name, _slug(part, 24), mode, (" --model %s" % model) if model != "inherit" else "", _launch_text(rel).replace("`", "\\`"))
 
@@ -654,7 +654,7 @@ def jit_lines():
 def autoclose_artifact_lines(closed, post=None):
     """LR1: on an Artifact board the records resume wrote are on the local copy only: the pinned write of each, so the
     page the owner reads shows them closed (K4). `post(pid)` -> (text, calls) is `artifact_post` (injected in tests)."""
-    if not artifact_url():
+    if not _board_git.artifact_url():
         return []
     post = post or _artifact.artifact_post
     out = []

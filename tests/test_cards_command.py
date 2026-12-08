@@ -94,5 +94,5 @@ class CardsAgentPrefix(unittest.TestCase):
 
     def test_artifact_where_prints_the_prefix(self):
         with mock.patch.dict(os.environ, {"KIT_ARTIFACT_URL": "https://claude.ai/artifact/X", "KIT_ARTIFACT_PREFIX": "repos/r"}):
-            b = kit.attached_board()
+            b = kit._board_git.attached_board()
         self.assertEqual(b["prefix"], "repos/r/")

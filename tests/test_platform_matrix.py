@@ -260,8 +260,8 @@ def fake_platform(kit_mod, env_extra=None, ancestor=None):
         clean.update(env_extra)
     p_env = mock.patch.dict(os.environ, clean, clear=True)
     fn = lambda name: bool(ancestor and name == ancestor)  # noqa: E731
-    cms = [p_env, mock.patch.object(kit_mod, "_ancestor", side_effect=fn)]
-    pmod = getattr(kit_mod, "_platform_mod", None)
+    cms = [p_env, mock.patch.object(kit_mod._board_git, "_ancestor", side_effect=fn)]
+    pmod = getattr(kit_mod._board_git, "_platform_mod", None)
     if pmod is not None:
         cms.append(mock.patch.object(pmod, "_check_ancestor", side_effect=fn))
     return _Combined(*cms)
@@ -348,11 +348,11 @@ class PlatformDetection(unittest.TestCase):
                     mock.patch.object(self.kit, "CONFIG", cfg):
                 # Clean env + no matching parent process -> always "generic", regardless of config
                 with fake_platform(self.kit, {}, ancestor=None):
-                    self.assertEqual(self.kit._platform(), "generic", cfg)
+                    self.assertEqual(self.kit._board_git._platform(), "generic", cfg)
                 # Every platform fixture resolves to itself regardless of config
                 for pl, (env, anc) in PLATFORM_FIXTURES.items():
                     with fake_platform(self.kit, env, ancestor=anc):
-                        self.assertEqual(self.kit._platform(), pl, (pl, cfg))
+                        self.assertEqual(self.kit._board_git._platform(), pl, (pl, cfg))
 
     def test_platform_env_and_parent_process_signals(self):
         cases = [
@@ -379,7 +379,7 @@ class PlatformDetection(unittest.TestCase):
         ]
         for want, env, anc in cases:
             with fake_platform(self.kit, env, ancestor=anc):
-                self.assertEqual(self.kit._platform(), want, (want, env, anc))
+                self.assertEqual(self.kit._board_git._platform(), want, (want, env, anc))
 
 
 class TableContract(unittest.TestCase):
@@ -390,7 +390,7 @@ class TableContract(unittest.TestCase):
         self.hook = load_mod("hook_pm_tbl", ROOT / "kit" / "hook.py")
 
     def test_every_row_declares_every_platform(self):
-        expected_platforms = set(self.kit.PLATFORMS)
+        expected_platforms = set(self.kit._board_git.PLATFORMS)
         self.assertEqual(expected_platforms, {"web", "cli", "agy", "cloud", "arena", "generic"})
         required_rows = {
             "artifact_steps", "stale_gate", "device_cap_gate", "real_project_run",
@@ -398,26 +398,26 @@ class TableContract(unittest.TestCase):
             "task_list", "alive_check", "part_template", "orchestrator_guide",
             "consultant_template", "checkout_refetch", "welcome_runtime", "owner_surface",
         }
-        self.assertTrue(required_rows <= set(self.kit.PLATFORM_RULES), required_rows - set(self.kit.PLATFORM_RULES))
-        for name, row in self.kit.PLATFORM_RULES.items():
+        self.assertTrue(required_rows <= set(self.kit._board_git.PLATFORM_RULES), required_rows - set(self.kit._board_git.PLATFORM_RULES))
+        for name, row in self.kit._board_git.PLATFORM_RULES.items():
             self.assertEqual(set(row.keys()), expected_platforms, "row %r must declare every platform" % name)
 
     def test_platform_rules_matches_expected_literal_table(self):
-        self.assertEqual(self.kit.PLATFORM_RULES, EXPECTED_PLATFORM_RULES)
+        self.assertEqual(self.kit._board_git.PLATFORM_RULES, EXPECTED_PLATFORM_RULES)
 
     def test_unknown_rule_is_refused(self):
         with self.assertRaises(KeyError):
-            self.kit._rule("unregistered_platform_rule")
+            self.kit._board_git._rule("unregistered_platform_rule")
 
     def test_hook_table_and_cards_agent_agree_with_platform_rules(self):
         sp = importlib.util.spec_from_file_location("observe_rules_pm", ROOT / "kit" / "hooks" / "observe_rules.py")
         obs = importlib.util.module_from_spec(sp)
         sp.loader.exec_module(obs)
-        hook_rts = {r for r in self.kit.PLATFORM_RULES["hook_runtime"].values() if r}
+        hook_rts = {r for r in self.kit._board_git.PLATFORM_RULES["hook_runtime"].values() if r}
         self.assertEqual(set(self.hook.RUNTIMES), hook_rts)
-        for pl in self.kit.PLATFORMS:
-            rt = self.kit.PLATFORM_RULES["hook_runtime"][pl]
-            cards = self.kit.PLATFORM_RULES["cards"][pl]
+        for pl in self.kit._board_git.PLATFORMS:
+            rt = self.kit._board_git.PLATFORM_RULES["hook_runtime"][pl]
+            cards = self.kit._board_git.PLATFORM_RULES["cards"][pl]
             if rt is None:
                 continue
             # Leak #8: the cards reminder belongs ONLY where cards == "agent" (web), never CLI or agy (P2.4: it is
@@ -429,8 +429,8 @@ class TableContract(unittest.TestCase):
         self.assertTrue((ROOT / "kit" / "claude" / "kit-cards.md").is_file())
 
     def test_no_unrowed_platform_checks_in_kit_py(self):
-        src = KIT_PATH.read_text(encoding="utf-8")
-        issues = audit_platform_rules_source(src, set(self.kit.PLATFORM_RULES))
+        src = self.kit.source_text()      # P3.4: kit.py and its pieces and modules, not the 200-line loader
+        issues = audit_platform_rules_source(src, set(self.kit._board_git.PLATFORM_RULES))
         self.assertEqual(issues, [], "\n".join(issues))
 
     def test_auditor_refuses_new_unrowed_rules(self):
@@ -441,7 +441,7 @@ class TableContract(unittest.TestCase):
             'def foo():\n    return _rule("brand_new_unregistered_row")\n',
         ]
         for snippet in bad_snippets:
-            self.assertTrue(audit_platform_rules_source(snippet, set(self.kit.PLATFORM_RULES)),
+            self.assertTrue(audit_platform_rules_source(snippet, set(self.kit._board_git.PLATFORM_RULES)),
                             "auditor failed to refuse: %s" % snippet)
 
 
@@ -504,38 +504,38 @@ class ResumeMatrix(unittest.TestCase):
         for pl, (env, anc) in PLATFORM_FIXTURES.items():
             with self.subTest(pl), fake_platform(self.kit, env, ancestor=anc), \
                     mock.patch.object(self.kit, "_kit_config", return_value=self.cfg), \
-                    mock.patch.object(self.kit, "_art_dir", return_value=str(self.root / "art")), \
+                    mock.patch.object(self.kit._board_git, "_art_dir", return_value=str(self.root / "art")), \
                     mock.patch.object(self.kit._board_facts, "_alive_sessions", return_value=set()) as m_alive, \
                     mock.patch.object(self.kit._index, "_attached_boards", return_value=([], [])), \
                     mock.patch.object(self.kit._resume_cmd, "take_step_branch", return_value=[]), \
                     mock.patch.object(self.kit._memory, "real_project_areas", return_value=["resume"]):
-                self.assertEqual(self.kit._platform(), pl)
+                self.assertEqual(self.kit._board_git._platform(), pl)
                 # 1. STALE gate matches PLATFORM_RULES['stale_gate']
                 stale = self.kit._artifact.stale_copy()
-                self.assertEqual("not read in this container" in stale, self.kit.PLATFORM_RULES["stale_gate"][pl], (pl, stale))
+                self.assertEqual("not read in this container" in stale, self.kit._board_git.PLATFORM_RULES["stale_gate"][pl], (pl, stale))
                 # 2. resume() footer & alive check match PLATFORM_RULES['task_list'] and ['alive_check']
                 res = self.kit._index.resume(str(self.root / "m"), db_path=self.db)
-                self.assertEqual(m_alive.called, self.kit.PLATFORM_RULES["alive_check"][pl] == "claude_agents", pl)
-                tlist = self.kit.PLATFORM_RULES["task_list"][pl]
+                self.assertEqual(m_alive.called, self.kit._board_git.PLATFORM_RULES["alive_check"][pl] == "claude_agents", pl)
+                tlist = self.kit._board_git.PLATFORM_RULES["task_list"][pl]
                 self.assertEqual("TaskCreate" in res, tlist == "claude_tasks", (pl, res))
                 self.assertEqual("Resume in agy" in res, tlist == "agy_step", (pl, res))
                 self.assertEqual("no session can be started here" in res, tlist == "step_cli", (pl, res))
                 # 3. resume_role('orchestrator') workflow matches launcher, artifact_steps, cards
                 orch = self.kit._resume_cmd.resume_role(str(self.root / "m"), "orchestrator", db_path=self.db)
-                lmode = self.kit.PLATFORM_RULES["launcher"][pl]
+                lmode = self.kit._board_git.PLATFORM_RULES["launcher"][pl]
                 self.assertEqual("`create_session` call" in orch, lmode == "create_session", pl)
                 self.assertEqual("starts `claude --bg`" in orch, lmode == "claude_bg", pl)
                 self.assertEqual("prints the `invoke_subagent` call" in orch, lmode == "invoke_subagent", pl)
                 self.assertEqual("no session can be started here" in orch, lmode == "self", pl)
-                self.assertEqual("ArtifactData update launch prints" in orch, self.kit.PLATFORM_RULES["artifact_steps"][pl], pl)
-                self.assertEqual("rebuild with the `kit-cards` agent" in orch, self.kit.PLATFORM_RULES["cards"][pl] == "agent", pl)
+                self.assertEqual("ArtifactData update launch prints" in orch, self.kit._board_git.PLATFORM_RULES["artifact_steps"][pl], pl)
+                self.assertEqual("rebuild with the `kit-cards` agent" in orch, self.kit._board_git.PLATFORM_RULES["cards"][pl] == "agent", pl)
                 # 4. resume_role('part') matches part_template, real_project_run, reply_format
                 part = self.kit._resume_cmd.resume_role(str(self.root / "m"), "part", post="r5-step", db_path=self.db)
-                self.assertEqual("kit.py artifact post" in part, self.kit.PLATFORM_RULES["artifact_steps"][pl], pl)
-                rp_mode = self.kit.PLATFORM_RULES["real_project_run"][pl]
+                self.assertEqual("kit.py artifact post" in part, self.kit._board_git.PLATFORM_RULES["artifact_steps"][pl], pl)
+                rp_mode = self.kit._board_git.PLATFORM_RULES["real_project_run"][pl]
                 self.assertEqual("ArtifactData get" in part, rp_mode == "orchestrator", pl)
                 self.assertEqual("done refuses without it" in part, rp_mode == "part", pl)
-                rfmt = self.kit.PLATFORM_RULES["reply_format"][pl]
+                rfmt = self.kit._board_git.PLATFORM_RULES["reply_format"][pl]
                 where = part.split("## Where you report", 1)[1].split("\n## ", 1)[0]
                 self.assertEqual("`SendMessage`" in where, rfmt in ("claude_cli", "claude_remote"), (pl, where))
                 self.assertEqual("`send_message` to `orch-dev-1`" in where, rfmt == "agy", (pl, where))
@@ -567,13 +567,13 @@ class DoneMatrix(unittest.TestCase):
         kit = load_mod("kit_pm_done", KIT_PATH)
         kit._get_post = lambda pid, db_path=None: post
         kit._form.send_form = lambda pid: []
-        kit.attached_board = lambda: dict(ART)
-        kit.artifact_url = lambda: ART["url"]
+        kit._board_git.attached_board = lambda: dict(ART)
+        kit._board_git.artifact_url = lambda: ART["url"]
         kit._memory.real_project_areas = lambda root=None, base=None: ["resume"]
         kit._memory.consumers = lambda extra=None: [{"github": "anlonlt/harmonize", "name": "harmonize"}]
         kit._redo.check_trunk_merged = lambda *a, **kw: []
         kit._post_gate = lambda: None
-        kit._art_dir = lambda: os.path.join(d, "art")
+        kit._board_git._art_dir = lambda: os.path.join(d, "art")
         kit._form._mirror_path = lambda: os.path.join(d, "mirror")
         return kit
 
@@ -590,8 +590,8 @@ class DoneMatrix(unittest.TestCase):
                 (mp / "p1.json").write_text(json.dumps(post_no_rp))
                 with fake_platform(kit, env, ancestor=anc):
                     rc, out = kit._goal_audit.done("p1")
-                    art = kit.PLATFORM_RULES["artifact_steps"][pl]
-                    rp_mode = kit.PLATFORM_RULES["real_project_run"][pl]
+                    art = kit._board_git.PLATFORM_RULES["artifact_steps"][pl]
+                    rp_mode = kit._board_git.PLATFORM_RULES["real_project_run"][pl]
                     # NL1 (the owner: "All merge loops must be killed"): done never refuses for the Artifact copy, on
                     # any platform (the CLI prints the post's own write after it); missing real_project refuses iff "part"
                     self.assertEqual(rc, 1 if rp_mode == "part" else 0, (pl, out))
@@ -613,7 +613,7 @@ class DoneMatrix(unittest.TestCase):
                     self.assertNotIn("real_project:", out, (pl, out))
                     # Next messaging tool matches PLATFORM_RULES['reply_format'] when done passes
                     if True:
-                        rfmt = kit.PLATFORM_RULES["reply_format"][pl]
+                        rfmt = kit._board_git.PLATFORM_RULES["reply_format"][pl]
                         self.assertEqual("SendMessage" in out, rfmt == "claude_cli", (pl, out))
                         self.assertEqual("send_message" in out, rfmt in ("claude_remote", "agy"), (pl, out))
                         self.assertEqual("is complete on the board" in out, rfmt == "none", (pl, out))
@@ -734,7 +734,7 @@ class LaunchAndStepNewMatrix(Base):
                 r = k._step_new.step_new("cli", "PM%d" % idx, "matrix check %s" % pl, task="fix scripts/kit.py",
                                damage="lost data (owner)")
                 self.assertNotIn("error", r, r)
-                lmode = k.PLATFORM_RULES["launcher"][pl]
+                lmode = k._board_git.PLATFORM_RULES["launcher"][pl]
                 if lmode in ("create_session", "claude_bg", "invoke_subagent"):
                     self.assertIn("kit.py launch", r["launch"], pl)
                     self.assertNotIn("step prompt", r["launch"], pl)
@@ -742,7 +742,7 @@ class LaunchAndStepNewMatrix(Base):
                     self.assertIn("work on a branch of its own", r["launch"], pl)
                     self.assertNotIn("invoke_subagent", r["launch"], pl)
                     self.assertNotIn("claude --bg", r["launch"], pl)
-                rfmt = k.PLATFORM_RULES["reply_format"][pl]
+                rfmt = k._board_git.PLATFORM_RULES["reply_format"][pl]
                 np = r.get("next_pause") or ""
                 self.assertEqual("SendMessage" in np, rfmt == "claude_cli", (pl, np))
                 self.assertEqual("claude-code-remote" in np, rfmt == "claude_remote", (pl, np))
@@ -767,8 +767,8 @@ class LaunchAndStepNewMatrix(Base):
                     mock.patch.object(k._artifact, "artifact_post", side_effect=fake_push), \
                     mock.patch.object(k, "_device", return_value=None):
                 r = k._launch.launch(pid, url=self.url, token=TOKEN, gate=True, reset=True, anyway="matrix test")
-                lmode = k.PLATFORM_RULES["launcher"][pl]
-                art = k.PLATFORM_RULES["artifact_steps"][pl]
+                lmode = k._board_git.PLATFORM_RULES["launcher"][pl]
+                art = k._board_git.PLATFORM_RULES["artifact_steps"][pl]
                 if lmode == "create_session":
                     self.assertTrue(r["ok"], r)
                     self.assertIn("create_session", r)

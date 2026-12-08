@@ -107,7 +107,7 @@ class Adopt(unittest.TestCase):
         kit = load_kit()
         posts = json.loads(json.dumps({k: v for k, v in POSTS.items()}))
         kit._compact._load_board_docs = lambda m, db_path=None: (posts, {})
-        kit.attached_board = lambda: None
+        kit._board_git.attached_board = lambda: None
         kit._config_sync._resolve_board_token = lambda t=None: "t"
         kit._artifact._ensure_local_board = lambda url: True
         written = []
@@ -182,12 +182,12 @@ class AdoptOnAnArtifactBoard(unittest.TestCase):
         kit = load_kit()
         posts = json.loads(json.dumps(POSTS))
         kit._compact._load_board_docs = lambda m, db_path=None: (posts, {})
-        kit.attached_board = lambda: {"url": "https://claude.ai/artifact/X", "prefix": "repos/board/"}
+        kit._board_git.attached_board = lambda: {"url": "https://claude.ai/artifact/X", "prefix": "repos/board/"}
         started, pushed = [], []
         kit._artifact._ensure_local_board = lambda url: started.append(url) or True
         kit._config_sync._resolve_board_token = lambda t=None: "t"
         kit._checkout._local_update = lambda url, token, coll, did, fields: posts[did].update(fields) or posts[did]
-        kit.artifact_here = lambda: kit.attached_board()
+        kit._board_git.artifact_here = lambda: kit._board_git.attached_board()
         # CL91: the adopted posts' own pinned writes, never the whole board; CB1: all of them in one `artifact post`
         kit._artifact.artifact_posts = lambda pids, url=None, token=None, again=False: (
             pushed.extend(pids) or "".join("post %s\n" % p for p in pids), [])
@@ -219,10 +219,10 @@ class DoneOnlyWhenOnTheBoard(unittest.TestCase):
         kit = load_kit()
         post = {"title": "x", "status": "complete", "verdict": "v"}
         kit._get_post = lambda pid, db_path=None: post
-        kit.attached_board = lambda: {"url": "https://claude.ai/artifact/X", "prefix": "repos/board/"}
-        kit.artifact_url = lambda: "https://claude.ai/artifact/X"
+        kit._board_git.attached_board = lambda: {"url": "https://claude.ai/artifact/X", "prefix": "repos/board/"}
+        kit._board_git.artifact_url = lambda: "https://claude.ai/artifact/X"
         with tempfile.TemporaryDirectory() as d:
-            kit._art_dir = lambda: d
+            kit._board_git._art_dir = lambda: d
             rc, out = kit._goal_audit.done("p1")
             # NL1 (the owner: no loop): done never refuses for its own post's copy; the done command prints its write
             self.assertNotIn("not on the board yet", out)

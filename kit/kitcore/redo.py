@@ -17,6 +17,7 @@ from kitcore.landing import K
 from kitcore import config_sync as _config_sync
 from kitcore import artifact as _artifact
 from kitcore import guide as _guide
+from kitcore import board_git as _board_git
 
 
 # ---------------------------------------------------------------- CL89: the redo log
@@ -102,7 +103,7 @@ def _test_board(root=None):
     try:
         if under(K("ROOT")):
             return ""
-        for name, p in (("artifact dir", K("_art_dir")()), ("mirror", _form._mirror_path())):
+        for name, p in (("artifact dir", _board_git._art_dir()), ("mirror", _form._mirror_path())):
             if under(p):
                 return "a test board (its %s %s is a temp dir, this project %s is not)" % (name, p, K("ROOT"))
     except Exception:  # noqa: BLE001
@@ -155,7 +156,7 @@ def redo_tokens(root=None, session=None):
     if not (path and os.path.isfile(path)):
         rows = sorted(glob.glob(os.path.join(d, "*.json")), key=lambda p: os.path.getmtime(p))
         path = rows[-1] if rows else ""
-    return _usage_total(K("_read_json")(path)) if path else 0
+    return _usage_total(_board_git._read_json(path)) if path else 0
 
 
 def _session_tokens(root, sid):
@@ -163,7 +164,7 @@ def _session_tokens(root, sid):
     if not sid:
         return 0
     for p in glob.glob(os.path.join(root or K("ROOT"), ".kit", "run", "usage", "*.json")):
-        r = K("_read_json")(p) or {}
+        r = _board_git._read_json(p) or {}
         if sid in (r.get("session_id"), r.get("ccr_session_id"), os.path.basename(p)[:-5]):
             return _usage_total(r)
     return 0
@@ -212,7 +213,7 @@ def redo_refused(pid, cmd, errors, root=None, now=None, tokens=None):
         return None
     try:
         path = _redo_pending_path(root, pid, cmd)
-        st = K("_read_json")(path) or {}
+        st = _board_git._read_json(path) or {}
         t = float(now if now is not None else time.time())
         if not st:
             # the one that cost the most is the one not the part's own: a part refused for its own fault and main red
@@ -277,7 +278,7 @@ def redo_passed(pid, cmd, root=None, now=None, tokens=None, db_path=None):
     if not pid or _redo_off(root):
         return None
     path = _redo_pending_path(root, pid, cmd)
-    st = K("_read_json")(path)
+    st = _board_git._read_json(path)
     if not st:
         return None
     try:
@@ -496,7 +497,7 @@ def redo_raise(root=None, db_path=None, train=""):
             fh.write(json.dumps({"cause": c["cause"], "post": target, "handed": True, "at": K("_now_z")()}, sort_keys=True) + "\n")
         hand = {"cause": c["cause"], "post": target, "handed": True}
         try:
-            if K("artifact_here")():                    # G2F-CL89: a piece on the local copy only is not on the board
+            if _board_git.artifact_here():                    # G2F-CL89: a piece on the local copy only is not on the board
                 hand["send"] = "python3 -I .kit/kit.py artifact post %s" % target
         except Exception:  # noqa: BLE001
             pass
@@ -620,7 +621,7 @@ def redo_jit_line(cause, root=None, now=None, session=None, days=7, extra=0):
         sid = str(session if session is not None else (os.environ.get("CLAUDE_SESSION_ID") or os.environ.get("KIT_SESSION_ID")
                                                        or "")) or "-"
         path = _redo_jit_seen_path(root)
-        seen = K("_read_json")(path) or {}
+        seen = _board_git._read_json(path) or {}
         said = seen.get(sid) or []
         if cause in said:
             return ""

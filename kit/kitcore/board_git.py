@@ -1,5 +1,31 @@
-"""kit.py, piece board_git (P3.4 option A): CL16: the board travels in git; platform rules; the Artifact mode. Run by
-kit.py in its own namespace, in the order of kit.PIECES; not importable alone."""
+"""kitcore.board_git: CL16, the board travels in git (the mirror, its sync and the leader lease); platform rules; the Artifact mode (P3.4b piece 20, from kit.py)"""
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+import urllib.request
+import urllib.parse
+import urllib.error
+from datetime import datetime, timezone
+try:
+    import fcntl
+except ImportError:      # Windows: no flock; the sync runs without the lock (as kit.py did)
+    fcntl = None
+from kitcore import artifact as _artifact
+from kitcore import board_store as _board_store
+from kitcore import common as _common
+from kitcore import compact as _compact
+from kitcore import config_sync as _config_sync
+from kitcore import form as _form
+from kitcore import resume_cmd as _resume_cmd
+from kitcore import sessions as _sessions
+from kitcore import state as _state
+from kitcore.landing import K
+
+
 # ---------------------------------------------------------------- CL16: the board travels in git, always current
 # Every step change, `done`, end_session and handover bring the board to its git copy (board-mirror) and push it:
 # in the background, at most once a minute, a final one at the end of a session guaranteed, never blocking the tool
@@ -11,7 +37,7 @@ MIRROR_DEBOUNCE_S = 60
 
 
 def _ms_dir():
-    return os.path.join(ROOT, ".kit", "run")
+    return os.path.join(K("ROOT"), ".kit", "run")
 
 
 def _ms_state():
@@ -37,9 +63,9 @@ def mirror_push_allowed():
     if os.environ.get("KIT_ATTACHED_CLONE"):
         return False, "this clone serves a launch from another project"
     # CL91 / PL1: an Artifact board is no reason to keep git out of date: git is the record, and a session whose board
-    # lives in git (a cloud VM with no ArtifactData tool, PLATFORM_PROFILES board_io git_mirror) has no other way back
+    # lives in git (a cloud VM with no Artifact's data tool, PLATFORM_PROFILES board_io git_mirror) has no other way back
     proj = os.environ.get("CLAUDE_PROJECT_DIR")
-    if proj and os.path.realpath(proj) != os.path.realpath(ROOT):
+    if proj and os.path.realpath(proj) != os.path.realpath(K("ROOT")):
         return False, "this clone is not this session's project"
     return True, ""
 
@@ -73,7 +99,7 @@ def _merge_json_side(path, ours, theirs):
 
 def merge_mirror_per_post(m, branch=None):
     """Merge origin/<branch> into the git copy at m, post by post (see _merge_json_side). Returns (ok, message)."""
-    branch = branch or BRANCH
+    branch = branch or K("BRANCH")
     f = _common.git("fetch", "-q", "--no-tags", "origin", "+refs/heads/%s:refs/remotes/origin/%s" % (branch, branch), cwd=m)
     if f.returncode != 0:
         return False, "fetch failed: " + (f.stdout + f.stderr).strip()[-200:]
@@ -115,7 +141,7 @@ def mirror_sync_now(m, db_path=None, branch=None, no_cards=None):
     """One sync of the board to origin/<branch>: sync-db + commit (when this machine has a board.db), push, and on a
     refused push a per-post merge and one more push. Never raises; returns {ok, pushed, why}. A web session while a
     local orchestrator holds the lease (CL82) never sends its cards (_dashboard, _trains): no_cards, found by itself."""
-    branch = branch or BRANCH
+    branch = branch or K("BRANCH")
     if no_cards is None:
         try:
             no_cards = _platform_mod.caps(None, probe_local_board=False)["leader"] == "subordinate" and local_leader_active(m)
@@ -128,7 +154,7 @@ def mirror_sync_now(m, db_path=None, branch=None, no_cards=None):
         if not os.path.exists(os.path.join(m, ".git")):
             # never made as a side effect: `kit.py init` (up, web takeover, a write with no server) makes it
             return {"ok": True, "pushed": False, "why": "no git copy here (%s): `python3 -I .kit/kit.py init` makes it" % m}
-        db = db_path or os.path.join(ROOT, ".kit", "board_data", "board.db")
+        db = db_path or os.path.join(K("ROOT"), ".kit", "board_data", "board.db")
         with _artifact._sync_lock(m):
             if os.path.isfile(db):
                 _config_sync.sync_db(m, db_path=db, at=_config_sync.zstamp(datetime.now(timezone.utc)), no_cards=bool(no_cards))
@@ -155,7 +181,7 @@ def _ms_record(res, quiet=False):
     """Keep the result; say a failure once (the same cause again stays quiet until it clears)."""
     st = _ms_state()
     prev = st.get("last_error") or ""
-    now = _now_z()
+    now = K("_now_z")()
     if res.get("ok"):
         st.update(last_ok_at=now, last_error="", pending=False)
         if res.get("pushed"):
@@ -178,7 +204,7 @@ def _ms_enabled():
         return "inline" if v == "inline" else "bg"
     if os.environ.get("KIT_TEST"):                 # a test run turns it on by name only (KIT_MIRROR_SYNC=inline)
         return ""
-    if (_kit_config().get("mirror") or {}).get("auto") is False:
+    if (K("_kit_config")().get("mirror") or {}).get("auto") is False:
         return ""
     return "bg"
 
@@ -200,7 +226,7 @@ def mirror_sync_soon(db_path=None):
         os.makedirs(_ms_dir(), exist_ok=True)
         open(os.path.join(_ms_dir(), "mirror-sync.pending"), "a").close()
         log = open(os.path.join(_ms_dir(), "mirror-sync.log"), "a")
-        subprocess.Popen([sys.executable, "-I", os.path.abspath(__file__), "mirror-sync", "--worker"], cwd=ROOT,
+        subprocess.Popen([sys.executable, "-I", os.path.abspath(K("__file__")), "mirror-sync", "--worker"], cwd=K("ROOT"),
                          stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True)
     except OSError:
         pass
@@ -222,7 +248,7 @@ def mirror_write(coll, doc_id, data, replace=False, m=None):
             return {"error": "no board server here and no git copy: " + msg}
     path = os.path.join(m, "board", coll, str(doc_id) + ".json")
     with _artifact._sync_lock(m):
-        _common.git("merge", "-q", "--ff-only", "origin/" + BRANCH, cwd=m)          # start from what the others pushed, if it can
+        _common.git("merge", "-q", "--ff-only", "origin/" + K("BRANCH"), cwd=m)          # start from what the others pushed, if it can
         old = {}
         if os.path.isfile(path):
             try:
@@ -232,14 +258,14 @@ def mirror_write(coll, doc_id, data, replace=False, m=None):
                 old = {}
         doc = dict(data) if replace else dict(old, **data)
         doc = {k: v for k, v in doc.items() if not (isinstance(v, dict) and v.get("__delete__") is True)}
-        now = _now_z()
+        now = K("_now_z")()
         doc.setdefault("created_at", old.get("created_at") or now)
         doc["updated_at"] = now
         _config_sync.write_doc(path, doc)
         _resume_cmd.commit(m, "kit board (no board server here): %s %s/%s" % ("set" if replace else "update", coll, doc_id))
     _compact._GIT_COPY_CACHE.clear()
     mirror_sync_soon()
-    return {"id": doc_id, "version": 0, "via": "git copy %s (no board server here: the board imports it at its next start)" % BRANCH}
+    return {"id": doc_id, "version": 0, "via": "git copy %s (no board server here: the board imports it at its next start)" % K("BRANCH")}
 
 
 def mirror_sync_worker(m):
@@ -272,7 +298,7 @@ def mirror_sync_worker(m):
             res = mirror_sync_now(m)
             line = _ms_record(res, quiet=True)
             if line:
-                print("%s %s" % (_now_z(), line), flush=True)
+                print("%s %s" % (K("_now_z")(), line), flush=True)
             if not res.get("ok"):
                 break                              # retried at the next change or the final sync, said once
     finally:
@@ -288,7 +314,7 @@ def _git_board_docs(repo, ref):
     """{(coll, id): (data, commit time)} of posts, comments and seen at ref, read from git objects only."""
     import io
     import tarfile
-    arc = subprocess.run(["git", "-C", repo, "archive", "--format=tar", ref, "board"], capture_output=True, timeout=180)
+    arc = _common.git("archive", "--format=tar", ref, "board", cwd=repo, timeout=180, text=False)
     docs = {}
     if arc.returncode != 0 or not arc.stdout:
         return docs
@@ -304,8 +330,8 @@ def _git_board_docs(repo, ref):
             if isinstance(data, dict):
                 docs[(parts[1], parts[2][:-5])] = [data, ""]
     # when each file last changed in git: the first time `git log` (newest first) names it
-    log = subprocess.run(["git", "-C", repo, "log", "--format=@%cI", "--name-only", ref, "--", "board/posts",
-                          "board/comments", "board/seen"], capture_output=True, text=True, timeout=180).stdout
+    log = _common.git("log", "--format=@%cI", "--name-only", ref, "--", "board/posts",
+                      "board/comments", "board/seen", cwd=repo, timeout=180).stdout
     when = ""
     for line in log.splitlines():
         if line.startswith("@"):
@@ -334,8 +360,8 @@ def reconcile(m, url=None, token=None, branch=None, db_path=None, push=True):
     import sqlite3
     url = _config_sync._resolve_board_url(url)
     token = _config_sync._resolve_board_token(token)
-    branch = branch or BRANCH
-    repo = m if os.path.isdir(os.path.join(m, ".git")) or os.path.isfile(os.path.join(m, ".git")) else ROOT
+    branch = branch or K("BRANCH")
+    repo = m if os.path.isdir(os.path.join(m, ".git")) or os.path.isfile(os.path.join(m, ".git")) else K("ROOT")
     remote_ref = "refs/remotes/origin/" + branch
     local_ref = "refs/heads/" + branch
     _common.git("fetch", "-q", "--no-tags", "origin", "+refs/heads/%s:%s" % (branch, remote_ref), cwd=repo)
@@ -359,7 +385,7 @@ def reconcile(m, url=None, token=None, branch=None, db_path=None, push=True):
                 remote[k] = (ldata, lgt)
         if not has_remote or _common.git("merge-base", "--is-ancestor", remote_ref, local_ref, cwd=repo).returncode == 0:
             head = local_head
-    db = db_path or os.path.join(ROOT, ".kit", "board_data", "board.db")
+    db = db_path or os.path.join(K("ROOT"), ".kit", "board_data", "board.db")
     mine = None                       # BD1: what this board changed since its last sync (a tie stays here only then)
     if os.path.isfile(db):
         conn = sqlite3.connect("file:%s?mode=ro" % db, uri=True, timeout=5)
@@ -470,18 +496,18 @@ _rule = _platform_mod.rule
 
 
 # ---------------------------------------------------------------- Artifact mode (a claude.ai Artifact board)
-# The board lives in the Artifact's database, which only the ArtifactData tool reaches. The kit's scripts (board_cli,
+# The board lives in the Artifact's database, which only the Artifact's data tool reaches. The kit's scripts (board_cli,
 # `kit.py step`, the task-train hook, kit_cards, resume and every lookup) keep working against a LOCAL copy of the
 # board (the local board server), and two commands carry it across in as few tool calls as possible:
 #   artifact read      -> the filtered reads (to files) a session starts from, then those files into the local copy
-#   artifact post <id> -> this session's own post as one pinned ArtifactData update (CL91: no sync layer)
+#   artifact post <id> -> this session's own post as one pinned Artifact data update (CL91: no sync layer)
 # A write to a document that already exists needs its version: the PostToolUse hook keeps the one each reply names
 # (.kit/run/artifact/seen.json); a refused write re-reads that one document.
 ART_COLLS = ("posts", "comments")
 
 
 def _art_dir():
-    return os.environ.get("KIT_ARTIFACT_DIR") or os.path.join(ROOT, ".kit", "run", "artifact")
+    return os.environ.get("KIT_ARTIFACT_DIR") or os.path.join(K("ROOT"), ".kit", "run", "artifact")
 
 
 LEADER_FILE = "board/leader.json"
@@ -503,11 +529,11 @@ def _step_file_set(p):
         s = s[2:] if s.startswith("./") else s     # CL82: never lstrip("./"), which made `.kit/kit.py` `kit/kit.py`
         if s:
             out.add(s)
-    for f in _as_list(p.get("files")) + _as_list(p.get("artifacts")):
+    for f in K("_as_list")(p.get("files")) + K("_as_list")(p.get("artifacts")):
         keep(f)
-    for st in _as_list(p.get("subtasks")):
+    for st in K("_as_list")(p.get("subtasks")):
         if isinstance(st, dict):
-            for f in _as_list(st.get("files")):
+            for f in K("_as_list")(st.get("files")):
                 keep(f)
     for fld in ("task", "body", "differs"):
         for m in _OVERLAP_FILE_RE.findall(str(p.get(fld) or "")):
@@ -531,7 +557,7 @@ def _step_file_overlap(a, b):
 
 def _leader_ttl():
     try:
-        return max(5, int((_kit_config().get("kit") or {}).get("leader_ttl_min") or LEADER_TTL_MIN))
+        return max(5, int((K("_kit_config")().get("kit") or {}).get("leader_ttl_min") or LEADER_TTL_MIN))
     except (TypeError, ValueError):
         return LEADER_TTL_MIN
 
@@ -544,15 +570,15 @@ def read_leader(m=None, fetch=False, now=None):
     m = m or _form._mirror_path()
     data = None
     if fetch and os.path.isdir(os.path.join(m, ".git")):
-        _common.git("fetch", "-q", "origin", BRANCH, cwd=m or ROOT, timeout=60)
+        _common.git("fetch", "-q", "origin", K("BRANCH"), cwd=m or K("ROOT"), timeout=60)
     fp = os.path.join(m, LEADER_FILE)
     if os.path.isfile(fp):
         data = _read_json(fp)
     if not isinstance(data, dict):
         if fetch:
-            _common.git("fetch", "-q", "origin", "+refs/heads/%s:refs/remotes/origin/%s" % (BRANCH, BRANCH), timeout=60, cwd=ROOT)
-        for ref in ("origin/" + BRANCH, BRANCH):
-            r = _common.git("show", "%s:%s" % (ref, LEADER_FILE), cwd=ROOT)
+            _common.git("fetch", "-q", "origin", "+refs/heads/%s:refs/remotes/origin/%s" % (K("BRANCH"), K("BRANCH")), timeout=60, cwd=K("ROOT"))
+        for ref in ("origin/" + K("BRANCH"), K("BRANCH")):
+            r = _common.git("show", "%s:%s" % (ref, LEADER_FILE), cwd=K("ROOT"))
             if r.returncode == 0 and r.stdout.strip():
                 try:
                     data = json.loads(r.stdout)
@@ -584,12 +610,12 @@ def _leader_commit_on_remote(m, doc, message):
     (a commit made from the remote's own tree), never a merge of this copy's posts (42ea6682 settled them with
     `git pull -X ours`, so a post the web session had pushed lost to this copy's older one). (pushed, why)."""
     import tempfile
-    rref = "refs/remotes/origin/" + BRANCH
-    f = _common.git("fetch", "-q", "origin", "+refs/heads/%s:%s" % (BRANCH, rref), cwd=m or ROOT, timeout=120)
+    rref = "refs/remotes/origin/" + K("BRANCH")
+    f = _common.git("fetch", "-q", "origin", "+refs/heads/%s:%s" % (K("BRANCH"), rref), cwd=m or K("ROOT"), timeout=120)
     if f.returncode != 0:
         return False, "fetch: " + (f.stderr or f.stdout).strip()[-200:]
-    blob = subprocess.run(["git", "-C", m, "hash-object", "-w", "--stdin"], input=json.dumps(doc, ensure_ascii=False, indent=1) + "\n",
-                          capture_output=True, text=True)
+    blob = _common.git("hash-object", "-w", "--stdin", cwd=m, timeout=None,
+                       input=json.dumps(doc, ensure_ascii=False, indent=1) + "\n")
     if blob.returncode != 0:
         return False, "hash-object: " + blob.stderr.strip()[-200:]
     fd, idx = tempfile.mkstemp(prefix="kit-leader-idx-")
@@ -599,7 +625,7 @@ def _leader_commit_on_remote(m, doc, message):
                GIT_COMMITTER_NAME="board kit", GIT_COMMITTER_EMAIL="kit@localhost")
     try:
         def g(*a, inp=None):
-            return subprocess.run(["git", "-C", m] + list(a), capture_output=True, text=True, env=env, input=inp)
+            return _common.git(*a, cwd=m, timeout=None, env=env, input=inp)
         for step in (("read-tree", rref), ("update-index", "--add", "--cacheinfo", "100644,%s,%s" % (blob.stdout.strip(), LEADER_FILE))):
             r = g(*step)
             if r.returncode != 0:
@@ -610,7 +636,7 @@ def _leader_commit_on_remote(m, doc, message):
         c = g("commit-tree", tree.stdout.strip(), "-p", rref, "-m", message)
         if c.returncode != 0:
             return False, "commit-tree: " + c.stderr.strip()[-200:]
-        p = _common.git("push", "-q", "origin", "%s:refs/heads/%s" % (c.stdout.strip(), BRANCH), cwd=m or ROOT, timeout=120)
+        p = _common.git("push", "-q", "origin", "%s:refs/heads/%s" % (c.stdout.strip(), K("BRANCH")), cwd=m or K("ROOT"), timeout=120)
         return p.returncode == 0, (p.stderr or p.stdout).strip()[-200:]
     finally:
         if os.path.exists(idx):
@@ -623,10 +649,10 @@ def _may_write_mirror(m=None):
     m = m or _form._mirror_path()
     if not os.path.isdir(m):
         return False
-    if not _TEST_GUARD:
+    if not K("_TEST_GUARD"):
         return True
     try:
-        _TEST_GUARD.check_path(m, "to a board's git copy")
+        K("_TEST_GUARD").check_path(m, "to a board's git copy")
         return True
     except BaseException:
         return False
@@ -634,8 +660,8 @@ def _may_write_mirror(m=None):
 
 def _write_leader_doc(m, doc, message, push=True):
     m = m or _form._mirror_path()
-    if _TEST_GUARD:
-        _TEST_GUARD.check_path(m, "to a board's git copy")
+    if K("_TEST_GUARD"):
+        K("_TEST_GUARD").check_path(m, "to a board's git copy")
     os.makedirs(os.path.join(m, "board"), exist_ok=True)
     _config_sync.write_doc(os.path.join(m, LEADER_FILE), doc)
     pushed, why = False, ""
@@ -643,7 +669,7 @@ def _write_leader_doc(m, doc, message, push=True):
         _common.git("add", LEADER_FILE, cwd=m)
         _common.git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", "commit", "-q", "-m", message, cwd=m)
         if push:
-            r = _common.git("push", "-q", "origin", "HEAD:%s" % BRANCH, cwd=m or ROOT, timeout=120)
+            r = _common.git("push", "-q", "origin", "HEAD:%s" % K("BRANCH"), cwd=m or K("ROOT"), timeout=120)
             pushed = r.returncode == 0
             why = (r.stderr or r.stdout).strip()[-200:]
             for _ in range(3):                           # CL82: refused (the remote moved): only leader.json, on top of it
@@ -667,7 +693,7 @@ def leader_claim(m=None, session_id=None, active_parts=None, push=True, platform
                 "error": "leader claim refused: this session runs on %s, whose leader_role is %r, not \"local\": only a "
                          "computer's orchestrator (CLI or agy) leads the board" % (pl, _platform_mod.caps(pl, probe_local_board=False)["leader"])}
     prev = read_leader(m=m)
-    now_s = _now_z()
+    now_s = K("_now_z")()
     doc = {
         "leader": "local",
         "platform": pl,
@@ -693,7 +719,7 @@ def leader_release(m=None, push=True, mine=None):
     if mine is not None and (str(prev.get("leader") or "") != "local" or str(prev.get("session_id") or "") != str(mine)):
         return dict(prev, ok=True, released=False, pushed=False,
                     note="not released: the lease is %s's, not this session's" % (prev.get("session_id") or "nobody"))
-    now_s = _now_z()
+    now_s = K("_now_z")()
     doc = {
         "leader": "none",
         "released_at": now_s,
@@ -719,7 +745,7 @@ def _leader_posts(m=None, posts=None):
     if posts is not None:
         return posts
     try:
-        got = _all_posts()
+        got = K("_all_posts")()
     except Exception:  # noqa: BLE001 - the mirror's files below
         got = {}
     if not got:
@@ -760,7 +786,7 @@ def leader_synced(m=None, sig="", push=True):
     recorded (synced_for), so the next start does not reconcile again for it."""
     prev = read_leader(m=m)
     doc = {k: v for k, v in prev.items() if k not in ("active", "stale", "age_min")}
-    doc.update(artifact_sync_due=False, artifact_synced_at=_now_z(), synced_for=sig)
+    doc.update(artifact_sync_due=False, artifact_synced_at=K("_now_z")(), synced_for=sig)
     pushed = _write_leader_doc(m, doc, "leader: Artifact synced (%s)" % (sig or "?"), push=push)
     return dict(doc, ok=True, pushed=pushed, push_error=LEADER_PUSH_WHY[0] if push else "")
 

@@ -50,12 +50,12 @@ def kit_for_done(post, d):
     kit = load_kit()
     kit._get_post = lambda pid, db_path=None: post
     kit._form.send_form = lambda pid: []
-    kit.attached_board = lambda: dict(ART)                  # the config names an Artifact, as on CL44's computer
-    kit.artifact_url = lambda: ART["url"]
+    kit._board_git.attached_board = lambda: dict(ART)                  # the config names an Artifact, as on CL44's computer
+    kit._board_git.artifact_url = lambda: ART["url"]
     kit._memory.check_real_project = lambda p, root=None: []
     kit._redo.check_trunk_merged = lambda *a, **kw: []
     kit._post_gate = lambda: None
-    kit._art_dir = lambda: os.path.join(d, "art")
+    kit._board_git._art_dir = lambda: os.path.join(d, "art")
     kit.artifact_push = kit.artifact_pull = kit.artifact_load = no_artifact
     kit._form._mirror_path = lambda: os.path.join(d, "mirror")
     return kit
@@ -144,9 +144,9 @@ class NoArtifactStepOnAComputer(unittest.TestCase):
 
     def test_stale_gate_never_holds_a_computer(self):
         kit = load_kit()
-        kit.attached_board = lambda: dict(ART)
+        kit._board_git.attached_board = lambda: dict(ART)
         with tempfile.TemporaryDirectory() as d:
-            kit._art_dir = lambda: d                          # never read here: on the web, a read comes first
+            kit._board_git._art_dir = lambda: d                          # never read here: on the web, a read comes first
             with computer():
                 self.assertEqual(kit._artifact.stale_copy(), "")
             with mock.patch.dict(os.environ, WEB):
@@ -155,12 +155,12 @@ class NoArtifactStepOnAComputer(unittest.TestCase):
 
     def test_artifact_here_is_none_on_a_computer(self):
         kit = load_kit()
-        kit.attached_board = lambda: dict(ART)
+        kit._board_git.attached_board = lambda: dict(ART)
         with computer():
-            self.assertIsNone(kit.artifact_here())
+            self.assertIsNone(kit._board_git.artifact_here())
             self.assertFalse(kit._compact._LocalBoard().artifact)
         with mock.patch.dict(os.environ, WEB):
-            self.assertEqual(kit.artifact_here(), ART)
+            self.assertEqual(kit._board_git.artifact_here(), ART)
 
     def test_the_artifact_command_refuses_on_a_computer(self):
         env = {k: v for k, v in os.environ.items() if k not in WEB_MARKERS}
@@ -238,13 +238,13 @@ class LoadKeepsTheNewerCopy(unittest.TestCase):
             kit._artifact._ensure_local_board = lambda url: True
             kit._config_sync._resolve_board_token = lambda t: "t"
             kit._config_sync._board_request = req
-            kit._art_dir = lambda: os.path.join(d, "art")
+            kit._board_git._art_dir = lambda: os.path.join(d, "art")
             kit._load_blobs = lambda url, token, in_dir: (0, [])
             kit._load_attached = lambda url, token, in_dir: {}
             in_dir = os.path.join(d, "in")
             for did, doc in ARTIFACT.items():
                 write(os.path.join(in_dir, "repos", "board", "posts", did + ".json"), doc)
-            kit._art_prefix = lambda: "repos/board/"
+            kit._board_git._art_prefix = lambda: "repos/board/"
             kit._artifact.artifact_ingest(url="http://127.0.0.1:1", in_dir=in_dir)
         for did, doc in LOCAL.items():
             for k, v in doc.items():

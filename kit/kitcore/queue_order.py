@@ -16,6 +16,7 @@ from kitcore import launch as _launch
 from kitcore import sessions as _sessions
 from kitcore import config_sync as _config_sync
 from kitcore import index as _index
+from kitcore import board_git as _board_git
 
 
 # ---------------------------------------------------------------- R6: the queue, re-ranked at each new step
@@ -678,7 +679,7 @@ def start_now_refusal(rows):
 def hold(pid, why="", release=False, url=None, token=None):
     """`kit.py hold <post> --why "..."`: the orchestrator does not launch this start-now step yet, and says why. It is
     recorded on the post (`held`, status "held: <why>", shown on the board, in resume and the queue); `--release` undoes it."""
-    url = url or K("local_board_url")()
+    url = url or _board_git.local_board_url()
     token = _config_sync._resolve_board_token(token)
     try:
         d = _config_sync._board_request(url, "doc/posts/" + urllib.parse.quote(pid, safe=""), token=token)

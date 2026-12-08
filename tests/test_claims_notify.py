@@ -114,8 +114,8 @@ class Launch(unittest.TestCase):
         with mock.patch.multiple(kit._config_sync, _board_request=req, _resolve_board_token=lambda t: None), \
                 mock.patch.multiple(kit._artifact, launch_mark=lambda *a, **k: None), \
                 mock.patch.multiple(kit._index, circle_gate=lambda *a: None), \
-                mock.patch.multiple(kit, attached_board=lambda: None,
-                                 sync_step_prompt=lambda *a, **k: {}), \
+                mock.patch.multiple(kit._board_git, attached_board=lambda: None), \
+                mock.patch.multiple(kit, sync_step_prompt=lambda *a, **k: {}), \
                 mock.patch.multiple(kit._board_facts, _alive_sessions=lambda: set()), \
                 mock.patch.object(kit._launch, "_saved_mins", lambda b: None), \
                 mock.patch.multiple(kit._checkout, _prompt_problem=lambda r: None, _launch_posts=lambda p: {},   # P3.4b

@@ -40,7 +40,7 @@ def main(argv=None):
         configure(a.config)
     elif os.path.exists(os.path.join(ROOT, ".kit", "config.json")):  # an installed kit: <project>/.kit/kit.py
         configure(os.path.join(ROOT, ".kit", "config.json"))
-    if a.cmd != "fresh" and not getattr(a, "db", None) and _platform_mod.has("board_io", "artifact_mcp"):
+    if a.cmd != "fresh" and not getattr(a, "db", None) and _board_git._platform_mod.has("board_io", "artifact_mcp"):
         _artifact.board_up("kit.py " + str(a.cmd))
     if a.cmd == "fresh":
         sess = a.session
@@ -49,7 +49,7 @@ def main(argv=None):
                 sess = str((json.loads(sys.stdin.read() or "{}") or {}).get("session_id") or "") or None
             except (ValueError, OSError, AttributeError):
                 sess = None
-        lines, _ = _checkout.checkout_fresh() if a.again and (not _platform_mod.has("host", "cloud_vm")) else _checkout.checkout_fresh_once(session=sess)
+        lines, _ = _checkout.checkout_fresh() if a.again and (not _board_git._platform_mod.has("host", "cloud_vm")) else _checkout.checkout_fresh_once(session=sess)
         if lines:
             print("\n".join(lines))
         sys.stdout.flush()
@@ -104,7 +104,7 @@ def main(argv=None):
     if a.cmd in _config_sync.STALE_GATED and not getattr(a, "db", None):   # --db: a named database, not the Artifact's copy
         # CL91: what the session's reads saved goes into the local copy first; then, if this copy was not read lately,
         # the one board read to make (filtered, bounded, to files), and this command again
-        if artifact_here() and _artifact._read_files():
+        if _board_git.artifact_here() and _artifact._read_files():
             with contextlib.suppress(_config_sync.Conflict, OSError, ValueError, urllib.error.URLError):
                 _artifact.artifact_ingest()
         why = _artifact.stale_copy()
@@ -145,16 +145,16 @@ def main(argv=None):
         return 0
     if a.cmd == "mirror-sync":
         if a.worker:
-            return mirror_sync_worker(m)
+            return _board_git.mirror_sync_worker(m)
         if not a.final:
-            mirror_sync_soon(db_path=a.db)
+            _board_git.mirror_sync_soon(db_path=a.db)
             print("mirror-sync: queued (debounced, in the background; log .kit/run/mirror-sync.log)")
             return 0
-        if not _ms_enabled():
+        if not _board_git._ms_enabled():
             print("mirror-sync: off here (KIT_MIRROR_SYNC=0, a test run, or mirror.auto false)")
             return 0
-        res = mirror_sync_now(m, db_path=a.db, no_cards=True if a.no_cards else None)
-        _ms_record(res, quiet=True)
+        res = _board_git.mirror_sync_now(m, db_path=a.db, no_cards=True if a.no_cards else None)
+        _board_git._ms_record(res, quiet=True)
         print("mirror-sync: %s%s" % ("" if res.get("ok") else "NOT DONE: ", res.get("why")))
         return 0                                   # never blocks the caller on the network; the line says it
     if a.cmd == "sync-db":
@@ -167,43 +167,43 @@ def main(argv=None):
         return 0
     if a.cmd == "leader":
         if a.action in ("claim", "heartbeat"):
-            res = leader_claim(m, session_id=a.session, active_parts=a.active_parts, push=not a.no_push)
+            res = _board_git.leader_claim(m, session_id=a.session, active_parts=a.active_parts, push=not a.no_push)
             if not res.get("ok"):
                 print(res["error"])
                 return 1
         elif a.action == "release":
-            res = leader_release(m, push=not a.no_push, mine=(a.session or _sessions.whoami() or "") if a.mine else None)
+            res = _board_git.leader_release(m, push=not a.no_push, mine=(a.session or _sessions.whoami() or "") if a.mine else None)
             if a.mine and not res.get("released"):
                 print("leader: %s" % res.get("note"))
                 return 0
         elif a.action == "turn":
-            res = leader_turn(m, session=a.session, push=not a.no_push)
+            res = _board_git.leader_turn(m, session=a.session, push=not a.no_push)
             print("leader turn: %s%s" % (res.get("action"), (" (%s)" % res["note"]) if res.get("note") else ""))
             if res.get("push_error"):
                 print("leader: NOT pushed: %s" % res["push_error"])
             return 0
         elif a.action == "state":
-            st = artifact_sync_state(m)
-            st = dict(st, role=_platform_mod.caps(None, probe_local_board=False)["leader"], active=bool(st["leader"].get("active")),
+            st = _board_git.artifact_sync_state(m)
+            st = dict(st, role=_board_git._platform_mod.caps(None, probe_local_board=False)["leader"], active=bool(st["leader"].get("active")),
                       local_running=[p for p, _ in st["local_running"]])
             print(json.dumps(st, ensure_ascii=False, default=str))
             return 0
         elif a.action == "synced":
-            res = leader_synced(m, sig=a.sig if a.sig is not None else artifact_sync_state(m)["sig"], push=not a.no_push)
+            res = _board_git.leader_synced(m, sig=a.sig if a.sig is not None else _board_git.artifact_sync_state(m)["sig"], push=not a.no_push)
         else:
-            res = read_leader(m, fetch=a.fetch)
+            res = _board_git.read_leader(m, fetch=a.fetch)
         if res.get("push_error"):
             print("leader: NOT pushed to origin/%s: %s" % (BRANCH, res["push_error"]))
         if a.json:
             print(json.dumps(res, ensure_ascii=False, indent=1))
         elif res.get("active"):
             print("leader: local (%s on %s, heartbeat %sm ago, ttl %dm; web runs subordinate git-only, Artifact sync paused)" % (
-                res.get("platform") or "local", res.get("device") or "?", res.get("age_min"), res.get("ttl_minutes") or LEADER_TTL_MIN))
+                res.get("platform") or "local", res.get("device") or "?", res.get("age_min"), res.get("ttl_minutes") or _board_git.LEADER_TTL_MIN))
         elif res.get("artifact_sync_due"):
             print("leader: none (local released %s; Artifact sync due)" % (res.get("released_at") or "?"))
         elif res.get("stale"):
             print("leader: stale (local heartbeat %sm ago > %dm ttl; web may resume Artifact sync)" % (
-                res.get("age_min"), res.get("ttl_minutes") or LEADER_TTL_MIN))
+                res.get("age_min"), res.get("ttl_minutes") or _board_git.LEADER_TTL_MIN))
         else:
             print("leader: none (single/web mode)")
         return 0
@@ -399,7 +399,7 @@ def main(argv=None):
         print(json.dumps(res, ensure_ascii=False))
         bad = res.get("error") or res.get("ok") is False
         if not bad and a.action in ("new", "start", "complete", "drop") and not res.get("artifact_write"):
-            mirror_sync_soon(db_path=a.db)         # CL16: the git copy follows every step change
+            _board_git.mirror_sync_soon(db_path=a.db)         # CL16: the git copy follows every step change
         return 1 if bad else 0
     if a.cmd == "sections":
         print(sections(db_path=a.db))
@@ -423,7 +423,7 @@ def main(argv=None):
     if a.cmd == "sub":
         res = _guide.subtask(a.post, a.title, a.status, was=a.was, db_path=a.db, why=a.why, known=a.known)
         print(json.dumps(res, ensure_ascii=False))
-        if not res.get("error") and a.status == "done" and artifact_here() and not a.db:
+        if not res.get("error") and a.status == "done" and _board_git.artifact_here() and not a.db:
             # the owner, 2026-12-01: a finished piece is on the board at once, never only in this copy until `done`
             try:
                 print(_artifact.artifact_post(a.post)[0], end="")
@@ -462,14 +462,14 @@ def main(argv=None):
         print(msg)
         if os.environ.get("KIT_ROLE", "").strip().lower() == "orchestrator":   # P3.2b: activity renews the lease
             print("\n".join(_resume_cmd.lease_lines(m)))
-        if artifact_here() and not a.db:
+        if _board_git.artifact_here() and not a.db:
             # NL1: done sends its own post: its one write is the last thing it prints, never a "post, then done again"
             try:
                 print("\n" + _artifact.artifact_post(a.post)[0], end="")
             except Exception as e:  # noqa: BLE001 - said, never silent
                 print("NOT SENT: %s: run `python3 -I .kit/kit.py artifact post %s`" % (e, a.post))
         if rc == 0:
-            mirror_sync_soon(db_path=a.db)         # CL16
+            _board_git.mirror_sync_soon(db_path=a.db)         # CL16
         return rc
     if a.cmd == "pair":
         rc, msg = pair(a.post, answer=a.answer, db_path=a.db)
@@ -490,14 +490,14 @@ def main(argv=None):
         print(msg)
         return rc
     if a.cmd == "artifact":
-        if not _platform_mod.has("board_io", "artifact_mcp") and not os.environ.get("KIT_ARTIFACT_ON_COMPUTER"):
+        if not _board_git._platform_mod.has("board_io", "artifact_mcp") and not os.environ.get("KIT_ARTIFACT_ON_COMPUTER"):
             # CL51 / R5: the Artifact is Claude Code web's alone (PLATFORM_RULES['artifact_steps'])
             print("not on a computer: the Artifact is the Claude Code web session's. Here the local board is the board "
                   "(the git copy, board-mirror, carries it).")
             return 2
         if a.action == "where":
             # the kit-cards agent wrote Harmonize's top-level posts/_dashboard from the kit repo (prefix ignored)
-            b = attached_board()
+            b = _board_git.attached_board()
             if not b:
                 print("no Artifact board here (no kit.artifact and no claude.ai board_url)")
                 return 1
@@ -528,7 +528,7 @@ def main(argv=None):
     if a.cmd == "reconcile":
         try:
             with _artifact._sync_lock(m) if os.path.isdir(m) else contextlib.nullcontext():
-                r = reconcile(m, url=a.board_url, token=a.token, branch=a.branch, db_path=a.db, push=not a.no_push)
+                r = _board_git.reconcile(m, url=a.board_url, token=a.token, branch=a.branch, db_path=a.db, push=not a.no_push)
         except (_config_sync.Conflict, urllib.error.URLError, OSError) as e:
             print("reconcile: NOT DONE (%s); the board here is unchanged." % e)
             return 1

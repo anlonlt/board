@@ -37,7 +37,7 @@ class TestReconcile(unittest.TestCase):
         self.b.read_in()
 
     def reconcile(self, r):
-        return kit.reconcile(str(r.mirror), url=r.url, token=TOKEN, branch="board-mirror", db_path=str(r.db))
+        return kit._board_git.reconcile(str(r.mirror), url=r.url, token=TOKEN, branch="board-mirror", db_path=str(r.db))
 
     def test_web_work_comes_back_and_local_work_stays(self):
         a, b = self.a, self.b

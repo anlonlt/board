@@ -56,7 +56,7 @@ class BoardScopeTest(unittest.TestCase):
 
     def test_case1_attached_repo_writing_root_dashboard_is_refused(self):
         cfg = self._attached_cfg()
-        why = kit.check_write_scope("posts", cfg)
+        why = kit._board_git.check_write_scope("posts", cfg)
         self.assertIsNotNone(why)
         self.assertIn("repos/board/", why)
 
@@ -76,8 +76,8 @@ class BoardScopeTest(unittest.TestCase):
 
     def test_case2_attached_repo_writing_other_repo_is_refused(self):
         cfg = self._attached_cfg()
-        self.assertIsNotNone(kit.check_write_scope("repos/harmonize/posts", cfg))
-        self.assertIsNone(kit.check_write_scope("repos/board/posts", cfg))
+        self.assertIsNotNone(kit._board_git.check_write_scope("repos/harmonize/posts", cfg))
+        self.assertIsNone(kit._board_git.check_write_scope("repos/board/posts", cfg))
 
         with tempfile.TemporaryDirectory() as d:
             _write_cfg(d, cfg["kit"], "Board")
@@ -88,9 +88,9 @@ class BoardScopeTest(unittest.TestCase):
 
     def test_case3_and_4_primary_repo_writes_root_and_refuses_attached(self):
         cfg = self._primary_cfg()
-        self.assertIsNone(kit.check_write_scope("posts", cfg))
-        self.assertIsNone(kit.check_write_scope("kit_repos", cfg))
-        self.assertIsNotNone(kit.check_write_scope("repos/board/posts", cfg))
+        self.assertIsNone(kit._board_git.check_write_scope("posts", cfg))
+        self.assertIsNone(kit._board_git.check_write_scope("kit_repos", cfg))
+        self.assertIsNotNone(kit._board_git.check_write_scope("repos/board/posts", cfg))
 
         with tempfile.TemporaryDirectory() as d:
             _write_cfg(d, cfg["kit"], "Harmonize")
@@ -99,15 +99,15 @@ class BoardScopeTest(unittest.TestCase):
 
     def test_case5_missing_prefix_and_not_primary_refuses_every_write(self):
         cfg = self._missing_prefix_cfg()
-        sc = kit.scope(cfg)
+        sc = kit._board_git.scope(cfg)
         self.assertFalse(sc["ok"])
-        self.assertIsNotNone(kit.check_write_scope("posts", cfg))
+        self.assertIsNotNone(kit._board_git.check_write_scope("posts", cfg))
 
         with tempfile.TemporaryDirectory() as d:
             _write_cfg(d, cfg["kit"], "Board")
             with mock.patch.object(kit, "ROOT", d):
                 with self.assertRaises(ValueError):
-                    kit.attached_board()
+                    kit._board_git.attached_board()
                 rc, msg = kit.cards_plan(out_dir=d)
                 self.assertEqual(rc, 2)
                 self.assertIn("REFUSED", msg)
@@ -152,10 +152,10 @@ class BoardScopeTest(unittest.TestCase):
     def test_case6_primary_disagrees_with_index_refuses_writes(self):
         cfg = self._primary_cfg()  # claims primary="harmonize"
         wrong_index = {"primary": {"name": "OtherRepo"}, "repos": []}
-        sc = kit.scope(cfg, index=wrong_index)
+        sc = kit._board_git.scope(cfg, index=wrong_index)
         self.assertFalse(sc["ok"])
         self.assertIn("otherrepo", sc["error"])
-        self.assertIsNotNone(kit.check_write_scope("posts", cfg, index=wrong_index))
+        self.assertIsNotNone(kit._board_git.check_write_scope("posts", cfg, index=wrong_index))
 
         with tempfile.TemporaryDirectory() as d:
             _write_cfg(d, cfg["kit"], "Harmonize")

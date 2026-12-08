@@ -64,7 +64,7 @@ class LaunchLine(unittest.TestCase):
         self.assertEqual(part_of_every_hook(text), {"board_guard": PID, "orchestrator_guard": PID, "task_train": PID,
                                                     "say_it_once": True, "usage": PID, "kit": PID})
         # the CLI launch line carries the same text (backticks escaped for the shell), no file either
-        with mock.patch.object(kit, "_rule", side_effect=lambda k, cli=None: "claude_bg" if k == "launcher" else ()):
+        with mock.patch.object(kit._board_git, "_rule", side_effect=lambda k, cli=None: "claude_bg" if k == "launcher" else ()):
             line = kit._launch_line("CL99", PID, cli="cli")        # the bare `claude --bg` line (no post to launch)
         self.assertNotIn("docs/prompts", line)
         self.assertIn("start --role part --post %s" % PID, line)

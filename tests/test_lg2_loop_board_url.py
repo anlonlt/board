@@ -45,8 +45,8 @@ class Boards(unittest.TestCase):
         os.makedirs(os.path.join(self.d, ".board", "memory"))
         self.started = mock.MagicMock(name="start_board")
         mod = mock.MagicMock(start_board=self.started)
-        self.patches = [mock.patch.object(kit, "local_board_url", return_value=CONFIG),
-                        mock.patch.object(kit, "artifact_here", return_value=False),
+        self.patches = [mock.patch.object(kit._board_git, "local_board_url", return_value=CONFIG),
+                        mock.patch.object(kit._board_git, "artifact_here", return_value=False),
                         mock.patch.object(kit._config_sync, "_resolve_board_token", return_value="tok"),
                         mock.patch.object(kit.importlib.util, "module_from_spec", return_value=mod),
                         mock.patch.object(kit.importlib.util, "spec_from_file_location", return_value=mock.MagicMock())]

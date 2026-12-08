@@ -134,7 +134,7 @@ class TwoCalls(tl.Base):
         k, pid = self.web_repo()
         k._launch.launch(pid, url=self.url, token=TOKEN)
         k._launch.launch(pid, url=self.url, token=TOKEN, session_id="session_01PART", recorded=True)
-        d = Path(k._art_dir()) / "in" / "repos" / "board" / "posts"
+        d = Path(k._board_git._art_dir()) / "in" / "repos" / "board" / "posts"
         d.mkdir(parents=True, exist_ok=True)
         (d / (pid + ".json")).write_text(json.dumps(dict(tl.POST, updated_at="2026-11-23T00:00:01Z")))
         k._artifact.artifact_ingest(url=self.url, token=TOKEN)

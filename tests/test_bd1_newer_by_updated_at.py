@@ -55,14 +55,14 @@ class Boards(unittest.TestCase):
     def save(self, r, tries=6):
         """The board's save, as web_takeover save and the server's auto-sync do it (kit.py mirror-sync)."""
         for _ in range(tries):
-            res = kit.mirror_sync_now(str(r.mirror), db_path=str(r.db), branch="board-mirror", no_cards=False)
+            res = kit._board_git.mirror_sync_now(str(r.mirror), db_path=str(r.db), branch="board-mirror", no_cards=False)
             if res.get("ok") and res.get("pushed"):
                 return res
             time.sleep(0.2)
         self.fail("the save never reached origin: %s" % res)
 
     def reconcile(self, r):
-        return kit.reconcile(str(r.mirror), url=r.url, token=TOKEN, branch="board-mirror", db_path=str(r.db))
+        return kit._board_git.reconcile(str(r.mirror), url=r.url, token=TOKEN, branch="board-mirror", db_path=str(r.db))
 
     def update(self, r, path, data):
         return api_req(r.url, "doc/" + path, {"data": data}, TOKEN, "PATCH")
@@ -143,8 +143,8 @@ class Boards(unittest.TestCase):
     def test_I3_a_copy_without_updated_at_never_replaces_one_with_it(self):
         o = json.dumps({"title": "launched", "updated_at": "2026-12-04T11:07:03Z"})
         t = json.dumps({"title": "planned"})
-        self.assertEqual(json.loads(kit._merge_json_side("board/posts/x.json", o, t))["title"], "launched")
-        self.assertEqual(json.loads(kit._merge_json_side("board/posts/x.json", t, o))["title"], "launched")
+        self.assertEqual(json.loads(kit._board_git._merge_json_side("board/posts/x.json", o, t))["title"], "launched")
+        self.assertEqual(json.loads(kit._board_git._merge_json_side("board/posts/x.json", t, o))["title"], "launched")
         self.assertEqual(kit._config_sync.newer_doc({"title": "x"}, {"updated_at": "2000-01-01T00:00:00Z"}), -1)
         # the replay with the stale copy exactly as the 11:07 commits held it: no updated_at at all
         a, _ = self.replay(stale={"title": "The queue", "column": "info", "part": "QU1", "status": "planned"})
