@@ -418,7 +418,7 @@ class BothBoards(unittest.TestCase):
         self.assertEqual(self.n.wait(1), 1)
 
     def test_every_copy_the_kit_makes_says_so(self):
-        src = (ROOT / "scripts/kit.py").read_text(encoding="utf-8")
+        src = kit.source_text()            # P3.4: kit.py and its pieces
         calls = [m.group(0) for m in re.finditer(r'"db/batch", \{"writes".*?token=tok(?:en)?\)', src, re.S)]
         plain = [c for c in calls if '"sync": True' not in c]
         self.assertEqual(len(calls) - len(plain), 3)                # CL91: the Artifact's reads taken in, silent (reconcile and the _files card are gone)

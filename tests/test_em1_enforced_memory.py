@@ -217,7 +217,7 @@ class I5OpenByDefault(Repo):
         r = led.observe(self.m, "the board copy went stale", theme="stale copy")
         self.assertEqual(r["entry"]["enforced_by"], "open")
         self.assertIn("enforced_by: open", Path(self.m, "ledger.md").read_text())
-        src = (ROOT / "scripts" / "kit.py").read_text()
+        src = kit.source_text()            # P3.4: kit.py and its pieces
         self.assertIn('"--enforced-by", dest="enforced_by", default=""', src)            # the CLI's default: none
         self.assertNotIn('dest="enforced_by", default="review"', src)
         led.observe(self.m, "the board copy went stale again", theme="stale copy")

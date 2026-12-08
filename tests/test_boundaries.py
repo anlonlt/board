@@ -59,7 +59,15 @@ def _is_git_subprocess_call(node):
 
 
 def _rel(path):
-    return os.path.relpath(path, ROOT).replace("\\", "/")
+    """P3.4 (option A): kit/kitcore/kitpy_*.py are scripts/kit.py's text, run in kit.py's namespace, not kitcore modules:
+    each rule treats them as scripts/kit.py (its allowances, and none of the kitcore-only rules) until P3.4b makes
+    each one a real module."""
+    rel = os.path.relpath(path, ROOT).replace("\\", "/")
+    return "scripts/kit.py" if _kit_piece(rel) else rel
+
+
+def _kit_piece(rel):
+    return rel.startswith("kit/kitcore/kitpy_") and rel.endswith(".py")
 
 
 class BoundaryLintsTest(unittest.TestCase):
@@ -96,6 +104,8 @@ class BoundaryLintsTest(unittest.TestCase):
         hits = []
         for p in sorted(glob.glob(str(ROOT / "kit" / "kitcore" / "*.py"))):
             rel = _rel(p)
+            if rel == "scripts/kit.py":         # a piece of kit.py (P3.4 option A), not a kitcore module
+                continue
             if rel == "kit/kitcore/common.py":
                 continue
             tree = ast.parse(Path(p).read_text(encoding="utf-8"))
@@ -187,6 +197,8 @@ class BoundaryLintsTest(unittest.TestCase):
         status_hits = []
         for p in sorted(glob.glob(str(ROOT / "kit" / "kitcore" / "*.py"))):
             rel = _rel(p)
+            if rel == "scripts/kit.py":         # a piece of kit.py (P3.4 option A), not a kitcore module
+                continue
             if rel in ("kit/kitcore/state.py", "kit/kitcore/board_store.py"):
                 continue
             txt = Path(p).read_text(encoding="utf-8", errors="replace")
@@ -201,6 +213,8 @@ class BoundaryLintsTest(unittest.TestCase):
         hits = []
         for p in sorted(glob.glob(str(ROOT / "kit" / "kitcore" / "*.py"))):
             rel = _rel(p)
+            if rel == "scripts/kit.py":         # a piece of kit.py (P3.4 option A), not a kitcore module
+                continue
             if rel in ("kit/kitcore/board_store.py", "kit/kitcore/platform.py"):
                 continue
             txt = Path(p).read_text(encoding="utf-8", errors="replace")

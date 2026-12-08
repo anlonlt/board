@@ -214,7 +214,8 @@ Kind: move | change
 | P3.1b | Landing features: BG1 `--bg`, RG1, R8 `blocked_by`, CL63 `--take` (change) | Claude Code | Antigravity | yes | done (to verify by Antigravity) |
 | P3.2 | `resume.py` (< 3 KB brief) | Claude Code | Antigravity | yes | done (to verify by Antigravity; 2 open points below) |
 | P3.3 | `carte.py`, map retired | Antigravity | Claude Code | yes | done, verified on web (2026-12-08; 1 open point below) |
-| P3.4 | The rest of `kit.py` → modules; `kit.py` ≤ 200 lines | Claude Code | Antigravity | yes | todo |
+| P3.4 | The rest of `kit.py` → pieces run in its namespace (option A); `kit.py` ≤ 200 lines | Claude Code | Antigravity | yes | in progress (move done; `main()` split next) |
+| P3.4b | The pieces become real modules (option B), one at a time as each piece's tests are rewritten | Claude Code | Antigravity | yes, piece by piece | todo |
 | P3.5 | 4 base role templates + 5 doc templates (24 → 9) | Antigravity | Claude Code | parallel-safe after P1.2 | done |
 | P3.6 | `.kit/` self-copy check | Claude Code | Antigravity | no | done (to verify by Antigravity) |
 | P3.7 | Glossary rename: UI labels + CLI aliases (no wire-key change) | Antigravity | Claude Code | yes | done, verified on web (2026-12-08) |
@@ -1158,11 +1159,65 @@ list gets each deleted file, so consumers lose them on `--update`.
   - `welcome.py`.
   - `memory.py`: ledger glue until P4.1.
   - `board_store`: `ask`, `search_all`.
-  - `cli.py`: argparse and dispatch (`16966-18034`).
+  - `cli.py`: argparse and dispatch (`main()`, lines 14540-15634 of `scripts/kit.py` at `bbd66e9c3`; the `16966-18034`
+    this line first gave were stale).
 - `scripts/kit.py` becomes the bootstrap plus `from kitcore.cli import main`, ≤ 200 lines.
 - Remove the git-wrapper aliases from P1.1. Convert the remaining `rule()` calls to `has()`/`caps()`.
 - **Accept:** `wc -l scripts/kit.py` ≤ 200; every `kitcore/*.py` ≤ 900 lines (aim for 600; a bigger one is split in
   this PR, with a note).
+- **Owner decision (2026-12-08): option A now, option B later, piece by piece.** 66 test files patch 168 names of
+  `kit` while they run; code moved to a real module stops seeing those patches. A: the code moves into pieces that
+  `kit.py` runs in its own namespace, byte for byte; B (real modules, every patch re-pointed) is P3.4b.
+- **Delivered, move (Claude Code, web):** `scripts/kit.py` 15,638 → 189 lines: the bootstrap (lines 1-136, unchanged),
+  `PIECES`, `piece_paths()`, `source_text()` and the loader, then the `__main__` guard. The rest is in 22 pieces
+  `kit/kitcore/kitpy_<topic>.py`, cut at top-level statements in file order (comments above a statement go with it),
+  each run by `exec(compile(text, piece_path, "exec"), globals())` in `PIECES` order; a piece's docstring is put back
+  to kit.py's after the loop. Tracebacks name the piece's file and line.
+  - **Byte identity:** kit.py's head + every piece without its docstring + kit.py's tail rebuild the old file byte for
+    byte; each of the 614 functions and classes has the same source text (2 new: `piece_paths`, `source_text`).
+  - **Pieces are kit.py, not kitcore modules:** `test_boundaries._rel` names them `scripts/kit.py` (its allowances,
+    none of the kitcore-only rules); the timeout baseline's `scripts/kit.py: 68` is now one entry per piece (62 in all,
+    the count the audit finds); limits audit 27 refusals before and after.
+  - **Tests that read kit.py's text** read `kit.source_text()` (or kit.py plus `kitpy_*.py`): access, claims_notify,
+    em1, glossary_p37, templates_render, ls2, sw1 (2), new_install, train_review_recorded, cl51.
+  - **Mapping (the owner may move any piece; the line ranges are `scripts/kit.py` at `bbd66e9c3`):**
+
+    | Piece | Old lines | Lines | Holds |
+    |---|---|---|---|
+    | `kitpy_config_sync.py` | 137-923 | 789 | configuration, the sync (board -> git), diff, queries, the warm handoff (receive / publish) |
+    | `kitpy_board_git.py` | 924-1737 | 816 | CL16: the board travels in git; platform rules; the Artifact mode |
+    | `kitpy_artifact.py` | 1738-2603 | 868 | CL91: the Artifact without the sync layer; init / commit; CL38: attaching another repo |
+    | `kitpy_sessions.py` | 2604-3254 | 653 | branches swept; whoami, owners, claims; promises, loops, the handover marks |
+    | `kitpy_doctor.py` | 3255-3766 | 514 | doctor; the queue cards; awaits points and the memory checker |
+    | `kitpy_compact.py` | 3767-4606 | 842 | CL33: open work goes to the board before it leaves memory (compact) |
+    | `kitpy_posts.py` | 4607-5316 | 712 | the post format and reviews |
+    | `kitpy_redo.py` | 5317-6062 | 748 | CL89: the redo log |
+    | `kitpy_form.py` | 6063-6536 | 476 | the form a step's result fills; CL76 intent first; CL80 a case counts when its test runs |
+    | `kitpy_goal_audit.py` | 6537-7359 | 825 | G1: his goal tested on real data; land holds a pending real run; the Stage 1 audit |
+    | `kitpy_steps.py` | 7360-8095 | 738 | steps: the train is the task list |
+    | `kitpy_queue.py` | 8096-8880 | 787 | R6: the queue, re-ranked at each new step; holds, reviews, handover waits |
+    | `kitpy_step_new.py` | 8881-9183 | 305 | step new; CL85: a suite red on main |
+    | `kitpy_checkout.py` | 9184-9655 | 474 | CL53: a session starts on the newest code; worktrees, attached repos, launch in a clone |
+    | `kitpy_launch.py` | 9656-10349 | 696 | launch (CL13): runners, holders, continue, relaunch; review modes |
+    | `kitpy_board_facts.py` | 10350-11237 | 890 | BT2: only the step's own work lands it; the board follows the facts; step states |
+    | `kitpy_index.py` | 11238-11855 | 620 | the circle check; the command index; attached boards; DY1 |
+    | `kitpy_resume_delta.py` | 11856-12441 | 588 | M5: a resume prints only what changed; CL32: resume per role, the lessons |
+    | `kitpy_memory.py` | 12442-13172 | 733 | M8: replacing and forgetting in memory |
+    | `kitpy_guide.py` | 13173-13686 | 516 | one prompt: the guide, sub-tasks, checkpoints |
+    | `kitpy_resume.py` | 13687-14539 | 855 | sessions' branches and saves; first-resume alarms; resume and the train context; search_all |
+    | `kitpy_cli.py` | 14540-15634 | 1097 | the command line: argparse and dispatch (main) |
+
+  - **Not done in the move:** `board_store`'s `ask`/`search_all` and the plan's `sessions.py`/`doctor.py`/`memory.py`
+    as real modules are option B (P3.4b); `kitcore/welcome.py` already exists and keeps its own code.
+
+#### P3.4b The pieces of `kit.py` become real modules (option B)
+- One piece at a time (owner, 2026-12-08): rewrite the tests that patch its names to patch the module that owns them,
+  then turn `kitcore/kitpy_<topic>.py` into a module that imports what it uses (`common`, `platform`, `state`,
+  `board_store` downward, B7) and drop it from `kit.PIECES`; `kit.py` keeps a forwarder only while a caller needs it.
+- Order: the pieces with the fewest patched names first; the plan's homes (`sessions.py`, `doctor.py`, `memory.py`,
+  `board_store`'s `ask`/`search_all`, `cli.py`) are where those pieces land.
+- **Accept, per piece:** its names are patched nowhere through `kit`; B1-B4 apply to it as to any kitcore module;
+  the piece is gone from `PIECES`.
 
 #### P3.5 Four base templates (parallel-safe after P1.2; touches only `kit/templates/`, `kit/*/**.template.md` and `install.py`'s template section)
 - `kit/templates/{orchestrator,part,clerk,consultant}.md`, with capability blocks:

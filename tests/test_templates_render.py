@@ -115,7 +115,7 @@ class RenderCapsUnitTest(unittest.TestCase):
 class TemplatesRenderMatrixTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.kit_cmds = kit.parser_commands_src((ROOT / "scripts" / "kit.py").read_text(encoding="utf-8"))
+        cls.kit_cmds = kit.parser_commands_src(kit.source_text())
 
     def test_all_templates_render_cleanly_for_every_platform_and_name_only_real_commands(self):
         bad_cmds = []

@@ -211,7 +211,7 @@ class I5(Base):
         r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "scripts", "kit.py"), "resume", "--help"],
                            capture_output=True, text=True, timeout=60)
         self.assertIn("--redo", r.stdout)
-        src = open(os.path.join(ROOT, "scripts", "kit.py"), encoding="utf-8").read()
+        src = kit.source_text()            # P3.4: kit.py and its pieces
         self.assertIn('if getattr(a, "redo", False):', src)
         t = time.time()
         self.log([{"step": "a", "redone": "done", "fault": "main red", "kind": "k", "minutes": 3, "tokens": 9,

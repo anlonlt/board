@@ -47,7 +47,7 @@ class TestGlossaryP37(unittest.TestCase):
 
     def test_cli_aliases_registered_and_blueprint_matches_carte(self):
         import kit
-        cmds = kit.parser_commands_src((ROOT / "scripts" / "kit.py").read_text(encoding="utf-8"))
+        cmds = kit.parser_commands_src(kit.source_text())
         pairs = {
             "job": "step",
             "track": "train",

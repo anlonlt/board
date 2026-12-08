@@ -171,8 +171,7 @@ class NoArtifactStepOnAComputer(unittest.TestCase):
             self.assertIn("not on a computer", r.stdout)
 
     def test_launch_and_adopt_send_nothing_from_a_computer(self):
-        with open(KIT, encoding="utf-8") as fh:
-            src = fh.read()
+        src = load_kit().source_text()            # P3.4: kit.py and its pieces
         for marker in ('out["trains"] = tr is not None\n    if artifact_here():', 'out = {"trains": plan, "written": n}\n    if artifact_here():'):
             self.assertIn(marker, src)
 

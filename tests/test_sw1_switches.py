@@ -132,7 +132,7 @@ class I2RealHold(unittest.TestCase):
         for rel in ("kit/hooks/guard_rules.py", "kit/landing.py", "kit/kitcore/landing.py", "kit/kitcore/_save.py"):
             self.assertNotIn("keeps unreviewed work off the trunk", read(os.path.join(ROOT, rel)), rel)
         self.assertIn("refuses nothing since 854a059d", la.__doc__)
-        self.assertNotIn("it lands after its review)", read(os.path.join(ROOT, "scripts", "kit.py")))
+        self.assertNotIn("it lands after its review)", kit.source_text())
 
 
 # ------------------------------------------------------------------ I3: one review default, in one place
@@ -362,7 +362,7 @@ def parser_commands():
             pass
     # kit.py hands some commands on before its parser (`usage` to usage.py, CN1's `batch` to canary.py): the same
     # source reader done uses (parser_commands_src) counts each `argv[0] == "x"` as a command
-    for k, v in kit.parser_commands_src(read(kit.__file__)).items():
+    for k, v in kit.parser_commands_src(kit.source_text()).items():
         cap.setdefault(k, v)
     return cap
 

@@ -493,7 +493,7 @@ class Agents(Case):
         self.assertEqual(self.rq("GET", "/_api/changes", "MASTER")[1]["changes"][-1]["actor"], "lin")
 
     def test_the_owners_words_are_the_owners_in_resume(self):
-        src = (ROOT / "scripts/kit.py").read_text(encoding="utf-8")
+        src = kit.source_text()            # P3.4: kit.py and its pieces
         self.assertIn('c.get("from") != owner or not c.get("created_at")', src)
 
 

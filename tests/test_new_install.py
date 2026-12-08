@@ -68,7 +68,7 @@ class NewInstall(unittest.TestCase):
         return self.run_([".kit/kit.py"] + list(a), cwd)
 
     def test_what_resume_says_is_this_platforms(self):
-        commands = set(re.findall(r'sp\.add_parser\("([\w-]+)"', (ROOT / "scripts" / "kit.py").read_text()))
+        commands = set(re.findall(r'sp\.add_parser\("([\w-]+)"', "\n".join(p.read_text() for p in [ROOT / "scripts" / "kit.py", *(ROOT / "kit" / "kitcore").glob("kitpy_*.py")])))   # P3.4: and its pieces
         for pl in FLAGS:
             with self.subTest(pl):
                 d = self.install(pl)
