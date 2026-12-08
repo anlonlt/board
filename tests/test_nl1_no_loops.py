@@ -125,16 +125,16 @@ class Loop(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.root, True)
 
     def test_I5_the_same_refusal_twice_is_a_loop(self):
-        a = kit.redo_refused("p1", "done", ["pieces still open: 1. x"], root=self.root)
+        a = kit._redo.redo_refused("p1", "done", ["pieces still open: 1. x"], root=self.root)
         self.assertFalse(a["loop"])
-        b = kit.redo_refused("p1", "done", ["pieces still open: 1. x"], root=self.root)
+        b = kit._redo.redo_refused("p1", "done", ["pieces still open: 1. x"], root=self.root)
         self.assertTrue(b["loop"])
 
     def test_stress_I5_a_different_refusal_is_not_a_loop_numbers_aside_it_is(self):
-        kit.redo_refused("p1", "done", ["pieces still open: 1. x"], root=self.root)
-        self.assertFalse(kit.redo_refused("p1", "done", ["check fails"], root=self.root)["loop"])
-        kit.redo_refused("p2", "done", ["post pinned 9 while it is 17"], root=self.root)
-        self.assertTrue(kit.redo_refused("p2", "done", ["post pinned 12 while it is 20"], root=self.root)["loop"])
+        kit._redo.redo_refused("p1", "done", ["pieces still open: 1. x"], root=self.root)
+        self.assertFalse(kit._redo.redo_refused("p1", "done", ["check fails"], root=self.root)["loop"])
+        kit._redo.redo_refused("p2", "done", ["post pinned 9 while it is 17"], root=self.root)
+        self.assertTrue(kit._redo.redo_refused("p2", "done", ["post pinned 12 while it is 20"], root=self.root)["loop"])
 
 
 class Trunk(unittest.TestCase):
@@ -186,7 +186,7 @@ class Trunk(unittest.TestCase):
         git(self.w, "checkout", "-q", branch)
         warn = []
         with mock.patch.object(kit, "_kit_config", return_value={"kit": {"main_branch": "main"}}):
-            err = kit.check_trunk_merged(root=str(self.w), check=check, warn=warn)
+            err = kit._redo.check_trunk_merged(root=str(self.w), check=check, warn=warn)
         return err, warn
 
     def test_I4_merged_once_then_the_trunk_moves_on_the_same_lines(self):

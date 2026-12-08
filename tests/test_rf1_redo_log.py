@@ -98,12 +98,12 @@ class I1(unittest.TestCase):
         for t in (BOARD_DOWN, "cannot read the board: the board server refused or failed",
                   "the board server is down", "board is unreachable: connection refused",
                   "done: no board server at http://127.0.0.1:8765"):
-            self.assertEqual(kit.redo_fault(t), "the kit", t)
+            self.assertEqual(kit._redo.redo_fault(t), "the kit", t)
 
     def test_stress_I1_own_labels_still_win_even_when_they_name_the_board(self):
         for t in ("pieces still open: the board server piece, cannot read the board yet",
                   "check: failed: test_board_down", "intent: no `- found:` line"):
-            self.assertEqual(kit.redo_fault(t), "its own", t)
+            self.assertEqual(kit._redo.redo_fault(t), "its own", t)
         # the cause of a refused-then-passed done is the board outage, not the own refusal that came with it
         st = None
         d = tempfile.mkdtemp(prefix="rf1-i1-")
@@ -112,7 +112,7 @@ class I1(unittest.TestCase):
             with mock.patch.dict(os.environ, {}, clear=False):
                 for k in REDO_ENV:
                     os.environ.pop(k, None)
-                st = kit.redo_refused("cl89-dry-run", "done", ["check: failed", BOARD_DOWN], root=d, tokens=0)
+                st = kit._redo.redo_refused("cl89-dry-run", "done", ["check: failed", BOARD_DOWN], root=d, tokens=0)
         finally:
             shutil.rmtree(d, ignore_errors=True)
         self.assertEqual(st["fault"], "the kit")
@@ -151,9 +151,9 @@ class I3(unittest.TestCase):
         # is then a project outside it, as a real checkout is
         self.tmp = mock.patch.object(kit.tempfile, "gettempdir", return_value=self.t)
         self.tmp.start()
-        self.redo_dir = kit._redo_dir()
+        self.redo_dir = kit._redo._redo_dir()
         self.before = sorted(os.listdir(self.redo_dir)) if os.path.isdir(self.redo_dir) else []
-        kit._REDO_SAID.clear()
+        kit._redo._REDO_SAID.clear()
 
     def tearDown(self):
         self.tmp.stop()
@@ -169,8 +169,8 @@ class I3(unittest.TestCase):
     def _skipped_and_said(self):
         err = io.StringIO()
         with contextlib.redirect_stderr(err):
-            self.assertIsNone(kit.redo_refused("rf1-test-only-step", "done", [BOARD_DOWN], tokens=0))
-            self.assertIsNone(kit.redo_passed("rf1-test-only-step", "done", tokens=0))
+            self.assertIsNone(kit._redo.redo_refused("rf1-test-only-step", "done", [BOARD_DOWN], tokens=0))
+            self.assertIsNone(kit._redo.redo_passed("rf1-test-only-step", "done", tokens=0))
         self.assertIn("redo: no row written:", err.getvalue())
         return err.getvalue()
 
@@ -182,7 +182,7 @@ class I3(unittest.TestCase):
         os.environ["KIT_MIRROR"] = os.path.join(self.t, "board-mirror")
         self.assertIn("mirror", self._skipped_and_said())
         os.environ.pop("KIT_MIRROR")
-        kit._REDO_SAID.clear()
+        kit._redo._REDO_SAID.clear()
         os.environ["KIT_NO_REDO"] = "1"
         self.assertIn("KIT_NO_REDO is set", self._skipped_and_said())
         # the command line says it too, never a bare {"redo": null}
@@ -252,7 +252,7 @@ class I6(Project):
 
     def test_I6_harmonize_dry_run_shape_logs_one_row_blamed_on_the_kit(self):
         why = self.harmonize_refusal()
-        self.assertEqual(kit.redo_fault(why), "the kit", why)
+        self.assertEqual(kit._redo.redo_fault(why), "the kit", why)
         for _ in range(2):
             self.kit("redo", "refused", "--cmd", "done", "--post", "cl89-dry-run", "--why", why)
         r = self.kit("redo", "passed", "--cmd", "done", "--post", "cl89-dry-run")

@@ -419,11 +419,11 @@ def loop_report(pid, kind="", why="", evidence=None, push=True, url=None, token=
     loop["checkpoint"] = {k: ck.get(k) for k in ("branch", "sha", "pushed") if ck.get(k) is not None}
     r = loop_write(pid, loop, url=url, token=token)
     try:
-        if not _redo_off(root):
-            _redo_write({"step": pid, "redone": "loop", "fault": "the kit" if loop["kind"] in ("same refusal", "relaunch") else "its own",
+        if not _redo._redo_off(root):
+            _redo._redo_write({"step": pid, "redone": "loop", "fault": "the kit" if loop["kind"] in ("same refusal", "relaunch") else "its own",
                          "kind": "loop: " + loop["kind"], "why": (loop["why"] + ": " + "; ".join(loop["evidence"][-2:]))[:240],
                          "refusals": 0, "minutes": 0.0, "tokens": 0, "at": loop["at"]}, root)
-            loop_raised = redo_raise(root=root)       # DY1: a loop seen twice is a cause like any other: handed on (CL89)
+            loop_raised = _redo.redo_raise(root=root)       # DY1: a loop seen twice is a cause like any other: handed on (CL89)
         else:
             loop_raised = []
     except Exception:  # noqa: BLE001

@@ -231,12 +231,12 @@ class TestReceiveDerivedCards(Base):
 
 class TestRedoKind(unittest.TestCase):
     def test_I6_redo_kind_keeps_apostrophes(self):
-        self.assertEqual(kit.redo_kind("the part's session ended before done: cl16"), "the part's session ended before done")
-        self.assertEqual(kit.redo_kind("don't push it"), "don't push it")
+        self.assertEqual(kit._redo.redo_kind("the part's session ended before done: cl16"), "the part's session ended before done")
+        self.assertEqual(kit._redo.redo_kind("don't push it"), "don't push it")
 
     def test_stress_I6_no_deprecation_warning_and_quotes_still_dropped(self):
         code = ("import sys; sys.path.insert(0, sys.argv[1]); import kit; "
-                "print(kit.redo_kind(\"it's 'some quoted words' here: x\"))")
+                "print(kit._redo.redo_kind(\"it's 'some quoted words' here: x\"))")
         r = subprocess.run([sys.executable, "-I", "-W", "error", "-c", code, str(ROOT / "scripts")],
                            capture_output=True, text=True, timeout=120)
         self.assertEqual(r.returncode, 0, r.stderr[-800:])

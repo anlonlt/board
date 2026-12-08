@@ -53,7 +53,7 @@ class Root(unittest.TestCase):
         with mock.patch.object(kit, "_get_post", side_effect=lambda p, **k: self.board.get(p)), \
                 mock.patch.object(kit, "subtask", side_effect=sub), \
                 mock.patch.object(kit, "artifact_here", return_value="https://claude.ai/artifact/x" if artifact else None):
-            return kit.redo_raise(root=self.d)
+            return kit._redo.redo_raise(root=self.d)
 
 
 class I1(Root):
@@ -68,7 +68,7 @@ class I1(Root):
         self.assertEqual([(x.get("cause"), x.get("post")) for x in out],
                          [("the orchestrator: stale board copy", "cl92-a")], out)
         self.assertEqual([p for p, _ in self.handed], ["cl92-a"])
-        designed = kit._redo_designed(self.d)
+        designed = kit._redo._redo_designed(self.d)
         self.assertEqual(designed["the orchestrator: stale board copy"], "cl92-a")
 
     def test_stress_I1_held_marks_merge_branches_and_web_sends(self):
@@ -98,11 +98,11 @@ class I2(Root):
     """I2: a refused board write is its own kind, never a conflict with the trunk, new rows and old ones alike."""
 
     def test_I2_a_refused_batch_is_a_board_write_not_a_trunk_conflict(self):
-        self.assertEqual(kit.redo_kind(BATCH), kit.BOARD_WRITE_REFUSED)
-        self.assertEqual(kit.redo_fault(BATCH), "another step")
-        self.assertEqual(kit.redo_kind(TRUNK), "conflict with the trunk")
-        self.assertEqual(kit.redo_kind(STALE), "stale board copy")
-        self.assertEqual(kit.redo_fault(STALE), "the orchestrator")
+        self.assertEqual(kit._redo.redo_kind(BATCH), kit.BOARD_WRITE_REFUSED)
+        self.assertEqual(kit._redo.redo_fault(BATCH), "another step")
+        self.assertEqual(kit._redo.redo_kind(TRUNK), "conflict with the trunk")
+        self.assertEqual(kit._redo.redo_kind(STALE), "stale board copy")
+        self.assertEqual(kit._redo.redo_fault(STALE), "the orchestrator")
         self.assertIn("batch", kit.BOARD_WRITE_REFUSED, "the goal test reads a refused batch by its kind")
 
     def test_stress_I2_old_rows_reclassified_in_place_and_labels_beat_their_detail(self):
@@ -115,12 +115,12 @@ class I2(Root):
                   {"why": TRUNK, "fault": "another step", "kind": "conflict with the trunk"},
                   {"redone": "launch", "why": "the part's session ended before done", "fault": "the kit",
                    "kind": "relaunch: the part s session ended before done"})
-        self.assertEqual(kit.redo_reclassify(self.d), {"g2f-x.jsonl": 3})
-        got = [(r["fault"], r["kind"]) for r in kit.redo_rows(self.d)]
+        self.assertEqual(kit._redo.redo_reclassify(self.d), {"g2f-x.jsonl": 3})
+        got = [(r["fault"], r["kind"]) for r in kit._redo.redo_rows(self.d)]
         self.assertEqual(got, [("another step", kit.BOARD_WRITE_REFUSED), ("the orchestrator", "stale board copy"),
                                ("its own", "pieces still open"), ("another step", "conflict with the trunk"),
                                ("the kit", "relaunch: the part s session ended before done")])
-        self.assertEqual(kit.redo_reclassify(self.d), {}, "a second run changes nothing")
+        self.assertEqual(kit._redo.redo_reclassify(self.d), {}, "a second run changes nothing")
 
 
 class I3(Root):
@@ -140,7 +140,7 @@ class I3(Root):
         self.rows("m15-a", {"why": BATCH, "kind": "conflict with the trunk"}, {"why": BATCH, "kind": "conflict with the trunk"})
         self.mark("another step: " + kit.BOARD_WRITE_REFUSED, "m15-a")
         self.assertEqual(self.raise_(), [])
-        causes = [c["cause"] for c in kit.redo_causes(self.d)]
+        causes = [c["cause"] for c in kit._redo.redo_causes(self.d)]
         self.assertEqual(causes, ["another step: " + kit.BOARD_WRITE_REFUSED])
 
 
@@ -172,7 +172,7 @@ class I5(unittest.TestCase):
         wrong = [r for r in w.redo if g2.BATCH.search(str(r.get("why") or "")) and "batch" not in str(r.get("kind") or "")
                  and r.get("kind") != kit.BOARD_WRITE_REFUSED]
         self.assertEqual(wrong, [])
-        stale = [r for r in w.redo if r.get("why") and kit.redo_classify(r) != r]
+        stale = [r for r in w.redo if r.get("why") and kit._redo.redo_classify(r) != r]
         self.assertEqual(stale, [], "every row is classified as the kit names it now")
 
 

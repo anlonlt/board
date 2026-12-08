@@ -53,7 +53,7 @@ def kit_for_done(post, d):
     kit.attached_board = lambda: dict(ART)                  # the config names an Artifact, as on CL44's computer
     kit.artifact_url = lambda: ART["url"]
     kit._memory.check_real_project = lambda p, root=None: []
-    kit.check_trunk_merged = lambda *a, **kw: []
+    kit._redo.check_trunk_merged = lambda *a, **kw: []
     kit._post_gate = lambda: None
     kit._art_dir = lambda: os.path.join(d, "art")
     kit.artifact_push = kit.artifact_pull = kit.artifact_load = no_artifact

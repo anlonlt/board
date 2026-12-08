@@ -22,6 +22,7 @@ from kitcore import review as _review
 from kitcore import state as _state
 from kitcore import board_store as _board_store
 from kitcore.landing import K
+from kitcore import redo as _redo
 
 
 # The runners `kit.py launch` starts itself; any other (lmarena, claude-chrome, owner...) takes the step as its card.
@@ -372,7 +373,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
         text += continue_text(post, branch)
         out["continued"] = True
     if (cont or take) and not session_id and post.get("launched_at") and not isinstance(given, dict):
-        rd = K("redo_relaunch")(pid, post=post, why=why)       # CL89: a step launched again is a redo row, by itself
+        rd = _redo.redo_relaunch(pid, post=post, why=why)       # CL89: a step launched again is a redo row, by itself
         if rd and not rd.get("error"):
             out["redo"] = {k: rd[k] for k in ("fault", "kind", "minutes", "tokens")}
             if rd.get("jit"):                     # LS2: just in time, in what the orchestrator reads back

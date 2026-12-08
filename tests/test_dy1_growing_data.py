@@ -124,16 +124,16 @@ class LoopCauses(unittest.TestCase):
 
     def test_I3_a_loop_row_keeps_its_kind_and_the_kit_counts_it_as_the_goal_does(self):
         row = {"step": "x", "redone": "loop", "fault": "the kit", "kind": "loop: same refusal", "why": ": "}
-        self.assertEqual(kit.redo_classify(row), row)
+        self.assertEqual(kit._redo.redo_classify(row), row)
         row2 = {"step": "x", "redone": "loop", "fault": "its own", "kind": "loop: trunk chase",
                 "why": "the trunk merged into this branch 3 times in 45 min: merge of the trunk at 11:50"}
-        self.assertEqual(kit.redo_classify(row2)["kind"], "loop: trunk chase")
+        self.assertEqual(kit._redo.redo_classify(row2)["kind"], "loop: trunk chase")
         _, w = self.real()
         cause = lambda r: "%s: %s" % (r.get("fault") or "its own", r.get("kind") or "refused")  # noqa: E731
         goal = {c for c in {cause(r) for r in w.redo if r.get("redone") == "loop"}
                 if sum(1 for r in w.redo if cause(r) == c) >= 2}
         self.assertTrue(goal)
-        kit_causes = {c["cause"] for c in kit.redo_causes(ROOT) if c["count"] >= 2}
+        kit_causes = {c["cause"] for c in kit._redo.redo_causes(ROOT) if c["count"] >= 2}
         self.assertLessEqual(goal, kit_causes, "a loop cause the goal counts that the kit does not")
 
     def test_stress_I3_a_loop_reported_twice_is_handed_to_its_step(self):
@@ -144,10 +144,10 @@ class LoopCauses(unittest.TestCase):
         board = {"ab1-a-step-on-the-board": {"status": "in progress", "title": "a"}}
         with mock.patch.object(kit, "_get_post", side_effect=lambda p, db_path=None: board.get(p)), \
                 mock.patch.object(kit, "subtask", side_effect=lambda t, piece, st, db_path=None: handed.append((t, piece)) or {"ok": True}), \
-                mock.patch.object(kit, "_redo_dir", side_effect=lambda root=None: redo), \
+                mock.patch.object(kit._redo, "_redo_dir", side_effect=lambda root=None: redo), \
                 mock.patch.object(kit, "_owner_write", return_value={"ok": True, "data": {}}), \
                 mock.patch.object(kit, "artifact_here", return_value=False), \
-                mock.patch.object(kit, "_redo_off", return_value=False):
+                mock.patch.object(kit._redo, "_redo_off", return_value=False):
             first = kit.loop_report("ab1-a-step-on-the-board", kind="same refusal", why="done refused 3 times", push=None, root=d)
             self.assertFalse(first.get("raised"))
             second = kit.loop_report("ab1-a-step-on-the-board", kind="same refusal", why="done refused 3 times", push=None, root=d)
@@ -170,11 +170,11 @@ class LoopCauses(unittest.TestCase):
                 text = open(os.path.join(redo, f)).read()
                 open(os.path.join(redo, f), "w").write(text + ("" if text.endswith("\n") else "\n") + text)
         posts = w.posts
-        with mock.patch.object(kit, "_redo_dir", side_effect=lambda root=None: redo), \
+        with mock.patch.object(kit._redo, "_redo_dir", side_effect=lambda root=None: redo), \
                 mock.patch.object(kit, "_get_post", side_effect=lambda p, db_path=None: posts.get(p)), \
                 mock.patch.object(kit, "subtask", return_value={"ok": True}), \
                 mock.patch.object(kit, "artifact_here", return_value=False):
-            raised = kit.redo_raise(root=d)
+            raised = kit._redo.redo_raise(root=d)
         rows, designed = [], []
         for f in sorted(os.listdir(redo)):
             if f.endswith(".jsonl"):

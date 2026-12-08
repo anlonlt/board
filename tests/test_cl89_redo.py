@@ -60,7 +60,7 @@ class Root(unittest.TestCase):
             json.dump({"session_id": "sess", "tokens_all": {"input_tokens": tokens, "output_tokens": 0}}, fh)
 
     def rows(self):
-        return kit.redo_rows(self.d)
+        return kit._redo.redo_rows(self.d)
 
     def fake_step_new(self, train, part, title, task="", **kw):
         self.made.append({"train": train, "part": part, "title": title, "task": task})
@@ -77,7 +77,7 @@ class Root(unittest.TestCase):
                    mock.patch.object(_done, "suites_green", return_value=""),
                    mock.patch.object(kit, "_post_gate", return_value=None),
                    mock.patch.object(kit, "record_refusal", return_value=None),
-                   mock.patch.object(kit, "check_trunk_merged", return_value=list(trunk_errors)),
+                   mock.patch.object(kit._redo, "check_trunk_merged", return_value=list(trunk_errors)),
                    mock.patch.object(kit._step_new, "step_new", side_effect=self.fake_step_new)]
         patches += [mock.patch.object(home(n), n, return_value=[]) for n in LISTS]
         for p in patches:
@@ -140,8 +140,8 @@ class I1(Root):
             "the post's verdict is empty: one plain sentence": "its own",
         }
         for text, fault in cases.items():
-            self.assertEqual(kit.redo_fault(text), fault, text)
-        self.assertEqual(set(cases.values()), set(kit.REDO_FAULTS))
+            self.assertEqual(kit._redo.redo_fault(text), fault, text)
+        self.assertEqual(set(cases.values()), set(kit._redo.REDO_FAULTS))
 
 
 class I2(Root):
@@ -156,10 +156,10 @@ class I2(Root):
 
     def test_I2_the_week_by_cause_most_costly_first(self):
         now = time.time()
-        at = kit._iso_at(now - 3600)
+        at = kit._redo._iso_at(now - 3600)
         self.write([{"step": "a", "redone": "done", "fault": "main red", "kind": "k1", "minutes": 30, "tokens": 900, "at": at},
                     {"step": "b", "redone": "sync", "fault": "the kit", "kind": "k2", "minutes": 5, "tokens": 100, "at": at}])
-        lines = kit.redo_week_lines(self.d, now=now)
+        lines = kit._redo.redo_week_lines(self.d, now=now)
         self.assertTrue(lines[0].startswith("## First: redo this week"), lines)
         self.assertIn("35 min", lines[0])
         self.assertIn("1,000 tokens", lines[0])
@@ -172,8 +172,8 @@ class I2(Root):
         demand (`resume --redo`, `redo show`)."""
         now = time.time()
         self.write([{"step": "old", "redone": "done", "fault": "the kit", "kind": "ancient", "minutes": 999, "tokens": 9,
-                     "at": kit._iso_at(now - 9 * 86400)}])
-        self.assertEqual(kit.redo_week_lines(self.d, now=now), [])
+                     "at": kit._redo._iso_at(now - 9 * 86400)}])
+        self.assertEqual(kit._redo.redo_week_lines(self.d, now=now), [])
         import inspect
         self.assertNotIn("redo_week_lines(", inspect.getsource(kit._resume_cmd.resume_role))
 
@@ -211,7 +211,7 @@ class I3(Root):
                 self.done(["cannot fetch origin/main"])
                 self.done([])
         self.assertEqual(len(self.made), 1, "the kit's cause four times: handed once")
-        causes = {c["cause"]: c for c in kit.redo_causes(self.d)}
+        causes = {c["cause"]: c for c in kit._redo.redo_causes(self.d)}
         kitc = [c for k, c in causes.items() if k.startswith("the kit")][0]
         self.assertEqual((kitc["count"], kitc["design"]), (4, PID))
 
@@ -224,16 +224,16 @@ class I4(Root):
         os.makedirs(d)
         with open(os.path.join(d, "dead.json"), "w") as fh:
             json.dump({"session_id": "dead", "tokens": {"input_tokens": 700, "output_tokens": 50}}, fh)
-        p = {"launched_at": kit._iso_at(time.time() - 1800), "session_id": "dead", "train": "t"}
+        p = {"launched_at": kit._redo._iso_at(time.time() - 1800), "session_id": "dead", "train": "t"}
         with mock.patch.object(kit._step_new, "step_new", side_effect=self.fake_step_new):
-            r = kit.redo_relaunch(PID, post=p, root=self.d)
+            r = kit._redo.redo_relaunch(PID, post=p, root=self.d)
         self.assertEqual((r["redone"], r["fault"], r["tokens"]), ("launch", "the kit", 750))
         self.assertAlmostEqual(r["minutes"], 30.0, delta=0.5)
         self.assertEqual(len(self.rows()), 1)
 
     def test_stress_I4_the_orchestrators_why_names_its_fault_and_launch_wires_it(self):
         with mock.patch.object(kit._step_new, "step_new", side_effect=self.fake_step_new):
-            r = kit.redo_relaunch(PID, post={}, why="launched before its post was on the board: no post x on the board",
+            r = kit._redo.redo_relaunch(PID, post={}, why="launched before its post was on the board: no post x on the board",
                                   root=self.d)
         self.assertEqual(r["fault"], "the orchestrator")
         self.assertEqual(r["minutes"], 0.0)

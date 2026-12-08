@@ -115,7 +115,7 @@ def done(pid, db_path=None, root=None):
     root = root or kroot
     p = K("_get_post")(pid, db_path=db_path)
     if not p:                                                            # 1
-        K("redo_refused")(pid, "done", ["no post %s on the board" % pid], root=rroot)
+        _redo().redo_refused(pid, "done", ["no post %s on the board" % pid], root=rroot)
         return 1, "NOT READY: no post %s on the board" % pid
     form_err = _form().send_form(pid)                    # the form is the report: onto the post first (its errors: check 8)
     p = K("_get_post")(pid, db_path=db_path) or p
@@ -125,7 +125,7 @@ def done(pid, db_path=None, root=None):
     shallow = common.ensure_full_history(root)                           # 3
     if shallow:
         err.append("history: %s: %s" % (shallow, _say("git fetch --unshallow origin")))
-    trunk_err = K("check_trunk_merged")(root, p.get("check"), warn) + K("check_carried")(root, pid)   # 4
+    trunk_err = _redo().check_trunk_merged(root, p.get("check"), warn) + _redo().check_carried(root, pid)   # 4
     err += trunk_err
     pending_real = _memory().check_real_project(p, root=root)               # where the platform says it is the part's job
     if K("_rule")("real_project_run") == "part":
@@ -162,9 +162,9 @@ def done(pid, db_path=None, root=None):
         if K("refusal_kind")(e) in K("DONE_COUNTED_KINDS"):
             K("record_refusal")(pid, e, root=root)
     if err:                                                              # R7: a refused done is remembered; a pass logs the redo
-        st = K("redo_refused")(pid, "done", err, root=rroot)
+        st = _redo().redo_refused(pid, "done", err, root=rroot)
         if st and int(st.get("refusals") or 0) >= 2:
-            jl = K("redo_jit_line")(K("redo_cause")(st.get("fault") or "its own", st.get("kind") or "refused"), root=rroot, extra=1)
+            jl = _redo().redo_jit_line(_redo().redo_cause(st.get("fault") or "its own", st.get("kind") or "refused"), root=rroot, extra=1)
             if jl:
                 err.insert(0, jl)
         if st and st.get("loop"):
@@ -173,7 +173,7 @@ def done(pid, db_path=None, root=None):
                               st.get("loop_kind") or "same refusal", "again with nothing of its last refusal fixed",
                               re.sub(r"\s+", " ", err[0])[:120], pid))
     else:
-        rd = K("redo_passed")(pid, "done", root=rroot, db_path=db_path)
+        rd = _redo().redo_passed(pid, "done", root=rroot, db_path=db_path)
         if rd and not rd.get("error"):
             warn.append("redo logged: done again after %d refusal(s), %s: %s (%.0f min, %d tokens)%s" % (
                 rd["refusals"], rd["fault"], rd["kind"], rd["minutes"], rd["tokens"], "".join(
@@ -379,6 +379,12 @@ def _launch():
     """kitcore.launch, imported at the call (it imports landing, which imports this module)."""
     from kitcore import launch
     return launch
+
+
+def _redo():
+    """kitcore.redo, imported at the call (it imports landing, which imports this module)."""
+    from kitcore import redo
+    return redo
 
 
 from kitcore import landing as L  # noqa: E402  (last: landing re-exports these names, so either imports first)

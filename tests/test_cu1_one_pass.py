@@ -107,9 +107,9 @@ class I2LoopCauses(unittest.TestCase):
     def test_I2_a_loop_row_keeps_its_loop_cause(self):
         row = {"redone": "loop", "fault": "its own", "kind": "loop: refused again",
                "why": "done refused again: the trunk moved since you started and merging it conflicts in x.py"}
-        self.assertEqual(kit.redo_classify(row), row)
+        self.assertEqual(kit._redo.redo_classify(row), row)
         plain = dict(row, redone="done")
-        self.assertNotEqual(kit.redo_classify(plain)["kind"], "loop: refused again", "a refusal row is still re-read")
+        self.assertNotEqual(kit._redo.redo_classify(plain)["kind"], "loop: refused again", "a refusal row is still re-read")
 
     def test_I2_goal_cl89_holds_on_the_real_log(self):
         import g2_goal_tests as g2
@@ -141,13 +141,13 @@ class I2LoopCauses(unittest.TestCase):
         with open(os.path.join(self.d, ".board", "memory", "redo", "s1.jsonl"), "w") as fh:
             fh.write(json.dumps({"step": "s1", "redone": "loop", "fault": "its own", "kind": "loop: trunk chase",
                                  "why": "merged 3 times", "at": "2026-12-04T10:00:00Z"}) + "\n")
-        with mock.patch.object(kit, "_redo_dir", return_value=os.path.join(self.d, ".board", "memory", "redo")):
-            self.assertIn("error", kit.redo_link("its own: never seen", "lg2-x"))
-            with mock.patch.object(kit, "_redo_on_board", return_value=False):
-                self.assertIn("error", kit.redo_link("its own: loop: trunk chase", "lost-local"))
-            with mock.patch.object(kit, "_redo_on_board", return_value=True):
-                self.assertTrue(kit.redo_link("its own: loop: trunk chase", "lg2-x").get("linked"))
-            self.assertEqual(kit._redo_designed()["its own: loop: trunk chase"], "lg2-x")
+        with mock.patch.object(kit._redo, "_redo_dir", return_value=os.path.join(self.d, ".board", "memory", "redo")):
+            self.assertIn("error", kit._redo.redo_link("its own: never seen", "lg2-x"))
+            with mock.patch.object(kit._redo, "_redo_on_board", return_value=False):
+                self.assertIn("error", kit._redo.redo_link("its own: loop: trunk chase", "lost-local"))
+            with mock.patch.object(kit._redo, "_redo_on_board", return_value=True):
+                self.assertTrue(kit._redo.redo_link("its own: loop: trunk chase", "lg2-x").get("linked"))
+            self.assertEqual(kit._redo._redo_designed()["its own: loop: trunk chase"], "lg2-x")
 
 
 class I7Goal(unittest.TestCase):

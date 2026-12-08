@@ -165,7 +165,7 @@ class I7KitLoop(Temp):
         fake_ck = lambda **k: cks.append(k) or {"ok": True, "branch": "lg9", "sha": "abc1234", "pushed": True}  # noqa: E731
         fake_w = lambda pid, f, **k: writes.append((pid, f)) or {"ok": True, "post": pid, "data": {"orchestrator": "session_O"}}  # noqa: E731
         with mock.patch.object(kit, "checkpoint", side_effect=fake_ck), mock.patch.object(kit, "_owner_write", side_effect=fake_w), \
-                mock.patch.object(kit, "_redo_off", return_value=True):
+                mock.patch.object(kit._redo, "_redo_off", return_value=True):
             r = kit.loop_report(self.PID, root=self.root)
         self.assertTrue(cks[0]["push"] and cks[0]["stamp"] and cks[0]["on_step_branch"])
         self.assertEqual(writes[0][1]["loop"]["kind"], "repeat")

@@ -29,7 +29,7 @@ class Base(Root):
         super().setUp()
         self.sid = mock.patch.dict(os.environ, {"CLAUDE_SESSION_ID": "sess-a"})
         self.sid.start()
-        self.no_raise = mock.patch.object(kit, "redo_raise", return_value=[])
+        self.no_raise = mock.patch.object(kit._redo, "redo_raise", return_value=[])
         self.no_raise.start()
 
     def tearDown(self):
@@ -40,7 +40,7 @@ class Base(Root):
     def relaunch(self, pid, t, session=None):
         env = {"CLAUDE_SESSION_ID": session} if session else {}
         with mock.patch.dict(os.environ, env):
-            return kit.redo_relaunch(pid, post={"launched_at": kit._iso_at(t - 600), "session_id": ""}, root=self.d, now=t)
+            return kit._redo.redo_relaunch(pid, post={"launched_at": kit._redo._iso_at(t - 600), "session_id": ""}, root=self.d, now=t)
 
     def log(self, rows):
         d = os.path.join(self.d, ".board", "memory", "redo")
@@ -69,7 +69,7 @@ class I1(Base):
         """The live log counts this cause 7 times for other steps: a step's FIRST relaunch is not a repeat of anything."""
         t = time.time()
         self.log([{"step": "other-%d" % i, "redone": "launch", "fault": "the kit", "kind": "relaunch: the part's session "
-                   "ended before done", "minutes": 100, "tokens": 0, "at": kit._iso_at(t - 3600)} for i in range(7)])
+                   "ended before done", "minutes": 100, "tokens": 0, "at": kit._redo._iso_at(t - 3600)} for i in range(7)])
         first = self.relaunch("cl99-new", t)
         self.assertFalse(first.get("jit"), first)
         second = self.relaunch("cl99-new", t + 60)
@@ -85,7 +85,7 @@ class I2(Base):
     def test_I2_done_refused_again_shows_the_counted_cause(self):
         t = time.time()
         self.log([{"step": "earlier", "redone": "done", "fault": "main red", "kind": "branch behind the trunk", "why": "",
-                   "minutes": 20, "tokens": 500, "at": kit._iso_at(t - 3600)}])
+                   "minutes": 20, "tokens": 500, "at": kit._redo._iso_at(t - 3600)}])
         refusal = ["the check fails merged with the trunk: tests/test_a.py red (trunk moved, merge it first)"]
         rc, txt = self.done(refusal)
         self.assertEqual(rc, 1)
@@ -98,7 +98,7 @@ class I2(Base):
     def test_stress_I2_refused_three_times_says_it_once_and_never_for_an_uncounted_cause(self):
         t = time.time()
         self.log([{"step": "earlier", "redone": "done", "fault": "its own", "kind": "the post's verdict is empty", "why": "", "minutes": 5,
-                   "tokens": 50, "at": kit._iso_at(t - 3600)}])
+                   "tokens": 50, "at": kit._redo._iso_at(t - 3600)}])
         said = []
         for _ in range(3):
             rc, txt = self.done(["the post's verdict is empty: one plain sentence"])
@@ -130,7 +130,7 @@ class I3(Base):
         shutil.copytree(os.path.join(ROOT, "kit", "kitcore"), os.path.join(self.d, ".kit", "kitcore"), dirs_exist_ok=True)  # P3.4
         if counted:
             self.log([{"step": "earlier", "redone": "sync", "fault": "another step", "kind": kit.BOARD_WRITE_REFUSED,
-                       "why": "", "minutes": 4, "tokens": 40, "at": kit._iso_at(time.time() - 3600)}])
+                       "why": "", "minutes": 4, "tokens": 40, "at": kit._redo._iso_at(time.time() - 3600)}])
         env = dict(os.environ, KIT_PLATFORM="web", KIT_ARTIFACT_URL="https://claude.ai/artifact/X",
                    KIT_ARTIFACT_DIR=os.path.join(self.d, "art"))
         env.pop("KIT_TEST", None)
@@ -154,7 +154,7 @@ class I3(Base):
         self.assertIn("BOARD: post cl99-step was refused twice", out)
         self.assertNotIn("REDO, again", out)
         self.log([{"step": "earlier", "redone": "sync", "fault": "another step", "kind": kit.BOARD_WRITE_REFUSED,
-                   "why": "", "minutes": 4, "tokens": 40, "at": kit._iso_at(time.time() - 3600)}])
+                   "why": "", "minutes": 4, "tokens": 40, "at": kit._redo._iso_at(time.time() - 3600)}])
         self.assertIn("is counted 1 time(s)", self.hook(self.d, env), "counted now: the next retry says it")
         self.assertNotIn("REDO, again", self.hook(self.d, env))
 
@@ -174,24 +174,24 @@ class I4(Base):
     def test_stress_I4_two_causes_each_said_once_and_a_broken_mark_never_fails(self):
         t = time.time()
         self.log([{"step": "e", "redone": "done", "fault": "its own", "kind": "intent", "why": "", "minutes": 1,
-                   "tokens": 1, "at": kit._iso_at(t - 60)},
+                   "tokens": 1, "at": kit._redo._iso_at(t - 60)},
                   {"step": "e", "redone": "done", "fault": "its own", "kind": "breaks", "why": "", "minutes": 1,
-                   "tokens": 1, "at": kit._iso_at(t - 60)}])
-        a = kit.redo_jit_line("its own: intent", root=self.d, now=t)
-        b = kit.redo_jit_line("its own: breaks", root=self.d, now=t)
+                   "tokens": 1, "at": kit._redo._iso_at(t - 60)}])
+        a = kit._redo.redo_jit_line("its own: intent", root=self.d, now=t)
+        b = kit._redo.redo_jit_line("its own: breaks", root=self.d, now=t)
         self.assertIn("Remedy: fill `## intent` in the form", a)
         self.assertIn("Remedy: make the break plant a fault", b)
-        self.assertEqual(kit.redo_jit_line("its own: intent", root=self.d, now=t), "")
-        with open(kit._redo_jit_seen_path(self.d), "w") as fh:
+        self.assertEqual(kit._redo.redo_jit_line("its own: intent", root=self.d, now=t), "")
+        with open(kit._redo._redo_jit_seen_path(self.d), "w") as fh:
             fh.write("{not json")
-        self.assertIn("its own: intent", kit.redo_jit_line("its own: intent", root=self.d, now=t))
+        self.assertIn("its own: intent", kit._redo.redo_jit_line("its own: intent", root=self.d, now=t))
 
 
 class I5(Base):
     """I5: resume no longer opens with the week's redo; `resume --redo` and `redo show` still give it."""
 
     def resume_out(self):
-        with mock.patch.object(kit, "redo_week_lines", return_value=["## First: redo this week (1 redo(s))", "- x", ""]), \
+        with mock.patch.object(kit._redo, "redo_week_lines", return_value=["## First: redo this week (1 redo(s))", "- x", ""]), \
                 mock.patch.object(kit._resume_delta, "alarm_lines", return_value=([], [])), \
                 mock.patch.object(kit, "resume", return_value="# Resume\n"), \
                 mock.patch.object(kit, "_load_board_docs", return_value=({}, {})):
@@ -216,8 +216,8 @@ class I5(Base):
         self.assertIn('if getattr(a, "redo", False):', src)
         t = time.time()
         self.log([{"step": "a", "redone": "done", "fault": "main red", "kind": "k", "minutes": 3, "tokens": 9,
-                   "at": kit._iso_at(t - 60)}])
-        self.assertTrue(kit.redo_week_lines(self.d, now=t)[0].startswith("## First: redo this week"))
+                   "at": kit._redo._iso_at(t - 60)}])
+        self.assertTrue(kit._redo.redo_week_lines(self.d, now=t)[0].startswith("## First: redo this week"))
 
 
 class I6(Base):
@@ -226,7 +226,7 @@ class I6(Base):
     def test_I6_second_relaunch_still_raises(self):
         self.no_raise.stop()
         calls = []
-        with mock.patch.object(kit, "redo_raise", side_effect=lambda **k: calls.append(k) or [{"cause": "c", "post": "p"}]):
+        with mock.patch.object(kit._redo, "redo_raise", side_effect=lambda **k: calls.append(k) or [{"cause": "c", "post": "p"}]):
             t = time.time()
             self.relaunch("cl99-r", t)
             row = self.relaunch("cl99-r", t + 60)
@@ -252,14 +252,14 @@ class I8(unittest.TestCase):
 
     def test_I8_real_log_real_count(self):
         t = time.time()
-        causes = kit.redo_causes(None, since=t - 7 * 86400)
+        causes = kit._redo.redo_causes(None, since=t - 7 * 86400)
         if not causes:
             self.skipTest("no redo this week in this repo's log")
         top = causes[0]
         d = tempfile.mkdtemp(prefix="ls2-real-")
         try:
-            with mock.patch.object(kit, "_redo_jit_seen_path", return_value=os.path.join(d, "seen.json")):
-                line = kit.redo_jit_line(top["cause"], now=t, session="real")
+            with mock.patch.object(kit._redo, "_redo_jit_seen_path", return_value=os.path.join(d, "seen.json")):
+                line = kit._redo.redo_jit_line(top["cause"], now=t, session="real")
         finally:
             shutil.rmtree(d, ignore_errors=True)
         self.assertIn("%s is counted %d time(s)" % (top["cause"], top["count"]), line)
@@ -270,7 +270,7 @@ class I8(unittest.TestCase):
         src = inspect.getsource(kit._resume_cmd.resume_role)
         self.assertNotIn("redo_week_lines(", src)
         # and the week is real and non-trivial: what resume used to print first, now one flag away
-        self.assertIsInstance(kit.redo_week_lines(), list)
+        self.assertIsInstance(kit._redo.redo_week_lines(), list)
 
 
 if __name__ == "__main__":

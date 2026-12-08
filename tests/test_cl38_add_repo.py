@@ -192,14 +192,14 @@ class Branches(unittest.TestCase):
     def test_done_refuses_until_the_trunk_is_merged(self):
         self.git("checkout", "-q", "-b", "cl99")
         self.commit("mine")
-        self.assertEqual(kit.check_trunk_merged(str(self.t)), [])
+        self.assertEqual(kit._redo.check_trunk_merged(str(self.t)), [])
         self.git("checkout", "-q", "main")
         self.commit("newer-rule")
         self.git("push", "-q", "origin", "main")
         self.git("checkout", "-q", "cl99")
         # CL78: a non-conflicting trunk move merges cleanly in a throwaway copy (no error, note in warn)
         warn = []
-        self.assertEqual(kit.check_trunk_merged(str(self.t), warn=warn), [])
+        self.assertEqual(kit._redo.check_trunk_merged(str(self.t), warn=warn), [])
         self.assertTrue(any("throwaway copy" in w for w in warn), warn)
         # A conflicting trunk move is refused until the part merges it
         self.git("checkout", "-q", "main")
@@ -208,11 +208,11 @@ class Branches(unittest.TestCase):
         self.git("commit", "-q", "-m", "conflict")
         self.git("push", "-q", "origin", "main")
         self.git("checkout", "-q", "cl99")
-        err = kit.check_trunk_merged(str(self.t))
+        err = kit._redo.check_trunk_merged(str(self.t))
         self.assertEqual(len(err), 1)
         self.assertIn("merge it yourself", err[0])
         self.git("merge", "-q", "-X", "ours", "--no-edit", "origin/main")
-        self.assertEqual(kit.check_trunk_merged(str(self.t)), [])
+        self.assertEqual(kit._redo.check_trunk_merged(str(self.t)), [])
 
     def test_prompt_goes_on_the_trunk(self):
         g = lambda *a, **kw: self.git(*a)  # noqa: E731
@@ -269,7 +269,7 @@ class O55Gaps(unittest.TestCase):
             subprocess.run(["git", "init", "-q", "-b", "cl99", d], check=True)
             subprocess.run(["git", "-C", d, "remote", "add", "origin", "https://example.invalid/x.git"], check=True)
             with unittest.mock.patch.object(kit.subprocess, "run", side_effect=slow):
-                err = kit.check_trunk_merged(d)
+                err = kit._redo.check_trunk_merged(d)
         self.assertEqual(len(err), 1)
         self.assertIn("cannot fetch", err[0])
 
@@ -277,7 +277,7 @@ class O55Gaps(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             subprocess.run(["git", "init", "-q", "-b", "cl99", d], check=True)
             subprocess.run(["git", "-C", d, "remote", "add", "origin", os.path.join(d, "no-such-remote.git")], check=True)
-            err = kit.check_trunk_merged(d)
+            err = kit._redo.check_trunk_merged(d)
             self.assertEqual(len(err), 1)
             self.assertIn("cannot fetch", err[0])
 

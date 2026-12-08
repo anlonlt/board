@@ -386,7 +386,7 @@ class DoneBehindTheTrunk(unittest.TestCase):
         self.git("push", "-q", "origin", "main")
         self.git("checkout", "-q", "cl99")
         warn = []
-        self.assertEqual(self.kit().check_trunk_merged(self.t, warn=warn), [])
+        self.assertEqual(self.kit()._redo.check_trunk_merged(self.t, warn=warn), [])
         self.assertTrue(any("cleanly" in w for w in warn), warn)
         self.assertEqual(self.git("rev-list", "--count", "HEAD..origin/main").stdout.strip(), "2")    # nothing merged here
 
@@ -398,7 +398,7 @@ class DoneBehindTheTrunk(unittest.TestCase):
         self.put("part.py", "p = 1\n")
         self.put(MODS + "part.json", mapdoc(thing("part"), thing("part2")))
         warn = []
-        self.assertEqual(self.kit().check_trunk_merged(self.t, warn=warn), [])
+        self.assertEqual(self.kit()._redo.check_trunk_merged(self.t, warn=warn), [])
         self.assertTrue(any("cleanly" in w for w in warn), warn)
 
     def test_stress_done_still_sends_the_part_back_on_a_code_conflict(self):
@@ -406,7 +406,7 @@ class DoneBehindTheTrunk(unittest.TestCase):
         self.git("push", "-q", "origin", "main")
         self.git("checkout", "-q", "cl99")
         self.put("calc.py", "x = 3  # part\n")
-        err = self.kit().check_trunk_merged(self.t)
+        err = self.kit()._redo.check_trunk_merged(self.t)
         self.assertEqual(len(err), 1, err)
         self.assertIn("calc.py", err[0])
         self.assertNotIn("ledger.md", err[0])

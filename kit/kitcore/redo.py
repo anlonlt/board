@@ -1,5 +1,21 @@
-"""kit.py, piece redo (P3.4 option A): CL89: the redo log. Run by kit.py in its own namespace, in the order of
-kit.PIECES; not importable alone."""
+"""kitcore.redo: the redo log, its week lines and the trunk-merged check (P3.4b piece 12; was kitpy_redo.py)"""
+import glob
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from datetime import datetime, timezone
+from kitcore import common as _common
+from kitcore import form as _form
+from kitcore import launch as _launch
+from kitcore import state as _state
+from kitcore.landing import K
+
+
 # ---------------------------------------------------------------- CL89: the redo log
 # The owner, 2026-11-30: "Isn't that literally a fucking failure if a session needs to redo stuff and waste tokens
 # because of some stupid shit?" Each time a part runs `done`, `artifact sync` or a push again after a refusal, or a step
@@ -30,7 +46,7 @@ REDO_FAULT_RX = (                                    # first match wins; nothing
 # piece's text naming a conflict made "pieces still open" a conflict with the trunk); a known kind names its fault.
 _REDO_OWN_LABEL = re.compile(r"^\s*(pieces still open|intent|breaks|check|map|bars|lead|verdict|artifacts|format|asked)"
                              r"(?=:\s)", re.I)
-REDO_KIND_FAULT = {BOARD_WRITE_REFUSED: "another step", "stale board copy": "the orchestrator"}
+REDO_KIND_FAULT = {"stale board copy": "the orchestrator"}   # + BOARD_WRITE_REFUSED: "another step", at the call (P3.4b: never K() at import)
 
 
 def redo_fault(text):
@@ -40,9 +56,10 @@ def redo_fault(text):
         return "its own"
     if re.search(REDO_FAULT_RX[0][1], t, re.I):
         return "the kit"
-    k = refusal_kind(t)
-    if k in REDO_KIND_FAULT:
-        return REDO_KIND_FAULT[k]
+    k = K("refusal_kind")(t)
+    kinds = {K("BOARD_WRITE_REFUSED"): "another step", **REDO_KIND_FAULT}
+    if k in kinds:
+        return kinds[k]
     for fault, rx in REDO_FAULT_RX:
         if re.search(rx, t, re.I):
             return fault
@@ -54,7 +71,7 @@ def redo_kind(text):
     m = _REDO_OWN_LABEL.match(str(text or ""))
     if m:
         return m.group(1).lower()
-    k = refusal_kind(text)
+    k = K("refusal_kind")(text)
     if k:
         return k
     t = str(text or "").strip().splitlines()[0] if str(text or "").strip() else ""
@@ -73,18 +90,18 @@ def _test_board(root=None):
     """RF1: why a row written here would land in this repo's memory from a unit test's temp board, else ''. A test board
     is a temp board (artifact dir or mirror under the temp dir) while the project itself is NOT under it: a real project
     copied under /tmp (Harmonize's CL89 run) has its board there too and is logged like anywhere else."""
-    if root is not None and os.path.realpath(root) != os.path.realpath(ROOT):
+    if root is not None and os.path.realpath(root) != os.path.realpath(K("ROOT")):
         return ""
     tmp = os.path.realpath(tempfile.gettempdir())
 
     def under(p):
         return os.path.realpath(p).startswith(tmp + os.sep)
     try:
-        if under(ROOT):
+        if under(K("ROOT")):
             return ""
-        for name, p in (("artifact dir", _art_dir()), ("mirror", _form._mirror_path())):
+        for name, p in (("artifact dir", K("_art_dir")()), ("mirror", _form._mirror_path())):
             if under(p):
-                return "a test board (its %s %s is a temp dir, this project %s is not)" % (name, p, ROOT)
+                return "a test board (its %s %s is a temp dir, this project %s is not)" % (name, p, K("ROOT"))
     except Exception:  # noqa: BLE001
         return ""
     return ""
@@ -111,14 +128,14 @@ def _redo_off(root=None):
 
 
 def _redo_dir(root=None):
-    if root is not None and os.path.realpath(root) != os.path.realpath(ROOT):
+    if root is not None and os.path.realpath(root) != os.path.realpath(K("ROOT")):
         return os.path.join(root, ".board", "memory", "redo")
-    return os.path.join(_resolve_memory_dir(), "redo")
+    return os.path.join(K("_resolve_memory_dir")(), "redo")
 
 
 def _redo_pending_path(root, pid, cmd):
     safe = re.sub(r"[^A-Za-z0-9._-]", "_", "%s.%s" % (pid, cmd))
-    return os.path.join(root or ROOT, ".kit", "run", "redo", safe + ".json")
+    return os.path.join(root or K("ROOT"), ".kit", "run", "redo", safe + ".json")
 
 
 def _usage_total(row):
@@ -129,21 +146,21 @@ def _usage_total(row):
 def redo_tokens(root=None, session=None):
     """This session's tokens so far, from the usage ledger's local row (.kit/run/usage/<session>.json, the Stop hook's
     and usage.py's); the newest row when the session is not known. 0 when there is none."""
-    d = os.path.join(root or ROOT, ".kit", "run", "usage")
+    d = os.path.join(root or K("ROOT"), ".kit", "run", "usage")
     sid = str(session or os.environ.get("CLAUDE_SESSION_ID") or os.environ.get("KIT_SESSION_ID") or "")
     path = os.path.join(d, sid + ".json") if sid else ""
     if not (path and os.path.isfile(path)):
         rows = sorted(glob.glob(os.path.join(d, "*.json")), key=lambda p: os.path.getmtime(p))
         path = rows[-1] if rows else ""
-    return _usage_total(_read_json(path)) if path else 0
+    return _usage_total(K("_read_json")(path)) if path else 0
 
 
 def _session_tokens(root, sid):
     """A finished session's tokens in the usage ledger (its local row), 0 when it has none here."""
     if not sid:
         return 0
-    for p in glob.glob(os.path.join(root or ROOT, ".kit", "run", "usage", "*.json")):
-        r = _read_json(p) or {}
+    for p in glob.glob(os.path.join(root or K("ROOT"), ".kit", "run", "usage", "*.json")):
+        r = K("_read_json")(p) or {}
         if sid in (r.get("session_id"), r.get("ccr_session_id"), os.path.basename(p)[:-5]):
             return _usage_total(r)
     return 0
@@ -187,12 +204,12 @@ def _no_progress(sets):
 def redo_refused(pid, cmd, errors, root=None, now=None, tokens=None):
     """CL89: `cmd` (done, sync, push) was refused for `pid`: remembered (.kit/run/redo), so the run that passes next
     writes the row. The first refusal's cause is the row's cause; later ones are counted. Never fails its caller."""
-    errs = [str(e) for e in _as_list(errors) if str(e).strip()]
+    errs = [str(e) for e in K("_as_list")(errors) if str(e).strip()]
     if not pid or not errs or _redo_off(root):
         return None
     try:
         path = _redo_pending_path(root, pid, cmd)
-        st = _read_json(path) or {}
+        st = K("_read_json")(path) or {}
         t = float(now if now is not None else time.time())
         if not st:
             # the one that cost the most is the one not the part's own: a part refused for its own fault and main red
@@ -217,7 +234,7 @@ def redo_refused(pid, cmd, errors, root=None, now=None, tokens=None):
         st["texts"] = (st["texts"] + [re.sub(r"\s+", " ", errs[0])[:160]])[-LOOP_REFUSALS - 1:]
         st["last"] = same
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        write_doc(path, st)
+        K("write_doc")(path, st)
         return st
     except Exception:  # noqa: BLE001
         return None
@@ -235,7 +252,7 @@ def _redo_write(row, root=None):
 
 def _redo_gitattributes(root=None):
     """Two branches appending to the same step's file merge by union (git's built-in driver), never a conflict."""
-    base = root or ROOT
+    base = root or K("ROOT")
     rel = os.path.relpath(_redo_dir(root), base).replace(os.sep, "/")
     line = "%s/*.jsonl merge=union" % rel
     path = os.path.join(base, ".gitattributes")
@@ -257,7 +274,7 @@ def redo_passed(pid, cmd, root=None, now=None, tokens=None, db_path=None):
     if not pid or _redo_off(root):
         return None
     path = _redo_pending_path(root, pid, cmd)
-    st = _read_json(path)
+    st = K("_read_json")(path)
     if not st:
         return None
     try:
@@ -286,7 +303,7 @@ def redo_relaunch(pid, post=None, why="", root=None, now=None, db_path=None):
     if not pid or _redo_off(root):
         return None
     try:
-        p = post if isinstance(post, dict) else (_get_post(pid, db_path=db_path) or {})
+        p = post if isinstance(post, dict) else (K("_get_post")(pid, db_path=db_path) or {})
         t = float(now if now is not None else time.time())
         since = _ts_of(p.get("launched_at"))
         why = str(why or "").strip() or "the part's session ended before done"
@@ -402,12 +419,12 @@ def _redo_on_board(post, db_path=None, open_only=False):
     if not post:
         return False
     try:
-        p = _get_post(post, db_path=db_path)
+        p = K("_get_post")(post, db_path=db_path)
     except Exception:  # noqa: BLE001
         return False
     if not p:
         return False
-    st = str(p.get("status") or "").strip().lower() if isinstance(p, dict) else ""
+    st = _state.parse_status(p).raw.lower() if isinstance(p, dict) else ""
     if re.match(r"(held|dropped|superseded|abandoned)\b", st):
         return False
     return not (open_only and _state.is_closed(st))
@@ -437,7 +454,7 @@ def redo_causes(root=None, since=None, db_path=None, board=False):
 
 def _redo_train(pid, db_path=None):
     try:
-        return str((_get_post(pid, db_path=db_path) or {}).get("train") or "")
+        return str((K("_get_post")(pid, db_path=db_path) or {}).get("train") or "")
     except Exception:  # noqa: BLE001
         return ""
 
@@ -464,7 +481,7 @@ def redo_raise(root=None, db_path=None, train=""):
         piece = ("Redone %d times for one cause, %s: %s (%.0f min, %d tokens): make it impossible here (a check before the "
                  "work starts, a kit fix), never a third redo" % (c["count"], c["fault"], c["kind"], c["minutes"], c["tokens"]))
         try:
-            made = subtask(target, piece, "open", db_path=db_path)
+            made = K("subtask")(target, piece, "open", db_path=db_path)
         except Exception as e:  # noqa: BLE001
             made = {"error": str(e)}
         if made.get("error"):
@@ -473,10 +490,10 @@ def redo_raise(root=None, db_path=None, train=""):
         d = _redo_dir(root)
         os.makedirs(d, exist_ok=True)
         with open(os.path.join(d, "_designed.jsonl"), "a", encoding="utf-8") as fh:
-            fh.write(json.dumps({"cause": c["cause"], "post": target, "handed": True, "at": _now_z()}, sort_keys=True) + "\n")
+            fh.write(json.dumps({"cause": c["cause"], "post": target, "handed": True, "at": K("_now_z")()}, sort_keys=True) + "\n")
         hand = {"cause": c["cause"], "post": target, "handed": True}
         try:
-            if artifact_here():                    # G2F-CL89: a piece on the local copy only is not on the board
+            if K("artifact_here")():                    # G2F-CL89: a piece on the local copy only is not on the board
                 hand["send"] = "python3 -I .kit/kit.py artifact post %s" % target
         except Exception:  # noqa: BLE001
             pass
@@ -496,7 +513,7 @@ def redo_link(cause, post, root=None, db_path=None):
         return {"error": "post %r is not a live post of the board (held, dropped, or only on a local copy)" % post}
     d = _redo_dir(root)
     os.makedirs(d, exist_ok=True)
-    row = {"cause": cause, "post": post, "linked": True, "at": _now_z()}
+    row = {"cause": cause, "post": post, "linked": True, "at": K("_now_z")()}
     with open(os.path.join(d, "_designed.jsonl"), "a", encoding="utf-8") as fh:
         fh.write(json.dumps(row, sort_keys=True) + "\n")
     return row
@@ -506,7 +523,7 @@ def _redo_post_for(post, db_path=None):
     """The step a branch name or post id means: a post id as given; a branch, the post whose branch it is."""
     post = str(post or "").strip()
     try:
-        posts = _all_posts(db_path) or {}
+        posts = K("_all_posts")(db_path) or {}
     except Exception:  # noqa: BLE001
         posts = {}
     if post in posts:
@@ -583,7 +600,7 @@ def redo_remedy(kind):
 
 
 def _redo_jit_seen_path(root=None):
-    return os.path.join(root or ROOT, ".kit", "run", "redo", "_jit_shown.json")
+    return os.path.join(root or K("ROOT"), ".kit", "run", "redo", "_jit_shown.json")
 
 
 # signal: the same week the redo log's own summary counts (redo_week_lines, `kit.py redo show`): a cause older than that
@@ -600,13 +617,13 @@ def redo_jit_line(cause, root=None, now=None, session=None, days=7, extra=0):
         sid = str(session if session is not None else (os.environ.get("CLAUDE_SESSION_ID") or os.environ.get("KIT_SESSION_ID")
                                                        or "")) or "-"
         path = _redo_jit_seen_path(root)
-        seen = _read_json(path) or {}
+        seen = K("_read_json")(path) or {}
         said = seen.get(sid) or []
         if cause in said:
             return ""
         seen[sid] = said + [cause]
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        write_doc(path, seen)
+        K("write_doc")(path, seen)
         n = c["count"] + int(extra or 0)
         return "REDO, again: %s is counted %d time(s) this week (%.0f min, %s tokens; %s)%s. Remedy: %s." % (
             cause, n, c["minutes"], "{:,}".format(c["tokens"]), ", ".join(c["steps"][:3]),
@@ -635,18 +652,20 @@ def redo_week_lines(root=None, now=None, days=7):
     return out + [""]
 
 
-def check_carried(root=ROOT, pid=""):
+def check_carried(root=None, pid=""):
     """CL78: a part's branch holds only its own work and the trunk: done refuses one that carries another open step's
     unlanded commits (a merge of its branch), naming it, before it reaches review."""
-    la = _landing_mod()
+    if root is None:
+        root = K("ROOT")
+    la = K("_landing_mod")()
     if la is None or not hasattr(la, "carried"):
         return []
-    br = _common.git("symbolic-ref", "--short", "-q", "HEAD", cwd=ROOT).stdout.strip()
+    br = _common.git("symbolic-ref", "--short", "-q", "HEAD", cwd=K("ROOT")).stdout.strip()
     if not br:
         return []
     try:
         la.ROOT = root
-        found = la.carried(_common.git("rev-parse", "HEAD", cwd=ROOT).stdout.strip(), br, pid, _launch.landing_steps(_all_posts()))
+        found = la.carried(_common.git("rev-parse", "HEAD", cwd=K("ROOT")).stdout.strip(), br, pid, _launch.landing_steps(K("_all_posts")()))
     except Exception:  # noqa: BLE001
         return []
     return [la.carried_text(found, br, pid)] if found else []
@@ -656,7 +675,7 @@ def _merged_trunk_once(root, trunk):
     """NL1: the branch holds a merge of the trunk made since it forked (a merge commit, not on the trunk, whose other
     parent is a trunk commit): the part did its one merge."""
     def g(*a):
-        return subprocess.run(["git", "-C", root] + list(a), capture_output=True, text=True, timeout=60)
+        return _common.git(*a, cwd=root, timeout=60)
     for line in g("rev-list", "--merges", "--parents", "origin/%s..HEAD" % trunk).stdout.splitlines():
         for par in line.split()[2:]:
             if not g("merge-base", "--is-ancestor", par, "origin/" + trunk).returncode:
@@ -664,13 +683,15 @@ def _merged_trunk_once(root, trunk):
     return False
 
 
-def check_trunk_merged(root=ROOT, check="", warn=None):
+def check_trunk_merged(root=None, check="", warn=None):
     """CL38: Done is judged by the kit as it is on the trunk now, not as it was when the part started (CL37 started
     before CL36's rule and skipped it): the work must contain origin/<trunk>. Only a repo with no origin at all is
     skipped (a local repo, a test); a fetch that fails or times out is refused (O55)."""
+    if root is None:
+        root = K("ROOT")
     # signal: the call's own exit decides; the timeout only stops a call that hangs
     def g(*a, timeout=60):
-        return subprocess.run(["git", "-C", root] + list(a), capture_output=True, text=True, timeout=timeout)
+        return _common.git(*a, cwd=root, timeout=timeout)
     trunk = _common.trunk()
     try:
         if g("remote", "get-url", "origin").returncode:
@@ -695,32 +716,32 @@ def check_trunk_merged(root=ROOT, check="", warn=None):
         # CL92 (owner, 2026-11-30, M15): the file every part appends to (the ledger; map-added retired by MAP6) merges as land merges them,
         # both sides' entries kept: a branch behind the trunk passes when that merge is clean; only a real conflict sends
         # the part back (each refusal used to add a ledger entry, so the next merge conflicted again)
-        la = _landing_mod("_append_driver_args")
+        la = K("_landing_mod")("_append_driver_args")
         if la:
             la.ROOT = root
         extra = la._append_driver_args(d) if la else []
-        m = subprocess.run(["git", "-C", d, "-c", "user.name=board kit", "-c", "user.email=kit@localhost"] + extra + ["merge", "-q", "--no-edit",
-                            "origin/" + trunk], capture_output=True, text=True, timeout=180)
+        m = _common.git(*(["-c", "user.name=board kit", "-c", "user.email=kit@localhost"] + extra + ["merge", "-q", "--no-edit",
+                            "origin/" + trunk]), cwd=d, timeout=180)
         if m.returncode and la and la._resolve_generated(d, trunk):
             m = subprocess.CompletedProcess(m.args, 0, m.stdout, m.stderr)
         once = _merged_trunk_once(root, trunk)
         if m.returncode and once:
             # NL1 (O17, M15): the part merged the trunk once already; the trunk that moved since is the land's to merge
             # (its conflict resolved once, there), never another round of merge -> done -> merge
-            files = subprocess.run(["git", "-C", d, "diff", "--name-only", "--diff-filter=U"], capture_output=True, text=True).stdout.split()
+            files = _common.git("diff", "--name-only", "--diff-filter=U", cwd=d, timeout=None).stdout.split()
             if warn is not None:
                 warn.append("the trunk moved again since your merge of it (%s would conflict): judged on your merge; the land "
                             "merges the rest once" % (" ".join(files[:8]) or "?"))
             return []
         if m.returncode:
-            files = subprocess.run(["git", "-C", d, "diff", "--name-only", "--diff-filter=U"], capture_output=True, text=True).stdout.split()
+            files = _common.git("diff", "--name-only", "--diff-filter=U", cwd=d, timeout=None).stdout.split()
             return ["the trunk moved since you started and merging it conflicts in %s: merge it yourself (`git fetch origin %s && "
                     "git merge --no-edit origin/%s`), resolve, rerun the tests, then done again" % (" ".join(files[:8]) or "?", trunk, trunk)]
         cmd = str(check or "").strip()
         if cmd and not cmd.lower().startswith("manual:"):
             # signal: the check's own exit decides; 900 s only stops a check that hangs (a step's check is one suite
             # or less, and a suite is stopped at 600 s)
-            lim = int((_kit_config().get("kit") or {}).get("check_timeout_s") or 900)
+            lim = int((K("_kit_config")().get("kit") or {}).get("check_timeout_s") or 900)
             try:
                 r = subprocess.run(cmd, shell=True, cwd=d, capture_output=True, text=True, timeout=lim,
                                    env=dict(os.environ, KIT_BREAKS_COPY="1", PYTHONDONTWRITEBYTECODE="1"))

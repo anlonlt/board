@@ -669,7 +669,7 @@ def main(argv=None):
         atexit.register(_say_source)
     if a.cmd == "resume":
         if getattr(a, "redo", False):                 # LS2: the week's redo, only when asked
-            print("\n".join(redo_week_lines()) or "No redo in the last 7 day(s).\n")
+            print("\n".join(_redo.redo_week_lines()) or "No redo in the last 7 day(s).\n")
         # the _orchestrator check is the orchestrator's (a part's own session is never named there)
         sess = a.session or (os.environ.get("CLAUDE_CODE_SESSION_ID") or os.environ.get("KIT_SESSION_ID")
                              if os.environ.get("KIT_ROLE") == "orchestrator" else None)
@@ -791,7 +791,7 @@ def main(argv=None):
             print()
         return 0 if r.get("ok") else 1
     if a.cmd == "redo":
-        return redo_cli(a)
+        return _redo.redo_cli(a)
     if a.cmd == "launch":
         r = _launch.launch(a.post, url=a.board_url, token=a.token, web=a.web, session_id=a.session_id, model=a.model, reset=a.reset,
                    cli=a.cli, post_file=a.post_file, take=a.take, anyway=a.anyway, cont=a.cont, why=a.why,

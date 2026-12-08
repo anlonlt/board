@@ -571,7 +571,7 @@ class DoneMatrix(unittest.TestCase):
         kit.artifact_url = lambda: ART["url"]
         kit._memory.real_project_areas = lambda root=None, base=None: ["resume"]
         kit._memory.consumers = lambda extra=None: [{"github": "anlonlt/harmonize", "name": "harmonize"}]
-        kit.check_trunk_merged = lambda *a, **kw: []
+        kit._redo.check_trunk_merged = lambda *a, **kw: []
         kit._post_gate = lambda: None
         kit._art_dir = lambda: os.path.join(d, "art")
         kit._form._mirror_path = lambda: os.path.join(d, "mirror")

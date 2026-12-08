@@ -692,7 +692,7 @@ def record_refusal(pid, text, kind=None, root=None):
             if not os.path.isdir(mdir):
                 return None
         else:
-            if _test_board():                        # RF1: the same rule as the redo log's
+            if _redo._test_board():                        # RF1: the same rule as the redo log's
                 return None
             mdir = _resolve_memory_dir()
         led = _memory._load_ledger_mod()

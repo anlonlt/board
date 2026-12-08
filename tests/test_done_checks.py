@@ -119,7 +119,7 @@ class F40RefusalsCounted(Stubbed):
         elif check == "history":
             return mock.patch.object(common, "ensure_full_history", lambda root=None, timeout=900: "a shallow clone")
         elif check == "trunk":
-            return mock.patch.object(kit, "check_trunk_merged", lambda root, check, warn: [
+            return mock.patch.object(kit._redo, "check_trunk_merged", lambda root, check, warn: [
                 "the trunk moved under the branch: merge it first: `git merge origin/main`"])
         elif check == "suites":
             return mock.patch.object(D, "suites_green", lambda p, pid, root, timeout=None:
@@ -142,7 +142,7 @@ class F40RefusalsCounted(Stubbed):
             self.assertEqual(rc, 1, (check, txt))
             self.assertEqual(len(self.refused), 1, (check, self.refused))
             self.assertEqual(len(self.refused[0]), 1, "only %s refused: %r" % (check, self.refused[0]))
-            kinds[check] = kit.redo_kind(self.refused[0][0])
+            kinds[check] = kit._redo.redo_kind(self.refused[0][0])
         self.assertEqual(len(set(kinds.values())), 8, kinds)
         for check in ("audit", "history", "suites", "secrets", "pieces", "report"):
             self.assertIn(check, kinds[check], kinds)

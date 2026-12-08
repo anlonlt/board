@@ -36,7 +36,7 @@ def git(cwd, *a, env=None):
 
 class Guarded(unittest.TestCase):
     def setUp(self):
-        if not hasattr(kit, "start_commit") or not hasattr(kit, "redo_refused"):
+        if not hasattr(kit, "start_commit") or not hasattr(kit._redo, "redo_refused"):
             self.fail("no LG3 rules here")
 
 
@@ -56,7 +56,7 @@ class Temp(Guarded):
 
     def kit_run(self, refusals):
         """done's own count, across sessions: one redo_refused per refusal (each a list of items)."""
-        return [bool(kit.redo_refused(PID, "done", r, root=self.d, now=T0 + i, tokens=0)["loop"]) for i, r in enumerate(refusals)]
+        return [bool(kit._redo.redo_refused(PID, "done", r, root=self.d, now=T0 + i, tokens=0)["loop"]) for i, r in enumerate(refusals)]
 
 
 class I1NewItemEachRound(Temp):
@@ -179,7 +179,7 @@ class I6RealBoard(Guarded):
                     continue
                 items = [re.sub(r"^\d\d:\d\d:\d\d .*? -> (?:NOT READY: )?(?:fix: )?", "", x) for x in ev
                          if not re.match(r"^\d\d:\d\d:\d\d ", x) or "kit.py done" in x]
-                fired = [bool(kit.redo_refused(pid, "done", [i], root=d, now=T0 + n, tokens=0)["loop"]) for n, i in enumerate(items)]
+                fired = [bool(kit._redo.redo_refused(pid, "done", [i], root=d, now=T0 + n, tokens=0)["loop"]) for n, i in enumerate(items)]
                 if pid.startswith(self.FALSE):
                     self.assertFalse(any(fired), (pid, items))
                 else:
