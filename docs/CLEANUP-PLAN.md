@@ -217,7 +217,7 @@ Kind: move | change
 | P3.2c | `resume` writes nothing at all: its 5 other writes move (fetches, first-resume record, delta → `start`; facts → `facts`/`queue`/`launch`/`land`) | Claude Code | Antigravity | no (before P3.4b) | done (to verify by Antigravity) |
 | P3.3 | `carte.py`, map retired | Antigravity | Claude Code | yes | done, verified on web (2026-12-08; 1 open point below) |
 | P3.4 | The rest of `kit.py` → pieces run in its namespace (option A); `kit.py` ≤ 200 lines | Claude Code | Antigravity | yes | done (to verify by Antigravity; git aliases and `rule()` left to P3.4b, below) |
-| P3.4b | The pieces become real modules (option B), one at a time as each piece's tests are rewritten | Claude Code | Antigravity | yes, piece by piece | in progress (10 of 23 pieces; git wrappers and capability `rule()` calls done; to verify by Antigravity) |
+| P3.4b | The pieces become real modules (option B), one at a time as each piece's tests are rewritten | Claude Code | Antigravity | yes, piece by piece | in progress (18 of 23 pieces; git wrappers and capability `rule()` calls done; to verify by Antigravity) |
 | P3.5 | 4 base role templates + 5 doc templates (24 → 9) | Antigravity | Claude Code | parallel-safe after P1.2 | done |
 | P3.6 | `.kit/` self-copy check | Claude Code | Antigravity | no | done (to verify by Antigravity) |
 | P3.7 | Glossary rename: UI labels + CLI aliases (no wire-key change) | Antigravity | Claude Code | yes | done, verified on web (2026-12-08) |
@@ -1460,6 +1460,32 @@ to the moment it is about; `resume` then only reads, whatever its form (`resume`
     what a string, a list, a dict or `patch.multiple` holds (`kithome.home`), the boundaries (B1 `common.git`, B3
     `state.parse_status(...).raw`, B4 `board_store`), the baseline key, `mirror.sh`. The 16 name-keyed `_rule()` calls
     still wait on the owner.
+- **Delivered, fourth run (2026-12-08, Claude Code, web): pieces 11-18, 18 of 23 now real modules.**
+  - **`ee2287179`, 11: `resume` → `kitcore/resume_cmd.py`** (`resume.py` is P3.2's brief). New
+    `platform.remote_session_id()` (B2). `resume_delta`'s `K()` at import made lazy; `test_kit_pieces` checks no former
+    piece calls `K()` at import.
+  - **`b83de5ead`, 12: `redo`.** `REDO_KIND_FAULT` read a kit name at import: built at the call. B1 five times.
+  - **`4b3a4a788`, 13: `sessions`.** B1, B2, B3.
+  - **`4684729d9`, 14: `config_sync`.** `configure()` sets kit's globals, so it stays in kit.py, as does
+    `board_store.register_hooks(test_guard=...)`. Found: the `cli` piece's `global NAMED_DB` meant `--db` was ignored
+    (cl16) and `board_cli.py`'s `k.mirror_dir` made the git-copy fallback refuse writes; both fixed. New guards: no
+    former piece sets a kit global; no piece left sets a moved global; every global a former piece reads exists.
+    New `docs/cleanup/p34b/outside.py`: code outside `tests/` that reads a moved name through a loaded kit
+    (`board_cli.py`, `scripts/test_kit.py`, a review script).
+  - **`3b3075618`, 15: `compact`** (B1 six times; the archive in bytes). **`ae7815067`, 16: `board_facts`** (B3, B4;
+    `conftest` restores the contents of a former piece's dict caches, `_agents` leaked between files).
+    **`28aeee189`, 17: `artifact`** (B1, B4). **`7a6381378` fix:** three more tests copied kit.py without `kitcore`
+    (`mirror_init` 4, `bw1_board_up` 4, `cl62` 1 red since P3.4: green).
+  - **`05633ce70`, 18: `index`.** Fixes `9d77ad8bb`'s fold of `_read_mirror_board`'s own `git(*args)` as kit's
+    `git(m, ...)`: an attached clone without a board database read as empty (new `test_read_mirror_board`).
+    `resume_attached_boards`' cleanups put moved names back on `kit` (7 red); the patch guard now catches
+    `addCleanup(setattr, kit, "<moved name>", ...)`.
+  - Each piece: nothing newly red against the parent's clean worktree; ledger 33 entries, 0 errors; counts 11 / 14 /
+    16; limits audit 27; kit.py 200 lines.
+  - **What remains, 5 pieces:** `guide`, `board_git`, `posts`, `steps`, then `cli`. Red on both sides, not this
+    work's: `checkout_fresh` 7 (expects `resume` to move the checkout, which P3.2c stopped), `claims_notify` 2,
+    `local_leader` 2, `ra1` 2, `cl28` 1, `ln1` 1, `train_and_task_train` 1. The 16 name-keyed `_rule()` calls still
+    wait on the owner.
 
 #### P3.5 Four base templates (parallel-safe after P1.2; touches only `kit/templates/`, `kit/*/**.template.md` and `install.py`'s template section)
 - `kit/templates/{orchestrator,part,clerk,consultant}.md`, with capability blocks:
