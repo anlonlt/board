@@ -228,7 +228,7 @@ Kind: move | change
 | P3.2c | `resume` writes nothing at all: its 5 other writes move (fetches, first-resume record, delta → `start`; facts → `facts`/`queue`/`launch`/`land`) | Claude Code | Antigravity | no (before P3.4b) | done (to verify by Antigravity) |
 | P3.2d | LS1 and CL66 ported from their unmerged branches | Claude Code | Antigravity | no | todo |
 | P3.3 | `carte.py`, map retired | Antigravity | Claude Code | yes | done, verified on web (2026-12-08; open points resolved) |
-| P3.3b | Install draws the first carte and its health line (`m2`) | Antigravity | Claude Code | yes | todo |
+| P3.3b | Install draws the first carte and its health line (`m2`) | Antigravity | Claude Code | yes | done by Claude Code (owner: finish Phase 3; to verify by Antigravity) |
 | P3.3c | Parts keep the carte true again: `carte add`/`confirm` on `workflow.md`, the anchored-diff check inside `done` check 6, the 14-day flag, MAP6's modules read | Claude Code | Antigravity | no | done (to verify by Antigravity) |
 | P3.3d | `carte flow`: find the leak, with memory's joints, in every project (audit 2, #18) | Claude Code | Antigravity | yes | done (to verify by Antigravity) |
 | P3.4 | The rest of `kit.py` → pieces run in its namespace (option A); `kit.py` ≤ 200 lines | Claude Code | Antigravity | yes | done (to verify by Antigravity; git aliases and `rule()` done in P3.4b) |
@@ -1375,6 +1375,25 @@ to the moment it is about; `resume` then only reads, whatever its form (`resume`
 - Install ends by drawing the first carte and printing one health line (what was read, what could not be). The post's
   own "Done when" list is the acceptance list. **Tests:** a fresh install in a temp project has a carte and a health
   line; each fails without the change.
+- **Delivered (2026-12-08, Claude Code):** done by Claude Code, not Antigravity (its owner in the table): the owner
+  asked to finish Phase 3 (2026-12-08); Antigravity still verifies it.
+  - `kitcore/blueprint.py`: `health` (modules read by kind, files no reader covers by language, modules that do not
+    parse, carte entries and those with a problem), `health_line`, `save` (writes `.kit/run/carte.json`, run state, not
+    committed, and returns what changed since the last one) and `saved_line` (what resume and the welcome read: they
+    draw nothing). A module that does not parse is now marked `unparsed` in the index rows.
+  - `install.py`: after its files are written, and never on `--dry-run`, draws the carte and prints two lines: `carte:
+    drawn (N modules, ...)` the first time, then `carte: since the last install: 1 added (...), 1 removed (...)` or
+    `carte: no module changed since the last install`; and the health line. A failure is said, never fatal.
+  - The welcome (section 4) and the orchestrator's `resume` (after the hook limits) print the saved health line.
+  - On the kit itself: `carte: 60 modules read (py 60); not read: 1 shell (no reader)`.
+  - Tests: `tests/test_p33b_carte_install.py` (5; 4 failed without the change, the dry-run guard passes either way):
+    the health line; the line before any carte; a fresh install draws the carte and `--update` names what changed
+    (then "no module changed"); a dry run draws nothing; the welcome and the orchestrator's resume say it. Scoped,
+    each alone, pass: p33b, kit_copies_current, kit_pieces, boundaries, step0_scan_imports, welcome, cl32_roles,
+    resume_brief, start_and_readonly_resume, install_permissions, install_present_runtimes, install_update,
+    install_worktree_cmd. Red before and after: `test_new_install` 5 (`_write_step_prompt`, `_changed_files`: kit
+    attributes gone since P3.4; none is about the carte).
+  - Post `m2-install-draws-the-first-map` still reads "held"; its status follows P3.1f (line A).
 
 #### P3.3c Parts keep the carte true again: external entries, their checks and confirmations (owner, 2026-12-08)
 - **What was lost (found 2026-12-08, missed by the first flattening audit):** before P3.3, M3/M9 let a part add what the

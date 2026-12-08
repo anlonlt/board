@@ -5,7 +5,9 @@ For the kit repo, prints one line per module (docstring line 1 + public names) f
 projects (e.g. TypeScript / Next.js), delegates to `kitcore.map_scan`.
 """
 import ast
+import json
 import os
+from datetime import datetime, timezone
 
 from kitcore import common
 
@@ -51,7 +53,7 @@ def _scan_python_dir(root, rel_dir):
                 src = fh.read()
             tree = ast.parse(src, filename=rel)
         except (OSError, SyntaxError):
-            rows.append({"path": rel, "doc": "", "public": [], "lines": 0, "kind": "py"})
+            rows.append({"path": rel, "doc": "", "public": [], "lines": 0, "kind": "py", "unparsed": True})
             continue
         rows.append({
             "path": rel,
@@ -107,7 +109,7 @@ def _scan_consumer(root):
                     "kind": "py",
                 })
             except (OSError, SyntaxError):
-                rows.append({"path": rel, "doc": "", "public": [], "lines": 0, "kind": "py"})
+                rows.append({"path": rel, "doc": "", "public": [], "lines": 0, "kind": "py", "unparsed": True})
     return rows
 
 
@@ -165,3 +167,88 @@ def carte(root=None, dirs=None, include_external=False):
 
 
 render = carte
+
+
+# ---------------------------------------------------------------- P3.3b (`m2`): the first carte and its health line
+SNAPSHOT_REL = os.path.join(".kit", "run", "carte.json")
+
+
+def snapshot_root():
+    """The project whose carte resume and the welcome name (a test points it at a fixture)."""
+    return common.root()
+
+
+def health(root, rows=None):
+    """What the carte read and what it could not: modules by kind, files it has no reader for (by language), modules
+    that do not parse, and the entries parts added (with a problem: no check, a secret, unconfirmed past 14 days)."""
+    from kitcore import carte_entries, map_scan
+    r = os.path.abspath(root)
+    rows = module_index(r) if rows is None else rows
+    kinds = {}
+    for row in rows:
+        if not row.get("unparsed"):
+            kinds[row.get("kind") or "?"] = kinds.get(row.get("kind") or "?", 0) + 1
+    try:
+        unread = {lang: len(fs) for lang, fs in (map_scan.list_unread(r) or {}).items() if fs}
+    except Exception:  # noqa: BLE001 - not a git checkout: the files are not listed, the modules still are
+        unread = {}
+    ent = carte_entries.load(r)
+    n_ent = len(ent.get("things") or [])
+    bad = len(carte_entries.validate(ent)) + len(carte_entries.unconfirmed(r))
+    return {"modules": sum(kinds.values()), "kinds": kinds, "unread": unread,
+            "unparsed": [row["path"] for row in rows if row.get("unparsed")], "entries": n_ent, "entry_problems": bad}
+
+
+def health_line(h):
+    """One line: `carte: N modules read (py a, ts b); not read: 3 go (no reader); 1 could not be parsed (x.py); ...`."""
+    parts = ["carte: %d module%s read%s" % (h["modules"], "" if h["modules"] == 1 else "s", " (%s)" % ", ".join(
+        "%s %d" % (k, n) for k, n in sorted(h["kinds"].items())) if h["kinds"] else "")]
+    if h["unread"]:
+        parts.append("not read: %s (no reader)" % ", ".join("%d %s" % (n, lang) for lang, n in
+                                                             sorted(h["unread"].items(), key=lambda kv: -kv[1])[:4]))
+    if h["unparsed"]:
+        parts.append("%d could not be parsed (%s)" % (len(h["unparsed"]), ", ".join(h["unparsed"][:3])))
+    if h["entries"]:
+        parts.append("%d added entr%s%s" % (h["entries"], "y" if h["entries"] == 1 else "ies",
+                                             ", %d with a problem" % h["entry_problems"] if h["entry_problems"] else ""))
+    return "; ".join(parts)
+
+
+def save(root):
+    """Draw the carte into .kit/run/carte.json and say what changed since the last one: {"first", "added", "removed",
+    "changed", "line" (the health), "said" (the change, one line)}."""
+    r = os.path.abspath(root)
+    path = os.path.join(r, SNAPSHOT_REL)
+    try:
+        with open(path, encoding="utf-8") as fh:
+            old = json.load(fh).get("modules")
+    except (OSError, ValueError):
+        old = None
+    rows = module_index(r)
+    now = {row["path"]: format_line(row) for row in rows}
+    line = health_line(health(r, rows))
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump({"at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "line": line, "modules": now}, fh,
+                  indent=1, sort_keys=True)
+    if old is None:
+        return {"first": True, "added": sorted(now), "removed": [], "changed": [], "line": line,
+                "said": "carte: drawn (%d modules, `kit.py carte` prints it)" % len(now)}
+    added = sorted(set(now) - set(old))
+    removed = sorted(set(old) - set(now))
+    changed = sorted(p for p in set(now) & set(old) if now[p] != old[p])
+    bits = ["%d %s (%s)" % (len(xs), what, ", ".join(xs[:3]) + (", ..." if len(xs) > 3 else ""))
+            for what, xs in (("added", added), ("removed", removed), ("changed", changed)) if xs]
+    said = ("carte: since the last install: " + ", ".join(bits)) if bits else "carte: no module changed since the last install"
+    return {"first": False, "added": added, "removed": removed, "changed": changed, "line": line, "said": said}
+
+
+def saved_line(root=None):
+    """The health line the last drawing saved (resume and the welcome read it; they draw nothing)."""
+    r = os.path.abspath(root or snapshot_root())
+    try:
+        with open(os.path.join(r, SNAPSHOT_REL), encoding="utf-8") as fh:
+            line = json.load(fh).get("line")
+    except (OSError, ValueError):
+        line = None
+    return line or "carte: not drawn yet (install draws it; `kit.py carte` prints it)"

@@ -2025,6 +2025,14 @@ def main(argv=None):
         ins.put(c["kit"]["page_out"], apage)
         notes.append("artifact page: %s; publish it to %s (Artifact publish, same url, no capabilities)" % (c["kit"]["page_out"], art))
     ins.finish()
+    if not a.dry_run:   # P3.3b (m2): the first carte, then at each --update what changed, and its health in one line
+        try:
+            sys.path.insert(0, os.path.join(KIT, "kit"))
+            from kitcore import blueprint as _blueprint
+            drawn = _blueprint.save(t)
+            notes += [drawn["said"], drawn["line"]]
+        except Exception as e:  # noqa: BLE001 - said, never fatal to an install
+            notes.append("carte: not drawn (%s: %s)" % (type(e).__name__, str(e)[:160]))
     print("\n".join(ins.log + ins.kept) if ins.log + ins.kept else "", end="\n" if ins.log + ins.kept else "")
     if a.update and ins.kept:
         print("update: %d file(s) changed in the project were KEPT as they are (listed above). To see what the kit would put "
