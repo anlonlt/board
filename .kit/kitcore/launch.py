@@ -344,7 +344,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
     if differs and not session_id and not isinstance(given, dict):
         # LN1: the differs line in the launch call itself; a wording the circle gate refuses is refused here, once
         dtext = re.sub(r"\s+", " ", str(differs)).strip()
-        rows = [(q, dd) for q, dd in _board_facts.train_steps(_checkout._launch_posts(post), post.get("train") or "") if q != pid
+        rows = [(q, dd) for q, dd in _steps.train_steps(_checkout._launch_posts(post), post.get("train") or "") if q != pid
                 and _state.post_state(dd) == "done" and (dd.get("verdict") or dd.get("body"))]
         bad = _index.differs_problem(dtext, rows) if rows else (None if len(dtext) >= 30 else "a sentence of at least 30 characters")
         if bad:

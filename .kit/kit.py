@@ -135,6 +135,7 @@ from kitcore import guide as _guide  # noqa: E402  (P3.4b: a former piece, now a
 from kitcore import board_git as _board_git  # noqa: E402  (P3.4b: a former piece, now a module)
 from kitcore import posts as _posts  # noqa: E402  (P3.4b: a former piece, now a module)
 from kitcore import steps as _steps  # noqa: E402  (P3.4b: a former piece, now a module)
+from kitcore import cli_main as _cli_main  # noqa: E402  (P3.4b: a former piece, now a module)
 from kitcore import resume as _resume_core  # noqa: E402
 
 CONFIG = {}
@@ -164,36 +165,22 @@ def configure(path):
     BRANCH, STAMPS, OVERLAP = _common.BRANCH, _common.STAMPS, _common.OVERLAP
 
 
-# P3.4: the pieces left (kitcore/kitpy_<piece>.py) run here, in kit.py's namespace and order, until P3.4b makes each a module
-PIECES = (
-    "cli",
-)
-
-
-def piece_paths(kitcore_parent=None):
-    """The files of kit.py's pieces, in load order."""
-    return [os.path.join(kitcore_parent or _KITCORE_PARENT, "kitcore", "kitpy_%s.py" % p) for p in PIECES]
-
-
-FROM_PIECES = {"cli_parser": "cli", "doctor": "doctor", "checkout": "checkout", "queue": "queue_order", "goal_audit": "goal_audit", "form": "form", "step_new": "step_new", "resume_delta": "resume_delta", "memory": "memory", "launch": "launch", "resume": "resume_cmd", "redo": "redo", "sessions": "sessions", "config_sync": "config_sync", "compact": "compact", "board_facts": "board_facts", "artifact": "artifact", "index": "index", "guide": "guide", "board_git": "board_git", "posts": "posts", "steps": "steps"}   # P3.4b: piece -> the real kitcore module it became (still kit.py's source)
+FROM_PIECES = {"cli_parser": "cli", "doctor": "doctor", "checkout": "checkout", "queue": "queue_order", "goal_audit": "goal_audit", "form": "form", "step_new": "step_new", "resume_delta": "resume_delta", "memory": "memory", "launch": "launch", "resume": "resume_cmd", "redo": "redo", "sessions": "sessions", "config_sync": "config_sync", "compact": "compact", "board_facts": "board_facts", "artifact": "artifact", "index": "index", "guide": "guide", "board_git": "board_git", "posts": "posts", "steps": "steps", "cli": "cli_main"}   # P3.4b: each piece of kit.py (P3.4) -> the real kitcore module it became (still kit.py's source)
 
 
 def source_text():
-    """kit.py's whole source: this file, its pieces in load order, then the pieces made modules (P3.4b)."""
+    """kit.py's whole source: this file, then the kitcore modules its pieces became (P3.4b)."""
     parts = []
     mods = [os.path.join(_KITCORE_PARENT, "kitcore", "%s.py" % m) for m in FROM_PIECES.values()]
-    for f in [os.path.abspath(__file__)] + piece_paths() + mods:
+    for f in [os.path.abspath(__file__)] + mods:
         with open(f, encoding="utf-8") as fh:
             parts.append(fh.read())
     return "\n".join(parts)
 
 
-_DOC = __doc__
-for _piece in piece_paths():
-    with open(_piece, encoding="utf-8") as _fh:
-        exec(compile(_fh.read(), _piece, "exec"), globals())     # kit.py's own code (PIECES), in its own namespace
-__doc__ = _DOC
-del _piece, _fh, _DOC
+def main(argv=None):
+    """kit.py's command line: the dispatch is kitcore/cli_main.py, its parser kitcore/cli.py (P3.4b)."""
+    return _cli_main.main(argv)
 
 
 if __name__ == "__main__":

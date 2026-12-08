@@ -194,7 +194,7 @@ class TrainDepths(unittest.TestCase):
         q = {"column": "question", "status": "open"}
         posts = dict(self.posts, q1=dict(q, title="Ours: which bar?", train="B"), q2=dict(q, title="Another: buy a run?", body="B15 waits on this", train="zz"),
                      q3=dict(q, title="Not ours", train="zz", body="B150 and XB15"), q4=dict(q, title="Answered", train="b", status="done"))
-        got = "\n".join(self.kit._board_facts.train_questions(posts, "b15", posts["b15"]))
+        got = "\n".join(self.kit._steps.train_questions(posts, "b15", posts["b15"]))
         self.assertIn("Ours: which bar?", got)
         self.assertIn("Another: buy a run?", got)
         self.assertNotIn("Not ours", got)

@@ -8,28 +8,14 @@ import subprocess
 import sys
 import time
 from datetime import datetime, timedelta, timezone
-from kitcore import checkout as _checkout
-from kitcore import board_store as _board_store
-from kitcore import common as _common
-from kitcore import launch as _launch
-from kitcore import memory as _memory
-from kitcore import platform as _platform_core
-from kitcore import queue_order as _queue_order
-from kitcore import resume as _resume_core
-from kitcore import resume_delta as _resume_delta
-from kitcore import state as _state
+from kitcore import (
+    artifact as _artifact, board_facts as _board_facts, board_git as _board_git, board_store as _board_store,
+    checkout as _checkout, common as _common, compact as _compact, config_sync as _config_sync, guide as _guide,
+    index as _index, launch as _launch, memory as _memory, platform as _platform_core, platform as _platform_mod,
+    posts as _posts, queue_order as _queue_order, resume as _resume_core, resume_delta as _resume_delta,
+    sessions as _sessions, state as _state, steps as _steps,
+)
 from kitcore.landing import K
-from kitcore import sessions as _sessions
-from kitcore import config_sync as _config_sync
-from kitcore import compact as _compact
-from kitcore import board_facts as _board_facts
-from kitcore import artifact as _artifact
-from kitcore import index as _index
-from kitcore import guide as _guide
-from kitcore import board_git as _board_git
-from kitcore import platform as _platform_mod
-from kitcore import posts as _posts
-from kitcore import steps as _steps
 
 
 def my_session_ids(p=None, session=None):
@@ -495,7 +481,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         out += ["", "## Lessons that touch your files (%d files changed)" % len(files)] + _resume_delta._lesson_lines(_resume_delta.lessons_for("part", files), "part")
         out += _memory._principle_lines("part", p.get("train"), files=files)
         out += _steps.part_train_lines(posts, pid, p)
-        qs = _board_facts.train_questions(posts, pid, p) if p.get("train") else []
+        qs = _steps.train_questions(posts, pid, p) if p.get("train") else []
         if qs:
             out += ["", "## Waiting on the owner, on this train (never decide one, never work past it)"] + qs
         nl = _board_facts.land_lines(posts, train=p.get("train"), skip=pid) if p.get("train") else []
@@ -647,7 +633,7 @@ def train_context(m, target, zoom=None, db_path=None, as_json=False, level="brie
     for pid, p in matched:
         col = str(p.get("column") or "info").lower()
         st = _state.parse_status(p).raw.lower()
-        box = _board_facts.step_box(p)
+        box = _steps.step_box(p)
         verdict = str(p.get("verdict") or "").strip() or _compact._first_summary_line(p.get("body"))
         bars = p.get("bars") or []
         artifacts = p.get("artifacts") or []
@@ -736,10 +722,10 @@ def train_context(m, target, zoom=None, db_path=None, as_json=False, level="brie
                  "## Tasklist (brief; `--sections <PART>` the seven fields, `--full <PART>` all of it)"]
         for s in steps_out:
             if me and s["id"] == me:                    # CL77: the own step's second line is its task's first: once
-                lines.append(_board_facts.step_brief(s["id"], posts[s["id"]]).split("\n", 1)[0] + (" **← CURRENT**" if s["is_zoom"] else ""))
+                lines.append(_steps.step_brief(s["id"], posts[s["id"]]).split("\n", 1)[0] + (" **← CURRENT**" if s["is_zoom"] else ""))
                 continue
-            lines.append(_board_facts.step_brief(s["id"], posts[s["id"]]) .replace("\n", " **← CURRENT**\n", 1) if s["is_zoom"]
-                         and "\n" in _board_facts.step_brief(s["id"], posts[s["id"]]) else _board_facts.step_brief(s["id"], posts[s["id"]]) + (" **← CURRENT**" if s["is_zoom"] else ""))
+            lines.append(_steps.step_brief(s["id"], posts[s["id"]]) .replace("\n", " **← CURRENT**\n", 1) if s["is_zoom"]
+                         and "\n" in _steps.step_brief(s["id"], posts[s["id"]]) else _steps.step_brief(s["id"], posts[s["id"]]) + (" **← CURRENT**" if s["is_zoom"] else ""))
         picked = []
     else:
         lines = ["# Train: %s (%d of %d steps · zoom: %s)" % (tq, len(picked), len(steps_out), zoom_pid), "", "## Tasklist (sections)"]

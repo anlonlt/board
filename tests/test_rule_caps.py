@@ -29,7 +29,7 @@ class CapabilityRowsAreAskedDirectly(unittest.TestCase):
         here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "kit", "kitcore")
         hits = []
         for f in sorted(os.listdir(here)):
-            if f.startswith("kitpy_") and f.endswith(".py"):
+            if f.endswith(".py"):       # P3.4b: kit.py's pieces are kitcore modules now (kitpy_*.py was all of them)
                 text = open(os.path.join(here, f), encoding="utf-8").read()
                 hits += ["%s: _rule(%r" % (f, r) for r in DIRECT if '_rule("%s"' % r in text]
         self.assertEqual(hits, [])

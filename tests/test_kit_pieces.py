@@ -1,7 +1,6 @@
-"""P3.4 (option A, owner 2026-12-08): kit.py's code is in kit/kitcore/kitpy_<topic>.py, run in kit.py's own namespace.
-
-Breaks: load a piece as a module of its own and test_a_patch_of_kit_reaches_another_piece fails; leave a piece out of
-PIECES and test_every_piece_is_loaded fails; define a name in two pieces and test_no_name_is_defined_twice fails."""
+"""P3.4 (option A, owner 2026-12-08) cut kit.py into pieces run in its own namespace; P3.4b (option B) made each piece a
+real kitcore module (kit.FROM_PIECES). kit.py is the loader and main(): test_no_piece_is_left fails if a kitpy_*.py comes
+back or kit.py runs code in its namespace again; the byte check stays pinned to the P3.4 move commit."""
 import ast
 import glob
 import os
@@ -23,31 +22,33 @@ def git_show(rev, path):
 
 
 class Pieces(unittest.TestCase):
-    def test_every_piece_is_loaded(self):
-        on_disk = sorted(os.path.basename(p)[len("kitpy_"):-3]
-                         for p in glob.glob(os.path.join(ROOT, "kit", "kitcore", "kitpy_*.py")))
-        self.assertEqual(sorted(kit.PIECES), on_disk)
-        self.assertEqual(len(set(kit.PIECES)), len(kit.PIECES))
+    def test_no_piece_is_left(self):
+        # P3.4b done: every piece of kit.py is a kitcore module; kit.py loads none and runs none in its namespace
+        self.assertEqual(glob.glob(os.path.join(ROOT, "kit", "kitcore", "kitpy_*.py")), [])
+        self.assertEqual(glob.glob(os.path.join(ROOT, ".kit", "kitcore", "kitpy_*.py")), [])
+        self.assertFalse(hasattr(kit, "PIECES") or hasattr(kit, "piece_paths"))
+        with open(os.path.join(ROOT, "scripts", "kit.py"), encoding="utf-8") as fh:
+            self.assertNotIn("exec(", fh.read())
+        self.assertEqual(len(set(kit.FROM_PIECES.values())), len(kit.FROM_PIECES))
 
     def test_sizes(self):
         with open(os.path.join(ROOT, "scripts", "kit.py"), encoding="utf-8") as fh:
             self.assertLessEqual(sum(1 for _ in fh), 200)
-        for p in kit.piece_paths():
+        for m in kit.FROM_PIECES.values():
+            p = os.path.join(ROOT, "kit", "kitcore", "%s.py" % m)
             with open(p, encoding="utf-8") as fh:
                 self.assertLessEqual(sum(1 for _ in fh), 900, p)
 
-    def test_no_name_is_defined_twice(self):
-        seen = {}
-        for p in [os.path.join(ROOT, "scripts", "kit.py")] + kit.piece_paths():
-            with open(p, encoding="utf-8") as fh:
-                for n in ast.parse(fh.read()).body:
-                    if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-                        self.assertNotIn(n.name, seen, "%s in %s and %s" % (n.name, seen.get(n.name), p))
-                        seen[n.name] = p
+    def test_main_is_kits_entry(self):
+        # kit.main stays the command line's entry (tests and landing call it); the dispatch is kitcore.cli_main
+        self.assertIs(kit.FROM_PIECES["cli"], "cli_main")
+        with mock.patch.object(kit._cli_main, "main", return_value=7) as m:
+            self.assertEqual(kit.main(["x"]), 7)
+        m.assert_called_once_with(["x"])
 
     def test_a_patch_of_kit_reaches_another_piece(self):
-        # board_docs is in kitcore/config_sync.py (a module since P3.4b), _load_board_docs in kitpy_compact.py (a piece):
-        # the module reads it through K, so a test's patch of kit's name still reaches it
+        # board_docs is in kitcore/config_sync.py, _load_board_docs in kitcore/compact.py (both former pieces): config_sync
+        # reads compact's name as _compact.<name>, so a test's patch of the owning module reaches it
         with mock.patch.object(kit._config_sync, "NAMED_DB", "x.db"), \
                 mock.patch.object(kit._compact, "_load_board_docs", return_value=(["P"], ["C"])) as load:
             self.assertEqual(kit._config_sync.board_docs("m", "comments"), ["C"])
@@ -79,7 +80,6 @@ class PiecesMadeModules(unittest.TestCase):
         import importlib
         for piece, m in kit.FROM_PIECES.items():
             with self.subTest(piece):
-                self.assertNotIn(piece, kit.PIECES)
                 self.assertFalse(os.path.exists(os.path.join(ROOT, "kit", "kitcore", "kitpy_%s.py" % piece)))
                 mod = importlib.import_module("kitcore.%s" % m)
                 self.assertIsNot(vars(mod), vars(kit))
@@ -143,7 +143,7 @@ class PiecesMadeModules(unittest.TestCase):
         # kit.X, which nothing reads (cli's `global NAMED_DB` after config_sync became a module: `--db` was ignored and
         # resume read the real board, cl16's leak marker, P3.4b)
         import ast
-        files = [os.path.join(ROOT, "scripts", "kit.py")] + kit.piece_paths()
+        files = [os.path.join(ROOT, "scripts", "kit.py")]
         own, trees = set(), []
         for f in files:
             with open(f, encoding="utf-8") as fh:

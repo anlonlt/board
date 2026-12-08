@@ -9,23 +9,13 @@ import re
 import subprocess
 import time
 from datetime import datetime, timezone
-from kitcore import board_store as _board_store
-from kitcore import checkout as _checkout
-from kitcore import common as _common
-from kitcore import compact as _compact
-from kitcore import doctor as _doctor
-from kitcore import goal_audit as _goal_audit
-from kitcore import landing as _landing_core
-from kitcore import launch as _launch
-from kitcore import review as _review
-from kitcore import state as _state
+from kitcore import (
+    artifact as _artifact, board_git as _board_git, board_store as _board_store, checkout as _checkout,
+    common as _common, compact as _compact, doctor as _doctor, goal_audit as _goal_audit, guide as _guide,
+    index as _index, landing as _landing_core, launch as _launch, posts as _posts, review as _review,
+    state as _state, steps as _steps,
+)
 from kitcore.landing import K
-from kitcore import artifact as _artifact
-from kitcore import index as _index
-from kitcore import guide as _guide
-from kitcore import board_git as _board_git
-from kitcore import posts as _posts
-from kitcore import steps as _steps
 
 
 # ---------------------------------------------------------------- BT2: only the step's own work lands it, held or not
@@ -711,7 +701,7 @@ def _train_lines(posts, alive, h="##", board=None):
     wrec = web_record()                                   # CL64: list_sessions' record, read once
     for t in sorted(trains):
         steps = sorted(trains[t], key=lambda x: (str(x[1].get("created_at") or ""), nat(x[1].get("part") or x[0])))
-        open_steps = [x for x in steps if _state.post_state(x[1]) not in ("done", "closed") or review_due(x[1])]
+        open_steps = [x for x in steps if _state.post_state(x[1]) not in ("done", "closed") or _steps.review_due(x[1])]
         if not open_steps:
             continue
         out = []
@@ -729,13 +719,13 @@ def _train_lines(posts, alive, h="##", board=None):
                 continue
             col = str(p.get("column") or "info").lower()
             st = _state.parse_status(p).raw.lower()
-            if review_due(p):
+            if _steps.review_due(p):
                 out.append("- [r] %s `%s` %s · finished, its review never started: `python3 -I .kit/kit.py step complete %s`"
                            " (it starts it), or its task completed" % (p.get("part") or pid, pid, str(p.get("title") or "")[:80], pid))
                 continue
             if _state.post_state(p) in ("done", "closed"):
                 continue                                 # what it found is under "Found so far"
-            box = step_box(p)
+            box = _steps.step_box(p)
             sess = str(p.get("session_id") or "")
             state = "unknown"
             if sess:
@@ -816,7 +806,7 @@ TRAINS_NAMED = 12             # RED-LR1-3: the trains that one line names; past 
 def _step_rank(p):
     """RED-LR1-3: which open steps a cap keeps first: a review due, then running or stalled (a relaunch line), the
     owner's, planned, held last."""
-    if review_due(p):
+    if _steps.review_due(p):
         return 0
     return {"running": 1, "you": 2, "idle": 3, "held": 4}.get(_state.post_state(p), 3)
 
@@ -853,73 +843,3 @@ def _same_checkpoint(line, sha):
     """RED-LR1: a branch line whose last checkpoint is this commit (either sha a prefix of the other)."""
     m = re.match(r"\s*branch `[^`]+` · last checkpoint `([0-9a-f]+)`", line)
     return bool(m) and bool(sha) and (m.group(1).startswith(sha) or sha.startswith(m.group(1)))
-
-
-# ---------------------------------------------------------------- step states (CL28)
-# A post's status says more than its column: Harmonize's HL1 (column info, status "done") showed as running, and a held
-# part (status "held: waits for VR5") had no state of its own. P1.3a: one vocabulary, kitcore.state.post_state.
-BOXES = {"done": "[x]", "closed": "[x]", "held": "[h]", "running": "[~]", "idle": "[ ]"}
-
-
-def step_box(p):
-    """The one tick of a step, in every view (the train view used to tick only the owner's Done column: the same train
-    showed 21 open steps there and 6 in resume)."""
-    col = str(p.get("column") or "").lower()
-    if _state.post_state(p) == "you":
-        return "[?]" if col == "question" else "[!]"
-    return BOXES[_state.post_state(p)]
-
-
-def review_due(p):
-    """P1.5a: delegated to kitcore.review.review_due."""
-    return _review.review_due(p)
-
-
-def step_brief(pid, p, width=150):
-    """A step in two lines: what it is, what it found and what the next one must know."""
-    found = _index._short(p.get("verdict") or _compact._first_summary_line(p.get("body")), width)
-    nxt = _index._short(p.get("handoff"), 110)
-    line = "- %s %s `%s` %s" % (step_box(p), p.get("part") or pid, pid, _index._short(p.get("title"), 60))
-    tail = " · next: ".join(x for x in (found, nxt) if x)
-    return line + (("\n  " + tail) if tail else "")
-
-
-def train_steps(posts, train):
-    """[(id, post)] of a train's steps, oldest first."""
-    rows = [(pid, q) for pid, q in posts.items() if not pid.startswith("_") and isinstance(q, dict) and not q.get("removed")
-            and str(q.get("train") or "").strip() and _steps._norm_train(q.get("train")) == _steps._norm_train(train)]
-    return sorted(rows, key=lambda x: (str(x[1].get("created_at") or ""), x[0]))
-
-
-# signal: the caller passes its own limit; this default only cuts what one screen shows, the rest stays readable in
-# full (the question posts themselves; 5 are open on the board on 2026-12-04)
-def train_questions(posts, pid, post, limit=8):
-    """The owner's open questions that bear on a step: on its train, or naming one of its train's parts. A part never
-    decides one, and never works past it."""
-    parts = {str(q.get("part") or i) for i, q in train_steps(posts, post.get("train") or "")} | {str(post.get("part") or pid)}
-    parts = {x for x in parts if re.search(r"\d", x) and len(x) >= 2}        # a bare letter or word is no name
-    wr = re.compile(r"(?<![\w-])(%s)(?![\w])" % "|".join(sorted(map(re.escape, parts), key=len, reverse=True))) if parts else None
-    out = []
-    for i, q in sorted(posts.items()):
-        if i == pid or i.startswith("_") or not isinstance(q, dict) or q.get("removed") or q.get("column") != "question" or _state.post_state(q) != "you":
-            continue
-        same = str(q.get("train") or "").strip() and _steps._norm_train(q["train"]) == _steps._norm_train(post.get("train") or "")
-        text = "%s %s" % (q.get("title") or "", str(q.get("body") or "")[:1200])
-        if same or (wr and wr.search(text)):
-            dflt = q.get("default_option") or ""
-            out.append("- `%s` %s%s" % (i, re.sub(r"\s+", " ", str(q.get("title") or i)).strip(), (" · default: " + _index._short(dflt, 60)) if dflt else ""))
-    return out[:limit] + (["- (%d more: `kit.py resume`)" % (len(out) - limit)] if len(out) > limit else [])
-
-
-def found_so_far(posts, train, skip=None, last=8):
-    """The last finished steps of a train, briefly, and how many came before them."""
-    rows = [(pid, q) for pid, q in train_steps(posts, train) if pid != skip and _state.post_state(q) == "done"
-            and (q.get("verdict") or q.get("body"))]
-    if not rows:
-        return []
-    out = [step_brief(pid, q) for pid, q in rows[-last:]]
-    if len(rows) > last:
-        out.append("- (%d earlier: `python3 -I .kit/kit.py train %s --brief`)" % (len(rows) - last, _steps._norm_train(train)))
-    return out
-
-

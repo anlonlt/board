@@ -128,7 +128,7 @@ def done(pid, db_path=None, root=None):
     trunk_err = _redo().check_trunk_merged(root, p.get("check"), warn) + _redo().check_carried(root, pid)   # 4
     err += trunk_err
     pending_real = _memory().check_real_project(p, root=root)               # where the platform says it is the part's job
-    if _board_git()._rule("real_project_run") == "part":
+    if platform.real_project_mode() == "part":      # the row real_project_run, asked directly (P3.4b)
         err += pending_real
     else:
         warn += pending_real

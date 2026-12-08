@@ -17,6 +17,7 @@ from kitcore import index as _index
 from kitcore import launch as _launch
 from kitcore import posts as _posts
 from kitcore import resume_cmd as _resume_cmd
+from kitcore import review as _review
 from kitcore import sessions as _sessions
 from kitcore import state as _state
 from kitcore.landing import K
@@ -497,7 +498,7 @@ def trains_close(train, why="", db_path=None):
     rec.update({"status": "closed", "why_closed": str(why or ""), "closed_at": _now_z()})
     if not _board_write("set", "posts", "_train-" + t, rec):
         return {"error": "the board did not take the close of train %s" % t}
-    still = [q.get("part") or pid for pid, q in _board_facts.train_steps(posts, t) if (not _state.is_closed(q))]
+    still = [q.get("part") or pid for pid, q in train_steps(posts, t) if (not _state.is_closed(q))]
     return {"train": t, "ok": True, "closed": True, "open_steps_kept": still}
 
 
@@ -508,7 +509,7 @@ def train_check(posts, train):
     if rec and str(_state.row_status(rec)) == "closed":
         return "train %s is closed (%s): start a train for this goal with `kit.py trains new <id> --goal \"...\"`" % (
             t, rec.get("why_closed") or "its goal is met")
-    steps = _board_facts.train_steps(posts, t)
+    steps = train_steps(posts, t)
     if not steps and not rec:
         return ("train %s does not exist yet: start it with `kit.py trains new %s --goal \"what is true when it is "
                 "finished\"`, then this step" % (t, t))
@@ -534,8 +535,8 @@ def train_close_reason(posts, train, now=None):
     rec = train_record(posts, t)
     if rec and str(_state.row_status(rec)) == "closed":
         return ""
-    steps = _board_facts.train_steps(posts, t)
-    if not steps or [q for _, q in steps if (not _state.is_closed(q)) or _board_facts.review_due(q) or review_unjudged(q)]:
+    steps = train_steps(posts, t)
+    if not steps or [q for _, q in steps if (not _state.is_closed(q)) or review_due(q) or review_unjudged(q)]:
         return ""
     return "goal met: its %d step%s done" % (len(steps), "" if len(steps) == 1 else "s")
 
@@ -557,8 +558,8 @@ def train_size_reason(posts, train, now=None):
     rec = train_record(posts, t)
     if rec and str(_state.row_status(rec)) == "closed":
         return ""
-    steps = _board_facts.train_steps(posts, t)
-    opened = [q for _, q in steps if (not _state.is_closed(q)) or _board_facts.review_due(q)]
+    steps = train_steps(posts, t)
+    opened = [q for _, q in steps if (not _state.is_closed(q)) or review_due(q)]
     if not opened:
         return ""
     first = min((str(q.get("created_at") or "") for _, q in steps if q.get("created_at")), default="")
@@ -586,8 +587,8 @@ def trains_autoclose(posts, now=None, write=None):
         if str(_state.row_status(rec0)) == "closed" and rec0.get("closed_by") == "resume":
             # CR-lr1: a train the kit closed by itself opens again when one of its steps is open or unjudged again (a
             # review's redirect, a step put back): a train closed by hand stays closed
-            back = [q.get("part") or i for i, q in _board_facts.train_steps(posts, t)
-                    if (not _state.is_closed(q)) or _board_facts.review_due(q) or review_unjudged(q)]
+            back = [q.get("part") or i for i, q in train_steps(posts, t)
+                    if (not _state.is_closed(q)) or review_due(q) or review_unjudged(q)]
             if back:
                 rec = {k: v for k, v in rec0.items() if k not in ("why_closed", "closed_at", "closed_by")}
                 rec.update({"status": "open", "reopened_at": now or _now_z(),
@@ -648,7 +649,7 @@ def part_train_lines(posts, pid, p):
     tr = _norm_train(p.get("train") or "")
     if not tr:
         return []
-    steps = _board_facts.train_steps(posts, tr)
+    steps = train_steps(posts, tr)
     done = [q.get("part") or i for i, q in steps if i != pid and _state.post_state(q) == "done"]
     rec = train_record(posts, tr) or {}
     out = ["", "## Your train %s (%d of %d done)" % (tr, len(done), len(steps))]
@@ -779,3 +780,69 @@ def split_check(pieces):
                                                          "\n".join(rows)))
 
 
+# ---------------------------------------------------------------- step states (CL28)
+# A post's status says more than its column: Harmonize's HL1 (column info, status "done") showed as running, and a held
+# part (status "held: waits for VR5") had no state of its own. P1.3a: one vocabulary, kitcore.state.post_state.
+BOXES = {"done": "[x]", "closed": "[x]", "held": "[h]", "running": "[~]", "idle": "[ ]"}
+
+
+def step_box(p):
+    """The one tick of a step, in every view (the train view used to tick only the owner's Done column: the same train
+    showed 21 open steps there and 6 in resume)."""
+    col = str(p.get("column") or "").lower()
+    if _state.post_state(p) == "you":
+        return "[?]" if col == "question" else "[!]"
+    return BOXES[_state.post_state(p)]
+
+
+def review_due(p):
+    """P1.5a: delegated to kitcore.review.review_due."""
+    return _review.review_due(p)
+
+
+def step_brief(pid, p, width=150):
+    """A step in two lines: what it is, what it found and what the next one must know."""
+    found = _index._short(p.get("verdict") or _compact._first_summary_line(p.get("body")), width)
+    nxt = _index._short(p.get("handoff"), 110)
+    line = "- %s %s `%s` %s" % (step_box(p), p.get("part") or pid, pid, _index._short(p.get("title"), 60))
+    tail = " · next: ".join(x for x in (found, nxt) if x)
+    return line + (("\n  " + tail) if tail else "")
+
+
+def train_steps(posts, train):
+    """[(id, post)] of a train's steps, oldest first."""
+    rows = [(pid, q) for pid, q in posts.items() if not pid.startswith("_") and isinstance(q, dict) and not q.get("removed")
+            and str(q.get("train") or "").strip() and _norm_train(q.get("train")) == _norm_train(train)]
+    return sorted(rows, key=lambda x: (str(x[1].get("created_at") or ""), x[0]))
+
+
+# signal: the caller passes its own limit; this default only cuts what one screen shows, the rest stays readable in
+# full (the question posts themselves; 5 are open on the board on 2026-12-04)
+def train_questions(posts, pid, post, limit=8):
+    """The owner's open questions that bear on a step: on its train, or naming one of its train's parts. A part never
+    decides one, and never works past it."""
+    parts = {str(q.get("part") or i) for i, q in train_steps(posts, post.get("train") or "")} | {str(post.get("part") or pid)}
+    parts = {x for x in parts if re.search(r"\d", x) and len(x) >= 2}        # a bare letter or word is no name
+    wr = re.compile(r"(?<![\w-])(%s)(?![\w])" % "|".join(sorted(map(re.escape, parts), key=len, reverse=True))) if parts else None
+    out = []
+    for i, q in sorted(posts.items()):
+        if i == pid or i.startswith("_") or not isinstance(q, dict) or q.get("removed") or q.get("column") != "question" or _state.post_state(q) != "you":
+            continue
+        same = str(q.get("train") or "").strip() and _norm_train(q["train"]) == _norm_train(post.get("train") or "")
+        text = "%s %s" % (q.get("title") or "", str(q.get("body") or "")[:1200])
+        if same or (wr and wr.search(text)):
+            dflt = q.get("default_option") or ""
+            out.append("- `%s` %s%s" % (i, re.sub(r"\s+", " ", str(q.get("title") or i)).strip(), (" · default: " + _index._short(dflt, 60)) if dflt else ""))
+    return out[:limit] + (["- (%d more: `kit.py resume`)" % (len(out) - limit)] if len(out) > limit else [])
+
+
+def found_so_far(posts, train, skip=None, last=8):
+    """The last finished steps of a train, briefly, and how many came before them."""
+    rows = [(pid, q) for pid, q in train_steps(posts, train) if pid != skip and _state.post_state(q) == "done"
+            and (q.get("verdict") or q.get("body"))]
+    if not rows:
+        return []
+    out = [step_brief(pid, q) for pid, q in rows[-last:]]
+    if len(rows) > last:
+        out.append("- (%d earlier: `python3 -I .kit/kit.py train %s --brief`)" % (len(rows) - last, _norm_train(train)))
+    return out

@@ -1,5 +1,5 @@
 """kitcore.cli: kit.py's command line, its argparse with every command and its arguments (P3.4b: the first piece of
-kit.py made a real module; main() and its dispatch are still the piece kitpy_cli.py, run in kit.py's namespace)."""
+kit.py made a real module; main() and its dispatch are kitcore/cli_main.py, piece 23)."""
 import argparse
 
 

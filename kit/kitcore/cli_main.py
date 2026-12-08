@@ -1,11 +1,29 @@
-"""kit.py, piece cli (P3.4 option A): the command line's dispatch (main; its parser is kitcore/cli.py, P3.4b). Run by
-kit.py in its own namespace, in the order of kit.PIECES; not importable alone."""
+"""kitcore.cli_main: the command line's dispatch, main() (P3.4b piece 23, from kit.py; its parser is kitcore/cli.py)"""
+import contextlib
+import json
+import os
+import sys
+import urllib.request
+import urllib.parse
+import urllib.error
+from datetime import datetime, timedelta, timezone
+from kitcore import (
+    artifact as _artifact, board_facts as _board_facts, board_git as _board_git, board_store as _board_store,
+    checkout as _checkout, cli as _cli, common as _common, compact as _compact, config_sync as _config_sync,
+    doctor as _doctor, form as _form, goal_audit as _goal_audit, guide as _guide, index as _index,
+    landing as _landing_core, launch as _launch, memory as _memory, posts as _posts, queue_order as _queue_order,
+    redo as _redo, resume as _resume_core, resume_cmd as _resume_cmd, resume_delta as _resume_delta,
+    sessions as _sessions, state as _state, step_new as _step_new, steps as _steps,
+)
+from kitcore.landing import K
+
+
 def main(argv=None):
     _resume_cmd._usage_self()
     _argv = sys.argv[1:] if argv is None else list(argv)
     if _argv and _argv[0] == "batch":  # CN1: every batch starts with a canary (.kit/canary.py, scripts/canary.py here)
         import subprocess as _sp
-        here = os.path.dirname(os.path.abspath(__file__))
+        here = os.path.dirname(os.path.abspath(K("__file__")))
         script = next((p for p in (os.path.join(here, "canary.py"), os.path.join(here, "..", "scripts", "canary.py"))
                        if os.path.isfile(p)), None)
         if not script:
@@ -14,7 +32,7 @@ def main(argv=None):
         return _sp.call([sys.executable, "-I", script] + _argv[1:])
     if _argv and _argv[0] == "usage":  # CL37: the usage ledger lives in its own script (installed as .kit/usage.py)
         import subprocess as _sp
-        here = os.path.dirname(os.path.abspath(__file__))
+        here = os.path.dirname(os.path.abspath(K("__file__")))
         script = next((p for p in (os.path.join(here, "usage.py"), os.path.join(here, "..", "scripts", "usage.py"))
                        if os.path.isfile(p)), None)
         if not script:
@@ -37,9 +55,9 @@ def main(argv=None):
     }
     a.cmd = _cmd_aliases.get(a.cmd, a.cmd)
     if a.config:
-        configure(a.config)
-    elif os.path.exists(os.path.join(ROOT, ".kit", "config.json")):  # an installed kit: <project>/.kit/kit.py
-        configure(os.path.join(ROOT, ".kit", "config.json"))
+        K("configure")(a.config)
+    elif os.path.exists(os.path.join(K("ROOT"), ".kit", "config.json")):  # an installed kit: <project>/.kit/kit.py
+        K("configure")(os.path.join(K("ROOT"), ".kit", "config.json"))
     if a.cmd != "fresh" and not getattr(a, "db", None) and _board_git._platform_mod.has("board_io", "artifact_mcp"):
         _artifact.board_up("kit.py " + str(a.cmd))
     if a.cmd == "fresh":
@@ -116,8 +134,8 @@ def main(argv=None):
                 calls = _artifact.read_calls()
             except Exception:
                 calls = []
-            print("READ FIRST: %s. Make these %d ArtifactData call(s), exactly as printed (filtered, to files):\n" % (
-                why, len(calls)))
+            print("READ FIRST: %s. Make these %d %s call(s), exactly as printed (filtered, to files):\n" % (
+                why, len(calls), _board_store.WRITE_TOOL))
             print(_artifact.calls_text(calls, "this command again (it takes what they saved into the local copy; "
                                     "KIT_STALE_OK=1 reads the old copy anyway)."), end="")
             return 3
@@ -134,7 +152,7 @@ def main(argv=None):
         msg = _artifact.init(m); print(msg)
         return 1 if msg.startswith("FAILED") else 0
     if a.cmd == "push":
-        r = _common.git("push", "-u", "origin", BRANCH, cwd=m)
+        r = _common.git("push", "-u", "origin", K("BRANCH"), cwd=m)
         print((r.stdout + r.stderr).strip() or "pushed"); return r.returncode
     if a.cmd == "sync":
         with _artifact._sync_lock(m):
@@ -193,7 +211,7 @@ def main(argv=None):
         else:
             res = _board_git.read_leader(m, fetch=a.fetch)
         if res.get("push_error"):
-            print("leader: NOT pushed to origin/%s: %s" % (BRANCH, res["push_error"]))
+            print("leader: NOT pushed to origin/%s: %s" % (K("BRANCH"), res["push_error"]))
         if a.json:
             print(json.dumps(res, ensure_ascii=False, indent=1))
         elif res.get("active"):
@@ -238,10 +256,10 @@ def main(argv=None):
             res = led.init_ledger(mdir)
         elif a.action == "show":
             if a.role:
-                lines = led.format_resume(mdir, a.role, kit_root=ROOT)
+                lines = led.format_resume(mdir, a.role, kit_root=K("ROOT"))
                 print("\n".join(lines).strip() or "(empty ledger for role %s)" % a.role)
                 return 0
-            entries = led.load_entries(mdir, kit_root=ROOT)
+            entries = led.load_entries(mdir, kit_root=K("ROOT"))
             if a.as_json:
                 print(json.dumps(entries, indent=2, ensure_ascii=False))
             else:
@@ -255,8 +273,8 @@ def main(argv=None):
             res = led.record_fix(mdir, a.theme or a.kind if a.kind != "observation" else a.theme, a.summary or a.target or "", a.source, quote=a.quote)
         elif a.action == "kinds":
             st = _memory.design_steps(a.db)
-            res = {"fixes": led.fix_kinds(mdir, kit_root=ROOT, steps=st, root=ROOT), "rules": led.owner_rules(mdir, kit_root=ROOT, steps=st, root=ROOT),
-                   "decisions": [{"id": d["id"], "summary": d["summary"], "check": d["check"], "files": d["files"]} for d in led.decisions(mdir, kit_root=ROOT)]}
+            res = {"fixes": led.fix_kinds(mdir, kit_root=K("ROOT"), steps=st, root=K("ROOT")), "rules": led.owner_rules(mdir, kit_root=K("ROOT"), steps=st, root=K("ROOT")),
+                   "decisions": [{"id": d["id"], "summary": d["summary"], "check": d["check"], "files": d["files"]} for d in led.decisions(mdir, kit_root=K("ROOT"))]}
         elif a.action == "scan":
             res = _memory.scan_fix_commits(since=a.since or None)
         elif a.action == "cluster":                      # EM3 layer 1: session end, no model call
@@ -293,7 +311,7 @@ def main(argv=None):
             print(_posts.field_text(a.moment or a.target or "", a.role or "part") or "(no field opens then)")
             return 0
         elif a.action == "moves" and a.ask:
-            prop = [e for e in led.load_entries(mdir) if e["status"] == "proposed" and e["kind"] in ("principle", "field")]
+            prop = [e for e in led.load_entries(mdir) if _state.row_status(e) == "proposed" and e["kind"] in ("principle", "field")]
             if not prop:
                 res = {"error": "nothing is proposed: `kit.py ledger moves`, then propose or field"}
             else:
@@ -307,7 +325,7 @@ def main(argv=None):
             why = _memory._not_his_yes(m, a.by, db_path=a.db)
             res = {"error": why} if why else led.confirm_principle(mdir, a.target or "", a.by, summary=a.summary or None)
         else:   # check
-            res = led.check_ledger(mdir, root=ROOT)
+            res = led.check_ledger(mdir, root=K("ROOT"))
         print(json.dumps(res, indent=2, ensure_ascii=False))
         return 1 if res.get("error") or res.get("ok") is False else 0
     if a.cmd == "compact":
@@ -533,7 +551,7 @@ def main(argv=None):
             print("reconcile: NOT DONE (%s); the board here is unchanged." % e)
             return 1
         print("Board vs git: %s; %d from git (newer there), %d new from git, %d kept from here (newer here); %s."
-              % (r["status"], r["from_git"], r["added"], r["kept_here"], r.get("git", "")))
+              % (_state.row_status(r), r["from_git"], r["added"], r["kept_here"], r.get("git", "")))
         return 0
     if a.cmd == "ask":
         res = _board_facts.ask(a.title, a.body, a.option, a.default, a.deadline, a.needs, a.about, a.train, a.priority)
@@ -652,7 +670,7 @@ def main(argv=None):
         os.environ["KIT_BOARD_GIT_READ"] = "0"
     if a.cmd in ("resume", "train") and not getattr(a, "db", None):
         # CL16: the board's git copy, fetched (now when this clone has no local board, else at most every 5 min)
-        _no_db = not os.path.isfile(os.path.join(ROOT, ".kit", "board_data", "board.db"))
+        _no_db = not os.path.isfile(os.path.join(K("ROOT"), ".kit", "board_data", "board.db"))
         # P3.2c: resume reads the copy that is here (`start` and SessionStart's `fresh` fetch it); `train` still fetches
         _fetch_note = _compact.fetch_board_copy(force=_no_db) if a.cmd == "train" and (
             not os.environ.get("KIT_TEST") or os.environ.get("KIT_MIRROR_FETCH")) else ""
@@ -663,7 +681,7 @@ def main(argv=None):
             if line and _compact.BOARD_SOURCE.get("kind") != "db":
                 print(line + (" [%s]" % _fetch_note if _fetch_note else ""), file=sys.stderr if getattr(a, "as_json", False) else sys.stdout)
             elif _no_db and not _compact.BOARD_SOURCE:
-                print("(no board here: no local board and no git copy origin/%s%s)" % (BRANCH, "; " + _fetch_note if _fetch_note else (
+                print("(no board here: no local board and no git copy origin/%s%s)" % (K("BRANCH"), "; " + _fetch_note if _fetch_note else (
                     "; `python3 -I .kit/kit.py start` fetches it" if a.cmd == "resume" else "")))
         atexit.register(_say_source)
     if a.cmd == "resume":
@@ -698,13 +716,13 @@ def main(argv=None):
         if a.action == "check":
             err = _resume_delta.lessons_check()
             res = _resume_delta.memory_checks(run=True)
-            bad = [r for r in res if r["status"] == "fail"]
+            bad = [r for r in res if _state.row_status(r) == "fail"]
             err += ["%s: its check fails or what it names is gone: %s" % (r["id"], r["why"]) for r in bad]
             odd = [l for l in _memory.memory_check_text(a.days) if not l.startswith("REFUSED: ")]
             print("\n".join(["REFUSED: " + e for e in err] + odd) if err or odd else
                   "OK: every lesson is in the memory, tagged with its roles, every check passes, nothing in it disagrees")
             for r in res:
-                if r["status"] == "unchecked":
+                if _state.row_status(r) == "unchecked":
                     print("UNCHECKED: %s since %s: nothing runs it (add `check:` naming its test, hook, refusal or code)" % (r["id"], r["since"]))
             sw = _resume_delta.memory_sweep()                       # SW3: close what is fixed, flag dead names (the tests just ran)
             for line in sw:
@@ -816,10 +834,10 @@ def main(argv=None):
                 print(json.dumps({"error": "cannot read the board: %s" % _config_sync.BOARD_ERRORS[-1]}))
                 return 1
             names = sorted({_steps._norm_train(q.get("train")) for k, q in posts.items() if isinstance(q, dict) and str(q.get("train") or "").strip()})
-            res = {"trains": [{"train": t, "steps": len(_board_facts.train_steps(posts, t)),
-                               "open": sum(1 for _, q in _board_facts.train_steps(posts, t) if (not _state.is_closed(q))),
+            res = {"trains": [{"train": t, "steps": len(_steps.train_steps(posts, t)),
+                               "open": sum(1 for _, q in _steps.train_steps(posts, t) if (not _state.is_closed(q))),
                                "goal": (_steps.train_record(posts, t) or {}).get("goal") or "",
-                               "status": (_steps.train_record(posts, t) or {}).get("status") or "open (no record)"} for t in names]}
+                               "status": _state.row_status(_steps.train_record(posts, t) or {}) or "open (no record)"} for t in names]}
         print(json.dumps(res, ensure_ascii=False, indent=1))
         return 1 if res.get("error") else 0
     if a.cmd == "capacity":
