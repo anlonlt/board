@@ -74,7 +74,7 @@ class Demo(unittest.TestCase):
         git(self.root, "commit", "-q", "-m", "step: its goal test")
         p = {"_id": "demo", "intent": kit.parse_intent(BASE_INTENT + "- I9 [goal]: his goal on real data\n")}
         p["intent"]["at"] = "2000-01-01T00:00:00Z"
-        code, res = kit.goal_test("demo", root=self.root, p=p, record=False)
+        code, res = kit._goal_audit.goal_test("demo", root=self.root, p=p, record=False)
         row = res["cases"]["I9"]
         self.assertTrue(row.get("tests_pass"), row)              # the test itself passed: only the data decides
         return code, row
@@ -173,8 +173,8 @@ class I3ClassifierFixtures(unittest.TestCase):
             {"argv": ["git", "clone", "https://github.com/x/y", "/tmp/r"], "cwd": root},      # a remote, not on disk
             {"argv": ["git", "show", "HEAD"], "cwd": "/tmp/r"},
         ]
-        self.assertEqual(kit.git_reads(root, gits), [])
-        self.assertEqual(kit.git_reads(root, gits + [{"argv": ["git", "show", "HEAD"], "cwd": root}]),
+        self.assertEqual(kit._goal_audit.git_reads(root, gits), [])
+        self.assertEqual(kit._goal_audit.git_reads(root, gits + [{"argv": ["git", "show", "HEAD"], "cwd": root}]),
                          ["this repo through git (show)"])
 
 
@@ -214,8 +214,8 @@ class I4ClassifierPlumbing(unittest.TestCase):
             {"argv": ["GIT_TRACE=0", "git", "-C", root, "init", "-q"], "cwd": "/"},
             {"argv": ["python3", "-c", "print('git log')"], "cwd": root},                          # not git at all
         ]
-        self.assertEqual(kit.git_reads(root, gits), [])
-        self.assertEqual(kit.git_reads(root, [{"argv": ["/bin/sh", "-c", "cd %s && git log -1" % root], "cwd": "/"}]),
+        self.assertEqual(kit._goal_audit.git_reads(root, gits), [])
+        self.assertEqual(kit._goal_audit.git_reads(root, [{"argv": ["/bin/sh", "-c", "cd %s && git log -1" % root], "cwd": "/"}]),
                          ["this repo through git (log)"])
 
 
@@ -246,18 +246,18 @@ class I6Goal(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             probe, out = os.path.join(td, "probe.py"), os.path.join(td, "seen.json")
             with open(probe, "w", encoding="utf-8") as fh:
-                fh.write(kit._GOAL_PROBE)
+                fh.write(kit._goal_audit._GOAL_PROBE)
             target = "tests/test_gt2_goal_git_subprocess.py::I6Goal.test_I6_this_repos_history_read_only_through_a_shared_clone"
             r = subprocess.run([sys.executable, "-I", probe, ROOT, out, target], capture_output=True, text=True, cwd=ROOT,
                                timeout=300)
             with open(out, encoding="utf-8") as fh:
                 seen = json.load(fh)
         self.assertTrue(seen.get("ok"), r.stdout + r.stderr)
-        real, _fix = kit.classify_data(ROOT, seen, base=None, board=set())
+        real, _fix = kit._goal_audit.classify_data(ROOT, seen, base=None, board=set())
         self.assertTrue(real, seen)
         self.assertTrue(all(x.startswith("this repo through git") for x in real), real)
         self.assertIn("this repo through git (log in a clone of it)", real)
-        real0, _ = kit.classify_data(ROOT, dict(seen, git=[]), base=None, board=set())
+        real0, _ = kit._goal_audit.classify_data(ROOT, dict(seen, git=[]), base=None, board=set())
         self.assertEqual(real0, [], "without its git processes the same run reads nothing real")
 
 

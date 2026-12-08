@@ -417,7 +417,7 @@ def check_intent(p, root=ROOT, code_at=None):
     if cases and all(c.get("not_covered") for c in cases):
         err.append("intent: every case is `not covered`: the plan covers none of what he meant; test at least one")
     goals = [c for c in cases if c.get("goal")]
-    if not goals and cases and goal_case_required(root) and (code_at == "" or not _code_predates_intent_rule(root, since, GOAL_RULE)):
+    if not goals and cases and _goal_audit.goal_case_required(root) and (code_at == "" or not _code_predates_intent_rule(root, since, _goal_audit.GOAL_RULE)):
         err.append("intent: no case marked [goal]: one case tests his goal itself on real data (the live board, this repo, "
                    "Harmonize or the French repo; an agent doing one of his real tasks when the step is for agents), never only "
                    "a fixture the step built: `- I<n> [goal]: <case>`, a test test_I<n>_... that reads that data, then "

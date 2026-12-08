@@ -289,24 +289,24 @@ class PostFormat(unittest.TestCase):
         try:
             # cli= says where it runs: the launcher is otherwise picked from the session that runs the suite (inside
             # agy it is agy; with no claude on PATH there is none), and this test is about the prompt.
-            rc, out = self.kit.review("PL2-b", dry_run=True, cli="claude")
+            rc, out = self.kit._goal_audit.review("PL2-b", dry_run=True, cli="claude")
             self.assertEqual(rc, 0)
             self.assertIn("claude --bg -n demo-review-pl2-b --permission-mode auto --model opus", out)
             self.assertIn("The step `PL2-b` (part PL2, train `planner`) is complete", out)
             self.assertNotIn("<POST_ID>", out)
             self.assertNotIn("<REVIEW_ID>", out)
-            rc, out = self.kit.review(None, train="planner", dry_run=True, cli="claude")
+            rc, out = self.kit._goal_audit.review(None, train="planner", dry_run=True, cli="claude")
             self.assertEqual(rc, 1)                                   # RV1: no train cross review
             self.assertIn("NOT STARTED: no train cross-review", out)
             # started once: a prompt already written is not started again
             os.makedirs(os.path.join(root, ".kit", "run"))
             open(os.path.join(root, ".kit", "run", "CR-PL2-b.md"), "w").close()
-            self.assertIn("already started", self.kit.review("PL2-b")[1])
+            self.assertIn("already started", self.kit._goal_audit.review("PL2-b")[1])
             # agy parity: review uses .kit/consultant.md and `agy --mode auto -p`
             with open(os.path.join(ROOT, "kit", "templates", "consultant.md")) as src, \
                     open(os.path.join(root, ".kit", "consultant.md"), "w") as dst:
                 dst.write(_ins.render_caps(src.read(), "agy"))
-            rc_a, out_a = self.kit.review("PL2-b", dry_run=True, force=True, cli="agy")
+            rc_a, out_a = self.kit._goal_audit.review("PL2-b", dry_run=True, force=True, cli="agy")
             self.assertEqual(rc_a, 0)
             self.assertIn("agy --mode auto -p", out_a)
             self.assertIn("send_message", out_a)

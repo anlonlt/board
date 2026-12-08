@@ -441,11 +441,11 @@ def main(argv=None):
         print(msg)
         return rc
     if a.cmd == "goal-test":
-        rc, res = goal_test(a.post, db_path=a.db, record=not a.no_record)
-        print(goal_test_text(a.post, res))
+        rc, res = _goal_audit.goal_test(a.post, db_path=a.db, record=not a.no_record)
+        print(_goal_audit.goal_test_text(a.post, res))
         return rc
     if a.cmd == "audit":
-        rc, msg = audit(a.post, a.query, save=a.save, db_path=a.db)
+        rc, msg = _goal_audit.audit(a.post, a.query, save=a.save, db_path=a.db)
         print(msg)
         return rc
     if a.cmd == "done":
@@ -457,7 +457,7 @@ def main(argv=None):
             return rc
         if a.bg:
             return _bg_start("done", a.post)
-        rc, msg = done(a.post, db_path=a.db)
+        rc, msg = _goal_audit.done(a.post, db_path=a.db)
         _landing_core.bg_record("done", a.post, rc, msg)   # BG1: only in a detached run
         print(msg)
         if os.environ.get("KIT_ROLE", "").strip().lower() == "orchestrator":   # P3.2b: activity renews the lease
@@ -486,7 +486,7 @@ def main(argv=None):
             ok = _board_write("update", "posts", target, {"review_started": _now_z(), "review_session": a.session_id})
             print("review of %s: %s" % (target, "started (session %s)" % a.session_id if ok else "NOT RECORDED: the board did not take it"))
             return 0 if ok else 1
-        rc, msg = review(a.post, train=a.train, dry_run=a.dry_run, force=a.force, db_path=a.db, cli=a.cli)
+        rc, msg = _goal_audit.review(a.post, train=a.train, dry_run=a.dry_run, force=a.force, db_path=a.db, cli=a.cli)
         print(msg)
         return rc
     if a.cmd == "artifact":
@@ -621,11 +621,11 @@ def main(argv=None):
     if a.cmd == "landing":
         if getattr(a, "all_anyway", None) is not None:      # G1: the owner's "merge everything", said on the board first
             got = [s for s in landing_steps(_all_posts(a.db)) if s.get("held_real_only")]
-            print(json.dumps({"noted": merge_all_note(a.all_anyway, [s["post"] for s in got], db_path=a.db)}, ensure_ascii=False))
+            print(json.dumps({"noted": _goal_audit.merge_all_note(a.all_anyway, [s["post"] for s in got], db_path=a.db)}, ensure_ascii=False))
             return 0
         if a.mark and a.post:
             fields = {"landed": a.mark, "landed_at": _now_z()}
-            fields.update(landed_without_real_fields(a.post, _get_post(a.post, db_path=a.db) or {}))
+            fields.update(_goal_audit.landed_without_real_fields(a.post, _get_post(a.post, db_path=a.db) or {}))
             ok = _board_write("update", "posts", a.post, fields)
             print(json.dumps({"ok": ok, "steps": []}))
             return 0 if ok else 1

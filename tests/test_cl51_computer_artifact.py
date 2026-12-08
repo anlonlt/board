@@ -92,7 +92,7 @@ class DoneOnAComputer(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d, computer():
             kit = kit_for_done(post, d)
             write(os.path.join(d, "mirror", "board", "posts", "p1.json"), post)      # in the git copy
-            rc, out = kit.done("p1")
+            rc, out = kit._goal_audit.done("p1")
             self.assertEqual(rc, 0, out)
             self.assertNotIn("not on the board yet", out)
             self.assertNotIn("artifact push", out)
@@ -106,7 +106,7 @@ class DoneOnAComputer(unittest.TestCase):
             write(f, dict(post, status="planned"))
             calls = []
             kit.keep = lambda m, db_path=None: (calls.append(m), write(f, post), ("git copy: kept", True))[2]
-            rc, out = kit.done("p1")
+            rc, out = kit._goal_audit.done("p1")
             self.assertEqual((rc, len(calls)), (0, 1), out)
 
     def test_mirror_done_refuses_a_post_git_has_not_got(self):
@@ -115,7 +115,7 @@ class DoneOnAComputer(unittest.TestCase):
             kit = kit_for_done(post, d)
             write(os.path.join(d, "mirror", "board", "posts", "p1.json"), dict(post, status="planned"))
             kit.keep = lambda m, db_path=None: ("git copy: NOT KEPT (no remote)", False)
-            rc, out = kit.done("p1")
+            rc, out = kit._goal_audit.done("p1")
             self.assertEqual(rc, 1)
             self.assertIn("not in the board's git copy", out)
             self.assertNotIn("Artifact", out.split("NOT READY")[1].split("note:")[0])
@@ -126,7 +126,7 @@ class DoneOnAComputer(unittest.TestCase):
             kit = kit_for_done(post, d)
             write(os.path.join(d, "mirror", "board", "posts", "p1.json"), dict(post, status="planned"))
             kit.keep = lambda m, db_path=None: self.fail("board_io=local_http: no git copy to keep")
-            rc, out = kit.done("p1")
+            rc, out = kit._goal_audit.done("p1")
             self.assertEqual(rc, 0, out)
 
     def test_web_done_never_refuses_for_the_board_copy(self):
@@ -135,7 +135,7 @@ class DoneOnAComputer(unittest.TestCase):
         post = {"title": "x", "status": "complete", "verdict": "v"}
         with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, WEB):
             kit = kit_for_done(post, d)
-            rc, out = kit.done("p1")
+            rc, out = kit._goal_audit.done("p1")
             self.assertNotIn("not on the board yet", out)
             self.assertNotIn("artifact post p1", out.split("Next:")[0])
 

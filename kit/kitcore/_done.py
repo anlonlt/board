@@ -249,9 +249,9 @@ def landing_steps(posts, git=True):
             if landed:
                 why = ""                                 # on the trunk is landed, however it got there
         real_pending, anyway, why_first = False, None, why
-        if pr and not landed and K("real_run_pending")(p):    # G1: a real-project run still owed holds it, unless the owner said so
+        if pr and not landed and _goal_audit().real_run_pending(p):    # G1: a real-project run still owed holds it, unless the owner said so
             real_pending = True
-            anyway = K("owner_anyway")(pid, p)
+            anyway = _goal_audit().owner_anyway(pid, p)
             if not anyway:
                 why = "; ".join(x for x in (why, "its real-project run is pending (`real_project` %s): the orchestrator runs it and "
                                             "writes {\"project\", \"command\", \"output\"} there; or the owner writes `--anyway <why>` "
@@ -355,5 +355,12 @@ def bg_lines(root=None):
         out.append("- %s %s: %s at %s: %s" % (r.get("cmd"), r.get("post"), "ok" if r.get("ok") else "FAILED (rc %s)" % r.get("rc"),
                                               r.get("at"), last[0][:200]))
     return out
+
+def _goal_audit():
+    """kitcore.goal_audit, imported at the call (P3.4b: a piece of kit.py made a module; it imports landing, which
+    imports this module)."""
+    from kitcore import goal_audit
+    return goal_audit
+
 
 from kitcore import landing as L  # noqa: E402  (last: landing re-exports these names, so either imports first)

@@ -67,7 +67,7 @@ class Runtime(Base):
     def review(self, path_dirs):
         k = self.kit_in(self.repo())
         os.environ["PATH"] = path_dirs
-        return k.review("cl99-launch-me")
+        return k._goal_audit.review("cl99-launch-me")
 
     def wait_log(self, name):
         import time
@@ -85,13 +85,13 @@ class Runtime(Base):
         repo, bare = str(self.tmp / "repo"), str(self.tmp / "o.git")
         subprocess.run(["git", "-C", repo, "remote", "remove", "origin"], capture_output=True)
         os.environ["PATH"] = tool_dir(self.tmp)                   # no agy, no claude on PATH
-        rc, msg = k.review("cl99-launch-me")                      # nowhere to push its prompt: said, never a call that starts blind
+        rc, msg = k._goal_audit.review("cl99-launch-me")                      # nowhere to push its prompt: said, never a call that starts blind
         self.assertEqual(rc, 1, msg)
         self.assertIn("could not be pushed", msg)
         self.assertNotIn("create_session", msg)
         subprocess.run(["git", "init", "-q", "--bare", bare], capture_output=True)
         subprocess.run(["git", "-C", repo, "remote", "add", "origin", bare], capture_output=True)
-        rc, msg = k.review("cl99-launch-me")
+        rc, msg = k._goal_audit.review("cl99-launch-me")
         self.assertEqual(rc, 0, msg)
         self.assertNotIn("Errno", msg)
         self.assertIn("create_session", msg)

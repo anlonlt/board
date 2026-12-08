@@ -301,6 +301,11 @@ def runtime_label():
     return "generic"
 
 
+def env_cli():
+    """$KIT_CLI as set (agy or claude), or None: the launcher's first preference after an explicit one (P3.4b, B2)."""
+    return os.environ.get("KIT_CLI")
+
+
 def platform_for(label, host):
     if PLATFORM_PROFILES[label]["host"] == host:
         return label

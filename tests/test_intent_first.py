@@ -92,7 +92,7 @@ class Cases(unittest.TestCase):
     def test_I7_review_asks_first_with_the_cases(self):
         """I7: the review prompt opens with "does it do what he meant", with every case, before any rerun of the bars."""
         p = with_intent(r6())
-        brief = kit.review_brief(p, seed=1)
+        brief = kit._goal_audit.review_brief(p, seed=1)
         first = brief.strip().splitlines()[0]
         self.assertIn("does it do what he meant", first)
         for cid in ("I1", "I2", "I3 [outside]"):
@@ -101,7 +101,7 @@ class Cases(unittest.TestCase):
 
     def test_stress_I7_review_of_a_step_with_no_intent_still_asks(self):
         """stress I7: an old step with no intent: the review still asks his meaning first, and says the intent is missing."""
-        brief = kit.review_brief(r6(), seed=1)
+        brief = kit._goal_audit.review_brief(r6(), seed=1)
         self.assertIn("does it do what he meant", brief.strip().splitlines()[0])
         self.assertIn("no intent written", brief)
 

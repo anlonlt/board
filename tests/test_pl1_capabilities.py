@@ -175,7 +175,7 @@ class Done(unittest.TestCase):
             mp.mkdir(parents=True)
             (mp / "p1.json").write_text(json.dumps(post))
             with fake_platform(kit, env, ancestor=anc):
-                rc, out = kit.done("p1")
+                rc, out = kit._goal_audit.done("p1")
         self.assertEqual(rc, 0, out)
         self.assertNotIn("artifact post", out)
         self.assertNotIn("the Artifact last had", out)
@@ -193,7 +193,7 @@ class Done(unittest.TestCase):
             (mp / "p1.json").write_text(json.dumps(dict(post, verdict="an older verdict")))
             kit.keep = lambda m: ("nothing kept (test)", False)
             with fake_platform(kit, env, ancestor=anc):
-                rc, out = kit.done("p1")
+                rc, out = kit._goal_audit.done("p1")
         self.assertEqual(rc, 1, out)
         self.assertIn("board's git copy", out)
         self.assertNotIn("artifact post", out)

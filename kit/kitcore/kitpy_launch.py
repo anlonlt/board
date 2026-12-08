@@ -270,7 +270,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
     token = _resolve_board_token(token)
     pl = _platform(cli)
     lmode = _rule("launcher", pl)
-    run = _launcher(cli)
+    run = _goal_audit._launcher(cli)
     if web is True or (web is None and lmode == "create_session"):
         mode = "create_session"
     elif web is False and cli is None:
@@ -453,7 +453,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
                 launch_mark(pid, text)                 # CL30: the orchestrator guard lets this create_session out
         elif mode == "invoke_subagent":
             if not shutil.which("agy"):                # CL26 / R7: never an OSError on an absent binary
-                return dict(out, ok=False, error=(NO_RUNTIME.replace("neither `claude` nor `agy`", "no `agy`") +
+                return dict(out, ok=False, error=(_goal_audit.NO_RUNTIME.replace("neither `claude` nor `agy`", "no `agy`") +
                             "; an agy orchestrator starts a part with: %s" % _launch_line(part, rel, model, cli="agy")))
             if gate and _platform_mod.device_cap_gate(pl) and _device() is not None:
                 try:
@@ -473,7 +473,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
             sess = "pending: invoke_subagent (%s)" % name
         elif mode == "claude_bg":
             if not shutil.which("claude"):             # CL26 / R5: never an OSError on an absent binary
-                return dict(out, ok=False, error=(NO_RUNTIME.replace("neither `claude` nor `agy`", "no `claude`") +
+                return dict(out, ok=False, error=(_goal_audit.NO_RUNTIME.replace("neither `claude` nor `agy`", "no `claude`") +
                             "; an agy orchestrator starts a part with: %s" % _launch_line(part, rel, model, cli="agy")))
             if gate and _platform_mod.device_cap_gate(pl) and _device() is not None:
                 try:
@@ -506,7 +506,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
                 return dict(out, ok=False, error="claude --bg failed: %s" % (r.stderr or r.stdout).strip()[:300])
             sess = name
         else:
-            return dict(out, ok=False, error=(NO_RUNTIME.replace("neither `claude` nor `agy`", "no `claude`") +
+            return dict(out, ok=False, error=(_goal_audit.NO_RUNTIME.replace("neither `claude` nor `agy`", "no `claude`") +
                         "; an agy orchestrator starts a part with: %s" % _launch_line(part, rel, model, cli="agy")))
     now = _now_z()
     fields = {"status": "in progress", "session_id": sess, "branch": branch, "working_by": me, "updated_at": now}

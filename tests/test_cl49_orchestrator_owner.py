@@ -183,7 +183,7 @@ class ReviewAndGuides(unittest.TestCase):
         with as_session(LAPTOP), mock.patch.object(self.k, "_get_post", side_effect=lambda pid, db_path=None:
                                                       {"session_id": "session_web0rch"} if pid == "_orchestrator" else
                                                       {"part": "CL99", "train": "cli", "review_auto": True}):
-            rc, txt = self.k.review("cl99-launch-me", dry_run=True, cli="claude")
+            rc, txt = self.k._goal_audit.review("cl99-launch-me", dry_run=True, cli="claude")
         self.assertEqual(rc, 0, txt)
         self.assertIn("a1b2-laptop-orch", txt)
         self.assertNotIn("session_web0rch", txt)

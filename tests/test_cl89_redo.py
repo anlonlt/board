@@ -77,7 +77,7 @@ class Root(unittest.TestCase):
         for p in patches:
             p.start()
         try:
-            return kit.done(PID, root=self.d)
+            return kit._goal_audit.done(PID, root=self.d)
         finally:
             for p in patches:
                 p.stop()

@@ -390,7 +390,7 @@ def step_complete(pid, db_path=None, cli=None):
     posts = _all_posts(db_path)
     p = posts.get(pid) or {}
     if _step_needs_review(p) and not (p.get("review") or p.get("review_id") or p.get("review_started")):
-        rc, msg = review(pid, db_path=db_path, cli=cli)
+        rc, msg = _goal_audit.review(pid, db_path=db_path, cli=cli)
         out["reviews"].append(msg)
         if rc == 0 and "NOT STARTED" not in msg and "already started" not in msg and not os.environ.get("KIT_NO_LAUNCH"):
             _board_write("update", "posts", pid, {"review_started": _now_z()})    # on the post: the next orchestrator sees it
@@ -400,7 +400,7 @@ def step_complete(pid, db_path=None, cli=None):
         n = sum(1 for q in posts.values() if not q.get("removed") and _norm_train(q.get("train")) == _norm_train(train)
                 and (str(q.get("status") or "") == "complete" or q.get("column") == "done"))
         if n and n % every == 0:
-            rc, msg = review(None, train=str(train), db_path=db_path, cli=cli)
+            rc, msg = _goal_audit.review(None, train=str(train), db_path=db_path, cli=cli)
             out["reviews"].append(msg)
     return out
 

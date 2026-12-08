@@ -62,41 +62,41 @@ class Audit(unittest.TestCase):
             self.addCleanup(p.stop)
 
     def form(self):
-        with open(kit.audit_path(PID), encoding="utf-8") as fh:
+        with open(kit._goal_audit.audit_path(PID), encoding="utf-8") as fh:
             return fh.read()
 
     def fill(self, cls="change", tests="- test_mul_from_cli [cross-entry]\n"):
         t = self.form().replace("| ??? |", "| %s |" % cls)
         t = t.split("## tests")[0] + "## tests\n" + tests
-        with open(kit.audit_path(PID), "w", encoding="utf-8") as fh:
+        with open(kit._goal_audit.audit_path(PID), "w", encoding="utf-8") as fh:
             fh.write(t)
 
     def test_the_hits_come_from_rg_one_line_each(self):
-        rc, msg = kit.audit(PID, ["\\bmul\\b"])
+        rc, msg = kit._goal_audit.audit(PID, ["\\bmul\\b"])
         self.assertEqual(rc, 0, msg)
         hits = [l for l in self.form().splitlines() if " | ??? | " in l]
         self.assertEqual(sorted(l.split(" | ")[0] for l in hits), ["src/calc.py:5", "src/use.py:1", "src/use.py:2"])
         self.assertNotIn(".kit/run", self.form().split("## hits")[1].split("## tests")[0], "the form itself is not a hit")
 
     def test_save_refuses_an_unclassed_hit_and_a_missing_cross_entry_test(self):
-        kit.audit(PID, ["\\bmul\\b"])
-        rc, msg = kit.audit(PID, save=True)
+        kit._goal_audit.audit(PID, ["\\bmul\\b"])
+        rc, msg = kit._goal_audit.audit(PID, save=True)
         self.assertEqual(rc, 1)
         self.assertIn("3 hit(s) not classed", msg)
         self.fill(tests="- test_mul\n")
-        rc, msg = kit.audit(PID, save=True)
+        rc, msg = kit._goal_audit.audit(PID, save=True)
         self.assertEqual(rc, 1)
         self.assertIn("no test marked [cross-entry]", msg)
         t = self.form().replace("| change |", "| maybe |")
-        with open(kit.audit_path(PID), "w", encoding="utf-8") as fh:
+        with open(kit._goal_audit.audit_path(PID), "w", encoding="utf-8") as fh:
             fh.write(t)
-        self.assertIn("not classed", kit.audit(PID, save=True)[1])
+        self.assertIn("not classed", kit._goal_audit.audit(PID, save=True)[1])
         self.assertEqual(self.writes, [], "nothing on the post while refused")
 
     def test_save_puts_the_audit_on_the_post(self):
-        kit.audit(PID, ["\\bmul\\b"])
+        kit._goal_audit.audit(PID, ["\\bmul\\b"])
         self.fill()
-        rc, msg = kit.audit(PID, save=True)
+        rc, msg = kit._goal_audit.audit(PID, save=True)
         self.assertEqual(rc, 0, msg)
         (cmd, coll, pid, data), = self.writes
         self.assertEqual((cmd, coll, pid), ("update", "posts", PID))
@@ -106,28 +106,28 @@ class Audit(unittest.TestCase):
         self.assertTrue(a["at"])
 
     def test_save_refuses_hits_that_no_longer_match_rg_except_in_files_edited_here(self):
-        kit.audit(PID, ["\\bmul\\b"])
+        kit._goal_audit.audit(PID, ["\\bmul\\b"])
         self.fill()
         with open(os.path.join(self.root, "src", "more.py"), "w") as fh:     # a new file: edited here, so it may differ
             fh.write("mul = 1\n")
-        self.assertEqual(kit.audit(PID, save=True)[0], 0)
+        self.assertEqual(kit._goal_audit.audit(PID, save=True)[0], 0)
         git(self.root, "add", "-A")
         git(self.root, "commit", "-qm", "more")                              # committed: no longer this checkout's edit
-        rc, msg = kit.audit(PID, save=True)
+        rc, msg = kit._goal_audit.audit(PID, save=True)
         self.assertEqual(rc, 1)
         self.assertIn("1 new, 0 gone (first: src/more.py", msg)
 
     def test_a_second_query_keeps_the_classes_written(self):
-        kit.audit(PID, ["\\bmul\\b"])
+        kit._goal_audit.audit(PID, ["\\bmul\\b"])
         self.fill(cls="helper")
-        kit.audit(PID, ["\\bmul\\b", "\\badd\\b"])
+        kit._goal_audit.audit(PID, ["\\bmul\\b", "\\badd\\b"])
         f = self.form()
         self.assertEqual(f.count("| helper |"), 3)
         self.assertEqual(f.count("| ??? |"), 1, "the new query's hit waits for its class")
 
     def test_no_query_and_no_form_are_refused_with_the_command(self):
-        self.assertIn("--query", kit.audit(PID, [])[1])
-        rc, msg = kit.audit(PID, save=True)
+        self.assertIn("--query", kit._goal_audit.audit(PID, [])[1])
+        rc, msg = kit._goal_audit.audit(PID, save=True)
         self.assertEqual(rc, 1)
         self.assertIn("kit.py audit %s --query" % PID, msg)
 

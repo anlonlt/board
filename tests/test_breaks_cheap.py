@@ -147,18 +147,18 @@ class Sample(unittest.TestCase):
     def test_one_in_five_plus_every_visual(self):
         k = self.kit()
         bars = ["%d of 10 right" % i for i in range(10)] + ["[visual] the aurora reads as ribbons, 1 of 1"]
-        picked = k.review_sample(bars, seed=7)
+        picked = k._goal_audit.review_sample(bars, seed=7)
         self.assertIn(bars[-1], picked)
         self.assertEqual(len([b for b in picked if "[visual]" not in b]), 2)
-        self.assertNotEqual(picked, k.review_sample(bars, seed=8), "the pick changes with the draw")
+        self.assertNotEqual(picked, k._goal_audit.review_sample(bars, seed=8), "the pick changes with the draw")
 
     def test_at_least_one(self):
-        self.assertEqual(self.kit().review_sample(["1 of 1 right"], seed=1), ["1 of 1 right"])
+        self.assertEqual(self.kit()._goal_audit.review_sample(["1 of 1 right"], seed=1), ["1 of 1 right"])
 
     def test_the_step_review_brief_carries_the_sample_and_his_words(self):
         k = self.kit()
         p = post(asked=[{"id": "c1", "quote": QUOTE}], bars=["%d of 10 right" % i for i in range(10)])
-        txt = k.review_brief(p, seed=7)
+        txt = k._goal_audit.review_brief(p, seed=7)
         self.assertIn(QUOTE, txt)
         self.assertIn("c1", txt)
         self.assertEqual(txt.count("\n- recheck: "), 2)

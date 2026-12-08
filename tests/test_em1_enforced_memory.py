@@ -360,8 +360,8 @@ class I8GoalTestAfterLanding(unittest.TestCase):
             git(root, "checkout", "-q", "step")
             it = {"cases": [{"id": "I8", "goal": True, "text": "his goal"}]}
             with mock.patch.object(kit, "_intent_cases", return_value=it["cases"]):
-                self.assertEqual(kit.goal_tests(it, str(root)), {"I8": []})          # before: nothing of the step's
-                found = kit.goal_tests(it, str(root), since="2026-12-02T00:30:00Z")
+                self.assertEqual(kit._goal_audit.goal_tests(it, str(root)), {"I8": []})          # before: nothing of the step's
+                found = kit._goal_audit.goal_tests(it, str(root), since="2026-12-02T00:30:00Z")
             self.assertEqual(found, {"I8": [("tests/test_step.py", "G.test_I8_real")]})
 
     def test_a_step_half_merged_mid_step_still_finds_its_earlier_goal_test(self):
@@ -391,7 +391,7 @@ class I8GoalTestAfterLanding(unittest.TestCase):
             commit("second half", "2026-12-02T02:00:00Z")
             it = {"cases": [{"id": "I8", "goal": True, "text": "his goal"}]}
             with mock.patch.object(kit, "_intent_cases", return_value=it["cases"]):
-                found = kit.goal_tests(it, str(root), since="2026-12-02T00:30:00Z", branch="step")
+                found = kit._goal_audit.goal_tests(it, str(root), since="2026-12-02T00:30:00Z", branch="step")
             self.assertEqual(found, {"I8": [("tests/test_first.py", "G.test_I8_real")]})
 
 

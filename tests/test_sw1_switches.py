@@ -253,7 +253,7 @@ def _probe_review(mode):
                 mock.patch.object(kit, "_board_write", return_value=True), \
                 mock.patch.object(kit._common, "git", return_value=mock.Mock(stdout="")), \
                 mock.patch.object(kit, "_landing", return_value=(0, "")), \
-                mock.patch.object(kit, "review", side_effect=lambda *a, **k: reviews.append(a) or (0, "review started")):
+                mock.patch.object(kit._goal_audit, "review", side_effect=lambda *a, **k: reviews.append(a) or (0, "review started")):
             kit.step_complete("s1")
     return flags + (bool(reviews),)
 
@@ -262,7 +262,7 @@ def _probe_land(mode):
     """(lands after review, an incomplete step with a proof is held)"""
     c = cfg(trunk_push=True, land=mode, review={"auto": "milestone"})
     p = dict(STEP, status="in progress")
-    with mock.patch.object(kit, "_kit_config", return_value=c), mock.patch.object(kit, "real_run_pending", return_value=False):
+    with mock.patch.object(kit, "_kit_config", return_value=c), mock.patch.object(kit._goal_audit, "real_run_pending", return_value=False):
         s = kit.landing_steps({"s1": p}, git=False)
     return (_lands(c), s[0]["held"])
 

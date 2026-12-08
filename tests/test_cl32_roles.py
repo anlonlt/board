@@ -209,7 +209,7 @@ class O53Gaps(unittest.TestCase):
     def test_web_is_claude_code_whatever_the_project_cli(self):
         with mock.patch.dict(os.environ, {"CLAUDE_CODE_REMOTE": "true"}), \
                 mock.patch.object(kit, "_kit_config", return_value={"kit": {"cli": "agy"}}):
-            self.assertEqual(kit._active_cli(), "claude")
+            self.assertEqual(kit._goal_audit._active_cli(), "claude")
             self.assertTrue(kit._launch_line("CL33", "docs/prompts/cl33-x.md").startswith("python3 -I .kit/kit.py launch"))
 
 

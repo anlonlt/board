@@ -78,7 +78,7 @@ class Repo(unittest.TestCase):
     def run_goal(self, reads):
         self.add("tests/test_goal.py", TEST_READS % reads)
         p = {"_id": "demo", "intent": intent(BASE_INTENT + "- I4 [goal]: his goal on real data\n")}
-        return kit.goal_test("demo", root=self.root, p=p, record=False)
+        return kit._goal_audit.goal_test("demo", root=self.root, p=p, record=False)
 
 
 class I1GoalCaseRequired(unittest.TestCase):
@@ -123,11 +123,11 @@ class I2FixtureRefused(Repo):
             os.makedirs(os.path.join(fake, ".git"))
             with open(os.path.join(fake, "posts.json"), "w") as fh:
                 fh.write("step")
-            real, fix = kit.classify_data(self.root, {"read": [os.path.join(fake, "posts.json")]}, base="main", board=set())
+            real, fix = kit._goal_audit.classify_data(self.root, {"read": [os.path.join(fake, "posts.json")]}, base="main", board=set())
             self.assertEqual(real, [])
             self.assertTrue(fix)
         target = os.path.join(self.root, "data", "posts.json")
-        real, fix = kit.classify_data(self.root, {"read": [target], "wrote": [target]}, base="main", board=set())
+        real, fix = kit._goal_audit.classify_data(self.root, {"read": [target], "wrote": [target]}, base="main", board=set())
         self.assertEqual(real, [], "a file the test overwrote, then read, is its own fixture")
 
     def test_stress_I2_after_its_branch_is_in_the_trunk(self):
@@ -142,9 +142,9 @@ class I2FixtureRefused(Repo):
         git(self.root, "checkout", "-q", "main")
         git(self.root, "merge", "-q", "--ff-only", "step")
         p = {"_id": "demo", "launched_at": since, "intent": intent(BASE_INTENT + "- I4 [goal]: his goal on real data\n")}
-        found = kit.goal_tests(p["intent"], self.root, since=since)
+        found = kit._goal_audit.goal_tests(p["intent"], self.root, since=since)
         self.assertEqual(found["I4"], [("tests/test_goal.py", "Goal.test_I4_reads_its_data")])
-        rc, res = kit.goal_test("demo", root=self.root, p=p, record=False)
+        rc, res = kit._goal_audit.goal_test("demo", root=self.root, p=p, record=False)
         self.assertEqual(rc, 1, res)
         self.assertEqual(res["cases"]["I4"]["real"], [], "its own fixture, once in the trunk, is still its fixture")
 
@@ -159,12 +159,12 @@ class I2FixtureRefused(Repo):
 
 class I6LiveBoard(unittest.TestCase):
     def test_I6_the_live_board_server_is_real_data(self):
-        real, fix = kit.classify_data(ROOT, {"net": ["127.0.0.1:8765"]}, base=None, board={"127.0.0.1:8765"})
+        real, fix = kit._goal_audit.classify_data(ROOT, {"net": ["127.0.0.1:8765"]}, base=None, board={"127.0.0.1:8765"})
         self.assertEqual(real, ["the live board (127.0.0.1:8765)"])
         self.assertEqual(fix, [])
 
     def test_stress_I6_a_server_the_test_started_is_not(self):
-        real, fix = kit.classify_data(ROOT, {"net": ["127.0.0.1:40123"]}, base=None, board={"127.0.0.1:8765"})
+        real, fix = kit._goal_audit.classify_data(ROOT, {"net": ["127.0.0.1:40123"]}, base=None, board={"127.0.0.1:8765"})
         self.assertEqual(real, [])
         self.assertTrue(fix and "local server" in fix[0])
 
@@ -216,7 +216,7 @@ class I4Anyway(Land):
         s = self.held(step())
         self.assertFalse(s["held"], s)
         self.assertEqual(s["anyway"]["comment"], "c1")
-        rec = kit.landed_without_real_fields("x1-step", step(), self.comments)
+        rec = kit._goal_audit.landed_without_real_fields("x1-step", step(), self.comments)
         self.assertEqual(rec["landed_without_real"]["by"], "owner")
         self.assertIn("Harmonize is down", rec["landed_without_real"]["said"])
 
@@ -228,13 +228,13 @@ class I4Anyway(Land):
         self.assertTrue(s["held"], s)
         s = self.held(step(land_anyway={"by": "part", "said": "trust me"}))
         self.assertTrue(s["held"], "a leave not from him nor his merge-all is none")
-        rec = kit.landed_without_real_fields("x1-step", step(), {})
+        rec = kit._goal_audit.landed_without_real_fields("x1-step", step(), {})
         self.assertEqual(rec["landed_without_real"]["by"], "unknown")
 
 
 class I5MergeAll(Land):
     def test_I5_merge_all_names_each_step_on_the_board_first(self):
-        out = kit.merge_all_note("merge everything", ["a-step", "b-step"])
+        out = kit._goal_audit.merge_all_note("merge everything", ["a-step", "b-step"])
         self.assertTrue(all(o["ok"] for o in out))
         comments = [w for w in self.writes if w[1] == "comments"]
         self.assertEqual([c[3]["post_id"] for c in comments], ["a-step", "b-step"])
@@ -281,7 +281,7 @@ class I7GoalOnTheRealBoard(unittest.TestCase):
             self.skipTest("no board here (no local copy, no board server): the goal case runs where the board is")
 
     def test_I7_the_real_landed_steps_with_their_run_owed_would_be_held(self):
-        owed = kit.landed_without_real(self.posts)
+        owed = kit._goal_audit.landed_without_real(self.posts)
         self.assertTrue(owed, "the live board has landed steps whose real-project run is pending (the audit counted 30)")
         saved = kit._post_comments
         try:
@@ -299,7 +299,7 @@ class I7GoalOnTheRealBoard(unittest.TestCase):
         done = [pid for pid, p in self.posts.items() if isinstance(p, dict) and p.get("landed") and isinstance(
             p.get("real_project"), dict) and all(str(p["real_project"].get(k) or "").strip() for k in ("project", "command", "output"))]
         self.assertTrue(done, "the live board has landed steps whose real run is written")
-        owed = set(kit.landed_without_real(self.posts))
+        owed = set(kit._goal_audit.landed_without_real(self.posts))
         self.assertFalse(owed & set(done))
 
 

@@ -589,7 +589,7 @@ class DoneMatrix(unittest.TestCase):
                 mp.mkdir(parents=True)
                 (mp / "p1.json").write_text(json.dumps(post_no_rp))
                 with fake_platform(kit, env, ancestor=anc):
-                    rc, out = kit.done("p1")
+                    rc, out = kit._goal_audit.done("p1")
                     art = kit.PLATFORM_RULES["artifact_steps"][pl]
                     rp_mode = kit.PLATFORM_RULES["real_project_run"][pl]
                     # NL1 (the owner: "All merge loops must be killed"): done never refuses for the Artifact copy, on
@@ -608,7 +608,7 @@ class DoneMatrix(unittest.TestCase):
                 mp.mkdir(parents=True)
                 (mp / "p1.json").write_text(json.dumps(post_with_rp))
                 with fake_platform(kit, env, ancestor=anc):
-                    rc, out = kit.done("p1")
+                    rc, out = kit._goal_audit.done("p1")
                     self.assertEqual(rc, 0, (pl, out))                # NL1: no Artifact gate on done
                     self.assertNotIn("real_project:", out, (pl, out))
                     # Next messaging tool matches PLATFORM_RULES['reply_format'] when done passes
@@ -635,7 +635,7 @@ class DoneMatrix(unittest.TestCase):
                     mp.mkdir(parents=True)
                     (mp / "p1.json").write_text(json.dumps(post))
                     with fake_platform(kit, *PLATFORM_FIXTURES[pl]):
-                        rc, out = kit.done("p1")
+                        rc, out = kit._goal_audit.done("p1")
                         self.assertEqual(rc, want_rc, (pl, label, out))
                         if want_rc:
                             self.assertIn("fix: real_project:", out)
@@ -653,7 +653,7 @@ class DoneMatrix(unittest.TestCase):
             bp.mkdir(parents=True)
             (bp / "p1.json").write_text(json.dumps(base_post))
             with fake_platform(kit, *PLATFORM_FIXTURES["web"]):
-                rc, out = kit.done("p1")
+                rc, out = kit._goal_audit.done("p1")
                 self.assertEqual(rc, 0, out)
                 self.assertIn("OK: p1", out)
                 self.assertIn("note: real_project:", out)

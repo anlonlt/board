@@ -83,6 +83,17 @@ class PiecesMadeModules(unittest.TestCase):
                 mod = importlib.import_module("kitcore.%s" % m)
                 self.assertIsNot(vars(mod), vars(kit))
 
+    def test_every_K_name_is_in_kits_namespace(self):
+        # kitcore reads kit.py's names through landing.K("name"): a name that went with a piece made a module is read
+        # from that module instead, or K raises KeyError at the call
+        import re
+        miss = []
+        for f in glob.glob(os.path.join(ROOT, "kit", "kitcore", "*.py")) + glob.glob(os.path.join(ROOT, "kit", "*.py")):
+            with open(f, encoding="utf-8") as fh:
+                miss += ["%s: %s" % (os.path.basename(f), n) for n in sorted(set(re.findall(r'\bK\(\s*"(\w+)"\s*\)', fh.read())))
+                         if n not in vars(kit)]
+        self.assertEqual(miss, [])
+
     def test_their_names_are_patched_nowhere_through_kit(self):
         import re
         hits = []

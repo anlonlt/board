@@ -223,13 +223,13 @@ class DoneOnlyWhenOnTheBoard(unittest.TestCase):
         kit.artifact_url = lambda: "https://claude.ai/artifact/X"
         with tempfile.TemporaryDirectory() as d:
             kit._art_dir = lambda: d
-            rc, out = kit.done("p1")
+            rc, out = kit._goal_audit.done("p1")
             # NL1 (the owner: no loop): done never refuses for its own post's copy; the done command prints its write
             self.assertNotIn("not on the board yet", out)
             os.makedirs(os.path.join(d, "base", "posts"))
             with open(os.path.join(d, "base", "posts", "p1.json"), "w") as fh:
                 json.dump(post, fh)       # what `artifact sent` records once the batch went
-            rc, out = kit.done("p1")
+            rc, out = kit._goal_audit.done("p1")
             self.assertNotIn("not on the board yet", out)
 
 
