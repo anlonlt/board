@@ -320,3 +320,37 @@ def cli(a, root):
                                              "the whole list" if rec["tools"].get("complete") else "part of the list"))
     print("\n".join(mismatch_lines(rec)) or "the profile holds")
     return 0
+
+
+# ---------------------------------------------------------------- tier 3
+# R1's matrix (2026-12-02): the privacy of the platforms it placed; cost is left to the owner everywhere
+KNOWN_PRIVACY = {"web": "private", "cli": "private", "agy": "private", "agy_web": "private", "cloud": "private",
+                 "generic": "private", "arena": "shared_public"}
+
+
+def policy(pl, cfg=None):
+    """What only the owner says about a platform: config kit.platform_policy.<platform>.{privacy, cost}, else R1's
+    privacy for a platform it placed, else `unconfirmed`. A value outside OWNER_FIELDS is no answer."""
+    if cfg is None:
+        try:
+            cfg = common.config()
+        except Exception:  # noqa: BLE001
+            cfg = {}
+    set_ = (((cfg or {}).get("kit") or {}).get("platform_policy") or {}).get(pl) or {}
+    out = {}
+    for field, vals in OWNER_FIELDS.items():
+        v = set_.get(field) if field in set_ else (KNOWN_PRIVACY.get(pl) if field == "privacy" else None)
+        out[field] = v if v in vals else UNCONFIRMED
+    return out
+
+
+def private_wait(post, pl, cfg=None):
+    """'' when this step may run here; else why it waits: a step marked private runs only where the owner's privacy
+    answer is `private` (R1 § 5: a new platform runs at once, private steps wait for his answer)."""
+    if not (post or {}).get("private"):
+        return ""
+    pv = policy(pl, cfg)["privacy"]
+    if pv == "private":
+        return ""
+    return ("this step is private and %s's privacy is %s: it waits until the owner sets "
+            "kit.platform_policy.%s.privacy to \"private\" in .kit/config.json (or runs it on a private platform)" % (pl, pv, pl))

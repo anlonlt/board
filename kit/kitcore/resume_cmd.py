@@ -89,6 +89,10 @@ def start_setup(m, role, post=None, db_path=None, cli=None, session=None):
     if not pid:
         raise _config_sync.PartStop("cannot read your post `%s`, so its branch was not taken: %s" % (
             post or "?", "; ".join(_config_sync.BOARD_ERRORS[-2:]) or "name it with --post (your prompt names it)"))
+    from kitcore import probe as _probe                   # P3.4e tier 3: a private step waits on the owner's answer
+    why = _probe.private_wait(posts[pid], _board_git._platform(cli))
+    if why:
+        raise _config_sync.PartStop(why)
     took = take_step_branch(dict(posts[pid], id=pid), session=session)
     if db_path is None:                                   # a test's board never marks this clone
         mark_part_branch(pid, posts[pid])

@@ -233,5 +233,35 @@ class Tier2(unittest.TestCase):
             self.assertIn(flag, r.stdout)
 
 
+# ------------------------------------------------------------------------------------- tier 3, the owner once per platform
+class Tier3(unittest.TestCase):
+    def setUp(self):
+        self.pr = _probe()
+
+    def test_known_platforms_have_r1s_privacy_and_a_new_one_is_unconfirmed(self):
+        self.assertEqual(self.pr.policy("cli", {})["privacy"], "private")
+        self.assertEqual(self.pr.policy("arena", {})["privacy"], "shared_public")
+        self.assertEqual(self.pr.policy("codex_like", {}), {"privacy": "unconfirmed", "cost": "unconfirmed"})
+        cfg = {"kit": {"platform_policy": {"codex_like": {"privacy": "private", "cost": "metered"}}}}
+        self.assertEqual(self.pr.policy("codex_like", cfg), {"privacy": "private", "cost": "metered"})
+        bad = {"kit": {"platform_policy": {"cli": {"privacy": "maybe"}}}}
+        self.assertEqual(self.pr.policy("cli", bad)["privacy"], "unconfirmed")      # an unknown value is not an answer
+
+    def test_a_private_step_waits_until_the_platform_is_confirmed_private(self):
+        self.assertEqual(self.pr.private_wait({"private": True}, "cli", {}), "")
+        why = self.pr.private_wait({"private": True}, "arena", {})
+        self.assertIn("shared_public", why)
+        why = self.pr.private_wait({"private": True}, "codex_like", {})
+        self.assertIn("unconfirmed", why)
+        self.assertIn("platform_policy", why)                                     # it says how the owner answers
+        self.assertEqual(self.pr.private_wait({}, "codex_like", {}), "")          # a step not marked private goes
+
+    def test_start_asks_it_before_a_part_takes_its_branch(self):
+        src = open(os.path.join(ROOT, "kit", "kitcore", "resume_cmd.py"), encoding="utf-8").read()
+        body = src[src.index("def start_setup("):src.index("def _take_branch(")]
+        self.assertIn("private_wait(", body)
+        self.assertLess(body.index("private_wait("), body.index("take_step_branch("))
+
+
 if __name__ == "__main__":
     unittest.main()
