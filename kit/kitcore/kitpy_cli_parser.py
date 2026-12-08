@@ -114,6 +114,11 @@ def _kit_parser():
     s = sp.add_parser("fresh", help="CL53: fetch origin; say when this checkout is behind its trunk or on a stale branch, "
                       "and move the trunk forward when that loses nothing (once a session; --again: now)")
     s.add_argument("--session", default=None); s.add_argument("--again", action="store_true")
+    s = sp.add_parser("start", help="P3.2b: a session's first command: its setup (a part's step branch, an orchestrator's "
+                      "lease), then its brief; a second run is harmless")
+    s.add_argument("--role", choices=list(ROLES), default=None, help="default: KIT_ROLE, else orchestrator")
+    s.add_argument("--post", default=None); s.add_argument("--db", default=None)
+    s.add_argument("--cli", choices=["agy", "claude"], default=None); s.add_argument("--session", default=None)
     s = sp.add_parser("resume"); s.add_argument("--db", default=None); s.add_argument("--cli", choices=["agy", "claude"], default=None)
     s.add_argument("--session", default=None, help="your session id: resume flags an _orchestrator post naming another")
     s.add_argument("--role", choices=list(ROLES), default=None, help="what that role needs, nothing else (CL32)")

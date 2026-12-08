@@ -472,3 +472,25 @@ def _launch_posts(post):
         return {}
 
 
+def branch_hint(p, pid, session=None):
+    """P3.2b: resume only reads: what `_take_branch` would say of the step's branch, without taking it, and the one
+    command (`kit.py start`) that takes it."""
+    br = str(p.get("branch") or "")
+    if not br:
+        return []
+    refs = [x for x in ("origin/" + br, br) if _git_run("rev-parse", "--verify", "--quiet", x).returncode == 0]
+    if not refs and _fresh_branch(p, session):
+        return ["Your branch `%s` is new: `git checkout -b %s` before your first commit." % (br, br), ""]
+    if not refs:
+        return ["## FIRST: your post names branch `%s`, and this checkout has no such branch (nor origin/%s)" % (br, br),
+                "- if the step was started before, its work is there: find it (`git fetch origin %s`, another clone, the "
+                "orchestrator) before you write anything; a new step: create it with `git checkout -b %s`" % (br, br), ""]
+    cur = _git_run("branch", "--show-current").stdout.strip()
+    mine = cur == br or (_slug(str(p.get("part") or ""), 24) or "\0") in cur.lower()
+    lacks = [x for x in refs if _git_run("merge-base", "--is-ancestor", x, "HEAD").returncode == 1]
+    if mine and not lacks:
+        return []
+    why = ("this checkout lacks your step's work on `%s`" % lacks[0]) if mine else (
+        "this checkout is on `%s`, not your step's branch `%s`" % (cur or "a detached HEAD", br))
+    return ["## FIRST: %s: run `python3 -I .kit/kit.py start --role part --post %s` (it brings the step's work in)" % (
+        why, pid), ""]

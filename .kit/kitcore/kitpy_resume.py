@@ -39,6 +39,44 @@ def take_step_branch(p, session=None):
     return lines
 
 
+def lease_lines(m, cli=None, session=None):
+    """P3.2b (CL82): a local orchestrator claims or renews the leader lease: at `kit.py start`, `land` and `done`."""
+    if _rule("leader_role", cli) != "local" or not _may_write_mirror(m):
+        return []
+    try:
+        got = leader_claim(m, session_id=session, platform=cli)
+    except Exception as e:  # noqa: BLE001 - said, never hidden (R3)
+        return ["Leader: lease NOT claimed (%s): a web orchestrator would not see that you lead." % e]
+    return ["Leader: local, this orchestrator (`%s`, lease renewed %s, %dm; %s). The web orchestrator only takes steps "
+            "you have not and writes git; the Artifact waits until no local part runs or you sign out "
+            "(`end_session.py`)." % (got.get("device") or "computer", got.get("heartbeat"),
+                                     got.get("ttl_minutes") or LEADER_TTL_MIN,
+                                     "pushed to origin/%s" % BRANCH if got.get("pushed") else
+                                     ("NOT pushed: %s" % got.get("push_error") if got.get("push_error") else
+                                      "no git copy to push"))]
+
+
+def start_setup(m, role, post=None, db_path=None, cli=None, session=None):
+    """P3.2b: `kit.py start`: the writes a session's start makes (resume makes none): a part's step branch, an
+    orchestrator's lease. Lines to print; PartStop when a part cannot see git or its post."""
+    if role == "orchestrator":
+        return lease_lines(m, cli=cli, session=session)
+    if role != "part":
+        return []
+    g = _git_run("rev-parse", "--verify", "HEAD")
+    if g.returncode != 0:
+        raise PartStop("git does not work in this checkout (%s): %s %s" % (ROOT, (g.stderr or g.stdout).strip()[:300], _sandbox_hint()))
+    posts = _load_board_docs(m, db_path=db_path)[0] or _all_posts(db_path)
+    pid = _my_post(posts, post)
+    if not pid:
+        raise PartStop("cannot read your post `%s`, so its branch was not taken: %s" % (
+            post or "?", "; ".join(BOARD_ERRORS[-2:]) or "name it with --post (your prompt names it)"))
+    took = take_step_branch(dict(posts[pid], id=pid), session=session)
+    if db_path is None:                                   # a test's board never marks this clone
+        mark_part_branch(pid, posts[pid])
+    return took
+
+
 def _take_branch(p, session=None):
     """A part starts on the newest work of its step (CL44 item 13), whatever started it (agy, claude --bg -w, the web):
     when the post names a branch whose commits this checkout lacks, bring them in now (fast-forward, else a merge);
@@ -286,22 +324,10 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
     if role == "orchestrator":
         out += [hook_limits_line(), ""]               # OF1: the hooks' limits, before any command is printed
         lrole = _rule("leader_role", cli)
-        if lrole == "local" and _may_write_mirror(m):
-            # CL82: every local orchestrator (CLI and agy alike, no template step) claims or renews the lease here
-            try:
-                got = leader_claim(m, session_id=session, platform=cli)
-                ldr = read_leader(m)
-                out += ["Leader: local, this orchestrator (`%s`, lease renewed %s, %dm; %s). The web orchestrator only "
-                        "takes steps you have not and writes git; the Artifact waits until no local part runs or you "
-                        "sign out (`end_session.py`)." % (
-                            got.get("device") or "computer", got.get("heartbeat"), got.get("ttl_minutes") or LEADER_TTL_MIN,
-                            "pushed to origin/%s" % BRANCH if got.get("pushed") else
-                            ("NOT pushed: %s" % got.get("push_error") if got.get("push_error") else "no git copy to push")), ""]
-            except Exception as e:  # noqa: BLE001 - said, never hidden (R3)
-                ldr = read_leader(m)
-                out += ["Leader: lease NOT claimed (%s): a web orchestrator would not see that you lead." % e, ""]
-        else:
-            ldr = read_leader(m)
+        ldr = read_leader(m)
+        if lrole == "local":                          # P3.2b: read only; `start`, `land` and `done` claim the lease
+            out += ["Leader: local (%s); `kit.py start` claims the lease, `land` and `done` renew it." % (
+                "heartbeat %sm ago" % ldr.get("age_min") if ldr.get("age_min") is not None else "no lease yet"), ""]
         if lrole == "subordinate" and ldr.get("active"):
             out += [
                 "## Subordinate mode: local orchestrator leads (%s on `%s`, heartbeat %sm ago)" % (
@@ -352,12 +378,6 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         gl = git_copy_lines(m, db_path)
         if gl:
             out += ["", "## The record is git, and it is behind"] + ["- " + x for x in gl]
-        if not (lrole == "subordinate" and ldr.get("active")):     # LR1: a subordinate writes no train record
-            closed = trains_autoclose(posts, now=(zstamp(now) if hasattr(now, "timestamp") else now) or None,
-                                      write=(lambda d, r: True) if db_path else None)
-            out += autoclose_lines(closed)
-            if closed and not db_path:
-                out += autoclose_artifact_lines(closed)
         out += split_lines(posts) + train_lines(posts) + jit_lines()
         out += start_lines(posts, comments, session or whoami())
         out += inherit_lines(posts) + loop_lines(posts) + unreached_lines(posts) + promised_lines(posts, comments, now=now)
@@ -417,9 +437,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
                     "it), or KIT_POST=<id>.\n")
         p = posts[pid]
         rel = "docs/prompts/%s.md" % pid
-        took = take_step_branch(dict(p, id=pid), session=session)
-        if db_path is None:                               # a test's board never marks this clone
-            mark_part_branch(pid, p)
+        took = branch_hint(dict(p, id=pid), pid, session=session)   # P3.2b: read only; `kit.py start` takes the branch
         files = sorted(set(_changed_files()) | {str(a).split(" §")[0].strip("` ") for a in _as_list(p.get("artifacts"))})
         prompt = part_prompt(pid, p)
         # CL77: the prompt's own first line names the title and train already: the header says only what it lacks

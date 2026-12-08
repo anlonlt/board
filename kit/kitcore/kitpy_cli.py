@@ -53,6 +53,23 @@ def main(argv=None):
         if lines:
             print("\n".join(lines))
         return 0
+    if a.cmd == "start":                                   # P3.2b: the setup resume no longer makes, then the brief
+        role = a.role or (os.environ.get("KIT_ROLE") or "").strip().lower() or "orchestrator"
+        role = role if role in ROLES else "orchestrator"
+        a.role = role
+        rc = _startup_guard(a, mirror_dir(a))
+        if rc:
+            return rc
+        try:
+            lines = start_setup(mirror_dir(a), role, post=a.post, db_path=a.db, cli=a.cli, session=a.session)
+        except PartStop as e:
+            print("STOP: do not start the work. %s" % e)
+            return 4
+        if lines:
+            print("\n".join(lines).rstrip("\n") + "\n")
+        print(resume_brief(mirror_dir(a), role, post=a.post, db_path=a.db), end="")
+        print("\n(the whole: `python3 -I .kit/kit.py resume --role %s%s`)" % (role, " --post %s" % a.post if a.post else ""))
+        return 0
     if a.cmd == "resume" and getattr(a, "brief", False):   # P3.2: the baton reads only: no fetch, no stale gate
         print(resume_brief(mirror_dir(a), a.role or "orchestrator", post=a.post, db_path=a.db), end="")
         return 0
@@ -424,6 +441,8 @@ def main(argv=None):
         rc, msg = done(a.post, db_path=a.db)
         _landing_core.bg_record("done", a.post, rc, msg)   # BG1: only in a detached run
         print(msg)
+        if os.environ.get("KIT_ROLE", "").strip().lower() == "orchestrator":   # P3.2b: activity renews the lease
+            print("\n".join(lease_lines(m)))
         if artifact_here() and not a.db:
             # NL1: done sends its own post: its one write is the last thing it prints, never a "post, then done again"
             try:
@@ -535,6 +554,8 @@ def main(argv=None):
                 return 1
             rc, txt = _landing("land", "--all", "--said", a.said)
             print(txt)
+            if not rc:
+                print("\n".join(after_land_lines(m)), end="")
             return rc
         if not a.post:
             print("land: name a post, or --all --said \"<his words>\"")
@@ -546,6 +567,8 @@ def main(argv=None):
         if rc and "NOT LANDED" in txt:
             record_refusal(a.post, txt)                  # CL78 (M10): counted by its kind
         print(txt)
+        if not rc:
+            print("\n".join(after_land_lines(m)), end="")
         return rc
     if a.cmd == "save":
         rc, txt = _landing("save")

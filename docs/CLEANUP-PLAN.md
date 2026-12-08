@@ -213,7 +213,7 @@ Kind: move | change
 | P3.1a | `landing.py`: merge + unified done/land (move, then the Appendix B check pruning) | Claude Code | Antigravity | yes | done (to verify by Antigravity) |
 | P3.1b | Landing features: BG1 `--bg`, RG1, R8 `blocked_by`, CL63 `--take` (change) | Claude Code | Antigravity | yes | done (to verify by Antigravity) |
 | P3.2 | `resume.py` (< 3 KB brief) | Claude Code | Antigravity | yes | done (to verify by Antigravity; 2 open points below) |
-| P3.2b | `resume` only reads: its 3 writes move (branch + lease → first prompt / `kit.py start`; train close → `land`) | Claude Code | Antigravity | no (before P3.4b) | todo |
+| P3.2b | `resume` only reads: its 3 writes move (branch + lease → first prompt / `kit.py start`; train close → `land`) | Claude Code | Antigravity | no (before P3.4b) | done (to verify by Antigravity) |
 | P3.3 | `carte.py`, map retired | Antigravity | Claude Code | yes | done, verified on web (2026-12-08; 1 open point below) |
 | P3.4 | The rest of `kit.py` → pieces run in its namespace (option A); `kit.py` ≤ 200 lines | Claude Code | Antigravity | yes | done (to verify by Antigravity; git aliases and `rule()` left to P3.4b, below) |
 | P3.4b | The pieces become real modules (option B), one at a time as each piece's tests are rewritten | Claude Code | Antigravity | yes, piece by piece | todo |
@@ -1111,9 +1111,10 @@ list gets each deleted file, so consumers lose them on `--update`.
   - Ledger 33 entries, 0 errors; done checks, status functions, hook rows unchanged; limits audit 24 refusals
     before and after.
   - **Open, for the owner:**
-    1. Templates line 1 still says "run resume". A part's `resume --role part` also takes its step branch
+    1. ~~Templates line 1 still says "run resume". A part's `resume --role part` also takes its step branch
        (`take_step_branch`) and the orchestrator's runs the leader claim and train autoclose: dropping the line needs
-       those moved first, and an orchestrator with no hooks (`generic`, Arena) has nothing to deliver a brief.
+       those moved first, and an orchestrator with no hooks (`generic`, Arena) has nothing to deliver a brief.~~
+       Resolved by P3.2b (the owner, 2026-12-08): the three writes moved, `kit.py start` is line 1.
     2. `ls3` (the brief as a delta since `handover-from.json`) is not built; M5's delta of the whole resume stays.
 
 #### P3.2b `resume` only reads; its three writes move to where they belong
@@ -1135,6 +1136,38 @@ the moment that calls for them, not to a session reading:
   to run `kit.py start`.
 - Counts (rule 3): no new hook row (stage_gate's rows are reused), no done check, no status function.
 - **Tests:** `tests/test_start_and_readonly_resume.py`, each case failing without the change.
+
+- **Delivered (2026-12-08, Claude Code, `web`):**
+  - `kit.py start [--role R] [--post P]` (`kitpy_cli.py`, `start_setup` and `lease_lines` in `kitpy_resume.py`): a part's
+    step branch (`take_step_branch`, `mark_part_branch`, unchanged) or an orchestrator's lease (`leader_claim`, when
+    `leader_role` is `local`), then the brief, then the line naming the whole `resume`. In `STARTUP_GUARDED`. A part
+    that cannot see git or its post gets a STOP (exit 4).
+  - `stage_gate.py`'s first `UserPromptSubmit`/`PreInvocation` runs `kit.py start --role part --post P` for a part
+    (then its Stage 1 line) and `kit.py start --role orchestrator` when `KIT_ROLE=orchestrator`, once a session
+    (`part_brief`; `BRIEF_TIMEOUT_S` 12 kept; a timeout names the command to run). Its `RESUME` stamp also counts `start`.
+  - `land` (one post or `--all`) closes the trains its landing finished (`after_land_lines` → `land_closes_trains` →
+    `trains_autoclose`, unchanged), and renews the lease when an orchestrator runs it; `done` renews it too. A refused
+    land closes nothing. A train closed this way still says `closed_by: resume` (the field's value is data the reopen
+    rule reads; renaming it would need a migration).
+  - `resume` writes none of the three: `resume_role` reads the lease (`read_leader`) and says who claims it, no longer
+    closes trains, and a part gets `branch_hint` (`kitpy_checkout.py`): the same "no such branch" and "new branch"
+    lines as before, or "run `kit.py start …`" when the checkout lacks the step's work.
+  - The launch line and templates say `start`: `_launch_text`, `ORCHESTRATOR.md` (3 platforms + the launch prompt),
+    `clerk.md`'s orchestrator prompt, the guard's `LAUNCH_WAY`. Every reader accepts both forms: `PART_LAUNCH`,
+    `guard_rules.PART_PROMPT` (the create_session check) and `LAUNCH_RE`, `observe_rules.PART_PROMPT`,
+    `usage.PART_PROMPT`, `ORCH_CMD`, `ROLE_CMD`.
+  - Tests: new `tests/test_start_and_readonly_resume.py` (10; all 10 fail without the change). Re-pointed to `start`:
+    `test_cl77_task_once::test_I1…`, `test_launch` (2 asserts). Scoped, each file alone: start, resume_brief,
+    part_starts_on_its_work, cl77, cl32, cl49, cl55, lr1, cl87_real_thing, stage_gate, landing, landing_features,
+    done_checks, kit_pieces, kit_copies, boundaries, cl40, cl60, guard_hook, launch, launch_runtime, observe,
+    platform_matrix, post_gate, task_sync, templates_render, unified_hooks pass.
+  - Ledger 33 entries, 0 errors (no entry pointed at resume's writes). Counts unchanged: done checks 11, status
+    functions 14, hook rows 16. Limits audit 27 refusals before and after.
+  - Red before and after: `cl37_usage::test_every_kit_command_offers_it_detached`, `ln1::I6` (live board), ms1 I8.
+    Order pollution, also before: run after `landing_features`, `cl49` or `cl55` in one process, `cl32::Lessons`,
+    `cl32::Principles` and `done_checks::F24/F40` fail; alone they pass.
+  - Not moved (still written by `resume`, outside the three): the CL53 `checkout_fresh_once` fetch and fast-forward,
+    the board's git copy fetch, BT1 `follow_facts`, `record_first_resume`, the M5 delta snapshot.
 
 #### P3.3 `carte.py`; the map retired
 - `kit.py carte` prints one line per module (docstring line 1 + public names) generated from `kitcore/`, `kit/board/`

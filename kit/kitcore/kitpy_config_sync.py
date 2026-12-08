@@ -477,7 +477,7 @@ def session(m, pid):
 
 # ---------------------------------------------------------------- warm handoff (receive / publish)
 # CL30: the reads that need a fresh copy of an Artifact board (pull + load first)
-STARTUP_GUARDED = ("resume", "launch", "done", "land")   # M15: the commands a session starts from (and ends with)
+STARTUP_GUARDED = ("resume", "start", "launch", "done", "land")   # M15: the commands a session starts from (and ends with)
 STALE_GATED = ("resume", "train", "post", "open", "since", "session", "search", "queue", "sections", "report")
 
 

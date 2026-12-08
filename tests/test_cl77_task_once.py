@@ -60,14 +60,14 @@ class LaunchLine(unittest.TestCase):
         text = kit._launch_text("docs/prompts/%s.md" % PID)
         self.assertNotIn(".md", text)
         self.assertNotIn("docs/prompts", text)
-        self.assertIn("python3 -I .kit/kit.py resume --role part --post %s" % PID, text)
+        self.assertIn("python3 -I .kit/kit.py start --role part --post %s" % PID, text)   # P3.2b: start, not resume
         self.assertEqual(part_of_every_hook(text), {"board_guard": PID, "orchestrator_guard": PID, "task_train": PID,
                                                     "say_it_once": True, "usage": PID, "kit": PID})
         # the CLI launch line carries the same text (backticks escaped for the shell), no file either
         with mock.patch.object(kit, "_rule", side_effect=lambda k, cli=None: "claude_bg" if k == "launcher" else ()):
             line = kit._launch_line("CL99", PID, cli="cli")        # the bare `claude --bg` line (no post to launch)
         self.assertNotIn("docs/prompts", line)
-        self.assertIn("resume --role part --post %s" % PID, line)
+        self.assertIn("start --role part --post %s" % PID, line)
         self.assertEqual(usage.classify({"branch": "cl99", "first_prompt": text})[1], "CL99")
 
     def test_stress_I1_extra_words_kept_lookalikes_refused(self):

@@ -661,8 +661,8 @@ def secrets():
 
 # ---- ArtifactData and create_session (from kit_orchestrator_guard, P2.1) ---------------------------------------------
 BOARD_COLL = re.compile(r"^(repos/[^/]+/)?(posts|comments)$")
-PART_PROMPT = re.compile(r"^Your prompt is (?:docs/prompts/(?P<file>[\w.-]+)\.md\b|printed by `python3 -I \.kit/kit\.py resume "
-                         r"--role part --post (?P<post>[\w.-]+)`)")   # CL77: the launch names resume only (old form still read)
+PART_PROMPT = re.compile(r"^Your prompt is (?:docs/prompts/(?P<file>[\w.-]+)\.md\b|printed by `python3 -I \.kit/kit\.py (?:resume|start) "
+                         r"--role part --post (?P<post>[\w.-]+)`)")   # CL77; P3.2b: start (resume still read)
 
 
 def part_of(prompt):
@@ -798,7 +798,7 @@ STEP_WAY = ("plan the step with TaskCreate, metadata {\"train\": ..., \"part\": 
             "with `python3 -I .kit/kit.py artifact post <id>`")
 LAUNCH_WAY = ("launch a part from its prompt file: TaskCreate {train, part} first (the hook writes "
               "its post), `python3 -I .kit/kit.py launch <id>` (it generates and commits docs/prompts/<id>.md from the post, and prints the call), then create_session with the prompt it prints (\"Your prompt is printed by "
-              "`python3 -I .kit/kit.py resume --role part --post <id>`: run it and do it.\") (at most %d characters, starting so; a successor orchestrator: tag `orchestrator`; a clerk: "
+              "`python3 -I .kit/kit.py start --role part --post <id>`: run it and do it.\") (at most %d characters, starting so; a successor orchestrator: tag `orchestrator`; a clerk: "
               "tag `board-clerk`; a review: tag `review`; the title is not read)" % PROMPT_MAX)
 
 
@@ -1430,8 +1430,8 @@ def background():
 
 # The kit's launch line: "Your prompt is <file>: read it and do it." or (CL60) "Your prompt is <file>: run `python3 -I
 # .kit/kit.py resume --role part ...`, which prints it, and do it. ..." (a web part's create_session prompt).
-LAUNCH_RE = re.compile(r"^\s*Your prompt is (\S+: (read it and (do|follow) it\.?\s*$|run `[^`]*kit\.py\"? resume --role "
-                       r"(part|review)\b)|printed by `[^`]*kit\.py\"? resume --role (part|review)\b)")  # CL77: the file-less form
+LAUNCH_RE = re.compile(r"^\s*Your prompt is (\S+: (read it and (do|follow) it\.?\s*$|run `[^`]*kit\.py\"? (?:resume|start) --role "
+                       r"(part|review)\b)|printed by `[^`]*kit\.py\"? (?:resume|start) --role (part|review)\b)")  # CL77; P3.2b: start
 
 
 # R17 (the owner, 2026-12-04: "Why the fuck are you asking be the question??? Are you not on fucking auto mode ????"):

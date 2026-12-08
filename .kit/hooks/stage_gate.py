@@ -4,7 +4,7 @@
   SessionStart: the project's lines (the board rule, the trunk, the memory, where things stand: `kit.py resume`), the
       say-it-once rule as guidance, and the clone made fresh (`landing.py setup`, `kit.py fresh`).
   UserPromptSubmit (Claude) / PreInvocation (agy): once a session is known to be a part (KIT_POST, its launch prompt,
-      its branch: `task_sync.part_post`), its brief (`kit.py resume --brief`, P3.2) and its Stage 1 line, once. A web part has no KIT_POST and its prompt does not
+      its branch: `task_sync.part_post`), its `kit.py start` (its branch and brief, P3.2b) and its Stage 1 line, once; the orchestrator's `start` (its lease and brief). A web part has no KIT_POST and its prompt does not
       exist yet at SessionStart, so the brief waits for it.
   PreToolUse: Stage 1 is a hard block. A part's write to a project file (Edit, Write, NotebookEdit, a Bash command that
       writes one) is refused until its post has `audit.at`, put there by `kit.py audit <post> --save`: the `rg` hits of
@@ -36,7 +36,7 @@ ALWAYS = (".kit/run/", "docs/prompts/")              # the audit lives in .kit/r
 UNKNOWN = "?"                                       # a write whose target the command does not name (git apply, patch)
 AUDIT_SAVE = re.compile(r"\bkit\.py\"?\s+audit\s+(\S+)[^\n;&|]*--save\b")
 AUDIT_SAVED = "audit: on post "
-RESUME = re.compile(r"\bkit\.py\b[^\n;&|]*\bresume\b")
+RESUME = re.compile(r"\bkit\.py\b[^\n;&|]*\b(?:resume|start)\b")
 
 
 def run_dir(root):
@@ -430,31 +430,35 @@ def session_start(data):
 BRIEF_TIMEOUT_S = 12
 
 
-def part_brief(root, pid):
-    """P3.2: the part's baton (`kit.py resume --brief --role part`), or "" when it cannot be read (the Stage 1 line says
-    the rest)."""
+def part_brief(root, pid, role="part"):
+    """P3.2b: `kit.py start --role R [--post P]`: the role's setup (a part's step branch, an orchestrator's lease) and its
+    brief, the one code path a hookless platform runs by hand. Its output (a STOP included), or the command to run."""
     kit = os.path.join(root, ".kit", "kit.py")
     if not os.path.isfile(kit):
         return ""
+    cmd = [sys.executable, "-I", kit, "start", "--role", role] + (["--post", pid] if pid else [])
     try:
-        r = subprocess.run([sys.executable, "-I", kit, "resume", "--brief", "--role", "part", "--post", pid],
-                           capture_output=True, text=True, timeout=BRIEF_TIMEOUT_S, cwd=root)
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=BRIEF_TIMEOUT_S, cwd=root)
     except (OSError, subprocess.SubprocessError):
-        return ""
-    return r.stdout.strip() if r.returncode == 0 else ""
+        return "Run `python3 -I .kit/kit.py %s` first: it did not finish here." % " ".join(cmd[3:])
+    return r.stdout.strip()
 
 
 def prompt(data, root):
-    """UserPromptSubmit / PreInvocation: a part's brief (P3.2) and its Stage 1 line, once a session."""
+    """UserPromptSubmit / PreInvocation: once a session, `kit.py start` (P3.2b): a part's branch and brief, then its
+    Stage 1 line; the orchestrator's lease and brief."""
     path = state_path(root, data)
     st = _load(path)
     if st.get("briefed"):
         return ""
     q = str(data.get("prompt") or data.get("lastUserInput") or "")
     pid = part_of(dict(data, lastUserInput=q) if q else data, st)
-    if pid:
-        st["briefed"] = pid
+    orch = not pid and str(os.environ.get("KIT_ROLE") or "").strip().lower() == "orchestrator"
+    if pid or orch:
+        st["briefed"] = pid or "orchestrator"
     _save(path, st)
+    if orch:
+        return part_brief(root, "", role="orchestrator")
     if not pid:
         return ""
     return "\n\n".join(x for x in (part_brief(root, pid), brief(pid)) if x)

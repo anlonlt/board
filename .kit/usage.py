@@ -549,8 +549,8 @@ def cmd_key(name, inp):
 # M11: what a call touched (the audit needs the board's files and collections, not only the command's name)
 BOARD_PATH = re.compile(r"(\.kit/run/artifact/\S+|\.kit/board_data/\S+|\.kit/BOARD\.md|(?:^|[\s'\"/])board/(?:posts|comments)/\S+"
                         r"|board-mirror/\S+)")
-ORCH_CMD = re.compile(r"\.kit/kit\.py\s+(?:launch|land)\b|\.kit/kit\.py\s+resume\b[^\n|;&]*--role[ =]orchestrator\b")
-ROLE_CMD = re.compile(r"\.kit/kit\.py\s+resume\b[^\n|;&]*--role[ =](part|clerk|review)\b")
+ORCH_CMD = re.compile(r"\.kit/kit\.py\s+(?:launch|land)\b|\.kit/kit\.py\s+(?:resume|start)\b[^\n|;&]*--role[ =]orchestrator\b")
+ROLE_CMD = re.compile(r"\.kit/kit\.py\s+(?:resume|start)\b[^\n|;&]*--role[ =](part|clerk|review)\b")
 ORCH_WRITE = re.compile(r"\.kit/board_cli\.py\s+(?:set|update)\s+posts\s+_orchestrator\b")
 
 
@@ -893,7 +893,7 @@ def audit_top(rows, n=3, since=None, conf=None):
 
 # ---------------------------------------------------------------- role and part
 
-PART_PROMPT = re.compile(r"docs/prompts/([A-Za-z0-9._-]+)\.md|resume --role part --post ([A-Za-z0-9._-]+)")  # CL77: either launch form
+PART_PROMPT = re.compile(r"docs/prompts/([A-Za-z0-9._-]+)\.md|(?:resume|start) --role part --post ([A-Za-z0-9._-]+)")  # CL77, P3.2b: every launch form
 ROLE_FILE = re.compile(r"^[a-z]{1,3}\d+[a-z]?-(?:board-)?(orchestrator|clerk)$")
 ROLE_POINTER = re.compile(r"--role (orchestrator|clerk|review)\b|\.kit/(?:claude-cli/)?(orchestrator|clerk|consultant)\.md|"
                           r"\.kit/claude-cli/takeover\.md|\byou are (?:the )?orchestrator\b|\bpost _(handover|orchestrator)\b", re.I)

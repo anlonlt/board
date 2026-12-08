@@ -180,14 +180,14 @@ def part_list(pid):
 # it), so a part that opened the file it was pointed to read its task twice. The old form ("Your prompt is
 # docs/prompts/<post>.md: ...") is still read by the hooks (PART_LAUNCH), for sessions launched before.
 PART_LAUNCH = re.compile(r"^\s*Your prompt is (?:[`\"']?(?:\S*/)?docs/prompts/(?P<file>[\w.-]+)\.md\b|printed by "
-                         r"`python3 -I \.kit/kit\.py resume --role part --post (?P<post>[\w.-]+)`)")
+                         r"`python3 -I \.kit/kit\.py (?:resume|start) --role part --post (?P<post>[\w.-]+)`)")  # P3.2b: start
 
 
 def _launch_text(rel):
     """A part's start message: one command, which prints its task and how a part works here (`rel`: its post id, or
     docs/prompts/<post>.md, whose name is the post id). Never the file's path (CL77)."""
     pid = os.path.basename(rel)[:-3] if str(rel).endswith(".md") else str(rel)
-    return "Your prompt is printed by `python3 -I .kit/kit.py resume --role part --post %s`: run it and do it." % pid
+    return "Your prompt is printed by `python3 -I .kit/kit.py start --role part --post %s`: run it and do it." % pid
 
 
 def launch_post(text):
@@ -586,6 +586,27 @@ def trains_autoclose(posts, now=None, write=None):
             posts["_train-" + t] = rec
         done.append((t, why, ok))
     return done
+
+
+def land_closes_trains(db_path=None):
+    """P3.2b: land's record step closes each train whose goal its landing met (trains_autoclose), here and once: a
+    read (resume) never changes the board. Lines to print."""
+    posts = _all_posts(db_path)
+    if not posts:
+        return []
+    closed = trains_autoclose(posts)
+    out = autoclose_lines(closed)
+    if closed and not db_path:
+        out += autoclose_artifact_lines(closed)
+    return out
+
+
+def after_land_lines(m=None):
+    """P3.2b: land's record step: the trains it finished close, and an orchestrator's landing renews its lease."""
+    out = land_closes_trains()
+    if os.environ.get("KIT_ROLE", "").strip().lower() == "orchestrator":
+        out += lease_lines(m)
+    return [x + "\n" for x in out]
 
 
 def autoclose_lines(closed):

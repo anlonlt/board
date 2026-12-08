@@ -624,7 +624,7 @@ def signal_main():
 # The CL30 Stop check ("NOT ON THE LIVE BOARD YET") and the push reminder after a local write are removed with the layer
 # they served. Silent on a local board and for the orchestrator's subagents. Never refuses a tool.
 
-PART_PROMPT = re.compile(r"^Your prompt is (?:docs/prompts/([\w.-]+)\.md\b|printed by `python3 -I \.kit/kit\.py resume --role part --post ([\w.-]+)`)")  # CL77: both forms
+PART_PROMPT = re.compile(r"^Your prompt is (?:docs/prompts/([\w.-]+)\.md\b|printed by `python3 -I \.kit/kit\.py (?:resume|start) --role part --post ([\w.-]+)`)")  # CL77, P3.2b: every form
 
 
 def artifact_board(data):
