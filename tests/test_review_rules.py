@@ -58,14 +58,8 @@ class ReviewRulesP15bTest(unittest.TestCase):
             "session_id": "sess-part-1",
             "orchestrator": "sess-orch-1",
         }
-        started_ids = []
-        res = review.start_from_done("m1-step", post, start_fn=lambda pid: (started_ids.append(pid) or 0, "started"), cfg=CFG_MILESTONE)
-        self.assertTrue(res["started"])
-        self.assertEqual(started_ids, ["m1-step"])
-
-        # Already started: idempotent
-        res2 = review.start_from_done("m1-step", dict(post, review_started="2026-12-06T00:00:00Z"), start_fn=lambda pid: (0, "started"), cfg=CFG_MILESTONE)
-        self.assertFalse(res2["started"])
+        # The start itself is done's (board_facts.complete_step, tested with the done path); here, the decision.
+        self.assertTrue(review.needs_review(post, cfg=CFG_MILESTONE))
 
         r_red = review.route_verdict(post, "redirect")
         self.assertEqual(r_red["target"], "part")

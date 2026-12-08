@@ -209,6 +209,7 @@ Kind: move | change
 | P2.1 | `guard.py` | Claude Code | Antigravity | yes | done |
 | P2.2 | `stage_gate.py` + `kit.py audit` | Claude Code | Antigravity | yes | done |
 | P2.3 | `save_on_stop.py` | Antigravity | Claude Code | yes | done |
+| P2.3b | The work-in-progress bound back, with a save that cannot race (own index, `refs/wip/`) | Claude Code | Antigravity | yes | todo |
 | P2.4 | `observe.py` + board side effects into `board_store` | Antigravity | Claude Code | yes | done |
 | P2.4b | LG1's loop kinds back, as notices | Claude Code | Antigravity | yes | todo |
 | P2.5 | `task_sync.py` | Antigravity | Claude Code | yes | done |
@@ -219,6 +220,8 @@ Kind: move | change
 | P3.1d | `done` proves a step's check can fail again (`breaks` run; CL87; F24) | Claude Code | Antigravity | no | todo |
 | P3.1e | SW1/SW2's reach checks at `done` (texts, config defaults, index, matrix) | Claude Code | Antigravity | no | todo |
 | P3.1f | A landed stamp is the step's own work (`git cherry`); every post re-checked once | Claude Code | Antigravity | no | todo |
+| P3.1g | BG1: the orchestrator's long calls refused in the foreground (owner: refuse again) | Claude Code | Antigravity | no | todo |
+| P3.1h | `land` re-proves a step's own check after the merge | Claude Code | Antigravity | no | todo |
 | P3.2 | `resume.py` (< 3 KB brief) | Claude Code | Antigravity | yes | done (to verify by Antigravity; 1 open point below: `ls3`) |
 | P3.2b | `resume` only reads: its 3 writes move (branch + lease → first prompt / `kit.py start`; train close → `land`) | Claude Code | Antigravity | no (before P3.4b) | done (to verify by Antigravity) |
 | P3.2c | `resume` writes nothing at all: its 5 other writes move (fetches, first-resume record, delta → `start`; facts → `facts`/`queue`/`launch`/`land`) | Claude Code | Antigravity | no (before P3.4b) | done (to verify by Antigravity) |
@@ -238,6 +241,7 @@ Kind: move | change
 | P4.1 | Ledger slimmed and kept; automatic flow failures → entries → checks (`memory.py`, `distil.py`) | Claude Code | owner + Antigravity | yes | todo |
 | P4.1b | Past chats searchable everywhere: chat log from `usage.py`, `kit.py find`, the search-before-absence rule, the end-of-turn reminder, usage read across sessions | Claude Code | Antigravity on `cli` and `agy`; a second Claude Code session on `web` | yes (after P4.1) | todo |
 | P4.1c | R19: every breach logged from the transcript (BL1 ported onto `usage.py`) | Claude Code | Antigravity | yes | todo |
+| P4.1d | The page shows what waits on the owner again: the Waiting card (BD8), the For-you highlight | Antigravity | Claude Code | yes | todo |
 | P4.2 | Scripts and meta-test pruning | Antigravity | Claude Code | yes | todo |
 | P4.3 | `install.py` migration + Harmonize dry run | Antigravity | Claude Code | yes | todo |
 | P4.4 | Final measurement and docs | Claude Code | owner | no | todo |
@@ -713,6 +717,8 @@ list gets each deleted file, so consumers lose them on `--update`.
   - From `kit_orchestrator_guard`, only the deterministic launch checks: `create_session` must match a
     `run_dir()/launch/<pid>.json` record written by `kit.py launch`, including F31's hand-over `source_url` and the
     wrong-repo check (CL26 `known_repos`, `kit_orchestrator_guard.py:192`).
+  - The single "·" closing line (CL14/CL60) is advice only, never refused at Stop: the owner's choice, 2026-12-08
+    (audit 2, #16), recorded here as the reason.
   - From `kit_say_it_once`, only the length rule: `send_message` > 200 characters, or containing a table or code block.
     **The clerk's forwards are exempt**: a message starting with `FORWARD = "Board comment from the owner"`
     (`kit_say_it_once.py:31`, used at `:312`) passes at any length. The owner's comments run long (p90 263 characters),
@@ -926,7 +932,13 @@ list gets each deleted file, so consumers lose them on `--update`.
 #### P2.4b LG1's loop kinds back, as notices (audit 2, #9)
 - Source: `docs/cleanup/audit2-summary.md` (owner, 2026-12-08: "We need all the misses"). LG1 caught 43 of 43 real loops with several kinds; P2.4 kept only the exact repeat. Restore the other kinds
   (cycles, a refused call retried, a trunk chase) inside `observe.py` as one-line notices, measured again on the
-  recorded loops; the part lockout waits on the owner (audit 2, #19).
+  recorded loops; the part lockout stays removed: the owner chose notices only (2026-12-08), recorded as P2.4's reason.
+
+#### P2.3b The work-in-progress bound, without the race (audit 2 round 2, R4)
+- Source: `docs/cleanup/audit2-round2-code.md` / `audit2-round2-records.md` (owner, 2026-12-08). P2.3 moved the WIP save from every `wip_minutes` (5) to Stop only, to avoid racing the agent's own commits
+  (`index.lock`, measured). The bound went with it: a session cut mid-turn loses the whole turn. Restore the 5-minute
+  bound with a save that cannot race: its own index (`GIT_INDEX_FILE`) and a ref under `refs/wip/`, never the
+  working branch's index; measured on the race that P2.3 recorded.
 
 #### P2.5 `task_sync.py` (a pure mirror; 20 s timeout, typically under 2 s)
 - **Keep from `kit_task_train`:**
@@ -1125,6 +1137,8 @@ list gets each deleted file, so consumers lose them on `--update`.
   by a bar or marked `not_checked` with a reason; each quote is checked against his comment's text.
 - Read the deleted code at `6d5437cd0^` (`70c30c795`, CL9b) for the exact rules; keep what worked, drop only what the
   P3.1a refusal metrics show as noise, and record that reason.
+- **The lead too** (audit 2 round 2): `plain_notes` (the post's lead in plain words, no file name, hash, command or
+  code; DESIGN-PRINCIPLES §9, `form.py:54`) comes back with them; `form._TECH`, `_PRODUCT`, `_MEDIA` have no caller today.
 - **Tests:** one per rule, each failing without it; the ledger entries that named the old checks re-pointed (rule 9).
 
 #### P3.1d `done` proves a step's check can fail again (audit 2, #5)
@@ -1144,6 +1158,17 @@ list gets each deleted file, so consumers lose them on `--update`.
 - Source: `docs/cleanup/audit2-summary.md` (owner, 2026-12-08: "We need all the misses"). `facts` refuses a landed stamp whose commit carries none of the step branch's own patches (`git cherry`), and a
   "built into PX" note whose PX did not build the post's Done-when items. Then every post re-checked once: ls1, st1,
   cl66, bg1 and r9 first; each wrong status corrected, with the reason, on the board.
+
+#### P3.1g BG1: the orchestrator never blocks (owner, 2026-12-08: "Refuse again")
+- The owner chose to restore BG1 over P3.1b's opt-in `--bg`: the orchestrator's long calls (`land`, `done`, test runs)
+  are refused in the foreground and name the `--bg` form; parts are unaffected. Port the refusal from `origin/bg1`
+  (7 commits) onto today's guard, tests first.
+
+#### P3.1h `land` re-proves a step's own check after the merge (audit 2 round 2, R2)
+- Source: `docs/cleanup/audit2-round2-code.md` / `audit2-round2-records.md` (owner, 2026-12-08). Before P3.1a, `land` reran the post's own `check` on the merged tree when the trunk had moved, and refused "its
+  check passes on <branch> and fails merged with <trunk>"; P3.1a dropped it with no reason. A step whose check is not
+  a suite (real data, a script) can land broken by the merge. Restore the rerun inside `land`'s "test the merged
+  result" step (no new check).
 
 #### P3.2 `resume.py` (baton)
 - `brief(role, post)`, at most 3,000 bytes, with no folding:
@@ -2011,6 +2036,13 @@ distillation that never ran by itself.
   recorded" logs only refusals. Port it onto `usage.py`'s Stop read (no new hook): each breach of a rule the session
   was given, found in the transcript, logged with its rule; R19's ledger entry pointed at it, its `design_breaks`
   proving it.
+
+#### P4.1d The board page shows what waits on the owner again (audit 2 round 2, R1, R5)
+- Source: `docs/cleanup/audit2-round2-code.md` / `audit2-round2-records.md` (owner, 2026-12-08). V1b-1 removed the home's "Waiting for you" card as "hidden"; it was shown whenever items existed, and the owner
+  had asked to have it back (BD8: "Revert the waiting for you change"). An item no dashboard row claims is now shown
+  nowhere. Restore the card (items no row claims at least). Restore the highlight of "For you:", "My suggestion:",
+  "What I would choose", "Proposal", "What you do" paragraphs (`.kit-callout`; the CSS is still there). Page tests
+  and a phone render, per the page rules.
 
 #### P4.2 Scripts and meta-test pruning
 - **Archive to `scripts/archive/`** (not installed, not run):

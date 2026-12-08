@@ -119,7 +119,9 @@ read. The audit stays complete, so the next agent and the reviewer can trust it,
 - "the goal always being token saving while keeping full useful context and transparency without overcrowding what shouldn't be in a board's post/comment format" (Claude, 2026-11-22 21:19)
 - Evidence: in 185 Harmonize posts and 1,415 comments the bottom blocks are agent bookkeeping ("Not checked:" 102 times in posts, 50 in comments; "What I checked, and how" 12 times) (agy artifact `fb577f1d/board_ux_overhaul_tasklist.md`).
 
-Check: `python3 -I .kit/kit.py done <post>` refuses a post without its lead and fields (`.kit/BOARD.md` § The post format).
+Check: not enforced today. `done` used to refuse a post without its lead and fields (`.kit/BOARD.md` § The post
+format); that check was lost in the cleanup and P3.1c restores it (`docs/CLEANUP-PLAN.md`). Until then, the
+reviewer reads the lead by eye.
 
 ## 10. What it costs him and the agents
 
@@ -161,8 +163,5 @@ page by themselves, with no restart and no manual refresh, and the page keeps it
 
 ## Known breaks, not fixed yet
 
-Found while writing this file; each needs its own step:
-
-- § 1: long `##` headers in posts and comments overflow to the left on the phone (board, 2026-11-22 22:03). No
-  width check guards every header and button row yet.
-- § 1 / § 3: the page is checked in node, not on a real phone (CL10 is that step).
+None open (checked 2026-12-08). The two found while writing this file are fixed: the long-header overflow is
+guarded by `kit/board/test_page_layout.js`, and the phone check is CL10's `kit/board/test_page_phone_bars.js`.

@@ -24,11 +24,23 @@ Three censuses that start from what existed before the cleanup, not from the pla
 | 12 | The orchestrator answers the owner only from a fresh read of the board: survives only in agy's `board_reply` | code | **P4.1b** (with `kit.py find` and the JIT rule) |
 | 13 | Ledger entries whose check exists but no longer tests the rule: F24, F60 (re-point promised, never done), D5's first clause (never enforced) | records | **P0.6** |
 | 14 | `r9`'s branch (11 functions) not cited by P5.4, which builds the same | records | P5.4's entry cites it (done here) |
-| 15 | BG1: the orchestrator's long foreground calls are no longer refused (P3.1b made `--bg` opt-in) | board | owner decision |
-| 16 | CL14/CL60: the single "·" closing is advice only, no longer refused at Stop; the drop is recorded without a reason | board | owner decision |
+| 15 | BG1: the orchestrator's long foreground calls are no longer refused (P3.1b made `--bg` opt-in) | board | owner: refuse again → **P3.1g** |
+| 16 | CL14/CL60: the single "·" closing is advice only, no longer refused at Stop | board | owner, 2026-12-08: advice only (the reason now recorded) |
 | 17 | ST1's stage-trial harness (1,125 lines) only on its branch; its post says complete | board | owner decision |
 | 18 | `map flow` and the memory joints on files, gone for consumer projects too (the reason given covers only the kit) | code | owner decision |
-| 19 | LG1's part lockout (removed on purpose by P2.4: "it never denies tools") | code | owner decision |
+| 19 | LG1's part lockout (removed on purpose by P2.4: "it never denies tools") | code | owner, 2026-12-08: notices only |
+
+## Round 2 (`audit2-round2-code.md`, `audit2-round2-records.md`)
+| # | Loss | Goes to |
+|---|---|---|
+| 20 | The home's "Waiting for you" card, which the owner had asked back (BD8), removed as "hidden" when it was shown | **P4.1d** |
+| 21 | `land` no longer reruns a step's own check on the merged tree | **P3.1h** |
+| 22 | The WIP save every 5 minutes (moved to Stop for a measured race; the bound not replaced) | **P2.3b** |
+| 23 | The "For you:" / "My suggestion:" highlight in posts and comments | **P4.1d** |
+| 24 | The lead check (`plain_notes`, DESIGN-PRINCIPLES §9) | **P3.1c** extended |
+| 25 | `land`'s retry when origin moves (reason recorded: one merge), the paragraph audit fold, Focus's one-key approve (his no-shortcut rule) | reasons recorded; kept retired |
+| 26 | C14, a retired board token expires or can be revoked: proposed by a consultant, never taken up | not a loss; offered to the owner |
+| 27 | DESIGN-PRINCIPLES' stale "Known breaks", `review.start_from_done` dead | fixed directly |
 
 ## The causes
 - A post closed against a plan step without comparing its branch, or its Done-when list, with HEAD.
@@ -39,3 +51,7 @@ Three censuses that start from what existed before the cleanup, not from the pla
 Branches cut inside functions that kept their names; the board page's JS/HTML; the hook tables; whether each
 re-pointed ledger entry enforces the same rule; the owner's 88 comments one by one; the 62 consultant comments'
 proposals; `docs/DESIGN-PRINCIPLES.md`; the 48 `wip/*` branches line by line.
+
+Found while checking #27 (2026-12-08): `tests/test_cl32_roles.py::Principles::test_scope_filter_hook` passes alone
+and fails after other files in `pytest -x tests/ -k "design or principles or review or ledger"`, with or without these
+edits: a test-order leak (an earlier file leaves `kit` patched). Its own step comes with P3.1c's test work.
