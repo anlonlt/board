@@ -251,6 +251,13 @@ EXPECTED_PLATFORM_RULES = {
 for _row in EXPECTED_PLATFORM_RULES.values():
     _row["agy_web"] = _row["cloud"]
 EXPECTED_PLATFORM_RULES["welcome_runtime"]["agy_web"] = "agy_web"
+# P3.4e: Gemini Tasks (R2's measurement) is new: its column is what its profile gives, its own values checked in
+# tests/test_p34e_probes.py GeminiTasks; the eight platforms' other columns stay the literal table above
+sys.path.insert(0, str(ROOT / "kit"))
+from kitcore import platform as _P  # noqa: E402
+for _name, _row in EXPECTED_PLATFORM_RULES.items():
+    _row["gemini_tasks"] = (_P.ROW_FROM_CAPS[_name](_P.PLATFORM_PROFILES["gemini_tasks"]) if _name in _P.ROW_FROM_CAPS
+                            else "gemini_tasks")
 
 
 def load_mod(name, path):
@@ -398,7 +405,7 @@ class TableContract(unittest.TestCase):
 
     def test_every_row_declares_every_platform(self):
         expected_platforms = set(self.kit._board_git.PLATFORMS)
-        self.assertEqual(expected_platforms, {"web", "cli", "agy", "cloud", "arena", "generic", "agy_web"})
+        self.assertEqual(expected_platforms, {"web", "cli", "agy", "cloud", "arena", "generic", "agy_web", "gemini_tasks"})
         required_rows = {
             "artifact_steps", "stale_gate", "device_cap_gate", "real_project_run",
             "cards", "launcher", "reply_format", "hook_runtime",

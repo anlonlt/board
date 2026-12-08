@@ -149,7 +149,7 @@ def compare(declared, obs):
             diff("browser", "headless", "no browser or Playwright here")
     repo = declared.get("repo_access")
     if "git" in obs:
-        if repo in ("all_local", "attached_git") and not obs["git"]:
+        if repo in ("all_local", "attached_git", "read_only_git") and not obs["git"]:
             diff("repo_access", repo, "no git checkout here")
         elif repo == "none" and obs["git"]:
             diff("repo_access", "none", "a git checkout")
@@ -230,6 +230,8 @@ def _tier2_compare(declared, checks):
     push = checks.get("git_push") or NOT_CHECKED
     if declared.get("board_io") == "git_mirror" and push.startswith("refused"):
         out.append({"capability": "board_io", "declared": "git_mirror", "observed": "git push " + push})
+    if declared.get("repo_access") == "read_only_git" and push.startswith("ok"):
+        out.append({"capability": "repo_access", "declared": "read_only_git", "observed": "git push " + push})
     return out
 
 

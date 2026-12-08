@@ -333,5 +333,45 @@ class Browser(unittest.TestCase):
         self.assertEqual(m["browser"]["observed"], "user_chrome")
 
 
+# ------------------------------------------------------------------------------ gemini_tasks, from R2's live measurement
+class GeminiTasks(unittest.TestCase):
+    def test_r2s_measurement_is_a_profile(self):
+        self.assertIn("gemini_tasks", P.PLATFORMS)
+        self.assertIn("http_invite", P.CAPABILITIES["board_io"])
+        self.assertIn("read_only_git", P.CAPABILITIES["repo_access"])
+        g = P.PLATFORM_PROFILES["gemini_tasks"]
+        for ax, vals in P.CAPABILITIES.items():
+            with self.subTest(ax):
+                self.assertIn(g[ax], vals)
+        # R2, 2026-11-27: a cloud VM; the board written over HTTP (the share's submit); public clone, no push
+        # credentials; no lifecycle hooks; parallel background subagents on one VM
+        self.assertEqual((g["host"], g["board_io"], g["repo_access"], g["hooks"], g["hook_format"], g["spawn"]),
+                         ("cloud_vm", "http_invite", "read_only_git", False, "none", "subagent"))
+        self.assertEqual(g["leader"], "worker_only")
+
+    def test_it_is_reached_by_name_only(self):
+        # R2 found no reliable environment marker (host `ace`, user `spark`): detect() never guesses it
+        self.assertEqual(P.norm_platform("gemini-tasks"), "gemini_tasks")
+        self.assertEqual(P.norm_platform("gemini_tasks"), "gemini_tasks")
+        with fake_platform(kit, {"KIT_PLATFORM": "gemini_tasks"}, ancestor=None):
+            self.assertEqual(kit._board_git._platform(), "gemini_tasks")
+        with fake_platform(kit, {"KIT_HOST": "cloud_vm"}, ancestor=None):
+            self.assertEqual(kit._board_git._platform(), "cloud")
+
+    def test_its_rules_follow_from_its_values(self):
+        r = P.PLATFORM_RULES
+        self.assertFalse(r["artifact_steps"]["gemini_tasks"])
+        self.assertEqual(r["leader_role"]["gemini_tasks"], "worker_only")
+        self.assertIsNone(r["hook_runtime"]["gemini_tasks"])
+        self.assertEqual(r["task_list"]["gemini_tasks"], "step_cli")
+
+    def test_a_push_that_works_contradicts_read_only_git(self):
+        pr = _probe()
+        decl = dict(P.PLATFORM_PROFILES["gemini_tasks"])
+        self.assertEqual([m["capability"] for m in pr._tier2_compare(decl, {"git_push": "ok"})], ["repo_access"])
+        self.assertEqual(pr._tier2_compare(decl, {"git_push": "refused: no credentials"}), [])
+        self.assertEqual(pr.compare(decl, {"git": True, "browser": ["playwright"]}), [])
+
+
 if __name__ == "__main__":
     unittest.main()

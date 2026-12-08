@@ -10,7 +10,7 @@ import socket
 from kitcore import common
 
 # Canonical platforms (P1.2 / § 3.3) + backwards-compatible rows.
-PLATFORMS = ("web", "cli", "agy", "cloud", "arena", "generic", "agy_web")
+PLATFORMS = ("web", "cli", "agy", "cloud", "arena", "generic", "agy_web", "gemini_tasks")
 _PLATFORM_ALIASES = {
     "claude": "cli",
     "claude-cli": "cli",
@@ -18,6 +18,7 @@ _PLATFORM_ALIASES = {
     "lmarena": "arena",
     "antigravity-web": "agy_web",          # P3.4e: Antigravity on the web is its own profile again (R1, § 3.3)
     "agy-web": "agy_web",
+    "gemini-tasks": "gemini_tasks",
     "cloud_vm": "cloud",
     "default": "generic",
 }
@@ -25,8 +26,8 @@ _PLATFORM_ALIASES = {
 # Documented capability schema (§ 3.3 + PL1 axes).
 CAPABILITIES = {
     "host": ("local", "cloud_vm", "hosted_chat"),
-    "board_io": ("local_http", "artifact_mcp", "git_mirror", "paste_only"),
-    "repo_access": ("all_local", "attached_git", "none"),
+    "board_io": ("local_http", "artifact_mcp", "git_mirror", "paste_only", "http_invite"),   # http_invite: the share's submit (R1)
+    "repo_access": ("all_local", "attached_git", "read_only_git", "none"),                    # read_only_git: clones, cannot push
     "hooks": (True, False),
     "leader": ("local", "subordinate", "worker_only", "none"),
     "cards_builder": ("server", "agent"),
@@ -91,6 +92,16 @@ PLATFORM_PROFILES = {
         "hooks": False, "leader": "worker_only",
         "cards_builder": "server", "notify_from": "server", "shallow_clone": True,
         "spawn": "none", "delegate": "none", "child_list": "none", "task_store": "kit_cli", "message": "none", "owner_terminal": False, "hook_format": "none", "browser": "headless",
+    },
+    # P3.4e: Gemini Tasks, from R2's live measurement (2026-11-27, comments ext-gemini-tas-*): a cloud VM, network off by
+    # default; with it on, a public clone, `resume` and a board write over the share's HTTP submit work; lifecycle hooks
+    # do not exist; `git push` has no credentials; background subagents run in parallel on one VM, sharing /tmp; an
+    # autonomous browser agent. No reliable environment marker was found: detect() never guesses it, KIT_PLATFORM names it.
+    "gemini_tasks": {
+        "host": "cloud_vm", "board_io": "http_invite", "repo_access": "read_only_git",
+        "hooks": False, "leader": "worker_only",
+        "cards_builder": "server", "notify_from": "server", "shallow_clone": True,
+        "spawn": "subagent", "delegate": "subagent", "child_list": "none", "task_store": "kit_cli", "message": "none", "owner_terminal": False, "hook_format": "none", "browser": "headless",
     },
 }
 
