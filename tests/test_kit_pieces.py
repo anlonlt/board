@@ -1,0 +1,74 @@
+"""P3.4 (option A, owner 2026-12-08): kit.py's code is in kit/kitcore/kitpy_<topic>.py, run in kit.py's own namespace.
+
+Breaks: load a piece as a module of its own and test_a_patch_of_kit_reaches_another_piece fails; leave a piece out of
+PIECES and test_every_piece_is_loaded fails; define a name in two pieces and test_no_name_is_defined_twice fails."""
+import ast
+import glob
+import os
+import subprocess
+import sys
+import unittest
+from unittest import mock
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
+import kit  # noqa: E402
+
+BEFORE, MOVE = "bbd66e9c3", "7e3d0bdaf"     # scripts/kit.py whole, and the move commit that cut it into pieces
+
+
+def git_show(rev, path):
+    r = subprocess.run(["git", "show", "%s:%s" % (rev, path)], cwd=ROOT, capture_output=True, text=True)
+    return r.stdout if r.returncode == 0 else None
+
+
+class Pieces(unittest.TestCase):
+    def test_every_piece_is_loaded(self):
+        on_disk = sorted(os.path.basename(p)[len("kitpy_"):-3]
+                         for p in glob.glob(os.path.join(ROOT, "kit", "kitcore", "kitpy_*.py")))
+        self.assertEqual(sorted(kit.PIECES), on_disk)
+        self.assertEqual(len(set(kit.PIECES)), len(kit.PIECES))
+
+    def test_sizes(self):
+        with open(os.path.join(ROOT, "scripts", "kit.py"), encoding="utf-8") as fh:
+            self.assertLessEqual(sum(1 for _ in fh), 200)
+        for p in kit.piece_paths():
+            with open(p, encoding="utf-8") as fh:
+                self.assertLessEqual(sum(1 for _ in fh), 900, p)
+
+    def test_no_name_is_defined_twice(self):
+        seen = {}
+        for p in [os.path.join(ROOT, "scripts", "kit.py")] + kit.piece_paths():
+            with open(p, encoding="utf-8") as fh:
+                for n in ast.parse(fh.read()).body:
+                    if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                        self.assertNotIn(n.name, seen, "%s in %s and %s" % (n.name, seen.get(n.name), p))
+                        seen[n.name] = p
+
+    def test_a_patch_of_kit_reaches_another_piece(self):
+        # board_docs is in kitpy_config_sync.py, _load_board_docs in kitpy_compact.py: a test patches kit's name
+        with mock.patch.object(kit, "NAMED_DB", "x.db"), \
+                mock.patch.object(kit, "_load_board_docs", return_value=(["P"], ["C"])) as load:
+            self.assertEqual(kit.board_docs("m", "comments"), ["C"])
+        load.assert_called_once_with("m", db_path="x.db")
+        self.assertIs(kit.board_docs.__globals__, vars(kit))
+        self.assertTrue(kit.__doc__.startswith("kit: a git copy of the board"))
+
+    def test_the_move_kept_every_line(self):
+        old = git_show(BEFORE, "scripts/kit.py")
+        new = git_show(MOVE, "scripts/kit.py")
+        if old is None or new is None:
+            self.skipTest("a shallow clone: %s or %s is not here" % (BEFORE, MOVE))
+        nl = new.split("\n")
+        head, tail = nl[:136], nl[nl.index("del _piece, _fh, _DOC") + 1:]
+        names = ast.literal_eval(new.split("PIECES = ", 1)[1].split("\n)\n", 1)[0] + "\n)")
+        body = []
+        for name in names:
+            src = git_show(MOVE, "kit/kitcore/kitpy_%s.py" % name)
+            doc_end = ast.parse(src).body[0].end_lineno
+            body += src.split("\n")[doc_end:-1]
+        self.assertEqual("\n".join(head + body + tail), old)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -159,6 +159,7 @@ PIECES = (
     "memory",
     "guide",
     "resume",
+    "cli_parser",
     "cli",
 )
 

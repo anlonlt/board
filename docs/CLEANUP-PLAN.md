@@ -214,7 +214,7 @@ Kind: move | change
 | P3.1b | Landing features: BG1 `--bg`, RG1, R8 `blocked_by`, CL63 `--take` (change) | Claude Code | Antigravity | yes | done (to verify by Antigravity) |
 | P3.2 | `resume.py` (< 3 KB brief) | Claude Code | Antigravity | yes | done (to verify by Antigravity; 2 open points below) |
 | P3.3 | `carte.py`, map retired | Antigravity | Claude Code | yes | done, verified on web (2026-12-08; 1 open point below) |
-| P3.4 | The rest of `kit.py` → pieces run in its namespace (option A); `kit.py` ≤ 200 lines | Claude Code | Antigravity | yes | in progress (move done; `main()` split next) |
+| P3.4 | The rest of `kit.py` → pieces run in its namespace (option A); `kit.py` ≤ 200 lines | Claude Code | Antigravity | yes | in progress (move and `main()` split done; aliases and `rule()` next) |
 | P3.4b | The pieces become real modules (option B), one at a time as each piece's tests are rewritten | Claude Code | Antigravity | yes, piece by piece | todo |
 | P3.5 | 4 base role templates + 5 doc templates (24 → 9) | Antigravity | Claude Code | parallel-safe after P1.2 | done |
 | P3.6 | `.kit/` self-copy check | Claude Code | Antigravity | no | done (to verify by Antigravity) |
@@ -1207,6 +1207,18 @@ list gets each deleted file, so consumers lose them on `--update`.
     | `kitpy_resume.py` | 13687-14539 | 855 | sessions' branches and saves; first-resume alarms; resume and the train context; search_all |
     | `kitpy_cli.py` | 14540-15634 | 1097 | the command line: argparse and dispatch (main) |
 
+  - **`main()` split (change commit):** its argparse (264 lines, every command and argument) is `_kit_parser()` in a
+    23rd piece, `kitpy_cli_parser.py` (269 lines), loaded before `kitpy_cli.py`; `main()` keeps the argv hand-offs
+    (`batch`, `usage`), `ap = _kit_parser()`, the parse and the dispatch (`kitpy_cli.py`, 834 lines). The parser's
+    lines are unchanged; `--help` of kit.py and of all 70 commands is the same text before and after, and
+    `parser_commands_src` reads the same commands. The dispatch stays one function: its branches share `a`, `m` and
+    locals set on the way, so cutting it by command group is P3.4b's (with `cli.py`).
+  - **`tests/test_kit_pieces.py`:** every file is in `PIECES` once; kit.py ≤ 200 and each piece ≤ 900 lines; no name
+    defined twice; a patch of `kit._load_board_docs` reaches `board_docs` in another piece (fails when a piece gets a
+    namespace of its own); the move commit rebuilds `bbd66e9c3`'s kit.py byte for byte (skipped in a shallow clone).
+  - **Accept:** `wc -l scripts/kit.py` = 190; the largest piece is 890 lines (`kitpy_board_facts.py`); 16 of the 23
+    are over the 600 aimed for (cut at section borders, not re-sorted: a piece's top level runs in file order).
+  - **Still to do in P3.4:** P1.1's git-wrapper aliases and the `rule()` → `has()`/`caps()` calls (follow-up commits).
   - **Not done in the move:** `board_store`'s `ask`/`search_all` and the plan's `sessions.py`/`doctor.py`/`memory.py`
     as real modules are option B (P3.4b); `kitcore/welcome.py` already exists and keeps its own code.
 
