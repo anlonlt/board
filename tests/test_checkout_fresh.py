@@ -165,6 +165,7 @@ class CheckoutFresh(unittest.TestCase):
         checkout with uncommitted work gets the warning as resume's first line."""
         os.makedirs(os.path.join(self.d, ".kit", "hooks"))
         shutil.copy(str(ROOT / "scripts" / "kit.py"), os.path.join(self.d, ".kit", "kit.py"))
+        shutil.copytree(str(ROOT / "kit" / "kitcore"), os.path.join(self.d, ".kit", "kitcore"), dirs_exist_ok=True)   # P3.4
         for f in ("stage_gate.py", "sessions.py"):
             shutil.copy(str(ROOT / "kit" / "hooks" / f), os.path.join(self.d, ".kit", "hooks", f))
         Path(self.d, ".git", "info", "exclude").write_text(".kit/\n")

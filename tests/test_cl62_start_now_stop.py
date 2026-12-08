@@ -196,6 +196,7 @@ class StopHook(unittest.TestCase):
         (self.tmp / ".kit" / "hooks").mkdir(parents=True)
         (self.tmp / ".kit" / "board_data").mkdir(parents=True)
         shutil.copy(ROOT / "scripts" / "kit.py", self.tmp / ".kit" / "kit.py")
+        shutil.copytree(ROOT / "kit" / "kitcore", self.tmp / ".kit" / "kitcore", dirs_exist_ok=True)   # P3.4
         for h in ("save_on_stop.py", "sessions.py", "guard.py", "guard_rules.py"):
             shutil.copy(ROOT / "kit" / "hooks" / h, self.tmp / ".kit" / "hooks" / h)
         (self.tmp / ".kit" / "config.json").write_text(json.dumps({"project": "fixture", "kit": {}}))

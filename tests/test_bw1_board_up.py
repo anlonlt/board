@@ -56,6 +56,7 @@ class BoardUp(unittest.TestCase):
         for f in (ROOT / "kit" / "hooks").glob("*.py"):
             shutil.copy(f, kit / "hooks" / f.name)
         shutil.copy(ROOT / "scripts" / "kit.py", kit / "kit.py")
+        shutil.copytree(ROOT / "kit" / "kitcore", kit / "kitcore", dirs_exist_ok=True)   # P3.4: kit.py needs its kitcore
         self.port = free_port()
         (kit / "config.json").write_text(json.dumps({"board_url": "http://127.0.0.1:%d" % self.port,
                                                      "kit": {"artifact_url": "https://claude.ai/artifact/TESTBOARD"}}))
